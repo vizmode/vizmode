@@ -1,0 +1,188 @@
+# Plan
+
+VizMode is meant to answer one question: can Claude explain things through a live, narrated, animated scene that it edits turn by turn, well enough that the user reads far less text? The founding brief is `notebooks/opening.md`. This plan is the derivation the build rests on. Where it departs from the brief, it says why.
+
+The question splits into four parts, taken in order of risk:
+
+1. **Can Claude author scenes in this substrate reliably?** This is the substrate's legibility to its one author: components as code, scenes as data, layout as relationships, timing as anchors. If Claude can't write good beats in a turn or two, nothing downstream matters.
+2. **Can the runtime turn Claude's intent into motion that looks deliberate?** That means derived transitions, solved layout, and narration-clocked timing.
+3. **Can it render wherever Claude is?** That means a browser window beside Claude Code, an MCP App in Claude Desktop and on the web, and a hosted page.
+4. **Does the loop close?** What the user does in the scene should reach Claude's next turn.
+
+## The principle: quality is fixed, placement varies
+
+The goal is the best visual medium for AI, not the best that fits in a browser. So what VizMode can show and how well it shows it are held constant. Where each piece of the work runs is free to vary:
+
+- the viewer, or the local server;
+- the hosted Worker, or a Dynamic Worker.
+
+Client-side is preferred wherever it gives the same result, because it is faster to respond and simpler to host. Where the client can't do something as well, whether because of a host's sandbox, its CSP, or its compute, the work moves to the server and the result is sent down. The capability is never cut back to fit. The final render always happens in the view.
+
+Every design below is judged this way. A choice that trades away quality to keep work in one place is the wrong choice.
+
+## The decision everything rests on: one evaluator, everywhere
+
+A scene is evaluated by a single pure function: library code plus scene data plus params give a tree of keyed primitives in absolute coordinates. That function runs unchanged in three places:
+
+- in Node, for validation, dry-runs and `scene_frame`;
+- in the browser, so a dragged slider re-evaluates at 60 fps;
+- in a Cloudflare Dynamic Worker, for the hosted validation path.
+
+Text and math become vector paths inside the evaluator, so nothing in it depends on a DOM. Math is TeX rendered by MathJax 4 to SVG paths, with `\cssId{key}{…}` giving every term its key. Text is shaped by a bundled font through opentype.js. A frame is the primitive tree written as SVG and rasterized by resvg: `resvg-js` locally, `resvg-wasm` on Cloudflare.
+
+This answers the brief's §8 "where to dry-run" with neither of its options. There is no headless browser and no viewer round-trip. Validation needs no viewer, both hosts produce identical pixels, and video export later is just resvg frames fed to ffmpeg. The measurements behind this decision are in `notebooks/foundations.md`: MathJax renders keyed TeX to pure paths in 2–9 ms in Node, resvg renders it, and Worker Loader runs code loaded at runtime on Cloudflare. Playwright drops out of `host-local`.
+
+The cost is that text is drawn as paths, not `<text>`. In return, each glyph is addressable, which the brief's morphs require anyway, and rendering is deterministic.
+
+**The renderer is not fixed either.** A primitive tree says nothing about how it is drawn. SVG comes first because it is enough for paths, text and math. A scene that needs more takes a Canvas or WebGL backend for that layer, and nothing about the scene's description changes. Examples are dense point clouds, video frames, or 3D at scale.
+
+Expensive work that only feeds the render can be computed on the server and sent down, the same way, wherever it gives a better result:
+- morph correspondences between unrelated shapes;
+- layout of very large graphs;
+- precise alignment of narration.
+
+## Packages
+
+The brief's layout gains one package, `scene`, because the evaluator is shared by the browser and the server and so belongs to neither.
+
+- **`scene`** (isomorphic, no DOM, no Node APIs):
+  - beat, patch and timeline types;
+  - the expression language;
+  - the evaluator, which expands component elements into keyed primitives;
+  - text and math shaping;
+  - the constraint layout (kiwi);
+  - layout lint;
+  - timeline compilation to symbolic events;
+  - model-readable errors.
+- **`runtime`** (browser):
+  - the reconciler, which diffs the previous and next primitive trees by key;
+  - interpolation, including path morphing by resampling to matched cubic segments;
+  - enter and exit;
+  - the scheduler, which resolves anchors against the audio clock;
+  - narration playback on Web Audio, with captions;
+  - the SVG renderer;
+  - controls.
+- **`viewer`** (Vite app) wraps `runtime`. It is a plain page at `/s/<session>` and also builds the MCP App shell.
+- **`core`** (host-agnostic):
+  - the session: beat log, immutable library versions, params and events;
+  - the commit transaction and validation pipeline;
+  - the snapshot format;
+  - TTS orchestration;
+  - the MCP tool definitions and handlers.
+
+  It depends only on host interfaces:
+  - `SessionStore`;
+  - `ViewerChannel`;
+  - `Compiler`: esbuild natively, esbuild-wasm on Cloudflare;
+  - `Evaluator`: `node:vm` locally, a Dynamic Worker on Cloudflare;
+  - `Rasterizer`;
+  - `TTSProvider`;
+  - `openViewer?`.
+- **`host-local`** provides:
+  - the `vizmode` CLI, with `serve` (a stdio MCP server plus local HTTP and WebSocket) and offline `beat` and `frame` commands for development;
+  - file persistence under `~/.vizmode/sessions/<id>/`;
+  - a browser opener.
+- **`host-cf`** wraps the same core. It uses a Durable Object per session, built in the workspace's aspect-decomposition pattern (the `backend` skills): DO SQL for the log, R2 for audio and library bundles, WebSocket hibernation for viewers, a Worker Loader for evaluation, and the remote MCP endpoint.
+
+Tooling:
+
+- a pnpm workspace with strict `tsconfig` (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`) and `.ts` imports run directly by Node 26;
+- `node --test` for unit tests;
+- oxlint with type awareness, and oxfmt.
+
+## Design at the altitude of its decisions
+
+**Beats are JSON.** A beat has an optional `library` (component name to TS source), a `patch` (add, set, remove and move node operations), `params`, and a `timeline`, which is a list of `say` lines and events. A beat either extends the current scene or opens a new one. An opening beat names the new scene and may state the transition into it and the nodes it carries over from the scene before. A beat is a transaction:
+
+1. compile;
+2. validate the schema and references;
+3. evaluate the end state;
+4. lint the layout;
+5. commit, or reject with every error found.
+
+This follows the brief's suggestion, with the reason that the evaluator carries all the code, so a beat never needs to.
+
+**Components** are TS modules with a default export `component({ props, render, anchors? })`. A component renders to an element tree of primitives and other components. Composition happens through elements, not imports, so each module compiles alone and library versions stay simple. `std` supplies:
+
+- the primitive constructors;
+- vector and color helpers;
+- a seeded RNG;
+- a zod-backed prop schema, which `scene_library` exports as JSON Schema.
+
+Keys are required wherever siblings could be confused. The evaluator rejects duplicate keys among siblings.
+
+**Expressions** are strings in a small, safe language inside `{"$": "…"}`. Bare identifiers are params (`lr * 10`). `@node.anchor` references another node's anchor or box (`@solver.out`, `@bowl.box.top`). A fixed math library is available. JSON stays JSON, dangling references are caught statically, and the browser can re-run the expressions cheaply on every slider move.
+
+**Layout** is a set of constraint nodes in the scene, such as `beside`, `stack`, `align`, `inside`, `gap` and `sameScale`. They are solved with kiwi over each node's evaluated bounding box. A component renders in local coordinates, and layout only places it. Explicit coordinates stay possible. The camera is a node, and the logical frame is 16:9, fitted to any viewport down to 320 px wide.
+
+**Transitions are derived.** Primitives are matched by their key path (`node/key/key`) and interpolated. Unmatched primitives enter and exit by default. Timeline events override only stagger, ordering, emphasis, easing and the camera path.
+
+**The session is one narrative, and each beat is a chapter of it.** Playback is a single continuous timeline across every beat. Splitting the session into separate views or turns never shows in what plays. The state at any moment is a pure function of the position in that timeline: the beat, the line, and the progress through the line. So any point can be sought, played forward without a seam, or rendered to video, and none of these depends on what was played before.
+
+- **An extension beat** continues its scene. Played alone or in sequence, it starts from the previous beat's end state.
+- **An opening beat** starts a new scene and has two ways in:
+  - Played alone, it builds its scene from empty, with no trace of the scene before.
+  - Played in sequence, a scene transition runs first, from the previous scene's end state into the new one. By default the old scene exits and the new one enters. Nodes that the opening beat carries over keep their identity across the cut and morph into place. This lets an equation, say, travel from one scene into the next.
+
+  The transition is stored with the beat. Only sequential playback plays it.
+- **Between chapters** the narration takes a natural breath and joins without a seam. Each beat's first line is synthesized with the previous beat's last line as its context, so the voice's prosody runs on across the boundary.
+
+**Timing is semantic and late-bound.** Events attach to `line`, `line:word`, `after`, or `with`. On commit, core sends each line to ElevenLabs on its own request (`/stream/with-timestamps`, PCM written out as WAV) and caches it by a digest of text, voice, model and neighbouring lines. The default voice is Elise (`EST9Ui6982FZPSi7gCHi`, a shared Voice Library voice) on `eleven_v4_turbo`, chosen by the user for its inflection. The first request for that voice after it has been idle takes about 5.5 s, so the server sends a one-word warm-up request in the background when it starts. Measured, a 6–7 s line arrives whole in about 1 s on it, with timings quantized to 80 ms, which is fine for word anchors. So the viewer waits for each line's complete alignment before playing it. The model is a setting, and Flash v2.5 (0.46 s, millisecond timings) stays available where latency matters more than voice. Lines are synthesized in parallel. Without audio, the scheduler estimates durations from the measured pace of about 2.9 words a second and shows captions. Nothing ever falls back to a browser voice.
+
+**A view in the conversation is a turn.** The user thinks of the conversation as a visual dialog, not as beats. So each `scene_beat` call's view is pinned to the beat it committed. The first time it appears, it plays that turn: the transition from the previous state, with its narration. Then it holds that turn's end state. It can replay that turn, or play continuously from any earlier point up to it, crossing scene transitions where they fall. In a pinned view, playback stops at the end of the view's own turn. The window plays on to the newest turn.
+
+Scrolling back through the conversation scrolls back through the visual dialog. Earlier views keep showing their own turns and never collapse. One menu in the corner reaches the rest of the session:
+- earlier and later turns;
+- open in a window;
+- later on, export.
+
+The interface never says "beat".
+
+**The browser window follows the session.** The window beside Claude Code, and the hosted page, play each new turn as it commits, with the same menu.
+
+**Every view is stateless.** A view holds a session id and, if pinned, a beat id. It fetches the log up to its beat from the server and folds it, so the host may unload and remount it freely.
+
+**Narration plays once on its own.** A view autoplays only the newest turn not yet played, which the server records. Remounting an old view, or scrolling past it, is silent until the user presses replay. A `BroadcastChannel` stops any other view's narration when one starts.
+
+**Controls in a pinned view explore that turn's state.** Their events carry the beat they happened on.
+
+**A rejected beat should leave no trace.** A rejected `scene_beat` call also creates a view, and it should render as nothing or as one quiet line. Step 7 measures whether Claude lets a view take no height. If it doesn't, validation moves to a separate tool that has no view.
+
+**The MCP App is a thin shell.** It frames the real viewer page from the session origin, declared in `_meta.ui.csp.frameDomains`. The viewer then runs under its own CSP, where loading library modules and opening a WebSocket are ordinary. The shell only bridges display mode and model context. If Desktop refuses a framed `localhost`, the viewer is inlined into the shell and evaluation moves to the server. A dragged control must still feel like it does in the browser. So the server samples each control's range ahead of time and sends keyed primitives at those samples, and the view interpolates between them at 60 fps. Only a release, or a jump past the sampled range, waits on a round-trip. The evaluator is pluggable, so the scene works the same either way.
+
+**The local server proxies everything external.** That covers narration audio (the ElevenLabs key never leaves the server), fonts, and library bundles. A view talks only to its session's origin.
+
+**Events reach Claude three ways.** First, through `scene_get`, which the tool descriptions tell Claude to call at the start of every turn while a scene is open. Second, in the MCP App, through `app.updateModelContext`, which arrives with the user's next message. Third, optionally in Claude Code, through a `UserPromptSubmit` hook that prints pending events.
+
+**Snapshot format.** The snapshot is a dense outline with one line per node: its id, component, key props inline, and the layout relations it takes part in. After the nodes come params with their ranges and controls, the library version and its components, and events since the last beat. It never contains geometry. It is kept well under Claude Code's 25k-token tool-result limit. It is revised from what the authoring probe teaches.
+
+**Tool descriptions are the primer.** They cover the primitives, the expression syntax, timeline anchors and one complete worked beat. They are written, measured and rewritten during the authoring probe.
+
+## Sequence, and how each step is verified
+
+1. **Workspace scaffold.** Verified when `pnpm check`, `pnpm lint` and `pnpm test` run clean.
+2. **`scene` evaluator.** Covers primitives, element expansion, keys, expressions, text and math shaping, kiwi layout, model-readable errors, and SVG serialization of a primitive tree. Verified by unit tests on each, and by golden SVGs and PNGs for a handful of hand-written scenes, looked at.
+3. **`core` session in Node.** Covers the beat transaction, library compile and versioning, `node:vm` evaluation with seeded RNG and no clock, the snapshot, the frame rasterizer, and the `vizmode beat` / `vizmode frame` CLI against a session on disk. Verified when bad beats come back with errors naming the node, prop and line, and good ones commit and render.
+4. **The authoring probe: the measurement that could end this plan.** Before any browser runtime exists, I author the demo through the real handlers, using only `scene_frame` to see. That means the gradient-descent explainer (5–6 beats with its own components: a loss bowl, a ball, an update rule) and the first two beats of the pipeline explainer, which opens a new scene and carries the update rule across the cut. For each beat I record:
+   - attempts until it is accepted, and the kinds of error;
+   - whether the committed frame shows what was meant, and how many coordinates layout needed anyway;
+   - the beat's size in tokens, against re-emitting the scene whole.
+
+   I send the frames to you to judge as well. If most beats need three or more attempts, if layout keeps needing explicit coordinates, or if components fight the substrate, the authoring model is redesigned before anything is built on it. The probe also produces the first tool descriptions, the snapshot format and the seed of a small standard library. The measurement that sets the standard library's scope is the components I find myself rewriting.
+5. **`runtime` and `viewer` in the browser.** Covers the reconciler, path morphing, enter and exit, the scheduler, audio playback, captions, controls, and continuous, seekable playback across beats and scene transitions. Verified by playing the probe's committed session three ways in a local page: whole, from a point in the middle, and one beat at a time. A GIF is recorded of every transition, scene cuts included. Seeking to the same moment in two ways must give identical frames. Each transition is checked frame by frame for crossing elements and for fades that aren't monotonic.
+6. **`host-local` live.** Covers stdio MCP on `@modelcontextprotocol/server` v2, HTTP and WebSocket, opening the window on the first beat and reopening it if closed, and TTS on commit. Verified by registering the server with Claude Code and running demo steps 1 and 2 from a fresh session. From here this is the main development loop.
+7. **Claude Desktop.** Covers the MCP App shell, the framed viewer, views pinned to their turn, autoplay once, fullscreen via `preferredDisplayMode`, and `updateModelContext`. The open facts (framed or `ws://` localhost, `pip`) are measured here, and the fallback is built if needed.
+8. **Closing the loop.** Covers slider and toggle events, freeze-on-error at runtime, events in `scene_get`, and the Claude Code hook. Verified by demo step 2 working without prompting.
+9. **`host-cf`.** The same core behind a Durable Object, with Dynamic Worker evaluation, esbuild-wasm, resvg-wasm, R2 audio and a remote MCP endpoint. Verified by a shared golden suite of beats (snapshots and PNGs) that both hosts must pass, and by the demo running as a remote connector.
+10. **Demo polish.** Demo steps 1–4 run end to end, locally and hosted.
+
+## What this will not build (for now)
+
+- video export;
+- multi-user rooms;
+- WebGL;
+- a full lint suite beyond overlap, off-camera and minimum text size;
+- a branching UI (`scene_branch` exists as a tool only);
+- auth beyond what the hosted demo needs;
+- `image`/`frame` primitives beyond static bitmaps, until a demo needs them;
+- semantic zoom beyond a per-component `lod` hook, until the pipeline explainer shows what it needs.

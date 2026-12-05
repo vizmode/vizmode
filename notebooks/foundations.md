@@ -1,0 +1,151 @@
+# Foundations
+
+Measurements and facts the architecture rests on, in the order they were taken.
+
+## 2026-12-05 — opening session (transcript `03a8833d-d8d2-4f7a-afb0-87de8a6faf5e`)
+
+**What the record held.** Nothing. The repo had no commits. The founding brief, which the user pasted into the session, is kept verbatim at `notebooks/opening.md`. The workspace has no deployed Cloudflare workers. Its Cloudflare patterns live in the `backend` skills (aspect-decomposed Durable Objects), and its TypeScript conventions in a sibling workspace:
+
+- pnpm workspaces;
+- strict `tsconfig` with `.ts` imports run directly by Node 26;
+- `node --test`;
+- oxlint with type awareness, and oxfmt.
+
+Toolchain at hand: Node 26.8.2, pnpm 12.4.2.
+
+### ElevenLabs timing (measured, live API)
+
+The probe script is `tts_probe.py` in the session scratchpad. Line: a sentence of 104 characters and 19 words. Endpoint: `POST /v1/text-to-speech/{voice}/stream/with-timestamps`, `mp3_44100_128`. Voice: premade "George" (`JBFqnCBsd6RMkjVDRZzb`), plus "Alice" (`Xb7hH8MSUJpSbSDYk0k2`) on Flash.
+
+| model | first chunk | whole line | audio | alignment chunks |
+|---|---|---|---|---|
+| eleven_flash_v2_5 (George) | 0.33 s | 0.47 s | 6.16 s | 2 of 13; ms precision |
+| eleven_flash_v2_5 (Alice) | 0.31 s | 0.46 s | 6.87 s | 2 of 14 |
+| eleven_v4_turbo | 0.28–0.33 s | 0.98–1.10 s | 6.92 s | 8 of 11, some empty; 80 ms quantized |
+| eleven_multilingual_v2 | 0.71 s | 0.82 s | 6.30 s | 1 of 13 |
+
+- **Absolute timing.** Alignment times are absolute within the request: chunk 2 starts where chunk 1 ends (0.987 → 0.987). They are not relative to the chunk. This is different from the WebSocket API, whose times are per chunk according to its docs.
+- **Sparse alignment.** Alignment arrives on only a few chunks, and some of them carry empty arrays. A parser must take alignment from whichever chunks carry it.
+- **Faster than real time.** Synthesis runs 6–15× faster than playback. A whole line is complete in under 1.1 s on every model. So the viewer can wait for a line's full alignment before playing it, and nothing needs to be stitched as it streams.
+- **Pace.** About 2.9 words/s, or 15.5 characters/s. This is the estimate to use for lines with no audio.
+- **Account.** It lists `eleven_v4`, `eleven_v4_turbo`, `eleven_v3`, `eleven_flash_v2_5` and others.
+- **From the docs** (background agent, not measured):
+  - `pcm_24000` needs no Pro tier;
+  - request stitching (`previous_request_ids`) is unavailable on v3;
+  - the WebSocket endpoint does not support v3 or v4;
+  - concurrency on Creator is 5 for Multilingual and 10 for Flash, and requests over the limit queue rather than fail.
+- **Not judged.** I can't listen, so which voice and model sound right is the user's call. The probe MP3s are in the scratchpad.
+
+### Math and text without a browser (measured)
+
+- **MathJax.** In Node, `@mathjax/src` 4.1.3 (TeX input, SVG output, `fontCache: 'none'`, `liteAdaptor`, with the `html` package loaded) rendered `\cssId{lhs}{\theta_{t+1}} = \cssId{prev}{\theta_t} - \cssId{lr}{\eta}\,\cssId{grad}{\nabla L(\theta_t)}`:
+  - 8.8 ms cold, 2.5 ms warm;
+  - 15 `<path>`, no `<use>`, no `<text>`;
+  - ids `lhs`, `prev`, `lr` and `grad` preserved on the term groups.
+
+  So equation terms are addressable by key with no DOM.
+- **resvg.** `@resvg/resvg-js` 2.6.2 rasterized the SVG correctly (checked by eye). Adding a second `style` attribute to the root made resvg fail with "attribute 'style' is already defined", so the serializer must never emit a duplicate attribute.
+- **Conclusion.** The evaluator can shape math to paths in Node, in the browser and in a Worker, and frames need no headless browser.
+
+### Cloudflare: running code loaded at runtime (docs)
+
+Workers forbid `eval` and `new Function` outside startup. The Worker Loader binding (`worker_loaders`, `env.LOADER.load()`, and `env.LOADER.get(id, cb)` for caching) runs Dynamic Workers with `globalOutbound: null` and CPU limits. It is documented as current in developers.cloudflare.com/dynamic-workers. So the hosted evaluator is the `scene` bundle plus one library version, loaded as a Dynamic Worker cached by version id. `@cloudflare/worker-bundler` exists for compiling TS at runtime, as an alternative to esbuild-wasm.
+
+### MCP Apps (docs, background agent; spec 2026-01-26, `@modelcontextprotocol/ext-apps` 2.0.4)
+
+- **Packages.** ext-apps 2.x pairs with `@modelcontextprotocol/server@^2` and `zod@^4.2`, not `@modelcontextprotocol/sdk` 1.x. Tools link to the UI through `_meta.ui.resourceUri`, and the MIME type is `text/html;profile=mcp-app`.
+- **A new view per tool call.** Earlier views stay live, and the host can unload and remount a view from its HTML. Claude's documented remedy is a server-minted key with a `BroadcastChannel` election (the docs call it "instance supersession"). So viewers must be stateless and keep state on the server.
+- **Display modes.** Claude supports only `inline` and `fullscreen`. Nothing documents `pip`.
+  - A fullscreen request needs a recent user gesture.
+  - `_meta.ui.preferredDisplayMode: "fullscreen"` (Claude only) opens the side panel without one.
+  - Mobile has no side panel yet.
+- **CSP.** The default is `script-src 'self' 'unsafe-inline'`, with no `unsafe-eval` and probably no `blob:`. `_meta.ui.csp` declares `connectDomains`, `resourceDomains` (which also covers workers in Claude) and `frameDomains`. It is **unconfirmed** whether `ws://localhost` or a framed `http://localhost` is allowed in Desktop.
+- **App → host channels.**
+  - `callServerTool` works.
+  - `sendMessage` needs a user gesture and consent, with an 8k-character cap.
+  - `updateModelContext` overwrites the previous update and is delivered with the user's next message.
+  - View-registered app tools are not called from local servers.
+- **Claude Code CLI does not render MCP Apps**, and it hides `ui://` resources. Its tool results are capped at 25k tokens. On claude.ai, a result over about 150k characters is diverted to a file.
+
+**Consequences for the design** (written into `PLAN.md`):
+
+- the MCP App is a thin shell that frames the session's viewer page;
+- server-side evaluation is a designed fallback;
+- events reach Claude through `scene_get`, not through app tools.
+
+### Not yet measured
+
+- Whether Claude Desktop allows a framed `http://localhost` and `ws://localhost`.
+- Whether `pip` works in Desktop.
+- How the voices sound (the user's ear).
+- Whether opentype.js shapes text as cleanly as MathJax does math. I expect it to, and no probe has run yet.
+- Whether Claude can author good beats in this substrate. That is step 4 of the plan, and it is the measurement that can end it.
+
+### Model choice (2026-12-05, same session)
+
+The user judged v4's inflection better. I had leaned to Flash v2.5 only for its latency (0.46 s against about 1 s per line) and its millisecond timings (against v4 Turbo's 80 ms quantization). Neither difference matters here:
+
+- Lines are synthesized in parallel, so only the first line's extra half second is ever felt.
+- 80 ms is well inside what reads as "on the word" for a visual event.
+
+v2 has no capability VizMode needs that v4 lacks. The default is `eleven_v4_turbo`. Two things are untested: whether request stitching (`previous_request_ids`) works on v4, which the docs deny only for v3; and how the non-turbo `eleven_v4` compares on latency.
+
+### Default voice: Elise (2026-12-05, same session)
+
+The user chose Elise, `EST9Ui6982FZPSi7gCHi` ("Elise - Warm, Natural and Engaging"). It is a shared Voice Library voice, not one saved to the account:
+
+- `GET /v1/voices/{id}` returns `voice_not_found`;
+- `GET /v1/shared-voices?search=Elise` lists it;
+- TTS accepts the id directly, with no need to add the voice to the account.
+
+On `eleven_v4_turbo`, with the same 104-character line:
+
+- **First request:** first chunk at 5.51 s, whole line at 6.24 s.
+- **The next three:** first chunk at 0.27–0.29 s, whole line at 0.93–0.99 s.
+
+Once warm, it matches the premade voices. The first request is a one-off cost of loading the voice. I don't know how long the voice stays warm, so the server warms it with a one-word request when it starts. The sample is `voice-elise-v4_turbo.mp3` in the session scratchpad.
+
+### Views are turns (2026-12-05, same session)
+
+I had planned for the newest MCP App view to take over and for older ones to collapse to a pointer. The user corrected this: people will read each view as that turn of a visual dialog, not as a window onto the session.
+
+The new design:
+- Each view is pinned to the beat its call committed. It plays that turn once, then holds its end state with a replay control.
+- One corner menu reaches the other turns, a window, and export.
+- The browser window and the hosted page follow the session live.
+- Narration autoplays only for the newest unplayed turn. The server records which turns have played, because remounted views start from their HTML.
+
+The design produced a new question: a rejected `scene_beat` call also creates a view. It must render as nothing. If the host won't let it, validation moves to a separate tool with no view. That gets measured in Desktop at step 7.
+
+### Quality fixed, placement free (2026-12-05, same session)
+
+The user set the governing principle. The goal is the best visual medium for AI, not the best that fits in a browser. Hold quality and capability constant, and let where the work runs vary. Prefer the client wherever it does as well, because that is the hope; compute on the server whenever it doesn't. The final render happens in the view, and the local server proxies the voice.
+
+This is now a section of `PLAN.md`. It changed three things:
+- The fallback for a sandboxed view keeps dragging smooth. The server samples each control's range ahead of time and the view interpolates between the samples.
+- The renderer backend is chosen per layer by what the scene needs.
+- Work that only feeds the render, such as morph correspondence, can run on the server.
+
+**Elise on `eleven_v4`, not the Turbo variant.** Measured on the same line:
+- first chunk at 0.65–0.70 s and the whole line at 1.65–1.72 s, against Turbo's 0.28 s and 0.95 s;
+- alignment again quantized to 80 ms.
+
+Two runs produced byte counts identical to earlier Turbo runs (102861 and 101608). I checked whether the two model ids return the same audio. They don't: the MD5s differ, and the mean absolute difference between samples is 3406 against a mean level of 2124. The matching sizes are a coincidence of constant-bitrate MP3 frame counts, which are set by duration. Under the principle, the model is picked by ear. Its latency is handled by synthesizing lines in parallel and warming the voice, and it does not decide the choice. The sample is `voice-elise-v4.mp3` in the scratchpad.
+
+### One continuous narrative (2026-12-05, same session)
+
+The user: the presentation is continuous even when it is split across app views. Each beat is a chapter of one visual narrative. A beat either extends the current scene or opens a new one.
+- Played alone, an opening beat builds from empty.
+- Played in sequence across a scene boundary, a scene transition plays first.
+- Playing back from any earlier point must be seamless.
+
+How this lands in `PLAN.md`:
+- Playback is a pure function of the position in the session's timeline, so seeking, continuous play and export are one mechanism.
+- An opening beat stores its transition and the nodes it carries over, so identity can survive a scene cut.
+- Each beat's first line is synthesized with the previous beat's last line as context, so the voice joins across chapters.
+- A pinned view plays up to its own turn, and the window plays on to the newest.
+- The authoring probe now includes a scene change.
+
+**Model settled.** The user compared the two by ear: v4 Turbo is "good enough. Very similar quality to v4". The default stays `eleven_v4_turbo`, at about 1 s per line.
+
+**Plan approved** by the user on 2026-12-05, with views as turns, continuous narrative across beats, and the quality-first placement principle folded in. Building starts at step 1.

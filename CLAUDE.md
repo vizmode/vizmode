@@ -1,0 +1,35 @@
+# VizMode
+
+VizMode lets Claude explain things through a live, narrated, animated scene that it edits turn by turn over MCP. The scene renders in a local browser window beside Claude Code, as an MCP App in Claude Desktop and on the web, and on a hosted page. It is a proof of concept, and the aim is a convincing end-to-end demo.
+
+## The project record
+
+Read these first, in this order:
+
+- `STATUS.md`: where things stand;
+- `PLAN.md`: what is intended and why;
+- `notebooks/`: the measurements and reasoning, one notebook per subject;
+- `notebooks/opening.md`: the founding brief, verbatim. Where it and `PLAN.md` differ, the plan says why.
+
+## Rules that are not negotiable
+
+These come from the brief.
+
+- Beats never contain seconds. Timing is semantic: a line, a word in a line, after, with. It is resolved late, against the real narration audio.
+- Never use a browser or device speech voice (`speechSynthesis` or similar). With no TTS, the scene stays silent and shows captions.
+- Never show a broken state. A beat commits whole or is rejected with errors written for the model, naming the node, the prop and the timeline line, never stack internals.
+- Identity is sacred. Every node has a stable id and every primitive a stable key path, because transitions match on them.
+- Local first. Hosting wraps the same core and never forks its logic.
+
+## Conventions
+
+The workspace uses:
+
+- a pnpm workspace;
+- strict TypeScript, with relative `.ts` imports that Node 26 runs directly;
+- `node --test` for unit tests;
+- oxlint (type-aware) and oxfmt.
+
+The Cloudflare host follows the workspace's aspect-decomposed Durable Object pattern (the `backend` skills).
+
+The ElevenLabs key is `ELEVENLABS_API_KEY` in the environment. It is read on the server only and never sent to a viewer.
