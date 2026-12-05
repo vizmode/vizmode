@@ -1,16 +1,5 @@
 /* The scene is the content; chrome stays out of its way. */
 
-@font-face {
-  font-family: "Inter";
-  src: url("/fonts/Inter-Regular.ttf") format("truetype");
-  font-weight: 400;
-}
-@font-face {
-  font-family: "Inter";
-  src: url("/fonts/Inter-SemiBold.ttf") format("truetype");
-  font-weight: 600;
-}
-
 :root {
   --bg: #111318;
   --ink: #f1efe8;
@@ -38,6 +27,7 @@ body {
 .viewer {
   position: fixed;
   inset: 0;
+  overflow: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -236,4 +226,25 @@ body {
 
 [hidden] {
   display: none !important;
+}
+
+/* Inside Claude: in the flow of the conversation, at 16:9. */
+.viewer.inline {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 0;
+}
+.viewer.inline .controls {
+  bottom: 52px;
+}
+.viewer.inline .control {
+  grid-template-columns: auto 110px 3em;
+  font-size: 12px;
+}
+.viewer.inline .control input[type="range"] {
+  width: 110px;
 }

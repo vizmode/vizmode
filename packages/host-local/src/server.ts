@@ -274,7 +274,7 @@ export class LocalServer {
  * Appends to ~/.vizmode/logs/server.log (or $VIZMODE_HOME/logs): what
  * viewers asked for, for diagnosing hosts that frame the viewer.
  */
-function log(line: string): void {
+export function log(line: string): void {
   const dir = path.join(
     process.env.VIZMODE_HOME ?? path.join(os.homedir(), ".vizmode"),
     "logs",

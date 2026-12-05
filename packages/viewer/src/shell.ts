@@ -1,39 +1,37 @@
 /**
- * The MCP App shell: what Claude Desktop and claude.ai render for each
- * `scene_beat`. It frames the session's viewer, pinned to the turn that
- * call committed, so the viewer runs on its own origin with its own
- * rules: loading components, holding a socket, playing audio. The shell
- * only bridges what the host offers: the tool's result, fullscreen, and
- * the model's context.
+ * The MCP App: the view Claude Desktop and claude.ai render for each
+ * `scene_beat`, pinned to the turn that call committed.
  *
- * A rejected beat renders nothing, so failed attempts leave no trace in
- * the conversation.
+ * Hosts run it in a sandbox that may not reach any server and may not
+ * generate code. So it carries the whole viewer and its fonts inside
+ * itself, gets the session through the MCP connection (hidden view
+ * tools the host forwards to the server), and runs session components
+ * in an interpreter when it may not evaluate them. A rejected beat
+ * renders nothing, so failed attempts leave no trace in the conversation.
  */
 
 import {
   App,
   PostMessageTransport,
 } from "@modelcontextprotocol/ext-apps/app-with-deps";
+import type { ViewerEvent } from "@vizmode/core";
+import { FONT_FILES } from "@vizmode/scene";
+import { McpSource } from "./mcp-source.ts";
+import type { Source } from "./source.ts";
+import { startViewer } from "./viewer.ts";
+import "./style.css";
 
-interface BeatResult {
-  readonly ok?: boolean;
-  readonly beat?: string;
-  readonly viewer?: string;
-}
+/** The fonts, cut to the characters explanations use, carried as data URLs. */
+const FONTS = import.meta.glob<string>("./fonts-subset/*", {
+  query: "?inline",
+  import: "default",
+  eager: true,
+});
 
-interface ViewerEventMessage {
-  readonly vizmode: "event";
-  readonly event: {
-    readonly kind: string;
-    readonly beat: string;
-    readonly param?: string;
-    readonly value?: number | boolean;
-    readonly node?: string;
-  };
-}
-
-/** How long to wait for the framed viewer before offering a link instead. */
-const READY_TIMEOUT = 8000;
+/** MathJax's glyph files for the common alphabets and symbols; rarer ones are left out. */
+const MATH_FONTS = import.meta.glob(
+  "../node_modules/@mathjax/mathjax-newcm-font/mjs/svg/dynamic/{double-struck,calligraphic,fraktur,script,arrows,marrows,symbols,shapes,mshapes,accents,variants,math,latin}.js",
+);
 
 const root = document.getElementById("root")!;
 const app = new App(
@@ -41,29 +39,61 @@ const app = new App(
   { availableDisplayModes: ["inline", "fullscreen"] },
   { autoResize: true },
 );
-
-let viewerUrl: string | null = null;
-const seen: string[] = [];
+let started = false;
 
 app.ontoolresult = (result) => {
-  const r = (result.structuredContent ?? {}) as BeatResult;
-  if (r.ok !== true || typeof r.viewer !== "string") {
+  const r = (result.structuredContent ?? {}) as { ok?: boolean; beat?: string };
+  if (r.ok !== true || typeof r.beat !== "string") {
     // A rejected attempt: nothing to show.
-    root.replaceChildren();
     document.body.dataset.state = "empty";
     return;
   }
-  show(r.viewer);
+  if (started) {
+    return;
+  }
+  started = true;
+  document.body.dataset.state = "loading";
+  const source = withModelContext(new McpSource(app, r.beat));
+  startViewer({
+    mount: root,
+    source,
+    pinned: r.beat,
+    inline: true,
+    fonts: () => Promise.resolve(fonts()),
+    loadMathModule: (specifier) => {
+      const name = specifier.split("/").pop()!;
+      const key = Object.keys(MATH_FONTS).find((k) => k.endsWith(`/${name}`));
+      return key === undefined
+        ? Promise.reject(
+            new Error(`the view does not carry the glyphs in ${name}`),
+          )
+        : MATH_FONTS[key]!();
+    },
+    onReady: () => {
+      document.body.dataset.state = "ready";
+    },
+    onError: () => {
+      document.body.dataset.state = "error";
+    },
+  });
+  addFullscreenButton();
 };
 
-function show(url: string): void {
-  viewerUrl = url;
-  document.body.dataset.state = "loading";
-  const frame = document.createElement("iframe");
-  frame.className = "scene";
-  frame.allow = "autoplay; fullscreen";
-  frame.title = "VizMode scene";
-  frame.src = `${url}${url.includes("?") ? "&" : "?"}embed=1`;
+function fonts(): Record<string, Uint8Array> {
+  const out: Record<string, Uint8Array> = {};
+  for (const [face, file] of Object.entries(FONT_FILES)) {
+    const url = Object.entries(FONTS).find(([k]) =>
+      k.endsWith(`/${file}`),
+    )?.[1];
+    if (url !== undefined) {
+      const b64 = url.slice(url.indexOf(",") + 1);
+      out[face] = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    }
+  }
+  return out;
+}
+
+function addFullscreenButton(): void {
   const full = document.createElement("button");
   full.className = "fullscreen";
   full.title = "Fullscreen";
@@ -75,77 +105,57 @@ function show(url: string): void {
         : "fullscreen";
     void app.requestDisplayMode({ mode });
   };
-  root.replaceChildren(frame, full);
-  const timer = setTimeout(() => fallback(), READY_TIMEOUT);
-  window.addEventListener("message", (e: MessageEvent) => {
-    if (e.source !== frame.contentWindow) {
-      return;
-    }
-    const data = e.data as { vizmode?: string } | null;
-    if (data?.vizmode === "ready") {
-      clearTimeout(timer);
-      document.body.dataset.state = "ready";
-    } else if (data?.vizmode === "error") {
-      clearTimeout(timer);
-      fallback(
-        String((data as { message?: unknown }).message ?? "unknown error"),
-      );
-    } else if (data?.vizmode === "event") {
-      void report((data as ViewerEventMessage).event);
-    }
-  });
-}
-
-/** The framed viewer failed or never answered: offer to open it as a page instead. */
-function fallback(reason = "the viewer did not answer within 8 seconds"): void {
-  if (viewerUrl === null) {
-    return;
-  }
-  const url = viewerUrl;
-  document.body.dataset.state = "fallback";
-  const box = document.createElement("div");
-  box.className = "fallback";
-  const text = document.createElement("p");
-  text.textContent = `The scene could not be shown here (${reason}).`;
-  const open = document.createElement("button");
-  open.textContent = "Open the scene";
-  open.onclick = () => void app.openLink({ url });
-  box.append(text, open);
-  root.replaceChildren(box);
+  root.appendChild(full);
 }
 
 /**
- * Tells the model what the user did in the scene, so its next turn can
- * respond. Each update replaces the last, so it carries the recent
- * history, not just the latest event.
+ * Passes what the user does to the model too, so Claude's next turn can
+ * respond. Each update replaces the last, so it carries recent history.
  */
-async function report(event: ViewerEventMessage["event"]): Promise<void> {
-  let line: string | null = null;
-  if (event.kind === "param" && event.param !== undefined) {
-    line = `set ${event.param} to ${String(event.value)} (on ${event.beat})`;
-  } else if (event.kind === "click" && event.node !== undefined) {
-    line = `clicked ${event.node} (on ${event.beat})`;
-  } else if (event.kind === "replay") {
-    line = `replayed ${event.beat}`;
-  }
-  if (line === null) {
-    return;
-  }
-  // Collapse repeated moves of one param into its latest value.
-  const key = line.replace(/ to .*/, "");
-  const at = seen.findIndex((l) => l.startsWith(key));
-  if (at >= 0) {
-    seen.splice(at, 1);
-  }
-  seen.push(line);
-  await app.updateModelContext({
-    content: [
-      {
-        type: "text",
-        text: `In the VizMode scene, the user ${seen.slice(-6).join("; ")}. Call scene_get for the details.`,
-      },
-    ],
-  });
+function withModelContext(source: Source): Source {
+  const seen: string[] = [];
+  const describe = (event: Omit<ViewerEvent, "at">): string | null => {
+    if (event.kind === "param" && event.param !== undefined) {
+      return `set ${event.param} to ${String(event.value)} (on ${event.beat})`;
+    }
+    if (event.kind === "click" && event.node !== undefined) {
+      return `clicked ${event.node} (on ${event.beat})`;
+    }
+    if (event.kind === "replay") {
+      return `replayed ${event.beat}`;
+    }
+    return null;
+  };
+  return {
+    state: () => source.state(),
+    audio: (key) => source.audio(key),
+    listen: (onMessage, onOpen) => source.listen(onMessage, onOpen),
+    report: (message) => source.report(message),
+    send: (event) => {
+      source.send(event);
+      const line = describe(event);
+      if (line === null) {
+        return;
+      }
+      // Collapse repeated moves of one param into its latest value.
+      const key = line.replace(/ to .*/, "");
+      const at = seen.findIndex((l) => l.startsWith(key));
+      if (at >= 0) {
+        seen.splice(at, 1);
+      }
+      seen.push(line);
+      void app
+        .updateModelContext({
+          content: [
+            {
+              type: "text",
+              text: `In the VizMode scene, the user ${seen.slice(-6).join("; ")}. Call scene_get for the details.`,
+            },
+          ],
+        })
+        .catch(() => undefined);
+    },
+  };
 }
 
 await app.connect(new PostMessageTransport(window.parent, window.parent));

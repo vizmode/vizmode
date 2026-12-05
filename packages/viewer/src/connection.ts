@@ -1,27 +1,13 @@
 /**
- * The viewer's link to its session: the record over HTTP, then live
+ * The local server as a viewer's source: the record over HTTP, then live
  * messages over a WebSocket that reconnects on its own. Events go back
  * the same way.
  */
 
-import type {
-  BeatEntry,
-  LibraryVersion,
-  ViewerEvent,
-  ViewerMessage,
-} from "@vizmode/core";
+import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
+import type { SessionState, Source } from "./source.ts";
 
-/** What the server returns for a session. */
-export interface SessionState {
-  readonly id: string;
-  readonly beats: readonly BeatEntry[];
-  readonly libraries: readonly LibraryVersion[];
-  readonly played: readonly string[];
-  /** Whether the session speaks; without it there is no narration to wait for. */
-  readonly speech: boolean;
-}
-
-export class Connection {
+export class Connection implements Source {
   readonly session: string;
   readonly base: string;
   #socket: WebSocket | null = null;
@@ -47,11 +33,22 @@ export class Connection {
     return `${this.base}/api/sessions/${encodeURIComponent(this.session)}/assets/${key}`;
   }
 
+  async audio(key: string): Promise<ArrayBuffer> {
+    const res = await fetch(this.asset(key));
+    if (!res.ok) {
+      throw new Error(`audio ${key}: ${res.status}`);
+    }
+    return res.arrayBuffer();
+  }
+
   font(file: string): string {
     return `${this.base}/fonts/${file}`;
   }
 
-  /** Listens for live messages. `onOpen` runs on every (re)connection. */
+  report(message: string): void {
+    console.warn(`vizmode: ${message}`);
+  }
+
   listen(onMessage: (m: ViewerMessage) => void, onOpen: () => void): void {
     const url = new URL(
       `${this.base}/api/sessions/${encodeURIComponent(this.session)}/live`,
@@ -76,11 +73,7 @@ export class Connection {
     };
   }
 
-  /** Also told of every event, such as an embedding shell. */
-  onSend: ((event: Omit<ViewerEvent, "at">) => void) | null = null;
-
   send(event: Omit<ViewerEvent, "at">): void {
-    this.onSend?.(event);
     const m = JSON.stringify({ ...event, at: new Date().toISOString() });
     if (this.#socket?.readyState === WebSocket.OPEN) {
       this.#socket.send(m);

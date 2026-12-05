@@ -46,6 +46,7 @@ export interface LocalHostOptions {
   readonly tts?: TTSProvider | null;
   readonly root?: string;
   readonly openViewer?: () => Promise<void>;
+  readonly log?: (line: string) => void;
 }
 
 export function localHost(o: LocalHostOptions): Host {
@@ -58,5 +59,6 @@ export function localHost(o: LocalHostOptions): Host {
     shaper: o.shaper,
     tts: o.tts === undefined ? ttsFromEnv() : o.tts,
     ...(o.openViewer === undefined ? {} : { openViewer: o.openViewer }),
+    ...(o.log === undefined ? {} : { log: o.log }),
   };
 }

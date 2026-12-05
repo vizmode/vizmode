@@ -1,8 +1,14 @@
 /**
- * Loads a session's compiled components into the page. The viewer runs
- * on its own origin, so evaluating the code is allowed. Components get a
- * Math without randomness and no clock, as on the server, so the page
+ * Loads a session's compiled components into the page, so the viewer
  * draws exactly what the server validated.
+ *
+ * In a browser window the page may evaluate code, and components run
+ * natively. Inside Claude the view runs under a policy that forbids
+ * generating code, so components run in a JavaScript interpreter written
+ * in JavaScript instead: slower, but permitted everywhere.
+ *
+ * Either way components get a Math without randomness and no clock, as
+ * on the server.
  */
 
 import type { LibraryVersion } from "@vizmode/core";
@@ -13,6 +19,7 @@ import {
   isComponent,
   refillLoopBudget,
 } from "@vizmode/scene";
+import Sval from "sval";
 
 const DETERMINISTIC_MATH: Math = Object.freeze(
   Object.assign(Object.create(Math) as Math, {
@@ -23,6 +30,25 @@ const DETERMINISTIC_MATH: Math = Object.freeze(
     },
   }),
 );
+
+/** How components run here: natively, or in the interpreter. */
+export type Execution = "native" | "interpreted";
+
+let execution: Execution | undefined;
+
+/** Whether this page may evaluate code, found out once. */
+export function executionMode(): Execution {
+  if (execution === undefined) {
+    try {
+      // oxlint-disable-next-line typescript/no-implied-eval -- probing whether the page may evaluate code
+      const probe = new Function("return 1") as () => number;
+      execution = probe() === 1 ? "native" : "interpreted";
+    } catch {
+      execution = "interpreted";
+    }
+  }
+  return execution;
+}
 
 const cache = new Map<number, Library>();
 
@@ -45,19 +71,36 @@ export function libraryFor(version: LibraryVersion | undefined): Library {
         `library ${name}: components can import only from "vizmode"`,
       );
     };
-    // The page runs on its own origin; running the session's compiled
-    // components is what it is for.
-    // oxlint-disable-next-line typescript/no-implied-eval
-    const run = new Function(
-      "module",
-      "exports",
-      "require",
-      "Math",
-      "Date",
-      code,
-    ) as (...args: unknown[]) => void;
     refillLoopBudget();
-    run(module, module.exports, require, DETERMINISTIC_MATH, undefined);
+    if (executionMode() === "native") {
+      // oxlint-disable-next-line typescript/no-implied-eval -- running the session's own compiled components is the point
+      const run = new Function(
+        "module",
+        "exports",
+        "require",
+        "Math",
+        "Date",
+        code,
+      ) as (...args: unknown[]) => void;
+      run(module, module.exports, require, DETERMINISTIC_MATH, undefined);
+    } else {
+      // The module runs as a function of its imports, as it does natively,
+      // so its own declarations never collide with them.
+      const interpreter = new Sval({
+        ecmaVer: "latest",
+        sourceType: "script",
+        sandBox: true,
+      });
+      interpreter.import("__vz", {
+        module,
+        exports: module.exports,
+        require,
+        Math: DETERMINISTIC_MATH,
+      });
+      interpreter.run(
+        `(function (module, exports, require, Math, Date) {\n${code}\n})(__vz.module, __vz.exports, __vz.require, __vz.Math, undefined);`,
+      );
+    }
     const exported = module.exports.default;
     if (isComponent(exported)) {
       lib.set(name, exported);

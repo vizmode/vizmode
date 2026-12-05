@@ -74,3 +74,28 @@ Both sandbox variants now pass the e2e.
 **For the next failure.** The server logs each request to `~/.vizmode/logs/server.log`. If the viewer fails to start, it posts the reason to the shell, which shows it in its fallback message.
 
 **Not yet known:** whether this was the only obstacle in Desktop. The user is retrying.
+
+### Desktop allows the view no network at all: the view carries everything (same session)
+
+**The measurement.** On the user's retry after the CORS fix, Desktop showed "the viewer did not answer within 8 seconds". The server's request log held no request from the view. A request of my own did appear, so the logging worked. Desktop's view therefore never reaches `127.0.0.1` at all; the frame is refused before anything is sent. No header can fix that, so framing the local viewer is dead in Desktop.
+
+**The redesign.** The in-chat view now carries the whole viewer.
+- **The session** comes through hidden, app-only tools that the host forwards to the server: `scene_view_state`, `scene_view_asset` (audio in 96 KB base64 pieces), `scene_view_event` and `scene_view_report`. There is no socket, so the view polls for its turn's narration for up to 20 s.
+- **Fonts.** HarfBuzz subsets them to Latin, Greek, punctuation, arrows and maths: 1.4 MB instead of 4 MB.
+- **Maths glyphs.** The common MathJax glyph files are built in; rarer scripts are left out.
+- **Components** run natively where `new Function` is allowed. Where it isn't, they run in `sval`, a JavaScript interpreter written in JavaScript that itself uses no eval. Wrapping each module as a function of its imports avoided a clash ("Identifier 'exports' has already been declared") between the injected globals and esbuild's declarations.
+- **The view** is one 6.3 MB HTML file, 2.4 MB gzipped.
+- **Model context.** It reports how it ran ("components run interpreted") to the server log, and the user's moves both to the model's context and to the server.
+
+**One source abstraction.** A `Source` interface separates the two transports: HTTP plus WebSocket for the browser window, MCP for the in-chat view. The rest of the viewer is shared (`startViewer`).
+
+**Gating the hidden tools.** Hidden tools are registered only for clients that render MCP Apps, or are not Claude Code. Claude Code would otherwise show them to the model as ordinary tools. The server logs what each client advertises.
+
+**Verified** (`e2e/app.e2e.ts`). The test runs Desktop's restrictions in Chrome: an opaque-origin sandbox, `connect-src 'none'`, `frame-src 'none'`, no `unsafe-eval`. It confirms:
+- the view loads the turn over MCP and runs a custom component in the interpreter, then draws it;
+- a slider move reaches both the model's context and `scene_get`;
+- there are no CSP violations and no page errors.
+
+The browser-window e2e still passes.
+
+**Not verified:** Desktop itself (the user retries next); `sval`'s speed on heavy components; and whether Desktop advertises the MCP Apps capability, which the log will show.

@@ -5,7 +5,7 @@
   "description": "The VizMode viewer: a page that plays a session, in a browser window or inside Claude",
   "type": "module",
   "scripts": {
-    "build": "vite build && vite build -c vite.shell.config.ts",
+    "build": "node scripts/subset-fonts.ts && vite build && vite build -c vite.shell.config.ts",
     "dev": "vite build --watch",
     "check": "tsc --noEmit -p tsconfig.json"
   },
@@ -13,9 +13,12 @@
     "@mathjax/mathjax-newcm-font": "^4.1.3",
     "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@vizmode/core": "workspace:*",
-    "@vizmode/scene": "workspace:*"
+    "@vizmode/scene": "workspace:*",
+    "sval": "^0.6.12"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
+    "subset-font": "^2.10.0",
     "vite": "^8.4.1",
     "vite-plugin-singlefile": "^2.3.4"
   }

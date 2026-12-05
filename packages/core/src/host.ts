@@ -88,4 +88,6 @@ export interface Host {
   readonly tts: TTSProvider | null;
   /** Opens or focuses a viewer for the session, when the host can. */
   openViewer?(): Promise<void>;
+  /** Records a diagnostic line, such as what a viewer could not do. */
+  log?(line: string): void;
 }

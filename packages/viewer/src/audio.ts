@@ -14,6 +14,12 @@ export interface ScheduledLine {
 
 export class Narration {
   readonly #ctx = new AudioContext();
+  readonly #fetch: (key: string) => Promise<ArrayBuffer>;
+
+  /** `fetch` gets a narration asset's bytes by key, from wherever the viewer's source keeps them. */
+  constructor(fetch: (key: string) => Promise<ArrayBuffer>) {
+    this.#fetch = fetch;
+  }
   readonly #buffers = new Map<string, Promise<AudioBuffer | null>>();
   #sources: AudioBufferSourceNode[] = [];
   #muted = false;
@@ -44,23 +50,20 @@ export class Narration {
   }
 
   /** Starts fetching and decoding a line's audio. */
-  load(url: string): Promise<AudioBuffer | null> {
-    let p = this.#buffers.get(url);
+  load(key: string): Promise<AudioBuffer | null> {
+    let p = this.#buffers.get(key);
     if (p === undefined) {
-      p = fetch(url)
-        .then((r) =>
-          r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))),
-        )
+      p = this.#fetch(key)
         .then((bytes) => this.#ctx.decodeAudioData(bytes))
         .catch(() => null);
-      this.#buffers.set(url, p);
+      this.#buffers.set(key, p);
     }
     return p;
   }
 
   /** Whether a line's audio has finished decoding. */
-  async ready(urls: readonly string[]): Promise<boolean> {
-    const buffers = await Promise.all(urls.map((u) => this.load(u)));
+  async ready(keys: readonly string[]): Promise<boolean> {
+    const buffers = await Promise.all(keys.map((k) => this.load(k)));
     return buffers.every((b) => b !== null);
   }
 
@@ -70,7 +73,7 @@ export class Narration {
    * under way start part-way through.
    */
   async play(
-    lines: readonly { start: number; url: string | undefined }[],
+    lines: readonly { start: number; audio: string | undefined }[],
     origin: number,
   ): Promise<void> {
     this.stop();
@@ -80,10 +83,10 @@ export class Narration {
     const sources: AudioBufferSourceNode[] = [];
     this.#sources = sources;
     for (const line of lines) {
-      if (line.url === undefined) {
+      if (line.audio === undefined) {
         continue;
       }
-      const buffer = await this.load(line.url);
+      const buffer = await this.load(line.audio);
       if (buffer === null || this.#sources !== sources) {
         continue;
       }

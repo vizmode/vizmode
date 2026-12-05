@@ -10,14 +10,15 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import {
   RESOURCE_MIME_TYPE,
+  getUiCapability,
   registerAppResource,
 } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
-import { Session, registerTools } from "@vizmode/core";
+import { Session, registerTools, registerViewTools } from "@vizmode/core";
 import { loadShaper } from "./fonts.ts";
 import { localHost, ttsFromEnv } from "./host.ts";
-import { LocalServer, VIEWER_DIST } from "./server.ts";
+import { LocalServer, VIEWER_DIST, log as logLine } from "./server.ts";
 
 /** The MCP App resource every scene_beat renders as. */
 export const APP_URI = "ui://vizmode/scene.html";
@@ -51,6 +52,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
     shaper: await loadShaper(),
     channel: server.channel(id),
     tts,
+    log: logLine,
     ...(options.open === false
       ? {}
       : { openViewer: () => openBrowser(viewer()) }),
@@ -75,8 +77,8 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
     },
   );
   // In Claude Desktop and claude.ai, each committed turn renders as an
-  // MCP App: a shell that frames this server's viewer, pinned to the turn.
-  const origins = [url, url.replace("127.0.0.1", "localhost")];
+  // MCP App that carries the whole viewer and gets the session through
+  // hidden view tools, since the host lets it reach nothing else.
   registerAppResource(
     mcp,
     "VizMode scene",
@@ -91,23 +93,25 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
           uri: APP_URI,
           mimeType: RESOURCE_MIME_TYPE,
           text: await fs.readFile(SHELL_HTML, "utf8"),
-          _meta: {
-            ui: {
-              csp: {
-                frameDomains: origins,
-                resourceDomains: origins,
-                connectDomains: [
-                  ...origins,
-                  ...origins.map((o) => o.replace(/^http/, "ws")),
-                ],
-              },
-            },
-          },
         },
       ],
     }),
   );
   registerTools(mcp, session, { viewerUrl: viewer, appResource: APP_URI });
+  // The view's hidden tools only make sense to a client that renders MCP
+  // Apps. Claude Code does not, and would show them to the model as
+  // ordinary tools, so they are left out there.
+  mcp.server.oninitialized = () => {
+    const caps = mcp.server.getClientCapabilities();
+    const client = mcp.server.getClientVersion();
+    const apps = getUiCapability(caps) !== undefined;
+    logLine(
+      `client ${client?.name ?? "?"} ${client?.version ?? ""} ${apps ? "renders MCP Apps" : "does not say it renders MCP Apps"}`,
+    );
+    if (apps || !/claude-code/i.test(client?.name ?? "")) {
+      registerViewTools(mcp, session);
+    }
+  };
   await mcp.connect(new StdioServerTransport());
 }
 

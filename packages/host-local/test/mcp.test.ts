@@ -27,7 +27,8 @@ void suite("vizmode serve over MCP", () => {
       env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
       stderr: "pipe",
     });
-    const client = new Client({ name: "test", version: "0" });
+    // Named as Claude Code is: a client that does not render MCP Apps.
+    const client = new Client({ name: "claude-code", version: "0" });
     await client.connect(transport);
     try {
       const { tools } = await client.listTools();

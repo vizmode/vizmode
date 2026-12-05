@@ -4,3 +4,4 @@ dist/
 .DS_Store
 .vizmode/
 dist-shell/
+packages/viewer/src/fonts-subset/

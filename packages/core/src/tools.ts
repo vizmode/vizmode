@@ -15,7 +15,7 @@ import {
   RESET_PRIMER,
   beatPrimer,
 } from "./primer.ts";
-import type { Session } from "./session.ts";
+import type { Session, ViewerEvent } from "./session.ts";
 import { signature } from "./signature.ts";
 
 export interface ToolOptions {
@@ -247,6 +247,122 @@ export function registerTools(
       };
     },
   );
+}
+
+/** The largest piece of an asset one view call returns, in bytes. */
+const ASSET_CHUNK = 96 * 1024;
+
+/**
+ * Tools only the in-chat view calls, hidden from the model. Through them
+ * the view gets everything it plays without any network of its own:
+ * hosts like Claude Desktop let a view reach its server only this way.
+ */
+export function registerViewTools(server: McpServer, session: Session): void {
+  const hidden = { ui: { visibility: ["app"] } };
+  server.registerTool(
+    "scene_view_state",
+    {
+      title: "VizMode view: session state",
+      description:
+        "For the VizMode view only: the session's beats and components.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true },
+      _meta: hidden,
+    },
+    () => {
+      const r = session.record;
+      const state = {
+        id: r.id,
+        beats: r.beats,
+        libraries: r.libraries,
+        played: r.played,
+        speech: session.host.tts !== null,
+      };
+      return { content: [text("ok")], structuredContent: state };
+    },
+  );
+  server.registerTool(
+    "scene_view_asset",
+    {
+      title: "VizMode view: narration audio",
+      description:
+        "For the VizMode view only: a piece of a session asset, base64.",
+      inputSchema: z.object({
+        key: z.string(),
+        offset: z.number().int().nonnegative().default(0),
+      }),
+      annotations: { readOnlyHint: true },
+      _meta: hidden,
+    },
+    async ({ key, offset }) => {
+      const asset = await session.host.store.getAsset(key);
+      if (asset === null) {
+        return { isError: true, content: [text(`no asset ${key}`)] };
+      }
+      const piece = asset.bytes.subarray(offset, offset + ASSET_CHUNK);
+      return {
+        content: [text("ok")],
+        structuredContent: {
+          type: asset.type,
+          size: asset.bytes.length,
+          offset,
+          data: base64(piece),
+        },
+      };
+    },
+  );
+  server.registerTool(
+    "scene_view_event",
+    {
+      title: "VizMode view: report an interaction",
+      description:
+        "For the VizMode view only: something the user did in the view.",
+      inputSchema: z.object({
+        kind: z.enum([
+          "param",
+          "click",
+          "play",
+          "pause",
+          "seek",
+          "replay",
+          "error",
+        ]),
+        beat: z.string(),
+        param: z.string().optional(),
+        value: z.union([z.number(), z.boolean()]).optional(),
+        node: z.string().optional(),
+        message: z.string().optional(),
+      }),
+      _meta: hidden,
+    },
+    async (event) => {
+      await session.receive({
+        ...stripUndefined(event),
+        at: new Date().toISOString(),
+      } as ViewerEvent);
+      return { content: [text("ok")] };
+    },
+  );
+  server.registerTool(
+    "scene_view_report",
+    {
+      title: "VizMode view: diagnostics",
+      description:
+        "For the VizMode view only: what the view could and could not do.",
+      inputSchema: z.object({ message: z.string() }),
+      _meta: hidden,
+    },
+    ({ message }) => {
+      session.host.log?.(`view: ${message}`);
+      return { content: [text("ok")] };
+    },
+  );
+}
+
+function stripUndefined<T extends object>(o: T): T {
+  return Object.fromEntries(
+    Object.entries(o).filter(([, v]) => v !== undefined),
+  ) as T;
 }
 
 function base64(bytes: Uint8Array): string {

@@ -1,8 +1,9 @@
 /**
- * VizMode as an MCP App, run the way Claude Desktop runs it: a host
- * page uses the SDK's AppBridge to load the scene_beat resource in a
- * sandboxed iframe, under a CSP built from what the resource declares,
- * and hands it the tool's result. Needs Google Chrome.
+ * VizMode as an MCP App, under the restrictions Claude Desktop applies:
+ * the view runs in a sandboxed iframe with an opaque origin, under a
+ * policy that allows no network at all and no generated code. A host
+ * page drives it with the SDK's AppBridge and forwards its tool calls to
+ * the real MCP server, as a host does. Needs Google Chrome.
  *
  *     node --test packages/host-local/e2e/app.e2e.ts
  */
@@ -21,30 +22,36 @@ import { chromium } from "playwright-core";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
-/** The host side: an AppBridge talking to the shell in an iframe. */
+/** What Desktop's sandbox allows: inline scripts and styles, data: images and fonts, nothing else. */
+const POLICY = [
+  "default-src 'none'",
+  "script-src 'unsafe-inline'",
+  "style-src 'unsafe-inline'",
+  "img-src data:",
+  "font-src data:",
+  "media-src data: blob:",
+  "connect-src 'none'",
+  "frame-src 'none'",
+].join("; ");
+
+/** The host side: an AppBridge talking to the view in an iframe. */
 const HOST_SCRIPT = `
 import { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";
 window.contexts = [];
-window.mount = async (html, csp, result) => {
-  const policy = [
-    "default-src 'none'",
-    "script-src 'self' 'unsafe-inline'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
-    "frame-src " + csp.frameDomains.join(" "),
-    "connect-src " + csp.connectDomains.join(" "),
-  ].join("; ");
+window.mount = async (html, policy, result) => {
   const frame = document.createElement("iframe");
-  frame.setAttribute("sandbox", "${process.env.VIZMODE_SANDBOX ?? "allow-scripts allow-same-origin"}");
+  frame.setAttribute("sandbox", "allow-scripts");
   frame.style.width = "960px";
-  frame.style.height = "540px";
+  frame.style.height = "560px";
   frame.srcdoc = html.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">');
   document.body.appendChild(frame);
   await new Promise((r) => frame.addEventListener("load", r, { once: true }));
   const bridge = new AppBridge(null, { name: "test-host", version: "0" }, {
     openLinks: {},
+    serverTools: {},
     updateModelContext: { text: {} },
   }, { hostContext: { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"] } });
+  bridge.oncalltool = (params) => window.callTool(params);
   bridge.onupdatemodelcontext = async (params) => { window.contexts.push(params); return {}; };
   bridge.oninitialized = () => { bridge.sendToolResult(result); };
   await bridge.connect(new PostMessageTransport(frame.contentWindow, frame.contentWindow));
@@ -52,16 +59,43 @@ window.mount = async (html, csp, result) => {
 };
 `;
 
+const COMPONENT = `import { component, z, axes, fn, circle } from "vizmode";
+export default component({
+  props: z.object({ lr: z.number() }),
+  render(p, ctx) {
+    const a = axes({ x: [-3, 3], y: [-0.5, 9], width: 6, height: 4 });
+    const f = fn("x^2", ctx.params);
+    const dots = [];
+    let x = 2.5;
+    for (let i = 0; i < 6; i++) {
+      dots.push(circle(0.08, { key: "d" + i, at: a.map(x, f(x)), fill: "yellow", stroke: null }));
+      x = x - p.lr * 2 * x;
+    }
+    return [a.el, a.plot(f, { key: "curve", color: "blue" }), ...dots];
+  },
+});`;
+
 void suite("MCP App", () => {
-  void test("the scene_beat view frames the viewer and reports back", async () => {
+  void test("the scene_beat view plays the turn with no network and no generated code", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-app-"));
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [cli, "serve", "--no-open", "-s", "app", "--port", "4794"],
+      args: [cli, "serve", "--no-open", "-s", "app", "--port", "0"],
       env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
       stderr: "pipe",
     });
-    const client = new Client({ name: "test-host", version: "0" });
+    const client = new Client(
+      { name: "test-host", version: "0" },
+      {
+        capabilities: {
+          extensions: {
+            "io.modelcontextprotocol/ui": {
+              mimeTypes: ["text/html;profile=mcp-app"],
+            },
+          },
+        },
+      },
+    );
     await client.connect(transport);
     const bundle = await build({
       stdin: {
@@ -75,7 +109,6 @@ void suite("MCP App", () => {
       platform: "browser",
     });
     const hostJs = bundle.outputFiles[0]!.text;
-    // The host page lives on its own origin, as Claude's does.
     const hostServer = http.createServer((req, res) => {
       if (req.url === "/host.js") {
         res.writeHead(200, { "content-type": "text/javascript" });
@@ -94,21 +127,17 @@ void suite("MCP App", () => {
     try {
       const { tools } = await client.listTools();
       const beatTool = tools.find((t) => t.name === "scene_beat")!;
-      const uri = (beatTool._meta as { ui?: { resourceUri?: string } }).ui
-        ?.resourceUri;
+      const uri = (
+        beatTool._meta as { ui?: { resourceUri?: string } } | undefined
+      )?.ui?.resourceUri;
       assert.equal(uri, "ui://vizmode/scene.html");
       const resource = await client.readResource({ uri: uri });
-      const content = resource.contents[0] as unknown as {
-        text: string;
-        _meta: {
-          ui: { csp: { frameDomains: string[]; connectDomains: string[] } };
-        };
-      };
-      assert.match(content.text, /<div id="root">/);
+      const html = (resource.contents[0] as unknown as { text: string }).text;
 
       const committed = await client.callTool({
         name: "scene_beat",
         arguments: {
+          library: { Steps: COMPONENT },
           params: {
             lr: {
               value: 0.3,
@@ -119,40 +148,48 @@ void suite("MCP App", () => {
             },
           },
           script: [
-            { say: "A loss curve." },
-            { add: { id: "loss", use: "Plot", props: { f: "lr * x^2" } } },
+            { say: "A loss curve, and the steps of descent." },
+            { add: { id: "steps", use: "Steps", props: { lr: { $: "lr" } } } },
           ],
         },
       });
-      assert.equal(committed.isError ?? false, false);
+      assert.equal(
+        committed.isError ?? false,
+        false,
+        JSON.stringify(committed.content),
+      );
 
       const page = await browser.newPage({
-        viewport: { width: 1000, height: 600 },
+        viewport: { width: 1000, height: 640 },
       });
       const errors: string[] = [];
+      const violations: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      const consoleLines: string[] = [];
-      page.on("console", (m) => consoleLines.push(`${m.type()}: ${m.text()}`));
-      page.on("requestfailed", (r) =>
-        consoleLines.push(`failed: ${r.url()} ${r.failure()?.errorText ?? ""}`),
+      page.on("console", (m) => {
+        if (/Content Security Policy|Refused to/.test(m.text())) {
+          violations.push(m.text());
+        }
+      });
+      // Tool calls from the view go to the real server, as a host forwards them.
+      await page.exposeFunction(
+        "callTool",
+        (params: { name: string; arguments?: Record<string, unknown> }) =>
+          client.callTool(params),
       );
-      if (process.env.VIZMODE_E2E_DEBUG !== undefined) {
-        process.on("exit", () => console.log(consoleLines.join("\n")));
-      }
       await page.goto("http://127.0.0.1:4795/");
       await page.waitForFunction(
         () => typeof (window as { mount?: unknown }).mount === "function",
       );
       await page.evaluate(
-        ([html, csp, result]) =>
+        ([h, policy, result]) =>
           (
             window as unknown as {
               mount: (...a: unknown[]) => Promise<boolean>;
             }
-          ).mount(html, csp, result),
+          ).mount(h, policy, result),
         [
-          content.text,
-          content._meta.ui.csp,
+          html,
+          POLICY,
           {
             content: committed.content,
             structuredContent: committed.structuredContent,
@@ -160,32 +197,44 @@ void suite("MCP App", () => {
         ] as const,
       );
 
-      // The shell frames the viewer, and the viewer draws the turn.
-      const viewer = await waitForFrame(page, (f) =>
-        f.url().includes("/s/app"),
+      const view = page.frames().find((f) => f !== page.mainFrame())!;
+      const consoleLines: string[] = [];
+      page.on("console", (m) =>
+        consoleLines.push(`${m.type()}: ${m.text().slice(0, 300)}`),
       );
-      await viewer.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length > 0,
+      try {
+        await view.waitForFunction(
+          () => document.body.dataset.state === "ready",
+          null,
+          { timeout: 20000 },
+        );
+      } catch (err) {
+        const state = await view.evaluate(() => ({
+          state: document.body.dataset.state,
+          status: document.querySelector(".status")?.textContent,
+        }));
+        throw new Error(
+          `view not ready: ${JSON.stringify(state)}\n${[...errors, ...violations, ...consoleLines].join("\n")}`,
+          {
+            cause: err,
+          },
+        );
+      }
+      await view.waitForFunction(
+        () => document.querySelectorAll("svg.stage path").length > 6,
         null,
         {
           timeout: 15000,
         },
       );
-      const shell = page
-        .frames()
-        .find((f) => f !== page.mainFrame() && !f.url().includes("/s/app"))!;
-      await shell.waitForFunction(
-        () => document.body.dataset.state === "ready",
-        null,
-        { timeout: 15000 },
-      );
+      await page.waitForTimeout(3000);
       await page.screenshot({
         path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app.png"),
       });
 
-      // Dragging the slider reaches the model's context through the host.
-      await viewer.waitForSelector(".control input[type=range]");
-      await viewer.$eval(".control input[type=range]", (el) => {
+      // Dragging the slider reaches the model's context and the server.
+      await view.waitForSelector(".control input[type=range]");
+      await view.$eval(".control input[type=range]", (el) => {
         const input = el as HTMLInputElement;
         input.value = "1.1";
         input.dispatchEvent(new Event("input"));
@@ -203,7 +252,21 @@ void suite("MCP App", () => {
         JSON.stringify((window as unknown as { contexts: unknown[] }).contexts),
       );
       assert.match(contexts, /the user set lr to 1\.1 \(on b1\)/);
+      const snapshot = await client.callTool({
+        name: "scene_get",
+        arguments: {},
+      });
+      assert.match(JSON.stringify(snapshot.content), /set lr .*1\.1/);
+
+      // The view reported how it ran, to the server's log.
+      const log = await fs.readFile(
+        path.join(home, "logs", "server.log"),
+        "utf8",
+      );
+      assert.match(log, /view: ready: 1 turns, components run interpreted/);
+
       assert.deepEqual(errors, []);
+      assert.deepEqual(violations, []);
     } finally {
       await browser.close();
       await client.close();
@@ -211,22 +274,3 @@ void suite("MCP App", () => {
     }
   });
 });
-
-async function waitForFrame(
-  page: import("playwright-core").Page,
-  match: (f: import("playwright-core").Frame) => boolean,
-): Promise<import("playwright-core").Frame> {
-  for (let i = 0; i < 150; i++) {
-    const f = page.frames().find(match);
-    if (f !== undefined) {
-      return f;
-    }
-    await page.waitForTimeout(100);
-  }
-  throw new Error(
-    `no matching frame; frames: ${page
-      .frames()
-      .map((f) => f.url())
-      .join(", ")}`,
-  );
-}

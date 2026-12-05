@@ -1,0 +1,34 @@
+/**
+ * Where a viewer gets its session: the beats, the narration audio, live
+ * updates, and where it sends what the user does. The browser page
+ * talks to the local server over HTTP and a WebSocket; the in-chat view
+ * talks to the MCP server through the host, the only way hosts like
+ * Claude Desktop let it reach its server.
+ */
+
+import type {
+  BeatEntry,
+  LibraryVersion,
+  ViewerEvent,
+  ViewerMessage,
+} from "@vizmode/core";
+
+export interface SessionState {
+  readonly id: string;
+  readonly beats: readonly BeatEntry[];
+  readonly libraries: readonly LibraryVersion[];
+  readonly played: readonly string[];
+  /** Whether the session speaks; without it there is no narration to wait for. */
+  readonly speech: boolean;
+}
+
+export interface Source {
+  state(): Promise<SessionState>;
+  /** A narration asset's bytes. */
+  audio(key: string): Promise<ArrayBuffer>;
+  /** Live messages; `onOpen` runs on every (re)connection, to catch up. */
+  listen(onMessage: (m: ViewerMessage) => void, onOpen: () => void): void;
+  send(event: Omit<ViewerEvent, "at">): void;
+  /** Diagnostics for whoever runs the server. */
+  report(message: string): void;
+}

@@ -11,7 +11,7 @@ import type { BeatEntry, LibraryVersion } from "@vizmode/core";
 import type { PlayFrame, PlayMode, Player } from "@vizmode/scene";
 import { timingFromAlignment } from "@vizmode/scene";
 import type { Narration } from "./audio.ts";
-import type { Connection } from "./connection.ts";
+import type { Source } from "./source.ts";
 import { libraryFor } from "./library.ts";
 import type { Renderer } from "./renderer.ts";
 
@@ -38,7 +38,7 @@ export class Playback {
   readonly entries: BeatEntry[] = [];
   readonly #narration: Narration;
   readonly #renderer: Renderer;
-  readonly #connection: Connection;
+  readonly #connection: Source;
   readonly #view: PlaybackView;
   #run: Run | null = null;
   #held = -1;
@@ -50,7 +50,7 @@ export class Playback {
     player: Player,
     narration: Narration,
     renderer: Renderer,
-    connection: Connection,
+    connection: Source,
     view: PlaybackView,
   ) {
     this.player = player;
@@ -97,7 +97,7 @@ export class Playback {
         timingFromAlignment(line.text, line.alignment),
       );
       if (line.audio !== undefined) {
-        void this.#narration.load(this.#connection.asset(line.audio));
+        void this.#narration.load(line.audio);
       }
     }
   }
@@ -160,10 +160,7 @@ export class Playback {
         const line = entry.lines.find((x) => x.id === l.id);
         return {
           start: l.start + cut,
-          url:
-            line?.audio === undefined
-              ? undefined
-              : this.#connection.asset(line.audio),
+          audio: line?.audio,
         };
       }),
       run.origin,
@@ -196,11 +193,11 @@ export class Playback {
       this.#view.status("narration is on its way…");
       await new Promise((r) => setTimeout(r, 100));
     }
-    const urls = entry.lines.flatMap((l) =>
-      l.audio === undefined ? [] : [this.#connection.asset(l.audio)],
+    const keys = entry.lines.flatMap((l) =>
+      l.audio === undefined ? [] : [l.audio],
     );
     await Promise.race([
-      this.#narration.ready(urls),
+      this.#narration.ready(keys),
       new Promise((r) => setTimeout(r, NARRATION_WAIT)),
     ]);
     this.#view.status(null);
