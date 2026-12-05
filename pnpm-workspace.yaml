@@ -3,3 +3,4 @@ packages:
 allowBuilds:
   esbuild: true
   "@resvg/resvg-js": true
+  workerd: set this to true or false

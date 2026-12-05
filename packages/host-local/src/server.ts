@@ -9,6 +9,7 @@
 
 import fs from "node:fs/promises";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type {
@@ -136,6 +137,7 @@ export class LocalServer {
   }
 
   #connect(id: string, ws: WebSocket): void {
+    log(`websocket ${id}`);
     const channel = this.channel(id);
     channel.sockets.add(ws);
     ws.on("close", () => channel.sockets.delete(ws));
@@ -160,6 +162,23 @@ export class LocalServer {
     const url = new URL(req.url ?? "/", "http://localhost");
     const p = url.pathname;
     let m: RegExpExecArray | null;
+    log(`${req.method ?? "?"} ${p} origin=${req.headers.origin ?? "-"}`);
+    // Inside Claude the viewer is framed in a sandbox with an opaque
+    // origin, so everything it loads from here is a cross-origin request
+    // to a local address. Allow it, and tell Chromium's private-network
+    // check the same.
+    res.setHeader("access-control-allow-origin", "*");
+    res.setHeader("access-control-allow-private-network", "true");
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, {
+        "access-control-allow-methods": "GET, OPTIONS",
+        "access-control-allow-headers":
+          req.headers["access-control-request-headers"] ?? "*",
+        "access-control-max-age": "600",
+      });
+      res.end();
+      return;
+    }
     if (p === "/") {
       res.writeHead(302, {
         location: `/s/${[...this.#live.keys()][0] ?? "dev"}`,
@@ -249,6 +268,26 @@ export class LocalServer {
       );
     }
   }
+}
+
+/**
+ * Appends to ~/.vizmode/logs/server.log (or $VIZMODE_HOME/logs): what
+ * viewers asked for, for diagnosing hosts that frame the viewer.
+ */
+function log(line: string): void {
+  const dir = path.join(
+    process.env.VIZMODE_HOME ?? path.join(os.homedir(), ".vizmode"),
+    "logs",
+  );
+  void fs
+    .mkdir(dir, { recursive: true })
+    .then(() =>
+      fs.appendFile(
+        path.join(dir, "server.log"),
+        `${new Date().toISOString()} ${process.pid} ${line}\n`,
+      ),
+    )
+    .catch(() => undefined);
 }
 
 function safeJoin(root: string, rel: string): string {

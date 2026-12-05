@@ -35,7 +35,7 @@ window.mount = async (html, csp, result) => {
     "connect-src " + csp.connectDomains.join(" "),
   ].join("; ");
   const frame = document.createElement("iframe");
-  frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+  frame.setAttribute("sandbox", "${process.env.VIZMODE_SANDBOX ?? "allow-scripts allow-same-origin"}");
   frame.style.width = "960px";
   frame.style.height = "540px";
   frame.srcdoc = html.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">');
@@ -131,6 +131,14 @@ void suite("MCP App", () => {
       });
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
+      const consoleLines: string[] = [];
+      page.on("console", (m) => consoleLines.push(`${m.type()}: ${m.text()}`));
+      page.on("requestfailed", (r) =>
+        consoleLines.push(`failed: ${r.url()} ${r.failure()?.errorText ?? ""}`),
+      );
+      if (process.env.VIZMODE_E2E_DEBUG !== undefined) {
+        process.on("exit", () => console.log(consoleLines.join("\n")));
+      }
       await page.goto("http://127.0.0.1:4795/");
       await page.waitForFunction(
         () => typeof (window as { mount?: unknown }).mount === "function",

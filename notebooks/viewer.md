@@ -57,3 +57,20 @@ This matters in practice, because Claude commits the first beat the moment the w
   - a slider drag reaches the host as "the user set lr to 1.1 (on b1)".
 - **Round slider steps.** The test found 1.1 snapping to 1.098, because the default step was range/200 = 0.006. Steps now default to a round 1, 2 or 5 × 10ⁿ.
 - **Not verified:** Claude Desktop itself. Whether its sandbox allows framing `http://127.0.0.1` is the one open fact. If it doesn't, the shell shows its fallback link, and the inlined viewer with server-side evaluation from `PLAN.md` gets built.
+
+### Claude Desktop's first try: "The scene could not be shown here" (same session)
+
+The user ran the gradient-descent prompt in the Claude Code tab of Claude Desktop. Desktop rendered the shell, but the framed viewer never reported ready, so the shell fell back.
+
+I reproduced the failure in the app e2e by sandboxing the shell's iframe without `allow-same-origin`, as Desktop evidently does. Nested frames inherit that sandbox, so the viewer's origin becomes opaque (`null`). The viewer's own module script is then a cross-origin request, and the console showed: `Access to script at 'http://127.0.0.1:4794/viewer/assets/index-….js' from origin 'null' has been blocked by CORS policy`.
+
+**The fix.** Every response now carries:
+- `Access-Control-Allow-Origin: *`;
+- `Access-Control-Allow-Private-Network: true`, for Chromium's local-network check;
+- and OPTIONS preflights are answered.
+
+Both sandbox variants now pass the e2e.
+
+**For the next failure.** The server logs each request to `~/.vizmode/logs/server.log`. If the viewer fails to start, it posts the reason to the shell, which shows it in its fallback message.
+
+**Not yet known:** whether this was the only obstacle in Desktop. The user is retrying.

@@ -59,9 +59,11 @@ let captionsOn = true;
 const libraries = new Map<number, LibraryVersion>();
 
 void boot().catch((err: unknown) => {
-  setStatus(
-    `could not open the session: ${err instanceof Error ? err.message : String(err)}`,
-  );
+  const message = err instanceof Error ? err.message : String(err);
+  setStatus(`could not open the session: ${message}`);
+  if (embedded) {
+    window.parent.postMessage({ vizmode: "error", message }, "*");
+  }
 });
 
 async function boot(): Promise<void> {

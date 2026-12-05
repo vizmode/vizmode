@@ -76,7 +76,7 @@ function show(url: string): void {
     void app.requestDisplayMode({ mode });
   };
   root.replaceChildren(frame, full);
-  const timer = setTimeout(fallback, READY_TIMEOUT);
+  const timer = setTimeout(() => fallback(), READY_TIMEOUT);
   window.addEventListener("message", (e: MessageEvent) => {
     if (e.source !== frame.contentWindow) {
       return;
@@ -85,14 +85,19 @@ function show(url: string): void {
     if (data?.vizmode === "ready") {
       clearTimeout(timer);
       document.body.dataset.state = "ready";
+    } else if (data?.vizmode === "error") {
+      clearTimeout(timer);
+      fallback(
+        String((data as { message?: unknown }).message ?? "unknown error"),
+      );
     } else if (data?.vizmode === "event") {
       void report((data as ViewerEventMessage).event);
     }
   });
 }
 
-/** The framed viewer never answered: offer to open it as a page instead. */
-function fallback(): void {
+/** The framed viewer failed or never answered: offer to open it as a page instead. */
+function fallback(reason = "the viewer did not answer within 8 seconds"): void {
   if (viewerUrl === null) {
     return;
   }
@@ -101,7 +106,7 @@ function fallback(): void {
   const box = document.createElement("div");
   box.className = "fallback";
   const text = document.createElement("p");
-  text.textContent = "The scene could not be shown here.";
+  text.textContent = `The scene could not be shown here (${reason}).`;
   const open = document.createElement("button");
   open.textContent = "Open the scene";
   open.onclick = () => void app.openLink({ url });
