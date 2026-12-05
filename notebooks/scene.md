@@ -18,7 +18,7 @@
 
 ### Fonts
 
-The fonts are bundled in `packages/scene/fonts` with their licence files. The New Computer Modern files used (Book, BookItalic, Bold) are under the GUST licence. The GPL'd NewCM10-Regular is deliberately not used. The machine's SF fonts can't be redistributed.
+The fonts are bundled in `packages/scene/fonts` with their license files. The New Computer Modern files used (Book, BookItalic, Bold) are under the GUST license. The GPL'd NewCM10-Regular is deliberately not used. The machine's SF fonts can't be redistributed.
 
 | face | file |
 |---|---|
@@ -38,7 +38,7 @@ The fonts are bundled in `packages/scene/fonts` with their licence files. The Ne
 ### Decisions made while building
 
 - **Marks carry local geometry plus a matrix.** The SVG writer transforms the geometry into screen space before writing it, so stroke widths don't scale with a node.
-- **Scene space** is y-up, 16 × 9 units, with the origin at the centre. The default stroke is 0.04 units and the default text size 0.42.
+- **Scene space** is y-up, 16 × 9 units, with the origin at the center. The default stroke is 0.04 units and the default text size 0.42.
 - **Paint.**
   - `color` defaults both the stroke of paths and the fill of text.
   - `fill` and `stroke` override it.
@@ -59,7 +59,7 @@ The fonts are bundled in `packages/scene/fonts` with their licence files. The Ne
 The first full scene was a title, a Plot of x², a Dot positioned by an expression over `@plot.origin`, an equation beside the plot, a note below the equation showing a param, and an arrow from the note to the equation's η term.
 
 - **Speed.** It evaluated in 56 ms cold and 1.6 ms warm (70 marks). Warm evaluation is fast enough to re-run every frame while a slider is dragged.
-- **Accuracy.** A test interpolates the drawn curve at the dot's x and checks the dot's centre lies on it. They agree within 2e-3 units. The first impression that the dot sat off the curve came from my eye, not the geometry.
+- **Accuracy.** A test interpolates the drawn curve at the dot's x and checks the dot's center lies on it. They agree within 2e-3 units. The first impression that the dot sat off the curve came from my eye, not the geometry.
 
 ### What the tests found
 
@@ -84,7 +84,7 @@ While designing the fold I replaced the brief's separate `patch` and `timeline` 
 ### How a moment is built
 
 - **Two scenes per moment.** "Done" has every change that has finished. "Target" adds the changes in flight. An animated param takes its in-between value in both, so everything that reads it is evaluated at that value. A test checks a dot reading `x` stays on its parabola mid-animation.
-- **Prop blending.** A `set` in flight blends props: the evaluator's new `blend` option resolves the props at both ends (expressions included) and interpolates numbers, lists, colours and objects with matching keys. A node whose props can't interpolate (a changed string), or whose component, placement, opacity or z changed, morphs its marks instead. Its marks are matched by key, with the outlines aligned once and cached, transforms blended through rotation and scale, and colours blended in Oklab.
+- **Prop blending.** A `set` in flight blends props: the evaluator's new `blend` option resolves the props at both ends (expressions included) and interpolates numbers, lists, colors and objects with matching keys. A node whose props can't interpolate (a changed string), or whose component, placement, opacity or z changed, morphs its marks instead. Its marks are matched by key, with the outlines aligned once and cached, transforms blended through rotation and scale, and colors blended in Oklab.
 - **Entrances.** Added nodes arrive with the change's entrance. "auto" writes glyphs, draws bare strokes and fades filled shapes. Removed nodes fade out.
 - **Scene cuts.** In sequence, an opening beat plays a 1.1 s cut first. The old scene leaves (fade, slide, zoom or cut), and carried nodes morph to where they start in the new scene. Played alone, the new scene starts clean.
 

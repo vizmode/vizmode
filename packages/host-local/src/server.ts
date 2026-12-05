@@ -18,6 +18,7 @@ import type {
   ViewerEvent,
   ViewerMessage,
 } from "@vizmode/core";
+import { playedBeats } from "@vizmode/core";
 import { WebSocketServer } from "ws";
 import type { WebSocket } from "ws";
 import { FONT_DIR } from "./fonts.ts";
@@ -203,9 +204,11 @@ export class LocalServer {
       return;
     }
     if ((m = /^\/api\/sessions\/([\w-]+)$/.exec(p)) !== null) {
+      const store =
+        this.#live.get(m[1]!)?.session.host.store ??
+        new FileStore(m[1]!, this.#options.root);
       const record =
-        this.#live.get(m[1]!)?.session.record ??
-        (await new FileStore(m[1]!, this.#options.root).load());
+        this.#live.get(m[1]!)?.session.record ?? (await store.load());
       if (record === null) {
         res.writeHead(404, { "content-type": "application/json" });
         res.end(JSON.stringify({ error: `no session ${m[1]!}` }));
@@ -220,7 +223,7 @@ export class LocalServer {
           id: record.id,
           beats: record.beats,
           libraries: record.libraries,
-          played: record.played,
+          played: playedBeats(await store.readEvents()),
           speech: this.#live.get(m[1]!)?.session.host.tts != null,
         }),
       );

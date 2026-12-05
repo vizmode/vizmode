@@ -33,7 +33,7 @@ export interface ComponentSpec<P> {
    * A fixed layout box `[x0, y0, x1, y1]` in the component's own
    * coordinates. Placement uses it instead of what was drawn, so a
    * drawing that grows or shrinks with a param does not move its
-   * neighbours.
+   * neighbors.
    */
   bounds?(
     props: P,

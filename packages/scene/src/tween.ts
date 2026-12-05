@@ -3,10 +3,10 @@
  *
  * A mark present in both frames morphs: its outline is aligned once and
  * interpolated, its transform blends through rotation and scale, and its
- * paint blends in a perceptual colour space. A mark only in the first
+ * paint blends in a perceptual color space. A mark only in the first
  * frame leaves; a mark only in the second arrives. How it arrives
  * depends on the change's entrance: fading, drawing its stroke on,
- * growing from its centre, or writing glyph by glyph.
+ * growing from its center, or writing glyph by glyph.
  */
 
 import type { Entrance, Ease } from "./beat.ts";
@@ -197,7 +197,7 @@ function drawOn(m: Mark, t: number): Mark | null {
     return { ...m, path };
   }
   // A filled shape with no stroke of its own is traced with a thin line
-  // in its fill colour, then filled.
+  // in its fill color, then filled.
   const outline = m.stroke ?? m.fill;
   return {
     ...m,

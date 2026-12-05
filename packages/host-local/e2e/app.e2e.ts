@@ -263,7 +263,7 @@ void suite("MCP App", () => {
         path.join(home, "logs", "server.log"),
         "utf8",
       );
-      assert.match(log, /view: ready: 1 turns, components run interpreted/);
+      assert.match(log, /view app: ready: 1 turns, components run interpreted/);
 
       assert.deepEqual(errors, []);
       assert.deepEqual(violations, []);

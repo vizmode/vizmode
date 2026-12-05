@@ -6,7 +6,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { SessionRecord, SessionStore } from "@vizmode/core";
+import type { SessionRecord, SessionStore, ViewerEvent } from "@vizmode/core";
 
 export function sessionsDir(): string {
   return process.env.VIZMODE_HOME !== undefined
@@ -70,6 +70,42 @@ export class FileStore implements SessionStore {
       }
       throw err;
     }
+  }
+
+  /** Events go to events.jsonl, one per line: appends from several processes do not collide. */
+  async appendEvent(event: ViewerEvent): Promise<void> {
+    await fs.mkdir(this.dir, { recursive: true });
+    await fs.appendFile(
+      path.join(this.dir, "events.jsonl"),
+      `${JSON.stringify(event)}\n`,
+    );
+  }
+
+  async readEvents(): Promise<ViewerEvent[]> {
+    let text: string;
+    try {
+      text = await fs.readFile(path.join(this.dir, "events.jsonl"), "utf8");
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+        return [];
+      }
+      throw err;
+    }
+    const out: ViewerEvent[] = [];
+    for (const line of text.split("\n")) {
+      if (line.trim() !== "") {
+        try {
+          out.push(JSON.parse(line) as ViewerEvent);
+        } catch {
+          // A line cut short by a crash is skipped.
+        }
+      }
+    }
+    return out;
+  }
+
+  async clearEvents(): Promise<void> {
+    await fs.rm(path.join(this.dir, "events.jsonl"), { force: true });
   }
 
   #asset(key: string): string {

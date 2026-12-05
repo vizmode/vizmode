@@ -47,7 +47,7 @@ export interface NodeInfo {
   readonly fixed: boolean;
 }
 
-/** The camera, resolved to a centre, a zoom and a rotation. */
+/** The camera, resolved to a center, a zoom and a rotation. */
 export interface View {
   readonly center: Vec;
   readonly zoom: number;

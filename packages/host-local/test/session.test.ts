@@ -152,7 +152,7 @@ export default component({ props: z.object({}), render: () => circle(Math.random
     assert.equal(s.record.beats.length, 1);
   });
 
-  void test("speaks each line with its neighbours as context and tells viewers", async () => {
+  void test("speaks each line with its neighbors as context and tells viewers", async () => {
     const calls: { text: string; previous?: string; next?: string }[] = [];
     const fake: TTSProvider = {
       voiceKey: "fake",
@@ -207,12 +207,12 @@ export default component({ props: z.object({}), render: () => circle(Math.random
         at: new Date().toISOString(),
       });
     }
-    const first = s.snapshot();
+    const first = await s.snapshot();
     assert.match(
       first,
       /the viewer, since you last looked:\n {2}set lr 1\.3 \(on b1, 3 moves\)/,
     );
-    assert.doesNotMatch(s.snapshot(), /since you last looked/);
+    assert.doesNotMatch(await s.snapshot(), /since you last looked/);
   });
 
   void test("renders a frame of any step of any beat", async () => {

@@ -77,7 +77,7 @@ void suite("morph", () => {
     assert.ok(grown.x1 - grown.x0 < 1e-9, "the added subpath starts collapsed");
     assert.ok(
       Math.abs((grown.x0 + grown.x1) / 2 - 5) < 0.1,
-      "at the centre of what it grows into",
+      "at the center of what it grows into",
     );
     assert.equal(to[1]!.pts.length, from[1]!.pts.length);
   });

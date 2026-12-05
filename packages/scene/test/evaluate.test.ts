@@ -377,7 +377,7 @@ void suite("evaluateScene", () => {
     );
   });
 
-  void test("colours TeX terms by key", () => {
+  void test("colors TeX terms by key", () => {
     const f = run(
       scene([
         {

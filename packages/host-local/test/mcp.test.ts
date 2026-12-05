@@ -112,4 +112,60 @@ void suite("vizmode serve over MCP", () => {
       await client.close();
     }
   });
+
+  void test("serves a session's view from another process than the one that committed it", async () => {
+    // Claude Desktop starts more than one server process and may send the
+    // view's calls to a different one than the call that made the turn.
+    const ui = {
+      extensions: {
+        "io.modelcontextprotocol/ui": {
+          mimeTypes: ["text/html;profile=mcp-app"],
+        },
+      },
+    };
+    const start = async (name: string) => {
+      const t = new StdioClientTransport({
+        command: process.execPath,
+        args: [cli, "serve", "--no-open", "--port", "0"],
+        env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+        stderr: "pipe",
+      });
+      const c = new Client({ name, version: "0" }, { capabilities: ui });
+      await c.connect(t);
+      return c;
+    };
+    const a = await start("claude-ai");
+    const b = await start("local-agent-mode");
+    try {
+      const committed = await a.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [{ say: "One dot." }, { add: { id: "dot", use: "Dot" } }],
+        },
+      });
+      const session = (committed.structuredContent as { session: string })
+        .session;
+      const state = await b.callTool({
+        name: "scene_view_state",
+        arguments: { session },
+      });
+      assert.deepEqual(
+        (state.structuredContent as { beats: { id: string }[] }).beats.map(
+          (x) => x.id,
+        ),
+        ["b1"],
+      );
+      await b.callTool({
+        name: "scene_view_event",
+        arguments: { session, kind: "param", beat: "b1", param: "x", value: 2 },
+      });
+      assert.match(
+        textOf(await a.callTool({ name: "scene_get", arguments: {} })),
+        /set x 2 \(on b1\)/,
+      );
+    } finally {
+      await a.close();
+      await b.close();
+    }
+  });
 });

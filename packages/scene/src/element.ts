@@ -13,7 +13,7 @@ export type LineCap = "butt" | "round" | "square";
 export type LineJoin = "miter" | "round" | "bevel";
 
 /**
- * Paint, inherited from enclosing groups. Colours are palette names or
+ * Paint, inherited from enclosing groups. Colors are palette names or
  * CSS hex. `null` turns a fill or stroke off.
  */
 export interface Style {
@@ -72,7 +72,7 @@ export interface MathElement extends Style, Placement {
   readonly kind: "math";
   /**
    * TeX. `\cssId{key}{…}` gives a term a key, so it can be morphed,
-   * coloured or pointed at on its own.
+   * colored or pointed at on its own.
    */
   readonly tex: string;
   readonly size?: number;
@@ -80,7 +80,7 @@ export interface MathElement extends Style, Placement {
   readonly valign?: VAlign;
   /** Display style (large operators, stacked limits). On by default. */
   readonly display?: boolean;
-  /** Colours for terms keyed with `\cssId`, by key. */
+  /** Colors for terms keyed with `\cssId`, by key. */
   readonly colors?: Readonly<Record<string, string>>;
 }
 

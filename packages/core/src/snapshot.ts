@@ -72,7 +72,7 @@ export function snapshot(s: SnapshotInput): string {
   }
   if (s.scene.nodes.length > 0) {
     out.push(
-      "nodes (in draw order; boxes are x0,y0..x1,y1 in a 16×9 frame centred on 0,0):",
+      "nodes (in draw order; boxes are x0,y0..x1,y1 in a 16×9 frame centered on 0,0):",
     );
     const width = Math.max(...s.scene.nodes.map((n) => n.id.length));
     for (const node of s.scene.nodes) {
@@ -149,7 +149,7 @@ function describePlace(p: Place): string {
     return `at frame ${p.at}`;
   }
   if ("center" in p) {
-    return `centred at ${num(p.center[0])},${num(p.center[1])}`;
+    return `centered at ${num(p.center[0])},${num(p.center[1])}`;
   }
   if ("width" in p) {
     return `width ${num(p.width)}`;

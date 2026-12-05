@@ -1,7 +1,7 @@
 /**
  * Points, affine matrices and boxes in scene coordinates.
  *
- * Scene space is y-up with its origin at the centre of the frame. The
+ * Scene space is y-up with its origin at the center of the frame. The
  * logical frame is 16 units wide and 9 tall, whatever the viewport.
  */
 
@@ -28,7 +28,7 @@ export const FRAME_WIDTH = 16;
 /** The logical frame's height in scene units. */
 export const FRAME_HEIGHT = 9;
 
-/** The frame as a box centred on the origin. */
+/** The frame as a box centered on the origin. */
 export const FRAME: Box = {
   x0: -FRAME_WIDTH / 2,
   y0: -FRAME_HEIGHT / 2,

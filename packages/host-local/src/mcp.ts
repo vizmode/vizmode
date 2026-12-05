@@ -6,6 +6,7 @@
  */
 
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import {
@@ -19,6 +20,7 @@ import { Session, registerTools, registerViewTools } from "@vizmode/core";
 import { loadShaper } from "./fonts.ts";
 import { localHost, ttsFromEnv } from "./host.ts";
 import { LocalServer, VIEWER_DIST, log as logLine } from "./server.ts";
+import { FileStore } from "./store.ts";
 
 /** The MCP App resource every scene_beat renders as. */
 export const APP_URI = "ui://vizmode/scene.html";
@@ -109,16 +111,21 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       `client ${client?.name ?? "?"} ${client?.version ?? ""} ${apps ? "renders MCP Apps" : "does not say it renders MCP Apps"}`,
     );
     if (apps || !/claude-code/i.test(client?.name ?? "")) {
-      registerViewTools(mcp, session);
+      registerViewTools(mcp, session, (other) => new FileStore(other));
     }
   };
   await mcp.connect(new StdioServerTransport());
 }
 
+/**
+ * A new session's name: when it started, then a random suffix, because
+ * hosts start several server processes within the same second.
+ */
 function newSessionId(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  return `${stamp}-${randomBytes(2).toString("hex")}`;
 }
 
 /** Opens a URL in the default browser, without waiting for it. */

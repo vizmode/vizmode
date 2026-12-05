@@ -542,7 +542,7 @@ function resolveProps(
 
 /**
  * Interpolates two resolved prop values: numbers, lists of the same
- * length, colours, and objects with the same keys. Anything else that
+ * length, colors, and objects with the same keys. Anything else that
  * differs cannot interpolate, and `ok` is false.
  */
 export function lerpValue(
@@ -649,7 +649,7 @@ export function boxPoint(box: Box, name: string): Vec | undefined {
 
 /**
  * Reads `@id.path`: a box point, a component anchor, a TeX term (its
- * centre, or a point of its box), `width` or `height`, and optionally a
+ * center, or a point of its box), `width` or `height`, and optionally a
  * trailing `.x` or `.y`.
  */
 function readAnchor(
@@ -1027,7 +1027,7 @@ export function suggest(name: string, candidates: readonly string[]): string {
     : "";
 }
 
-/** Edit distance counting a swap of two neighbours as one edit, as typos go. */
+/** Edit distance counting a swap of two neighbors as one edit, as typos go. */
 function editDistance(a: string, b: string): number {
   const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) =>
     Array.from({ length: b.length + 1 }, (_, j) =>

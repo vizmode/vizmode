@@ -37,7 +37,7 @@ Timing has no seconds. A change happens during the most recent say before it, st
 
 NODES
 {"id": "ball", "use": "Dot", "props": {…}, "place"?: relation | [relations], "fixed"?: true, "z"?: n, "opacity"?: n}
-The frame is 16 wide and 9 tall, origin at the centre, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
+The frame is 16 wide and 9 tall, origin at the center, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
 Place nodes with relations, not coordinates:
   {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5}   ← against the frame
   {"beside": id, "side"?: "right"|"left"|"above"|"below", "gap"?: 0.4, "align"?: "center"|"start"|"end"}
@@ -46,11 +46,11 @@ Place nodes with relations, not coordinates:
   Any id above may name a Math node's keyed term, "eq.lr", to place a label against that term.
   {"width": n} | {"height": n} | {"scale": n} | {"sameScale": id}
   {"center": [x, y]}   ← only when nothing else fits
-One relation per axis. A node with no relation stays where its component draws it, which for most is centred on 0,0.
+One relation per axis. A node with no relation stays where its component draws it, which for most is centered on 0,0.
 
 EXPRESSIONS
 Any prop may be {"$": "…"}: params by name ("lr * 10"), points of other nodes ("@bowl.top", "@eq.lr.bottom + [0, -0.1]"), [x, y] vector maths, sin cos tan sqrt abs exp log min max clamp lerp len dist norm polar round str fixed, PI, comparisons, a ? b : c, and "text " + value.
-Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its centre, @eq.lr.top its top). Append .x or .y for one coordinate. A node may not read itself. Relations take ids and numbers only; to follow a point, compute a prop from it.
+Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its center, @eq.lr.top its top). Append .x or .y for one coordinate. A node may not read itself. Relations take ids and numbers only; to follow a point, compute a prop from it.
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 
 STANDARD COMPONENTS
@@ -63,7 +63,7 @@ When the standard set cannot say it, write a component and use it like any other
     describe: "A loss curve with a ball at x.",
     props: z.object({ f: z.string().default("x^2"), x: z.number(), size: z.tuple([z.number(), z.number()]).default([6, 4]) }),
     render(p, ctx) {
-      const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1], xLabel: "\\theta" });   // centred on 0,0
+      const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1], xLabel: "\\theta" });   // centered on 0,0
       const f = fn(p.f, ctx.params);
       return [a.el, a.plot(f, { key: "curve", color: "blue" }), circle(0.12, { key: "ball", at: a.map(p.x, f(p.x)), fill: "yellow", stroke: null })];
     },
@@ -71,19 +71,19 @@ When the standard set cannot say it, write a component and use it like any other
       const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1] });
       return { ball: a.map(p.x, fn(p.f, ctx.params)(p.x)) };
     },
-    bounds(p) { return [-p.size[0] / 2, -p.size[1] / 2, p.size[0] / 2, p.size[1] / 2]; },   // optional: a fixed layout box, so a drawing that changes with a param does not move its neighbours
+    bounds(p) { return [-p.size[0] / 2, -p.size[1] / 2, p.size[0] / 2, p.size[1] / 2]; },   // optional: a fixed layout box, so a drawing that changes with a param does not move its neighbors
   });
 Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke, width, dash, opacity, and are drawn in the order returned:
   path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points) rect(w, h, {radius}) circle(r) arc(r, a0, a1)
   arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
   group({style}, [children]) use("Component", props)
-  An arrow's bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc. math(…) takes colors: {termKey: colour}.
+  An arrow's bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc. math(…) takes colors: {termKey: color}.
 Helpers:
   axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, style)}
   fn("formula in x", ctx.params) returns (x) => number
-  vec.add sub scale lerp len dist norm perp rotate polar; mix(colour1, colour2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
-Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode"). Draw centred on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
-Colours: ink white grey blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". The background is near-black.
+  vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
+Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode"). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
+Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". The background is dark gray (#191919, Claude's own).
 
 STYLE
 One idea per beat, in three to six lines. Say what the picture shows as it appears: tie each change to the word that names it. Prefer motion and labels to sentences on screen. Move and reuse what is there rather than clearing the scene; open a new scene only for a new subject.

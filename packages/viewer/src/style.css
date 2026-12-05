@@ -1,11 +1,11 @@
 /* The scene is the content; chrome stays out of its way. */
 
 :root {
-  --bg: #111318;
+  --bg: #191919;
   --ink: #f1efe8;
   --dim: rgba(241, 239, 232, 0.55);
   --faint: rgba(241, 239, 232, 0.14);
-  --panel: rgba(22, 24, 30, 0.92);
+  --panel: rgba(36, 36, 36, 0.94);
   --accent: #58a6e8;
   color-scheme: dark;
 }
@@ -52,7 +52,7 @@ body {
   max-width: min(900px, 86vw);
   padding: 6px 14px;
   border-radius: 8px;
-  background: rgba(10, 11, 14, 0.62);
+  background: rgba(14, 14, 14, 0.66);
   color: var(--dim);
   font-size: clamp(13px, 1.7vw, 18px);
   line-height: 1.4;
@@ -204,7 +204,7 @@ body {
   border: 0;
   border-radius: 999px;
   background: rgba(241, 239, 232, 0.94);
-  color: #111318;
+  color: #191919;
   font:
     600 17px "Inter",
     system-ui,

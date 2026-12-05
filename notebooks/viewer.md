@@ -34,7 +34,7 @@ This matters in practice, because Claude commits the first beat the moment the w
   - `scene_check` commits nothing;
   - `scene_beat` commits, and is rejected with a suggestion on a typo;
   - `scene_get`, `scene_frame` and `scene_library` answer.
-- **The live loop** (`host-local/e2e/live.e2e.ts`, opt-in, needs Chrome). The viewer is opened, then a beat is committed over MCP. The page receives it live, fetches both lines of real ElevenLabs narration, draws the plot on at "bowl", writes the equation at "step" with η coloured by `colors`, and places the note against the η term. It runs with no page errors.
+- **The live loop** (`host-local/e2e/live.e2e.ts`, opt-in, needs Chrome). The viewer is opened, then a beat is committed over MCP. The page receives it live, fetches both lines of real ElevenLabs narration, draws the plot on at "bowl", writes the equation at "step" with η colored by `colors`, and places the note against the η term. It runs with no page errors.
 - **In real Chrome**, the probe's 10-beat session renders, and a narrated turn of the dev session plays with captions lit word by word on the audio clock.
 
 ### Not verified
@@ -99,3 +99,21 @@ Both sandbox variants now pass the e2e.
 The browser-window e2e still passes.
 
 **Not verified:** Desktop itself (the user retries next); `sval`'s speed on heavy components; and whether Desktop advertises the MCP Apps capability, which the log will show.
+
+### Desktop runs two server processes (same session)
+
+On the next try the view sat on "waiting for the first turn…". The server log showed that Desktop had started two processes for the same server, one for its chat (client `claude-ai`) and one for its agent mode (`local-agent-mode-vizmode`). Both advertised MCP Apps support.
+
+Claude's `scene_beat` went to one process and committed into its session. The view's calls went to the other process, whose session was empty.
+
+**The fix.**
+- **Sessions by id.** Every view tool now names its session, which comes from the `scene_beat` result, and any process serves any session from disk.
+- **A shared event log.** Viewer events moved out of the in-memory record into an append-only `events.jsonl`, which any process may append to. The snapshot reads it, and "played" is derived from it.
+- **Unique session names.** Names were second-resolution timestamps, so two processes started in the same second shared and overwrote one session. Names now carry a random suffix.
+
+A unit test starts two server processes, commits through one, and reads and reports through the other.
+
+**The user's other requests, also done.**
+- **Background.** It now matches Claude's dark conversation background, `#191919`, sampled from the user's screenshot. It was `#111318`.
+- **Neutral grays.** Panel and caption grays are neutral, and the palette's grays lost their blue tint.
+- **American English** everywhere. The palette's `gray*` names are canonical, with `grey*` kept as aliases.

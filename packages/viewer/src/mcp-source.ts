@@ -16,17 +16,20 @@ const POLL_FOR = 20_000;
 
 export class McpSource implements Source {
   readonly #app: App;
+  readonly #session: string;
   readonly #beat: string;
 
-  constructor(app: App, beat: string) {
+  /** The session and turn come from the scene_beat result this view shows. */
+  constructor(app: App, session: string, beat: string) {
     this.#app = app;
+    this.#session = session;
     this.#beat = beat;
   }
 
   async state(): Promise<SessionState> {
     const r = await this.#app.callServerTool({
       name: "scene_view_state",
-      arguments: {},
+      arguments: { session: this.#session },
     });
     if (r.isError === true || r.structuredContent === undefined) {
       throw new Error(`the session could not be loaded: ${textOf(r)}`);
@@ -41,7 +44,7 @@ export class McpSource implements Source {
     while (offset < size) {
       const r = await this.#app.callServerTool({
         name: "scene_view_asset",
-        arguments: { key, offset },
+        arguments: { session: this.#session, key, offset },
       });
       const piece = r.structuredContent as
         | { size?: number; data?: string }
@@ -109,13 +112,19 @@ export class McpSource implements Source {
 
   send(event: Omit<ViewerEvent, "at">): void {
     void this.#app
-      .callServerTool({ name: "scene_view_event", arguments: { ...event } })
+      .callServerTool({
+        name: "scene_view_event",
+        arguments: { session: this.#session, ...event },
+      })
       .catch(() => undefined);
   }
 
   report(message: string): void {
     void this.#app
-      .callServerTool({ name: "scene_view_report", arguments: { message } })
+      .callServerTool({
+        name: "scene_view_report",
+        arguments: { session: this.#session, message },
+      })
       .catch(() => undefined);
   }
 }

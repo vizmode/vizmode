@@ -48,15 +48,15 @@ I checked the frames myself. They are good: a zigzag diverging across the bowl, 
    - `{"center": {"$": …}}` crashed with a raw TypeError, which is now a clean error.
    - Fix: support `node.term` as a relation target.
 3. **Arrow `bend` is undocumented**, both its sign and its scale. Arcs went the wrong way or were too large.
-4. **The component API needed guessing.** Placement uses a component's drawn bounds, so a component whose drawing grows with a param shifts its neighbours (b5's 0.2 jump). Fix: an optional fixed layout box, and a full component example in the primer.
-5. **Colouring TeX terms** needed `\color` by trial, couldn't follow an expression, and doubled backslashes in JSON broke a beat. Fix: a `colors` prop on Math, and a note about escaping.
+4. **The component API needed guessing.** Placement uses a component's drawn bounds, so a component whose drawing grows with a param shifts its neighbors (b5's 0.2 jump). Fix: an optional fixed layout box, and a full component example in the primer.
+5. **Coloring TeX terms** needed `\color` by trial, couldn't follow an expression, and doubled backslashes in JSON broke a beat. Fix: a `colors` prop on Math, and a note about escaping.
 
 Smaller:
 - params persist into new scenes and their sliders follow;
 - removing a param (`null`) is undocumented;
 - `--step` counts from 1, undocumented;
 - `scene_library` doesn't list the standard components' props;
-- there is no relation to centre a row.
+- there is no relation to center a row.
 
 **My own comparison beats** (b1 to b3 of the dev session) all committed first time. That says little, because I wrote the substrate. Measuring with a fresh author was the right call.
 
@@ -67,7 +67,7 @@ Smaller:
    - **Edges.** A node within 0.25 of the view's edge is a warning.
    - **Result.** Against the probe's beats, the lint flags exactly the defects the author found by eye: b6 (edge), b8 (two crossings), b9 (three), b10 (one). It raises nothing on b2, b5 and b7, whose arrows point at terms.
 2. **Terms as placement targets.** `"beside": "eq.lr"` works. A node placed against a term goes in a later layer than the term's node. A missing term lists the terms that exist. Relation values are validated, so an expression in a relation gets a message, not a crash.
-3. **`colors: {term: colour}`** on Math.
+3. **`colors: {term: color}`** on Math.
 4. **Fixed `bounds`** on components, used for layout instead of what was drawn.
 5. **`scene_check`** validates without committing and returns a frame of the end state. This was the biggest structural lesson: a warning returned after commit arrives a beat too late, which is what b7 and b10 were. A check also leaves no view in Claude's conversation, which settles the open question about rejected calls creating views.
 6. **Primer**, about 2.8k tokens:
@@ -79,4 +79,4 @@ Smaller:
    - steps count from 1;
    - relations take ids and numbers only.
 
-Not done: a row-centring relation, and listing the standard components' props in `scene_library`, which will come with the MCP tools. Measuring whether these changes help needs a second probe, after the viewer exists.
+Not done: a row-centering relation, and listing the standard components' props in `scene_library`, which will come with the MCP tools. Measuring whether these changes help needs a second probe, after the viewer exists.

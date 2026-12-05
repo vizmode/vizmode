@@ -146,7 +146,7 @@ switch (command) {
   }
   case "snapshot": {
     const session = await open();
-    console.log(session.snapshot({ markSeen: false }));
+    console.log(await session.snapshot({ markSeen: false }));
     break;
   }
   case "library": {

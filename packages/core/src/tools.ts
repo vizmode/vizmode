@@ -15,7 +15,9 @@ import {
   RESET_PRIMER,
   beatPrimer,
 } from "./primer.ts";
+import type { SessionStore } from "./host.ts";
 import type { Session, ViewerEvent } from "./session.ts";
+import { playedBeats } from "./session.ts";
 import { signature } from "./signature.ts";
 
 export interface ToolOptions {
@@ -155,7 +157,7 @@ export function registerTools(
       description: GET_PRIMER,
       annotations: { readOnlyHint: true },
     },
-    () => ({ content: [text(session.snapshot())] }),
+    async () => ({ content: [text(await session.snapshot())] }),
   );
 
   server.registerTool(
@@ -256,26 +258,42 @@ const ASSET_CHUNK = 96 * 1024;
  * Tools only the in-chat view calls, hidden from the model. Through them
  * the view gets everything it plays without any network of its own:
  * hosts like Claude Desktop let a view reach its server only this way.
+ *
+ * A host may start more than one process of this server and route the
+ * view's calls to a different one than the call that committed the turn,
+ * so every view tool names its session, and any process serves any
+ * session from storage.
  */
-export function registerViewTools(server: McpServer, session: Session): void {
+export function registerViewTools(
+  server: McpServer,
+  session: Session,
+  storeFor: (id: string) => SessionStore,
+): void {
   const hidden = { ui: { visibility: ["app"] } };
+  const storeOf = (id: string): SessionStore =>
+    id === session.record.id ? session.host.store : storeFor(id);
   server.registerTool(
     "scene_view_state",
     {
       title: "VizMode view: session state",
       description:
-        "For the VizMode view only: the session's beats and components.",
-      inputSchema: z.object({}),
+        "For the VizMode view only: a session's beats and components.",
+      inputSchema: z.object({ session: z.string() }),
       annotations: { readOnlyHint: true },
       _meta: hidden,
     },
-    () => {
-      const r = session.record;
+    async ({ session: id }) => {
+      const store = storeOf(id);
+      const record =
+        id === session.record.id ? session.record : await store.load();
+      if (record === null) {
+        return { isError: true, content: [text(`no session ${id}`)] };
+      }
       const state = {
-        id: r.id,
-        beats: r.beats,
-        libraries: r.libraries,
-        played: r.played,
+        id: record.id,
+        beats: record.beats,
+        libraries: record.libraries,
+        played: playedBeats(await store.readEvents()),
         speech: session.host.tts !== null,
       };
       return { content: [text("ok")], structuredContent: state };
@@ -288,14 +306,15 @@ export function registerViewTools(server: McpServer, session: Session): void {
       description:
         "For the VizMode view only: a piece of a session asset, base64.",
       inputSchema: z.object({
+        session: z.string(),
         key: z.string(),
         offset: z.number().int().nonnegative().default(0),
       }),
       annotations: { readOnlyHint: true },
       _meta: hidden,
     },
-    async ({ key, offset }) => {
-      const asset = await session.host.store.getAsset(key);
+    async ({ session: id, key, offset }) => {
+      const asset = await storeOf(id).getAsset(key);
       if (asset === null) {
         return { isError: true, content: [text(`no asset ${key}`)] };
       }
@@ -318,6 +337,7 @@ export function registerViewTools(server: McpServer, session: Session): void {
       description:
         "For the VizMode view only: something the user did in the view.",
       inputSchema: z.object({
+        session: z.string(),
         kind: z.enum([
           "param",
           "click",
@@ -335,8 +355,8 @@ export function registerViewTools(server: McpServer, session: Session): void {
       }),
       _meta: hidden,
     },
-    async (event) => {
-      await session.receive({
+    async ({ session: id, ...event }) => {
+      await storeOf(id).appendEvent({
         ...stripUndefined(event),
         at: new Date().toISOString(),
       } as ViewerEvent);
@@ -349,11 +369,14 @@ export function registerViewTools(server: McpServer, session: Session): void {
       title: "VizMode view: diagnostics",
       description:
         "For the VizMode view only: what the view could and could not do.",
-      inputSchema: z.object({ message: z.string() }),
+      inputSchema: z.object({
+        session: z.string().optional(),
+        message: z.string(),
+      }),
       _meta: hidden,
     },
-    ({ message }) => {
-      session.host.log?.(`view: ${message}`);
+    ({ session: id, message }) => {
+      session.host.log?.(`view${id === undefined ? "" : ` ${id}`}: ${message}`);
       return { content: [text("ok")] };
     },
   );

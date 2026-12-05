@@ -72,11 +72,15 @@ export interface SessionRecord {
   readonly created: string;
   beats: BeatEntry[];
   libraries: LibraryVersion[];
-  events: ViewerEvent[];
-  /** How many events Claude has already been shown. */
+  /** How many events of the session's event log Claude has already been shown. */
   eventsSeen: number;
-  /** Beats a viewer has played through, so a reload never replays narration. */
-  played: string[];
+}
+
+/** Beats a viewer has played, so a reload never plays their narration again by itself. */
+export function playedBeats(events: readonly ViewerEvent[]): string[] {
+  return [
+    ...new Set(events.filter((e) => e.kind === "play").map((e) => e.beat)),
+  ];
 }
 
 /** What the core sends to viewers. */
@@ -138,9 +142,7 @@ export class Session {
       created: new Date().toISOString(),
       beats: [],
       libraries: [],
-      events: [],
       eventsSeen: 0,
-      played: [],
     };
     return new Session(host, record);
   }
@@ -297,7 +299,7 @@ export class Session {
       ok: true,
       beat: entry.id,
       warnings: checked.warnings,
-      snapshot: this.snapshot(),
+      snapshot: await this.snapshot(),
     };
   }
 
@@ -350,7 +352,7 @@ export class Session {
           });
         } catch (err) {
           // Without audio the viewer shows captions on estimated timing.
-          this.record.events.push({
+          await this.host.store.appendEvent({
             kind: "error",
             beat: entry.id,
             at: new Date().toISOString(),
@@ -363,12 +365,14 @@ export class Session {
   }
 
   /** The compact outline Claude reads: scene, params, library, warnings, new events. */
-  snapshot(options: { markSeen?: boolean } = {}): string {
+  async snapshot(options: { markSeen?: boolean } = {}): Promise<string> {
     const scene = this.scene();
     const frame = this.evaluate(scene);
-    const events = this.record.events.slice(this.record.eventsSeen);
-    if (options.markSeen !== false) {
-      this.record.eventsSeen = this.record.events.length;
+    const log = await this.host.store.readEvents();
+    const events = log.slice(this.record.eventsSeen);
+    if (options.markSeen !== false && events.length > 0) {
+      this.record.eventsSeen = log.length;
+      await this.host.store.save(this.record);
     }
     return snapshot({
       scene,
@@ -459,20 +463,15 @@ export class Session {
 
   /** Records something a viewer did. */
   async receive(event: ViewerEvent): Promise<void> {
-    if (event.kind === "play" && !this.record.played.includes(event.beat)) {
-      this.record.played.push(event.beat);
-    }
-    this.record.events.push(event);
-    await this.host.store.save(this.record);
+    await this.host.store.appendEvent(event);
   }
 
   /** Starts over: an empty scene and library. Viewers clear. */
   async reset(): Promise<void> {
     this.record.beats = [];
     this.record.libraries = [];
-    this.record.events = [];
     this.record.eventsSeen = 0;
-    this.record.played = [];
+    await this.host.store.clearEvents();
     this.#libraries.clear();
     await this.host.store.save(this.record);
     this.host.channel.broadcast({ type: "reset" });

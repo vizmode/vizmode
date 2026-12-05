@@ -35,7 +35,7 @@ export interface ShapedGlyph {
   readonly key: string;
   readonly text: string;
   readonly path: Path;
-  /** A colour TeX gave this glyph with `\color`, as written. */
+  /** A color TeX gave this glyph with `\color`, as written. */
   readonly color?: string;
 }
 

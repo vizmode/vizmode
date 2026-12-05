@@ -1,13 +1,17 @@
 /**
- * Colours: a named palette tuned for a dark background, parsing, and
+ * Colors: a named palette tuned for a dark background, parsing, and
  * interpolation in a perceptual space.
  */
 
 /** Gamma-encoded sRGB components in [0, 1], then alpha. */
 export type RGBA = readonly [number, number, number, number];
 
-/** The scene's background. Everything in the palette is chosen against it. */
-export const BACKGROUND = "#111318";
+/**
+ * The scene's background: Claude's own dark conversation background, so
+ * the scene sits in the conversation without a seam. Everything in the
+ * palette is chosen against it.
+ */
+export const BACKGROUND = "#191919";
 
 /**
  * The named palette. Each hue has a base and lighter and darker tones,
@@ -16,10 +20,14 @@ export const BACKGROUND = "#111318";
 export const PALETTE: Readonly<Record<string, string>> = {
   white: "#f1efe8",
   ink: "#f1efe8",
-  grey: "#8a8f98",
-  "grey-light": "#b8bcc4",
-  "grey-dark": "#4a4f58",
-  black: "#0b0c0f",
+  gray: "#8f8f8f",
+  "gray-light": "#bdbdbd",
+  "gray-dark": "#4d4d4d",
+  // British spellings, kept so scenes written with them still work.
+  grey: "#8f8f8f",
+  "grey-light": "#bdbdbd",
+  "grey-dark": "#4d4d4d",
+  black: "#0e0e0e",
   background: BACKGROUND,
   blue: "#58a6e8",
   "blue-light": "#9cc9f2",
@@ -50,7 +58,7 @@ export const PALETTE: Readonly<Record<string, string>> = {
   "purple-dark": "#6e52a8",
 };
 
-/** The default colour of text, math and strokes. */
+/** The default color of text, math and strokes. */
 export const INK: RGBA = parseColor(PALETTE.ink!);
 
 /**
@@ -83,7 +91,7 @@ export function parseColor(value: string): RGBA {
     }
   }
   throw new TypeError(
-    `"${value}" is not a colour; use a palette name such as "blue" or "teal-light", or "#rrggbb"`,
+    `"${value}" is not a color; use a palette name such as "blue" or "teal-light", or "#rrggbb"`,
   );
 }
 
@@ -91,7 +99,7 @@ export function withAlpha(c: RGBA, alpha: number): RGBA {
   return [c[0], c[1], c[2], c[3] * alpha];
 }
 
-/** Writes a colour as `#rrggbb`, or `rgba()` when it is translucent. */
+/** Writes a color as `#rrggbb`, or `rgba()` when it is translucent. */
 export function formatColor(c: RGBA): string {
   const to = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 255);
   if (c[3] >= 0.999) {
@@ -101,8 +109,8 @@ export function formatColor(c: RGBA): string {
 }
 
 /**
- * Interpolates two colours through Oklab, so a blend between two hues
- * keeps its lightness instead of dipping through grey.
+ * Interpolates two colors through Oklab, so a blend between two hues
+ * keeps its lightness instead of dipping through gray.
  */
 export function lerpColor(a: RGBA, b: RGBA, t: number): RGBA {
   const p = toOklab(a);
@@ -156,7 +164,7 @@ export function luminance(c: RGBA): number {
   );
 }
 
-/** WCAG contrast ratio between two opaque colours. */
+/** WCAG contrast ratio between two opaque colors. */
 export function contrast(a: RGBA, b: RGBA): number {
   const la = luminance(a);
   const lb = luminance(b);

@@ -60,7 +60,7 @@ export interface Flattened {
   readonly warnings: string[];
 }
 
-/** A paint: a colour, none, unset, or the inherited `color` ("currentColor"). */
+/** A paint: a color, none, unset, or the inherited `color` ("currentColor"). */
 type Paint = RGBA | null | undefined | "current";
 
 interface Inherited {
@@ -358,7 +358,7 @@ function paintColor(value: string | undefined): RGBA | null {
   return c ?? null;
 }
 
-/** The colour of the innermost keyed term a glyph sits in, if one is given. */
+/** The color of the innermost keyed term a glyph sits in, if one is given. */
 function termColor(
   glyphKey: string,
   colors: Readonly<Record<string, string>>,

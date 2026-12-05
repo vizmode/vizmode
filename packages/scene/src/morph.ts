@@ -26,7 +26,7 @@ export function alignPaths(a: Path, b: Path): Aligned {
     const sa = a[i];
     const sb = b[i];
     // A subpath with no counterpart grows from, or shrinks to, a point
-    // at the centre of the one it pairs with.
+    // at the center of the one it pairs with.
     const pa = sa ?? collapsed(sb!);
     const pb = sb ?? collapsed(sa!);
     const [x, y] = alignSubpaths(pa, pb);

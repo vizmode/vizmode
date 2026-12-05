@@ -55,7 +55,7 @@ export function curve(
   return path(P.smooth(points, closed ?? false), rest);
 }
 
-/** A rectangle centred on the origin (move it with `at`). */
+/** A rectangle centered on the origin (move it with `at`). */
 export function rect(
   width: number,
   height: number,
@@ -68,7 +68,7 @@ export function rect(
   );
 }
 
-/** A circle centred on the origin (move it with `at`). */
+/** A circle centered on the origin (move it with `at`). */
 export function circle(r: number, opts: Opts = {}): PathElement {
   return path(P.circle(0, 0, r), opts);
 }
@@ -230,7 +230,7 @@ export const vec = {
   ],
 };
 
-/** Mixes two colours perceptually. `t` = 0 gives `a`, 1 gives `b`. */
+/** Mixes two colors perceptually. `t` = 0 gives `a`, 1 gives `b`. */
 export function mix(a: string, b: string, t: number): string {
   return formatColor(lerpColor(parseColor(a), parseColor(b), t));
 }
@@ -272,7 +272,7 @@ export interface AxesOptions {
 }
 
 /**
- * Axes mapping data coordinates to scene units, centred on the origin.
+ * Axes mapping data coordinates to scene units, centered on the origin.
  * `map` converts a data point, `plot` draws a function in data space,
  * and `el` is the axes themselves, keyed `xAxis`, `yAxis`, `ticks`.
  */
@@ -295,7 +295,7 @@ export function axes(o: AxesOptions): {
   // The axes cross at zero when zero is in range, else at the low edge.
   const ax = x0 <= 0 && 0 <= x1 ? 0 : x0;
   const ay = y0 <= 0 && 0 <= y1 ? 0 : y0;
-  const color = o.color ?? "grey-light";
+  const color = o.color ?? "gray-light";
   const children: Element[] = [
     arrow(map(x0, ay), map(x1, ay), { key: "xAxis", head: 0.16, width: 0.03 }),
     arrow(map(ax, y0), map(ax, y1), { key: "yAxis", head: 0.16, width: 0.03 }),
@@ -399,7 +399,7 @@ const colorSchema = z.string();
 
 const Text = component({
   describe:
-    "A line or paragraph of text, drawn centred on 0,0; place it with relations.",
+    "A line or paragraph of text, drawn centered on 0,0; place it with relations.",
   props: z.object({
     text: z.union([z.string(), z.number()]),
     size: z.number().positive().default(0.42),
@@ -426,7 +426,7 @@ const Text = component({
 
 const MathC = component({
   describe:
-    'A TeX formula, drawn centred on 0,0. Key terms with \\cssId{key}{...} to morph them, colour them with colors: {key: colour}, place things against them ("beside": "node.key"), or point at them as @node.key.',
+    'A TeX formula, drawn centered on 0,0. Key terms with \\cssId{key}{...} to morph them, color them with colors: {key: color}, place things against them ("beside": "node.key"), or point at them as @node.key.',
   props: z.object({
     tex: z.string(),
     size: z.number().positive().default(0.5),
@@ -464,7 +464,7 @@ const LineC = component({
 
 const ArrowC = component({
   describe:
-    "An arrow between two points, optionally labelled. bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc.",
+    "An arrow between two points, optionally labeled. bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc.",
   props: z.object({
     from: vecSchema,
     to: vecSchema,
@@ -629,7 +629,7 @@ const Shape = component({
 
 const Plot = component({
   describe:
-    'Axes with functions of x plotted on them, centred on 0,0. `f` is a formula in x and the scene\'s params, such as "lr * x^2". Anchor: origin.',
+    'Axes with functions of x plotted on them, centered on 0,0. `f` is a formula in x and the scene\'s params, such as "lr * x^2". Anchor: origin.',
   props: z.object({
     f: z.union([z.string(), z.array(z.string())]).optional(),
     x: z.tuple([z.number(), z.number()]).default([-3, 3]),

@@ -45,7 +45,7 @@ export type Place =
   | { readonly align: Edge; readonly with: string; readonly offset?: number }
   /** Pins a point of the node's box to the same point inside another's. */
   | { readonly inside: string; readonly at?: BoxPoint; readonly pad?: number }
-  /** Puts the box's centre at a point. The only explicit coordinate. */
+  /** Puts the box's center at a point. The only explicit coordinate. */
   | { readonly center: Vec }
   /** Scales the node to a width or a height, keeping its proportions. */
   | { readonly width: number }

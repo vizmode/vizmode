@@ -10,7 +10,7 @@
  * have started. Changes caught mid-way are shown part-done:
  *  - an animated param takes its in-between value, and everything that
  *    reads it is evaluated at that value;
- *  - a changed node whose props interpolate (numbers, points, colours)
+ *  - a changed node whose props interpolate (numbers, points, colors)
  *    is evaluated at in-between props, so a ball whose x changes rolls
  *    along its curve and an arrow aimed at it follows;
  *  - any other change morphs the node's marks, matched by key;

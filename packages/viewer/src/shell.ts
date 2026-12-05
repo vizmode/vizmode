@@ -42,8 +42,16 @@ const app = new App(
 let started = false;
 
 app.ontoolresult = (result) => {
-  const r = (result.structuredContent ?? {}) as { ok?: boolean; beat?: string };
-  if (r.ok !== true || typeof r.beat !== "string") {
+  const r = (result.structuredContent ?? {}) as {
+    ok?: boolean;
+    beat?: string;
+    session?: string;
+  };
+  if (
+    r.ok !== true ||
+    typeof r.beat !== "string" ||
+    typeof r.session !== "string"
+  ) {
     // A rejected attempt: nothing to show.
     document.body.dataset.state = "empty";
     return;
@@ -53,7 +61,7 @@ app.ontoolresult = (result) => {
   }
   started = true;
   document.body.dataset.state = "loading";
-  const source = withModelContext(new McpSource(app, r.beat));
+  const source = withModelContext(new McpSource(app, r.session, r.beat));
   startViewer({
     mount: root,
     source,

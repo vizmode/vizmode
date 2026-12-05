@@ -14,7 +14,7 @@
 5. evaluates the state after every step;
 6. commits, or returns every error.
 
-Submissions are serialized. An error is attributed to the first step whose state shows it, for example `after step 1 (remove "a"): node "b": prop "at": reads @a, but there is no node "a"`. A test pins this behaviour: it uses a beat whose end state is clean but whose middle state is broken.
+Submissions are serialized. An error is attributed to the first step whose state shows it, for example `after step 1 (remove "a"): node "b": prop "at": reads @a, but there is no node "a"`. A test pins this behavior: it uses a beat whose end state is clean but whose middle state is broken.
 
 The shape check is hand-written rather than a zod union, because union failures are unreadable. It catches the predictable slips with a hint:
 - `patch` and `timeline` keys, from the brief's old format;
@@ -34,7 +34,7 @@ esbuild drops unused imports, so a forbidden import that is never used never rea
 
 ### Narration
 
-Lines are spoken in parallel after commit, with these neighbours as context:
+Lines are spoken in parallel after commit, with these neighbors as context:
 - the previous line of the same beat, or for a beat's first line, the last line of the beat before;
 - the next line of the same beat.
 

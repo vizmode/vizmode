@@ -8,7 +8,7 @@
  */
 
 import type { Library, Shaper } from "@vizmode/scene";
-import type { SessionRecord, ViewerMessage } from "./session.ts";
+import type { SessionRecord, ViewerEvent, ViewerMessage } from "./session.ts";
 
 /** Persists one session's record. Writes are appends or whole-file puts. */
 export interface SessionStore {
@@ -16,6 +16,14 @@ export interface SessionStore {
   save(record: SessionRecord): Promise<void>;
   putAsset(key: string, bytes: Uint8Array, type: string): Promise<void>;
   getAsset(key: string): Promise<{ bytes: Uint8Array; type: string } | null>;
+  /**
+   * Appends to the session's event log. Several server processes may
+   * serve one session (a host can start more than one), so events are an
+   * append-only log any of them can add to, not part of the record.
+   */
+  appendEvent(event: ViewerEvent): Promise<void>;
+  readEvents(): Promise<ViewerEvent[]>;
+  clearEvents(): Promise<void>;
 }
 
 /** Pushes committed changes to every viewer of the session. */
