@@ -72,3 +72,7 @@ The first full scene was a title, a Plot of x², a Dot positioned by an expressi
 - No golden snapshot suite yet. Only one scene has been checked by eye.
 - Morph alignment between paths with different numbers of segments is not written (step 5).
 - The fontkit browser build is not yet tried in a browser.
+
+### The beat is a script (change of plan, 2026-12-05)
+
+While designing the fold I replaced the brief's separate `patch` and `timeline` with one ordered `script`. In it, `say` lines and changes interleave. A change attaches to the most recent line and starts with it. `at` names a word, start, end or "after", and `over` stretches a change across its line. The reasons are in `PLAN.md`: it reads in the order it is heard, it needs fewer cross-references by id, and every intermediate state is explicit and checked. Params became session-wide so they survive scene cuts. The user was told when the change was made. What would reverse it: the authoring probe showing that Claude writes better beats with the two lists apart.

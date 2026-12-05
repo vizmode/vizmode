@@ -1,0 +1,246 @@
+/**
+ * The snapshot: what Claude reads about the scene each turn.
+ *
+ * One line per node, props inline, placement in words, a coarse box so
+ * Claude can reason about space, and never raw geometry. Then params,
+ * the library, warnings, and what the viewer did since Claude last
+ * looked. Dense and stable: the same scene always reads the same.
+ */
+
+import type { Frame, Place, Scene, SceneNode } from "@vizmode/scene";
+import {
+  STANDARD_COMPONENTS,
+  formatIssue,
+  isExpression,
+  placesOf,
+} from "@vizmode/scene";
+import type { LibraryVersion, ViewerEvent } from "./session.ts";
+
+export interface SnapshotInput {
+  readonly scene: Scene;
+  readonly frame: Frame;
+  readonly beat: string | null;
+  readonly beats: number;
+  readonly library: LibraryVersion;
+  readonly events: readonly ViewerEvent[];
+}
+
+export function snapshot(s: SnapshotInput): string {
+  const out: string[] = [];
+  if (s.beat === null) {
+    out.push("empty session: no beats yet");
+  } else {
+    out.push(
+      `scene "${s.scene.name}" after ${s.beat} (${s.beats} beat${s.beats === 1 ? "" : "s"})`,
+    );
+  }
+  const own = Object.keys(s.library.sources);
+  out.push(
+    `library v${s.library.version}: ${own.length > 0 ? own.join(", ") : "none of its own"} · standard: ${[...STANDARD_COMPONENTS.keys()].join(", ")}`,
+  );
+  const params = Object.entries(s.scene.params);
+  if (params.length > 0) {
+    out.push(
+      `params: ${params
+        .map(([name, p]) => {
+          const extra: string[] = [];
+          if (p.control !== undefined) {
+            extra.push(
+              p.control === "slider"
+                ? `slider ${num(p.min ?? 0)}..${num(p.max ?? 1)}`
+                : "toggle",
+            );
+          }
+          if (p.label !== undefined) {
+            extra.push(JSON.stringify(p.label));
+          }
+          return `${name}=${typeof p.value === "number" ? num(p.value) : String(p.value)}${extra.length > 0 ? ` (${extra.join(", ")})` : ""}`;
+        })
+        .join(" · ")}`,
+    );
+  }
+  const cam = s.scene.camera;
+  if (
+    cam.focus !== undefined ||
+    cam.zoom !== undefined ||
+    cam.center !== undefined
+  ) {
+    const v = s.frame.view;
+    out.push(
+      `camera: ${cam.focus !== undefined ? `focus ${[cam.focus].flat().join(", ")} · ` : ""}center ${num(v.center[0])},${num(v.center[1])} · zoom ${num(v.zoom)}`,
+    );
+  }
+  if (s.scene.nodes.length > 0) {
+    out.push(
+      "nodes (in draw order; boxes are x0,y0..x1,y1 in a 16×9 frame centred on 0,0):",
+    );
+    const width = Math.max(...s.scene.nodes.map((n) => n.id.length));
+    for (const node of s.scene.nodes) {
+      out.push(`  ${node.id.padEnd(width)}  ${describeNode(node, s.frame)}`);
+    }
+  }
+  const warnings = s.frame.issues.map(
+    (i) => `${i.severity}: ${formatIssue(i)}`,
+  );
+  if (warnings.length > 0) {
+    out.push("issues:", ...warnings.map((w) => `  ${w}`));
+  }
+  const events = describeEvents(s.events);
+  if (events.length > 0) {
+    out.push(
+      "the viewer, since you last looked:",
+      ...events.map((e) => `  ${e}`),
+    );
+  }
+  return out.join("\n");
+}
+
+function describeNode(node: SceneNode, frame: Frame): string {
+  const parts = [node.use];
+  const props = Object.entries(node.props ?? {});
+  if (props.length > 0) {
+    parts.push(props.map(([k, v]) => `${k}:${value(v)}`).join(" "));
+  }
+  const places = placesOf(node).map(describePlace);
+  if (places.length > 0) {
+    parts.push(`· ${places.join(", ")}`);
+  }
+  const flags: string[] = [];
+  if (node.fixed === true) {
+    flags.push("fixed");
+  }
+  if (node.z !== undefined) {
+    flags.push(`z ${node.z}`);
+  }
+  if (node.opacity !== undefined && node.opacity !== 1) {
+    flags.push(`opacity ${num(node.opacity)}`);
+  }
+  if (flags.length > 0) {
+    parts.push(`· ${flags.join(", ")}`);
+  }
+  const info = frame.nodes.get(node.id);
+  if (info === undefined) {
+    parts.push("· NOT DRAWN (see issues)");
+  } else {
+    const b = info.box;
+    parts.push(
+      `· box ${num(b.x0, 1)},${num(b.y0, 1)}..${num(b.x1, 1)},${num(b.y1, 1)}`,
+    );
+    const terms = Object.keys(info.parts);
+    if (terms.length > 0) {
+      parts.push(`· terms ${terms.join(", ")}`);
+    }
+  }
+  return parts.join(" ");
+}
+
+function describePlace(p: Place): string {
+  if ("beside" in p) {
+    return `${p.side ?? "right"} of ${p.beside}${p.gap !== undefined ? ` gap ${num(p.gap)}` : ""}${p.align !== undefined && p.align !== "center" ? ` align ${p.align}` : ""}`;
+  }
+  if ("with" in p) {
+    return `${p.align} aligned with ${p.with}${p.offset !== undefined ? ` +${num(p.offset)}` : ""}`;
+  }
+  if ("inside" in p) {
+    return `inside ${p.inside} at ${p.at ?? "center"}`;
+  }
+  if ("at" in p) {
+    return `at frame ${p.at}`;
+  }
+  if ("center" in p) {
+    return `centred at ${num(p.center[0])},${num(p.center[1])}`;
+  }
+  if ("width" in p) {
+    return `width ${num(p.width)}`;
+  }
+  if ("height" in p) {
+    return `height ${num(p.height)}`;
+  }
+  if ("scale" in p) {
+    return `scale ${num(p.scale)}`;
+  }
+  return `same scale as ${p.sameScale}`;
+}
+
+/** A prop value, short: expressions as `=…`, long strings cut. */
+function value(v: unknown): string {
+  if (isExpression(v)) {
+    return `=${v.$}`;
+  }
+  if (typeof v === "string") {
+    return JSON.stringify(v.length > 60 ? `${v.slice(0, 57)}…` : v);
+  }
+  if (typeof v === "number") {
+    return num(v);
+  }
+  if (Array.isArray(v)) {
+    const items = v.map(value);
+    return items.length > 6
+      ? `[${items.slice(0, 6).join(",")},…${items.length} items]`
+      : `[${items.join(",")}]`;
+  }
+  if (typeof v === "object" && v !== null) {
+    return `{${Object.entries(v)
+      .map(([k, x]) => `${k}:${value(x)}`)
+      .join(" ")}}`;
+  }
+  return String(v);
+}
+
+function num(v: number, digits = 3): string {
+  return String(Number(v.toFixed(digits)));
+}
+
+/** Collapses runs of the same param's drags into one line each. */
+export function describeEvents(events: readonly ViewerEvent[]): string[] {
+  const out: string[] = [];
+  let i = 0;
+  while (i < events.length) {
+    const e = events[i]!;
+    if (e.kind === "param" && e.param !== undefined) {
+      let j = i;
+      const first = e;
+      let last = e;
+      while (
+        j + 1 < events.length &&
+        events[j + 1]!.kind === "param" &&
+        events[j + 1]!.param === e.param
+      ) {
+        j++;
+        last = events[j]!;
+      }
+      const from = events
+        .slice(0, i)
+        .reverse()
+        .find((x) => x.param === e.param)?.value;
+      out.push(
+        `set ${e.param} ${from !== undefined ? `${String(from)} → ` : ""}${String(last.value)} (on ${first.beat}${j > i ? `, ${j - i + 1} moves` : ""})`,
+      );
+      i = j + 1;
+      continue;
+    }
+    switch (e.kind) {
+      case "click":
+        out.push(`clicked ${e.node ?? "the scene"} (on ${e.beat})`);
+        break;
+      case "replay":
+        out.push(`replayed ${e.beat}`);
+        break;
+      case "seek":
+        out.push(`went back to ${e.beat}`);
+        break;
+      case "pause":
+        out.push(`paused during ${e.beat}`);
+        break;
+      case "error":
+        out.push(`error on ${e.beat}: ${e.message ?? "unknown"}`);
+        break;
+      case "play":
+        break;
+      default:
+        break;
+    }
+    i++;
+  }
+  return out;
+}

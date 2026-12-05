@@ -1,0 +1,91 @@
+/**
+ * What a host provides to the core: storage, a channel to viewers,
+ * compilation and isolation of component code, rasterizing, speech.
+ * The local host implements these with files, WebSockets, esbuild,
+ * node:vm and resvg; the Cloudflare host with a Durable Object, R2,
+ * esbuild-wasm, a Dynamic Worker and resvg-wasm. The core never knows
+ * which.
+ */
+
+import type { Library, Shaper } from "@vizmode/scene";
+import type { SessionRecord, ViewerMessage } from "./session.ts";
+
+/** Persists one session's record. Writes are appends or whole-file puts. */
+export interface SessionStore {
+  load(): Promise<SessionRecord | null>;
+  save(record: SessionRecord): Promise<void>;
+  putAsset(key: string, bytes: Uint8Array, type: string): Promise<void>;
+  getAsset(key: string): Promise<{ bytes: Uint8Array; type: string } | null>;
+}
+
+/** Pushes committed changes to every viewer of the session. */
+export interface ViewerChannel {
+  broadcast(message: ViewerMessage): void;
+  /** How many viewers are connected now. */
+  viewers(): number;
+}
+
+/** A compile failure, located in the component's source. */
+export interface CompileDiagnostic {
+  readonly line: number;
+  readonly column: number;
+  readonly message: string;
+}
+
+/** Turns a component's TypeScript into CommonJS that requires only "vizmode". */
+export interface Compiler {
+  compile(
+    name: string,
+    source: string,
+  ): Promise<{ code: string } | { errors: readonly CompileDiagnostic[] }>;
+}
+
+/**
+ * Loads compiled component modules into a library, in whatever
+ * isolation the host offers. Throws an Error whose message names the
+ * component when a module fails to load or does not export a component.
+ */
+export interface ModuleLoader {
+  load(modules: ReadonlyMap<string, string>): Library;
+}
+
+/** Rasterizes SVG to PNG. */
+export interface Rasterizer {
+  png(svg: string): Promise<Uint8Array>;
+}
+
+/** Character timing for synthesized speech, in seconds from the start. */
+export interface Alignment {
+  readonly chars: readonly string[];
+  readonly starts: readonly number[];
+  readonly ends: readonly number[];
+}
+
+export interface Speech {
+  readonly audio: Uint8Array;
+  readonly type: string;
+  readonly alignment: Alignment;
+}
+
+/** Speaks a line. Context lines shape the prosody across the join. */
+export interface TTSProvider {
+  /** Identifies voice and model, so cached audio is keyed by them. */
+  readonly voiceKey: string;
+  speak(
+    text: string,
+    context: { previous?: string; next?: string },
+  ): Promise<Speech>;
+}
+
+export interface Host {
+  readonly store: SessionStore;
+  readonly channel: ViewerChannel;
+  readonly compiler: Compiler;
+  readonly loader: ModuleLoader;
+  readonly rasterizer: Rasterizer;
+  readonly shaper: Shaper;
+  /** Null when no speech service is configured: viewers show captions. */
+  readonly tts: TTSProvider | null;
+  /** Opens or focuses a viewer for the session, when the host can. */
+  openViewer?(): Promise<void>;
+}

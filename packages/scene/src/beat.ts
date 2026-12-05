@@ -1,0 +1,616 @@
+/**
+ * Beats: the unit of change, written as a script.
+ *
+ * A beat's script interleaves narration lines with changes to the
+ * scene. Folding a beat over a scene applies its changes in order and
+ * gives the state after every step. Timing stays symbolic: a change
+ * attaches to a line, a word of it, or the change before it. The
+ * runtime turns that into seconds once the narration's real timing is
+ * known, and never before.
+ */
+
+import type {
+  CameraDef,
+  ParamDef,
+  Place,
+  PropValue,
+  Scene,
+  SceneNode,
+} from "./scene.ts";
+import { suggest } from "./evaluate.ts";
+import { ID_PATTERN, placeTargets } from "./scene.ts";
+
+/** How a change eases in and out. */
+export type Ease = "smooth" | "linear" | "in" | "out" | "snap";
+
+/** How an added node appears, or a removed one leaves. */
+export type Entrance = "fade" | "draw" | "grow" | "write" | "none";
+
+/** When a change starts and how long it runs, without seconds. */
+export interface Timing {
+  /**
+   * Where in the current line the change starts: a word of the line
+   * (`"gap"`, or `"gap#2"` for its second occurrence), `"start"`,
+   * `"end"`, or `"after"` the previous change ends. A word of another
+   * line is written `"l2:gap"`. Defaults to the start of the line.
+   */
+  readonly at?: string;
+  /**
+   * How long it runs: `"line"` to the end of the line, or a word of the
+   * line to end with that word. Defaults to a short, natural duration.
+   */
+  readonly over?: string;
+  readonly ease?: Ease;
+  /** For adds and removes. Defaults to "write" for text, "draw" for strokes. */
+  readonly style?: Entrance;
+  /** Staggers the parts of a multi-node change rather than moving them as one. */
+  readonly stagger?: boolean;
+}
+
+export interface SayStep {
+  /** One line of narration: a sentence or two, spoken as written. */
+  readonly say: string;
+  /** Names the line, for references from other lines. Defaults to l1, l2, … */
+  readonly id?: string;
+}
+
+export interface AddStep extends Timing {
+  readonly add: SceneNode | readonly SceneNode[];
+}
+
+export interface SetStep extends Timing {
+  /** The node, or nodes, to change. */
+  readonly set: string | readonly string[];
+  /** Props to replace. A prop set to null is removed. */
+  readonly props?: Readonly<Record<string, PropValue>>;
+  /** Replaces the node's placement. Null removes it. */
+  readonly place?: Place | readonly Place[] | null;
+  /** Swaps the component, keeping the node's identity. */
+  readonly use?: string;
+  readonly z?: number;
+  readonly opacity?: number;
+  readonly fixed?: boolean;
+}
+
+export interface RemoveStep extends Timing {
+  readonly remove: string | readonly string[];
+}
+
+export interface AnimateStep extends Timing {
+  /** A param to move. Everything that reads it moves with it. */
+  readonly animate: string;
+  readonly to: number | boolean;
+}
+
+export interface CameraStep extends Timing {
+  readonly camera: CameraDef;
+}
+
+export type ChangeStep =
+  | AddStep
+  | SetStep
+  | RemoveStep
+  | AnimateStep
+  | CameraStep;
+export type Step = SayStep | ChangeStep;
+
+/** How a beat that opens a new scene gets there. */
+export interface SceneOpening {
+  readonly name: string;
+  /** How the previous scene gives way, when playing straight through. */
+  readonly transition?: "fade" | "slide" | "zoom" | "cut";
+  /** Nodes that cross into the new scene, keeping their identity. */
+  readonly carry?: readonly string[];
+}
+
+export interface Beat {
+  /** New or changed components: name to TypeScript source. */
+  readonly library?: Readonly<Record<string, string>>;
+  /** Present when this beat opens a new scene. */
+  readonly scene?: SceneOpening;
+  /** Params to declare or change. Null removes one. */
+  readonly params?: Readonly<Record<string, ParamDef | null>>;
+  readonly script: readonly Step[];
+}
+
+/** One narration line, as the scheduler sees it. */
+export interface Line {
+  readonly id: string;
+  readonly text: string;
+  /** The line's words, lower-cased, with their character offsets. */
+  readonly words: readonly Word[];
+}
+
+export interface Word {
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+/** Where a change starts. */
+export type Anchor =
+  | { readonly kind: "beat-start" }
+  | { readonly kind: "line-start"; readonly line: string }
+  | { readonly kind: "line-end"; readonly line: string }
+  | { readonly kind: "word"; readonly line: string; readonly word: number }
+  | { readonly kind: "after"; readonly step: number };
+
+/** How long a change runs. */
+export type Span =
+  | { readonly kind: "default" }
+  | { readonly kind: "line"; readonly line: string }
+  | { readonly kind: "word"; readonly line: string; readonly word: number };
+
+/** A change with its timing resolved to lines and words. */
+export interface Cue {
+  /** The step's index in the script. */
+  readonly step: number;
+  /** The line the change belongs to, or null before the first line. */
+  readonly line: string | null;
+  readonly start: Anchor;
+  readonly span: Span;
+  readonly ease: Ease;
+  readonly style: Entrance | undefined;
+  readonly stagger: boolean;
+  /** The nodes the change touches; empty for a param or the camera. */
+  readonly nodes: readonly string[];
+  readonly param?: string;
+  readonly camera?: boolean;
+}
+
+/** A problem with a beat, written for its author. */
+export interface BeatIssue {
+  readonly step?: number;
+  readonly message: string;
+}
+
+/** What folding a beat over a scene produced. */
+export interface Folded {
+  /** The beat's script, which `states` follows step by step. */
+  readonly script: readonly Step[];
+  /** The scene the beat starts from: after a scene cut and param changes. */
+  readonly start: Scene;
+  /** The scene after each step. Narration steps repeat the state before them. */
+  readonly states: readonly Scene[];
+  /** The scene at the end of the beat. */
+  readonly end: Scene;
+  readonly lines: readonly Line[];
+  readonly cues: readonly Cue[];
+  readonly issues: readonly BeatIssue[];
+}
+
+/** Splits a line into words for anchoring: letters and digits, with ' and - inside. */
+export function wordsOf(text: string): Word[] {
+  const out: Word[] = [];
+  for (const m of text.matchAll(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)) {
+    out.push({
+      text: m[0].toLowerCase(),
+      start: m.index,
+      end: m.index + m[0].length,
+    });
+  }
+  return out;
+}
+
+export function isSay(step: Step): step is SayStep {
+  return "say" in step;
+}
+
+/** A short description of a step for messages: `step 3 (set "ball")`. */
+export function describeStep(step: Step, index: number): string {
+  const n = `step ${index + 1}`;
+  if ("say" in step) {
+    return `${n} (say)`;
+  }
+  if ("add" in step) {
+    const ids = asList(step.add).map((node) => `"${node.id}"`);
+    return `${n} (add ${ids.join(", ")})`;
+  }
+  if ("set" in step) {
+    return `${n} (set ${asList(step.set)
+      .map((id) => `"${id}"`)
+      .join(", ")})`;
+  }
+  if ("remove" in step) {
+    return `${n} (remove ${asList(step.remove)
+      .map((id) => `"${id}"`)
+      .join(", ")})`;
+  }
+  if ("animate" in step) {
+    return `${n} (animate "${step.animate}")`;
+  }
+  return `${n} (camera)`;
+}
+
+function asList<T>(v: T | readonly T[]): readonly T[] {
+  return Array.isArray(v) ? (v as readonly T[]) : [v as T];
+}
+
+/** Applies a beat's opening: a new scene keeps only carried nodes and the params. */
+export function openScene(
+  prev: Scene,
+  opening: SceneOpening | undefined,
+  issues: BeatIssue[],
+): Scene {
+  if (opening === undefined) {
+    return prev;
+  }
+  const carried: SceneNode[] = [];
+  for (const id of opening.carry ?? []) {
+    const node = prev.nodes.find((n) => n.id === id);
+    if (node === undefined) {
+      issues.push({
+        message: `scene: carry names "${id}", which is not in the scene being left`,
+      });
+    } else {
+      carried.push(node);
+    }
+  }
+  // A carried node keeps its placement only if what it is placed against crossed too.
+  const kept = new Set(carried.map((n) => n.id));
+  const nodes = carried.map((n) => {
+    const places = n.place === undefined ? [] : asList(n.place);
+    const ok = places.every((p) => placeTargets(p).every((r) => kept.has(r)));
+    return ok ? n : withoutPlace(n);
+  });
+  return { name: opening.name, nodes, params: prev.params, camera: {} };
+}
+
+function withoutPlace(n: SceneNode): SceneNode {
+  const { place: _place, ...rest } = n;
+  return rest;
+}
+
+/**
+ * Folds a beat over the scene it starts from. Structural problems (an
+ * unknown node, a duplicate id, a word that is not in its line) become
+ * issues naming the step; the step is skipped and folding goes on, so
+ * one pass reports every problem.
+ */
+export function foldBeat(prev: Scene, beat: Beat): Folded {
+  const issues: BeatIssue[] = [];
+  let scene = openScene(prev, beat.scene, issues);
+  if (beat.params !== undefined) {
+    const params: Record<string, ParamDef> = { ...scene.params };
+    for (const [name, def] of Object.entries(beat.params)) {
+      if (!ID_PATTERN.test(name)) {
+        issues.push({
+          message: `params: "${name}" is not a valid name; use letters, digits and _`,
+        });
+      } else if (def === null) {
+        delete params[name];
+      } else {
+        params[name] = def;
+      }
+    }
+    scene = { ...scene, params };
+  }
+  const start = scene;
+  const lines: Line[] = [];
+  const lineIds = new Set<string>();
+  // Collect lines first, so a change may anchor to a later line by id.
+  beat.script.forEach((step, i) => {
+    if (isSay(step)) {
+      const id = step.id ?? `l${lines.length + 1}`;
+      if (lineIds.has(id)) {
+        issues.push({
+          step: i,
+          message: `${describeStep(step, i)}: line id "${id}" is used twice`,
+        });
+      }
+      lineIds.add(id);
+      lines.push({ id, text: step.say, words: wordsOf(step.say) });
+    }
+  });
+  const lineById = new Map(lines.map((l) => [l.id, l]));
+
+  const states: Scene[] = [];
+  const cues: Cue[] = [];
+  let current: Line | null = null;
+  let lineCount = 0;
+  let previousChange: number | null = null;
+  beat.script.forEach((step, i) => {
+    if (isSay(step)) {
+      current = lines[lineCount++]!;
+      states.push(scene);
+      return;
+    }
+    const where = describeStep(step, i);
+    try {
+      const next = applyChange(scene, step);
+      const cue = cueFor(step, i, current, previousChange, lineById);
+      scene = next.scene;
+      cues.push({ ...cue, nodes: next.nodes });
+      previousChange = i;
+    } catch (err) {
+      issues.push({
+        step: i,
+        message: `${where}: ${err instanceof BeatError ? err.message : String(err)}`,
+      });
+    }
+    states.push(scene);
+  });
+  return {
+    script: beat.script,
+    start,
+    states,
+    end: scene,
+    lines,
+    cues,
+    issues,
+  };
+}
+
+/** A structural problem with a step. */
+export class BeatError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BeatError";
+  }
+}
+
+function applyChange(
+  scene: Scene,
+  step: ChangeStep,
+): { scene: Scene; nodes: string[] } {
+  const ids = new Set(scene.nodes.map((n) => n.id));
+  if ("add" in step) {
+    const added = asList(step.add);
+    const nodes = [...scene.nodes];
+    for (const node of added) {
+      if (
+        typeof node !== "object" ||
+        node === null ||
+        typeof node.id !== "string"
+      ) {
+        throw new BeatError(
+          `add needs nodes like {"id": "ball", "use": "Dot", "props": {…}}`,
+        );
+      }
+      if (!ID_PATTERN.test(node.id)) {
+        throw new BeatError(
+          `"${node.id}" is not a valid id; use letters, digits, _ and -, starting with a letter`,
+        );
+      }
+      if (ids.has(node.id)) {
+        throw new BeatError(
+          `there is already a node "${node.id}"; use set to change it`,
+        );
+      }
+      if (typeof node.use !== "string") {
+        throw new BeatError(
+          `node "${node.id}" needs "use": the name of a component`,
+        );
+      }
+      ids.add(node.id);
+      nodes.push(node);
+    }
+    return { scene: { ...scene, nodes }, nodes: added.map((n) => n.id) };
+  }
+  if ("set" in step) {
+    const targets = asList(step.set);
+    for (const id of targets) {
+      if (!ids.has(id)) {
+        throw new BeatError(`there is no node "${id}"${addHint(scene, id)}`);
+      }
+    }
+    const nodes = scene.nodes.map((n) =>
+      targets.includes(n.id) ? setNode(n, step) : n,
+    );
+    return { scene: { ...scene, nodes }, nodes: [...targets] };
+  }
+  if ("remove" in step) {
+    const targets = asList(step.remove);
+    for (const id of targets) {
+      if (!ids.has(id)) {
+        throw new BeatError(
+          `there is no node "${id}" to remove${suggest(id, [...ids])}`,
+        );
+      }
+    }
+    return {
+      scene: {
+        ...scene,
+        nodes: scene.nodes.filter((n) => !targets.includes(n.id)),
+      },
+      nodes: [...targets],
+    };
+  }
+  if ("animate" in step) {
+    const def = scene.params[step.animate];
+    if (def === undefined) {
+      throw new BeatError(
+        `there is no param "${step.animate}"; declare it in the beat's "params" first`,
+      );
+    }
+    if (typeof def.value !== typeof step.to) {
+      throw new BeatError(
+        `param "${step.animate}" is a ${typeof def.value}, but "to" is ${JSON.stringify(step.to)}`,
+      );
+    }
+    return {
+      scene: {
+        ...scene,
+        params: { ...scene.params, [step.animate]: { ...def, value: step.to } },
+      },
+      nodes: [],
+    };
+  }
+  if ("camera" in step) {
+    return { scene: { ...scene, camera: step.camera }, nodes: [] };
+  }
+  throw new BeatError(
+    `is not a step this format knows; use say, add, set, remove, animate or camera`,
+  );
+}
+
+function setNode(n: SceneNode, step: SetStep): SceneNode {
+  let props: Record<string, PropValue> = { ...(n.props ?? {}) };
+  for (const [k, v] of Object.entries(step.props ?? {})) {
+    if (v === null) {
+      delete props[k];
+    } else {
+      props[k] = v;
+    }
+  }
+  if (
+    step.use !== undefined &&
+    step.use !== n.use &&
+    step.props === undefined
+  ) {
+    // A new component with no new props would inherit props it may not accept.
+    props = {};
+  }
+  let out: SceneNode = { ...n, props };
+  if (step.use !== undefined) {
+    out = { ...out, use: step.use };
+  }
+  if (step.place === null) {
+    out = withoutPlace(out);
+  } else if (step.place !== undefined) {
+    out = { ...out, place: step.place };
+  }
+  if (step.z !== undefined) {
+    out = { ...out, z: step.z };
+  }
+  if (step.opacity !== undefined) {
+    out = { ...out, opacity: step.opacity };
+  }
+  if (step.fixed !== undefined) {
+    out = { ...out, fixed: step.fixed };
+  }
+  return out;
+}
+
+function addHint(scene: Scene, id: string): string {
+  const hint = suggest(
+    id,
+    scene.nodes.map((n) => n.id),
+  );
+  return hint !== "" ? hint : "; add it first";
+}
+
+function cueFor(
+  step: ChangeStep,
+  index: number,
+  current: Line | null,
+  previousChange: number | null,
+  lines: ReadonlyMap<string, Line>,
+): Omit<Cue, "nodes"> {
+  const start = resolveStart(step.at, current, previousChange, lines);
+  const span = resolveSpan(step, current, lines);
+  return {
+    step: index,
+    line: current === null ? null : current.id,
+    start,
+    span,
+    ease: step.ease ?? "smooth",
+    style: step.style,
+    stagger: step.stagger ?? false,
+    ...("animate" in step ? { param: step.animate } : {}),
+    ...("camera" in step ? { camera: true } : {}),
+  };
+}
+
+function resolveStart(
+  at: string | undefined,
+  current: Line | null,
+  previousChange: number | null,
+  lines: ReadonlyMap<string, Line>,
+): Anchor {
+  if (at === undefined || at === "start") {
+    return current === null
+      ? { kind: "beat-start" }
+      : { kind: "line-start", line: current.id };
+  }
+  if (at === "after") {
+    if (previousChange === null) {
+      throw new BeatError(`at "after" needs an earlier change to follow`);
+    }
+    return { kind: "after", step: previousChange };
+  }
+  if (at === "end") {
+    if (current === null) {
+      throw new BeatError(
+        `at "end" needs a line to end; put the change after a say`,
+      );
+    }
+    return { kind: "line-end", line: current.id };
+  }
+  const { line, word } = findWord(at, current, lines);
+  return { kind: "word", line: line.id, word };
+}
+
+function resolveSpan(
+  step: ChangeStep,
+  current: Line | null,
+  lines: ReadonlyMap<string, Line>,
+): Span {
+  const over = step.over ?? ("animate" in step ? "line" : undefined);
+  if (over === undefined) {
+    return { kind: "default" };
+  }
+  if (over === "line") {
+    if (current === null) {
+      return { kind: "default" };
+    }
+    return { kind: "line", line: current.id };
+  }
+  const { line, word } = findWord(over, current, lines);
+  return { kind: "word", line: line.id, word };
+}
+
+/** Finds `word`, `word#n` or `line:word` and returns its line and index. */
+function findWord(
+  ref: string,
+  current: Line | null,
+  lines: ReadonlyMap<string, Line>,
+): { line: Line; word: number } {
+  let line = current;
+  let text = ref;
+  const colon = ref.indexOf(":");
+  if (colon > 0) {
+    const id = ref.slice(0, colon);
+    line = lines.get(id) ?? null;
+    if (line === null) {
+      throw new BeatError(
+        `"${ref}" names line "${id}", which this beat does not say`,
+      );
+    }
+    text = ref.slice(colon + 1);
+  }
+  if (line === null) {
+    throw new BeatError(
+      `"${ref}" names a word, but there is no line yet; put the change after a say`,
+    );
+  }
+  let occurrence = 1;
+  const hash = text.lastIndexOf("#");
+  if (hash > 0) {
+    occurrence = Number(text.slice(hash + 1));
+    text = text.slice(0, hash);
+  }
+  const target = text.toLowerCase();
+  let seen = 0;
+  for (let i = 0; i < line.words.length; i++) {
+    if (line.words[i]!.text === target && ++seen === occurrence) {
+      return { line, word: i };
+    }
+  }
+  const quoted =
+    line.text.length > 60 ? `${line.text.slice(0, 57)}…` : line.text;
+  throw new BeatError(
+    seen > 0
+      ? `"${ref}": line ${line.id} has "${text}" only ${seen} time${seen === 1 ? "" : "s"}`
+      : `"${text}" is not a word of line ${line.id} ("${quoted}")`,
+  );
+}
+
+/** Folds a whole log of beats from an empty scene. */
+export function foldBeats(beats: readonly Beat[], from: Scene): Scene {
+  let scene = from;
+  for (const beat of beats) {
+    scene = foldBeat(scene, beat).end;
+  }
+  return scene;
+}

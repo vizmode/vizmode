@@ -92,15 +92,29 @@ Tooling:
 
 ## Design at the altitude of its decisions
 
-**Beats are JSON.** A beat has an optional `library` (component name to TS source), a `patch` (add, set, remove and move node operations), `params`, and a `timeline`, which is a list of `say` lines and events. A beat either extends the current scene or opens a new one. An opening beat names the new scene and may state the transition into it and the nodes it carries over from the scene before. A beat is a transaction:
+**Beats are JSON, and a beat is a script.** A beat has an optional `library` (component name to TS source), optional `params`, and a `script`. The script is one ordered list that mixes narration lines (`say`) with changes (`add`, `set`, `remove`, `animate` a param, `camera`).
 
+A change belongs to the most recent line before it and starts with that line, unless it says otherwise:
+- `at` names a word of the line, or its start or end, or "after" the previous change;
+- `over` stretches it across the line.
+
+There are no seconds anywhere.
+
+The brief kept the patch and the timeline apart. I merged them while designing the fold, for three reasons:
+- The script reads in the order it is heard, so it is easier to write and to review.
+- Most cross-references by id disappear.
+- Every state inside a beat is explicit, so validation checks each one, not only the end state.
+
+A beat either extends the current scene or opens a new one. An opening beat names the new scene and may state the transition into it and the nodes it carries over from the scene before. Params are session-wide and survive a scene cut.
+
+A beat is a transaction:
 1. compile;
-2. validate the schema and references;
-3. evaluate the end state;
-4. lint the layout;
+2. validate the script's structure and references;
+3. evaluate the state after every step;
+4. lint the end state's layout;
 5. commit, or reject with every error found.
 
-This follows the brief's suggestion, with the reason that the evaluator carries all the code, so a beat never needs to.
+JSON follows the brief's suggestion. The evaluator carries all the code, so a beat never needs to.
 
 **Components** are TS modules with a default export `component({ props, render, anchors? })`. A component renders to an element tree of primitives and other components. Composition happens through elements, not imports, so each module compiles alone and library versions stay simple. `std` supplies:
 

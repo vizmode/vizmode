@@ -1,0 +1,271 @@
+/**
+ * Checking a beat's JSON shape before anything else looks at it.
+ *
+ * Each message says where the problem is and what to write instead,
+ * because the reader is the model that wrote the beat and will rewrite
+ * it from this message alone.
+ */
+
+import type { Beat } from "@vizmode/scene";
+
+const STEP_KINDS = [
+  "say",
+  "add",
+  "set",
+  "remove",
+  "animate",
+  "camera",
+] as const;
+
+const TIMING_KEYS = ["at", "over", "ease", "style", "stagger"];
+
+const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
+  say: ["say", "id"],
+  add: ["add", ...TIMING_KEYS],
+  set: [
+    "set",
+    "props",
+    "place",
+    "use",
+    "z",
+    "opacity",
+    "fixed",
+    ...TIMING_KEYS,
+  ],
+  remove: ["remove", ...TIMING_KEYS],
+  animate: ["animate", "to", ...TIMING_KEYS],
+  camera: ["camera", ...TIMING_KEYS],
+};
+
+const NODE_KEYS = ["id", "use", "props", "place", "fixed", "z", "opacity"];
+
+const EASES = ["smooth", "linear", "in", "out", "snap"];
+const STYLES = ["fade", "draw", "grow", "write", "none"];
+const TRANSITIONS = ["fade", "slide", "zoom", "cut"];
+
+/** Component names: an upper-case letter, then letters and digits. */
+export const COMPONENT_NAME = /^[A-Z][A-Za-z0-9]*$/;
+
+type Json = unknown;
+
+function isObject(v: Json): v is Record<string, Json> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** Returns the beat, typed, or the list of problems with its shape. */
+export function checkBeatShape(
+  input: Json,
+): { beat: Beat } | { errors: string[] } {
+  const errors: string[] = [];
+  if (!isObject(input)) {
+    return {
+      errors: [
+        'a beat is an object: {"script": [...], "library"?: {...}, "params"?: {...}, "scene"?: {...}}',
+      ],
+    };
+  }
+  for (const key of Object.keys(input)) {
+    if (!["library", "scene", "params", "script"].includes(key)) {
+      errors.push(
+        `beat: unknown key "${key}"; a beat has script, and optionally library, params and scene` +
+          (key === "patch" || key === "timeline"
+            ? ` (changes and narration both go in "script", in the order they happen)`
+            : ""),
+      );
+    }
+  }
+  if (input.library !== undefined) {
+    if (!isObject(input.library)) {
+      errors.push(
+        `library: an object from component name to TypeScript source`,
+      );
+    } else {
+      for (const [name, src] of Object.entries(input.library)) {
+        if (!COMPONENT_NAME.test(name)) {
+          errors.push(
+            `library: "${name}" is not a component name; use PascalCase, like "LossBowl"`,
+          );
+        }
+        if (typeof src !== "string") {
+          errors.push(`library.${name}: the TypeScript source, as a string`);
+        }
+      }
+    }
+  }
+  if (input.scene !== undefined) {
+    const s = input.scene;
+    if (!isObject(s) || typeof s.name !== "string") {
+      errors.push(
+        `scene: {"name": "…", "transition"?: "fade" | "slide" | "zoom" | "cut", "carry"?: ["id", …]}`,
+      );
+    } else {
+      if (s.transition !== undefined && !isOneOf(s.transition, TRANSITIONS)) {
+        errors.push(`scene.transition: one of ${TRANSITIONS.join(", ")}`);
+      }
+      if (
+        s.carry !== undefined &&
+        !(Array.isArray(s.carry) && s.carry.every((c) => typeof c === "string"))
+      ) {
+        errors.push(`scene.carry: a list of node ids`);
+      }
+    }
+  }
+  if (input.params !== undefined) {
+    if (!isObject(input.params)) {
+      errors.push(
+        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "control"?: "slider" | "toggle", "label"?}`,
+      );
+    } else {
+      for (const [name, def] of Object.entries(input.params)) {
+        if (def === null) {
+          continue;
+        }
+        if (
+          !isObject(def) ||
+          (typeof def.value !== "number" && typeof def.value !== "boolean")
+        ) {
+          errors.push(`params.${name}: {"value": a number or a boolean, …}`);
+          continue;
+        }
+        if (
+          def.control !== undefined &&
+          def.control !== "slider" &&
+          def.control !== "toggle"
+        ) {
+          errors.push(`params.${name}.control: "slider" or "toggle"`);
+        }
+        if (
+          def.control === "slider" &&
+          (typeof def.min !== "number" || typeof def.max !== "number")
+        ) {
+          errors.push(`params.${name}: a slider needs "min" and "max"`);
+        }
+      }
+    }
+  }
+  if (!Array.isArray(input.script)) {
+    errors.push(
+      `script: a list of steps, such as {"say": "…"} and {"add": {"id": "…", "use": "…", "props": {…}}}`,
+    );
+  } else {
+    input.script.forEach((step, i) => checkStep(step, i, errors));
+  }
+  return errors.length > 0 ? { errors } : { beat: input as unknown as Beat };
+}
+
+function checkStep(step: Json, i: number, errors: string[]): void {
+  const where = `script[${i}]`;
+  if (!isObject(step)) {
+    errors.push(`${where}: each step is an object, such as {"say": "…"}`);
+    return;
+  }
+  const kinds = STEP_KINDS.filter((k) => k in step);
+  if (kinds.length !== 1) {
+    errors.push(
+      kinds.length === 0
+        ? `${where}: a step has one of ${STEP_KINDS.join(", ")}; found ${Object.keys(step).join(", ") || "nothing"}`
+        : `${where}: a step does one thing; this one has ${kinds.join(" and ")}. Split it into separate steps`,
+    );
+    return;
+  }
+  const kind = kinds[0]!;
+  for (const key of Object.keys(step)) {
+    if (!STEP_KEYS[kind].includes(key)) {
+      const hint =
+        kind === "add" && (key === "props" || key === "place" || key === "use")
+          ? ` (it belongs inside the node: {"add": {"id": …, "use": …, "${key}": …}})`
+          : key === "duration" || key === "seconds" || key === "delay"
+            ? ` (beats have no seconds; use "at" a word of the line and "over" a span)`
+            : "";
+      errors.push(`${where} (${kind}): unknown key "${key}"${hint}`);
+    }
+  }
+  if (step.ease !== undefined && !isOneOf(step.ease, EASES)) {
+    errors.push(`${where}.ease: one of ${EASES.join(", ")}`);
+  }
+  if (step.style !== undefined && !isOneOf(step.style, STYLES)) {
+    errors.push(`${where}.style: one of ${STYLES.join(", ")}`);
+  }
+  for (const key of ["at", "over"]) {
+    if (step[key] !== undefined && typeof step[key] !== "string") {
+      errors.push(`${where}.${key}: a word of the line, as a string`);
+    }
+  }
+  switch (kind) {
+    case "say":
+      if (typeof step.say !== "string" || step.say.trim() === "") {
+        errors.push(`${where}.say: the line to speak, as non-empty text`);
+      }
+      break;
+    case "add": {
+      const nodes = Array.isArray(step.add) ? step.add : [step.add];
+      nodes.forEach((node, j) => {
+        const at = Array.isArray(step.add)
+          ? `${where}.add[${j}]`
+          : `${where}.add`;
+        if (
+          !isObject(node) ||
+          typeof node.id !== "string" ||
+          typeof node.use !== "string"
+        ) {
+          errors.push(
+            `${at}: a node {"id": "…", "use": "Component", "props"?: {…}, "place"?: …}`,
+          );
+          return;
+        }
+        for (const key of Object.keys(node)) {
+          if (!NODE_KEYS.includes(key)) {
+            errors.push(
+              `${at}: unknown key "${key}"; a node has ${NODE_KEYS.join(", ")}`,
+            );
+          }
+        }
+        if (node.props !== undefined && !isObject(node.props)) {
+          errors.push(`${at}.props: an object of the component's props`);
+        }
+      });
+      break;
+    }
+    case "set":
+      if (!isIdList(step.set)) {
+        errors.push(`${where}.set: a node id, or a list of them`);
+      }
+      if (step.props !== undefined && !isObject(step.props)) {
+        errors.push(`${where}.props: an object of props to change`);
+      }
+      break;
+    case "remove":
+      if (!isIdList(step.remove)) {
+        errors.push(`${where}.remove: a node id, or a list of them`);
+      }
+      break;
+    case "animate":
+      if (typeof step.animate !== "string") {
+        errors.push(`${where}.animate: the name of a param`);
+      }
+      if (typeof step.to !== "number" && typeof step.to !== "boolean") {
+        errors.push(
+          `${where}.to: the param's new value, a number or a boolean`,
+        );
+      }
+      break;
+    case "camera":
+      if (!isObject(step.camera)) {
+        errors.push(
+          `${where}.camera: {"focus"?: id or ids, "zoom"?, "center"?: [x, y], "rotate"?}`,
+        );
+      }
+      break;
+  }
+}
+
+function isOneOf(v: Json, options: readonly string[]): boolean {
+  return typeof v === "string" && options.includes(v);
+}
+
+function isIdList(v: Json): boolean {
+  return (
+    typeof v === "string" ||
+    (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string"))
+  );
+}

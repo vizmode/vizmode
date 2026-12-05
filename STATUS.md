@@ -2,8 +2,10 @@
 
 **Phase: building.** The user approved the plan on 2026-12-05.
 
-- Steps 1 (workspace scaffold) and 2 (the `scene` evaluator) are done and committed. The evaluator is pure and synchronous, with 30 tests green. See `notebooks/scene.md`.
-- Next: the beat model (a script of narration lines and timed changes, folded over the scene), then `core` (step 3).
+- Steps 1 to 3 are done and committed: the workspace, the `scene` evaluator, and `core` with `host-local`'s Node pieces and CLI. 46 tests are green.
+- The beat format is a single script, a change of plan recorded in `PLAN.md`.
+- Next: step 4, the authoring probe. I write the demo's beats through `vizmode beat` / `vizmode frame` and measure attempts, errors, layout and size.
+- See `notebooks/scene.md` and `notebooks/core.md`.
 
 ## Established
 
@@ -16,6 +18,8 @@ The evidence for each point is in `notebooks/foundations.md`.
 - **MCP Apps.** Claude creates a new view per tool call and offers only inline and fullscreen. Its sandbox CSP has no `unsafe-eval`. Claude Code does not render MCP Apps.
 
 ## Open
+
+- **Component render time.** A component can hang the server by looping forever in `render`. The load limit doesn't cover it (`notebooks/core.md`).
 
 - **Claude Desktop.** Unknown whether a framed `http://localhost` and `ws://localhost` are allowed (plan step 7).
 - **Authoring.** Unknown whether Claude can write good beats in the substrate (plan step 4, the gate).

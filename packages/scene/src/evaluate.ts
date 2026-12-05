@@ -717,8 +717,10 @@ export function suggest(name: string, candidates: readonly string[]): string {
       best = c;
     }
   }
-  return best !== undefined &&
-    bestDistance <= Math.max(1, Math.floor(name.length / 3))
+  // Short names are all a letter or two apart, so suggest only a case slip.
+  const allowed =
+    name.length < 3 ? 0 : Math.max(1, Math.floor(name.length / 3));
+  return best !== undefined && bestDistance <= allowed
     ? ` (did you mean "${best}"?)`
     : "";
 }

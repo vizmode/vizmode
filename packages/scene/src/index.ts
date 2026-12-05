@@ -1,3 +1,4 @@
+export * from "./beat.ts";
 export * from "./color.ts";
 export * from "./component.ts";
 export * from "./element.ts";

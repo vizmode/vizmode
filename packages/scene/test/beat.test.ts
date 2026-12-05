@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import type { Beat } from "../src/beat.ts";
+import { foldBeat, wordsOf } from "../src/beat.ts";
+import { EMPTY_SCENE } from "../src/scene.ts";
+import type { Scene } from "../src/scene.ts";
+
+const messages = (b: Beat, from: Scene = EMPTY_SCENE) =>
+  foldBeat(from, b).issues.map((i) => i.message);
+
+void suite("beats", () => {
+  void test("splits words, keeping apostrophes and hyphens inside words", () => {
+    assert.deepEqual(
+      wordsOf("Robust fitting closes the gap — it's step-wise!").map(
+        (w) => w.text,
+      ),
+      ["robust", "fitting", "closes", "the", "gap", "it's", "step-wise"],
+    );
+  });
+
+  void test("attaches changes to the line before them, or to a word of it", () => {
+    const f = foldBeat(EMPTY_SCENE, {
+      params: { step: { value: 0 } },
+      script: [
+        { add: { id: "title", use: "Text", props: { text: "GD" } } },
+        { say: "Here is a bowl." },
+        { add: { id: "bowl", use: "Plot" } },
+        { say: "A ball rolls into the gap." },
+        { add: { id: "ball", use: "Dot" }, at: "gap" },
+        { animate: "step", to: 6 },
+        { set: "ball", props: { r: 0.2 }, at: "after" },
+      ],
+    });
+    assert.deepEqual(f.issues, []);
+    assert.deepEqual(
+      f.cues.map((c) => [c.line, c.start]),
+      [
+        [null, { kind: "beat-start" }],
+        ["l1", { kind: "line-start", line: "l1" }],
+        ["l2", { kind: "word", line: "l2", word: 5 }],
+        ["l2", { kind: "line-start", line: "l2" }],
+        ["l2", { kind: "after", step: 5 }],
+      ],
+    );
+    // A param animation spans its line unless told otherwise.
+    assert.deepEqual(f.cues[3]!.span, { kind: "line", line: "l2" });
+    assert.equal(f.end.params.step!.value, 6);
+    assert.deepEqual(
+      f.end.nodes.map((n) => n.id),
+      ["title", "bowl", "ball"],
+    );
+    assert.equal(f.states.length, 7);
+  });
+
+  void test("names the step and the line when a word is not in it", () => {
+    const m = messages({
+      script: [
+        { say: "Robust fitting closes the gap." },
+        { add: { id: "a", use: "Dot" }, at: "gapp" },
+        { add: { id: "b", use: "Dot" }, at: "the#2" },
+      ],
+    });
+    assert.deepEqual(m, [
+      'step 2 (add "a"): "gapp" is not a word of line l1 ("Robust fitting closes the gap.")',
+      'step 3 (add "b"): "the#2": line l1 has "the" only 1 time',
+    ]);
+  });
+
+  void test("reports every structural problem in one pass", () => {
+    const m = messages({
+      script: [
+        { add: { id: "a", use: "Dot" } },
+        { add: { id: "a", use: "Dot" } },
+        { set: "b", props: {} },
+        { remove: "c" },
+        { animate: "lr", to: 1 },
+        { add: { id: "x", use: "Dot" }, at: "end" },
+      ],
+    });
+    assert.deepEqual(m, [
+      'step 2 (add "a"): there is already a node "a"; use set to change it',
+      'step 3 (set "b"): there is no node "b"; add it first',
+      'step 4 (remove "c"): there is no node "c" to remove',
+      `step 5 (animate "lr"): there is no param "lr"; declare it in the beat's "params" first`,
+      'step 6 (add "x"): at "end" needs a line to end; put the change after a say',
+    ]);
+  });
+
+  void test("merges props on set and removes props set to null", () => {
+    const f = foldBeat(EMPTY_SCENE, {
+      script: [
+        { add: { id: "t", use: "Text", props: { text: "a", size: 1 } } },
+        { set: "t", props: { text: "b", size: null } },
+      ],
+    });
+    assert.deepEqual(f.end.nodes[0]!.props, { text: "b" });
+  });
+
+  void test("opens a new scene with only the carried nodes, keeping params", () => {
+    const prev: Scene = {
+      name: "one",
+      params: { lr: { value: 0.1 } },
+      camera: { zoom: 2 },
+      nodes: [
+        {
+          id: "eq",
+          use: "Math",
+          props: { tex: "x" },
+          place: { beside: "plot" },
+        },
+        { id: "plot", use: "Plot" },
+        {
+          id: "title",
+          use: "Text",
+          props: { text: "t" },
+          place: { at: "top" },
+        },
+      ],
+    };
+    const f = foldBeat(prev, {
+      scene: { name: "two", carry: ["eq", "title", "ghost"] },
+      script: [],
+    });
+    assert.equal(f.start.name, "two");
+    assert.deepEqual(
+      f.start.nodes.map((n) => n.id),
+      ["eq", "title"],
+    );
+    // eq was placed against plot, which stayed behind, so it loses that placement.
+    assert.equal(f.start.nodes[0]!.place, undefined);
+    assert.deepEqual(f.start.nodes[1]!.place, { at: "top" });
+    assert.deepEqual(f.start.params, prev.params);
+    assert.deepEqual(f.start.camera, {});
+    assert.deepEqual(
+      f.issues.map((i) => i.message),
+      ['scene: carry names "ghost", which is not in the scene being left'],
+    );
+  });
+});

@@ -1,0 +1,131 @@
+/**
+ * Speech from ElevenLabs, by plain `fetch`, so it runs the same on
+ * every host. One request per line, streamed with character timing.
+ *
+ * Measured on this endpoint (notebooks/foundations.md): timings count
+ * from the start of the request, alignment arrives on only some chunks
+ * and some of those are empty, and a whole line lands in about a second.
+ */
+
+import type { Alignment, Speech, TTSProvider } from "./host.ts";
+
+export interface ElevenLabsOptions {
+  readonly apiKey: string;
+  readonly voice: string;
+  readonly model: string;
+  readonly fetch?: typeof fetch;
+}
+
+/** The user's chosen default: Elise on v4 Turbo. */
+export const DEFAULT_VOICE = "EST9Ui6982FZPSi7gCHi";
+export const DEFAULT_MODEL = "eleven_v4_turbo";
+
+interface Chunk {
+  readonly audio_base64?: string | null;
+  readonly alignment?: {
+    readonly characters: readonly string[];
+    readonly character_start_times_seconds: readonly number[];
+    readonly character_end_times_seconds: readonly number[];
+  } | null;
+}
+
+export class ElevenLabs implements TTSProvider {
+  readonly voiceKey: string;
+  readonly #o: ElevenLabsOptions;
+
+  constructor(options: ElevenLabsOptions) {
+    this.#o = options;
+    this.voiceKey = `elevenlabs:${options.voice}:${options.model}`;
+  }
+
+  async speak(
+    text: string,
+    context: { previous?: string; next?: string },
+  ): Promise<Speech> {
+    const f = this.#o.fetch ?? fetch;
+    const res = await f(
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(this.#o.voice)}/stream/with-timestamps?output_format=mp3_44100_128`,
+      {
+        method: "POST",
+        headers: {
+          "xi-api-key": this.#o.apiKey,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          text,
+          model_id: this.#o.model,
+          ...(context.previous === undefined
+            ? {}
+            : { previous_text: context.previous }),
+          ...(context.next === undefined ? {} : { next_text: context.next }),
+        }),
+      },
+    );
+    if (!res.ok || res.body === null) {
+      const detail = await res.text().catch(() => "");
+      throw new Error(
+        `ElevenLabs answered ${res.status}: ${detail.slice(0, 200)}`,
+      );
+    }
+    const audio: Uint8Array[] = [];
+    const chars: string[] = [];
+    const starts: number[] = [];
+    const ends: number[] = [];
+    const take = (line: string) => {
+      if (line.trim() === "") {
+        return;
+      }
+      const chunk = JSON.parse(line) as Chunk;
+      if (typeof chunk.audio_base64 === "string" && chunk.audio_base64 !== "") {
+        audio.push(base64(chunk.audio_base64));
+      }
+      const a = chunk.alignment;
+      if (a !== null && a !== undefined && a.characters.length > 0) {
+        chars.push(...a.characters);
+        starts.push(...a.character_start_times_seconds);
+        ends.push(...a.character_end_times_seconds);
+      }
+    };
+    const decoder = new TextDecoder();
+    let pending = "";
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      pending += decoder.decode(value, { stream: true });
+      let newline = pending.indexOf("\n");
+      while (newline >= 0) {
+        take(pending.slice(0, newline));
+        pending = pending.slice(newline + 1);
+        newline = pending.indexOf("\n");
+      }
+    }
+    take(pending + decoder.decode());
+    if (audio.length === 0) {
+      throw new Error("ElevenLabs returned no audio");
+    }
+    const alignment: Alignment = { chars, starts, ends };
+    return { audio: concat(audio), type: "audio/mpeg", alignment };
+  }
+}
+
+function base64(s: string): Uint8Array {
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+function concat(parts: readonly Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
