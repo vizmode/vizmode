@@ -2,13 +2,15 @@
 
 **Phase: building.** The user approved the plan on 2026-12-05.
 
-- **Done and committed: steps 1 to 4.**
-  - The workspace.
-  - The `scene` evaluator, the player (derived transitions, scheduling) and the morph.
-  - `core`, and `host-local`'s Node pieces and CLI (`beat`, `check`, `frame`, `film`, `snapshot`, `library`, `reset`).
-  - The authoring probe (step 4, the gate). **It passed:** 8 of 10 beats committed on the first try, with no coordinates. Its main finding was that validation let layout defects through. The fixes are committed; see `notebooks/authoring.md`.
-- **In progress, uncommitted:** `packages/viewer` (step 5), the browser page that plays a session. It does not type-check yet.
-- **Next:** finish the viewer, then the HTTP/WebSocket server and the stdio MCP server in `host-local` (step 6).
+- **Done and committed: steps 1 to 6.** The local loop works end to end:
+  - `vizmode serve` is the stdio MCP server, with six tools, beside a local HTTP and WebSocket server;
+  - the viewer plays each committed beat live, with real narration on the audio clock and captions;
+  - the authoring probe (step 4) passed, and its findings are fixed.
+- **Notebooks:** `scene.md`, `core.md`, `authoring.md`, `viewer.md`.
+- **Next: step 7, Claude Desktop.** The MCP App shell framing the viewer, views pinned to turns, and measuring whether Desktop allows a framed `http://localhost`.
+- **Also worth doing soon:**
+  - a second authoring probe through real MCP in a fresh Claude Code session;
+  - a time limit on component `render` calls.
 
 ## Established
 

@@ -56,6 +56,8 @@ export interface PlayFrame {
     readonly word: number;
   } | null;
   readonly issues: Frame["issues"];
+  /** The params the picture reads, for showing only the controls that matter. */
+  readonly paramsRead: ReadonlySet<string>;
   readonly pending?: Promise<unknown>;
 }
 
@@ -113,6 +115,11 @@ export class Player {
 
   schedule(index: number): Schedule {
     return this.#chapters[index]!.schedule;
+  }
+
+  /** The params as they stand at the end of a chapter. */
+  params(index: number): Scene["params"] {
+    return this.#chapters[index]!.folded.end.params;
   }
 
   /** Whether a chapter opens a new scene (and so has a cut before it in sequence). */
@@ -292,6 +299,7 @@ export class Player {
       nodes: targetFrame.nodes,
       caption,
       issues: targetFrame.issues,
+      paramsRead: targetFrame.paramsRead,
       ...(pending === undefined ? {} : { pending }),
     };
   }
@@ -349,6 +357,7 @@ export class Player {
       nodes: next.nodes,
       caption: null,
       issues: next.issues,
+      paramsRead: next.paramsRead,
     };
   }
 }

@@ -33,3 +33,18 @@ The workspace uses:
 The Cloudflare host follows the workspace's aspect-decomposed Durable Object pattern (the `backend` skills).
 
 The ElevenLabs key is `ELEVENLABS_API_KEY` in the environment. It is read on the server only and never sent to a viewer.
+
+## Running it
+
+```sh
+pnpm install
+pnpm build                 # the viewer bundle, needed by the server
+pnpm check && pnpm lint && pnpm test
+pnpm e2e                   # the live loop in a real Chrome; speaks if ELEVENLABS_API_KEY is set
+```
+
+- `.mcp.json` registers `vizmode serve` for Claude Code in this repo. Each server process starts a new session under `~/.vizmode/sessions/`. The first committed beat opens a browser window.
+- To drive a session by hand, use `node packages/host-local/src/cli.ts`:
+  - `beat`, `check`, `frame`, `film` (a contact sheet of a turn over time), `snapshot`, `library`, `reset`;
+  - `view`, which serves sessions on disk without MCP.
+- `VIZMODE_HOME` moves the sessions directory. `VIZMODE_TTS=off` silences speech.

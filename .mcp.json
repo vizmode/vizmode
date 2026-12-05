@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "vizmode": {
+      "command": "node",
+      "args": ["packages/host-local/src/cli.ts", "serve"],
+      "env": {
+        "ELEVENLABS_API_KEY": "${ELEVENLABS_API_KEY}"
+      }
+    }
+  }
+}

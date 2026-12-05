@@ -1,0 +1,44 @@
+# The viewer and the live loop
+
+`packages/viewer` is the page that plays a session. `host-local`'s server serves it, and `vizmode serve` runs Claude's stdio MCP server beside it.
+
+## 2026-12-05 — building it (session `03a8833d`)
+
+### The viewer
+
+- **Renderer.** One SVG `<path>` per mark key, kept from frame to frame. Only attributes that changed are set, and draw order is rebuilt only when it changes. Geometry is transformed to screen space in JS, so stroke widths stay in scene units.
+- **The clock.** The `AudioContext` clock is the playback clock, so the picture cannot drift from the voice. Each line's MP3 is decoded once and scheduled at its start time, starting part-way into the line when playback starts mid-line.
+- **Without speech,** captions run on estimated timing. There is no fallback voice.
+- **Sound needs a click.** Browsers block audio in a window nobody has clicked, so the first play may show a Play button. Headless tests pass `--autoplay-policy=no-user-gesture-required`.
+- **Waiting for narration.** Only a turn committed in the last 30 s waits (up to 4 s) for its narration. A past turn without audio plays at once on estimates. The server reports whether the session speaks.
+- **Controls.** Controls appear only for params the turn's picture actually reads. The evaluator now records every param read, including through `ctx.params` inside components, by handing out a proxy. A slider left over from an earlier scene therefore disappears, a problem the probe predicted.
+- **Freeze on error.** A node that fails while a slider is dragged keeps its last good marks, dimmed, and the failure is reported to Claude once as an event.
+- **The menu.** It lists each turn with Play this turn and Play from here, plus captions and mute. A pinned view also offers to open in a window.
+
+### A race the e2e found
+
+The first version of the page opened its WebSocket only after boot: fonts, shaper, state, even the first play. A beat committed while the page was still booting came in through the state fetch, but its narration then arrived as live messages nobody was listening for. The page waited 4 s and played silently.
+
+The live-loop e2e failed with zero audio requests, and the server record showed both lines spoken. A plain Node WebSocket client against the same server saw `beat` and `line` frames arrive, which located the fault in the page.
+
+The fix:
+- listen first, queuing messages until the state is in;
+- on every (re)connection, catch up by merging the state: new beats, and line audio the page lacks.
+
+This matters in practice, because Claude commits the first beat the moment the window opens.
+
+### Verified
+
+- **MCP end to end** (`host-local/test/mcp.test.ts`). `vizmode serve` over stdio, with a real MCP client:
+  - it lists the six tools;
+  - `scene_check` commits nothing;
+  - `scene_beat` commits, and is rejected with a suggestion on a typo;
+  - `scene_get`, `scene_frame` and `scene_library` answer.
+- **The live loop** (`host-local/e2e/live.e2e.ts`, opt-in, needs Chrome). The viewer is opened, then a beat is committed over MCP. The page receives it live, fetches both lines of real ElevenLabs narration, draws the plot on at "bowl", writes the equation at "step" with η coloured by `colors`, and places the note against the η term. It runs with no page errors.
+- **In real Chrome**, the probe's 10-beat session renders, and a narrated turn of the dev session plays with captions lit word by word on the audio clock.
+
+### Not verified
+
+- Nobody has listened to the audio in the browser; the tests confirm it is fetched and scheduled, nothing more.
+- No session has been run from Claude Code itself. That needs a new Claude Code session, which loads `.mcp.json`.
+- The MCP App in Claude Desktop is step 7, not started.

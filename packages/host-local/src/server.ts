@@ -1,0 +1,284 @@
+/**
+ * The local server: the viewer page, the fonts, each session's state and
+ * narration audio, and a WebSocket per viewer for live changes.
+ *
+ * Sessions on disk are served on request, so any past session can be
+ * opened in a browser. The session this process is writing to gets
+ * live updates.
+ */
+
+import fs from "node:fs/promises";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type {
+  Session,
+  ViewerChannel,
+  ViewerEvent,
+  ViewerMessage,
+} from "@vizmode/core";
+import { WebSocketServer } from "ws";
+import type { WebSocket } from "ws";
+import { FONT_DIR } from "./fonts.ts";
+import { FileStore } from "./store.ts";
+
+/** Where the built viewer lives. */
+export const VIEWER_DIST = path.join(
+  path.dirname(
+    fileURLToPath(import.meta.resolve("@vizmode/viewer/package.json")),
+  ),
+  "dist",
+);
+
+const TYPES: Readonly<Record<string, string>> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".ttf": "font/ttf",
+  ".otf": "font/otf",
+  ".svg": "image/svg+xml",
+  ".json": "application/json",
+};
+
+/** A channel that broadcasts to every WebSocket viewing one session. */
+export class SocketChannel implements ViewerChannel {
+  readonly sockets = new Set<WebSocket>();
+
+  broadcast(message: ViewerMessage): void {
+    const data = JSON.stringify(message);
+    for (const s of this.sockets) {
+      if (s.readyState === s.OPEN) {
+        s.send(data);
+      }
+    }
+  }
+
+  viewers(): number {
+    return this.sockets.size;
+  }
+}
+
+export interface ServerOptions {
+  /** Preferred port. If it is taken, any free port is used. */
+  readonly port?: number;
+  readonly host?: string;
+  /** Sessions directory, for sessions not live in this process. */
+  readonly root?: string;
+}
+
+export class LocalServer {
+  readonly #live = new Map<
+    string,
+    { session: Session; channel: SocketChannel }
+  >();
+  readonly #channels = new Map<string, SocketChannel>();
+  readonly #options: ServerOptions;
+  #server: http.Server | null = null;
+  #port = 0;
+
+  constructor(options: ServerOptions = {}) {
+    this.#options = options;
+  }
+
+  get url(): string {
+    return `http://${this.#options.host ?? "127.0.0.1"}:${this.#port}`;
+  }
+
+  /** The channel for a session's viewers; create it before the session. */
+  channel(id: string): SocketChannel {
+    let c = this.#channels.get(id);
+    if (c === undefined) {
+      c = new SocketChannel();
+      this.#channels.set(id, c);
+    }
+    return c;
+  }
+
+  /** Makes a session live: its viewers get changes, and their events reach it. */
+  attach(session: Session): void {
+    this.#live.set(session.record.id, {
+      session,
+      channel: this.channel(session.record.id),
+    });
+  }
+
+  async start(): Promise<string> {
+    const server = http.createServer((req, res) => {
+      this.#handle(req, res).catch((err: unknown) => {
+        res.writeHead(500, { "content-type": "text/plain" });
+        res.end(err instanceof Error ? err.message : String(err));
+      });
+    });
+    const wss = new WebSocketServer({ noServer: true });
+    server.on("upgrade", (req, socket, head) => {
+      const m = /^\/api\/sessions\/([\w-]+)\/live$/.exec(
+        new URL(req.url ?? "/", "http://x").pathname,
+      );
+      if (m === null) {
+        socket.destroy();
+        return;
+      }
+      wss.handleUpgrade(req, socket, head, (ws) => this.#connect(m[1]!, ws));
+    });
+    this.#server = server;
+    this.#port = await listen(
+      server,
+      this.#options.port ?? 4777,
+      this.#options.host ?? "127.0.0.1",
+    );
+    return this.url;
+  }
+
+  async stop(): Promise<void> {
+    await new Promise<void>(
+      (resolve) => this.#server?.close(() => resolve()) ?? resolve(),
+    );
+  }
+
+  #connect(id: string, ws: WebSocket): void {
+    const channel = this.channel(id);
+    channel.sockets.add(ws);
+    ws.on("close", () => channel.sockets.delete(ws));
+    ws.on("message", (data: Buffer) => {
+      const live = this.#live.get(id);
+      if (live === undefined) {
+        return;
+      }
+      try {
+        const event = JSON.parse(data.toString("utf8")) as ViewerEvent;
+        void live.session.receive(event);
+      } catch {
+        // A malformed event is dropped.
+      }
+    });
+  }
+
+  async #handle(
+    req: http.IncomingMessage,
+    res: http.ServerResponse,
+  ): Promise<void> {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    const p = url.pathname;
+    let m: RegExpExecArray | null;
+    if (p === "/") {
+      res.writeHead(302, {
+        location: `/s/${[...this.#live.keys()][0] ?? "dev"}`,
+      });
+      res.end();
+      return;
+    }
+    if ((m = /^\/s\/([\w-]+)\/?$/.exec(p)) !== null) {
+      await this.#file(res, path.join(VIEWER_DIST, "index.html"));
+      return;
+    }
+    if (p.startsWith("/viewer/")) {
+      await this.#file(res, safeJoin(VIEWER_DIST, p.slice("/viewer/".length)));
+      return;
+    }
+    if ((m = /^\/fonts\/([\w.-]+)$/.exec(p)) !== null) {
+      await this.#file(
+        res,
+        fileURLToPath(new URL(m[1]!, FONT_DIR)),
+        "public, max-age=86400",
+      );
+      return;
+    }
+    if ((m = /^\/api\/sessions\/([\w-]+)$/.exec(p)) !== null) {
+      const record =
+        this.#live.get(m[1]!)?.session.record ??
+        (await new FileStore(m[1]!, this.#options.root).load());
+      if (record === null) {
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: `no session ${m[1]!}` }));
+        return;
+      }
+      res.writeHead(200, {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+      });
+      res.end(
+        JSON.stringify({
+          id: record.id,
+          beats: record.beats,
+          libraries: record.libraries,
+          played: record.played,
+          speech: this.#live.get(m[1]!)?.session.host.tts != null,
+        }),
+      );
+      return;
+    }
+    if ((m = /^\/api\/sessions\/([\w-]+)\/assets\/(.+)$/.exec(p)) !== null) {
+      const store =
+        this.#live.get(m[1]!)?.session.host.store ??
+        new FileStore(m[1]!, this.#options.root);
+      const asset = await store.getAsset(m[2]!);
+      if (asset === null) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, {
+        "content-type": asset.type,
+        "cache-control": "public, max-age=31536000, immutable",
+      });
+      res.end(asset.bytes);
+      return;
+    }
+    res.writeHead(404, { "content-type": "text/plain" });
+    res.end("not found");
+  }
+
+  async #file(
+    res: http.ServerResponse,
+    file: string,
+    cache = "no-cache",
+  ): Promise<void> {
+    try {
+      const bytes = await fs.readFile(file);
+      res.writeHead(200, {
+        "content-type": TYPES[path.extname(file)] ?? "application/octet-stream",
+        "cache-control": cache,
+      });
+      res.end(bytes);
+    } catch {
+      res.writeHead(404, { "content-type": "text/plain" });
+      res.end(
+        file.startsWith(VIEWER_DIST)
+          ? "the viewer is not built; run pnpm --filter @vizmode/viewer build"
+          : "not found",
+      );
+    }
+  }
+}
+
+function safeJoin(root: string, rel: string): string {
+  const full = path.resolve(root, rel);
+  if (!full.startsWith(root + path.sep)) {
+    throw new Error("bad path");
+  }
+  return full;
+}
+
+/** Listens on the preferred port, or any free one if it is taken. */
+function listen(
+  server: http.Server,
+  port: number,
+  host: string,
+): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const onError = (err: NodeJS.ErrnoException) => {
+      if (err.code === "EADDRINUSE" && port !== 0) {
+        server.off("error", onError);
+        resolve(listen(server, 0, host));
+      } else {
+        reject(err);
+      }
+    };
+    server.once("error", onError);
+    server.listen(port, host, () => {
+      server.off("error", onError);
+      const addr = server.address();
+      resolve(typeof addr === "object" && addr !== null ? addr.port : port);
+    });
+  });
+}

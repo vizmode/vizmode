@@ -78,6 +78,8 @@ export interface Frame {
    * waited are absent until then. Undefined when nothing waited.
    */
   readonly pending?: Promise<unknown>;
+  /** The params something in the scene read while evaluating. */
+  readonly paramsRead: ReadonlySet<string>;
   /** Blended nodes whose props could not interpolate; see `EvaluateOptions.blend`. */
   readonly unblended?: ReadonlySet<string>;
 }

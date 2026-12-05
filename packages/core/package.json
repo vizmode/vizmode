@@ -11,6 +11,7 @@
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
     "@vizmode/scene": "workspace:*",
     "zod": "^4.6.7"
   },

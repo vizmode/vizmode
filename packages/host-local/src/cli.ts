@@ -2,6 +2,10 @@
 /**
  * The vizmode command.
  *
+ *     vizmode serve [-s session] [--port 4777] [--no-open]
+ *         the stdio MCP server for Claude, with the local viewer server
+ *     vizmode view [-s session] [--port 4777]
+ *         serve the viewer for sessions on disk, without MCP
  *     vizmode beat <beat.json|->  [-s session]   validate and commit a beat
  *     vizmode check <beat.json|-> [-o end.png] [-s session]   validate only, and draw the end
  *     vizmode frame [-o out.png] [--beat b2] [--step 3] [-s session]
@@ -20,11 +24,13 @@ import { Session } from "@vizmode/core";
 import { frameToSvg } from "@vizmode/scene";
 import { loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
+import { serve } from "./mcp.ts";
+import { LocalServer } from "./server.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    session: { type: "string", short: "s", default: "dev" },
+    session: { type: "string", short: "s" },
     out: { type: "string", short: "o" },
     beat: { type: "string" },
     step: { type: "string" },
@@ -33,19 +39,23 @@ const { values, positionals } = parseArgs({
     fps: { type: "string" },
     sequence: { type: "boolean" },
     columns: { type: "string" },
+    port: { type: "string" },
+    "no-open": { type: "boolean" },
   },
 });
 
 const [command, arg] = positionals;
 
+const sessionId = values.session ?? "dev";
+
 async function open(): Promise<Session> {
   const shaper = await loadShaper();
   const host = localHost({
-    session: values.session,
+    session: sessionId,
     shaper,
     ...(values["no-speech"] === true ? { tts: null } : {}),
   });
-  return Session.open(values.session, host);
+  return Session.open(sessionId, host);
 }
 
 async function readInput(file: string): Promise<unknown> {
@@ -203,10 +213,26 @@ switch (command) {
     );
     break;
   }
+  case "serve": {
+    await serve({
+      ...(values.session === undefined ? {} : { session: values.session }),
+      ...(values.port === undefined ? {} : { port: Number(values.port) }),
+      open: values["no-open"] !== true,
+    });
+    break;
+  }
+  case "view": {
+    const server = new LocalServer(
+      values.port === undefined ? {} : { port: Number(values.port) },
+    );
+    const url = await server.start();
+    console.log(`${url}/s/${sessionId}`);
+    break;
+  }
   case "reset": {
     const session = await open();
     await session.reset();
-    console.log(`reset ${values.session}`);
+    console.log(`reset ${sessionId}`);
     break;
   }
   default:

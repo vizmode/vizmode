@@ -212,10 +212,21 @@ export function evaluateScene(
 
   const layers = layer(scene.nodes, reads, placedBy, issues, broken);
 
+  // Params are read through a proxy that records which ones were read,
+  // directly by expressions or inside components through ctx.params.
+  const read = new Set<string>();
+  const tracked = new Proxy(params, {
+    get(target, key) {
+      if (typeof key === "string" && key in target) {
+        read.add(key);
+      }
+      return target[key as string];
+    },
+  });
   const env: FlattenEnv & { fixed: boolean } = {
     library,
     shaper,
-    params,
+    params: tracked,
     fixed: false,
   };
   const infos = new Map<string, NodeInfo>();
@@ -256,12 +267,12 @@ export function evaluateScene(
         continue;
       }
       try {
-        let props = resolveProps(node.props, params, infos);
+        let props = resolveProps(node.props, tracked, infos);
         const blend = options.blend?.get(id);
         if (blend !== undefined) {
           let from: unknown;
           try {
-            from = resolveProps(blend.from, params, infos);
+            from = resolveProps(blend.from, tracked, infos);
           } catch {
             from = undefined;
           }
@@ -404,6 +415,7 @@ export function evaluateScene(
     nodes: infos,
     view,
     issues,
+    paramsRead: read,
     ...(unblended.size > 0 ? { unblended } : {}),
   };
   return pending.length > 0
