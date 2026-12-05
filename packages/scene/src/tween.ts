@@ -1,0 +1,250 @@
+/**
+ * Interpolating between two frames' marks, matched by key.
+ *
+ * A mark present in both frames morphs: its outline is aligned once and
+ * interpolated, its transform blends through rotation and scale, and its
+ * paint blends in a perceptual colour space. A mark only in the first
+ * frame leaves; a mark only in the second arrives. How it arrives
+ * depends on the change's entrance: fading, drawing its stroke on,
+ * growing from its centre, or writing glyph by glyph.
+ */
+
+import type { Entrance, Ease } from "./beat.ts";
+import type { RGBA } from "./color.ts";
+import { lerpColor } from "./color.ts";
+import type { Matrix } from "./geometry.ts";
+import { lerp, lerpMatrix, multiply, scale, translate } from "./geometry.ts";
+import type { Mark } from "./mark.ts";
+import type { Aligned } from "./morph.ts";
+import { alignPaths, lerpAligned } from "./morph.ts";
+import type { Path } from "./path.ts";
+import { pathBounds, trimPath } from "./path.ts";
+
+/** Maps linear progress to eased progress. */
+export function ease(kind: Ease, t: number): number {
+  const x = Math.max(0, Math.min(1, t));
+  switch (kind) {
+    case "linear":
+      return x;
+    case "in":
+      return x * x * x;
+    case "out":
+      return 1 - (1 - x) ** 3;
+    case "snap":
+      return x < 1 ? 0 : 1;
+    case "smooth":
+      // Smootherstep: zero velocity and acceleration at both ends.
+      return x * x * x * (x * (x * 6 - 15) + 10);
+  }
+}
+
+/** Remembers aligned outline pairs, so a morph aligns once, not per frame. */
+export class MorphCache {
+  readonly #pairs = new WeakMap<Path, WeakMap<Path, Aligned>>();
+
+  aligned(a: Path, b: Path): Aligned {
+    let inner = this.#pairs.get(a);
+    if (inner === undefined) {
+      inner = new WeakMap();
+      this.#pairs.set(a, inner);
+    }
+    let pair = inner.get(b);
+    if (pair === undefined) {
+      pair = alignPaths(a, b);
+      inner.set(b, pair);
+    }
+    return pair;
+  }
+}
+
+/** One mark morphing into another at progress `t`. */
+export function morphMark(
+  a: Mark,
+  b: Mark,
+  t: number,
+  cache: MorphCache,
+): Mark {
+  if (t <= 0) {
+    return a;
+  }
+  if (t >= 1) {
+    return b;
+  }
+  const path =
+    a.path === b.path ? b.path : lerpAligned(cache.aligned(a.path, b.path), t);
+  return {
+    ...b,
+    path,
+    matrix: sameMatrix(a.matrix, b.matrix)
+      ? b.matrix
+      : lerpMatrix(a.matrix, b.matrix, t),
+    fill: lerpPaint(a.fill, b.fill, t),
+    stroke: lerpPaint(a.stroke, b.stroke, t),
+    width: lerp(a.width, b.width, t),
+    opacity: lerp(a.opacity, b.opacity, t),
+  };
+}
+
+function sameMatrix(m: Matrix, n: Matrix): boolean {
+  return m.every((v, i) => v === n[i]);
+}
+
+/** Paint that blends, fading in or out when one side has none. */
+function lerpPaint(a: RGBA | null, b: RGBA | null, t: number): RGBA | null {
+  if (a === null && b === null) {
+    return null;
+  }
+  const from = a ?? [b![0], b![1], b![2], 0];
+  const to = b ?? [a![0], a![1], a![2], 0];
+  return lerpColor(from, to, t);
+}
+
+/**
+ * A mark arriving at progress `t`. `index` and `count` place it among
+ * the marks of the same change, so a written formula appears glyph by
+ * glyph rather than all at once.
+ */
+/**
+ * The natural entrance for a mark when the beat names none: glyphs are
+ * written, bare strokes are drawn, filled shapes fade in.
+ */
+export function autoEntrance(m: Mark): Entrance {
+  if (m.glyph !== undefined) {
+    return "write";
+  }
+  return m.fill === null ? "draw" : "fade";
+}
+
+export function enterMark(
+  m: Mark,
+  t: number,
+  style: Entrance | "auto",
+  index = 0,
+  count = 1,
+): Mark | null {
+  if (style === "auto") {
+    return enterMark(m, t, autoEntrance(m), index, count);
+  }
+  if (t >= 1) {
+    return m;
+  }
+  if (t <= 0 || style === "none") {
+    return style === "none" && t > 0 ? m : null;
+  }
+  switch (style) {
+    case "fade":
+      return { ...m, opacity: m.opacity * t };
+    case "grow": {
+      const b = pathBounds(m.path);
+      const cx = (b.x0 + b.x1) / 2;
+      const cy = (b.y0 + b.y1) / 2;
+      const k = Math.max(1e-3, t);
+      const g = multiply(
+        translate(cx, cy),
+        multiply(scale(k), translate(-cx, -cy)),
+      );
+      return {
+        ...m,
+        matrix: multiply(m.matrix, g),
+        opacity: m.opacity * Math.min(1, t * 2),
+      };
+    }
+    case "draw":
+      return drawOn(m, t);
+    case "write": {
+      // Each mark starts a little after the one before and draws over
+      // the larger part of the change, so the whole reads left to right.
+      const span = count <= 1 ? 1 : 0.6;
+      const offset = count <= 1 ? 0 : (index / (count - 1)) * (1 - span);
+      const local = (t - offset) / span;
+      if (local <= 0) {
+        return null;
+      }
+      return drawOn(m, local);
+    }
+  }
+}
+
+/** A mark leaving at progress `t`: the reverse of arriving. */
+export function exitMark(
+  m: Mark,
+  t: number,
+  style: Entrance | "auto",
+  index = 0,
+  count = 1,
+): Mark | null {
+  // Leaving is quieter than arriving: what was written or drawn fades.
+  const s = style === "auto" ? "fade" : style === "write" ? "draw" : style;
+  return enterMark(m, 1 - t, s, count - 1 - index, count);
+}
+
+/**
+ * Draws a mark on: its outline traced by a stroke over the first part
+ * of the progress, its fill fading in over the rest, the way a hand
+ * would ink a shape and then fill it.
+ */
+function drawOn(m: Mark, t: number): Mark | null {
+  if (t >= 1) {
+    return m;
+  }
+  const trace = Math.min(1, t / 0.7);
+  const fillIn = Math.max(0, (t - 0.5) / 0.5);
+  const path = trimPath(m.path, trace);
+  if (path.length === 0) {
+    return null;
+  }
+  if (m.fill === null) {
+    return { ...m, path };
+  }
+  // A filled shape with no stroke of its own is traced with a thin line
+  // in its fill colour, then filled.
+  const outline = m.stroke ?? m.fill;
+  return {
+    ...m,
+    path: fillIn > 0 ? m.path : path,
+    fill:
+      fillIn > 0 ? [m.fill[0], m.fill[1], m.fill[2], m.fill[3] * fillIn] : null,
+    stroke: trace < 1 || m.stroke !== null ? outline : null,
+    // Stroke widths are in scene units, so the trace is the same weight at any size.
+    width: m.stroke !== null ? m.width : 0.012,
+  };
+}
+
+/**
+ * Blends two frames' marks for the nodes in `nodes` at progress `t`.
+ * Marks are matched by key; unmatched ones arrive or leave with
+ * `style`. Order follows the target frame, with leaving marks kept
+ * where they were.
+ */
+export function tweenMarks(
+  from: readonly Mark[],
+  to: readonly Mark[],
+  t: number,
+  style: Entrance | "auto",
+  cache: MorphCache,
+): Mark[] {
+  const fromByKey = new Map(from.map((m) => [m.key, m]));
+  const toKeys = new Set(to.map((m) => m.key));
+  const arriving = to.filter((m) => !fromByKey.has(m.key));
+  const leaving = from.filter((m) => !toKeys.has(m.key));
+  const out: Mark[] = [];
+  let a = 0;
+  for (const m of to) {
+    const prev = fromByKey.get(m.key);
+    if (prev !== undefined) {
+      out.push(morphMark(prev, m, t, cache));
+    } else {
+      const e = enterMark(m, t, style, a++, arriving.length);
+      if (e !== null) {
+        out.push(e);
+      }
+    }
+  }
+  leaving.forEach((m, i) => {
+    const e = exitMark(m, t, style, i, leaving.length);
+    if (e !== null) {
+      out.push(e);
+    }
+  });
+  return out;
+}

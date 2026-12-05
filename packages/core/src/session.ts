@@ -7,6 +7,8 @@
 import type { Beat, Frame, Library, Scene } from "@vizmode/scene";
 import {
   EMPTY_SCENE,
+  Player,
+  timingFromAlignment,
   STANDARD_COMPONENTS,
   evaluateScene,
   foldBeat,
@@ -165,7 +167,22 @@ export class Session {
 
   /** Validates a beat and commits it, or returns every error found. */
   submit(input: unknown): Promise<SubmitResult> {
-    const run = this.#queue.then(() => this.#submit(input));
+    const run = this.#queue.then(async (): Promise<SubmitResult> => {
+      try {
+        return await this.#submit(input);
+      } catch (err) {
+        // Whatever a beat contains, the answer is a verdict, never a crash.
+        const message =
+          err instanceof Error ? (err.stack ?? err.message) : String(err);
+        return {
+          ok: false,
+          errors: [
+            `internal error in VizMode while checking this beat (a bug, not your mistake): ${message.split("\n").slice(0, 3).join(" | ")}. Try expressing the change another way.`,
+          ],
+          warnings: [],
+        };
+      }
+    });
     this.#queue = run.catch(() => undefined);
     return run;
   }
@@ -358,6 +375,28 @@ export class Session {
     return this.host.rasterizer.png(
       frameToSvg(frame, { width: options.width ?? 1280 }),
     );
+  }
+
+  /** A player loaded with every committed beat and the narration timing known so far. */
+  player(): Player {
+    const player = new Player(this.host.shaper);
+    for (const entry of this.record.beats) {
+      player.push({
+        id: entry.id,
+        beat: entry.beat,
+        library: this.library(entry.library),
+      });
+      for (const line of entry.lines) {
+        if (line.alignment !== undefined) {
+          player.setTiming(
+            entry.id,
+            line.id,
+            timingFromAlignment(line.text, line.alignment),
+          );
+        }
+      }
+    }
+    return player;
   }
 
   /** Records something a viewer did. */

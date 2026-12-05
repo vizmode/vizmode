@@ -96,9 +96,17 @@ export function solveLayout(
     const v = vars.get(item.id)!;
     const fixedAxes = { x: false, y: false, s: false };
     for (const place of item.places) {
-      const equations = relation(item.id, item.box, place, edge, (id) =>
-        vars.has(id) ? vars.get(id)!.s : placed.get(id)?.scale,
-      );
+      let equations: Equation[] | string;
+      try {
+        const problem = malformed(place);
+        equations =
+          problem ??
+          relation(item.id, item.box, place, edge, (id) =>
+            vars.has(id) ? vars.get(id)!.s : placed.get(id)?.scale,
+          );
+      } catch (err) {
+        equations = `place ${JSON.stringify(place)} could not be used: ${err instanceof Error ? err.message : String(err)}`;
+      }
       if (typeof equations === "string") {
         issues.push({ severity: "error", node: item.id, message: equations });
         continue;
@@ -178,6 +186,48 @@ interface Equation {
   readonly axis: "x" | "y" | "s";
   readonly lhs: kiwi.Expression;
   readonly rhs: Term;
+}
+
+/**
+ * Checks a relation's values before they reach the solver: numbers
+ * where numbers go, ids where ids go. Returns why it is unusable, or
+ * undefined when it is fine.
+ */
+function malformed(place: Place): string | undefined {
+  if (typeof place !== "object" || place === null) {
+    return `place must be a relation such as {"beside": "id"}, got ${JSON.stringify(place)}`;
+  }
+  const where = `place ${JSON.stringify(place)}`;
+  for (const [key, v] of Object.entries(place as Record<string, unknown>)) {
+    if (typeof v === "object" && v !== null && !Array.isArray(v)) {
+      return `${where}: "${key}" must be a plain value; relations do not take {"$": …} expressions. To follow another node's point, give the node a prop computed from it instead`;
+    }
+  }
+  if (
+    "center" in place &&
+    !(
+      Array.isArray(place.center) &&
+      place.center.length === 2 &&
+      place.center.every((n) => typeof n === "number")
+    )
+  ) {
+    return `${where}: "center" must be [x, y] numbers`;
+  }
+  for (const key of [
+    "gap",
+    "margin",
+    "pad",
+    "offset",
+    "width",
+    "height",
+    "scale",
+  ] as const) {
+    const v = (place as Record<string, unknown>)[key];
+    if (v !== undefined && (typeof v !== "number" || !Number.isFinite(v))) {
+      return `${where}: "${key}" must be a number`;
+    }
+  }
+  return undefined;
 }
 
 /** Turns one relation into equations, or a message saying why it can't. */

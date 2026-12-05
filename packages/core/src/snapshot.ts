@@ -136,7 +136,8 @@ function describeNode(node: SceneNode, frame: Frame): string {
 
 function describePlace(p: Place): string {
   if ("beside" in p) {
-    return `${p.side ?? "right"} of ${p.beside}${p.gap !== undefined ? ` gap ${num(p.gap)}` : ""}${p.align !== undefined && p.align !== "center" ? ` align ${p.align}` : ""}`;
+    const side = p.side ?? "right";
+    return `${side === "above" || side === "below" ? side : `${side} of`} ${p.beside}${p.gap !== undefined ? ` gap ${num(p.gap)}` : ""}${p.align !== undefined && p.align !== "center" ? ` align ${p.align}` : ""}`;
   }
   if ("with" in p) {
     return `${p.align} aligned with ${p.with}${p.offset !== undefined ? ` +${num(p.offset)}` : ""}`;

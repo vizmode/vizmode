@@ -76,3 +76,26 @@ The first full scene was a title, a Plot of x², a Dot positioned by an expressi
 ### The beat is a script (change of plan, 2026-12-05)
 
 While designing the fold I replaced the brief's separate `patch` and `timeline` with one ordered `script`. In it, `say` lines and changes interleave. A change attaches to the most recent line and starts with it. `at` names a word, start, end or "after", and `over` stretches a change across its line. The reasons are in `PLAN.md`: it reads in the order it is heard, it needs fewer cross-references by id, and every intermediate state is explicit and checked. Params became session-wide so they survive scene cuts. The user was told when the change was made. What would reverse it: the authoring probe showing that Claude writes better beats with the two lists apart.
+
+## 2026-12-05 — the player (same session)
+
+`player.ts` gives the picture at any moment of any beat. `schedule.ts` turns cues into seconds against narration timing, estimating any line without audio at 15.5 characters a second. `tween.ts` interpolates marks by key. `morph.ts` aligns outlines.
+
+### How a moment is built
+
+- **Two scenes per moment.** "Done" has every change that has finished. "Target" adds the changes in flight. An animated param takes its in-between value in both, so everything that reads it is evaluated at that value. A test checks a dot reading `x` stays on its parabola mid-animation.
+- **Prop blending.** A `set` in flight blends props: the evaluator's new `blend` option resolves the props at both ends (expressions included) and interpolates numbers, lists, colours and objects with matching keys. A node whose props can't interpolate (a changed string), or whose component, placement, opacity or z changed, morphs its marks instead. Its marks are matched by key, with the outlines aligned once and cached, transforms blended through rotation and scale, and colours blended in Oklab.
+- **Entrances.** Added nodes arrive with the change's entrance. "auto" writes glyphs, draws bare strokes and fades filled shapes. Removed nodes fade out.
+- **Scene cuts.** In sequence, an opening beat plays a 1.1 s cut first. The old scene leaves (fade, slide, zoom or cut), and carried nodes morph to where they start in the new scene. Played alone, the new scene starts clean.
+
+### Seen
+
+The film of the dev session's b2 (`vizmode film`):
+- the old Plot fades while the new LossBowl draws on;
+- the animated param rolls the ball along the curve through the line;
+- the equation is written glyph by glyph from the word "slope".
+
+### Gaps
+
+- **A dependent node can jump.** An untouched node that reads a node whose marks morph (rather than blend) jumps to its end position instead of following. That is rare: blended sources carry their dependents correctly.
+- **No freeze-on-error yet.** That will live in the runtime.

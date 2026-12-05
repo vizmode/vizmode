@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { testShaper } from "./fixtures.ts";
+import type { Mark } from "../src/mark.ts";
+import { pathBounds } from "../src/path.ts";
+import { Player, SCENE_TRANSITION } from "../src/player.ts";
+import { STANDARD_COMPONENTS } from "../src/std.ts";
+import { transformBox } from "../src/geometry.ts";
+
+const shaper = await testShaper();
+
+function center(m: Mark): [number, number] {
+  const b = transformBox(m.matrix, pathBounds(m.path));
+  return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+}
+
+function mark(f: { marks: readonly Mark[] }, key: string): Mark {
+  const m = f.marks.find((x) => x.key === key);
+  assert.ok(
+    m !== undefined,
+    `no mark ${key}; have ${f.marks.map((x) => x.key).join(", ")}`,
+  );
+  return m;
+}
+
+function player(): Player {
+  const p = new Player(shaper);
+  p.push({
+    id: "b1",
+    library: STANDARD_COMPONENTS,
+    beat: {
+      params: { x: { value: -2 } },
+      script: [
+        {
+          add: {
+            id: "dot",
+            use: "Dot",
+            props: { at: { $: "[x, x * x / 4]" } },
+          },
+        },
+        {
+          add: {
+            id: "eq",
+            use: "Math",
+            props: { tex: "a + b" },
+            place: { at: "top" },
+          },
+        },
+      ],
+    },
+  });
+  p.push({
+    id: "b2",
+    library: STANDARD_COMPONENTS,
+    beat: {
+      script: [
+        { say: "The dot slides along its parabola as x grows." },
+        { animate: "x", to: 2 },
+        { say: "And the sum becomes a difference." },
+        { set: "eq", props: { tex: "a - b" } },
+      ],
+    },
+  });
+  p.push({
+    id: "b3",
+    library: STANDARD_COMPONENTS,
+    beat: {
+      scene: { name: "second", carry: ["eq"] },
+      script: [
+        { say: "A new scene keeps the equation." },
+        { add: { id: "t", use: "Text", props: { text: "new" } } },
+      ],
+    },
+  });
+  return p;
+}
+
+void suite("player", () => {
+  void test("moves what reads an animated param through every value between", () => {
+    const p = player();
+    const line = p.schedule(1).lines[0]!;
+    const mid = p.frame(1, (line.start + line.end) / 2, "alone");
+    const [x, y] = center(mark(mid, "dot/dot"));
+    // Mid-way through, the dot is between the ends and still on y = x²/4.
+    assert.ok(x > -2 && x < 2, `x = ${x}`);
+    assert.ok(
+      Math.abs(y - (x * x) / 4) < 1e-6,
+      `(${x}, ${y}) is off the parabola`,
+    );
+  });
+
+  void test("morphs a changed formula, keeping the glyphs it shares", () => {
+    const p = player();
+    const change = p.schedule(1).changes[1]!;
+    const before = p.frame(1, change.start - 0.01, "alone");
+    const mid = p.frame(1, (change.start + change.end) / 2, "alone");
+    const after = p.frame(1, change.end + 0.01, "alone");
+    const keys = (f: { marks: readonly Mark[] }) =>
+      f.marks.filter((m) => m.node === "eq").map((m) => m.key);
+    assert.ok(keys(before).includes("eq/tex/u2b"), "plus before");
+    assert.ok(keys(after).includes("eq/tex/u2212"), "minus after");
+    // Mid-change, both signs are on screen, one going and one coming,
+    // while a and b stay put.
+    assert.ok(
+      keys(mid).includes("eq/tex/u2b") && keys(mid).includes("eq/tex/u2212"),
+    );
+    assert.deepEqual(
+      center(mark(mid, "eq/tex/u1d44e")),
+      center(mark(after, "eq/tex/u1d44e")),
+    );
+  });
+
+  void test("starts a chapter where the chapter before it ended", () => {
+    const p = player();
+    const endOfFirst = p.end(0);
+    const startOfSecond = p.frame(1, 0, "alone");
+    assert.deepEqual(
+      center(mark(endOfFirst, "dot/dot")),
+      center(mark(startOfSecond, "dot/dot")),
+    );
+  });
+
+  void test("plays a scene cut only in sequence, carrying nodes across", () => {
+    const p = player();
+    assert.equal(
+      p.duration(2, "sequence") - p.duration(2, "alone"),
+      SCENE_TRANSITION,
+    );
+    const cut = p.frame(2, SCENE_TRANSITION * 0.5, "sequence");
+    assert.ok(
+      cut.marks.some((m) => m.node === "dot"),
+      "the old scene is still leaving",
+    );
+    assert.ok(
+      cut.marks.some((m) => m.node === "eq"),
+      "the carried equation stays",
+    );
+    const alone = p.frame(2, 0, "alone");
+    assert.ok(
+      !alone.marks.some((m) => m.node === "dot"),
+      "played alone, the new scene starts clean",
+    );
+  });
+
+  void test("captions the line being spoken and its current word", () => {
+    const p = player();
+    const line = p.schedule(1).lines[0]!;
+    const f = p.frame(1, line.words[2]! + 0.01, "alone");
+    assert.deepEqual(f.caption, { line: "l1", text: line.text, word: 2 });
+  });
+});

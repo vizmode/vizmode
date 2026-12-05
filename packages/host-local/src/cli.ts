@@ -7,6 +7,8 @@
  *     vizmode snapshot [-s session]
  *     vizmode library [name] [-s session]
  *     vizmode reset [-s session]
+ *     vizmode film [-o sheet.png] [--beat b2] [--fps 4] [--sequence] [-s session]
+ *         a contact sheet of a beat's frames over time, to check motion
  *
  * Sessions live under ~/.vizmode/sessions (or $VIZMODE_HOME/sessions).
  */
@@ -14,6 +16,7 @@
 import fs from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { Session } from "@vizmode/core";
+import { frameToSvg } from "@vizmode/scene";
 import { loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
 
@@ -26,6 +29,9 @@ const { values, positionals } = parseArgs({
     step: { type: "string" },
     width: { type: "string" },
     "no-speech": { type: "boolean" },
+    fps: { type: "string" },
+    sequence: { type: "boolean" },
+    columns: { type: "string" },
   },
 });
 
@@ -128,6 +134,53 @@ switch (command) {
     }
     break;
   }
+  case "film": {
+    const session = await open();
+    const player = session.player();
+    const id = values.beat ?? player.ids().at(-1);
+    const index = id === undefined ? -1 : player.index(id);
+    if (index < 0) {
+      fail(`no beat ${id ?? ""} to film`);
+    }
+    const mode = values.sequence === true ? "sequence" : "alone";
+    const fps = Number(values.fps ?? 4);
+    const duration = player.duration(index, mode);
+    const columns = Number(values.columns ?? 6);
+    const tile = 320;
+    const tileH = 180;
+    const times: number[] = [];
+    for (let t = 0; t <= duration + 1e-9; t += 1 / fps) {
+      times.push(t);
+    }
+    const rows = Math.ceil(times.length / columns);
+    const parts = [
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${columns * tile}" height="${rows * (tileH + 18)}">`,
+      `<rect width="100%" height="100%" fill="#000"/>`,
+    ];
+    times.forEach((t, i) => {
+      const f = player.frame(index, t, mode);
+      const svg = frameToSvg(f, { width: tile })
+        .replace(/^<svg [^>]*>/, "")
+        .replace(/<\/svg>$/, "");
+      const x = (i % columns) * tile;
+      const y = Math.floor(i / columns) * (tileH + 18);
+      const cap =
+        f.caption === null
+          ? ""
+          : ` · ${f.caption.text.split(" ")[f.caption.word] ?? ""}`;
+      parts.push(
+        `<g transform="translate(${x},${y})">${svg}</g>`,
+        `<text x="${x + 4}" y="${y + tileH + 13}" font-family="monospace" font-size="11" fill="#9aa">${t.toFixed(2)}s${escapeXml(cap)}</text>`,
+      );
+    });
+    parts.push("</svg>");
+    const out = values.out ?? "film.png";
+    await fs.writeFile(out, await session.host.rasterizer.png(parts.join("")));
+    console.log(
+      `${out}: ${id} ${mode}, ${duration.toFixed(2)} s, ${times.length} frames`,
+    );
+    break;
+  }
   case "reset": {
     const session = await open();
     await session.reset();
@@ -135,7 +188,11 @@ switch (command) {
     break;
   }
   default:
-    fail("usage: vizmode <beat|frame|snapshot|library|reset> [options]");
+    fail("usage: vizmode <beat|frame|film|snapshot|library|reset> [options]");
+}
+
+function escapeXml(s: string): string {
+  return s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
 function fail(message: string): never {

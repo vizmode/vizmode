@@ -349,7 +349,7 @@ export class BeatError extends Error {
   }
 }
 
-function applyChange(
+export function applyChange(
   scene: Scene,
   step: ChangeStep,
 ): { scene: Scene; nodes: string[] } {

@@ -1,0 +1,410 @@
+/**
+ * The player: what is on screen at any moment of any beat.
+ *
+ * A session plays as one continuous narrative, each beat a chapter. The
+ * picture at a moment is a pure function of the chapter, the time within
+ * it, and the narration's timing, so seeking, playing straight through
+ * and rendering to video are one mechanism.
+ *
+ * Within a chapter, the scene at time t is built from the changes that
+ * have started. Changes caught mid-way are shown part-done:
+ *  - an animated param takes its in-between value, and everything that
+ *    reads it is evaluated at that value;
+ *  - a changed node whose props interpolate (numbers, points, colours)
+ *    is evaluated at in-between props, so a ball whose x changes rolls
+ *    along its curve and an arrow aimed at it follows;
+ *  - any other change morphs the node's marks, matched by key;
+ *  - added nodes arrive, removed nodes leave.
+ */
+
+import type { Beat, ChangeStep, Folded } from "./beat.ts";
+import { applyChange, foldBeat } from "./beat.ts";
+import type { Library } from "./component.ts";
+import type { Blend } from "./evaluate.ts";
+import { evaluateScene } from "./evaluate.ts";
+import { lerp, lerpAngle, multiply, scale, translate } from "./geometry.ts";
+import type { Frame, Mark, NodeInfo, View } from "./mark.ts";
+import type { Scene, SceneNode } from "./scene.ts";
+import { EMPTY_SCENE } from "./scene.ts";
+import type { LineTiming, Schedule, ScheduledChange } from "./schedule.ts";
+import { schedule } from "./schedule.ts";
+import type { Shaper } from "./shape.ts";
+import { MorphCache, ease, enterMark, exitMark, tweenMarks } from "./tween.ts";
+
+/** How long the cut between two scenes takes when playing straight through. */
+export const SCENE_TRANSITION = 1.1;
+
+/** One committed beat, as the player needs it. */
+export interface Chapter {
+  readonly id: string;
+  readonly beat: Beat;
+  readonly library: Library;
+}
+
+/** Alone: a chapter by itself. In sequence: after the one before, with any scene cut. */
+export type PlayMode = "alone" | "sequence";
+
+/** What to draw at a moment, and what is being said. */
+export interface PlayFrame {
+  readonly marks: readonly Mark[];
+  readonly view: View;
+  readonly nodes: ReadonlyMap<string, NodeInfo>;
+  /** The line being spoken, with the index of its current word. */
+  readonly caption: {
+    readonly line: string;
+    readonly text: string;
+    readonly word: number;
+  } | null;
+  readonly issues: Frame["issues"];
+  readonly pending?: Promise<unknown>;
+}
+
+interface Loaded {
+  readonly chapter: Chapter;
+  readonly before: Scene;
+  readonly folded: Folded;
+  readonly timing: Map<string, LineTiming>;
+  schedule: Schedule;
+}
+
+export class Player {
+  readonly #shaper: Shaper;
+  readonly #chapters: Loaded[] = [];
+  readonly #morphs = new MorphCache();
+
+  constructor(shaper: Shaper) {
+    this.#shaper = shaper;
+  }
+
+  get length(): number {
+    return this.#chapters.length;
+  }
+
+  ids(): string[] {
+    return this.#chapters.map((c) => c.chapter.id);
+  }
+
+  /** Adds the next chapter, folded from where the last one ended. */
+  push(chapter: Chapter): void {
+    const before = this.#chapters.at(-1)?.folded.end ?? EMPTY_SCENE;
+    const folded = foldBeat(before, chapter.beat);
+    const timing = new Map<string, LineTiming>();
+    this.#chapters.push({
+      chapter,
+      before,
+      folded,
+      timing,
+      schedule: schedule(folded, timing),
+    });
+  }
+
+  /** Records a line's real timing and reschedules its chapter. */
+  setTiming(id: string, line: string, timing: LineTiming): void {
+    const c = this.#chapters.find((x) => x.chapter.id === id);
+    if (c !== undefined) {
+      c.timing.set(line, timing);
+      c.schedule = schedule(c.folded, c.timing);
+    }
+  }
+
+  index(id: string): number {
+    return this.#chapters.findIndex((c) => c.chapter.id === id);
+  }
+
+  schedule(index: number): Schedule {
+    return this.#chapters[index]!.schedule;
+  }
+
+  /** Whether a chapter opens a new scene (and so has a cut before it in sequence). */
+  opens(index: number): boolean {
+    return index > 0 && this.#chapters[index]!.chapter.beat.scene !== undefined;
+  }
+
+  /** The time a chapter takes to play, including its scene cut in sequence. */
+  duration(index: number, mode: PlayMode): number {
+    const c = this.#chapters[index]!;
+    return (
+      c.schedule.duration +
+      (mode === "sequence" && this.opens(index) ? SCENE_TRANSITION : 0)
+    );
+  }
+
+  /** The picture at time `t` into chapter `index`. */
+  frame(
+    index: number,
+    t: number,
+    mode: PlayMode,
+    params?: Readonly<Record<string, number | boolean>>,
+  ): PlayFrame {
+    const c = this.#chapters[index]!;
+    let local = t;
+    if (mode === "sequence" && this.opens(index)) {
+      if (t < SCENE_TRANSITION) {
+        return this.#cut(index, t / SCENE_TRANSITION, params);
+      }
+      local = t - SCENE_TRANSITION;
+    }
+    return this.#within(c, local, params);
+  }
+
+  /** The end of a chapter, settled: what its view holds when it is done. */
+  end(
+    index: number,
+    params?: Readonly<Record<string, number | boolean>>,
+  ): PlayFrame {
+    const c = this.#chapters[index]!;
+    return this.#within(c, c.schedule.duration, params);
+  }
+
+  #within(
+    c: Loaded,
+    t: number,
+    overrides?: Readonly<Record<string, number | boolean>>,
+  ): PlayFrame {
+    const script = c.folded.script;
+    let done = c.folded.start;
+    let target = c.folded.start;
+    const live: { s: ScheduledChange; p: number }[] = [];
+    for (const s of c.schedule.changes) {
+      const step = script[s.cue.step] as ChangeStep;
+      const raw = (t - s.start) / Math.max(1e-6, s.end - s.start);
+      if (raw < 0) {
+        continue;
+      }
+      const p = ease(s.cue.ease, raw);
+      if ("animate" in step && typeof step.to === "number" && raw < 1) {
+        // A param caught mid-way takes its in-between value in both scenes.
+        const from = target.params[step.animate]?.value;
+        const value =
+          typeof from === "number" ? lerp(from, step.to, p) : step.to;
+        const partial = { ...step, to: value };
+        done = safeApply(done, partial);
+        target = safeApply(target, partial);
+        continue;
+      }
+      target = safeApply(target, step);
+      if (raw >= 1) {
+        done = safeApply(done, step);
+      } else {
+        live.push({ s, p });
+      }
+    }
+    const params = overrides ?? {};
+    const doneFrame = evaluateScene(done, c.chapter.library, this.#shaper, {
+      params,
+      lint: false,
+    });
+    // Nodes that a live change sets are blended between their props
+    // before and after it.
+    const blend = new Map<string, Blend>();
+    const structural = new Set<string>();
+    for (const { s, p } of live) {
+      const step = script[s.cue.step] as ChangeStep;
+      if (!("set" in step)) {
+        continue;
+      }
+      for (const id of s.cue.nodes) {
+        const before = findNode(done, id);
+        const after = findNode(target, id);
+        if (before === undefined || after === undefined) {
+          continue;
+        }
+        if (
+          before.use !== after.use ||
+          JSON.stringify(before.place) !== JSON.stringify(after.place) ||
+          before.opacity !== after.opacity ||
+          before.z !== after.z
+        ) {
+          structural.add(id);
+        }
+        blend.set(id, { from: before.props, t: p });
+      }
+    }
+    const targetFrame = evaluateScene(target, c.chapter.library, this.#shaper, {
+      params,
+      lint: false,
+      blend,
+    });
+    const progress = new Map<
+      string,
+      { p: number; style: ScheduledChange["cue"]["style"] }
+    >();
+    for (const { s, p } of live) {
+      for (const id of s.cue.nodes) {
+        progress.set(id, { p, style: s.cue.style });
+      }
+    }
+    const morphing = new Set<string>([
+      ...structural,
+      ...(targetFrame.unblended ?? []),
+    ]);
+    const doneMarks = groupByNode(doneFrame.marks);
+    const targetMarks = groupByNode(targetFrame.marks);
+    const marks: Mark[] = [];
+    // Leaving nodes first, so what arrives draws over what goes.
+    for (const [id, ms] of doneMarks) {
+      if (!targetMarks.has(id)) {
+        const pr = progress.get(id);
+        const p = pr?.p ?? 1;
+        ms.forEach((m, i) => {
+          const e = exitMark(m, p, pr?.style ?? "auto", i, ms.length);
+          if (e !== null) {
+            marks.push(e);
+          }
+        });
+      }
+    }
+    for (const [id, ms] of targetMarks) {
+      const pr = progress.get(id);
+      if (pr === undefined) {
+        marks.push(...ms);
+      } else if (!doneMarks.has(id)) {
+        ms.forEach((m, i) => {
+          const e = enterMark(m, pr.p, pr.style ?? "auto", i, ms.length);
+          if (e !== null) {
+            marks.push(e);
+          }
+        });
+      } else if (morphing.has(id)) {
+        marks.push(
+          ...tweenMarks(
+            doneMarks.get(id)!,
+            ms,
+            pr.p,
+            pr.style ?? "auto",
+            this.#morphs,
+          ),
+        );
+      } else {
+        marks.push(...ms);
+      }
+    }
+    let view = targetFrame.view;
+    const camera = live.find(({ s }) => s.cue.camera === true);
+    if (camera !== undefined) {
+      view = lerpView(doneFrame.view, targetFrame.view, camera.p);
+    }
+    const caption = captionAt(c.schedule, t);
+    const pending = targetFrame.pending ?? doneFrame.pending;
+    return {
+      marks,
+      view,
+      nodes: targetFrame.nodes,
+      caption,
+      issues: targetFrame.issues,
+      ...(pending === undefined ? {} : { pending }),
+    };
+  }
+
+  /** The cut into chapter `index` from the end of the one before, at progress `u`. */
+  #cut(
+    index: number,
+    u: number,
+    params?: Readonly<Record<string, number | boolean>>,
+  ): PlayFrame {
+    const prev = this.end(index - 1, params);
+    const next = this.#within(this.#chapters[index]!, 0, params);
+    const kind =
+      this.#chapters[index]!.chapter.beat.scene?.transition ?? "fade";
+    const p = ease("smooth", u);
+    const carried = new Set(next.marks.map((m) => m.node));
+    const out: Mark[] = [];
+    for (const m of prev.marks) {
+      if (carried.has(m.node)) {
+        continue;
+      }
+      // The old scene goes first, in the first part of the cut.
+      const q = Math.min(1, p * 1.6);
+      if (kind === "cut") {
+        continue;
+      }
+      if (kind === "slide") {
+        out.push({
+          ...m,
+          matrix: multiply(translate(-16 * q, 0), m.matrix),
+          opacity: m.opacity * (1 - q),
+        });
+      } else if (kind === "zoom") {
+        out.push({
+          ...m,
+          matrix: multiply(scale(1 + q), m.matrix),
+          opacity: m.opacity * (1 - q),
+        });
+      } else {
+        out.push({ ...m, opacity: m.opacity * (1 - q) });
+      }
+    }
+    const prevByNode = groupByNode(prev.marks);
+    for (const [id, ms] of groupByNode(next.marks)) {
+      const old = prevByNode.get(id);
+      out.push(
+        ...(old === undefined
+          ? ms
+          : tweenMarks(old, ms, p, "fade", this.#morphs)),
+      );
+    }
+    return {
+      marks: out,
+      view: lerpView(prev.view, next.view, p),
+      nodes: next.nodes,
+      caption: null,
+      issues: next.issues,
+    };
+  }
+}
+
+function safeApply(scene: Scene, step: ChangeStep): Scene {
+  try {
+    return applyChange(scene, step).scene;
+  } catch {
+    // Committed beats were validated; a step that no longer applies is skipped.
+    return scene;
+  }
+}
+
+function findNode(scene: Scene, id: string): SceneNode | undefined {
+  return scene.nodes.find((n) => n.id === id);
+}
+
+function groupByNode(marks: readonly Mark[]): Map<string, Mark[]> {
+  const out = new Map<string, Mark[]>();
+  for (const m of marks) {
+    let list = out.get(m.node);
+    if (list === undefined) {
+      list = [];
+      out.set(m.node, list);
+    }
+    list.push(m);
+  }
+  return out;
+}
+
+function lerpView(a: View, b: View, t: number): View {
+  // Zoom interpolates geometrically, so a zoom in feels even all the way.
+  return {
+    center: [
+      lerp(a.center[0], b.center[0], t),
+      lerp(a.center[1], b.center[1], t),
+    ],
+    zoom: a.zoom * (b.zoom / a.zoom) ** t,
+    rotate:
+      (lerpAngle((a.rotate * Math.PI) / 180, (b.rotate * Math.PI) / 180, t) *
+        180) /
+      Math.PI,
+  };
+}
+
+function captionAt(s: Schedule, t: number): PlayFrame["caption"] {
+  for (const line of s.lines) {
+    if (t >= line.start && t < line.end) {
+      let word = 0;
+      for (let i = 0; i < line.words.length; i++) {
+        if (line.words[i]! <= t) {
+          word = i;
+        }
+      }
+      return { line: line.id, text: line.text, word };
+    }
+  }
+  return null;
+}

@@ -1,0 +1,106 @@
+/**
+ * The primer: what the tool descriptions teach Claude about the
+ * substrate. It is most of the product's surface, so it is written to be
+ * read once and used without looking anything else up.
+ */
+
+import type { Library } from "@vizmode/scene";
+import { signature } from "./signature.ts";
+
+const BEAT = String.raw`VizMode: explain with a live, narrated, animated scene instead of text. Each call commits one beat, a chapter of narration with the changes it shows. The scene persists across turns; build on it.
+
+WORKFLOW
+- While a scene is open, start each turn with scene_get: it returns the scene and what the user did in the viewer.
+- One beat per turn. If it is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
+- When layout matters, look at your work with scene_frame (a PNG of any state).
+- Keep chat text short: the scene and its narration are the answer.
+
+BEAT
+{"params"?: {name: {"value", "min"?, "max"?, "step"?, "control"?: "slider"|"toggle", "label"?}},
+ "library"?: {"ComponentName": "TypeScript source"},
+ "scene"?: {"name", "transition"?: "fade"|"slide"|"zoom"|"cut", "carry"?: [ids]},   ← opens a new scene with only the carried nodes
+ "script": [steps, in the order they happen]}
+Steps:
+  {"say": "one or two sentences, spoken aloud"}
+  {"add": node | [nodes]}
+  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "use"?, "opacity"?, "z"?}
+  {"remove": id | [ids]}
+  {"animate": "param", "to": value}   ← everything that reads the param moves with it
+  {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}
+Timing has no seconds. A change happens during the most recent say before it, starting with that line; changes before the first say happen at the start.
+  "at": a word of the line ("gap", "gap#2" for its second occurrence, "l3:gap" for another line), "start", "end", or "after" (when the previous change ends)
+  "over": "line" (run to the line's end) or a word (end with that word). animate runs over its line unless told otherwise.
+  "style" for add and remove: "fade"|"draw"|"grow"|"write"|"none". "ease": "smooth"|"linear"|"in"|"out"|"snap". "stagger": true.
+
+NODES
+{"id": "ball", "use": "Dot", "props": {…}, "place"?: relation | [relations], "fixed"?: true, "z"?: n, "opacity"?: n}
+The frame is 16 wide and 9 tall, origin at the centre, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
+Place nodes with relations, not coordinates:
+  {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5}   ← against the frame
+  {"beside": id, "side"?: "right"|"left"|"above"|"below", "gap"?: 0.4, "align"?: "center"|"start"|"end"}
+  {"align": "left"|"right"|"top"|"bottom"|"centerX"|"centerY", "with": id, "offset"?: n}
+  {"inside": id, "at"?: point, "pad"?: 0.3}
+  {"width": n} | {"height": n} | {"scale": n} | {"sameScale": id}
+  {"center": [x, y]}   ← only when nothing else fits
+One relation per axis. A node with no relation stays where its component draws it, which for most is centred on 0,0.
+
+EXPRESSIONS
+Any prop may be {"$": "…"}: params by name ("lr * 10"), points of other nodes ("@bowl.top", "@eq.lr.bottom + [0, -0.1]"), [x, y] vector maths, sin cos tan sqrt abs exp log min max clamp lerp len dist norm polar round str fixed, PI, comparisons, a ? b : c, and "text " + value.
+Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its centre, @eq.lr.top its top). Append .x or .y for one coordinate. A node may not read itself.
+
+STANDARD COMPONENTS
+{{SIGNATURES}}
+
+YOUR OWN COMPONENTS
+When the standard set cannot say it, write a component and use it like any other. It lasts for the session, and a later beat may replace it.
+  import { component, z, path, line, polyline, polygon, curve, rect, circle, arc, arrow, text, math, group, use, axes, fn, vec, mix } from "vizmode";
+  export default component({
+    describe: "one line",
+    props: z.object({ x: z.number(), label: z.string().default("θ") }),
+    render(p, ctx) { return [ /* elements */ ]; },
+    anchors(p, ctx) { return { tip: [0, 1] }; },   // optional named points, in the component's own coordinates
+  });
+Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke, width, dash, opacity:
+  path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points) rect(w, h, {radius}) circle(r) arc(r, a0, a1)
+  arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
+  group({style}, [children]) use("Component", props)
+Helpers:
+  axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, style)}
+  fn("formula in x", ctx.params) returns (x) => number
+  vec.add sub scale lerp len dist norm perp rotate polar; mix(colour1, colour2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
+Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode"). Draw centred on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
+Colours: ink white grey blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". The background is near-black.
+
+STYLE
+One idea per beat, in three to six lines. Say what the picture shows as it appears: tie each change to the word that names it. Prefer motion and labels to sentences on screen. Move and reuse what is there rather than clearing the scene; open a new scene only for a new subject.
+
+EXAMPLE
+{"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "control": "slider", "label": "learning rate"}},
+ "script": [
+  {"say": "Here is a loss curve: a bowl, lowest in the middle."},
+  {"add": {"id": "loss", "use": "Plot", "props": {"f": "x^2", "x": [-3, 3], "y": [-0.5, 9]}, "place": {"at": "left", "margin": 0.8}}, "at": "bowl"},
+  {"say": "Gradient descent steps downhill, each step the learning rate times the slope."},
+  {"add": {"id": "rule", "use": "Math", "props": {"tex": "\\theta \\leftarrow \\theta - \\cssId{lr}{\\eta}\\,\\nabla L"}, "place": {"beside": "loss", "gap": 1}}, "at": "steps"},
+  {"add": {"id": "lrNote", "use": "Text", "props": {"text": {"$": "\"η = \" + lr"}, "color": "yellow", "size": 0.34}, "place": {"beside": "rule", "side": "below", "gap": 0.8}}, "at": "learning"},
+  {"add": {"id": "ptr", "use": "Arrow", "props": {"from": {"$": "@lrNote.top"}, "to": {"$": "@rule.lr.bottom"}, "color": "yellow"}}, "at": "after"}
+ ]}`;
+
+/** The `scene_beat` description, with the library's signatures filled in. */
+export function beatPrimer(library: Library): string {
+  const sigs = [...library]
+    .map(([name, comp]) => `  ${signature(name, comp)}`)
+    .join("\n");
+  return BEAT.replace("{{SIGNATURES}}", sigs);
+}
+
+export const GET_PRIMER =
+  "Read the open VizMode scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session's components, any issues, and what the user did in the viewer since you last looked (dragged sliders, clicks, replays). Call it at the start of every turn while a scene is open, and react to what the user did.";
+
+export const FRAME_PRIMER =
+  "Render a PNG of the scene to check your work: the end of the latest beat by default, or the state after a given step of a given beat. Look at it when layout, overlap or legibility matter.";
+
+export const LIBRARY_PRIMER =
+  "List the components this session can use, standard and its own, with their props. Give a name to read that component's TypeScript source.";
+
+export const RESET_PRIMER =
+  "Start the VizMode session over: an empty scene and no components of its own. Only when the user asks for a fresh start.";

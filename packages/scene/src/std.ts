@@ -397,7 +397,8 @@ const vecSchema = z.tuple([z.number(), z.number()]);
 const colorSchema = z.string();
 
 const Text = component({
-  describe: "A line or paragraph of text, centred on its position.",
+  describe:
+    "A line or paragraph of text, drawn centred on 0,0; place it with relations.",
   props: z.object({
     text: z.union([z.string(), z.number()]),
     size: z.number().positive().default(0.42),
@@ -424,7 +425,7 @@ const Text = component({
 
 const MathC = component({
   describe:
-    "A TeX formula, centred. Key terms with \\cssId{key}{...} to morph them, colour them or point at them as @node.key.",
+    "A TeX formula, drawn centred on 0,0. Key terms with \\cssId{key}{...} to morph them, colour them, or point at them as @node.key.",
   props: z.object({
     tex: z.string(),
     size: z.number().positive().default(0.5),
@@ -625,7 +626,7 @@ const Shape = component({
 
 const Plot = component({
   describe:
-    'Axes with a function of x plotted on them. `f` is a formula in x and the scene\'s params, such as "lr * x^2".',
+    'Axes with functions of x plotted on them, centred on 0,0. `f` is a formula in x and the scene\'s params, such as "lr * x^2". Anchor: origin.',
   props: z.object({
     f: z.union([z.string(), z.array(z.string())]).optional(),
     x: z.tuple([z.number(), z.number()]).default([-3, 3]),

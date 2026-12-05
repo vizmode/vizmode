@@ -8,6 +8,7 @@
  * evaluates.
  */
 
+import { formatColor, lerpColor, parseColor } from "./color.ts";
 import type { Library } from "./component.ts";
 import { describeIssues } from "./component.ts";
 import type { Box, Vec } from "./geometry.ts";
@@ -52,6 +53,19 @@ export interface EvaluateOptions {
   readonly params?: Readonly<Record<string, number | boolean>>;
   /** Skips the layout lint, for frames evaluated mid-animation. */
   readonly lint?: boolean;
+  /**
+   * Nodes caught mid-change: their props are resolved at both ends and
+   * interpolated at `t`. A node whose props cannot interpolate (a
+   * changed string, say) keeps its new props and is listed in the
+   * frame's `unblended`, for the caller to morph its marks instead.
+   */
+  readonly blend?: ReadonlyMap<string, Blend>;
+}
+
+export interface Blend {
+  /** The node's props before the change. */
+  readonly from: Readonly<Record<string, unknown>> | undefined;
+  readonly t: number;
 }
 
 /** Text smaller than this, in scene units at zoom 1, is hard to read. */
@@ -199,6 +213,7 @@ export function evaluateScene(
     fixed: false,
   };
   const infos = new Map<string, NodeInfo>();
+  const unblended = new Set<string>();
   const placed = new Map<string, Placed>();
   const nodeMarks = new Map<string, Mark[]>();
 
@@ -230,7 +245,22 @@ export function evaluateScene(
         continue;
       }
       try {
-        const props = resolveProps(node, params, infos);
+        let props = resolveProps(node.props, params, infos);
+        const blend = options.blend?.get(id);
+        if (blend !== undefined) {
+          let from: unknown;
+          try {
+            from = resolveProps(blend.from, params, infos);
+          } catch {
+            from = undefined;
+          }
+          const mixed = lerpValue(from, props, blend.t);
+          if (mixed.ok) {
+            props = mixed.value;
+          } else {
+            unblended.add(id);
+          }
+        }
         const comp = library.get(node.use)!;
         const parsed = comp.props.safeParse(props);
         if (!parsed.success) {
@@ -333,7 +363,13 @@ export function evaluateScene(
   if (options.lint !== false) {
     lint(scene, marks, infos, view, issues);
   }
-  const frame: Frame = { marks, nodes: infos, view, issues };
+  const frame: Frame = {
+    marks,
+    nodes: infos,
+    view,
+    issues,
+    ...(unblended.size > 0 ? { unblended } : {}),
+  };
   return pending.length > 0
     ? { ...frame, pending: Promise.all(pending) }
     : frame;
@@ -393,7 +429,7 @@ function layer(
 
 /** Replaces every expression in a node's props with its value. */
 function resolveProps(
-  node: SceneNode,
+  props: Readonly<Record<string, unknown>> | undefined,
   params: Readonly<Record<string, Value>>,
   infos: ReadonlyMap<string, NodeInfo>,
 ): unknown {
@@ -425,7 +461,75 @@ function resolveProps(
     }
     return value;
   };
-  return resolve(node.props ?? {}, "");
+  return resolve(props ?? {}, "");
+}
+
+/**
+ * Interpolates two resolved prop values: numbers, lists of the same
+ * length, colours, and objects with the same keys. Anything else that
+ * differs cannot interpolate, and `ok` is false.
+ */
+export function lerpValue(
+  a: unknown,
+  b: unknown,
+  t: number,
+): { ok: true; value: unknown } | { ok: false } {
+  if (a === b) {
+    return { ok: true, value: b };
+  }
+  if (typeof a === "number" && typeof b === "number") {
+    return { ok: true, value: a + (b - a) * t };
+  }
+  if (typeof a === "string" && typeof b === "string") {
+    try {
+      return {
+        ok: true,
+        value: formatColor(lerpColor(parseColor(a), parseColor(b), t)),
+      };
+    } catch {
+      return { ok: false };
+    }
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) {
+      return { ok: false };
+    }
+    const out: unknown[] = [];
+    for (let i = 0; i < a.length; i++) {
+      const r = lerpValue(a[i], b[i], t);
+      if (!r.ok) {
+        return r;
+      }
+      out.push(r.value);
+    }
+    return { ok: true, value: out };
+  }
+  if (
+    typeof a === "object" &&
+    a !== null &&
+    typeof b === "object" &&
+    b !== null
+  ) {
+    const ka = Object.keys(a);
+    const kb = Object.keys(b);
+    if (ka.length !== kb.length || ka.some((k) => !(k in b))) {
+      return { ok: false };
+    }
+    const out: Record<string, unknown> = {};
+    for (const k of kb) {
+      const r = lerpValue(
+        (a as Record<string, unknown>)[k],
+        (b as Record<string, unknown>)[k],
+        t,
+      );
+      if (!r.ok) {
+        return r;
+      }
+      out[k] = r.value;
+    }
+    return { ok: true, value: out };
+  }
+  return { ok: false };
 }
 
 const BOX_POINTS = [

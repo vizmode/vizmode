@@ -49,3 +49,7 @@ A one-letter id suggested another one-letter id ("did you mean "b"?" for `a`). N
 - **A broken placement hides prop errors.** When a node's placement points at a missing node, the node is skipped before its props are checked, so a bad prop on it surfaces only on the next attempt.
 - **No MCP server yet.** That is step 6. The CLI drives sessions offline.
 - **No limit on `render` time** (see above).
+
+### The probe's author (change of plan)
+
+Step 4 is now authored by a fresh agent that sees only the primer, the errors and the frames. I designed the substrate, so I know things a production Claude won't, and my own error rate would flatter the design. The primer has to exist first, so the probe also tests the primer.

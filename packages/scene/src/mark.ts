@@ -78,6 +78,8 @@ export interface Frame {
    * waited are absent until then. Undefined when nothing waited.
    */
   readonly pending?: Promise<unknown>;
+  /** Blended nodes whose props could not interpolate; see `EvaluateOptions.blend`. */
+  readonly unblended?: ReadonlySet<string>;
 }
 
 /** Formats an issue as one line: `node "gap": prop "frames": …`. */

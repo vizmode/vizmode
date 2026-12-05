@@ -80,7 +80,10 @@ export function markToSvg(
   return `<path ${attrs.join(" ")}/>`;
 }
 
-export function frameToSvg(frame: Frame, options: SvgOptions = {}): string {
+export function frameToSvg(
+  frame: Pick<Frame, "marks" | "view">,
+  options: SvgOptions = {},
+): string {
   const width = options.width ?? 1600;
   const height = Math.round((width * FRAME_HEIGHT) / FRAME_WIDTH);
   const background =
