@@ -7,6 +7,7 @@
 import type { Library } from "@vizmode/scene";
 import { STANDARD_COMPONENTS } from "@vizmode/scene";
 import type { Host } from "./host.ts";
+import { guardLoops } from "./instrument.ts";
 import type { LibraryVersion } from "./session.ts";
 
 /**
@@ -42,7 +43,13 @@ export async function compileLibrary(
       continue;
     }
     sources[name] = source;
-    compiled[name] = result.code;
+    try {
+      compiled[name] = guardLoops(result.code);
+    } catch (err) {
+      errors.push(
+        `library ${name}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
   if (errors.length > 0) {
     return { errors };

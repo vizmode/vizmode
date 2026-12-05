@@ -128,7 +128,8 @@ void suite("live loop", () => {
         const state = await page.evaluate(() => ({
           paths: document.querySelectorAll("svg.stage path").length,
           status: document.querySelector(".status")?.textContent,
-          start: (document.querySelector(".start") as HTMLElement).hidden !== true,
+          start:
+            (document.querySelector(".start") as HTMLElement).hidden !== true,
         }));
         throw new Error(
           `viewer never drew: ${JSON.stringify(state)}; page errors: ${errors.join(" | ")}`,

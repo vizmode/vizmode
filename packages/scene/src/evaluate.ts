@@ -38,6 +38,7 @@ import {
   parse,
 } from "./expr.ts";
 import type { FlattenEnv } from "./flatten.ts";
+import { refillLoopBudget } from "./guard.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
 import type { Placed, Transform } from "./layout.ts";
 import { solveLayout } from "./layout.ts";
@@ -299,6 +300,7 @@ export function evaluateScene(
         const ctx = contextFor(id, nodeEnv);
         let rendered;
         try {
+          refillLoopBudget();
           rendered = comp.render(parsed.data, ctx);
         } catch (err) {
           if (err instanceof PendingError || err instanceof RenderError) {
@@ -312,6 +314,7 @@ export function evaluateScene(
         let anchors: Record<string, Vec> = {};
         if (comp.anchors !== undefined) {
           try {
+            refillLoopBudget();
             anchors = { ...comp.anchors(parsed.data, ctx) };
           } catch (err) {
             throw new RenderError(
@@ -323,6 +326,7 @@ export function evaluateScene(
         if (comp.bounds !== undefined) {
           let b: readonly number[];
           try {
+            refillLoopBudget();
             b = comp.bounds(parsed.data, ctx);
           } catch (err) {
             throw new RenderError(

@@ -174,12 +174,18 @@ export default component({ props: z.object({}), render: () => circle(Math.random
     await s.speech(r1.ok ? r1.beat : "");
     const r2 = await s.submit({ script: [{ say: "Three." }] });
     await s.speech(r2.ok ? r2.beat : "");
-    assert.deepEqual(calls, [
-      { text: "One.", next: "Two." },
-      { text: "Two.", previous: "One." },
-      // A beat's first line continues from the last line of the beat before.
-      { text: "Three.", previous: "Two." },
-    ]);
+    // Lines are spoken in parallel, so they reach the service in any order.
+    const byText = (x: { text: string }, y: { text: string }) =>
+      x.text.localeCompare(y.text);
+    assert.deepEqual(
+      [...calls].sort(byText),
+      [
+        { text: "One.", next: "Two." },
+        { text: "Two.", previous: "One." },
+        // A beat's first line continues from the last line of the beat before.
+        { text: "Three.", previous: "Two." },
+      ].sort(byText),
+    );
     assert.equal(channel.sent.filter((m) => m.type === "line").length, 3);
     assert.ok(s.record.beats[0]!.lines.every((l) => l.audio !== undefined));
   });
@@ -230,5 +236,36 @@ export default component({ props: z.object({}), render: () => circle(Math.random
       () => s.frame({ beat: "b9" }),
       /there is no beat "b9"/,
     );
+  });
+
+  void test("rejects a component whose loop never ends, and names it", async () => {
+    const { s } = await session();
+    const t0 = performance.now();
+    const errors = errorsOf(
+      await s.submit({
+        library: {
+          Forever: `import { component, z, circle } from "vizmode";
+export default component({ props: z.object({}), render: () => { let r = 0; while (true) { r += 1; } return circle(r); } });`,
+        },
+        script: [{ add: { id: "f", use: "Forever" } }],
+      }),
+    );
+    assert.match(
+      errors.join("\n"),
+      /node "f": Forever threw while rendering: ran more than 5,000,000 loop iterations/,
+    );
+    assert.ok(performance.now() - t0 < 5000, "the verdict comes quickly");
+  });
+
+  void test("lets a heavy but finite loop through", async () => {
+    const { s } = await session();
+    const r = await s.submit({
+      library: {
+        Busy: `import { component, z, circle } from "vizmode";
+export default component({ props: z.object({}), render: () => { let r = 0; for (let i = 0; i < 200000; i++) r += i % 3; return circle(1 + r * 0); } });`,
+      },
+      script: [{ add: { id: "b", use: "Busy" } }],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
   });
 });

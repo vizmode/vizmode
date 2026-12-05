@@ -9,7 +9,7 @@
 import vm from "node:vm";
 import type { ModuleLoader } from "@vizmode/core";
 import type { Component, Library } from "@vizmode/scene";
-import { VIZMODE_MODULE, isComponent } from "@vizmode/scene";
+import { VIZMODE_MODULE, isComponent, refillLoopBudget } from "@vizmode/scene";
 
 const PRELUDE = `
   Math.random = () => { throw new Error("Math.random is not allowed in a component; use ctx.random(seed)"); };
@@ -45,6 +45,8 @@ export class VmLoader implements ModuleLoader {
       this.#context.exports = module.exports;
       this.#context.require = require;
       try {
+        // Module bodies run guarded loops too (esbuild's helpers have one).
+        refillLoopBudget();
         vm.runInContext(code, this.#context, {
           filename: `${name}.js`,
           timeout: LOAD_TIMEOUT,

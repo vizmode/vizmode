@@ -6,6 +6,7 @@
 import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
 import type { Component } from "./component.ts";
 import { component, z } from "./component.ts";
+import { loopTick } from "./guard.ts";
 import type {
   Element,
   GroupElement,
@@ -699,6 +700,8 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
 
 /** The module component code imports as "vizmode". */
 export const VIZMODE_MODULE = Object.freeze({
+  /** Inserted into compiled loops; see guard.ts. Not for authors. */
+  __loop: loopTick,
   component,
   z,
   path,

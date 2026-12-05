@@ -11,6 +11,7 @@ import {
   STANDARD_COMPONENTS,
   VIZMODE_MODULE,
   isComponent,
+  refillLoopBudget,
 } from "@vizmode/scene";
 
 const DETERMINISTIC_MATH: Math = Object.freeze(
@@ -55,6 +56,7 @@ export function libraryFor(version: LibraryVersion | undefined): Library {
       "Date",
       code,
     ) as (...args: unknown[]) => void;
+    refillLoopBudget();
     run(module, module.exports, require, DETERMINISTIC_MATH, undefined);
     const exported = module.exports.default;
     if (isComponent(exported)) {

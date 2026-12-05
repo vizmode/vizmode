@@ -9,8 +9,7 @@
 - **Notebooks:** `scene.md`, `core.md`, `authoring.md`, `viewer.md`.
 - **Next: step 7, Claude Desktop.** The MCP App shell framing the viewer, views pinned to turns, and measuring whether Desktop allows a framed `http://localhost`.
 - **Also worth doing soon:**
-  - a second authoring probe through real MCP in a fresh Claude Code session;
-  - a time limit on component `render` calls.
+  - a second authoring probe through real MCP in a fresh Claude Code session.
 
 ## Established
 
@@ -24,7 +23,6 @@ The evidence for each point is in `notebooks/foundations.md`.
 
 ## Open
 
-- **Component render time.** A component can hang the server by looping forever in `render`. The load limit doesn't cover it (`notebooks/core.md`).
 
 - **Claude Desktop.** Unknown whether a framed `http://localhost` and `ws://localhost` are allowed (plan step 7).
 - **Authoring.** Unknown whether Claude can write good beats in the substrate (plan step 4, the gate).

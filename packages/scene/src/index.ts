@@ -6,6 +6,7 @@ export * from "./evaluate.ts";
 export * from "./expr.ts";
 export * from "./flatten.ts";
 export * from "./geometry.ts";
+export * from "./guard.ts";
 export * from "./layout.ts";
 export * from "./mark.ts";
 export * from "./morph.ts";
