@@ -76,7 +76,11 @@ export class Connection {
     };
   }
 
+  /** Also told of every event, such as an embedding shell. */
+  onSend: ((event: Omit<ViewerEvent, "at">) => void) | null = null;
+
   send(event: Omit<ViewerEvent, "at">): void {
+    this.onSend?.(event);
     const m = JSON.stringify({ ...event, at: new Date().toISOString() });
     if (this.#socket?.readyState === WebSocket.OPEN) {
       this.#socket.send(m);

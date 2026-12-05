@@ -6,12 +6,28 @@
  */
 
 import { spawn } from "node:child_process";
+import fs from "node:fs/promises";
+import path from "node:path";
+import {
+  RESOURCE_MIME_TYPE,
+  registerAppResource,
+} from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { Session, registerTools } from "@vizmode/core";
 import { loadShaper } from "./fonts.ts";
 import { localHost, ttsFromEnv } from "./host.ts";
-import { LocalServer } from "./server.ts";
+import { LocalServer, VIEWER_DIST } from "./server.ts";
+
+/** The MCP App resource every scene_beat renders as. */
+export const APP_URI = "ui://vizmode/scene.html";
+
+/** The built shell: one self-contained page. */
+const SHELL_HTML = path.join(
+  path.dirname(VIEWER_DIST),
+  "dist-shell",
+  "shell.html",
+);
 
 export interface ServeOptions {
   /** Defaults to a new session named for this moment. */
@@ -58,7 +74,40 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
         "VizMode shows explanations as a live, narrated, animated scene. When the user asks for an explanation that a picture would carry better than text, or asks to see something, build it with scene_beat (checking larger beats with scene_check first). While a scene is open, start each turn with scene_get to see what the user did in the viewer.",
     },
   );
-  registerTools(mcp, session, { viewerUrl: viewer });
+  // In Claude Desktop and claude.ai, each committed turn renders as an
+  // MCP App: a shell that frames this server's viewer, pinned to the turn.
+  const origins = [url, url.replace("127.0.0.1", "localhost")];
+  registerAppResource(
+    mcp,
+    "VizMode scene",
+    APP_URI,
+    {
+      mimeType: RESOURCE_MIME_TYPE,
+      description: "The VizMode viewer, showing one turn of the scene.",
+    },
+    async () => ({
+      contents: [
+        {
+          uri: APP_URI,
+          mimeType: RESOURCE_MIME_TYPE,
+          text: await fs.readFile(SHELL_HTML, "utf8"),
+          _meta: {
+            ui: {
+              csp: {
+                frameDomains: origins,
+                resourceDomains: origins,
+                connectDomains: [
+                  ...origins,
+                  ...origins.map((o) => o.replace(/^http/, "ws")),
+                ],
+              },
+            },
+          },
+        },
+      ],
+    }),
+  );
+  registerTools(mcp, session, { viewerUrl: viewer, appResource: APP_URI });
   await mcp.connect(new StdioServerTransport());
 }
 

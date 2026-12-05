@@ -42,3 +42,18 @@ This matters in practice, because Claude commits the first beat the moment the w
 - Nobody has listened to the audio in the browser; the tests confirm it is fetched and scheduled, nothing more.
 - No session has been run from Claude Code itself. That needs a new Claude Code session, which loads `.mcp.json`.
 - The MCP App in Claude Desktop is step 7, not started.
+
+## 2026-12-05 — the MCP App (step 7)
+
+- **The resource.** `scene_beat` links `ui://vizmode/scene.html`, a single self-contained shell of 523 KB, built by `vite.shell.config.ts`. Its CSP declares the local server's origin, under both `127.0.0.1` and `localhost`, as frame, resource and connect domains, plus `ws:` for the socket.
+- **The shell.**
+  - **What it shows.** It frames the viewer pinned to the turn the call committed (`?beat=bN&embed=1`). A rejected call renders nothing.
+  - **Fullscreen.** A button requests fullscreen.
+  - **Fallback.** If the framed viewer hasn't reported ready within 8 s, the shell offers to open the scene as a page.
+  - **Model context.** It turns the viewer's events (slider moves, clicks, replays) into `updateModelContext` text, collapsing repeated moves of one param.
+- **Verified in Chrome** (`e2e/app.e2e.ts`). A host page drives the shell through the SDK's `AppBridge` in a sandboxed iframe, under a CSP built from the resource's declaration, exactly as a host would. The test confirms:
+  - the shell frames the viewer, and the viewer draws the turn;
+  - the shell reports ready;
+  - a slider drag reaches the host as "the user set lr to 1.1 (on b1)".
+- **Round slider steps.** The test found 1.1 snapping to 1.098, because the default step was range/200 = 0.006. Steps now default to a round 1, 2 or 5 × 10ⁿ.
+- **Not verified:** Claude Desktop itself. Whether its sandbox allows framing `http://127.0.0.1` is the one open fact. If it doesn't, the shell shows its fallback link, and the inlined viewer with server-side evaluation from `PLAN.md` gets built.

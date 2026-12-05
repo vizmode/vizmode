@@ -26,6 +26,13 @@ const connection = new Connection(
   query.get("server") ?? location.origin,
   session,
 );
+// Inside Claude, the viewer is framed by the MCP App shell, which wants to
+// know when it is ready and what the user does, for the model's context.
+const embedded = query.get("embed") === "1" && window.parent !== window;
+if (embedded) {
+  connection.onSend = (event) =>
+    window.parent.postMessage({ vizmode: "event", event }, "*");
+}
 
 const root = el("div", "viewer");
 document.body.appendChild(root);
@@ -99,6 +106,9 @@ async function boot(): Promise<void> {
   playback.speech = state.speech;
   merge(state);
   ready = true;
+  if (embedded) {
+    window.parent.postMessage({ vizmode: "ready" }, "*");
+  }
   for (const m of queued.splice(0)) {
     onMessage(m);
   }
@@ -259,7 +269,9 @@ function renderControls(index: number): void {
       input.type = "range";
       input.min = String(def.min ?? 0);
       input.max = String(def.max ?? 1);
-      input.step = String(def.step ?? ((def.max ?? 1) - (def.min ?? 0)) / 200);
+      input.step = String(
+        def.step ?? niceStep((def.max ?? 1) - (def.min ?? 0)),
+      );
       input.value = String(def.value);
       value.textContent = format(def.value);
       let last = 0;
@@ -385,6 +397,14 @@ function el(tag: string, className: string): HTMLElement {
 
 function escapeHtml(s: string): string {
   return s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+/** A round slider step, about a two-hundredth of the range: 1, 2 or 5 times a power of ten. */
+function niceStep(range: number): number {
+  const raw = range / 200;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const m = raw / p;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : 5) * p;
 }
 
 function format(v: number): string {

@@ -7,7 +7,8 @@
   - the viewer plays each committed beat live, with real narration on the audio clock and captions;
   - the authoring probe (step 4) passed, and its findings are fixed.
 - **Notebooks:** `scene.md`, `core.md`, `authoring.md`, `viewer.md`.
-- **Next: step 7, Claude Desktop.** The MCP App shell framing the viewer, views pinned to turns, and measuring whether Desktop allows a framed `http://localhost`.
+- **Step 7 (MCP App) is built.** It is verified against the SDK's host bridge in Chrome. Waiting on the user's test in Claude Desktop, which decides whether the framed localhost viewer works there (`notebooks/viewer.md`).
+- **Next:** step 9 (`host-cf`) while Desktop is tested. Step 8 (closing the loop) is largely in place: events in `scene_get`, `updateModelContext` from the shell, freeze-on-error.
 - **Also worth doing soon:**
   - a second authoring probe through real MCP in a fresh Claude Code session.
 
