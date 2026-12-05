@@ -4,7 +4,7 @@
  * is the fold of the log.
  */
 
-import type { Beat, Frame, Library, Scene } from "@vizmode/scene";
+import type { Beat, Folded, Frame, Library, Scene } from "@vizmode/scene";
 import {
   EMPTY_SCENE,
   Player,
@@ -18,7 +18,7 @@ import { checkBeatShape } from "./beat-shape.ts";
 import type { Alignment, Host } from "./host.ts";
 import { snapshot } from "./snapshot.ts";
 import { compileLibrary } from "./library.ts";
-import { validateStates } from "./validate.ts";
+import { settle, validateStates } from "./validate.ts";
 
 /** One narration line of a committed beat, and its audio once spoken. */
 export interface LineEntry {
@@ -94,6 +94,18 @@ export type ViewerMessage =
       readonly alignment: Alignment;
     }
   | { readonly type: "reset" };
+
+export type CheckResult =
+  | {
+      readonly ok: true;
+      readonly warnings: readonly string[];
+      readonly png: Uint8Array;
+    }
+  | {
+      readonly ok: false;
+      readonly errors: readonly string[];
+      readonly warnings: readonly string[];
+    };
 
 export type SubmitResult =
   | {
@@ -172,28 +184,57 @@ export class Session {
         return await this.#submit(input);
       } catch (err) {
         // Whatever a beat contains, the answer is a verdict, never a crash.
-        const message =
-          err instanceof Error ? (err.stack ?? err.message) : String(err);
-        return {
-          ok: false,
-          errors: [
-            `internal error in VizMode while checking this beat (a bug, not your mistake): ${message.split("\n").slice(0, 3).join(" | ")}. Try expressing the change another way.`,
-          ],
-          warnings: [],
-        };
+        return { ok: false, errors: [internalError(err)], warnings: [] };
       }
     });
     this.#queue = run.catch(() => undefined);
     return run;
   }
 
-  async #submit(input: unknown): Promise<SubmitResult> {
+  /**
+   * Validates a beat without committing it: the same checks as submit,
+   * plus a picture of where it would end. Nothing is stored or shown.
+   */
+  check(
+    input: unknown,
+    options: { width?: number } = {},
+  ): Promise<CheckResult> {
+    const run = this.#queue.then(async (): Promise<CheckResult> => {
+      try {
+        const v = await this.#validate(input);
+        if (!v.ok) {
+          return v;
+        }
+        const frame = await settle(v.folded.end, v.library, this.host.shaper);
+        const png = await this.host.rasterizer.png(
+          frameToSvg(frame, { width: options.width ?? 1280 }),
+        );
+        return { ok: true, warnings: v.warnings, png };
+      } catch (err) {
+        return { ok: false, errors: [internalError(err)], warnings: [] };
+      }
+    });
+    this.#queue = run.catch(() => undefined);
+    return run;
+  }
+
+  async #validate(input: unknown): Promise<
+    | {
+        ok: true;
+        beat: Beat;
+        folded: Folded;
+        library: Library;
+        version: LibraryVersion | undefined;
+        warnings: string[];
+      }
+    | { ok: false; errors: string[]; warnings: string[] }
+  > {
     const shape = checkBeatShape(input);
     if ("errors" in shape) {
       return { ok: false, errors: shape.errors, warnings: [] };
     }
     const beat = shape.beat;
-    const previous = this.record.libraries[this.record.libraries.length - 1];
+    const previous = this.record.libraries.at(-1);
     let version = previous;
     let library = this.library();
     if (beat.library !== undefined && Object.keys(beat.library).length > 0) {
@@ -204,14 +245,31 @@ export class Session {
       version = { version: this.libraryVersion + 1, ...compiled.version };
       library = compiled.library;
     }
-    const before = this.scene();
-    const folded = foldBeat(before, beat);
+    const folded = foldBeat(this.scene(), beat);
     const errors = folded.issues.map((i) => i.message);
     const checked = await validateStates(folded, library, this.host.shaper);
     errors.push(...checked.errors);
     if (errors.length > 0) {
       return { ok: false, errors, warnings: checked.warnings };
     }
+    return {
+      ok: true,
+      beat,
+      folded,
+      library,
+      version,
+      warnings: checked.warnings,
+    };
+  }
+
+  async #submit(input: unknown): Promise<SubmitResult> {
+    const v = await this.#validate(input);
+    if (!v.ok) {
+      return v;
+    }
+    const { beat, folded, library, version } = v;
+    const previous = this.record.libraries.at(-1);
+    const checked = { warnings: v.warnings };
     if (version !== undefined && version !== previous) {
       this.record.libraries.push(version);
       this.#libraries.set(version.version, library);
@@ -419,6 +477,12 @@ export class Session {
     await this.host.store.save(this.record);
     this.host.channel.broadcast({ type: "reset" });
   }
+}
+
+function internalError(err: unknown): string {
+  const message =
+    err instanceof Error ? (err.stack ?? err.message) : String(err);
+  return `internal error in VizMode while checking this beat (a bug, not your mistake): ${message.split("\n").slice(0, 3).join(" | ")}. Try expressing the change another way.`;
 }
 
 const EMPTY_LIBRARY: LibraryVersion = { version: 0, sources: {}, compiled: {} };

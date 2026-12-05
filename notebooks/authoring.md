@@ -1,0 +1,82 @@
+# Authoring: can Claude write good beats?
+
+This is the plan's step 4 gate. It is the measurement that could end the plan.
+
+## 2026-12-05 — first probe (session `03a8833d`)
+
+**Setup.**
+- **Author.** A fresh agent with only the primer (the `scene_beat` and other tool descriptions, as Claude would see them), the CLI standing in for the MCP tools, the errors, the snapshots and rendered frames.
+- **Ground rule.** It was told not to read VizMode's source, and it reports that it did not.
+- **Tasks.**
+  - The gradient-descent divergence explainer: a learning-rate slider, a component of its own, keyed update-rule terms, and `animate` past divergence.
+  - The first beats of a multi-stage pipeline explainer, opening a new scene and carrying a node across.
+- **Record.** Its log is `assets/probe-1-log.md`.
+
+**Measured.**
+
+| | |
+|---|---|
+| beats committed | 10 (7 + 3) |
+| submissions | 13 |
+| committed on first submission | 8 of 10 |
+| rejections | 1 (a placement against a TeX term). It also hit 1 crash and 1 JSON escaping error of its own. |
+| committed frames with visible layout defects | 5 of 10, 4 fixed in a later beat |
+| explicit coordinates in committed beats | none |
+| beat size | 610 to 6650 characters. Beats that only change params are about 600; beats with a new component are 4 to 6.6k. |
+| commit latency | about 70 ms |
+
+**Verdict: the authoring model stands.** None of the plan's abandon conditions occurred:
+- most beats did not need three or more attempts;
+- layout needed no coordinates;
+- components did not fight the substrate.
+
+These all worked as designed:
+- relations;
+- expressions over params and anchors, including a component's own anchors;
+- `animate` driving everything that reads a param;
+- word-anchored timing;
+- `carry` across a scene cut.
+
+I checked the frames myself. They are good: a zigzag diverging across the bowl, a factor that crosses −1, and point correspondences between two views of a plane.
+
+**The weakness is what validation lets through.** Arrows were committed crossing text and boxes (b8, b9, b10), a formula sat 0.1 from the frame's edge (b6), and a label sat off its term (b2). The snapshot's box numbers showed each of them, but nothing warned. The author found them only by looking at PNGs. That is the costliest friction, because each one took a whole beat to fix.
+
+**Ranked fixes**, taken from the report and the frames, most costly first:
+1. **Lint.** Warn when a stroke crosses another node's text, and when a node comes within 0.2 of the frame's edge.
+2. **Placing against a TeX term.**
+   - `"with": "rule.grad"` was rejected without an alternative.
+   - `{"center": {"$": …}}` crashed with a raw TypeError, which is now a clean error.
+   - Fix: support `node.term` as a relation target.
+3. **Arrow `bend` is undocumented**, both its sign and its scale. Arcs went the wrong way or were too large.
+4. **The component API needed guessing.** Placement uses a component's drawn bounds, so a component whose drawing grows with a param shifts its neighbours (b5's 0.2 jump). Fix: an optional fixed layout box, and a full component example in the primer.
+5. **Colouring TeX terms** needed `\color` by trial, couldn't follow an expression, and doubled backslashes in JSON broke a beat. Fix: a `colors` prop on Math, and a note about escaping.
+
+Smaller:
+- params persist into new scenes and their sliders follow;
+- removing a param (`null`) is undocumented;
+- `--step` counts from 1, undocumented;
+- `scene_library` doesn't list the standard components' props;
+- there is no relation to centre a row.
+
+**My own comparison beats** (b1 to b3 of the dev session) all committed first time. That says little, because I wrote the substrate. Measuring with a fresh author was the right call.
+
+### What changed in response (same session)
+
+1. **Lint.**
+   - **Crossings.** A stroke running through another node's text is a warning. Text is boxed per text element and shrunk slightly, so an arrow may touch what it points at. Strokes are sampled every 0.08 units. The first version sampled 8 points per segment and missed b8's arrow, which crossed a 0.6-unit label between two samples.
+   - **Edges.** A node within 0.25 of the view's edge is a warning.
+   - **Result.** Against the probe's beats, the lint flags exactly the defects the author found by eye: b6 (edge), b8 (two crossings), b9 (three), b10 (one). It raises nothing on b2, b5 and b7, whose arrows point at terms.
+2. **Terms as placement targets.** `"beside": "eq.lr"` works. A node placed against a term goes in a later layer than the term's node. A missing term lists the terms that exist. Relation values are validated, so an expression in a relation gets a message, not a crash.
+3. **`colors: {term: colour}`** on Math.
+4. **Fixed `bounds`** on components, used for layout instead of what was drawn.
+5. **`scene_check`** validates without committing and returns a frame of the end state. This was the biggest structural lesson: a warning returned after commit arrives a beat too late, which is what b7 and b10 were. A check also leaves no view in Claude's conversation, which settles the open question about rejected calls creating views.
+6. **Primer**, about 2.8k tokens:
+   - a check-before-commit workflow, with warnings treated as defects;
+   - bend's sign and scale;
+   - a full component example (anchors, bounds, axes) that was run as written;
+   - TeX backslashes doubled in JSON;
+   - `null` removes a param;
+   - steps count from 1;
+   - relations take ids and numbers only.
+
+Not done: a row-centring relation, and listing the standard components' props in `scene_library`, which will come with the MCP tools. Measuring whether these changes help needs a second probe, after the viewer exists.

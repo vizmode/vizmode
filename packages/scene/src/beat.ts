@@ -250,7 +250,9 @@ export function openScene(
   const kept = new Set(carried.map((n) => n.id));
   const nodes = carried.map((n) => {
     const places = n.place === undefined ? [] : asList(n.place);
-    const ok = places.every((p) => placeTargets(p).every((r) => kept.has(r)));
+    const ok = places.every((p) =>
+      placeTargets(p).every((r) => kept.has(r.split(".")[0]!)),
+    );
     return ok ? n : withoutPlace(n);
   });
   return { name: opening.name, nodes, params: prev.params, camera: {} };

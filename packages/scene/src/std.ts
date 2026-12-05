@@ -425,11 +425,12 @@ const Text = component({
 
 const MathC = component({
   describe:
-    "A TeX formula, drawn centred on 0,0. Key terms with \\cssId{key}{...} to morph them, colour them, or point at them as @node.key.",
+    'A TeX formula, drawn centred on 0,0. Key terms with \\cssId{key}{...} to morph them, colour them with colors: {key: colour}, place things against them ("beside": "node.key"), or point at them as @node.key.',
   props: z.object({
     tex: z.string(),
     size: z.number().positive().default(0.5),
     color: colorSchema.optional(),
+    colors: z.record(z.string(), colorSchema).optional(),
   }),
   render: (p) =>
     math(p.tex, {
@@ -438,6 +439,7 @@ const MathC = component({
       align: "center",
       valign: "middle",
       ...(p.color === undefined ? {} : { color: p.color }),
+      ...(p.colors === undefined ? {} : { colors: p.colors }),
     }),
 });
 
@@ -461,7 +463,7 @@ const LineC = component({
 
 const ArrowC = component({
   describe:
-    "An arrow between two points, optionally curved by `bend` and labelled.",
+    "An arrow between two points, optionally labelled. bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc.",
   props: z.object({
     from: vecSchema,
     to: vecSchema,

@@ -80,6 +80,8 @@ export interface MathElement extends Style, Placement {
   readonly valign?: VAlign;
   /** Display style (large operators, stacked limits). On by default. */
   readonly display?: boolean;
+  /** Colours for terms keyed with `\cssId`, by key. */
+  readonly colors?: Readonly<Record<string, string>>;
 }
 
 export interface GroupElement extends Style, Placement {

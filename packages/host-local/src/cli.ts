@@ -3,6 +3,7 @@
  * The vizmode command.
  *
  *     vizmode beat <beat.json|->  [-s session]   validate and commit a beat
+ *     vizmode check <beat.json|-> [-o end.png] [-s session]   validate only, and draw the end
  *     vizmode frame [-o out.png] [--beat b2] [--step 3] [-s session]
  *     vizmode snapshot [-s session]
  *     vizmode library [name] [-s session]
@@ -100,6 +101,27 @@ switch (command) {
     }
     break;
   }
+  case "check": {
+    if (arg === undefined) {
+      fail("usage: vizmode check <beat.json|-> [-o end.png]");
+    }
+    const session = await open();
+    const result = await session.check(await readInput(arg));
+    if (result.ok) {
+      const out = values.out ?? "check.png";
+      await fs.writeFile(out, result.png);
+      console.log(`ok: the beat would commit; its end is drawn in ${out}`);
+    } else {
+      for (const e of result.errors) {
+        console.log(`error: ${e}`);
+      }
+      process.exitCode = 1;
+    }
+    for (const w of result.warnings) {
+      console.log(`warning: ${w}`);
+    }
+    break;
+  }
   case "frame": {
     const session = await open();
     const png = await session.frame({
@@ -188,7 +210,9 @@ switch (command) {
     break;
   }
   default:
-    fail("usage: vizmode <beat|frame|film|snapshot|library|reset> [options]");
+    fail(
+      "usage: vizmode <beat|check|frame|film|snapshot|library|reset> [options]",
+    );
 }
 
 function escapeXml(s: string): string {

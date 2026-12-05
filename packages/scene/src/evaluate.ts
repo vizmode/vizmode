@@ -181,13 +181,19 @@ export function evaluateScene(
     const p = new Set<string>();
     for (const place of placesOf(node)) {
       for (const t of placeTargets(place)) {
-        if (!byId.has(t)) {
+        // "eq.lr" names a TeX term of node eq.
+        const base = t.split(".")[0]!;
+        if (!byId.has(base)) {
           issues.push({
             severity: "error",
             node: node.id,
-            message: `is placed relative to "${t}", but there is no such node${suggest(t, [...byId.keys()])}`,
+            message: `is placed relative to "${t}", but there is no such node${suggest(base, [...byId.keys()])}`,
           });
           broken.add(node.id);
+        } else if (base !== t) {
+          // A term's box is known only once its node is placed, so a
+          // node placed against a term comes in a later layer.
+          r.add(base);
         } else {
           p.add(t);
         }
@@ -244,6 +250,11 @@ export function evaluateScene(
         });
         continue;
       }
+      const missingTerm = missingTerms(node, infos);
+      if (missingTerm !== undefined) {
+        issues.push({ severity: "error", node: id, message: missingTerm });
+        continue;
+      }
       try {
         let props = resolveProps(node.props, params, infos);
         const blend = options.blend?.get(id);
@@ -297,15 +308,37 @@ export function evaluateScene(
             );
           }
         }
+        let box = flat.box;
+        if (comp.bounds !== undefined) {
+          let b: readonly number[];
+          try {
+            b = comp.bounds(parsed.data, ctx);
+          } catch (err) {
+            throw new RenderError(
+              `${node.use} threw computing its bounds: ${messageOf(err)}`,
+            );
+          }
+          if (
+            b.length !== 4 ||
+            !b.every(Number.isFinite) ||
+            b[0]! > b[2]! ||
+            b[1]! > b[3]!
+          ) {
+            throw new RenderError(
+              `${node.use}: bounds must be [x0, y0, x1, y1] with x0 <= x1 and y0 <= y1`,
+            );
+          }
+          box = { x0: b[0]!, y0: b[1]!, x1: b[2]!, y1: b[3]! };
+        }
         drawn.set(id, {
           marks: flat.marks,
-          box: flat.box,
+          box,
           parts: flat.parts,
           anchors,
         });
         items.push({
           id,
-          box: isEmpty(flat.box) ? { x0: 0, y0: 0, x1: 0, y1: 0 } : flat.box,
+          box: isEmpty(box) ? { x0: 0, y0: 0, x1: 0, y1: 0 } : box,
         });
       } catch (err) {
         if (err instanceof PendingError) {
@@ -341,6 +374,9 @@ export function evaluateScene(
       const info = place(node, d, t);
       infos.set(id, info);
       placed.set(id, { box: info.box, scale: t.s });
+      for (const [term, box] of Object.entries(info.parts)) {
+        placed.set(`${id}.${term}`, { box, scale: t.s });
+      }
       const m = multiply(translate(t.tx, t.ty), scaleMatrix(t.s));
       const opacity = node.opacity ?? 1;
       nodeMarks.set(
@@ -373,6 +409,30 @@ export function evaluateScene(
   return pending.length > 0
     ? { ...frame, pending: Promise.all(pending) }
     : frame;
+}
+
+/** Why a node's placement names a TeX term that does not exist, if it does. */
+function missingTerms(
+  node: SceneNode,
+  infos: ReadonlyMap<string, NodeInfo>,
+): string | undefined {
+  for (const place of placesOf(node)) {
+    for (const t of placeTargets(place)) {
+      const dot = t.indexOf(".");
+      if (dot < 0) {
+        continue;
+      }
+      const base = t.slice(0, dot);
+      const term = t.slice(dot + 1);
+      const parts = Object.keys(infos.get(base)?.parts ?? {});
+      if (!parts.includes(term)) {
+        return parts.length === 0
+          ? `is placed relative to "${t}", but "${base}" has no keyed terms; key them in its TeX with \\cssId{${term}}{…}`
+          : `is placed relative to "${t}", but "${base}" has no term "${term}"; its terms are ${parts.join(", ")}`;
+      }
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -794,8 +854,130 @@ function lint(
         node: node.id,
         message: "extends past the edge of the camera's view",
       });
+    } else {
+      const gaps: [string, number][] = [
+        ["left", info.box.x0 - area.x0],
+        ["right", area.x1 - info.box.x1],
+        ["bottom", info.box.y0 - area.y0],
+        ["top", area.y1 - info.box.y1],
+      ];
+      const [edge, gap] = gaps.reduce((a, b) => (b[1] < a[1] ? b : a));
+      if (gap < EDGE_ROOM) {
+        issues.push({
+          severity: "warning",
+          node: node.id,
+          message: `sits ${round(gap)} from the ${edge} edge of the view; leave at least ${EDGE_ROOM}`,
+        });
+      }
     }
   }
+  lintCrossings(marks, issues);
+}
+
+/** Space a node should keep from the edge of the view. */
+export const EDGE_ROOM = 0.25;
+
+/**
+ * Warns where a line or curve runs through another node's text: arrows
+ * cutting across labels, the most common defect a picture shows and a
+ * box count does not. Text is boxed per text element, so a plot's axis
+ * labels do not make the whole plot count as text. Text boxes are
+ * shrunk a little, so an arrow may touch the label it points at; its
+ * head is a filled mark and is not checked.
+ */
+function lintCrossings(marks: readonly Mark[], issues: Issue[]): void {
+  const texts = new Map<string, { node: string; box: Box }>();
+  for (const m of marks) {
+    if (m.textSize === undefined || m.opacity === 0) {
+      continue;
+    }
+    const element = m.key.slice(0, m.key.lastIndexOf("/"));
+    const b = transformBox(m.matrix, pathBounds(m.path));
+    const prev = texts.get(element);
+    texts.set(element, {
+      node: m.node,
+      box: prev === undefined ? b : union(prev.box, b),
+    });
+  }
+  if (texts.size === 0) {
+    return;
+  }
+  // Shrink each text box a little, so grazing its edge is not a crossing.
+  const boxes = [...texts.values()].map(({ node, box }) => {
+    const ix = (box.x1 - box.x0) * 0.04;
+    const iy = (box.y1 - box.y0) * 0.18;
+    return {
+      node,
+      box: {
+        x0: box.x0 + ix,
+        y0: box.y0 + iy,
+        x1: box.x1 - ix,
+        y1: box.y1 - iy,
+      },
+    };
+  });
+  const reported = new Set<string>();
+  for (const m of marks) {
+    if (
+      m.stroke === null ||
+      m.width <= 0 ||
+      m.glyph !== undefined ||
+      m.opacity === 0
+    ) {
+      continue;
+    }
+    const pts = strokeSamples(m);
+    for (const { node, box } of boxes) {
+      if (node === m.node || reported.has(`${m.node}>${node}`)) {
+        continue;
+      }
+      if (
+        pts.some(
+          ([x, y]) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1,
+        )
+      ) {
+        reported.add(`${m.node}>${node}`);
+        issues.push({
+          severity: "warning",
+          node: m.node,
+          message: `a line of it runs through the text of "${node}"; move one of them, or route the line around (an Arrow's bend)`,
+        });
+      }
+    }
+  }
+}
+
+/** Points along a stroke in scene space. */
+function strokeSamples(m: Mark): [number, number][] {
+  const out: [number, number][] = [];
+  for (const sub of m.path) {
+    const p = sub.pts;
+    for (let i = 2; i + 5 < p.length; i += 6) {
+      // Space samples about 0.08 units apart along the control polygon,
+      // so no label is small enough to fall between two of them.
+      const polygon =
+        Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!) +
+        Math.hypot(p[i + 2]! - p[i]!, p[i + 3]! - p[i + 1]!) +
+        Math.hypot(p[i + 4]! - p[i + 2]!, p[i + 5]! - p[i + 3]!);
+      const n = Math.min(400, Math.max(2, Math.ceil(polygon / 0.08)));
+      for (let k = 0; k <= n; k++) {
+        const t = k / n;
+        const u = 1 - t;
+        const x =
+          u * u * u * p[i - 2]! +
+          3 * u * u * t * p[i]! +
+          3 * u * t * t * p[i + 2]! +
+          t * t * t * p[i + 4]!;
+        const y =
+          u * u * u * p[i - 1]! +
+          3 * u * u * t * p[i + 1]! +
+          3 * u * t * t * p[i + 3]! +
+          t * t * t * p[i + 5]!;
+        out.push([...apply(m.matrix, x, y)]);
+      }
+    }
+  }
+  return out;
 }
 
 function round(v: number): number {

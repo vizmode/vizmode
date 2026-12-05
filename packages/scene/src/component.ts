@@ -29,6 +29,16 @@ export interface ComponentSpec<P> {
   render(props: P, ctx: RenderContext): Rendered;
   /** Named points in the component's own coordinates, for arrows and layout. */
   anchors?(props: P, ctx: RenderContext): Readonly<Record<string, Vec>>;
+  /**
+   * A fixed layout box `[x0, y0, x1, y1]` in the component's own
+   * coordinates. Placement uses it instead of what was drawn, so a
+   * drawing that grows or shrinks with a param does not move its
+   * neighbours.
+   */
+  bounds?(
+    props: P,
+    ctx: RenderContext,
+  ): readonly [number, number, number, number];
 }
 
 const BRAND = Symbol.for("vizmode.component");

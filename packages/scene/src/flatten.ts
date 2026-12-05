@@ -206,13 +206,22 @@ export function flatten(
             : style.fill;
         const stroke =
           style.stroke === "current" ? current : (style.stroke ?? null);
+        const termColors =
+          el.kind === "math" && el.colors !== undefined ? el.colors : undefined;
         for (const g of shaped.glyphs) {
+          const term =
+            termColors === undefined ? undefined : termColor(g.key, termColors);
           out.marks.push({
             key: `${keyPath}/${g.key}`,
             node,
             path: g.path,
             matrix: gm,
-            fill: g.color === undefined ? fill : texColor(g.color, fill),
+            fill:
+              term !== undefined
+                ? term
+                : g.color === undefined
+                  ? fill
+                  : texColor(g.color, fill),
             stroke,
             width: style.width,
             dash: null,
@@ -347,6 +356,24 @@ function paintColor(value: string | undefined): RGBA | null {
     );
   }
   return c ?? null;
+}
+
+/** The colour of the innermost keyed term a glyph sits in, if one is given. */
+function termColor(
+  glyphKey: string,
+  colors: Readonly<Record<string, string>>,
+): RGBA | undefined {
+  const scopes = glyphKey.split("/").slice(0, -1);
+  for (let i = scopes.length - 1; i >= 0; i--) {
+    const c = colors[scopes[i]!];
+    if (c !== undefined) {
+      const rgba = color(c, `colors.${scopes[i]!}`);
+      return rgba === "current" || rgba === null || rgba === undefined
+        ? undefined
+        : rgba;
+    }
+  }
+  return undefined;
 }
 
 function texColor(value: string, fallback: RGBA | null): RGBA | null {

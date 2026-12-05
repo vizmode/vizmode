@@ -11,15 +11,18 @@ const BEAT = String.raw`VizMode: explain with a live, narrated, animated scene i
 
 WORKFLOW
 - While a scene is open, start each turn with scene_get: it returns the scene and what the user did in the viewer.
-- One beat per turn. If it is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
-- When layout matters, look at your work with scene_frame (a PNG of any state).
+- One beat per turn. Before committing a beat that adds or moves several things, run it through scene_check: it returns the same errors and warnings plus a picture of where the beat ends, and commits nothing. Fix what it shows, then commit with scene_beat.
+- Treat warnings as defects: a line through someone's text, a node crowding the edge, text too small. Each costs the viewer.
+- If a beat is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
+- scene_frame shows any committed state, including the state after a given step.
 - Keep chat text short: the scene and its narration are the answer.
 
 BEAT
-{"params"?: {name: {"value", "min"?, "max"?, "step"?, "control"?: "slider"|"toggle", "label"?}},
+{"params"?: {name: {"value", "min"?, "max"?, "step"?, "control"?: "slider"|"toggle", "label"?} or null to remove it},
  "library"?: {"ComponentName": "TypeScript source"},
  "scene"?: {"name", "transition"?: "fade"|"slide"|"zoom"|"cut", "carry"?: [ids]},   ← opens a new scene with only the carried nodes
  "script": [steps, in the order they happen]}
+Params last across scenes until removed.
 Steps:
   {"say": "one or two sentences, spoken aloud"}
   {"add": node | [nodes]}
@@ -40,13 +43,15 @@ Place nodes with relations, not coordinates:
   {"beside": id, "side"?: "right"|"left"|"above"|"below", "gap"?: 0.4, "align"?: "center"|"start"|"end"}
   {"align": "left"|"right"|"top"|"bottom"|"centerX"|"centerY", "with": id, "offset"?: n}
   {"inside": id, "at"?: point, "pad"?: 0.3}
+  Any id above may name a Math node's keyed term, "eq.lr", to place a label against that term.
   {"width": n} | {"height": n} | {"scale": n} | {"sameScale": id}
   {"center": [x, y]}   ← only when nothing else fits
 One relation per axis. A node with no relation stays where its component draws it, which for most is centred on 0,0.
 
 EXPRESSIONS
 Any prop may be {"$": "…"}: params by name ("lr * 10"), points of other nodes ("@bowl.top", "@eq.lr.bottom + [0, -0.1]"), [x, y] vector maths, sin cos tan sqrt abs exp log min max clamp lerp len dist norm polar round str fixed, PI, comparisons, a ? b : c, and "text " + value.
-Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its centre, @eq.lr.top its top). Append .x or .y for one coordinate. A node may not read itself.
+Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its centre, @eq.lr.top its top). Append .x or .y for one coordinate. A node may not read itself. Relations take ids and numbers only; to follow a point, compute a prop from it.
+TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 
 STANDARD COMPONENTS
 {{SIGNATURES}}
@@ -55,15 +60,24 @@ YOUR OWN COMPONENTS
 When the standard set cannot say it, write a component and use it like any other. It lasts for the session, and a later beat may replace it.
   import { component, z, path, line, polyline, polygon, curve, rect, circle, arc, arrow, text, math, group, use, axes, fn, vec, mix } from "vizmode";
   export default component({
-    describe: "one line",
-    props: z.object({ x: z.number(), label: z.string().default("θ") }),
-    render(p, ctx) { return [ /* elements */ ]; },
-    anchors(p, ctx) { return { tip: [0, 1] }; },   // optional named points, in the component's own coordinates
+    describe: "A loss curve with a ball at x.",
+    props: z.object({ f: z.string().default("x^2"), x: z.number(), size: z.tuple([z.number(), z.number()]).default([6, 4]) }),
+    render(p, ctx) {
+      const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1], xLabel: "\\theta" });   // centred on 0,0
+      const f = fn(p.f, ctx.params);
+      return [a.el, a.plot(f, { key: "curve", color: "blue" }), circle(0.12, { key: "ball", at: a.map(p.x, f(p.x)), fill: "yellow", stroke: null })];
+    },
+    anchors(p, ctx) {   // optional: named points in the component's own coordinates, read as @node.ball
+      const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1] });
+      return { ball: a.map(p.x, fn(p.f, ctx.params)(p.x)) };
+    },
+    bounds(p) { return [-p.size[0] / 2, -p.size[1] / 2, p.size[0] / 2, p.size[1] / 2]; },   // optional: a fixed layout box, so a drawing that changes with a param does not move its neighbours
   });
-Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke, width, dash, opacity:
+Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke, width, dash, opacity, and are drawn in the order returned:
   path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points) rect(w, h, {radius}) circle(r) arc(r, a0, a1)
   arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
   group({style}, [children]) use("Component", props)
+  An arrow's bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc. math(…) takes colors: {termKey: colour}.
 Helpers:
   axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, style)}
   fn("formula in x", ctx.params) returns (x) => number
@@ -97,7 +111,10 @@ export const GET_PRIMER =
   "Read the open VizMode scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session's components, any issues, and what the user did in the viewer since you last looked (dragged sliders, clicks, replays). Call it at the start of every turn while a scene is open, and react to what the user did.";
 
 export const FRAME_PRIMER =
-  "Render a PNG of the scene to check your work: the end of the latest beat by default, or the state after a given step of a given beat. Look at it when layout, overlap or legibility matter.";
+  "Render a PNG of a committed state: the end of the latest beat by default, or of a given beat, or the state after a given step of it (steps count from 1, says included). Look at it when layout, overlap or legibility matter.";
+
+export const CHECK_PRIMER =
+  "Check a beat without committing it: the same input as scene_beat, the same errors and warnings, and a PNG of the scene where the beat would end. Nothing is stored and the viewer does not change. Use it before scene_beat whenever a beat adds or moves several things, and fix what it shows first.";
 
 export const LIBRARY_PRIMER =
   "List the components this session can use, standard and its own, with their props. Give a name to read that component's TypeScript source.";

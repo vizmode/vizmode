@@ -2,10 +2,13 @@
 
 **Phase: building.** The user approved the plan on 2026-12-05.
 
-- Steps 1 to 3 are done and committed: the workspace, the `scene` evaluator, and `core` with `host-local`'s Node pieces and CLI. 46 tests are green.
-- The beat format is a single script, a change of plan recorded in `PLAN.md`.
-- Next: step 4, the authoring probe. I write the demo's beats through `vizmode beat` / `vizmode frame` and measure attempts, errors, layout and size.
-- See `notebooks/scene.md` and `notebooks/core.md`.
+- **Done and committed: steps 1 to 4.**
+  - The workspace.
+  - The `scene` evaluator, the player (derived transitions, scheduling) and the morph.
+  - `core`, and `host-local`'s Node pieces and CLI (`beat`, `check`, `frame`, `film`, `snapshot`, `library`, `reset`).
+  - The authoring probe (step 4, the gate). **It passed:** 8 of 10 beats committed on the first try, with no coordinates. Its main finding was that validation let layout defects through. The fixes are committed; see `notebooks/authoring.md`.
+- **In progress, uncommitted:** `packages/viewer` (step 5), the browser page that plays a session. It does not type-check yet.
+- **Next:** finish the viewer, then the HTTP/WebSocket server and the stdio MCP server in `host-local` (step 6).
 
 ## Established
 

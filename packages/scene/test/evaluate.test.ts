@@ -285,4 +285,133 @@ void suite("evaluateScene", () => {
     ]);
     assert.deepEqual(run(s).marks, run(s).marks);
   });
+
+  void test("warns when a line runs through another node's text, not when it points at it", () => {
+    const f = run(
+      scene([
+        { id: "label", use: "Text", props: { text: "a label in the way" } },
+        { id: "through", use: "Arrow", props: { from: [-3, 0], to: [3, 0] } },
+        {
+          id: "eq",
+          use: "Math",
+          props: { tex: "x + \\cssId{y}{y}" },
+          place: { center: [0, 3] },
+        },
+        {
+          id: "at",
+          use: "Arrow",
+          props: { from: [0, 1.5], to: { $: "@eq.y.bottom - [0, 0.05]" } },
+        },
+      ]),
+    );
+    const w = f.issues
+      .filter((i) => i.severity === "warning")
+      .map(formatIssue)
+      .join("\n");
+    assert.match(
+      w,
+      /node "through": a line of it runs through the text of "label"/,
+    );
+    assert.doesNotMatch(w, /node "at": a line of it runs through/);
+  });
+
+  void test("warns when a node crowds the edge of the view", () => {
+    const f = run(
+      scene([
+        {
+          id: "low",
+          use: "Text",
+          props: { text: "low" },
+          place: { at: "bottom", margin: 0.05 },
+        },
+      ]),
+    );
+    assert.match(
+      f.issues.map(formatIssue).join("\n"),
+      /node "low": sits 0\.05 from the bottom edge/,
+    );
+  });
+
+  void test("places a node against a TeX term, and names the terms when one is missing", () => {
+    const f = run(
+      scene([
+        { id: "eq", use: "Math", props: { tex: "a + \\cssId{b}{b^2}" } },
+        {
+          id: "note",
+          use: "Text",
+          props: { text: "squared" },
+          place: { beside: "eq.b", side: "above", gap: 0.2 },
+        },
+        {
+          id: "bad",
+          use: "Text",
+          props: { text: "x" },
+          place: { beside: "eq.c" },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), [
+      'node "bad": is placed relative to "eq.c", but "eq" has no term "c"; its terms are b',
+    ]);
+    const term = f.nodes.get("eq")!.parts.b!;
+    const note = f.nodes.get("note")!.box;
+    near((note.x0 + note.x1) / 2, (term.x0 + term.x1) / 2);
+    near(note.y0, term.y1 + 0.2);
+  });
+
+  void test("rejects an expression inside a relation with a message, not a crash", () => {
+    const f = run(
+      scene([
+        { id: "a", use: "Dot" },
+        {
+          id: "b",
+          use: "Text",
+          props: { text: "t" },
+          place: { center: { $: "@a.top" } } as never,
+        },
+      ]),
+    );
+    assert.match(
+      errors(f).join("\n"),
+      /node "b": place .*: "center" must be a plain value; relations do not take/,
+    );
+  });
+
+  void test("colours TeX terms by key", () => {
+    const f = run(
+      scene([
+        {
+          id: "eq",
+          use: "Math",
+          props: { tex: "a + \\cssId{b}{b}", colors: { b: "#ff0000" } },
+        },
+      ]),
+    );
+    const b = f.marks.find((m) => m.key.startsWith("eq/tex/b/"))!;
+    const a = f.marks.find((m) => m.key === "eq/tex/u1d44e")!;
+    assert.deepEqual(b.fill, [1, 0, 0, 1]);
+    assert.notDeepEqual(a.fill, [1, 0, 0, 1]);
+  });
+
+  void test("lays a component out by its fixed bounds when it declares them", () => {
+    const Grow = component({
+      props: z.object({ r: z.number() }),
+      render: (p) => circle(p.r),
+      bounds: () => [-2, -1, 2, 1],
+    }) as Component;
+    const lib = new Map(STANDARD_COMPONENTS).set("Grow", Grow);
+    const f = run(
+      scene([
+        { id: "g", use: "Grow", props: { r: 0.3 } },
+        {
+          id: "t",
+          use: "Text",
+          props: { text: "next" },
+          place: { beside: "g", gap: 0 },
+        },
+      ]),
+      lib,
+    );
+    near(f.nodes.get("t")!.box.x0, 2);
+  });
 });
