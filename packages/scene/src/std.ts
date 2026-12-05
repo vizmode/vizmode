@@ -1,0 +1,720 @@
+/**
+ * The standard library: what component code imports from "vizmode",
+ * and the components every scene can use without writing any code.
+ */
+
+import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
+import type { Component } from "./component.ts";
+import { component, z } from "./component.ts";
+import type {
+  Element,
+  GroupElement,
+  MathElement,
+  PathElement,
+  Placement,
+  Rendered,
+  Style,
+  TextElement,
+  UseElement,
+} from "./element.ts";
+import { elementsOf } from "./element.ts";
+import type { Value } from "./expr.ts";
+import { evaluate as evalExpr, parse } from "./expr.ts";
+import type { Vec } from "./geometry.ts";
+import { boxHeight, boxWidth } from "./geometry.ts";
+import type { Path } from "./path.ts";
+import * as P from "./path.ts";
+
+type Opts = Style & Placement;
+
+// ----- Element constructors -------------------------------------------------
+
+export function path(d: Path | string, opts: Opts = {}): PathElement {
+  return { kind: "path", d, ...opts };
+}
+
+export function line(from: Vec, to: Vec, opts: Opts = {}): PathElement {
+  return path(P.polyline([from, to]), opts);
+}
+
+export function polyline(points: readonly Vec[], opts: Opts = {}): PathElement {
+  return path(P.polyline(points), opts);
+}
+
+export function polygon(points: readonly Vec[], opts: Opts = {}): PathElement {
+  return path(P.polyline(points, true), opts);
+}
+
+/** A smooth curve through the points. */
+export function curve(
+  points: readonly Vec[],
+  opts: Opts & { closed?: boolean } = {},
+): PathElement {
+  const { closed, ...rest } = opts;
+  return path(P.smooth(points, closed ?? false), rest);
+}
+
+/** A rectangle centred on the origin (move it with `at`). */
+export function rect(
+  width: number,
+  height: number,
+  opts: Opts & { radius?: number } = {},
+): PathElement {
+  const { radius, ...rest } = opts;
+  return path(
+    P.rect(-width / 2, -height / 2, width, height, radius ?? 0),
+    rest,
+  );
+}
+
+/** A circle centred on the origin (move it with `at`). */
+export function circle(r: number, opts: Opts = {}): PathElement {
+  return path(P.circle(0, 0, r), opts);
+}
+
+/** An arc of radius `r` from angle `a0` to `a1`, in degrees. */
+export function arc(
+  r: number,
+  a0: number,
+  a1: number,
+  opts: Opts = {},
+): PathElement {
+  return path(P.arc(0, 0, r, (a0 * Math.PI) / 180, (a1 * Math.PI) / 180), opts);
+}
+
+/**
+ * An arrow from one point to another, as a group keyed `shaft` and
+ * `head` (and `tail` when double). `bend` curves it: the sideways
+ * offset of its middle as a fraction of its length.
+ */
+export function arrow(
+  from: Vec,
+  to: Vec,
+  opts: Opts & { head?: number; bend?: number; double?: boolean } = {},
+): GroupElement {
+  const { head, bend, double, ...style } = opts;
+  const size = head ?? 0.22;
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const length = Math.hypot(dx, dy);
+  const children: Element[] = [];
+  if (length < 1e-9) {
+    return { kind: "group", ...style, children };
+  }
+  const k = bend ?? 0;
+  const mid: Vec = [
+    (from[0] + to[0]) / 2 - dy * k,
+    (from[1] + to[1]) / 2 + dx * k,
+  ];
+  // The tangent at each end of a quadratic through `mid`.
+  const control: Vec = [
+    2 * mid[0] - (from[0] + to[0]) / 2,
+    2 * mid[1] - (from[1] + to[1]) / 2,
+  ];
+  const endDir = unit([to[0] - control[0], to[1] - control[1]]);
+  const startDir = unit([control[0] - from[0], control[1] - from[1]]);
+  const tip = to;
+  const back: Vec = [tip[0] - endDir[0] * size, tip[1] - endDir[1] * size];
+  const tail = from;
+  const tailBack: Vec =
+    double === true
+      ? [tail[0] + startDir[0] * size, tail[1] + startDir[1] * size]
+      : tail;
+  const b = new P.PathBuilder().moveTo(tailBack[0], tailBack[1]);
+  if (k === 0) {
+    b.lineTo(back[0], back[1]);
+  } else {
+    b.quadTo(control[0], control[1], back[0], back[1]);
+  }
+  children.push({ kind: "path", key: "shaft", d: b.build(), fill: null });
+  children.push(arrowHead("head", tip, endDir, size));
+  if (double === true) {
+    children.push(arrowHead("tail", tail, [-startDir[0], -startDir[1]], size));
+  }
+  return { kind: "group", ...style, children };
+}
+
+function arrowHead(key: string, tip: Vec, dir: Vec, size: number): PathElement {
+  const nx = -dir[1];
+  const ny = dir[0];
+  const base: Vec = [
+    tip[0] - dir[0] * size * 1.1,
+    tip[1] - dir[1] * size * 1.1,
+  ];
+  const half = size * 0.55;
+  return {
+    kind: "path",
+    key,
+    d: P.polyline(
+      [
+        tip,
+        [base[0] + nx * half, base[1] + ny * half],
+        [base[0] - nx * half, base[1] - ny * half],
+      ],
+      true,
+    ),
+    fill: "currentColor",
+    stroke: null,
+  };
+}
+
+function unit(v: Vec): Vec {
+  const l = Math.hypot(v[0], v[1]) || 1;
+  return [v[0] / l, v[1] / l];
+}
+
+export function text(
+  value: string | number,
+  opts: Omit<TextElement, "kind" | "text"> = {},
+): TextElement {
+  return { kind: "text", text: String(value), ...opts };
+}
+
+export function math(
+  tex: string,
+  opts: Omit<MathElement, "kind" | "tex"> = {},
+): MathElement {
+  return { kind: "math", tex, ...opts };
+}
+
+export function group(
+  opts: Opts | readonly Rendered[],
+  children?: readonly Rendered[],
+): GroupElement {
+  if (Array.isArray(opts)) {
+    return { kind: "group", children: elementsOf(opts as readonly Rendered[]) };
+  }
+  return {
+    kind: "group",
+    ...(opts as Opts),
+    children: elementsOf(children ?? []),
+  };
+}
+
+export function use(
+  component: string,
+  props: Readonly<Record<string, unknown>> = {},
+  placement: Placement & { opacity?: number } = {},
+): UseElement {
+  return { kind: "use", component, props, ...placement };
+}
+
+// ----- Helpers --------------------------------------------------------------
+
+export const vec = {
+  add: (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1]],
+  sub: (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1]],
+  scale: (a: Vec, k: number): Vec => [a[0] * k, a[1] * k],
+  lerp: (a: Vec, b: Vec, t: number): Vec => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+  ],
+  len: (a: Vec): number => Math.hypot(a[0], a[1]),
+  dist: (a: Vec, b: Vec): number => Math.hypot(b[0] - a[0], b[1] - a[1]),
+  norm: (a: Vec): Vec => unit(a),
+  perp: (a: Vec): Vec => [-a[1], a[0]],
+  /** Rotates counter-clockwise by degrees. */
+  rotate: (a: Vec, degrees: number): Vec => {
+    const r = (degrees * Math.PI) / 180;
+    return [
+      a[0] * Math.cos(r) - a[1] * Math.sin(r),
+      a[0] * Math.sin(r) + a[1] * Math.cos(r),
+    ];
+  },
+  /** Degrees counter-clockwise from +x. */
+  angle: (a: Vec): number => (Math.atan2(a[1], a[0]) * 180) / Math.PI,
+  polar: (r: number, degrees: number): Vec => [
+    r * Math.cos((degrees * Math.PI) / 180),
+    r * Math.sin((degrees * Math.PI) / 180),
+  ],
+};
+
+/** Mixes two colours perceptually. `t` = 0 gives `a`, 1 gives `b`. */
+export function mix(a: string, b: string, t: number): string {
+  return formatColor(lerpColor(parseColor(a), parseColor(b), t));
+}
+
+/**
+ * Compiles a formula in `x` (and the scene's params) into a function,
+ * for plotting functions written as strings: `fn("lr * x^2", params)`.
+ */
+export function fn(
+  src: string,
+  params: Readonly<Record<string, Value>> = {},
+): (x: number) => number {
+  const e = parse(src);
+  return (x: number) => {
+    const v = evalExpr(e, {
+      param: (name) => (name === "x" ? x : params[name]),
+      ref: () => {
+        throw new Error("a plotted formula cannot read anchors");
+      },
+    });
+    return typeof v === "number" ? v : NaN;
+  };
+}
+
+export interface AxesOptions {
+  readonly x: readonly [number, number];
+  readonly y: readonly [number, number];
+  /** Size on screen, in scene units. */
+  readonly width: number;
+  readonly height: number;
+  /** Tick spacing in data units. Omit for no ticks. */
+  readonly xStep?: number;
+  readonly yStep?: number;
+  readonly xLabel?: string;
+  readonly yLabel?: string;
+  /** Labels the ticks with their values. */
+  readonly numbers?: boolean;
+  readonly color?: string;
+}
+
+/**
+ * Axes mapping data coordinates to scene units, centred on the origin.
+ * `map` converts a data point, `plot` draws a function in data space,
+ * and `el` is the axes themselves, keyed `xAxis`, `yAxis`, `ticks`.
+ */
+export function axes(o: AxesOptions): {
+  map: (x: number, y: number) => Vec;
+  plot: (
+    f: (x: number) => number,
+    opts?: Opts & { from?: number; to?: number; samples?: number },
+  ) => PathElement;
+  el: GroupElement;
+} {
+  const [x0, x1] = o.x;
+  const [y0, y1] = o.y;
+  const sx = o.width / (x1 - x0);
+  const sy = o.height / (y1 - y0);
+  const map = (x: number, y: number): Vec => [
+    (x - x0) * sx - o.width / 2,
+    (y - y0) * sy - o.height / 2,
+  ];
+  // The axes cross at zero when zero is in range, else at the low edge.
+  const ax = x0 <= 0 && 0 <= x1 ? 0 : x0;
+  const ay = y0 <= 0 && 0 <= y1 ? 0 : y0;
+  const color = o.color ?? "grey-light";
+  const children: Element[] = [
+    arrow(map(x0, ay), map(x1, ay), { key: "xAxis", head: 0.16, width: 0.03 }),
+    arrow(map(ax, y0), map(ax, y1), { key: "yAxis", head: 0.16, width: 0.03 }),
+  ];
+  const ticks: Element[] = [];
+  const addTicks = (axis: "x" | "y", step: number | undefined) => {
+    if (step === undefined || step <= 0) {
+      return;
+    }
+    const [lo, hi] = axis === "x" ? o.x : o.y;
+    const first = Math.ceil(lo / step - 1e-9) * step;
+    for (let v = first, i = 0; v <= hi + 1e-9 && i < 200; v += step, i++) {
+      const value = Math.round(v / step) * step;
+      if (Math.abs(value - (axis === "x" ? ax : ay)) < 1e-9) {
+        continue;
+      }
+      const p = axis === "x" ? map(value, ay) : map(ax, value);
+      const t = 0.08;
+      ticks.push(
+        line(
+          axis === "x" ? [p[0], p[1] - t] : [p[0] - t, p[1]],
+          axis === "x" ? [p[0], p[1] + t] : [p[0] + t, p[1]],
+          { key: `${axis}${i}`, width: 0.025 },
+        ),
+      );
+      if (o.numbers === true) {
+        ticks.push(
+          text(String(Number(value.toPrecision(6))), {
+            key: `${axis}${i}n`,
+            size: 0.26,
+            align: axis === "x" ? "center" : "right",
+            valign: axis === "x" ? "top" : "middle",
+            at: axis === "x" ? [p[0], p[1] - 0.16] : [p[0] - 0.16, p[1]],
+          }),
+        );
+      }
+    }
+  };
+  addTicks("x", o.xStep);
+  addTicks("y", o.yStep);
+  children.push({ kind: "group", key: "ticks", children: ticks });
+  if (o.xLabel !== undefined) {
+    children.push(
+      math(o.xLabel, {
+        key: "xLabel",
+        size: 0.36,
+        at: vecAdd(map(x1, ay), [0.15, -0.12]),
+        valign: "top",
+      }),
+    );
+  }
+  if (o.yLabel !== undefined) {
+    children.push(
+      math(o.yLabel, {
+        key: "yLabel",
+        size: 0.36,
+        at: vecAdd(map(ax, y1), [0.18, 0]),
+        valign: "top",
+      }),
+    );
+  }
+  const plot = (
+    f: (x: number) => number,
+    opts: Opts & { from?: number; to?: number; samples?: number } = {},
+  ): PathElement => {
+    const { from, to, samples, ...style } = opts;
+    const lo = from ?? x0;
+    const hi = to ?? x1;
+    // Clip to the y range by breaking the curve where it leaves.
+    const g = (x: number) => {
+      const y = f(x);
+      return y < y0 - (y1 - y0) * 0.02 || y > y1 + (y1 - y0) * 0.02 ? NaN : y;
+    };
+    const raw = P.plot(g, lo, hi, samples ?? 160);
+    return path(
+      P.transformPath(raw, [
+        sx,
+        0,
+        0,
+        sy,
+        -x0 * sx - o.width / 2,
+        -y0 * sy - o.height / 2,
+      ]),
+      {
+        width: 0.05,
+        ...style,
+      },
+    );
+  };
+  return { map, plot, el: { kind: "group", key: "axes", color, children } };
+}
+
+function vecAdd(a: Vec, b: Vec): Vec {
+  return [a[0] + b[0], a[1] + b[1]];
+}
+
+// ----- Built-in components --------------------------------------------------
+
+const vecSchema = z.tuple([z.number(), z.number()]);
+const colorSchema = z.string();
+
+const Text = component({
+  describe: "A line or paragraph of text, centred on its position.",
+  props: z.object({
+    text: z.union([z.string(), z.number()]),
+    size: z.number().positive().default(0.42),
+    font: z.enum(["sans", "serif", "mono"]).default("sans"),
+    weight: z.enum(["regular", "semibold", "bold"]).default("regular"),
+    italic: z.boolean().default(false),
+    color: colorSchema.optional(),
+    align: z.enum(["left", "center", "right"]).default("center"),
+    maxWidth: z.number().positive().optional(),
+  }),
+  render: (p) =>
+    text(p.text, {
+      key: "text",
+      size: p.size,
+      font: p.font,
+      weight: p.weight,
+      italic: p.italic,
+      align: p.align,
+      valign: "middle",
+      ...(p.color === undefined ? {} : { color: p.color }),
+      ...(p.maxWidth === undefined ? {} : { maxWidth: p.maxWidth }),
+    }),
+});
+
+const MathC = component({
+  describe:
+    "A TeX formula, centred. Key terms with \\cssId{key}{...} to morph them, colour them or point at them as @node.key.",
+  props: z.object({
+    tex: z.string(),
+    size: z.number().positive().default(0.5),
+    color: colorSchema.optional(),
+  }),
+  render: (p) =>
+    math(p.tex, {
+      key: "tex",
+      size: p.size,
+      align: "center",
+      valign: "middle",
+      ...(p.color === undefined ? {} : { color: p.color }),
+    }),
+});
+
+const LineC = component({
+  describe: "A straight line between two points.",
+  props: z.object({
+    from: vecSchema,
+    to: vecSchema,
+    color: colorSchema.optional(),
+    width: z.number().positive().default(0.04),
+    dash: z.array(z.number().positive()).optional(),
+  }),
+  render: (p) =>
+    line(p.from, p.to, {
+      key: "line",
+      width: p.width,
+      ...(p.color === undefined ? {} : { color: p.color }),
+      ...(p.dash === undefined ? {} : { dash: p.dash }),
+    }),
+});
+
+const ArrowC = component({
+  describe:
+    "An arrow between two points, optionally curved by `bend` and labelled.",
+  props: z.object({
+    from: vecSchema,
+    to: vecSchema,
+    color: colorSchema.optional(),
+    width: z.number().positive().default(0.045),
+    bend: z.number().default(0),
+    double: z.boolean().default(false),
+    label: z.string().optional(),
+    labelSize: z.number().positive().default(0.32),
+  }),
+  render: (p) => {
+    const a = arrow(p.from, p.to, {
+      key: "arrow",
+      width: p.width,
+      bend: p.bend,
+      double: p.double,
+      ...(p.color === undefined ? {} : { color: p.color }),
+    });
+    if (p.label === undefined) {
+      return a;
+    }
+    const dx = p.to[0] - p.from[0];
+    const dy = p.to[1] - p.from[1];
+    const n = unit([-dy, dx]);
+    const mid: Vec = [
+      (p.from[0] + p.to[0]) / 2 - dy * p.bend * 0.5 + n[0] * 0.28,
+      (p.from[1] + p.to[1]) / 2 + dx * p.bend * 0.5 + n[1] * 0.28,
+    ];
+    return [
+      a,
+      text(p.label, {
+        key: "label",
+        size: p.labelSize,
+        at: mid,
+        align: "center",
+        valign: "middle",
+        ...(p.color === undefined ? {} : { color: p.color }),
+      }),
+    ];
+  },
+  anchors: (p) => ({ from: p.from, to: p.to }),
+});
+
+const Dot = component({
+  describe: "A filled dot at a point, with an optional label beside it.",
+  props: z.object({
+    at: vecSchema.default([0, 0]),
+    r: z.number().positive().default(0.08),
+    color: colorSchema.default("ink"),
+    label: z.string().optional(),
+    labelSide: z.enum(["right", "left", "above", "below"]).default("right"),
+  }),
+  render: (p) => {
+    const dot = circle(p.r, {
+      key: "dot",
+      at: p.at,
+      fill: p.color,
+      stroke: null,
+    });
+    if (p.label === undefined) {
+      return dot;
+    }
+    const off = p.r + 0.12;
+    const side = p.labelSide;
+    return [
+      dot,
+      text(p.label, {
+        key: "label",
+        size: 0.32,
+        color: p.color,
+        at: [
+          p.at[0] + (side === "right" ? off : side === "left" ? -off : 0),
+          p.at[1] + (side === "above" ? off : side === "below" ? -off : 0),
+        ],
+        align: side === "right" ? "left" : side === "left" ? "right" : "center",
+        valign:
+          side === "above" ? "bottom" : side === "below" ? "top" : "middle",
+      }),
+    ];
+  },
+  anchors: (p) => ({ dot: p.at }),
+});
+
+const Box = component({
+  describe:
+    "A rounded box, sized to its label unless width and height are given. Anchors: in (left middle) and out (right middle).",
+  props: z.object({
+    label: z.string().optional(),
+    width: z.number().positive().optional(),
+    height: z.number().positive().optional(),
+    color: colorSchema.default("blue"),
+    fill: colorSchema.optional(),
+    size: z.number().positive().default(0.38),
+    pad: z.number().nonnegative().default(0.3),
+    radius: z.number().nonnegative().default(0.12),
+  }),
+  render: (p, ctx) => {
+    const label =
+      p.label === undefined
+        ? null
+        : text(p.label, {
+            key: "label",
+            size: p.size,
+            align: "center",
+            valign: "middle",
+            color: "ink",
+          });
+    const measured = label === null ? null : ctx.measure(label);
+    const w =
+      p.width ?? (measured === null ? 2 : boxWidth(measured) + 2 * p.pad);
+    const h =
+      p.height ?? (measured === null ? 1 : boxHeight(measured) + 2 * p.pad);
+    const fill = p.fill ?? mix(p.color, PALETTE.background!, 0.82);
+    return [
+      rect(w, h, { key: "box", radius: p.radius, color: p.color, fill }),
+      label,
+    ];
+  },
+  anchors: (p, ctx) => {
+    const label =
+      p.label === undefined
+        ? null
+        : text(p.label, { size: p.size, align: "center", valign: "middle" });
+    const measured = label === null ? null : ctx.measure(label);
+    const w =
+      p.width ?? (measured === null ? 2 : boxWidth(measured) + 2 * p.pad);
+    return { in: [-w / 2, 0], out: [w / 2, 0] };
+  },
+});
+
+const Shape = component({
+  describe:
+    "A path through points (smooth if asked) or from SVG path data in scene units, y up.",
+  props: z.object({
+    points: z.array(vecSchema).optional(),
+    d: z.string().optional(),
+    smooth: z.boolean().default(false),
+    closed: z.boolean().default(false),
+    color: colorSchema.optional(),
+    fill: colorSchema.optional(),
+    width: z.number().positive().default(0.04),
+    dash: z.array(z.number().positive()).optional(),
+  }),
+  render: (p) => {
+    const style = {
+      key: "shape",
+      width: p.width,
+      ...(p.color === undefined ? {} : { color: p.color }),
+      ...(p.fill === undefined ? {} : { fill: p.fill }),
+      ...(p.dash === undefined ? {} : { dash: p.dash }),
+    };
+    if (p.d !== undefined) {
+      return path(p.d, style);
+    }
+    const pts = p.points ?? [];
+    return path(
+      p.smooth ? P.smooth(pts, p.closed) : P.polyline(pts, p.closed),
+      style,
+    );
+  },
+});
+
+const Plot = component({
+  describe:
+    'Axes with a function of x plotted on them. `f` is a formula in x and the scene\'s params, such as "lr * x^2".',
+  props: z.object({
+    f: z.union([z.string(), z.array(z.string())]).optional(),
+    x: z.tuple([z.number(), z.number()]).default([-3, 3]),
+    y: z.tuple([z.number(), z.number()]).default([-1, 9]),
+    width: z.number().positive().default(7),
+    height: z.number().positive().default(4.5),
+    xStep: z.number().positive().optional(),
+    yStep: z.number().positive().optional(),
+    xLabel: z.string().optional(),
+    yLabel: z.string().optional(),
+    numbers: z.boolean().default(false),
+    color: colorSchema.default("blue"),
+    colors: z.array(colorSchema).optional(),
+  }),
+  render: (p, ctx) => {
+    const a = axes({
+      x: p.x,
+      y: p.y,
+      width: p.width,
+      height: p.height,
+      numbers: p.numbers,
+      ...(p.xStep === undefined ? {} : { xStep: p.xStep }),
+      ...(p.yStep === undefined ? {} : { yStep: p.yStep }),
+      ...(p.xLabel === undefined ? {} : { xLabel: p.xLabel }),
+      ...(p.yLabel === undefined ? {} : { yLabel: p.yLabel }),
+    });
+    const fs = p.f === undefined ? [] : typeof p.f === "string" ? [p.f] : p.f;
+    return [
+      a.el,
+      ...fs.map((src, i) =>
+        a.plot(fn(src, ctx.params), {
+          key: `f${i}`,
+          color:
+            p.colors?.[i] ??
+            (i === 0 ? p.color : ["yellow", "teal", "red", "purple"][i % 4]!),
+        }),
+      ),
+    ];
+  },
+  anchors: (p) => {
+    const sx = p.width / (p.x[1] - p.x[0]);
+    const sy = p.height / (p.y[1] - p.y[0]);
+    const ox = p.x[0] <= 0 && 0 <= p.x[1] ? 0 : p.x[0];
+    const oy = p.y[0] <= 0 && 0 <= p.y[1] ? 0 : p.y[0];
+    return {
+      origin: [
+        (ox - p.x[0]) * sx - p.width / 2,
+        (oy - p.y[0]) * sy - p.height / 2,
+      ],
+    };
+  },
+});
+
+/** The components every scene can use by name. */
+export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
+  string,
+  Component
+>([
+  ["Text", Text],
+  ["Math", MathC],
+  ["Line", LineC],
+  ["Arrow", ArrowC],
+  ["Dot", Dot],
+  ["Box", Box],
+  ["Shape", Shape],
+  ["Plot", Plot],
+]);
+
+/** The module component code imports as "vizmode". */
+export const VIZMODE_MODULE = Object.freeze({
+  component,
+  z,
+  path,
+  line,
+  polyline,
+  polygon,
+  curve,
+  rect,
+  circle,
+  arc,
+  arrow,
+  text,
+  math,
+  group,
+  use,
+  vec,
+  mix,
+  fn,
+  axes,
+  palette: PALETTE,
+  paths: Object.freeze({ ...P }),
+});

@@ -1,0 +1,164 @@
+/**
+ * Colours: a named palette tuned for a dark background, parsing, and
+ * interpolation in a perceptual space.
+ */
+
+/** Gamma-encoded sRGB components in [0, 1], then alpha. */
+export type RGBA = readonly [number, number, number, number];
+
+/** The scene's background. Everything in the palette is chosen against it. */
+export const BACKGROUND = "#111318";
+
+/**
+ * The named palette. Each hue has a base and lighter and darker tones,
+ * written `blue`, `blue-light` and `blue-dark`.
+ */
+export const PALETTE: Readonly<Record<string, string>> = {
+  white: "#f1efe8",
+  ink: "#f1efe8",
+  grey: "#8a8f98",
+  "grey-light": "#b8bcc4",
+  "grey-dark": "#4a4f58",
+  black: "#0b0c0f",
+  background: BACKGROUND,
+  blue: "#58a6e8",
+  "blue-light": "#9cc9f2",
+  "blue-dark": "#2f6fa8",
+  teal: "#4fc4b4",
+  "teal-light": "#93ded3",
+  "teal-dark": "#2a8478",
+  green: "#7cc46a",
+  "green-light": "#b2dea6",
+  "green-dark": "#4b8a3d",
+  yellow: "#f2d360",
+  "yellow-light": "#f7e5a3",
+  "yellow-dark": "#b89a2c",
+  gold: "#e0b34c",
+  "gold-light": "#eed396",
+  "gold-dark": "#a37c25",
+  orange: "#ee9a4d",
+  "orange-light": "#f5c194",
+  "orange-dark": "#b0662a",
+  red: "#e8645a",
+  "red-light": "#f2a29c",
+  "red-dark": "#a83b33",
+  pink: "#e57bb0",
+  "pink-light": "#f0b2d1",
+  "pink-dark": "#a84a7b",
+  purple: "#a687e3",
+  "purple-light": "#cab8f0",
+  "purple-dark": "#6e52a8",
+};
+
+/** The default colour of text, math and strokes. */
+export const INK: RGBA = parseColor(PALETTE.ink!);
+
+/**
+ * Parses a palette name, `#rgb`, `#rrggbb`, `#rrggbbaa`, or
+ * `rgb()`/`rgba()`. Throws a message naming the bad value.
+ */
+export function parseColor(value: string): RGBA {
+  const named = PALETTE[value];
+  const s = (named ?? value).trim();
+  let m = /^#([0-9a-f]{3,8})$/i.exec(s);
+  if (m !== null) {
+    const h = m[1]!;
+    if (h.length === 3 || h.length === 4) {
+      const v = [...h].map((c) => parseInt(c + c, 16) / 255);
+      return [v[0]!, v[1]!, v[2]!, v[3] ?? 1];
+    }
+    if (h.length === 6 || h.length === 8) {
+      const v = h.match(/../g)!.map((c) => parseInt(c, 16) / 255);
+      return [v[0]!, v[1]!, v[2]!, v[3] ?? 1];
+    }
+  }
+  m = /^rgba?\(\s*([^)]*)\)$/i.exec(s);
+  if (m !== null) {
+    const parts = m[1]!
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .map(Number);
+    if (parts.length >= 3 && parts.every(Number.isFinite)) {
+      return [parts[0]! / 255, parts[1]! / 255, parts[2]! / 255, parts[3] ?? 1];
+    }
+  }
+  throw new TypeError(
+    `"${value}" is not a colour; use a palette name such as "blue" or "teal-light", or "#rrggbb"`,
+  );
+}
+
+export function withAlpha(c: RGBA, alpha: number): RGBA {
+  return [c[0], c[1], c[2], c[3] * alpha];
+}
+
+/** Writes a colour as `#rrggbb`, or `rgba()` when it is translucent. */
+export function formatColor(c: RGBA): string {
+  const to = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 255);
+  if (c[3] >= 0.999) {
+    return `#${[c[0], c[1], c[2]].map((v) => to(v).toString(16).padStart(2, "0")).join("")}`;
+  }
+  return `rgba(${to(c[0])},${to(c[1])},${to(c[2])},${Math.round(c[3] * 1000) / 1000})`;
+}
+
+/**
+ * Interpolates two colours through Oklab, so a blend between two hues
+ * keeps its lightness instead of dipping through grey.
+ */
+export function lerpColor(a: RGBA, b: RGBA, t: number): RGBA {
+  const p = toOklab(a);
+  const q = toOklab(b);
+  const mixed = fromOklab([
+    p[0] + (q[0] - p[0]) * t,
+    p[1] + (q[1] - p[1]) * t,
+    p[2] + (q[2] - p[2]) * t,
+  ]);
+  return [mixed[0], mixed[1], mixed[2], a[3] + (b[3] - a[3]) * t];
+}
+
+function toLinear(v: number): number {
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+}
+
+function fromLinear(v: number): number {
+  const c = Math.max(0, Math.min(1, v));
+  return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+}
+
+function toOklab(c: RGBA): [number, number, number] {
+  const r = toLinear(c[0]);
+  const g = toLinear(c[1]);
+  const b = toLinear(c[2]);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+function fromOklab(lab: [number, number, number]): [number, number, number] {
+  const l = (lab[0] + 0.3963377774 * lab[1] + 0.2158037573 * lab[2]) ** 3;
+  const m = (lab[0] - 0.1055613458 * lab[1] - 0.0638541728 * lab[2]) ** 3;
+  const s = (lab[0] - 0.0894841775 * lab[1] - 1.291485548 * lab[2]) ** 3;
+  return [
+    fromLinear(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    fromLinear(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    fromLinear(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  ];
+}
+
+/** WCAG relative luminance, for the contrast lint. */
+export function luminance(c: RGBA): number {
+  return (
+    0.2126 * toLinear(c[0]) + 0.7152 * toLinear(c[1]) + 0.0722 * toLinear(c[2])
+  );
+}
+
+/** WCAG contrast ratio between two opaque colours. */
+export function contrast(a: RGBA, b: RGBA): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}

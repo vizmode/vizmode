@@ -1,0 +1,86 @@
+/**
+ * Components: pure functions from props to elements.
+ *
+ * A component declares its props with a zod schema, which validates
+ * every use and documents the component for its author. `render` must be
+ * deterministic: no clock, no unseeded randomness, no I/O.
+ */
+
+import { z } from "zod";
+import type { Box, Vec } from "./geometry.ts";
+import type { Rendered } from "./element.ts";
+import type { Value } from "./expr.ts";
+
+export interface RenderContext {
+  /** The id of the scene node being rendered. */
+  readonly node: string;
+  /** Current param values, for components that read params directly. */
+  readonly params: Readonly<Record<string, Value>>;
+  /** The layout box an element tree would occupy, before placement. */
+  measure(r: Rendered): Box;
+  /** A seeded random generator. The same seed gives the same sequence. */
+  random(seed: number): () => number;
+}
+
+export interface ComponentSpec<P> {
+  /** One line on what the component draws, shown to authors. */
+  readonly describe?: string;
+  readonly props: z.ZodType<P>;
+  render(props: P, ctx: RenderContext): Rendered;
+  /** Named points in the component's own coordinates, for arrows and layout. */
+  anchors?(props: P, ctx: RenderContext): Readonly<Record<string, Vec>>;
+}
+
+const BRAND = Symbol.for("vizmode.component");
+
+export interface Component<P = unknown> extends ComponentSpec<P> {
+  readonly [BRAND]: true;
+}
+
+/** Declares a component. Every library module's default export is one. */
+export function component<P>(spec: ComponentSpec<P>): Component<P> {
+  return { ...spec, [BRAND]: true };
+}
+
+export function isComponent(v: unknown): v is Component {
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    (v as Record<symbol, unknown>)[BRAND] === true &&
+    typeof (v as { render?: unknown }).render === "function"
+  );
+}
+
+/** Components by name: the standard library plus the session's own. */
+export type Library = ReadonlyMap<string, Component>;
+
+/** Mulberry32: small, fast, and the same everywhere. */
+export function random(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Formats a zod failure as short lines naming each prop, the way an
+ * author reads it: `prop "frames": expected number, received string`.
+ */
+export function describeIssues(error: z.ZodError): string[] {
+  return error.issues.map((issue) => {
+    const where =
+      issue.path.length > 0
+        ? `prop "${issue.path.map(String).join(".")}"`
+        : "props";
+    return `${where}: ${issue.message}`;
+  });
+}
+
+/** Components run under hosts that forbid eval, so zod must not compile. */
+z.config({ jitless: true });
+
+export { z };

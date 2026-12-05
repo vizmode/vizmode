@@ -1,0 +1,748 @@
+/**
+ * Evaluating a scene: library code plus scene data plus params give a
+ * frame of keyed marks.
+ *
+ * Evaluation is pure and synchronous. The same inputs give the same
+ * frame in Node, a browser or a Worker. A node that fails is left out
+ * of the frame and reported as an issue; the rest of the scene still
+ * evaluates.
+ */
+
+import type { Library } from "./component.ts";
+import { describeIssues } from "./component.ts";
+import type { Box, Vec } from "./geometry.ts";
+import {
+  EMPTY_BOX,
+  FRAME,
+  FRAME_HEIGHT,
+  FRAME_WIDTH,
+  apply,
+  boxHeight,
+  boxWidth,
+  intersects,
+  isEmpty,
+  multiply,
+  overlapArea,
+  scale as scaleMatrix,
+  transformBox,
+  translate,
+  union,
+} from "./geometry.ts";
+import type { Expr, Value } from "./expr.ts";
+import {
+  ExprError,
+  dependencies,
+  evaluate as evalExpr,
+  isExpression,
+  parse,
+} from "./expr.ts";
+import type { FlattenEnv } from "./flatten.ts";
+import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
+import type { Placed, Transform } from "./layout.ts";
+import { solveLayout } from "./layout.ts";
+import type { Frame, Issue, Mark, NodeInfo, View } from "./mark.ts";
+import { pathBounds } from "./path.ts";
+import type { CameraDef, Scene, SceneNode } from "./scene.ts";
+import { placeTargets, placesOf } from "./scene.ts";
+import type { Shaper } from "./shape.ts";
+import { PendingError } from "./shape.ts";
+
+export interface EvaluateOptions {
+  /** Param values that override the scene's, such as a dragged slider. */
+  readonly params?: Readonly<Record<string, number | boolean>>;
+  /** Skips the layout lint, for frames evaluated mid-animation. */
+  readonly lint?: boolean;
+}
+
+/** Text smaller than this, in scene units at zoom 1, is hard to read. */
+export const MIN_TEXT_SIZE = 0.2;
+
+const exprCache = new Map<string, Expr | ExprError>();
+
+/** Parses an expression once and remembers the result or the error. */
+export function compileExpr(src: string): Expr {
+  let e = exprCache.get(src);
+  if (e === undefined) {
+    try {
+      e = parse(src);
+    } catch (err) {
+      e = err instanceof ExprError ? err : new ExprError(messageOf(err));
+    }
+    exprCache.set(src, e);
+  }
+  if (e instanceof ExprError) {
+    throw e;
+  }
+  return e;
+}
+
+/** Every expression in a prop value, with the prop path it sits at. */
+export function expressionsIn(
+  value: unknown,
+  path: string,
+  out: { path: string; src: string }[] = [],
+): { path: string; src: string }[] {
+  if (isExpression(value)) {
+    out.push({ path, src: value.$ });
+  } else if (Array.isArray(value)) {
+    value.forEach((v, i) => expressionsIn(v, `${path}[${i}]`, out));
+  } else if (typeof value === "object" && value !== null) {
+    for (const [k, v] of Object.entries(value)) {
+      expressionsIn(v, path === "" ? k : `${path}.${k}`, out);
+    }
+  }
+  return out;
+}
+
+export function evaluateScene(
+  scene: Scene,
+  library: Library,
+  shaper: Shaper,
+  options: EvaluateOptions = {},
+): Frame {
+  const issues: Issue[] = [];
+  const pending: Promise<unknown>[] = [];
+  const params: Record<string, Value> = {};
+  for (const [name, def] of Object.entries(scene.params)) {
+    params[name] = options.params?.[name] ?? def.value;
+  }
+
+  const byId = new Map<string, SceneNode>();
+  for (const node of scene.nodes) {
+    byId.set(node.id, node);
+  }
+
+  // Which nodes each node reads through its props, and which it is placed by.
+  const reads = new Map<string, Set<string>>();
+  const placedBy = new Map<string, Set<string>>();
+  const broken = new Set<string>();
+  for (const node of scene.nodes) {
+    const r = new Set<string>();
+    for (const { path, src } of expressionsIn(node.props ?? {}, "")) {
+      try {
+        const deps = dependencies(compileExpr(src));
+        for (const p of deps.params) {
+          if (!(p in params)) {
+            issues.push({
+              severity: "error",
+              node: node.id,
+              prop: path,
+              message: `reads unknown param "${p}"${suggest(p, Object.keys(params))}`,
+            });
+            broken.add(node.id);
+          }
+        }
+        for (const n of deps.nodes) {
+          if (!byId.has(n)) {
+            issues.push({
+              severity: "error",
+              node: node.id,
+              prop: path,
+              message: `reads @${n}, but there is no node "${n}"${suggest(n, [...byId.keys()])}`,
+            });
+            broken.add(node.id);
+          } else if (n === node.id) {
+            issues.push({
+              severity: "error",
+              node: node.id,
+              prop: path,
+              message: "reads its own anchors, which depend on its props",
+            });
+            broken.add(node.id);
+          } else {
+            r.add(n);
+          }
+        }
+      } catch (err) {
+        issues.push({
+          severity: "error",
+          node: node.id,
+          prop: path,
+          message: exprMessage(src, err),
+        });
+        broken.add(node.id);
+      }
+    }
+    reads.set(node.id, r);
+    const p = new Set<string>();
+    for (const place of placesOf(node)) {
+      for (const t of placeTargets(place)) {
+        if (!byId.has(t)) {
+          issues.push({
+            severity: "error",
+            node: node.id,
+            message: `is placed relative to "${t}", but there is no such node${suggest(t, [...byId.keys()])}`,
+          });
+          broken.add(node.id);
+        } else {
+          p.add(t);
+        }
+      }
+    }
+    placedBy.set(node.id, p);
+    if (!library.has(node.use)) {
+      issues.push({
+        severity: "error",
+        node: node.id,
+        message: `uses unknown component "${node.use}"${suggest(node.use, [...library.keys()])}`,
+      });
+      broken.add(node.id);
+    }
+  }
+
+  const layers = layer(scene.nodes, reads, placedBy, issues, broken);
+
+  const env: FlattenEnv & { fixed: boolean } = {
+    library,
+    shaper,
+    params,
+    fixed: false,
+  };
+  const infos = new Map<string, NodeInfo>();
+  const placed = new Map<string, Placed>();
+  const nodeMarks = new Map<string, Mark[]>();
+
+  for (const ids of layers) {
+    const items: { id: string; box: Box }[] = [];
+    const drawn = new Map<
+      string,
+      {
+        marks: Mark[];
+        box: Box;
+        parts: Record<string, Box>;
+        anchors: Record<string, Vec>;
+      }
+    >();
+    for (const id of ids) {
+      const node = byId.get(id)!;
+      if (broken.has(id)) {
+        continue;
+      }
+      const failed = [...reads.get(id)!, ...placedBy.get(id)!].find(
+        (d) => !infos.has(d) && !ids.includes(d),
+      );
+      if (failed !== undefined) {
+        issues.push({
+          severity: "error",
+          node: id,
+          message: `depends on "${failed}", which failed to evaluate`,
+        });
+        continue;
+      }
+      try {
+        const props = resolveProps(node, params, infos);
+        const comp = library.get(node.use)!;
+        const parsed = comp.props.safeParse(props);
+        if (!parsed.success) {
+          for (const line of describeIssues(parsed.error)) {
+            issues.push({
+              severity: "error",
+              node: id,
+              message: `${node.use}: ${line}`,
+            });
+          }
+          continue;
+        }
+        const nodeEnv = { ...env, fixed: node.fixed === true };
+        const ctx = contextFor(id, nodeEnv);
+        let rendered;
+        try {
+          rendered = comp.render(parsed.data, ctx);
+        } catch (err) {
+          if (err instanceof PendingError || err instanceof RenderError) {
+            throw err;
+          }
+          throw new RenderError(
+            `${node.use} threw while rendering: ${messageOf(err)}`,
+          );
+        }
+        const flat = flatten(id, rendered, nodeEnv);
+        let anchors: Record<string, Vec> = {};
+        if (comp.anchors !== undefined) {
+          try {
+            anchors = { ...comp.anchors(parsed.data, ctx) };
+          } catch (err) {
+            throw new RenderError(
+              `${node.use} threw computing its anchors: ${messageOf(err)}`,
+            );
+          }
+        }
+        drawn.set(id, {
+          marks: flat.marks,
+          box: flat.box,
+          parts: flat.parts,
+          anchors,
+        });
+        items.push({
+          id,
+          box: isEmpty(flat.box) ? { x0: 0, y0: 0, x1: 0, y1: 0 } : flat.box,
+        });
+      } catch (err) {
+        if (err instanceof PendingError) {
+          pending.push(err.ready);
+          continue;
+        }
+        issues.push({
+          severity: "error",
+          node: id,
+          ...(err instanceof RenderError && err.prop !== undefined
+            ? { prop: err.prop }
+            : {}),
+          message: err instanceof ExprError ? err.message : messageOf(err),
+        });
+      }
+    }
+    const transforms = solveLayout(
+      items.map((it) => ({
+        id: it.id,
+        box: it.box,
+        places: placesOf(byId.get(it.id)!),
+      })),
+      placed,
+      issues,
+    );
+    for (const id of ids) {
+      const d = drawn.get(id);
+      const t = transforms.get(id);
+      if (d === undefined || t === undefined) {
+        continue;
+      }
+      const node = byId.get(id)!;
+      const info = place(node, d, t);
+      infos.set(id, info);
+      placed.set(id, { box: info.box, scale: t.s });
+      const m = multiply(translate(t.tx, t.ty), scaleMatrix(t.s));
+      const opacity = node.opacity ?? 1;
+      nodeMarks.set(
+        id,
+        d.marks.map((mark) => ({
+          ...mark,
+          matrix: multiply(m, mark.matrix),
+          opacity: mark.opacity * opacity,
+        })),
+      );
+    }
+  }
+
+  // Draw order: by z, then by the order nodes were added.
+  const order = scene.nodes
+    .map((n, i) => ({ n, i }))
+    .sort((a, b) => (a.n.z ?? 0) - (b.n.z ?? 0) || a.i - b.i);
+  const marks = order.flatMap(({ n }) => nodeMarks.get(n.id) ?? []);
+  const view = resolveCamera(scene.camera, infos, issues);
+  if (options.lint !== false) {
+    lint(scene, marks, infos, view, issues);
+  }
+  const frame: Frame = { marks, nodes: infos, view, issues };
+  return pending.length > 0
+    ? { ...frame, pending: Promise.all(pending) }
+    : frame;
+}
+
+/**
+ * Orders nodes into layers. A node comes in a later layer than every
+ * node its props read, and in the same or a later layer than the nodes
+ * it is placed against. Relations within a layer are solved together.
+ */
+function layer(
+  nodes: readonly SceneNode[],
+  reads: ReadonlyMap<string, ReadonlySet<string>>,
+  placedBy: ReadonlyMap<string, ReadonlySet<string>>,
+  issues: Issue[],
+  broken: Set<string>,
+): string[][] {
+  const level = new Map<string, number>(nodes.map((n) => [n.id, 0]));
+  const limit = nodes.length + 1;
+  let changed = true;
+  for (let round = 0; changed && round <= limit; round++) {
+    changed = false;
+    for (const n of nodes) {
+      let l = level.get(n.id)!;
+      for (const d of reads.get(n.id) ?? []) {
+        l = Math.max(l, level.get(d)! + 1);
+      }
+      for (const d of placedBy.get(n.id) ?? []) {
+        l = Math.max(l, level.get(d)!);
+      }
+      if (l !== level.get(n.id)) {
+        level.set(n.id, Math.min(l, limit + 1));
+        changed = true;
+      }
+    }
+  }
+  for (const n of nodes) {
+    if (level.get(n.id)! > limit) {
+      const cycle = [n.id, ...(reads.get(n.id) ?? [])].join(", ");
+      issues.push({
+        severity: "error",
+        node: n.id,
+        message: `its props read anchors in a cycle (${cycle}); some node must not depend on the others`,
+      });
+      broken.add(n.id);
+    }
+  }
+  const layers: string[][] = [];
+  for (const n of nodes) {
+    const l = level.get(n.id)!;
+    if (l <= limit) {
+      (layers[l] ??= []).push(n.id);
+    }
+  }
+  return layers.filter((l) => l !== undefined);
+}
+
+/** Replaces every expression in a node's props with its value. */
+function resolveProps(
+  node: SceneNode,
+  params: Readonly<Record<string, Value>>,
+  infos: ReadonlyMap<string, NodeInfo>,
+): unknown {
+  const env = {
+    param: (name: string) => params[name],
+    ref: (id: string, path: readonly string[]) => readAnchor(id, path, infos),
+  };
+  const resolve = (value: unknown, path: string): unknown => {
+    if (isExpression(value)) {
+      try {
+        const v = evalExpr(compileExpr(value.$), env);
+        if (typeof v === "number" && !Number.isFinite(v)) {
+          throw new ExprError(`evaluates to ${v}`);
+        }
+        return v;
+      } catch (err) {
+        throw new RenderError(exprMessage(value.$, err), path);
+      }
+    }
+    if (Array.isArray(value)) {
+      return value.map((v, i) => resolve(v, `${path}[${i}]`));
+    }
+    if (typeof value === "object" && value !== null) {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(value)) {
+        out[k] = resolve(v, path === "" ? k : `${path}.${k}`);
+      }
+      return out;
+    }
+    return value;
+  };
+  return resolve(node.props ?? {}, "");
+}
+
+const BOX_POINTS = [
+  "center",
+  "top",
+  "bottom",
+  "left",
+  "right",
+  "topLeft",
+  "topRight",
+  "bottomLeft",
+  "bottomRight",
+] as const;
+
+export function boxPoint(box: Box, name: string): Vec | undefined {
+  const cx = (box.x0 + box.x1) / 2;
+  const cy = (box.y0 + box.y1) / 2;
+  switch (name) {
+    case "center":
+      return [cx, cy];
+    case "top":
+      return [cx, box.y1];
+    case "bottom":
+      return [cx, box.y0];
+    case "left":
+      return [box.x0, cy];
+    case "right":
+      return [box.x1, cy];
+    case "topLeft":
+      return [box.x0, box.y1];
+    case "topRight":
+      return [box.x1, box.y1];
+    case "bottomLeft":
+      return [box.x0, box.y0];
+    case "bottomRight":
+      return [box.x1, box.y0];
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Reads `@id.path`: a box point, a component anchor, a TeX term (its
+ * centre, or a point of its box), `width` or `height`, and optionally a
+ * trailing `.x` or `.y`.
+ */
+function readAnchor(
+  id: string,
+  path: readonly string[],
+  infos: ReadonlyMap<string, NodeInfo>,
+): Value {
+  const info = infos.get(id);
+  if (info === undefined) {
+    throw new ExprError(`reads @${id}, which failed to evaluate`);
+  }
+  let rest = [...path];
+  const last = rest[rest.length - 1];
+  const component = last === "x" ? 0 : last === "y" ? 1 : -1;
+  if (component >= 0) {
+    rest = rest.slice(0, -1);
+  }
+  let v: Value | undefined;
+  const [first, second, ...more] = rest;
+  if (first === undefined) {
+    v = info.anchors.center;
+  } else if (more.length > 0) {
+    v = undefined;
+  } else if (first === "width" && second === undefined) {
+    v = boxWidth(info.box);
+  } else if (first === "height" && second === undefined) {
+    v = boxHeight(info.box);
+  } else if (second === undefined) {
+    v =
+      info.anchors[first] ??
+      (info.parts[first] && boxPoint(info.parts[first], "center"));
+  } else if (info.parts[first] !== undefined) {
+    v = boxPoint(info.parts[first], second);
+  }
+  if (v === undefined) {
+    const names = [
+      ...Object.keys(info.anchors),
+      ...Object.keys(info.parts),
+      "width",
+      "height",
+    ];
+    throw new ExprError(
+      `@${id} has no anchor "${rest.join(".")}"; it has ${names.join(", ")}`,
+    );
+  }
+  if (component >= 0) {
+    if (!Array.isArray(v)) {
+      throw new ExprError(
+        `@${[id, ...path].join(".")}: "${rest.join(".")}" is a number, not a point`,
+      );
+    }
+    return (v as readonly Value[])[component]!;
+  }
+  return v;
+}
+
+function place(
+  node: SceneNode,
+  d: { box: Box; parts: Record<string, Box>; anchors: Record<string, Vec> },
+  t: Transform,
+): NodeInfo {
+  const m = multiply(translate(t.tx, t.ty), scaleMatrix(t.s));
+  const box = transformBox(m, d.box);
+  const anchors: Record<string, Vec> = {};
+  for (const name of BOX_POINTS) {
+    anchors[name] = boxPoint(box, name)!;
+  }
+  for (const [name, p] of Object.entries(d.anchors)) {
+    anchors[name] = apply(m, p[0], p[1]);
+  }
+  const parts: Record<string, Box> = {};
+  for (const [name, b] of Object.entries(d.parts)) {
+    parts[name] = transformBox(m, b);
+  }
+  return {
+    id: node.id,
+    component: node.use,
+    box,
+    anchors,
+    parts,
+    scale: t.s,
+    fixed: node.fixed === true,
+  };
+}
+
+function resolveCamera(
+  camera: CameraDef,
+  infos: ReadonlyMap<string, NodeInfo>,
+  issues: Issue[],
+): View {
+  let center: Vec = camera.center ?? [0, 0];
+  let zoom = camera.zoom ?? 1;
+  if (camera.focus !== undefined) {
+    const ids =
+      typeof camera.focus === "string" ? [camera.focus] : camera.focus;
+    let box = EMPTY_BOX;
+    for (const id of ids) {
+      const info = infos.get(id);
+      if (info === undefined) {
+        issues.push({
+          severity: "error",
+          message: `camera: focus names "${id}", which is not in the scene`,
+        });
+      } else {
+        box = union(box, info.box);
+      }
+    }
+    if (!isEmpty(box)) {
+      const pad = camera.pad ?? 0.6;
+      center = camera.center ?? [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
+      zoom =
+        camera.zoom ??
+        Math.min(
+          FRAME_WIDTH / (boxWidth(box) + 2 * pad),
+          FRAME_HEIGHT / (boxHeight(box) + 2 * pad),
+        );
+    }
+  }
+  if (!(zoom > 0) || !Number.isFinite(zoom)) {
+    issues.push({
+      severity: "error",
+      message: `camera: zoom must be a positive number, got ${zoom}`,
+    });
+    zoom = 1;
+  }
+  return { center, zoom, rotate: camera.rotate ?? 0 };
+}
+
+/** The part of the scene the camera shows, in scene units. */
+export function viewBox(view: View): Box {
+  const w = FRAME_WIDTH / view.zoom / 2;
+  const h = FRAME_HEIGHT / view.zoom / 2;
+  return {
+    x0: view.center[0] - w,
+    y0: view.center[1] - h,
+    x1: view.center[0] + w,
+    y1: view.center[1] + h,
+  };
+}
+
+/** Warnings about legibility: tiny text, overlapping text, nodes off camera. */
+function lint(
+  scene: Scene,
+  marks: readonly Mark[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  view: View,
+  issues: Issue[],
+): void {
+  const visible = viewBox(view);
+  const textBoxes = new Map<string, Box>();
+  const smallest = new Map<string, number>();
+  for (const mark of marks) {
+    if (mark.textSize === undefined || mark.opacity === 0) {
+      continue;
+    }
+    const zoom = mark.fixed ? 1 : view.zoom;
+    const size = mark.textSize * zoom;
+    smallest.set(
+      mark.node,
+      Math.min(smallest.get(mark.node) ?? Infinity, size),
+    );
+    textBoxes.set(
+      mark.node,
+      union(
+        textBoxes.get(mark.node) ?? EMPTY_BOX,
+        transformBox(mark.matrix, pathBounds(mark.path)),
+      ),
+    );
+  }
+  for (const [node, size] of smallest) {
+    if (size < MIN_TEXT_SIZE) {
+      issues.push({
+        severity: "warning",
+        node,
+        message: `text is ${round(size)} units tall on screen, below the legible minimum of ${MIN_TEXT_SIZE}; make it larger or zoom in`,
+      });
+    }
+  }
+  const texts = [...textBoxes.entries()];
+  for (let i = 0; i < texts.length; i++) {
+    for (let j = i + 1; j < texts.length; j++) {
+      const [a, ba] = texts[i]!;
+      const [b, bb] = texts[j]!;
+      const area = overlapArea(ba, bb);
+      const smaller = Math.min(
+        boxWidth(ba) * boxHeight(ba),
+        boxWidth(bb) * boxHeight(bb),
+      );
+      if (area > 0.15 * smaller) {
+        issues.push({
+          severity: "warning",
+          node: a,
+          message: `its text overlaps the text of "${b}"; place one beside the other`,
+        });
+      }
+    }
+  }
+  for (const node of scene.nodes) {
+    const info = infos.get(node.id);
+    if (info === undefined || isEmpty(info.box)) {
+      continue;
+    }
+    const area = info.fixed ? FRAME : visible;
+    if (!intersects(info.box, area)) {
+      issues.push({
+        severity: "warning",
+        node: node.id,
+        message: "is entirely outside the camera's view",
+      });
+    } else if (
+      info.box.x0 < area.x0 - 1e-6 ||
+      info.box.x1 > area.x1 + 1e-6 ||
+      info.box.y0 < area.y0 - 1e-6 ||
+      info.box.y1 > area.y1 + 1e-6
+    ) {
+      issues.push({
+        severity: "warning",
+        node: node.id,
+        message: "extends past the edge of the camera's view",
+      });
+    }
+  }
+}
+
+function round(v: number): number {
+  return Math.round(v * 100) / 100;
+}
+
+function exprMessage(src: string, err: unknown): string {
+  const col =
+    err instanceof ExprError && err.column !== undefined
+      ? ` at column ${err.column}`
+      : "";
+  return `expression "${src}"${col}: ${messageOf(err)}`;
+}
+
+/** ` (did you mean "x"?)` when a near match exists. */
+export function suggest(name: string, candidates: readonly string[]): string {
+  let best: string | undefined;
+  let bestDistance = Infinity;
+  for (const c of candidates) {
+    const d = editDistance(name.toLowerCase(), c.toLowerCase());
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = c;
+    }
+  }
+  return best !== undefined &&
+    bestDistance <= Math.max(1, Math.floor(name.length / 3))
+    ? ` (did you mean "${best}"?)`
+    : "";
+}
+
+/** Edit distance counting a swap of two neighbours as one edit, as typos go. */
+function editDistance(a: string, b: string): number {
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) =>
+    Array.from({ length: b.length + 1 }, (_, j) =>
+      i === 0 ? j : j === 0 ? i : 0,
+    ),
+  );
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(
+        d[i - 1]![j]! + 1,
+        d[i]![j - 1]! + 1,
+        d[i - 1]![j - 1]! + cost,
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        v = Math.min(v, d[i - 2]![j - 2]! + 1);
+      }
+      d[i]![j] = v;
+    }
+  }
+  return d[a.length]![b.length]!;
+}

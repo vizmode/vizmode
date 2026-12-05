@@ -1,6 +1,9 @@
 # Status
 
-**Phase: building, step 1 of `PLAN.md` (workspace scaffold).** The user approved the plan on 2026-12-05.
+**Phase: building.** The user approved the plan on 2026-12-05.
+
+- Steps 1 (workspace scaffold) and 2 (the `scene` evaluator) are done and committed. The evaluator is pure and synchronous, with 30 tests green. See `notebooks/scene.md`.
+- Next: the beat model (a script of narration lines and timed changes, folded over the scene), then `core` (step 3).
 
 ## Established
 

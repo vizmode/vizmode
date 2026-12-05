@@ -1,0 +1,288 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { testShaper } from "./fixtures.ts";
+import type { Component } from "../src/component.ts";
+import { component, z } from "../src/component.ts";
+import { evaluateScene } from "../src/evaluate.ts";
+import { formatIssue } from "../src/mark.ts";
+import type { Frame } from "../src/mark.ts";
+import { pathBounds } from "../src/path.ts";
+import type { Scene, SceneNode } from "../src/scene.ts";
+import { STANDARD_COMPONENTS, circle } from "../src/std.ts";
+import { apply, transformBox } from "../src/geometry.ts";
+
+const shaper = await testShaper();
+
+function scene(nodes: SceneNode[], extra: Partial<Scene> = {}): Scene {
+  return { name: "test", nodes, params: {}, camera: {}, ...extra };
+}
+
+function run(s: Scene, library = STANDARD_COMPONENTS, params = {}): Frame {
+  return evaluateScene(s, library, shaper, { params });
+}
+
+function errors(f: Frame): string[] {
+  return f.issues.filter((i) => i.severity === "error").map(formatIssue);
+}
+
+function near(actual: number, expected: number, tolerance = 1e-6): void {
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `expected ${expected}, got ${actual}`,
+  );
+}
+
+void suite("evaluateScene", () => {
+  void test("places a dot exactly on a plotted curve through the plot's anchor", () => {
+    const f = run(
+      scene(
+        [
+          {
+            id: "plot",
+            use: "Plot",
+            props: {
+              f: "x^2",
+              x: [-3, 3],
+              y: [-0.5, 9],
+              width: 6.5,
+              height: 4.6,
+            },
+            place: { at: "left", margin: 0.8 },
+          },
+          {
+            id: "ball",
+            use: "Dot",
+            props: { at: { $: "@plot.origin + [x * 6.5/6, (x^2) * 4.6/9.5]" } },
+          },
+        ],
+        { params: { x: { value: 2.2 } } },
+      ),
+    );
+    assert.deepEqual(errors(f), []);
+    const dot = f.marks.find((m) => m.key === "ball/dot")!;
+    const b = transformBox(dot.matrix, pathBounds(dot.path));
+    const center = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] as const;
+    // The curve's point at x = 2.2, mapped by the plot's own axes.
+    const plot = f.nodes.get("plot")!;
+    const origin = plot.anchors.origin!;
+    near(center[0], origin[0] + (2.2 * 6.5) / 6, 1e-6);
+    near(center[1], origin[1] + (2.2 * 2.2 * 4.6) / 9.5, 1e-6);
+    // And the drawn curve passes through that point: interpolate between
+    // the curve's on-curve points that bracket the dot's x.
+    const curve = f.marks.find((m) => m.key === "plot/f0")!;
+    const pts = curve.path[0]!.pts;
+    const onCurve: (readonly [number, number])[] = [];
+    for (let i = 0; i < pts.length; i += 6) {
+      onCurve.push(apply(curve.matrix, pts[i]!, pts[i + 1]!));
+    }
+    const k = onCurve.findIndex((p) => p[0] >= center[0]);
+    const [p0, p1] = [onCurve[k - 1]!, onCurve[k]!];
+    const y = p0[1] + ((center[0] - p0[0]) / (p1[0] - p0[0])) * (p1[1] - p0[1]);
+    near(y, center[1], 2e-3);
+  });
+
+  void test("keeps a node where its component drew it when nothing places it", () => {
+    const f = run(scene([{ id: "d", use: "Dot", props: { at: [1, 2] } }]));
+    const info = f.nodes.get("d")!;
+    near(info.anchors.dot![0], 1);
+    near(info.anchors.dot![1], 2);
+  });
+
+  void test("solves beside, align and frame relations", () => {
+    const f = run(
+      scene([
+        {
+          id: "a",
+          use: "Box",
+          props: { width: 2, height: 1 },
+          place: { at: "topLeft", margin: 0.5 },
+        },
+        {
+          id: "b",
+          use: "Box",
+          props: { width: 1, height: 1 },
+          place: { beside: "a", gap: 0.5 },
+        },
+        {
+          id: "c",
+          use: "Box",
+          props: { width: 1, height: 2 },
+          place: [{ beside: "a", side: "below", gap: 0.25, align: "start" }],
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const a = f.nodes.get("a")!.box;
+    const b = f.nodes.get("b")!.box;
+    const c = f.nodes.get("c")!.box;
+    near(a.x0, -7.5);
+    near(a.y1, 4);
+    near(b.x0, a.x1 + 0.5);
+    near((b.y0 + b.y1) / 2, (a.y0 + a.y1) / 2);
+    near(c.y1, a.y0 - 0.25);
+    near(c.x0, a.x0);
+  });
+
+  void test("scales a node to a width and lets another share its scale", () => {
+    const f = run(
+      scene([
+        {
+          id: "a",
+          use: "Box",
+          props: { width: 2, height: 1 },
+          place: { width: 4 },
+        },
+        {
+          id: "b",
+          use: "Box",
+          props: { width: 1, height: 1 },
+          place: [{ sameScale: "a" }, { beside: "a" }],
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    near(f.nodes.get("a")!.scale, 2);
+    near(f.nodes.get("b")!.scale, 2);
+  });
+
+  void test("reports two relations that fix the same axis", () => {
+    const f = run(
+      scene([
+        { id: "a", use: "Box", props: {} },
+        {
+          id: "b",
+          use: "Box",
+          props: {},
+          place: [{ beside: "a" }, { align: "left", with: "a" }],
+        },
+      ]),
+    );
+    assert.match(
+      errors(f).join("\n"),
+      /node "b": place .* fixes x, which an earlier relation already fixes/,
+    );
+  });
+
+  void test("names unknown components, params and nodes, with a suggestion", () => {
+    const f = run(
+      scene(
+        [
+          { id: "label", use: "Txt", props: { text: "hi" } },
+          { id: "dot", use: "Dot", props: { at: { $: "[lr, 0]" } } },
+          {
+            id: "arrow",
+            use: "Arrow",
+            props: { from: { $: "@lable.right" }, to: [0, 0] },
+          },
+        ],
+        { params: { lrate: { value: 1 } } },
+      ),
+    );
+    const e = errors(f).join("\n");
+    assert.match(
+      e,
+      /node "label": uses unknown component "Txt" \(did you mean "Text"\?\)/,
+    );
+    assert.match(e, /node "dot": prop "at": reads unknown param "lr"/);
+    assert.match(
+      e,
+      /node "arrow": prop "from": reads @lable, but there is no node "lable" \(did you mean "label"\?\)/,
+    );
+  });
+
+  void test("reports bad props by name and still draws the rest of the scene", () => {
+    const f = run(
+      scene([
+        { id: "ok", use: "Text", props: { text: "fine" } },
+        { id: "bad", use: "Dot", props: { r: "big" } },
+      ]),
+    );
+    assert.match(errors(f).join("\n"), /node "bad": Dot: prop "r": .*number/i);
+    assert.ok(f.nodes.has("ok"));
+    assert.ok(!f.nodes.has("bad"));
+  });
+
+  void test("reports an expression's syntax error with its column", () => {
+    const f = run(
+      scene([{ id: "d", use: "Dot", props: { at: { $: "[1, 2" } } }]),
+    );
+    assert.match(
+      errors(f).join("\n"),
+      /node "d": prop "at": expression "\[1, 2" at column \d+: expected "\]"/,
+    );
+  });
+
+  void test("detects anchors read in a cycle", () => {
+    const f = run(
+      scene([
+        { id: "a", use: "Dot", props: { at: { $: "@b.center" } } },
+        { id: "b", use: "Dot", props: { at: { $: "@a.center" } } },
+      ]),
+    );
+    assert.match(errors(f).join("\n"), /cycle/);
+  });
+
+  void test("turns a throwing component into an issue for that node only", () => {
+    const Boom = component({
+      props: z.object({}),
+      render: () => {
+        throw new Error("kaboom");
+      },
+    }) as Component;
+    const lib = new Map(STANDARD_COMPONENTS).set("Boom", Boom);
+    const f = run(
+      scene([
+        { id: "x", use: "Boom" },
+        { id: "y", use: "Text", props: { text: "still here" } },
+      ]),
+      lib,
+    );
+    assert.deepEqual(errors(f), [
+      'node "x": Boom threw while rendering: kaboom',
+    ]);
+    assert.ok(f.nodes.has("y"));
+  });
+
+  void test("rejects geometry that is not finite", () => {
+    const Bad = component({
+      props: z.object({}),
+      render: () => circle(NaN),
+    }) as Component;
+    const lib = new Map(STANDARD_COMPONENTS).set("Bad", Bad);
+    const f = run(scene([{ id: "x", use: "Bad" }]), lib);
+    assert.match(
+      errors(f).join("\n"),
+      /node "x": path "path0" has a coordinate that is not a finite number/,
+    );
+  });
+
+  void test("exposes TeX terms as anchors", () => {
+    const f = run(
+      scene([{ id: "eq", use: "Math", props: { tex: "a + \\cssId{b}{b^2}" } }]),
+    );
+    const info = f.nodes.get("eq")!;
+    assert.ok(info.parts.b !== undefined);
+    assert.ok(info.parts.b.x0 > info.box.x0);
+    assert.ok(f.marks.some((m) => m.key.startsWith("eq/tex/b/")));
+  });
+
+  void test("warns about text that would be too small to read", () => {
+    const f = run(
+      scene([
+        { id: "tiny", use: "Text", props: { text: "small print", size: 0.1 } },
+      ]),
+    );
+    assert.match(
+      f.issues.map(formatIssue).join("\n"),
+      /node "tiny": text is 0\.1 units tall/,
+    );
+  });
+
+  void test("re-evaluates the same scene to the same frame", () => {
+    const s = scene([
+      { id: "t", use: "Text", props: { text: "same" }, place: { at: "top" } },
+      { id: "p", use: "Plot", props: { f: "sin(x)" } },
+    ]);
+    assert.deepEqual(run(s).marks, run(s).marks);
+  });
+});

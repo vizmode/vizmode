@@ -1,0 +1,403 @@
+/**
+ * Flattening an element tree into marks.
+ *
+ * Uses of components are expanded in place, text and math are shaped
+ * into glyphs, and paint and transforms are inherited down the tree.
+ * Every mark gets a key path built from the element keys above it, so
+ * the same thing drawn in two frames carries the same key.
+ */
+
+import { INK, parseColor } from "./color.ts";
+import type { RGBA } from "./color.ts";
+import type { Component, Library, RenderContext } from "./component.ts";
+import { describeIssues, random } from "./component.ts";
+import type { Element, Rendered, Style, LineCap, LineJoin } from "./element.ts";
+import { elementsOf } from "./element.ts";
+import type { Box, Matrix, Vec } from "./geometry.ts";
+import {
+  EMPTY_BOX,
+  IDENTITY,
+  multiply,
+  rotate,
+  scale,
+  transformBox,
+  translate,
+  union,
+} from "./geometry.ts";
+import type { Value } from "./expr.ts";
+import type { Mark } from "./mark.ts";
+import { isFinitePath, parseSvgPath, pathBounds } from "./path.ts";
+import type { Shaped, Shaper } from "./shape.ts";
+import { PendingError, ShapeError } from "./shape.ts";
+
+/** Default stroke width, in scene units: about 4 px on a 1600 px frame. */
+export const DEFAULT_WIDTH = 0.04;
+
+/** Default text size, in scene units: the frame is 9 units tall. */
+export const DEFAULT_TEXT_SIZE = 0.42;
+
+/** The deepest components may nest, which also stops runaway recursion. */
+const MAX_DEPTH = 32;
+
+/** A failure inside one node's render, with the prop it concerns if any. */
+export class RenderError extends Error {
+  readonly prop: string | undefined;
+
+  constructor(message: string, prop?: string) {
+    super(message);
+    this.name = "RenderError";
+    this.prop = prop;
+  }
+}
+
+/** What a node's element tree flattened to, in the node's own space. */
+export interface Flattened {
+  readonly marks: Mark[];
+  /** The layout box: text's advance boxes, paths' geometric bounds. */
+  readonly box: Box;
+  /** TeX term boxes by id, first occurrence wins. */
+  readonly parts: Record<string, Box>;
+  readonly warnings: string[];
+}
+
+/** A paint: a colour, none, unset, or the inherited `color` ("currentColor"). */
+type Paint = RGBA | null | undefined | "current";
+
+interface Inherited {
+  readonly color: RGBA | null;
+  readonly fill: Paint;
+  readonly stroke: Paint;
+  readonly width: number;
+  readonly dash: readonly number[] | null;
+  readonly opacity: number;
+  readonly cap: LineCap;
+  readonly join: LineJoin;
+}
+
+const ROOT_STYLE: Inherited = {
+  color: null,
+  fill: undefined,
+  stroke: undefined,
+  width: DEFAULT_WIDTH,
+  dash: null,
+  opacity: 1,
+  cap: "round",
+  join: "round",
+};
+
+export interface FlattenEnv {
+  readonly library: Library;
+  readonly shaper: Shaper;
+  readonly params: Readonly<Record<string, Value>>;
+  readonly fixed: boolean;
+}
+
+/** Flattens what a node's component rendered. */
+export function flatten(
+  node: string,
+  rendered: Rendered,
+  env: FlattenEnv,
+): Flattened {
+  const out: Flattened = { marks: [], box: EMPTY_BOX, parts: {}, warnings: [] };
+  let box = EMPTY_BOX;
+  const walkList = (
+    elements: readonly Element[],
+    prefix: string,
+    m: Matrix,
+    style: Inherited,
+    depth: number,
+  ): void => {
+    const seen = new Set<string>();
+    const kinds = new Map<string, number>();
+    for (const el of elements) {
+      if (
+        typeof el !== "object" ||
+        el === null ||
+        typeof el.kind !== "string"
+      ) {
+        throw new RenderError(
+          `render returned ${JSON.stringify(el)} where an element was expected`,
+        );
+      }
+      // Unkeyed elements are keyed by kind and position among their kind.
+      const n = kinds.get(el.kind) ?? 0;
+      kinds.set(el.kind, n + 1);
+      const key = el.key ?? `${el.kind}${n}`;
+      if (seen.has(key)) {
+        throw new RenderError(`two sibling elements share the key "${key}"`);
+      }
+      seen.add(key);
+      walk(el, `${prefix}/${key}`, m, style, depth);
+    }
+  };
+  const walk = (
+    el: Element,
+    keyPath: string,
+    parent: Matrix,
+    inherited: Inherited,
+    depth: number,
+  ): void => {
+    const m = multiply(parent, placement(el));
+    if (el.kind === "use") {
+      if (depth >= MAX_DEPTH) {
+        throw new RenderError(`components nest deeper than ${MAX_DEPTH}`);
+      }
+      const comp = env.library.get(el.component);
+      if (comp === undefined) {
+        throw new RenderError(`uses unknown component "${el.component}"`);
+      }
+      const style =
+        el.opacity === undefined
+          ? inherited
+          : { ...inherited, opacity: inherited.opacity * el.opacity };
+      const elements = renderComponent(comp, el.component, el.props, node, env);
+      walkList(elements, keyPath, m, style, depth + 1);
+      return;
+    }
+    const style = inherit(inherited, el);
+    switch (el.kind) {
+      case "group":
+        walkList(elementsOf(el.children), keyPath, m, style, depth);
+        return;
+      case "path": {
+        const path = typeof el.d === "string" ? parsePath(el.d) : el.d;
+        if (!isFinitePath(path)) {
+          throw new RenderError(
+            `path "${keyPath.slice(node.length + 1)}" has a coordinate that is not a finite number`,
+          );
+        }
+        const current = style.color ?? INK;
+        const fill = style.fill === "current" ? current : (style.fill ?? null);
+        const stroke =
+          style.stroke === undefined || style.stroke === "current"
+            ? current
+            : style.stroke;
+        out.marks.push({
+          key: keyPath,
+          node,
+          path,
+          matrix: m,
+          fill,
+          stroke,
+          width: style.width,
+          dash: style.dash,
+          opacity: style.opacity,
+          cap: style.cap,
+          join: style.join,
+          fixed: env.fixed,
+        });
+        box = union(box, transformBox(m, pathBounds(path)));
+        return;
+      }
+      case "text":
+      case "math": {
+        const shaped = shape(el, env.shaper);
+        const offset = alignOffset(
+          shaped.box,
+          el.align ?? "left",
+          el.valign ?? "baseline",
+        );
+        const gm = multiply(m, translate(offset[0], offset[1]));
+        const size = el.size ?? DEFAULT_TEXT_SIZE;
+        const current = style.color ?? INK;
+        const fill =
+          style.fill === undefined || style.fill === "current"
+            ? current
+            : style.fill;
+        const stroke =
+          style.stroke === "current" ? current : (style.stroke ?? null);
+        for (const g of shaped.glyphs) {
+          out.marks.push({
+            key: `${keyPath}/${g.key}`,
+            node,
+            path: g.path,
+            matrix: gm,
+            fill: g.color === undefined ? fill : texColor(g.color, fill),
+            stroke,
+            width: style.width,
+            dash: null,
+            opacity: style.opacity,
+            cap: style.cap,
+            join: style.join,
+            glyph: g.text,
+            textSize: size * Math.sqrt(Math.abs(gm[0] * gm[3] - gm[1] * gm[2])),
+            fixed: env.fixed,
+          });
+        }
+        for (const [id, b] of Object.entries(shaped.parts)) {
+          out.parts[id] ??= transformBox(gm, b);
+        }
+        box = union(box, transformBox(gm, shaped.box));
+        return;
+      }
+    }
+  };
+  walkList(elementsOf(rendered), node, IDENTITY, ROOT_STYLE, 0);
+  return { ...out, box };
+}
+
+/** The layout box an element tree would occupy, for `ctx.measure`. */
+export function measure(node: string, r: Rendered, env: FlattenEnv): Box {
+  return flatten(node, r, env).box;
+}
+
+/**
+ * Validates props against a component's schema and renders it. Throws a
+ * {@link RenderError} written for the author on bad props or a throw.
+ */
+export function renderComponent(
+  comp: Component,
+  name: string,
+  props: unknown,
+  node: string,
+  env: FlattenEnv,
+): Element[] {
+  const parsed = comp.props.safeParse(props ?? {});
+  if (!parsed.success) {
+    const lines = describeIssues(parsed.error);
+    throw new RenderError(`${name}: ${lines.join("; ")}`);
+  }
+  const ctx = contextFor(node, env);
+  try {
+    return elementsOf(comp.render(parsed.data, ctx));
+  } catch (err) {
+    if (err instanceof RenderError || err instanceof PendingError) {
+      throw err;
+    }
+    if (err instanceof ShapeError) {
+      throw new RenderError(`${name}: ${err.message}`);
+    }
+    throw new RenderError(`${name} threw while rendering: ${messageOf(err)}`);
+  }
+}
+
+export function contextFor(node: string, env: FlattenEnv): RenderContext {
+  return {
+    node,
+    params: env.params,
+    measure: (r: Rendered) => measure(node, r, env),
+    random,
+  };
+}
+
+export function messageOf(err: unknown): string {
+  if (err instanceof Error) {
+    return err.message;
+  }
+  const message = (err as { message?: unknown } | null)?.message;
+  return typeof message === "string" ? message : String(err);
+}
+
+function parsePath(d: string) {
+  try {
+    return parseSvgPath(d);
+  } catch (err) {
+    throw new RenderError(messageOf(err));
+  }
+}
+
+function placement(el: Element): Matrix {
+  let m = IDENTITY;
+  if (el.at !== undefined) {
+    m = translate(el.at[0], el.at[1]);
+  }
+  if (el.rotate !== undefined && el.rotate !== 0) {
+    m = multiply(m, rotate((el.rotate * Math.PI) / 180));
+  }
+  if (el.scale !== undefined) {
+    const s: Vec =
+      typeof el.scale === "number" ? [el.scale, el.scale] : el.scale;
+    m = multiply(m, scale(s[0], s[1]));
+  }
+  return m;
+}
+
+function color(value: string | null | undefined, what: string): Paint {
+  if (value === undefined || value === null) {
+    return value;
+  }
+  if (value === "currentColor") {
+    return "current";
+  }
+  try {
+    return parseColor(value);
+  } catch (err) {
+    throw new RenderError(`${what}: ${messageOf(err)}`);
+  }
+}
+
+function inherit(parent: Inherited, s: Style): Inherited {
+  return {
+    color: paintColor(s.color) ?? parent.color,
+    fill: s.fill === undefined ? parent.fill : color(s.fill, "fill"),
+    stroke: s.stroke === undefined ? parent.stroke : color(s.stroke, "stroke"),
+    width: s.width ?? parent.width,
+    dash: s.dash ?? parent.dash,
+    opacity: parent.opacity * (s.opacity ?? 1),
+    cap: s.cap ?? parent.cap,
+    join: s.join ?? parent.join,
+  };
+}
+
+function paintColor(value: string | undefined): RGBA | null {
+  const c = color(value, "color");
+  if (c === "current") {
+    throw new RenderError(
+      `color cannot be "currentColor"; it is what currentColor refers to`,
+    );
+  }
+  return c ?? null;
+}
+
+function texColor(value: string, fallback: RGBA | null): RGBA | null {
+  try {
+    return parseColor(value);
+  } catch {
+    return fallback;
+  }
+}
+
+function shape(
+  el: Element & { kind: "text" | "math" },
+  shaper: Shaper,
+): Shaped {
+  const size = el.size ?? DEFAULT_TEXT_SIZE;
+  if (!(size > 0) || !Number.isFinite(size)) {
+    throw new RenderError(`text size must be a positive number, got ${size}`);
+  }
+  if (el.kind === "math") {
+    return shaper.math(el.tex, size, el.display ?? true);
+  }
+  return shaper.text(String(el.text), {
+    size,
+    font: el.font ?? "sans",
+    weight: el.weight ?? "regular",
+    italic: el.italic ?? false,
+    leading: el.leading ?? 1.3,
+    align: el.align ?? "left",
+    ...(el.maxWidth === undefined ? {} : { maxWidth: el.maxWidth }),
+  });
+}
+
+/** Shifts a shaped box so its alignment point sits at the origin. */
+function alignOffset(
+  box: Box,
+  align: "left" | "center" | "right",
+  valign: "baseline" | "middle" | "top" | "bottom",
+): Vec {
+  const x =
+    align === "left"
+      ? -box.x0
+      : align === "center"
+        ? -(box.x0 + box.x1) / 2
+        : -box.x1;
+  const y =
+    valign === "baseline"
+      ? 0
+      : valign === "middle"
+        ? -(box.y0 + box.y1) / 2
+        : valign === "top"
+          ? -box.y1
+          : -box.y0;
+  return [x, y];
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@vizmode/scene",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The isomorphic scene evaluator: library code plus scene data plus params give keyed primitives",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json"
+  },
+  "dependencies": {
+    "@lume/kiwi": "^0.4.4",
+    "@mathjax/mathjax-newcm-font": "^4.1.3",
+    "@mathjax/src": "^4.1.3",
+    "fontkit": "^3.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^26.6.11"
+  }
+}

@@ -1,0 +1,116 @@
+/**
+ * Elements: what a component's `render` returns.
+ *
+ * An element tree mixes primitives (paths, text, math, groups) with
+ * uses of other components. The evaluator expands uses, shapes text and
+ * math into glyph paths, and flattens the tree into keyed marks.
+ */
+
+import type { Vec } from "./geometry.ts";
+import type { Path } from "./path.ts";
+
+export type LineCap = "butt" | "round" | "square";
+export type LineJoin = "miter" | "round" | "bevel";
+
+/**
+ * Paint, inherited from enclosing groups. Colours are palette names or
+ * CSS hex. `null` turns a fill or stroke off.
+ */
+export interface Style {
+  /**
+   * The default paint of everything inside: the stroke of paths and the
+   * fill of text and math. `fill` and `stroke` override it.
+   */
+  readonly color?: string;
+  readonly fill?: string | null;
+  readonly stroke?: string | null;
+  /** Stroke width in scene units. It does not grow when the node is scaled. */
+  readonly width?: number;
+  readonly dash?: readonly number[];
+  readonly opacity?: number;
+  readonly cap?: LineCap;
+  readonly join?: LineJoin;
+}
+
+/** Placement shared by every element: an offset, a rotation, a scale. */
+export interface Placement {
+  readonly key?: string;
+  readonly at?: Vec;
+  /** Degrees, counter-clockwise. */
+  readonly rotate?: number;
+  readonly scale?: number | Vec;
+}
+
+export type HAlign = "left" | "center" | "right";
+export type VAlign = "baseline" | "middle" | "top" | "bottom";
+export type FontFamily = "sans" | "serif" | "mono";
+export type FontWeight = "regular" | "semibold" | "bold";
+
+export interface PathElement extends Style, Placement {
+  readonly kind: "path";
+  /** Cubic subpaths, or SVG path data in scene coordinates (y-up). */
+  readonly d: Path | string;
+}
+
+export interface TextElement extends Style, Placement {
+  readonly kind: "text";
+  readonly text: string;
+  /** Em size in scene units. The frame is 9 units tall. */
+  readonly size?: number;
+  readonly font?: FontFamily;
+  readonly weight?: FontWeight;
+  readonly italic?: boolean;
+  readonly align?: HAlign;
+  readonly valign?: VAlign;
+  /** Wraps lines at this width, in scene units. */
+  readonly maxWidth?: number;
+  /** Line spacing as a multiple of the size. */
+  readonly leading?: number;
+}
+
+export interface MathElement extends Style, Placement {
+  readonly kind: "math";
+  /**
+   * TeX. `\cssId{key}{…}` gives a term a key, so it can be morphed,
+   * coloured or pointed at on its own.
+   */
+  readonly tex: string;
+  readonly size?: number;
+  readonly align?: HAlign;
+  readonly valign?: VAlign;
+  /** Display style (large operators, stacked limits). On by default. */
+  readonly display?: boolean;
+}
+
+export interface GroupElement extends Style, Placement {
+  readonly kind: "group";
+  readonly children: readonly Element[];
+}
+
+export interface UseElement extends Placement {
+  readonly kind: "use";
+  readonly component: string;
+  readonly props: Readonly<Record<string, unknown>>;
+  readonly opacity?: number;
+}
+
+export type Element =
+  | PathElement
+  | TextElement
+  | MathElement
+  | GroupElement
+  | UseElement;
+
+/** What `render` may return: one element, a list, or nothing. */
+export type Rendered = Element | null | undefined | false | readonly Rendered[];
+
+/** Flattens a rendered value into elements, dropping empties. */
+export function elementsOf(r: Rendered): Element[] {
+  if (r === null || r === undefined || r === false) {
+    return [];
+  }
+  if (Array.isArray(r)) {
+    return (r as readonly Rendered[]).flatMap(elementsOf);
+  }
+  return [r as Element];
+}

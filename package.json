@@ -1,0 +1,23 @@
+{
+  "name": "vizmode-workspace",
+  "private": true,
+  "description": "A live, narrated, animated visual medium for Claude",
+  "author": "Chris Sachs",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "check": "pnpm -r --no-bail check",
+    "lint": "oxlint && oxfmt --check ./packages/",
+    "format": "oxfmt ./packages/",
+    "test": "node --test 'packages/*/test/**/*.test.ts'",
+    "test:file": "node --test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "^7.0.2"
+  },
+  "packageManager": "pnpm@12.4.2"
+}

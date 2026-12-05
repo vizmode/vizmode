@@ -1,0 +1,581 @@
+/**
+ * Shaping text and math into glyph outlines.
+ *
+ * Text is shaped by fontkit with the font's kerning, ligatures and
+ * contextual features. Math is typeset by MathJax 4 and read back as
+ * paths. Both produce keyed glyphs in scene units, y-up, with the origin
+ * on the baseline at the start of the first line. Nothing here needs a
+ * DOM, so shaping runs the same in Node, a browser and a Worker.
+ */
+
+import * as fontkit from "fontkit";
+import type { Box } from "./geometry.ts";
+import { EMPTY_BOX, union } from "./geometry.ts";
+import type { Path } from "./path.ts";
+import { PathBuilder, parseSvgPath, transformPath } from "./path.ts";
+import type { FontFamily, FontWeight } from "./element.ts";
+import { mathjax } from "@mathjax/src/js/mathjax.js";
+import { TeX } from "@mathjax/src/js/input/tex.js";
+import { SVG } from "@mathjax/src/js/output/svg.js";
+import { liteAdaptor } from "@mathjax/src/js/adaptors/liteAdaptor.js";
+import type { LiteAdaptor } from "@mathjax/src/js/adaptors/liteAdaptor.js";
+import type { LiteElement } from "@mathjax/src/js/adaptors/lite/Element.js";
+import { RegisterHTMLHandler } from "@mathjax/src/js/handlers/html.js";
+import "@mathjax/src/js/input/tex/base/BaseConfiguration.js";
+import "@mathjax/src/js/input/tex/ams/AmsConfiguration.js";
+import "@mathjax/src/js/input/tex/html/HtmlConfiguration.js";
+import "@mathjax/src/js/input/tex/color/ColorConfiguration.js";
+import "@mathjax/src/js/input/tex/newcommand/NewcommandConfiguration.js";
+import "@mathjax/src/js/input/tex/boldsymbol/BoldsymbolConfiguration.js";
+import "@mathjax/src/js/input/tex/braket/BraketConfiguration.js";
+import "@mathjax/src/js/input/tex/cancel/CancelConfiguration.js";
+
+/** One glyph: its key among its siblings, the text it renders, its outline. */
+export interface ShapedGlyph {
+  readonly key: string;
+  readonly text: string;
+  readonly path: Path;
+  /** A colour TeX gave this glyph with `\color`, as written. */
+  readonly color?: string;
+}
+
+/** A shaped run of text or a typeset formula, in scene units. */
+export interface Shaped {
+  readonly glyphs: readonly ShapedGlyph[];
+  /**
+   * The layout box: advance widths across, ascent to descent down. It
+   * keeps baselines aligned, unlike the ink box, which varies by letter.
+   */
+  readonly box: Box;
+  /** Boxes of the terms TeX keyed with `\cssId`, by id. */
+  readonly parts: Readonly<Record<string, Box>>;
+}
+
+export interface TextOptions {
+  readonly size: number;
+  readonly font: FontFamily;
+  readonly weight: FontWeight;
+  readonly italic: boolean;
+  readonly maxWidth?: number;
+  readonly leading: number;
+  readonly align: "left" | "center" | "right";
+}
+
+/**
+ * Thrown when typesetting needs a font file that is still loading. The
+ * evaluator reports the node as pending and the host evaluates again
+ * once `ready` settles.
+ */
+export class PendingError extends Error {
+  readonly ready: Promise<unknown>;
+
+  constructor(ready: Promise<unknown>) {
+    super("waiting for a font to load");
+    this.name = "PendingError";
+    this.ready = ready;
+  }
+}
+
+/** A text or math source the shaper rejected, with a message for the author. */
+export class ShapeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ShapeError";
+  }
+}
+
+/**
+ * The font files the shaper needs, by face:
+ * `sans-regular`, `sans-italic`, `sans-semibold`, `sans-bold`,
+ * `serif-regular`, `serif-italic`, `serif-bold`, `mono-regular`, `mono-bold`.
+ */
+export type FontFiles = Readonly<Record<string, Uint8Array>>;
+
+/** The face file names in `packages/scene/fonts`, by face. */
+export const FONT_FILES: Readonly<Record<string, string>> = {
+  "sans-regular": "Inter-Regular.ttf",
+  "sans-italic": "Inter-Italic.ttf",
+  "sans-semibold": "Inter-SemiBold.ttf",
+  "sans-bold": "Inter-Bold.ttf",
+  "serif-regular": "NewCM10-Book.otf",
+  "serif-italic": "NewCM10-BookItalic.otf",
+  "serif-bold": "NewCM10-Bold.otf",
+  "mono-regular": "JetBrainsMono-Regular.ttf",
+  "mono-bold": "JetBrainsMono-Bold.ttf",
+};
+
+export interface ShaperOptions {
+  readonly fonts: FontFiles;
+  /**
+   * Loads one of MathJax's on-demand font modules, given its module
+   * specifier. Defaults to a dynamic `import()`, which suits Node. A
+   * bundled viewer passes a loader its bundler can see.
+   */
+  readonly loadMathModule?: (specifier: string) => Promise<unknown>;
+}
+
+/**
+ * Typeset once at start-up, so MathJax loads the font files for the
+ * common alphabets and symbols before any frame needs them. Rarer
+ * glyphs load on first use.
+ */
+const MATH_WARMUP = String.raw`\mathbb{RNZQC} \mathcal{LNOF} \mathfrak{gh} \mathscr{F}
+  \to \Rightarrow \leftrightarrow \mapsto \hookrightarrow \longrightarrow
+  \in \subseteq \forall \exists \infty \partial \nabla \approx \equiv \propto
+  \square \triangle \star \circ \bullet \vec{v} \hat{x} \tilde{y} \bar{z}
+  \sum \prod \int \oint \langle x \rangle \| x \|`;
+
+export async function createShaper(options: ShaperOptions): Promise<Shaper> {
+  const load =
+    options.loadMathModule ?? ((specifier: string) => import(specifier));
+  // MathJax keeps one global loader, so the last shaper created decides.
+  mathjax.asyncLoad = (name: string) => load(name);
+  const shaper = new Shaper(options.fonts);
+  await shaper.ready(MATH_WARMUP);
+  return shaper;
+}
+
+export class Shaper {
+  readonly #faces = new Map<string, fontkit.Font>();
+  readonly #files: FontFiles;
+  readonly #adaptor: LiteAdaptor;
+  readonly #doc: ReturnType<typeof mathjax.document>;
+  readonly #textCache = new Map<string, Shaped>();
+  readonly #mathCache = new Map<string, Shaped | ShapeError>();
+  readonly #loading = new Map<string, Promise<unknown>>();
+
+  constructor(files: FontFiles) {
+    this.#files = files;
+    this.#adaptor = liteAdaptor();
+    RegisterHTMLHandler(this.#adaptor);
+    this.#doc = mathjax.document("", {
+      InputJax: new TeX({
+        packages: [
+          "base",
+          "ams",
+          "html",
+          "color",
+          "newcommand",
+          "boldsymbol",
+          "braket",
+          "cancel",
+        ],
+        formatError: (_jax: unknown, err: Error) => {
+          throw err;
+        },
+      }),
+      OutputJax: new SVG({ fontCache: "none" }),
+    });
+  }
+
+  /**
+   * Resolves once `tex` typesets without waiting on a font file, loading
+   * whatever it needs. Rejects with a {@link ShapeError} on bad TeX.
+   */
+  async ready(tex: string, display = true): Promise<void> {
+    for (;;) {
+      try {
+        this.math(tex, 1, display);
+        return;
+      } catch (err) {
+        if (!(err instanceof PendingError)) {
+          throw err;
+        }
+        await err.ready;
+      }
+    }
+  }
+
+  /** Shapes text. Results are cached by content and options. */
+  text(text: string, o: TextOptions): Shaped {
+    const id = JSON.stringify([text, o]);
+    const cached = this.#textCache.get(id);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const shaped = this.#shapeText(text, o);
+    this.#textCache.set(id, shaped);
+    return shaped;
+  }
+
+  /** Typesets TeX. Throws {@link ShapeError} or {@link PendingError}. */
+  math(tex: string, size: number, display: boolean): Shaped {
+    const id = JSON.stringify([tex, display]);
+    let unit = this.#mathCache.get(id);
+    if (unit === undefined) {
+      unit = this.#typeset(tex, display);
+      this.#mathCache.set(id, unit);
+    }
+    if (unit instanceof ShapeError) {
+      throw unit;
+    }
+    return scaleShaped(unit, size);
+  }
+
+  #face(family: FontFamily, weight: FontWeight, italic: boolean): fontkit.Font {
+    const candidates = [
+      `${family}-${italic ? "italic" : weight}`,
+      `${family}-${weight}`,
+      `${family}-${weight === "semibold" ? "bold" : "regular"}`,
+      `${family}-regular`,
+      "sans-regular",
+    ];
+    for (const name of candidates) {
+      const face = this.#faces.get(name);
+      if (face !== undefined) {
+        return face;
+      }
+      const bytes = this.#files[name];
+      if (bytes !== undefined) {
+        const created = fontkit.create(bytes);
+        this.#faces.set(name, created);
+        return created;
+      }
+    }
+    throw new ShapeError(`no font file for ${family} ${weight}`);
+  }
+
+  #shapeText(text: string, o: TextOptions): Shaped {
+    const face = this.#face(o.font, o.weight, o.italic);
+    // Code shows exactly the characters written, so no ligatures in mono.
+    const features =
+      o.font === "mono" ? { calt: false, liga: false } : undefined;
+    const layout = (s: string) => face.layout(s, features);
+    const k = o.size / face.unitsPerEm;
+    const space = layout(" ").positions[0]?.xAdvance ?? face.unitsPerEm / 4;
+    // Lay each paragraph out as words, then wrap greedily at maxWidth.
+    const lines: {
+      words: fontkit.GlyphRun[];
+      starts: number[];
+      width: number;
+    }[] = [];
+    let offset = 0;
+    for (const paragraph of text.split("\n")) {
+      let line = {
+        words: [] as fontkit.GlyphRun[],
+        starts: [] as number[],
+        width: 0,
+      };
+      let cursor = 0;
+      for (const word of paragraph.split(" ")) {
+        const run = layout(word);
+        const width = run.positions.reduce((s, p) => s + p.xAdvance, 0) * k;
+        const gap = line.words.length > 0 ? space * k : 0;
+        if (
+          o.maxWidth !== undefined &&
+          line.words.length > 0 &&
+          line.width + gap + width > o.maxWidth
+        ) {
+          lines.push(line);
+          line = { words: [], starts: [], width: 0 };
+        }
+        line.width += (line.words.length > 0 ? space * k : 0) + width;
+        line.words.push(run);
+        line.starts.push(offset + cursor);
+        cursor += [...word].length + 1;
+      }
+      lines.push(line);
+      offset += [...paragraph].length + 1;
+    }
+    const widest = Math.max(0, ...lines.map((l) => l.width));
+    const counts = new Map<string, number>();
+    const glyphs: ShapedGlyph[] = [];
+    const lineStep = o.size * o.leading;
+    lines.forEach((line, row) => {
+      const y = -row * lineStep;
+      let x =
+        o.align === "left"
+          ? 0
+          : o.align === "center"
+            ? (widest - line.width) / 2
+            : widest - line.width;
+      line.words.forEach((run, w) => {
+        if (w > 0) {
+          x += space * k;
+        }
+        run.glyphs.forEach((glyph, i) => {
+          const pos = run.positions[i]!;
+          const chars = String.fromCodePoint(...glyph.codePoints);
+          if (glyph.path.commands.length > 0) {
+            const outline = glyphPath(glyph.path.commands);
+            const path = transformPath(outline, [
+              k,
+              0,
+              0,
+              k,
+              x + pos.xOffset * k,
+              y + pos.yOffset * k,
+            ]);
+            glyphs.push({ key: glyphKey(chars, counts), text: chars, path });
+          }
+          x += pos.xAdvance * k;
+        });
+      });
+    });
+    const ascent = (face.ascent / face.unitsPerEm) * o.size;
+    const descent = (face.descent / face.unitsPerEm) * o.size;
+    const box: Box = {
+      x0: 0,
+      y0: -(lines.length - 1) * lineStep + descent,
+      x1: widest,
+      y1: ascent,
+    };
+    return { glyphs, box, parts: {} };
+  }
+
+  #typeset(tex: string, display: boolean): Shaped | ShapeError {
+    let root: LiteElement;
+    try {
+      root = this.#doc.convert(tex, { display }) as LiteElement;
+    } catch (err) {
+      const retry = (err as { retry?: Promise<unknown> }).retry;
+      if (retry !== undefined) {
+        this.#mathCache.delete(JSON.stringify([tex, display]));
+        throw new PendingError(this.#track(tex, retry));
+      }
+      const message = (err as { message?: unknown }).message;
+      return new ShapeError(
+        `TeX: ${typeof message === "string" ? message : String(err)}`,
+      );
+    }
+    const a = this.#adaptor;
+    // The lite DOM types attribute values loosely; read them as strings.
+    const attr = (el: LiteElement, name: string): string | undefined => {
+      const v: unknown = a.getAttribute(el, name);
+      return typeof v === "string" ? v : v == null ? undefined : String(v);
+    };
+    const svg = a.firstChild(root) as LiteElement;
+    const viewBox = (attr(svg, "viewBox") ?? "0 0 0 0")
+      .split(/\s+/)
+      .map(Number);
+    // The root group flips y. Its children are y-up in thousandths of an em.
+    const flip = a.firstChild(svg) as LiteElement;
+    const glyphs: ShapedGlyph[] = [];
+    const counts = new Map<string, Map<string, number>>();
+    const parts: Record<string, Box> = {};
+    const walk = (
+      el: LiteElement,
+      m: readonly [number, number, number, number, number, number],
+      ids: readonly string[],
+      color: string | undefined,
+    ): void => {
+      const kind = a.kind(el);
+      const transform = attr(el, "transform");
+      const local =
+        transform !== undefined && transform !== ""
+          ? multiplyTransform(m, parseTransform(transform))
+          : m;
+      const id = attr(el, "id");
+      const scope = id !== undefined && id !== "" ? [...ids, id] : ids;
+      const fill = attr(el, "fill");
+      const paint =
+        fill !== undefined && fill !== "" && fill !== "currentColor"
+          ? fill
+          : color;
+      const push = (path: Path, text: string) => {
+        const scopeKey = scope.join("/");
+        let c = counts.get(scopeKey);
+        if (c === undefined) {
+          c = new Map();
+          counts.set(scopeKey, c);
+        }
+        const key = [...scope, glyphKey(text, c)].join("/");
+        const placed = transformPath(path, local);
+        glyphs.push(
+          paint === undefined
+            ? { key, text, path: placed }
+            : { key, text, path: placed, color: paint },
+        );
+        for (const s of scope.map((_, i) => scope.slice(0, i + 1).join("/"))) {
+          parts[s] = union(parts[s] ?? EMPTY_BOX, pathBoundsQuick(placed));
+        }
+      };
+      if (kind === "path") {
+        const d = attr(el, "d") ?? "";
+        const code = attr(el, "data-c");
+        const text =
+          code !== undefined && code !== ""
+            ? String.fromCodePoint(parseInt(code, 16))
+            : "∎";
+        if (d !== "") {
+          push(parseSvgPath(d), text);
+        }
+        return;
+      }
+      if (kind === "rect") {
+        const x = Number(attr(el, "x") ?? 0);
+        const y = Number(attr(el, "y") ?? 0);
+        const w = Number(attr(el, "width") ?? 0);
+        const h = Number(attr(el, "height") ?? 0);
+        const b = new PathBuilder()
+          .moveTo(x, y)
+          .lineTo(x + w, y)
+          .lineTo(x + w, y + h)
+          .lineTo(x, y + h)
+          .close();
+        push(b.build(), "—");
+        return;
+      }
+      if (kind === "line") {
+        // \cancel and friends stroke lines. Draw them as thin rules.
+        const x1 = Number(attr(el, "x1") ?? 0);
+        const y1 = Number(attr(el, "y1") ?? 0);
+        const x2 = Number(attr(el, "x2") ?? 0);
+        const y2 = Number(attr(el, "y2") ?? 0);
+        const t = Number(attr(el, "stroke-width") ?? 40) / 2;
+        const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+        const nx = (-(y2 - y1) / len) * t;
+        const ny = ((x2 - x1) / len) * t;
+        const b = new PathBuilder()
+          .moveTo(x1 + nx, y1 + ny)
+          .lineTo(x2 + nx, y2 + ny)
+          .lineTo(x2 - nx, y2 - ny)
+          .lineTo(x1 - nx, y1 - ny)
+          .close();
+        push(b.build(), "/");
+        return;
+      }
+      for (const child of a.childNodes(el)) {
+        if (a.kind(child) !== "#text") {
+          walk(child as LiteElement, local, scope, paint);
+        }
+      }
+    };
+    for (const child of a.childNodes(flip)) {
+      walk(child as LiteElement, [1, 0, 0, 1, 0, 0], [], undefined);
+    }
+    const [vx, vy, vw, vh] = [
+      viewBox[0]!,
+      viewBox[1]!,
+      viewBox[2]!,
+      viewBox[3]!,
+    ];
+    const box: Box = { x0: vx, y0: -(vy + vh), x1: vx + vw, y1: -vy };
+    return { glyphs, box, parts };
+  }
+
+  #track(tex: string, retry: Promise<unknown>): Promise<unknown> {
+    let p = this.#loading.get(tex);
+    if (p === undefined) {
+      p = retry.finally(() => this.#loading.delete(tex));
+      this.#loading.set(tex, p);
+    }
+    return p;
+  }
+}
+
+/** A key for a glyph: its text and how many times that text came before. */
+function glyphKey(text: string, counts: Map<string, number>): string {
+  const n = counts.get(text) ?? 0;
+  counts.set(text, n + 1);
+  const name = [...text]
+    .map((ch) =>
+      /^[A-Za-z0-9]$/.test(ch) ? ch : `u${ch.codePointAt(0)!.toString(16)}`,
+    )
+    .join("");
+  return n === 0 ? name : `${name}.${n}`;
+}
+
+function glyphPath(commands: readonly fontkit.PathCommand[]): Path {
+  const b = new PathBuilder();
+  for (const c of commands) {
+    const p = c.args;
+    switch (c.command) {
+      case "moveTo":
+        b.moveTo(p[0]!, p[1]!);
+        break;
+      case "lineTo":
+        b.lineTo(p[0]!, p[1]!);
+        break;
+      case "quadraticCurveTo":
+        b.quadTo(p[0]!, p[1]!, p[2]!, p[3]!);
+        break;
+      case "bezierCurveTo":
+        b.cubicTo(p[0]!, p[1]!, p[2]!, p[3]!, p[4]!, p[5]!);
+        break;
+      case "closePath":
+        b.close();
+        break;
+    }
+  }
+  return b.build();
+}
+
+type Affine = readonly [number, number, number, number, number, number];
+
+function multiplyTransform(m: Affine, n: Affine): Affine {
+  return [
+    m[0] * n[0] + m[2] * n[1],
+    m[1] * n[0] + m[3] * n[1],
+    m[0] * n[2] + m[2] * n[3],
+    m[1] * n[2] + m[3] * n[3],
+    m[0] * n[4] + m[2] * n[5] + m[4],
+    m[1] * n[4] + m[3] * n[5] + m[5],
+  ];
+}
+
+/** Parses the SVG transform lists MathJax writes. */
+function parseTransform(s: string): Affine {
+  let m: Affine = [1, 0, 0, 1, 0, 0];
+  for (const [, fn, argText] of s.matchAll(/(\w+)\s*\(([^)]*)\)/g)) {
+    const v = argText!
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .map(Number);
+    let n: Affine;
+    switch (fn) {
+      case "translate":
+        n = [1, 0, 0, 1, v[0] ?? 0, v[1] ?? 0];
+        break;
+      case "scale":
+        n = [v[0] ?? 1, 0, 0, v[1] ?? v[0] ?? 1, 0, 0];
+        break;
+      case "matrix":
+        n = [v[0]!, v[1]!, v[2]!, v[3]!, v[4]!, v[5]!];
+        break;
+      case "rotate": {
+        const r = ((v[0] ?? 0) * Math.PI) / 180;
+        n = [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0];
+        break;
+      }
+      default:
+        continue;
+    }
+    m = multiplyTransform(m, n);
+  }
+  return m;
+}
+
+/** Bounds from control points: cheap, and tight enough for term boxes. */
+function pathBoundsQuick(path: Path): Box {
+  let box = EMPTY_BOX;
+  for (const sub of path) {
+    for (let i = 0; i < sub.pts.length; i += 2) {
+      const x = sub.pts[i]!;
+      const y = sub.pts[i + 1]!;
+      box = union(box, { x0: x, y0: y, x1: x, y1: y });
+    }
+  }
+  return box;
+}
+
+/** Scales a typeset formula from thousandths of an em to scene units. */
+function scaleShaped(unit: Shaped, size: number): Shaped {
+  const k = size / 1000;
+  const m: Affine = [k, 0, 0, k, 0, 0];
+  const sb = (b: Box): Box => ({
+    x0: b.x0 * k,
+    y0: b.y0 * k,
+    x1: b.x1 * k,
+    y1: b.y1 * k,
+  });
+  const parts: Record<string, Box> = {};
+  for (const [id, b] of Object.entries(unit.parts)) {
+    parts[id] = sb(b);
+  }
+  return {
+    glyphs: unit.glyphs.map((g) => ({ ...g, path: transformPath(g.path, m) })),
+    box: sb(unit.box),
+    parts,
+  };
+}

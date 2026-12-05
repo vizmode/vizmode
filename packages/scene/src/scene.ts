@@ -1,0 +1,136 @@
+/**
+ * The scene: data, never code. Nodes name a component and give its
+ * props. Placement is a set of relations to the frame and to other
+ * nodes, never pixel coordinates unless the author insists.
+ */
+
+import type { Vec } from "./geometry.ts";
+
+/**
+ * A prop value: JSON, or an expression `{"$": "…"}` over params and
+ * other nodes' anchors.
+ */
+export type PropValue = unknown;
+
+/** The nine reference points of a box. */
+export type BoxPoint =
+  | "center"
+  | "top"
+  | "bottom"
+  | "left"
+  | "right"
+  | "topLeft"
+  | "topRight"
+  | "bottomLeft"
+  | "bottomRight";
+
+export type Edge = "left" | "right" | "top" | "bottom" | "centerX" | "centerY";
+
+/**
+ * One placement relation. A node may have several, one per axis that
+ * each one fixes. An axis no relation fixes stays where the component
+ * drew it.
+ */
+export type Place =
+  /** Pins a point of the node's box to the same point of the frame. */
+  | { readonly at: BoxPoint; readonly margin?: number }
+  /** Sets the node next to another, with a gap, aligned along the side. */
+  | {
+      readonly beside: string;
+      readonly side?: "right" | "left" | "above" | "below";
+      readonly gap?: number;
+      readonly align?: "center" | "start" | "end";
+    }
+  /** Lines one edge up with the same edge of another node. */
+  | { readonly align: Edge; readonly with: string; readonly offset?: number }
+  /** Pins a point of the node's box to the same point inside another's. */
+  | { readonly inside: string; readonly at?: BoxPoint; readonly pad?: number }
+  /** Puts the box's centre at a point. The only explicit coordinate. */
+  | { readonly center: Vec }
+  /** Scales the node to a width or a height, keeping its proportions. */
+  | { readonly width: number }
+  | { readonly height: number }
+  | { readonly scale: number }
+  /** Uses the same scale as another node. */
+  | { readonly sameScale: string };
+
+export interface SceneNode {
+  readonly id: string;
+  /** The component's name, from the standard library or the session's. */
+  readonly use: string;
+  readonly props?: Readonly<Record<string, PropValue>>;
+  readonly place?: Place | readonly Place[];
+  /** Stays put on screen when the camera moves, like a title. */
+  readonly fixed?: boolean;
+  /** Draw order. Higher draws later. Ties keep the order nodes were added. */
+  readonly z?: number;
+  readonly opacity?: number;
+}
+
+export interface ParamDef {
+  readonly value: number | boolean;
+  readonly min?: number;
+  readonly max?: number;
+  readonly step?: number;
+  /** Shows a control the viewer can use. */
+  readonly control?: "slider" | "toggle";
+  readonly label?: string;
+}
+
+export interface CameraDef {
+  /** Looks at the box around these nodes, with padding. */
+  readonly focus?: string | readonly string[];
+  readonly center?: Vec;
+  /** 1 shows the whole frame. 2 shows half of it, twice as large. */
+  readonly zoom?: number;
+  /** Degrees. */
+  readonly rotate?: number;
+  readonly pad?: number;
+}
+
+export interface Scene {
+  /** The scene's name. A beat that opens a new scene changes it. */
+  readonly name: string;
+  readonly nodes: readonly SceneNode[];
+  readonly params: Readonly<Record<string, ParamDef>>;
+  readonly camera: CameraDef;
+}
+
+export const EMPTY_SCENE: Scene = {
+  name: "main",
+  nodes: [],
+  params: {},
+  camera: {},
+};
+
+export function placesOf(node: SceneNode): readonly Place[] {
+  if (node.place === undefined) {
+    return [];
+  }
+  const place: Place | readonly Place[] = node.place;
+  return isPlaceList(place) ? place : [place];
+}
+
+function isPlaceList(p: Place | readonly Place[]): p is readonly Place[] {
+  return Array.isArray(p);
+}
+
+/** The ids of the other nodes a relation refers to. */
+export function placeTargets(place: Place): string[] {
+  if ("beside" in place) {
+    return [place.beside];
+  }
+  if ("with" in place) {
+    return [place.with];
+  }
+  if ("inside" in place) {
+    return [place.inside];
+  }
+  if ("sameScale" in place) {
+    return [place.sameScale];
+  }
+  return [];
+}
+
+/** Ids are names a person would say: letters, digits, `_` and `-`. */
+export const ID_PATTERN = /^[A-Za-z_][\w-]*$/;

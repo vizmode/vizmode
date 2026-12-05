@@ -1,0 +1,751 @@
+/**
+ * Paths as lists of cubic Bézier subpaths.
+ *
+ * Every curve the runtime draws is reduced to cubics. One representation
+ * serves bounds, transforms, drawing a stroke on progressively, and
+ * morphing one outline into another.
+ */
+
+import type { Box, Matrix, Vec } from "./geometry.ts";
+import { EMPTY_BOX, apply, union } from "./geometry.ts";
+
+/**
+ * One connected run of cubic segments. `pts` holds the start point
+ * followed by three points (two controls and an end) per segment:
+ * `[x0, y0, c1x, c1y, c2x, c2y, x1, y1, ...]`.
+ */
+export interface Subpath {
+  readonly closed: boolean;
+  readonly pts: readonly number[];
+}
+
+export type Path = readonly Subpath[];
+
+export function segmentCount(sub: Subpath): number {
+  return (sub.pts.length - 2) / 6;
+}
+
+/** Maps every point of a path through a matrix. */
+export function transformPath(path: Path, m: Matrix): Path {
+  return path.map((sub) => {
+    const pts = new Array<number>(sub.pts.length);
+    for (let i = 0; i < sub.pts.length; i += 2) {
+      const [x, y] = apply(m, sub.pts[i]!, sub.pts[i + 1]!);
+      pts[i] = x;
+      pts[i + 1] = y;
+    }
+    return { closed: sub.closed, pts };
+  });
+}
+
+/** The exact bounding box of a path, including the extremes of its curves. */
+export function pathBounds(path: Path): Box {
+  let box = EMPTY_BOX;
+  for (const sub of path) {
+    const p = sub.pts;
+    box = union(box, { x0: p[0]!, y0: p[1]!, x1: p[0]!, y1: p[1]! });
+    for (let i = 2; i + 5 < p.length; i += 6) {
+      const x0 = p[i - 2]!;
+      const y0 = p[i - 1]!;
+      const x3 = p[i + 4]!;
+      const y3 = p[i + 5]!;
+      box = union(box, { x0: x3, y0: y3, x1: x3, y1: y3 });
+      for (const t of cubicExtrema(x0, p[i]!, p[i + 2]!, x3)) {
+        const x = cubicAt(x0, p[i]!, p[i + 2]!, x3, t);
+        box = union(box, { x0: x, y0: box.y0, x1: x, y1: box.y1 });
+      }
+      for (const t of cubicExtrema(y0, p[i + 1]!, p[i + 3]!, y3)) {
+        const y = cubicAt(y0, p[i + 1]!, p[i + 3]!, y3, t);
+        box = union(box, { x0: box.x0, y0: y, x1: box.x1, y1: y });
+      }
+    }
+  }
+  return box;
+}
+
+function cubicAt(a: number, b: number, c: number, d: number, t: number) {
+  const u = 1 - t;
+  return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+}
+
+/** Parameters in (0, 1) where a cubic's derivative vanishes. */
+function cubicExtrema(a: number, b: number, c: number, d: number): number[] {
+  // The derivative is a quadratic: A t^2 + B t + C.
+  const A = -a + 3 * b - 3 * c + d;
+  const B = 2 * (a - 2 * b + c);
+  const C = b - a;
+  const out: number[] = [];
+  if (Math.abs(A) < 1e-12) {
+    if (Math.abs(B) > 1e-12) {
+      out.push(-C / B);
+    }
+  } else {
+    const disc = B * B - 4 * A * C;
+    if (disc >= 0) {
+      const r = Math.sqrt(disc);
+      out.push((-B + r) / (2 * A), (-B - r) / (2 * A));
+    }
+  }
+  return out.filter((t) => t > 0 && t < 1);
+}
+
+// ----- Building paths -------------------------------------------------------
+
+/** Accumulates subpaths from pen commands. */
+export class PathBuilder {
+  readonly #subs: Subpath[] = [];
+  #pts: number[] | null = null;
+  #x = 0;
+  #y = 0;
+
+  moveTo(x: number, y: number): this {
+    this.#flush(false);
+    this.#pts = [x, y];
+    this.#x = x;
+    this.#y = y;
+    return this;
+  }
+
+  lineTo(x: number, y: number): this {
+    const x0 = this.#x;
+    const y0 = this.#y;
+    return this.cubicTo(
+      x0 + (x - x0) / 3,
+      y0 + (y - y0) / 3,
+      x0 + ((x - x0) * 2) / 3,
+      y0 + ((y - y0) * 2) / 3,
+      x,
+      y,
+    );
+  }
+
+  quadTo(cx: number, cy: number, x: number, y: number): this {
+    const x0 = this.#x;
+    const y0 = this.#y;
+    return this.cubicTo(
+      x0 + ((cx - x0) * 2) / 3,
+      y0 + ((cy - y0) * 2) / 3,
+      x + ((cx - x) * 2) / 3,
+      y + ((cy - y) * 2) / 3,
+      x,
+      y,
+    );
+  }
+
+  cubicTo(
+    c1x: number,
+    c1y: number,
+    c2x: number,
+    c2y: number,
+    x: number,
+    y: number,
+  ): this {
+    if (this.#pts === null) {
+      this.#pts = [this.#x, this.#y];
+    }
+    this.#pts.push(c1x, c1y, c2x, c2y, x, y);
+    this.#x = x;
+    this.#y = y;
+    return this;
+  }
+
+  /** Closes the current subpath with a straight segment back to its start. */
+  close(): this {
+    const pts = this.#pts;
+    if (pts !== null) {
+      const sx = pts[0]!;
+      const sy = pts[1]!;
+      if (pts.length === 2 || this.#x !== sx || this.#y !== sy) {
+        this.lineTo(sx, sy);
+      }
+      this.#flush(true);
+      this.#x = sx;
+      this.#y = sy;
+    }
+    return this;
+  }
+
+  get current(): Vec {
+    return [this.#x, this.#y];
+  }
+
+  build(): Path {
+    this.#flush(false);
+    return this.#subs;
+  }
+
+  #flush(closed: boolean): void {
+    if (this.#pts !== null && this.#pts.length > 2) {
+      this.#subs.push({ closed, pts: this.#pts });
+    }
+    this.#pts = null;
+  }
+}
+
+/** A straight segment, or a polyline through every point. */
+export function polyline(points: readonly Vec[], closed = false): Path {
+  const b = new PathBuilder();
+  points.forEach(([x, y], i) => (i === 0 ? b.moveTo(x, y) : b.lineTo(x, y)));
+  if (closed) {
+    b.close();
+  }
+  return b.build();
+}
+
+/** A rectangle from its lower-left corner, with optional rounded corners. */
+export function rect(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius = 0,
+): Path {
+  const r = Math.max(0, Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2));
+  if (r === 0) {
+    return polyline(
+      [
+        [x, y],
+        [x + w, y],
+        [x + w, y + h],
+        [x, y + h],
+      ],
+      true,
+    );
+  }
+  const k = r * KAPPA;
+  const b = new PathBuilder().moveTo(x + r, y);
+  b.lineTo(x + w - r, y);
+  b.cubicTo(x + w - r + k, y, x + w, y + r - k, x + w, y + r);
+  b.lineTo(x + w, y + h - r);
+  b.cubicTo(x + w, y + h - r + k, x + w - r + k, y + h, x + w - r, y + h);
+  b.lineTo(x + r, y + h);
+  b.cubicTo(x + r - k, y + h, x, y + h - r + k, x, y + h - r);
+  b.lineTo(x, y + r);
+  b.cubicTo(x, y + r - k, x + r - k, y, x + r, y);
+  return b.close().build();
+}
+
+/** The control-point distance that best approximates a quarter circle. */
+const KAPPA = 0.5522847498307936;
+
+/**
+ * An elliptical arc from angle `a0` to `a1` (radians, counter-clockwise
+ * from +x), split into cubics of at most a quarter turn each.
+ */
+export function arcSegments(
+  b: PathBuilder,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  a0: number,
+  a1: number,
+  move: boolean,
+): void {
+  const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / (Math.PI / 2) - 1e-9));
+  const step = (a1 - a0) / n;
+  const k = (4 / 3) * Math.tan(step / 4);
+  if (move) {
+    b.moveTo(cx + rx * Math.cos(a0), cy + ry * Math.sin(a0));
+  } else {
+    b.lineTo(cx + rx * Math.cos(a0), cy + ry * Math.sin(a0));
+  }
+  for (let i = 0; i < n; i++) {
+    const t0 = a0 + i * step;
+    const t1 = t0 + step;
+    const c0 = Math.cos(t0);
+    const s0 = Math.sin(t0);
+    const c1 = Math.cos(t1);
+    const s1 = Math.sin(t1);
+    b.cubicTo(
+      cx + rx * (c0 - k * s0),
+      cy + ry * (s0 + k * c0),
+      cx + rx * (c1 + k * s1),
+      cy + ry * (s1 - k * c1),
+      cx + rx * c1,
+      cy + ry * s1,
+    );
+  }
+}
+
+export function arc(
+  cx: number,
+  cy: number,
+  r: number,
+  a0: number,
+  a1: number,
+): Path {
+  const b = new PathBuilder();
+  arcSegments(b, cx, cy, r, r, a0, a1, true);
+  return b.build();
+}
+
+export function ellipse(cx: number, cy: number, rx: number, ry: number): Path {
+  const b = new PathBuilder();
+  arcSegments(b, cx, cy, rx, ry, 0, 2 * Math.PI, true);
+  return b.close().build();
+}
+
+export function circle(cx: number, cy: number, r: number): Path {
+  return ellipse(cx, cy, r, r);
+}
+
+/**
+ * A smooth curve through every point: a centripetal Catmull-Rom spline
+ * converted to cubics. Centripetal parameterization never overshoots
+ * into cusps or loops between close points.
+ */
+export function smooth(points: readonly Vec[], closed = false): Path {
+  const n = points.length;
+  if (n < 3) {
+    return polyline(points, closed);
+  }
+  const at = (i: number): Vec =>
+    closed
+      ? points[((i % n) + n) % n]!
+      : points[Math.max(0, Math.min(n - 1, i))]!;
+  const b = new PathBuilder().moveTo(points[0]![0], points[0]![1]);
+  const segments = closed ? n : n - 1;
+  for (let i = 0; i < segments; i++) {
+    const p0 = at(i - 1);
+    const p1 = at(i);
+    const p2 = at(i + 1);
+    const p3 = at(i + 2);
+    const d1 = Math.sqrt(Math.hypot(p1[0] - p0[0], p1[1] - p0[1])) || 1e-9;
+    const d2 = Math.sqrt(Math.hypot(p2[0] - p1[0], p2[1] - p1[1])) || 1e-9;
+    const d3 = Math.sqrt(Math.hypot(p3[0] - p2[0], p3[1] - p2[1])) || 1e-9;
+    // Tangents of the centripetal spline, scaled for a Bézier segment.
+    const t1x =
+      (p1[0] - p0[0]) / d1 - (p2[0] - p0[0]) / (d1 + d2) + (p2[0] - p1[0]) / d2;
+    const t1y =
+      (p1[1] - p0[1]) / d1 - (p2[1] - p0[1]) / (d1 + d2) + (p2[1] - p1[1]) / d2;
+    const t2x =
+      (p2[0] - p1[0]) / d2 - (p3[0] - p1[0]) / (d2 + d3) + (p3[0] - p2[0]) / d3;
+    const t2y =
+      (p2[1] - p1[1]) / d2 - (p3[1] - p1[1]) / (d2 + d3) + (p3[1] - p2[1]) / d3;
+    b.cubicTo(
+      p1[0] + (t1x * d2) / 3,
+      p1[1] + (t1y * d2) / 3,
+      p2[0] - (t2x * d2) / 3,
+      p2[1] - (t2y * d2) / 3,
+      p2[0],
+      p2[1],
+    );
+  }
+  if (closed) {
+    b.close();
+  }
+  return b.build();
+}
+
+/**
+ * The graph of `f` over `[x0, x1]`, sampled densely enough to follow its
+ * curvature and broken where `f` is not finite.
+ */
+export function plot(
+  f: (x: number) => number,
+  x0: number,
+  x1: number,
+  samples = 96,
+): Path {
+  const runs: Vec[][] = [];
+  let run: Vec[] = [];
+  for (let i = 0; i <= samples; i++) {
+    const x = x0 + ((x1 - x0) * i) / samples;
+    const y = f(x);
+    if (Number.isFinite(y)) {
+      run.push([x, y]);
+    } else if (run.length > 0) {
+      runs.push(run);
+      run = [];
+    }
+  }
+  if (run.length > 0) {
+    runs.push(run);
+  }
+  return runs.flatMap((r) => smooth(r));
+}
+
+// ----- SVG path data --------------------------------------------------------
+
+/**
+ * Parses SVG path data into cubic subpaths. Arcs are converted to
+ * cubics. With `flipY`, y is negated, which turns SVG's y-down glyph
+ * outlines into scene space.
+ */
+export function parseSvgPath(d: string, flipY = false): Path {
+  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
+  if (tokens === null) {
+    return [];
+  }
+  const b = new PathBuilder();
+  let i = 0;
+  let cmd = "";
+  let x = 0;
+  let y = 0;
+  let sx = 0;
+  let sy = 0;
+  // The last control point, for the smooth curve commands S and T.
+  let lcx = 0;
+  let lcy = 0;
+  let lastCmd = "";
+  const num = (): number => {
+    const t = tokens[i++];
+    if (t === undefined || /[a-zA-Z]/.test(t)) {
+      throw new SyntaxError(`path data: expected a number near "${t}"`);
+    }
+    return Number(t);
+  };
+  const Y = (v: number) => (flipY ? -v : v);
+  while (i < tokens.length) {
+    const t = tokens[i]!;
+    if (/[a-zA-Z]/.test(t)) {
+      cmd = t;
+      i++;
+    } else if (cmd === "") {
+      throw new SyntaxError("path data must start with a command");
+    }
+    const rel = cmd === cmd.toLowerCase();
+    const ox = rel ? x : 0;
+    const oy = rel ? y : 0;
+    switch (cmd.toUpperCase()) {
+      case "M": {
+        x = ox + num();
+        y = oy + num();
+        sx = x;
+        sy = y;
+        b.moveTo(x, Y(y));
+        // Further coordinate pairs after a move are implicit line-tos.
+        cmd = rel ? "l" : "L";
+        lcx = x;
+        lcy = y;
+        break;
+      }
+      case "L": {
+        x = ox + num();
+        y = oy + num();
+        b.lineTo(x, Y(y));
+        lcx = x;
+        lcy = y;
+        break;
+      }
+      case "H": {
+        x = (rel ? x : 0) + num();
+        b.lineTo(x, Y(y));
+        lcx = x;
+        lcy = y;
+        break;
+      }
+      case "V": {
+        y = (rel ? y : 0) + num();
+        b.lineTo(x, Y(y));
+        lcx = x;
+        lcy = y;
+        break;
+      }
+      case "C": {
+        const c1x = ox + num();
+        const c1y = oy + num();
+        const c2x = ox + num();
+        const c2y = oy + num();
+        x = ox + num();
+        y = oy + num();
+        b.cubicTo(c1x, Y(c1y), c2x, Y(c2y), x, Y(y));
+        lcx = c2x;
+        lcy = c2y;
+        break;
+      }
+      case "S": {
+        const smooth = /[CS]/i.test(lastCmd);
+        const c1x = smooth ? 2 * x - lcx : x;
+        const c1y = smooth ? 2 * y - lcy : y;
+        const c2x = ox + num();
+        const c2y = oy + num();
+        x = ox + num();
+        y = oy + num();
+        b.cubicTo(c1x, Y(c1y), c2x, Y(c2y), x, Y(y));
+        lcx = c2x;
+        lcy = c2y;
+        break;
+      }
+      case "Q": {
+        const cx = ox + num();
+        const cy = oy + num();
+        x = ox + num();
+        y = oy + num();
+        b.quadTo(cx, Y(cy), x, Y(y));
+        lcx = cx;
+        lcy = cy;
+        break;
+      }
+      case "T": {
+        const smooth = /[QT]/i.test(lastCmd);
+        const cx = smooth ? 2 * x - lcx : x;
+        const cy = smooth ? 2 * y - lcy : y;
+        x = ox + num();
+        y = oy + num();
+        b.quadTo(cx, Y(cy), x, Y(y));
+        lcx = cx;
+        lcy = cy;
+        break;
+      }
+      case "A": {
+        const rx = Math.abs(num());
+        const ry = Math.abs(num());
+        const phi = (num() * Math.PI) / 180;
+        const large = num() !== 0;
+        const sweep = num() !== 0;
+        const x2 = ox + num();
+        const y2 = oy + num();
+        svgArc(b, x, y, rx, ry, phi, large, sweep, x2, y2, Y);
+        x = x2;
+        y = y2;
+        lcx = x;
+        lcy = y;
+        break;
+      }
+      case "Z": {
+        b.close();
+        x = sx;
+        y = sy;
+        lcx = x;
+        lcy = y;
+        break;
+      }
+      default:
+        throw new SyntaxError(`path data: unknown command "${cmd}"`);
+    }
+    lastCmd = cmd;
+  }
+  return b.build();
+}
+
+/** Converts an SVG endpoint arc to cubics (SVG 1.1, appendix F.6). */
+function svgArc(
+  b: PathBuilder,
+  x1: number,
+  y1: number,
+  rx: number,
+  ry: number,
+  phi: number,
+  large: boolean,
+  sweep: boolean,
+  x2: number,
+  y2: number,
+  Y: (v: number) => number,
+): void {
+  if (rx === 0 || ry === 0) {
+    b.lineTo(x2, Y(y2));
+    return;
+  }
+  const cos = Math.cos(phi);
+  const sin = Math.sin(phi);
+  const dx = (x1 - x2) / 2;
+  const dy = (y1 - y2) / 2;
+  const x1p = cos * dx + sin * dy;
+  const y1p = -sin * dx + cos * dy;
+  const lambda = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
+  if (lambda > 1) {
+    rx *= Math.sqrt(lambda);
+    ry *= Math.sqrt(lambda);
+  }
+  const num = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
+  const den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
+  const coef = (large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, num / den));
+  const cxp = (coef * rx * y1p) / ry;
+  const cyp = (-coef * ry * x1p) / rx;
+  const cx = cos * cxp - sin * cyp + (x1 + x2) / 2;
+  const cy = sin * cxp + cos * cyp + (y1 + y2) / 2;
+  const angle = (ux: number, uy: number, vx: number, vy: number) =>
+    Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+  const a0 = angle(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry);
+  let da = angle(
+    (x1p - cxp) / rx,
+    (y1p - cyp) / ry,
+    (-x1p - cxp) / rx,
+    (-y1p - cyp) / ry,
+  );
+  if (!sweep && da > 0) {
+    da -= 2 * Math.PI;
+  } else if (sweep && da < 0) {
+    da += 2 * Math.PI;
+  }
+  const n = Math.max(1, Math.ceil(Math.abs(da) / (Math.PI / 2) - 1e-9));
+  const step = da / n;
+  const k = (4 / 3) * Math.tan(step / 4);
+  const pt = (a: number): Vec => {
+    const ex = rx * Math.cos(a);
+    const ey = ry * Math.sin(a);
+    return [cos * ex - sin * ey + cx, sin * ex + cos * ey + cy];
+  };
+  const dpt = (a: number): Vec => {
+    const ex = -rx * Math.sin(a);
+    const ey = ry * Math.cos(a);
+    return [cos * ex - sin * ey, sin * ex + cos * ey];
+  };
+  for (let i = 0; i < n; i++) {
+    const t0 = a0 + i * step;
+    const t1 = t0 + step;
+    const p0 = pt(t0);
+    const p1 = pt(t1);
+    const d0 = dpt(t0);
+    const d1 = dpt(t1);
+    b.cubicTo(
+      p0[0] + k * d0[0],
+      Y(p0[1] + k * d0[1]),
+      p1[0] - k * d1[0],
+      Y(p1[1] - k * d1[1]),
+      p1[0],
+      Y(p1[1]),
+    );
+  }
+}
+
+/** Serializes a path as SVG path data, rounding to `digits` decimals. */
+export function toSvgPath(path: Path, digits = 3): string {
+  const f = 10 ** digits;
+  const r = (v: number) => String(Math.round(v * f) / f);
+  const parts: string[] = [];
+  for (const sub of path) {
+    const p = sub.pts;
+    parts.push(`M${r(p[0]!)} ${r(p[1]!)}`);
+    for (let i = 2; i + 5 < p.length; i += 6) {
+      parts.push(
+        `C${r(p[i]!)} ${r(p[i + 1]!)} ${r(p[i + 2]!)} ${r(p[i + 3]!)} ${r(p[i + 4]!)} ${r(p[i + 5]!)}`,
+      );
+    }
+    if (sub.closed) {
+      parts.push("Z");
+    }
+  }
+  return parts.join("");
+}
+
+/** True when every coordinate of a path is a finite number. */
+export function isFinitePath(path: Path): boolean {
+  return path.every((sub) => sub.pts.every((v) => Number.isFinite(v)));
+}
+
+// ----- Length and trimming --------------------------------------------------
+
+/** The approximate arc length of one cubic segment. */
+function segmentLength(p: readonly number[], i: number): number {
+  // Gauss-Legendre quadrature over the speed |B'(t)|, five points.
+  const x0 = p[i - 2]!;
+  const y0 = p[i - 1]!;
+  const x1 = p[i]!;
+  const y1 = p[i + 1]!;
+  const x2 = p[i + 2]!;
+  const y2 = p[i + 3]!;
+  const x3 = p[i + 4]!;
+  const y3 = p[i + 5]!;
+  let sum = 0;
+  for (const [t, w] of GAUSS_5) {
+    const u = 1 - t;
+    const dx =
+      3 * u * u * (x1 - x0) + 6 * u * t * (x2 - x1) + 3 * t * t * (x3 - x2);
+    const dy =
+      3 * u * u * (y1 - y0) + 6 * u * t * (y2 - y1) + 3 * t * t * (y3 - y2);
+    sum += w * Math.hypot(dx, dy);
+  }
+  return sum;
+}
+
+const GAUSS_5: readonly (readonly [number, number])[] = [
+  [0.5, 0.2844444444444444],
+  [0.5 - 0.2692346550528416, 0.2393143352496832],
+  [0.5 + 0.2692346550528416, 0.2393143352496832],
+  [0.5 - 0.453089922969332, 0.1184634425280945],
+  [0.5 + 0.453089922969332, 0.1184634425280945],
+];
+
+export function pathLength(path: Path): number {
+  let total = 0;
+  for (const sub of path) {
+    for (let i = 2; i + 5 < sub.pts.length; i += 6) {
+      total += segmentLength(sub.pts, i);
+    }
+  }
+  return total;
+}
+
+/**
+ * The first `t` of a path by arc length, for drawing a stroke on.
+ * Subpaths are drawn in order, and a closed subpath stays open until it
+ * is complete.
+ */
+export function trimPath(path: Path, t: number): Path {
+  if (t >= 1) {
+    return path;
+  }
+  if (t <= 0) {
+    return [];
+  }
+  let remaining = pathLength(path) * t;
+  const out: Subpath[] = [];
+  for (const sub of path) {
+    const p = sub.pts;
+    const pts = [p[0]!, p[1]!];
+    for (let i = 2; i + 5 < p.length; i += 6) {
+      const len = segmentLength(p, i);
+      if (len <= remaining) {
+        pts.push(p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!, p[i + 4]!, p[i + 5]!);
+        remaining -= len;
+        continue;
+      }
+      const head = splitCubic(p, i, len === 0 ? 0 : remaining / len)[0];
+      pts.push(...head);
+      out.push({ closed: false, pts });
+      return out;
+    }
+    out.push(sub);
+  }
+  return out;
+}
+
+/**
+ * Splits the cubic segment starting at index `i - 2` at parameter `t`,
+ * returning the six trailing numbers of each half.
+ */
+export function splitCubic(
+  p: readonly number[],
+  i: number,
+  t: number,
+): [number[], number[]] {
+  const x0 = p[i - 2]!;
+  const y0 = p[i - 1]!;
+  const x1 = p[i]!;
+  const y1 = p[i + 1]!;
+  const x2 = p[i + 2]!;
+  const y2 = p[i + 3]!;
+  const x3 = p[i + 4]!;
+  const y3 = p[i + 5]!;
+  const ax = x0 + (x1 - x0) * t;
+  const ay = y0 + (y1 - y0) * t;
+  const bx = x1 + (x2 - x1) * t;
+  const by = y1 + (y2 - y1) * t;
+  const cx = x2 + (x3 - x2) * t;
+  const cy = y2 + (y3 - y2) * t;
+  const dx = ax + (bx - ax) * t;
+  const dy = ay + (by - ay) * t;
+  const ex = bx + (cx - bx) * t;
+  const ey = by + (cy - by) * t;
+  const fx = dx + (ex - dx) * t;
+  const fy = dy + (ey - dy) * t;
+  return [
+    [ax, ay, dx, dy, fx, fy],
+    [ex, ey, cx, cy, x3, y3],
+  ];
+}
+
+/** The point at parameter `t` along the arc length of a path. */
+export function pointAt(path: Path, t: number): Vec | null {
+  const trimmed = trimPath(path, Math.max(0, Math.min(1, t)));
+  const last = trimmed[trimmed.length - 1];
+  if (last === undefined) {
+    const first = path[0];
+    return first === undefined ? null : [first.pts[0]!, first.pts[1]!];
+  }
+  const p = last.pts;
+  return [p[p.length - 2]!, p[p.length - 1]!];
+}

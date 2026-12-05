@@ -1,0 +1,211 @@
+/**
+ * Points, affine matrices and boxes in scene coordinates.
+ *
+ * Scene space is y-up with its origin at the centre of the frame. The
+ * logical frame is 16 units wide and 9 tall, whatever the viewport.
+ */
+
+/** A point or vector `[x, y]`. */
+export type Vec = readonly [number, number];
+
+/**
+ * An affine matrix `[a, b, c, d, e, f]`, mapping `(x, y)` to
+ * `(a x + c y + e, b x + d y + f)`, the same layout SVG uses.
+ */
+export type Matrix = readonly [number, number, number, number, number, number];
+
+/** An axis-aligned box. Empty boxes have `x0 > x1`. */
+export interface Box {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+/** The logical frame's width in scene units. */
+export const FRAME_WIDTH = 16;
+
+/** The logical frame's height in scene units. */
+export const FRAME_HEIGHT = 9;
+
+/** The frame as a box centred on the origin. */
+export const FRAME: Box = {
+  x0: -FRAME_WIDTH / 2,
+  y0: -FRAME_HEIGHT / 2,
+  x1: FRAME_WIDTH / 2,
+  y1: FRAME_HEIGHT / 2,
+};
+
+export const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
+
+export const EMPTY_BOX: Box = {
+  x0: Infinity,
+  y0: Infinity,
+  x1: -Infinity,
+  y1: -Infinity,
+};
+
+/** Returns the product `m · n`, which applies `n` first and then `m`. */
+export function multiply(m: Matrix, n: Matrix): Matrix {
+  return [
+    m[0] * n[0] + m[2] * n[1],
+    m[1] * n[0] + m[3] * n[1],
+    m[0] * n[2] + m[2] * n[3],
+    m[1] * n[2] + m[3] * n[3],
+    m[0] * n[4] + m[2] * n[5] + m[4],
+    m[1] * n[4] + m[3] * n[5] + m[5],
+  ];
+}
+
+export function translate(x: number, y: number): Matrix {
+  return [1, 0, 0, 1, x, y];
+}
+
+export function scale(sx: number, sy: number = sx): Matrix {
+  return [sx, 0, 0, sy, 0, 0];
+}
+
+/** A counter-clockwise rotation by `radians`, as scene space is y-up. */
+export function rotate(radians: number): Matrix {
+  const c = Math.cos(radians);
+  const s = Math.sin(radians);
+  return [c, s, -s, c, 0, 0];
+}
+
+export function apply(m: Matrix, x: number, y: number): Vec {
+  return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+}
+
+export function invert(m: Matrix): Matrix {
+  const det = m[0] * m[3] - m[1] * m[2];
+  if (det === 0) {
+    throw new RangeError("matrix is singular");
+  }
+  const a = m[3] / det;
+  const b = -m[1] / det;
+  const c = -m[2] / det;
+  const d = m[0] / det;
+  return [a, b, c, d, -(a * m[4] + c * m[5]), -(b * m[4] + d * m[5])];
+}
+
+/**
+ * The components of an affine matrix, as translation, rotation, scale
+ * and shear. Interpolating these, rather than the six entries, makes a
+ * rotating object turn rather than collapse through zero.
+ */
+export interface Decomposed {
+  readonly tx: number;
+  readonly ty: number;
+  readonly rotation: number;
+  readonly sx: number;
+  readonly sy: number;
+  readonly shear: number;
+}
+
+export function decompose(m: Matrix): Decomposed {
+  const [a, b, c, d, e, f] = m;
+  const sx = Math.hypot(a, b);
+  const rotation = Math.atan2(b, a);
+  const cos = Math.cos(-rotation);
+  const sin = Math.sin(-rotation);
+  // Undo the rotation to read the shear and the y scale.
+  const c1 = cos * c - sin * d;
+  const d1 = sin * c + cos * d;
+  const sy = d1;
+  const shear = sy === 0 ? 0 : c1 / sy;
+  return { tx: e, ty: f, rotation, sx, sy, shear };
+}
+
+export function compose(p: Decomposed): Matrix {
+  return multiply(multiply(translate(p.tx, p.ty), rotate(p.rotation)), [
+    p.sx,
+    0,
+    p.shear * p.sy,
+    p.sy,
+    0,
+    0,
+  ]);
+}
+
+/** The mean scale a matrix applies to lengths. */
+export function meanScale(m: Matrix): number {
+  return Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
+}
+
+export function isEmpty(box: Box): boolean {
+  return box.x0 > box.x1 || box.y0 > box.y1;
+}
+
+export function union(a: Box, b: Box): Box {
+  return {
+    x0: Math.min(a.x0, b.x0),
+    y0: Math.min(a.y0, b.y0),
+    x1: Math.max(a.x1, b.x1),
+    y1: Math.max(a.y1, b.y1),
+  };
+}
+
+export function intersects(a: Box, b: Box): boolean {
+  return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+
+/** The area two boxes share, 0 when they are disjoint. */
+export function overlapArea(a: Box, b: Box): number {
+  const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+  const h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+export function boxWidth(box: Box): number {
+  return isEmpty(box) ? 0 : box.x1 - box.x0;
+}
+
+export function boxHeight(box: Box): number {
+  return isEmpty(box) ? 0 : box.y1 - box.y0;
+}
+
+/** Maps a box through a matrix and returns the box that bounds the result. */
+export function transformBox(m: Matrix, box: Box): Box {
+  if (isEmpty(box)) {
+    return box;
+  }
+  let out = EMPTY_BOX;
+  for (const [x, y] of [
+    [box.x0, box.y0],
+    [box.x1, box.y0],
+    [box.x0, box.y1],
+    [box.x1, box.y1],
+  ] as const) {
+    const [px, py] = apply(m, x, y);
+    out = union(out, { x0: px, y0: py, x1: px, y1: py });
+  }
+  return out;
+}
+
+export function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+/** Interpolates an angle along the shorter way round. */
+export function lerpAngle(a: number, b: number, t: number): number {
+  let delta = (b - a) % (2 * Math.PI);
+  if (delta > Math.PI) {
+    delta -= 2 * Math.PI;
+  } else if (delta < -Math.PI) {
+    delta += 2 * Math.PI;
+  }
+  return a + delta * t;
+}
+
+export function lerpMatrix(m: Matrix, n: Matrix, t: number): Matrix {
+  const p = decompose(m);
+  const q = decompose(n);
+  return compose({
+    tx: lerp(p.tx, q.tx, t),
+    ty: lerp(p.ty, q.ty, t),
+    rotation: lerpAngle(p.rotation, q.rotation, t),
+    sx: lerp(p.sx, q.sx, t),
+    sy: lerp(p.sy, q.sy, t),
+    shear: lerp(p.shear, q.shear, t),
+  });
+}

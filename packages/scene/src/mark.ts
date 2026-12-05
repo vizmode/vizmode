@@ -1,0 +1,94 @@
+/**
+ * Marks: the evaluator's output. A frame is a flat list of keyed paths
+ * with paint and a transform. A renderer draws them, and a reconciler
+ * matches them between frames by key.
+ */
+
+import type { RGBA } from "./color.ts";
+import type { Box, Matrix, Vec } from "./geometry.ts";
+import type { LineCap, LineJoin } from "./element.ts";
+import type { Path } from "./path.ts";
+
+export interface Mark {
+  /** Unique in the frame: the node id, then element keys, joined by "/". */
+  readonly key: string;
+  readonly node: string;
+  /** Geometry in the mark's own coordinates. */
+  readonly path: Path;
+  /** From the mark's coordinates to scene space. */
+  readonly matrix: Matrix;
+  readonly fill: RGBA | null;
+  readonly stroke: RGBA | null;
+  /** Stroke width in scene units, unaffected by `matrix`. */
+  readonly width: number;
+  readonly dash: readonly number[] | null;
+  readonly opacity: number;
+  readonly cap: LineCap;
+  readonly join: LineJoin;
+  /** For glyphs, the text they render. Morphs match glyphs by it. */
+  readonly glyph?: string;
+  /** For text and math glyphs, the em size, for the legibility lint. */
+  readonly textSize?: number;
+  /** Drawn in screen space, ignoring the camera. */
+  readonly fixed: boolean;
+}
+
+/** Where a node ended up, and the points others may refer to. */
+export interface NodeInfo {
+  readonly id: string;
+  readonly component: string;
+  /** The layout box in scene space. */
+  readonly box: Box;
+  /** Named points in scene space: box points, the component's anchors, TeX terms. */
+  readonly anchors: Readonly<Record<string, Vec>>;
+  /** Boxes in scene space of TeX terms keyed with `\cssId`. */
+  readonly parts: Readonly<Record<string, Box>>;
+  readonly scale: number;
+  readonly fixed: boolean;
+}
+
+/** The camera, resolved to a centre, a zoom and a rotation. */
+export interface View {
+  readonly center: Vec;
+  readonly zoom: number;
+  /** Degrees. */
+  readonly rotate: number;
+}
+
+export type Severity = "error" | "warning";
+
+/**
+ * A problem found while evaluating, written for the scene's author:
+ * which node, which prop, what is wrong. Never a stack trace.
+ */
+export interface Issue {
+  readonly severity: Severity;
+  readonly node?: string;
+  readonly prop?: string;
+  readonly message: string;
+}
+
+export interface Frame {
+  readonly marks: readonly Mark[];
+  readonly nodes: ReadonlyMap<string, NodeInfo>;
+  readonly view: View;
+  readonly issues: readonly Issue[];
+  /**
+   * Settles when fonts this frame waited for have loaded. Nodes that
+   * waited are absent until then. Undefined when nothing waited.
+   */
+  readonly pending?: Promise<unknown>;
+}
+
+/** Formats an issue as one line: `node "gap": prop "frames": …`. */
+export function formatIssue(issue: Issue): string {
+  const parts: string[] = [];
+  if (issue.node !== undefined) {
+    parts.push(`node "${issue.node}"`);
+  }
+  if (issue.prop !== undefined) {
+    parts.push(`prop "${issue.prop}"`);
+  }
+  parts.push(issue.message);
+  return parts.join(": ");
+}

@@ -1,0 +1,74 @@
+# The scene evaluator
+
+`packages/scene`: library code plus scene data plus params give a frame of keyed marks. It is pure and synchronous, and has no DOM or Node APIs. Its `tsconfig` has no DOM lib and no Node types, so the compiler enforces that. Tests live in `test/`, with their own `tsconfig`.
+
+## 2026-12-05 — building it (session `03a8833d`)
+
+### Text shaping: fontkit, after opentype.js failed
+
+- **opentype.js 2.0.0.** Laying out `"AVoid To"` in Inter threw `substitutionType : 62 lookupType: 6 - substFormat: 2 is not yet supported`. Its GSUB support is incomplete, and Inter's contextual (`ccmp`) lookups use the missing format.
+- **fontkit 3.0.0.** Pure JS, with separate Node and browser builds. Measured on the bundled fonts:
+  - kerning: A–V tightened from 1413 to 1273 font units, T–o from 1322 to 1162;
+  - New Computer Modern forms the `fi` and `ffl` ligatures;
+  - JetBrains Mono forms code ligatures (`->`, `!=`);
+  - each glyph keeps the code points it came from;
+  - layout takes 9–17 ms cold.
+- **Mono ligatures are off.** I turned `calt` and `liga` off for the mono face. Code must show exactly the characters written, and an arrow for `->` misleads a reader.
+- **HarfBuzz (wasm) is the fallback** if fontkit ever falls short. It isn't needed now.
+
+### Fonts
+
+The fonts are bundled in `packages/scene/fonts` with their licence files. The New Computer Modern files used (Book, BookItalic, Bold) are under the GUST licence. The GPL'd NewCM10-Regular is deliberately not used. The machine's SF fonts can't be redistributed.
+
+| face | file |
+|---|---|
+| sans | Inter 4.1 (Regular, Italic, SemiBold, Bold), OFL |
+| serif | New Computer Modern 10, Book weight, matching MathJax's math font |
+| mono | JetBrains Mono 2.304 (Regular, Bold), OFL |
+
+### MathJax
+
+- **On-demand font files.** MathJax 4 loads the glyphs for `\mathbb`, `\mathcal`, `\mathfrak` and other alphabets from separate font files when first needed. It signals this with a "retry" error carrying a promise.
+- **Preloading.** All the on-demand files total 12 MB (`mjs/svg/dynamic`, 59 files), too much to preload for a browser. A first attempt imported the modules directly. It did not help, because MathJax must load them itself to record them as loaded.
+- **Warm-up.** Instead, the shaper typesets one warm-up formula covering the common alphabets and symbols through its own retry loop. That runs once, at about 50 ms of start-up.
+- **Rare glyphs** still throw `PendingError`. The evaluator leaves that node out, the frame carries a `pending` promise, and the host evaluates again once it settles. Evaluation stays synchronous.
+- **TeX errors.** With `formatError` set to throw, errors come back as plain messages ("Missing close brace", "Undefined control sequence \foo"). MathJax's error is not an `Error` instance, so the message is read off the object.
+- **Term keys.** Glyphs are keyed by the `\cssId` scope they sit in, then by character and occurrence (`lhs/u1d703`, `u1d703.1`). The ids also give term boxes, so `@eq.lr.bottom` can be an arrow's target.
+
+### Decisions made while building
+
+- **Marks carry local geometry plus a matrix.** The SVG writer transforms the geometry into screen space before writing it, so stroke widths don't scale with a node.
+- **Scene space** is y-up, 16 × 9 units, with the origin at the centre. The default stroke is 0.04 units and the default text size 0.42.
+- **Paint.**
+  - `color` defaults both the stroke of paths and the fill of text.
+  - `fill` and `stroke` override it.
+  - `"currentColor"` means the inherited `color`, as in SVG. Arrowheads use it.
+- **Layout.**
+  - **Layers.** A node that reads another's anchors goes in a later layer. Nodes placed against each other share a layer and are solved together by kiwi.
+  - **Unplaced nodes** stay where their component drew them. Any axis no relation fixes is pinned at 0, so a scene with no relations renders exactly as drawn.
+  - **Two relations fixing the same axis** is an error that names both. I chose that over letting Cassowary pick silently.
+- **Failures stay local.** A failing node (bad props, a throw, non-finite geometry, unknown component, param or node) becomes an issue naming the node and prop. The rest of the scene still evaluates.
+  - Unknown names get a "did you mean" suggestion. It uses edit distance that counts swapping two adjacent letters as one edit, so "lable" suggests "label".
+- **Lint.** Lint warnings cover:
+  - text under 0.2 units on screen;
+  - text overlapping other text by more than 15% of the smaller box;
+  - nodes fully or partly outside the camera.
+
+### Measured
+
+The first full scene was a title, a Plot of x², a Dot positioned by an expression over `@plot.origin`, an equation beside the plot, a note below the equation showing a param, and an arrow from the note to the equation's η term.
+
+- **Speed.** It evaluated in 56 ms cold and 1.6 ms warm (70 marks). Warm evaluation is fast enough to re-run every frame while a slider is dragged.
+- **Accuracy.** A test interpolates the drawn curve at the dot's x and checks the dot's centre lies on it. They agree within 2e-3 units. The first impression that the dot sat off the curve came from my eye, not the geometry.
+
+### What the tests found
+
+- **Keys lacked the node id.** Mark keys didn't start with the node id (`tex/b/2` rather than `eq/tex/b/2`), so two nodes could produce the same key. Fixed; keys are now unique across the frame.
+- **A recursive helper.** A mechanical rename turned the typed attribute helper into a call to itself (stack overflow). Caught by the tests; fixed.
+- **Two test expectations were mine and wrong.** An expression that is the whole `at` prop is reported at `at`, not `at[0]`. And plain edit distance does not suggest "label" for "lable".
+
+### Not yet done
+
+- No golden snapshot suite yet. Only one scene has been checked by eye.
+- Morph alignment between paths with different numbers of segments is not written (step 5).
+- The fontkit browser build is not yet tried in a browser.
