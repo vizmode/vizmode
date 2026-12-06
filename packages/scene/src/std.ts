@@ -59,14 +59,14 @@ import {
 } from "./outline.ts";
 import { Bubble } from "./bubble.ts";
 import { Dimension } from "./dimension.ts";
-import { Bird } from "./bird.ts";
+import { ALIASES } from "./aliases.ts";
+import { Avian } from "./avian.ts";
 import { Duct } from "./duct.ts";
 import { Layers } from "./layers.ts";
 import { Magnifier } from "./magnifier.ts";
-import { Dog } from "./dog.ts";
 import { Orbit } from "./orbit.ts";
 import { Planet } from "./planet.ts";
-import { Rodent } from "./rodent.ts";
+import { Quadruped } from "./quadruped.ts";
 import { Sun } from "./sun.ts";
 import { Icon } from "./icons.ts";
 import { Image } from "./image.ts";
@@ -75,7 +75,7 @@ import { MapC } from "./map.ts";
 import { Keyboard, NumberLine, PitchClock, Staff } from "./music.ts";
 import { Person } from "./person.ts";
 import { along, linear, radial } from "./gradient.ts";
-import { Heap, Liquid, Particles, Pour, particles } from "./matter.ts";
+import { Liquid, Particles, particles } from "./matter.ts";
 import { Trail, echoes, trail } from "./trail.ts";
 import { Spans } from "./spans.ts";
 import { Table } from "./table.ts";
@@ -3550,7 +3550,8 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Toggle", Toggle],
   ["Tone", Tone],
   ["Person", Person],
-  ["Dog", Dog],
+  ["Quadruped", Quadruped],
+  ["Avian", Avian],
   ["Bubble", Bubble],
   ["Icon", Icon],
   ["Dimension", Dimension],
@@ -3558,9 +3559,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Button", Button],
   ["Trail", Trail],
   ["Particles", Particles],
-  ["Pour", Pour],
   ["Liquid", Liquid],
-  ["Heap", Heap],
   ["Spans", Spans],
   ["Page", Page],
   ["Funnel", Funnel],
@@ -3577,8 +3576,9 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Sun", Sun],
   ["Planet", Planet],
   ["Orbit", Orbit],
-  ["Bird", Bird],
-  ["Rodent", Rodent],
+  // Retired names, kept so committed stories draw as they did, and
+  // listed and taught nowhere (aliases.ts).
+  ...ALIASES,
 ]);
 
 // Where fold reads them when a caller names no library; see

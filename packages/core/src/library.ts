@@ -148,7 +148,9 @@ export async function compileLibrary(
   const sources: Record<string, string> = { ...(previous?.sources ?? {}) };
   const compiled: Record<string, string> = { ...(previous?.compiled ?? {}) };
   for (const [name, source] of Object.entries(changed)) {
-    if (standard.has(name)) {
+    // A retired name kept only for old stories is free to take: the
+    // session's own component shadows it from this version on.
+    if (standard.has(name) && standard.get(name)!.aliasOf === undefined) {
       errors.push(
         `library ${name}: "${name}" is a standard component; give yours another name`,
       );

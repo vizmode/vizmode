@@ -274,6 +274,14 @@ export interface IndexedFamily {
 export interface ComponentSpec<P> {
   /** One line on what the component draws, shown to authors. */
   readonly describe?: string;
+  /**
+   * The general form a retired standard component was folded into.
+   * It is kept under its old name so the stories that used it draw as
+   * they did, and resolves like any other component; but nothing that
+   * lists or teaches components names it, and a session may take the
+   * name for a component of its own.
+   */
+  readonly aliasOf?: string;
   readonly props: z.ZodType<P>;
   /**
    * Props whose values name other nodes, such as a connector's ends. The
@@ -519,6 +527,16 @@ export function isComponent(v: unknown): v is Component {
 
 /** Components by name: the standard library plus the session's own. */
 export type Library = ReadonlyMap<string, Component>;
+
+/**
+ * The names a library offers: every component but the retired ones
+ * kept only so old stories still draw (`aliasOf`).
+ */
+export function offered(library: Library): string[] {
+  return [...library]
+    .filter(([, c]) => c.aliasOf === undefined)
+    .map(([n]) => n);
+}
 
 let standard: Library = new Map();
 
