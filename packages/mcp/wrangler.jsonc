@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The harness that will grow into vizmode-mcp. For now it only loads
+  // the engine, rasterizer and compiler isolates and runs jobs in them,
+  // under wrangler dev; nothing here is deployed.
+  "name": "vizmode-mcp",
+  "main": "src/harness.ts",
+  "compatibility_date": "2026-11-20",
+  "worker_loaders": [{ "binding": "LOADER" }],
+  "rules": [
+    { "type": "Text", "globs": ["**/*.isolate.js"], "fallthrough": false },
+    {
+      "type": "Data",
+      "globs": ["**/*.ttf", "**/*.otf", "**/*.wasm.bin"],
+      "fallthrough": false,
+    },
+  ],
+}

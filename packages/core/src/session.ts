@@ -11,35 +11,43 @@ import type {
   Library,
   Line,
   ParamDef,
+  Player,
   PlayMode,
   Scene,
 } from "@vizmode/scene";
 import {
   BeatError,
   EMPTY_SCENE,
-  Player,
   SCENE_TRANSITION,
   describeStep,
   isClock,
   isSay,
-  timingFromAlignment,
   STANDARD_COMPONENTS,
   evaluateScene,
   findBeatWord,
   foldBeat,
   formatIssue,
-  frameToSvg,
   suggest,
-  wordsOf,
 } from "@vizmode/scene";
 import { checkBeatShape } from "./beat-shape.ts";
-import type { Tile } from "./film.ts";
-import { contactSheet, sheetColumns } from "./film.ts";
+import type {
+  DrawJob,
+  DrawTile,
+  Drawing,
+  Engine,
+  JobChapter,
+  Libraries,
+} from "./engine.ts";
+import { inProcessEngine, playerOf } from "./engine.ts";
+import { sheetColumns } from "./film.ts";
 import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host } from "./host.ts";
 import { snapshot } from "./snapshot.ts";
 import { compileLibrary, resolveEdits } from "./library.ts";
-import { settle, validateStates, warningsAt } from "./validate.ts";
+import { warningsAt } from "./validate.ts";
+
+// Kept here for the modules that import it from the session.
+export { drawn } from "./engine.ts";
 
 /** One narration line of a committed beat, and its audio once spoken. */
 export interface LineEntry {
@@ -398,11 +406,14 @@ export class Session {
   readonly record: SessionRecord;
   readonly #libraries = new Map<number, Library>();
   readonly #speech = new Map<string, Promise<void>>();
+  /** Where checks and pictures are evaluated; see engine.ts. */
+  readonly #engine: Engine;
   #queue: Promise<unknown> = Promise.resolve();
 
   private constructor(host: Host, record: SessionRecord) {
     this.host = host;
     this.record = record;
+    this.#engine = host.engine ?? inProcessEngine(host.shaper);
   }
 
   static async open(id: string, host: Host): Promise<Session> {
@@ -501,30 +512,42 @@ export class Session {
         player.push({ id: "check", beat: v.beat, library: v.library });
         const last = player.length - 1;
         const clocks = player.clocks(last, player.schedule(last).duration);
-        const end = (params: Readonly<Record<string, number | boolean>>) =>
-          settle(v.folded.end, v.library, this.host.shaper, {
-            params: { ...clocks, ...params },
-          });
-        const frame = await end({});
+        const end = (
+          params: Readonly<Record<string, number | boolean>>,
+          label?: string,
+        ): DrawTile => ({
+          state: v.folded.end,
+          library: v.version,
+          params: { ...clocks, ...params },
+          ...(label === undefined ? {} : { label }),
+        });
+        const libraries = this.#jobLibraries(v.fresh);
+        const drawing = await this.#engine.draw(
+          { tiles: [end({})], width: options.width ?? 1280 },
+          libraries,
+        );
         if (sweep === undefined) {
-          const png = await this.host.rasterizer.png(
-            frameToSvg(frame, { width: options.width ?? 1280 }),
-          );
+          const png = await this.host.rasterizer.png(drawing.svg);
           return { ok: true, warnings: v.warnings, png };
         }
         const tiles = sweepTiles(sweep, beatParams(v.folded));
         if ("errors" in tiles) {
           return { ok: false, errors: tiles.errors, warnings: v.warnings };
         }
+        const sheet = await this.#engine.draw(
+          {
+            tiles: tiles.tiles.map((t) => end(t.params, t.label)),
+            width: 1600,
+            columns: sheetColumns(tiles.tiles.length),
+          },
+          libraries,
+        );
         // What only some values show, said once with every value that
         // shows it; what the beat's own end shows is already reported.
-        const had = new Set(frame.issues.map(formatIssue));
+        const had = new Set(drawing.issues[0]!.map(formatIssue));
         const found = new Map<string, string[]>();
-        const sheet: Tile[] = [];
-        for (const tile of tiles.tiles) {
-          const f = await end(tile.params);
-          sheet.push({ frame: f, label: tile.label });
-          for (const issue of f.issues) {
+        tiles.tiles.forEach((tile, i) => {
+          for (const issue of sheet.issues[i]!) {
             const line =
               issue.severity === "error"
                 ? `it fails to draw: ${formatIssue(issue)}`
@@ -533,19 +556,14 @@ export class Session {
               found.set(line, [...(found.get(line) ?? []), tile.label]);
             }
           }
-        }
-        const svg = contactSheet(
-          sheet,
-          { width: 1600, columns: sheetColumns(sheet.length) },
-          this.host.shaper,
-        );
+        });
         return {
           ok: true,
           warnings: [
             ...v.warnings,
             ...[...found].map(([line, at]) => `at ${at.join("; ")}: ${line}`),
           ],
-          png: await this.host.rasterizer.png(svg),
+          png: await this.host.rasterizer.png(sheet.svg),
           sweep: tiles.tiles.map((t) => t.label),
         };
       } catch (err) {
@@ -633,7 +651,10 @@ export class Session {
     const library = this.#libraryOf(version, fresh);
     const folded = foldBeat(this.#sceneBefore(index), beat, library);
     const errors = folded.issues.map((i) => i.message);
-    const checked = await validateStates(folded, library, this.host.shaper);
+    const checked = await this.#engine.validate(
+      { folded, library: version },
+      this.#jobLibraries(fresh),
+    );
     errors.push(...checked.errors);
     const own = replaced?.id ?? `b${this.record.beats.length + 1}`;
     errors.push(...this.#checkPoster(posterOf(body), own, folded));
@@ -725,9 +746,10 @@ export class Session {
       const library = this.#libraryOf(v, fresh);
       const folded = foldBeat(scene, entry.beat, library);
       const own = folded.issues.map((i) => i.message);
-      const checked = await validateStates(folded, library, shaper, {
-        playOrder: "warning",
-      });
+      const checked = await this.#engine.validate(
+        { folded, library: v, playOrder: "warning" },
+        this.#jobLibraries(fresh),
+      );
       own.push(...checked.errors);
       warnings.push(
         ...checked.warnings
@@ -848,6 +870,48 @@ export class Session {
       fresh.find((f) => f.version.version === version)?.library ??
       this.library(version)
     );
+  }
+
+  /** The library versions an engine job may name, planned ones included. */
+  #jobLibraries(fresh: readonly Fresh[] = []): Libraries {
+    return {
+      library: (version) => this.#libraryOf(version, fresh),
+      compiled: (version) =>
+        (
+          fresh.find((f) => f.version.version === version)?.version ??
+          this.#stored(version)
+        ).compiled,
+    };
+  }
+
+  /** The first `count` committed beats, as a draw job places moments. */
+  #chapters(count: number): JobChapter[] {
+    return this.record.beats.slice(0, count).map((entry) => ({
+      id: entry.id,
+      beat: entry.beat,
+      library: entry.library,
+      lines: entry.lines,
+    }));
+  }
+
+  /**
+   * Draws tiles of committed beats as SVG, given every beat up to the
+   * latest one a moment tile is placed in.
+   */
+  #draw(
+    tiles: readonly DrawTile[],
+    layout: { readonly width: number; readonly columns?: number },
+  ): Promise<Drawing> {
+    const reach = Math.max(
+      0,
+      ...tiles.map((t) => ("chapter" in t ? t.chapter + 1 : 0)),
+    );
+    const job: DrawJob = {
+      ...(reach === 0 ? {} : { chapters: this.#chapters(reach) }),
+      tiles,
+      ...layout,
+    };
+    return this.#engine.draw(job, this.#jobLibraries());
   }
 
   async #submit(input: unknown): Promise<SubmitResult> {
@@ -1333,13 +1397,11 @@ export class Session {
    */
   async frame(options: FrameOptions = {}): Promise<Still> {
     if (options.sweep === undefined) {
-      const { frame, label } = await this.#still(options);
-      return {
-        png: await this.host.rasterizer.png(
-          frameToSvg(frame, { width: options.width ?? 1280 }),
-        ),
-        label,
-      };
+      const { tile, label } = await this.#still(options);
+      const drawing = await this.#draw([tile], {
+        width: options.width ?? 1280,
+      });
+      return { png: await this.host.rasterizer.png(drawing.svg), label };
     }
     // The same sheet a check's sweep draws, of a committed beat: the
     // moment asked for, once for each combination of values.
@@ -1349,7 +1411,7 @@ export class Session {
     if ("errors" in tiles) {
       throw new Error(tiles.errors.join("\n"));
     }
-    const sheet: Tile[] = [];
+    const sheet: DrawTile[] = [];
     let moment = "";
     for (const tile of tiles.tiles) {
       const { sweep: _, ...one } = options;
@@ -1359,22 +1421,25 @@ export class Session {
         params: { ...options.params, ...tile.params },
       });
       moment ||= still.label.replace(/, with .*$/, "");
-      sheet.push({ frame: still.frame, label: tile.label });
+      sheet.push({ ...still.tile, label: tile.label });
     }
-    const svg = contactSheet(
-      sheet,
-      { width: options.width ?? 1600, columns: sheetColumns(sheet.length) },
-      this.host.shaper,
-    );
+    const drawing = await this.#draw(sheet, {
+      width: options.width ?? 1600,
+      columns: sheetColumns(sheet.length),
+    });
     return {
-      png: await this.host.rasterizer.png(svg),
+      png: await this.host.rasterizer.png(drawing.svg),
       label: `${moment}${withParams(options.params)}, at each of ${tiles.tiles.map((t) => t.label).join("; ")}`,
     };
   }
 
+  /**
+   * The still a frame shows, as a tile to draw, and the words that say
+   * which moment it is.
+   */
   async #still(
     options: FrameOptions,
-  ): Promise<{ frame: Frame; label: string }> {
+  ): Promise<{ tile: DrawTile; label: string }> {
     const overridden = withParams(options.params);
     if (options.at !== undefined) {
       if (options.step !== undefined) {
@@ -1393,15 +1458,12 @@ export class Session {
       const readings = clockReadings(params, defs);
       const player = this.player();
       const t = momentOf(options.at, folded, player, index, "at");
-      const frame = await drawn(() =>
-        player.frame(index, t, "alone", params, undefined, readings),
-      );
       const schedule = player.schedule(index);
       const estimated = schedule.lines.every((l) => l.spoken)
         ? ""
         : ", timed by an estimate until its narration has audio";
       return {
-        frame,
+        tile: { chapter: index, t, mode: "alone", params, readings },
         label: `${entry.id} at "${options.at}" (${t.toFixed(2)} s of ${schedule.duration.toFixed(2)} s${estimated})${overridden}`,
       };
     }
@@ -1433,9 +1495,7 @@ export class Session {
       state.params,
       index >= 0 ? this.record.beats[index]!.id : "the empty scene",
     );
-    const library = this.library(
-      index >= 0 ? this.record.beats[index]!.library : 0,
-    );
+    const library = index >= 0 ? this.record.beats[index]!.library : 0;
     // Clocks read as at the moment the still shows: the step done, or
     // the beat's end, unless the params give a clock its reading.
     let clocks: Record<string, number> = {};
@@ -1448,13 +1508,8 @@ export class Session {
           : player.stepTime(index, options.step - 1),
       );
     }
-    const frame = await drawn(() =>
-      evaluateScene(state, library, this.host.shaper, {
-        params: { ...clocks, ...params },
-      }),
-    );
     return {
-      frame,
+      tile: { state, library, params: { ...clocks, ...params } },
       label,
     };
   }
@@ -1508,21 +1563,15 @@ export class Session {
         times.push(from + ((to - from) * i) / (n - 1));
       }
     }
-    const tiles: Tile[] = [];
-    for (const t of times) {
-      const frame = await drawn(() =>
-        player.frame(index, t, mode, params, undefined, readings),
-      );
-      tiles.push({ frame, label: tileLabel(t, frame.caption) });
-    }
-    const columns = options.columns ?? sheetColumns(times.length);
-    const svg = contactSheet(
-      tiles,
-      { width: options.width ?? 1600, columns },
-      this.host.shaper,
+    const drawing = await this.#draw(
+      times.map((t) => ({ chapter: index, t, mode, params, readings })),
+      {
+        width: options.width ?? 1600,
+        columns: options.columns ?? sheetColumns(times.length),
+      },
     );
     return {
-      png: await this.host.rasterizer.png(svg),
+      png: await this.host.rasterizer.png(drawing.svg),
       beat: entry.id,
       mode,
       duration,
@@ -1573,24 +1622,11 @@ export class Session {
    * default, and the narration timing known so far.
    */
   player(count: number = this.record.beats.length): Player {
-    const player = new Player(this.host.shaper);
-    for (const entry of this.record.beats.slice(0, count)) {
-      player.push({
-        id: entry.id,
-        beat: entry.beat,
-        library: this.library(entry.library),
-      });
-      for (const line of entry.lines) {
-        if (line.alignment !== undefined) {
-          player.setTiming(
-            entry.id,
-            line.id,
-            timingFromAlignment(line.text, line.alignment),
-          );
-        }
-      }
-    }
-    return player;
+    return playerOf(
+      this.#chapters(count),
+      (version) => this.library(version),
+      this.host.shaper,
+    );
   }
 
   /** Records something a viewer did. */
@@ -1847,38 +1883,6 @@ function sweepTiles(
     );
   }
   return { tiles };
-}
-
-/**
- * Draws until the fonts and math a frame needs have loaded, so a
- * picture never lacks a glyph that was still on its way.
- */
-export async function drawn<F extends { readonly pending?: Promise<unknown> }>(
-  draw: () => F,
-): Promise<F> {
-  let frame = draw();
-  for (let tries = 0; frame.pending !== undefined && tries < 5; tries++) {
-    await frame.pending;
-    frame = draw();
-  }
-  return frame;
-}
-
-/** A film tile's label: its time, and the line and word being spoken. */
-function tileLabel(
-  t: number,
-  caption: { line: string; text: string; word: number } | null,
-): string {
-  const time = `${t.toFixed(2)} s`;
-  if (caption === null) {
-    return time;
-  }
-  // The caption counts words as anchors do, so find the word the same
-  // way rather than splitting on spaces, which counts a dash as a word.
-  const w = wordsOf(caption.text)[caption.word];
-  return w === undefined
-    ? time
-    : `${time} · ${caption.line} · ${caption.text.slice(w.start, w.end)}`;
 }
 
 /** A library version made while planning a commit, not yet stored. */

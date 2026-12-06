@@ -5,5 +5,6 @@ packages:
 allowBuilds:
   esbuild: true
   "@resvg/resvg-js": true
+  workerd: true
 minimumReleaseAgeExclude:
   - lucide-react@1.88.0
