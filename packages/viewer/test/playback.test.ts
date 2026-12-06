@@ -4,7 +4,8 @@ import type { BeatEntry, ViewerEvent } from "@vizmode/core";
 import type { Beat } from "@vizmode/scene";
 import { Player } from "@vizmode/scene";
 import { testShaper } from "../../scene/test/fixtures.ts";
-import type { Narration } from "../src/audio.ts";
+import type { Narration, Sounding } from "../src/audio.ts";
+import type { PlayState } from "../src/playback.ts";
 import { Playback } from "../src/playback.ts";
 import type { Renderer } from "../src/renderer.ts";
 import type { Source } from "../src/source.ts";
@@ -28,13 +29,13 @@ function harness() {
   const clock = { now: 0 };
   const narration = {
     now: () => clock.now,
-    play: () => Promise.resolve(),
+    play: (): Promise<Sounding | null> => Promise.resolve(null),
     stop: () => undefined,
     load: () => Promise.resolve(),
     ready: () => Promise.resolve(),
     settled: () => true,
     muted: false,
-  } as unknown as Narration;
+  };
   const drawn: number[] = [];
   const renderer = {
     draw: (marks: readonly unknown[]) => drawn.push(marks.length),
@@ -42,12 +43,22 @@ function harness() {
   const sent: Omit<ViewerEvent, "at">[] = [];
   const source = { send: (e) => sent.push(e) } as Partial<Source> as Source;
   const positions: number[] = [];
-  const p = new Playback(new Player(shaper), narration, renderer, source, {
-    caption: () => undefined,
-    status: () => undefined,
-    chapter: () => undefined,
-    position: (t) => positions.push(t),
-  });
+  const states: PlayState[] = [];
+  const p = new Playback(
+    new Player(shaper),
+    narration as unknown as Narration,
+    renderer,
+    source,
+    {
+      caption: () => undefined,
+      status: () => undefined,
+      chapter: () => undefined,
+      position: (t, _total, state) => {
+        positions.push(t);
+        states.push(state);
+      },
+    },
+  );
   // No narration to wait for: the beats have no audio, and say so.
   p.speech = false;
   const tick = () => {
@@ -57,7 +68,7 @@ function harness() {
       f(0);
     }
   };
-  return { p, clock, drawn, sent, positions, tick };
+  return { p, clock, drawn, sent, positions, states, tick, narration };
 }
 
 /** A committed turn, long enough ago that no narration is awaited. */
@@ -116,7 +127,11 @@ void suite("Playback, when turns are edited", () => {
     assert.deepEqual(r, { edited: 1, idle: false });
     await settle();
     tick();
-    assert.equal(positions.at(-1), 0, "back at the start");
+    assert.equal(
+      positions.at(-1),
+      p.timeline().spans[1]!.start,
+      "back at the start",
+    );
     assert.ok(p.playing);
     assert.equal(p.entries[1], B2_FIXED);
     assert.equal(p.player.schedule(1).lines[0]!.text, "It moves up instead.");
@@ -139,7 +154,7 @@ void suite("Playback, when turns are edited", () => {
     p.replace([{ entry: B2_FIXED, library: undefined }]);
     tick();
     assert.ok(p.paused);
-    assert.equal(positions.at(-1), 0);
+    assert.equal(positions.at(-1), p.timeline().spans[1]!.start);
   });
 
   void test("a view at rest reports the edit as idle, and later turns start from it", () => {
@@ -202,5 +217,172 @@ void suite("Playback, when turns are edited", () => {
       sent.map((e) => `${e.kind} ${e.beat}`),
       ["play b1", "ended b1"],
     );
+  });
+});
+
+/** A third turn that opens a new scene, so it has a cut in sequence. */
+const B3 = entry("b3", {
+  scene: { name: "next", transition: "cut" },
+  script: [
+    { say: "A new scene, with a square." },
+    { add: { id: "sq", use: "Box", props: { at: [0, 0] } } },
+  ],
+});
+
+void suite("Playback, on the story's timeline", () => {
+  void test("lays out every turn, the scene's cut included", () => {
+    const { p } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    p.add(B3, undefined);
+    const tl = p.timeline();
+    assert.equal(tl.spans.length, 3);
+    assert.equal(tl.spans[1]!.start, p.duration(0));
+    assert.equal(
+      tl.spans[2]!.cut,
+      p.player.duration(2, "sequence") - p.player.duration(2, "alone"),
+    );
+    assert.ok(tl.spans[2]!.cut > 0 && tl.spans[2]!.scene);
+    assert.equal(tl.total, tl.spans[2]!.end);
+  });
+
+  void test("a seek while playing plays on from that moment of another turn", async () => {
+    const { p, clock, sent, positions, states, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    await p.play(0, 1);
+    clock.now = 0.5;
+    tick();
+    const target = p.timeline().spans[1]!.start + 1;
+    p.seek(target);
+    await settle();
+    tick();
+    assert.equal(p.current, 1);
+    assert.ok(p.playing);
+    assert.ok(Math.abs(positions.at(-1)! - target) < 1e-9);
+    assert.equal(states.at(-1), "playing");
+    assert.deepEqual(
+      sent.filter((e) => e.kind === "play").map((e) => e.beat),
+      ["b1", "b2"],
+    );
+  });
+
+  void test("a seek while at rest rests there, and play goes on through the story", async () => {
+    const { p, clock, positions, states, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    p.hold(1);
+    tick();
+    assert.equal(states.at(-1), "ended");
+    p.seek(1);
+    tick();
+    assert.equal(p.current, 0);
+    assert.ok(p.paused);
+    assert.equal(positions.at(-1), 1);
+    assert.equal(states.at(-1), "paused");
+    p.resume();
+    clock.now = p.duration(0) + 0.5;
+    tick();
+    assert.equal(p.current, 1, "played on into the next turn");
+    assert.ok(p.playing);
+  });
+
+  void test("the story's end rests at the last turn's end, ready to replay", () => {
+    const { p, positions, states, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    p.hold(0);
+    p.seek(p.timeline().total);
+    tick();
+    assert.equal(p.current, 1);
+    assert.equal(p.paused, false);
+    assert.equal(states.at(-1), "ended");
+    assert.equal(positions.at(-1), p.timeline().total);
+  });
+
+  void test("a run started from a seek stops where the limit says", async () => {
+    const { p, clock, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    // As in a view pinned to b1: the turns up to it play on to it only.
+    p.limit = () => 0;
+    p.hold(0);
+    p.seek(0.5);
+    p.resume();
+    clock.now = p.duration(0) + 0.5;
+    tick();
+    assert.equal(p.playing, false);
+    assert.equal(p.current, 0);
+  });
+
+  void test("a seek into a scene's cut plays the cut", () => {
+    const { p, positions, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B3, undefined);
+    p.hold(0);
+    const span = p.timeline().spans[1]!;
+    p.seek(span.start + span.cut / 2);
+    tick();
+    assert.equal(p.current, 1);
+    assert.ok(Math.abs(positions.at(-1)! - (span.start + span.cut / 2)) < 1e-9);
+  });
+});
+
+void suite("Playback, reporting whether a turn was heard", () => {
+  void test("a play says it was silent, and why", async () => {
+    const { p, sent, narration } = harness();
+    p.speech = true;
+    narration.play = () =>
+      Promise.resolve({ sound: "off", why: "the player is muted" });
+    p.add(B1, undefined);
+    await p.play(0);
+    await settle();
+    assert.deepEqual(
+      sent.filter((e) => e.kind === "play"),
+      [
+        {
+          kind: "play",
+          beat: "b1",
+          sound: "off",
+          message: "the player is muted",
+        },
+      ],
+    );
+  });
+
+  void test("a session without speech has nothing to say about sound", async () => {
+    const { p, sent, narration } = harness();
+    narration.play = () => Promise.resolve({ sound: "off", why: "never" });
+    p.add(B1, undefined);
+    await p.play(0);
+    await settle();
+    assert.deepEqual(
+      sent.filter((e) => e.kind === "play"),
+      [{ kind: "play", beat: "b1" }],
+    );
+  });
+
+  void test("a turn's play goes before its end, even with its sound unknown", async () => {
+    const { p, clock, sent, narration, tick } = harness();
+    narration.play = () => new Promise<never>(() => undefined);
+    p.add(B1, undefined);
+    await p.play(0);
+    clock.now = p.duration(0) + 0.1;
+    tick();
+    assert.deepEqual(
+      sent.map((e) => `${e.kind} ${e.beat}`),
+      ["play b1", "ended b1"],
+    );
+  });
+
+  void test("a pause the viewer makes itself is not reported as the user's", async () => {
+    const { p, clock, sent, tick } = harness();
+    p.add(B1, undefined);
+    await p.play(0);
+    clock.now = 0.5;
+    tick();
+    p.pause(false);
+    assert.ok(p.paused);
+    assert.equal(sent.filter((e) => e.kind === "pause").length, 0);
   });
 });

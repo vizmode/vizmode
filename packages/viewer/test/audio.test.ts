@@ -1,0 +1,225 @@
+import assert from "node:assert/strict";
+import { beforeEach, suite, test } from "node:test";
+import { Narration } from "../src/audio.ts";
+
+/**
+ * A stand-in for the browser's AudioContext: its state set by hand, a
+ * clock moved by hand, and a record of what it decoded and started.
+ */
+class FakeContext extends EventTarget {
+  static made: FakeContext[] = [];
+  state = "suspended";
+  currentTime = 0;
+  decoded = 0;
+  readonly started: { when: number; offset: number }[] = [];
+  readonly destination = {};
+
+  constructor() {
+    super();
+    FakeContext.made.push(this);
+  }
+
+  set(state: string): void {
+    this.state = state;
+    this.dispatchEvent(new Event("statechange"));
+  }
+
+  resume(): Promise<void> {
+    if (this.state !== "closed") {
+      this.set("running");
+    }
+    return Promise.resolve();
+  }
+
+  close(): Promise<void> {
+    this.set("closed");
+    return Promise.resolve();
+  }
+
+  decodeAudioData(_bytes: ArrayBuffer): Promise<{ duration: number }> {
+    this.decoded++;
+    return Promise.resolve({ duration: 2 });
+  }
+
+  createBufferSource() {
+    const started = this.started;
+    return {
+      buffer: null as unknown,
+      connect: () => undefined,
+      start: (when: number, offset: number) => started.push({ when, offset }),
+      stop: () => undefined,
+    };
+  }
+}
+
+const page = new EventTarget();
+const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+Object.assign(globalThis, {
+  AudioContext: FakeContext,
+  window: page,
+  document: doc,
+});
+
+const SAFARI =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15";
+const CHROME =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
+
+function as(userAgent: string): void {
+  Object.defineProperty(globalThis, "navigator", {
+    value: { userAgent },
+    configurable: true,
+  });
+}
+
+/** A narration whose every line's bytes are fetched here, and counted. */
+function narration() {
+  const fetched: string[] = [];
+  const n = new Narration((key) => {
+    fetched.push(key);
+    return Promise.resolve(new ArrayBuffer(8));
+  });
+  return { n, fetched, ctx: () => FakeContext.made.at(-1)! };
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+void suite("Narration, when the audio is interrupted", () => {
+  beforeEach(() => {
+    FakeContext.made = [];
+  });
+
+  void test("in WebKit, a context suspended behind its back is replaced at the next gesture", async () => {
+    as(SAFARI);
+    const { n, fetched, ctx } = narration();
+    const interrupted: string[] = [];
+    const renewed: string[] = [];
+    n.onInterrupted((why) => interrupted.push(why));
+    n.onRenewed((why) => renewed.push(why));
+    await n.unlock();
+    const first = ctx();
+    first.currentTime = 5;
+    assert.equal(n.locked, false);
+    const played = await n.play([{ start: 4, audio: "a" }], 0);
+    assert.deepEqual(played, { sound: "on" });
+    assert.equal(first.started.length, 1);
+
+    // The machine slept: WebKit suspended the context.
+    first.set("suspended");
+    assert.deepEqual(interrupted, ["the audio output was suspended"]);
+    assert.equal(n.locked, true);
+    // Even if WebKit says it is running again, it is not trusted.
+    first.set("running");
+    assert.equal(n.locked, true);
+    // No resume without a gesture in WebKit.
+    await n.resumeQuietly();
+    assert.equal(FakeContext.made.length, 1);
+    const before = n.now();
+
+    // A click anywhere on the page.
+    page.dispatchEvent(new Event("pointerdown"));
+    await settle();
+    assert.equal(FakeContext.made.length, 2, "a fresh context");
+    assert.equal(first.state, "closed");
+    const fresh = ctx();
+    assert.equal(fresh.state, "running");
+    assert.equal(n.locked, false);
+    assert.deepEqual(renewed, ["the audio output was suspended"]);
+    // The clock carries on, so the picture does not jump.
+    assert.equal(n.now(), before);
+    // What was playing plays again in the fresh context, decoded again
+    // from the bytes already fetched.
+    assert.equal(fresh.decoded, 1);
+    assert.deepEqual(fetched, ["a"]);
+    assert.equal(fresh.started.length, 1);
+    assert.deepEqual(fresh.started[0], { when: 0, offset: 1 });
+  });
+
+  void test("in Chrome, a suspended context stays, and resumes without a gesture", async () => {
+    as(CHROME);
+    const { n, ctx } = narration();
+    const interrupted: string[] = [];
+    n.onInterrupted((why) => interrupted.push(why));
+    await n.unlock();
+    ctx().set("suspended");
+    assert.deepEqual(interrupted, []);
+    await n.resumeQuietly();
+    assert.equal(ctx().state, "running");
+    assert.equal(FakeContext.made.length, 1);
+  });
+
+  void test("WebKit's own interrupted state is an interruption anywhere", async () => {
+    as(CHROME);
+    const { n, ctx } = narration();
+    await n.unlock();
+    ctx().set("interrupted");
+    assert.equal(n.locked, true);
+    await n.unlock();
+    assert.equal(FakeContext.made.length, 2);
+    assert.equal(n.locked, false);
+  });
+
+  void test("in WebKit, a page hidden for a long while is not trusted on its return", async (t) => {
+    as(SAFARI);
+    t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+    const { n } = narration();
+    await n.unlock();
+    doc.visibilityState = "hidden";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    t.mock.timers.tick(10_000);
+    doc.visibilityState = "visible";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    assert.equal(n.locked, false, "a glance away is fine");
+    doc.visibilityState = "hidden";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    t.mock.timers.tick(120_000);
+    doc.visibilityState = "visible";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    assert.equal(n.locked, true);
+    assert.match(n.describe(), /interrupted: the page was hidden for 120 s/);
+  });
+});
+
+void suite("Narration, saying whether a chapter sounds", () => {
+  beforeEach(() => {
+    FakeContext.made = [];
+    as(CHROME);
+  });
+
+  void test("muted, it says so", async () => {
+    const { n } = narration();
+    n.muted = true;
+    assert.deepEqual(await n.play([{ start: 0, audio: "a" }], 0), {
+      sound: "off",
+      why: "the player is muted",
+    });
+  });
+
+  void test("waiting for a click, it says the browser's audio is suspended", async () => {
+    const { n } = narration();
+    const r = await n.play([{ start: 0, audio: "a" }], 0);
+    assert.equal(r?.sound, "off");
+    assert.match(r?.why ?? "", /suspended, waiting for a click/);
+  });
+
+  void test("without audio for its lines, it says the narration never arrived", async () => {
+    const { n } = narration();
+    await n.unlock();
+    assert.deepEqual(await n.play([{ start: 0, audio: undefined }], 0), {
+      sound: "off",
+      why: "its narration audio never arrived",
+    });
+  });
+
+  void test("past every line, it has nothing to say", async () => {
+    const { n, ctx } = narration();
+    await n.unlock();
+    ctx().currentTime = 10;
+    assert.equal(await n.play([{ start: 0, audio: "a" }], 0), null);
+  });
+
+  void test("describes its state for the ready report", () => {
+    const { n } = narration();
+    assert.equal(n.describe(), "suspended until a click");
+  });
+});

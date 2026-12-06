@@ -670,6 +670,7 @@ export function registerViewTools(
         value: z.union([z.number(), z.boolean()]).optional(),
         node: z.string().optional(),
         message: z.string().optional(),
+        sound: z.enum(["on", "off"]).optional(),
       }),
       _meta: hidden,
     },

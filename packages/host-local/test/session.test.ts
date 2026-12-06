@@ -262,6 +262,29 @@ export default component({
     assert.doesNotMatch(await s.snapshot(), /since you last looked/);
   });
 
+  void test("tells Claude when a turn played without sound, and why", async () => {
+    const { s } = await session();
+    await s.submit({
+      script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
+    });
+    const at = () => new Date().toISOString();
+    // A play that sounded, and one with nothing to say about sound, are
+    // the ordinary case and go unmentioned.
+    await s.receive({ kind: "play", beat: "b1", sound: "on", at: at() });
+    await s.receive({ kind: "play", beat: "b1", at: at() });
+    await s.receive({
+      kind: "play",
+      beat: "b1",
+      sound: "off",
+      message: "the browser's audio is suspended, waiting for a click",
+      at: at(),
+    });
+    assert.match(
+      await s.snapshot(),
+      /the viewer, since you last looked:\n {2}b1 played without sound: the browser's audio is suspended, waiting for a click$/,
+    );
+  });
+
   void test("renders a frame of any step of any beat", async () => {
     const { s } = await session();
     await s.submit({

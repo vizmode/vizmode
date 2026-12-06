@@ -292,7 +292,7 @@ export function describeEvents(
         out.push(`replayed ${e.beat}${after(e)}`);
         break;
       case "seek":
-        out.push(`went back to ${e.beat}${after(e)}`);
+        out.push(`went to ${e.beat}${after(e)}`);
         break;
       case "pause":
         out.push(`paused during ${e.beat}${after(e)}`);
@@ -301,6 +301,13 @@ export function describeEvents(
         out.push(`error on ${e.beat}${after(e)}: ${e.message ?? "unknown"}`);
         break;
       case "play":
+        // Claude told the user to watch and listen; a turn that played
+        // in silence is worth saying, so it can tell them why.
+        if (e.sound === "off") {
+          out.push(
+            `${e.beat} played without sound: ${e.message ?? "unknown why"}${after(e)}`,
+          );
+        }
         break;
       default:
         break;
