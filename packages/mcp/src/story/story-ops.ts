@@ -23,6 +23,7 @@ import {
   SpeechQueue,
   playedBeats,
   queuedSpeech,
+  sharedTransport,
 } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
 import { sqlMemo } from "../engine/engine-sql.ts";
@@ -188,11 +189,14 @@ export async function viewerState(
 ): Promise<Record<string, unknown>> {
   const prefs = await host.prefs?.load();
   const build = host.viewerBuild?.();
+  const events = await host.store.readEvents();
+  const transport = sharedTransport(events, record.beats);
   return {
     id: record.id,
     beats: record.beats,
     libraries: record.libraries,
-    played: playedBeats(await host.store.readEvents(), record.beats),
+    played: playedBeats(events, record.beats),
+    ...(transport === undefined ? {} : { transport }),
     speech: host.tts !== null,
     // The page downloads as HTML here; a video waits for step 5's
     // Container, so the viewer offers none.
