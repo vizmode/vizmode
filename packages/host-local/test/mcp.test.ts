@@ -133,6 +133,7 @@ void suite("vizmode serve over MCP", () => {
         name: "scene_remove_beat",
         arguments: { beat: "b2" },
       });
+
       assert.match(
         (committed.structuredContent as { viewer: string }).viewer,
         /^http:\/\/127\.0\.0\.1:\d+\/s\/mcp/,
@@ -411,6 +412,39 @@ void suite("vizmode serve over MCP", () => {
       });
       const session = (committed.structuredContent as { session: string })
         .session;
+      // Captions turned off in a view served by one process reach a view
+      // served by another: the setting is kept by the host, not the
+      // process, and the state's stamp moves with it.
+      const viewState = async (known?: string) =>
+        (
+          await b.callTool({
+            name: "scene_view_state",
+            arguments: { session, ...(known === undefined ? {} : { known }) },
+          })
+        ).structuredContent as {
+          stamp: string;
+          same?: boolean;
+          prefs?: unknown;
+        };
+      const before = await viewState();
+      await a.callTool({
+        name: "scene_view_event",
+        arguments: {
+          session,
+          kind: "prefs",
+          beat: "b1",
+          captionsOn: false,
+          muted: true,
+        },
+      });
+      const after = await viewState(before.stamp);
+      assert.notEqual(after.same, true, "the stamp moved, so views catch up");
+      assert.deepEqual(after.prefs, { captionsOn: false, muted: true });
+      // A setting is the person's, not the session's: nothing for Claude.
+      assert.doesNotMatch(
+        textOf(await a.callTool({ name: "scene_get", arguments: {} })),
+        /prefs|caption/i,
+      );
       const state = await b.callTool({
         name: "scene_view_state",
         arguments: { session },

@@ -6,7 +6,13 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { SessionRecord, SessionStore, ViewerEvent } from "@vizmode/core";
+import type {
+  PrefsStore,
+  SessionRecord,
+  SessionStore,
+  ViewerEvent,
+  ViewerPrefs,
+} from "@vizmode/core";
 
 export function sessionsDir(): string {
   return process.env.VIZMODE_HOME !== undefined
@@ -142,5 +148,40 @@ export class FileStore implements SessionStore {
       throw new Error(`bad asset key "${key}"`);
     }
     return path.join(this.dir, "assets", key);
+  }
+}
+
+/**
+ * Viewer settings in a file beside the sessions directory: one person's,
+ * shared by every view and every server process on this machine.
+ */
+export class FilePrefs implements PrefsStore {
+  readonly #file: string;
+
+  constructor(root: string = sessionsDir()) {
+    this.#file = path.join(root, "..", "prefs.json");
+  }
+
+  async load(): Promise<ViewerPrefs | null> {
+    try {
+      const raw = JSON.parse(
+        await fs.readFile(this.#file, "utf8"),
+      ) as Partial<ViewerPrefs>;
+      return typeof raw.captionsOn === "boolean" &&
+        typeof raw.muted === "boolean"
+        ? { captionsOn: raw.captionsOn, muted: raw.muted }
+        : null;
+    } catch {
+      // None saved yet, or unreadable: the viewer's own defaults stand.
+      return null;
+    }
+  }
+
+  async save(prefs: ViewerPrefs): Promise<void> {
+    await fs.mkdir(path.dirname(this.#file), { recursive: true });
+    // Written whole then renamed, so another process never reads half.
+    const tmp = `${this.#file}.${process.pid}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(prefs));
+    await fs.rename(tmp, this.#file);
   }
 }

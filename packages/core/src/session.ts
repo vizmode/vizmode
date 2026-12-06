@@ -99,7 +99,8 @@ export interface ViewerEvent {
     | "pause"
     | "seek"
     | "replay"
-    | "error";
+    | "error"
+    | "prefs";
   /** The beat the viewer was showing. */
   readonly beat: string;
   readonly at: string;
@@ -113,6 +114,9 @@ export interface ViewerEvent {
    * had none to play, as in a session without speech.
    */
   readonly sound?: "on" | "off";
+  /** On "prefs": the viewer settings the person just chose. */
+  readonly captionsOn?: boolean;
+  readonly muted?: boolean;
 }
 
 export interface SessionRecord {
@@ -209,6 +213,12 @@ export function beatsStamp(beats: readonly BeatEntry[]): string {
 
 /** What the core sends to viewers. */
 export type ViewerMessage =
+  | {
+      /** Viewer settings changed in some view: every view takes them. */
+      readonly type: "prefs";
+      readonly captionsOn: boolean;
+      readonly muted: boolean;
+    }
   | {
       readonly type: "beat";
       readonly entry: BeatEntry;
@@ -1506,6 +1516,10 @@ export class Session {
 
   /** Records something a viewer did. */
   async receive(event: ViewerEvent): Promise<void> {
+    if (event.kind === "prefs") {
+      await savePrefs(this.host, event);
+      return;
+    }
     await this.host.store.appendEvent(event);
   }
 
@@ -1966,4 +1980,28 @@ function posterLine(
   return p.chosen
     ? `poster: ${moment}\n`
     : `poster: ${moment}, the latest beat's; choose one with "story": {"poster": {"beat", "at"}} when one moment shows the story best\n`;
+}
+
+/**
+ * Keeps the viewer settings a view reports and tells every live viewer.
+ * They are the person's, not the session's, so they stay out of the
+ * session's events and out of what Claude reads.
+ */
+export async function savePrefs(
+  host: Host,
+  event: {
+    readonly captionsOn?: boolean | undefined;
+    readonly muted?: boolean | undefined;
+  },
+): Promise<void> {
+  if (
+    host.prefs === undefined ||
+    typeof event.captionsOn !== "boolean" ||
+    typeof event.muted !== "boolean"
+  ) {
+    return;
+  }
+  const prefs = { captionsOn: event.captionsOn, muted: event.muted };
+  await host.prefs.save(prefs);
+  host.channel.broadcast({ type: "prefs", ...prefs });
 }

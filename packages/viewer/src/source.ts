@@ -29,6 +29,8 @@ export interface SessionState {
   readonly playback?: Readonly<
     Record<string, { readonly played?: string; readonly ended?: string }>
   >;
+  /** Captions and sound as the person last set them in any view. */
+  readonly prefs?: { readonly captionsOn: boolean; readonly muted: boolean };
 }
 
 export interface Source {

@@ -109,10 +109,34 @@ export function startViewer(o: ViewerOptions): void {
   applyTheme();
   o.theme?.onChange(applyTheme);
   const narration = new Narration((key) => source.audio(key));
-  // Captions and sound as the user last left them, in this browser.
+  // Captions and sound as the user last left them, in this browser, until
+  // the server says how they were last set in any view.
   const prefs = loadPrefs();
   narration.muted = prefs.muted;
   store.set(prefs);
+  /** Takes the settings another view chose, or the server kept. */
+  const adoptPrefs = (p: Prefs | undefined) => {
+    if (p === undefined) {
+      return;
+    }
+    const now = store.get();
+    if (now.captionsOn !== p.captionsOn || now.muted !== p.muted) {
+      narration.muted = p.muted;
+      store.set({ captionsOn: p.captionsOn, muted: p.muted });
+      savePrefs(p);
+    }
+  };
+  /** Keeps a change here, and tells the other views through the server. */
+  const sharePrefs = (p: Prefs) => {
+    savePrefs(p);
+    const p0 = playback;
+    source.send({
+      kind: "prefs",
+      beat: p0?.entries[Math.max(0, p0.current)]?.id ?? "",
+      captionsOn: p.captionsOn,
+      muted: p.muted,
+    });
+  };
   let playback: Playback | undefined;
   const libraries = new Map<number, LibraryVersion>();
   let unlock: (() => void) | null = null;
@@ -224,12 +248,12 @@ export function startViewer(o: ViewerOptions): void {
     },
     setCaptions: (on) => {
       store.set({ captionsOn: on });
-      savePrefs({ captionsOn: on, muted: store.get().muted });
+      sharePrefs({ captionsOn: on, muted: store.get().muted });
     },
     setMuted: (muted) => {
       narration.muted = muted;
       store.set({ muted });
-      savePrefs({ captionsOn: store.get().captionsOn, muted });
+      sharePrefs({ captionsOn: store.get().captionsOn, muted });
     },
     setParam: (name, value) => {
       playback?.setParam(name, value);
@@ -347,6 +371,7 @@ export function startViewer(o: ViewerOptions): void {
     const state = await source.state();
     checkBuild(state);
     o.onStory?.(state);
+    adoptPrefs(state.prefs);
     p.speech = state.speech;
     merge(p, state);
     ready = true;
@@ -556,6 +581,7 @@ export function startViewer(o: ViewerOptions): void {
     const state = await source.state();
     checkBuild(state);
     o.onStory?.(state);
+    adoptPrefs(state.prefs);
     const m = merge(p, state);
     store.set({ turns: turnsOf(p) });
     if (pinned !== null) {
@@ -761,6 +787,10 @@ export function startViewer(o: ViewerOptions): void {
           line.alignment = m.alignment;
           p.timing(m.beat, m.line);
         }
+        break;
+      }
+      case "prefs": {
+        adoptPrefs(m);
         break;
       }
       case "reset":

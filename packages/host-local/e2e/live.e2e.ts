@@ -946,6 +946,21 @@ export default component({
       await page.waitForSelector('.transport button[aria-label="Unmute"]', {
         timeout: 10_000,
       });
+      // Another window, in a browser context with storage of its own,
+      // takes the setting from the server and follows a change in the
+      // first, as the views in a conversation do.
+      const elsewhere = await browser.newContext();
+      const other = await elsewhere.newPage();
+      await other.goto(`http://127.0.0.1:${port}/s/prefs`);
+      await other.waitForSelector(
+        '.transport button[aria-label="Show captions"]',
+        { timeout: 10_000 },
+      );
+      await page.click('.transport button[aria-label="Show captions"]');
+      await other.waitForSelector(
+        '.transport button[aria-label="Hide captions"]',
+        { timeout: 10_000 },
+      );
     } finally {
       await browser.close();
       await client.close();

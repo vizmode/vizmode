@@ -19,6 +19,7 @@ import type {
   VideoOptions,
   ViewerChannel,
   ViewerEvent,
+  ViewerPrefs,
   ViewerMessage,
 } from "@vizmode/core";
 import {
@@ -35,7 +36,7 @@ import { viewerBuild } from "./build.ts";
 import { exportPage } from "./export.ts";
 import { FONT_DIR, loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
-import { FileStore } from "./store.ts";
+import { FilePrefs, FileStore } from "./store.ts";
 import { exportVideo } from "./video.ts";
 
 /** Where the built viewer lives. */
@@ -180,8 +181,28 @@ export class LocalServer {
         log(`view ${id}: ${String(message.report).slice(0, 500)}`);
         return;
       }
-      void this.#live.get(id)?.session.receive(message);
+      const live = this.#live.get(id);
+      if (live !== undefined) {
+        void live.session.receive(message);
+      } else if (
+        message.kind === "prefs" &&
+        typeof message.captionsOn === "boolean" &&
+        typeof message.muted === "boolean"
+      ) {
+        // A window on a session no process is running still shares its
+        // settings with the views that are.
+        void new FilePrefs(this.#options.root).save({
+          captionsOn: message.captionsOn,
+          muted: message.muted,
+        });
+      }
     });
+  }
+
+  /** The viewer settings, as a part of a session's state. */
+  async #prefs(): Promise<{ prefs?: ViewerPrefs }> {
+    const prefs = await new FilePrefs(this.#options.root).load();
+    return prefs === null ? {} : { prefs };
   }
 
   async #handle(
@@ -255,6 +276,7 @@ export class LocalServer {
           speech: this.#live.get(m[1]!)?.session.host.tts != null,
           ...(viewerBuild() === undefined ? {} : { build: viewerBuild() }),
           ...(record.title === undefined ? {} : { title: record.title }),
+          ...(await this.#prefs()),
           ...(record.poster === undefined ? {} : { poster: record.poster }),
           ...(record.description === undefined
             ? {}

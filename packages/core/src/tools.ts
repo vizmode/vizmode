@@ -20,7 +20,12 @@ import {
 } from "./primer.ts";
 import type { SessionStore } from "./host.ts";
 import type { Session, ViewerEvent } from "./session.ts";
-import { beatsStamp, playbackTimes, playedBeats } from "./session.ts";
+import {
+  beatsStamp,
+  playbackTimes,
+  playedBeats,
+  savePrefs,
+} from "./session.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
@@ -755,8 +760,15 @@ export function registerViewTools(
         return { isError: true, content: [text(`no session ${id}`)] };
       }
       // A view watching for edits asks often; when nothing changed, the
-      // answer is a few bytes rather than the whole session.
-      const stamp = beatsStamp(record.beats);
+      // answer is a few bytes rather than the whole session. The viewer
+      // settings are in the stamp, so a change in one view reaches the
+      // others on their next look.
+      const prefs = (await sessions.current.host.prefs?.load()) ?? undefined;
+      const stamp =
+        beatsStamp(record.beats) +
+        (prefs === undefined
+          ? ""
+          : ` c${prefs.captionsOn ? 1 : 0}m${prefs.muted ? 1 : 0}`);
       if (known === stamp) {
         return {
           content: [text("ok")],
@@ -778,6 +790,7 @@ export function registerViewTools(
           : { description: record.description }),
         stamp,
         ...(build === undefined ? {} : { build }),
+        ...(prefs === undefined ? {} : { prefs }),
       };
       return { content: [text("ok")], structuredContent: state };
     },
@@ -831,6 +844,7 @@ export function registerViewTools(
           "seek",
           "replay",
           "error",
+          "prefs",
         ]),
         beat: z.string(),
         param: z.string().optional(),
@@ -838,10 +852,16 @@ export function registerViewTools(
         node: z.string().optional(),
         message: z.string().optional(),
         sound: z.enum(["on", "off"]).optional(),
+        captionsOn: z.boolean().optional(),
+        muted: z.boolean().optional(),
       }),
       _meta: hidden,
     },
     async ({ session: id, ...event }) => {
+      if (event.kind === "prefs") {
+        await savePrefs(sessions.current.host, event);
+        return { content: [text("ok")] };
+      }
       await storeOf(id).appendEvent({
         ...stripUndefined(event),
         at: new Date().toISOString(),

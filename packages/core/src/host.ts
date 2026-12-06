@@ -88,6 +88,18 @@ export interface TTSProvider {
   ): Promise<Speech>;
 }
 
+/** The viewer settings a person chooses, the same in every view. */
+export interface ViewerPrefs {
+  readonly captionsOn: boolean;
+  readonly muted: boolean;
+}
+
+/** Where a host keeps viewer settings: per person, not per session. */
+export interface PrefsStore {
+  load(): Promise<ViewerPrefs | null>;
+  save(prefs: ViewerPrefs): Promise<void>;
+}
+
 export interface Host {
   readonly store: SessionStore;
   readonly channel: ViewerChannel;
@@ -103,4 +115,10 @@ export interface Host {
   log?(line: string): void;
   /** The id of the viewer build on disk now, for viewers to compare. */
   viewerBuild?(): string | undefined;
+  /**
+   * Captions and sound as the person last set them in any view, so a
+   * change in one view reaches the others. Without it, each view keeps
+   * its own.
+   */
+  readonly prefs?: PrefsStore;
 }
