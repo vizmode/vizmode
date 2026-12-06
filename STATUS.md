@@ -44,7 +44,7 @@
   - agents H, I and J (authoring polish, layouts and motion, mechanisms), and the story timeline with Safari audio recovery (`notebooks/authoring.md`, `notebooks/scene.md`);
   - the overlay's Play now plays, a click off the chapters menu only closes it (a modal Radix menu), and a scrub snaps only within 8 px of a turn boundary.
 - **Published:** github.com/vizmode/vizmode, public, MIT. History was cleaned before the first push (`notebooks/publishing.md`).
-- **The backlog lives in GitHub Issues** (#1–#57), filed from the test sessions' reports. Small fixes are made directly, without an issue: a batch of 26 landed in `ec1a1e0` (`notebooks/authoring.md`).
+- **The backlog lives in GitHub Issues** (#1–#76), filed from the test sessions' reports. Small fixes are made directly, without an issue: a batch of 26 landed in `ec1a1e0` (`notebooks/authoring.md`).
 - **A story can name its poster** (`"story": {"poster": {"beat", "at"}}`), for a gallery later (`notebooks/viewer.md`).
 - **Next:**
   - **Step 9:** `host-cf`. The spike in `packages/host-cf/` is uncommitted. Don't deploy without asking.
@@ -71,7 +71,24 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 
 ## In flight
 
-- **Three small fixes**, delegated to an agent in a worktree: scale on a layout's item, background texture exempt from overlap lints, and edge warnings in a deliberate camera close-up.
+Five agents in worktrees, at most five at a time; each merges only after review. Issues being worked carry the "in progress" label.
+- **Procedural audio:** one synthesizer in core for the view, the MP4 and the HTML page; a `play` step timed to words; a `Tone` node bound to params; narration ducking; ElevenLabs requests queued and retried under its concurrency limit.
+- **Hosted step 1** (PLAN.md step 9): the engine seam in core, `packages/mcp` running jobs in a Dynamic Worker under wrangler dev, a parity suite over every committed beat, memory and latency under the real limit, and a verdict on the design.
+- **Expressions:** #40 opacity and color by param, #54 derived params, #43 a node at a computed point, #9 indexing a layout's items, #42 Code line anchors and a cursor.
+- **Outlines:** #65 connectors ending on real outlines, #56 keyed elements as points, #17 Callouts leaders, #18 L-routes.
+- **Structures:** #5 Checklist, #4 Scale, #66 Timeline, #46 Bar, #6 timer.
+
+**Next, in order**, each group to one agent as a slot frees:
+1. **Motion:** #13 oscillation for a span, #52 keyframed animate, #12 along a path, #35 clock rate (slow motion), #14 parts that come and go, #8 a value that travels, #11 emphasis on a changed value, #37 shake and flash.
+2. **Graph layout and layout gaps:** #25 layered graph layout (asked for by four reports, CFGs and proof DAGs among them), #60 add into a layout, #76 Grid rows and columns as parts, #15 beside with alignment to a part, #48 fit to height, #70 labels aligned to parts, #74 tiers, #71 scene titles.
+3. **Check gaps and text:** #16 transient states (a fill covering a drawing, a node cut off mid-travel), #63 text halos, #64 point-label placement, #49 a brace under a term.
+4. **People and things:** #58 figures, #59 bubbles, #2 props and icons, #61 images, #57 Dimension.
+5. **Effects:** #31 glow and blending, #32 gradients, #33 trails, #34 and #1 particles and pouring, #3 stuff.
+6. **Interaction:** #73 draining params and clickable nodes, #36 Button, #53 Slider stops.
+7. **Subject kits:** #75 music, #62 maps, #41 spans beside code, #68 Page, #69 Funnel, #23 Table and Module, #44 and #45 Plot.
+8. **Then the rest:** #7, #10, #19, #20, #21, #22, #24, #26, #27, #38, #39, #47, #50, #51, #67, #72, and #28 (Safari, needs a person).
+
+Hosted steps 2–6 continue as their own line after step 1's verdict.
 
 ## Tree
 
