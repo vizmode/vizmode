@@ -243,6 +243,8 @@ Decided on 2026-12-05 with the user, who set the names and the web stack: "The M
   - The cost is one empty explainer per conversation's first unnamed call, cleaned up later.
 - **Pending components** live in the story's storage through an optional `SessionStore` pair, so they survive eviction; locally they stay in memory.
 
+**Domains** (decided by the user, 2026-12-06): the web app is served at the apex, `https://vizmode.ai`, and `www.vizmode.ai` redirects to the apex. The MCP endpoint is `https://mcp.vizmode.ai`. vizmode-auth's routes are paths on the apex, beside the app's. `https://vizmode.ai/privacy` and `https://vizmode.ai/terms` are registered with Google Auth Platform and must exist before the consent screen is published for everyone (#88).
+
 **Order, each step verified:**
 1. Measure the engine in a Dynamic Worker under the real limit, and run the parity suite there. This could change the plan.
 2. `vizmode-mcp` with an unauthenticated local endpoint that Claude Code drives.
