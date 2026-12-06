@@ -1,0 +1,241 @@
+---
+// The home page, the same for everyone: prerendered at build.
+import Conversation from "../components/Conversation.astro";
+import InstallGuide from "../components/InstallGuide.astro";
+import RunLocally from "../components/RunLocally.astro";
+import Layout from "../layouts/Layout.astro";
+import { CONVERSATION } from "../conversation.ts";
+
+export const prerender = true;
+
+// Frames of stories Claude sessions told while VizMode was being
+// tested, the ones already public in the README and the brand's mocks.
+const frames = [
+  { src: "/stories/sewing-machine.png", title: "How a sewing machine works" },
+  { src: "/stories/6502.png", title: "How the 6502 works" },
+  { src: "/stories/bloom.png", title: "How games make a sword slash" },
+  { src: "/stories/scrambled-eggs.png", title: "Soft scrambled eggs" },
+  { src: "/stories/paper-crane.png", title: "Folding a paper crane" },
+];
+---
+
+<Layout description="VizMode gives AI assistants a visual medium: ask for an explanation and watch a live, narrated, animated scene, edited turn by turn as the conversation goes on.">
+  <section class="hero">
+    <div class="words">
+      <h1>Explanations drawn <span class="unsaid">as they’re said.</span></h1>
+      <p class="lede">
+        VizMode is an MCP server that gives AI assistants a visual medium. Ask
+        Claude, or another assistant, to explain something, and it builds a
+        live, narrated, animated scene, then edits it turn by turn as the
+        conversation goes on.
+      </p>
+      <p class="actions">
+        <a class="vm-button" data-variant="primary" href="#add">Add to your assistant</a>
+        <a class="vm-link" href="/gallery">Browse the gallery</a>
+      </p>
+      <p class="where dim small">
+        Works with Claude, ChatGPT, Cursor, VS Code and any MCP client. Open
+        source.
+      </p>
+    </div>
+    <div class="opening">
+      <Conversation
+        exchanges={CONVERSATION.slice(0, 1)}
+        next={CONVERSATION[1]?.ask}
+        label="A conversation with an assistant that has VizMode: a question, and a reply that answers it in a narrated scene"
+      />
+      <p class="dim small chat-note">
+        A reconstruction of a chat. Each reply's view is a real VizMode story:
+        press play.
+      </p>
+    </div>
+  </section>
+
+  <section class="dialog" aria-labelledby="dialog-heading">
+    <div class="notes">
+      <h2 id="dialog-heading">A conversation, not a video</h2>
+      <ol>
+        <li>
+          <h3>Ask a follow-up</h3>
+          <p class="dim">
+            The next reply carries the scene on from where it was, in a view
+            of its own. The assistant builds on what it drew rather than
+            starting again.
+          </p>
+        </li>
+        <li>
+          <h3>Timed to the words</h3>
+          <p class="dim">
+            Each reply adds a beat: lines of narration, and the changes each
+            line drives. VizMode voices the lines and plays each change on its
+            word, and checks every beat, so a broken picture never shows.
+          </p>
+        </li>
+        <li>
+          <h3>Yours to play with</h3>
+          <p class="dim">
+            Pause, scrub and replay, or drag what the assistant made
+            draggable. It sees what you did on its next turn.
+          </p>
+        </li>
+      </ol>
+    </div>
+    <Conversation
+      exchanges={CONVERSATION.slice(1)}
+      next="Ask a follow-up…"
+      continues
+      label="The conversation continues: two follow-up questions, each answered by the next turn of the same scene"
+    />
+  </section>
+
+  <section class="frames" aria-labelledby="frames-heading">
+    <h2 id="frames-heading">More stories</h2>
+    <ul>
+      {
+        frames.map((f) => (
+          <li>
+            <div class="poster">
+              <img src={f.src} alt="" width="480" height="270" loading="lazy" decoding="async" />
+            </div>
+            <span class="small">{f.title}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="dim small">
+      Frames from stories Claude told when asked about each subject.{" "}
+      <a class="vm-link" href="/gallery">See the gallery</a>
+    </p>
+  </section>
+
+  <section id="add" class="add" aria-labelledby="add-heading">
+    <h2 id="add-heading">Add VizMode to your assistant</h2>
+    <p class="lede dim">
+      One endpoint for every client. Claude is the assistant VizMode is built
+      and tested with first.
+    </p>
+    <InstallGuide />
+  </section>
+
+  <section id="run" aria-labelledby="run-heading">
+    <h2 id="run-heading">Run it yourself</h2>
+    <RunLocally />
+  </section>
+</Layout>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    gap: var(--vm-space-10);
+    align-items: center;
+    padding-top: var(--vm-space-7);
+  }
+  .words h1 {
+    margin-bottom: var(--vm-space-7);
+  }
+  .words .lede {
+    margin-bottom: var(--vm-space-7);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--vm-space-6);
+    margin: 0;
+  }
+  .where {
+    margin: var(--vm-space-6) 0 0;
+  }
+  .chat-note {
+    margin: var(--vm-space-4) var(--vm-space-1) 0;
+  }
+  @media (max-width: 1040px) {
+    .hero {
+      grid-template-columns: 1fr;
+      gap: var(--vm-space-8);
+      padding-top: var(--vm-space-4);
+    }
+  }
+
+  /* The conversation goes on, the notes beside it saying what each
+     reply shows; the notes stay in view as the replies pass. */
+  .dialog {
+    display: grid;
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    gap: var(--vm-space-10);
+    align-items: start;
+  }
+  .notes {
+    position: sticky;
+    top: var(--vm-space-7);
+  }
+  .notes ol {
+    display: grid;
+    gap: var(--vm-space-7);
+    margin: var(--vm-space-7) 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  .notes li {
+    counter-increment: step;
+    border-top: 1px solid var(--vm-line);
+    padding-top: var(--vm-space-5);
+  }
+  .notes li::before {
+    content: counter(step);
+    display: block;
+    margin-bottom: var(--vm-space-3);
+    font: 600 var(--vm-size-sm)/1 var(--vm-mono);
+    color: var(--vm-cue);
+  }
+  .notes p {
+    margin: var(--vm-space-2) 0 0;
+    font-size: var(--vm-size-body);
+  }
+  @media (max-width: 1040px) {
+    .dialog {
+      grid-template-columns: 1fr;
+      gap: var(--vm-space-7);
+    }
+    .notes {
+      position: static;
+    }
+  }
+
+  .frames h2 {
+    margin-bottom: var(--vm-space-7);
+  }
+  .frames ul {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--vm-space-5);
+    margin: 0 0 var(--vm-space-5);
+    padding: 0;
+    list-style: none;
+  }
+  .frames li {
+    display: grid;
+    gap: var(--vm-space-3);
+    color: var(--vm-dim);
+  }
+  @media (max-width: 960px) {
+    .frames ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .frames li:last-child {
+      display: none;
+    }
+  }
+
+  .add > .lede {
+    margin: var(--vm-space-3) 0 var(--vm-space-7);
+  }
+  #run h2 {
+    margin-bottom: var(--vm-space-7);
+  }
+  section[id] {
+    scroll-margin-top: 24px;
+  }
+</style>

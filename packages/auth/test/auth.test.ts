@@ -20,6 +20,9 @@ import { Browser, formOf, signInThroughStandin } from "./browser.ts";
 
 const config = new URL("../wrangler.jsonc", import.meta.url);
 const intruder = new URL("./fixtures/intruder.ts", import.meta.url);
+const site = new URL("./fixtures/site.ts", import.meta.url);
+/** The site's origin in local development (wrangler.jsonc). */
+const SITE = "http://localhost:4321";
 
 const AUTH = "http://localhost:8788";
 /** vizmode-mcp's endpoint is its whole origin, written without a slash. */
@@ -60,6 +63,22 @@ async function harness(vars: Record<string, string> = {}): Promise<Harness> {
           GOOGLE_CLIENT_SECRET: "",
           GITHUB_CLIENT_ID: "",
           GITHUB_CLIENT_SECRET: "",
+        },
+      },
+      {
+        // The site, bound as its wrangler.jsonc binds it (fixtures/).
+        config: {
+          name: "vizmode",
+          main: site.pathname,
+          compatibility_date: "2026-11-20",
+          services: [
+            {
+              binding: "AUTH",
+              service: "vizmode-auth",
+              entrypoint: "AuthRpc",
+              props: { caller: "vizmode" },
+            },
+          ],
         },
       },
       {
@@ -573,6 +592,44 @@ void suite("vizmode-auth in workerd", () => {
     const nowhere = await h.fetch(`${AUTH}/signin/x/y`);
     assert.equal(nowhere.status, 404);
     assert.match(await nowhere.text(), /There is no page here/);
+  });
+
+  void test("the site signs in through this session, and learns whose it is over RPC", async () => {
+    const ada = new Browser(h.fetch);
+    const page = `${SITE}/mine`;
+    const done = await signInThroughStandin(
+      ada,
+      `${AUTH}/signin?return_to=${encodeURIComponent(page)}`,
+      "ada@example.com",
+      (to) => to.origin === SITE,
+    );
+    assert.equal(done.stopped?.toString(), page, "back on the site's page");
+    const token = ada.cookie(AUTH, "__Host-vizmode-session")!;
+    const asSite = (path: string) =>
+      h.server
+        .getWorker("vizmode")
+        .fetch(`http://site${path}?token=${encodeURIComponent(token)}`);
+    const visitor = (await (await asSite("/")).json()) as {
+      email: string;
+      personId: string;
+    };
+    assert.equal(visitor.email, "ada@example.com");
+    assert.match(visitor.personId, /^[0-9a-f]{32}$/);
+    // The site may not use vizmode-mcp's methods.
+    const viewer = await asSite("/viewer");
+    assert.equal(viewer.status, 403);
+    assert.match(await viewer.text(), /not a caller of vizmode-auth/);
+
+    // The site's Sign out ends the session and goes back to the site.
+    const out = await ada.request(`${AUTH}/signout`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ return_to: `${SITE}/` }).toString(),
+    });
+    assert.equal(out.status, 302);
+    assert.equal(out.headers.get("location"), `${SITE}/`);
+    assert.equal(await (await asSite("/")).json(), null, "ended for good");
+    assert.deepEqual(refused(h.server), []);
   });
 
   void test("the RPC refuses a Worker its binding does not name", async () => {

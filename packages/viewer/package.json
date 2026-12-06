@@ -5,6 +5,11 @@
   "description": "The VizMode viewer: a page that plays a session, in a browser window or inside Claude",
   "license": "MIT",
   "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./relay": "./src/relay.ts",
+    "./connection": "./src/connection.ts"
+  },
   "scripts": {
     "build": "node scripts/subset-fonts.ts && node scripts/build-id.ts && vite build && vite build -c vite.shell.config.ts && vite build -c vite.export.config.ts",
     "dev": "vite build --watch",

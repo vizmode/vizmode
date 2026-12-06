@@ -1,0 +1,167 @@
+/**
+ * A shared story, embedded in someone else's page. The embed page
+ * (/embed/<shareId>) is VizMode's own: any site may frame it, it reads
+ * no cookie and shows no account, and it plays the story in the same
+ * sandboxed frame as everywhere else, so the story nests three deep:
+ * the host's page, the embed page, the sandboxed player. Only a story
+ * shared by link can be embedded, through its share id, so unsharing
+ * it breaks every embed at once.
+ *
+ * Here are the code a person copies to embed one, and what /oembed
+ * answers for one, so other sites can embed a link pasted into them.
+ */
+
+import type { SharedStory, StoryService } from "./contract/contract.ts";
+
+/**
+ * The embed's natural size: the story's 16:9 stage at 960 wide, and room
+ * beneath it for the player's bar, as the exported page lays itself out.
+ */
+export const EMBED_SIZE = { width: 960, height: 600 } as const;
+
+/** A poster's size, as the story service draws them. */
+export const POSTER_SIZE = { width: 960, height: 540 } as const;
+
+/** What a story is called where it has no title. */
+const UNTITLED = "A VizMode story";
+
+/** A share id, as the service makes them and every route accepts them. */
+export function isShareId(id: string): boolean {
+  return /^[\w-]{1,64}$/.test(id);
+}
+
+/** The embed page's address for a shared story. */
+export function embedUrl(origin: string, shareId: string): string {
+  return new URL(`/embed/${encodeURIComponent(shareId)}`, origin).toString();
+}
+
+/** The shared story's own page, which the embed links to. */
+export function sharedUrl(origin: string, shareId: string): string {
+  return new URL(`/shared/${encodeURIComponent(shareId)}`, origin).toString();
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * The snippet a person copies: an iframe that fills the width it is
+ * given at the embed's aspect ratio, named for screen readers by the
+ * story's title, and loaded only when it comes near the screen.
+ */
+export function embedCode(
+  origin: string,
+  story: { readonly shareId: string; readonly title: string | null },
+  size: { readonly width: number; readonly height: number } = EMBED_SIZE,
+): string {
+  const title = escapeHtml(story.title ?? UNTITLED);
+  const src = escapeHtml(embedUrl(origin, story.shareId));
+  return (
+    `<iframe src="${src}" title="${title}" ` +
+    `width="${size.width}" height="${size.height}" ` +
+    `style="width: 100%; height: auto; aspect-ratio: ${EMBED_SIZE.width} / ${EMBED_SIZE.height}; border: 0;" ` +
+    `allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>`
+  );
+}
+
+/** The oEmbed answer for a shared story (oembed.com, type "rich"). */
+export interface OEmbed {
+  readonly version: "1.0";
+  readonly type: "rich";
+  readonly provider_name: "VizMode";
+  readonly provider_url: string;
+  readonly title: string;
+  readonly html: string;
+  readonly width: number;
+  readonly height: number;
+  readonly thumbnail_url: string;
+  readonly thumbnail_width: number;
+  readonly thumbnail_height: number;
+}
+
+/**
+ * The embed's size within a consumer's limits, the aspect ratio kept:
+ * never larger than its natural size, and never under 1 pixel.
+ */
+export function fitEmbed(
+  maxwidth?: number,
+  maxheight?: number,
+): { width: number; height: number } {
+  const { width, height } = EMBED_SIZE;
+  let scale = 1;
+  if (maxwidth !== undefined && maxwidth > 0) {
+    scale = Math.min(scale, maxwidth / width);
+  }
+  if (maxheight !== undefined && maxheight > 0) {
+    scale = Math.min(scale, maxheight / height);
+  }
+  return {
+    width: Math.max(1, Math.floor(width * scale)),
+    height: Math.max(1, Math.floor(height * scale)),
+  };
+}
+
+export function oembed(
+  origin: string,
+  story: Pick<SharedStory, "shareId" | "title">,
+  limits: {
+    readonly maxwidth?: number | undefined;
+    readonly maxheight?: number | undefined;
+  } = {},
+): OEmbed {
+  const size = fitEmbed(limits.maxwidth, limits.maxheight);
+  return {
+    version: "1.0",
+    type: "rich",
+    provider_name: "VizMode",
+    provider_url: new URL("/", origin).toString(),
+    title: story.title ?? UNTITLED,
+    html: embedCode(origin, story, size),
+    width: size.width,
+    height: size.height,
+    thumbnail_url: new URL(
+      `/shared/${encodeURIComponent(story.shareId)}/poster.png`,
+      origin,
+    ).toString(),
+    thumbnail_width: POSTER_SIZE.width,
+    thumbnail_height: POSTER_SIZE.height,
+  };
+}
+
+/**
+ * The share id an oEmbed request's `url` names: a shared story's page
+ * or its embed page on this site, and nothing on any other site.
+ */
+export function sharedIdOf(url: string | null, origin: string): string | null {
+  if (url === null) {
+    return null;
+  }
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.origin !== new URL(origin).origin) {
+    return null;
+  }
+  const m = /^\/(?:shared|embed)\/([^/]+)\/?$/.exec(u.pathname);
+  const id = m?.[1] ?? null;
+  return id !== null && isShareId(id) ? id : null;
+}
+
+/**
+ * The story an embed plays: a story shared by link, or null for any
+ * other, a private one above all, which the embed answers with 404.
+ */
+export async function embeddable(
+  stories: Pick<StoryService, "sharedStory">,
+  shareId: string,
+): Promise<SharedStory | null> {
+  return isShareId(shareId) ? stories.sharedStory(shareId) : null;
+}

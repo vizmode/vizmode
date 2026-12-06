@@ -1,0 +1,95 @@
+---
+// The page about the MCP server, where a browser that opens
+// mcp.vizmode.ai is sent: how to add it to each client, and how to run
+// it locally. The same for everyone: prerendered at build.
+import InstallGuide from "../components/InstallGuide.astro";
+import RunLocally from "../components/RunLocally.astro";
+import Layout from "../layouts/Layout.astro";
+import { MCP_ENDPOINT } from "../install/clients.ts";
+
+export const prerender = true;
+---
+
+<Layout
+  title="Add VizMode to your assistant"
+  description={`VizMode's MCP endpoint is ${MCP_ENDPOINT}. How to add it to Claude, Claude Code, ChatGPT, Cursor, VS Code and other MCP clients, or run it yourself.`}
+>
+  <header class="intro">
+    <h1>Add VizMode <span class="unsaid">to your assistant.</span></h1>
+    <p class="lede">
+      VizMode is an MCP server. Add it to an assistant that speaks MCP, ask for
+      an explanation, and the assistant answers with a narrated, animated scene
+      you can pause, scrub and play with.
+    </p>
+  </header>
+
+  <section aria-label="Clients">
+    <InstallGuide />
+  </section>
+
+  <section class="what" aria-labelledby="what-heading">
+    <h2 id="what-heading">What connecting does</h2>
+    <ul>
+      <li>
+        <h3>Your stories are yours</h3>
+        <p class="dim">
+          You sign in with Google or GitHub. Each story the assistant makes is
+          kept under your account, and only you can see it until you share or
+          publish it. <a class="vm-link" href="/mine">Your stories</a>
+        </p>
+      </li>
+      <li>
+        <h3>The narration is voiced</h3>
+        <p class="dim">
+          The narration's words are sent to ElevenLabs to be spoken. Scenes play
+          in a browser window, or in the chat where the client shows MCP Apps.
+        </p>
+      </li>
+      <li>
+        <h3>You can stop at any time</h3>
+        <p class="dim">
+          Remove the server from the client to disconnect it.{" "}
+          <a class="vm-link" href="/privacy">How your data is handled</a>
+        </p>
+      </li>
+    </ul>
+  </section>
+
+  <section id="run" aria-labelledby="run-heading">
+    <h2 id="run-heading">Run it on your computer</h2>
+    <RunLocally />
+  </section>
+</Layout>
+
+<style>
+  .intro {
+    padding: var(--vm-space-8) 0 var(--vm-space-9);
+    display: grid;
+    gap: var(--vm-space-6);
+  }
+  .what ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--vm-space-8);
+    margin: var(--vm-space-7) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .what li {
+    border-top: 1px solid var(--vm-line);
+    padding-top: var(--vm-space-5);
+  }
+  .what p {
+    margin: var(--vm-space-2) 0 0;
+    font-size: var(--vm-size-body);
+  }
+  @media (max-width: 760px) {
+    .what ul {
+      grid-template-columns: 1fr;
+      gap: var(--vm-space-7);
+    }
+  }
+  #run h2 {
+    margin-bottom: var(--vm-space-7);
+  }
+</style>

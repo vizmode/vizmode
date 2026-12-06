@@ -117,6 +117,13 @@ export interface Viewer {
   readonly email: string;
 }
 
+/** Who is signed in on the site, as the `vizmode` Worker learns it. */
+export interface SiteVisitor {
+  readonly personId: string;
+  readonly email: string;
+  readonly name: string | null;
+}
+
 /** A viewer's session as issued: its cookie's value, and when it ends. */
 export interface ViewerSession {
   readonly token: string;
@@ -125,16 +132,38 @@ export interface ViewerSession {
 }
 
 /**
- * The calls vizmode-mcp makes, over a service binding to this named
- * entrypoint; nothing on the network reaches them. The binding names
- * its caller in `props`, which only a Worker's own configuration can
- * set, and every call checks it.
+ * The calls vizmode-mcp and the site (the `vizmode` Worker) make, over
+ * service bindings to this named entrypoint; nothing on the network
+ * reaches them. A binding names its caller in `props`, which only a
+ * Worker's own configuration can set, and every call checks it: each
+ * method serves only the callers it is for.
  */
 export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
-  #caller(): void {
-    if (this.ctx.props.caller !== "vizmode-mcp") {
+  #caller(...allowed: readonly ("vizmode-mcp" | "vizmode")[]): void {
+    const caller = this.ctx.props.caller;
+    if (!allowed.some((a) => a === caller)) {
       throw new HttpError(403, "not a caller of vizmode-auth");
     }
+  }
+
+  /**
+   * The person the session cookie of this origin's host belongs to, for
+   * the site, which is served on that host and so receives the cookie
+   * sign-in set. Null for a cookie that is ended, expired or not one.
+   */
+  async siteVisitor(token: string): Promise<SiteVisitor | null> {
+    this.#caller("vizmode");
+    const personId = personOf(token);
+    if (personId === undefined) {
+      return null;
+    }
+    const found = await person(this.env, { personId }).recognize(
+      token,
+      this.env.VIZMODE_ISSUER,
+    );
+    return found === null
+      ? null
+      : { personId: found.personId, email: found.email, name: found.name };
   }
 
   /**
@@ -143,7 +172,7 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
    * endpoint moved, is no token here.
    */
   async validateToken(resource: string, token: string) {
-    this.#caller();
+    this.#caller("vizmode-mcp");
     const canonical = canonicalResource(this.env, resource);
     if (canonical === null) {
       return null;
@@ -157,7 +186,7 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
 
   /** The person a viewer's cookie on vizmode-mcp's origin belongs to. */
   async viewer(token: string): Promise<Viewer | null> {
-    this.#caller();
+    this.#caller("vizmode-mcp");
     const personId = personOf(token);
     if (personId === undefined) {
       return null;
@@ -176,7 +205,7 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
    * verifier of the code's challenge; null for anything else.
    */
   async redeem(code: string, verifier: string): Promise<ViewerSession | null> {
-    this.#caller();
+    this.#caller("vizmode-mcp");
     const personId = personOf(code);
     if (personId === undefined) {
       return null;
@@ -189,7 +218,7 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
   }
 
   async endViewer(token: string): Promise<void> {
-    this.#caller();
+    this.#caller("vizmode-mcp");
     const personId = personOf(token);
     if (personId !== undefined) {
       await person(this.env, { personId }).endSession(token);
@@ -198,7 +227,7 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
 
   /** Where a viewer's browser goes to sign in: this issuer's /signin. */
   issuer(): string {
-    this.#caller();
+    this.#caller("vizmode-mcp");
     return this.env.VIZMODE_ISSUER;
   }
 }

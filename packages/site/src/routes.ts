@@ -1,0 +1,21 @@
+/**
+ * Which paths are whose, read from a URL: the viewer's API (viewer.ts)
+ * and where a returning sign-in may go. Kept apart from the modules
+ * that serve them so the tests can read them without a Worker.
+ */
+
+const API =
+  /^\/api\/(?:explainers|sessions\/[\w-]+(?:\/(?:live|assets\/.+|export\.html|export\.mp4|poster\.png))?)$/;
+
+/** Whether a path is the viewer API's, which vizmode-mcp's ViewerRpc answers. */
+export function isViewerApi(pathname: string): boolean {
+  return API.test(pathname);
+}
+
+/**
+ * A path on this site to go on to, or `fallback`: one slash and a path,
+ * never `//host` or `/\host`, which browsers read as another site.
+ */
+export function localPath(to: string | null, fallback: string): string {
+  return to !== null && /^\/(?![/\\])[^\s\\]*$/.test(to) ? to : fallback;
+}

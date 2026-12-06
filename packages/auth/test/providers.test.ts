@@ -17,6 +17,7 @@ import { HttpError } from "../src/util/http.ts";
 const env = {
   VIZMODE_ISSUER: "https://vizmode.ai",
   VIZMODE_MCP_ORIGIN: "https://mcp.vizmode.ai",
+  VIZMODE_SITE_ORIGIN: "https://vizmode.ai",
   VIZMODE_AUTH_KEY: randomBytes(32).toString("base64"),
   GOOGLE_CLIENT_ID: "google-client.apps.googleusercontent.com",
   GOOGLE_CLIENT_SECRET: "google-secret",
@@ -291,8 +292,27 @@ void suite("Where sign-in may return", () => {
     );
   });
 
+  void test("to a page of the site's, which is the issuer's host in production", () => {
+    for (const to of [
+      "https://vizmode.ai/",
+      "https://vizmode.ai/mine",
+      "https://vizmode.ai/s/abcd-1234?x=1",
+      "https://vizmode.ai/signing-up",
+    ]) {
+      assert.deepEqual(parseReturn(env, to, null), { kind: "site", url: to });
+    }
+  });
+
   void test("and nowhere else", () => {
     for (const [to, c] of [
+      // Sign-in's own paths are never a site page to return to.
+      ["https://vizmode.ai/signout", null],
+      ["https://vizmode.ai/signin/google", null],
+      ["https://vizmode.ai/oauth/token", null],
+      ["https://vizmode.ai/standin/authorize", null],
+      ["https://vizmode.ai/.well-known/oauth-authorization-server", null],
+      ["https://vizmode.ai/mine#top", null],
+      ["https://www.vizmode.ai/mine", null],
       ["https://evil.example/authorize", null],
       ["https://vizmode.ai.evil.example/authorize", null],
       ["https://vizmode.ai@evil.example/authorize", null],

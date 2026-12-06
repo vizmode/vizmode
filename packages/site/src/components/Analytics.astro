@@ -1,0 +1,11 @@
+---
+// The visit statistics beacon (analytics.ts says what it counts, and
+// where it never goes), or nothing: with no token, or on a page it
+// must not be on.
+import { beacon } from "../analytics.ts";
+import { siteEnv } from "../env.ts";
+
+const tag = beacon(siteEnv().VIZMODE_WEB_ANALYTICS_TOKEN, Astro.url.pathname);
+---
+
+{tag !== null && <script is:inline defer src={tag.src} data-cf-beacon={tag.config} />}

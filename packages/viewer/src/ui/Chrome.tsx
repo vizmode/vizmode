@@ -453,15 +453,18 @@ function DownloadMenu({
           <DropdownMenu.Label className="menu-label">
             Download the story as
           </DropdownMenu.Label>
+          {/* A file of another origin's, as it is for a viewer in a
+              sandboxed frame (relay.ts), opens in a tab of its own, which
+              downloads it: there the download attribute does not apply. */}
           <DropdownMenu.Item className="menu-item" asChild>
-            <a href={downloads.html} download>
+            <a href={downloads.html} download target="_blank" rel="noopener">
               <Globe aria-hidden />
               Web page (HTML)
             </a>
           </DropdownMenu.Item>
           {downloads.video === undefined ? null : (
             <DropdownMenu.Item className="menu-item" asChild>
-              <a href={downloads.video} download>
+              <a href={downloads.video} download target="_blank" rel="noopener">
                 <Film aria-hidden />
                 Video (MP4)
               </a>

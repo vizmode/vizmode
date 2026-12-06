@@ -1,0 +1,94 @@
+---
+// Every page: the head (favicons and the social card from brand/kit),
+// the header with the lockup, the nav, the GitHub link and the account
+// island, and the footer.
+import Account from "../components/Account.astro";
+import Analytics from "../components/Analytics.astro";
+import GitHubMark from "../components/GitHubMark.astro";
+import Lockup from "../components/Lockup.astro";
+import { GITHUB_URL } from "../install/clients.ts";
+import "@vizmode/ui/tokens.css";
+import "@vizmode/ui/components.css";
+import "../styles/site.css";
+
+interface Props {
+  /** The page's own title; the site's name follows it. Absent on home. */
+  readonly title?: string;
+  readonly description: string;
+  /** Ask search engines to leave the page out: shared links, drafts. */
+  readonly noindex?: boolean;
+  /** The social card's picture, as a path; the brand's card by default. */
+  readonly image?: string;
+}
+
+const { title, description, noindex = false, image } = Astro.props;
+const full = title === undefined ? "VizMode" : `${title} · VizMode`;
+const site = Astro.site ?? new URL("https://vizmode.ai");
+const canonical = new URL(Astro.url.pathname, site).toString();
+const card = new URL(image ?? "/social-card.png", site).toString();
+const path = Astro.url.pathname;
+const current = (prefix: string) =>
+  path === prefix || path.startsWith(`${prefix}/`) ? "page" : undefined;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href="/type/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/type/InterDisplay-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="VizMode" />
+    <meta property="og:title" content={title ?? "VizMode"} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={card} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+    <Analytics />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="page">
+      <header class="site-header">
+        <a class="home" href="/" aria-label="VizMode, home"><Lockup /></a>
+        <nav aria-label="Site">
+          <a href="/gallery" aria-current={current("/gallery")}>Gallery</a>
+          <a class="wide-only" href="/mcp" aria-current={current("/mcp")}>
+            Add to your assistant
+          </a>
+          <a class="github" href={GITHUB_URL} aria-label="VizMode on GitHub">
+            <GitHubMark /><span class="wide-only">GitHub</span>
+          </a>
+          <Account server:defer>
+            <a slot="fallback" href="/mine">Your stories</a>
+          </Account>
+        </nav>
+      </header>
+      <main id="main">
+        <slot />
+      </main>
+      <footer class="site-footer">
+        <span>VizMode is open source, under the MIT license.</span>
+        <span class="spacer"></span>
+        <a href={GITHUB_URL}>GitHub</a>
+        <a href="/gallery">Gallery</a>
+        <a href="/mcp">Add to your assistant</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </footer>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,98 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // vizmode: the site and web app at the apex, run locally with `pnpm
+  // dev` (Astro's dev server on workerd, through the Cloudflare Vite
+  // plugin). The top level is local development's; `env.production`
+  // below is what vizmode.ai runs, deployed only by vizmode-mcp's
+  // scripts/deploy.ts (README.md). It names bindings, never resource
+  // ids, and holds no secrets.
+  "name": "vizmode",
+  // The adapter's entry; Astro's build writes the Worker under dist/.
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-11-20",
+  "vars": {
+    // This Worker's origin. In production, https://vizmode.ai.
+    "VIZMODE_ORIGIN": "http://localhost:4321",
+    // vizmode-auth's issuer, where /signin and /signout are. In
+    // production the same origin as this one, the apex.
+    "VIZMODE_ISSUER": "http://localhost:8788",
+    // Where the gallery and a person's stories come from (src/env.ts):
+    // "fixtures" (src/fixtures/, six public stories), "viewer"
+    // (vizmode-mcp's ViewerRpc: a person's own stories, nothing shared
+    // or published yet), or "service" (vizmode-mcp's SiteRpc, the
+    // whole of src/contract/contract.ts, over a STORIES binding added
+    // when it exists, #101).
+    "VIZMODE_STORIES": "fixtures",
+    // Cloudflare Web Analytics' site token (src/analytics.ts), which is
+    // public. Empty here, so local and test builds carry no beacon.
+    "VIZMODE_WEB_ANALYTICS_TOKEN": "",
+  },
+  // vizmode-auth, which says whose the session cookie of the apex is,
+  // and vizmode-mcp's ViewerRpc, which holds the stories and answers
+  // the viewer's API. The props name this Worker as the caller, which
+  // only a Worker's own configuration can say, and which each checks.
+  "services": [
+    {
+      "binding": "AUTH",
+      "service": "vizmode-auth",
+      "entrypoint": "AuthRpc",
+      "props": { "caller": "vizmode" },
+    },
+    {
+      "binding": "VIEWER",
+      "service": "vizmode-mcp",
+      "entrypoint": "ViewerRpc",
+      "props": { "caller": "vizmode" },
+    },
+  ],
+  "env": {
+    // Production, on vizmode.ai. Bindings and vars are not inherited
+    // from the top level, so each is named again here; vizmode-mcp's
+    // test/production.test.ts checks that the two lists agree.
+    "production": {
+      // The same name as local development's, so the dashboard and
+      // `wrangler --env production` name one Worker.
+      "name": "vizmode",
+      "vars": {
+        "VIZMODE_ORIGIN": "https://vizmode.ai",
+        "VIZMODE_ISSUER": "https://vizmode.ai",
+        "VIZMODE_STORIES": "viewer",
+        // Filled in once the site exists in Cloudflare's dashboard
+        // (Analytics & Logs, Web Analytics). Until then, no beacon.
+        "VIZMODE_WEB_ANALYTICS_TOKEN": "",
+      },
+      // The whole apex as a custom domain. vizmode-auth's path routes on
+      // the apex outrank it, so sign-in, consent and OAuth stay that
+      // Worker's, and every other path is this one's. The custom domain
+      // makes the apex's DNS record, in place of the placeholder AAAA
+      // record the routes needed until now. www.vizmode.ai stays a
+      // vizmode-auth route that redirects to the apex.
+      "routes": [{ "pattern": "vizmode.ai", "custom_domain": true }],
+      // One origin only: sign-in's cookie is the apex's.
+      "workers_dev": false,
+      "preview_urls": false,
+      "services": [
+        {
+          "binding": "AUTH",
+          "service": "vizmode-auth",
+          "entrypoint": "AuthRpc",
+          "props": { "caller": "vizmode" },
+        },
+        {
+          "binding": "VIEWER",
+          "service": "vizmode-mcp",
+          "entrypoint": "ViewerRpc",
+          "props": { "caller": "vizmode" },
+        },
+      ],
+      // Workers Logs, every request kept while traffic is a demo's.
+      // Query strings are redacted: a search is a person's words.
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "redact_query_string": true,
+        "logs": { "enabled": true, "invocation_logs": true },
+      },
+    },
+  },
+}

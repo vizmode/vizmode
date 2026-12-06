@@ -53,10 +53,15 @@ function flowCookie(flow: string): string {
 /**
  * Where sign-in may return to, and nowhere else: the authorization
  * endpoint on this origin, carrying the request that sent the browser
- * here, or vizmode-mcp's /auth/callback, for a viewer, with the PKCE
- * challenge its browser holds the verifier of. Anything else is
- * refused, so a link to sign-in can never send a signed-in browser,
- * or a code, to someone else's page.
+ * here; a page of the site's, other than sign-in's own; or
+ * vizmode-mcp's /auth/callback, for a viewer, with the PKCE challenge
+ * its browser holds the verifier of. Anything else is refused, so a
+ * link to sign-in can never send a signed-in browser, or a code, to
+ * someone else's page.
+ *
+ * The site needs no code: it is served on this origin's host (the
+ * apex, in production), so it receives this origin's session cookie
+ * and asks over RPC whose it is (service.ts).
  */
 export function parseReturn(
   env: Env,
@@ -75,6 +80,9 @@ export function parseReturn(
   if (url.origin === env.VIZMODE_ISSUER && url.pathname === "/authorize") {
     return { kind: "authorize", url: url.toString() };
   }
+  if (url.origin === env.VIZMODE_SITE_ORIGIN && !authPath(url.pathname)) {
+    return { kind: "site", url: url.toString() };
+  }
   if (
     url.origin === env.VIZMODE_MCP_ORIGIN &&
     url.pathname === "/auth/callback" &&
@@ -84,6 +92,16 @@ export function parseReturn(
     return { kind: "viewer", url: url.toString(), challenge };
   }
   throw new HttpError(400, badReturn());
+}
+
+/**
+ * This Worker's own paths, which a site page's return may not name,
+ * so sign-in never returns into sign-in, sign-out or the stand-in.
+ */
+function authPath(p: string): boolean {
+  return /^\/(?:signin|signout|authorize|oauth|standin|\.well-known)(?:\/|$)/.test(
+    p,
+  );
 }
 
 /** The query that carries a Return through sign-in's own pages. */
@@ -300,7 +318,7 @@ export async function continueTo(
   token: string,
   headers = new Headers(),
 ): Promise<Response> {
-  if (back.kind === "authorize") {
+  if (back.kind === "authorize" || back.kind === "site") {
     return redirect(back.url, headers);
   }
   const personId = personOf(token);

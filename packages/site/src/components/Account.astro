@@ -1,0 +1,23 @@
+---
+// The header's account link, as a server island (server:defer): pages
+// prerendered for everyone still show who is signed in, by asking at
+// request time, and the rest of the page never waits for it. It reads
+// vizmode-auth's session cookie, which the island's own request carries.
+import { siteEnv } from "../env.ts";
+import { signInUrl, visitorOf } from "../session.ts";
+
+const env = siteEnv();
+const visitor = await visitorOf(env, Astro.request);
+// Who is signed in is a person's own: never kept by a shared cache.
+Astro.response.headers.set("cache-control", "private, no-store");
+---
+
+{
+  visitor === undefined ? (
+    <a href={signInUrl(env, "/mine")}>Sign in</a>
+  ) : (
+    <a href="/mine" title={`Signed in as ${visitor.email}`}>
+      Your stories
+    </a>
+  )
+}
