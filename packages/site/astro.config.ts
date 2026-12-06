@@ -104,7 +104,12 @@ export default defineConfig({
   server: { port: 4321 },
   // Nothing on a page is prefetched: story pages carry the player.
   prefetch: false,
-  build: { inlineStylesheets: "always" },
+  // Every address without a trailing slash, as Google has /privacy and
+  // /terms registered: a prerendered page is built as privacy.html, which
+  // Workers' static assets serve at /privacy itself (and redirect
+  // /privacy/ to), so no page costs a redirect.
+  trailingSlash: "never",
+  build: { inlineStylesheets: "always", format: "file" },
   // The toolbar would sit over every page a screenshot checks.
   devToolbar: { enabled: false },
   vite: {
