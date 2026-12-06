@@ -277,3 +277,26 @@ Merged `491e418`. The user: "the OAuth consent screens should of course be absol
 - **One design system** in `src/page/page-style.ts`: tokens on a 4 px scale, the site's buttons, badges and notes, and native elements where the site uses Radix. A test audits that every value is on-system.
 
 **Checks:** axe found zero violations on all 35 states, in Chrome and WebKit, dark and light, desktop and phone, and nothing scrolls sideways at 400% zoom. 1343 unit tests passed after the merge.
+
+## Feedback triage: acknowledge and clear (2026-12-06)
+
+Merged `2dea4ef`. The user: "Keep reports until they're acknowledged and cleared. We'll have a scheduled Claude task pull reports and decide what to do with them."
+
+**The design:**
+- **States as records:** a report stays at `feedback/<id>.json`. Each step adds one record under `feedback-triage/{acknowledged,escalated,cleared}/<id>.json`, created only if absent (`If-None-Match: *`, atomic only over R2's S3 API), so two runs never both claim a report. Of four simultaneous acks, exactly one wins.
+- **Clearing** deletes the report and keeps a content-free record of the disposition.
+- **Escalations** keep the message until the maintainer clears them with `--resolve`; the task never passes it.
+- **Local reports:** the same state and commands, in `~/.vizmode/feedback-triage/` with link-based exclusive creation and a lock.
+
+**The commands,** the same hosted (`pnpm --filter @vizmode/mcp feedback`) and local (`vizmode feedback`):
+- `list --new|--acknowledged|--escalated`, `ack`, `clear --issue|--dismissed|--escalated [--resolve]`, and `dispositions`;
+- every one takes `--json`;
+- writes need `--yes`;
+- exit 1 means another run has it.
+
+**Owed:**
+- **An R2 API token** limited to `vizmode-media`, which only the user can create. Writes in production go through a small SigV4 S3 client using its keys, kept in `~/.config/vizmode/secrets/`.
+- **One real `ack --yes`** against production R2, to confirm signing.
+- **The scheduled triage task itself,** to plan with the user: where it runs, and its R2 and GitHub credentials.
+
+1400 unit tests passed, and the production dry run is clean.

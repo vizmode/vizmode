@@ -29,12 +29,31 @@ function objectKey(at: string): string {
   return `${PREFIX}${at}-${suffix.join("")}.json`;
 }
 
-/** When the report under a key was filed, from the key alone. */
-function filedAt(key: string): number | undefined {
-  const m = /^feedback\/(.+)-[0-9a-f]{8}\.json$/.exec(key);
-  const at = m === null ? Number.NaN : Date.parse(m[1]!);
-  return Number.isNaN(at) ? undefined : at;
+/**
+ * The report's id, from its key: its time and random suffix, the shape
+ * of a local report's id (`vizmode feedback`). Undefined for a key that
+ * holds no report.
+ */
+function reportId(key: string): string | undefined {
+  return /^feedback\/([^/]+-[0-9a-f]{8})\.json$/.exec(key)?.[1];
+}
+
+function reportKey(id: string): string {
+  return `${PREFIX}${id}.json`;
+}
+
+/**
+ * Where triage keeps its records (scripts/feedback.ts): one object per
+ * report in each state it reached, `acknowledged/`, `escalated/` or
+ * `cleared/`, created only where none is. A cleared record names the
+ * report and its disposition and nothing of its message. Apart from
+ * `feedback/`, so that listing reports never pages through them.
+ */
+const TRIAGE_PREFIX = "feedback-triage/";
+
+function triageKey(state: string, id: string): string {
+  return `${TRIAGE_PREFIX}${state}/${id}.json`;
 }
 
 export type { FeedbackVal as Val };
-export { PREFIX, objectKey, filedAt };
+export { PREFIX, TRIAGE_PREFIX, objectKey, reportId, reportKey, triageKey };

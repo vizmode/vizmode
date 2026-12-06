@@ -49,17 +49,27 @@ export function formatFeedback(
     return entries.map((e) => `${JSON.stringify(e)}\n`).join("");
   }
   return entries
-    .map((e) => {
-      const about = [
-        ...(e.title === undefined ? [] : [JSON.stringify(e.title)]),
-        ...(e.beats === undefined
-          ? []
-          : [`${e.beats} beat${e.beats === 1 ? "" : "s"}`]),
-        ...(e.client === undefined ? [] : [e.client]),
-        ...(e.person === undefined ? [] : [`person ${e.person}`]),
-      ];
-      const heading = `${e.at}  ${e.session}${e.beat === "" ? "" : ` ${e.beat}`}${about.length === 0 ? "" : `  (${about.join(", ")})`}`;
-      return `${heading}\n  ${e.message.replace(/\n/g, "\n  ")}\n\n`;
-    })
+    .map((e) => formatReport(`${e.at}  ${reportSubject(e)}`, e))
     .join("");
+}
+
+/**
+ * What a report is about, for its heading: its session and beat, then
+ * whatever else it knows of the story, its client and its person.
+ */
+export function reportSubject(e: FeedbackEntry): string {
+  const about = [
+    ...(e.title === undefined ? [] : [JSON.stringify(e.title)]),
+    ...(e.beats === undefined
+      ? []
+      : [`${e.beats} beat${e.beats === 1 ? "" : "s"}`]),
+    ...(e.client === undefined ? [] : [e.client]),
+    ...(e.person === undefined ? [] : [`person ${e.person}`]),
+  ];
+  return `${e.session}${e.beat === "" ? "" : ` ${e.beat}`}${about.length === 0 ? "" : `  (${about.join(", ")})`}`;
+}
+
+/** A heading line, then the report's message indented under it. */
+export function formatReport(heading: string, e: FeedbackEntry): string {
+  return `${heading}\n  ${e.message.replace(/\n/g, "\n  ")}\n\n`;
 }
