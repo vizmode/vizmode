@@ -36,6 +36,7 @@ void suite("vizmode serve over MCP", () => {
         "scene_beat",
         "scene_check",
         "scene_feedback",
+        "scene_film",
         "scene_frame",
         "scene_get",
         "scene_guide",
@@ -122,6 +123,92 @@ void suite("vizmode serve over MCP", () => {
         await client.callTool({ name: "scene_library", arguments: {} }),
       );
       assert.match(lib, /standard {2}Arrow\(/);
+    } finally {
+      await client.close();
+    }
+  });
+
+  void test("films a beat and draws it at a word, with params overridden", async () => {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", "film", "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const client = new Client({ name: "claude-code", version: "0" });
+    await client.connect(transport);
+    try {
+      const committed = await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          params: { x: { value: 0, min: -4, max: 4 } },
+          script: [
+            { say: "A dot rolls to the right, slowly." },
+            {
+              add: { id: "dot", use: "Dot", props: { at: { $: "[x, 0]" } } },
+            },
+            { animate: "x", to: 3, at: "rolls", over: "slowly" },
+          ],
+        },
+      });
+      assert.equal(committed.isError ?? false, false, textOf(committed));
+
+      const film = await client.callTool({
+        name: "scene_film",
+        arguments: { frames: 4 },
+      });
+      assert.equal(film.isError ?? false, false, textOf(film));
+      const sheet = ((film.content ?? []) as Content[]).find(
+        (c) => c.type === "image",
+      );
+      assert.ok(sheet?.data !== undefined, "the film is an image");
+      // Four frames sit side by side in one row, about 1600 px wide.
+      const png = Buffer.from(sheet.data, "base64");
+      const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+      assert.ok(width > 1580 && width <= 1600, `${width} px wide`);
+      assert.ok(height > 200 && height < 300, `${height} px high`);
+      assert.match(textOf(film), /^b1: 4 frames .* estimate/);
+
+      const at = await client.callTool({
+        name: "scene_frame",
+        arguments: { at: "slowly", params: { x: -2 } },
+      });
+      assert.equal(at.isError ?? false, false, textOf(at));
+      assert.equal(((at.content ?? []) as Content[])[0]?.type, "image");
+
+      const miss = await client.callTool({
+        name: "scene_frame",
+        arguments: { at: "rols" },
+      });
+      assert.equal(miss.isError, true);
+      assert.match(
+        textOf(miss),
+        /^at: "rols" is not a word of the beat's narration \(did you mean "rolls"\?\)\. Its words: a, dot, rolls/,
+      );
+
+      const bad = await client.callTool({
+        name: "scene_film",
+        arguments: { params: { y: 1, x: true } },
+      });
+      assert.equal(bad.isError, true);
+      assert.equal(
+        textOf(bad),
+        [
+          'params: b1 has no param "y"; its params: x',
+          'params: "x" is a number param, so true cannot set it',
+        ].join("\n"),
+      );
+      // The session, not the schema, judges values, so the error can
+      // name the param and say what it takes.
+      assert.equal(
+        textOf(
+          await client.callTool({
+            name: "scene_frame",
+            arguments: { params: { x: "far" } },
+          }),
+        ),
+        'params: "x" is a number param, so "far" cannot set it',
+      );
     } finally {
       await client.close();
     }

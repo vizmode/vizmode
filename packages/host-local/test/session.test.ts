@@ -238,6 +238,63 @@ export default component({ props: z.object({}), render: () => circle(Math.random
     );
   });
 
+  void test("draws a beat at a word, and films it over time", async () => {
+    const { s } = await session();
+    await s.submit({
+      params: { x: { value: 0, min: -4, max: 4 } },
+      script: [
+        { say: "A dot rolls along." },
+        { add: { id: "dot", use: "Dot", props: { at: { $: "[x, 0]" } } } },
+        { say: "It rolls on, slowly, to the right." },
+        { animate: "x", to: 3, at: "rolls", over: "right" },
+      ],
+    });
+    const at = (word: string) => s.frame({ at: word, width: 320 });
+    const same = (a: Uint8Array, b: Uint8Array) =>
+      Buffer.from(a).equals(Buffer.from(b));
+    // A bare word is found through the whole beat, so "rolls#2" and
+    // "l2:rolls" are the same moment, as the animation begins.
+    assert.ok(same(await at("rolls#2"), await at("l2:rolls")));
+    assert.ok(!same(await at("l2:rolls"), await at("slowly")));
+    assert.ok(same(await at("end"), await s.frame({ width: 320 })));
+    assert.ok(
+      !same(
+        await s.frame({ width: 320 }),
+        await s.frame({ width: 320, params: { x: -2 } }),
+      ),
+    );
+    await assert.rejects(
+      () => at("rols"),
+      /^Error: at: "rols" is not a word of the beat's narration \(did you mean "rolls"\?\)\. Its words: a, dot, rolls, along, it, on,/,
+    );
+    await assert.rejects(
+      () => s.frame({ params: { x: 9 } }),
+      /^Error: params: "x" ranges from -4 to 4, so 9 is out of its range$/,
+    );
+
+    const film = await s.film({ frames: 5 });
+    const duration = s.player().duration(0, "alone");
+    assert.deepEqual(
+      film.times.map((t) => t.toFixed(3)),
+      [0, 0.25, 0.5, 0.75, 1].map((k) => (k * duration).toFixed(3)),
+    );
+    assert.equal(film.spoken, false);
+    const line = s.player().schedule(0).lines[1]!;
+    const narrowed = await s.film({ from: "l2:rolls", to: "right", frames: 3 });
+    assert.deepEqual(
+      narrowed.times.map((t) => t.toFixed(6)),
+      [
+        line.words[1]!,
+        (line.words[1]! + line.words[6]!) / 2,
+        line.words[6]!,
+      ].map((t) => t.toFixed(6)),
+    );
+    await assert.rejects(
+      () => s.film({ from: "right", to: "slowly" }),
+      /"from" must come before "to"/,
+    );
+  });
+
   void test("rejects a component whose loop never ends, and names it", async () => {
     const { s } = await session();
     const t0 = performance.now();

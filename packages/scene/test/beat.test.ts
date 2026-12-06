@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { Beat } from "../src/beat.ts";
-import { foldBeat, wordsOf } from "../src/beat.ts";
+import { BeatError, findBeatWord, foldBeat, wordsOf } from "../src/beat.ts";
 import { EMPTY_SCENE } from "../src/scene.ts";
 import type { Scene } from "../src/scene.ts";
 
@@ -64,6 +64,34 @@ void suite("beats", () => {
       'step 2 (add "a"): "gapp" is not a word of line l1 (did you mean "gap"?). Its words: robust, fitting, closes, the, gap',
       'step 3 (add "b"): "the#2": line l1 has "the" only 1 time',
     ]);
+  });
+
+  void test("finds a word anywhere in a beat's narration", () => {
+    const { lines } = foldBeat(EMPTY_SCENE, {
+      script: [{ say: "A spiral forms." }, { say: "The spiral widens." }],
+    });
+    const at = (ref: string) => {
+      const found = findBeatWord(ref, lines);
+      return `${found.line.id}/${found.word}`;
+    };
+    assert.equal(at("spiral"), "l1/1");
+    assert.equal(at("Spiral#2"), "l2/1");
+    assert.equal(at("l2:spiral"), "l2/1");
+    assert.equal(at("widens"), "l2/2");
+    assert.throws(
+      () => at("spirals"),
+      new BeatError(
+        `"spirals" is not a word of the beat's narration (did you mean "spiral"?). Its words: a, spiral, forms, the, widens`,
+      ),
+    );
+    assert.throws(
+      () => at("spiral#3"),
+      /^BeatError: "spiral#3": the beat's narration has "spiral" only 2 times$/,
+    );
+    assert.throws(
+      () => at("l3:spiral"),
+      /"l3:spiral" names line "l3", which this beat does not say/,
+    );
   });
 
   void test("reports every structural problem in one pass", () => {

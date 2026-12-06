@@ -9,6 +9,7 @@ import { z } from "zod";
 import { STANDARD_COMPONENTS } from "@vizmode/scene";
 import {
   CHECK_PRIMER,
+  FILM_PRIMER,
   FRAME_PRIMER,
   GET_PRIMER,
   GUIDE_PRIMER,
@@ -55,6 +56,25 @@ const BEAT_INPUT = z.object({
     .optional()
     .describe("Present only to open a new scene."),
 });
+
+/** A word anchor, in the grammar a step's "at" uses. Never seconds. */
+const WORD = z.string().min(1);
+
+/**
+ * Param values to draw with instead of the scene's own. The session
+ * checks them against the scene's params, so an error can name the
+ * param and what it takes, where a schema could only say "invalid".
+ */
+const PARAMS = z
+  .record(z.string(), z.unknown())
+  .optional()
+  .describe(
+    'Draw with these param values, as if the user had set them: {"yaw": 60}. A number, or true or false for a toggle. Nothing is stored.',
+  );
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
 
 type Content =
   | { type: "text"; text: string }
@@ -229,22 +249,78 @@ export function registerTools(
           .positive()
           .optional()
           .describe("Show the state after this step, counted from 1."),
+        at: WORD.optional().describe(
+          'Show the picture as this word of the beat\'s narration begins: "spiral", "spiral#2", "l2:spiral", "start" or "end". Instead of step.',
+        ),
+        params: PARAMS,
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ beat, step }) => {
+    async ({ beat, step, at, params }) => {
       try {
         const png = await sessions.current.frame({
           width: 1024,
           ...(beat === undefined ? {} : { beat }),
           ...(step === undefined ? {} : { step }),
+          ...(at === undefined ? {} : { at }),
+          ...(params === undefined ? {} : { params }),
         });
         return { content: [image(png)] };
       } catch (err) {
+        return { isError: true, content: [text(messageOf(err))] };
+      }
+    },
+  );
+
+  server.registerTool(
+    "scene_film",
+    {
+      title: "VizMode: contact sheet of a beat over time",
+      description: FILM_PRIMER,
+      inputSchema: z.object({
+        beat: z
+          .string()
+          .optional()
+          .describe("A committed beat, such as b3. Defaults to the latest."),
+        frames: z
+          .number()
+          .int()
+          .min(2)
+          .max(24)
+          .optional()
+          .describe("How many frames, spread evenly. Defaults to 8."),
+        from: WORD.optional().describe(
+          'Begin the film at this word ("chirp", "l3:chirp"). Defaults to the beat\'s start.',
+        ),
+        to: WORD.optional().describe(
+          "End it at this word. Defaults to the beat's end.",
+        ),
+        params: PARAMS,
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ beat, frames, from, to, params }) => {
+      try {
+        const film = await sessions.current.film({
+          ...(beat === undefined ? {} : { beat }),
+          ...(frames === undefined ? {} : { frames }),
+          ...(from === undefined ? {} : { from }),
+          ...(to === undefined ? {} : { to }),
+          ...(params === undefined ? {} : { params }),
+        });
+        const timing = film.spoken
+          ? "timed by its narration audio"
+          : "timed by an estimate, since some of its narration has no audio yet";
         return {
-          isError: true,
-          content: [text(err instanceof Error ? err.message : String(err))],
+          content: [
+            text(
+              `${film.beat}: ${film.times.length} frames from ${film.times[0]!.toFixed(2)} to ${film.times.at(-1)!.toFixed(2)} s of ${film.duration.toFixed(2)} s, ${timing}.`,
+            ),
+            image(film.png),
+          ],
         };
+      } catch (err) {
+        return { isError: true, content: [text(messageOf(err))] };
       }
     },
   );

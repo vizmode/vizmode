@@ -15,7 +15,7 @@ WORKFLOW
 - One beat per turn. Before committing a beat that adds or moves several things, run it through scene_check: it returns the same errors and warnings plus a picture of where the beat ends, and commits nothing. Fix what it shows, then commit with scene_beat.
 - Treat warnings as defects: a line through someone's text, a node crowding the edge, text too small. Each costs the viewer.
 - If a beat is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
-- scene_frame shows any committed state, including the state after a given step.
+- scene_frame shows any committed state: after a given step, or at a word of the narration. scene_film shows a beat's motion as a contact sheet over time.
 - If the scene comes back empty in a conversation that already used VizMode, the server was restarted: reopen the earlier session with scene_open rather than rebuilding it.
 - Before using a capability for the first time in a conversation, read its guide with scene_guide (GUIDES below): each is short, and carries the full props, the patterns that work and the pitfalls.
 - If VizMode cannot express what you need, or behaves wrongly, say so with scene_feedback, briefly and specifically.
@@ -119,7 +119,10 @@ export const GET_PRIMER =
   "Read the open VizMode scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session's components, any issues, and what the user did in the viewer since you last looked (dragged sliders, clicks, replays). Call it at the start of every turn while a scene is open, and react to what the user did.";
 
 export const FRAME_PRIMER =
-  "Render a PNG of a committed state: the end of the latest beat by default, or of a given beat, or the state after a given step of it (steps count from 1, says included). Look at it when layout, overlap or legibility matter.";
+  'Render a PNG of a committed state: the end of the latest beat by default, or of a given beat, or the state after a given step of it (steps count from 1, says included). Or give "at" instead of step: a word of the beat\'s narration, written as a step\'s "at" is ("spiral", "spiral#2", "l2:spiral", "start", "end"), to see the picture mid-motion as that word begins; a change anchored to that word is only just starting there. "params" draws with other param values, as if the user had moved a slider or turned an orbit, and stores nothing: "params": {"yaw": 60}. Look at it when layout, overlap or legibility matter.';
+
+export const FILM_PRIMER =
+  'Film a committed beat: one PNG contact sheet of frames spread evenly over it (8 by default, "frames" for 2 to 24), each labeled with its time, line and the word being spoken. Use it to check motion that one frame cannot show: a curve drawing on, a spiral turning, a packet crossing a diagram, things arriving on their words. "from" and "to" narrow it to a stretch between two words ("from": "chirp", "to": "l4:proton"), to look closely at a short change. "params" films with other param values, as scene_frame does: "params": {"yaw": 60}.';
 
 export const CHECK_PRIMER =
   "Check a beat without committing it: the same input as scene_beat, the same errors and warnings, and a PNG of the scene where the beat would end. Nothing is stored and the viewer does not change. Use it before scene_beat whenever a beat adds or moves several things, and fix what it shows first.";

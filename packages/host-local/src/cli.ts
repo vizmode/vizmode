@@ -8,11 +8,14 @@
  *         serve the viewer for sessions on disk, without MCP
  *     vizmode beat <beat.json|->  [-s session]   validate and commit a beat
  *     vizmode check <beat.json|-> [-o end.png] [-s session]   validate only, and draw the end
- *     vizmode frame [-o out.png] [--beat b2] [--step 3] [-s session]
+ *     vizmode frame [-o out.png] [--beat b2] [--step 3 | --at word]
+ *                   [--param name=value ...] [-s session]
  *     vizmode snapshot [-s session]
  *     vizmode library [name] [-s session]
  *     vizmode reset [-s session]
- *     vizmode film [-o sheet.png] [--beat b2] [--fps 4] [--sequence] [-s session]
+ *     vizmode film [-o sheet.png] [--beat b2] [--fps 4 | --frames 8]
+ *                  [--from word] [--to word] [--sequence] [--columns 6]
+ *                  [--param name=value ...] [-s session]
  *         a contact sheet of a beat's frames over time, to check motion
  *
  * Sessions live under ~/.vizmode/sessions (or $VIZMODE_HOME/sessions).
@@ -21,7 +24,6 @@
 import fs from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { Session } from "@vizmode/core";
-import { frameToSvg } from "@vizmode/scene";
 import { loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
 import { serve } from "./mcp.ts";
@@ -36,7 +38,12 @@ const { values, positionals } = parseArgs({
     step: { type: "string" },
     width: { type: "string" },
     "no-speech": { type: "boolean" },
+    at: { type: "string" },
+    param: { type: "string", multiple: true },
     fps: { type: "string" },
+    frames: { type: "string" },
+    from: { type: "string" },
+    to: { type: "string" },
     sequence: { type: "boolean" },
     columns: { type: "string" },
     port: { type: "string" },
@@ -134,11 +141,15 @@ switch (command) {
   }
   case "frame": {
     const session = await open();
-    const png = await session.frame({
-      ...(values.beat === undefined ? {} : { beat: values.beat }),
-      ...(values.step === undefined ? {} : { step: Number(values.step) }),
-      ...(values.width === undefined ? {} : { width: Number(values.width) }),
-    });
+    const png = await orFail(
+      session.frame({
+        ...(values.beat === undefined ? {} : { beat: values.beat }),
+        ...(values.step === undefined ? {} : { step: Number(values.step) }),
+        ...(values.at === undefined ? {} : { at: values.at }),
+        ...(values.width === undefined ? {} : { width: Number(values.width) }),
+        ...paramOption(),
+      }),
+    );
     const out = values.out ?? "frame.png";
     await fs.writeFile(out, png);
     console.log(out);
@@ -168,48 +179,26 @@ switch (command) {
   }
   case "film": {
     const session = await open();
-    const player = session.player();
-    const id = values.beat ?? player.ids().at(-1);
-    const index = id === undefined ? -1 : player.index(id);
-    if (index < 0) {
-      fail(`no beat ${id ?? ""} to film`);
-    }
-    const mode = values.sequence === true ? "sequence" : "alone";
-    const fps = Number(values.fps ?? 4);
-    const duration = player.duration(index, mode);
     const columns = Number(values.columns ?? 6);
-    const tile = 320;
-    const tileH = 180;
-    const times: number[] = [];
-    for (let t = 0; t <= duration + 1e-9; t += 1 / fps) {
-      times.push(t);
-    }
-    const rows = Math.ceil(times.length / columns);
-    const parts = [
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${columns * tile}" height="${rows * (tileH + 18)}">`,
-      `<rect width="100%" height="100%" fill="#000"/>`,
-    ];
-    times.forEach((t, i) => {
-      const f = player.frame(index, t, mode);
-      const svg = frameToSvg(f, { width: tile })
-        .replace(/^<svg [^>]*>/, "")
-        .replace(/<\/svg>$/, "");
-      const x = (i % columns) * tile;
-      const y = Math.floor(i / columns) * (tileH + 18);
-      const cap =
-        f.caption === null
-          ? ""
-          : ` · ${f.caption.text.split(" ")[f.caption.word] ?? ""}`;
-      parts.push(
-        `<g transform="translate(${x},${y})">${svg}</g>`,
-        `<text x="${x + 4}" y="${y + tileH + 13}" font-family="monospace" font-size="11" fill="#9aa">${t.toFixed(2)}s${escapeXml(cap)}</text>`,
-      );
-    });
-    parts.push("</svg>");
+    // Without --frames the CLI keeps its way: four frames a second.
+    const film = await orFail(
+      session.film({
+        ...(values.beat === undefined ? {} : { beat: values.beat }),
+        ...(values.frames === undefined
+          ? { fps: Number(values.fps ?? 4) }
+          : { frames: Number(values.frames) }),
+        ...(values.from === undefined ? {} : { from: values.from }),
+        ...(values.to === undefined ? {} : { to: values.to }),
+        ...(values.sequence === true ? { mode: "sequence" as const } : {}),
+        columns,
+        width: Number(values.width ?? columns * 320),
+        ...paramOption(),
+      }),
+    );
     const out = values.out ?? "film.png";
-    await fs.writeFile(out, await session.host.rasterizer.png(parts.join("")));
+    await fs.writeFile(out, film.png);
     console.log(
-      `${out}: ${id} ${mode}, ${duration.toFixed(2)} s, ${times.length} frames`,
+      `${out}: ${film.beat} ${film.mode}, ${film.duration.toFixed(2)} s, ${film.times.length} frames`,
     );
     break;
   }
@@ -241,8 +230,42 @@ switch (command) {
     );
 }
 
-function escapeXml(s: string): string {
-  return s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
+/**
+ * Param overrides from repeated `--param name=value`. A value that is
+ * neither a number nor true or false is passed on as written, so the
+ * session's error can quote it.
+ */
+function paramOption(): { params?: Record<string, unknown> } {
+  if (values.param === undefined) {
+    return {};
+  }
+  const params: Record<string, unknown> = {};
+  for (const pair of values.param) {
+    const eq = pair.indexOf("=");
+    if (eq <= 0) {
+      fail(`--param takes name=value, not "${pair}"`);
+    }
+    const raw = pair.slice(eq + 1);
+    const n = Number(raw);
+    params[pair.slice(0, eq)] =
+      raw === "true"
+        ? true
+        : raw === "false"
+          ? false
+          : raw.trim() !== "" && Number.isFinite(n)
+            ? n
+            : raw;
+  }
+  return { params };
+}
+
+/** Settles a session request, or exits with what it found wrong. */
+async function orFail<T>(request: Promise<T>): Promise<T> {
+  try {
+    return await request;
+  } catch (err) {
+    fail(err instanceof Error ? err.message : String(err));
+  }
 }
 
 function fail(message: string): never {
