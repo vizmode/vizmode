@@ -18,6 +18,8 @@
  *                   [-s session]
  *     vizmode poster [-o poster.png] [-s session]
  *         the moment that stands for the story, as a gallery would show it
+ *     vizmode feedback
+ *         every report Claude filed with scene_feedback, newest last
  *     vizmode snapshot [-s session]
  *     vizmode library [name] [-s session]
  *     vizmode reset [-s session]
@@ -42,13 +44,14 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import type { CaptionMode, VideoProgress } from "@vizmode/core";
+import type { CaptionMode, FeedbackEntry, VideoProgress } from "@vizmode/core";
 import { Session } from "@vizmode/core";
 import { writePage } from "./export.ts";
 import { loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
 import { serve } from "./mcp.ts";
 import { LocalServer } from "./server.ts";
+import { FileFeedback, FileStore, sessionsDir } from "./store.ts";
 import { writeVideo } from "./video.ts";
 
 const { values, positionals } = parseArgs({
@@ -223,6 +226,14 @@ switch (command) {
     const out = await outPath("poster.png");
     await fs.writeFile(out, still.png);
     console.log(`${out}: poster, ${still.label}`);
+    break;
+  }
+  case "feedback": {
+    for (const f of await allFeedback()) {
+      console.log(
+        `${f.at}  ${f.session}${f.beat === "" ? "" : ` ${f.beat}`}\n  ${f.message.replace(/\n/g, "\n  ")}\n`,
+      );
+    }
     break;
   }
   case "snapshot": {
@@ -429,4 +440,29 @@ async function orFail<T>(request: Promise<T>): Promise<T> {
 function fail(message: string): never {
   console.error(message);
   process.exit(2);
+}
+
+/**
+ * Feedback from the shared file, and from each session's events, where
+ * reports were kept before the file existed; each report once.
+ */
+async function allFeedback(): Promise<FeedbackEntry[]> {
+  const seen = new Map<string, FeedbackEntry>();
+  for (const f of await new FileFeedback().read()) {
+    seen.set(`${f.at} ${f.message}`, f);
+  }
+  const root = sessionsDir();
+  for (const id of await fs.readdir(root).catch(() => [] as string[])) {
+    for (const e of await new FileStore(id).readEvents().catch(() => [])) {
+      if (e.kind === "feedback" && e.message !== undefined) {
+        seen.set(`${e.at} ${e.message}`, {
+          session: id,
+          beat: e.beat,
+          message: e.message,
+          at: e.at,
+        });
+      }
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.at.localeCompare(b.at));
 }

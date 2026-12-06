@@ -94,6 +94,29 @@ export interface ViewerPrefs {
   readonly muted: boolean;
 }
 
+/** A report Claude filed with scene_feedback. */
+export interface FeedbackEntry {
+  readonly session: string;
+  readonly beat: string;
+  readonly message: string;
+  readonly at: string;
+}
+
+/**
+ * Where a host keeps feedback, and whether VizMode's developers see it
+ * there. A local install keeps it on the user's computer, which reaches
+ * no one unless the user shares it; a hosted service can send it where
+ * the developers read it.
+ */
+export interface FeedbackSink {
+  record(entry: FeedbackEntry): Promise<{
+    /** Where it was kept, for the user. */
+    readonly where: string;
+    /** Whether the developers will see it without the user's help. */
+    readonly reachesDevelopers: boolean;
+  }>;
+}
+
 /** Where a host keeps viewer settings: per person, not per session. */
 export interface PrefsStore {
   load(): Promise<ViewerPrefs | null>;
@@ -121,4 +144,6 @@ export interface Host {
    * its own.
    */
   readonly prefs?: PrefsStore;
+  /** Where scene_feedback reports go. */
+  readonly feedback?: FeedbackSink;
 }

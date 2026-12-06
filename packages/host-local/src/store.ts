@@ -7,6 +7,8 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type {
+  FeedbackEntry,
+  FeedbackSink,
   PrefsStore,
   SessionRecord,
   SessionStore,
@@ -183,5 +185,41 @@ export class FilePrefs implements PrefsStore {
     const tmp = `${this.#file}.${process.pid}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(prefs));
     await fs.rename(tmp, this.#file);
+  }
+}
+
+/**
+ * Feedback from every session in one file beside the sessions, so it can
+ * be read in one place (`vizmode feedback`). It stays on this computer.
+ */
+export class FileFeedback implements FeedbackSink {
+  readonly #file: string;
+
+  constructor(root: string = sessionsDir()) {
+    this.#file = path.join(root, "..", "feedback.jsonl");
+  }
+
+  get file(): string {
+    return this.#file;
+  }
+
+  async record(
+    entry: FeedbackEntry,
+  ): Promise<{ where: string; reachesDevelopers: boolean }> {
+    await fs.mkdir(path.dirname(this.#file), { recursive: true });
+    await fs.appendFile(this.#file, `${JSON.stringify(entry)}\n`);
+    return { where: this.#file, reachesDevelopers: false };
+  }
+
+  async read(): Promise<FeedbackEntry[]> {
+    try {
+      const text = await fs.readFile(this.#file, "utf8");
+      return text
+        .split("\n")
+        .filter((l) => l.trim() !== "")
+        .map((l) => JSON.parse(l) as FeedbackEntry);
+    } catch {
+      return [];
+    }
   }
 }

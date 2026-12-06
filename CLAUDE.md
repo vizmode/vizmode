@@ -49,4 +49,5 @@ pnpm e2e                   # the live loop in a real Chrome; speaks if ELEVENLAB
   - `beat` and `check` (each with `--replace b2`), `remove`, `frame`, `film` (a contact sheet of a turn over time), `snapshot`, `library`, `reset`;
   - `export html`, the whole story as one web page that plays with no server;
   - `view`, which serves sessions on disk without MCP.
+  - `feedback`, every report Claude filed with `scene_feedback`. Locally they stay in `~/.vizmode/feedback.jsonl` and reach no one unless shared; read them when working on VizMode.
 - `VIZMODE_HOME` moves the sessions directory. `VIZMODE_TTS=off` silences speech.

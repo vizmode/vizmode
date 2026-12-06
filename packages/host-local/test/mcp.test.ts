@@ -141,6 +141,19 @@ void suite("vizmode serve over MCP", () => {
         arguments: { beat: "b2" },
       });
 
+      // Feedback says where it went: kept on this computer, reaching the
+      // developers only if the user shares it.
+      const fed = await client.callTool({
+        name: "scene_feedback",
+        arguments: { message: "The arrowheads are too large." },
+      });
+      assert.match(
+        textOf(fed),
+        /saved on this computer, in .*feedback\.jsonl, and VizMode's developers see it only if the user shares it/,
+      );
+      const kept = await fs.readFile(path.join(home, "feedback.jsonl"), "utf8");
+      assert.match(kept, /"message":"The arrowheads are too large\."/);
+
       assert.match(
         (committed.structuredContent as { viewer: string }).viewer,
         /^http:\/\/127\.0\.0\.1:\d+\/s\/mcp/,

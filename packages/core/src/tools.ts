@@ -497,17 +497,31 @@ export function registerTools(
       inputSchema: z.object({ message: z.string().min(1) }),
     },
     async ({ message }) => {
-      await sessions.current.host.store.appendEvent({
-        kind: "feedback",
+      const host = sessions.current.host;
+      const entry = {
+        session: sessions.current.record.id,
         beat: sessions.current.record.beats.at(-1)?.id ?? "",
         message,
         at: new Date().toISOString(),
+      };
+      await host.store.appendEvent({
+        kind: "feedback",
+        beat: entry.beat,
+        message,
+        at: entry.at,
       });
-      sessions.current.host.log?.(
-        `feedback ${sessions.current.record.id}: ${message.replace(/\s+/g, " ")}`,
-      );
+      host.log?.(`feedback ${entry.session}: ${message.replace(/\s+/g, " ")}`);
+      const kept = await host.feedback?.record(entry);
+      // Say plainly where it went: a report kept on the user's computer
+      // reaches no one unless they share it.
       return {
-        content: [text("thank you: it has been passed on to the developers")],
+        content: [
+          text(
+            kept?.reachesDevelopers === true
+              ? "thank you: it has been passed on to VizMode's developers"
+              : `thank you: it is saved on this computer${kept === undefined ? "" : `, in ${kept.where}`}, and VizMode's developers see it only if the user shares it. Offer to draft it as an issue at https://github.com/vizmode/vizmode/issues for the user to file; file nothing without their word.`,
+          ),
+        ],
       };
     },
   );

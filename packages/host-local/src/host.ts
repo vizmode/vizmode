@@ -12,7 +12,7 @@ import { viewerBuild } from "./build.ts";
 import { EsbuildCompiler } from "./compiler.ts";
 import { VmLoader } from "./loader.ts";
 import { ResvgRasterizer } from "./rasterizer.ts";
-import { FilePrefs, FileStore } from "./store.ts";
+import { FileFeedback, FilePrefs, FileStore } from "./store.ts";
 
 /** A channel with no viewers, for the CLI and tests. */
 export class NullChannel implements ViewerChannel {
@@ -54,6 +54,7 @@ export function localHost(o: LocalHostOptions): Host {
   return {
     store: new FileStore(o.session, o.root),
     prefs: new FilePrefs(o.root),
+    feedback: new FileFeedback(o.root),
     channel: o.channel ?? new NullChannel(),
     compiler: new EsbuildCompiler(),
     loader: new VmLoader(),
