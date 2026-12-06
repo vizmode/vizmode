@@ -248,3 +248,39 @@ export function tweenMarks(
   });
   return out;
 }
+
+/**
+ * For a node whose props are blending: the blended frame already moves
+ * what both sides draw, so those marks are taken as they are. Marks only
+ * in the new frame arrive, and marks only in the old one leave.
+ */
+export function tweenMembership(
+  from: readonly Mark[],
+  to: readonly Mark[],
+  t: number,
+  style: Entrance | "auto",
+): Mark[] {
+  const fromKeys = new Set(from.map((m) => m.key));
+  const toKeys = new Set(to.map((m) => m.key));
+  const arriving = to.filter((m) => !fromKeys.has(m.key));
+  const leaving = from.filter((m) => !toKeys.has(m.key));
+  const out: Mark[] = [];
+  let a = 0;
+  for (const m of to) {
+    if (fromKeys.has(m.key)) {
+      out.push(m);
+    } else {
+      const e = enterMark(m, t, style, a++, arriving.length);
+      if (e !== null) {
+        out.push(e);
+      }
+    }
+  }
+  leaving.forEach((m, i) => {
+    const e = exitMark(m, t, style, i, leaving.length);
+    if (e !== null) {
+      out.push(e);
+    }
+  });
+  return out;
+}

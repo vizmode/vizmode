@@ -35,6 +35,7 @@ void suite("vizmode serve over MCP", () => {
       assert.deepEqual(tools.map((t) => t.name).sort(), [
         "scene_beat",
         "scene_check",
+        "scene_feedback",
         "scene_frame",
         "scene_get",
         "scene_library",
@@ -75,7 +76,11 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.match(
         textOf(committed),
-        /^ok: committed b1\. The viewer is at http:\/\/127\.0\.0\.1:\d+\/s\/mcp/,
+        /^ok: committed b1\. The user is watching it play now/,
+      );
+      assert.match(
+        (committed.structuredContent as { viewer: string }).viewer,
+        /^http:\/\/127\.0\.0\.1:\d+\/s\/mcp/,
       );
       assert.equal(
         (committed.structuredContent as { beat?: string }).beat,

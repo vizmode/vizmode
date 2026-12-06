@@ -47,10 +47,15 @@ export class VmLoader implements ModuleLoader {
       try {
         // Module bodies run guarded loops too (esbuild's helpers have one).
         refillLoopBudget();
-        vm.runInContext(code, this.#context, {
-          filename: `${name}.js`,
-          timeout: LOAD_TIMEOUT,
-        });
+        // Each module runs inside its own function, so its top-level
+        // declarations stay its own. Run at the context's top level, a
+        // "const" becomes a global of the shared context, and loading the
+        // same module twice (check, then commit) collides with itself.
+        vm.runInContext(
+          `(function (module, exports, require) {\n${code}\n})(module, exports, require);`,
+          this.#context,
+          { filename: `${name}.js`, timeout: LOAD_TIMEOUT, lineOffset: -1 },
+        );
       } catch (err) {
         const message = (err as { message?: unknown }).message;
         const text = typeof message === "string" ? message : String(err);

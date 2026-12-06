@@ -148,4 +148,37 @@ void suite("player", () => {
     const f = p.frame(1, line.words[2]! + 0.01, "alone");
     assert.deepEqual(f.caption, { line: "l1", text: line.text, word: 2 });
   });
+
+  void test("fades in a piece that appears inside a component as its props blend", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [{ add: { id: "plot", use: "Plot", props: { f: "x^2" } } }],
+      },
+    });
+    p.push({
+      id: "b2",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          { say: "A point on the curve." },
+          {
+            set: "plot",
+            props: { points: { a: { x: 1, y: 1 } } },
+            over: "line",
+          },
+        ],
+      },
+    });
+    const change = p.schedule(1).changes[0]!;
+    const mid = p.frame(1, (change.start + change.end) / 2, "alone");
+    const dot = mid.marks.find((m) => m.key.startsWith("plot/points/point-a/"));
+    assert.ok(dot !== undefined, "the new point is drawn mid-change");
+    assert.ok(
+      dot.opacity < 1,
+      `and is still arriving (opacity ${dot.opacity})`,
+    );
+  });
 });

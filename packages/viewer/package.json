@@ -14,10 +14,16 @@
     "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@vizmode/core": "workspace:*",
     "@vizmode/scene": "workspace:*",
+    "lucide-react": "^1.88.0",
+    "radix-ui": "^1.8.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "sval": "^0.6.12"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "subset-font": "^2.10.0",
     "vite": "^8.4.1",
     "vite-plugin-singlefile": "^2.3.4"

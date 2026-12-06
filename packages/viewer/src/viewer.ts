@@ -3,8 +3,13 @@
  * or a view inside Claude pinned to one turn. What differs between them
  * is only where the session comes from (a Source) and where the fonts
  * come from.
+ *
+ * The scene is drawn frame by frame into an SVG outside React; the
+ * chrome around it is React, fed from a small store.
  */
 
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
 import type { BeatEntry, LibraryVersion, ViewerMessage } from "@vizmode/core";
 import type { PlayFrame } from "@vizmode/scene";
 import { Player, createShaper } from "@vizmode/scene";
@@ -13,6 +18,17 @@ import { executionMode } from "./library.ts";
 import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
 import type { SessionState, Source } from "./source.ts";
+import { Overlay, PlayerBar } from "./ui/Chrome.tsx";
+import type { ControlItem, UiActions } from "./ui/store.ts";
+import { UiStore } from "./ui/store.ts";
+
+/** A host that can show the player fullscreen, such as Claude Desktop. */
+export interface FullscreenHost {
+  active(): boolean;
+  toggle(): void;
+  /** Calls back when the host's display mode changes. */
+  onChange(callback: () => void): void;
+}
 
 export interface ViewerOptions {
   readonly mount: HTMLElement;
@@ -26,6 +42,7 @@ export interface ViewerOptions {
   loadMathModule(specifier: string): Promise<unknown>;
   /** Where "Open in a window" goes, when there is a window to open. */
   readonly windowUrl?: string;
+  readonly fullscreen?: FullscreenHost;
   readonly onReady?: () => void;
   readonly onError?: (message: string) => void;
 }
@@ -34,46 +51,165 @@ export function startViewer(o: ViewerOptions): void {
   const { source, pinned } = o;
   const root = el("div", o.inline === true ? "viewer inline" : "viewer");
   o.mount.appendChild(root);
+  const frame = el("div", "frame");
   const stageHost = el("div", "stage-host");
-  root.appendChild(stageHost);
-  const caption = el("div", "caption");
-  const controls = el("div", "controls");
-  const status = el("div", "status");
-  const menuButton = el("button", "menu-button");
-  menuButton.textContent = "⋯";
-  menuButton.title = "Turns";
-  const menu = el("div", "menu");
-  const start = el("button", "start");
-  start.innerHTML = `<span class="start-icon">▶</span><span>Play</span>`;
-  root.append(caption, controls, status, menuButton, menu, start);
-  start.hidden = true;
-  menu.hidden = true;
+  const overlay = el("div", "overlay-host");
+  const strip = el("div", "strip-host");
+  frame.append(stageHost, overlay);
+  root.append(frame, strip);
+
+  const store = new UiStore();
+  store.set({
+    windowUrl: o.windowUrl ?? null,
+    fullscreen:
+      o.fullscreen === undefined ? null : { active: o.fullscreen.active() },
+  });
+  o.fullscreen?.onChange(() =>
+    store.set({ fullscreen: { active: o.fullscreen!.active() } }),
+  );
 
   const renderer = new Renderer(stageHost);
   const narration = new Narration((key) => source.audio(key));
   let playback: Playback | undefined;
-  let captionsOn = true;
   const libraries = new Map<number, LibraryVersion>();
+  let unlock: (() => void) | null = null;
+  let skipWait: (() => void) | null = null;
+
+  const actions: UiActions = {
+    start: () => {
+      store.set({ needsStart: false, waiting: false });
+      skipWait?.();
+      skipWait = null;
+      void narration.unlock().then(() => {
+        unlock?.();
+        unlock = null;
+      });
+    },
+    togglePlay: () => {
+      const p = playback;
+      if (p === undefined) {
+        return;
+      }
+      if (p.playing) {
+        p.pause();
+      } else {
+        void narration.unlock();
+        p.resume();
+      }
+    },
+    replay: () => {
+      const p = playback;
+      if (p !== undefined && p.current >= 0) {
+        source.send({ kind: "replay", beat: p.entries[p.current]!.id });
+        void narration.unlock();
+        void p.play(p.current, p.current);
+      }
+    },
+    seek: (t) => playback?.seek(t),
+    playFrom: (i) => {
+      const p = playback;
+      if (p !== undefined) {
+        source.send({ kind: "seek", beat: p.entries[i]!.id });
+        void begin(p, lastTurn(p), i);
+      }
+    },
+    setCaptions: (on) => store.set({ captionsOn: on }),
+    setMuted: (muted) => {
+      narration.muted = muted;
+      store.set({ muted });
+    },
+    setParam: (name, value) => {
+      playback?.setParam(name, value);
+      store.set({
+        controls: store
+          .get()
+          .controls.map((c) => (c.name === name ? { ...c, value } : c)),
+      });
+      throttledSend(name, value);
+    },
+    commitParam: (name, value) => {
+      const p = playback;
+      if (p !== undefined) {
+        source.send({
+          kind: "param",
+          beat: p.entries[p.current]!.id,
+          param: name,
+          value,
+        });
+      }
+    },
+    toggleFullscreen: () => o.fullscreen?.toggle(),
+  };
+
+  let lastSend = 0;
+  function throttledSend(name: string, value: number | boolean): void {
+    const p = playback;
+    const now = performance.now();
+    if (p !== undefined && now - lastSend > 250) {
+      lastSend = now;
+      source.send({
+        kind: "param",
+        beat: p.entries[p.current]!.id,
+        param: name,
+        value,
+      });
+    }
+  }
+
+  createRoot(overlay).render(createElement(Overlay, { store, actions }));
+  createRoot(strip).render(createElement(PlayerBar, { store, actions }));
+
+  // Space toggles playback, unless a control has the keyboard.
+  window.addEventListener("keydown", (e) => {
+    const target = e.target as HTMLElement | null;
+    const typing =
+      target?.closest(
+        "input, textarea, [role=slider], [role=switch], [role=menu]",
+      ) != null;
+    if (e.key === " " && !typing) {
+      e.preventDefault();
+      actions.togglePlay();
+    }
+  });
+
+  let lastPosition = 0;
 
   void boot().catch((err: unknown) => {
     const message = err instanceof Error ? err.message : String(err);
-    setStatus(`could not open the session: ${message}`);
+    store.set({ status: `could not open the session: ${message}` });
     source.report(`could not open the session: ${message}`);
     o.onError?.(message);
   });
 
   async function boot(): Promise<void> {
-    setStatus("loading…");
+    store.set({ status: "loading…" });
     const shaper = await createShaper({
       fonts: await o.fonts(),
       loadMathModule: (specifier) => o.loadMathModule(specifier),
     });
     const p = new Playback(new Player(shaper), narration, renderer, source, {
       caption: showCaption,
-      status: setStatus,
-      chapter: (index) => {
-        renderControls(index);
-        renderMenu(index);
+      status: (text) => store.set({ status: text }),
+      chapter: (index, playing) => {
+        store.set({
+          current: index,
+          playing,
+          controls: controlsFor(p, index),
+          turns: turnsOf(p),
+          duration: p.duration(index),
+        });
+      },
+      position: (t, duration, playing) => {
+        // The scrubber does not need every frame; ten updates a second read as smooth.
+        const now = performance.now();
+        if (
+          playing !== store.get().playing ||
+          !playing ||
+          now - lastPosition > 100
+        ) {
+          lastPosition = now;
+          store.set({ position: t, duration, playing });
+        }
       },
     });
     playback = p;
@@ -97,24 +233,107 @@ export function startViewer(o: ViewerOptions): void {
     for (const m of queued.splice(0)) {
       onMessage(p, m);
     }
-    setStatus(null);
+    store.set({ status: null, turns: turnsOf(p) });
     const target =
       pinned === null
         ? p.entries.length - 1
         : p.entries.findIndex((b) => b.id === pinned);
     if (target < 0) {
-      setStatus(
-        p.entries.length === 0
-          ? "waiting for the first turn…"
-          : `no turn ${pinned}`,
-      );
+      store.set({
+        status:
+          p.entries.length === 0
+            ? "waiting for the first turn…"
+            : `no turn ${pinned}`,
+      });
     } else if (!p.playing) {
       p.hold(target);
       // Narration plays on its own only once: for a turn no viewer has played yet.
       if (!state.played.includes(p.entries[target]!.id)) {
+        await waitForTurnAbove(p, target);
         await begin(p, target);
       }
     }
+  }
+
+  /**
+   * When Claude commits several turns in one reply, each gets its own view,
+   * and the views cannot talk to each other. They all talk to the server,
+   * though, so a view waits until the turn above it has played (or was
+   * never going to: nobody started it soon after it was made), and the
+   * turns play in order, one continuous narration. "Play now" skips it.
+   */
+  async function waitForTurnAbove(p: Playback, index: number): Promise<void> {
+    if (pinned === null || index === 0) {
+      return;
+    }
+    const above = p.entries[index - 1]!;
+    let skipped = false;
+    const skip = new Promise<void>((resolve) => {
+      skipWait = () => {
+        skipped = true;
+        resolve();
+      };
+    });
+    const expected = (p.duration(index - 1) + 15) * 1000;
+    while (!skipped) {
+      const state = await source.state().catch(() => null);
+      const times = state?.playback?.[above.id];
+      const now = Date.now();
+      const done =
+        times?.ended !== undefined &&
+        (times.played === undefined || times.ended >= times.played);
+      const neverStarted =
+        times?.played === undefined &&
+        now - Date.parse(above.committed) > 30_000;
+      const stale =
+        times?.played !== undefined &&
+        now - Date.parse(times.played) > expected;
+      if (state === null || done || neverStarted || stale) {
+        break;
+      }
+      store.set({ waiting: true });
+      await Promise.race([skip, new Promise((r) => setTimeout(r, 700))]);
+    }
+    skipWait = null;
+    store.set({ waiting: false });
+  }
+
+  /** The last turn this viewer may show: its pinned turn, or the newest. */
+  function lastTurn(p: Playback): number {
+    return pinned === null
+      ? p.entries.length - 1
+      : p.entries.findIndex((e) => e.id === pinned);
+  }
+
+  function turnsOf(p: Playback): { id: string; label: string }[] {
+    return p.entries.slice(0, lastTurn(p) + 1).map((e, i) => ({
+      id: e.id,
+      label: e.lines[0]?.text ?? `Turn ${i + 1}`,
+    }));
+  }
+
+  /** Controls for the params this turn's picture reads; leftovers from earlier scenes move nothing. */
+  function controlsFor(p: Playback, index: number): ControlItem[] {
+    const params = p.player.params(index);
+    const used = p.player.end(index).paramsRead;
+    const out: ControlItem[] = [];
+    for (const [name, def] of Object.entries(params)) {
+      if (def.control === undefined || !used.has(name)) {
+        continue;
+      }
+      const min = def.min ?? 0;
+      const max = def.max ?? 1;
+      out.push({
+        name,
+        label: def.label ?? name,
+        kind: def.control,
+        min,
+        max,
+        step: def.step ?? niceStep(max - min),
+        value: def.value,
+      });
+    }
+    return out;
   }
 
   /** Takes in beats and line audio from the session's state that this viewer lacks. */
@@ -151,10 +370,10 @@ export function startViewer(o: ViewerOptions): void {
   async function catchUp(p: Playback): Promise<void> {
     const before = p.entries.length;
     merge(p, await source.state());
+    store.set({ turns: turnsOf(p) });
     if (pinned === null && p.entries.length > before) {
       void begin(p, p.entries.length - 1);
     }
-    renderMenu(p.current);
   }
 
   /** Plays a turn, asking for the click that unlocks sound when needed. */
@@ -164,12 +383,9 @@ export function startViewer(o: ViewerOptions): void {
     from = index,
   ): Promise<void> {
     if (narration.locked && !narration.muted) {
-      start.hidden = false;
+      store.set({ needsStart: true });
       await new Promise<void>((resolve) => {
-        start.onclick = () => {
-          start.hidden = true;
-          void narration.unlock().then(resolve);
-        };
+        unlock = resolve;
       });
     }
     await p.play(from, index);
@@ -187,11 +403,11 @@ export function startViewer(o: ViewerOptions): void {
           lines: m.entry.lines.map((l) => ({ ...l })),
         };
         p.add(entry, m.library.version === 0 ? undefined : m.library);
+        store.set({ turns: turnsOf(p) });
         if (pinned === null) {
-          setStatus(null);
+          store.set({ status: null });
           void begin(p, p.entries.length - 1);
         }
-        renderMenu(p.current);
         break;
       }
       case "line": {
@@ -212,176 +428,18 @@ export function startViewer(o: ViewerOptions): void {
 
   function showCaption(frame: PlayFrame | null): void {
     const c = frame?.caption ?? null;
-    if (!captionsOn || c === null) {
-      caption.hidden = true;
-      return;
-    }
-    caption.hidden = false;
-    const key = `${c.line}:${c.word}`;
-    if (caption.dataset.key === key) {
-      return;
-    }
-    caption.dataset.key = key;
-    let w = -1;
-    caption.innerHTML = c.text
-      .split(/(\s+)/)
-      .map((part) => {
-        if (/^\s+$/.test(part)) {
-          return part;
-        }
-        w++;
-        return `<span class="${w <= c.word ? "said" : ""}">${escapeHtml(part)}</span>`;
-      })
-      .join("");
-  }
-
-  function renderControls(index: number): void {
-    controls.replaceChildren();
-    const p = playback;
-    const entry = p?.entries[index];
-    if (p === undefined || entry === undefined) {
-      return;
-    }
-    const params = p.player.params(index);
-    // Only the params this turn's picture reads; a slider left over from an
-    // earlier scene would move nothing.
-    const used = p.player.end(index).paramsRead;
-    for (const [name, def] of Object.entries(params)) {
-      if (def.control === undefined || !used.has(name)) {
-        continue;
+    const now = store.get().caption;
+    if (c === null) {
+      if (now !== null) {
+        store.set({ caption: null });
       }
-      const row = el("label", "control");
-      const label = el("span", "control-label");
-      label.textContent = def.label ?? name;
-      const value = el("span", "control-value");
-      if (def.control === "slider" && typeof def.value === "number") {
-        const input = document.createElement("input");
-        input.type = "range";
-        input.min = String(def.min ?? 0);
-        input.max = String(def.max ?? 1);
-        input.step = String(
-          def.step ?? niceStep((def.max ?? 1) - (def.min ?? 0)),
-        );
-        input.value = String(def.value);
-        value.textContent = format(def.value);
-        let last = 0;
-        input.oninput = () => {
-          const v = Number(input.value);
-          value.textContent = format(v);
-          p.setParam(name, v);
-          const now = performance.now();
-          if (now - last > 250) {
-            last = now;
-            source.send({
-              kind: "param",
-              beat: entry.id,
-              param: name,
-              value: v,
-            });
-          }
-        };
-        input.onchange = () => {
-          source.send({
-            kind: "param",
-            beat: entry.id,
-            param: name,
-            value: Number(input.value),
-          });
-        };
-        row.append(label, input, value);
-      } else {
-        const input = document.createElement("input");
-        input.type = "checkbox";
-        input.checked = def.value === true;
-        input.onchange = () => {
-          p.setParam(name, input.checked);
-          source.send({
-            kind: "param",
-            beat: entry.id,
-            param: name,
-            value: input.checked,
-          });
-        };
-        row.append(input, label);
-      }
-      controls.appendChild(row);
+    } else if (now === null || now.text !== c.text || now.word !== c.word) {
+      store.set({ caption: { text: c.text, word: c.word } });
     }
   }
 
-  function renderMenu(current: number): void {
-    const p = playback;
-    menu.replaceChildren();
-    if (p === undefined) {
-      return;
-    }
-    const list = el("ol", "turns");
-    const last =
-      pinned === null
-        ? p.entries.length - 1
-        : p.entries.findIndex((e) => e.id === pinned);
-    p.entries.forEach((entry, i) => {
-      if (i > last) {
-        return;
-      }
-      const item = el("li", i === current ? "turn current" : "turn");
-      const name = el("span", "turn-name");
-      name.textContent = entry.lines[0]?.text ?? `turn ${i + 1}`;
-      const replay = el("button", "turn-play");
-      replay.textContent = "▶";
-      replay.title = "Play this turn";
-      replay.onclick = () => {
-        menu.hidden = true;
-        source.send({ kind: "replay", beat: entry.id });
-        void begin(p, i);
-      };
-      const from = el("button", "turn-from");
-      from.textContent = "⏵⏵";
-      from.title = "Play from here";
-      from.onclick = () => {
-        menu.hidden = true;
-        source.send({ kind: "seek", beat: entry.id });
-        void begin(p, last, i);
-      };
-      item.append(name, replay, from);
-      list.appendChild(item);
-    });
-    const options = el("div", "menu-options");
-    const cap = el("button", "option");
-    cap.textContent = captionsOn ? "Hide captions" : "Show captions";
-    cap.onclick = () => {
-      captionsOn = !captionsOn;
-      renderMenu(current);
-    };
-    const mute = el("button", "option");
-    mute.textContent = narration.muted ? "Unmute" : "Mute";
-    mute.onclick = () => {
-      narration.muted = !narration.muted;
-      renderMenu(current);
-    };
-    options.append(cap, mute);
-    if (o.windowUrl !== undefined) {
-      const open = el("a", "option") as HTMLAnchorElement;
-      open.textContent = "Open in a window";
-      open.href = o.windowUrl;
-      open.target = "_blank";
-      options.appendChild(open);
-    }
-    menu.append(list, options);
-  }
-
-  menuButton.onclick = () => {
-    menu.hidden = menu.hidden !== true;
-  };
-  stageHost.onclick = () => {
-    if (playback?.playing === true) {
-      playback.pause();
-    }
-  };
-
-  function setStatus(text: string | null): void {
-    status.hidden = text === null;
-    status.textContent = text ?? "";
-  }
+  // Clicking the scene pauses and resumes, as a video does.
+  stageHost.onclick = () => actions.togglePlay();
 }
 
 function el(tag: string, className: string): HTMLElement {
@@ -390,18 +448,10 @@ function el(tag: string, className: string): HTMLElement {
   return e;
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
-}
-
 /** A round slider step, about a two-hundredth of the range: 1, 2 or 5 times a power of ten. */
 function niceStep(range: number): number {
   const raw = range / 200;
   const p = 10 ** Math.floor(Math.log10(raw));
   const m = raw / p;
   return (m < 1.5 ? 1 : m < 3.5 ? 2 : 5) * p;
-}
-
-function format(v: number): string {
-  return String(Number(v.toPrecision(3)));
 }

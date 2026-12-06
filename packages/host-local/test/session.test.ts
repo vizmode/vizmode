@@ -268,4 +268,21 @@ export default component({ props: z.object({}), render: () => { let r = 0; for (
     });
     assert.deepEqual(r.ok ? [] : r.errors, []);
   });
+
+  void test("commits what it checked: a component with top-level constants loads twice", async () => {
+    const { s } = await session();
+    const beat = {
+      library: {
+        Consts: `import { component, z, circle } from "vizmode";
+const X0 = 0.5;
+let scale = 2;
+export default component({ props: z.object({}), render: () => circle(X0 * scale) });`,
+      },
+      script: [{ add: { id: "c", use: "Consts" } }],
+    };
+    const checked = await s.check(beat);
+    assert.equal(checked.ok, true, checked.ok ? "" : checked.errors.join("\n"));
+    const committed = await s.submit(beat);
+    assert.deepEqual(committed.ok ? [] : committed.errors, []);
+  });
 });

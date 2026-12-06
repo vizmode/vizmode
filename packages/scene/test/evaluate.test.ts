@@ -414,4 +414,34 @@ void suite("evaluateScene", () => {
     );
     near(f.nodes.get("t")!.box.x0, 2);
   });
+
+  void test("puts Plot points and lines in the plot's own coordinates, clipped to it", () => {
+    const f = run(
+      scene([
+        {
+          id: "p",
+          use: "Plot",
+          props: {
+            f: "x^2",
+            x: [-3, 3],
+            y: [-1, 9],
+            points: { a: { x: 1, y: 1 } },
+            lines: [{ from: [1, 1], to: [2, 4], extend: true }],
+          },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const info = f.nodes.get("p")!;
+    // Width 7 over x in [-3, 3]; height 4.5 over y in [-1, 9]; centered.
+    near(info.anchors.a![0], (1 + 3) * (7 / 6) - 3.5);
+    near(info.anchors.a![1], (1 + 1) * (4.5 / 10) - 2.25);
+    const secant = f.marks.find((m) => m.key === "p/lines/line0")!;
+    const b = transformBox(secant.matrix, pathBounds(secant.path));
+    // The secant y = 3x - 2 leaves through the right edge (x = 3, y = 7)
+    // and the bottom (y = -1, x = 1/3); it stops at both.
+    near(b.y1, info.anchors.origin![1] + 7 * 0.45, 1e-6);
+    near(b.x1, info.anchors.origin![0] + 3 * (7 / 6), 1e-6);
+    near(b.y0, info.anchors.origin![1] - 1 * 0.45, 1e-6);
+  });
 });

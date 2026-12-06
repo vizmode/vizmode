@@ -117,3 +117,35 @@ A unit test starts two server processes, commits through one, and reads and repo
 - **Background.** It now matches Claude's dark conversation background, `#191919`, sampled from the user's screenshot. It was `#111318`.
 - **Neutral grays.** Panel and caption grays are neutral, and the palette's grays lost their blue tint.
 - **American English** everywhere. The palette's `gray*` names are canonical, with `grey*` kept as aliases.
+
+### The player, rebuilt from the user's first use in Desktop (same session)
+
+The user's first real use in Desktop gave a list of problems.
+- Controls covered the captions and the picture.
+- The fullscreen and menu buttons were misaligned.
+- The menu did not close on an outside click.
+- Clicking paused but a second click did not resume.
+- The controls "feel completely half-assed".
+- Then: two turns committed in one reply played at once.
+- Then: submenus are "extremely obnoxious".
+
+**What changed.**
+- **The chrome is React, with Radix and Lucide.** It uses Radix UI (dropdown menu, slider, switch, tooltip) and Lucide icons, as the user asked. The scene's SVG stays outside React, and a small store feeds the chrome.
+- **A player bar below the scene.** Nothing in it covers the picture. A transport row holds play/pause, replay, a scrubber with elapsed and total time, captions, mute, fullscreen and the turns menu. Below it sits a row of the turn's controls on a grid that wraps cleanly. Only the captions, a status line and the Play button sit over the scene.
+- **Real pause, resume and seek.** Clicking the scene or pressing Space toggles playback, and the scrubber seeks while playing or paused.
+- **A flat turns menu.** It has no submenus: choosing a turn plays from it through the current turn. Replaying the current turn is the transport's ↺ button.
+- **Turns play in order across views.** Views cannot talk to each other, but all of them talk to the server. Each view reports when its turn starts and ends ("play" and "ended" events). A view waits while the turn above it is playing, or was committed less than 30 s ago and hasn't started, and shows "Plays after the turn above" with Play now. Several turns in one reply therefore play as one narration.
+- **Less text after a beat.** Claude used to recap each turn at length. The `scene_beat` result now says the user is watching and asks for one sentence at most, and the viewer URL is no longer in the text Claude reads.
+
+### Feedback from the Claude session in Desktop
+
+That session could not message this one; the user pasted its report. It made four points.
+
+1. **A bug: check passed, commit failed** ("Identifier 'X0' has already been declared").
+   - **The cause.** Component modules ran at the top level of one shared `node:vm` context, so a top-level `const` became a context global, and loading the same module twice (check, then commit) collided.
+   - **The fix.** Each module now runs inside its own function, as the browser path already did. A test checks and then commits a component with top-level constants.
+2. **Nothing attaches to a Plot's points.** Plot now takes `points` (named, in its own x/y, each an anchor `@plot.a`) and `lines` (segments, or `extend: true` for a whole secant or tangent), clipped to the plot area.
+3. **No clipping.** Plot lines are clipped now. A general clip remains future work.
+4. **Parts of a component pop in.** When a change interpolates a component's props, pieces that appear or vanish now arrive and leave with the change's entrance animation.
+
+**A direct channel.** A `scene_feedback` tool now lets a Claude session report problems straight to the server log, and the primer asks for it.

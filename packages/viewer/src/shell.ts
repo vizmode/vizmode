@@ -77,6 +77,19 @@ app.ontoolresult = (result) => {
           )
         : MATH_FONTS[key]!();
     },
+    fullscreen: {
+      active: () => app.getHostContext()?.displayMode === "fullscreen",
+      toggle: () => {
+        const mode =
+          app.getHostContext()?.displayMode === "fullscreen"
+            ? "inline"
+            : "fullscreen";
+        void app.requestDisplayMode({ mode });
+      },
+      onChange: (callback) => {
+        app.onhostcontextchanged = () => callback();
+      },
+    },
     onReady: () => {
       document.body.dataset.state = "ready";
     },
@@ -84,7 +97,6 @@ app.ontoolresult = (result) => {
       document.body.dataset.state = "error";
     },
   });
-  addFullscreenButton();
 };
 
 function fonts(): Record<string, Uint8Array> {
@@ -99,21 +111,6 @@ function fonts(): Record<string, Uint8Array> {
     }
   }
   return out;
-}
-
-function addFullscreenButton(): void {
-  const full = document.createElement("button");
-  full.className = "fullscreen";
-  full.title = "Fullscreen";
-  full.textContent = "⤢";
-  full.onclick = () => {
-    const mode =
-      app.getHostContext()?.displayMode === "fullscreen"
-        ? "inline"
-        : "fullscreen";
-    void app.requestDisplayMode({ mode });
-  };
-  root.appendChild(full);
 }
 
 /**

@@ -627,9 +627,28 @@ const Shape = component({
   },
 });
 
+const plotPoint = z.object({
+  x: z.number(),
+  y: z.number(),
+  color: colorSchema.default("yellow"),
+  r: z.number().positive().default(0.09),
+  label: z.string().optional(),
+  labelSide: z.enum(["right", "left", "above", "below"]).default("above"),
+});
+
+const plotLine = z.object({
+  from: z.tuple([z.number(), z.number()]),
+  to: z.tuple([z.number(), z.number()]),
+  /** Draws the whole line through both points, across the plot. */
+  extend: z.boolean().default(false),
+  color: colorSchema.default("yellow"),
+  width: z.number().positive().default(0.035),
+  dash: z.array(z.number().positive()).optional(),
+});
+
 const Plot = component({
   describe:
-    'Axes with functions of x plotted on them, centered on 0,0. `f` is a formula in x and the scene\'s params, such as "lr * x^2". Anchor: origin.',
+    "Axes with functions of x plotted on them, centered on 0,0. f is a formula in x and the scene's params, such as \"lr * x^2\". points (by name) and lines are given in the plot's own x/y, so they sit exactly on its curves; lines are clipped to the plot, and extend: true draws the whole line through two points (a secant or tangent). Anchors: origin, and each point by name (@plot.a).",
   props: z.object({
     f: z.union([z.string(), z.array(z.string())]).optional(),
     x: z.tuple([z.number(), z.number()]).default([-3, 3]),
@@ -643,6 +662,8 @@ const Plot = component({
     numbers: z.boolean().default(false),
     color: colorSchema.default("blue"),
     colors: z.array(colorSchema).optional(),
+    points: z.record(z.string(), plotPoint).default({}),
+    lines: z.array(plotLine).default([]),
   }),
   render: (p, ctx) => {
     const a = axes({
@@ -657,6 +678,32 @@ const Plot = component({
       ...(p.yLabel === undefined ? {} : { yLabel: p.yLabel }),
     });
     const fs = p.f === undefined ? [] : typeof p.f === "string" ? [p.f] : p.f;
+    const lines = p.lines.flatMap((l, i) => {
+      const seg = clipLine(l.from, l.to, l.extend, p.x, p.y);
+      return seg === null
+        ? []
+        : [
+            line(a.map(seg[0][0], seg[0][1]), a.map(seg[1][0], seg[1][1]), {
+              key: `line${i}`,
+              color: l.color,
+              width: l.width,
+              ...(l.dash === undefined ? {} : { dash: l.dash }),
+            }),
+          ];
+    });
+    const points = Object.entries(p.points).map(([name, pt]) =>
+      use(
+        "Dot",
+        {
+          at: a.map(pt.x, pt.y),
+          r: pt.r,
+          color: pt.color,
+          labelSide: pt.labelSide,
+          ...(pt.label === undefined ? {} : { label: pt.label }),
+        },
+        { key: `point-${name}` },
+      ),
+    );
     return [
       a.el,
       ...fs.map((src, i) =>
@@ -667,21 +714,70 @@ const Plot = component({
             (i === 0 ? p.color : ["yellow", "teal", "red", "purple"][i % 4]!),
         }),
       ),
+      group({ key: "lines" }, lines),
+      group({ key: "points" }, points),
     ];
   },
   anchors: (p) => {
     const sx = p.width / (p.x[1] - p.x[0]);
     const sy = p.height / (p.y[1] - p.y[0]);
+    const map = (x: number, y: number): Vec => [
+      (x - p.x[0]) * sx - p.width / 2,
+      (y - p.y[0]) * sy - p.height / 2,
+    ];
     const ox = p.x[0] <= 0 && 0 <= p.x[1] ? 0 : p.x[0];
     const oy = p.y[0] <= 0 && 0 <= p.y[1] ? 0 : p.y[0];
-    return {
-      origin: [
-        (ox - p.x[0]) * sx - p.width / 2,
-        (oy - p.y[0]) * sy - p.height / 2,
-      ],
-    };
+    const out: Record<string, Vec> = { origin: map(ox, oy) };
+    for (const [name, pt] of Object.entries(p.points)) {
+      out[name] = map(pt.x, pt.y);
+    }
+    return out;
   },
 });
+
+/**
+ * Clips a segment (or, with `extend`, the whole line through two points)
+ * to the plot's x and y ranges: Liang-Barsky. Null when nothing is left.
+ */
+function clipLine(
+  from: Vec,
+  to: Vec,
+  extend: boolean,
+  xr: readonly [number, number],
+  yr: readonly [number, number],
+): [Vec, Vec] | null {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  let t0 = extend ? -Infinity : 0;
+  let t1 = extend ? Infinity : 1;
+  const edges: [number, number][] = [
+    [-dx, from[0] - xr[0]],
+    [dx, xr[1] - from[0]],
+    [-dy, from[1] - yr[0]],
+    [dy, yr[1] - from[1]],
+  ];
+  for (const [p, q] of edges) {
+    if (p === 0) {
+      if (q < 0) {
+        return null;
+      }
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) {
+      t0 = Math.max(t0, r);
+    } else {
+      t1 = Math.min(t1, r);
+    }
+  }
+  if (!Number.isFinite(t0) || !Number.isFinite(t1) || t0 > t1) {
+    return null;
+  }
+  return [
+    [from[0] + dx * t0, from[1] + dy * t0],
+    [from[0] + dx * t1, from[1] + dy * t1],
+  ];
+}
 
 /** The components every scene can use by name. */
 export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<

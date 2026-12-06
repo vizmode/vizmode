@@ -42,7 +42,7 @@ window.mount = async (html, policy, result) => {
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts");
   frame.style.width = "960px";
-  frame.style.height = "560px";
+  frame.style.height = "700px";
   frame.srcdoc = html.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">');
   document.body.appendChild(frame);
   await new Promise((r) => frame.addEventListener("load", r, { once: true }));
@@ -160,7 +160,7 @@ void suite("MCP App", () => {
       );
 
       const page = await browser.newPage({
-        viewport: { width: 1000, height: 640 },
+        viewport: { width: 1000, height: 760 },
       });
       const errors: string[] = [];
       const violations: string[] = [];
@@ -233,13 +233,9 @@ void suite("MCP App", () => {
       });
 
       // Dragging the slider reaches the model's context and the server.
-      await view.waitForSelector(".control input[type=range]");
-      await view.$eval(".control input[type=range]", (el) => {
-        const input = el as HTMLInputElement;
-        input.value = "1.1";
-        input.dispatchEvent(new Event("input"));
-        input.dispatchEvent(new Event("change"));
-      });
+      // The learning-rate slider, driven from the keyboard: End sets its maximum.
+      await view.focus(".param-slider [role=slider]");
+      await page.keyboard.press("End");
       await page.waitForFunction(
         () =>
           (window as unknown as { contexts: unknown[] }).contexts.length > 0,
@@ -251,12 +247,12 @@ void suite("MCP App", () => {
       const contexts = await page.evaluate(() =>
         JSON.stringify((window as unknown as { contexts: unknown[] }).contexts),
       );
-      assert.match(contexts, /the user set lr to 1\.1 \(on b1\)/);
+      assert.match(contexts, /the user set lr to 1\.2 \(on b1\)/);
       const snapshot = await client.callTool({
         name: "scene_get",
         arguments: {},
       });
-      assert.match(JSON.stringify(snapshot.content), /set lr .*1\.1/);
+      assert.match(JSON.stringify(snapshot.content), /set lr .*1\.2/);
 
       // The view reported how it ran, to the server's log.
       const log = await fs.readFile(

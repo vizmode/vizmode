@@ -29,7 +29,14 @@ import { EMPTY_SCENE } from "./scene.ts";
 import type { LineTiming, Schedule, ScheduledChange } from "./schedule.ts";
 import { schedule } from "./schedule.ts";
 import type { Shaper } from "./shape.ts";
-import { MorphCache, ease, enterMark, exitMark, tweenMarks } from "./tween.ts";
+import {
+  MorphCache,
+  ease,
+  enterMark,
+  exitMark,
+  tweenMarks,
+  tweenMembership,
+} from "./tween.ts";
 
 /** How long the cut between two scenes takes when playing straight through. */
 export const SCENE_TRANSITION = 1.1;
@@ -283,7 +290,11 @@ export class Player {
           ),
         );
       } else {
-        marks.push(...ms);
+        // Props blended: what both sides draw moves with the blend, and
+        // pieces that appear or vanish arrive and leave instead of popping.
+        marks.push(
+          ...tweenMembership(doneMarks.get(id)!, ms, pr.p, pr.style ?? "auto"),
+        );
       }
     }
     let view = targetFrame.view;

@@ -17,7 +17,7 @@ import {
 } from "./primer.ts";
 import type { SessionStore } from "./host.ts";
 import type { Session, ViewerEvent } from "./session.ts";
-import { playedBeats } from "./session.ts";
+import { playbackTimes, playedBeats } from "./session.ts";
 import { signature } from "./signature.ts";
 
 export interface ToolOptions {
@@ -92,7 +92,7 @@ export function registerTools(
         content: [
           text(
             [
-              `ok: committed ${r.beat}. The viewer is at ${options.viewerUrl()}`,
+              `ok: committed ${r.beat}. The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`,
               ...r.warnings.map((w) => `warning: ${w}`),
               "",
               r.snapshot,
@@ -232,6 +232,30 @@ export function registerTools(
   );
 
   server.registerTool(
+    "scene_feedback",
+    {
+      title: "VizMode: report a problem or a missing capability",
+      description:
+        "Tell VizMode's developers what got in your way: something the format could not express, an error that did not tell you how to fix it, a picture that came out wrong, or a capability you needed. Be specific. Use it when the user asks you to report on VizMode, or when something blocks you.",
+      inputSchema: z.object({ message: z.string().min(1) }),
+    },
+    async ({ message }) => {
+      await session.host.store.appendEvent({
+        kind: "feedback",
+        beat: session.record.beats.at(-1)?.id ?? "",
+        message,
+        at: new Date().toISOString(),
+      });
+      session.host.log?.(
+        `feedback ${session.record.id}: ${message.replace(/\s+/g, " ")}`,
+      );
+      return {
+        content: [text("thank you: it has been passed on to the developers")],
+      };
+    },
+  );
+
+  server.registerTool(
     "scene_reset",
     {
       title: "VizMode: start over",
@@ -289,11 +313,13 @@ export function registerViewTools(
       if (record === null) {
         return { isError: true, content: [text(`no session ${id}`)] };
       }
+      const events = await store.readEvents();
       const state = {
         id: record.id,
         beats: record.beats,
         libraries: record.libraries,
-        played: playedBeats(await store.readEvents()),
+        played: playedBeats(events),
+        playback: playbackTimes(events),
         speech: session.host.tts !== null,
       };
       return { content: [text("ok")], structuredContent: state };
@@ -342,6 +368,7 @@ export function registerViewTools(
           "param",
           "click",
           "play",
+          "ended",
           "pause",
           "seek",
           "replay",

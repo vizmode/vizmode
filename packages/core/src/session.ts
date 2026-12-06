@@ -54,6 +54,8 @@ export interface ViewerEvent {
     | "param"
     | "click"
     | "play"
+    | "ended"
+    | "feedback"
     | "pause"
     | "seek"
     | "replay"
@@ -74,6 +76,21 @@ export interface SessionRecord {
   libraries: LibraryVersion[];
   /** How many events of the session's event log Claude has already been shown. */
   eventsSeen: number;
+}
+
+/** When each beat last started and finished playing in any view. */
+export function playbackTimes(
+  events: readonly ViewerEvent[],
+): Record<string, { played?: string; ended?: string }> {
+  const out: Record<string, { played?: string; ended?: string }> = {};
+  for (const e of events) {
+    if (e.kind === "play") {
+      out[e.beat] = { ...out[e.beat], played: e.at };
+    } else if (e.kind === "ended") {
+      out[e.beat] = { ...out[e.beat], ended: e.at };
+    }
+  }
+  return out;
 }
 
 /** Beats a viewer has played, so a reload never plays their narration again by itself. */
