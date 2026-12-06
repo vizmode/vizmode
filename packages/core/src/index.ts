@@ -1,6 +1,7 @@
 export * from "./beat-shape.ts";
 export * from "./elevenlabs.ts";
 export * from "./speech.ts";
+export * from "./engine.ts";
 export type * from "./host.ts";
 export * from "./library.ts";
 export * from "./session.ts";

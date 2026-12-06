@@ -223,6 +223,12 @@ Decided on 2026-12-05 with the user, who set the names and the web stack: "The M
 - **Tests:** integration tests with `vitest-pool-workers` and a guard that fails on any network access.
 - **Local development:** one `wrangler dev -c … -c … -c …` runs the stack locally.
 
+**What step 1 measured** (notebooks/hosting.md). The design holds: the engine runs in a Dynamic Worker with byte-identical results and at most ~65 MB against 128 MB. Four changes follow:
+- **Widen the seam** until a Durable Object evaluates nothing: fold from a component manifest; the load check, warnings and readout as engine jobs. Add a subpath export so fold and schedule don't pull MathJax.
+- **One engine isolate per session,** holding versions 1 to the latest.
+- **Isolate code from a Data module or R2,** not Text modules.
+- **Recycle the rasterizer** past about 64 MB of WebAssembly, and bound the shaper's caches.
+
 **Order, each step verified:**
 1. Measure the engine in a Dynamic Worker under the real limit, and run the parity suite there. This could change the plan.
 2. `vizmode-mcp` with an unauthenticated local endpoint that Claude Code drives.

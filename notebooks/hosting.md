@@ -1,0 +1,55 @@
+# Hosting
+
+## 2026-12-06: step 9.1, the engine in workerd (session `03a8833d`)
+
+An agent ran the measurement that could change the plan. Merged as `27abdd0`.
+
+**The seam.**
+- `core/src/engine.ts` defines an `Engine` with two jobs, each plain data that can cross RPC:
+  - `validate`: a folded beat, a library version number and the play-order mode;
+  - `draw`: tiles as SVG, either one frame or a contact sheet, as states or as moments of committed beats.
+- Session keeps its orchestration and calls `host.engine`, which defaults to `inProcessEngine(shaper)`, so local behavior is unchanged.
+- `packages/mcp` is a harness Worker that loads three Dynamic Workers through `worker_loaders`, all with no network: the engine (scene, core's engine, fonts, MathJax), a resvg-wasm rasterizer, and a Sucrase compiler.
+
+**How memory was measured.**
+- workerd's own inspector, which lists Dynamic Worker isolates. Wrangler's proxy doesn't.
+- `Runtime.getHeapUsage`, with a heap snapshot to force collection, because workerd ignores `collectGarbage`.
+- Local workerd enforces no limit, so caps were set with `--max-heap-size`.
+
+**Measurements** (wrangler 4.171.0, workerd 1.20261201.1, this Mac):
+
+| What | Measured | Limit |
+|---|---|---|
+| Engine bundle | 12.2 MiB (3.8 gzipped) | 64 MiB Worker |
+| Engine cold start | 86–94 ms | 1 s |
+| Engine at rest | 9 MB heap + 17 MB buffers | 128 MB |
+| Heaviest story (6502), heap after GC | 17.5 MB | |
+| Worst case under a cap | ~48 MB heap + 17 MB buffers | 128 MB |
+| Validate a beat, median | 40–200 ms | |
+| Frame | 3–12 ms | |
+| Film of 8 | 17–80 ms | |
+| Rasterize at 1280 wide | 32 ms | |
+| Sucrase compile | 1 ms median; all 115 versions on disk | |
+
+**Further findings.**
+- **Compilation.** Sucrase's builds draw identically to esbuild's in all 107 frames compared. worker-bundler was rejected: 26 MB unpacked.
+- **Parity.** 170 beats in 31 stories:
+  - validation errors and warnings are identical, and the end-frame SVG is byte-identical, with no cap and at 64 and 48 MB;
+  - two PNGs differ by 6 pixels between resvg-wasm and resvg-js. So parity is defined on SVG bytes, with PNGs allowed to differ in at most 0.01% of pixels.
+- **Bundle encoding.** Bundles are ASCII-escaped: one non-Latin-1 character doubles an isolate's memory for code held as a string.
+
+**Verdict: the design holds**, with four changes now in PLAN.md:
+1. The Durable Object still evaluates in five places: fold reading component hooks, `compileLibrary`'s load check, `warningsAt`, `snapshot()`, and the player's folds. The seam must widen before a Durable Object loads no MathJax. Also, importing `@vizmode/scene` pulls MathJax's code (about 12 MB) even without a shaper, so it needs a subpath export.
+2. Engine isolates are per session, holding versions 1 to the latest, because films and scene cuts span versions.
+3. `vizmode-mcp` loads isolate code from a Data module or R2, not as Text modules.
+4. The rasterizer isolate is recycled past about 64 MB of WebAssembly memory, and the shaper's caches are bounded if an isolate serves many stories.
+
+**Not measured locally:**
+- production's 128 MB enforcement, CPU speed, code caching and eviction;
+- `cpuMs` limits and concurrency limits;
+- Durable Object to Dynamic Worker RPC latency;
+- memory inside a running job.
+
+Local workerd never evicts Worker Loader isolates, about 100 MB each, and aborted after 55–110 of them; restart wrangler between long runs.
+
+**On merge.** Audio had added notes and tones to film labels in `film.ts`, while the engine branch carried its own copy of the old label function. The engine now uses `film.ts`'s, and a film of the audio example still labels its tones. Browser suite: 15 of 16, the known WebKit test.

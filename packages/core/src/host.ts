@@ -3,11 +3,12 @@
  * compilation and isolation of component code, rasterizing, speech.
  * The local host implements these with files, WebSockets, esbuild,
  * node:vm and resvg; the Cloudflare host with a Durable Object, R2,
- * esbuild-wasm, a Dynamic Worker and resvg-wasm. The core never knows
- * which.
+ * Sucrase, Dynamic Workers running engine jobs, and resvg-wasm. The
+ * core never knows which.
  */
 
 import type { Library, Shaper } from "@vizmode/scene";
+import type { Engine } from "./engine.ts";
 import type { SessionRecord, ViewerEvent, ViewerMessage } from "./session.ts";
 
 /** Persists one session's record. Writes are appends or whole-file puts. */
@@ -130,6 +131,12 @@ export interface Host {
   readonly loader: ModuleLoader;
   readonly rasterizer: Rasterizer;
   readonly shaper: Shaper;
+  /**
+   * Where checks and pictures are evaluated. Without it, they run in
+   * this process with `loader`'s components and `shaper`; a host that
+   * must not load the evaluator runs them elsewhere (engine.ts).
+   */
+  readonly engine?: Engine;
   /** Null when no speech service is configured: viewers show captions. */
   readonly tts: TTSProvider | null;
   /** Opens or focuses a viewer for the session, when the host can. */

@@ -1,0 +1,28 @@
+{
+  "name": "@vizmode/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The hosted MCP Worker (vizmode-mcp); for now, a harness that runs engine jobs in Dynamic Workers under workerd",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "dev": "wrangler dev",
+    "parity": "node scripts/parity.ts",
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json"
+  },
+  "dependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
+    "@vizmode/core": "workspace:*",
+    "@vizmode/scene": "workspace:*",
+    "sucrase": "^3.35.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^26.6.11",
+    "@vizmode/host-local": "workspace:*",
+    "esbuild": "^0.28.2",
+    "wrangler": "^4.171.0"
+  }
+}

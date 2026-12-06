@@ -1,0 +1,181 @@
+/**
+ * The parity suite: every committed beat of every story on disk is
+ * checked, and its end drawn, both in this process (the local host's
+ * path) and in a Dynamic Worker under workerd (the hosted path), and
+ * the answers must match exactly: the same errors and warnings, in the
+ * same order, and the same SVG, byte for byte. The engine is the same
+ * code in both places, so any difference is the platform's, and an
+ * exact match is the only bar that would catch one.
+ *
+ * Pictures are also rasterized both ways, resvg-js here and resvg's
+ * WebAssembly build in its isolate. Those are two builds of one
+ * renderer, so their PNGs are compared by pixel and reported, not
+ * required to match: see the tolerance below.
+ *
+ * Run `pnpm build` in this package and `wrangler dev` first, then
+ *   node scripts/parity.ts [--harness http://localhost:8799] [--json out.json]
+ * Stories are read from copies; ~/.vizmode is never written.
+ */
+
+import fs from "node:fs/promises";
+import { parseArgs } from "node:util";
+import { Resvg } from "@resvg/resvg-js";
+import type { Checked, Libraries } from "@vizmode/core";
+import { inProcessEngine } from "@vizmode/core";
+import { loadShaper } from "@vizmode/host-local";
+import { EMPTY_SCENE, foldBeat } from "@vizmode/scene";
+import { Harness } from "./client.ts";
+import { decodePng, pixelDiff } from "./png.ts";
+import { SvgCapture, copyStories, openStory, readRecord } from "./stories.ts";
+
+/**
+ * Two renderer builds may round a sub-pixel edge differently. A
+ * difference of a few levels on a few edge pixels is invisible; a
+ * picture that differs anywhere by more than this, or in more than
+ * this share of its pixels, is reported as a mismatch.
+ */
+const TOLERANCE = { level: 8, share: 0.001 };
+
+const { values } = parseArgs({
+  options: {
+    harness: { type: "string", default: "http://localhost:8799" },
+    json: { type: "string" },
+    only: { type: "string" },
+  },
+});
+
+interface BeatResult {
+  readonly session: string;
+  readonly beat: string;
+  readonly validate: "same" | string;
+  readonly svg: "same" | string;
+  readonly png: { readonly same: boolean; pixels: number; max: number };
+  readonly ms: { local: number; remote: number };
+}
+
+const harness = new Harness(values.harness);
+const shaper = await loadShaper();
+const local = inProcessEngine(shaper);
+const remote = harness.engineFor();
+const copies = await copyStories();
+const only =
+  values.only === undefined ? undefined : new Set(values.only.split(","));
+const results: BeatResult[] = [];
+try {
+  for (const id of copies.ids) {
+    if (only !== undefined && !only.has(id)) {
+      continue;
+    }
+    const record = await readRecord(copies, id);
+    const here = new SvgCapture();
+    const there = new SvgCapture();
+    const mine = await openStory(copies, id, shaper, { rasterizer: here });
+    const theirs = await openStory(copies, id, shaper, {
+      rasterizer: there,
+      engine: remote,
+    });
+    const libraries: Libraries = {
+      library: (v) => mine.library(v),
+      compiled: (v) => record.libraries[v - 1]?.compiled ?? {},
+    };
+    let before = EMPTY_SCENE;
+    for (const entry of record.beats) {
+      // As an edit to an earlier beat checks it again: as committed, so
+      // a state broken only as played is a warning, not an error.
+      const folded = foldBeat(before, entry.beat, mine.library(entry.library));
+      const job = {
+        folded,
+        library: entry.library,
+        playOrder: "warning",
+      } as const;
+      let t0 = performance.now();
+      const a = await local.validate(job, libraries);
+      const localMs = performance.now() - t0;
+      t0 = performance.now();
+      const b = await remote.validate(job, libraries);
+      const remoteMs = performance.now() - t0;
+      await mine.frame({ beat: entry.id });
+      await theirs.frame({ beat: entry.id });
+      const pngA = new Resvg(here.last, {
+        font: { loadSystemFonts: false },
+      })
+        .render()
+        .asPng();
+      const pngB = (await harness.png(there.last)).png;
+      const same = Buffer.from(pngA).equals(Buffer.from(pngB));
+      const diff = same
+        ? { pixels: 0, max: 0 }
+        : pixelDiff(decodePng(pngA), decodePng(pngB));
+      const r: BeatResult = {
+        session: id,
+        beat: entry.id,
+        validate: sameChecks(a, b),
+        svg:
+          here.last === there.last
+            ? "same"
+            : firstDifference(here.last, there.last),
+        png: { same, ...diff },
+        ms: { local: Math.round(localMs), remote: Math.round(remoteMs) },
+      };
+      results.push(r);
+      const flag =
+        r.validate === "same" &&
+        r.svg === "same" &&
+        withinTolerance(r.png, pngA)
+          ? "ok"
+          : "MISMATCH";
+      console.log(
+        `${flag} ${id} ${entry.id} validate:${r.validate === "same" ? "same" : "DIFFERS"} svg:${r.svg === "same" ? "same" : "DIFFERS"} png:${same ? "same" : `${diff.pixels} px, max ${diff.max}`} ${r.ms.local}/${r.ms.remote} ms`,
+      );
+      if (r.validate !== "same") {
+        console.log(`  validate: ${r.validate}`);
+      }
+      if (r.svg !== "same") {
+        console.log(`  svg: ${r.svg}`);
+      }
+      before = folded.end;
+    }
+  }
+} finally {
+  await copies.remove();
+}
+
+const bad = results.filter((r) => r.validate !== "same" || r.svg !== "same");
+const pngOff = results.filter((r) => !r.png.same);
+console.log(
+  `\n${results.length} beats in ${new Set(results.map((r) => r.session)).size} stories: ${bad.length} engine mismatches; ${pngOff.length} PNGs not byte-identical (largest: ${Math.max(0, ...pngOff.map((r) => r.png.pixels))} px, step ${Math.max(0, ...pngOff.map((r) => r.png.max))})`,
+);
+if (values.json !== undefined) {
+  await fs.writeFile(values.json, JSON.stringify(results, null, 2));
+}
+process.exitCode = bad.length > 0 ? 1 : 0;
+
+function sameChecks(a: Checked, b: Checked): "same" | string {
+  const ja = JSON.stringify(a);
+  const jb = JSON.stringify(b);
+  if (ja === jb) {
+    return "same";
+  }
+  return `local ${ja.slice(0, 400)} / remote ${jb.slice(0, 400)}`;
+}
+
+function firstDifference(a: string, b: string): string {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) {
+    i++;
+  }
+  return `lengths ${a.length}/${b.length}, first difference at ${i}: local …${a.slice(Math.max(0, i - 60), i + 60)}… remote …${b.slice(Math.max(0, i - 60), i + 60)}…`;
+}
+
+function withinTolerance(
+  png: { same: boolean; pixels: number; max: number },
+  sample: Uint8Array,
+): boolean {
+  if (png.same) {
+    return true;
+  }
+  const { width, height } = decodePng(sample);
+  return (
+    png.max <= TOLERANCE.level && png.pixels <= width * height * TOLERANCE.share
+  );
+}
