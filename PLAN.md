@@ -312,6 +312,7 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 **Paying for voices:** "Any paid version will simply be to cover the costs." Voiceover is what costs money.
 - **Free accounts:** a per-account limit on free voiced lines or characters. Unvoiced stories are free and unlimited.
 - **Paid:** ideally a fixed monthly amount with unlimited voicing; "$5/month might be enough".
+- **Where the plan is offered, one secondary reason to pay:** paying also keeps VizMode freely available for everyone, educators and students among them. The user, 2026-12-06: "Not the main CTA. Not the focus. But worth saying in the appropriate place in the appropriate way." The plan's own value leads.
 - **Modeling first:** the ElevenLabs cost per story, the share of stories voiced, and Cloudflare's per-story costs, before a price is set. Stripe comes then.
 
 ## What this will not build (for now)
