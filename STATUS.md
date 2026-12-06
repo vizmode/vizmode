@@ -85,18 +85,21 @@ At most five agents in worktrees; each merges after review. Issues being worked 
 - people and things (#58, #59, #2, #61, #57);
 - motion (#13, #52, #12, #35, #14, #8, #11, #37);
 - interaction (#73, #36, #53);
-- effects (#31, #32, #33, #34, #1, #3).
+- effects (#31, #32, #33, #34, #1, #3);
+- documents and code (#41, #68, #69, #23);
+- hosted step 2: `vizmode-mcp` serves MCP locally under `wrangler dev`, and Claude Code drove it end to end. Nothing is deployed (part of #29);
+- authoring (#39, #67, #72, #27, #10).
 
-On main at `b1d433f`, 782 unit tests and 19 browser tests pass. Browser runs under a load average above about 100 have failed on timing alone; a run at load 155 passed whole.
+On main at `8056c03`, 847 unit tests and 19 browser tests pass. Browser runs under a load average above about 100 have failed on timing alone.
 
 **Building:**
-- hosted step 2: `vizmode-mcp` serving a real MCP endpoint under `wrangler dev`, the seam widened so a StoryDomain never evaluates (#29). Nothing is deployed.
-- plots, maps and music (#45, #44, #62, #75);
-- documents and code (#41, #68, #69, #23);
-- authoring ergonomics (#39, #67, #72, #27, #10);
-- depth and 3D (#50, #26, #19).
+- hosted step 3: `vizmode-auth` and sign-in, against a local stand-in provider, since no Google or GitHub app exists yet. It also gives a conversation an identity and persists pending components in the story (#29);
+- plots, maps and music (#45, #44, #62, #75), sent back to fix label collisions on the map, clipped labels and a light-theme title;
+- depth and 3D (#50, #26, #19);
+- drill-down and comparison (#22, #7, #20, #48);
+- raster, sources, code links and audience (#21, #47, #24, #38).
 
-**Next**, each group to one agent as a slot frees: #7, #20, #21, #22, #24, #38, #47, #48 (the rest), #51, #55, and #28 (Safari, which needs a person). Then hosted steps 3–6.
+**Next**, as slots free: #51 and #55 (after 3D), and #28 (Safari, which needs a person). Then hosted steps 4–6, and a cleanup of the older lint warnings (unbound methods in tests, a character-class rule).
 
 ## Tree
 
