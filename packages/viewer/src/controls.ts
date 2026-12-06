@@ -11,6 +11,7 @@
  */
 
 import type {
+  Box,
   Control,
   DragHandle,
   NodeInfo,
@@ -20,7 +21,13 @@ import type {
   Vec,
   View,
 } from "@vizmode/scene";
-import { apply, screenMatrix } from "@vizmode/scene";
+import {
+  apply,
+  paths,
+  screenMatrix,
+  transformBox,
+  union,
+} from "@vizmode/scene";
 
 export interface ControlActions {
   /** The param moved: the scene answers at once. */
@@ -144,7 +151,9 @@ export class SceneControls {
       }
       o.handle = info.orbit;
       const m = screenMatrix(frame.view, width, info.fixed);
-      const b = info.box;
+      // What the node draws, not its declared box: a turned 3D drawing
+      // spills past its bounds, and every visible part should take a drag.
+      const b = drawnBox(frame, id) ?? info.box;
       const corners = [apply(m, b.x0, b.y0), apply(m, b.x1, b.y1)];
       const style = o.el.style;
       style.left = `${svg.left - host.left + Math.min(corners[0]![0], corners[1]![0])}px`;
@@ -260,7 +269,7 @@ export class SceneControls {
         return;
       }
       e.preventDefault();
-      el.focus();
+      focusByPointer(el);
       el.setPointerCapture(e.pointerId);
       live.dragging = true;
       if (live.control.kind === "drag") {
@@ -431,11 +440,21 @@ class Orbit {
       "3D view: drag to turn, pinch or scroll to zoom",
     );
     this.el = el;
+    // Nothing else says a drawing can be turned: a hint, the first time it
+    // shows, gone at the first touch or after a few seconds.
+    const hint = document.createElement("div");
+    hint.className = "orbit-hint";
+    hint.textContent = "↻ Drag to turn";
+    el.appendChild(hint);
+    const dismiss = () => hint.classList.add("gone");
+    setTimeout(dismiss, 4500);
+    el.addEventListener("pointerdown", dismiss, { once: true });
+    el.addEventListener("keydown", dismiss, { once: true });
     el.addEventListener("click", (e) => e.stopPropagation());
     el.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
       e.preventDefault();
-      el.focus();
+      focusByPointer(el);
       el.setPointerCapture(e.pointerId);
       this.#pointers.set(e.pointerId, [e.clientX, e.clientY]);
       this.#begin();
@@ -572,4 +591,31 @@ function within(h: ParamHandle, v: number, lo: number, hi: number): number {
 
 function round(v: number): number {
   return Math.round(v * 1000) / 1000;
+}
+
+/**
+ * Focuses a control the pointer pressed. Focus set from code can count as
+ * keyboard focus and show the keyboard ring for the length of a mouse
+ * drag; the ring is for keyboard use, so it returns at the first key.
+ */
+function focusByPointer(el: HTMLElement): void {
+  el.classList.add("by-pointer");
+  el.focus({ focusVisible: false } as FocusOptions);
+  if (el.dataset.keys === undefined) {
+    el.dataset.keys = "watched";
+    el.addEventListener("keydown", () => el.classList.remove("by-pointer"));
+  }
+}
+
+/** The box, in scene space, of what a node draws visibly in a frame. */
+function drawnBox(frame: PlayFrame, id: string): Box | null {
+  let box: Box | null = null;
+  for (const m of frame.marks) {
+    if (m.node !== id || m.opacity <= 0.05) {
+      continue;
+    }
+    const b = transformBox(m.matrix, paths.pathBounds(m.path));
+    box = box === null ? b : union(box, b);
+  }
+  return box;
 }

@@ -10,7 +10,7 @@
 
 import { formatColor, lerpColor, parseColor } from "./color.ts";
 import type { Component, Control, Library } from "./component.ts";
-import { describeIssues, niceStep } from "./component.ts";
+import { describeIssues, niceStep, z } from "./component.ts";
 import type { Box, Vec } from "./geometry.ts";
 import {
   EMPTY_BOX,
@@ -392,6 +392,21 @@ export function evaluateScene(
             });
           }
           continue;
+        }
+        // Schemas drop keys they do not know, so a prop the component
+        // does not have would vanish without a word: say so.
+        if (options.lint !== false && comp.props instanceof z.ZodObject) {
+          const known = Object.keys(comp.props.shape);
+          for (const key of Object.keys(node.props ?? {})) {
+            if (!known.includes(key)) {
+              issues.push({
+                severity: "warning",
+                node: id,
+                prop: key,
+                message: `${node.use} has no prop "${key}"${suggest(key, known)}, so it is ignored; its props are ${known.join(", ")}`,
+              });
+            }
+          }
         }
         const nodeEnv = { ...env, fixed: node.fixed === true };
         const ctx = contextFor(id, nodeEnv);

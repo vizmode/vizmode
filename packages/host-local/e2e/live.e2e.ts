@@ -445,6 +445,14 @@ export default component({
         yaw !== undefined && (yaw.value ?? 0) > 60,
         `yaw turned: ${JSON.stringify(yaw)}`,
       );
+      // A mouse drag shows no keyboard focus ring, and the drawing says
+      // it can be turned.
+      const ring = await orbit.evaluate((el) => getComputedStyle(el).boxShadow);
+      assert.equal(ring, "none", "no focus ring after a mouse drag");
+      assert.ok(
+        (await orbit.$(".orbit-hint")) !== null,
+        "a hint says the drawing turns",
+      );
       await page.screenshot({ path: path.join(shots, "follow-orbit.png") });
     } finally {
       await browser.close();

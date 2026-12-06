@@ -960,4 +960,31 @@ void suite("evaluateScene", () => {
       /orbit: yaw "nope" must be a number param/,
     );
   });
+
+  void test("a prop the component does not have is warned about, not dropped silently", () => {
+    const f = run(
+      scene([{ id: "b", use: "Box", props: { label: "x", lable: "y" } }]),
+    );
+    assert.match(
+      f.issues.map(formatIssue).join("\n"),
+      /node "b".*Box has no prop "lable" \(did you mean "label"\?\), so it is ignored/,
+    );
+    const dashed = run(
+      scene([
+        {
+          id: "a",
+          use: "Arrow",
+          props: { from: [0, 0], to: [2, 0], dash: [0.1, 0.1] },
+        },
+      ]),
+    );
+    assert.deepEqual(
+      f.issues.filter((i) => i.node === "a"),
+      [],
+    );
+    assert.ok(
+      dashed.marks.some((m) => m.key.endsWith("shaft") && m.dash !== null),
+      "an Arrow takes dash",
+    );
+  });
 });

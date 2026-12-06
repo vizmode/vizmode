@@ -5,3 +5,6 @@ dist/
 .vizmode/
 dist-shell/
 packages/viewer/src/fonts-subset/
+
+# Agents' git worktrees: their own branches, never part of this tree.
+.claude/worktrees/

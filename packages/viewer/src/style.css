@@ -274,6 +274,10 @@ body {
 .scene-control:focus-visible {
   box-shadow: 0 0 0 2px var(--accent);
 }
+/* Pressed with the pointer: no keyboard ring until a key is used. */
+.scene-control.by-pointer:focus-visible {
+  box-shadow: none;
+}
 /* A 3D drawing the user can turn: the whole drawing takes the drag. */
 .scene-control.orbit {
   cursor: grab;
@@ -281,6 +285,23 @@ body {
 }
 .scene-control.orbit:active {
   cursor: grabbing;
+}
+.orbit-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--scrim);
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+}
+.orbit-hint.gone {
+  opacity: 0;
 }
 
 /* A draggable node: a ring around its handle on hover says it can move. */

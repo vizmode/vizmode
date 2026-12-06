@@ -165,3 +165,10 @@ vizmode-test-3 built a gravitational-wave explainer (session `20261205-173052-80
   - a point-cloud primitive;
   - an axis triad;
   - shared modules between session components.
+
+**From vizmode-test-3's use of orbit (b5 of its session).**
+- **Unknown props were dropped silently.** Zod object schemas strip keys they don't know. A check run against an older library version swallowed the session's new `probe` props without a word. The evaluator now warns: "Box has no prop "lable" (did you mean "label"?), so it is ignored". Replaying recent sessions found five Arrows with `dash`, which Arrow did not have, all drawn solid. Arrow now takes `dash`.
+- **A focus ring during mouse drags.** Focus set from code at pointerdown counts as keyboard focus, so the ring showed for the whole drag, on orbits, sliders and drag handles alike. Controls pressed by pointer now focus with `focusVisible: false` and carry a class that hides the ring until a key is used.
+- **The orbit area.** It followed the declared bounds, so parts of a drawing that spilled past them couldn't be grabbed. It now covers the node's visibly drawn extent.
+- **No hint that a drawing turns.** An orbit area now shows "↻ Drag to turn" when it first appears, gone at the first touch or after 4.5 s.
+- **A frame at given param values.** Assigned to the agent building frames and film over MCP: a `params` override on scene_frame and scene_film.

@@ -506,6 +506,7 @@ const ArrowC = component({
     bend: z.number().default(0),
     gap: z.number().nonnegative().default(0.1),
     double: z.boolean().default(false),
+    dash: z.array(z.number().positive()).optional(),
     label: z.string().optional(),
     labelSize: z.number().positive().default(0.32),
     /** Which side of travel the label sits on; auto is the outside of the bend. */
@@ -519,6 +520,7 @@ const ArrowC = component({
       bend: p.bend,
       double: p.double,
       ...(p.color === undefined ? {} : { color: p.color }),
+      ...(p.dash === undefined ? {} : { dash: p.dash }),
     });
     if (p.label === undefined) {
       return a;
