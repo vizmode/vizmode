@@ -18,6 +18,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
   APP_URI,
+  SERVER_ICONS,
   SERVER_INSTRUCTIONS,
   Session,
   clientViews,
@@ -111,7 +112,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
   }
 
   const mcp = new McpServer(
-    { name: "vizmode", version: "0.0.0" },
+    { name: "vizmode", version: "0.0.0", icons: SERVER_ICONS },
     {
       instructions: SERVER_INSTRUCTIONS,
     },

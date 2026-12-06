@@ -165,6 +165,14 @@ await fs.copyFile(
   path.join(pub, "viewer", "export.html"),
 );
 
+// The brand's favicon set at the root, served as plain assets: an MCP
+// client such as Claude shows a connector's favicon, fetched once and
+// kept, so it must be there before anyone adds the server.
+const favicons = path.join(root, "../../brand/kit/favicon");
+for (const f of await fs.readdir(favicons)) {
+  await fs.copyFile(path.join(favicons, f), path.join(pub, f));
+}
+
 /** The first 16 hex digits of a file's SHA-256. */
 async function digestOf(file: string): Promise<string> {
   return createHash("sha256")
