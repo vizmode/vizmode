@@ -42,6 +42,12 @@ export interface PlaybackView {
   position(t: number, total: number, state: PlayState): void;
   /** The story's timeline changed: a turn came, went, or got its timing. */
   timeline?(tl: Timeline): void;
+  /**
+   * A run came to rest at the end of its last chapter, `index`, at
+   * `at` on the performance clock: when it ended, which a tick in a
+   * hidden page, where frames stop, may learn only later.
+   */
+  rested?(index: number, at: number): void;
   /** A frame was drawn. */
   drawn?(frame: PlayFrame): void;
 }
@@ -184,6 +190,28 @@ export class Playback {
     return this.#run?.index ?? this.#held;
   }
 
+  /**
+   * Where the playhead is: `t` seconds into a chapter, as a pause keeps
+   * it and `play` and `cue` take it, or a chapter's end. Before the
+   * first chapter, the end of chapter -1.
+   */
+  get head(): { turn: number; t: number; end: boolean } {
+    const run = this.#run;
+    if (run !== null) {
+      return {
+        turn: run.index,
+        t: Math.max(0, this.#narration.now() - run.origin),
+        end: false,
+      };
+    }
+    if (this.#held < 0) {
+      return { turn: -1, t: 0, end: true };
+    }
+    return this.#pausedAt === null
+      ? { turn: this.#held, t: 0, end: true }
+      : { turn: this.#held, t: this.#pausedAt, end: false };
+  }
+
   add(entry: BeatEntry, library: LibraryVersion | undefined): void {
     this.#timeline = null;
     this.entries.push(entry);
@@ -242,13 +270,15 @@ export class Playback {
   }
 
   /**
-   * Rests at a chapter's first moment, ready to play: a turn waiting for
-   * sound shows where it will begin, and the play button starts it.
+   * Rests at a chapter's moment `at`, its first by default, ready to
+   * play: a turn waiting for sound shows where it will begin, a view
+   * opening where the user paused shows that moment, and the play button
+   * goes on from there.
    */
-  cue(index: number): void {
+  cue(index: number, at = 0): void {
     this.#stop();
     this.#held = index;
-    this.#pausedAt = 0;
+    this.#pausedAt = at;
     this.#pausedLast = index;
     this.#pausedMode = "alone";
     this.#overrides = {};
@@ -274,14 +304,13 @@ export class Playback {
    * every chapter after the earliest of them again, so a chapter that
    * follows an edit starts from what the edit leaves.
    *
-   * On screen, a replaced chapter that is playing starts over in its
-   * new version, since what was playing no longer exists. One paused
-   * stays paused, at the start of its new version, and one resting at
-   * its end shows its new end. Anything else carries on as it was.
+   * On screen, the playhead stays where it is: a replaced chapter that
+   * is playing plays on in its new version from the same moment, one
+   * paused stays paused there, and one resting at its end shows its new
+   * end. Anything else carries on as it was.
    *
    * Returns the earliest turn whose content changed, and whether the
-   * view was resting at some chapter's end, so that a view following
-   * the session can play the edit as it would play a new turn.
+   * view was resting at some chapter's end.
    */
   replace(
     changes: readonly {
@@ -325,7 +354,17 @@ export class Playback {
     const run = this.#run;
     if (run !== null) {
       if (run.index === edited) {
-        void this.play(edited, run.last);
+        // The user never loses their place: the new version plays on
+        // from the same moment, or its end if it is shorter.
+        const mode = this.#modeOf(edited);
+        const t = Math.min(
+          Math.max(0, this.#narration.now() - run.origin),
+          this.player.duration(edited, mode),
+        );
+        const last = run.last;
+        this.#stop();
+        this.#overrides = {};
+        this.#begin(edited, last, t, mode);
       }
       return { edited, idle: false };
     }
@@ -335,8 +374,12 @@ export class Playback {
       this.#overrides = {};
     }
     if (this.paused) {
-      if (this.#held === edited) {
-        this.#pausedAt = 0;
+      if (this.#held === edited && this.#pausedAt !== null) {
+        // Paused at the same moment of the new version, within it.
+        this.#pausedAt = Math.min(
+          this.#pausedAt,
+          this.player.duration(edited, "alone"),
+        );
       }
       return { edited, idle: false };
     }
@@ -924,6 +967,7 @@ export class Playback {
         // come late.
         this.#restedAt = performance.now() - (t - duration) * 1000;
         this.#view.position(tl.spans[run.index]!.end, tl.total, "ended");
+        this.#view.rested?.(run.index, this.#restedAt);
         return;
       }
       frame = this.player.frame(

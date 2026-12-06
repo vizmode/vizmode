@@ -10,6 +10,7 @@ import {
   SpeechQueue,
   playedBeats,
   queuedSpeech,
+  sharedTransport,
 } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
@@ -1338,6 +1339,37 @@ export default component({ props: z.object({}), render: () => circle(0.4, { key:
     const events = await s.host.store.readEvents();
     assert.equal(events.length, 4);
     assert.deepEqual(playedBeats(events, s.record.beats), []);
+  });
+
+  void test("keeps where the user is for the next view, and tells Claude nothing of it", async () => {
+    const { s } = await session();
+    await s.submit({ script: [{ say: "One." }] });
+    await s.submit({ script: [{ say: "Two." }] });
+    const word = (beat: string, intent: "play" | "pause", t = 0) =>
+      s.receive({
+        kind: "transport",
+        beat,
+        t,
+        end: false,
+        intent,
+        view: "v1",
+        at: new Date().toISOString(),
+      });
+    await word("b1", "play");
+    await word("b2", "pause", 1.5);
+    const events = await s.host.store.readEvents();
+    assert.deepEqual(
+      { ...sharedTransport(events, s.record.beats), at: "" },
+      { beat: "b2", t: 1.5, end: false, intent: "pause", view: "v1", at: "" },
+    );
+    // It is the viewer's own bookkeeping, not something the user did.
+    assert.doesNotMatch(await s.snapshot(), /since you last looked/);
+    // A place in a turn taken back is no place to open at.
+    assert.ok((await s.remove("b2")).ok);
+    assert.equal(
+      sharedTransport(await s.host.store.readEvents(), s.record.beats),
+      undefined,
+    );
   });
 });
 

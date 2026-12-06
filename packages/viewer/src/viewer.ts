@@ -25,6 +25,14 @@ import type { SessionState, Source } from "./source.ts";
 import { Overlay, PlayerBar } from "./ui/Chrome.tsx";
 import type { UiActions } from "./ui/store.ts";
 import { SceneControls } from "./controls.ts";
+import type {
+  Effect,
+  Head,
+  Intent,
+  Transport,
+  TransportEvent,
+} from "./transport.ts";
+import { START, face, opening, prompt, step } from "./transport.ts";
 import { UiStore } from "./ui/store.ts";
 import type { StorySources } from "./ui/sources.ts";
 import { captionCite, storySources } from "./ui/sources.ts";
@@ -116,8 +124,8 @@ export function startViewer(o: ViewerOptions): void {
   /** The replies the session has opened, as of the last state read. */
   let replies: NonNullable<SessionState["replies"]> = [];
   /**
-   * Whether this reply's view has had turns of its own: until then it
-   * waits for them, and the first to come plays after the reply above.
+   * Whether this reply's view has had turns of its own, so that once
+   * they are all taken back it can say so (`showEmpty`).
    */
   let replyStarted = false;
   const root = el("div", o.inline === true ? "viewer inline" : "viewer");
@@ -182,107 +190,131 @@ export function startViewer(o: ViewerOptions): void {
   };
   let playback: Playback | undefined;
   const libraries = new Map<number, LibraryVersion>();
-  let unlock: (() => void) | null = null;
+
   /**
-   * Sound is available, by whatever means: the Play overlay goes, and a
-   * turn held for it goes on. The overlay never outlives the lock.
+   * The play state (transport.ts): the one place that decides what each
+   * event does and what the play button says. Null until the view has
+   * read its session and opened.
    */
-  const released = () => {
-    store.set({ needsStart: false });
-    unlock?.();
-    unlock = null;
-  };
-  narration.onUnlocked(released);
-  // A turn that would play on in silence pauses, as players do when
-  // their audio is taken, and asks for the click that brings sound,
-  // which plays on from there.
-  const askForSound = () => {
+  let tr: Transport | null = null;
+  /** This view, to tell its own word of the user's place from another view's. */
+  const viewId = Math.random().toString(36).slice(2, 10);
+  /** Whether this view has started a play: the view above holds only the first. */
+  let started = false;
+  /** Whether this reply's view has said it opened, for the reply below to wait on. */
+  let announced = false;
+
+  /** Feeds an event to the play state, and carries out what it says. */
+  const dispatch = (e: TransportEvent): void => {
     const p = playback;
-    if (narration.muted) {
+    if (tr === null || p === undefined) {
       return;
     }
-    // A turn held for sound already waits on the click; it resumes what
-    // is paused here when it comes (see `begin`).
-    if (p?.playing === true) {
-      p.pause(false);
-      unlock ??= () => p.resume();
+    const [next, effects] = step(tr, e);
+    tr = next;
+    for (const effect of effects) {
+      apply(p, effect);
     }
-    store.set({ needsStart: true });
+    show(p);
   };
-  // A context that lost its sound mid-turn.
+
+  /** Whether sound can start now without a gesture, or is not wanted. */
+  const soundReady = (): boolean => !narration.locked || narration.muted;
+  narration.onUnlocked(() => dispatch({ type: "unlock" }));
+  // A context that lost its sound mid-turn, or a turn set playing with no
+  // gesture to let sound start: it pauses, as players do when their audio
+  // is taken, and the Play over the scene asks for the click that brings
+  // sound, which plays on from there.
+  const soundLost = (): void => {
+    const p = playback;
+    if (p !== undefined && !narration.muted) {
+      dispatch({ type: "lock", head: p.head });
+    }
+  };
   narration.onInterrupted((why) => {
     source.report(`audio interrupted: ${why}; ${narration.describe()}`);
-    askForSound();
+    soundLost();
   });
-  // A turn set playing with no click to let sound start, as by a play
-  // the browser did not take for a gesture: the Play prompt shows, as
-  // it does for a turn that waits for sound before it starts.
-  narration.onWaiting(askForSound);
+  narration.onWaiting(soundLost);
   narration.onRenewed((why) =>
     source.report(
       `audio: a fresh context replaced one that was interrupted (${why}); ${narration.describe()}`,
     ),
   );
-  let skipWait: (() => void) | null = null;
+
+  // Whether the user is here: whether the page can be seen. Keyboard
+  // focus does not say. A view in the conversation is a frame of
+  // Claude's page, which never has the focus while the user types the
+  // next message there; and a browser window beside Claude Code loses
+  // it to the terminal the user types in, though they watch the window.
+  // The page hidden (another tab, the window minimized or covered) is
+  // the user gone, in a window and in a view alike.
+  /** When the page was last hidden, and when it was shown again, on the performance clock. */
+  let left: { from: number; to: number | null } | null =
+    document.visibilityState === "hidden"
+      ? { from: performance.now(), to: null }
+      : null;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      left = { from: performance.now(), to: null };
+      dispatch({ type: "blur" });
+    } else {
+      if (left?.to === null) {
+        left.to = performance.now();
+      }
+      dispatch({ type: "focus" });
+    }
+  });
   /**
-   * How many times the user has taken playback in hand: played, paused,
-   * scrubbed or chosen a chapter. A turn waiting to play by itself (for
-   * the turn above, say) stops waiting and does not play over that.
+   * Whether the user was gone at `at`: a page hidden then has no frames,
+   * so a run that ended while it was learns so only on its return.
    */
-  let moves = 0;
-  const takeOver = () => {
-    moves++;
-    skipWait?.();
-    skipWait = null;
-    store.set({ cover: null });
-  };
+  const awayAt = (at: number): boolean =>
+    document.visibilityState === "hidden" ||
+    (left !== null && at >= left.from && (left.to === null || at <= left.to));
+
+  /** The user's own hand on the player: the poster goes. */
+  const takeOver = () => store.set({ cover: null });
 
   const actions: UiActions = {
     start: () => {
-      if (store.get().cover !== null) {
-        // The poster rests at the story's start: the play button plays.
-        actions.togglePlay();
-        return;
-      }
-      store.set({ waiting: false });
-      skipWait?.();
-      skipWait = null;
-      void narration.unlock().then(released);
-    },
-    togglePlay: () => {
       const p = playback;
       if (p === undefined) {
         return;
       }
       takeOver();
-      void narration.unlock().then(released);
-      if (p.playing) {
-        p.pause();
-      } else if (p.paused) {
-        p.resume();
-      } else if (o.whole !== undefined && p.entries.length > 0) {
-        // A story played whole replays from its start.
-        void p.play(0, p.entries.length - 1);
-      } else if (p.current >= 0) {
-        // At the end of a turn the same button replays it.
-        source.send({ kind: "replay", beat: p.entries[p.current]!.id });
-        void p.play(p.current, p.current);
+      void narration.unlock();
+      dispatch({ type: "start", head: p.head });
+    },
+    togglePlay: () => {
+      const p = playback;
+      if (p === undefined || tr === null) {
+        return;
       }
+      takeOver();
+      void narration.unlock();
+      if (face(tr) === "replay" && tr.first < p.entries.length) {
+        source.send({ kind: "replay", beat: p.entries[tr.first]!.id });
+      }
+      dispatch({ type: "press", head: p.head });
     },
     seek: (t) => {
       const p = playback;
       if (p !== undefined) {
         takeOver();
+        dispatch({ type: "scrub" });
         scrubbedFrom ??= p.current;
         p.seek(t);
       }
     },
     seeked: () => {
+      const p = playback;
+      if (p === undefined) {
+        return;
+      }
       // Claude hears of a scrub that went to another turn, once, where
       // it ended.
-      const p = playback;
       if (
-        p !== undefined &&
         scrubbedFrom !== null &&
         p.current !== scrubbedFrom &&
         p.current >= 0
@@ -290,13 +322,15 @@ export function startViewer(o: ViewerOptions): void {
         source.send({ kind: "seek", beat: p.entries[p.current]!.id });
       }
       scrubbedFrom = null;
+      dispatch({ type: "scrubbed", head: p.head });
     },
     playFrom: (i) => {
       const p = playback;
       if (p !== undefined) {
         takeOver();
+        void narration.unlock();
         source.send({ kind: "seek", beat: p.entries[i]!.id });
-        void begin(p, p.limit(i), i);
+        dispatch({ type: "chapter", turn: i });
       }
     },
     setCaptions: (on) => {
@@ -307,6 +341,13 @@ export function startViewer(o: ViewerOptions): void {
       narration.muted = muted;
       store.set({ muted });
       sharePrefs({ captionsOn: store.get().captionsOn, muted });
+      if (muted) {
+        // Muted, nothing waits for sound.
+        dispatch({ type: "unlock" });
+      } else {
+        // Unmuting is a gesture, which lets sound start.
+        void narration.unlock();
+      }
     },
     setParam: (name, value) => {
       playback?.setParam(name, value);
@@ -436,10 +477,12 @@ export function startViewer(o: ViewerOptions): void {
           now - lastPosition > 100
         ) {
           lastPosition = now;
-          store.set({ position: t, total, playing, ended: state === "ended" });
+          store.set({ position: t, total, playing });
         }
       },
       timeline: (tl) => store.set({ timeline: tl, own: ownRange(p) }),
+      rested: (index, at) =>
+        dispatch({ type: "end", turn: index, away: awayAt(at) }),
     });
     // A view of a reply, or pinned to a turn, plays its own turns by
     // default, and the turns before them play on up to their last;
@@ -472,42 +515,360 @@ export function startViewer(o: ViewerOptions): void {
       `ready: ${state.beats.length} turns, components run ${executionMode()}, audio ${narration.describe()}`,
     );
     o.onReady?.();
+    store.set({ status: null, ...turnsOf(p) });
+    // A page the user has touched before may resume sound by itself, as
+    // after the browser suspended it in the background; where it can,
+    // a turn plays with sound rather than asking for a click.
+    void narration.resumeQuietly().catch(() => undefined);
+    open(p, state);
     for (const m of queued.splice(0)) {
       onMessage(p, m);
     }
-    store.set({ status: null, ...turnsOf(p) });
+  }
+
+  /**
+   * The view as it opens (transport.ts's `opening`): where the user was
+   * in the conversation's other views, wanting what they wanted, or
+   * after what any view has played. A story played whole rests at its
+   * poster, under its name, until played.
+   */
+  function open(p: Playback, state: SessionState): void {
+    const r = range(p);
+    heard = state.transport?.at ?? "";
+    const [t, effects] = opening({
+      ...r,
+      played: playedTo(p, state, r),
+      focused: document.visibilityState === "visible",
+      sound: soundReady(),
+      above: holdsAbove(p, state, Date.now()),
+      ...(o.whole === undefined ? {} : { whole: true }),
+      ...(pinned !== null || o.whole !== undefined ? {} : sharedHead(p, state)),
+    });
+    tr = t;
     if (o.whole !== undefined) {
       atPoster(p, o.whole.poster, state);
-      return;
+    } else {
+      for (const effect of effects) {
+        apply(p, effect);
+      }
     }
-    if (reply !== null) {
-      openReply(p, state);
-      return;
-    }
-    const target =
-      pinned === null
-        ? p.entries.length - 1
-        : p.entries.findIndex((b) => b.id === pinned);
-    if (target < 0) {
-      store.set({
-        status:
-          p.entries.length === 0
-            ? "waiting for the first turn…"
-            : `no turn ${pinned}`,
-      });
-    } else if (!p.playing) {
-      p.hold(target);
-      if (pinned !== null) {
+    if (pinned !== null) {
+      if (r.last < r.first) {
+        store.set({
+          status:
+            p.entries.length === 0
+              ? "waiting for the first turn…"
+              : `no turn ${pinned}`,
+        });
+      } else {
         source.send({ kind: "open", beat: pinned });
       }
-      // Narration plays on its own only once: for a turn no viewer has played yet.
-      if (!state.played.includes(p.entries[target]!.id)) {
-        const before = moves;
-        await waitForTurnAbove(p, target);
-        if (moves === before) {
-          await begin(p, target);
-        }
+    } else if (reply === null && o.whole === undefined && r.last < 0) {
+      store.set({ status: "waiting for the first turn…" });
+    }
+    show(p);
+  }
+
+  /** The turns the play state treats as this view's (transport.ts). */
+  function range(p: Playback): { first: number; last: number; open: boolean } {
+    const n = p.entries.length;
+    if (reply !== null) {
+      const own = ownRange(p);
+      const first = own?.first ?? Math.min(replies[reply]?.first ?? n, n);
+      return { first, last: own?.last ?? first - 1, open: replyOpen() };
+    }
+    if (pinned !== null) {
+      const i = p.entries.findIndex((e) => e.id === pinned);
+      return i < 0
+        ? { first: n, last: n - 1, open: false }
+        : { first: i, last: i, open: false };
+    }
+    return { first: 0, last: n - 1, open: o.whole === undefined };
+  }
+
+  /**
+   * The last turn a view has played that counts for this one, so a view
+   * opening with no word from another starts after it: in a reply's
+   * view, never before its own first turn, whose view above plays what
+   * comes before.
+   */
+  function playedTo(
+    p: Playback,
+    state: SessionState,
+    r: { first: number },
+  ): number {
+    const played = new Set(state.played);
+    let last = -1;
+    p.entries.forEach((e, i) => {
+      if (played.has(e.id)) {
+        last = i;
       }
+    });
+    if (pinned !== null) {
+      return played.has(pinned) ? r.first : r.first - 1;
+    }
+    return reply !== null && last < r.first ? r.first - 1 : last;
+  }
+
+  /** Where another view last said the user was, and what they wanted. */
+  function sharedHead(
+    p: Playback,
+    state: SessionState,
+  ): { shared?: { head: Head; intent: Intent } } {
+    const w = state.transport;
+    if (w === undefined) {
+      return {};
+    }
+    const turn =
+      w.beat === "" ? -1 : p.entries.findIndex((e) => e.id === w.beat);
+    if (w.beat !== "" && turn < 0) {
+      return {};
+    }
+    return {
+      shared: {
+        head: turn < 0 ? START : { turn, t: w.t, end: w.end },
+        intent: w.intent,
+      },
+    };
+  }
+
+  /** Carries out what the play state says. */
+  function apply(p: Playback, effect: Effect): void {
+    switch (effect.do) {
+      case "play":
+        run(p, effect.head, effect.to);
+        break;
+      case "pause":
+        p.pause(effect.user);
+        break;
+      case "extend":
+        p.extend(effect.to);
+        break;
+      case "rest":
+        rest(p, effect.head);
+        break;
+      case "share":
+        share(p);
+        break;
+    }
+  }
+
+  /**
+   * Plays from `head` through `to`. A chapter paused part-way resumes,
+   * keeping what the user set on it; anything else plays from the head,
+   * a turn following on from the one at rest before it.
+   */
+  function run(p: Playback, head: Head, to: number): void {
+    started = true;
+    announce(p, head.turn);
+    if (p.paused && p.current === head.turn && head.t > 0) {
+      p.extend(to);
+      p.resume();
+      return;
+    }
+    void p.play(head.turn, to, head.t);
+  }
+
+  /** Shows `head` at rest, unless the playback is there already. */
+  function rest(p: Playback, head: Head): void {
+    announce(p, head.turn);
+    const now = p.head;
+    if (
+      !p.playing &&
+      now.turn === head.turn &&
+      now.end === head.end &&
+      (head.end || now.t === head.t)
+    ) {
+      return;
+    }
+    if (!head.end) {
+      p.cue(head.turn, head.t);
+    } else if (head.turn >= 0) {
+      p.hold(head.turn);
+    }
+  }
+
+  /**
+   * A reply's view says once that it is about to play its turns, for the
+   * view below to wait on (`holdsAbove`).
+   */
+  function announce(p: Playback, turn: number): void {
+    if (reply === null || announced || tr === null || turn < tr.first) {
+      return;
+    }
+    const entry = p.entries[turn];
+    if (entry !== undefined) {
+      announced = true;
+      source.send({ kind: "open", beat: entry.id, reply });
+    }
+  }
+
+  /**
+   * The `at` of the last word of the user's intent this view took from
+   * another, and when it last gave its own, until it hears it back: a
+   * word older than its own, read meanwhile, must not undo what the
+   * user just asked for here.
+   */
+  let heard = "";
+  let saidAt: number | null = null;
+
+  /** Tells the other views of the conversation where the user is, and what they want. */
+  function share(p: Playback): void {
+    if (pinned !== null || o.whole !== undefined || tr === null) {
+      return;
+    }
+    const h = p.head;
+    source.send({
+      kind: "transport",
+      beat: h.turn < 0 ? "" : (p.entries[h.turn]?.id ?? ""),
+      t: h.t,
+      end: h.end,
+      intent: tr.intent,
+      view: viewId,
+    });
+    saidAt = Date.now();
+  }
+
+  /** Takes another view's newer word of the user's intent. */
+  function hear(state: SessionState): void {
+    const w = state.transport;
+    if (w === undefined) {
+      return;
+    }
+    if (w.view === viewId) {
+      saidAt = null;
+      heard = w.at;
+      return;
+    }
+    if ((saidAt !== null && Date.now() - saidAt < 10_000) || w.at <= heard) {
+      return;
+    }
+    heard = w.at;
+    dispatch({ type: "inherit", intent: w.intent });
+  }
+
+  /** The chrome as the play state has it, and what follows from it. */
+  function show(p: Playback): void {
+    if (tr === null) {
+      return;
+    }
+    let shown = prompt(tr);
+    if (shown === "sound") {
+      // A page's audio starts a moment after it is made, where the
+      // browser lets it start at all, and a page the user has touched
+      // may resume it by itself: the Play for sound shows only once
+      // that moment has passed, rather than flashing up and away.
+      blockedAt ??= performance.now();
+      if (performance.now() - blockedAt < SOUND_GRACE) {
+        shown = null;
+        setTimeout(() => show(p), SOUND_GRACE);
+      }
+    } else {
+      blockedAt = null;
+    }
+    store.set({ face: face(tr), prompt: shown });
+    if (tr.phase === "behind") {
+      void watchAbove(p);
+    }
+    if (tr.phase === "blocked") {
+      // Where the browser allows it, sound starts without the click.
+      void narration.resumeQuietly().catch(() => undefined);
+    }
+    if (reply !== null) {
+      showEmpty(p);
+    }
+  }
+
+  /** Since when a play has waited for sound, while it does. */
+  let blockedAt: number | null = null;
+
+  /** Whether this reply's view is the latest, which may still add turns. */
+  function replyOpen(): boolean {
+    return reply !== null && reply >= replies.length - 1;
+  }
+
+  /**
+   * A reply's view with no turns of its own, before Claude commits the
+   * first or once they are taken back, says calmly why there is nothing
+   * more: while the reply may still add to it, that more is coming,
+   * looking often for it; once a later reply has begun, that this one
+   * added nothing, or that what it added was taken back.
+   */
+  function showEmpty(p: Playback): void {
+    const own = ownRange(p);
+    if (own !== null) {
+      replyStarted = true;
+    }
+    const open = replyOpen();
+    source.expect?.(open);
+    store.set({
+      replyEmpty:
+        own !== null
+          ? null
+          : {
+              kind: open ? "coming" : replyStarted ? "gone" : "none",
+              over: p.current >= 0,
+            },
+    });
+  }
+
+  /**
+   * Whether the view above still plays first, before this view's first
+   * play, as the views cannot see each other: each tells the server
+   * when it opens, plays and ends (see holdForTurnAbove), so the views
+   * play as one continuous narration. For a reply, the turn above is the
+   * nearest reply above with turns, taken whole. `since` is when this
+   * view began to wait.
+   */
+  function holdsAbove(
+    p: Playback,
+    state: SessionState,
+    since: number,
+  ): boolean {
+    if (started || o.whole !== undefined) {
+      return false;
+    }
+    let above: { times: TurnTimes | undefined; duration: number } | null = null;
+    if (reply !== null) {
+      above = replyAbove(p, state);
+    } else if (pinned !== null) {
+      const i = p.entries.findIndex((e) => e.id === pinned);
+      if (i > 0) {
+        above = {
+          times: state.playback?.[p.entries[i - 1]!.id],
+          duration: p.duration(i - 1),
+        };
+      }
+    }
+    return (
+      above !== null &&
+      holdForTurnAbove(above.times, {
+        now: Date.now(),
+        since,
+        duration: above.duration,
+      })
+    );
+  }
+
+  let watching = false;
+  /** While a play waits for the view above, looks every half second whether it still must. */
+  async function watchAbove(p: Playback): Promise<void> {
+    if (watching) {
+      return;
+    }
+    watching = true;
+    const since = Date.now();
+    try {
+      while (tr?.phase === "behind") {
+        const state = await source.state().catch(() => null);
+        if (state !== null && !holdsAbove(p, state, since)) {
+          dispatch({ type: "above", holding: false });
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 500));
+      }
+    } finally {
+      watching = false;
     }
   }
 
@@ -553,161 +914,6 @@ export function startViewer(o: ViewerOptions): void {
   }
 
   /**
-   * A reply's view as it opens. It plays the reply's turns that no view
-   * has played yet, after the reply above; once they have all played,
-   * as when the host remounts it, it rests at the end of the last. With
-   * none yet, it waits for them.
-   */
-  function openReply(p: Playback, state: SessionState): void {
-    const own = ownRange(p);
-    if (own === null) {
-      awaitReply(p);
-      return;
-    }
-    replyStarted = true;
-    const played = new Set(state.played);
-    const unplayed = p.entries.findIndex(
-      (e, i) => i >= own.first && i <= own.last && !played.has(e.id),
-    );
-    if (unplayed < 0) {
-      p.hold(own.last);
-      return;
-    }
-    void playReply(p, unplayed);
-  }
-
-  /** Whether this view's reply is the latest, which may still add turns. */
-  function replyOpen(): boolean {
-    return reply !== null && reply >= replies.length - 1;
-  }
-
-  /**
-   * A reply's view with no turns of its own: before Claude has committed
-   * the first, or once they are taken back. It shows the scene as the
-   * reply found it, the end of the turn before, and says calmly why
-   * there is nothing more: while the reply may still add to it, that
-   * more is coming, looking often for it; once a later reply has begun,
-   * that this one added nothing, or that what it added was taken back.
-   */
-  function awaitReply(p: Playback): void {
-    if (reply === null) {
-      return;
-    }
-    const found = replies[reply]?.first ?? p.entries.length;
-    const before = Math.min(found, p.entries.length) - 1;
-    if (p.current < 0 && before >= 0) {
-      p.hold(before);
-    }
-    const open = replyOpen();
-    store.set({
-      replyEmpty: {
-        kind: open ? "coming" : replyStarted ? "gone" : "none",
-        over: p.current >= 0,
-      },
-    });
-    source.expect?.(open);
-  }
-
-  /**
-   * Plays a reply's turns from `from` through its last, after the reply
-   * above has played, resting meanwhile where it will begin, so that
-   * the play button plays the whole reply from there. Turns of the
-   * reply that arrive during the wait extend it.
-   */
-  async function playReply(p: Playback, from: number): Promise<void> {
-    const own = ownRange(p);
-    if (own === null || reply === null) {
-      return;
-    }
-    store.set({ replyEmpty: null });
-    p.cue(from);
-    p.extend(own.last);
-    source.send({ kind: "open", beat: p.entries[from]!.id, reply });
-    const before = moves;
-    await waitForTurnAbove(p, from);
-    const now = ownRange(p);
-    // Superseded meanwhile, as by the user pressing play. The turn it
-    // was to start from may have been taken back during the wait.
-    if (moves === before && now !== null) {
-      await begin(p, now.last, Math.min(from, now.last));
-    }
-  }
-
-  /**
-   * Turns of this reply that arrived, the first at `index`: new ones, or
-   * replacements Claude made in this reply. The first to come plays after
-   * the reply above; later ones carry on from whatever this view is
-   * doing, as the browser window does, never cutting anything off.
-   */
-  function followReply(p: Playback, index: number | null): void {
-    const own = ownRange(p);
-    if (own === null) {
-      awaitReply(p);
-      return;
-    }
-    source.expect?.(replyOpen());
-    if (index === null) {
-      return;
-    }
-    store.set({ replyEmpty: null });
-    if (!replyStarted) {
-      replyStarted = true;
-      void playReply(p, index);
-      return;
-    }
-    follow(p, own.last, index);
-  }
-
-  /**
-   * A view of a reply, or one pinned to a turn, holds its new turns while
-   * the turn above plays, since the views cannot see each other: each
-   * tells the server when it opens, plays and ends (see holdForTurnAbove),
-   * so the views play as one continuous narration. For a reply, the turn
-   * above is the nearest reply above with turns, taken whole. "Play now"
-   * skips the wait.
-   */
-  async function waitForTurnAbove(p: Playback, index: number): Promise<void> {
-    if (reply === null && (pinned === null || index === 0)) {
-      return;
-    }
-    const aboveOf = (
-      state: SessionState,
-    ): { times: TurnTimes | undefined; duration: number } | null =>
-      reply === null
-        ? {
-            times: state.playback?.[p.entries[index - 1]!.id],
-            duration: p.duration(index - 1),
-          }
-        : replyAbove(p, state);
-    let skipped = false;
-    const skip = new Promise<void>((resolve) => {
-      skipWait = () => {
-        skipped = true;
-        resolve();
-      };
-    });
-    const since = Date.now();
-    while (!skipped) {
-      const state = await source.state().catch(() => null);
-      const above = state === null ? null : aboveOf(state);
-      if (
-        above === null ||
-        !holdForTurnAbove(above.times, {
-          now: Date.now(),
-          since,
-          duration: above.duration,
-        })
-      ) {
-        break;
-      }
-      store.set({ waiting: true });
-      await Promise.race([skip, new Promise((r) => setTimeout(r, 500))]);
-    }
-    skipWait = null;
-    store.set({ waiting: false });
-  }
-
-  /**
    * The nearest reply above this one that has turns, as one turn, and
    * the length of its longest turn; null when there is none to wait for.
    */
@@ -735,11 +941,6 @@ export function startViewer(o: ViewerOptions): void {
       }
     }
     return null;
-  }
-
-  /** Whether a turn is this view's own: of its reply, or the one it is pinned to. */
-  function isOwn(entry: BeatEntry): boolean {
-    return reply !== null ? entry.reply === reply : entry.id === pinned;
   }
 
   /**
@@ -790,29 +991,6 @@ export function startViewer(o: ViewerOptions): void {
   }
 
   /**
-   * Whether the turn at `index` is new to this view in a way it should
-   * play: committed by its own reply (or the turn it is pinned to) and
-   * among its own turns. A later reply's fix to one of this reply's
-   * turns changes the picture here but plays in the later reply's view.
-   */
-  function ownAnew(p: Playback, index: number): boolean {
-    const own = ownRange(p);
-    const entry = p.entries[index];
-    return (
-      entry !== undefined &&
-      isOwn(entry) &&
-      own !== null &&
-      index >= own.first &&
-      index <= own.last
-    );
-  }
-
-  /** The turn this view is pinned to, by index, while it exists. */
-  function ownTurn(p: Playback): number | null {
-    return pinned === null ? null : (ownRange(p)?.first ?? null);
-  }
-
-  /**
    * The story's turns, every one, since the timeline spans them all,
    * and the sources they cite, which come and go with them.
    */
@@ -837,20 +1015,10 @@ export function startViewer(o: ViewerOptions): void {
   /**
    * Brings this viewer's turns in line with the session's state: turns
    * taken back, turns replaced or moved to another library version,
-   * turns added, and narration that has arrived. Returns the first turn
-   * added, what putting replacements in place did, and the first of
-   * this view's own turns that is a new commit (added, or replaced), for
-   * the caller to follow.
+   * turns added, and narration that has arrived. None of it moves the
+   * playhead but a turn taken back from under it.
    */
-  function merge(
-    p: Playback,
-    state: SessionState,
-  ): {
-    added: number | null;
-    edited: number | null;
-    idle: boolean;
-    ownAnew: number | null;
-  } {
+  function merge(p: Playback, state: SessionState): void {
     replies = state.replies ?? [];
     for (const v of state.libraries) {
       libraries.set(v.version, v);
@@ -862,18 +1030,13 @@ export function startViewer(o: ViewerOptions): void {
     const changes: { entry: BeatEntry; library: LibraryVersion | undefined }[] =
       [];
     const added: BeatEntry[] = [];
-    const anew = new Set<string>();
     for (const entry of state.beats) {
       const have = p.entries.find((e) => e.id === entry.id);
       if (have === undefined) {
         added.push(entry);
-        anew.add(entry.id);
         continue;
       }
       if (changed(have, entry)) {
-        if (have.committed !== entry.committed) {
-          anew.add(entry.id);
-        }
         changes.push({
           entry: copy(entry),
           library: libraries.get(entry.library),
@@ -895,14 +1058,41 @@ export function startViewer(o: ViewerOptions): void {
         }
       }
     }
-    const replaced =
-      changes.length > 0 ? p.replace(changes) : { edited: null, idle: false };
-    const first = added.length > 0 ? p.entries.length : null;
+    if (changes.length > 0) {
+      p.replace(changes);
+      dispatch({ type: "replace" });
+    }
     for (const entry of added) {
       p.add(copy(entry), libraries.get(entry.library));
     }
-    const own = p.entries.findIndex((e, i) => anew.has(e.id) && ownAnew(p, i));
-    return { added: first, ...replaced, ownAnew: own < 0 ? null : own };
+  }
+
+  /**
+   * Tells the play state what changed in the view's turns: more arrived,
+   * or its reply ended. A turn arriving waits for the view above only
+   * if this view has yet to play; `state`, where there is one, says.
+   */
+  function grew(p: Playback, state: SessionState | null): void {
+    if (tr === null) {
+      return;
+    }
+    const r = range(p);
+    if (tr.open && !r.open) {
+      dispatch({ type: "close" });
+    }
+    if (r.last > tr.last) {
+      if (reply === null) {
+        // "Waiting for the first turn", or a pinned turn's removal.
+        store.set({ status: null });
+      }
+      dispatch({
+        type: "above",
+        holding: state !== null && holdsAbove(p, state, Date.now()),
+      });
+      dispatch({ type: "arrive", last: r.last });
+    }
+    store.set({ ...turnsOf(p) });
+    show(p);
   }
 
   async function catchUp(p: Playback): Promise<void> {
@@ -910,21 +1100,9 @@ export function startViewer(o: ViewerOptions): void {
     checkBuild(state);
     o.onStory?.(state);
     adoptPrefs(state.prefs);
-    const m = merge(p, state);
-    store.set({ ...turnsOf(p) });
-    if (reply !== null) {
-      followReply(p, m.ownAnew);
-    } else if (pinned !== null) {
-      if (m.ownAnew !== null) {
-        playAnew(p);
-      } else {
-        showPinned(p);
-      }
-    } else if (m.added !== null) {
-      follow(p, p.entries.length - 1, m.added);
-    } else if (m.edited !== null && m.idle) {
-      follow(p, m.edited);
-    }
+    hear(state);
+    merge(p, state);
+    grew(p, state);
   }
 
   /**
@@ -937,47 +1115,10 @@ export function startViewer(o: ViewerOptions): void {
     if (pinned === id) {
       p.blank();
       store.set({ status: "this turn was removed" });
-    } else if (reply !== null && ownRange(p) === null) {
-      awaitReply(p);
     }
+    const r = range(p);
+    dispatch({ type: "remove", last: r.last, head: p.head });
     store.set({ ...turnsOf(p) });
-  }
-
-  /** A pinned view showing nothing shows its turn once there is one. */
-  function showPinned(p: Playback): void {
-    const index = p.entries.findIndex((e) => e.id === pinned);
-    if (index >= 0 && p.current < 0) {
-      p.hold(index);
-      store.set({ status: null });
-    }
-  }
-
-  /**
-   * The pinned turn was committed anew: replaced, or removed and then
-   * committed again. Claude was told the user is watching it play, so it
-   * plays as a new turn does when its view opens: after the turn above,
-   * and once sound is unlocked. A view the user has paused, or that is
-   * playing or about to, is left as it is (a replaced turn playing
-   * starts over by itself; see Playback.replace).
-   */
-  function playAnew(p: Playback): void {
-    const index = ownTurn(p);
-    if (index === null) {
-      return;
-    }
-    store.set({ status: null });
-    if (p.playing || p.paused || pendingTo !== null) {
-      return;
-    }
-    p.hold(index);
-    source.send({ kind: "open", beat: p.entries[index]!.id });
-    const before = moves;
-    void waitForTurnAbove(p, index).then(() => {
-      // Superseded meanwhile, as by the user pressing play.
-      if (moves === before && ownTurn(p) === index) {
-        void begin(p, index);
-      }
-    });
   }
 
   /** Notices a newer viewer build on the server than this page runs. */
@@ -993,72 +1134,6 @@ export function startViewer(o: ViewerOptions): void {
     }
   }
 
-  /** While waiting for the click that unlocks sound: the turn to play up to. */
-  let pendingTo: number | null = null;
-
-  /** Plays a turn, asking for the click that unlocks sound when needed. */
-  async function begin(
-    p: Playback,
-    index: number,
-    from = index,
-  ): Promise<void> {
-    if (narration.locked && !narration.muted) {
-      // A page the user has touched before may resume sound by itself, as
-      // after the browser suspended it in the background: try that first,
-      // where it is safe (see Narration.resumeQuietly).
-      await Promise.race([
-        narration.resumeQuietly().catch(() => undefined),
-        new Promise((r) => setTimeout(r, 300)),
-      ]);
-    }
-    if (narration.locked && !narration.muted) {
-      if (pendingTo !== null) {
-        pendingTo = Math.max(pendingTo, index);
-        return;
-      }
-      pendingTo = index;
-      p.cue(from);
-      store.set({ needsStart: true });
-      const before = moves;
-      await new Promise<void>((resolve) => {
-        unlock = resolve;
-      });
-      index = Math.max(index, pendingTo);
-      pendingTo = null;
-      // Playback may have started another way meanwhile (the play
-      // button): join it rather than restart. The cue itself is a pause,
-      // which must not count, or the overlay's own Play would play
-      // nothing; but a moment the user moved to meanwhile plays from
-      // there.
-      if (p.playing) {
-        p.extend(index);
-        return;
-      }
-      if (moves !== before && p.paused) {
-        p.extend(index);
-        p.resume();
-        return;
-      }
-    }
-    await p.play(from, index);
-  }
-
-  /**
-   * A new turn, in a view that follows the session: it plays after what
-   * is playing or paused, never cutting it off, so a viewer watching an
-   * earlier turn sees the new one follow on.
-   */
-  function follow(p: Playback, index: number, from = index): void {
-    if (p.extend(index)) {
-      return;
-    }
-    if (pendingTo !== null) {
-      pendingTo = Math.max(pendingTo, index);
-      return;
-    }
-    void begin(p, index, from);
-  }
-
   function onMessage(p: Playback, m: ViewerMessage): void {
     switch (m.type) {
       case "story": {
@@ -1071,16 +1146,7 @@ export function startViewer(o: ViewerOptions): void {
         }
         libraries.set(m.library.version, m.library);
         p.add(copy(m.entry), m.library.version === 0 ? undefined : m.library);
-        store.set({ ...turnsOf(p) });
-        if (reply !== null) {
-          const at = p.entries.length - 1;
-          followReply(p, ownAnew(p, at) ? at : null);
-        } else if (pinned === null) {
-          store.set({ status: null });
-          follow(p, p.entries.length - 1);
-        } else if (m.entry.id === pinned) {
-          playAnew(p);
-        }
+        grew(p, null);
         break;
       }
       case "replace": {
@@ -1097,26 +1163,9 @@ export function startViewer(o: ViewerOptions): void {
         if (changes.length === 0) {
           return;
         }
-        const anew = changes
-          .filter(
-            (c) =>
-              isOwn(c.entry) &&
-              p.entries.find((e) => e.id === c.entry.id)?.committed !==
-                c.entry.committed,
-          )
-          .map((c) => c.entry.id);
-        const r = p.replace(changes);
+        p.replace(changes);
+        dispatch({ type: "replace" });
         store.set({ ...turnsOf(p) });
-        if (reply !== null) {
-          const first = p.entries.findIndex(
-            (e, i) => anew.includes(e.id) && ownAnew(p, i),
-          );
-          followReply(p, first < 0 ? null : first);
-        } else if (pinned === null && r.edited !== null && r.idle) {
-          follow(p, r.edited);
-        } else if (anew.length > 0) {
-          playAnew(p);
-        }
         break;
       }
       case "remove":
@@ -1165,6 +1214,9 @@ export function startViewer(o: ViewerOptions): void {
   // Clicking the scene pauses and resumes, as a video does.
   stageHost.onclick = () => actions.togglePlay();
 }
+
+/** How long a play waits for sound to start by itself before asking for a click, in ms. */
+const SOUND_GRACE = 300;
 
 /** A turn of its own for this viewer, whose lines take narration as it lands. */
 function copy(entry: BeatEntry): BeatEntry {

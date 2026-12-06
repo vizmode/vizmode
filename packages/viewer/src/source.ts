@@ -34,6 +34,18 @@ export interface SessionState {
   readonly playback?: Readonly<
     Record<string, { readonly played?: string; readonly ended?: string }>
   >;
+  /**
+   * Where the user was and what they last asked for, Play or Pause, as
+   * a view of the session last said: a view opening starts there.
+   */
+  readonly transport?: {
+    readonly beat: string;
+    readonly t: number;
+    readonly end: boolean;
+    readonly intent: "play" | "pause";
+    readonly view: string;
+    readonly at: string;
+  };
   /** Captions and sound as the person last set them in any view. */
   readonly prefs?: { readonly captionsOn: boolean; readonly muted: boolean };
   /**

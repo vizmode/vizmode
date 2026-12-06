@@ -120,23 +120,21 @@ const B2_FIXED = entry(
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 void suite("Playback, when turns are edited", () => {
-  void test("a replaced turn that is playing starts over in its new version", async () => {
+  void test("a replaced turn that is playing plays on in its new version from the same moment", async () => {
     const { p, clock, sent, positions, tick } = harness();
     p.add(B1, undefined);
     p.add(B2, undefined);
     await p.play(1);
     clock.now = 1.5;
     tick();
-    assert.ok(positions.at(-1)! > 1, "playing, 1.5 s in");
+    const was = positions.at(-1)!;
+    assert.ok(was > 1, "playing, 1.5 s in");
     const r = p.replace([{ entry: B2_FIXED, library: undefined }]);
     assert.deepEqual(r, { edited: 1, idle: false });
     await settle();
     tick();
-    assert.equal(
-      positions.at(-1),
-      p.timeline().spans[1]!.start,
-      "back at the start",
-    );
+    // The user never loses their place: not back to the turn's start.
+    assert.ok(Math.abs(positions.at(-1)! - was) < 1e-9, "where it was");
     assert.ok(p.playing);
     assert.equal(p.entries[1], B2_FIXED);
     assert.equal(p.player.schedule(1).lines[0]!.text, "It moves up instead.");
@@ -146,20 +144,24 @@ void suite("Playback, when turns are edited", () => {
     );
   });
 
-  void test("a replaced turn that is paused stays paused, at its start", () => {
+  void test("a replaced turn that is paused stays paused, at the same moment", () => {
     const { p, clock, positions, tick } = harness();
     p.add(B1, undefined);
     p.add(B2, undefined);
     p.hold(1);
     p.resume();
-    clock.now = 2;
+    clock.now = 1;
     tick();
     p.pause();
+    tick();
+    const was = positions.at(-1)!;
     assert.ok(p.paused);
+    assert.ok(was > p.timeline().spans[1]!.start);
     p.replace([{ entry: B2_FIXED, library: undefined }]);
     tick();
     assert.ok(p.paused);
-    assert.equal(positions.at(-1), p.timeline().spans[1]!.start);
+    assert.ok(Math.abs(positions.at(-1)! - was) < 1e-9);
+    assert.deepEqual(p.head, { turn: 1, t: 1, end: false });
   });
 
   void test("a view at rest reports the edit as idle, and later turns start from it", () => {
