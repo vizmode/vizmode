@@ -987,4 +987,40 @@ void suite("evaluateScene", () => {
       "an Arrow takes dash",
     );
   });
+
+  void test("a clock cannot be set by a Slider, a drag or an orbit", () => {
+    const params = { t: { value: 0, min: 0, max: 10, clock: true as const } };
+    const refused = (node: SceneNode, what: string) => {
+      const f = run(scene([node], { params }));
+      assert.match(
+        errors(f).join("\n"),
+        new RegExp(
+          `param "t" is a clock: it counts playback seconds by itself, so ${what} cannot set it`,
+        ),
+      );
+    };
+    refused({ id: "s", use: "Slider", props: { param: "t" } }, "a Slider");
+    refused({ id: "d", use: "Dot", drag: { param: "t" } }, "drag");
+    refused({ id: "d", use: "Dot", orbit: { yaw: "t" } }, "orbit");
+    // A session's own control is refused too, not only Slider.
+    const Knob = component({
+      describe: "A knob.",
+      props: z.object({ param: z.string() }),
+      render: () => circle(0.3, { key: "k" }),
+      control: (p) => ({
+        kind: "slider",
+        param: p.param,
+        value: 0,
+        min: 0,
+        max: 1,
+        step: 0.1,
+        label: "knob",
+      }),
+    });
+    const f = run(
+      scene([{ id: "k", use: "Knob", props: { param: "t" } }], { params }),
+      new Map([...STANDARD_COMPONENTS, ["Knob", Knob as Component]]),
+    );
+    assert.match(errors(f).join("\n"), /so a Knob cannot set it/);
+  });
 });

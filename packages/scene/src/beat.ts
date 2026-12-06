@@ -20,7 +20,7 @@ import type {
   SceneNode,
 } from "./scene.ts";
 import { suggest } from "./evaluate.ts";
-import { ID_PATTERN, placeTargets } from "./scene.ts";
+import { ID_PATTERN, clockRefusal, isClock, placeTargets } from "./scene.ts";
 
 /** How a change eases in and out. */
 export type Ease = "smooth" | "linear" | "in" | "out" | "snap";
@@ -478,6 +478,9 @@ export function applyChange(
       throw new BeatError(
         `there is no param "${step.animate}"; declare it in the beat's "params" first`,
       );
+    }
+    if (isClock(def)) {
+      throw new BeatError(clockRefusal(step.animate, "animate"));
     }
     if (typeof def.value !== typeof step.to) {
       throw new BeatError(

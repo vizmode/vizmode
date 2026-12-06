@@ -114,6 +114,20 @@ void suite("beats", () => {
     ]);
   });
 
+  void test("refuses to animate a clock, and says what to do instead", () => {
+    const m = messages({
+      params: { t: { value: 0, clock: true } },
+      script: [{ say: "It keeps turning." }, { animate: "t", to: 5 }],
+    });
+    assert.equal(m.length, 1);
+    assert.match(
+      m[0]!,
+      /^step 2 \(animate "t"\): param "t" is a clock: it counts playback seconds by itself, so animate cannot set it\./,
+    );
+    assert.match(m[0]!, /ordinary param/);
+    assert.match(m[0]!, /sin\(3 \* t \+ phase\)/);
+  });
+
   void test("merges props on set and removes props set to null", () => {
     const f = foldBeat(EMPTY_SCENE, {
       script: [

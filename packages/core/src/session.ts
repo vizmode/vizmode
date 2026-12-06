@@ -18,6 +18,8 @@ import {
   EMPTY_SCENE,
   Player,
   SCENE_TRANSITION,
+  clockRefusal,
+  isClock,
   timingFromAlignment,
   STANDARD_COMPONENTS,
   evaluateScene,
@@ -311,7 +313,16 @@ export class Session {
         if (!v.ok) {
           return v;
         }
-        const frame = await settle(v.folded.end, v.library, this.host.shaper);
+        // Its clocks read as at the beat's end, on estimated timing.
+        const player = this.player();
+        player.push({ id: "check", beat: v.beat, library: v.library });
+        const last = player.length - 1;
+        const frame = await settle(
+          v.folded.end,
+          v.library,
+          this.host.shaper,
+          player.clocks(last, player.schedule(last).duration),
+        );
         const png = await this.host.rasterizer.png(
           frameToSvg(frame, { width: options.width ?? 1280 }),
         );
@@ -555,8 +566,22 @@ export class Session {
     const library = this.library(
       index >= 0 ? this.record.beats[index]!.library : 0,
     );
+    // Clocks read as at the moment the still shows: the step done, or
+    // the beat's end. Nothing sets a clock, so they win.
+    let clocks: Record<string, number> = {};
+    if (index >= 0) {
+      const player = this.player();
+      clocks = player.clocks(
+        index,
+        options.step === undefined
+          ? player.schedule(index).duration
+          : player.stepTime(index, options.step - 1),
+      );
+    }
     const frame = await drawn(() =>
-      evaluateScene(state, library, this.host.shaper, { params }),
+      evaluateScene(state, library, this.host.shaper, {
+        params: { ...params, ...clocks },
+      }),
     );
     return this.host.rasterizer.png(frameToSvg(frame, { width }));
   }
@@ -764,7 +789,9 @@ function checkParams(
   const errors: string[] = [];
   for (const [name, value] of Object.entries(given)) {
     const def = defs[name];
-    if (def === undefined) {
+    if (isClock(def)) {
+      errors.push(`params: ${clockRefusal(name, "a frame's params")}`);
+    } else if (def === undefined) {
       errors.push(
         names.length === 0
           ? `params: ${where} has no params, so "${name}" cannot be set`

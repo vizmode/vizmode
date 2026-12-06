@@ -134,10 +134,16 @@ PITFALLS
 - Several components needing the same projection: each calls camera3d; there is no need to copy a projector.`,
   },
   motion: {
-    when: "animation and pacing: animating params, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
+    when: "animation and pacing: animating params, clocks that keep things moving after the narration, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
     components: [],
     body: String.raw`ANIMATING
 {"animate": "lr", "to": 1.1, "over": "line"} moves a param; everything that reads it moves with it. A set that changes props or placement morphs the node; keyed parts of it (TeX terms, Code tokens) move to their new places.
+
+CLOCKS
+For motion that should keep going once the narration ends, such as a binary that keeps orbiting or a wave that keeps rippling, declare a clock param. It counts seconds of playback from its value by itself:
+  {"params": {"t": {"value": 0, "clock": true}}}
+  {"add": {"id": "moon", "use": "Dot", "props": {"at": {"$": "[2 * cos(2 * t), 2 * sin(2 * t)]"}}}}
+Set speeds in the expression: 2 * t turns 2 radians a second. The clock runs on while a turn's end is on screen and into later turns, so the picture stays alive while the user looks or orbits it, and it stops while the user pauses. It is ambient motion, not timing: tie events to words, never to t. A clock cannot be animated or given to a Slider, drag or orbit. Give those an ordinary param and add the two: "yaw": {"$": "yaw + 10 * t"} drifts the view while "orbit" still turns "yaw".
 
 ENTRANCES AND EXITS
 "style" on add and remove: "fade", "draw" (strokes draw on), "grow", "write" (text writes on), "none". "stagger": true brings a list in one after another. "ease": "smooth" | "linear" | "in" | "out" | "snap".

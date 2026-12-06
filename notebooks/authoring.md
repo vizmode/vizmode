@@ -172,3 +172,24 @@ vizmode-test-3 built a gravitational-wave explainer (session `20261205-173052-80
 - **The orbit area.** It followed the declared bounds, so parts of a drawing that spilled past them couldn't be grabbed. It now covers the node's visibly drawn extent.
 - **No hint that a drawing turns.** An orbit area now shows "↻ Drag to turn" when it first appears, gone at the first touch or after 4.5 s.
 - **A frame at given param values.** Assigned to the agent building frames and film over MCP: a `params` override on scene_frame and scene_film.
+
+## Delegated work, merged after review (2026-12-05)
+
+The user authorized delegating to subagents, with the maintainer staying critical. Four agents each work on their own branch in a git worktree. Each diff is read, checked and looked at before merging.
+
+**Agent C: seeing motion through MCP.**
+- `scene_frame` takes `at` (a word, with step grammar) and `params`.
+- `scene_film` returns a labeled contact sheet, 8 frames by default, with `from`/`to` words and `params`.
+- The film logic moved into core (`Session.film`, `core/src/film.ts`), shared with the CLI. Labels are shaped into outlines, so a host without system fonts still prints them.
+- Its choice: frames spread evenly rather than at change starts, because a change hasn't visibly begun at its start. Reviewed and kept.
+- Its find: the browser tests bound fixed ports, so parallel worktrees collided and one run hung for 15 minutes. Now fixed.
+
+**Agent A: clock params.**
+- `"clock": true` counts playback seconds from its value, across the chapters after the one that declared it. A frame stays a pure function of chapter and time.
+- The viewer keeps clocks running while a chapter rests at its end, stops them when paused, and carries them across into the next turn.
+- Animating, sliding, dragging or orbiting a clock is refused with one shared explanation (`clockRefusal`).
+- Its find: the viewer dropped the user's slider and orbit values the moment narration ended, so an orbited view snapped back. Now fixed.
+- Not handled: lints at later clock times, a drag path traced while a clock moves it, and Desktop views inheriting clock time from the view above.
+- **Merge resolution.** A clock is refused as a frame override too, and a still's clocks read at its moment and win over overrides.
+
+**Seen in agent C's film of vizmode-test-3's b6:** the strain map hides the title "A strain map" for the first 13 s, and no lint flagged it. Queued: warn about text hidden under another node's later, filled shape.
