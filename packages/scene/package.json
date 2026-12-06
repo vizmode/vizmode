@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "The isomorphic scene evaluator: library code plus scene data plus params give keyed primitives",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

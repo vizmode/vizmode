@@ -30,7 +30,7 @@ The workspace uses:
 - `node --test` for unit tests;
 - oxlint (type-aware) and oxfmt.
 
-The Cloudflare host follows the workspace's aspect-decomposed Durable Object pattern (the `backend` skills).
+The Cloudflare host decomposes each Durable Object into aspects: one concern per directory, with its own types, storage, routes and operations.
 
 The ElevenLabs key is `ELEVENLABS_API_KEY` in the environment. It is read on the server only and never sent to a viewer.
 

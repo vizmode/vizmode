@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "The VizMode viewer: a page that plays a session, in a browser window or inside Claude",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node scripts/subset-fonts.ts && node scripts/build-id.ts && vite build && vite build -c vite.shell.config.ts",

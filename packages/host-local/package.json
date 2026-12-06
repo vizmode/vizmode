@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "VizMode on your machine: a stdio MCP server, a local viewer, and a CLI",
+  "license": "MIT",
   "bin": {
     "vizmode": "./src/cli.ts"
   },
