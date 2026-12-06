@@ -210,7 +210,12 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
   isprime: special("isprime", isPrime),
   li: unary("li", logIntegral),
   str: (v) => textOf(v),
-  fixed: (v, d) => num(v, "fixed").toFixed(num(d, "fixed")),
+  // A value that rounds to zero reads "0", never "-0": -0.3 to no
+  // places is nothing, not a negative nothing.
+  fixed: (v, d) => {
+    const text = num(v, "fixed").toFixed(num(d, "fixed"));
+    return /^-0(\.0*)?$/.test(text) ? text.slice(1) : text;
+  },
   // Mixed in Oklab, as a set between two colors blends, so a mix
   // through the middle keeps its lightness rather than going muddy. The
   // amount is clamped, because a param driving it often runs past the

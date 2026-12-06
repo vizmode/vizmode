@@ -117,6 +117,13 @@ void suite("expressions", () => {
     assert.equal(ev("str({a: 1})"), "{a: 1}");
   });
 
+  void test("fixed never writes a negative zero", () => {
+    assert.equal(ev("fixed(-0.3, 0)"), "0");
+    assert.equal(ev("fixed(-0.004, 2)"), "0.00");
+    assert.equal(ev("fixed(-0.6, 0)"), "-1");
+    assert.equal(ev("fixed(-2.25, 1)"), "-2.3");
+  });
+
   void test("refuses malformed objects, saying where", () => {
     assert.throws(() => parse("{a: 1, a: 2}"), /the key "a" is given twice/);
     assert.throws(() => parse("{a 1}"), /expected ":", found "1"/);
