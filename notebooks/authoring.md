@@ -10,7 +10,6 @@ This is the plan's step 4 gate. It is the measurement that could end the plan.
 - **Tasks.**
   - The gradient-descent divergence explainer: a learning-rate slider, a component of its own, keyed update-rule terms, and `animate` past divergence.
   - The first beats of a multi-stage pipeline explainer, opening a new scene and carrying a node across.
-- **Record.** Its log is `assets/probe-1-log.md`.
 
 **Measured.**
 
