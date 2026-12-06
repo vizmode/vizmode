@@ -23,16 +23,18 @@ const root = path.join(home, "sessions");
 /** A voice that says each line as its own bytes, a tenth of a second a character. */
 const tts: TTSProvider = {
   voiceKey: "fake",
-  speak: (text): Promise<Speech> =>
-    Promise.resolve({
+  speak: (text): Promise<Speech> => {
+    const chars = Array.from(text);
+    return Promise.resolve({
       audio: new TextEncoder().encode(text),
       type: "audio/mpeg",
       alignment: {
-        chars: [...text],
-        starts: [...text].map((_, i) => i / 10),
-        ends: [...text].map((_, i) => (i + 1) / 10),
+        chars,
+        starts: chars.map((_, i) => i / 10),
+        ends: chars.map((_, i) => (i + 1) / 10),
       },
-    }),
+    });
+  },
 };
 
 /**
@@ -101,9 +103,11 @@ void suite("exporting a story as a web page", () => {
       ["b1", "b2"],
     );
     // Every line's voice comes along, and only those.
-    const keys = data.beats.flatMap((b) => b.lines.map((l) => l.audio));
+    const keys = data.beats.flatMap((b) =>
+      b.lines.flatMap((l) => l.audio ?? []),
+    );
     assert.equal(keys.length, 3);
-    assert.deepEqual(Object.keys(data.audio).sort(), [...keys].sort());
+    assert.deepEqual(Object.keys(data.audio).sort(), keys.sort());
     const said = data.audio[data.beats[1]!.lines[0]!.audio!]!;
     assert.equal(
       Buffer.from(said.data, "base64").toString(),
@@ -144,7 +148,7 @@ void suite("exporting a story as a web page", () => {
     // What the story draws: its title, its text, its component's label.
     const drawn = "Bras & kets ⟨ψ|φ⟩ ⟦k⟧";
     const text = storyText(data);
-    assert.ok([...drawn].every((ch) => text.includes(ch)));
+    assert.ok(Array.from(drawn).every((ch) => text.includes(ch)));
     const small = await createShaper({ fonts: cut });
     for (const font of ["sans", "serif", "mono"] as const) {
       for (const weight of ["regular", "bold"] as const) {

@@ -67,7 +67,11 @@ export function Overlay({
           {s.cover.description === undefined ? null : (
             <p className="cover-description">{s.cover.description}</p>
           )}
-          <button type="button" className="start" onClick={actions.start}>
+          <button
+            type="button"
+            className="start"
+            onClick={() => actions.start()}
+          >
             <Play aria-hidden />
             <span>Play</span>
           </button>
@@ -104,7 +108,11 @@ export function Overlay({
           {s.waiting ? (
             <div className="start-note">Plays after the turn above</div>
           ) : null}
-          <button type="button" className="start" onClick={actions.start}>
+          <button
+            type="button"
+            className="start"
+            onClick={() => actions.start()}
+          >
             <Play aria-hidden />
             <span>{s.waiting ? "Play now" : "Play"}</span>
           </button>
@@ -149,7 +157,7 @@ export function PlayerBar({
                   ? "Replay (space)"
                   : "Play (space)"
             }
-            onClick={actions.togglePlay}
+            onClick={() => actions.togglePlay()}
           >
             {s.playing ? <Pause /> : ended ? <RotateCcw /> : <Play />}
           </IconButton>
@@ -186,7 +194,7 @@ export function PlayerBar({
           {s.fullscreen === null ? null : (
             <IconButton
               label={s.fullscreen.active ? "Exit fullscreen" : "Fullscreen"}
-              onClick={actions.toggleFullscreen}
+              onClick={() => actions.toggleFullscreen()}
             >
               {s.fullscreen.active ? <Minimize2 /> : <Maximize2 />}
             </IconButton>

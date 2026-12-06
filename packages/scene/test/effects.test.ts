@@ -167,7 +167,10 @@ void suite("blur, glow and blend", () => {
     // 50 px a unit: the overlap is at the center, b alone 1.2 right of it.
     const both = pixelAt(png, 800, 400, 225);
     const one = pixelAt(png, 800, 460, 225);
-    assert.ok(both[0]! > one[0]! + 40, `${both} against ${one}`);
+    assert.ok(
+      both[0]! > one[0]! + 40,
+      `${both.join(", ")} against ${one.join(", ")}`,
+    );
   });
 
   void test("a glow brightens the dark around a line, and fades with distance", () => {
@@ -197,7 +200,10 @@ void suite("blur, glow and blend", () => {
     // where the line's edge half covers a pixel.
     const across = Array.from({ length: 16 }, (_, dy) => at(lit, dy));
     for (let i = 1; i < across.length; i++) {
-      assert.ok(across[i]! <= across[i - 1]! + 1, `rises at ${i}: ${across}`);
+      assert.ok(
+        across[i]! <= across[i - 1]! + 1,
+        `rises at ${i}: ${across.join(", ")}`,
+      );
     }
   });
 
@@ -406,7 +412,7 @@ void suite("a gradient along a stroke", () => {
     for (let i = 1; i < red.length; i++) {
       assert.ok(
         red[i]! >= red[i - 1]! - 2,
-        `dips at ${i}: ${red.slice(i - 3, i + 3)}`,
+        `dips at ${i}: ${red.slice(i - 3, i + 3).join(", ")}`,
       );
     }
     assert.ok(red[red.length - 1]! - red[0]! > 150);
@@ -418,7 +424,7 @@ void suite("a gradient along a stroke", () => {
     for (let i = 1; i < red.length; i++) {
       assert.ok(
         red[i]! >= red[i - 1]! - 2,
-        `dips at ${i}: ${red.slice(i - 3, i + 3)}`,
+        `dips at ${i}: ${red.slice(i - 3, i + 3).join(", ")}`,
       );
     }
     // An even alpha all along shows no brighter band where pieces overlap.

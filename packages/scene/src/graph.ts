@@ -869,7 +869,12 @@ export const Graph = component({
   arranges: "items",
   structure: ["edges"],
   arrange: (p, sizes, ctx) => {
-    const laid = lay(p, sizes, ctx.measure, (m) => ctx.warn(m, "edges"));
+    const laid = lay(
+      p,
+      sizes,
+      (r) => ctx.measure(r),
+      (m) => ctx.warn(m, "edges"),
+    );
     return {
       width: laid.width,
       height: laid.height,
@@ -927,7 +932,8 @@ function drawEdges(
   a: Arrangement,
   ctx: RenderContext,
 ): Element[] {
-  const laid = lay(p, a.sizes, ctx.measure, () => {});
+  const measure: Measure = (r) => ctx.measure(r);
+  const laid = lay(p, a.sizes, measure, () => {});
   const { layout, edges } = laid;
   const moved = p.items.map((_, i): Vec => {
     const now = a.centers[i];
@@ -1011,7 +1017,7 @@ function drawEdges(
       points: lines.filter((_, j) => j !== k).flat(),
       boxes,
     };
-    return edgeElement(p, s, edgeLabel(p, s, label, others, ctx.measure));
+    return edgeElement(p, s, edgeLabel(p, s, label, others, measure));
   });
 }
 

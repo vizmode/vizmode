@@ -1653,6 +1653,21 @@ void suite("evaluateScene", () => {
     assert.ok(boxHeight(win.nodes.get("c")!.box) < boxHeight(info.box));
   });
 
+  void test("Code gives a letter and its combining accent one column, as drawn", () => {
+    // "café" written with é whole, and with e and a combining accent.
+    const xAt = (word: string) => {
+      const f = run(
+        scene([
+          { id: "c", use: "Code", props: { source: `s = "${word}"; x` } },
+        ]),
+      );
+      assert.deepEqual(errors(f), []);
+      const x = f.marks.find((m) => m.key.startsWith("c/l1/t4/"))!;
+      return transformBox(x.matrix, pathBounds(x.path)).x0;
+    };
+    near(xAt("café"), xAt("café"), 1e-9);
+  });
+
   void test("a Connector can end on a part of a node, leaving it sideways", () => {
     const f = run(
       scene([

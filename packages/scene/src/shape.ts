@@ -301,17 +301,13 @@ export class Shaper {
     // Lay each paragraph out as words, then wrap greedily at maxWidth.
     const lines: {
       words: Piece[][];
-      starts: number[];
       width: number;
     }[] = [];
-    let offset = 0;
     for (const paragraph of text.split("\n")) {
       let line = {
         words: [] as Piece[][],
-        starts: [] as number[],
         width: 0,
       };
-      let cursor = 0;
       for (const word of paragraph.split(" ")) {
         const run = layout(word);
         const width = run.reduce((s, p) => s + p.pos.xAdvance * p.k, 0);
@@ -322,15 +318,12 @@ export class Shaper {
           line.width + gap + width > o.maxWidth
         ) {
           lines.push(line);
-          line = { words: [], starts: [], width: 0 };
+          line = { words: [], width: 0 };
         }
         line.width += (line.words.length > 0 ? space * k : 0) + width;
         line.words.push(run);
-        line.starts.push(offset + cursor);
-        cursor += [...word].length + 1;
       }
       lines.push(line);
-      offset += [...paragraph].length + 1;
     }
     const widest = Math.max(0, ...lines.map((l) => l.width));
     const counts = new Map<string, number>();
@@ -403,7 +396,11 @@ export class Shaper {
     // The lite DOM types attribute values loosely; read them as strings.
     const attr = (el: LiteElement, name: string): string | undefined => {
       const v: unknown = a.getAttribute(el, name);
-      return typeof v === "string" ? v : v == null ? undefined : String(v);
+      return typeof v === "string"
+        ? v
+        : typeof v === "number"
+          ? String(v)
+          : undefined;
     };
     const svg = a.firstChild(root) as LiteElement;
     const viewBox = (attr(svg, "viewBox") ?? "0 0 0 0")
@@ -529,11 +526,10 @@ export class Shaper {
 function glyphKey(text: string, counts: Map<string, number>): string {
   const n = counts.get(text) ?? 0;
   counts.set(text, n + 1);
-  const name = [...text]
-    .map((ch) =>
-      /^[A-Za-z0-9]$/.test(ch) ? ch : `u${ch.codePointAt(0)!.toString(16)}`,
-    )
-    .join("");
+  // By code point, not grapheme: a key names exactly what was drawn.
+  const name = Array.from(text, (ch) =>
+    /^[A-Za-z0-9]$/.test(ch) ? ch : `u${ch.codePointAt(0)!.toString(16)}`,
+  ).join("");
   return n === 0 ? name : `${name}.${n}`;
 }
 

@@ -205,7 +205,7 @@ void suite("particles", () => {
     for (const e of ends) {
       const b = pathBounds((e as PathElement).d as never);
       const c = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
-      assert.ok(Math.hypot(c[0]! - to[0], c[1]! - to[1]) < 0.05, `${c}`);
+      assert.ok(Math.hypot(c[0]! - to[0], c[1]! - to[1]) < 0.05, c.join(", "));
     }
     // Midway it is above the straight line: launched to land on time
     // against gravity, it arcs, as anything thrown at a target does.

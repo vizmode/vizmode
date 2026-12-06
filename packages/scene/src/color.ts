@@ -92,7 +92,7 @@ function parseAnew(value: string): RGBA {
   if (m !== null) {
     const h = m[1]!;
     if (h.length === 3 || h.length === 4) {
-      const v = [...h].map((c) => parseInt(c + c, 16) / 255);
+      const v = h.split("").map((c) => parseInt(c + c, 16) / 255);
       return [v[0]!, v[1]!, v[2]!, v[3] ?? 1];
     }
     if (h.length === 6 || h.length === 8) {

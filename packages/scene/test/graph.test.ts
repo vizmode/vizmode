@@ -150,7 +150,10 @@ void suite("Graph", () => {
     );
     const b = boxOf(f, "b");
     for (const q of shaft(f, "a->c")) {
-      assert.ok(!inside(q, b), `the long edge passes through b at ${q}`);
+      assert.ok(
+        !inside(q, b),
+        `the long edge passes through b at ${q.join(", ")}`,
+      );
     }
   });
 
