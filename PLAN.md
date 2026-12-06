@@ -300,7 +300,7 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 - **The person's own stories,** with a sign-in page and the privacy and terms pages (#88).
 
 **Sharing and publishing are two operations:** "Users should be able to share their stories and publish them to the gallery (not the same operation)."
-- **Sharing** makes a link anyone with it can play.
+- **Sharing** makes a link anyone with it can play, and an embed code for other pages (an iframe to `vizmode.ai/embed/<id>`, with oEmbed discovery), sandboxed as on the site; unsharing breaks both.
 - **Publishing** submits a story to the gallery. Published stories must always be voiced.
 - **Review:** published stories are "reviewed by a simple Claude agent running in Cloudflare". It is planned, not built yet: it reads the story's text and pictures and approves, rejects, or holds for a person, and the gallery shows only approved stories.
 
