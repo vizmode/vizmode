@@ -12,6 +12,8 @@ import { formatColor, lerpColor, parseColor } from "./color.ts";
 import type {
   Component,
   Control,
+  Ink,
+  InkMark,
   Library,
   RenderContext,
   Size,
@@ -58,11 +60,12 @@ import type {
   ParamHandle,
   View,
 } from "./mark.ts";
-import { markBox, moveMark } from "./mark.ts";
+import { exactMarkBox, markBox, moveMark } from "./mark.ts";
 import type { Painted } from "./organic.ts";
 import { rect as rectPath } from "./path.ts";
 import type { Region } from "./region.ts";
-import { pathRegion, regionOf } from "./region.ts";
+import { markLines, pathRegion, regionOf } from "./region.ts";
+import { edgeToward, middleOf, outlineMarks } from "./outline.ts";
 import {
   describeNames,
   elementMarks,
@@ -465,7 +468,28 @@ function evaluatePass(
     arranged.set(node.id, ok);
   }
 
-  const layers = layer(scene.nodes, reads, placedBy, issues, broken);
+  // A node that keeps clear of its neighbors comes after every node
+  // that does not depend on it. That orders it only: a neighbor that
+  // fails leaves it to draw without that neighbor, rather than failing
+  // as a node it reads would make it. Two such nodes, two sets of
+  // Callouts, cannot each come after the other, so neither sees the
+  // other; the lint holds them apart instead.
+  const after = new Map(reads);
+  const neighborsOf = new Map<string, string[]>();
+  const keepsClear = (n: SceneNode) => library.get(n.use)?.neighbors === true;
+  for (const node of scene.nodes) {
+    if (!keepsClear(node)) {
+      continue;
+    }
+    const dependents = dependentsOf(node.id, scene.nodes, reads, placedBy);
+    const others = scene.nodes
+      .filter((n) => n.id !== node.id && !keepsClear(n))
+      .map((n) => n.id)
+      .filter((id) => !dependents.has(id));
+    neighborsOf.set(node.id, others);
+    after.set(node.id, new Set([...reads.get(node.id)!, ...others]));
+  }
+  const layers = layer(scene.nodes, after, placedBy, issues, broken);
 
   // Params are read through a proxy that records which ones were read,
   // directly by expressions or inside components through ctx.params.
@@ -515,6 +539,21 @@ function evaluatePass(
     }
     return painted.get(name);
   };
+  // A node's ink is kept once it is placed; asked for before, there is
+  // none yet, and none is kept.
+  const inks = new Map<string, Ink>();
+  const inkOf = (name: string): Ink | undefined => {
+    let ink = inks.get(name);
+    if (ink === undefined) {
+      ink = inkBy(name, infos, nodeMarks);
+      if (ink !== undefined) {
+        inks.set(name, ink);
+      }
+    }
+    return ink;
+  };
+  const edge = (id: string, path: readonly string[], toward: Value): Value =>
+    edgePoint(id, path, toward, infos, inkOf);
 
   for (const ids of layers) {
     const items: { id: string; box: Box; origin: Vec }[] = [];
@@ -692,12 +731,12 @@ function evaluatePass(
         continue;
       }
       try {
-        let props = resolveProps(node.props, tracked, infos);
+        let props = resolveProps(node.props, tracked, infos, edge);
         const blend = options.blend?.get(id);
         if (blend !== undefined) {
           let from: unknown;
           try {
-            from = resolveProps(blend.from, tracked, infos);
+            from = resolveProps(blend.from, tracked, infos, edge);
           } catch {
             from = undefined;
           }
@@ -715,7 +754,7 @@ function evaluatePass(
         // morphs to its new props instead, as one that cannot blend does,
         // rather than failing to draw partway through.
         if (!parsed.success && blend !== undefined) {
-          const unmixed = resolveProps(node.props, tracked, infos);
+          const unmixed = resolveProps(node.props, tracked, infos, edge);
           const plain = comp.props.safeParse(unmixed);
           if (plain.success) {
             parsed = plain;
@@ -757,6 +796,12 @@ function evaluatePass(
             return zooms?.get(id) ?? (node.fixed === true ? 1 : provisional);
           },
           shapeOf,
+          inkOf,
+          neighbors: () =>
+            (
+              neighborsOf.get(id) ??
+              scene.nodes.map((n) => n.id).filter((n) => n !== id)
+            ).filter((n) => infos.has(n)),
           warn: (message: string, prop?: string) => {
             const subject = `prop ${prop ?? message}`;
             if (!warned.has(subject)) {
@@ -951,8 +996,11 @@ function evaluatePass(
           info.parts[name] === undefined &&
           info.anchors[name] === undefined
         ) {
-          const box = marksBox(elementMarks(placedMarks, id, name));
-          if (box !== undefined) {
+          const box = elementMarks(placedMarks, id, name).reduce(
+            (b, mark) => union(b, exactMarkBox(mark)),
+            EMPTY_BOX,
+          );
+          if (!isEmpty(box)) {
             elements[name] = box;
           }
         }
@@ -1088,6 +1136,167 @@ function paintedBy(
   return regions.length === 0 && part !== undefined
     ? undefined
     : { kind: "painted", regions };
+}
+
+/**
+ * What a placed node draws, or the keyed element of it a name inside
+ * it picks, mark by mark in scene space. Marks that paint nothing are
+ * left out. Undefined when the node is not placed yet, or draws nothing
+ * by that name: a declared part, such as a line of code, is a box laid
+ * over the drawing rather than a piece of it.
+ */
+function inkBy(
+  name: string,
+  infos: ReadonlyMap<string, NodeInfo>,
+  nodeMarks: ReadonlyMap<string, readonly Mark[]>,
+): Ink | undefined {
+  const { node, part } = splitPart(name);
+  const marks = nodeMarks.get(node);
+  const info = infos.get(node);
+  if (marks === undefined || info === undefined) {
+    return undefined;
+  }
+  const chosen = part === undefined ? marks : elementMarks(marks, node, part);
+  const out: InkMark[] = [];
+  let box = EMPTY_BOX;
+  for (const m of chosen) {
+    const paints =
+      (m.fill !== null && m.fill[3] > 0) ||
+      (m.stroke !== null && m.stroke[3] > 0 && m.width > 0);
+    if (!paints || m.opacity <= 0) {
+      continue;
+    }
+    const b = exactMarkBox(m);
+    const filled = m.fill !== null && m.fill[3] > 0;
+    // Flattened only when something asks, as most of a busy drawing
+    // lies nowhere near the line in question.
+    let lines: readonly Float64Array[] | undefined;
+    out.push({
+      key: m.key.slice(node.length + 1),
+      box: b,
+      get lines() {
+        lines ??= markLines(m);
+        return lines;
+      },
+      area: filled || m.path.some((sub) => sub.closed),
+      filled,
+      width: m.stroke !== null && m.stroke[3] > 0 ? m.width : 0,
+      text: m.glyph !== undefined,
+    });
+    box = union(box, b);
+  }
+  return out.length === 0 ? undefined : { box, marks: out };
+}
+
+/**
+ * `edge(@id.path, toward)`: where the outline of the node, or of its
+ * part, meets the line from its middle toward a point, or a direction
+ * in degrees counterclockwise from the right. A drawing that encloses
+ * no area, such as text, has its box for an outline.
+ */
+function edgePoint(
+  id: string,
+  path: readonly string[],
+  toward: Value,
+  infos: ReadonlyMap<string, NodeInfo>,
+  inkOf: (name: string) => Ink | undefined,
+): Value {
+  const info = infos.get(id);
+  if (info === undefined) {
+    throw new ExprError(`reads @${id}, which failed to evaluate`);
+  }
+  const part = path[0];
+  const box = part === undefined ? info.box : info.parts[part];
+  if (box === undefined) {
+    throw new ExprError(
+      `edge(@${id}.${part}, …): "${part}" is ${info.anchors[part!] === undefined ? `not a part of "${id}"` : "an anchor, a point with no outline"}; name a part or keyed element, or the whole node, @${id}`,
+    );
+  }
+  const center = middleOf(box);
+  let target: Vec;
+  if (typeof toward === "number") {
+    const a = (toward * Math.PI) / 180;
+    target = [center[0] + Math.cos(a), center[1] + Math.sin(a)];
+  } else if (
+    Array.isArray(toward) &&
+    toward.length === 2 &&
+    toward.every((v) => typeof v === "number")
+  ) {
+    target = toward as unknown as Vec;
+  } else {
+    throw new ExprError(
+      `edge() takes a point such as @label.left, or a direction in degrees, after the node; got ${JSON.stringify(toward)}`,
+    );
+  }
+  const ink = inkOf(part === undefined ? id : `${id}.${part}`);
+  const outline =
+    ink === undefined ? [] : outlineMarks(ink, part === undefined);
+  const on =
+    edgeToward(outline, center, target) ??
+    edgeToward([boxInk(box)], center, target);
+  if (on === undefined) {
+    throw new ExprError(
+      `edge(@${[id, ...path].join(".")}, …) asks for the edge toward its own middle; give a point away from it`,
+    );
+  }
+  return [on[0], on[1]];
+}
+
+/** A box as a closed outline, for a drawing that encloses no area. */
+function boxInk(b: Box): InkMark {
+  return {
+    key: "box",
+    box: b,
+    lines: [
+      Float64Array.of(
+        b.x0,
+        b.y0,
+        b.x1,
+        b.y0,
+        b.x1,
+        b.y1,
+        b.x0,
+        b.y1,
+        b.x0,
+        b.y0,
+      ),
+    ],
+    area: true,
+    filled: false,
+    width: 0,
+    text: false,
+  };
+}
+
+/**
+ * The nodes that depend on a node, directly or through others: those
+ * that read it or are placed against it, and so come in its layer or
+ * after it.
+ */
+function dependentsOf(
+  id: string,
+  nodes: readonly SceneNode[],
+  reads: ReadonlyMap<string, ReadonlySet<string>>,
+  placedBy: ReadonlyMap<string, ReadonlySet<string>>,
+): Set<string> {
+  const out = new Set<string>();
+  const todo = [id];
+  while (todo.length > 0) {
+    const at = todo.pop()!;
+    for (const n of nodes) {
+      if (out.has(n.id) || n.id === id) {
+        continue;
+      }
+      if (
+        reads.get(n.id)?.has(at) === true ||
+        placedBy.get(n.id)?.has(at) === true
+      ) {
+        out.add(n.id);
+        todo.push(n.id);
+      }
+    }
+  }
+  return out;
 }
 
 /** A node rendered, before the layer it is in is solved. */
@@ -1319,10 +1528,12 @@ function resolveProps(
   props: Readonly<Record<string, unknown>> | undefined,
   params: Readonly<Record<string, Value>>,
   infos: ReadonlyMap<string, NodeInfo>,
+  edge: (id: string, path: readonly string[], toward: Value) => Value,
 ): unknown {
   const env = {
     param: (name: string) => params[name],
     ref: (id: string, path: readonly string[]) => readAnchor(id, path, infos),
+    edge,
   };
   const resolve = (value: unknown, path: string): unknown => {
     if (isExpression(value)) {

@@ -8,7 +8,7 @@ import type { Component, RenderContext } from "./component.ts";
 import { suggest } from "./evaluate.ts";
 import { RenderError } from "./flatten.ts";
 import type { ParamDef } from "./scene.ts";
-import { clockRefusal, isClock } from "./scene.ts";
+import { clockRefusal, isClock, splitPart } from "./scene.ts";
 import { Callouts } from "./callouts.ts";
 import { Code } from "./code.ts";
 import { Bands, Cycle, Group, Quadrant, Staircase, line1d } from "./layouts.ts";
@@ -27,6 +27,13 @@ import {
   wrap,
 } from "./kit.ts";
 import { Blob, Scatter, blob, blobOutline, scatter } from "./organic.ts";
+import {
+  clipToOutline,
+  crossings,
+  inside,
+  isSolid,
+  outlineMarks,
+} from "./outline.ts";
 import { ease } from "./tween.ts";
 import { loopTick } from "./guard.ts";
 import type {
@@ -612,7 +619,7 @@ function crossesQuadratic(
 
 const ArrowC = component({
   describe:
-    'An arrow between two points, optionally labeled. It stops gap short of each point, so an arrow from one box\'s edge to another\'s never touches their borders (gap: 0 to touch). bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc. The label sits outside the bend unless labelSide says "left" or "right" of travel.',
+    'An arrow between two points, optionally labeled. It stops gap short of each point, so an arrow from one box\'s edge to another\'s never touches their borders (gap: 0 to touch). bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc. The label sits outside the bend unless labelSide says "left" or "right" of travel. To end on a shape\'s outline, give "to": {"$": "edge(@shell, @praise.left)"}, where the outline of shell meets the line toward praise.',
   props: z.object({
     from: vecSchema,
     to: vecSchema,
@@ -1714,7 +1721,7 @@ function roundedRoute(points: readonly Vec[], radius: number): P.PathBuilder {
 
 const Connector = component({
   describe:
-    'An arrow from one node to another, named by id ("code.l12" for a part of a node, such as a line of code): it leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn ("route": "elbow" for a Z through the middle, "straight" for the diagonal). "route": "above", "below", "left" or "right" goes out of that side of both ends and around, clear of both and of any nodes listed in "around", such as the row between them. It follows both nodes wherever they are placed. Anchors: from, to, mid.',
+    'An arrow from one node to another, named by id ("code.l12" for a part of a node, such as a line of code): it leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn, and around a node in the way ("route": "elbow" for a Z through the middle, "straight" for the diagonal). An end that draws a closed shape, a Blob or a keyed element ("cell.nucleus"), ends on its outline rather than its box. "route": "above", "below", "left" or "right" goes out of that side of both ends and around, clear of both and of any nodes listed in "around", such as the row between them. It follows both nodes wherever they are placed. Anchors: from, to, mid.',
   props: z.object({
     from: z.string(),
     to: z.string(),
@@ -1737,7 +1744,10 @@ const Connector = component({
     if (a === undefined || b === undefined) {
       return [];
     }
-    const route = trimRoute(routeBetween(p, a, b, ctx), p.gap);
+    const route = trimRoute(
+      onOutlines(routeBetween(p, a, b, ctx), p, a, b, ctx),
+      p.gap,
+    );
     const n = route.length;
     let length = 0;
     for (let i = 1; i < n; i++) {
@@ -1822,7 +1832,7 @@ const Connector = component({
     if (a === undefined || b === undefined) {
       return {};
     }
-    const route = routeBetween(p, a, b, ctx);
+    const route = onOutlines(routeBetween(p, a, b, ctx), p, a, b, ctx);
     return { from: route[0]!, to: route.at(-1)!, mid: routeMiddle(route)[0] };
   },
 });
@@ -1880,7 +1890,127 @@ function routeBetween(
       "around",
     );
   }
-  return connectorRoute(a, b, p.route);
+  const route = connectorRoute(a, b, p.route);
+  return p.route === "auto" ? clearRoute(route, p, a, b, ctx) : route;
+}
+
+/**
+ * An automatic route that runs through a node it does not join, as a
+ * straight run along a row runs through the boxes between its ends,
+ * goes another way: the other L for a diagonal pair, or out of a side
+ * and around, above or below a row, left or right of a column, clear
+ * of what was in the way. The first of these that runs clear is taken;
+ * when none does, the route stays as it was and the lint says so. What
+ * counts as in the way is what a line should not cross: a filled shape
+ * or a heavy stroke of another node, its letters too, but not one that
+ * holds either end, as a group's frame holds the boxes in it.
+ */
+function clearRoute(
+  route: Vec[],
+  p: { from: string; to: string },
+  a: Extent,
+  b: Extent,
+  ctx: RenderContext,
+): Vec[] {
+  const ends = [splitPart(p.from).node, splitPart(p.to).node];
+  const am: Vec = [(a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2];
+  const bm: Vec = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+  const pieces = ctx
+    .neighbors()
+    .filter((id) => !ends.includes(id))
+    .flatMap((id) =>
+      (ctx.inkOf(id)?.marks ?? [])
+        .filter(
+          (m) =>
+            isSolid(m) &&
+            !(m.area && (inside(m, am[0], am[1]) || inside(m, bm[0], bm[1]))),
+        )
+        .map((mark) => ({ id, mark })),
+    );
+  const blocking = (r: readonly Vec[]): Set<string> => {
+    const out = new Set<string>();
+    for (const { id, mark } of pieces) {
+      for (let i = 1; i < r.length && !out.has(id); i++) {
+        if (crossings([mark], r[i - 1]!, r[i]!).length > 0) {
+          out.add(id);
+        }
+      }
+    }
+    return out;
+  };
+  const first = blocking(route);
+  if (first.size === 0) {
+    return route;
+  }
+  const clear = [...first].flatMap((id) => {
+    const box = ctx.inkOf(id)?.box;
+    return box === undefined ? [] : [box];
+  });
+  const across =
+    Math.max(b.x0 - a.x1, a.x0 - b.x1) >= Math.max(b.y0 - a.y1, a.y0 - b.y1);
+  const sides = across
+    ? (["above", "below"] as const)
+    : (["left", "right"] as const);
+  const tries = [
+    ...(route.length === 3 ? [otherL(a, b, across)] : []),
+    ...sides.map((side) => aroundSide(a, b, clear, side)),
+  ];
+  return tries.find((r) => blocking(r).size === 0) ?? route;
+}
+
+/**
+ * The L that turns the other way from the one connectorRoute draws:
+ * out of the side that faces the other node across the axis that
+ * separates them less, one turn, and into the other's near side.
+ */
+function otherL(a: Extent, b: Extent, across: boolean): Vec[] {
+  const ac: Vec = [(a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2];
+  const bc: Vec = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+  if (across) {
+    const up = bc[1] > ac[1];
+    return [
+      [ac[0], up ? a.y1 : a.y0],
+      [ac[0], bc[1]],
+      [bc[0] > ac[0] ? b.x0 : b.x1, bc[1]],
+    ];
+  }
+  const right = bc[0] > ac[0];
+  return [
+    [right ? a.x1 : a.x0, ac[1]],
+    [bc[0], ac[1]],
+    [bc[0], bc[1] > ac[1] ? b.y0 : b.y1],
+  ];
+}
+
+/**
+ * A route cut back to the real outlines of its ends, where they have
+ * one: the closed shapes of a node's body, or of a keyed element it
+ * names ("cell.nucleus"). A route is laid out between boxes, and a box
+ * is the outline only of a drawing that is a box; a blob, a ring or a
+ * kernel's coat lies inside its box, and a connector ending on the box
+ * stops in the empty corner beside it, or, as the shape shrinks with a
+ * param, ever further off it. An end with no closed shape, such as
+ * text, an anchor or a line of code, keeps its box.
+ */
+function onOutlines(
+  route: Vec[],
+  p: { from: string; to: string },
+  a: Extent,
+  b: Extent,
+  ctx: RenderContext,
+): Vec[] {
+  const outline = (name: string) => {
+    const ink = ctx.inkOf(name);
+    return ink === undefined ? [] : outlineMarks(ink, !name.includes("."));
+  };
+  const reach = (e: Extent) => Math.hypot(boxWidth(e), boxHeight(e));
+  const ended = clipToOutline(route, outline(p.to), reach(b)) ?? route;
+  const started = clipToOutline(
+    [...ended].reverse(),
+    outline(p.from),
+    reach(a),
+  );
+  return started === undefined ? ended : started.reverse();
 }
 
 type ConnectorRoute =

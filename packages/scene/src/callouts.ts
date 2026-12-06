@@ -11,15 +11,35 @@
  * right, and move apart as little as they can until none overlap, so
  * leaders do not cross one another. Adding a label with set slides its
  * neighbors on that side to make room, and only those.
+ *
+ * Labels stand off what the figure draws, not its layout box, which a
+ * component may declare far larger than its drawing, and they keep off
+ * every other node near the figure, such as a slider beside it. A
+ * leader leaves its part where it finds a clear way out: it does not
+ * run through another part of the drawing, a filled shape or a heavy
+ * stroke, nor across another label's leader, when a side the label may
+ * take or another point on its part avoids that.
  */
 
-import type { RenderContext } from "./component.ts";
+import type { Ink, InkMark, RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement, TextElement } from "./element.ts";
 import { CAPTION_ROOM, EDGE_ROOM } from "./lint.ts";
 import { RenderError } from "./flatten.ts";
 import type { Box, Vec } from "./geometry.ts";
-import { EMPTY_BOX, FRAME, isEmpty, union } from "./geometry.ts";
+import { EMPTY_BOX, FRAME, intersects, isEmpty, union } from "./geometry.ts";
+import {
+  HEAVY,
+  SKIM,
+  SKIM_RUN,
+  crossings,
+  edgeHit,
+  inside,
+  isSolid,
+  isSpeck,
+  outlineMarks,
+  runAlong,
+} from "./outline.ts";
 import * as P from "./path.ts";
 import { splitPart } from "./scene.ts";
 
@@ -64,7 +84,7 @@ const CLEAR = 0.08;
 
 export const Callouts = component({
   describe:
-    'Labels for parts of a drawing, as in an anatomy figure: each label sits outside the drawing, beside the part it names, with a leader line to it, and labels never overlap. labels: [{"to": "nucleus.nucleolus", "text": "nucleolus"}], where "to" names a part, anchor or keyed element of a node, or a whole node. around: the node or nodes whose drawing the labels stay outside (default: each label\'s own node); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below" to choose, otherwise the side the part is nearest. Each label is keyed by its part\'s name (or its "key"), so "focus": "labels.nucleolus" lights one. Takes no place: it draws where its parts are.',
+    'Labels for parts of a drawing, as in an anatomy figure: each label sits outside the drawing, beside the part it names, with a leader line to it, and labels never overlap. labels: [{"to": "nucleus.nucleolus", "text": "nucleolus"}], where "to" names a part, anchor or keyed element of a node, or a whole node. around: the node or nodes whose drawing the labels stay outside (default: each label\'s own node); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below" to choose, otherwise the side the part is nearest. Each label is keyed by its part\'s name (or its "key"), so "focus": "labels.nucleolus" lights one. Labels keep off other nodes near the figure, and each leader leaves its part where it runs clear of the rest of the drawing and of other leaders, choosing the side too when side is "auto". Takes no place: it draws where its parts are.',
   props: z.object({
     labels: z.array(labelSchema).min(1),
     around: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
@@ -82,6 +102,7 @@ export const Callouts = component({
     dot: z.boolean().default(true),
   }),
   nodeProps: ["labels.*.to", "around"],
+  neighbors: true,
   arrivals: (props) => {
     const labels = (props as { labels?: unknown } | undefined)?.labels;
     if (!Array.isArray(labels)) {
@@ -99,6 +120,7 @@ export const Callouts = component({
   },
   render: (p, ctx) => {
     const around = aroundBox(p.around, ctx);
+    const drawing = new Drawing(ctx, p.width);
     const keys = new Set<string>();
     const placed: Placed[] = [];
     p.labels.forEach((label, i) => {
@@ -115,18 +137,18 @@ export const Callouts = component({
         );
       }
       keys.add(key);
-      const end = targetOf(info, part);
+      const end = targetOf(info, node, part, ctx);
       if (end === undefined) {
         // The evaluator has already reported the name as missing.
         return;
       }
-      const figure = around ?? info.box;
+      const figure = around ?? ctx.inkOf(node)?.box ?? info.box;
       const measured = ctx.measure(textElement(label, p, [0, 0], "left"));
       const w = measured.x1 - measured.x0;
       const h = measured.y1 - measured.y0;
       const side =
         label.side === "auto"
-          ? chooseSide(end.point, figure, w, h, p.gap)
+          ? chooseSide(end, figure, w, h, p.gap, drawing)
           : label.side;
       const want = start(side, end.point, figure, w, h, p.gap);
       placed.push({
@@ -135,8 +157,10 @@ export const Callouts = component({
         end,
         side,
         group: `${side} ${figure.x0} ${figure.y0} ${figure.x1} ${figure.y1}`,
+        figure,
         want,
         box: want,
+        leader: [],
       });
     });
     const groups = new Map<string, Placed[]>();
@@ -148,14 +172,31 @@ export const Callouts = component({
       spread(group, apart);
     }
     // Labels around different figures may still meet; each gives way
-    // to the ones listed before it.
+    // to the ones listed before it, and every label to the nodes near
+    // the figure that are not part of it.
     placed.forEach((l, i) => {
-      l.box = giveWay(l, placed.slice(0, i), apart);
+      l.box = giveWay(
+        l,
+        [
+          ...drawing.obstacles(l.figure),
+          ...placed
+            .slice(0, i)
+            .map((e) => ({ box: e.box, point: e.end.point })),
+        ],
+        apart,
+      );
     });
+    // Each leader leaves its part where it runs clear of the rest of
+    // the drawing and of the leaders drawn before it.
+    const leaders: Vec[][] = [];
+    for (const l of placed) {
+      l.leader = clearLeader(l, drawing, leaders);
+      leaders.push(l.leader);
+    }
     return placed.map((l): Element => ({
       kind: "group",
       key: l.key,
-      children: draw(l.label, p, l.side, l.box, l.end),
+      children: draw(l.label, p, l.side, l.box, l.leader),
     }));
   },
 });
@@ -168,12 +209,21 @@ interface Placed {
   readonly side: Side;
   /** Labels on the same side of the same figure are spread together. */
   readonly group: string;
+  /** What it stands off: what its figure draws. */
+  readonly figure: Box;
   /** Where it would go alone: off the figure, level with its part. */
   readonly want: Box;
   box: Box;
+  /** Its leader, from its part to its label, once its place is known. */
+  leader: Vec[];
 }
 
-/** The union of the boxes of the nodes the labels stand around. */
+/**
+ * The box around what the nodes the labels stand around draw. Not their
+ * layout boxes: a component may declare bounds far wider than its
+ * drawing, or a drawing may grow past them, and labels set off those
+ * stood units from their parts or across them.
+ */
 function aroundBox(
   around: string | readonly string[] | undefined,
   ctx: RenderContext,
@@ -184,9 +234,9 @@ function aroundBox(
   const ids = typeof around === "string" ? [around] : around;
   let box = EMPTY_BOX;
   for (const id of ids) {
-    const info = ctx.nodeInfo(id);
-    if (info !== undefined) {
-      box = union(box, info.box);
+    const drawn = ctx.inkOf(id)?.box ?? ctx.nodeInfo(id)?.box;
+    if (drawn !== undefined) {
+      box = union(box, drawn);
     }
   }
   return isEmpty(box) ? undefined : box;
@@ -195,12 +245,17 @@ function aroundBox(
 /**
  * Where a leader ends: on a point for an anchor, or for a box (a part,
  * a keyed element, a whole node) at its middle, from which the leader
- * is cut back to the edge of the box's inscribed ellipse, so it touches
- * the drawing rather than ending in the empty corner of a round one.
+ * is cut back to the edge of what the part draws, so it touches the
+ * drawing rather than ending in the empty corner of its box. `part` is
+ * the keyed element or part named, and `ink` what it draws, absent for
+ * an anchor and for a declared part, such as a TeX term.
  */
 interface End {
   readonly point: Vec;
   readonly box?: Box;
+  readonly node: string;
+  readonly part?: string;
+  readonly ink?: Ink;
 }
 
 function targetOf(
@@ -209,14 +264,25 @@ function targetOf(
     readonly anchors: Readonly<Record<string, Vec>>;
     readonly parts: Readonly<Record<string, Box>>;
   },
+  node: string,
   part: string | undefined,
+  ctx: RenderContext,
 ): End | undefined {
-  const box = part === undefined ? info.box : info.parts[part];
-  if (box !== undefined) {
-    return { point: middle(box), box };
+  const named = part === undefined ? info.box : info.parts[part];
+  if (named !== undefined) {
+    const ink = ctx.inkOf(part === undefined ? node : `${node}.${part}`);
+    // A whole node is labeled at the middle of its drawing.
+    const box = part === undefined ? (ink?.box ?? named) : named;
+    return {
+      point: middle(box),
+      box,
+      node,
+      ...(part === undefined ? {} : { part }),
+      ...(ink === undefined ? {} : { ink }),
+    };
   }
   const point = info.anchors[part!];
-  return point === undefined ? undefined : { point };
+  return point === undefined ? undefined : { point, node };
 }
 
 function middle(b: Box): Vec {
@@ -234,15 +300,19 @@ const ROOM: Box = {
 /**
  * The side of the figure a label goes on: the side its part lies
  * toward, preferring left and right, where text stacks compactly, and
- * the other sides in turn when that one runs out of the frame.
+ * the other sides in turn when that one runs out of the frame or into
+ * a node beside the figure. Of the sides that fit, the first from which
+ * the leader runs clear of the rest of the drawing.
  */
 function chooseSide(
-  target: Vec,
+  end: End,
   figure: Box,
   w: number,
   h: number,
   gap: number,
+  drawing: Drawing,
 ): Side {
+  const target = end.point;
   const [cx, cy] = middle(figure);
   const u = (target[0] - cx) / Math.max(1e-6, (figure.x1 - figure.x0) / 2);
   const v = (target[1] - cy) / Math.max(1e-6, (figure.y1 - figure.y0) / 2);
@@ -252,8 +322,21 @@ function chooseSide(
     Math.abs(v) > 1.5 * Math.abs(u) && Math.abs(v) > 0.5
       ? [upright, across, opposite(across), opposite(upright)]
       : [across, upright, opposite(across), opposite(upright)];
+  const obstacles = drawing.obstacles(figure);
+  const fitting = order.filter((s) => {
+    const b = start(s, target, figure, w, h, gap);
+    return fits(b, s) && !obstacles.some((o) => overlaps(b, o.box, PAD));
+  });
   return (
-    order.find((s) => fits(start(s, target, figure, w, h, gap), s)) ?? order[0]!
+    fitting.find(
+      (s) =>
+        drawing.blockers(
+          defaultLeader(end, s, start(s, target, figure, w, h, gap)),
+          end,
+        ).size === 0,
+    ) ??
+    fitting[0] ??
+    order[0]!
   );
 }
 
@@ -439,7 +522,11 @@ function leaderPoints(side: Side, b: Box): { touch: Vec; knee: Vec } {
  * meets, so it never shuttles back and forth between two. Two labels
  * level with each other keep `apart` between them, as on one side.
  */
-function giveWay(l: Placed, earlier: readonly Placed[], apart: number): Box {
+function giveWay(
+  l: Placed,
+  earlier: readonly { readonly box: Box; readonly point: Vec }[],
+  apart: number,
+): Box {
   const padX = Math.max(PAD, apart);
   const vertical = l.side === "left" || l.side === "right";
   let out = l.box;
@@ -451,8 +538,8 @@ function giveWay(l: Placed, earlier: readonly Placed[], apart: number): Box {
     }
     const axis = vertical ? 1 : 0;
     direction ||=
-      l.end.point[axis] > hit.end.point[axis] ||
-      (l.end.point[axis] === hit.end.point[axis] &&
+      l.end.point[axis] > hit.point[axis] ||
+      (l.end.point[axis] === hit.point[axis] &&
         middle(out)[axis] >= middle(hit.box)[axis])
         ? 1
         : -1;
@@ -511,7 +598,7 @@ function draw(
   },
   side: Side,
   b: Box,
-  end: End,
+  points: readonly Vec[],
 ): Element[] {
   const [mx, my] = middle(b);
   const text =
@@ -520,20 +607,8 @@ function draw(
       : side === "left"
         ? textElement(label, p, [b.x1, my], "right")
         : textElement(label, p, [mx, my], "center");
-  const { touch, knee } = leaderPoints(side, b);
-  // A part level with its label, or already past the knee, needs no
-  // turn on the way.
-  const level =
-    side === "right" || side === "left"
-      ? Math.abs(end.point[1] - my) < 0.02 ||
-        (side === "right" ? end.point[0] > knee[0] : end.point[0] < knee[0])
-      : Math.abs(end.point[0] - mx) < 0.02 ||
-        (side === "above" ? end.point[1] > knee[1] : end.point[1] < knee[1]);
-  const toward = level ? touch : knee;
-  const from =
-    end.box === undefined ? end.point : onEllipse(end.box, toward, 0.85);
+  const from = points[0]!;
   const color = label.color ?? p.line;
-  const points: Vec[] = level ? [from, touch] : [from, knee, touch];
   const leader: PathElement = {
     kind: "path",
     key: "leader",
@@ -557,6 +632,272 @@ function draw(
   out.push(text);
   return out;
 }
+
+/**
+ * Whether a label's leader runs straight in, with no turn on the way:
+ * when its part lies level with the label, or already past the knee.
+ */
+function isLevel(end: End, side: Side, b: Box): boolean {
+  const [mx, my] = middle(b);
+  const { knee } = leaderPoints(side, b);
+  return side === "right" || side === "left"
+    ? Math.abs(end.point[1] - my) < 0.02 ||
+        (side === "right" ? end.point[0] > knee[0] : end.point[0] < knee[0])
+    : Math.abs(end.point[0] - mx) < 0.02 ||
+        (side === "above" ? end.point[1] > knee[1] : end.point[1] < knee[1]);
+}
+
+/**
+ * The leader a label takes when nothing is in its way: from the edge of
+ * its part on the line from the part's middle toward the knee, or
+ * toward the label itself when the two lie level.
+ */
+function defaultLeader(end: End, side: Side, b: Box): Vec[] {
+  const { touch, knee } = leaderPoints(side, b);
+  return isLevel(end, side, b)
+    ? [startOn(end, touch), touch]
+    : [startOn(end, knee), knee, touch];
+}
+
+/** Directions to try leaving a part by, a twelfth of a turn apart. */
+const DIRECTIONS = Array.from({ length: 12 }, (_, i): Vec => {
+  const a = (i * Math.PI) / 6;
+  return [Math.cos(a), Math.sin(a)];
+});
+
+/**
+ * A label's leader, once its place is known: the one it takes when
+ * nothing is in its way, unless that runs through another part of the
+ * drawing or across a leader drawn before it, and leaving its part at
+ * another point on the side facing the label runs into less. Points
+ * nearer the first are tried first, so a nudge is as small as can be.
+ * An anchor is one point and cannot move.
+ */
+function clearLeader(
+  l: Placed,
+  drawing: Drawing,
+  leaders: readonly Vec[][],
+): Vec[] {
+  const first = defaultLeader(l.end, l.side, l.box);
+  const cost = (points: readonly Vec[]) =>
+    drawing.blockers(points, l.end).size + crossed(points, leaders);
+  let best = { points: first, cost: cost(first) };
+  if (best.cost === 0 || l.end.box === undefined) {
+    return best.points;
+  }
+  const { touch, knee } = leaderPoints(l.side, l.box);
+  const c = l.end.point;
+  const facing = unit([knee[0] - c[0], knee[1] - c[1]]) ?? [1, 0];
+  const out = unit([first[0]![0] - c[0], first[0]![1] - c[1]]) ?? facing;
+  const tries = DIRECTIONS.filter(
+    (d) => d[0] * facing[0] + d[1] * facing[1] > 0.1,
+  ).sort(
+    (a, b) => b[0] * out[0] + b[1] * out[1] - (a[0] * out[0] + a[1] * out[1]),
+  );
+  for (const d of tries) {
+    const points = [startOn(l.end, [c[0] + d[0], c[1] + d[1]]), knee, touch];
+    const k = cost(points);
+    if (k < best.cost) {
+      best = { points, cost: k };
+      if (k === 0) {
+        break;
+      }
+    }
+  }
+  return best.points;
+}
+
+/** How many segments of earlier leaders a leader crosses. */
+function crossed(points: readonly Vec[], leaders: readonly Vec[][]): number {
+  let n = 0;
+  for (const other of leaders) {
+    for (let i = 1; i < points.length; i++) {
+      for (let j = 1; j < other.length; j++) {
+        if (
+          segmentsCross(points[i - 1]!, points[i]!, other[j - 1]!, other[j]!)
+        ) {
+          n++;
+        }
+      }
+    }
+  }
+  return n;
+}
+
+function unit(v: Vec): Vec | undefined {
+  const l = Math.hypot(v[0], v[1]);
+  return l < 1e-9 ? undefined : [v[0] / l, v[1] / l];
+}
+
+/** How far out toward a filled part's edge its leader's dot sits. */
+const INSET = 0.85;
+
+/**
+ * Where a leader leaves its part, on the line from the part's middle
+ * toward a point: on the outline of what the part draws, a little in
+ * from the edge of a filled shape so the dot sits on it, or on the
+ * outermost of its strokes when it draws only lines, as an ER does.
+ * An anchor is its own point. A part with no drawing of its own, such
+ * as a TeX term, or a line that meets none, falls back to the ellipse
+ * inscribed in the part's box.
+ */
+function startOn(end: End, toward: Vec): Vec {
+  if (end.box === undefined) {
+    return end.point;
+  }
+  if (end.ink !== undefined) {
+    const area = outlineMarks(end.ink, end.part === undefined);
+    const hit = edgeHit(area, end.point, toward);
+    if (hit !== undefined) {
+      if (!hit.mark.filled) {
+        return hit.point;
+      }
+      // In from the edge toward the middle of the shape it lies on,
+      // which for a part of several shapes is not the part's middle.
+      const [sx, sy] = middle(hit.mark.box);
+      return [
+        hit.point[0] + (sx - hit.point[0]) * (1 - INSET),
+        hit.point[1] + (sy - hit.point[1]) * (1 - INSET),
+      ];
+    }
+    const lines = end.ink.marks.filter(
+      (m) => !m.text && !m.area && m.width > 0,
+    );
+    const on = edgeHit(lines, end.point, toward);
+    if (on !== undefined) {
+      return on.point;
+    }
+  }
+  return onEllipse(end.box, toward, INSET);
+}
+
+/** One mark of a node the labels might meet, and the part it belongs to. */
+interface Piece {
+  readonly node: string;
+  readonly mark: InkMark;
+  /** The part, for counting: "er.upper", or the node when it is keyed by none. */
+  readonly part: string;
+}
+
+/**
+ * The nodes around the labels, as the labels must keep clear of them:
+ * whole, as boxes the labels stay off, and mark by mark, as parts a
+ * leader should not run through. Built once per render, as asked for.
+ */
+class Drawing {
+  readonly #ctx: RenderContext;
+  /** The leaders' width, which a leader running along an edge adds to. */
+  readonly #width: number;
+  #pieces: Piece[] | undefined;
+  readonly #obstacles = new Map<string, { box: Box; point: Vec }[]>();
+
+  constructor(ctx: RenderContext, width: number) {
+    this.#ctx = ctx;
+    this.#width = width;
+  }
+
+  get pieces(): readonly Piece[] {
+    this.#pieces ??= this.#ctx.neighbors().flatMap((node) =>
+      (this.#ctx.inkOf(node)?.marks ?? []).map((mark) => ({
+        node,
+        mark,
+        part: partOf(node, mark.key),
+      })),
+    );
+    return this.#pieces;
+  }
+
+  /**
+   * The nodes a label off this figure must keep off: every other node
+   * whose drawing lies clear of the figure, such as a slider beside it
+   * or a title above it. One that reaches into the figure is part of
+   * it, or holds it, and the labels stand outside it already.
+   */
+  obstacles(figure: Box): readonly { box: Box; point: Vec }[] {
+    const key = `${figure.x0} ${figure.y0} ${figure.x1} ${figure.y1}`;
+    let out = this.#obstacles.get(key);
+    if (out === undefined) {
+      out = [];
+      for (const node of this.#ctx.neighbors()) {
+        const box = this.#ctx.inkOf(node)?.box;
+        if (box !== undefined && !intersects(box, figure)) {
+          out.push({ box, point: middle(box) });
+        }
+      }
+      this.#obstacles.set(key, out);
+    }
+    return out;
+  }
+
+  /**
+   * The parts of the drawing a leader of this width misleads at: those
+   * it runs through, filled shapes and heavy strokes, letters too, and
+   * those it runs along the edge of. Not its own part, nor, for running
+   * through, a shape that holds where it starts, as a cell holds the
+   * nucleus a leader leaves, nor specks, nor hairlines it crosses.
+   */
+  blockers(points: readonly Vec[], end: End): Set<string> {
+    const out = new Set<string>();
+    const [start] = points;
+    let box = EMPTY_BOX;
+    for (const [x, y] of points) {
+      box = union(box, { x0: x, y0: y, x1: x, y1: y });
+    }
+    const near = {
+      x0: box.x0 - SKIM - HEAVY,
+      y0: box.y0 - SKIM - HEAVY,
+      x1: box.x1 + SKIM + HEAVY,
+      y1: box.y1 + SKIM + HEAVY,
+    };
+    for (const { node, mark, part } of this.pieces) {
+      if (
+        out.has(part) ||
+        owns(end, node, mark.key) ||
+        isSpeck(mark) ||
+        !intersects(mark.box, near)
+      ) {
+        continue;
+      }
+      const holds = mark.area && inside(mark, start![0], start![1]);
+      if (isSolid(mark) && !holds) {
+        let through = false;
+        for (let i = 1; i < points.length && !through; i++) {
+          through = crossings([mark], points[i - 1]!, points[i]!).length > 0;
+        }
+        if (through) {
+          out.add(part);
+          continue;
+        }
+      }
+      if (!mark.text && runAlong(points, this.#width, mark) >= SKIM_RUN) {
+        out.add(part);
+      }
+    }
+    return out;
+  }
+}
+
+/**
+ * Whether a mark is the labeled part's own: a mark of its keyed element,
+ * or any mark of a node labeled whole or at one of its anchors.
+ */
+function owns(end: End, node: string, key: string): boolean {
+  return (
+    node === end.node &&
+    (end.part === undefined ||
+      end.ink === undefined ||
+      key.split("/").includes(end.part))
+  );
+}
+
+/** A mark's part, for counting what a leader meets: "er.upper", or "er". */
+function partOf(node: string, key: string): string {
+  const name = key.split("/").find((k) => !AUTO_KEY.test(k));
+  return name === undefined ? node : `${node}.${name}`;
+}
+
+/** Keys flatten makes up for elements that have none. */
+const AUTO_KEY = /^(path|text|math|group|use)\d+$/;
 
 /**
  * Where a ray from a box's middle toward a point leaves the ellipse

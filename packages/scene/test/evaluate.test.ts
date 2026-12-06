@@ -1153,11 +1153,14 @@ void suite("evaluateScene", () => {
     near(ab.from![0], a.x1);
     near(ab.to![0], b.x0);
     near(ab.from![1], ab.to![1]);
-    // a and c sit diagonally: out of a's right side, one turn, into c's top.
+    // a and c sit diagonally, so one turn joins them. Out of a's right
+    // side and into c's top would turn inside b, so the route turns the
+    // other way: out of a's bottom and into c's left side.
     const ac = f.nodes.get("ac")!.anchors;
-    near(ac.from![0], a.x1);
-    near(ac.to![1], c.y1);
-    near(ac.to![0], (c.x0 + c.x1) / 2);
+    near(ac.from![0], (a.x0 + a.x1) / 2);
+    near(ac.from![1], a.y0);
+    near(ac.to![0], c.x0);
+    near(ac.to![1], (c.y0 + c.y1) / 2);
     const typo = run(
       scene([
         { id: "core", use: "Box", props: { label: "core" } },

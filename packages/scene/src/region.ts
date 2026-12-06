@@ -97,6 +97,29 @@ export function pathRegion(path: Path, m: Matrix): Region | null {
   return rings.length === 0 ? null : { rings, box: { x0, y0, x1, y1 } };
 }
 
+/**
+ * A mark's subpaths as polylines in scene space, for asking where a
+ * line meets it. A subpath that encloses area, because the mark is
+ * filled or the subpath is closed, runs back to its start, as the fill
+ * or the close draws it; an open stroke stays open.
+ */
+export function markLines(mark: Mark): readonly Float64Array[] {
+  const filled = mark.fill !== null && mark.fill[3] > 0;
+  const lines: Float64Array[] = [];
+  for (const sub of mark.path) {
+    if (sub.pts.length < 8) {
+      continue;
+    }
+    const ring = flattenSubpath(mark.matrix, sub.pts);
+    lines.push(
+      filled || sub.closed
+        ? Float64Array.of(...ring, ring[0]!, ring[1]!)
+        : ring,
+    );
+  }
+  return lines;
+}
+
 /** Scene units between points, flattening curves and sampling outlines. */
 const STEP = 0.05;
 

@@ -9,7 +9,7 @@ import type { Box, Matrix, Vec } from "./geometry.ts";
 import { EMPTY_BOX, multiply, transformBox } from "./geometry.ts";
 import type { LineCap, LineJoin } from "./element.ts";
 import type { Path } from "./path.ts";
-import { pathBounds } from "./path.ts";
+import { pathBounds, transformPath } from "./path.ts";
 import type { Control } from "./component.ts";
 
 export interface Mark {
@@ -104,6 +104,22 @@ export function clippedBox(box: Box, clip: readonly Clip[] | undefined): Box {
 /** The box in scene space of what a mark shows, its clips applied. */
 export function markBox(m: Mark): Box {
   return clippedBox(transformBox(m.matrix, pathBounds(m.path)), m.clip);
+}
+
+/**
+ * A mark's box measured on its path in scene space rather than boxed
+ * in its own coordinates and turned: the same for a mark that is only
+ * moved and scaled, and tight for one that is turned, whose own box
+ * turned stands out past its corners. A part named by its key is read
+ * as a point (`@kernel.plumule.top`), and a leaf turned inside its
+ * component must give the top of the leaf, not of that larger box.
+ */
+export function exactMarkBox(m: Mark): Box {
+  const [, b, c] = m.matrix;
+  if (Math.abs(b) < 1e-12 && Math.abs(c) < 1e-12) {
+    return markBox(m);
+  }
+  return clippedBox(pathBounds(transformPath(m.path, m.matrix)), m.clip);
 }
 
 /** Where a node ended up, and the points others may refer to. */

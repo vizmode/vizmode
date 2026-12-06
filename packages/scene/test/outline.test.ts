@@ -1,0 +1,335 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { testShaper } from "./fixtures.ts";
+import type { Component } from "../src/component.ts";
+import { component, z } from "../src/component.ts";
+import { evaluateScene } from "../src/evaluate.ts";
+import type { Vec } from "../src/geometry.ts";
+import type { Frame } from "../src/mark.ts";
+import { formatIssue } from "../src/mark.ts";
+import type { Scene, SceneNode } from "../src/scene.ts";
+import {
+  STANDARD_COMPONENTS,
+  circle,
+  ellipse,
+  group,
+  polygon,
+} from "../src/std.ts";
+
+const shaper = await testShaper();
+
+/**
+ * A body with a keyed core off its middle, and a leaf drawn turned
+ * about a pivot inside a scaled group, as session components draw
+ * their parts.
+ */
+const Organ = component({
+  props: z.object({ r: z.number().default(1) }),
+  render: (p) => [
+    circle(p.r, { key: "body", fill: "#335", stroke: "#99f" }),
+    circle(p.r * 0.3, {
+      key: "core",
+      at: [p.r * 0.4, -p.r * 0.3],
+      fill: "#64c",
+      stroke: null,
+    }),
+  ],
+});
+
+const Plant = component({
+  props: z.object({ k: z.number().default(2) }),
+  render: (p) =>
+    group({ key: "body", scale: p.k }, [
+      ellipse(0.1, 0.4, {
+        key: "leaf",
+        at: [0, 0.4],
+        rotate: -60,
+        pivot: [0, -0.4],
+        fill: "#4a4",
+        stroke: null,
+      }),
+    ]),
+});
+
+/** A keyed blade, a right triangle whose long side faces right. */
+const Wedge = component({
+  props: z.object({}),
+  render: () =>
+    polygon(
+      [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+      ],
+      { key: "blade", fill: "#64c", stroke: null },
+    ),
+});
+
+const LIBRARY = new Map<string, Component>([
+  ...STANDARD_COMPONENTS,
+  ["Organ", Organ],
+  ["Plant", Plant],
+  ["Wedge", Wedge],
+]);
+
+function scene(nodes: SceneNode[], extra: Partial<Scene> = {}): Scene {
+  return { name: "test", nodes, params: {}, camera: {}, ...extra };
+}
+
+function run(s: Scene, params?: Record<string, number>): Frame {
+  return evaluateScene(
+    s,
+    LIBRARY,
+    shaper,
+    params === undefined ? {} : { params },
+  );
+}
+
+function errors(f: Frame): string[] {
+  return f.issues.filter((i) => i.severity === "error").map(formatIssue);
+}
+
+function anchor(f: Frame, id: string, name: string): Vec {
+  const p = f.nodes.get(id)?.anchors[name];
+  assert.ok(p !== undefined, `no anchor ${id}.${name}`);
+  return p;
+}
+
+/** How far a point lies off an ellipse, along the ray from its middle. */
+function offEllipse(p: Vec, c: Vec, rx: number, ry: number): number {
+  const dx = p[0] - c[0];
+  const dy = p[1] - c[1];
+  const k = Math.hypot(dx / rx, dy / ry);
+  return Math.hypot(dx, dy) * Math.abs(1 - 1 / k);
+}
+
+function near(actual: number, expected: number, tolerance: number): void {
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `expected ${expected}, got ${actual}`,
+  );
+}
+
+/** A Blob with no wobble is its ellipse, so its outline is known. */
+const shell = (rx: number | { $: string }): SceneNode => ({
+  id: "shell",
+  use: "Blob",
+  props: { rx, ry: 1.2, wobble: 0 },
+  place: { origin: [-3, 0] },
+});
+
+const label = (id: string, y: number): SceneNode => ({
+  id,
+  use: "Box",
+  props: { label: id },
+  place: { center: [4, y] },
+});
+
+void suite("Connectors end on a shape's outline", () => {
+  void test("a Connector to a Blob ends on the blob, not its box", () => {
+    const f = run(
+      scene([
+        shell(2),
+        label("praise", 1),
+        { id: "c", use: "Connector", props: { from: "praise", to: "shell" } },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const end = anchor(f, "c", "to");
+    // The route runs level, and at its height the blob's box ends at
+    // x = -1, well off the ellipse, which it meets further in.
+    assert.ok(offEllipse(end, [-3, 0], 2, 1.2) < 0.01, JSON.stringify(end));
+    near(end[1], anchor(f, "c", "from")[1], 1e-9);
+    assert.ok(end[0] < -1.3, JSON.stringify(end));
+  });
+
+  void test("the end follows the outline as a param shrinks it", () => {
+    const s = scene(
+      [
+        shell({ $: "1 + supply" }),
+        label("praise", 0.8),
+        { id: "c", use: "Connector", props: { from: "praise", to: "shell" } },
+      ],
+      { params: { supply: { value: 1, min: 0, max: 1 } } },
+    );
+    for (const supply of [0, 0.5, 1]) {
+      const end = anchor(run(s, { supply }), "c", "to");
+      assert.ok(
+        offEllipse(end, [-3, 0], 1 + supply, 1.2) < 0.01,
+        `at supply ${supply}: ${JSON.stringify(end)}`,
+      );
+    }
+  });
+
+  void test("an end naming a keyed element ends on that element", () => {
+    const f = run(
+      scene([
+        { id: "wedge", use: "Wedge", place: { origin: [-3, 0] } },
+        { id: "p", use: "Dot", props: { at: [2, 0] } },
+        { id: "c", use: "Connector", props: { from: "p", to: "wedge.blade" } },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    // The route leaves the part sideways, level with its middle, where
+    // the blade's box ends at x = -2 and its long side at x = -3.
+    const end = anchor(f, "c", "to");
+    near(end[0], -3, 0.01);
+    near(end[1], 0, 1e-6);
+  });
+
+  void test("a Box keeps its box end, and the arrow's gap still applies", () => {
+    const f = run(
+      scene([
+        label("a", 0),
+        {
+          id: "b",
+          use: "Box",
+          props: { label: "b" },
+          place: { center: [-3, 0] },
+        },
+        { id: "c", use: "Connector", props: { from: "a", to: "b" } },
+      ]),
+    );
+    const box = f.nodes.get("b")!.box;
+    const end = anchor(f, "c", "to");
+    near(end[0], box.x1, 1e-6);
+    near(end[1], 0, 1e-6);
+  });
+
+  void test("an end that starts inside the other's outline keeps its box", () => {
+    // The box sits inside the blob: there is no outline to reach from
+    // it, so the connector runs as it did, middle to middle.
+    const f = run(
+      scene([
+        shell(3),
+        {
+          id: "inner",
+          use: "Box",
+          props: { label: "in" },
+          place: { center: [-3.5, 0] },
+        },
+        { id: "c", use: "Connector", props: { from: "inner", to: "shell" } },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(anchor(f, "c", "to"), [-3, 0]);
+  });
+});
+
+void suite("edge(): a point on a drawn outline", () => {
+  const dot = (at: string): SceneNode => ({
+    id: "d",
+    use: "Dot",
+    props: { at: { $: at } },
+  });
+
+  void test("meets the outline on the line toward a point", () => {
+    const f = run(
+      scene([shell(2), label("praise", 1), dot("edge(@shell, @praise.left)")]),
+    );
+    assert.deepEqual(errors(f), []);
+    const p = anchor(f, "d", "center");
+    assert.ok(offEllipse(p, [-3, 0], 2, 1.2) < 0.01, JSON.stringify(p));
+    // On the side facing the point, along the line from the middle.
+    const toward = anchor(f, "praise", "left");
+    const cross = (p[0] + 3) * (toward[1] - 0) - (p[1] - 0) * (toward[0] + 3);
+    near(cross, 0, 1e-6);
+    assert.ok(p[0] > -3);
+  });
+
+  void test("takes a direction in degrees", () => {
+    const f = run(scene([shell(2), dot("edge(@shell, 90)")]));
+    const p = anchor(f, "d", "center");
+    near(p[0], -3, 1e-6);
+    near(p[1], 1.2, 0.01);
+  });
+
+  void test("follows a param", () => {
+    const s = scene([shell({ $: "1 + supply" }), dot("edge(@shell, 0)")], {
+      params: { supply: { value: 1, min: 0, max: 1 } },
+    });
+    near(anchor(run(s, { supply: 0 }), "d", "center")[0], -2, 0.01);
+    near(anchor(run(s, { supply: 1 }), "d", "center")[0], -1, 0.01);
+  });
+
+  void test("reads a keyed element of a node", () => {
+    const f = run(
+      scene([
+        { id: "organ", use: "Organ", place: { origin: [0, 0] } },
+        dot("edge(@organ.core, 0)"),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const p = anchor(f, "d", "center");
+    near(p[0], 0.7, 0.01);
+    near(p[1], -0.3, 1e-6);
+  });
+
+  void test("a node with no closed shape has its box for an outline", () => {
+    const f = run(
+      scene([
+        {
+          id: "t",
+          use: "Text",
+          props: { text: "hello" },
+          place: { center: [0, 0] },
+        },
+        dot("edge(@t, 0)"),
+      ]),
+    );
+    near(anchor(f, "d", "center")[0], f.nodes.get("t")!.box.x1, 1e-6);
+  });
+
+  void test("errors name what is wrong with the call", () => {
+    const message = (expr: string) =>
+      errors(run(scene([shell(2), label("praise", 1), dot(expr)])));
+    assert.match(
+      message("edge(@shell.top, 0)")[0]!,
+      /prop "at".*"top" is an anchor, a point with no outline; name a part or keyed element, or the whole node, @shell/,
+    );
+    assert.match(
+      message("edge([0, 0], 30)")[0]!,
+      /edge\(\) takes a node or a part of one first, such as @shell or @cell\.nucleus/,
+    );
+    assert.match(
+      message("edge(@shell)")[0]!,
+      /edge\(\) takes a node and a point or a direction in degrees.*got 1 argument/,
+    );
+    assert.match(
+      message('edge(@shell, "left")')[0]!,
+      /edge\(\) takes a point such as @label\.left, or a direction in degrees, after the node; got "left"/,
+    );
+    assert.match(
+      message("edge(@shell.top.x, 0)")[0]!,
+      /takes a node or a part of one first/,
+    );
+  });
+});
+
+void suite("keyed elements are points under any transform", () => {
+  void test("@node.element.top is the top of the element as drawn, turned and scaled", () => {
+    // The leaf is an ellipse 0.1 by 0.4 standing on (0, 0), turned 60°
+    // clockwise about its foot: its middle goes to (0.4 sin 60°, 0.2),
+    // and it reaches sqrt(0.1² sin² 60° + 0.4² cos² 60°) above that and
+    // sqrt(0.1² cos² 60° + 0.4² sin² 60°) = 0.35 to either side. The
+    // group doubles it. The leaf's own box, turned with it, would reach
+    // a third again as high.
+    const f = run(
+      scene([
+        { id: "plant", use: "Plant", place: { origin: [1, 1] } },
+        { id: "d", use: "Dot", props: { at: { $: "@plant.leaf.top" } } },
+        { id: "e", use: "Dot", props: { at: { $: "@plant.leaf.right" } } },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const s = Math.sin(Math.PI / 3);
+    const c = Math.cos(Math.PI / 3);
+    const up = Math.sqrt(0.01 * s * s + 0.16 * c * c);
+    const top = anchor(f, "d", "center");
+    near(top[0], 1 + 2 * 0.4 * s, 1e-3);
+    near(top[1], 1 + 2 * (0.2 + up), 1e-3);
+    const right = anchor(f, "e", "center");
+    near(right[0], 1 + 2 * (0.4 * s + 0.35), 1e-3);
+    near(right[1], 1 + 2 * 0.2, 1e-3);
+  });
+});

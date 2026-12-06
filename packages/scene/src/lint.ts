@@ -5,6 +5,7 @@
  * to do, because the reader is the model that placed them.
  */
 
+import type { InkMark } from "./component.ts";
 import { dependencies, isExpression, parse } from "./expr.ts";
 import type { Box } from "./geometry.ts";
 import {
@@ -25,9 +26,19 @@ import { markBox } from "./mark.ts";
 import { elementKeys, elementMarks, marksBox, marksWithin } from "./parts.ts";
 import { pathBounds } from "./path.ts";
 import {
+  SKIM,
+  SKIM_RUN,
+  crossings,
+  inside,
+  isSolid,
+  isSpeck,
+  runAlong,
+} from "./outline.ts";
+import {
   Regions,
   contains,
   edgeDistance,
+  markLines,
   outlinePoints,
   visible,
 } from "./region.ts";
@@ -72,7 +83,9 @@ export function viewBox(view: View): Box {
  * Warnings about legibility and layout: tiny text, overlapping text,
  * nodes off camera, text across shapes and lines, text under a later
  * shape, parts that leave the container they are declared within or
- * placed inside, and arrows too short to show a shaft. `backdrops` are
+ * placed inside, arrows too short to show a shaft, Callouts leaders
+ * that cross or run through or along other parts, and connectors that
+ * run through nodes they do not join. `backdrops` are
  * the nodes that are background, by their component or their own
  * "backdrop": texture that may run off the frame and lie under text.
  */
@@ -149,6 +162,8 @@ export function lint(
   lintInside(scene, marks, bounds, infos, arranged, overflowed, issues);
   lintArrows(scene, marks, bounds, issues);
   lintCalloutTargets(scene, marks, bounds, infos, opaque, issues);
+  lintLeaders(scene, marks, bounds, infos, backdrops, issues);
+  lintRoutes(scene, marks, bounds, infos, backdrops, issues);
 }
 
 /**
@@ -407,6 +422,358 @@ function lintCalloutTargets(
       }
     }
   }
+}
+
+/** Nodes that draw lines between others, which lines may cross. */
+const LINES = new Set(["Connector", "Arrow", "Line", "Callouts"]);
+
+/**
+ * Warns where a Connector's line runs through a node it does not join:
+ * through a filled shape or a heavy stroke of it, as a straight route
+ * along a row runs through the boxes between its ends. A shape that
+ * holds either end of the line is what the line runs inside, as a
+ * group's frame holds the boxes it joins, and does not count; nor do
+ * other lines, which may cross, nor letters, which the crossings lint
+ * speaks for, nor backdrops. An Arrow runs between points its author
+ * chose, often with things set on it on purpose, as dots on a number
+ * line, and is left to the author.
+ */
+function lintRoutes(
+  scene: Scene,
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  backdrops: ReadonlySet<string>,
+  issues: Issue[],
+): void {
+  const byId = new Map(scene.nodes.map((n) => [n.id, n]));
+  const reported = new Set<string>();
+  for (const shaft of marks) {
+    const node = byId.get(shaft.node);
+    if (
+      node === undefined ||
+      infos.get(shaft.node)?.component !== "Connector" ||
+      !shaft.key.endsWith("/shaft") ||
+      !shows(shaft)
+    ) {
+      continue;
+    }
+    const line = markLines(shaft)[0];
+    if (line === undefined || line.length < 4) {
+      continue;
+    }
+    const points: [number, number][] = [];
+    for (let i = 0; i + 1 < line.length; i += 2) {
+      points.push([line[i]!, line[i + 1]!]);
+    }
+    const [x0, y0] = points[0]!;
+    const [x1, y1] = points.at(-1)!;
+    const ends = endsOf(node);
+    const box = bounds[marks.indexOf(shaft)]!;
+    for (const [i, m] of marks.entries()) {
+      const key = `${shaft.node}>${m.node}`;
+      if (
+        m.node === shaft.node ||
+        reported.has(key) ||
+        ends.includes(m.node) ||
+        m.glyph !== undefined ||
+        !shows(m) ||
+        backdrops.has(m.node) ||
+        LINES.has(infos.get(m.node)?.component ?? "") ||
+        !intersects(box, bounds[i]!)
+      ) {
+        continue;
+      }
+      const piece = asInk(m, bounds[i]!);
+      if (
+        !isSolid(piece) ||
+        (piece.area && (inside(piece, x0, y0) || inside(piece, x1, y1)))
+      ) {
+        continue;
+      }
+      let through = false;
+      for (let k = 1; k < points.length && !through; k++) {
+        through = crossings([piece], points[k - 1]!, points[k]!).length > 0;
+      }
+      if (!through) {
+        continue;
+      }
+      reported.add(key);
+      issues.push({
+        severity: "warning",
+        node: shaft.node,
+        message: `its line runs through "${m.node}", which it does not join; route it around ("route": "above", "below", "left" or "right", with "around": ["${m.node}"]), or move one of them`,
+        measure: { subject: `route through ${m.node}`, excess: 1 },
+      });
+    }
+  }
+}
+
+/** One Callouts label's leader, as drawn. */
+interface Leader {
+  readonly node: string;
+  readonly label: string;
+  /** What the label names, as written: "nucleus.rim". */
+  readonly to: string;
+  readonly side: string;
+  readonly points: readonly (readonly [number, number])[];
+  readonly width: number;
+}
+
+/**
+ * Warns where a Callouts leader misleads: where it crosses another
+ * leader, so the eye follows the wrong one to its label; where it runs
+ * through another part of the drawing, a filled shape or a heavy
+ * stroke, so it reads as pointing there; and where it runs along the
+ * edge of a part, so the two read as one line. A leader may cross the
+ * shapes that hold its part, as a leader to the nucleus crosses the
+ * cell, and hairlines and specks, as figures' leaders cross fibers and
+ * dots. Lines through text are the crossings lint's. Callouts place
+ * their leaders clear of all this where they can; what is left here is
+ * what no side or start point the label may take avoids.
+ */
+function lintLeaders(
+  scene: Scene,
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  backdrops: ReadonlySet<string>,
+  issues: Issue[],
+): void {
+  const leaders = leadersOf(scene, marks, infos);
+  if (leaders.length === 0) {
+    return;
+  }
+  const name = (l: Leader) =>
+    `label "${l.label}"${leaders.some((o) => o.node !== l.node) ? ` of "${l.node}"` : ""}`;
+  // Crossings, each pair once, on the later leader's node.
+  for (let i = 0; i < leaders.length; i++) {
+    for (let j = 0; j < i; j++) {
+      const a = leaders[j]!;
+      const b = leaders[i]!;
+      if (!polylinesCross(a.points, b.points)) {
+        continue;
+      }
+      const same = a.node === b.node;
+      issues.push({
+        severity: "warning",
+        node: b.node,
+        message: same
+          ? `the leaders of its labels "${a.label}" and "${b.label}" cross, so the eye can follow either to the wrong label; give each the side its part lies toward, or let them choose ("side": "auto")`
+          : `the leader of its label "${b.label}" crosses the leader of ${name(a)}, so the eye can follow either to the wrong label; move one set of labels to another side`,
+        measure: {
+          subject: `leaders ${a.node}.${a.label} ${b.label}`,
+          excess: 1,
+        },
+      });
+    }
+  }
+  // Parts a leader runs through or along: the marks that read as parts,
+  // of nodes that are not Callouts or backdrops.
+  const ink = new Map<number, InkMark>();
+  const inkAt = (i: number): InkMark => {
+    let m = ink.get(i);
+    if (m === undefined) {
+      m = asInk(marks[i]!, bounds[i]!);
+      ink.set(i, m);
+    }
+    return m;
+  };
+  // The element keys each node draws its marks under, outermost first.
+  const keys = new Map<string, Set<string>>();
+  for (const m of marks) {
+    const [first] = elementKeys(m);
+    if (first !== undefined) {
+      keys.set(m.node, (keys.get(m.node) ?? new Set()).add(first));
+    }
+  }
+  for (const l of leaders) {
+    const { node: target, part } = splitPart(l.to);
+    // A keyed element is its own part; a leader to a whole node, an
+    // anchor or a declared part, such as a TeX term, owns the node.
+    const keyed =
+      part !== undefined &&
+      marks.some((m) => m.node === target && elementKeys(m).includes(part));
+    const box = l.points.reduce<Box>(
+      (b, [x, y]) => union(b, { x0: x, y0: y, x1: x, y1: y }),
+      EMPTY_BOX,
+    );
+    const start = l.points[0]!;
+    const through = new Set<string>();
+    const along = new Map<string, number>();
+    for (const [i, m] of marks.entries()) {
+      if (
+        m.glyph !== undefined ||
+        !shows(m) ||
+        backdrops.has(m.node) ||
+        infos.get(m.node)?.component === "Callouts" ||
+        (m.node === target && (!keyed || elementKeys(m).includes(part))) ||
+        !intersects(grown(box, SKIM + m.width), bounds[i]!)
+      ) {
+        continue;
+      }
+      const piece = inkAt(i);
+      const named = partName(m, keys);
+      if (isSpeck(piece)) {
+        continue;
+      }
+      const holds = piece.area && inside(piece, start[0], start[1]);
+      if (isSolid(piece) && !holds && !through.has(named)) {
+        for (let k = 1; k < l.points.length; k++) {
+          if (crossings([piece], l.points[k - 1]!, l.points[k]!).length > 0) {
+            through.add(named);
+            break;
+          }
+        }
+      }
+      if (!through.has(named)) {
+        const run = runAlong(l.points, l.width, piece);
+        if (run >= SKIM_RUN) {
+          along.set(named, Math.max(along.get(named) ?? 0, run));
+        }
+      }
+    }
+    const fix =
+      l.side === "auto"
+        ? `no side it can take runs clear, so point it at a part of "${target}" that lies in the open, or leave the label out`
+        : `give it a side from which its leader runs clear, or "side": "auto" to let it find one`;
+    if (through.size > 0) {
+      issues.push({
+        severity: "warning",
+        node: l.node,
+        message: `the leader of its label "${l.label}" runs through ${quoteAll([...through])}, ${through.size === 1 ? "another part" : "other parts"} of the drawing, so it reads as pointing there too; ${fix}`,
+        measure: { subject: `leader ${l.label} through`, excess: through.size },
+      });
+    }
+    const skimmed = [...along].filter(([p]) => !through.has(p));
+    if (skimmed.length > 0) {
+      const run = Math.max(...skimmed.map(([, r]) => r));
+      issues.push({
+        severity: "warning",
+        node: l.node,
+        message: `the leader of its label "${l.label}" runs along the edge of ${quoteAll(skimmed.map(([p]) => p))} for up to ${round(run)}, so they read as one line; ${fix}`,
+        measure: { subject: `leader ${l.label} along`, excess: run },
+      });
+    }
+  }
+}
+
+/** Names for a message: "a", "a" and "b", or "a", "b" and "c". */
+function quoteAll(names: readonly string[]): string {
+  const q = names.map((n) => `"${n}"`);
+  return q.length <= 1
+    ? (q[0] ?? "")
+    : `${q.slice(0, -1).join(", ")} and ${q.at(-1)!}`;
+}
+
+/**
+ * The leaders of every Callouts node, with the label each belongs to,
+ * read from its drawn marks and the labels its props give: a leader is
+ * the mark keyed "<label>/leader" under the node.
+ */
+function leadersOf(
+  scene: Scene,
+  marks: readonly Mark[],
+  infos: ReadonlyMap<string, NodeInfo>,
+): Leader[] {
+  const out: Leader[] = [];
+  for (const node of scene.nodes) {
+    if (infos.get(node.id)?.component !== "Callouts") {
+      continue;
+    }
+    const labels = node.props?.labels;
+    for (const label of Array.isArray(labels) ? (labels as unknown[]) : []) {
+      if (typeof label !== "object" || label === null) {
+        continue;
+      }
+      const { to, key, side } = label as {
+        to?: unknown;
+        key?: unknown;
+        side?: unknown;
+      };
+      if (typeof to !== "string") {
+        continue;
+      }
+      const name =
+        typeof key === "string"
+          ? key
+          : (splitPart(to).part ?? splitPart(to).node);
+      const mark = marks.find((m) => m.key === `${node.id}/${name}/leader`);
+      if (mark === undefined || !shows(mark)) {
+        continue;
+      }
+      const lines = markLines(mark)[0];
+      if (lines === undefined) {
+        continue;
+      }
+      const points: [number, number][] = [];
+      for (let i = 0; i + 1 < lines.length; i += 2) {
+        points.push([lines[i]!, lines[i + 1]!]);
+      }
+      out.push({
+        node: node.id,
+        label: name,
+        to,
+        side: typeof side === "string" ? side : "auto",
+        points,
+        width: mark.width,
+      });
+    }
+  }
+  return out;
+}
+
+/** A mark as `outline.ts` measures one, flattened when first asked. */
+function asInk(m: Mark, box: Box): InkMark {
+  const filled = m.fill !== null && m.fill[3] > 0;
+  let lines: readonly Float64Array[] | undefined;
+  return {
+    key: m.key.slice(m.node.length + 1),
+    box,
+    get lines() {
+      lines ??= markLines(m);
+      return lines;
+    },
+    area: filled || m.path.some((sub) => sub.closed),
+    filled,
+    width: m.stroke !== null && m.stroke[3] > 0 ? m.width : 0,
+    text: m.glyph !== undefined,
+  };
+}
+
+/**
+ * A mark's part, for a message: the node, or for a node that draws
+ * several keyed elements, the one the mark belongs to, "er.sheet0".
+ */
+function partName(m: Mark, keys: ReadonlyMap<string, Set<string>>): string {
+  const [first] = elementKeys(m);
+  return first === undefined || (keys.get(m.node)?.size ?? 0) < 2
+    ? m.node
+    : `${m.node}.${first}`;
+}
+
+/** Whether two polylines cross at a point inside a segment of each. */
+function polylinesCross(
+  a: readonly (readonly [number, number])[],
+  b: readonly (readonly [number, number])[],
+): boolean {
+  const turn = (
+    p: readonly [number, number],
+    q: readonly [number, number],
+    r: readonly [number, number],
+  ) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  for (let i = 1; i < a.length; i++) {
+    for (let j = 1; j < b.length; j++) {
+      const [p, q, r, s] = [a[i - 1]!, a[i]!, b[j - 1]!, b[j]!];
+      if (
+        turn(r, s, p) * turn(r, s, q) < 0 &&
+        turn(p, q, r) * turn(p, q, s) < 0
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /**

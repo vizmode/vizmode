@@ -84,9 +84,10 @@ Bands draws full-width regions behind a stack, top to bottom, each spanning the 
 "layers.kernel" names a band, for focus, pulse and Connectors.
 
 CONNECTING
-Join nodes by id with Connector, not Arrows between anchors. It leaves the side that faces the other node: straight when they line up, one rounded turn when they sit diagonally. An end may name a part, "code.l12" (a line of a Code node), "eq.lr" (a TeX term).
+Join nodes by id with Connector, not Arrows between anchors. It leaves the side that faces the other node: straight when they line up, one rounded turn when they sit diagonally, and around a box in the way, such as the middle of a row it would run through. An end may name a part, "code.l12" (a line of a Code node), "eq.lr" (a TeX term). An end that draws a shape, a Blob, a closed Shape or a keyed element ("cell.nucleus"), ends on its outline rather than its box, and follows it as a param changes the shape.
   {"add": {"id": "c1", "use": "Connector", "props": {"from": "parse", "to": "check", "label"?: "ok"}}}
-Use Arrow only for free-floating arrows between points.
+Use Arrow only for free-floating arrows between points. To end one on a shape, edge(@node, point) is where the node's outline meets the line from its middle toward the point, and edge(@node, 30) is the outline 30° counterclockwise from its right; a part works too, edge(@cell.nucleus, …):
+  {"use": "Arrow", "props": {"from": {"$": "@praise.left"}, "to": {"$": "edge(@shell, @praise.left)"}}}
 A path that must go around what lies between, such as a reply back along a row: "route": "below" (or "above", "left", "right") leaves both ends on that side and runs clear of them, and of any nodes in "around".
   {"add": {"id": "irq", "use": "Connector", "props": {"from": "ssd", "to": "cache", "route": "below", "around": ["path"], "label": "interrupt"}}}
 
@@ -113,12 +114,13 @@ PARTS OF A NODE
 "node.name" names a part of a node wherever a node can be named: in a relation, a Connector's end, a Callouts label, focus and pulse, and as @node.name in expressions. The name is a part the component declares (a line of Code, a TeX term), an anchor (a point it names), or any keyed element of its drawing: the element keyed "nucleolus" in its render is "nucleus.nucleolus".
   {"beside": "nucleus.pore", "side": "right"}   {"focus": "nucleus.nucleolus"}   {"pulse": "nucleus.nucleolus"}
 A focused part dims the rest of its own node too; a pulsed part swells about its own center. A name the node lacks is an error that lists what it has.
+A keyed element is a point and a box as drawn, under every group's scale, rotate and pivot: @kernel.plumule is its middle and @kernel.plumule.top its top, so nothing drawn inside a scaled group needs its anchors multiplied by hand.
 
 LABELING PARTS
 Label the parts of a drawing with one Callouts node, not a Text and an Arrow per label. Each label sits outside the drawing, level with its part where it can, with a leader to it, and labels keep clear of each other.
   {"add": {"id": "labels", "use": "Callouts", "props": {"around": "cell", "labels": [
     {"to": "nucleus.nucleolus", "text": "nucleolus"}, {"to": "nucleus.pore", "text": "nuclear pore"}, {"to": "mito1", "text": "mitochondrion"}]}}}
-"around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. To bring labels in as the narration names them, give the step that adds the Callouts a word per label, in order: "at": ["ears", "eyes", "mouth", "tail"]; each label arrives on its word, already in its place. A set that adds labels takes a word per new label the same way. Or set "labels" again with one more; the labels on that side slide to make room. Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
+"around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. Labels clear what the figure draws, not its declared bounds, and keep off other nodes beside it, such as a slider. Each leader leaves its part where it runs clear of the rest of the drawing and of the other leaders, and a label with no "side" also takes the side from which it runs clear. The check warns of a leader that still crosses another, runs through another part, or runs along another part's edge; give that label another side. To bring labels in as the narration names them, give the step that adds the Callouts a word per label, in order: "at": ["ears", "eyes", "mouth", "tail"]; each label arrives on its word, already in its place. A set that adds labels takes a word per new label the same way. Or set "labels" again with one more; the labels on that side slide to make room. Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
 
 DRAWINGS AROUND A POINT OF THEIR OWN
 A component drawn around its own 0,0 (an ER curving around where the nucleus is) is placed by that point, not by its box's center:
@@ -316,7 +318,7 @@ When the standard set cannot say it, write a component and use it like any other
       const f = fn(p.f, ctx.params);
       return [a.el, a.plot(f, { key: "curve", color: "blue" }), circle(0.12, { key: "ball", at: a.map(p.x, f(p.x)), fill: "yellow", stroke: null })];
     },
-    anchors(p, ctx) {   // optional: named points in the component's own coordinates, read as @node.ball
+    anchors(p, ctx) {   // optional: named points in the component's own coordinates, read as @node.ball; a keyed element is already one, @node.key, wherever a group moves it
       const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1] });
       return { ball: a.map(p.x, fn(p.f, ctx.params)(p.x)) };
     },

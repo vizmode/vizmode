@@ -71,6 +71,9 @@ async function story(id: string): Promise<Session> {
     ],
   });
   assert.ok(second.ok, JSON.stringify(second));
+  // A commit returns before its lines are spoken; the tests read the
+  // audio, which on a busy machine had not always landed yet.
+  await s.narrate();
   return s;
 }
 
