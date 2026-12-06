@@ -252,6 +252,8 @@ export interface Folded {
   readonly lines: readonly Line[];
   readonly cues: readonly Cue[];
   readonly issues: readonly BeatIssue[];
+  /** What folding found that leaves the beat valid but likely wrong. */
+  readonly warnings?: readonly BeatIssue[];
 }
 
 /**
@@ -448,6 +450,10 @@ export function foldBeat(
 
   const states: Scene[] = [];
   const cues: Cue[] = [];
+  // Nodes that failed steps would have added.
+  const lost = new Set<string>();
+  // Items whose layout a step removed, with the layout and the step.
+  const leftBy = new Map<string, { layout: string; step: number }>();
   let current: Line | null = null;
   let lineCount = 0;
   let previousChange: number | null = null;
@@ -458,26 +464,16 @@ export function foldBeat(
       return;
     }
     const where = describeStep(step, i);
-    try {
-      const next = applyChange(scene, step);
-      // A node's component, from the scene before the step or, for a
-      // node it adds, after.
-      const use = (id: string) =>
-        (
-          scene.nodes.find((n) => n.id === id) ??
-          next.scene.nodes.find((n) => n.id === id)
-        )?.use;
-      const cue = cueFor(step, i, current, previousChange, lineById, (id) => {
-        const u = use(id);
-        return u !== undefined && isLayout(u);
-      });
-      scene = next.scene;
-      cues.push({ ...cue, nodes: next.nodes });
-      previousChange = i;
-    } catch (err) {
+    const report = (err: unknown) => {
+      const missing = err instanceof BeatError ? err.missing : undefined;
+      // A node that an earlier, failed step would have added is missing
+      // only because of that failure, which is already reported.
+      if (missing !== undefined && lost.has(missing)) {
+        return;
+      }
       const later =
-        err instanceof BeatError && err.missing !== undefined
-          ? adds.find((a) => a.step > i && a.id === err.missing)
+        missing !== undefined
+          ? adds.find((a) => a.step > i && a.id === missing)
           : undefined;
       const message =
         later !== undefined
@@ -486,7 +482,56 @@ export function foldBeat(
             ? err.message
             : String(err);
       issues.push({ step: i, message: `${where}: ${message}` });
+    };
+    let next: ReturnType<typeof applyChange>;
+    try {
+      next = applyChange(scene, step);
+    } catch (err) {
+      report(err);
+      if ("add" in step) {
+        for (const node of asList(step.add)) {
+          if (
+            typeof node?.id === "string" &&
+            !scene.nodes.some((n) => n.id === node.id)
+          ) {
+            lost.add(node.id);
+          }
+        }
+      }
+      states.push(scene);
+      return;
     }
+    // A node's component, from the scene before the step or, for a
+    // node it adds, after.
+    const use = (id: string) =>
+      (
+        scene.nodes.find((n) => n.id === id) ??
+        next.scene.nodes.find((n) => n.id === id)
+      )?.use;
+    try {
+      const cue = cueFor(step, i, current, previousChange, lineById, (id) => {
+        const u = use(id);
+        return u !== undefined && isLayout(u);
+      });
+      cues.push({ ...cue, nodes: next.nodes });
+      previousChange = i;
+    } catch (err) {
+      // Its timing is wrong, but what it changes is sound: the steps
+      // after it go on from the scene it makes, so they do not report
+      // its nodes missing as errors of their own.
+      report(err);
+    }
+    if ("remove" in step) {
+      const named = asList(step.remove);
+      for (const layout of named) {
+        for (const item of itemsOf(scene, layout, library)) {
+          if (!named.includes(item)) {
+            leftBy.set(item, { layout, step: i });
+          }
+        }
+      }
+    }
+    scene = next.scene;
     states.push(scene);
   });
   return {
@@ -497,7 +542,65 @@ export function foldBeat(
     lines,
     cues,
     issues,
+    warnings: leftBehind(scene, leftBy, beat.script, library),
   };
+}
+
+/** The ids a layout node lists as its items, or none for other nodes. */
+function itemsOf(scene: Scene, id: string, library: Library): string[] {
+  const node = scene.nodes.find((n) => n.id === id);
+  const prop = node === undefined ? undefined : library.get(node.use)?.arranges;
+  const items = prop === undefined ? undefined : node?.props?.[prop];
+  return Array.isArray(items)
+    ? items.filter((x): x is string => typeof x === "string")
+    : [];
+}
+
+/**
+ * Warnings for the items of removed layouts that the beat leaves with
+ * no place: a layout's items have none of their own, so each falls to
+ * where its component draws it, on top of the others. Removing a
+ * layout does not take its items with it, because they are nodes of
+ * their own: a session removed a kit's Row to take one tool out of it
+ * and place it on its own. But an item still left without a place at
+ * the beat's end is a broken picture, which the overlap lint reports
+ * without its cause; this names the cause and the fix.
+ */
+function leftBehind(
+  end: Scene,
+  leftBy: ReadonlyMap<string, { layout: string; step: number }>,
+  script: readonly Step[],
+  library: Library,
+): BeatIssue[] {
+  const arranged = new Set(
+    end.nodes.flatMap((n) => itemsOf(end, n.id, library)),
+  );
+  const byStep = new Map<number, { layout: string; items: string[] }[]>();
+  for (const [item, { layout, step }] of leftBy) {
+    const node = end.nodes.find((n) => n.id === item);
+    if (node === undefined || node.place !== undefined || arranged.has(item)) {
+      continue;
+    }
+    const at = byStep.get(step) ?? [];
+    const group = at.find((g) => g.layout === layout);
+    if (group === undefined) {
+      at.push({ layout, items: [item] });
+    } else {
+      group.items.push(item);
+    }
+    byStep.set(step, at);
+  }
+  const quoted = (ids: readonly string[]) =>
+    ids.map((id) => `"${id}"`).join(", ");
+  return [...byStep].flatMap(([step, groups]) =>
+    groups.map(({ layout, items }) => {
+      const removed = asList((script[step] as RemoveStep).remove);
+      return {
+        step,
+        message: `${describeStep(script[step]!, step)}: removing the layout "${layout}" leaves ${items.length === 1 ? "its item" : "its items"} ${quoted(items)} with no place of ${items.length === 1 ? "its" : "their"} own, so ${items.length === 1 ? "it falls" : "they fall"} where ${items.length === 1 ? "its component draws it" : "their components draw them, onto one another"}; remove ${items.length === 1 ? "it" : "them"} too, {"remove": ${JSON.stringify([...removed, ...items])}}, or give ${items.length === 1 ? "it" : "each"} a "place"`,
+      };
+    }),
+  );
 }
 
 /** A structural problem with a step. */
@@ -656,6 +759,7 @@ export function applyChange(
       if (!ids.has(step.shape)) {
         throw new BeatError(
           `flow carries "shape" "${step.shape}", but there is no such node${suggest(step.shape, [...ids])}; add the node whose drawing should travel, then name it`,
+          step.shape,
         );
       }
       if (list.some((name) => splitPart(name).node === step.shape)) {
@@ -699,6 +803,7 @@ function checkVia(step: SetStep, ids: ReadonlySet<string>): void {
     if (!ids.has(node)) {
       throw new BeatError(
         `"via" names "${name}", but there is no node "${node}"${suggest(node, [...ids])}`,
+        node,
       );
     }
     if (asList(step.set).includes(node)) {

@@ -14,7 +14,8 @@
  *         each swept param value
  *     vizmode remove <b3> [-s session]   take back the latest beat
  *     vizmode frame [-o out.png] [--beat b2] [--step 3 | --at word]
- *                   [--param name=value ...] [-s session]
+ *                   [--param name=value ...] [--sweep name=v1,v2,... ...]
+ *                   [-s session]
  *     vizmode poster [-o poster.png] [-s session]
  *         the moment that stands for the story, as a gallery would show it
  *     vizmode snapshot [-s session]
@@ -26,9 +27,13 @@
  *         a contact sheet of a beat's frames over time, to check motion
  *
  * Sessions live under ~/.vizmode/sessions (or $VIZMODE_HOME/sessions).
+ * Without -o, check, frame and film draw into a new temporary folder
+ * and print the file's path, so nothing lands where the command ran.
  */
 
 import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { parseArgs } from "node:util";
 import { Session } from "@vizmode/core";
 import { loadShaper } from "./fonts.ts";
@@ -160,7 +165,7 @@ switch (command) {
         : { ...input, sweep: parseSweep(values.sweep) },
     );
     if (result.ok) {
-      const out = values.out ?? "check.png";
+      const out = await outPath("check.png");
       await fs.writeFile(out, result.png);
       console.log(
         result.sweep === undefined
@@ -187,9 +192,12 @@ switch (command) {
         ...(values.at === undefined ? {} : { at: values.at }),
         ...(values.width === undefined ? {} : { width: Number(values.width) }),
         ...paramOption(),
+        ...(values.sweep === undefined
+          ? {}
+          : { sweep: parseSweep(values.sweep) }),
       }),
     );
-    const out = values.out ?? "frame.png";
+    const out = await outPath("frame.png");
     await fs.writeFile(out, still.png);
     console.log(`${out}: ${still.label}`);
     break;
@@ -201,7 +209,7 @@ switch (command) {
         values.width === undefined ? undefined : Number(values.width),
       ),
     );
-    const out = values.out ?? "poster.png";
+    const out = await outPath("poster.png");
     await fs.writeFile(out, still.png);
     console.log(`${out}: poster, ${still.label}`);
     break;
@@ -258,7 +266,7 @@ switch (command) {
         ...paramOption(),
       }),
     );
-    const out = values.out ?? "film.png";
+    const out = await outPath("film.png");
     await fs.writeFile(out, film.png);
     console.log(
       `${out}: ${film.beat} ${film.mode}, ${film.duration.toFixed(2)} s, ${film.times.length} frames`,
@@ -320,6 +328,21 @@ function paramOption(): { params?: Record<string, unknown> } {
             : raw;
   }
   return { params };
+}
+
+/**
+ * Where a picture goes: the -o path, or a file in a new temporary
+ * folder. A default in the current directory left check.png files in
+ * whatever folder a session happened to run the CLI from, the repo's
+ * own included, so a picture nobody asked to keep goes to a temporary
+ * place, and every command prints the path it wrote.
+ */
+async function outPath(name: string): Promise<string> {
+  if (values.out !== undefined) {
+    return values.out;
+  }
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-"));
+  return path.join(dir, name);
 }
 
 /** Settles a session request, or exits with what it found wrong. */

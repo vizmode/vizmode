@@ -27,7 +27,8 @@ import type { Clip, Mark } from "./mark.ts";
 import type { Aligned } from "./morph.ts";
 import { alignPaths, lerpAligned } from "./morph.ts";
 import type { Path } from "./path.ts";
-import { pathBounds, pointAt, trimPath } from "./path.ts";
+import { pathBounds, pathLength, pointAt, trimPath } from "./path.ts";
+import { editDistance } from "./suggest.ts";
 
 /** Maps linear progress to eased progress. */
 export function ease(kind: Ease, t: number): number {
@@ -270,8 +271,13 @@ export function tweenMarks(
   style: Entrance | "auto",
   cache: MorphCache,
 ): Mark[] {
-  const fromByKey = new Map(from.map((m) => [m.key, m]));
-  const toKeys = new Set(to.map((m) => m.key));
+  const rewritten = rewrittenTexts(from, to);
+  const crossfades = (m: Mark) =>
+    m.glyph !== undefined && rewritten.has(textOf(m.key));
+  const fromByKey = new Map(
+    from.filter((m) => !crossfades(m)).map((m) => [m.key, m]),
+  );
+  const toKeys = new Set(to.filter((m) => !crossfades(m)).map((m) => m.key));
   const arriving = to.filter((m) => !fromByKey.has(m.key));
   const leaving = from.filter((m) => !toKeys.has(m.key));
   const out: Mark[] = [];
@@ -281,18 +287,72 @@ export function tweenMarks(
     if (prev !== undefined) {
       out.push(morphMark(prev, m, t, cache));
     } else {
-      const e = enterMark(m, t, style, a++, arriving.length);
+      const e = enterMark(
+        m,
+        t,
+        crossfades(m) ? "fade" : style,
+        a++,
+        arriving.length,
+      );
       if (e !== null) {
         out.push(e);
       }
     }
   }
   leaving.forEach((m, i) => {
-    const e = exitMark(m, t, style, i, leaving.length);
+    const e = exitMark(m, t, crossfades(m) ? "fade" : style, i, leaving.length);
     if (e !== null) {
       out.push(e);
     }
   });
+  return out;
+}
+
+/**
+ * How much of a text may change and still morph letter by letter: an
+ * edit distance of up to this share of the longer string. A count
+ * going from 2 to 3, or a word added, morphs; most letters changing
+ * would slide each letter to some other one's place, through states
+ * that read as garble ("2 trian gl sfo revery frame"), so it crossfades.
+ */
+const REWRITE = 0.5;
+
+/** The text element a glyph mark belongs to: its key less the glyph's. */
+function textOf(key: string): string {
+  return key.slice(0, key.lastIndexOf("/"));
+}
+
+/**
+ * The text elements, by key, drawn on both sides whose strings differ
+ * by more than REWRITE, so they crossfade instead of morphing.
+ */
+function rewrittenTexts(
+  from: readonly Mark[],
+  to: readonly Mark[],
+): Set<string> {
+  const strings = (marks: readonly Mark[]) => {
+    const out = new Map<string, string>();
+    for (const m of marks) {
+      if (m.glyph !== undefined) {
+        const k = textOf(m.key);
+        out.set(k, (out.get(k) ?? "") + m.glyph);
+      }
+    }
+    return out;
+  };
+  const before = strings(from);
+  const after = strings(to);
+  const out = new Set<string>();
+  for (const [k, was] of before) {
+    const now = after.get(k);
+    if (now === undefined || now === was) {
+      continue;
+    }
+    const longer = Math.max(was.length, now.length);
+    if (editDistance(was, now) > REWRITE * longer) {
+      out.add(k);
+    }
+  }
   return out;
 }
 
@@ -330,6 +390,71 @@ export function tweenMembership(
     }
   });
   return out;
+}
+
+/** How much of its line's drawing an end label takes to fade in. */
+const LABEL_ARRIVAL = 0.15;
+
+/**
+ * End labels arrive with their line's drawn end. A label keyed
+ * "f0-label" beside a line keyed "f0", as Plot keys a curve's label,
+ * sits where the line ends once drawn. Written on with the rest of its
+ * node, it was traced there, glyph outlines half drawn, while the line
+ * was still drawing toward it. Here it waits until the line's drawn
+ * part nears its end, then fades in whole, and leaves the same way.
+ * Marks are the arriving or leaving marks of one node; `full` are the
+ * same marks undrawn, in drawing order.
+ */
+export function carryLabels(
+  marks: readonly Mark[],
+  full: readonly Mark[],
+): Mark[] {
+  const byKey = new Map(marks.map((m) => [m.key, m]));
+  const fullByKey = new Map(full.map((m) => [m.key, m]));
+  // How much of a line shows, 0 to 1: its drawn length and opacity
+  // against the whole line's. Undefined when there is no such line.
+  const shown = (line: string): number | undefined => {
+    const whole = fullByKey.get(line);
+    if (whole === undefined || whole.glyph !== undefined) {
+      return undefined;
+    }
+    const now = byKey.get(line);
+    if (now === undefined) {
+      return 0;
+    }
+    const total = pathLength(whole.path);
+    const length = total <= 1e-9 ? 1 : pathLength(now.path) / total;
+    const opacity = whole.opacity > 0 ? now.opacity / whole.opacity : 1;
+    return Math.min(1, length) * opacity;
+  };
+  const out: Mark[] = [];
+  for (const m of full) {
+    const line = labelledLine(m.key);
+    const share = line === undefined ? undefined : shown(line);
+    if (share === undefined) {
+      const now = byKey.get(m.key);
+      if (now !== undefined) {
+        out.push(now);
+      }
+      continue;
+    }
+    const k = (share - (1 - LABEL_ARRIVAL)) / LABEL_ARRIVAL;
+    if (k > 0) {
+      out.push({ ...m, opacity: m.opacity * Math.min(1, k) });
+    }
+  }
+  return out;
+}
+
+/** For a mark of an element keyed "x-label", the key of its line "x". */
+function labelledLine(key: string): string | undefined {
+  const segments = key.split("/");
+  const at = segments.findIndex((s, i) => i > 0 && /.-label$/.test(s));
+  return at < 0
+    ? undefined
+    : [...segments.slice(0, at), segments[at]!.slice(0, -"-label".length)].join(
+        "/",
+      );
 }
 
 /**

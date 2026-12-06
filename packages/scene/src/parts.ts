@@ -11,10 +11,13 @@
  * at, placed against, focused and pulsed by that name.
  */
 
+import type { RGBA } from "./color.ts";
+import { BACKGROUND, parseColor, toOklab } from "./color.ts";
 import type { Box } from "./geometry.ts";
 import { EMPTY_BOX, isEmpty, union } from "./geometry.ts";
 import type { Mark, NodeInfo } from "./mark.ts";
 import { markBox } from "./mark.ts";
+import { contains, regionOf } from "./region.ts";
 
 /**
  * Keys flatten gives elements that have none of their own: the kind
@@ -72,6 +75,76 @@ export function marksWithin(
     const cy = (b.y0 + b.y1) / 2;
     return cx >= box.x0 && cx <= box.x1 && cy >= box.y0 && cy <= box.y1;
   });
+}
+
+/**
+ * How near the background, in Oklab, a part's paint must be for it to
+ * read only against what it is drawn on: black is 0.05 away, a pore
+ * of dark teal 0.08, while gray-dark, the darkest gray, is 0.21.
+ */
+const HOLE_DISTANCE = 0.1;
+
+const BACKGROUND_LAB = toOklab(parseColor(BACKGROUND));
+
+/**
+ * The marks a part of a node is seen against, when the part is a hole:
+ * painted so near the background that it shows only as a gap in the
+ * shape it is cut from, as a nuclear pore in its envelope or the hole
+ * in a needle plate. A focus that kept the part lit and dimmed the
+ * rest would dim that shape to the background and the hole with it,
+ * so the shape beneath must stay lit too: each earlier mark of the
+ * node whose paint covers a hole mark's middle. A part that reads on
+ * its own has no ground, and a focus on it dims all else as before.
+ */
+export function groundOf(
+  part: readonly Mark[],
+  marks: readonly Mark[],
+): Mark[] {
+  const ground = new Set<Mark>();
+  for (const hole of part) {
+    const paint = paintOf(hole);
+    if (paint === null || !nearBackground(paint)) {
+      continue;
+    }
+    const b = markBox(hole);
+    const cx = (b.x0 + b.x1) / 2;
+    const cy = (b.y0 + b.y1) / 2;
+    for (const m of marks) {
+      if (m === hole) {
+        break;
+      }
+      if (m.node !== hole.node || part.includes(m) || ground.has(m)) {
+        continue;
+      }
+      if (m.fill === null || m.fill[3] === 0) {
+        continue;
+      }
+      const region = regionOf(m, markBox(m));
+      if (region !== null && contains(region, cx, cy)) {
+        ground.add(m);
+      }
+    }
+  }
+  return [...ground];
+}
+
+/** What a mark is seen by: its fill, or its stroke when it has none. */
+function paintOf(m: Mark): RGBA | null {
+  if (m.fill !== null && m.fill[3] > 0) {
+    return m.fill;
+  }
+  return m.stroke !== null && m.stroke[3] > 0 ? m.stroke : null;
+}
+
+function nearBackground(c: RGBA): boolean {
+  const lab = toOklab(c);
+  return (
+    Math.hypot(
+      lab[0] - BACKGROUND_LAB[0],
+      lab[1] - BACKGROUND_LAB[1],
+      lab[2] - BACKGROUND_LAB[2],
+    ) < HOLE_DISTANCE
+  );
 }
 
 /** The box around some marks, or undefined when there are none. */

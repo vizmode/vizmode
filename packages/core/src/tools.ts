@@ -92,14 +92,16 @@ const BEAT_INPUT = z
   // and says what a beat has. Stripped here, they would vanish silently.
   .loose();
 
+/** Param values to draw at, every combination: {"st": [3.5, 3.8]}. */
+const SWEEP = z
+  .record(z.string(), z.array(z.union([z.number(), z.boolean()])))
+  .optional();
+
 /** scene_check's input: a beat, and param values to draw its end at. */
 const CHECK_INPUT = BEAT_INPUT.extend({
-  sweep: z
-    .record(z.string(), z.array(z.union([z.number(), z.boolean()])))
-    .optional()
-    .describe(
-      'Draw the beat\'s end at each of these param values, as one contact sheet: {"st": [3.5, 3.56, 3.8]}. Several params give every combination, up to 24 pictures.',
-    ),
+  sweep: SWEEP.describe(
+    'Draw the beat\'s end at each of these param values, as one contact sheet: {"st": [3.5, 3.56, 3.8]}. Several params give every combination, up to 24 pictures.',
+  ),
 });
 
 /** A word anchor, in the grammar a step's "at" uses. Never seconds. */
@@ -114,7 +116,7 @@ const PARAMS = z
   .record(z.string(), z.unknown())
   .optional()
   .describe(
-    'Draw with these param values, as if the user had set them: {"yaw": 60}. A number, or true or false for a toggle. Nothing is stored.',
+    'Draw with these param values, as if the user had set them: {"yaw": 60}. A number, or true or false for a toggle. A clock given a number reads that many seconds at the moment drawn, to see where its motion has got to: {"t": 12}. Nothing is stored.',
   );
 
 function messageOf(err: unknown): string {
@@ -306,13 +308,17 @@ export function registerTools(
           'Show the picture as this word of the beat\'s narration begins: "spiral", "spiral#2", "l2:spiral", "start" or "end". Instead of step.',
         ),
         params: PARAMS,
+        sweep: SWEEP.describe(
+          'Draw the moment at each of these param values, as one contact sheet: {"k": [3, 7, 12]}. Several params give every combination, up to 24 pictures.',
+        ),
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ beat, step, at, params }) => {
+    async ({ beat, step, at, params, sweep }) => {
       try {
         const still = await sessions.current.frame({
-          width: 1024,
+          // One picture at the view's width; a sheet at its own.
+          ...(sweep === undefined ? { width: 1024 } : { sweep }),
           ...(beat === undefined ? {} : { beat }),
           ...(step === undefined ? {} : { step }),
           ...(at === undefined ? {} : { at }),

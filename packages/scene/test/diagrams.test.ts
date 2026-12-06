@@ -376,6 +376,60 @@ void suite("rotate", () => {
   });
 });
 
+void suite("relations combined, as the diagrams guide teaches them", () => {
+  const box = (id: string, place: unknown): SceneNode => ({
+    id,
+    use: "Box",
+    props: { label: id, width: 1, height: 0.6 },
+    place: place as NonNullable<SceneNode["place"]>,
+  });
+  const title = box("title", { at: "top", margin: 0.5 });
+
+  void test("edges combine on one node, each with its own margin", () => {
+    const f = run(
+      scene([
+        box("corner", [
+          { at: "left", margin: 0.6 },
+          { at: "top", margin: 0.4 },
+        ]),
+        title,
+        box("level", [
+          { at: "left", margin: 0.6 },
+          { align: "top", with: "title" },
+        ]),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const corner = f.nodes.get("corner")!.box;
+    near(corner.x0, -8 + 0.6, 1e-6);
+    near(corner.y1, 4.5 - 0.4, 1e-6);
+    near(f.nodes.get("level")!.box.y1, f.nodes.get("title")!.box.y1, 1e-6);
+  });
+
+  void test("beside with another relation is refused; align on each axis is not", () => {
+    const f = run(
+      scene([
+        title,
+        box("parse", { at: "center" }),
+        box("side", [
+          { beside: "parse", side: "right" },
+          { align: "top", with: "title" },
+        ]),
+        box("both", [
+          { align: "left", with: "parse" },
+          { align: "top", with: "title" },
+        ]),
+      ]),
+    );
+    assert.deepEqual(errors(f), [
+      'node "side": place {"align":"top","with":"title"} fixes y, which an earlier relation already fixes; give each axis one relation. "beside" fixes both axes, the one across its side by its own "align" ("start", "center" or "end" of the node it is beside); to line the node up with another node, place it by "align" on each axis instead',
+    ]);
+    const both = f.nodes.get("both")!.box;
+    near(both.x0, f.nodes.get("parse")!.box.x0, 1e-6);
+    near(both.y1, f.nodes.get("title")!.box.y1, 1e-6);
+  });
+});
+
 void suite("focus and pulse on parts", () => {
   void test("a focused part stays lit and the rest of its node dims", () => {
     const f = run(scene([organ], { focus: ["organ.core"] }));
@@ -384,6 +438,54 @@ void suite("focus and pulse on parts", () => {
     const body = marksOf(f, "organ/body");
     assert.ok(core.length > 0 && core.every((m) => m.opacity === 1));
     assert.ok(body.every((m) => Math.abs(m.opacity - FOCUS_DIM) < 1e-9));
+  });
+
+  void test("a focused hole keeps the shape it is cut from lit", () => {
+    // Pores as dark as the background on an envelope, as the cell
+    // session drew them: dimming the envelope would leave nothing for
+    // the pores to show against.
+    const Nucleus = component({
+      props: z.object({}),
+      render: () => [
+        circle(1.2, { key: "envelope", fill: "#2b2452", stroke: null }),
+        circle(0.6, { key: "inner", fill: "#30295e", stroke: null }),
+        group(
+          { key: "pores" },
+          [0, 1].map((i) =>
+            circle(0.07, {
+              key: `p${i}`,
+              at: [i === 0 ? 1 : -1, 0],
+              fill: "#1d2e33",
+              stroke: null,
+            }),
+          ),
+        ),
+        circle(0.2, { key: "nucleolus", fill: "#191919", stroke: null }),
+        circle(0.1, { key: "bright", at: [0, 0.9], fill: "#fff" }),
+      ],
+    });
+    const library = new Map([...LIBRARY, ["Nucleus", Nucleus]]);
+    const lit = (focus: string) => {
+      const f = evaluateScene(
+        scene([{ id: "n", use: "Nucleus" }], { focus: [focus] }),
+        library,
+        shaper,
+      );
+      assert.deepEqual(errors(f), []);
+      return new Set(
+        f.marks.filter((m) => m.opacity === 1).map((m) => m.key.split("/")[1]),
+      );
+    };
+    // The envelope under the pores stays lit; the inner disc, which
+    // no pore lies on, dims with the rest.
+    assert.deepEqual(lit("n.pores"), new Set(["envelope", "pores"]));
+    // A dark nucleolus lies on both discs, the envelope and the inner.
+    assert.deepEqual(
+      lit("n.nucleolus"),
+      new Set(["envelope", "inner", "nucleolus"]),
+    );
+    // A part that reads on its own keeps the focus to itself.
+    assert.deepEqual(lit("n.bright"), new Set(["bright"]));
   });
 
   void test("a part declared as a box lights the marks drawn in it", () => {
@@ -515,6 +617,19 @@ void suite("Callouts", () => {
       f.issues.filter((i) => i.node === "labels").map(formatIssue),
       [],
     );
+  });
+
+  void test("a leader's dot grows with the labels' size", () => {
+    const dotWidth = (extra: object) => {
+      const b = boxOf(
+        marksOf(run(scene([organ, labels(extra)])), "labels/tip/dot"),
+      );
+      return b.x1 - b.x0;
+    };
+    near(dotWidth({}), 0.08, 1e-3);
+    near(dotWidth({ size: 0.6 }), 0.16, 1e-3);
+    // Small labels keep a dot wider than the leader.
+    near(dotWidth({ size: 0.15 }), 0.08, 1e-3);
   });
 
   void test("labels on one side keep the order of their parts", () => {

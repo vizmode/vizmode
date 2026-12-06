@@ -194,7 +194,7 @@ const cycleProps = z.object({
   arrows: z.boolean().default(true),
   clockwise: z.boolean().default(true),
   color: colorSchema.default("gray-light"),
-  width: z.number().positive().default(0.045),
+  width: z.number().nonnegative().default(0.045),
 });
 
 type CycleProps = z.infer<typeof cycleProps>;
@@ -278,6 +278,36 @@ function ring(p: CycleProps, sizes: readonly Size[]): Ring {
 }
 
 /**
+ * The ring through where the items are now. At rest that is the ring
+ * they were arranged on; while a cycle reflows, its items glide from
+ * one ring to another, and the arrows between them follow the ring
+ * they are on along the way rather than the one they will end on. Its
+ * center is the items' mean, which is a ring's center for two or more
+ * evenly spaced items, its radius their mean distance from it, and
+ * each angle is taken nearest the angle the item ends at, so arrows
+ * keep their direction round.
+ */
+function liveRing(g: Ring, centers: readonly Vec[]): Ring {
+  const n = centers.length;
+  if (n < 2 || n !== g.angles.length) {
+    return g;
+  }
+  const c: Vec = [
+    centers.reduce((s, q) => s + q[0], 0) / n,
+    centers.reduce((s, q) => s + q[1], 0) / n,
+  ];
+  const r =
+    centers.reduce((s, q) => s + Math.hypot(q[0] - c[0], q[1] - c[1]), 0) / n;
+  const angles = centers.map((q, k) => {
+    const end = g.angles[k]!;
+    const now = Math.atan2(q[1] - c[1], q[0] - c[0]);
+    const turn = now - end;
+    return end + Math.atan2(Math.sin(turn), Math.cos(turn));
+  });
+  return { ...g, c, r, angles, centers };
+}
+
+/**
  * The stretch of ring between item k and the next that lies clear of
  * both, as angles: where it leaves k's box and where it meets the
  * next's. Null when the boxes leave no ring between them.
@@ -347,10 +377,10 @@ export const Cycle = component({
   arrange: (p, sizes) => ring(p, sizes),
   render: (p, ctx) => {
     const a = arranged(ctx);
-    if (a === null || !p.arrows) {
+    if (a === null || !p.arrows || p.width <= 0) {
       return [];
     }
-    const g = ring(p, a.sizes);
+    const g = liveRing(ring(p, a.sizes), a.centers);
     const size = 0.22;
     const out: Element[] = [];
     for (let k = 0; k < a.sizes.length; k++) {

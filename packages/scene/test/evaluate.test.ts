@@ -334,6 +334,38 @@ void suite("evaluateScene", () => {
     );
   });
 
+  void test("names every edge a node crosses or crowds, not only the worst", () => {
+    // A box below the bottom and past the right, as in a test session
+    // that heard only of the right.
+    const f = run(
+      scene([
+        {
+          id: "corner",
+          use: "Box",
+          props: { width: 2, height: 1 },
+          place: { center: [7.6, -4.3] },
+        },
+      ]),
+    );
+    const out = f.issues.map(formatIssue).join("\n");
+    assert.match(out, /node "corner": extends 0\.6 past the right edge/);
+    assert.match(out, /node "corner": extends 0\.3 past the bottom edge/);
+    // Crowding two edges names both too.
+    const g = run(
+      scene([
+        {
+          id: "near",
+          use: "Dot",
+          props: { r: 0.3 },
+          place: { at: "topLeft", margin: 0.1 },
+        },
+      ]),
+    );
+    const near = g.issues.map(formatIssue).join("\n");
+    assert.match(near, /node "near": sits 0\.1 from the top edge/);
+    assert.match(near, /node "near": sits 0\.1 from the left edge/);
+  });
+
   void test("warns when a node sits where the captions cover it", () => {
     const at = (margin: number) =>
       run(
@@ -696,6 +728,41 @@ void suite("evaluateScene", () => {
     // Label and caption are centered in the box together.
     const box = f.nodes.get("captioned")!.box;
     near((label.y1 + caption.y0) / 2 - (box.y0 + box.y1) / 2, 0, 0.12);
+    // Snug: a caption adds about its own line, not half a box again,
+    // and the text keeps clear of the box's edges.
+    assert.ok(
+      height("captioned") < height("one") + 0.2,
+      `snug (${height("captioned")} against ${height("one")})`,
+    );
+    assert.ok(label.y1 < box.y1 - 0.15 && caption.y0 > box.y0 + 0.15);
+  });
+
+  void test("a Plot warns when one of its lines strikes through a tick number", () => {
+    const plot = (from: [number, number]) =>
+      run(
+        scene([
+          {
+            id: "p",
+            use: "Plot",
+            props: {
+              f: "x",
+              x: [-1, 2],
+              y: [-1, 2],
+              xStep: 0.5,
+              numbers: true,
+              lines: [{ from, to: [0.5, 2], dash: [0.1, 0.08] }],
+            },
+          },
+        ]),
+      )
+        .issues.map(formatIssue)
+        .join("\n");
+    assert.match(
+      plot([0.5, -1]),
+      /node "p": prop "lines": lines\[0\] from \[0\.5, -1\] to \[0\.5, 2\] runs through the tick number "0\.5"; end the line at the axis/,
+    );
+    // Ending at the axis, it stops above the number.
+    assert.doesNotMatch(plot([0.5, 0]), /tick number/);
   });
 
   void test("a point outside a Plot's ranges is not drawn, and does not move the plot", () => {
@@ -930,6 +997,37 @@ void suite("evaluateScene", () => {
     assert.ok(f.marks.some((m) => m.key.startsWith("s/value")));
   });
 
+  void test("a Slider's label keeps clear of its value, cut short with a warning", () => {
+    const slider = (label: string) =>
+      run(
+        scene([{ id: "s", use: "Slider", props: { param: "rem" } }], {
+          params: { rem: { value: 3, min: 0, max: 10, step: 0.5, label } },
+        }),
+      );
+    const textOf = (f: Frame, key: string) =>
+      f.marks
+        .filter((m) => m.key.startsWith(`s/${key}/`))
+        .map((m) => transformBox(m.matrix, pathBounds(m.path)));
+    const long = slider("excess of inert primes (rem)");
+    const label = textOf(long, "label");
+    const value = textOf(long, "value");
+    const right = Math.max(...label.map((b) => b.x1));
+    const left = Math.min(...value.map((b) => b.x0));
+    assert.ok(
+      right < left - 0.1,
+      `label ends at ${right}, value starts at ${left}`,
+    );
+    assert.ok(long.marks.some((m) => m.glyph === "…"));
+    assert.match(
+      long.issues.map(formatIssue).join("\n"),
+      /node "s": prop "label": its label "excess of inert primes \(rem\)" is too long to sit beside the value, so it is cut to "excess of[^"]*…"; widen the slider \("width": [\d.]+\) or shorten the label/,
+    );
+    // A label that fits is left whole, with nothing to say.
+    const short = slider("rem");
+    assert.deepEqual(short.issues.map(formatIssue), []);
+    assert.equal(textOf(short, "label").length, 3);
+  });
+
   void test("a control names what its param lacks", () => {
     const missing = run(
       scene([{ id: "s", use: "Slider", props: { param: "lr" } }]),
@@ -1099,6 +1197,54 @@ void suite("evaluateScene", () => {
     );
   });
 
+  void test("an upright Arrow's label sits clear of the shaft, on either side", () => {
+    const arrowAt = (props: Record<string, unknown>) => {
+      const f = run(
+        scene([
+          {
+            id: "a",
+            use: "Arrow",
+            props: {
+              from: [0, 0],
+              to: [0, 0.8],
+              label: "the signal",
+              ...props,
+            },
+          },
+        ]),
+      );
+      const glyphs = f.marks.filter((m) => m.key.startsWith("a/label"));
+      const bs = glyphs.map((m) => transformBox(m.matrix, pathBounds(m.path)));
+      return {
+        x0: Math.min(...bs.map((b) => b.x0)),
+        x1: Math.max(...bs.map((b) => b.x1)),
+        warnings: f.issues.map(formatIssue),
+      };
+    };
+    // Travel is up, so left of travel is -x: the whole label lies left
+    // of the shaft at x = 0 and its half width, and right for "right".
+    const left = arrowAt({ labelSide: "left" });
+    assert.ok(left.x1 < -0.045 / 2, `left of the shaft (${left.x1})`);
+    assert.deepEqual(left.warnings, []);
+    const right = arrowAt({ labelSide: "right" });
+    assert.ok(right.x0 > 0.045 / 2, `right of the shaft (${right.x0})`);
+    // A deep bend with the label forced inside it can't be cleared.
+    const inside = arrowAt({
+      from: [-1, 0],
+      to: [1, 0],
+      bend: 0.6,
+      labelSide: "right",
+    });
+    assert.ok(
+      inside.warnings.some((w) =>
+        w.startsWith(
+          'node "a": prop "label": its label "the signal" lies across its own shaft, which bends round into it; let labelSide be "auto"',
+        ),
+      ),
+      inside.warnings.join("\n"),
+    );
+  });
+
   void test("a Row lays its nodes out with equal gaps, and is placed as one", () => {
     const f = run(
       scene([
@@ -1191,6 +1337,39 @@ void suite("evaluateScene", () => {
     assert.equal(opacity("a"), 1);
     assert.equal(opacity("b"), 1);
     assert.ok(opacity("c") < 0.3);
+  });
+
+  void test("Code warns of an emphasis on a token it cannot find, and says why", () => {
+    const warned = (token: string, show?: [number, number]) =>
+      run(
+        scene([
+          {
+            id: "c",
+            use: "Code",
+            props: {
+              source:
+                'let first = s1;\nprintln!("{first}");\nlet second = first;',
+              lang: "rust",
+              start: 4,
+              ...(show === undefined ? {} : { show }),
+              emphasis: [{ token, style: "box" }],
+            },
+          },
+        ]),
+      )
+        .issues.filter((i) => i.severity === "warning")
+        .map(formatIssue);
+    // The second use is inside a string, one token: mark it by range.
+    assert.deepEqual(warned("first#3"), [
+      'node "c": prop "emphasis": emphasis on token "first#3": "first#3" marks nothing: "first" is used 2 times, but its other uses appear only inside a string, which is one token; to mark it there, use {"range": "l5:12-16"}; its tokens: first, s1, println, second',
+    ]);
+    assert.match(
+      warned("frist")[0]!,
+      /"frist" is not a token of the code \(did you mean "first"\?\); its tokens: first, s1/,
+    );
+    assert.deepEqual(warned("first#2"), []);
+    // Scrolled out of the shown lines, it marks nothing on purpose.
+    assert.deepEqual(warned("second", [4, 5]), []);
   });
 
   void test("Code highlights tokens, keys lines, and anchors lines and identifiers", () => {

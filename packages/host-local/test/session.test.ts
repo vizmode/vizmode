@@ -414,6 +414,72 @@ export default component({
     );
   });
 
+  void test("a frame of a committed beat takes a sweep, as a check does", async () => {
+    const { s } = await session();
+    const r = await s.submit({
+      params: { k: { value: 3, min: 0, max: 12 }, on: { value: true } },
+      script: [
+        { say: "The dot moves as k grows." },
+        {
+          add: {
+            id: "d",
+            use: "Dot",
+            props: { at: { $: "[k / 4, 0]" }, label: { $: "str(k)" } },
+          },
+        },
+      ],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    const sheet = await s.frame({
+      at: "grows",
+      sweep: { k: [3, 7, 12], on: [true, false] },
+    });
+    assert.deepEqual([...sheet.png.subarray(1, 4)], [...Buffer.from("PNG")]);
+    assert.match(
+      sheet.label,
+      /^b1 at "grows" \(.*\), at each of k = 3, on = true; k = 3, on = false; k = 7, on = true; .*k = 12, on = false$/,
+    );
+    await assert.rejects(
+      () => s.frame({ sweep: { k: [3, 40] } }),
+      /sweep\.k: 40 is not numbers from 0 to 12, the range of "k"/,
+    );
+  });
+
+  void test("a frame or film given a clock's reading draws at that reading", async () => {
+    const { s } = await session();
+    const r = await s.submit({
+      params: { t: { value: 0, clock: true } },
+      script: [
+        { say: "The moon keeps going round." },
+        {
+          add: {
+            id: "moon",
+            use: "Dot",
+            props: { at: { $: "[2 * cos(2 * t), 2 * sin(2 * t)]" } },
+          },
+        },
+      ],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    const at = async (t: number) =>
+      (await s.frame({ width: 160, params: { t } })).png;
+    assert.deepEqual(await at(0.5), await at(0.5));
+    assert.notDeepEqual(await at(0.5), await at(1.2));
+    // Its reading wins over where the clock would be at that moment.
+    const still = await s.frame({
+      width: 160,
+      at: "round",
+      params: { t: 0.5 },
+    });
+    assert.deepEqual(still.png, await at(0.5));
+    const film = await s.film({ frames: 2, width: 320, params: { t: 0.5 } });
+    assert.equal(film.times.length, 2);
+    await assert.rejects(
+      () => s.frame({ params: { t: "soon" } }),
+      /"t" is a number param, so "soon" cannot set it/,
+    );
+  });
+
   void test("draws a frame with a translucent mark far off the canvas", async () => {
     // resvg panics on a translucent shape that misses its canvas, and the
     // panic takes the whole process down, so such marks are left out.

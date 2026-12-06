@@ -132,7 +132,7 @@ function fromLinear(v: number): number {
   return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
 }
 
-function toOklab(c: RGBA): [number, number, number] {
+export function toOklab(c: RGBA): [number, number, number] {
   const r = toLinear(c[0]);
   const g = toLinear(c[1]);
   const b = toLinear(c[2]);

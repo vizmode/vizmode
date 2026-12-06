@@ -125,7 +125,11 @@ export async function validateStates(
       }
     }
   }
-  const lines = warnings.lines();
+  // The causes the fold names go first, before the symptoms they bring.
+  const lines = [
+    ...(folded.warnings ?? []).map((w) => w.message),
+    ...warnings.lines(),
+  ];
   for (const line of folded.lines) {
     if (line.text.length > LONG_LINE) {
       lines.push(

@@ -8,6 +8,7 @@
 import { component, z } from "./component.ts";
 import type { Rendered } from "./element.ts";
 import type { Vec } from "./geometry.ts";
+import { suggest } from "./suggest.ts";
 
 /** The languages Code highlights; "text" is plain. */
 export const LANGS = [
@@ -20,6 +21,7 @@ export const LANGS = [
   "cpp",
   "rust",
   "go",
+  "lean",
   "text",
 ] as const;
 
@@ -70,6 +72,11 @@ const KEYWORDS: Record<Lang, ReadonlySet<string>> = {
   go: words(
     "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var true false nil iota",
   ),
+  // Lean 4: commands and term syntax, then the common tactics, which
+  // read as the language's verbs in a proof.
+  lean: words(
+    "theorem lemma def abbrev example instance structure class inductive where extends deriving namespace section end open variable universe import export axiom noncomputable private protected partial mutual set_option attribute macro syntax notation infix infixl infixr prefix postfix fun λ let in have show from by at with match if then else do return for unless calc Type Prop Sort sorry intro intros exact apply refine constructor cases rcases obtain induction use exists simp simp_all simpa dsimp rw rwa rfl norm_num linarith nlinarith ring ring_nf field_simp positivity omega decide aesop trivial assumption contradiction exfalso unfold specialize generalize subst congr ext funext left right push_neg by_contra by_cases gcongr exact_mod_cast norm_cast split_ifs interval_cases tauto",
+  ),
   text: new Set(),
 };
 
@@ -97,6 +104,32 @@ const NUMBER_SUFFIX: Partial<Record<Lang, string>> = {
   go: "i?",
 };
 
+const IDENTIFIER = /^[A-Za-z_$][\w$]*/;
+
+/**
+ * A Lean name: letters of any script (α, ℕ), digits, _, primes, and !
+ * or ?, its parts joined by dots, so Nat.succ_le_of_lt and h' are one.
+ */
+const LEAN_NAME = /^[\p{L}_][\p{L}\p{N}_'!?]*(?:\.[\p{L}_][\p{L}\p{N}_'!?]*)*/u;
+
+/** A Lean block comment, `/- … -/`, which nests, to where it closes. */
+function leanBlockComment(rest: string): string {
+  let depth = 0;
+  for (let i = 0; i < rest.length - 1; i++) {
+    if (rest.startsWith("/-", i)) {
+      depth++;
+      i++;
+    } else if (rest.startsWith("-/", i)) {
+      depth--;
+      i++;
+      if (depth === 0) {
+        return rest.slice(0, i + 1);
+      }
+    }
+  }
+  return rest;
+}
+
 /** Splits source into tokens, by kind; whitespace and newlines kept. */
 export function lex(source: string, lang: Lang): Token[] {
   const out: Token[] = [];
@@ -113,7 +146,7 @@ export function lex(source: string, lang: Lang): Token[] {
   // starts a char or a lifetime, told apart below. Go's backticks
   // quote raw strings, which may span lines, also below.
   const quotes =
-    lang === "rust"
+    lang === "rust" || lang === "lean"
       ? '"'
       : lang === "c" || lang === "cpp" || lang === "go"
         ? `"'`
@@ -155,6 +188,23 @@ export function lex(source: string, lang: Lang): Token[] {
         }
         push(header[2]!, "string");
       }
+    } else if (lang === "lean" && rest.startsWith("--")) {
+      push(/^[^\n]*/.exec(rest)![0], "comment");
+    } else if (lang === "lean" && rest.startsWith("/-")) {
+      push(leanBlockComment(rest), "comment");
+    } else if (
+      lang === "lean" &&
+      ((m = /^#[a-z_]+/.exec(rest)) !== null || (m = /^λ/.exec(rest)) !== null)
+    ) {
+      // #check, #eval; and λ, which would otherwise start a name.
+      push(m[0], "keyword");
+    } else if (
+      lang === "lean" &&
+      (m = /^'(?:\\[^\n]|[^\\'\n])'/.exec(rest)) !== null
+    ) {
+      // A char. A name keeps its primes (h'), so a quote that starts a
+      // token opens one.
+      push(m[0], "string");
     } else if (
       (hash && rest.startsWith("#")) ||
       (slashes && rest.startsWith("//"))
@@ -207,7 +257,9 @@ export function lex(source: string, lang: Lang): Token[] {
       push(m[0], "string");
     } else if ((m = number.exec(rest)) !== null) {
       push(m[0], "number");
-    } else if ((m = /^[A-Za-z_$][\w$]*/.exec(rest)) !== null) {
+    } else if (
+      (m = (lang === "lean" ? LEAN_NAME : IDENTIFIER).exec(rest)) !== null
+    ) {
       const word = m[0];
       const after = source.slice(i + word.length);
       const kind: Kind = keywords.has(word)
@@ -326,7 +378,7 @@ const emphasisSchema = z
 
 export const Code = component({
   describe:
-    'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh c cpp rust go text); common indentation is removed. Lines are numbered from "start". "show": [a, b] shows only lines a to b of a longer source; set it to scroll. "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style. Styles carry meaning: band, box, marker and underline point at code (this part, here); focus dims the rest; squiggle says the code is wrong (red an error, yellow a warning), so never squiggle correct code; strike says it is removed or obsolete. A squiggle, underline or strike on lines runs under the text of each line. Change emphasis with set, at a word, and it animates. Anchors: l12 (the end of the text of line 12), l12start, l12left and l12right (the edges of the panel at line 12), and each identifier by name (its first use). Parts, for Connectors and placement ("code.l12", "code.submit"): each line across the panel, and the first use of each identifier.',
+    'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh c cpp rust go lean text); common indentation is removed. Lines are numbered from "start". "show": [a, b] shows only lines a to b of a longer source; set it to scroll. "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style. Styles carry meaning: band, box, marker and underline point at code (this part, here); focus dims the rest; squiggle says the code is wrong (red an error, yellow a warning), so never squiggle correct code; strike says it is removed or obsolete. A squiggle, underline or strike on lines runs under the text of each line. Change emphasis with set, at a word, and it animates. Anchors: l12 (the end of the text of line 12), l12start, l12left and l12right (the edges of the panel at line 12), and each identifier by name (its first use). Parts, for Connectors and placement ("code.l12", "code.submit"): each line across the panel, and the first use of each identifier.',
   props: z.object({
     source: z.string(),
     lang: z.enum(LANGS).default("ts"),
@@ -362,6 +414,12 @@ export const Code = component({
     p.emphasis.forEach((e) => {
       const b = target(e, g);
       if (b === null) {
+        if (e.token !== undefined) {
+          const why = missingToken(e.token, g);
+          if (why !== null) {
+            ctx.warn(`emphasis on ${why}`, "emphasis");
+          }
+        }
         return;
       }
       const color = e.color ?? DEFAULT_COLOR[e.style];
@@ -769,6 +827,57 @@ function target(
     }
   }
   return null;
+}
+
+/**
+ * Why a token emphasis marks nothing, or null when the token is in the
+ * source but scrolled out of the shown lines, where it marks nothing
+ * on purpose. A string or comment is one token, so a name written
+ * inside one, as `first` in "{first}", cannot be marked by name; a
+ * range can mark it. The message lists the tokens there are.
+ */
+function missingToken(token: string, g: Geometry): string | null {
+  const every = g.every;
+  const hash = token.lastIndexOf("#");
+  const name = hash > 0 ? token.slice(0, hash) : token;
+  const nth = hash > 0 ? Number(token.slice(hash + 1)) : 1;
+  const uses = every.filter((t) => t.text === name).length;
+  if (uses >= nth) {
+    return null;
+  }
+  const word = new RegExp(
+    `(^|[^\\w$])(${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})($|[^\\w$])`,
+  );
+  const inside = every.flatMap((t) => {
+    const m =
+      t.kind === "string" || t.kind === "comment" ? word.exec(t.text) : null;
+    return m === null ? [] : [{ t, at: m.index + m[1]!.length }];
+  });
+  const names = [
+    ...new Set(
+      every
+        .filter((t) => /^[A-Za-z_$][\w$]*$/.test(t.text))
+        .filter((t) => t.kind !== "keyword")
+        .map((t) => t.text),
+    ),
+  ];
+  const listed =
+    names.length === 0
+      ? ""
+      : `; its tokens: ${names.slice(0, 20).join(", ")}${names.length > 20 ? ", …" : ""}`;
+  // A range counts columns from 1, both ends included.
+  const first = inside[0];
+  const from = first === undefined ? 0 : first.t.col + first.at + 1;
+  const where =
+    first === undefined
+      ? ""
+      : `, but ${uses === 0 ? "it appears" : "its other uses appear"} only inside a ${first.t.kind}, which is one token; to mark it there, use {"range": "l${first.t.line + g.first}:${from}-${from + Array.from(name).length - 1}"}`;
+  const count =
+    uses === 0
+      ? `"${name}" is not a token of the code`
+      : `"${token}" marks nothing: "${name}" is used ${uses === 1 ? "once" : `${uses} times`}`;
+  const near = uses === 0 ? suggest(name, names) : "";
+  return `token "${token}": ${count}${where}${near}${listed}`;
 }
 
 /** The width the line numbers take, left of the code. */

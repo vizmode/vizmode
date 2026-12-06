@@ -7,6 +7,7 @@
 
 import { component, random, z } from "./component.ts";
 import type { PathElement, Placement, Style } from "./element.ts";
+import { madeBy } from "./element.ts";
 import { RenderError, placement } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { EMPTY_BOX, IDENTITY, isEmpty, union } from "./geometry.ts";
@@ -90,7 +91,7 @@ export function blob(
     ...(wobble === undefined ? {} : { wobble }),
     ...(points === undefined ? {} : { points }),
   });
-  return { kind: "path", d: P.smooth(outline, true), ...rest };
+  return madeBy({ kind: "path", d: P.smooth(outline, true), ...rest }, "blob");
 }
 
 /** The area another node paints, in scene space, from `ctx.shapeOf`. */

@@ -54,6 +54,14 @@ Put the parts in a Row, Column or Grid node and place that one node: equal gaps,
   {"add": [{"id": "parse", "use": "Box", "props": {"label": "parse"}}, {"id": "check", "use": "Box", "props": {"label": "check"}},
            {"id": "stages", "use": "Row", "props": {"items": ["parse", "check"], "gap": 1}, "place": {"at": "center"}}]}
 Layouts nest by placing one layout beside another ({"beside": "stages", "side": "below", "gap": 1.2}), or by listing one in another's items. A node outside the layout can sit beside any item.
+Removing a layout leaves the nodes it lays out, with no place of their own: remove them in the same step, {"remove": ["stages", "parse", "check"]}, or give each one you keep a "place" of its own.
+
+COMBINING RELATIONS
+"place" may be a list, one relation per axis. An edge fixes only its own axis when another relation sets the other, so edges combine on one node:
+  "place": [{"at": "left", "margin": 0.6}, {"at": "top", "margin": 0.4}]   ← the top-left corner, with a margin of its own on each side
+  "place": [{"at": "left", "margin": 0.6}, {"align": "top", "with": "title"}]   ← at the left edge, level with the title's top
+"beside" fixes both axes: its side's, and the other by its own "align" ("start", "center" or "end" of the node it is beside). So beside with any other relation but a size is refused, as fixing an axis twice. To line it up with the node it is beside, use beside's "align"; with another node, place it by "align" on each axis instead:
+  "place": [{"align": "left", "with": "parse"}, {"align": "top", "with": "title"}]
 
 CONTAINERS
 To draw a box around a set of nodes, wrap them in a Group rather than sizing a Box by hand: it lays its items out in a row (or "direction": "column"), sizes its frame to them, and puts its title in the top-left corner. Groups nest, and a Group is a node like any other: place it, list it in a Column, connect to it.
@@ -132,7 +140,7 @@ PITFALLS
     when: "showing source code and walking through it line by line: highlighting, emphasis on lines and tokens, pointing at code",
     components: ["Code"],
     body: String.raw`SHOWING CODE
-Paste the excerpt into "source" (indentation shared by every line is removed) and number it from its real line with "start". A long function: "show": [a, b] displays lines a to b; set it to scroll. "lang" is ts, js, py, json, sh, c, cpp, rust, go or text.
+Paste the excerpt into "source" (indentation shared by every line is removed) and number it from its real line with "start". A long function: "show": [a, b] displays lines a to b; set it to scroll. "lang" is ts, js, py, json, sh, c, cpp, rust, go, lean or text.
   {"add": {"id": "code", "use": "Code", "props": {"source": "…", "lang": "ts", "start": 120, "show": [120, 140]}, "place": {"at": "left", "margin": 0.6}}}
 
 WALKING THROUGH IT
@@ -157,6 +165,7 @@ PITFALLS
     body: String.raw`FORMULAS
 Math typesets TeX. \cssId{key}{…} keys a term: it can be colored ("colors": {"key": "yellow"}), morphed when the formula changes, and pointed at (@eq.key, @eq.key.top) or placed against ({"beside": "eq.key", "side": "below"}).
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
+TeX reads ' as a prime, raised over what follows: "&'_{a}" sets a Rust lifetime as & with a prime over a subscript. For an apostrophe as written, use \text{'} ("\\&\\text{'}a"; \mathrm{'} is still a prime), or show code notation as Text with "font": "mono", or in a Code node.
 Change a formula with set and keyed terms move into their new places; keep keys stable across the steps of a derivation.
 
 GRAPHS
@@ -224,6 +233,7 @@ Let the user orbit the drawing itself, rather than adding sliders for the camera
   {"params": {"yaw": {"value": 30}, "pitch": {"value": 25, "min": 0, "max": 85}}}
   {"add": {"id": "surf", "use": "Surface", "props": {"f": "…", "yaw": {"$": "yaw"}, "pitch": {"$": "pitch"}}, "orbit": {"yaw": "yaw", "pitch": "pitch"}}}
 Dragging across it turns yaw and pitch; "zoom": "<param>" adds the wheel and a pinch. Animate the same params to move the camera in the narration.
+To let the user turn a node already on screen, or to stop them, set it: {"set": "surf", "orbit": {"yaw": "yaw", "pitch": "pitch"}, "at": "turn"}, and "orbit": null to take it away.
 
 YOUR OWN 3D COMPONENT
 Write a component (guide: components) that projects its 3D points with camera3d, from "vizmode":
@@ -237,7 +247,7 @@ PITFALLS
 - A Surface, Points or Axes3D box holds its drawing at every yaw, at the current pitch. Choose scale so the warnings about the frame's edges and the captions go; then the drawing fits wherever the user turns it.
 - An axis label over a wireframe draws a warning: lengthen that axis so its label clears the surface.
 - bounds() is fixed, but a turned drawing is not. The checks measure what is drawn, at the angles you animate through as well as where they land: a warning "while yaw animates to 65" means the drawing reaches an edge or the captions on the way. Make it smaller, move it up, or turn it less.
-- Angles the user may orbit to are not checked: look at them with scene_frame's "params": {"yaw": 60, "pitch": 10}.`,
+- Angles the user may orbit to are not checked: look at them with scene_frame's "params": {"yaw": 60, "pitch": 10}, or several at once with its "sweep": {"yaw": [0, 90, 180, 270]}.`,
   },
   motion: {
     when: "animation and pacing: animating params, clocks that keep things moving after the narration, moving a node somewhere new and what it travels along, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
@@ -250,6 +260,7 @@ For motion that should keep going once the narration ends, such as a binary that
   {"params": {"t": {"value": 0, "clock": true}}}
   {"add": {"id": "moon", "use": "Dot", "props": {"at": {"$": "[2 * cos(2 * t), 2 * sin(2 * t)]"}}}}
 Set speeds in the expression: 2 * t turns 2 radians a second. The clock runs on while a turn's end is on screen and into later turns, so the picture stays alive while the user looks or orbits it, and it stops while the user pauses. It is ambient motion, not timing: tie events to words, never to t. A clock cannot be animated or given to a Slider, drag or orbit. Give those an ordinary param and add the two: "yaw": {"$": "yaw + 10 * t"} drifts the view while "orbit" still turns "yaw".
+To see where a clock's motion has got to, give the clock a reading in the "params" of scene_frame or scene_film, {"params": {"t": 12}}, or several in a check's "sweep": {"t": [0, 4, 8]}.
 
 MOVING A NODE
 A set that gives a node a new "place" sends it there over the step's span, and whatever is placed against it or connected to it follows. It stays where it lands, so a marker moved word by word rests on each step:
@@ -284,14 +295,14 @@ SCENES
 
 CHECKING MOTION
 scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way. Each picture comes with a line naming the moment it shows, "b2 after step 5 of 9 (camera)" or "b2 at "two" (2.31 s of 9.80 s)"; steps count says too, so read it before judging the picture.
-A machine driven by a param can be looked at in several positions before committing: scene_check with "sweep": {"st": [3.5, 3.56, 3.8]} returns a sheet of the beat's end at each value, with any warning only some of them show.`,
+A machine driven by a param can be looked at in several positions before committing: scene_check with "sweep": {"st": [3.5, 3.56, 3.8]} returns a sheet of the beat's end at each value, with any warning only some of them show. Once committed, scene_frame takes the same "sweep", at any step or word of a beat: {"at": "folds", "sweep": {"k": [3, 7, 12]}}.`,
   },
   components: {
     when: "drawing something the standard components cannot: writing your own component in TypeScript",
     components: [],
     body: String.raw`YOUR OWN COMPONENTS
 When the standard set cannot say it, write a component and use it like any other. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
-  import { component, z, path, line, polyline, polygon, curve, rect, circle, arc, arrow, text, math, group, use, axes, fn, vec, mix, cycle, window, lerp, triangle, polar, blob, scatter } from "vizmode";
+  import { component, z, path, line, polyline, polygon, curve, rect, circle, ellipse, arc, arrow, text, math, group, use, axes, fn, vec, mix, cycle, window, lerp, triangle, polar, blob, scatter } from "vizmode";
   export default component({
     describe: "A loss curve with a ball at x.",
     props: z.object({ f: z.string().default("x^2"), x: z.number(), size: z.tuple([z.number(), z.number()]).default([6, 4]) }),
@@ -306,13 +317,15 @@ When the standard set cannot say it, write a component and use it like any other
     },
     bounds(p) { return [-p.size[0] / 2, -p.size[1] / 2, p.size[0] / 2, p.size[1] / 2]; },   // optional: a fixed layout box, so a drawing that changes with a param does not move its neighbors
   });
+bounds, like anchors, takes the props, so the box can follow a part that is there only sometimes, and stays fixed while a param moves things:
+  bounds(p) { return [-1.2, -0.8, p.whisk ? 2.4 : 1.2, 0.8]; }   // a bowl, wider on the right when its optional whisk is drawn
 Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke, width, dash, opacity, and are drawn in the order returned:
-  path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points) rect(w, h, {radius}) circle(r) arc(r, a0, a1)
+  path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points, {closed}) rect(w, h, {radius}) circle(r) ellipse(rx, ry) arc(r, a0, a1)
   arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
   group({style, clip?}, [children]) use("Component", props)
   blob(rx, ry, {seed, wobble}): a smooth closed shape wobbling around an ellipse, 0.1 a cell, 0.3 an amoeba; another seed gives another of the kind
   text() aligns left by default: pass align: "center" to center a label in a box.
-group({ clip: [x0, y0, x1, y1] }, children) shows only what of the children lies inside the box, so threads end at the edge of the cloth without computing where they cross it. clip also takes a polygon's points or a closed shape: rect(w, h, {at}), circle(r), blob(rx, ry).
+group({ clip: [x0, y0, x1, y1] }, children) shows only what of the children lies inside the box, so threads end at the edge of the cloth without computing where they cross it. clip also takes a polygon's points or a closed shape: rect(w, h, {at}), circle(r), ellipse(rx, ry), blob(rx, ry).
 Helpers:
   axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges; labels are plain text, or TeX in dollars
   fn("formula in x", ctx.params) returns (x) => number

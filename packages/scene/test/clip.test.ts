@@ -203,7 +203,7 @@ void suite("clip on group()", () => {
     );
     assert.match(
       errors(f).join("\n"),
-      /node "n": group "g": clip \[1, 0, 0, 1\] has x0 > x1 or y0 > y1; give \[x0, y0, x1, y1\], a polygon's points, or a closed shape such as rect\(w, h\), circle\(r\) or blob\(rx, ry\)/,
+      /node "n": group "g": clip \[1, 0, 0, 1\] has x0 > x1 or y0 > y1; give \[x0, y0, x1, y1\], a polygon's points, or a closed shape such as rect\(w, h\), circle\(r\), ellipse\(rx, ry\) or blob\(rx, ry\)/,
     );
   });
 

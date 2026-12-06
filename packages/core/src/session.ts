@@ -19,7 +19,6 @@ import {
   EMPTY_SCENE,
   Player,
   SCENE_TRANSITION,
-  clockRefusal,
   describeStep,
   isClock,
   isSay,
@@ -297,6 +296,11 @@ export interface FrameOptions {
    */
   readonly at?: string;
   readonly params?: ParamValues;
+  /**
+   * Draws the moment once for every combination of these values, as a
+   * contact sheet, as scene_check's sweep does: {"k": [3, 7, 12]}.
+   */
+  readonly sweep?: unknown;
   /** In pixels. */
   readonly width?: number;
 }
@@ -1152,7 +1156,49 @@ export class Session {
    * it drew, in words a miscounted step or a misplaced word shows up in.
    */
   async frame(options: FrameOptions = {}): Promise<Still> {
-    const width = options.width ?? 1280;
+    if (options.sweep === undefined) {
+      const { frame, label } = await this.#still(options);
+      return {
+        png: await this.host.rasterizer.png(
+          frameToSvg(frame, { width: options.width ?? 1280 }),
+        ),
+        label,
+      };
+    }
+    // The same sheet a check's sweep draws, of a committed beat: the
+    // moment asked for, once for each combination of values.
+    const index = this.#beatIndex(options.beat);
+    const entry = this.record.beats[index]!;
+    const tiles = sweepTiles(options.sweep, beatParams(this.#fold(index)));
+    if ("errors" in tiles) {
+      throw new Error(tiles.errors.join("\n"));
+    }
+    const sheet: Tile[] = [];
+    let moment = "";
+    for (const tile of tiles.tiles) {
+      const { sweep: _, ...one } = options;
+      const still = await this.#still({
+        ...one,
+        beat: entry.id,
+        params: { ...options.params, ...tile.params },
+      });
+      moment ||= still.label.replace(/, with .*$/, "");
+      sheet.push({ frame: still.frame, label: tile.label });
+    }
+    const svg = contactSheet(
+      sheet,
+      { width: options.width ?? 1600, columns: sheetColumns(sheet.length) },
+      this.host.shaper,
+    );
+    return {
+      png: await this.host.rasterizer.png(svg),
+      label: `${moment}${withParams(options.params)}, at each of ${tiles.tiles.map((t) => t.label).join("; ")}`,
+    };
+  }
+
+  async #still(
+    options: FrameOptions,
+  ): Promise<{ frame: Frame; label: string }> {
     const overridden = withParams(options.params);
     if (options.at !== undefined) {
       if (options.step !== undefined) {
@@ -1166,16 +1212,20 @@ export class Session {
       // is the one the user sees at that word.
       await this.speech(entry.id);
       const folded = this.#fold(index);
-      const params = checkParams(options.params, beatParams(folded), entry.id);
+      const defs = beatParams(folded);
+      const params = checkParams(options.params, defs, entry.id);
+      const readings = clockReadings(params, defs);
       const player = this.player();
       const t = momentOf(options.at, folded, player, index, "at");
-      const frame = await drawn(() => player.frame(index, t, "alone", params));
+      const frame = await drawn(() =>
+        player.frame(index, t, "alone", params, undefined, readings),
+      );
       const schedule = player.schedule(index);
       const estimated = schedule.lines.every((l) => l.spoken)
         ? ""
         : ", timed by an estimate until its narration has audio";
       return {
-        png: await this.host.rasterizer.png(frameToSvg(frame, { width })),
+        frame,
         label: `${entry.id} at "${options.at}" (${t.toFixed(2)} s of ${schedule.duration.toFixed(2)} s${estimated})${overridden}`,
       };
     }
@@ -1211,7 +1261,7 @@ export class Session {
       index >= 0 ? this.record.beats[index]!.library : 0,
     );
     // Clocks read as at the moment the still shows: the step done, or
-    // the beat's end. Nothing sets a clock, so they win.
+    // the beat's end, unless the params give a clock its reading.
     let clocks: Record<string, number> = {};
     if (index >= 0) {
       const player = this.player();
@@ -1224,11 +1274,11 @@ export class Session {
     }
     const frame = await drawn(() =>
       evaluateScene(state, library, this.host.shaper, {
-        params: { ...params, ...clocks },
+        params: { ...clocks, ...params },
       }),
     );
     return {
-      png: await this.host.rasterizer.png(frameToSvg(frame, { width })),
+      frame,
       label,
     };
   }
@@ -1249,7 +1299,9 @@ export class Session {
     const entry = this.record.beats[index]!;
     await this.speech(entry.id);
     const folded = this.#fold(index);
-    const params = checkParams(options.params, beatParams(folded), entry.id);
+    const defs = beatParams(folded);
+    const params = checkParams(options.params, defs, entry.id);
+    const readings = clockReadings(params, defs);
     const player = this.player();
     const mode = options.mode ?? "alone";
     const duration = player.duration(index, mode);
@@ -1282,7 +1334,9 @@ export class Session {
     }
     const tiles: Tile[] = [];
     for (const t of times) {
-      const frame = await drawn(() => player.frame(index, t, mode, params));
+      const frame = await drawn(() =>
+        player.frame(index, t, mode, params, undefined, readings),
+      );
       tiles.push({ frame, label: tileLabel(t, frame.caption) });
     }
     const columns = options.columns ?? sheetColumns(times.length);
@@ -1472,10 +1526,10 @@ function checkParams(
   const names = Object.keys(defs);
   const errors: string[] = [];
   for (const [name, value] of Object.entries(given)) {
+    // A clock takes a number like any param, and the reading given is
+    // the one drawn, as a check's sweep takes it.
     const def = defs[name];
-    if (isClock(def)) {
-      errors.push(`params: ${clockRefusal(name, "a frame's params")}`);
-    } else if (def === undefined) {
+    if (def === undefined) {
       errors.push(
         names.length === 0
           ? `params: ${where} has no params, so "${name}" cannot be set`
@@ -1503,6 +1557,23 @@ function checkParams(
   }
   if (errors.length > 0) {
     throw new Error(errors.join("\n"));
+  }
+  return out;
+}
+
+/**
+ * The overrides that give clocks a reading, which a player takes apart
+ * from the rest: the user's controls never set a clock, a still may.
+ */
+function clockReadings(
+  params: Readonly<Record<string, number | boolean>>,
+  defs: Readonly<Record<string, ParamDef>>,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [name, value] of Object.entries(params)) {
+    if (isClock(defs[name]) && typeof value === "number") {
+      out[name] = value;
+    }
   }
   return out;
 }

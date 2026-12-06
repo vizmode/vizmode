@@ -262,3 +262,18 @@ Conflicts on merge, both resolved by keeping both sides:
 - my snap test against its stagger test, at the same place in player.test.ts.
 
 224 unit tests and 7 e2e passed on the merged tree. In t8 b2, "day one" writes on garbled for one frame at its final end while the dashed curve draws on; that's queued.
+
+### The small-fixes batch merged (2026-12-05)
+
+Merged `36cb14b`: 26 small fixes from six test reports, done directly as the user asked rather than as issues. The full list is in the merge's commit. The ones that matter most are three broken states `scene_check` had let through:
+- a glyph the font lacks, now drawn from JetBrains Mono, or left out with a warning, never an empty box;
+- a Slider label over its readout, now cut with an ellipsis and a warning;
+- a Plot line striking a tick number, now warned of.
+
+Decisions I accept:
+- Removing a layout warns about the items it leaves, rather than removing them. Removing them broke a committed beat in the replay: the toilet session's b3 keeps one item of a removed Row on purpose.
+- CLI pictures without `-o` go to a fresh temporary folder. On merge I moved my new `poster` command onto the same helper; it had defaulted to the working directory.
+
+Replay of all 19 sessions on disk: identical, except two added edge warnings on the cell session's b2, as intended.
+
+**A defect of my own it surfaced.** `pnpm run check` failed at HEAD: my README commit had swept the uncommitted spike's `packages/host-cf/package.json` into the repo, and that package has no tsconfig. My verification had hidden it, because I filtered out every line mentioning host-cf to skip the spike's noise. That filter is gone. The next commit takes the file back out of the repo.

@@ -43,6 +43,9 @@ const PAD = 0.08;
 /** The leader's last stretch, level with its label, so it reads as joined. */
 const TAIL = 0.2;
 
+/** A leader's dot's radius per unit of label size: 0.04 at the default. */
+const DOT = 0.04 / 0.3;
+
 /** Space between a label and its leader's end. */
 const CLEAR = 0.08;
 
@@ -57,7 +60,7 @@ export const Callouts = component({
     color: z.string().default("ink"),
     /** The color of the leaders and their dots. */
     line: z.string().default("gray"),
-    width: z.number().positive().default(0.025),
+    width: z.number().nonnegative().default(0.025),
     /** How far the labels stand off the drawing. */
     gap: z.number().nonnegative().default(0.4),
     /** Wraps a label's text at this width. */
@@ -502,10 +505,12 @@ function draw(
   };
   const out: Element[] = [leader];
   if (p.dot) {
+    // The dot grows with the label, as a figure's larger labels have
+    // larger dots, and stays wider than its leader however small.
     out.push({
       kind: "path",
       key: "dot",
-      d: P.circle(from[0], from[1], Math.max(0.035, p.width * 1.6)),
+      d: P.circle(from[0], from[1], Math.max(p.width * 1.6, p.size * DOT)),
       fill: color,
       stroke: null,
     });

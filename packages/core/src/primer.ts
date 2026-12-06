@@ -34,7 +34,7 @@ Params last across scenes until removed. To let the user move a param, add a Sli
 Steps:
   {"say": "one or two sentences, spoken aloud"}
   {"add": node | [nodes]}
-  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "drag"?: {…} | null}   ← a new place moves the node there; "via" says how (guide: motion)
+  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "drag"?: {…} | null, "orbit"?: {…} | null, "within"?: id | null}   ← a new place moves the node there; "via" says how (guide: motion)
   {"remove": id | [ids]}
   {"animate": "param", "to": value}   ← everything that reads the param moves with it
   {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}
@@ -128,7 +128,7 @@ export const GET_PRIMER =
   "Read the open VizMode scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session's components, any issues, and what the user did in the viewer since you last looked (dragged sliders, clicks, replays). Call it at the start of every turn while a scene is open, and react to what the user did.";
 
 export const FRAME_PRIMER =
-  'Render a PNG of a committed state: the end of the latest beat by default, or of a given beat, or the state after a given step of it (steps count from 1, says included). Or give "at" instead of step: a word of the beat\'s narration, written as a step\'s "at" is ("spiral", "spiral#2", "l2:spiral", "start", "end"), to see the picture mid-motion as that word begins; a change anchored to that word is only just starting there. "params" draws with other param values, as if the user had moved a slider or turned an orbit, and stores nothing: "params": {"yaw": 60}. A line beside the picture says which moment it drew, such as "b2 after step 5 of 9 (camera)": check it is the one you meant. Look at it when layout, overlap or legibility matter.';
+  'Render a PNG of a committed state: the end of the latest beat by default, or of a given beat, or the state after a given step of it (steps count from 1, says included). Or give "at" instead of step: a word of the beat\'s narration, written as a step\'s "at" is ("spiral", "spiral#2", "l2:spiral", "start", "end"), to see the picture mid-motion as that word begins; a change anchored to that word is only just starting there. "params" draws with other param values, as if the user had moved a slider or turned an orbit, and stores nothing: "params": {"yaw": 60}. "sweep" draws the same moment at several values as one contact sheet, as scene_check\'s does: "sweep": {"k": [3, 7, 12]}, every combination of several params, up to 24 pictures. A line beside the picture says which moment it drew, such as "b2 after step 5 of 9 (camera)": check it is the one you meant. Look at it when layout, overlap or legibility matter.';
 
 export const FILM_PRIMER =
   'Film a committed beat: one PNG contact sheet of frames spread evenly over it (8 by default, "frames" for 2 to 24), each labeled with its time, line and the word being spoken. Use it to check motion that one frame cannot show: a curve drawing on, a spiral turning, a packet crossing a diagram, things arriving on their words. "from" and "to" narrow it to a stretch between two words ("from": "chirp", "to": "l4:proton"), to look closely at a short change. "params" films with other param values, as scene_frame does: "params": {"yaw": 60}.';

@@ -62,6 +62,46 @@ const NODE_KEYS = [
   "within",
 ];
 
+/** The keys of a placement, which go inside a node's "place". */
+const PLACE_KEYS = [
+  "origin",
+  "center",
+  "beside",
+  "side",
+  "gap",
+  "align",
+  "with",
+  "inside",
+  "pad",
+  "margin",
+  "offset",
+];
+
+/**
+ * When placement keys were written beside a node's own keys, as
+ * `"origin": [1, 0]` next to "id" and "use", says that they belong
+ * under "place", with the JSON to write. Keys the object has a use for
+ * of its own, such as a step's "at", are left alone.
+ */
+function placeKeys(
+  o: Record<string, Json>,
+  own: readonly string[],
+): string | undefined {
+  const keys = Object.keys(o).filter(
+    (k) => PLACE_KEYS.includes(k) && !own.includes(k),
+  );
+  if (keys.length === 0) {
+    return undefined;
+  }
+  // Joined with any place there is, so the JSON given is whole.
+  const place = {
+    ...(isObject(o.place) ? o.place : {}),
+    ...Object.fromEntries(keys.map((k) => [k, o[k]])),
+  };
+  const names = keys.map((k) => `"${k}"`).join(", ");
+  return `${names} ${keys.length === 1 ? "is a placement and belongs" : "are placements and belong"} under "place": write "place": ${JSON.stringify(place)}`;
+}
+
 /** Node-level numbers, which a set may change too. */
 function numbersShape(
   node: Record<string, Json>,
@@ -288,14 +328,23 @@ function checkStep(step: Json, i: number, errors: string[]): void {
     return;
   }
   const kind = kinds[0]!;
+  const misplaced = kind === "set" ? placeKeys(step, STEP_KEYS.set) : undefined;
+  if (misplaced !== undefined) {
+    errors.push(`${where} (set): ${misplaced}`);
+  }
   for (const key of Object.keys(step)) {
-    if (!STEP_KEYS[kind].includes(key)) {
+    if (
+      !STEP_KEYS[kind].includes(key) &&
+      !(misplaced !== undefined && PLACE_KEYS.includes(key))
+    ) {
       const hint =
-        kind === "add" && (key === "props" || key === "place" || key === "use")
-          ? ` (it belongs inside the node: {"add": {"id": …, "use": …, "${key}": …}})`
-          : key === "duration" || key === "seconds" || key === "delay"
-            ? ` (beats have no seconds; use "at" a word of the line and "over" a span)`
-            : "";
+        kind === "add" && key === "opacity"
+          ? ` (a node's lasting opacity belongs inside it: {"add": {"id": …, "use": …, "opacity": 0.5}}; to fade it in as it arrives, give the step "style": "fade"; to bring a list in one after another, "stagger": true)`
+          : kind === "add" && NODE_KEYS.includes(key)
+            ? ` (it belongs inside the node: {"add": {"id": …, "use": …, "${key}": …}})`
+            : key === "duration" || key === "seconds" || key === "delay"
+              ? ` (beats have no seconds; use "at" a word of the line and "over" a span)`
+              : "";
       errors.push(`${where} (${kind}): unknown key "${key}"${hint}`);
     }
   }
@@ -348,8 +397,12 @@ function checkStep(step: Json, i: number, errors: string[]): void {
           );
           return;
         }
+        const misplaced = placeKeys(node, NODE_KEYS);
+        if (misplaced !== undefined) {
+          errors.push(`${at}: ${misplaced}`);
+        }
         for (const key of Object.keys(node)) {
-          if (!NODE_KEYS.includes(key)) {
+          if (!NODE_KEYS.includes(key) && !PLACE_KEYS.includes(key)) {
             errors.push(
               `${at}: unknown key "${key}"; a node has ${NODE_KEYS.join(", ")}`,
             );
