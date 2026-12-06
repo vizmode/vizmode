@@ -1,0 +1,661 @@
+/**
+ * What step 4 of the hosted service added, end to end in workerd: an
+ * asset served only through an explainer that holds it (#77), a story
+ * exported as one page over MCP and from the viewer, byte for byte the
+ * page the local export makes of the same story, its poster drawn and
+ * drawn again when its beat changes, and explainers nothing was made in
+ * cleaned up.
+ *
+ * The stories are narrated with recorded audio. The same steps are
+ * first played through a local session whose voice is a tone, keyed as
+ * the hosted service keys its voice, and the audio and timing it made
+ * are put in the hosted service's bucket. The hosted service then finds
+ * every line spoken already and asks its voice for none, which the
+ * network guard would refuse and log, and each test checks it did not.
+ *
+ * Needs `pnpm build` (the viewer, then this package's isolates).
+ */
+
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { after, before, suite, test } from "node:test";
+import type { Speech, TTSProvider } from "@vizmode/core";
+import { Session } from "@vizmode/core";
+import { exportPage } from "../../host-local/src/export.ts";
+import { loadShaper } from "../../host-local/src/fonts.ts";
+import { localHost } from "../../host-local/src/host.ts";
+import { FileStore } from "../../host-local/src/store.ts";
+import type { Stack } from "./stack.ts";
+import {
+  MCP,
+  RING,
+  built,
+  call,
+  person,
+  refused,
+  sessionOf,
+  stack,
+  viewPage,
+} from "./stack.ts";
+
+/** The hosted voice as the tests configure it, and so its cache key. */
+const VOICE = "test-voice";
+const MODEL = "test-model";
+
+/**
+ * Speech that says each line as a quiet tone, a tenth of a second a
+ * character, keyed as the hosted service keys ElevenLabs' voice.
+ */
+const TONE: TTSProvider = {
+  voiceKey: `elevenlabs:${VOICE}:${MODEL}`,
+  speak: (text): Promise<Speech> => {
+    const chars = Array.from(text);
+    return Promise.resolve({
+      audio: tone(chars.length / 10),
+      type: "audio/wav",
+      alignment: {
+        chars,
+        starts: chars.map((_, i) => i / 10),
+        ends: chars.map((_, i) => (i + 1) / 10),
+      },
+    });
+  },
+};
+
+function tone(seconds: number): Uint8Array {
+  const rate = 8000;
+  const n = Math.round(seconds * rate);
+  const out = Buffer.alloc(44 + 2 * n);
+  out.write("RIFF", 0);
+  out.writeUInt32LE(36 + 2 * n, 4);
+  out.write("WAVEfmt ", 8);
+  out.writeUInt32LE(16, 16);
+  out.writeUInt16LE(1, 20);
+  out.writeUInt16LE(1, 22);
+  out.writeUInt32LE(rate, 24);
+  out.writeUInt32LE(2 * rate, 28);
+  out.writeUInt16LE(2, 32);
+  out.writeUInt16LE(16, 34);
+  out.write("data", 36);
+  out.writeUInt32LE(2 * n, 40);
+  for (let i = 0; i < n; i++) {
+    out.writeInt16LE(
+      Math.round(800 * Math.sin((2 * Math.PI * 220 * i) / rate)),
+      44 + 2 * i,
+    );
+  }
+  return new Uint8Array(out);
+}
+
+const EQUATION = (tex: string) => ({
+  story: { poster: { at: "nearly" } },
+  script: [
+    { say: "Then the equation appears below them: é ≤ ∞, nearly." },
+    {
+      add: {
+        id: "eq",
+        use: "Math",
+        props: { tex },
+        place: { beside: "r", side: "below", gap: 0.6 },
+      },
+      at: "equation",
+    },
+  ],
+});
+
+/**
+ * A story of three turns with a component of its own, math, words past
+ * ASCII, a poster at a word of its second turn, and then that turn
+ * replaced. The steps run in this order wherever they run, so that each
+ * line's narration has the same neighbors, and the same cache key.
+ */
+const STEPS: readonly Record<string, unknown>[] = [
+  {
+    story: {
+      title: "Rings → an equation",
+      description: "A test of exports, posters and assets.",
+    },
+    library: { Ring: RING },
+    script: [
+      { say: "Three rings arrive, one by one." },
+      {
+        add: { id: "r", use: "Ring", props: { names: ["x", "y", "z"] } },
+        at: ["Three", "rings", "one"],
+      },
+    ],
+  },
+  EQUATION("x^2 + y^2 = r^2"),
+  {
+    script: [
+      { say: "And a dot to finish." },
+      { add: { id: "d", use: "Dot", props: { at: [3, 1] } } },
+    ],
+  },
+  { ...EQUATION("x^2 + y^2 = 1"), replace: "b2" },
+];
+
+interface Recorded {
+  readonly type: string;
+  readonly bytes: Uint8Array;
+}
+
+/**
+ * Plays the steps through a local session with the tone for a voice,
+ * and returns every narration asset it made, by key: the audio and the
+ * timing the session caches beside it.
+ */
+async function recordNarration(): Promise<Map<string, Recorded>> {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-exports-"));
+  try {
+    const host = localHost({
+      session: "recorded",
+      shaper: await loadShaper(),
+      root,
+      tts: TONE,
+    });
+    const session = await Session.open("recorded", host);
+    for (const step of STEPS) {
+      const r = await session.submit(step);
+      assert.ok(r.ok, JSON.stringify(r));
+    }
+    await Promise.all(session.record.beats.map((b) => session.speech(b.id)));
+    const store = new FileStore("recorded", root);
+    const out = new Map<string, Recorded>();
+    const dir = path.join(root, "recorded", "assets", "audio");
+    for (const file of await fs.readdir(dir)) {
+      if (file.endsWith(".type")) {
+        continue;
+      }
+      const key = `audio/${file}`;
+      const asset = await store.getAsset(key);
+      assert.ok(asset !== null, key);
+      out.set(key, asset);
+    }
+    return out;
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+}
+
+/** The bucket binding as the harness hands it to Node. */
+interface Bucket {
+  put(
+    key: string,
+    value: Uint8Array,
+    options: { httpMetadata: { contentType: string } },
+  ): Promise<unknown>;
+}
+
+/** Puts the recorded narration where the hosted service keeps assets. */
+async function seed(s: Stack, recorded: Map<string, Recorded>): Promise<void> {
+  const env = await s.server
+    .getWorker<{ media: Bucket }>("vizmode-mcp")
+    .getEnv();
+  for (const [key, asset] of recorded) {
+    await env.media.put(`assets/${key}`, asset.bytes, {
+      httpMetadata: { contentType: asset.type },
+    });
+  }
+}
+
+/** Commits steps through MCP, naming the explainer once it has one. */
+async function replay(
+  client: Parameters<typeof call>[0],
+  steps: readonly Record<string, unknown>[],
+): Promise<string> {
+  let id: string | undefined;
+  for (const step of steps) {
+    const r = await call(client, "scene_beat", {
+      ...step,
+      ...(id === undefined ? {} : { session: id }),
+    });
+    assert.equal(r.isError, false, r.text);
+    id = sessionOf(r.text);
+  }
+  return id!;
+}
+
+interface ViewerState {
+  readonly id: string;
+  readonly beats: {
+    readonly id: string;
+    readonly lines: { readonly audio?: string }[];
+  }[];
+  readonly libraries: unknown[];
+  readonly title?: string;
+  readonly description?: string;
+  readonly poster?: unknown;
+  readonly video?: boolean;
+}
+
+async function stateOf(
+  browser: Awaited<ReturnType<typeof person>>["browser"],
+  id: string,
+): Promise<ViewerState> {
+  const r = await browser.request(`${MCP}/api/sessions/${id}`);
+  assert.equal(r.status, 200);
+  return (await r.json()) as ViewerState;
+}
+
+/** Waits until every line of the story has its narration. */
+async function narrated(
+  browser: Awaited<ReturnType<typeof person>>["browser"],
+  id: string,
+): Promise<ViewerState> {
+  let state = await stateOf(browser, id);
+  for (
+    let i = 0;
+    i < 100 &&
+    state.beats.some((b) => b.lines.some((l) => l.audio === undefined));
+    i++
+  ) {
+    await new Promise((r) => setTimeout(r, 50));
+    state = await stateOf(browser, id);
+  }
+  assert.ok(
+    state.beats.every((b) => b.lines.every((l) => l.audio !== undefined)),
+    "every line narrated, from the recording",
+  );
+  return state;
+}
+
+/** A Durable Object's rows, read in place, as the harness lets a test. */
+async function rowsOf(
+  s: Stack,
+  binding: string,
+  name: string,
+  query: string,
+): Promise<Record<string, unknown>[]> {
+  const storage = await s.server
+    .getWorker("vizmode-mcp")
+    .getDurableObjectStorage(binding, { name });
+  return (await storage.exec(query)) as Record<string, unknown>[];
+}
+
+void suite(
+  "exports, posters and assets, narrated from a recording",
+  { skip: !built && "run pnpm build first" },
+  () => {
+    let s: Stack;
+    let recorded: Map<string, Recorded>;
+
+    before(async () => {
+      recorded = await recordNarration();
+      s = await stack({
+        speechKey: "a-key-the-network-guard-never-lets-out",
+        mcpVars: {
+          VIZMODE_TTS: "",
+          VIZMODE_VOICE: VOICE,
+          VIZMODE_MODEL: MODEL,
+        },
+      });
+      await seed(s, recorded);
+    });
+
+    after(async () => {
+      await s?.server.close();
+    });
+
+    void test("an asset is served only through an explainer that holds it (#77)", async () => {
+      const ada = await person(s, "ada@example.com", false, "claude-ai");
+      const eve = await person(s, "eve@example.com", false, "claude-ai");
+      try {
+        const adas = await replay(ada.client, STEPS.slice(0, 1));
+        await viewPage(ada.browser, `/s/${adas}`);
+        const key = (await narrated(ada.browser, adas)).beats[0]!.lines[0]!
+          .audio!;
+        const own = await ada.browser.request(
+          `${MCP}/api/sessions/${adas}/assets/${key}`,
+        );
+        assert.equal(own.status, 200);
+        assert.equal(own.headers.get("content-type"), "audio/wav");
+        await own.arrayBuffer();
+
+        // Eve has an explainer of her own, and knows Ada's key.
+        const eves = sessionOf((await call(eve.client, "scene_get")).text);
+        await viewPage(eve.browser, `/s/${eves}`);
+        const through = await eve.browser.request(
+          `${MCP}/api/sessions/${eves}/assets/${key}`,
+        );
+        assert.equal(through.status, 404, "refused through her own");
+        assert.doesNotMatch(await through.text(), /RIFF/);
+        const viewed = await call(eve.client, "scene_view_asset", {
+          session: eves,
+          key,
+        });
+        assert.equal(viewed.isError, true, "and through her view's tool");
+        assert.match(viewed.text, /no asset/);
+        // Nor does anyone get a key no explainer of theirs names, even
+        // one that is in the bucket.
+        assert.ok(recorded.has(`${key}.json`));
+        const unnamed = await ada.browser.request(
+          `${MCP}/api/sessions/${adas}/assets/${key}.json`,
+        );
+        assert.equal(unnamed.status, 404);
+        const adaViewed = await call(ada.client, "scene_view_asset", {
+          session: adas,
+          key,
+        });
+        assert.equal(adaViewed.isError, false, adaViewed.text);
+
+        // Once Eve's own story says the same words, the same audio is
+        // hers too: content she has, by its key.
+        await replay(eve.client, [{ ...STEPS[0], session: eves }]);
+        await narrated(eve.browser, eves);
+        const shared = await eve.browser.request(
+          `${MCP}/api/sessions/${eves}/assets/${key}`,
+        );
+        assert.equal(shared.status, 200);
+        await shared.arrayBuffer();
+      } finally {
+        await ada.client.close();
+        await eve.client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a story exports over MCP and from the viewer as the page the local export makes of it", async () => {
+      const ada = await person(s, "ada@example.com");
+      const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-local-"));
+      try {
+        const id = await replay(ada.client, STEPS);
+        await viewPage(ada.browser, `/s/${id}`);
+        const state = await narrated(ada.browser, id);
+        assert.equal(state.video, false, "the viewer offers no video here");
+
+        const exported = await call(ada.client, "scene_export", {
+          session: id,
+          format: "html",
+        });
+        assert.equal(exported.isError, false, exported.text);
+        const link = `${MCP}/api/sessions/${id}/export.html`;
+        assert.match(
+          exported.text,
+          /^ok: made "Rings → an equation" as a standalone web page of [\d.]+ MB\. Give the user this link/,
+        );
+        assert.ok(exported.text.includes(link), exported.text);
+
+        const download = await ada.browser.request(link);
+        assert.equal(download.status, 200);
+        assert.equal(
+          download.headers.get("content-disposition"),
+          'attachment; filename="rings-an-equation.html"',
+        );
+        const hosted = Buffer.from(await download.arrayBuffer());
+        const again = Buffer.from(
+          await (await ada.browser.request(link)).arrayBuffer(),
+        );
+        assert.ok(again.equals(hosted), "the same page, served again");
+
+        // The same story, exported by the local server: the hosted
+        // record as a session on disk, with the same narration.
+        const dir = path.join(root, id);
+        await fs.mkdir(dir, { recursive: true });
+        await fs.writeFile(
+          path.join(dir, "session.json"),
+          JSON.stringify({
+            id,
+            created: new Date().toISOString(),
+            beats: state.beats,
+            libraries: state.libraries,
+            eventsSeen: 0,
+            title: state.title,
+            description: state.description,
+            poster: state.poster,
+          }),
+        );
+        const store = new FileStore(id, root);
+        for (const b of state.beats) {
+          for (const l of b.lines) {
+            const asset = recorded.get(l.audio!);
+            assert.ok(asset !== undefined, l.audio);
+            await store.putAsset(l.audio!, asset.bytes, asset.type);
+          }
+        }
+        const local = await exportPage(
+          await Session.open(
+            id,
+            localHost({
+              session: id,
+              shaper: await loadShaper(),
+              root,
+              tts: null,
+            }),
+          ),
+        );
+        const localBytes = Buffer.from(local.html, "utf8");
+        assert.equal(hosted.length, localBytes.length, "the same length");
+        assert.ok(hosted.equals(localBytes), "byte for byte the same page");
+        // The page carries its narration, which is what makes it big.
+        const lines = state.beats.flatMap((b) => b.lines).length;
+        assert.equal(
+          (hosted.toString("utf8").match(/"audio\/[0-9a-f]+":\{"type"/g) ?? [])
+            .length,
+          lines,
+        );
+
+        // A video waits for the Container (step 5), and nothing here
+        // writes to the user's computer.
+        const video = await call(ada.client, "scene_export", {
+          session: id,
+          format: "video",
+        });
+        assert.equal(video.isError, true);
+        assert.match(
+          video.text,
+          /video export is not available on the hosted VizMode service yet/,
+        );
+        const mp4 = await ada.browser.request(
+          `${MCP}/api/sessions/${id}/export.mp4`,
+        );
+        assert.equal(mp4.status, 501);
+        assert.match(await mp4.text(), /not available on the hosted/);
+        const pathed = await call(ada.client, "scene_export", {
+          session: id,
+          format: "html",
+          path: "/tmp/story.html",
+        });
+        assert.equal(pathed.isError, true);
+        assert.match(pathed.text, /cannot write to the user's computer/);
+
+        // Another person's download is not found.
+        const eve = await person(s, "eve@example.com");
+        try {
+          const eves = sessionOf((await call(eve.client, "scene_get")).text);
+          await viewPage(eve.browser, `/s/${eves}`);
+          const theirs = await eve.browser.request(link);
+          assert.equal(theirs.status, 404);
+          assert.doesNotMatch(await theirs.text(), /Rings/);
+        } finally {
+          await eve.client.close();
+        }
+      } finally {
+        await ada.client.close();
+        await fs.rm(root, { recursive: true, force: true });
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a story's poster is drawn when it changes, and only then", async () => {
+      const ada = await person(s, "ada@example.com");
+      try {
+        const id = await replay(ada.client, STEPS.slice(0, 2));
+        await viewPage(ada.browser, `/s/${id}`);
+        await narrated(ada.browser, id);
+        const posterUrl = `${MCP}/api/sessions/${id}/poster.png`;
+        const first = await ada.browser.request(posterUrl);
+        assert.equal(first.status, 200);
+        assert.equal(first.headers.get("content-type"), "image/png");
+        const etag = first.headers.get("etag")!;
+        const png = Buffer.from(await first.arrayBuffer());
+        assert.deepEqual([...png.subarray(1, 4)], [0x50, 0x4e, 0x47]);
+        const cached = await ada.browser.request(posterUrl, {
+          headers: { "if-none-match": etag },
+        });
+        assert.equal(cached.status, 304);
+
+        const drawnOf = async () =>
+          (
+            await rowsOf(
+              s,
+              "StoryDomain",
+              id,
+              "SELECT stamp, drawn, stale, beat, at FROM Poster",
+            )
+          )[0]!;
+        const drawn = await drawnOf();
+        assert.equal(drawn["beat"], "b2");
+        assert.equal(drawn["at"], "nearly");
+
+        // A turn after the poster's leaves it as it was: looked at on
+        // the alarm, not drawn again.
+        await replay(ada.client, [{ ...STEPS[2], session: id }]);
+        await narrated(ada.browser, id);
+        let after = await drawnOf();
+        for (let i = 0; i < 100 && after["stale"] !== 0; i++) {
+          await new Promise((r) => setTimeout(r, 50));
+          after = await drawnOf();
+        }
+        assert.equal(after["stale"], 0, "the alarm looked");
+        assert.equal(after["drawn"], drawn["drawn"], "and drew nothing");
+        assert.equal(after["stamp"], drawn["stamp"]);
+
+        // Replacing the poster's turn draws it again, on the alarm,
+        // with no page asking.
+        await replay(ada.client, [{ ...STEPS[3], session: id }]);
+        await narrated(ada.browser, id);
+        let redrawn = await drawnOf();
+        for (
+          let i = 0;
+          i < 100 &&
+          (redrawn["stale"] !== 0 || redrawn["stamp"] === drawn["stamp"]);
+          i++
+        ) {
+          await new Promise((r) => setTimeout(r, 50));
+          redrawn = await drawnOf();
+        }
+        assert.notEqual(redrawn["stamp"], drawn["stamp"], "drawn again");
+        const next = await ada.browser.request(posterUrl, {
+          headers: { "if-none-match": etag },
+        });
+        assert.equal(next.status, 200, "the old one is no longer current");
+        assert.equal(next.headers.get("etag"), `"${String(redrawn["stamp"])}"`);
+        const nextPng = Buffer.from(await next.arrayBuffer());
+        assert.ok(!nextPng.equals(png), "a different picture");
+
+        // The person's list of explainers points at it.
+        const list = (await (
+          await ada.browser.request(`${MCP}/api/explainers`)
+        ).json()) as { id: string; poster: string | null; beats: number }[];
+        const listed = list.find((e) => e.id === id);
+        assert.equal(listed?.poster, `/api/sessions/${id}/poster.png`);
+        assert.equal(listed?.beats, 3);
+      } finally {
+        await ada.client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+  },
+);
+
+void suite(
+  "explainers nothing was made in",
+  { skip: !built && "run pnpm build first" },
+  () => {
+    let s: Stack;
+
+    before(async () => {
+      // A second's idleness instead of a week's.
+      s = await stack({ mcpVars: { VIZMODE_EMPTY_IDLE_MS: "1000" } });
+    });
+
+    after(async () => {
+      await s?.server.close();
+    });
+
+    void test("are discarded once idle, and nothing anyone made is", async () => {
+      const ada = await person(s, "ada@example.com", true);
+      try {
+        const empty = sessionOf((await call(ada.client, "scene_get")).text);
+        const committed = sessionOf(
+          (
+            await call(ada.client, "scene_beat", {
+              script: [
+                { say: "One dot." },
+                { add: { id: "a", use: "Dot", props: {} } },
+              ],
+            })
+          ).text,
+        );
+        const checked = await call(ada.client, "scene_check", {
+          library: { Ring: RING },
+          script: [
+            { say: "Three rings." },
+            {
+              add: { id: "r", use: "Ring", props: { names: ["x", "y", "z"] } },
+            },
+          ],
+        });
+        assert.equal(checked.isError, false, checked.text);
+        const pending = sessionOf(checked.text);
+        const reset = sessionOf(
+          (
+            await call(ada.client, "scene_beat", {
+              script: [{ say: "Soon gone." }],
+            })
+          ).text,
+        );
+        assert.equal(
+          (await call(ada.client, "scene_reset", { session: reset })).isError,
+          false,
+        );
+        await viewPage(ada.browser, `/s/${committed}`);
+        const listed = async () =>
+          (
+            (await (
+              await ada.browser.request(`${MCP}/api/explainers`)
+            ).json()) as { id: string }[]
+          ).map((e) => e.id);
+        let ids = await listed();
+        for (let i = 0; i < 200 && ids.includes(empty); i++) {
+          await new Promise((r) => setTimeout(r, 50));
+          ids = await listed();
+        }
+        assert.ok(!ids.includes(empty), "the empty one is gone");
+        for (const kept of [committed, pending, reset]) {
+          assert.ok(ids.includes(kept), `${kept} is kept`);
+        }
+        const named = await call(ada.client, "scene_get", { session: empty });
+        assert.equal(named.isError, true);
+        assert.match(named.text, /no explainer of yours is named/);
+        assert.deepEqual(
+          await rowsOf(
+            s,
+            "StoryDomain",
+            empty,
+            "SELECT name FROM sqlite_master WHERE type = 'table'",
+          ),
+          [],
+          "its storage is gone",
+        );
+        // What was checked is still there to commit, the next day.
+        const later = await call(ada.client, "scene_beat", {
+          session: pending,
+          script: [
+            { say: "Three rings." },
+            {
+              add: { id: "r", use: "Ring", props: { names: ["x", "y", "z"] } },
+            },
+          ],
+        });
+        assert.equal(later.isError, false, later.text);
+        assert.match(later.text, /committed b1/);
+      } finally {
+        await ada.client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+  },
+);

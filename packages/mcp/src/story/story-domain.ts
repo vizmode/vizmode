@@ -1,7 +1,8 @@
 /**
  * StoryDomain: one per explainer. It keeps the explainer's record, holds
  * its viewers' sockets, speaks its narration, and serves its MCP tools,
- * all through core's Session, unchanged.
+ * all through core's Session, unchanged. It also keeps the index of
+ * the assets the explainer may serve, its poster, and its exported page.
  *
  * Its RPC methods and its fetch are reached only through the Worker and
  * the person's studio, never from the network directly, and each call
@@ -19,7 +20,13 @@ import type {
 import { Session as SessionClass } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
 import * as EngineSql from "../engine/engine-sql.ts";
+import type { StoredPage } from "../export/export-r2.ts";
+import * as ExportOps from "../export/export-ops.ts";
+import * as MediaSql from "../media/media-sql.ts";
 import { mcpHandler } from "../mcp/mcp-ops.ts";
+import type * as Poster from "../poster/poster.ts";
+import * as PosterOps from "../poster/poster-ops.ts";
+import * as PosterSql from "../poster/poster-sql.ts";
 import { HttpError, toHttpErrorResponse } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
@@ -36,6 +43,10 @@ export class StoryDomain extends DurableObject<Env> {
   #host: Host | undefined;
   #session: Promise<Session> | undefined;
   #mcp: McpHttpHandler | undefined;
+  /** A poster being drawn, which a second asker waits for. */
+  #drawing: Promise<Poster.Val> | undefined;
+  /** An export being made, likewise. */
+  #exporting: Promise<StoredPage> | undefined;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -76,11 +87,75 @@ export class StoryDomain extends DurableObject<Env> {
   /** What a viewer page loads first, as the local server answers it. */
   async viewerState(caller: Story.Caller): Promise<Record<string, unknown>> {
     const context = this.#check(caller);
+    StoryOps.touch({ context });
     const record = StorySql.loadRecord(context.sql, context.entity);
     if (record === null) {
       throw new HttpError(404, "no such explainer");
     }
     return StoryOps.viewerState(this.#hostOf(context), record);
+  }
+
+  /**
+   * Whether the asset by this key is the explainer's to serve (#77):
+   * R2 is keyed by content across everyone's explainers, so owning the
+   * explainer says nothing of a key fetched through it.
+   */
+  holdsAsset(caller: Story.Caller, key: string): boolean {
+    const context = this.#check(caller);
+    return MediaSql.holdsAsset(context.sql, context.entity, key);
+  }
+
+  /**
+   * The story's poster, drawn now if it may have changed since it was
+   * last drawn, or null when the story has no beats to show.
+   */
+  async poster(caller: Story.Caller): Promise<Poster.Served | null> {
+    const context = this.#check(caller);
+    const had = PosterOps.stored({ context });
+    const current = had?.stale === 0 ? had : await this.#drawPoster();
+    return current.stamp === null || current.bytes === null
+      ? null
+      : { stamp: current.stamp, bytes: current.bytes };
+  }
+
+  /**
+   * The story exported as one standalone page, in R2: made now if the
+   * story changed since it was last made. Its name and size, or null
+   * when the story has no beats to export.
+   */
+  async exportPage(caller: Story.Caller): Promise<StoredPage | null> {
+    const context = this.#check(caller);
+    if (StorySql.selectContents(context.sql, context.entity).beats === 0) {
+      return null;
+    }
+    return this.#export(context);
+  }
+
+  /**
+   * Discards the explainer if nothing was ever made in it and nothing
+   * has reached it for `idleMs`, as its studio's clean-up asks: its
+   * storage goes, and with nothing made in it, it has nothing in R2.
+   */
+  async discardIfEmpty(
+    caller: Story.Caller,
+    idleMs: number,
+  ): Promise<"discarded" | "recent" | "kept"> {
+    const context = this.#check(caller);
+    const verdict = StoryOps.emptiness({ context }, Date.now(), idleMs);
+    if (verdict !== "empty") {
+      return verdict;
+    }
+    for (const ws of this.ctx.getWebSockets()) {
+      ws.close(1001, "this explainer is gone");
+    }
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    this.context = undefined;
+    this.#host = undefined;
+    this.#session = undefined;
+    this.#mcp = undefined;
+    this.#opened = undefined;
+    return "discarded";
   }
 
   /**
@@ -95,6 +170,7 @@ export class StoryDomain extends DurableObject<Env> {
         throw new HttpError(403, "a request into a story names its studio");
       }
       const context = this.#check({ studioId });
+      StoryOps.touch({ context });
       if (url.pathname === "/live") {
         return ViewerOps.accept(this.ctx, request);
       }
@@ -103,6 +179,9 @@ export class StoryDomain extends DurableObject<Env> {
           env: this.env,
           caller: { studioId: context.entity.studioId },
           session: () => this.#sessionOf(context),
+          holdsAsset: (key) =>
+            MediaSql.holdsAsset(context.sql, context.entity, key),
+          exportPage: () => this.#export(context),
         });
         return await this.#mcp.fetch(request);
       }
@@ -116,6 +195,20 @@ export class StoryDomain extends DurableObject<Env> {
       if (!request.bodyUsed) {
         await request.body?.pipeTo(new WritableStream());
       }
+    }
+  }
+
+  /** The poster's alarm, a moment after a change: draws it if it changed. */
+  override async alarm(): Promise<void> {
+    if (initStoryDomain(this) === undefined) {
+      return;
+    }
+    try {
+      await this.#drawPoster();
+    } catch (error) {
+      // Not thrown on: the alarm would retry a picture that fails the
+      // same way. The next change, or a page asking, tries again.
+      console.error(error);
     }
   }
 
@@ -186,10 +279,39 @@ export class StoryDomain extends DurableObject<Env> {
     }
     return this.#session;
   }
+
+  /** Draws the poster if it may have changed, one drawing at a time. */
+  #drawPoster(): Promise<Poster.Val> {
+    const context = initStoryDomain(this);
+    if (context === undefined) {
+      return Promise.reject(new HttpError(404, "no such explainer"));
+    }
+    this.#drawing ??= this.#sessionOf(context)
+      .then((session) => PosterOps.refresh({ context }, session))
+      .finally(() => {
+        this.#drawing = undefined;
+      });
+    return this.#drawing;
+  }
+
+  /** Exports the story, one export at a time. */
+  #export(context: Story.Context): Promise<StoredPage> {
+    this.#exporting ??= this.#sessionOf(context)
+      .then((session) => ExportOps.exportPage({ context }, session))
+      .finally(() => {
+        this.#exporting = undefined;
+      });
+    return this.#exporting;
+  }
 }
 
 function migrations() {
-  return [...StorySql.migrations, ...EngineSql.migrations];
+  return [
+    ...StorySql.migrations,
+    ...EngineSql.migrations,
+    ...MediaSql.migrations,
+    ...PosterSql.migrations,
+  ];
 }
 
 function initStoryDomain(domain: StoryDomain): Story.Context | undefined {

@@ -9,7 +9,11 @@
  *   GET  /s/:id                       a viewer page, if the explainer is theirs
  *   GET  /api/sessions/:id            what a viewer loads first
  *   GET  /api/sessions/:id/live       a viewer's WebSocket, into its story
- *   GET  /api/sessions/:id/assets/:k  narration audio and pictures, from R2
+ *   GET  /api/sessions/:id/assets/:k  narration audio and pictures it holds, from R2
+ *   GET  /api/sessions/:id/export.html  the story as one page, a download
+ *   GET  /api/sessions/:id/export.mp4   501: video waits for the Container
+ *   GET  /api/sessions/:id/poster.png   the story's poster
+ *   GET  /api/explainers              the signed-in person's explainers
  *   GET  /auth/callback               a viewer's sign-in, back from vizmode-auth
  *   POST /auth/signout                a viewer's sign-out
  *   GET  /viewer/*, /fonts/*          static assets (dist/public)
@@ -28,7 +32,10 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import type { GrantProps } from "@vizmode/auth/service";
 import { clientViews } from "@vizmode/core/hosted";
 import type { Env } from "./cloudflare.ts";
+import { VIDEO_UNAVAILABLE } from "./export/export-ops.ts";
+import * as ExportR2 from "./export/export-r2.ts";
 import * as MediaR2 from "./media/media-r2.ts";
+import * as PosterR2 from "./poster/poster-r2.ts";
 import {
   CALLER_HEADER,
   ORIGIN_HEADER,
@@ -137,10 +144,11 @@ export class VizModeService extends WorkerEntrypoint<Env> {
     const p = url.pathname;
     const page = p === "/" || /^\/s\/[\w-]+\/?$/.test(p);
     const api =
-      /^\/api\/sessions\/([\w-]+)(?:\/(live|assets\/(.+)|export\.(?:html|mp4)))?$/.exec(
+      /^\/api\/sessions\/([\w-]+)(?:\/(live|assets\/(.+)|export\.html|export\.mp4|poster\.png))?$/.exec(
         p,
       );
-    if (!page && api === null) {
+    const list = p === "/api/explainers";
+    if (!page && api === null && !list) {
       // The viewer's code and fonts, the same for everyone.
       return this.env.ASSETS.fetch(request);
     }
@@ -164,6 +172,9 @@ export class VizModeService extends WorkerEntrypoint<Env> {
         new URL(`/s/${latest.storyId}`, url).toString(),
         302,
       );
+    }
+    if (list) {
+      return json(await explainerList(s));
     }
     const storyId = page ? /^\/s\/([\w-]+)/.exec(p)![1]! : api![1]!;
     if (!(await s.has(storyId))) {
@@ -195,14 +206,54 @@ export class VizModeService extends WorkerEntrypoint<Env> {
       inner.headers.set(CALLER_HEADER, viewer.studioId);
       return story(this.env, { storyId }).fetch(inner);
     }
+    const ref = { storyId };
     if (key !== undefined) {
+      // The explainer is the person's; the key must be the explainer's
+      // too, since R2 is keyed by content across everyone's (#77).
+      if (!(await StoryClient.holdsAsset(this.env, ref, viewer, key))) {
+        throw new HttpError(404, "no such asset");
+      }
       return MediaR2.serveAsset(this.env.media, key);
     }
-    throw new HttpError(
-      501,
-      "exports are not served here yet; the local server makes them",
-    );
+    if (part === "export.html") {
+      const exported = await StoryClient.exportPage(this.env, ref, viewer);
+      if (exported === null) {
+        throw new HttpError(404, "nothing to export yet: commit a beat first");
+      }
+      return ExportR2.servePage(this.env.media, ref);
+    }
+    if (part === "poster.png") {
+      if ((await StoryClient.poster(this.env, ref, viewer)) === null) {
+        throw new HttpError(404, "no poster yet: commit a beat first");
+      }
+      return PosterR2.servePoster(
+        this.env.media,
+        ref,
+        request.headers.get("if-none-match"),
+      );
+    }
+    throw new HttpError(501, VIDEO_UNAVAILABLE);
   }
+}
+
+/**
+ * The person's explainers, newest first, each with its poster's address
+ * once it has a beat to show. An explainer still empty is listed too,
+ * since a conversation may be about to fill it.
+ */
+async function explainerList(
+  s: ReturnType<typeof studio>,
+): Promise<Record<string, unknown>[]> {
+  const explainers: unknown = await s.explainers();
+  return (explainers as Studio.ExplainerVal[]).map((e) => ({
+    id: e.storyId,
+    title: e.title,
+    beats: e.beats,
+    created: new Date(e.createdAt).toISOString(),
+    updated: new Date(e.updatedAt).toISOString(),
+    page: `/s/${e.storyId}`,
+    poster: e.beats > 0 ? `/api/sessions/${e.storyId}/poster.png` : null,
+  }));
 }
 
 /**

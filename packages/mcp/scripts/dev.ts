@@ -7,8 +7,10 @@
  * must reach both: one serves the viewer and MCP, the other sign-in.
  *
  * VIZMODE_MCP_PORT and VIZMODE_AUTH_PORT move them, and each Worker is
- * told the other's origin to match. Builds nothing; `pnpm dev` builds
- * the viewer and the isolates first. Ctrl-C stops both.
+ * told the other's origin to match. Arguments are passed on to both
+ * (`--persist-to`, `--var`), as export-memory.ts passes them. Builds
+ * nothing; `pnpm dev` builds the viewer and the isolates first. Ctrl-C
+ * stops both.
  */
 
 import type { ChildProcess } from "node:child_process";
@@ -63,10 +65,13 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 }
 
 const vars = [
-  `VIZMODE_ISSUER:${issuer}`,
-  `VIZMODE_MCP_ORIGIN:${mcpOrigin}`,
-  `VIZMODE_ORIGIN:${mcpOrigin}`,
-].flatMap((v) => ["--var", v]);
+  ...[
+    `VIZMODE_ISSUER:${issuer}`,
+    `VIZMODE_MCP_ORIGIN:${mcpOrigin}`,
+    `VIZMODE_ORIGIN:${mcpOrigin}`,
+  ].flatMap((v) => ["--var", v]),
+  ...process.argv.slice(2),
+];
 
 // vizmode-auth's keys, made if it has none, then vizmode-auth itself,
 // before vizmode-mcp, so that vizmode-mcp finds it connected.

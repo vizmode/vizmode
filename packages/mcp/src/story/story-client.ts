@@ -2,6 +2,8 @@
 
 import type { SessionRecord, ViewerEvent } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
+import type { StoredPage } from "../export/export-r2.ts";
+import type * as Poster from "../poster/poster.ts";
 import type * as Story from "./story.ts";
 import type { StoryDomain } from "./story-domain.ts";
 
@@ -61,6 +63,44 @@ export function viewerState(
 ): Promise<Record<string, unknown>> {
   const answer: unknown = story(env, ref).viewerState(caller);
   return answer as Promise<Record<string, unknown>>;
+}
+
+/** Whether the story may serve the asset by this key (#77). */
+export async function holdsAsset(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  key: string,
+): Promise<boolean> {
+  return story(env, ref).holdsAsset(caller, key);
+}
+
+/** The story's poster, current, or null when it has none. */
+export async function poster(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<Poster.Served | null> {
+  return story(env, ref).poster(caller);
+}
+
+/** The story's page in R2, current, or null when it has no beats. */
+export async function exportPage(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<StoredPage | null> {
+  return story(env, ref).exportPage(caller);
+}
+
+/** Discards the story if nothing was made in it and it lay idle. */
+export async function discardIfEmpty(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  idleMs: number,
+): Promise<"discarded" | "recent" | "kept"> {
+  return story(env, ref).discardIfEmpty(caller, idleMs);
 }
 
 /** Headers the Worker adds to a request it passes into a story. */

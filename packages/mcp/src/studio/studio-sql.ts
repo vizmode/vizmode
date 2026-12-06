@@ -119,6 +119,60 @@ function updateExplainer(
   );
 }
 
+/**
+ * Explainers listed with no beats whose listing has not changed since
+ * `before`: those the clean-up asks about (studio-ops.ts).
+ */
+function listIdleEmpty(
+  sql: SqlStorage,
+  ref: Studio.Ref,
+  before: number,
+): Studio.ExplainerVal[] {
+  return rows<Studio.ExplainerVal>(
+    sql,
+    "SELECT " +
+      EXPLAINER_COLUMNS +
+      " FROM Explainer WHERE studioId = ? AND beats = 0 AND updatedAt <= ? " +
+      "ORDER BY updatedAt",
+    ref.studioId,
+    before,
+  );
+}
+
+/** Whether any explainer is listed with no beats. */
+function hasEmpty(sql: SqlStorage, ref: Studio.Ref): boolean {
+  return (
+    first<{ storyId: string }>(
+      sql,
+      "SELECT storyId FROM Explainer WHERE studioId = ? AND beats = 0 LIMIT 1",
+      ref.studioId,
+    ) !== undefined
+  );
+}
+
+/**
+ * Forgets an explainer, and every conversation working on it, which
+ * gets a new one when it next calls.
+ */
+function deleteExplainer(
+  storage: DurableObjectStorage,
+  ref: Studio.ExplainerRef,
+): void {
+  const sql = storage.sql;
+  storage.transactionSync(() => {
+    sql.exec(
+      "DELETE FROM Conversation WHERE studioId = ? AND storyId = ?",
+      ref.studioId,
+      ref.storyId,
+    );
+    sql.exec(
+      "DELETE FROM Explainer WHERE studioId = ? AND storyId = ?",
+      ref.studioId,
+      ref.storyId,
+    );
+  });
+}
+
 function selectConversation(
   sql: SqlStorage,
   ref: Studio.ConversationRef,
@@ -167,6 +221,9 @@ export {
   listExplainers,
   insertExplainer,
   updateExplainer,
+  listIdleEmpty,
+  hasEmpty,
+  deleteExplainer,
   selectConversation,
   upsertConversation,
 };

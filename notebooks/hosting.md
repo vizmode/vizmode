@@ -140,3 +140,27 @@ The agent removed its registration and signed out afterwards.
 - Wrangler's dev registry is machine-wide, so two worktrees running `dev` collide on worker names.
 
 975 unit tests passed after the merge.
+
+## Step 4: HTML export, posters, asset ownership and cleanup (2026-12-06)
+
+Merged `7476e75`. Nothing is deployed.
+
+**#77.** An `Asset(storyId, key)` index in each story, backfilled from existing records, is checked on every asset fetch. The agent found the same hole in the MCP App's `scene_view_asset` and closed it too.
+- **Where keys come from:** keys are added when the session stores an asset and for every key a saved record names, since speech reused from another explainer never passes through `putAsset`.
+- **What is refused:** Eve fetching Ada's audio key through her own explainer, over HTTP and over the view tool. Once her own story says the same words, she may.
+
+**HTML export.**
+- **Where it runs:** the StoryDomain runs core's `storyBundle`, and a per-story exporter isolate (no network) runs `storyText` and `storyPage` and cuts the fonts with a HarfBuzz port byte-identical to subset-font.
+- **Storage and delivery:** pages are cached in R2 by revision, and `scene_export` answers with a download link only the owner can use.
+- **Identity with local:** all 31 stories on disk export byte-identical to host-local's export.
+- **Memory:** joining the page in the shared isolate peaked at 53 MB heap, which is why the exporter is its own isolate. There it peaks at about 48 MB heap for the largest story (an 11.9 MB page), roughly 5–6× the page size, so pages near 20 MB would approach 128 MB.
+- **A follow-up:** the export template holds about 24,000 non-ASCII characters, which makes every page string two bytes a character in V8. An ASCII-only export build would halve that.
+- **Video** answers with a model-facing "not available on the hosted service yet" until step 5.
+
+**Posters.** Drawn by the engine isolate 2 s after the last change that can affect them, only when their stamp (beats up to the poster's beat, the moment, the engine build) changes. Stored in R2 and served with ETags, and listed by `/api/explainers`.
+
+**Cleanup of empty explainers.**
+- **What qualifies:** never committed, holding nothing (library, pending check, image, asset, title, poster), and untouched for 7 days.
+- **How:** swept daily by a studio alarm, with each story deciding from its own storage.
+
+**Verified:** an exported page opened from disk in Chrome with the network off played with narration. 1028 unit tests passed after the merge, and lint shows no warnings.

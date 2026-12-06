@@ -408,13 +408,14 @@ function TurnsMenu({
 
 /**
  * The story to keep: as a web page that plays it anywhere, or as a
- * video. Each is a plain link the server answers with a file.
+ * video where the server makes one. Each is a plain link the server
+ * answers with a file.
  */
 function DownloadMenu({
   downloads,
   disabled,
 }: {
-  downloads: { readonly html: string; readonly video: string };
+  downloads: { readonly html: string; readonly video?: string };
   disabled: boolean;
 }): ReactNode {
   return (
@@ -452,12 +453,14 @@ function DownloadMenu({
               Web page (HTML)
             </a>
           </DropdownMenu.Item>
-          <DropdownMenu.Item className="menu-item" asChild>
-            <a href={downloads.video} download>
-              <Film aria-hidden />
-              Video (MP4)
-            </a>
-          </DropdownMenu.Item>
+          {downloads.video === undefined ? null : (
+            <DropdownMenu.Item className="menu-item" asChild>
+              <a href={downloads.video} download>
+                <Film aria-hidden />
+                Video (MP4)
+              </a>
+            </DropdownMenu.Item>
+          )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

@@ -81,6 +81,14 @@ export class StudioDomain extends DurableObject<Env> {
   savePrefs(prefs: ViewerPrefs): void {
     StudioOps.savePrefs({ context: required(this) }, prefs);
   }
+
+  /** The clean-up of explainers nothing was made in (studio-ops.ts). */
+  override async alarm(): Promise<void> {
+    const context = initStudioDomain(this);
+    if (context !== undefined) {
+      await StudioOps.sweep({ context });
+    }
+  }
 }
 
 function migrations() {

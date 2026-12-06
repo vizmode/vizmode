@@ -1,0 +1,78 @@
+/**
+ * The exporter isolate: a Dynamic Worker with no network that makes a
+ * story's standalone page from its bundle, with core's own code
+ * (storyText, storyPage), and HarfBuzz's subsetter and the scene's fonts
+ * to cut the fonts to the characters the page draws, as the local
+ * export does with subset-font.
+ *
+ * It is apart from the story's Durable Object because the page is big
+ * to make: the viewer's template, the narration as base64 and the
+ * JSON around it, each a string of megabytes, several at once while
+ * the page is joined. In the isolate every explainer's object shares,
+ * that peak would count against all of them; here it costs only this
+ * isolate, one per story (engine/isolates.ts). The object sends the
+ * bundle and the template's bytes, and gets the page's bytes back.
+ */
+
+import { WorkerEntrypoint } from "cloudflare:workers";
+import type { StoryBundle } from "@vizmode/core/story";
+import { storyPage, storyText } from "@vizmode/core/story";
+import { FONT_FILES } from "@vizmode/scene/font-files";
+import interBold from "./fonts/Inter-Bold.ttf";
+import interItalic from "./fonts/Inter-Italic.ttf";
+import interRegular from "./fonts/Inter-Regular.ttf";
+import interSemiBold from "./fonts/Inter-SemiBold.ttf";
+import monoBold from "./fonts/JetBrainsMono-Bold.ttf";
+import monoRegular from "./fonts/JetBrainsMono-Regular.ttf";
+import cmBold from "./fonts/NewCM10-Bold.otf";
+import cmBook from "./fonts/NewCM10-Book.otf";
+import cmItalic from "./fonts/NewCM10-BookItalic.otf";
+import wasm from "./harfbuzz.wasm";
+import type { Harfbuzz } from "./subset.ts";
+import { harfbuzz, subsetFont } from "./subset.ts";
+
+const FONTS: Readonly<Record<string, ArrayBuffer>> = {
+  "Inter-Regular.ttf": interRegular,
+  "Inter-Italic.ttf": interItalic,
+  "Inter-SemiBold.ttf": interSemiBold,
+  "Inter-Bold.ttf": interBold,
+  "NewCM10-Book.otf": cmBook,
+  "NewCM10-BookItalic.otf": cmItalic,
+  "NewCM10-Bold.otf": cmBold,
+  "JetBrainsMono-Regular.ttf": monoRegular,
+  "JetBrainsMono-Bold.ttf": monoBold,
+};
+
+let hb: Promise<Harfbuzz> | undefined;
+
+/**
+ * Every face cut to `text`, by face, in FONT_FILES's order, which is
+ * the order the local export lists them in, and so the page does.
+ */
+async function subset(text: string): Promise<Record<string, Uint8Array>> {
+  hb ??= harfbuzz(wasm);
+  const h = await hb;
+  const out: Record<string, Uint8Array> = {};
+  for (const [face, file] of Object.entries(FONT_FILES)) {
+    const font = FONTS[file];
+    if (font === undefined) {
+      throw new Error(`no font ${file} in the exporter`);
+    }
+    out[face] = subsetFont(h, new Uint8Array(font), text);
+  }
+  return out;
+}
+
+export default class Exporter extends WorkerEntrypoint {
+  /** The story's page, as UTF-8, from the viewer's export template. */
+  async page(template: ArrayBuffer, bundle: StoryBundle): Promise<Uint8Array> {
+    const fonts = await subset(storyText(bundle));
+    const html = storyPage(new TextDecoder().decode(template), bundle, fonts);
+    return new TextEncoder().encode(html);
+  }
+
+  /** The bytes of HarfBuzz's linear memory, 0 before the first cut. */
+  async memory(): Promise<number> {
+    return hb === undefined ? 0 : (await hb).memory.buffer.byteLength;
+  }
+}

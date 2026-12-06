@@ -1,7 +1,8 @@
 /**
  * Builds what the Worker loads besides its own code: the isolates it
- * loads at runtime (the engine, the rasterizer, the compiler and two
- * measuring probes), each one ES module in dist/, resvg's WebAssembly,
+ * loads at runtime (the engine, the rasterizer, the compiler, the
+ * exporter and two measuring probes), each one ES module in dist/, resvg's and
+ * HarfBuzz's WebAssembly,
  * a digest of each isolate's code in dist/builds.txt, and the viewer's
  * page, assets and fonts in dist/public, which the Worker serves as
  * static assets. Wrangler bundles the Worker itself, taking the
@@ -80,6 +81,7 @@ async function isolate(
       "./libs.js",
       "./fonts/*",
       "./resvg.wasm",
+      "./harfbuzz.wasm",
     ],
     plugins,
     logLevel: "warning",
@@ -115,6 +117,7 @@ await fs.mkdir(dist, { recursive: true });
 await isolate("engine", "src/engine/entry.ts", [await mathFonts()]);
 await isolate("raster", "src/raster/entry.ts");
 await isolate("compiler", "src/compiler/entry.ts");
+await isolate("exporter", "src/exporter/entry.ts");
 await isolate("core-probe", "src/probe/core.ts");
 await isolate("hosted-probe", "src/probe/hosted.ts");
 await fs.copyFile(
@@ -123,6 +126,12 @@ await fs.copyFile(
     "index_bg.wasm",
   ),
   path.join(dist, "resvg.wasm.bin"),
+);
+// HarfBuzz's subsetter, the build subset-font runs for the local export,
+// so that the exporter isolate cuts the fonts to the same bytes.
+await fs.copyFile(
+  require.resolve("harfbuzzjs/dist/harfbuzz-subset.wasm"),
+  path.join(dist, "harfbuzz.wasm.bin"),
 );
 
 // The viewer, as the local server serves it: its page and assets under
@@ -147,6 +156,14 @@ await fs.copyFile(
   path.join(viewer, "dist-shell", "shell.html"),
   path.join(pub, "viewer", "shell.html"),
 );
+// The page a story is exported into, as the local export reads it from
+// the viewer's build: a story's object fetches it when it exports and
+// hands it to the exporter isolate, so no isolate holds its megabytes
+// between exports.
+await fs.copyFile(
+  path.join(viewer, "dist-export", "export.html"),
+  path.join(pub, "viewer", "export.html"),
+);
 
 /** The first 16 hex digits of a file's SHA-256. */
 async function digestOf(file: string): Promise<string> {
@@ -164,6 +181,7 @@ await fs.writeFile(
     engine: await digestOf(path.join(dist, "engine.isolate.js")),
     raster: await digestOf(path.join(dist, "raster.isolate.js")),
     compiler: await digestOf(path.join(dist, "compiler.isolate.js")),
+    exporter: await digestOf(path.join(dist, "exporter.isolate.js")),
     ...(viewerBuild === "" ? {} : { viewer: viewerBuild }),
   }),
 );
