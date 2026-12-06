@@ -27,7 +27,9 @@ import { STANDARD_COMPONENTS } from "./std.ts";
 import {
   ID_PATTERN,
   clockRefusal,
+  derivedRefusal,
   isClock,
+  isDerived,
   placeTargets,
   splitPart,
 } from "./scene.ts";
@@ -725,6 +727,9 @@ export function applyChange(
       throw new BeatError(
         `there is no param "${step.animate}"; declare it in the beat's "params" first`,
       );
+    }
+    if (isDerived(def)) {
+      throw new BeatError(derivedRefusal(step.animate, def, "animate"));
     }
     if (isClock(def)) {
       throw new BeatError(clockRefusal(step.animate, "animate"));

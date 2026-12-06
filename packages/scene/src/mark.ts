@@ -11,6 +11,7 @@ import type { LineCap, LineJoin } from "./element.ts";
 import type { Path } from "./path.ts";
 import { pathBounds } from "./path.ts";
 import type { Control, Sound } from "./component.ts";
+import type { Value } from "./expr.ts";
 
 export interface Mark {
   /** Unique in the frame: the node id, then element keys, joined by "/". */
@@ -196,6 +197,8 @@ export interface Frame {
   readonly paramsRead: ReadonlySet<string>;
   /** Blended nodes whose props could not interpolate; see `EvaluateOptions.blend`. */
   readonly unblended?: ReadonlySet<string>;
+  /** The values derived params took, for the readout; absent when none. */
+  readonly derived?: Readonly<Record<string, Value>>;
 }
 
 /** Formats an issue as one line: `node "gap": prop "frames": …`. */

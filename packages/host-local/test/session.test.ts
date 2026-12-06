@@ -476,6 +476,42 @@ export default component({
     );
   });
 
+  void test("reads out a derived param and computed placement, and refuses to set it", async () => {
+    const { s } = await session();
+    const r = await s.submit({
+      params: {
+        day: { value: 2, min: 0, max: 10 },
+        temp: { value: 60, min: 40, max: 90 },
+        g: { $: "max(0, day * (temp - 50))" },
+      },
+      script: [
+        { say: "Growth follows warmth and time." },
+        {
+          add: {
+            id: "sprout",
+            use: "Dot",
+            props: { r: 0.2 },
+            opacity: { $: "g > 0 ? 1 : 0.3" },
+            place: { origin: { $: "[g / 10, 0]" } },
+          },
+        },
+      ],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    const read = await s.snapshot();
+    assert.match(read, /g=20 \(derived: max\(0, day \* \(temp - 50\)\)\)/);
+    assert.match(
+      read,
+      /sprout\s+Dot r:0.2 · origin at =\[g \/ 10, 0\] · opacity =g > 0 \? 1 : 0.3 · box /,
+    );
+    await assert.rejects(
+      () => s.frame({ params: { g: 5 } }),
+      /params: param "g" is derived, \{"\$": "max\(0, day \* \(temp - 50\)\)"\}: it follows the params it reads, so a frame cannot set it/,
+    );
+    const { png } = await s.frame({ params: { temp: 45 }, width: 320 });
+    assert.deepEqual([...png.subarray(1, 4)], [...Buffer.from("PNG")]);
+  });
+
   void test("reads out a clock, and refuses a Slider on one", async () => {
     const { s } = await session();
     const r = await s.submit({

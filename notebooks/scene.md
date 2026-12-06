@@ -207,3 +207,19 @@ They share four rules:
 One shared change, in `evaluate.ts`: a blended `set` compares both ends as the component parses them, defaults filled in. A prop's first value now blends from its default instead of morphing between drawings. End pictures were unchanged in the replay; 8 of 170 films differ mid-transition, each a custom component now blending, such as the sword now swinging along its arc.
 
 I rendered a Checklist and a Timeline myself; the agent's renders were gone from the shared scratchpad. Both read clearly, and the check warned correctly when I let them overlap. 511 unit tests passed.
+
+### Expressions that choose appearance and structure, merged (2026-12-06)
+
+Merged `856dec9`:
+- **#40:** any node's `opacity` takes an expression, clamped to 0..1, with a comparison counting as 1 or 0. `mix(a, b, t)` blends colors in Oklab. Object literals in expressions were chosen over a `when` key: a test session wrote that syntax unprompted, and it works for every prop.
+- **#54:** derived params, `"g": {"$": "…"}`, are computed before any node draws. Controls, animate and sweeps refuse them with the params to move instead, and reading `g` counts as reading what it derives from.
+- **#43:** every number and point in a relation takes an expression. Node ids stay literal, because they fix the order nodes are placed in.
+- **#9:** `@mem[pc]`, with fractional indices gliding between items.
+- **#42:** `@code.line(pt)`, through a new component field `indexed`; Code `cursor`.
+
+On merge:
+- Conflicts with staged structures in `evaluate.ts` (the hoisted component lookup) and with audio in `mark.ts` (imports) were resolved by keeping both sides.
+- Two beat-shape tests sharing a scaffold were split back apart.
+- 545 unit tests passed, and a film of the program-counter example on the merged tree shows the pointer and the cursor moving.
+
+Memory strip component for #9: not built (a Row of captioned Boxes covers it).

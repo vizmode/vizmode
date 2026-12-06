@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { Env, Value } from "../src/expr.ts";
-import { ExprError, dependencies, evaluate, parse } from "../src/expr.ts";
+import {
+  ExprError,
+  between,
+  dependencies,
+  evaluate,
+  parse,
+} from "../src/expr.ts";
 
 const env = (
   params: Record<string, Value> = {},
@@ -86,5 +92,132 @@ void suite("expressions", () => {
     const d = dependencies(parse("@a.right + [lr * x, @b.top.y]"));
     assert.deepEqual([...d.params].sort(), ["lr", "x"]);
     assert.deepEqual([...d.nodes].sort(), ["a", "b"]);
+  });
+
+  void test("builds objects, so a toggle can choose a whole list of marks", () => {
+    // The Rust borrow-checker report's emphasis, as it was written.
+    const src =
+      "print ? [{lines: 5, style: 'squiggle'}, {lines: [7, 8], style: \"strike\"}] : []";
+    assert.deepEqual(ev(src, { print: true }), [
+      { lines: 5, style: "squiggle" },
+      { lines: [7, 8], style: "strike" },
+    ]);
+    assert.deepEqual(ev(src, { print: false }), []);
+    // Quoted keys, values computed, and a field read back.
+    assert.deepEqual(ev("{'l12': n * 2, b: n > 1}", { n: 3 }), {
+      l12: 6,
+      b: true,
+    });
+    assert.equal(ev("{a: 1, b: [2, 3]}.b.y"), 3);
+    assert.deepEqual(ev("{}"), {});
+    // A key is only a key, even the one that names a prototype.
+    const proto = ev("{__proto__: {polluted: 1}}") as Record<string, unknown>;
+    assert.equal(Object.getPrototypeOf(proto), Object.prototype);
+    assert.deepEqual(Object.keys(proto), ["__proto__"]);
+    assert.equal(ev("str({a: 1})"), "{a: 1}");
+  });
+
+  void test("refuses malformed objects, saying where", () => {
+    assert.throws(() => parse("{a: 1, a: 2}"), /the key "a" is given twice/);
+    assert.throws(() => parse("{a 1}"), /expected ":", found "1"/);
+    assert.throws(
+      () => parse("{1: 2}"),
+      /expected a key, such as \{lines: 5\}/,
+    );
+    assert.throws(() => parse("{a: 1"), /expected "\}" before the end/);
+    assert.throws(() => parse("{a: 1 b: 2}"), /expected ",", found "b"/);
+    assert.throws(
+      () => parse("{a: 1,}"),
+      /expected a key, such as \{lines: 5\}, found "\}"/,
+    );
+    assert.throws(() => ev("{a: 1} + 1"), /cannot combine \{a: 1\} and 1/);
+    assert.throws(() => ev("{a: 1}.b"), /cannot read "\.b" of \{a: 1\}/);
+  });
+
+  void test("mixes two colors by a clamped amount", () => {
+    assert.equal(ev('mix("#ff0000", "#0000ff", 0)'), "#ff0000");
+    assert.equal(ev('mix("#ff0000", "#0000ff", 1)'), "#0000ff");
+    assert.equal(ev('mix("gold", "gray", 3)'), ev('mix("gold", "gray", 1)'));
+    // Halfway is neither end, and blends as a set's color change does.
+    const mid = ev('mix("gold", "gray", s)', { s: 0.5 });
+    assert.equal(typeof mid, "string");
+    assert.notEqual(mid, ev('mix("gold", "gray", 0)'));
+    assert.throws(
+      () => ev('mix("gren", "gray", 0.5)'),
+      /mix\(\): "gren" is not a color/,
+    );
+    assert.throws(
+      () => ev('mix(1, "gray", 0.5)'),
+      /its first is 1, not a color/,
+    );
+  });
+
+  void test("reads a layout's item and a numbered name, by an index it computes", () => {
+    const seen: unknown[] = [];
+    const v = evaluate(parse("@mem[pc + 1].bottom"), {
+      param: () => 2,
+      ref: (node, path, at) => {
+        seen.push({ node, path, at });
+        return [0, 0];
+      },
+    });
+    assert.deepEqual(v, [0, 0]);
+    assert.deepEqual(seen, [
+      { node: "mem", path: ["bottom"], at: { item: 3 } },
+    ]);
+    const called: unknown[] = [];
+    evaluate(parse("@mir.line(pt).y"), {
+      param: () => 4.5,
+      ref: (node, path, at) => {
+        called.push({ node, path, at });
+        return 1;
+      },
+    });
+    assert.deepEqual(called, [
+      { node: "mir", path: ["y"], at: { call: { name: "line", arg: 4.5 } } },
+    ]);
+    // An index after a name still indexes the point read, as before.
+    assert.equal(ev("@a.top[1]", {}, { "a.top": [3, 4] }), 4);
+    // What the index reads is a dependency; which item it reads is not
+    // known until it is evaluated.
+    const d = dependencies(parse("@mem[pc].label + @mir.line(k)"));
+    assert.deepEqual([...d.params].sort(), ["k", "pc"]);
+    assert.deepEqual([...d.nodes].sort(), ["mem", "mir"]);
+    assert.deepEqual([...d.names], []);
+    assert.deepEqual([...d.itemNames], ["mem.label"]);
+  });
+
+  void test("refuses an index that is not a number, and a call anywhere but first", () => {
+    assert.throws(
+      () =>
+        evaluate(parse('@mem["a"]'), {
+          param: () => undefined,
+          ref: () => 0,
+        }),
+      /the index in @mem\[…\] must be a number, got "a"/,
+    );
+    assert.throws(
+      () => parse("@code.l12.line(3)"),
+      /only the first name after @code may take a number/,
+    );
+    assert.throws(() => parse("@code.line(1, 2)"), /takes one number/);
+  });
+
+  void test("reads between two neighbors at a fractional index, exactly at a whole one", () => {
+    const points = [
+      [0, 0],
+      [1, 2],
+      [4, 2],
+    ];
+    const read = (k: number) => points[k]!;
+    assert.deepEqual(between(1, read, "@p[1]"), [1, 2]);
+    assert.deepEqual(between(0.5, read, "@p[0.5]"), [0.5, 1]);
+    assert.deepEqual(between(1.25, read, "@p[1.25]"), [1.75, 2]);
+    // The last index reads only itself, not one past it.
+    assert.deepEqual(between(2, read, "@p[2]"), [4, 2]);
+    assert.throws(
+      () => between(0.5, (k) => (k === 0 ? "a" : 1), "@p[0.5]"),
+      /@p\[0.5\] reads between "a" and 1, which do not blend; give it a whole number/,
+    );
   });
 });

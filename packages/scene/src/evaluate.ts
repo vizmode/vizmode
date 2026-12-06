@@ -36,11 +36,14 @@ import {
   translate,
   union,
 } from "./geometry.ts";
-import type { Expr, Value } from "./expr.ts";
+import type { Env, Expr, RefIndex, Value } from "./expr.ts";
 import {
   ExprError,
+  between,
   dependencies,
+  describe,
   evaluate as evalExpr,
+  formatNumber,
   isExpression,
   parse,
 } from "./expr.ts";
@@ -73,10 +76,20 @@ import {
   marksWithin,
   nodeNamesIn,
 } from "./parts.ts";
-import type { CameraDef, ParamDef, Place, Scene, SceneNode } from "./scene.ts";
+import type {
+  CameraDef,
+  DerivedParam,
+  ParamDef,
+  Scene,
+  SceneNode,
+  SolvedPlace,
+} from "./scene.ts";
 import {
+  COMPUTED_PLACE_KEYS,
   clockRefusal,
+  derivedRefusal,
   isClock,
+  isDerived,
   placeTargets,
   placesOf,
   splitPart,
@@ -146,6 +159,37 @@ export function compileExpr(src: string): Expr {
     throw e;
   }
   return e;
+}
+
+/**
+ * Every expression a node is written with, with the path it sits at:
+ * its props, its opacity, and the numbers and points of its relations
+ * ("place.origin", or "place[1].offset" in a list of them).
+ */
+export function nodeExpressions(
+  node: SceneNode,
+): { path: string; src: string }[] {
+  const out = expressionsIn(node.props ?? {}, "");
+  if (isExpression(node.opacity)) {
+    out.push({ path: "opacity", src: node.opacity.$ });
+  }
+  const list = Array.isArray(node.place);
+  placesOf(node).forEach((place, j) => {
+    if (typeof place !== "object" || place === null) {
+      return;
+    }
+    for (const [key, v] of Object.entries(place)) {
+      if (isExpression(v) && COMPUTED_PLACE_KEYS.includes(key)) {
+        out.push({ path: placePath(list, j, key), src: v.$ });
+      }
+    }
+  });
+  return out;
+}
+
+/** Where a relation's value sits, as an issue names it. */
+function placePath(list: boolean, j: number, key: string): string {
+  return list ? `place[${j}].${key}` : `place.${key}`;
 }
 
 /** Every expression in a prop value, with the prop path it sits at. */
@@ -241,8 +285,11 @@ function evaluatePass(
   const pending: Promise<unknown>[] = [];
   const params: Record<string, Value> = {};
   for (const [name, def] of Object.entries(scene.params)) {
-    params[name] = options.params?.[name] ?? def.value;
+    if (!isDerived(def)) {
+      params[name] = options.params?.[name] ?? def.value;
+    }
   }
+  const derived = deriveParams(scene.params, params, issues);
 
   const byId = new Map<string, SceneNode>();
   for (const node of scene.nodes) {
@@ -274,13 +321,24 @@ function evaluatePass(
   for (const node of scene.nodes) {
     refs.set(node.id, []);
   }
+  // Names read inside a layout's items, @mem[pc].label: which items
+  // those are is known once layouts are, below.
+  const itemReads: { layout: string; part: string }[] = [];
   for (const node of scene.nodes) {
     const r = new Set<string>();
-    for (const { path, src } of expressionsIn(node.props ?? {}, "")) {
+    for (const { path, src } of nodeExpressions(node)) {
       try {
         const deps = dependencies(compileExpr(src));
         for (const p of deps.params) {
-          if (!(p in params)) {
+          if (derived.failed.has(p)) {
+            issues.push({
+              severity: "error",
+              node: node.id,
+              prop: path,
+              message: `reads param "${p}", which could not be derived; see its own error`,
+            });
+            broken.add(node.id);
+          } else if (!(p in params)) {
             issues.push({
               severity: "error",
               node: node.id,
@@ -288,6 +346,12 @@ function evaluatePass(
               message: `reads unknown param "${p}"${suggest(p, Object.keys(params))}`,
             });
             broken.add(node.id);
+          }
+        }
+        for (const name of deps.itemNames) {
+          const { node: layout, part } = splitPart(name);
+          if (part !== undefined && layout !== node.id) {
+            itemReads.push({ layout, part });
           }
         }
         for (const n of deps.nodes) {
@@ -465,16 +529,35 @@ function evaluatePass(
     }
     arranged.set(node.id, ok);
   }
+  // A name read in whichever item an index picks is measured in every
+  // item, since the index may move. It is not required of each, as a
+  // name read directly is: an item the index never reaches need not
+  // have it, and reading it where it is missing says so then.
+  for (const { layout, part } of itemReads) {
+    for (const item of arranged.get(layout) ?? []) {
+      let names = wanted.get(item);
+      if (names === undefined) {
+        names = new Set();
+        wanted.set(item, names);
+      }
+      names.add(part);
+    }
+  }
 
   const layers = layer(scene.nodes, reads, placedBy, issues, broken);
 
   // Params are read through a proxy that records which ones were read,
   // directly by expressions or inside components through ctx.params.
+  // Reading a derived param reads what it is derived from, so that an
+  // animation of those is known to move the picture.
   const read = new Set<string>();
   const tracked = new Proxy(params, {
     get(target, key) {
       if (typeof key === "string" && key in target) {
         read.add(key);
+        for (const source of derived.sources.get(key) ?? []) {
+          read.add(source);
+        }
       }
       return target[key as string];
     },
@@ -516,6 +599,15 @@ function evaluatePass(
     }
     return painted.get(name);
   };
+  // What expressions read: params, and nodes placed in earlier layers.
+  const exprEnv: Env = {
+    param: (name) => tracked[name],
+    ref: (id, path, at) => readRef(id, path, at, infos, arranged, library),
+  };
+  // Each node's relations with their expressions resolved, and its
+  // opacity, as the layer it is in finds them.
+  const solved = new Map<string, readonly SolvedPlace[]>();
+  const opacities = new Map<string, number>();
 
   for (const ids of layers) {
     const items: { id: string; box: Box; origin: Vec }[] = [];
@@ -525,7 +617,7 @@ function evaluatePass(
     // drawn and arranged, since it may draw around them, as a Group
     // draws its frame.
     const layouts = new Map<string, Deferred>();
-    const within = new Map<string, Place[]>();
+    const within = new Map<string, SolvedPlace[]>();
     const drawn = new Map<string, Drawn>();
     const fail = (id: string, err: unknown): void => {
       if (err instanceof PendingError) {
@@ -708,13 +800,15 @@ function evaluatePass(
         continue;
       }
       try {
-        let props = resolveProps(node.props, tracked, infos);
+        let props = resolveProps(node.props, exprEnv);
+        opacities.set(id, resolveOpacity(node, exprEnv));
+        solved.set(id, resolvePlaces(node, exprEnv));
         const comp = library.get(node.use)!;
         const blend = options.blend?.get(id);
         if (blend !== undefined) {
           let from: unknown;
           try {
-            from = resolveProps(blend.from, tracked, infos);
+            from = resolveProps(blend.from, exprEnv);
           } catch {
             from = undefined;
           }
@@ -740,7 +834,7 @@ function evaluatePass(
         // morphs to its new props instead, as one that cannot blend does,
         // rather than failing to draw partway through.
         if (!parsed.success && blend !== undefined) {
-          const unmixed = resolveProps(node.props, tracked, infos);
+          const unmixed = resolveProps(node.props, exprEnv);
           const plain = comp.props.safeParse(unmixed);
           if (plain.success) {
             parsed = plain;
@@ -821,7 +915,7 @@ function evaluatePass(
       // to the layout's: the layout makes room for it at that size.
       const scales = members.map((m) => {
         const b = drawn.get(m)?.box;
-        const size = placesOf(byId.get(m)!).find(isSize);
+        const size = solved.get(m)?.find(isSize);
         if (size === undefined || b === undefined) {
           return 1;
         }
@@ -913,14 +1007,14 @@ function evaluatePass(
       id: it.id,
       box: it.box,
       origin: it.origin,
-      places: within.get(it.id) ?? placesOf(byId.get(it.id)!),
+      places: within.get(it.id) ?? solved.get(it.id) ?? [],
     }));
     let transforms = solveLayout(entries, placed, issues);
     // Nodes caught mid-move are pinned where they are along the way,
     // and the layer is solved again around them, so whatever is placed
     // against them, or arranged by them, follows them there.
     if (options.move !== undefined) {
-      const pins = new Map<string, Place[]>();
+      const pins = new Map<string, SolvedPlace[]>();
       for (const it of items) {
         const move = options.move.get(it.id);
         const t = transforms.get(it.id);
@@ -1004,7 +1098,7 @@ function evaluatePass(
       for (const [name, box] of Object.entries(info.parts)) {
         placed.set(`${id}.${name}`, { box, scale: t.s });
       }
-      const opacity = node.opacity ?? 1;
+      const opacity = opacities.get(id) ?? 1;
       // A fixed node is the frame's own, a title or a header, not a part of
       // what the focus picks among, so it stays lit.
       const whole = focused === null || focused.has(id) || node.fixed === true;
@@ -1067,6 +1161,15 @@ function evaluatePass(
     issues,
     paramsRead: read,
     ...(unblended.size > 0 ? { unblended } : {}),
+    ...(derived.sources.size > 0
+      ? {
+          derived: Object.fromEntries(
+            [...derived.sources.keys()]
+              .filter((name) => !derived.failed.has(name))
+              .map((name) => [name, params[name]!]),
+          ),
+        }
+      : {}),
   };
   return {
     frame:
@@ -1340,27 +1443,30 @@ function layer(
   return layers.filter((l) => l !== undefined);
 }
 
+/**
+ * Evaluates one expression a node is written with, failing with a
+ * RenderError that names where it sits and what went wrong in it.
+ */
+function evaluateAt(src: string, env: Env, path: string): Value {
+  try {
+    const v = evalExpr(compileExpr(src), env);
+    if (typeof v === "number" && !Number.isFinite(v)) {
+      throw new ExprError(`evaluates to ${v}`);
+    }
+    return v;
+  } catch (err) {
+    throw new RenderError(exprMessage(src, err), path);
+  }
+}
+
 /** Replaces every expression in a node's props with its value. */
 function resolveProps(
   props: Readonly<Record<string, unknown>> | undefined,
-  params: Readonly<Record<string, Value>>,
-  infos: ReadonlyMap<string, NodeInfo>,
+  env: Env,
 ): unknown {
-  const env = {
-    param: (name: string) => params[name],
-    ref: (id: string, path: readonly string[]) => readAnchor(id, path, infos),
-  };
   const resolve = (value: unknown, path: string): unknown => {
     if (isExpression(value)) {
-      try {
-        const v = evalExpr(compileExpr(value.$), env);
-        if (typeof v === "number" && !Number.isFinite(v)) {
-          throw new ExprError(`evaluates to ${v}`);
-        }
-        return v;
-      } catch (err) {
-        throw new RenderError(exprMessage(value.$, err), path);
-      }
+      return evaluateAt(value.$, env, path);
     }
     if (Array.isArray(value)) {
       return value.map((v, i) => resolve(v, `${path}[${i}]`));
@@ -1375,6 +1481,295 @@ function resolveProps(
     return value;
   };
   return resolve(props ?? {}, "");
+}
+
+/**
+ * A node's opacity, from 0 to 1. Computed, it is clamped into that
+ * range, since it often follows a param that runs past it, and a
+ * comparison may give it, true showing the node and false hiding it.
+ */
+function resolveOpacity(node: SceneNode, env: Env): number {
+  const o = node.opacity;
+  if (!isExpression(o)) {
+    return o ?? 1;
+  }
+  const v = evaluateAt(o.$, env, "opacity");
+  if (typeof v === "boolean") {
+    return v ? 1 : 0;
+  }
+  if (typeof v !== "number") {
+    throw new RenderError(
+      exprMessage(
+        o.$,
+        new ExprError(
+          `gives ${describe(v)}, but opacity is a number from 0 (hidden) to 1, or a comparison such as "depth >= 3"`,
+        ),
+      ),
+      "opacity",
+    );
+  }
+  return Math.min(1, Math.max(0, v));
+}
+
+/**
+ * A node's relations with the expressions in them resolved: each
+ * computed point must be [x, y] numbers and each computed number a
+ * number. An expression where none may go, such as in a node's name,
+ * is left for the layout to refuse, saying why.
+ */
+function resolvePlaces(node: SceneNode, env: Env): SolvedPlace[] {
+  const list = Array.isArray(node.place);
+  return placesOf(node).map((place, j) => {
+    // A beat is JSON: what is not a relation, the layout refuses.
+    if (typeof place !== "object" || place === null) {
+      return place;
+    }
+    let out: Record<string, unknown> | undefined;
+    for (const [key, v] of Object.entries(place)) {
+      if (!isExpression(v) || !COMPUTED_PLACE_KEYS.includes(key)) {
+        continue;
+      }
+      const path = placePath(list, j, key);
+      const value = evaluateAt(v.$, env, path);
+      // An offset is a point beside "at", "inside" and "origin", and a
+      // distance beside "align".
+      const point =
+        key === "origin" ||
+        key === "center" ||
+        (key === "offset" && !("with" in place));
+      const ok = point
+        ? Array.isArray(value) &&
+          value.length === 2 &&
+          value.every((n) => typeof n === "number")
+        : typeof value === "number";
+      if (!ok) {
+        const want = point
+          ? `a point [x, y]${key === "origin" ? `; to put the origin at a node's point, name it instead, "origin": "nucleus.pore"` : ""}`
+          : "a number";
+        throw new RenderError(
+          exprMessage(
+            v.$,
+            new ExprError(`gives ${describe(value)}, but "${key}" is ${want}`),
+          ),
+          path,
+        );
+      }
+      out ??= { ...place };
+      out[key] = value;
+    }
+    return (out ?? place) as SolvedPlace;
+  });
+}
+
+/**
+ * Computes the derived params into `params`, each after the derived
+ * params it reads. A derived param that cannot be computed, because its
+ * expression is wrong, reads a node or an unknown param, or is derived
+ * from itself, is an error, and so is every node that reads it.
+ *
+ * Returns the ones that failed, and for each derived param every param
+ * it reads, directly or through another, so reading it can count as
+ * reading those.
+ */
+function deriveParams(
+  defs: Readonly<Record<string, ParamDef>>,
+  params: Record<string, Value>,
+  issues: Issue[],
+): {
+  readonly failed: ReadonlySet<string>;
+  readonly sources: ReadonlyMap<string, ReadonlySet<string>>;
+} {
+  const derived = new Map<string, DerivedParam>();
+  for (const [name, def] of Object.entries(defs)) {
+    if (isDerived(def)) {
+      derived.set(name, def);
+    }
+  }
+  const failed = new Set<string>();
+  const sources = new Map<string, Set<string>>();
+  if (derived.size === 0) {
+    return { failed, sources };
+  }
+  const fail = (name: string, message: string): void => {
+    failed.add(name);
+    issues.push({
+      severity: "error",
+      message: `param "${name}", derived as ${JSON.stringify(derived.get(name)!.$)}: ${message}`,
+    });
+  };
+  const exprs = new Map<string, Expr>();
+  const reads = new Map<string, readonly string[]>();
+  const known = Object.keys(defs);
+  for (const [name, def] of derived) {
+    let e: Expr;
+    try {
+      e = compileExpr(def.$);
+    } catch (err) {
+      fail(name, exprMessage(def.$, err));
+      continue;
+    }
+    const deps = dependencies(e);
+    const node = [...deps.nodes][0];
+    if (node !== undefined) {
+      fail(
+        name,
+        `reads @${node}, but a derived param reads only other params, which are known before any node is drawn; compute the point in the prop that needs it`,
+      );
+      continue;
+    }
+    const unknown = [...deps.params].find((p) => !known.includes(p));
+    if (unknown !== undefined) {
+      fail(name, `reads unknown param "${unknown}"${suggest(unknown, known)}`);
+      continue;
+    }
+    exprs.set(name, e);
+    reads.set(name, [...deps.params]);
+  }
+  // Depth first, so each is computed after those it reads; a derived
+  // param met again while its own reads are still being visited is in
+  // a cycle.
+  const state = new Map<string, "visiting" | "done">();
+  const visit = (name: string, trail: readonly string[]): void => {
+    if (state.get(name) === "done") {
+      return;
+    }
+    if (state.get(name) === "visiting") {
+      const cycle = [...trail.slice(trail.indexOf(name)), name];
+      for (const p of cycle) {
+        if (!failed.has(p)) {
+          fail(
+            p,
+            `is derived from itself, through ${cycle.map((c) => `"${c}"`).join(" → ")}; one of them must be an ordinary param`,
+          );
+        }
+      }
+      return;
+    }
+    if (failed.has(name)) {
+      return;
+    }
+    state.set(name, "visiting");
+    const own = new Set<string>();
+    for (const p of reads.get(name) ?? []) {
+      own.add(p);
+      if (derived.has(p)) {
+        visit(p, [...trail, name]);
+        for (const q of sources.get(p) ?? []) {
+          own.add(q);
+        }
+      }
+    }
+    state.set(name, "done");
+    sources.set(name, own);
+    if (failed.has(name)) {
+      return;
+    }
+    const broken = (reads.get(name) ?? []).find((p) => failed.has(p));
+    if (broken !== undefined) {
+      fail(name, `reads "${broken}", which could not be derived`);
+      return;
+    }
+    try {
+      const v = evalExpr(exprs.get(name)!, {
+        param: (p) => params[p],
+        ref: () => {
+          throw new ExprError("a derived param cannot read nodes");
+        },
+      });
+      if (typeof v === "number" && !Number.isFinite(v)) {
+        throw new ExprError(`evaluates to ${v}`);
+      }
+      params[name] = v;
+    } catch (err) {
+      fail(name, exprMessage(derived.get(name)!.$, err));
+    }
+  };
+  for (const name of derived.keys()) {
+    visit(name, []);
+  }
+  return { failed, sources };
+}
+
+/**
+ * Reads `@id.path`, `@id[k].path` (the item at index `k` of a layout,
+ * from 0), or `@id.name(k).path` (a numbered name the component
+ * declares, such as a Code node's line k). An index between two whole
+ * numbers reads between their neighbors.
+ */
+function readRef(
+  id: string,
+  path: readonly string[],
+  at: RefIndex | undefined,
+  infos: ReadonlyMap<string, NodeInfo>,
+  arranged: ReadonlyMap<string, readonly string[]>,
+  library: Library,
+): Value {
+  if (at?.item !== undefined) {
+    const k = at.item;
+    const items = arranged.get(id);
+    const component = infos.get(id)?.component ?? "node";
+    if (items === undefined) {
+      throw new ExprError(
+        `@${id}[…] reads an item of a layout, but "${id}" is a ${component}, which arranges none; index a Row, Column, Grid or another layout by its items`,
+      );
+    }
+    const shown = `@${id}[${formatNumber(k)}]`;
+    if (k < -1e-9 || k > items.length - 1 + 1e-9) {
+      throw new ExprError(
+        items.length === 0
+          ? `${shown}: "${id}" arranges no items`
+          : `${shown}: "${id}" arranges ${items.length} item${items.length === 1 ? "" : "s"}, so its index runs from 0 to ${items.length - 1}`,
+      );
+    }
+    const rest = at.call === undefined ? undefined : { call: at.call };
+    return between(
+      k,
+      (n) => readRef(items[n]!, path, rest, infos, arranged, library),
+      shown,
+    );
+  }
+  if (at?.call !== undefined) {
+    const { name, arg } = at.call;
+    const info = infos.get(id);
+    if (info === undefined) {
+      throw new ExprError(`reads @${id}, which failed to evaluate`);
+    }
+    const families = library.get(info.component)?.indexed ?? {};
+    const prefix = families[name];
+    if (prefix === undefined) {
+      const own = Object.keys(families);
+      throw new ExprError(
+        own.length === 0
+          ? `@${id}.${name}(…): a ${info.component} has no numbered names to read by number; Code's line(n) does, and a layout's items by @id[n]`
+          : `@${id}.${name}(…): a ${info.component} reads ${own.map((f) => `${f}(n)`).join(" and ")} by number${suggest(name, own)}`,
+      );
+    }
+    const shown = `@${id}.${name}(${formatNumber(arg)})`;
+    const pattern = new RegExp(`^${prefix}(\\d+)$`);
+    const numbers = [...Object.keys(info.anchors), ...Object.keys(info.parts)]
+      .map((n) => pattern.exec(n)?.[1])
+      .filter((n) => n !== undefined)
+      .map(Number);
+    return between(
+      arg,
+      (n) => {
+        const named = `${prefix}${n}`;
+        if (
+          info.anchors[named] === undefined &&
+          info.parts[named] === undefined
+        ) {
+          throw new ExprError(
+            numbers.length === 0
+              ? `${shown}: "${id}" has no ${name} ${n}, nor any ${name}`
+              : `${shown}: "${id}" has no ${name} ${n}; it has ${name} ${Math.min(...numbers)} to ${Math.max(...numbers)}`,
+          );
+        }
+        return readAnchor(id, [named, ...path], infos);
+      },
+      shown,
+    );
+  }
+  return readAnchor(id, path, infos);
 }
 
 /**
@@ -1614,6 +2009,14 @@ function withOrbit(
       return undefined;
     }
     const def = defs[name];
+    if (isDerived(def)) {
+      issues.push({
+        severity: "error",
+        node: node.id,
+        message: `orbit: ${derivedRefusal(name, def, "orbit")}`,
+      });
+      return null;
+    }
     if (def === undefined || typeof def.value !== "number") {
       issues.push({
         severity: "error",
@@ -1667,6 +2070,14 @@ function withDrag(
     return info;
   }
   const def = defs[drag.param];
+  if (isDerived(def)) {
+    issues.push({
+      severity: "error",
+      node: node.id,
+      message: `drag: ${derivedRefusal(drag.param, def, "drag")}`,
+    });
+    return info;
+  }
   if (isClock(def)) {
     issues.push({
       severity: "error",

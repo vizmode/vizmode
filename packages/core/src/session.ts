@@ -19,8 +19,10 @@ import {
   BeatError,
   EMPTY_SCENE,
   SCENE_TRANSITION,
+  derivedRefusal,
   describeStep,
   isClock,
+  isDerived,
   isSay,
   STANDARD_COMPONENTS,
   evaluateScene,
@@ -1751,6 +1753,8 @@ function checkParams(
           ? `params: ${where} has no params, so "${name}" cannot be set`
           : `params: ${where} has no param "${name}"${suggest(name, names)}; its params: ${names.join(", ")}`,
       );
+    } else if (isDerived(def)) {
+      errors.push(`params: ${derivedRefusal(name, def, "a frame")}`);
     } else if (
       typeof value !== typeof def.value ||
       (typeof value === "number" && !Number.isFinite(value))
@@ -1835,6 +1839,10 @@ function sweepTiles(
           ? `sweep: the beat has no params, so "${name}" cannot be swept`
           : `sweep: the beat has no param "${name}"${suggest(name, names)}; its params: ${names.join(", ")}`,
       );
+      continue;
+    }
+    if (isDerived(def)) {
+      errors.push(`sweep.${name}: ${derivedRefusal(name, def, "a sweep")}`);
       continue;
     }
     if (!Array.isArray(values) || values.length === 0) {

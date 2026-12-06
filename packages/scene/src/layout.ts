@@ -12,7 +12,13 @@ import * as kiwi from "@lume/kiwi";
 import type { Box, Vec } from "./geometry.ts";
 import { FRAME, boxHeight, boxWidth } from "./geometry.ts";
 import type { Issue } from "./mark.ts";
-import type { BoxPoint, Edge, Place } from "./scene.ts";
+import type {
+  BoxPoint,
+  Edge,
+  Place as WrittenPlace,
+  SolvedPlace as Place,
+} from "./scene.ts";
+import { COMPUTED_PLACE_KEYS } from "./scene.ts";
 
 export interface LayoutItem {
   readonly id: string;
@@ -242,9 +248,11 @@ function malformed(place: Place): string | undefined {
     return `place must be a relation such as {"beside": "id"}, got ${JSON.stringify(place)}`;
   }
   const where = `place ${JSON.stringify(place)}`;
+  // The evaluator has resolved every expression where one may go, so
+  // one left is where none may: in a name, a side or an edge.
   for (const [key, v] of Object.entries(place as Record<string, unknown>)) {
     if (typeof v === "object" && v !== null && !Array.isArray(v)) {
-      return `${where}: "${key}" must be a plain value; relations do not take {"$": …} expressions. To follow another node's point, give the node a prop computed from it instead`;
+      return `${where}: "${key}" must be written out, not computed. A relation computes only its numbers and points (${COMPUTED_PLACE_KEYS.join(", ")}); the nodes it names and its sides and edges are fixed, because they decide the order nodes are placed in`;
     }
   }
   if (
@@ -492,8 +500,16 @@ export type SizePlace =
   | { readonly height: number }
   | { readonly scale: number };
 
-/** Whether a relation only sizes the node: a width, a height or a scale, alone. */
-export function isSize(place: Place): place is SizePlace {
+/**
+ * Whether a relation only sizes the node: a width, a height or a scale,
+ * alone, whether it is written as a number or computed.
+ */
+export function isSize<P extends WrittenPlace>(
+  place: P,
+): place is Extract<
+  P,
+  { width: unknown } | { height: unknown } | { scale: unknown }
+> {
   if (typeof place !== "object" || place === null) {
     return false;
   }

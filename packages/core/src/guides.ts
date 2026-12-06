@@ -127,6 +127,17 @@ A component drawn around its own 0,0 (an ER curving around where the nucleus is)
   {"origin": "nucleus"}   its 0,0 at the nucleus's center; also {"origin": [x, y]}, {"origin": "nucleus.pore"}, and "offset": [dx, dy]
 Write such components around 0,0 and place them this way, rather than giving them an "at" prop.
 
+FOLLOWING A COMPUTED POINT
+A relation's points and numbers may be expressions, so any node can follow a point that moves with a param: a Text label, a Box, a whole Group.
+  {"add": {"id": "tag", "use": "Text", "props": {"text": "x"}, "place": {"origin": {"$": "@plot.origin + [x, x * x] * 0.5"}}}}
+"origin", "center", "offset", "gap", "margin", "pad", "width", "height" and "scale" take one; the ids a relation names never do. A Text is drawn centered on its own 0,0, or starting from it with "align": "left", so "origin" puts its middle, or its start, on the point.
+
+POINTING INTO A LAYOUT
+@row[k] is the item at index k of a Row, Column, Grid or other layout, counting from 0, with all its points: a program counter pointing at memory cell pc, an arrow that follows it as pc changes.
+  {"add": {"id": "pcArrow", "use": "Arrow", "props": {"from": {"$": "@mem[pc].bottom - [0, 1]"}, "to": {"$": "@mem[pc].bottom"}}}}
+  {"animate": "pc", "to": 5, "at": "jumps"}   slides along the row, cell by cell
+Between two whole numbers it reads between the two items. An index past the last item is an error that says how many there are.
+
 TILTING
 "rotate": degrees on any node turns it about its center, its anchors and parts with it; layout uses the box around the turned drawing. Changed with set, it swings round: {"set": "mito1", "rotate": 30, "over": "line"}.
 
@@ -192,6 +203,13 @@ Styles carry meaning:
   squiggle: the code is wrong (red an error, "color": "yellow" a warning); never on correct code
   strike: removed or obsolete
 
+STEPPING THROUGH IT
+For a debugger or interpreter walkthrough, keep the current line in a param and give it to "cursor": a yellow arrow in the gutter at that line. Animate the param and the arrow glides from line to line; everything else that reads the param follows.
+  {"params": {"pc": {"value": 3}}}
+  {"add": {"id": "mir", "use": "Code", "props": {"source": "…", "cursor": {"$": "pc"}}}}
+  {"animate": "pc", "to": 4, "at": "next"}
+An expression reads a line by a number it computes: @mir.line(pc) is @mir.l3 when pc is 3, so @mir.line(pc).y is its height and @mir.line(pc).right the panel's edge there; between two lines it reads between them. A note that follows the current line: "place": {"origin": {"$": "@mir.line(pc).right + [1.5, 0]"}}.
+
 POINTING FROM CODE
 A line or identifier is a part: {"use": "Connector", "props": {"from": "code.l124", "to": "stageBox"}} leaves through the panel's side. For Arrows, @code.l124right is the panel's edge at that line and @code.foldBeat an identifier's first use.
 
@@ -245,6 +263,20 @@ Make something interactive only where moving it teaches: the user tries a learni
 
 PARAMS
 Declare params in the beat with a range: {"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "label": "learning rate"}}}. Anything may read them through {"$": "…"}.
+
+DERIVED PARAMS
+When several nodes read the same formula, write the model once as a derived param and read it by name:
+  {"params": {"day": {"value": 3, "min": 0, "max": 14}, "temp": {"value": 60, "min": 40, "max": 90},
+              "g": {"$": "max(0, day * (temp - 50))"}}}
+  "props": {"r": {"$": "0.1 + g / 200"}}   "text": {"$": "'growth ' + fixed(g, 0)"}
+It follows the params it reads: sliders on day and temp, or an animate of either, move everything that reads g. It reads params only, never @nodes, and may read other derived params. Nothing sets it, so no Slider, Toggle, drag, orbit or animate takes it: give those a param it reads. scene_get shows its value. It may be any value, such as a color: "shell": {"$": "mix('gray', 'gold', supply)"}.
+
+SHOWING AND DIMMING BY A PARAM
+A node's "opacity" takes an expression, from 0 (hidden) to 1; a comparison gives 1 or 0:
+  {"add": {"id": "warn", "use": "Text", "props": {"text": "impossible"}, "opacity": {"$": "rem > 1.8"}}}
+  "opacity": {"$": "depth >= 3 ? 1 : 0.2"}   dims a layer until the slider reaches it
+Colors follow a param with a ternary, "color": {"$": "rem > 1.8 ? 'red' : 'blue'"}, or blend with mix(a, b, t): "color": {"$": "mix('gold', 'gray', 1 - supply)"} dulls as supply falls (t is clamped to 0..1).
+A prop that is a whole list or object can be chosen too, such as marks on code that a Toggle switches: "emphasis": {"$": "print ? [{lines: 5, style: 'squiggle'}] : []"}.
 
 CONTROLS ARE NODES
 A Slider (numbers) or Toggle (true/false) is placed and timed like any node: bring it in with the line that invites the user to try it, beside what it changes, and remove it when it no longer matters.
@@ -403,6 +435,7 @@ When the standard set cannot say it, write a component and use it like any other
   });
 bounds, like anchors, takes the props, so the box can follow a part that is there only sometimes, and stays fixed while a param moves things:
   bounds(p) { return [-1.2, -0.8, p.whisk ? 2.4 : 1.2, 0.8]; }   // a bowl, wider on the right when its optional whisk is drawn
+Anchors numbered in a row, such as cells c0 … c15 of a memory strip, can be read by a number an expression computes: declare indexed: { cell: "c" } beside anchors, and @strip.cell(pc) reads c3 when pc is 3, and between c3 and c4 when it is 3.5.
 Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color, fill, stroke, width, dash, opacity, cap and join, and are drawn in the order returned.
   pivot is the point rotate and scale turn about, in the element's own coordinates, so a joint swings about itself: group({ key: "leg", pivot: [-1.4, -1.9], rotate: angle }, [thigh, shin]) turns the leg about its hip.
   cap ends open strokes "round" (the default), "butt" or "square"; join turns their corners "round" (the default), "miter" or "bevel". A thick line(hip, foot, { width: 0.33 }) ends round, as a limb does.

@@ -870,7 +870,7 @@ void suite("evaluateScene", () => {
     near(note.y0, term.y1 + 0.2);
   });
 
-  void test("rejects an expression inside a relation with a message, not a crash", () => {
+  void test("rejects an expression naming a relation's node with a message, not a crash", () => {
     const f = run(
       scene([
         { id: "a", use: "Dot" },
@@ -878,13 +878,13 @@ void suite("evaluateScene", () => {
           id: "b",
           use: "Text",
           props: { text: "t" },
-          place: { center: { $: "@a.top" } } as never,
+          place: { beside: { $: "@a.top" } } as never,
         },
       ]),
     );
     assert.match(
       errors(f).join("\n"),
-      /node "b": place .*: "center" must be a plain value; relations do not take/,
+      /node "b": place .*: "beside" must be written out, not computed. A relation computes only its numbers and points \(origin, center, offset/,
     );
   });
 

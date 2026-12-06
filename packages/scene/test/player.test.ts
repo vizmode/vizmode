@@ -90,6 +90,33 @@ void suite("player", () => {
     );
   });
 
+  void test("moves what reads a derived param, and a computed place, as a param it reads animates", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        params: { day: { value: 0 }, g: { $: "day * 2" } },
+        script: [
+          { say: "The sprout grows as the days pass." },
+          { add: { id: "sprout", use: "Dot", props: { at: { $: "[g, 0]" } } } },
+          {
+            add: { id: "tag", use: "Dot", place: { origin: { $: "[0, g]" } } },
+          },
+          { animate: "day", to: 2 },
+        ],
+      },
+    });
+    const line = p.schedule(0).lines[0]!;
+    const mid = p.frame(0, (line.start + line.end) / 2, "alone");
+    const [x] = center(mark(mid, "sprout/dot"));
+    const [, y] = center(mark(mid, "tag/dot"));
+    assert.ok(x > 0.2 && x < 3.8, `x = ${x}`);
+    assert.ok(Math.abs(x - y) < 1e-6, `the two follow one g: ${x} and ${y}`);
+    const end = p.end(0);
+    assert.ok(Math.abs(center(mark(end, "sprout/dot"))[0] - 4) < 1e-6);
+  });
+
   void test("morphs a changed formula, keeping the glyphs it shares", () => {
     const p = player();
     const change = p.schedule(1).changes[1]!;

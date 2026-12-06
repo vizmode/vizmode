@@ -7,10 +7,18 @@
  * looked. Dense and stable: the same scene always reads the same.
  */
 
-import type { Frame, Place, Scene, SceneNode } from "@vizmode/scene";
+import type {
+  Expression,
+  Frame,
+  Place,
+  Scene,
+  SceneNode,
+  Vec,
+} from "@vizmode/scene";
 import {
   STANDARD_COMPONENTS,
   formatIssue,
+  isDerived,
   isExpression,
   placesOf,
 } from "@vizmode/scene";
@@ -50,6 +58,11 @@ export function snapshot(s: SnapshotInput): string {
     out.push(
       `params: ${params
         .map(([name, p]) => {
+          if (isDerived(p)) {
+            // Its value now, and what it follows, which nothing sets.
+            const v = s.frame.derived?.[name];
+            return `${name}=${v === undefined ? "?" : value(v)} (derived: ${p.$})`;
+          }
           const extra: string[] = [];
           if (p.clock === true) {
             // Its value is where it starts: the player counts on from it.
@@ -141,7 +154,7 @@ function describeNode(node: SceneNode, frame: Frame): string {
     flags.push(`z ${node.z}`);
   }
   if (node.opacity !== undefined && node.opacity !== 1) {
-    flags.push(`opacity ${num(node.opacity)}`);
+    flags.push(`opacity ${value(node.opacity)}`);
   }
   if (node.rotate !== undefined && node.rotate !== 0) {
     flags.push(`rotate ${num(node.rotate)}`);
@@ -174,15 +187,13 @@ function describeNode(node: SceneNode, frame: Frame): string {
 function describePlace(p: Place): string {
   if ("beside" in p) {
     const side = p.side ?? "right";
-    return `${side === "above" || side === "below" ? side : `${side} of`} ${p.beside}${p.gap !== undefined ? ` gap ${num(p.gap)}` : ""}${p.align !== undefined && p.align !== "center" ? ` align ${p.align}` : ""}`;
+    return `${side === "above" || side === "below" ? side : `${side} of`} ${p.beside}${p.gap !== undefined ? ` gap ${value(p.gap)}` : ""}${p.align !== undefined && p.align !== "center" ? ` align ${p.align}` : ""}`;
   }
   if ("with" in p) {
-    return `${p.align} aligned with ${p.with}${p.offset !== undefined ? ` +${num(p.offset)}` : ""}`;
+    return `${p.align} aligned with ${p.with}${p.offset !== undefined ? ` +${value(p.offset)}` : ""}`;
   }
   const offset =
-    "offset" in p && Array.isArray(p.offset)
-      ? ` offset ${num(p.offset[0])},${num(p.offset[1])}`
-      : "";
+    "offset" in p && p.offset !== undefined ? ` offset ${point(p.offset)}` : "";
   if ("inside" in p) {
     return `inside ${p.inside} at ${p.at ?? "center"}${offset}`;
   }
@@ -190,28 +201,30 @@ function describePlace(p: Place): string {
     return `at frame ${p.at}${offset}`;
   }
   if ("center" in p) {
-    return `centered at ${num(p.center[0])},${num(p.center[1])}`;
+    return `centered at ${point(p.center)}`;
   }
   if ("origin" in p) {
-    const at =
-      typeof p.origin === "string"
-        ? p.origin
-        : `${num(p.origin[0])},${num(p.origin[1])}`;
+    const at = typeof p.origin === "string" ? p.origin : point(p.origin);
     return `origin at ${at}${offset}`;
   }
   if ("width" in p) {
-    return `width ${num(p.width)}`;
+    return `width ${value(p.width)}`;
   }
   if ("height" in p) {
-    return `height ${num(p.height)}`;
+    return `height ${value(p.height)}`;
   }
   if ("scale" in p) {
-    return `scale ${num(p.scale)}`;
+    return `scale ${value(p.scale)}`;
   }
   if ("within" in p) {
     return `in ${p.within}`;
   }
   return `same scale as ${p.sameScale}`;
+}
+
+/** A point of a relation, `x,y`, or `=…` when computed. */
+function point(p: Vec | Expression): string {
+  return isExpression(p) ? value(p) : `${num(p[0])},${num(p[1])}`;
 }
 
 /** A prop value, short: expressions as `=…`, long strings cut. */
