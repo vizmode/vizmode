@@ -880,7 +880,7 @@ export class Session {
       );
       const own = folded.issues.map((i) => i.message);
       const checked = await this.#engine.validate(
-        { folded, library: v, playOrder: "warning", images: this.images() },
+        { folded, library: v, inMotion: "warning", images: this.images() },
         this.#jobLibraries(fresh),
       );
       own.push(...checked.errors);

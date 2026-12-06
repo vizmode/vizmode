@@ -43,7 +43,7 @@ export interface ValidateJob {
   readonly folded: Folded;
   /** The library version the beat was folded with. */
   readonly library: number;
-  readonly playOrder?: "error" | "warning";
+  readonly inMotion?: "error" | "warning";
   /** The session's pictures, for Image nodes. */
   readonly images?: ImageTable;
 }

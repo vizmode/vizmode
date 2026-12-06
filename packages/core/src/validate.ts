@@ -80,12 +80,14 @@ export async function validateStates(
   shaper: Shaper,
   options: {
     /**
-     * How a state broken only as played is reported. A beat being
-     * committed must not have one; a beat committed before the check
-     * existed, checked again after an edit, keeps it as a warning, so
-     * an old problem does not block an edit that did not cause it.
+     * How a state broken only in motion is reported: one shown only as
+     * played, in the order its words come, or one an animated param
+     * passes through on its way. A beat being committed must not have
+     * one; a beat committed before these checks existed, checked again
+     * after an edit, keeps it as a warning, so an old problem does not
+     * block an edit that did not cause it.
      */
-    readonly playOrder?: "error" | "warning";
+    readonly inMotion?: "error" | "warning";
     /** The session's pictures, for Image nodes. */
     readonly images?: ImageTable;
   } = {},
@@ -220,9 +222,12 @@ export async function validateStates(
   // plays first. Those states are shown too, so they are checked too.
   const asPlayed =
     errors.length === 0 ? await playOrderErrors(folded, library, shaper) : [];
-  if (options.playOrder !== "warning") {
+  if (options.inMotion !== "warning") {
     errors.push(...asPlayed);
   }
+  // Broken partway through an animation: a value the param passes
+  // through on its way, though it neither starts nor lands there.
+  const midway: string[] = [];
   const end = await settle(folded.end, library, shaper, images);
   const warnings = new Warnings();
   warnings.add(end.issues);
@@ -277,6 +282,18 @@ export async function validateStates(
             frame.issues.filter((issue) => !passing(issue)),
             `${a.label}, at ${at}`,
           );
+          // The viewer draws every value on the way, so an error at one
+          // of them is a broken picture on screen, the node gone for as
+          // long as the motion passes through it.
+          if (t !== 1) {
+            for (const issue of frame.issues) {
+              const line = formatIssue(issue);
+              if (issue.severity === "error" && !seen.has(line)) {
+                seen.add(line);
+                midway.push(`${a.label}, at ${at}: ${line}`);
+              }
+            }
+          }
         }
       }
     }
@@ -286,8 +303,11 @@ export async function validateStates(
     ...(folded.warnings ?? []).map((w) => w.message),
     ...warnings.lines(),
     ...tagWarnings,
-    ...(options.playOrder === "warning" ? asPlayed : []),
+    ...(options.inMotion === "warning" ? [...asPlayed, ...midway] : []),
   ];
+  if (options.inMotion !== "warning") {
+    errors.push(...midway);
+  }
   for (const line of folded.lines) {
     if (line.text.length > LONG_LINE) {
       lines.push(

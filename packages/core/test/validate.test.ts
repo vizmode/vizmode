@@ -203,6 +203,46 @@ void suite("validating the moments a beat plays through", () => {
     assert.doesNotMatch(brief.warnings.join("\n"), /overlaps/);
   });
 
+  // pow(-1, k) is 1 at k = 0 and k = 2, but no number at k = 0.5: the
+  // dot is fine where the animate starts and lands, and gone on the way.
+  const broken: Beat = {
+    params: { k: { value: 0 } },
+    script: [
+      {
+        add: {
+          id: "dot",
+          use: "Dot",
+          props: { at: { $: "[pow(-1, k), 0]" } },
+        },
+      },
+      { say: "The power climbs from nothing to two." },
+      { animate: "k", to: 2, at: "climbs", over: "line" },
+    ],
+  };
+
+  void test("an error only partway through an animation rejects the beat", async () => {
+    const { errors } = await checkBeat(broken);
+    assert.match(
+      errors.join("\n"),
+      /^while k animates to 2 \(step 3\), at k = 0\.5: node "dot"/m,
+    );
+  });
+
+  void test("rechecking an old beat, an error partway through warns instead", async () => {
+    const folded = foldBeat(EMPTY_SCENE, broken);
+    const { errors, warnings } = await validateStates(
+      folded,
+      STANDARD_COMPONENTS,
+      shaper,
+      { inMotion: "warning" },
+    );
+    assert.deepEqual(errors, []);
+    assert.match(
+      warnings.join("\n"),
+      /while k animates to 2 \(step 3\), at k = 0\.5: node "dot"/,
+    );
+  });
+
   void test("a warning on the way names the value it happens at", async () => {
     const { warnings } = await checkBeat({
       params: { x: { value: -4 } },

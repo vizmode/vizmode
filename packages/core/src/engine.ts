@@ -192,7 +192,7 @@ export function runValidate(
   shaper: Shaper,
 ): Promise<Checked> {
   return validateStates(job.folded, library(job.library), shaper, {
-    ...(job.playOrder === undefined ? {} : { playOrder: job.playOrder }),
+    ...(job.inMotion === undefined ? {} : { inMotion: job.inMotion }),
     ...(job.images === undefined ? {} : { images: job.images }),
   });
 }

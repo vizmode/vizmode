@@ -497,7 +497,7 @@ async function runStory(
   for (const entry of record.beats) {
     const folded = foldBeat(before, entry.beat, session.library(entry.library));
     await engine.validate(
-      { folded, library: entry.library, playOrder: "warning" },
+      { folded, library: entry.library, inMotion: "warning" },
       libraries,
     );
     ms.validate!.push(last().inner);

@@ -311,3 +311,18 @@ Merged `c4beef2`:
 - The change warning stays an engine-answered fold (`#folding`), now module-aware.
 
 The `@vizmode/core/hosted` bundle is 0.80 MB minified, still with no MathJax. 847 unit tests passed.
+
+## The check rejects a picture broken partway through an animation (2026-12-06)
+
+**The gap.** The drill-down agent found that the check samples an animated param at 0.25, 0.5 and 0.75 of its way, but `Warnings.add` dropped everything but warnings. An error at a value the param only passes through (a Dot at `[pow(-1, k), 0]` as k goes 0 to 2) passed the check, and the node vanished for that part of the playback, against "never show a broken state".
+
+**The fix.** Those errors are now reported, named with the value they happen at (`while k animates to 2 (step 3), at k = 0.5: node "dot" …`):
+- in a beat being committed, as errors;
+- in an older beat checked again after an edit, as warnings, as out-of-order states already were.
+
+The option that chooses between the two covers both cases now, so it is renamed from `playOrder` to `inMotion`, through the engine job and the hosted scripts.
+
+**Verified:**
+- Two tests, which fail without the change.
+- A scan of all 170 committed beats, validated both as new and as rechecks, found none with such an error, so no existing story changes.
+- 945 unit tests passed.

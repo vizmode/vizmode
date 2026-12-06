@@ -105,7 +105,7 @@ try {
       const job = {
         folded,
         library: entry.library,
-        playOrder: "warning",
+        inMotion: "warning",
       } as const;
       let t0 = performance.now();
       const a = await local.validate(job, libraries);
