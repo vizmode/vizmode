@@ -227,8 +227,14 @@ function httpsOrigin(value: string | undefined): URL | undefined {
 /**
  * Everything wrong with the production configs, each as a sentence
  * naming the Worker and the key; empty when they may be deployed.
+ * `deployCopy` checks deploy.ts's copies, which may name the id of the
+ * KV namespace an earlier deploy made, as the committed configs never
+ * may: once the namespace exists, every later deploy names it there.
  */
-export function problems(all: Record<string, Pair>): string[] {
+export function problems(
+  all: Record<string, Pair>,
+  o: { readonly deployCopy?: boolean } = {},
+): string[] {
   const out: string[] = [];
   const auth = all["vizmode-auth"];
   const mcp = all["vizmode-mcp"];
@@ -256,7 +262,10 @@ export function problems(all: Record<string, Pair>): string[] {
       out.push(`${p}: has ${b}, which local development lacks`);
     }
     for (const kv of production.kv_namespaces) {
-      if (kv.id !== undefined || kv.preview_id !== undefined) {
+      if (
+        kv.preview_id !== undefined ||
+        (kv.id !== undefined && o.deployCopy !== true)
+      ) {
         out.push(`${p}: kv_namespaces ${kv.binding} names an id`);
       }
     }

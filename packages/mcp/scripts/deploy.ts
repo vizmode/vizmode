@@ -358,7 +358,7 @@ for (const w of WORKERS) {
 }
 // The copies are what wrangler reads, so they are what is checked.
 const copies = readAll(DEPLOY_CONFIG);
-const copyProblems = problems(copies);
+const copyProblems = problems(copies, { deployCopy: true });
 if (copyProblems.length > 0) {
   fail(copyProblems);
 }
