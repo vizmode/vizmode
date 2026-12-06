@@ -22,7 +22,8 @@ const config = new URL("../wrangler.jsonc", import.meta.url);
 const intruder = new URL("./fixtures/intruder.ts", import.meta.url);
 
 const AUTH = "http://localhost:8788";
-const RESOURCE = "http://localhost:8787/mcp";
+/** vizmode-mcp's endpoint is its whole origin, written without a slash. */
+const RESOURCE = "http://localhost:8787";
 const REDIRECT = "http://127.0.0.1:33418/callback";
 const CIMD = "https://client.example/oauth/metadata.json";
 
@@ -226,16 +227,21 @@ void suite("vizmode-auth in workerd", () => {
     assert.equal(bareTo.origin + bareTo.pathname, REDIRECT);
     assert.equal(bareTo.searchParams.get("error"), "invalid_request");
 
-    // Another resource: refused.
-    const elsewhere = await browser.request(
-      authorizeUrl(clientId, challenge, {
-        resource: "http://localhost:9999/mcp",
-      }),
-    );
-    assert.equal(
-      new URL(elsewhere.headers.get("location")!).searchParams.get("error"),
-      "invalid_target",
-    );
+    // Another resource: refused, and so is the endpoint's old path,
+    // which is no longer the resource.
+    for (const resource of [
+      "http://localhost:9999",
+      "http://localhost:8787/mcp",
+    ]) {
+      const elsewhere = await browser.request(
+        authorizeUrl(clientId, challenge, { resource }),
+      );
+      assert.equal(
+        new URL(elsewhere.headers.get("location")!).searchParams.get("error"),
+        "invalid_target",
+        resource,
+      );
+    }
 
     // The consent page says the client named itself.
     const first = await browser.follow(authorizeUrl(clientId, challenge));
@@ -258,9 +264,14 @@ void suite("vizmode-auth in workerd", () => {
 
     // A second consent for a fresh code, the first spent by the wrong
     // verifier (codes are single-use).
+    // The resource as a URL parser writes it, with its slash, as the
+    // MCP SDK sends it: the same resource, and bound in its own form.
     const again = pkce();
     const code2 = (
-      await codeFor(browser, authorizeUrl(clientId, again.challenge))
+      await codeFor(
+        browser,
+        authorizeUrl(clientId, again.challenge, { resource: `${RESOURCE}/` }),
+      )
     ).searchParams.get("code")!;
     const issued = await token(h, {
       grant_type: "authorization_code",
@@ -268,7 +279,7 @@ void suite("vizmode-auth in workerd", () => {
       client_id: clientId,
       redirect_uri: REDIRECT,
       code_verifier: again.verifier,
-      resource: RESOURCE,
+      resource: `${RESOURCE}/`,
     });
     assert.equal(issued.status, 200, JSON.stringify(issued.body));
     assert.equal(issued.body["token_type"], "bearer");
@@ -281,7 +292,7 @@ void suite("vizmode-auth in workerd", () => {
       grant_type: "refresh_token",
       refresh_token: r1,
       client_id: clientId,
-      resource: "http://localhost:9999/mcp",
+      resource: "http://localhost:8787/mcp",
     });
     assert.equal(retarget.body["error"], "invalid_target");
     const second = await token(h, {

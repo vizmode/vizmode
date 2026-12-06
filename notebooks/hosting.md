@@ -217,3 +217,27 @@ Deployed with `pnpm --filter @vizmode/mcp deploy:production`, under the user's s
 The custom domain's certificate took a few minutes. This machine's resolver had cached the name as missing, so the checks went to Cloudflare's address directly.
 
 **Not yet verified:** a real sign-in with Google or GitHub, and a story made through the hosted endpoint. Those need the user's own accounts.
+
+## The MCP endpoint at the origin's root; stories move to the apex (2026-12-06)
+
+Merged `04bbc38`, `60512a9` and `d6cf144`. **Not deployed:** deploying sends every story link to vizmode.ai, which serves no viewer until the site lands, so the two deploy together.
+
+The user's decisions:
+- "It should be https://mcp.vizmode.ai. No /mcp."
+- "Stories should be hosted on the apex domain."
+- A browser at the MCP host goes to vizmode.ai/mcp, so "all user-visible pages are consolidated on the main site".
+
+**What changed:**
+- **The endpoint** is the origin's root. The resource is the origin with no trailing slash; tokens are issued only for it, and the slashed form is accepted as the same.
+- **Metadata:** at `/.well-known/oauth-protected-resource`. The old `/…/mcp` metadata path answers 404, since under RFC 9728 a client rejects metadata whose resource doesn't match its URL.
+- **Browsers:**
+  - **Who counts as one:** a GET or HEAD of `/` that names MCP in no way (event-stream Accept, Authorization, `Mcp-Session-Id`, `MCP-Protocol-Version`).
+  - **Production:** it answers 302 to `${VIZMODE_APP_ORIGIN}/mcp`. Every POST, DELETE and OPTIONS is MCP's.
+  - **Locally:** with the app origin equal to the Worker's own, the Worker still serves the viewer.
+- **Old paths:**
+  - **`/mcp`** answers 308 to `/`. The SDK client and Claude Code 2.1.337 follow it, keeping the method, body and token. Old tokens are bound to `/mcp` and refused, so people sign in again.
+  - **Old viewer paths** (`/s/*`, `/api/*`, `/auth/*`) on the MCP host answer 308 to the apex.
+- **ViewerRpc:** a named entrypoint, refused unless the caller's binding props name `vizmode`. It gives the site the viewer's state, socket, assets (by #77's index), exports and posters.
+- **Deploys:** every deploy after the first had been blocked: wrangler wrote the provisioned KV namespace's ID back into the deploy's copy, and the checks refused any ID. The deploy's own copy may now name it; committed configs still may not.
+
+1215 unit tests passed after the merge.

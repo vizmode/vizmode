@@ -19,6 +19,8 @@ import { connectSignedIn } from "./oauth-client.ts";
 
 export const mcpConfig = new URL("../wrangler.jsonc", import.meta.url);
 export const authConfig = new URL("../../auth/wrangler.jsonc", import.meta.url);
+/** The web app's stand-in, bound to ViewerRpc (fixtures/site.ts). */
+export const siteFixture = new URL("./fixtures/site.ts", import.meta.url);
 export const built = fs.existsSync(
   new URL("../dist/builds.txt", import.meta.url),
 );
@@ -26,7 +28,8 @@ export const built = fs.existsSync(
 /** The origins the configs name, as local development has them. */
 export const MCP = "http://localhost:8787";
 export const AUTH = "http://localhost:8788";
-export const MCP_URL = new URL("/mcp", MCP);
+/** MCP's endpoint: the origin's root. */
+export const MCP_URL = new URL("/", MCP);
 
 export interface Content {
   readonly type: string;
@@ -40,6 +43,8 @@ export interface Stack {
   readonly fetch: Fetch;
   /** The harness's own address, for real WebSockets. */
   readonly url: URL;
+  /** Reaches the web app's stand-in (fixtures/site.ts). */
+  readonly site: Fetch;
 }
 
 export async function stack(
@@ -72,11 +77,34 @@ export async function stack(
           GITHUB_CLIENT_SECRET: "",
         },
       },
+      {
+        // The web app, bound as its binding names it, and once more
+        // as a Worker that does not say it is the app.
+        config: {
+          name: "site",
+          main: siteFixture.pathname,
+          compatibility_date: "2026-11-20",
+          services: [
+            {
+              binding: "VIEWER",
+              service: "vizmode-mcp",
+              entrypoint: "ViewerRpc",
+              props: { caller: "vizmode" },
+            },
+            {
+              binding: "STRANGER",
+              service: "vizmode-mcp",
+              entrypoint: "ViewerRpc",
+            },
+          ],
+        },
+      },
     ],
   });
   const { url } = await server.listen();
   const mcp = server.getWorker("vizmode-mcp");
   const auth = server.getWorker("vizmode-auth");
+  const site = server.getWorker("site");
   const fetch: Fetch = (input, init) => {
     const u = new URL(input);
     // The harness's fetch is undici's, typed as Workers' own; the same
@@ -89,7 +117,16 @@ export async function stack(
     }
     throw new Error(`a test reached for ${u.origin}`);
   };
-  return { server, fetch, url };
+  return {
+    server,
+    fetch,
+    url,
+    site: (input, init) =>
+      site.fetch(
+        new URL(input, "http://site"),
+        init as never,
+      ) as unknown as Promise<Response>,
+  };
 }
 
 /** Lines the network guard logged: a test that reached for the network. */

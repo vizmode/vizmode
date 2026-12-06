@@ -1,0 +1,71 @@
+/**
+ * The web app, as far as the tests need one: a Worker bound to
+ * vizmode-mcp's ViewerRpc as the app's binding names itself, and once
+ * more without the name, as any other Worker of the account could be.
+ * The tests play the app's sign-in by naming the person themselves.
+ *
+ *   GET /rpc/:method?person=&story=   a typed method's answer, as JSON
+ *   GET /stranger                     a call over the binding with no name
+ *   GET /live?person=&story=&origin=  a socket opened through `fetch`,
+ *                                     and whether it opened
+ *   anything else                     passed to ViewerRpc's `fetch`
+ */
+
+import { WorkerEntrypoint } from "cloudflare:workers";
+import type { ViewerRpc } from "../../src/viewer/viewer-rpc.ts";
+
+interface Env {
+  readonly VIEWER: Service<ViewerRpc>;
+  readonly STRANGER: Service<ViewerRpc>;
+}
+
+export default class Site extends WorkerEntrypoint<Env> {
+  override async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const person = url.searchParams.get("person") ?? "";
+    const storyId = url.searchParams.get("story") ?? "";
+    try {
+      if (url.pathname === "/rpc/explainers") {
+        return Response.json(await this.env.VIEWER.explainers(person));
+      }
+      if (url.pathname === "/rpc/has") {
+        return Response.json(await this.env.VIEWER.has(person, storyId));
+      }
+      if (url.pathname === "/rpc/latest") {
+        return Response.json(await this.env.VIEWER.latest(person));
+      }
+      if (url.pathname === "/rpc/viewerState") {
+        return Response.json(
+          await this.env.VIEWER.viewerState(person, storyId),
+        );
+      }
+      if (url.pathname === "/stranger") {
+        return Response.json(await this.env.STRANGER.explainers(person));
+      }
+      if (url.pathname === "/live") {
+        return await this.#live(url, person, storyId);
+      }
+      return await this.env.VIEWER.fetch(request);
+    } catch (error) {
+      return new Response(`refused: ${String(error)}`, { status: 403 });
+    }
+  }
+
+  /** Opens a viewer's socket through the binding, as the app would. */
+  async #live(url: URL, person: string, storyId: string): Promise<Response> {
+    const r = await this.env.VIEWER.fetch(
+      `http://app/api/sessions/${storyId}/live`,
+      {
+        headers: {
+          upgrade: "websocket",
+          origin: url.searchParams.get("origin") ?? "",
+          "x-vizmode-person": person,
+        },
+      },
+    );
+    const socket = r.webSocket;
+    socket?.accept();
+    socket?.close();
+    return Response.json({ status: r.status, opened: socket !== null });
+  }
+}

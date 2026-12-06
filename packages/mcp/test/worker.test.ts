@@ -63,7 +63,7 @@ void suite(
       await s?.server.close();
     });
 
-    void test("/mcp asks for a token and says where to get one", async () => {
+    void test("the root asks an MCP client for a token and says where to get one", async () => {
       const challenge = await s.fetch(MCP_URL, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -74,22 +74,32 @@ void suite(
       assert.match(header, /^Bearer /);
       assert.match(header, /scope="explainers"/);
       const metadataUrl = /resource_metadata="([^"]+)"/.exec(header)?.[1];
-      assert.equal(
-        metadataUrl,
-        `${MCP}/.well-known/oauth-protected-resource/mcp`,
-      );
+      // RFC 9728: a resource with no path has its metadata at the
+      // well-known path itself, with no suffix.
+      assert.equal(metadataUrl, `${MCP}/.well-known/oauth-protected-resource`);
       const resource = (await (await s.fetch(metadataUrl)).json()) as Record<
         string,
         unknown
       >;
-      assert.equal(resource["resource"], `${MCP}/mcp`);
+      assert.equal(resource["resource"], MCP, "the origin, with no slash");
       assert.deepEqual(resource["authorization_servers"], [AUTH]);
       assert.deepEqual(resource["scopes_supported"], ["explainers"]);
       const as = (await (
         await s.fetch(`${AUTH}/.well-known/oauth-authorization-server`)
       ).json()) as Record<string, unknown>;
       assert.equal(as["issuer"], AUTH);
-      assert.deepEqual(as["protected_resources"], [`${MCP}/mcp`]);
+      assert.deepEqual(as["protected_resources"], [MCP]);
+      // The old resource's metadata is gone with it.
+      const old = await s.fetch(
+        `${MCP}/.well-known/oauth-protected-resource/mcp`,
+      );
+      assert.equal(old.status, 404);
+      // A client's GET, for the event stream, is MCP's too.
+      const stream = await s.fetch(MCP_URL, {
+        headers: { accept: "text/event-stream" },
+      });
+      assert.equal(stream.status, 401);
+      assert.match(stream.headers.get("www-authenticate") ?? "", /^Bearer /);
       // A browser page on another origin is refused outright.
       const foreign = await s.fetch(MCP_URL, {
         method: "POST",
@@ -383,6 +393,205 @@ void suite(
       }
     });
 
+    void test("locally, where this Worker is the app, a browser's GET of the root is the viewer's", async () => {
+      const browser = new Browser(s.fetch);
+      for (const accept of [
+        "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "*/*",
+        null,
+      ]) {
+        const r = await browser.request(
+          `${MCP}/`,
+          accept === null ? {} : { headers: { accept } },
+        );
+        assert.equal(r.status, 302, String(accept));
+        assert.match(
+          r.headers.get("location") ?? "",
+          /^http:\/\/localhost:8788\/signin\?/,
+          "to sign in, as the viewer's root sends a stranger",
+        );
+        assert.equal(r.headers.get("www-authenticate"), null);
+      }
+      // Signed in, the root is the person's latest explainer.
+      const { client, browser: signedIn } = await person(
+        s,
+        "root@example.com",
+        true,
+      );
+      try {
+        const id = sessionOf((await call(client, "scene_beat", BEAT)).text);
+        await viewPage(signedIn, `/s/${id}`);
+        const root = await signedIn.request(`${MCP}/`, {
+          headers: { accept: "text/html" },
+        });
+        assert.equal(root.status, 302);
+        assert.equal(root.headers.get("location"), `${MCP}/s/${id}`);
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("the old /mcp sends a client to the root, where it signs in again and works", async () => {
+      for (const method of ["POST", "GET", "DELETE"]) {
+        const r = await s.fetch(new URL("/mcp", MCP), {
+          method,
+          redirect: "manual",
+          ...(method === "POST"
+            ? {
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  jsonrpc: "2.0",
+                  id: 1,
+                  method: "tools/list",
+                }),
+              }
+            : {}),
+        });
+        assert.equal(r.status, 308, method);
+        assert.equal(r.headers.get("location"), `${MCP}/`);
+        assert.match(await r.text(), /moved to http:\/\/localhost:8787/);
+      }
+      // A client added with the old URL, as one may have been: the SDK
+      // follows the redirect within the origin, meets the root's 401,
+      // and signs in for the new resource.
+      const browser = new Browser(s.fetch);
+      const { client, provider } = await connectSignedIn(new URL("/mcp", MCP), {
+        browser,
+        email: "old@example.com",
+        fetch: s.fetch,
+        modern: true,
+      });
+      try {
+        assert.equal(
+          provider.authorizationUrl?.searchParams.get("resource"),
+          MCP,
+          "the new resource, as the root's metadata names it",
+        );
+        const got = await call(client, "scene_get");
+        assert.match(got.text, /empty session: no beats yet/);
+        // A token, at the root, by the methods a client may use there
+        // and those it may not: refused as /mcp refused them.
+        const token = provider.saved?.access_token;
+        assert.ok(token !== undefined);
+        for (const [method, accept] of [
+          ["GET", "text/event-stream"],
+          ["GET", "text/html"],
+          ["DELETE", "application/json"],
+        ] as const) {
+          const r = await s.fetch(MCP_URL, {
+            method,
+            headers: { authorization: `Bearer ${token}`, accept },
+          });
+          assert.equal(r.status, 405, `${method} ${accept}`);
+          assert.equal(r.headers.get("allow"), "POST");
+        }
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("the web app reaches a person's stories through ViewerRpc, and no other Worker does", async () => {
+      const { client, browser } = await person(s, "app@example.com", true);
+      try {
+        const id = sessionOf((await call(client, "scene_beat", BEAT)).text);
+        // The person's id, as the app learns it from its own sign-in:
+        // a viewer's session token begins with it.
+        await viewPage(browser, `/s/${id}`);
+        const token = browser.cookie(MCP, "__Host-vizmode-viewer") ?? "";
+        const personId = token.split(".")[0]!;
+        assert.match(personId, /^[0-9a-f]{32}$/);
+        const nobody = "0".repeat(32);
+        const rpc = async (
+          method: string,
+          person: string,
+          story = id,
+        ): Promise<unknown> =>
+          (
+            await s.site(`/rpc/${method}?person=${person}&story=${story}`)
+          ).json();
+
+        const list = (await rpc("explainers", personId)) as {
+          id: string;
+          page: string;
+          poster: string | null;
+        }[];
+        const mine = list.find((e) => e.id === id);
+        assert.deepEqual(
+          { page: mine?.page, poster: mine?.poster },
+          { page: `/s/${id}`, poster: `/api/sessions/${id}/poster.png` },
+        );
+        assert.equal(await rpc("has", personId), true);
+        assert.equal(await rpc("has", nobody), false, "not another's");
+        assert.equal(await rpc("latest", personId), id);
+        const state = (await rpc("viewerState", personId)) as {
+          beats: { id: string }[];
+        };
+        assert.deepEqual(
+          state.beats.map((b) => b.id),
+          ["b1"],
+        );
+        assert.equal(await rpc("viewerState", nobody), null);
+
+        // The viewer API, forwarded as it comes, for the person named.
+        const as = (person: string) => ({
+          headers: { "x-vizmode-person": person },
+        });
+        const api = await s.site(`/api/sessions/${id}`, as(personId));
+        assert.equal(api.status, 200);
+        assert.equal(
+          ((await api.json()) as { title: string }).title,
+          "Two dots",
+        );
+        assert.equal(
+          (await s.site(`/api/sessions/${id}`, as(nobody))).status,
+          404,
+          "another's explainer is not found",
+        );
+        assert.equal((await s.site(`/api/sessions/${id}`)).status, 400);
+        const poster = await s.site(
+          `/api/sessions/${id}/poster.png`,
+          as(personId),
+        );
+        assert.equal(poster.status, 200);
+        assert.equal(poster.headers.get("content-type"), "image/png");
+        await poster.body?.cancel();
+        const page = await s.site(
+          `/api/sessions/${id}/export.html`,
+          as(personId),
+        );
+        assert.equal(page.status, 200);
+        assert.match(await page.text(), /<html/i);
+        const asset = await s.site(
+          `/api/sessions/${id}/assets/${"a".repeat(64)}`,
+          as(personId),
+        );
+        assert.equal(asset.status, 404, "a key the explainer does not hold");
+
+        // The live socket opens only from a page on the app's origin.
+        const live = async (origin: string) =>
+          (await (
+            await s.site(
+              `/live?person=${personId}&story=${id}&origin=${encodeURIComponent(origin)}`,
+            )
+          ).json()) as { status: number; opened: boolean };
+        assert.deepEqual(await live(MCP), { status: 101, opened: true });
+        assert.deepEqual(await live("https://evil.example"), {
+          status: 403,
+          opened: false,
+        });
+
+        // A Worker whose binding does not say it is the app.
+        const stranger = await s.site(`/stranger?person=${personId}`);
+        assert.equal(stranger.status, 403);
+        assert.match(await stranger.text(), /not a caller/);
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
     void test("a token for another resource is refused, as is one that is not a token", async () => {
       for (const token of ["not-a-token", "a:b:c"]) {
         const r = await s.fetch(MCP_URL, {
@@ -412,7 +621,7 @@ void suite(
               return Promise.resolve(
                 u.pathname.startsWith("/.well-known/")
                   ? Response.json({
-                      resource: "http://localhost:8789/mcp",
+                      resource: "http://localhost:8789",
                       authorization_servers: [AUTH],
                       scopes_supported: ["explainers"],
                     })
@@ -420,7 +629,7 @@ void suite(
                       status: 401,
                       headers: {
                         "www-authenticate":
-                          'Bearer resource_metadata="http://localhost:8789/.well-known/oauth-protected-resource/mcp"',
+                          'Bearer resource_metadata="http://localhost:8789/.well-known/oauth-protected-resource"',
                       },
                     }),
               );
@@ -430,7 +639,7 @@ void suite(
         };
         const provider = new TestOAuthProvider(elsewhere);
         // Signs in, then fails to connect to a resource no one serves.
-        await connectSignedIn(new URL("http://localhost:8789/mcp"), {
+        await connectSignedIn(new URL("http://localhost:8789/"), {
           ...elsewhere,
           provider,
         }).catch(() => undefined);
@@ -586,6 +795,135 @@ void suite(
       } finally {
         await s.server.close();
       }
+    });
+  },
+);
+
+void suite(
+  "vizmode-mcp in production's shape: the viewer on the web app",
+  { skip: !built && "run pnpm build first" },
+  () => {
+    const APP = "http://localhost:8790";
+    let s: Stack;
+
+    before(async () => {
+      s = await stack({ mcpVars: { VIZMODE_APP_ORIGIN: APP } });
+    });
+
+    after(async () => {
+      await s?.server.close();
+    });
+
+    void test("a browser's GET of the root goes to the app's page about MCP, and MCP's own requests never do", async () => {
+      for (const [method, accept] of [
+        ["GET", "text/html,application/xhtml+xml,*/*;q=0.8"],
+        ["GET", "*/*"],
+        ["GET", null],
+        ["HEAD", "text/html"],
+      ] as const) {
+        const r = await s.fetch(MCP_URL, {
+          method,
+          redirect: "manual",
+          ...(accept === null ? {} : { headers: { accept } }),
+        });
+        assert.equal(r.status, 302, `${method} ${accept}`);
+        assert.equal(r.headers.get("location"), `${APP}/mcp`);
+      }
+      const rpc = JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/list",
+      });
+      for (const [what, init] of [
+        [
+          "a POST",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              accept: "application/json, text/event-stream",
+            },
+            body: rpc,
+          },
+        ],
+        [
+          "a GET for the event stream",
+          { headers: { accept: "text/event-stream" } },
+        ],
+        ["a GET with a token", { headers: { authorization: "Bearer x" } }],
+        [
+          "a GET naming its protocol",
+          { headers: { "mcp-protocol-version": "2025-11-25" } },
+        ],
+        ["a DELETE", { method: "DELETE" }],
+      ] as const) {
+        const r = await s.fetch(MCP_URL, { redirect: "manual", ...init });
+        assert.equal(r.status, 401, what);
+        assert.match(r.headers.get("www-authenticate") ?? "", /^Bearer /, what);
+      }
+      const preflight = await s.fetch(MCP_URL, {
+        method: "OPTIONS",
+        redirect: "manual",
+        headers: { origin: MCP, "access-control-request-method": "POST" },
+      });
+      assert.equal(preflight.status, 204, "a preflight is MCP's");
+      // The old endpoint still goes to the root, for a client.
+      const old = await s.fetch(new URL("/mcp", MCP), {
+        method: "POST",
+        redirect: "manual",
+        body: rpc,
+      });
+      assert.equal(old.status, 308);
+      assert.equal(old.headers.get("location"), `${MCP}/`);
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("the viewer's old paths go to the same path on the app", async () => {
+      for (const path of [
+        "/s/abc?beat=b2",
+        "/s/abc/",
+        "/api/explainers",
+        "/api/sessions/abc",
+        "/api/sessions/abc/export.html",
+        "/api/sessions/abc/poster.png",
+        "/auth/callback?code=x&flow=y&to=%2Fs%2Fabc",
+      ]) {
+        const r = await s.fetch(new URL(path, MCP), { redirect: "manual" });
+        assert.equal(r.status, 308, path);
+        assert.equal(r.headers.get("location"), `${APP}${path}`, path);
+      }
+      const signout = await s.fetch(new URL("/auth/signout", MCP), {
+        method: "POST",
+        redirect: "manual",
+      });
+      assert.equal(signout.status, 308);
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("readouts link to the story and its export on the app", async () => {
+      const { client } = await person(s, "links@example.com", true);
+      try {
+        const committed = await call(client, "scene_beat", BEAT);
+        assert.equal(committed.isError, false, committed.text);
+        const id = sessionOf(committed.text);
+        assert.equal(
+          committed.structured?.["viewer"],
+          `${APP}/s/${id}?beat=b1`,
+        );
+        assert.doesNotMatch(committed.text, /localhost:8787\/s\//);
+        const exported = await call(client, "scene_export", {
+          session: id,
+          format: "html",
+        });
+        assert.equal(exported.isError, false, exported.text);
+        assert.ok(
+          exported.text.includes(`${APP}/api/sessions/${id}/export.html`),
+          exported.text,
+        );
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
     });
   },
 );

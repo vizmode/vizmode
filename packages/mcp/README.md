@@ -1,6 +1,6 @@
 # vizmode-mcp
 
-The hosted VizMode service, run locally: an MCP endpoint that Claude Code and other MCP clients reach over Streamable HTTP, the viewer page, and the Durable Objects that keep explainers. It wraps the same core as the local server: core's `Session` and its tools, unchanged, over a host made of Cloudflare's parts. It is a protected resource of [vizmode-auth](../auth/README.md): every request to `/mcp` carries a token issued for it, and every explainer is the signed-in person's. Nothing is deployed yet; the production configuration and its procedure are ready ([Deploy to production](#deploy-to-production)).
+The hosted VizMode service, run locally: an MCP endpoint that Claude Code and other MCP clients reach over Streamable HTTP, and the Durable Objects that keep explainers. People see their stories on the web app at `https://vizmode.ai`, which serves the viewer through this Worker's `ViewerRpc` ([For the web app](#for-the-web-app)); in local development, until the app serves it, this Worker serves the viewer itself. It wraps the same core as the local server: core's `Session` and its tools, unchanged, over a host made of Cloudflare's parts. MCP is served at the root of its origin, and the origin is a protected resource of [vizmode-auth](../auth/README.md): every MCP request carries a token issued for it, and every explainer is the signed-in person's. Nothing is deployed yet; the production configuration and its procedure are ready ([Deploy to production](#deploy-to-production)).
 
 ## Run it
 
@@ -15,11 +15,13 @@ vizmode-mcp listens on `http://localhost:8787` and vizmode-auth on `http://local
 Register it with Claude Code, from any directory, and sign in:
 
 ```sh
-claude mcp add --transport http vizmode-local http://localhost:8787/mcp
+claude mcp add --transport http vizmode-local http://localhost:8787
 claude mcp login vizmode-local
 ```
 
-Claude Code opens the authorization page; sign in through the stand-in and allow it. Then ask Claude to explain something with VizMode. The server cannot open a browser window as the local one does, so open `http://localhost:8787/` yourself: it signs you in (the same stand-in account), goes to your latest explainer, and plays each beat as Claude commits it. Each explainer's page is `/s/<name>`, the name every scene readout begins with.
+Claude Code opens the authorization page; sign in through the stand-in and allow it. Then ask Claude to explain something with VizMode. The server cannot open a browser window as the local one does, so open the viewer link a readout gives, `http://localhost:8787/s/<name>`, or `http://localhost:8787/` for your latest explainer: it signs you in (the same stand-in account) and plays each beat as Claude commits it.
+
+Locally the app's origin, `VIZMODE_APP_ORIGIN`, is this Worker's own, so viewer links point here and this Worker serves the viewer, as production did before the viewer moved to vizmode.ai. Once the web app serves the viewer in development too, start this with `VIZMODE_APP_ORIGIN` set to the app's dev server, and this Worker sends browsers there as production does.
 
 For narration, put an ElevenLabs key in `packages/mcp/.dev.vars`, which git ignores:
 
@@ -40,10 +42,33 @@ Local state (explainers, narration, pictures, posters, exported pages) lives und
 
 ## What runs where
 
-- **The Worker** (`src/service.ts`) answers `/mcp` and the viewer's page and API, and passes each request to the Durable Object it concerns. `/mcp` is a protected resource on workers-oauth-provider's `OAuthResourceServer`: an unauthenticated request gets a `401` pointing at `/.well-known/oauth-protected-resource/mcp`, and a token is checked by vizmode-auth, over the `AUTH` service binding, for this resource and no other. The viewer's pages sign in through vizmode-auth too (`src/viewer/viewer-signin.ts`), and show only the person's own explainers. Static assets (the viewer's code and fonts) are served from `dist/public`.
+- **The Worker** (`src/service.ts`) answers MCP at `/` and passes each request to the Durable Object it concerns. The origin is a protected resource on workers-oauth-provider's `OAuthResourceServer`: an unauthenticated MCP request gets a `401` pointing at `/.well-known/oauth-protected-resource`, and a token is checked by vizmode-auth, over the `AUTH` service binding, for this resource and no other. In production it serves no page of its own:
+  - **MCP or a browser at `/`:** a `GET` or `HEAD` of `/` is a browser's, someone who typed the address instead of adding it to an AI app, unless it names MCP: by accepting `text/event-stream`, which a client's `GET` must, or by carrying a bearer token, an `Mcp-Session-Id` or an `MCP-Protocol-Version`. Every other method there is MCP's. A browser goes to the app's page about adding VizMode, `https://vizmode.ai/mcp`, by a `302`.
+  - **The old `/mcp`,** where MCP was until it moved to the root, answers `308` to `/` for any method, for clients added with that URL. Claude Code (2.1.337) and the MCP SDK follow it within the origin, method, body and token kept; the token was for the old resource, so the root answers `401` and the client signs in again.
+  - **The viewer's old paths,** `/s/*`, `/api/*` and `/auth/*`, answer `308` to the same path and query on the app, so no link shared before the viewer moved breaks.
+  - **Locally,** where `VIZMODE_APP_ORIGIN` is this Worker's own origin, it serves the viewer instead: a browser's `/` goes to the latest explainer, and the pages and API sign in through vizmode-auth (`src/viewer/viewer-signin.ts`) and show only the person's own explainers.
+  - Static assets (the viewer's code and fonts, and the MCP App's shell, which stories read through `ASSETS` and return inline, so the in-chat view loads nothing from this host) are served from `dist/public`.
 - **StoryDomain** (`src/story/`), one per explainer, holds core's `Session`: the record in SQLite, narration audio and pictures in R2, viewers on hibernating WebSockets, speech from ElevenLabs, and the MCP tools. It evaluates nothing itself and never loads MathJax: it folds beats with libraries made from manifests and sends every check, readout and picture to its engine isolate.
 - **StudioDomain** (`src/studio/`), one per person, lists their explainers, keeps their viewer settings, and knows which explainer each of their MCP conversations is working on.
 - **Engine isolates** (`src/engine/`), Dynamic Workers loaded through the Worker Loader with no network: one per story's set of library versions, holding the evaluator, fonts and MathJax; a resvg rasterizer, replaced past 64 MB of WebAssembly memory; a Sucrase compiler; and one exporter per story (`src/exporter/`), which joins a story's page with core's code and cuts the fonts with HarfBuzz, as subset-font does locally, so that the page's megabytes of strings never count against the isolate every explainer's object shares.
+
+## For the web app
+
+The app at `https://vizmode.ai` signs people in and serves the viewer, and reaches their explainers through `ViewerRpc` (`src/viewer/viewer-rpc.ts`), a named entrypoint that nothing on the network reaches. Its binding must name the app in its props, which only a Worker's own configuration can set:
+
+```jsonc
+"services": [
+  { "binding": "VIEWER", "service": "vizmode-mcp", "entrypoint": "ViewerRpc", "props": { "caller": "vizmode" } }
+]
+```
+
+Every call names the signed-in person by their person id, which `ViewerRpc` takes on trust from the app:
+
+- `explainers(personId)`: their explainers, newest first, each with its page and poster as paths on the app;
+- `has(personId, storyId)`, `latest(personId)` and `viewerState(personId, storyId)`, the last what a viewer page loads first, or `null` for another's;
+- `fetch(request)`: the viewer API, `/api/explainers` and `/api/sessions/:id/...`, with the person in the `x-vizmode-person` header. It serves the state, the live socket's upgrade (only from a page on `VIZMODE_APP_ORIGIN`), narration and pictures by the explainer's index of the keys it holds (#77), the exported page and the poster, exactly as this host served them before the viewer moved, so the app forwards those requests as they come once it knows who sent them.
+
+The viewer's own code is the app's to serve, from `@vizmode/viewer`'s build. Viewer and export links in readouts point at `VIZMODE_APP_ORIGIN`.
 
 ## Conversations and explainers
 
@@ -56,7 +81,7 @@ A call that names none goes to the conversation's explainer when the client has 
 Production is two Workers, each from the `env.production` of its `wrangler.jsonc`; the top level of each stays local development's:
 
 - **vizmode-auth** on `https://vizmode.ai`, the issuer, by routes for its own paths only, beside the app (step 6) that will serve the rest of the apex. It also takes all of `www.vizmode.ai`, which it redirects to the apex, path and query kept. [Its README](../auth/README.md#production) lists the routes and says why.
-- **vizmode-mcp** on `https://mcp.vizmode.ai`, a custom domain: the whole host, `/mcp` and the viewer.
+- **vizmode-mcp** on `https://mcp.vizmode.ai`, a custom domain: the whole host, MCP at its root, with `VIZMODE_APP_ORIGIN=https://vizmode.ai`, where the viewer lives. Until the web app serves the viewer there, the viewer's links and old paths lead to a page that does not exist yet.
 
 Neither has a `workers.dev` address or preview URLs, so each has one origin, the one its vars and its tokens name.
 
@@ -97,7 +122,7 @@ Wrangler writes the ids of the resources it creates into the config it deployed 
 
 **Until the app exists,** the rest of the apex, `/privacy` and `/terms` among them, answers with a Cloudflare error page, since its placeholder record has no origin behind it.
 
-**Afterwards,** connect Claude Code with `claude mcp add --transport http vizmode https://mcp.vizmode.ai/mcp`.
+**Afterwards,** connect Claude Code with `claude mcp add --transport http vizmode https://mcp.vizmode.ai`. A client added at `https://mcp.vizmode.ai/mcp`, before MCP moved to the root, is redirected there and asked to sign in again; add it again at the root (`claude mcp remove vizmode`, then the command above) before the redirect is removed.
 
 ## Tests and measurements
 

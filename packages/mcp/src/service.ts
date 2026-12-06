@@ -1,22 +1,29 @@
 /**
- * The Worker: the MCP endpoint, a protected resource of vizmode-auth's,
- * and the viewer's page and API, for whoever signed in. Everything
- * stateful is a Durable Object's; this decides which, and whose.
+ * The Worker: the MCP endpoint, a protected resource of vizmode-auth's.
+ * Everything stateful is a Durable Object's; this decides which, and
+ * whose. People see their stories on the web app at VIZMODE_APP_ORIGIN
+ * (vizmode.ai), which serves the viewer through ViewerRpc
+ * (viewer/viewer-rpc.ts); this host serves no page of its own.
  *
- *   POST /mcp                         MCP, with a bearer token for /mcp
- *   GET  /.well-known/oauth-protected-resource/mcp   RFC 9728 metadata
- *   GET  /                            the signed-in person's latest explainer
+ *   POST /                            MCP, with a bearer token for this origin
+ *   GET  /.well-known/oauth-protected-resource   RFC 9728 metadata
+ *   GET  /                            a browser: 302 to the app's /mcp page
+ *   *    /mcp                         308 to /, where MCP was until it moved
+ *   *    /s/*, /api/*, /auth/*        308 to the same path on the app, where
+ *                                     the viewer moved
+ *   GET  /viewer/*, /fonts/*          static assets (dist/public), which the
+ *                                     stories also read through ASSETS
+ *
+ * In local development, until the web app serves the viewer, the app's
+ * origin is this Worker's own, and it serves the viewer itself, as it
+ * did before the viewer moved: a browser's `/` goes to the signed-in
+ * person's latest explainer, and these answer for whoever signed in
+ * here through vizmode-auth:
+ *
  *   GET  /s/:id                       a viewer page, if the explainer is theirs
- *   GET  /api/sessions/:id            what a viewer loads first
- *   GET  /api/sessions/:id/live       a viewer's WebSocket, into its story
- *   GET  /api/sessions/:id/assets/:k  narration audio and pictures it holds, from R2
- *   GET  /api/sessions/:id/export.html  the story as one page, a download
- *   GET  /api/sessions/:id/export.mp4   501: video waits for the Container
- *   GET  /api/sessions/:id/poster.png   the story's poster
- *   GET  /api/explainers              the signed-in person's explainers
+ *   GET  /api/explainers, /api/sessions/:id/...   the viewer API (viewer-api.ts)
  *   GET  /auth/callback               a viewer's sign-in, back from vizmode-auth
  *   POST /auth/signout                a viewer's sign-out
- *   GET  /viewer/*, /fonts/*          static assets (dist/public)
  */
 
 import { getUiCapability } from "@modelcontextprotocol/ext-apps/server";
@@ -32,21 +39,17 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import type { GrantProps } from "@vizmode/auth/service";
 import { clientViews } from "@vizmode/core/hosted";
 import type { Env } from "./cloudflare.ts";
-import { VIDEO_UNAVAILABLE } from "./export/export-ops.ts";
-import * as ExportR2 from "./export/export-r2.ts";
-import * as MediaR2 from "./media/media-r2.ts";
-import * as PosterR2 from "./poster/poster-r2.ts";
 import {
   CALLER_HEADER,
   ORIGIN_HEADER,
   VIEWS_HEADER,
   story,
 } from "./story/story-client.ts";
-import * as StoryClient from "./story/story-client.ts";
 import type * as Studio from "./studio/studio.ts";
 import { studio } from "./studio/studio-client.ts";
 import { HttpError, json, toHttpErrorResponse } from "./util/http.ts";
 import { guardNetwork } from "./util/net.ts";
+import * as ViewerApi from "./viewer/viewer-api.ts";
 import * as ViewerSignin from "./viewer/viewer-signin.ts";
 
 /** The one scope VizMode's tools need (vizmode-auth's oauth.ts). */
@@ -62,9 +65,12 @@ let resource:
   | undefined;
 
 /**
- * /mcp as a protected resource: its RFC 9728 metadata, the 401 that
- * points a client at it, and every token checked by vizmode-auth for
- * this resource, and no other, before the handler sees the request.
+ * The origin as a protected resource, MCP being served at its root:
+ * its RFC 9728 metadata, at the well-known path with no suffix since
+ * the resource has no path, the 401 that points a client at it, and
+ * every token checked by vizmode-auth for this resource, and no other,
+ * before the handler sees the request. The resource is written as the
+ * origin, without a trailing slash, as vizmode-auth binds tokens to it.
  */
 function resourceServer(env: Env): OAuthResourceServer<Env, GrantProps> {
   const key = `${env.VIZMODE_ORIGIN} ${env.VIZMODE_ISSUER}`;
@@ -73,7 +79,7 @@ function resourceServer(env: Env): OAuthResourceServer<Env, GrantProps> {
       key,
       server: new OAuthResourceServer<Env, GrantProps>({
         resourceMetadata: {
-          resource: `${env.VIZMODE_ORIGIN}/mcp`,
+          resource: env.VIZMODE_ORIGIN,
           authorization_servers: [env.VIZMODE_ISSUER],
           bearer_methods_supported: ["header"],
           resource_name: "VizMode",
@@ -99,14 +105,16 @@ export class VizModeService extends WorkerEntrypoint<Env> {
     const url = new URL(request.url);
     const p = url.pathname;
     try {
+      if (p === "/mcp") {
+        return moved(url);
+      }
       if (
-        p === "/mcp" ||
-        p.startsWith("/mcp/") ||
+        (p === "/" && speaksMcp(request)) ||
         p.startsWith("/.well-known/oauth-protected-resource")
       ) {
         // A browser's request carries its page's origin; refuse any but
-        // this one's, so no web page can drive /mcp with a token it
-        // came by (and DNS rebinding finds nothing to rebind).
+        // this one's, so no web page can drive MCP with a token it came
+        // by (and DNS rebinding finds nothing to rebind).
         const origin = request.headers.get("origin");
         if (origin !== null && origin !== this.env.VIZMODE_ORIGIN) {
           return new Response("Forbidden origin.", { status: 403 });
@@ -116,6 +124,9 @@ export class VizModeService extends WorkerEntrypoint<Env> {
           this.env,
           this.ctx,
         );
+      }
+      if (!servesViewer(this.env)) {
+        return await toApp(this.env, request, url);
       }
       if (p === "/auth/callback") {
         await limited(this.env.SIGNIN_LIMIT, addressOf(request));
@@ -134,21 +145,15 @@ export class VizModeService extends WorkerEntrypoint<Env> {
   }
 
   /**
-   * The viewer's page, API and live socket, each for the signed-in
-   * person's own explainers alone. A page asked for by a browser not
-   * signed in here goes to sign in; its API answers 401. Another
-   * person's explainer is not found, as one that does not exist is
-   * not, so a name says nothing of whose it is.
+   * The viewer's pages and API, served here only while this Worker is
+   * the app (local development): each for the signed-in person's own
+   * explainers alone. A page asked for by a browser not signed in here
+   * goes to sign in; the API answers 401.
    */
   async #viewer(request: Request, url: URL): Promise<Response> {
     const p = url.pathname;
     const page = p === "/" || /^\/s\/[\w-]+\/?$/.test(p);
-    const api =
-      /^\/api\/sessions\/([\w-]+)(?:\/(live|assets\/(.+)|export\.html|export\.mp4|poster\.png))?$/.exec(
-        p,
-      );
-    const list = p === "/api/explainers";
-    if (!page && api === null && !list) {
+    if (!page && !ViewerApi.isApiPath(p)) {
       // The viewer's code and fonts, the same for everyone.
       return this.env.ASSETS.fetch(request);
     }
@@ -159,101 +164,128 @@ export class VizModeService extends WorkerEntrypoint<Env> {
       }
       throw new HttpError(401, "sign in to see this explainer");
     }
-    const s = studio(this.env, viewer);
-    await s.ensure(viewer);
+    if (!page) {
+      return ViewerApi.serve(
+        this.env,
+        viewer,
+        request,
+        this.env.VIZMODE_APP_ORIGIN,
+      );
+    }
     if (p === "/") {
-      // The latest with something to show: a conversation that has only
-      // connected has an explainer that is still empty.
-      const latest = (await s.explainers()).find((e) => e.beats > 0);
+      const latest = await ViewerApi.latest(this.env, viewer);
       if (latest === undefined) {
         throw new HttpError(404, "no explainers yet: commit a beat first");
       }
-      return Response.redirect(
-        new URL(`/s/${latest.storyId}`, url).toString(),
-        302,
-      );
+      return Response.redirect(new URL(`/s/${latest}`, url).toString(), 302);
     }
-    if (list) {
-      return json(await explainerList(s));
-    }
-    const storyId = page ? /^\/s\/([\w-]+)/.exec(p)![1]! : api![1]!;
-    if (!(await s.has(storyId))) {
+    if (
+      !(await ViewerApi.has(this.env, viewer, /^\/s\/([\w-]+)/.exec(p)![1]!))
+    ) {
       throw new HttpError(404, "no such explainer");
     }
-    if (page) {
-      const html = await this.env.ASSETS.fetch(
-        new URL("/viewer/index.html", url).toString(),
-      );
-      return new Response(html.body, {
-        status: html.status,
-        headers: {
-          "content-type": "text/html; charset=utf-8",
-          "cache-control": "no-cache",
-        },
-      });
-    }
-    const [, , part, key] = api!;
-    if (part === undefined) {
-      return json(await StoryClient.viewerState(this.env, { storyId }, viewer));
-    }
-    if (part === "live") {
-      // A cross-site page may open a WebSocket here, and its browser
-      // would send the cookie: only this origin's own pages may.
-      if (request.headers.get("origin") !== this.env.VIZMODE_ORIGIN) {
-        throw new HttpError(403, "a viewer's socket opens from its own page");
-      }
-      const inner = new Request(new URL("/live", url), request);
-      inner.headers.set(CALLER_HEADER, viewer.studioId);
-      return story(this.env, { storyId }).fetch(inner);
-    }
-    const ref = { storyId };
-    if (key !== undefined) {
-      // The explainer is the person's; the key must be the explainer's
-      // too, since R2 is keyed by content across everyone's (#77).
-      if (!(await StoryClient.holdsAsset(this.env, ref, viewer, key))) {
-        throw new HttpError(404, "no such asset");
-      }
-      return MediaR2.serveAsset(this.env.media, key);
-    }
-    if (part === "export.html") {
-      const exported = await StoryClient.exportPage(this.env, ref, viewer);
-      if (exported === null) {
-        throw new HttpError(404, "nothing to export yet: commit a beat first");
-      }
-      return ExportR2.servePage(this.env.media, ref);
-    }
-    if (part === "poster.png") {
-      if ((await StoryClient.poster(this.env, ref, viewer)) === null) {
-        throw new HttpError(404, "no poster yet: commit a beat first");
-      }
-      return PosterR2.servePoster(
-        this.env.media,
-        ref,
-        request.headers.get("if-none-match"),
-      );
-    }
-    throw new HttpError(501, VIDEO_UNAVAILABLE);
+    const html = await this.env.ASSETS.fetch(
+      new URL("/viewer/index.html", url).toString(),
+    );
+    return new Response(html.body, {
+      status: html.status,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-cache",
+      },
+    });
   }
 }
 
 /**
- * The person's explainers, newest first, each with its poster's address
- * once it has a beat to show. An explainer still empty is listed too,
- * since a conversation may be about to fill it.
+ * Whether this Worker is also the app, serving the viewer itself: in
+ * local development, until the web app serves it, the app's origin is
+ * this Worker's own. In production the app is vizmode.ai.
  */
-async function explainerList(
-  s: ReturnType<typeof studio>,
-): Promise<Record<string, unknown>[]> {
-  const explainers: unknown = await s.explainers();
-  return (explainers as Studio.ExplainerVal[]).map((e) => ({
-    id: e.storyId,
-    title: e.title,
-    beats: e.beats,
-    created: new Date(e.createdAt).toISOString(),
-    updated: new Date(e.updatedAt).toISOString(),
-    page: `/s/${e.storyId}`,
-    poster: e.beats > 0 ? `/api/sessions/${e.storyId}/poster.png` : null,
-  }));
+function servesViewer(env: Env): boolean {
+  return env.VIZMODE_APP_ORIGIN === env.VIZMODE_ORIGIN;
+}
+
+/**
+ * Everything on this host that is not MCP's, once the viewer lives on
+ * the app. A browser that came to the endpoint's address goes to the
+ * app's page about adding VizMode to an AI app, a page rather than a
+ * moved resource, hence 302. The viewer's old paths, its pages, API and
+ * sign-in, go to the same path and query on the app, permanently, so
+ * no link shared before the move breaks. The rest are static assets.
+ */
+function toApp(
+  env: Env,
+  request: Request,
+  url: URL,
+): Response | Promise<Response> {
+  const p = url.pathname;
+  if (p === "/") {
+    return Response.redirect(
+      new URL("/mcp", env.VIZMODE_APP_ORIGIN).toString(),
+      302,
+    );
+  }
+  if (/^\/(?:s|api|auth)(?:\/|$)/.test(p)) {
+    return new Response(null, {
+      status: 308,
+      headers: {
+        location: new URL(
+          `${p}${url.search}`,
+          env.VIZMODE_APP_ORIGIN,
+        ).toString(),
+      },
+    });
+  }
+  return env.ASSETS.fetch(request);
+}
+
+/**
+ * Whether a request to `/` is MCP's rather than a browser's. The root
+ * is MCP's endpoint, and the address a person may type into a browser
+ * by mistake instead of adding it to an AI app, and a browser
+ * asks for it only by GET (or HEAD), with no header MCP sends. So
+ * anything else is MCP's: every POST, the methods a client may use
+ * there (DELETE, an OPTIONS preflight) and those it may not, which the
+ * handler refuses as it always has; and a GET that names MCP, by
+ * accepting the event stream that a client's GET opens (Streamable
+ * HTTP requires it in the Accept header), by carrying a bearer token
+ * (a browser sends none of its own), or by carrying MCP's own session or
+ * protocol header.
+ */
+function speaksMcp(request: Request): boolean {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return true;
+  }
+  const h = request.headers;
+  return (
+    h.has("authorization") ||
+    h.has(SESSION_HEADER) ||
+    h.has("mcp-protocol-version") ||
+    /\btext\/event-stream\b/i.test(h.get("accept") ?? "")
+  );
+}
+
+/**
+ * Where MCP was until it moved to the root: a permanent redirect there,
+ * for a while, since a client may have been added with the old URL.
+ * 308 keeps the method and body, and a client follows it within the
+ * origin with its token: the MCP SDK does by its default redirect
+ * policy, and Claude Code 2.1.337 does on every request, GET, POST and
+ * all, without remembering it. The token it holds is for the old
+ * resource, so the root answers 401 and the client signs in again, for
+ * the new one. The body says what changed, for anyone who reads the
+ * response rather than following it.
+ */
+function moved(url: URL): Response {
+  const to = new URL(`/${url.search}`, url).toString();
+  return new Response(
+    `VizMode's MCP endpoint moved to ${url.origin}, with no /mcp; connect to it there.\n`,
+    {
+      status: 308,
+      headers: { location: to, "content-type": "text/plain; charset=utf-8" },
+    },
+  );
 }
 
 /**
@@ -287,7 +319,7 @@ async function mcp(
   if (!ctx.auth.scope.includes(SCOPE)) {
     return insufficientScope(ctx.auth, [SCOPE]);
   }
-  if (new URL(request.url).pathname !== "/mcp") {
+  if (new URL(request.url).pathname !== "/") {
     return new Response("Not found.", { status: 404 });
   }
   if (request.method !== "POST") {
@@ -352,10 +384,12 @@ async function mcp(
   console.log(
     `vizmode mcp ${message?.method ?? "?"} ${named === undefined ? "" : `named ${named} `}studio ${ref.studioId} story ${storyId}`,
   );
+  // The story's own route for MCP, inside the object; not a public path.
   const inner = new Request(new URL("/mcp", request.url), request);
   inner.headers.delete("authorization");
   inner.headers.set(CALLER_HEADER, ref.studioId);
-  inner.headers.set(ORIGIN_HEADER, env.VIZMODE_ORIGIN);
+  // Viewer and export links in its answers point at the app.
+  inner.headers.set(ORIGIN_HEADER, env.VIZMODE_APP_ORIGIN);
   inner.headers.set(VIEWS_HEADER, rendersViews ? "1" : "0");
   const answer = await story(env, { storyId }).fetch(inner);
   if (!initializing || conversationId === undefined || !answer.ok) {

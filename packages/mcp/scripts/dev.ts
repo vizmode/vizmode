@@ -4,7 +4,8 @@
  * wrangler's dev registry, so this Worker's service binding reaches
  * vizmode-auth's RPC. Two processes rather than one `wrangler dev -c …
  * -c …`, because one exposes only its first Worker, and the browser
- * must reach both: one serves the viewer and MCP, the other sign-in.
+ * must reach both: one serves MCP (and, until the web app does, the
+ * viewer), the other sign-in.
  *
  * VIZMODE_MCP_PORT and VIZMODE_AUTH_PORT move them, and each Worker is
  * told the other's origin to match. Arguments are passed on to both
@@ -23,6 +24,10 @@ const mcpPort = process.env["VIZMODE_MCP_PORT"] ?? "8787";
 const authPort = process.env["VIZMODE_AUTH_PORT"] ?? "8788";
 const mcpOrigin = `http://localhost:${mcpPort}`;
 const issuer = `http://localhost:${authPort}`;
+// Where viewer links point: this Worker itself, which serves the viewer
+// until the web app does; VIZMODE_APP_ORIGIN names the app's dev server
+// once it serves it.
+const appOrigin = process.env["VIZMODE_APP_ORIGIN"] ?? mcpOrigin;
 
 const children: ChildProcess[] = [];
 
@@ -69,6 +74,7 @@ const vars = [
     `VIZMODE_ISSUER:${issuer}`,
     `VIZMODE_MCP_ORIGIN:${mcpOrigin}`,
     `VIZMODE_ORIGIN:${mcpOrigin}`,
+    `VIZMODE_APP_ORIGIN:${appOrigin}`,
     // Opens vizmode-auth's stand-in sign-in, which no committed config
     // does, so that no config wrangler could deploy carries it.
     "VIZMODE_STANDIN:1",
@@ -95,4 +101,6 @@ await run("mcp", mcpDir, [
   mcpPort,
   ...vars,
 ]);
-console.log(`vizmode: MCP at ${mcpOrigin}/mcp, sign-in at ${issuer}`);
+console.log(
+  `vizmode: MCP at ${mcpOrigin}, stories at ${appOrigin}, sign-in at ${issuer}`,
+);

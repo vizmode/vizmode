@@ -1,6 +1,6 @@
 /**
  * An MCP client that signs in as Claude Code does, with the MCP SDK's
- * own OAuth support: the 401 from /mcp, protected-resource and
+ * own OAuth support: the 401 from the endpoint, protected-resource and
  * authorization-server discovery, a client known by its metadata
  * document or registered dynamically, PKCE, the resource indicator,
  * and the code exchange. Where Claude Code opens a browser, this one
@@ -126,9 +126,9 @@ export class TestOAuthProvider implements OAuthClientProvider {
 }
 
 /**
- * Connects, signing in when /mcp asks: the first connect fails with
- * the SDK's UnauthorizedError once the browser has the code, the code
- * is exchanged, and the second connect goes through.
+ * Connects, signing in when the endpoint asks: the first connect fails
+ * with the SDK's UnauthorizedError once the browser has the code, the
+ * code is exchanged, and the second connect goes through.
  */
 export async function connectSignedIn(
   mcpUrl: URL,
@@ -141,9 +141,22 @@ export async function connectSignedIn(
   },
 ): Promise<{ client: Client; provider: TestOAuthProvider }> {
   const provider = o.provider ?? new TestOAuthProvider(o);
+  const given = o.fetch;
+  // The client runs where its browser does, so it calls from the
+  // browser's address, as Cloudflare would report it: the Workers'
+  // per-address limits then count each test's client apart, as they
+  // count real people's.
+  const fetch =
+    given === undefined
+      ? undefined
+      : (input: string | URL, init?: RequestInit) => {
+          const headers = new Headers(init?.headers);
+          headers.set("cf-connecting-ip", o.browser.address);
+          return given(input, { ...init, headers });
+        };
   const options = {
     authProvider: provider,
-    ...(o.fetch === undefined ? {} : { fetch: o.fetch }),
+    ...(fetch === undefined ? {} : { fetch }),
   };
   const make = () =>
     new Client(

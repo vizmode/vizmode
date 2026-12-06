@@ -42,6 +42,7 @@ import {
   problems,
   readAll,
   readConfig,
+  resourceMetadataUrl,
   routesOf,
   varOf,
 } from "./production.ts";
@@ -357,7 +358,7 @@ for (const w of WORKERS) {
 }
 // The copies are what wrangler reads, so they are what is checked.
 const copies = readAll(DEPLOY_CONFIG);
-const copyProblems = problems(copies);
+const copyProblems = problems(copies, { deployCopy: true });
 if (copyProblems.length > 0) {
   fail(copyProblems);
 }
@@ -450,7 +451,7 @@ const origin = varOf(copies["vizmode-mcp"]!.production, "VIZMODE_ORIGIN");
 console.log("\nChecking the endpoints:");
 for (const url of [
   `${issuer ?? ""}/.well-known/oauth-authorization-server`,
-  `${origin ?? ""}/.well-known/oauth-protected-resource/mcp`,
+  ...(origin === undefined ? [] : [resourceMetadataUrl(origin)]),
 ]) {
   console.log(`  ${url}: ${await probe(url, 12)}`);
 }

@@ -17,7 +17,7 @@ export interface Env {
 
   /** The issuer, an origin, whose routes are all this Worker's. */
   readonly VIZMODE_ISSUER: string;
-  /** vizmode-mcp's origin: its /mcp is the resource, its viewer signs in here. */
+  /** vizmode-mcp's origin: the resource itself, whose viewer signs in here. */
   readonly VIZMODE_MCP_ORIGIN: string;
   /** "1" offers the stand-in provider, in local development only (standin/). */
   readonly VIZMODE_STANDIN?: string;
