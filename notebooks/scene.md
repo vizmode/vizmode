@@ -458,3 +458,20 @@ Merged `1e48f35`, `48ffd51` and `08b36e4`:
 **Replay:** identical. Hosted parity has 0 engine mismatches.
 
 I looked at the heat field diffusing in both themes, the exported page's Sources menu in light, and the child telling. 1018 unit tests passed.
+
+### Folding and growth merged (2026-12-06)
+
+Merged `43220c1`, after one round of review.
+- **#51, Sheet:** a sheet of paper folded the way a diagram gives the folds.
+  - **Writing folds:** `line` or `bring` with `side`, `kind` (valley, mountain, reverse), `angle` and `layers` (all, a count, a flap, the stack); folds made together; turns. One `step` param plays the sequence.
+  - **Tears refused:** the check refuses folds that would tear the paper, and it found the session's hand-built crane physically torn twice (its kite folds moved one layer of a two-layer flap, and its wing hinge ran through the body).
+  - **Bending:** facets bend while a compound step collapses, instead of floating apart.
+  - **Diagram mode:** dashed valleys, dash-dotted mountains, and arrows.
+  - **The crane:** the 470-line hand-built Crane becomes 47 folds.
+- **#55, Stem:** growing plants, with `bend`, `ribbon` and `hairs` helpers measured along length.
+  - **Growth:** grows at its tip, as a root does, or as a whole (`"growth": "whole"`), so a shoot's hook stays at the tip.
+  - **Hairs:** keep their keys as it grows.
+
+**Sent back once.** The finished crane's layers fanned visibly apart. The cause was a layer gap of 0.4% of the paper, multiplied by packing whole facets above the thickest stack beneath them: the neck was 16 layers over 0.43 units. At 0.1% the neck spans 0.11 and reads as one folded thickness. There is no z-fighting at 2.5× from four angles, and a test pins the gap.
+
+**Results:** I looked at the crane before and after against the hand-built one, its orbit, the waterbomb film and the seedling. Orbiting costs about 2.4 ms a frame. Replay is identical. 1057 unit tests passed.

@@ -23,12 +23,17 @@ void suite("guides", () => {
       guideText("code", STANDARD_COMPONENTS),
       /Code\(source: string/,
     );
+    assert.match(
+      guideText("figures", STANDARD_COMPONENTS),
+      /Stem\(from=\[0,0\], heading=90/,
+    );
     const threeD = guideText("3d", STANDARD_COMPONENTS);
     for (const name of [
       "Surface(f: string",
       "Points(n=24",
       "Axes3D(length=2",
       "Mesh(",
+      "Sheet(size=4",
       "Strands(strands:",
     ]) {
       assert.ok(threeD.includes(name), `the 3d guide carries ${name}`);

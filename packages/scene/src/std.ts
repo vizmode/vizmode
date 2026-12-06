@@ -30,6 +30,9 @@ import { Axes3D, Points, Surface, camera3d } from "./three.ts";
 import { Mesh } from "./mesh.ts";
 import { Strands } from "./strands.ts";
 import { Belt } from "./belt.ts";
+import { Sheet } from "./sheet.ts";
+import { clip, reflect, rotateAbout } from "./origami.ts";
+import { Stem, bend, hairs, ribbon } from "./growth.ts";
 import { Tone } from "./tone.ts";
 import { component, niceStep, setStandardLibrary, z } from "./component.ts";
 import {
@@ -2835,6 +2838,8 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Mesh", Mesh],
   ["Strands", Strands],
   ["Belt", Belt],
+  ["Sheet", Sheet],
+  ["Stem", Stem],
   ["Slider", Slider],
   ["Toggle", Toggle],
   ["Tone", Tone],
@@ -2915,6 +2920,12 @@ export const VIZMODE_MODULE = Object.freeze({
   echoes,
   particles,
   raster,
+  clip,
+  reflect,
+  rotateAbout,
+  bend,
+  ribbon,
+  hairs,
   palette: PALETTE,
   paths: Object.freeze({ ...P }),
 });
