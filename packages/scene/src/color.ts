@@ -58,6 +58,14 @@ export const PALETTE: Readonly<Record<string, string>> = {
   "purple-dark": "#6e52a8",
 };
 
+/**
+ * Colors already parsed. A shaded solid hands the renderer hundreds of
+ * colors a frame, drawn from a few dozen shades, and parsing each anew
+ * was the largest cost of drawing one.
+ */
+const parsed = new Map<string, RGBA>();
+const PARSED_KEPT = 4096;
+
 /** The default color of text, math and strokes. */
 export const INK: RGBA = parseColor(PALETTE.ink!);
 
@@ -66,6 +74,18 @@ export const INK: RGBA = parseColor(PALETTE.ink!);
  * `rgb()`/`rgba()`. Throws a message naming the bad value.
  */
 export function parseColor(value: string): RGBA {
+  let known = parsed.get(value);
+  if (known === undefined) {
+    known = parseAnew(value);
+    if (parsed.size >= PARSED_KEPT) {
+      parsed.clear();
+    }
+    parsed.set(value, known);
+  }
+  return known;
+}
+
+function parseAnew(value: string): RGBA {
   const named = PALETTE[value];
   const s = (named ?? value).trim();
   let m = /^#([0-9a-f]{3,8})$/i.exec(s);

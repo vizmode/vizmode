@@ -49,6 +49,23 @@ export function paintFor(mark: Mark, look: Look): (c: RGBA) => RGBA {
 }
 
 /**
+ * True when a mark's only effects are linear or radial gradients in its
+ * fill or stroke: one path, painted by gradients a renderer can keep
+ * and update in place, rather than rewrite as markup every frame. A
+ * shaded solid has hundreds of these, and they turn with every frame.
+ */
+export function gradientsOnly(m: Mark): boolean {
+  return (
+    !(m.blur !== undefined && m.blur > 0) &&
+    !(m.glow !== undefined && m.glow > 0) &&
+    m.blend === undefined &&
+    m.image === undefined &&
+    m.fillGradient?.kind !== "along" &&
+    m.strokeGradient?.kind !== "along"
+  );
+}
+
+/**
  * A blur's or glow's standard deviation, as a share of the reach the
  * author gives: a Gaussian falls to an eighth of its peak at two
  * deviations, which reads as where its edge fades out.
@@ -295,7 +312,7 @@ function paint(
 }
 
 /** The share of a gradient's own alpha a mark's paint now shows. */
-function alphaScale(flat: RGBA, stops: readonly Stop[]): number {
+export function alphaScale(flat: RGBA, stops: readonly Stop[]): number {
   const mean = meanColor(stops)[3];
   return mean <= 1e-6 ? 0 : flat[3] / mean;
 }

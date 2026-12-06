@@ -3,11 +3,21 @@
  * node from frame to frame, and only attributes that changed are set.
  */
 
-import type { Clip, Look, Mark, Matrix, RGBA, View } from "@vizmode/scene";
+import type {
+  Clip,
+  Look,
+  Mark,
+  MarkGradient,
+  Matrix,
+  RGBA,
+  View,
+} from "@vizmode/scene";
 import {
   FRAME_HEIGHT,
   FRAME_WIDTH,
+  alphaScale,
   effectToSvg,
+  gradientsOnly,
   formatColor,
   hasEffects,
   multiply,
@@ -45,6 +55,11 @@ export class Renderer {
    * ids, and the markup last written into it.
    */
   readonly #effects = new WeakMap<SVGElement, { id: string; svg: string }>();
+  /**
+   * Gradient elements by the mark and paint they serve, "key#fill" or
+   * "key#stroke", for marks painted by gradients alone.
+   */
+  readonly #gradients = new Map<string, SVGGradientElement>();
   #order: string[] = [];
   #width = 0;
   #height = 0;
@@ -147,6 +162,7 @@ export class Renderer {
     const seen = new Set<string>();
     const order: string[] = [];
     const clips = new FrameClips();
+    const gradients = new Set<string>();
     for (const mark of marks) {
       if (mark.opacity <= 0.001 || seen.has(mark.key)) {
         continue;
@@ -170,7 +186,7 @@ export class Renderer {
         continue;
       }
       const zoom = mark.fixed ? 1 : view.zoom;
-      if (hasEffects(mark)) {
+      if (hasEffects(mark) && !gradientsOnly(mark)) {
         // Drawn by the same writer as server frames, so the two agree.
         const el = this.#element(mark.key, "effects");
         const state = this.#effects.get(el)!;
@@ -195,10 +211,42 @@ export class Renderer {
       this.#set(
         el,
         "fill",
-        mark.fill === null ? "none" : this.#paint(mark.fill, mark.trueColor),
+        mark.fill === null
+          ? "none"
+          : mark.fillGradient === undefined
+            ? this.#paint(mark.fill, mark.trueColor)
+            : this.#gradient(
+                `${mark.key}#fill`,
+                mark.fill,
+                mark.fillGradient,
+                m,
+                mark.trueColor,
+                gradients,
+              ),
       );
       if (mark.stroke !== null && mark.width > 0) {
-        this.#set(el, "stroke", this.#paint(mark.stroke, mark.trueColor));
+        this.#set(
+          el,
+          "stroke",
+          mark.strokeGradient === undefined
+            ? this.#paint(mark.stroke, mark.trueColor)
+            : mark.fill !== null &&
+                sameGradient(
+                  mark.fill,
+                  mark.fillGradient,
+                  mark.stroke,
+                  mark.strokeGradient,
+                )
+              ? el.getAttribute("fill")!
+              : this.#gradient(
+                  `${mark.key}#stroke`,
+                  mark.stroke,
+                  mark.strokeGradient,
+                  m,
+                  mark.trueColor,
+                  gradients,
+                ),
+        );
         this.#set(el, "stroke-width", (mark.width * px * zoom).toFixed(2));
         this.#set(el, "stroke-linecap", mark.cap);
         this.#set(el, "stroke-linejoin", mark.join);
@@ -229,6 +277,12 @@ export class Renderer {
       if (!clips.slots.has(slot)) {
         el.remove();
         this.#clips.delete(slot);
+      }
+    }
+    for (const [slot, el] of this.#gradients) {
+      if (!gradients.has(slot)) {
+        el.remove();
+        this.#gradients.delete(slot);
       }
     }
     // Re-append only when the draw order changed.
@@ -273,6 +327,74 @@ export class Renderer {
     }
     this.#nodes.set(key, el);
     return el;
+  }
+
+  /**
+   * The paint of a fill or stroke by a linear or radial gradient: a
+   * gradient element kept for the mark from frame to frame, whose
+   * attributes and stops change in place, as the server's writer
+   * (effectToSvg) would write them.
+   */
+  #gradient(
+    slot: string,
+    flat: RGBA,
+    g: MarkGradient,
+    m: Matrix,
+    trueColor: boolean | undefined,
+    used: Set<string>,
+  ): string {
+    if (g.kind === "along") {
+      return this.#paint(flat, trueColor);
+    }
+    const tag = g.kind === "linear" ? "linearGradient" : "radialGradient";
+    let el = this.#gradients.get(slot);
+    if (el === undefined || el.tagName !== tag) {
+      el?.remove();
+      el = document.createElementNS(SVG, tag) as SVGGradientElement;
+      el.id = `${this.#prefix}g${this.#made++}`;
+      el.setAttribute("gradientUnits", "userSpaceOnUse");
+      this.#attrs.set(el, new Map());
+      this.#defs.appendChild(el);
+      this.#gradients.set(slot, el);
+    }
+    used.add(slot);
+    const t = multiply(m, g.matrix);
+    this.#set(
+      el,
+      "gradientTransform",
+      `matrix(${t.map((v) => v.toFixed(5)).join(" ")})`,
+    );
+    const num = (v: number) => v.toFixed(5);
+    if (g.kind === "linear") {
+      this.#set(el, "x1", num(g.from[0]));
+      this.#set(el, "y1", num(g.from[1]));
+      this.#set(el, "x2", num(g.to[0]));
+      this.#set(el, "y2", num(g.to[1]));
+    } else {
+      this.#set(el, "cx", num(g.center[0]));
+      this.#set(el, "cy", num(g.center[1]));
+      this.#set(el, "r", num(g.radius));
+      this.#set(el, "fx", num(g.focus[0]));
+      this.#set(el, "fy", num(g.focus[1]));
+    }
+    const k = alphaScale(flat, g.stops);
+    while (el.childElementCount > g.stops.length) {
+      el.lastElementChild!.remove();
+    }
+    while (el.childElementCount < g.stops.length) {
+      const stop = document.createElementNS(SVG, "stop");
+      this.#attrs.set(stop, new Map());
+      el.appendChild(stop);
+    }
+    g.stops.forEach((s, i) => {
+      const stop = el.children[i] as SVGElement;
+      const c = this.#paint([s.color[0], s.color[1], s.color[2], 1], trueColor);
+      this.#set(stop, "offset", num(s.offset));
+      this.#set(stop, "stop-color", c);
+      const a = Math.max(0, Math.min(1, s.color[3] * k));
+      this.#set(stop, "stop-opacity", a < 1 ? a.toFixed(3) : "1");
+    });
+    return `url(#${el.id})`;
   }
 
   /**
@@ -371,6 +493,44 @@ export class Renderer {
       el.setAttribute(name, value);
     }
   }
+}
+
+/**
+ * Whether a fill and a stroke are painted by the same gradient, as a
+ * shaded face's are, its stroke hiding the seam with its neighbors: then
+ * one gradient element serves both, which halves the work of a frame.
+ */
+function sameGradient(
+  fill: RGBA,
+  a: MarkGradient | undefined,
+  stroke: RGBA,
+  b: MarkGradient,
+): boolean {
+  if (a === undefined || a.kind !== b.kind || fill[3] !== stroke[3]) {
+    return false;
+  }
+  if (a.kind === "along" || b.kind === "along") {
+    return false;
+  }
+  const same = (x: readonly number[], y: readonly number[]) =>
+    x.length === y.length && x.every((v, i) => v === y[i]);
+  if (
+    !same(a.matrix, b.matrix) ||
+    a.stops.length !== b.stops.length ||
+    !a.stops.every(
+      (s, i) =>
+        s.offset === b.stops[i]!.offset && same(s.color, b.stops[i]!.color),
+    )
+  ) {
+    return false;
+  }
+  return a.kind === "linear" && b.kind === "linear"
+    ? same(a.from, b.from) && same(a.to, b.to)
+    : a.kind === "radial" &&
+        b.kind === "radial" &&
+        a.radius === b.radius &&
+        same(a.center, b.center) &&
+        same(a.focus, b.focus);
 }
 
 /** The clips one frame used, so the ones it did not are taken away. */

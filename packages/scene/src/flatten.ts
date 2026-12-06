@@ -123,6 +123,12 @@ interface Inherited {
   readonly blur: number;
   readonly glow: number;
   readonly blend: "screen" | undefined;
+  /**
+   * The depth of the nearest element above, or the element itself,
+   * that gives one: how far its marks are, for nodes that share a 3D
+   * space and are drawn by depth together.
+   */
+  readonly depth: number | undefined;
 }
 
 const ROOT_STYLE: Inherited = {
@@ -139,10 +145,13 @@ const ROOT_STYLE: Inherited = {
   blur: 0,
   glow: 0,
   blend: undefined,
+  depth: undefined,
 };
 
 export interface FlattenEnv {
   readonly library: Library;
+  /** The 3D space the node shares with others; see `RenderContext.space`. */
+  readonly space?: string;
   readonly shaper: Shaper;
   readonly params: Readonly<Record<string, Value>>;
   readonly paramDefs: Readonly<Record<string, ParamDef>>;
@@ -234,15 +243,17 @@ export function flatten(
       if (comp === undefined) {
         throw new RenderError(`uses unknown component "${el.component}"`);
       }
-      const style =
+      const style = withDepth(
         el.opacity === undefined
           ? inherited
-          : { ...inherited, opacity: inherited.opacity * el.opacity };
+          : { ...inherited, opacity: inherited.opacity * el.opacity },
+        el.depth,
+      );
       const elements = renderComponent(comp, el.component, el.props, node, env);
       walkList(elements, keyPath, m, style, depth + 1);
       return;
     }
-    const style = inherit(inherited, el, m);
+    const style = withDepth(inherit(inherited, el, m), el.depth);
     switch (el.kind) {
       case "group": {
         if (el.clip === undefined) {
@@ -304,6 +315,7 @@ export function flatten(
           cap: style.cap,
           join: style.join,
           fixed: env.fixed,
+          ...depthOf(style),
           ...(style.trueColor ? { trueColor: true } : {}),
           ...(style.clip === undefined ? {} : { clip: style.clip }),
           ...(filled.gradient === undefined
@@ -344,6 +356,7 @@ export function flatten(
           cap: style.cap,
           join: style.join,
           fixed: env.fixed,
+          ...depthOf(style),
           trueColor: true,
           image: el.asset,
           ...(style.clip === undefined ? {} : { clip: style.clip }),
@@ -406,6 +419,7 @@ export function flatten(
               cap: "round",
               join: "round",
               fixed: env.fixed,
+              ...depthOf(style),
               halo: true,
               ...(style.clip === undefined ? {} : { clip: style.clip }),
             });
@@ -445,6 +459,7 @@ export function flatten(
             glyph: g.text,
             textSize,
             fixed: env.fixed,
+            ...depthOf(style),
             ...(style.trueColor ? { trueColor: true } : {}),
             ...(style.clip === undefined ? {} : { clip: style.clip }),
             ...(own !== undefined || filled.gradient === undefined
@@ -469,6 +484,7 @@ export function flatten(
               cap: "butt",
               join: style.join,
               fixed: env.fixed,
+              ...depthOf(style),
               ...(style.trueColor ? { trueColor: true } : {}),
               ...(style.clip === undefined ? {} : { clip: style.clip }),
               ...(filled.gradient === undefined
@@ -658,6 +674,7 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     get zoom() {
       return env.zoom?.() ?? 1;
     },
+    ...(env.space === undefined ? {} : { space: env.space }),
     paramDef: (name: string) => env.paramDefs[name],
     nodeInfo: (id: string) => env.nodes.get(id),
     shapeOf: (name: string) => env.shapeOf?.(name),
@@ -803,6 +820,18 @@ function effects(style: Inherited): {
   };
 }
 
+/** The style with the element's depth, if it gives one. */
+function withDepth(style: Inherited, depth: unknown): Inherited {
+  return typeof depth === "number" && Number.isFinite(depth)
+    ? { ...style, depth }
+    : style;
+}
+
+/** A mark's depth, for the marks that have one. */
+function depthOf(style: Inherited): { depth?: number } {
+  return style.depth === undefined ? {} : { depth: style.depth };
+}
+
 function inherit(parent: Inherited, s: Style, m: Matrix): Inherited {
   const blend = blendOf(s.blend);
   return {
@@ -820,6 +849,7 @@ function inherit(parent: Inherited, s: Style, m: Matrix): Inherited {
       oneOf(s.join, JOINS, "join", "how a stroke turns its corners") ??
       parent.join,
     clip: parent.clip,
+    depth: parent.depth,
     trueColor: s.trueColor ?? parent.trueColor,
     blur:
       s.blur === undefined
