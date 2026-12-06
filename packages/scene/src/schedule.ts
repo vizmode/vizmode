@@ -339,6 +339,8 @@ function wordTime(
  * Builds a line's timing from a speech service's character alignment.
  * The alignment's characters follow the text as spoken. Where they do
  * not match the text one for one, offsets are scaled proportionally.
+ * The timing has a start for each UTF-16 unit, as word offsets count;
+ * a character the service times as one, past the BMP, is two units.
  */
 export function timingFromAlignment(
   text: string,
@@ -350,10 +352,17 @@ export function timingFromAlignment(
 ): LineTiming {
   const duration = alignment.ends.at(-1) ?? 0;
   if (alignment.chars.join("") === text) {
-    return { starts: alignment.starts, duration };
+    if (alignment.chars.length === text.length) {
+      return { starts: alignment.starts, duration };
+    }
+    const starts = alignment.chars.flatMap((c, k) =>
+      Array.from({ length: c.length }, () => alignment.starts[k] ?? 0),
+    );
+    return { starts, duration };
   }
   const n = alignment.starts.length;
-  const starts = [...text].map(
+  const starts = Array.from(
+    { length: text.length },
     (_, i) =>
       alignment.starts[Math.min(n - 1, Math.floor((i / text.length) * n))] ?? 0,
   );

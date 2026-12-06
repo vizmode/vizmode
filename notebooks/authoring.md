@@ -326,3 +326,15 @@ The option that chooses between the two covers both cases now, so it is renamed 
 - Two tests, which fail without the change.
 - A scan of all 170 committed beats, validated both as new and as rechecks, found none with such an error, so no existing story changes.
 - 945 unit tests passed.
+
+## Lint at zero, and two text bugs it found (2026-12-06)
+
+Merged `58a8145`, which fixes all 44 oxlint warnings in code, with no rule changed and two inline disables. Both disables are where the browser tests patch `AudioBufferSourceNode.prototype.start`, which no subclass can reach. Two of the warnings were real bugs:
+- **Code columns.** A Code panel counted columns in code points, but the monospace font draws one grapheme per cell. So a combining accent or a variation selector pushed every later token on its line one column right, along with its emphasis box, anchors and parts. Columns are now graphemes (`Intl.Segmenter`), and ASCII is still counted by length.
+- **Narration timing.** `timingFromAlignment` kept one start per code point, while word offsets count UTF-16 units. So a character beyond the BMP (𝔽) made every later word start one character late.
+
+**Tests:** both fixes have tests that fail on the old code.
+
+**Replay:** identical verdicts and byte-identical pictures. No stored beat has text where the units disagree.
+
+**On merge:** the audience group's new test brought two more warnings, which I fixed the same way. Lint prints none. 1020 unit tests and 21 browser tests passed.

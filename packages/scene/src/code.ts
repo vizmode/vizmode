@@ -292,6 +292,20 @@ interface Placed {
   readonly kind: Kind;
 }
 
+const GRAPHEMES = new Intl.Segmenter();
+
+/**
+ * How many columns text takes in the monospace grid: one a grapheme
+ * cluster, as it is drawn. A letter and its combining accent, or a
+ * sign and its emoji variation selector, are two code points in one
+ * cell.
+ */
+function columns(text: string): number {
+  return /^[\x20-\x7e]*$/.test(text)
+    ? text.length
+    : [...GRAPHEMES.segment(text)].length;
+}
+
 /** Tokens split into lines, multi-line tokens broken at each newline. */
 function layout(tokens: readonly Token[]): {
   placed: Placed[];
@@ -312,7 +326,7 @@ function layout(tokens: readonly Token[]): {
       if (part !== "" && t.kind !== "space") {
         placed.push({ line, col, text: part, kind: t.kind });
       }
-      col += [...part].length;
+      col += columns(part);
       if (t.kind !== "space") {
         widths[line] = col;
       }
@@ -542,7 +556,7 @@ export const Code = component({
       last = t.line;
       const tb: Box = {
         x0: t.col * g.cw,
-        x1: (t.col + [...t.text].length) * g.cw,
+        x1: (t.col + columns(t.text)) * g.cw,
         y0: -t.line * g.lh - g.lh / 2,
         y1: -t.line * g.lh + g.lh / 2,
       };
@@ -592,7 +606,7 @@ export const Code = component({
         !RESERVED.has(t.text)
       ) {
         out[t.text] = [
-          (t.col + [...t.text].length / 2) * g.cw,
+          (t.col + columns(t.text) / 2) * g.cw,
           -t.line * g.lh + g.lh / 2,
         ];
       }
@@ -620,7 +634,7 @@ export const Code = component({
         out[t.text] = [
           t.col * g.cw - 0.04,
           -t.line * g.lh - g.lh / 2,
-          (t.col + [...t.text].length) * g.cw + 0.04,
+          (t.col + columns(t.text)) * g.cw + 0.04,
           -t.line * g.lh + g.lh / 2,
         ];
       }
@@ -950,7 +964,7 @@ function target(
     if (t.text === name && ++seen === nth) {
       return {
         x0: t.col * g.cw,
-        x1: (t.col + [...t.text].length) * g.cw,
+        x1: (t.col + columns(t.text)) * g.cw,
         y0: -t.line * g.lh - g.lh / 2,
         y1: -t.line * g.lh + g.lh / 2,
       };
@@ -981,7 +995,9 @@ function missingToken(token: string, g: Geometry): string | null {
   const inside = every.flatMap((t) => {
     const m =
       t.kind === "string" || t.kind === "comment" ? word.exec(t.text) : null;
-    return m === null ? [] : [{ t, at: m.index + m[1]!.length }];
+    return m === null
+      ? []
+      : [{ t, at: columns(t.text.slice(0, m.index + m[1]!.length)) }];
   });
   const names = [
     ...new Set(
@@ -1001,7 +1017,7 @@ function missingToken(token: string, g: Geometry): string | null {
   const where =
     first === undefined
       ? ""
-      : `, but ${uses === 0 ? "it appears" : "its other uses appear"} only inside a ${first.t.kind}, which is one token; to mark it there, use {"range": "l${first.t.line + g.first}:${from}-${from + Array.from(name).length - 1}"}`;
+      : `, but ${uses === 0 ? "it appears" : "its other uses appear"} only inside a ${first.t.kind}, which is one token; to mark it there, use {"range": "l${first.t.line + g.first}:${from}-${from + columns(name) - 1}"}`;
   const count =
     uses === 0
       ? `"${name}" is not a token of the code`

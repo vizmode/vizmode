@@ -59,14 +59,15 @@ void suite("schedule", () => {
 
   void test("uses real audio timing once it arrives, moving the words", () => {
     const text = "A ball rolls into the gap.";
-    const starts = [...text].map((_, i) => i * 0.1);
+    const chars = Array.from(text);
+    const starts = chars.map((_, i) => i * 0.1);
     const s = schedule(
       folded,
       new Map([
         [
           "l2",
           timingFromAlignment(text, {
-            chars: [...text],
+            chars,
             starts,
             ends: starts.map((t) => t + 0.1),
           }),
@@ -78,6 +79,26 @@ void suite("schedule", () => {
     near(l2.end - l2.start, text.length * 0.1);
     // "ball" starts at character 2.
     near(l2.words[1]! - l2.start, 0.2);
+  });
+
+  void test("times words after a character past the BMP where the voice says them", () => {
+    // The service times 𝔽 as one character; the text holds it as two
+    // UTF-16 units, as word offsets count.
+    const text = "𝔽 is a field.";
+    const chars = Array.from(text);
+    const starts = chars.map((_, i) => i * 0.1);
+    const ends = starts.map((t) => t + 0.1);
+    const at = (word: string) => text.indexOf(word);
+    const exact = timingFromAlignment(text, { chars, starts, ends });
+    assert.equal(exact.starts.length, text.length);
+    near(exact.starts[at("field")]!, 0.7);
+    // Spoken differently, the times spread over every unit of the text.
+    const spread = timingFromAlignment(text, {
+      chars: ["F", ...chars.slice(1)],
+      starts,
+      ends,
+    });
+    assert.equal(spread.starts.length, text.length);
   });
 
   void test("staggers a list evenly, each item its own share of the time", () => {

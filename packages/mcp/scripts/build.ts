@@ -104,16 +104,10 @@ async function isolate(
  * without the u flag. The parity suite checks that nothing changed.
  */
 function asciiOnly(code: string): string {
-  return code.replace(/[^\x00-\x7f]/gu, (c) =>
-    [...c]
-      .flatMap((ch) => {
-        const cp = ch.codePointAt(0)!;
-        return cp > 0xffff
-          ? [0xd800 + ((cp - 0x10000) >> 10), 0xdc00 + ((cp - 0x10000) & 0x3ff)]
-          : [cp];
-      })
-      .map((u) => `\\u${u.toString(16).padStart(4, "0")}`)
-      .join(""),
+  // Unit by unit: a character past the BMP becomes its surrogate pair.
+  return code.replace(
+    /[^\x00-\x7f]/g,
+    (u) => `\\u${u.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
 }
 

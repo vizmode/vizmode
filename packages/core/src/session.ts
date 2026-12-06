@@ -734,12 +734,15 @@ export class Session {
    * leaves memory, so the check or beat it followed still answers.
    */
   async #storePending(before: string): Promise<void> {
-    const save = this.host.store.savePending;
-    if (save === undefined || JSON.stringify(this.#pending) === before) {
+    const store = this.host.store;
+    if (
+      store.savePending === undefined ||
+      JSON.stringify(this.#pending) === before
+    ) {
       return;
     }
     try {
-      await save.call(this.host.store, { ...this.#pending });
+      await store.savePending({ ...this.#pending });
     } catch (err) {
       this.host.log?.(`pending components were not stored: ${String(err)}`);
     }

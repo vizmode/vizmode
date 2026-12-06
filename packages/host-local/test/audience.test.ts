@@ -21,7 +21,8 @@ class Recorder implements TTSProvider {
     context: { previous?: string; next?: string; speed?: number },
   ): Promise<Speech> {
     this.speeds.push(context.speed);
-    const chars = [...text];
+    // One entry per code point, as the voice service times characters.
+    const chars = Array.from(text);
     return Promise.resolve({
       audio: new Uint8Array([1, 2, 3]),
       type: "audio/mpeg",
@@ -104,7 +105,10 @@ void suite("a story's audience", () => {
     await s.speech("b1");
     await s.speech("b2");
     // b1 is spoken again at the child's pace, under a key of its own.
-    assert.deepEqual(tts.speeds.slice(1).sort(), [0.85, 0.85]);
+    assert.deepEqual(
+      tts.speeds.slice(1).sort((x, y) => (x ?? 0) - (y ?? 0)),
+      [0.85, 0.85],
+    );
     assert.equal(s.record.beats[0]!.audience, "child");
     assert.notEqual(s.record.beats[0]!.lines[0]!.audio, before);
     // Views are told every beat is now told to a child.

@@ -28,7 +28,10 @@ function errors(f: Frame): string[] {
 
 function mark(f: Frame, key: string): Mark {
   const m = f.marks.find((x) => x.key === key);
-  assert.ok(m !== undefined, `no ${key}; have ${f.marks.map((x) => x.key)}`);
+  assert.ok(
+    m !== undefined,
+    `no ${key}; have ${f.marks.map((x) => x.key).join(", ")}`,
+  );
   return m;
 }
 

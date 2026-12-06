@@ -118,15 +118,14 @@ function autoplayPolicy(): void {
   for (const kind of ["pointerdown", "keydown"]) {
     window.addEventListener(kind, () => (gestured = true), true);
   }
-  const Base = window.AudioContext;
-  const resume = Base.prototype.resume;
-  Base.prototype.resume = function (this: AudioContext) {
-    return gestured ? resume.call(this) : Promise.resolve();
-  };
-  window.AudioContext = class extends Base {
+  window.AudioContext = class extends window.AudioContext {
     constructor(options?: AudioContextOptions) {
       super(options);
       void this.suspend();
+    }
+
+    override resume(): Promise<void> {
+      return gestured ? super.resume() : Promise.resolve();
     }
   };
 }
@@ -1203,6 +1202,10 @@ export default component({
             w.contexts.push(this);
           }
         };
+        // Sources come from the context's factory, not a class this can
+        // extend, so the prototype is patched; the original is only ever
+        // applied to the node it was called on.
+        // oxlint-disable-next-line typescript/unbound-method
         const start = AudioBufferSourceNode.prototype.start;
         AudioBufferSourceNode.prototype.start = function (
           this: AudioBufferSourceNode,

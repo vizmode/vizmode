@@ -253,13 +253,14 @@ export default component({
       voiceKey: "fake",
       speak: (text, context): Promise<Speech> => {
         calls.push({ text, ...context });
+        const chars = Array.from(text);
         return Promise.resolve({
           audio: new Uint8Array([1, 2, 3]),
           type: "audio/mpeg",
           alignment: {
-            chars: [...text],
-            starts: [...text].map((_, i) => i / 10),
-            ends: [...text].map((_, i) => (i + 1) / 10),
+            chars,
+            starts: chars.map((_, i) => i / 10),
+            ends: chars.map((_, i) => (i + 1) / 10),
           },
         });
       },

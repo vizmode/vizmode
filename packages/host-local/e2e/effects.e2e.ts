@@ -158,7 +158,11 @@ function compare(a: Uint8Array, b: Uint8Array): { mean: number; off: number } {
 }
 
 /** The frame both renderers draw, and the page the viewer's renderer runs in. */
-async function setup(): Promise<{ frame: Frame; url: string; close(): void }> {
+async function setup(): Promise<{
+  frame: Frame;
+  url: string;
+  close: () => void;
+}> {
   const shaper = await loadShaper();
   const library = new Map([...STANDARD_COMPONENTS, ["Effects", Effects]]);
   const frame: Frame = evaluateScene(
