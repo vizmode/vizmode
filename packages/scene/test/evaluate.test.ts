@@ -9,7 +9,7 @@ import type { Frame } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS, circle } from "../src/std.ts";
-import { apply, transformBox } from "../src/geometry.ts";
+import { apply, boxHeight, transformBox } from "../src/geometry.ts";
 
 const shaper = await testShaper();
 
@@ -825,6 +825,91 @@ void suite("evaluateScene", () => {
     assert.match(
       errors(bad).join("\n"),
       /give exactly one of "lines", "token" or "range"/,
+    );
+  });
+
+  void test("Code dedents, shows a window, squiggles a line's text only, and has parts", () => {
+    const source = "    function f() {\n      return 1;\n    }\n    f();";
+    const code = (props: Record<string, unknown>) =>
+      run(scene([{ id: "c", use: "Code", props: { source, ...props } }]));
+    const all = code({ emphasis: [{ lines: 2, style: "squiggle" }] });
+    assert.deepEqual(errors(all), []);
+    // Dedented: "function" starts the first line, at the left of the text.
+    const first = all.marks.find((m) => m.key.startsWith("c/l1/t0/"))!;
+    const left = transformBox(first.matrix, pathBounds(first.path)).x0;
+    const sq = all.marks.find((m) => m.key.startsWith("c/squiggle0"))!;
+    const sb = transformBox(sq.matrix, pathBounds(sq.path));
+    // Under "return 1;" only: after its two-space indent, not the panel's width.
+    assert.ok(
+      sb.x0 > left + 0.2,
+      `starts after the indent (${sb.x0} vs ${left})`,
+    );
+    assert.ok(
+      sb.x1 - sb.x0 < 9 * 0.17,
+      `as long as "return 1;" (${sb.x1 - sb.x0})`,
+    );
+    const info = all.nodes.get("c")!;
+    assert.ok(
+      info.parts.l2 !== undefined && info.parts.f !== undefined,
+      "lines and identifiers are parts",
+    );
+    // A window of lines 2 to 3: line 1 is not drawn, the box is two lines tall.
+    const win = code({ show: [2, 3] });
+    assert.deepEqual(errors(win), []);
+    assert.ok(
+      win.marks
+        .filter((m) => m.key.startsWith("c/l1/"))
+        .every((m) => m.opacity === 0),
+    );
+    assert.ok(boxHeight(win.nodes.get("c")!.box) < boxHeight(info.box));
+  });
+
+  void test("a Connector can end on a part of a node, leaving it sideways", () => {
+    const f = run(
+      scene([
+        {
+          id: "c",
+          use: "Code",
+          props: { source: "a();\nb();\nc();" },
+          place: { center: [-2, 0] },
+        },
+        {
+          id: "box",
+          use: "Box",
+          props: { label: "b" },
+          place: { center: [4, -3] },
+        },
+        { id: "k", use: "Connector", props: { from: "c.l2", to: "box" } },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const from = f.nodes.get("k")!.anchors.from!;
+    const panel = f.nodes.get("c")!.box;
+    near(from[0], panel.x1, 1e-6);
+    const typo = run(
+      scene([
+        { id: "c", use: "Code", props: { source: "a();" } },
+        { id: "box", use: "Box", props: { label: "b" } },
+        { id: "k", use: "Connector", props: { from: "c.l9", to: "box" } },
+      ]),
+    );
+    assert.match(errors(typo).join("\n"), /"c" has no part or anchor "l9"/);
+  });
+
+  void test("text scaled below the legible size is flagged", () => {
+    const f = run(
+      scene([
+        {
+          id: "t",
+          use: "Text",
+          props: { text: "small", size: 0.3 },
+          place: { scale: 0.5 },
+        },
+      ]),
+    );
+    assert.match(
+      f.issues.map(formatIssue).join("\n"),
+      /node "t": text is 0\.15 units tall on screen/,
     );
   });
 });

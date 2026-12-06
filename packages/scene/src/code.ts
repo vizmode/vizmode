@@ -215,7 +215,7 @@ const emphasisSchema = z
 
 export const Code = component({
   describe:
-    'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh text). Lines are numbered from "start". "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style: focus (dim the rest), band, box, underline, squiggle (red error; color it yellow for a warning), strike, marker. Change emphasis with set, at a word, and it animates. Anchors: l12 (the end of line 12), l12start, and each identifier by name (its first use).',
+    'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh text); common indentation is removed. Lines are numbered from "start". "show": [a, b] shows only lines a to b of a longer source; set it to scroll. "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style. Styles carry meaning: band, box, marker and underline point at code (this part, here); focus dims the rest; squiggle says the code is wrong (red an error, yellow a warning), so never squiggle correct code; strike says it is removed or obsolete. A squiggle, underline or strike on lines runs under the text of each line. Change emphasis with set, at a word, and it animates. Anchors: l12 (the end of the text of line 12), l12start, l12left and l12right (the edges of the panel at line 12), and each identifier by name (its first use). Parts, for Connectors and placement ("code.l12", "code.submit"): each line across the panel, and the first use of each identifier.',
   props: z.object({
     source: z.string(),
     lang: z.enum(["ts", "js", "py", "json", "sh", "text"]).default("ts"),
@@ -223,22 +223,18 @@ export const Code = component({
     start: z.number().int().default(1),
     numbers: z.boolean().default(true),
     panel: z.boolean().default(true),
+    show: z.tuple([z.number().int(), z.number().int()]).optional(),
     emphasis: z.array(emphasisSchema).default([]),
   }),
   render: (p, ctx) => {
     const g = geometry(p, ctx);
     const out: Rendered[] = [];
     if (p.panel) {
+      const b = panel(p, g);
       out.push({
         kind: "path",
         key: "panel",
-        d: rectPath(
-          g.x0 - 0.3 - (p.numbers ? gutter(p, g) : 0),
-          g.y1 - 0.25,
-          g.x1 + 0.3,
-          0.25 + g.lh / 2,
-          0.12,
-        ),
+        d: rectPath(b.x0, b.y0, b.x1, b.y1, 0.12),
         fill: "#121212",
         stroke: "gray-dark",
         width: 0.02,
@@ -261,6 +257,17 @@ export const Code = component({
       const k = nth.get(e.style) ?? 0;
       nth.set(e.style, k + 1);
       const key = `${e.style}${k}`;
+      const style = e.style;
+      if (
+        e.lines !== undefined &&
+        (style === "underline" || style === "strike" || style === "squiggle")
+      ) {
+        // Under each line's own text, as an editor marks a statement.
+        textSpans(e.lines, g).forEach((t, i) => {
+          out.push(stroke(style, `${key}.${i}`, t, color));
+        });
+        return;
+      }
       if (e.style === "band") {
         out.push({
           kind: "path",
@@ -279,39 +286,12 @@ export const Code = component({
           stroke: color,
           width: 0.03,
         });
-      } else if (e.style === "underline") {
-        out.push(
-          line(key, [b.x0, b.y0 + 0.03], [b.x1, b.y0 + 0.03], color, 0.025),
-        );
-      } else if (e.style === "strike") {
-        out.push(
-          line(
-            key,
-            [b.x0, (b.y0 + b.y1) / 2],
-            [b.x1, (b.y0 + b.y1) / 2],
-            color,
-            0.025,
-          ),
-        );
-      } else if (e.style === "squiggle") {
-        const pts: Vec[] = [];
-        const step = 0.03;
-        for (let x = b.x0; x <= b.x1 + 1e-9; x += step) {
-          pts.push([
-            x,
-            b.y0 + 0.035 + 0.025 * Math.sin(((x - b.x0) / 0.12) * 2 * Math.PI),
-          ]);
-        }
-        out.push({
-          kind: "path",
-          key,
-          d: polylinePath(pts),
-          fill: null,
-          stroke: color,
-          width: 0.022,
-          cap: "round",
-          join: "round",
-        });
+      } else if (
+        e.style === "underline" ||
+        e.style === "strike" ||
+        e.style === "squiggle"
+      ) {
+        out.push(stroke(e.style, key, b, color));
       } else if (e.style === "marker") {
         out.push(
           line(
@@ -324,24 +304,28 @@ export const Code = component({
         );
       }
     });
+    const shown = (row: number) => row >= 0 && row < g.widths.length;
     if (p.numbers) {
-      g.widths.forEach((_, n) => {
-        out.push({
-          kind: "text",
-          key: `n${p.start + n}`,
-          text: String(p.start + n),
-          font: "mono",
-          size: p.size,
-          color: "gray-dark",
-          at: [g.x0 - 0.35, -n * g.lh],
-          align: "right",
-          valign: "middle",
-        });
-      });
+      Array.from({ length: g.count }, (_, i) => i + g.start - g.first).forEach(
+        (n) => {
+          out.push({
+            kind: "text",
+            key: `n${g.first + n}`,
+            text: String(g.first + n),
+            ...(shown(n) ? {} : { opacity: 0 }),
+            font: "mono",
+            size: p.size,
+            color: "gray-dark",
+            at: [g.x0 - 0.35, -n * g.lh],
+            align: "right",
+            valign: "middle",
+          });
+        },
+      );
     }
     let k = 0;
     let last = -1;
-    for (const t of g.placed) {
+    for (const t of g.every) {
       k = t.line === last ? k + 1 : 0;
       last = t.line;
       const tb: Box = {
@@ -353,7 +337,7 @@ export const Code = component({
       const dim = focus.length > 0 && !focus.some((f) => overlaps(f, tb));
       out.push({
         kind: "text",
-        key: `l${p.start + t.line}/t${k}`,
+        key: `l${g.first + t.line}/t${k}`,
         text: t.text,
         font: "mono",
         size: p.size,
@@ -361,17 +345,29 @@ export const Code = component({
         at: [t.col * g.cw, -t.line * g.lh],
         align: "left",
         valign: "middle",
-        ...(dim ? { opacity: 0.3 } : {}),
+        ...(!shown(t.line) ? { opacity: 0 } : dim ? { opacity: 0.3 } : {}),
       });
     }
     return out;
   },
+  // The box is the window, whatever lines are drawn outside it.
+  bounds: (p, ctx) => {
+    const g = geometry(p, ctx);
+    const b = p.panel
+      ? panel(p, g)
+      : { x0: 0, y0: g.y1, x1: g.x1, y1: g.lh / 2 };
+    return [b.x0, b.y0, b.x1, b.y1];
+  },
   anchors: (p, ctx) => {
     const g = geometry(p, ctx);
     const out: Record<string, Vec> = {};
+    const edge = panel(p, g);
     g.widths.forEach((w, n) => {
-      out[`l${p.start + n}`] = [w * g.cw + 0.15, -n * g.lh];
-      out[`l${p.start + n}start`] = [-0.1, -n * g.lh];
+      const y = -n * g.lh;
+      out[`l${g.first + n}`] = [w * g.cw + 0.15, y];
+      out[`l${g.first + n}start`] = [g.firsts[n]! * g.cw - 0.1, y];
+      out[`l${g.first + n}left`] = [edge.x0, y];
+      out[`l${g.first + n}right`] = [edge.x1, y];
     });
     for (const t of g.placed) {
       if (
@@ -382,6 +378,34 @@ export const Code = component({
       ) {
         out[t.text] = [
           (t.col + [...t.text].length / 2) * g.cw,
+          -t.line * g.lh + g.lh / 2,
+        ];
+      }
+    }
+    return out;
+  },
+  parts: (p, ctx) => {
+    const g = geometry(p, ctx);
+    const edge = panel(p, g);
+    const out: Record<string, [number, number, number, number]> = {};
+    g.widths.forEach((_, n) => {
+      out[`l${g.first + n}`] = [
+        edge.x0,
+        -n * g.lh - g.lh / 2,
+        edge.x1,
+        -n * g.lh + g.lh / 2,
+      ];
+    });
+    for (const t of g.placed) {
+      if (
+        /^[A-Za-z_]\w*$/.test(t.text) &&
+        t.kind !== "keyword" &&
+        !(t.text in out)
+      ) {
+        out[t.text] = [
+          t.col * g.cw - 0.04,
+          -t.line * g.lh - g.lh / 2,
+          (t.col + [...t.text].length) * g.cw + 0.04,
           -t.line * g.lh + g.lh / 2,
         ];
       }
@@ -411,8 +435,19 @@ interface Box {
 }
 
 interface Geometry {
+  /** The shown lines' tokens, rows counted from the first shown line. */
   readonly placed: Placed[];
+  /** Every line's tokens, rows counted the same way, for scrolling. */
+  readonly every: Placed[];
+  /** How many lines the whole source has. */
+  readonly count: number;
+  /** Each shown line's end column, and its first non-space column. */
   readonly widths: number[];
+  readonly firsts: number[];
+  /** The number of the first shown line. */
+  readonly first: number;
+  /** The number of the source's last line, for the gutter's width. */
+  readonly last: number;
   /** A character's advance, and a line's height. */
   readonly cw: number;
   readonly lh: number;
@@ -424,11 +459,37 @@ interface Geometry {
 }
 
 function geometry(
-  p: { source: string; lang: Lang; size: number; start: number },
+  p: {
+    source: string;
+    lang: Lang;
+    size: number;
+    start: number;
+    show?: readonly [number, number] | undefined;
+  },
   ctx: { measure(r: Rendered): { x0: number; x1: number } },
 ): Geometry {
-  const source = p.source.replace(/\t/g, "  ").replace(/\s+$/, "");
-  const { placed, widths } = layout(lex(source, p.lang));
+  const source = dedent(p.source.replace(/\t/g, "  ").replace(/\s+$/, ""));
+  const all = layout(lex(source, p.lang));
+  const total = all.widths.length;
+  const lastLine = p.start + total - 1;
+  const [a, b] =
+    p.show === undefined
+      ? [p.start, lastLine]
+      : [
+          Math.min(lastLine, Math.max(p.start, Math.min(...p.show))),
+          Math.max(p.start, Math.min(lastLine, Math.max(...p.show))),
+        ];
+  const lo = a - p.start;
+  const hi = b - p.start;
+  // Rows count from the first shown line; lines outside the window keep
+  // their rows (negative above it), so a scroll slides them in and out.
+  const every = all.placed.map((t) => ({ ...t, line: t.line - lo }));
+  const placed = every.filter((t) => t.line >= 0 && t.line <= hi - lo);
+  const widths = all.widths.slice(lo, hi + 1);
+  const firsts = widths.map((w, r) => {
+    const cols = placed.filter((t) => t.line === r).map((t) => t.col);
+    return cols.length > 0 ? Math.min(...cols) : w;
+  });
   const ten = ctx.measure({
     kind: "text",
     text: "0000000000",
@@ -439,13 +500,105 @@ function geometry(
   const lh = p.size * 1.55;
   return {
     placed,
+    every,
+    count: total,
+    first: a,
     widths,
+    firsts,
+    last: lastLine,
     cw,
     lh,
     x0: 0,
-    x1: Math.max(1, ...widths) * cw,
+    // As wide as the whole source, so scrolling never resizes the panel.
+    x1: Math.max(1, ...all.widths) * cw,
     y1: -(widths.length - 1) * lh - lh / 2,
     start: p.start,
+  };
+}
+
+/** Removes the indentation every non-blank line shares. */
+function dedent(source: string): string {
+  const lines = source.split("\n");
+  const indents = lines
+    .filter((l) => l.trim() !== "")
+    .map((l) => /^ */.exec(l)![0].length);
+  const cut = indents.length === 0 ? 0 : Math.min(...indents);
+  return cut === 0 ? source : lines.map((l) => l.slice(cut)).join("\n");
+}
+
+/** Each line's text, first non-space character to last, for lines a to b. */
+function textSpans(
+  lines: number | readonly [number, number],
+  g: Geometry,
+): Box[] {
+  const [a, b] =
+    typeof lines === "number"
+      ? [lines, lines]
+      : [Math.min(...lines), Math.max(...lines)];
+  const out: Box[] = [];
+  for (
+    let n = Math.max(a, g.first);
+    n <= Math.min(b, g.first + g.widths.length - 1);
+    n++
+  ) {
+    const r = n - g.first;
+    if (g.widths[r]! > g.firsts[r]!) {
+      out.push({
+        x0: g.firsts[r]! * g.cw,
+        x1: g.widths[r]! * g.cw,
+        y0: -r * g.lh - g.lh / 2,
+        y1: -r * g.lh + g.lh / 2,
+      });
+    }
+  }
+  return out;
+}
+
+/** An underline, a strike-through, or a squiggle under a box of text. */
+function stroke(
+  style: "underline" | "strike" | "squiggle",
+  key: string,
+  b: Box,
+  color: string,
+): Rendered {
+  if (style === "underline") {
+    return line(key, [b.x0, b.y0 + 0.03], [b.x1, b.y0 + 0.03], color, 0.025);
+  }
+  if (style === "strike") {
+    return line(
+      key,
+      [b.x0, (b.y0 + b.y1) / 2],
+      [b.x1, (b.y0 + b.y1) / 2],
+      color,
+      0.025,
+    );
+  }
+  const pts: Vec[] = [];
+  for (let x = b.x0; x <= b.x1 + 1e-9; x += 0.03) {
+    pts.push([
+      x,
+      b.y0 + 0.035 + 0.025 * Math.sin(((x - b.x0) / 0.12) * 2 * Math.PI),
+    ]);
+  }
+  return {
+    kind: "path",
+    key,
+    d: polylinePath(pts),
+    fill: null,
+    stroke: color,
+    width: 0.022,
+    cap: "round",
+    join: "round",
+  };
+}
+
+/** The panel behind the code, gutter included. */
+function panel(p: { numbers: boolean }, g: Geometry): Box {
+  return {
+    x0: g.x0 - 0.3 - (p.numbers ? gutter(g) : 0),
+    y0: g.y1 - 0.25,
+    x1: g.x1 + 0.3,
+    y1: 0.25 + g.lh / 2,
   };
 }
 
@@ -458,7 +611,7 @@ function target(
   },
   g: Geometry,
 ): Box | null {
-  const row = (n: number) => n - g.start;
+  const row = (n: number) => n - g.first;
   const lineBox = (a: number, b: number): Box | null => {
     const lo = Math.max(0, row(a));
     const hi = Math.min(g.widths.length - 1, row(b));
@@ -508,8 +661,8 @@ function target(
 }
 
 /** The width the line numbers take, left of the code. */
-function gutter(p: { start: number }, g: Geometry): number {
-  const digits = String(p.start + g.widths.length - 1).length;
+function gutter(g: Geometry): number {
+  const digits = String(g.last).length;
   return digits * g.cw + 0.35;
 }
 

@@ -180,10 +180,12 @@ export function evaluateScene(
     }
     // Props that name other nodes, such as a Connector's ends.
     for (const prop of library.get(node.use)?.nodeProps ?? []) {
-      const named = node.props?.[prop];
-      if (typeof named !== "string") {
+      const value = node.props?.[prop];
+      if (typeof value !== "string") {
         continue;
       }
+      // "code.l12" names a part of node code.
+      const named = value.split(".")[0]!;
       if (!byId.has(named)) {
         issues.push({
           severity: "error",
@@ -450,10 +452,20 @@ export function evaluateScene(
           }
           box = { x0: b[0]!, y0: b[1]!, x1: b[2]!, y1: b[3]! };
         }
+        let parts: Record<string, Box> = flat.parts;
+        if (comp.parts !== undefined) {
+          refillLoopBudget();
+          parts = { ...parts };
+          for (const [name, b] of Object.entries(
+            comp.parts(parsed.data, ctx),
+          )) {
+            parts[name] = { x0: b[0], y0: b[1], x1: b[2], y1: b[3] };
+          }
+        }
         drawn.set(id, {
           marks: flat.marks,
           box,
-          parts: flat.parts,
+          parts,
           anchors,
           ...(control === undefined ? {} : { control }),
         });
@@ -552,6 +564,10 @@ export function evaluateScene(
           ...mark,
           matrix: multiply(m, mark.matrix),
           opacity: mark.opacity * opacity,
+          // Text scaled with its node is that much smaller on screen.
+          ...(mark.textSize === undefined
+            ? {}
+            : { textSize: mark.textSize * t.s }),
         })),
       );
     }
@@ -1178,7 +1194,10 @@ function lintOverflow(marks: readonly Mark[], issues: Issue[]): void {
       issues.push({
         severity: "warning",
         node: run.node,
-        message: `its text "${label}" runs ${round(over)} past the edge of the shape it sits in${holder.node === run.node ? "" : ` ("${holder.node}")`}; shorten it, make it smaller, or widen the shape`,
+        message:
+          holder.node === run.node
+            ? `its text "${label}" runs ${round(over)} past the edge of the shape it sits in; shorten it, make it smaller, or widen the shape`
+            : `its text "${label}" lies across the edge of "${holder.node}"; move one of them apart, or fit the text inside`,
       });
     }
   }

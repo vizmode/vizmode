@@ -5,6 +5,7 @@
 
 import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
 import type { Component, RenderContext } from "./component.ts";
+import { suggest } from "./evaluate.ts";
 import { RenderError } from "./flatten.ts";
 import type { ParamDef } from "./scene.ts";
 import { Code } from "./code.ts";
@@ -1140,7 +1141,7 @@ function roundedRoute(points: readonly Vec[], radius: number): P.PathBuilder {
 
 const Connector = component({
   describe:
-    'An arrow from one node to another, named by id: it leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn ("route": "elbow" for a Z through the middle, "straight" for the diagonal). It follows both nodes wherever they are placed. Anchors: from, to, mid.',
+    'An arrow from one node to another, named by id ("code.l12" for a part of a node, such as a line of code): it leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn ("route": "elbow" for a Z through the middle, "straight" for the diagonal). It follows both nodes wherever they are placed. Anchors: from, to, mid.',
   props: z.object({
     from: z.string(),
     to: z.string(),
@@ -1155,12 +1156,12 @@ const Connector = component({
   }),
   nodeProps: ["from", "to"],
   render: (p, ctx) => {
-    const a = ctx.nodeInfo(p.from);
-    const b = ctx.nodeInfo(p.to);
+    const a = endBox(p.from, "from", ctx);
+    const b = endBox(p.to, "to", ctx);
     if (a === undefined || b === undefined) {
       return [];
     }
-    const route = trimRoute(connectorRoute(a.box, b.box, p.route), p.gap);
+    const route = trimRoute(routeBetween(p, a, b), p.gap);
     const size = 0.22;
     const n = route.length;
     const endDir = unit([
@@ -1225,15 +1226,99 @@ const Connector = component({
     return out;
   },
   anchors: (p, ctx) => {
-    const a = ctx.nodeInfo(p.from);
-    const b = ctx.nodeInfo(p.to);
+    const a = endBox(p.from, "from", ctx);
+    const b = endBox(p.to, "to", ctx);
     if (a === undefined || b === undefined) {
       return {};
     }
-    const route = connectorRoute(a.box, b.box, p.route);
+    const route = routeBetween(p, a, b);
     return { from: route[0]!, to: route.at(-1)!, mid: routeMiddle(route)[0] };
   },
 });
+
+/**
+ * A connector's route. An end that is a part of a node ("code.l12") sits
+ * inside that node, so the route leaves it sideways, out past the node's
+ * edge, rather than through the rest of the node.
+ */
+function routeBetween(
+  p: { from: string; to: string; route: "auto" | "straight" | "elbow" },
+  a: Extent,
+  b: Extent,
+): Vec[] {
+  if (p.route === "auto" && p.from.includes(".")) {
+    return sideways(a, b);
+  }
+  if (p.route === "auto" && p.to.includes(".")) {
+    return sideways(b, a).reverse();
+  }
+  return connectorRoute(a, b, p.route);
+}
+
+/**
+ * Out of a part's side that faces the other end. Straight across when the
+ * other end is level with it; one turn when the other end is clear to that
+ * side; otherwise out a little, then along, and in from that side.
+ */
+function sideways(part: Extent, other: Extent): Vec[] {
+  const y = (part.y0 + part.y1) / 2;
+  const oc: Vec = [(other.x0 + other.x1) / 2, (other.y0 + other.y1) / 2];
+  const right = oc[0] >= (part.x0 + part.x1) / 2;
+  const sx = right ? part.x1 : part.x0;
+  if (y > other.y0 && y < other.y1) {
+    return [
+      [sx, y],
+      [right ? other.x0 : other.x1, y],
+    ];
+  }
+  const clear = right ? other.x0 > sx + 0.3 : other.x1 < sx - 0.3;
+  if (clear) {
+    return [
+      [sx, y],
+      [oc[0], y],
+      [oc[0], oc[1] < y ? other.y1 : other.y0],
+    ];
+  }
+  const out = right
+    ? Math.max(sx, other.x1) + 0.45
+    : Math.min(sx, other.x0) - 0.45;
+  return [
+    [sx, y],
+    [out, y],
+    [out, oc[1]],
+    [right ? other.x1 : other.x0, oc[1]],
+  ];
+}
+
+/**
+ * A connector's end: a node's box, or with "node.part" a part of it (a
+ * line of code, a TeX term) or, failing that, one of its anchors.
+ */
+function endBox(
+  name: string,
+  prop: string,
+  ctx: RenderContext,
+): Extent | undefined {
+  const dot = name.indexOf(".");
+  const info = ctx.nodeInfo(dot < 0 ? name : name.slice(0, dot));
+  if (info === undefined || dot < 0) {
+    return info?.box;
+  }
+  const rest = name.slice(dot + 1);
+  const part = info.parts[rest];
+  if (part !== undefined) {
+    return part;
+  }
+  const point = info.anchors[rest];
+  if (point !== undefined) {
+    return { x0: point[0], y0: point[1], x1: point[0], y1: point[1] };
+  }
+  const known = [...Object.keys(info.parts), ...Object.keys(info.anchors)];
+  throw new RenderError(
+    `"${name.slice(0, dot)}" has no part or anchor "${rest}"${suggest(rest, known)}`,
+    prop,
+  );
+}
 
 /** The middle of a route's middle segment, and whether that segment runs across. */
 function routeMiddle(route: readonly Vec[]): [Vec, boolean] {

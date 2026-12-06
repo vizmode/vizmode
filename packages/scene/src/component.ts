@@ -45,10 +45,12 @@ export interface RenderContext {
    * Another node, placed: its box and anchors in scene space. Only the
    * nodes the component names through its `nodeProps`.
    */
-  nodeInfo(
-    id: string,
-  ):
-    | { readonly box: Box; readonly anchors: Readonly<Record<string, Vec>> }
+  nodeInfo(id: string):
+    | {
+        readonly box: Box;
+        readonly anchors: Readonly<Record<string, Vec>>;
+        readonly parts: Readonly<Record<string, Box>>;
+      }
     | undefined;
   /** The layout box an element tree would occupy, before placement. */
   measure(r: Rendered): Box;
@@ -83,6 +85,15 @@ export interface ComponentSpec<P> {
     readonly centers: readonly Vec[];
   };
   render(props: P, ctx: RenderContext): Rendered;
+  /**
+   * Named boxes in the component's own coordinates, such as a line of
+   * code: other nodes are placed against them ("code.l12") and
+   * Connectors run to them.
+   */
+  parts?(
+    props: P,
+    ctx: RenderContext,
+  ): Readonly<Record<string, readonly [number, number, number, number]>>;
   /** Named points in the component's own coordinates, for arrows and layout. */
   anchors?(props: P, ctx: RenderContext): Readonly<Record<string, Vec>>;
   /** Makes the node a control the user can move in the viewer. */

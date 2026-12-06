@@ -38,6 +38,11 @@ export function snapshot(s: SnapshotInput): string {
   out.push(
     `library v${s.library.version}: ${own.length > 0 ? own.join(", ") : "none of its own"} · standard: ${[...STANDARD_COMPONENTS.keys()].join(", ")}`,
   );
+  // Named here too, so a conversation holding an older tool description
+  // still learns what a newer server offers.
+  out.push(
+    "steps: say, add, set, remove, animate, camera, focus, pulse, flow (scene_library lists every component's props)",
+  );
   const params = Object.entries(s.scene.params);
   if (params.length > 0) {
     out.push(

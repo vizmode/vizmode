@@ -124,3 +124,14 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
 - **Anchors** are each line's end (`l12`) and start (`l12start`), and each identifier's first use, so Arrows can point at exact code.
 - **Checked.** A filmed turn walks a `Session.submit`-shaped excerpt: a box on `foldBeat` at "folds", focus plus a squiggle at "validates", and a green band and marker at "save".
 - **Not done:** reading `file` + line range on the server. A hosted server cannot read the user's files, so Claude passes `source`.
+
+**After vizmode-test-2 used it (b6 of its session).** It reported that Code, Column, Connector, pulse, flow and emphasis set at a word all worked, plus these problems:
+- **"The tool description is stale."** A fresh server's `scene_beat` description lists every new component and step. That session's conversation still held the description from before its server restarted, and Claude Code does not refresh it mid-conversation. Mitigation: the scene readout now also lists the step kinds, next to the standard components it already named.
+- **Shrunk text went unflagged.** The tiny-text lint measured text before its node's scale. Marks now carry their size times the node's scale. Code also has a `show` window that `set` scrolls. Every line is drawn, those outside the window transparent at their virtual rows, and the box is fixed to the window, so a scroll slides lines in and out instead of cross-fading them in a heap.
+- **A misleading overflow warning.** It was a cross-node case: a token straddling another node's box. That case now reads as lying across the other node's edge.
+- **Pointing from code to the diagram.**
+  - Components can declare parts (boxes). Code exposes each line across its panel and each identifier's first use.
+  - Connector accepts `"node.part"` and leaves a part sideways out of its node, wrapping around when the target lies beneath it. The first version ran straight down through the code below the line.
+  - Lines also get `l12left` and `l12right` anchors at the panel's edges.
+- **Squiggles across the full line width.** Squiggle, underline and strike on line targets now run under each line's own text, first non-space character to last. Excerpts are dedented automatically.
+- **Squiggles on correct code.** The user objected that a red squiggle says the code is wrong. The Code description now gives each style's meaning: band, box, marker and underline point; focus dims; squiggle means wrong; strike means removed.
