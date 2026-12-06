@@ -26,9 +26,10 @@ import {
   transformBox,
   translate,
 } from "./geometry.ts";
-import type { Clip, Mark } from "./mark.ts";
+import type { Clip, Mark, MarkGradient } from "./mark.ts";
 import { HALO_SUFFIX, haloOf, moveMark } from "./mark.ts";
 import { HALO_WIDTH } from "./flatten.ts";
+import { cropAlong, lerpGradient } from "./gradient.ts";
 import type { Aligned } from "./morph.ts";
 import { alignPaths, lerpAligned } from "./morph.ts";
 import type { Path } from "./path.ts";
@@ -95,7 +96,14 @@ export function morphMark(
   const path =
     a.path === b.path ? b.path : lerpAligned(cache.aligned(a.path, b.path), t);
   const clip = morphClips(a.clip, b.clip, t, cache);
-  const { clip: _, ...rest } = b;
+  const {
+    clip: _,
+    fillGradient: _f,
+    strokeGradient: _s,
+    blur: _b,
+    glow: _g,
+    ...rest
+  } = b;
   return {
     ...rest,
     ...(clip === undefined ? {} : { clip }),
@@ -107,7 +115,42 @@ export function morphMark(
     stroke: lerpPaint(a.stroke, b.stroke, t),
     width: lerp(a.width, b.width, t),
     opacity: lerp(a.opacity, b.opacity, t),
+    ...morphEffects(a, b, t),
   };
+}
+
+/**
+ * The gradients, blur and glow of a morphing mark, blended; none when
+ * neither side has them, so a plain mark stays plain.
+ */
+function morphEffects(a: Mark, b: Mark, t: number): Partial<Mark> {
+  const out: {
+    fillGradient?: MarkGradient;
+    strokeGradient?: MarkGradient;
+    blur?: number;
+    glow?: number;
+  } = {};
+  const fill = lerpGradient(a.fillGradient, a.fill, b.fillGradient, b.fill, t);
+  if (fill !== undefined) {
+    out.fillGradient = fill;
+  }
+  const stroke = lerpGradient(
+    a.strokeGradient,
+    a.stroke,
+    b.strokeGradient,
+    b.stroke,
+    t,
+  );
+  if (stroke !== undefined) {
+    out.strokeGradient = stroke;
+  }
+  if (a.blur !== undefined || b.blur !== undefined) {
+    out.blur = lerp(a.blur ?? 0, b.blur ?? 0, t);
+  }
+  if (a.glow !== undefined || b.glow !== undefined) {
+    out.glow = lerp(a.glow ?? 0, b.glow ?? 0, t);
+  }
+  return out;
 }
 
 /**
@@ -307,14 +350,20 @@ function drawOn(m: Mark, t: number): Mark | null {
   if (path.length === 0) {
     return null;
   }
+  // A gradient along the stroke stays where it lies on the whole
+  // stroke: the part drawn so far shows its own share of the colors.
+  const along: Partial<Mark> =
+    m.strokeGradient?.kind === "along" ? cropAlong(m, trace) : {};
   if (m.fill === null) {
-    return { ...m, path };
+    return { ...m, ...along, path };
   }
   // A filled shape with no stroke of its own is traced with a thin line
   // in its fill color, then filled.
-  const outline = m.stroke ?? m.fill;
+  const crop: Partial<Mark> = fillIn > 0 ? {} : along;
+  const outline = crop.stroke ?? m.stroke ?? m.fill;
   return {
     ...m,
+    ...crop,
     path: fillIn > 0 ? m.path : path,
     fill:
       fillIn > 0 ? [m.fill[0], m.fill[1], m.fill[2], m.fill[3] * fillIn] : null,

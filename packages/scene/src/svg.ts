@@ -18,7 +18,9 @@ import {
   translate,
 } from "./geometry.ts";
 import type { Clip, Frame, Mark, View } from "./mark.ts";
-import { clippedBox } from "./mark.ts";
+import { clippedBox, hasEffects } from "./mark.ts";
+import type { Look } from "./effects.ts";
+import { DARK, effectReach, effectToSvg, paintFor } from "./effects.ts";
 import { isFinitePath, pathBounds, toSvgPath, transformPath } from "./path.ts";
 
 export interface SvgOptions {
@@ -30,6 +32,18 @@ export interface SvgOptions {
    * one. A picture it lacks draws as its mark's fill.
    */
   readonly images?: (key: string) => string | undefined;
+  /**
+   * Starts the names of the picture's clips and effects, so pictures
+   * set side by side in one document, as a film's tiles are, do not
+   * take each other's by name.
+   */
+  readonly ids?: string;
+  /**
+   * The theme to draw in: the scene as authored on its dark background
+   * by default. A light look restates colors as the viewer's light
+   * theme does; give it a light background too.
+   */
+  readonly look?: Look;
 }
 
 /** The matrix from scene space to screen pixels for a camera view. */
@@ -67,11 +81,13 @@ export function markToSvg(
   pxPerUnit: number,
   viewport?: Box,
   images?: SvgOptions["images"],
+  look: Look = DARK,
 ): string {
   const href = mark.image === undefined ? undefined : images?.(mark.image);
   if (href !== undefined) {
     return imageToSvg(mark, screen, href);
   }
+  const color = paintFor(mark, look);
   const path = transformPath(mark.path, multiply(screen, mark.matrix));
   if (!isFinitePath(path)) {
     return "";
@@ -94,10 +110,12 @@ export function markToSvg(
     return "";
   }
   const attrs: string[] = [`d="${d}"`];
-  attrs.push(`fill="${mark.fill === null ? "none" : formatColor(mark.fill)}"`);
+  attrs.push(
+    `fill="${mark.fill === null ? "none" : formatColor(color(mark.fill))}"`,
+  );
   if (mark.stroke !== null && mark.width > 0) {
     attrs.push(
-      `stroke="${formatColor(mark.stroke)}"`,
+      `stroke="${formatColor(color(mark.stroke))}"`,
       `stroke-width="${round(mark.width * pxPerUnit)}"`,
       `stroke-linecap="${mark.cap}"`,
       `stroke-linejoin="${mark.join}"`,
@@ -159,6 +177,11 @@ function imageToSvg(mark: Mark, screen: Matrix, href: string): string {
 class SvgClips {
   readonly defs: string[] = [];
   readonly #ids = new Map<string, string>();
+  readonly #prefix: string;
+
+  constructor(prefix: string) {
+    this.#prefix = prefix;
+  }
 
   /** The id of a mark's innermost clip, or "" when it shows nothing. */
   id(clips: readonly Clip[], screen: Matrix): string {
@@ -171,7 +194,7 @@ class SvgClips {
       const name = `${outer ?? ""}>${c.key}>${d}`;
       let id = this.#ids.get(name);
       if (id === undefined) {
-        id = `clip${this.#ids.size}`;
+        id = `${this.#prefix}clip${this.#ids.size}`;
         this.#ids.set(name, id);
         const within = outer === undefined ? "" : ` clip-path="url(#${outer})"`;
         this.defs.push(
@@ -204,22 +227,40 @@ export function frameToSvg(
   const fixed = screenMatrix(frame.view, width, true);
   const px = width / FRAME_WIDTH;
   const viewport: Box = { x0: 0, y0: 0, x1: width, y1: height };
-  const clips = new SvgClips();
+  const ids = options.ids ?? "";
+  const look = options.look ?? DARK;
+  const clips = new SvgClips(ids);
   const body: string[] = [];
+  let effects = 0;
   for (const mark of frame.marks) {
     if (mark.opacity <= 0) {
       continue;
     }
     const zoom = mark.fixed ? 1 : frame.view.zoom;
     const screen = mark.fixed ? fixed : scene;
+    // Marks with effects go through the writer the viewer uses too.
+    // Pictures carry none, so they are always drawn as pictures.
+    const effect = hasEffects(mark);
+    const draw = (): string =>
+      effect
+        ? effectToSvg(
+            mark,
+            screen,
+            px * zoom,
+            `${ids}fx${effects++}`,
+            look,
+            viewport,
+          )
+        : markToSvg(mark, screen, px * zoom, viewport, options.images, look);
     if (mark.clip === undefined) {
-      body.push(markToSvg(mark, screen, px * zoom, viewport, options.images));
+      body.push(draw());
       continue;
     }
     // A mark its clips hide wholly is left out, like one off the
     // picture, which spares resvg an empty layer for it to paint. Its
     // stroke counts: half of it reaches past the path it follows.
-    const half = mark.stroke === null ? 0 : mark.width / 2;
+    const half =
+      (mark.stroke === null ? 0 : mark.width / 2) + effectReach(mark);
     const drawn = transformBox(mark.matrix, pathBounds(mark.path));
     const shown = clippedBox(
       {
@@ -240,11 +281,16 @@ export function frameToSvg(
     ) {
       continue;
     }
-    const svg = markToSvg(mark, screen, px * zoom, viewport, options.images);
+    const svg = draw();
     const id = svg === "" ? "" : clips.id(mark.clip, screen);
     if (id !== "") {
+      // A plain mark or a picture is one element, which takes the clip;
+      // a mark with effects may be several, and its defs, so a group
+      // around them takes it.
       body.push(
-        svg.replace(/^<(path|g)([ >])/, `<$1 clip-path="url(#${id})"$2`),
+        effect
+          ? `<g clip-path="url(#${id})">${svg}</g>`
+          : svg.replace(/^<(path|g)([ >])/, `<$1 clip-path="url(#${id})"$2`),
       );
     }
   }

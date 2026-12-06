@@ -63,20 +63,19 @@ export function contactSheet(
     const x = (i % columns) * (tileW + GUTTER);
     const y = Math.floor(i / columns) * (tileH + labelH + GUTTER);
     // A nested svg clips its content to its own box, so a frame whose
-    // camera has zoomed in cannot spill into its neighbors. Each tile's
-    // clips are renamed for it: ids are the whole document's, and every
-    // tile numbers its clips from clip0, so every tile after the first
-    // was clipped by the first tile's outlines.
+    // camera has zoomed in cannot spill into its neighbors. Each tile
+    // names its clips and effects apart: ids are the whole document's,
+    // and every tile would number its own from 0, so tiles would take
+    // one another's clips and filters.
     parts.push(
       frameToSvg(tile.frame, {
         width: tileW,
+        ids: `t${i}`,
         ...(options.images === undefined ? {} : { images: options.images }),
-      })
-        .replace(
-          /^<svg [^>]*>/,
-          `<svg x="${x}" y="${y}" width="${tileW}" height="${tileH}" viewBox="0 0 ${tileW} ${tileH}">`,
-        )
-        .replace(/(id="|url\(#)clip(\d+)/g, `$1t${i}clip$2`),
+      }).replace(
+        /^<svg [^>]*>/,
+        `<svg x="${x}" y="${y}" width="${tileW}" height="${tileH}" viewBox="0 0 ${tileW} ${tileH}">`,
+      ),
       // Clipped to its tile, so a long label, with the notes sounding,
       // cannot run into the next one.
       `<svg x="${x}" y="${y + tileH}" width="${tileW}" height="${labelH}">`,

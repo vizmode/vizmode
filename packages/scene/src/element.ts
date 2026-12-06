@@ -13,6 +13,56 @@ export type LineCap = "butt" | "round" | "square";
 export type LineJoin = "miter" | "round" | "bevel";
 
 /**
+ * A gradient's colors, from its start to its end: colors spaced evenly,
+ * or `[offset, color]` pairs with offsets from 0 to 1 in order.
+ */
+export type Stops = readonly (string | readonly [number, string])[];
+
+/**
+ * A gradient from one point to another, in the coordinates of the
+ * element that gives it, so it moves, turns and scales with it. The end
+ * colors hold before `from` and past `to`.
+ */
+export interface LinearGradient {
+  readonly gradient: "linear";
+  readonly from: Vec;
+  readonly to: Vec;
+  readonly stops: Stops;
+}
+
+/**
+ * A gradient out from a center to a radius, in the coordinates of the
+ * element that gives it. `focus` moves where the first color sits, for
+ * a highlight off center, as on a glass bead.
+ */
+export interface RadialGradient {
+  readonly gradient: "radial";
+  readonly center: Vec;
+  readonly radius: number;
+  readonly focus?: Vec;
+  readonly stops: Stops;
+}
+
+/**
+ * A gradient that follows a stroke along its length, from where the
+ * path starts to where it ends, however it bends: a ribbon fading from
+ * white to clear. Strokes only, since a fill has no length to follow.
+ */
+export interface AlongGradient {
+  readonly gradient: "along";
+  readonly stops: Stops;
+}
+
+export type Gradient = LinearGradient | RadialGradient | AlongGradient;
+
+/**
+ * How a drawing's light meets what is beneath it. "screen" adds light
+ * the way two projectors do, so overlapping glows brighten toward white
+ * and never darken what they cover.
+ */
+export type BlendMode = "normal" | "screen";
+
+/**
  * Paint, inherited from enclosing groups. Colors are palette names or
  * CSS hex. `null` turns a fill or stroke off.
  */
@@ -22,8 +72,8 @@ export interface Style {
    * fill of text and math. `fill` and `stroke` override it.
    */
   readonly color?: string;
-  readonly fill?: string | null;
-  readonly stroke?: string | null;
+  readonly fill?: string | Gradient | null;
+  readonly stroke?: string | Gradient | null;
   /** Stroke width in scene units. It does not grow when the node is scaled. */
   readonly width?: number;
   readonly dash?: readonly number[];
@@ -39,6 +89,14 @@ export interface Style {
    * photograph's frame keep theirs.
    */
   readonly trueColor?: boolean;
+  /** Softens the drawing's edges over about this many scene units. */
+  readonly blur?: number;
+  /**
+   * A soft halo of the drawing's own light around it, reaching about
+   * this many scene units, with the drawing sharp on top.
+   */
+  readonly glow?: number;
+  readonly blend?: BlendMode;
 }
 
 /** Placement shared by every element: an offset, a rotation, a scale. */
@@ -177,6 +235,9 @@ const STYLE_KEYS = [
   "cap",
   "join",
   "trueColor",
+  "blur",
+  "glow",
+  "blend",
 ];
 const PLACEMENT_KEYS = ["key", "at", "rotate", "scale", "pivot", "depth"];
 export const ELEMENT_KEYS: Readonly<

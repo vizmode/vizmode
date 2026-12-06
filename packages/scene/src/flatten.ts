@@ -18,8 +18,10 @@ import type {
 } from "./component.ts";
 import { describeIssues, random } from "./component.ts";
 import type {
+  BlendMode,
   ClipShape,
   Element,
+  Gradient,
   Halo,
   LineCap,
   LineJoin,
@@ -40,8 +42,9 @@ import {
   union,
 } from "./geometry.ts";
 import type { Value } from "./expr.ts";
-import type { Clip, Mark, NodeInfo } from "./mark.ts";
-import { HALO_SUFFIX, clippedBox, markBox } from "./mark.ts";
+import type { Clip, Mark, MarkGradient, NodeInfo } from "./mark.ts";
+import { HALO_SUFFIX, clippedBox, markBox, meanColor } from "./mark.ts";
+import { relativeGradient, resolveGradient } from "./gradient.ts";
 import type { ParamDef } from "./scene.ts";
 import type { Path } from "./path.ts";
 import {
@@ -90,8 +93,20 @@ export interface Flattened {
   readonly warnings: string[];
 }
 
-/** A paint: a color, none, unset, or the inherited `color` ("currentColor"). */
-type Paint = RGBA | null | undefined | "current";
+/**
+ * A gradient an element gave, its points carried to node space by the
+ * matrix of the element that gave it, and its mean color.
+ */
+interface Shade {
+  readonly shade: MarkGradient;
+  readonly mean: RGBA;
+}
+
+/**
+ * A paint: a color, a gradient, none, unset, or the inherited `color`
+ * ("currentColor").
+ */
+type Paint = RGBA | Shade | null | undefined | "current";
 
 interface Inherited {
   readonly color: RGBA | null;
@@ -105,6 +120,9 @@ interface Inherited {
   /** The clips of the groups above, outermost first, in node space. */
   readonly clip: readonly Clip[] | undefined;
   readonly trueColor: boolean;
+  readonly blur: number;
+  readonly glow: number;
+  readonly blend: "screen" | undefined;
 }
 
 const ROOT_STYLE: Inherited = {
@@ -118,6 +136,9 @@ const ROOT_STYLE: Inherited = {
   join: "round",
   clip: undefined,
   trueColor: false,
+  blur: 0,
+  glow: 0,
+  blend: undefined,
 };
 
 export interface FlattenEnv {
@@ -221,7 +242,7 @@ export function flatten(
       walkList(elements, keyPath, m, style, depth + 1);
       return;
     }
-    const style = inherit(inherited, el);
+    const style = inherit(inherited, el, m);
     switch (el.kind) {
       case "group": {
         if (el.clip === undefined) {
@@ -268,13 +289,15 @@ export function flatten(
           );
           return;
         }
+        const filled = painted(fill, m, "fill");
+        const stroked = painted(stroke, m, "stroke");
         out.marks.push({
           key: keyPath,
           node,
           path,
           matrix: m,
-          fill,
-          stroke,
+          fill: filled.color,
+          stroke: stroked.color,
           width: style.width,
           dash: style.dash,
           opacity: style.opacity,
@@ -283,6 +306,13 @@ export function flatten(
           fixed: env.fixed,
           ...(style.trueColor ? { trueColor: true } : {}),
           ...(style.clip === undefined ? {} : { clip: style.clip }),
+          ...(filled.gradient === undefined
+            ? {}
+            : { fillGradient: filled.gradient }),
+          ...(stroked.gradient === undefined
+            ? {}
+            : { strokeGradient: stroked.gradient }),
+          ...effects(style),
         });
         // A clipped drawing takes up only the room it shows.
         box = union(
@@ -381,21 +411,32 @@ export function flatten(
             });
           }
         }
+        // A gradient on text spans the whole text, as one picture its
+        // letters cut out, not each letter on its own.
+        const filled = painted(fill, gm, "fill");
+        const stroked = painted(stroke, gm, "stroke");
+        const extra = {
+          ...(stroked.gradient === undefined
+            ? {}
+            : { strokeGradient: stroked.gradient }),
+          ...effects(style),
+        };
         for (const g of shaped.glyphs) {
           const term =
             termColors === undefined ? undefined : termColor(g.key, termColors);
+          const own =
+            term !== undefined
+              ? term
+              : g.color === undefined
+                ? undefined
+                : texColor(g.color, filled.color);
           out.marks.push({
             key: `${keyPath}/${g.key}`,
             node,
             path: g.path,
             matrix: gm,
-            fill:
-              term !== undefined
-                ? term
-                : g.color === undefined
-                  ? fill
-                  : texColor(g.color, fill),
-            stroke,
+            fill: own ?? filled.color,
+            stroke: stroked.color,
             width: style.width,
             dash: null,
             opacity: style.opacity,
@@ -406,6 +447,10 @@ export function flatten(
             fixed: env.fixed,
             ...(style.trueColor ? { trueColor: true } : {}),
             ...(style.clip === undefined ? {} : { clip: style.clip }),
+            ...(own !== undefined || filled.gradient === undefined
+              ? {}
+              : { fillGradient: filled.gradient }),
+            ...extra,
           });
         }
         if (el.kind === "text" && el.strike === true) {
@@ -417,7 +462,7 @@ export function flatten(
               path: struck,
               matrix: gm,
               fill: null,
-              stroke: fill,
+              stroke: filled.color,
               width: size * STRIKE_WIDTH,
               dash: null,
               opacity: style.opacity,
@@ -426,6 +471,10 @@ export function flatten(
               fixed: env.fixed,
               ...(style.trueColor ? { trueColor: true } : {}),
               ...(style.clip === undefined ? {} : { clip: style.clip }),
+              ...(filled.gradient === undefined
+                ? {}
+                : { strokeGradient: filled.gradient }),
+              ...effects(style),
             });
           }
         }
@@ -504,8 +553,14 @@ function haloColor(value: Halo | undefined): RGBA | null {
   if (value === undefined || value === false) {
     return null;
   }
-  const c = color(value === true ? "background" : value, "halo");
-  if (c === "current" || c === null || c === undefined) {
+  // Component code is untyped at run time: a number here must fail with
+  // the same message, not inside the color parser.
+  const given: unknown = value;
+  const c =
+    typeof given === "string" || given === true
+      ? flatColor(value === true ? "background" : value, "halo")
+      : "current";
+  if (c === "current") {
     throw new RenderError(
       'halo is true, for the background\'s color, or a color such as "green-dark"',
     );
@@ -669,10 +724,34 @@ export function placement(el: Element): Matrix {
   return multiply(m, translate(-px, -py));
 }
 
-function color(value: string | null | undefined, what: string): Paint {
+/**
+ * A fill or stroke as given: a color, a gradient (whose points are in
+ * the coordinates `m` takes to node space), none, or currentColor.
+ */
+function color(
+  value: string | Gradient | null | undefined,
+  what: string,
+  m: Matrix,
+): Paint {
   if (value === undefined || value === null) {
     return value;
   }
+  if (value === "currentColor") {
+    return "current";
+  }
+  try {
+    if (typeof value === "object") {
+      const shade = resolveGradient(value, m);
+      return { shade, mean: meanColor(shade.stops) };
+    }
+    return parseColor(value);
+  } catch (err) {
+    throw new RenderError(`${what}: ${messageOf(err)}`);
+  }
+}
+
+/** A color that cannot be a gradient: `color` itself, a term's color. */
+function flatColor(value: string, what: string): RGBA | "current" {
   if (value === "currentColor") {
     return "current";
   }
@@ -683,11 +762,54 @@ function color(value: string | null | undefined, what: string): Paint {
   }
 }
 
-function inherit(parent: Inherited, s: Style): Inherited {
+/**
+ * A resolved paint as a mark carries it: a flat color, or a gradient
+ * relative to the mark's own coordinates `m` with its mean color.
+ */
+function painted(
+  paint: RGBA | Shade | null,
+  m: Matrix,
+  what: "fill" | "stroke",
+): { readonly color: RGBA | null; readonly gradient?: MarkGradient } {
+  if (paint === null || Array.isArray(paint)) {
+    return { color: paint as RGBA | null };
+  }
+  const { shade, mean } = paint as Shade;
+  if (shade.kind === "along") {
+    if (what === "fill") {
+      throw new RenderError(
+        "fill: along() follows a stroke along its length, and a fill has no length to follow; give the fill linear() or radial(), or give along() to the stroke",
+      );
+    }
+    return { color: mean, gradient: shade };
+  }
+  const gradient = relativeGradient(shade, m);
+  return gradient === null ? { color: mean } : { color: mean, gradient };
+}
+
+/** A mark's blur, glow and blend, present only when they do something. */
+function effects(style: Inherited): {
+  blur?: number;
+  glow?: number;
+  blend?: "screen";
+} {
+  if (style.blur === 0 && style.glow === 0 && style.blend === undefined) {
+    return {};
+  }
+  return {
+    ...(style.blur > 0 ? { blur: style.blur } : {}),
+    ...(style.glow > 0 ? { glow: style.glow } : {}),
+    ...(style.blend === undefined ? {} : { blend: style.blend }),
+  };
+}
+
+function inherit(parent: Inherited, s: Style, m: Matrix): Inherited {
+  const blend = blendOf(s.blend);
   return {
     color: paintColor(s.color) ?? parent.color,
-    fill: s.fill === undefined ? parent.fill : color(s.fill, "fill"),
-    stroke: s.stroke === undefined ? parent.stroke : color(s.stroke, "stroke"),
+    fill: s.fill === undefined ? parent.fill : color(s.fill, "fill", m),
+    stroke:
+      s.stroke === undefined ? parent.stroke : color(s.stroke, "stroke", m),
     width: s.width ?? parent.width,
     dash: s.dash ?? parent.dash,
     opacity: parent.opacity * (s.opacity ?? 1),
@@ -699,7 +821,44 @@ function inherit(parent: Inherited, s: Style): Inherited {
       parent.join,
     clip: parent.clip,
     trueColor: s.trueColor ?? parent.trueColor,
+    blur:
+      s.blur === undefined
+        ? parent.blur
+        : reach(s.blur, "blur", "softens the drawing's edges over"),
+    glow:
+      s.glow === undefined
+        ? parent.glow
+        : reach(s.glow, "glow", "spreads a halo of the drawing's light over"),
+    blend:
+      blend === undefined
+        ? parent.blend
+        : blend === "normal"
+          ? undefined
+          : blend,
   };
+}
+
+/** A blur's or glow's reach, checked: a distance in scene units. */
+function reach(value: unknown, name: string, what: string): number {
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+    return value;
+  }
+  throw new RenderError(
+    `${name} ${what} about that many scene units, so it is a number from 0, such as 0.15; got ${JSON.stringify(value)}`,
+  );
+}
+
+function blendOf(value: unknown): BlendMode | undefined {
+  if (value === undefined || value === "normal" || value === "screen") {
+    return value;
+  }
+  const add =
+    value === "add" || value === "plus" || value === "lighter"
+      ? `; "${String(value)}" is not offered, since not every renderer can draw it alike: "screen" adds light the same way short of white, which is what makes a glow read as light`
+      : "";
+  throw new RenderError(
+    `blend is how the drawing's light meets what is beneath it: "screen" adds its light, so overlapping glows brighten, and "normal" (the default) covers; got ${JSON.stringify(value)}${add}`,
+  );
 }
 
 const CAPS: readonly LineCap[] = ["round", "butt", "square"];
@@ -795,7 +954,7 @@ function isPathElement(
 }
 
 function paintColor(value: string | undefined): RGBA | null {
-  const c = color(value, "color");
+  const c = value === undefined ? undefined : flatColor(value, "color");
   if (c === "current") {
     throw new RenderError(
       `color cannot be "currentColor"; it is what currentColor refers to`,
@@ -813,10 +972,8 @@ function termColor(
   for (let i = scopes.length - 1; i >= 0; i--) {
     const c = colors[scopes[i]!];
     if (c !== undefined) {
-      const rgba = color(c, `colors.${scopes[i]!}`);
-      return rgba === "current" || rgba === null || rgba === undefined
-        ? undefined
-        : rgba;
+      const rgba = flatColor(c, `colors.${scopes[i]!}`);
+      return rgba === "current" ? undefined : rgba;
     }
   }
   return undefined;

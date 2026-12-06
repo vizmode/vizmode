@@ -55,6 +55,109 @@ export interface Mark {
    * first: only what lies inside every one of them shows.
    */
   readonly clip?: readonly Clip[];
+  /**
+   * A gradient in place of the fill's flat color. `fill` then holds the
+   * gradient's mean color, for whatever reads one color, and its alpha
+   * against the mean's scales the gradient, so a fill fading in or out
+   * fades the gradient with it. Ignored when `fill` is null.
+   */
+  readonly fillGradient?: MarkGradient;
+  /** The same for the stroke, against `stroke`. */
+  readonly strokeGradient?: MarkGradient;
+  /** Edges softened over about this many scene units. */
+  readonly blur?: number;
+  /** A halo of the mark's own light reaching about this many scene units. */
+  readonly glow?: number;
+  /** Light added to what lies beneath, rather than laid over it. */
+  readonly blend?: "screen";
+}
+
+/** A gradient's color at an offset from 0 to 1. */
+export interface Stop {
+  readonly offset: number;
+  readonly color: RGBA;
+}
+
+/**
+ * A gradient as a mark carries it. Points are in coordinates that
+ * `matrix` takes to the mark's own, so the gradient moves with the
+ * mark whatever moves it. "along" follows the mark's path by length
+ * and needs no points.
+ */
+export type MarkGradient =
+  | {
+      readonly kind: "linear";
+      readonly from: Vec;
+      readonly to: Vec;
+      readonly stops: readonly Stop[];
+      readonly matrix: Matrix;
+    }
+  | {
+      readonly kind: "radial";
+      readonly center: Vec;
+      readonly radius: number;
+      readonly focus: Vec;
+      readonly stops: readonly Stop[];
+      readonly matrix: Matrix;
+    }
+  | { readonly kind: "along"; readonly stops: readonly Stop[] };
+
+/**
+ * True when a mark needs more than one flat path to draw: a gradient,
+ * a blur, a glow or a blend. Renderers draw these through
+ * `effectToSvg`, the same writer for every renderer.
+ */
+export function hasEffects(m: Mark): boolean {
+  return (
+    (m.fillGradient !== undefined && m.fill !== null) ||
+    (m.strokeGradient !== undefined && m.stroke !== null) ||
+    (m.blur !== undefined && m.blur > 0) ||
+    (m.glow !== undefined && m.glow > 0) ||
+    m.blend !== undefined
+  );
+}
+
+/**
+ * A gradient's color at `t`, mixed in gamma-encoded sRGB with straight
+ * alpha, as SVG renderers mix stops, so a sampled gradient matches a
+ * drawn one.
+ */
+export function stopColor(stops: readonly Stop[], t: number): RGBA {
+  const first = stops[0]!;
+  if (t <= first.offset) {
+    return first.color;
+  }
+  for (let i = 1; i < stops.length; i++) {
+    const b = stops[i]!;
+    if (t <= b.offset) {
+      const a = stops[i - 1]!;
+      const span = b.offset - a.offset;
+      const k = span <= 0 ? 1 : (t - a.offset) / span;
+      return [
+        a.color[0] + (b.color[0] - a.color[0]) * k,
+        a.color[1] + (b.color[1] - a.color[1]) * k,
+        a.color[2] + (b.color[2] - a.color[2]) * k,
+        a.color[3] + (b.color[3] - a.color[3]) * k,
+      ];
+    }
+  }
+  return stops[stops.length - 1]!.color;
+}
+
+/**
+ * A gradient's mean color over its offsets, the one color a lint or a
+ * fade reads in its place.
+ */
+export function meanColor(stops: readonly Stop[]): RGBA {
+  const sum = [0, 0, 0, 0];
+  const n = 16;
+  for (let i = 0; i < n; i++) {
+    const c = stopColor(stops, (i + 0.5) / n);
+    for (let j = 0; j < 4; j++) {
+      sum[j]! += c[j]! / n;
+    }
+  }
+  return [sum[0]!, sum[1]!, sum[2]!, sum[3]!];
 }
 
 /** What a halo mark's key adds to its glyph's. */
