@@ -97,6 +97,10 @@ export function startViewer(o: ViewerOptions): void {
   applyTheme();
   o.theme?.onChange(applyTheme);
   const narration = new Narration((key) => source.audio(key));
+  // Captions and sound as the user last left them, in this browser.
+  const prefs = loadPrefs();
+  narration.muted = prefs.muted;
+  store.set(prefs);
   let playback: Playback | undefined;
   const libraries = new Map<number, LibraryVersion>();
   let unlock: (() => void) | null = null;
@@ -143,10 +147,14 @@ export function startViewer(o: ViewerOptions): void {
         void begin(p, lastTurn(p), i);
       }
     },
-    setCaptions: (on) => store.set({ captionsOn: on }),
+    setCaptions: (on) => {
+      store.set({ captionsOn: on });
+      savePrefs({ captionsOn: on, muted: store.get().muted });
+    },
     setMuted: (muted) => {
       narration.muted = muted;
       store.set({ muted });
+      savePrefs({ captionsOn: store.get().captionsOn, muted });
     },
     setParam: (name, value) => {
       playback?.setParam(name, value);
@@ -603,4 +611,38 @@ function el(tag: string, className: string): HTMLElement {
   const e = document.createElement(tag);
   e.className = className;
   return e;
+}
+
+/** The viewer's settings the user chooses, kept across visits. */
+interface Prefs {
+  readonly captionsOn: boolean;
+  readonly muted: boolean;
+}
+
+const PREFS_KEY = "vizmode-prefs";
+
+/**
+ * Reads the user's settings. Storage can be missing or refused (a
+ * sandboxed view inside Claude has none), so the defaults stand in.
+ */
+function loadPrefs(): Prefs {
+  try {
+    const raw = JSON.parse(
+      localStorage.getItem(PREFS_KEY) ?? "{}",
+    ) as Partial<Prefs>;
+    return {
+      captionsOn: typeof raw.captionsOn === "boolean" ? raw.captionsOn : true,
+      muted: typeof raw.muted === "boolean" ? raw.muted : false,
+    };
+  } catch {
+    return { captionsOn: true, muted: false };
+  }
+}
+
+function savePrefs(prefs: Prefs): void {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // No storage here: the settings last for this visit only.
+  }
 }

@@ -804,4 +804,41 @@ export default component({
       await client.close();
     }
   });
+
+  void test("captions and sound stay as the user left them, across a reload", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const port = await freePort();
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", "prefs", "--port", String(port)],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const client = new Client({ name: "e2e", version: "0" });
+    await client.connect(transport);
+    const browser = await chromium.launch({ channel: "chrome" });
+    try {
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
+        },
+      });
+      const page = await browser.newPage();
+      await page.goto(`http://127.0.0.1:${port}/s/prefs`);
+      await page.click('.transport button[aria-label="Hide captions"]');
+      await page.click('.transport button[aria-label="Mute"]');
+      await page.reload();
+      await page.waitForSelector(
+        '.transport button[aria-label="Show captions"]',
+        { timeout: 10_000 },
+      );
+      await page.waitForSelector('.transport button[aria-label="Unmute"]', {
+        timeout: 10_000,
+      });
+    } finally {
+      await browser.close();
+      await client.close();
+    }
+  });
 });
