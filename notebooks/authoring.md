@@ -338,3 +338,38 @@ Merged `58a8145`, which fixes all 44 oxlint warnings in code, with no rule chang
 **Replay:** identical verdicts and byte-identical pictures. No stored beat has text where the units disagree.
 
 **On merge:** the audience group's new test brought two more warnings, which I fixed the same way. Lint prints none. 1020 unit tests and 21 browser tests passed.
+
+## What the model reads, rebuilt for clients that defer and truncate (2026-12-06)
+
+The user noticed Claude on claude.ai "makes almost no use of visuals", and a CRISPR story came out as annotated letters. Merged `22eeb9c`.
+
+**The hosted server was not the cause.** A word-for-word dump of everything the model reads (tools, instructions, primer, guides, library, readouts, rejections, warnings) matched local but for the session argument.
+
+**The causes were the clients.** From open issue reports, since Anthropic doesn't document it:
+- claude.ai drops a server's `instructions`;
+- it defers connector tools until searched;
+- Claude Code cut the 32,247-character scene_beat description well before its component index, guides and example.
+
+What survived taught nothing about drawing, and its only example was a plot, a formula and a slider.
+
+**The fix:**
+- **Every description under budget:** every description and the instructions fit 900 characters, under the smallest documented limit (OpenAI's 1,024 per function description). A test enforces it.
+- **The manual:** the primer is now the manual, returned whole by `scene_guide` with no topic, since tool results arrive whole everywhere. It opens with DRAW THE THING: draw the thing itself, and if no standard component draws it, write one.
+- **Short descriptions** send the model to the manual and list the colors.
+- **Color errors** suggest the nearest name.
+- **A words-alone warning** fires when a beat ends with only text, formula or box nodes. In the replay it fired on 43 of 199 committed beats, none of them in stories that draw with their own components.
+- **No topics** are named anywhere (PLAN.md).
+
+**The before-and-after test:** in a clean room (`claude -p`, no CLAUDE.md, instructions stripped, tools deferred as on claude.ai), the same three prompts. About $11.30.
+
+| Prompt | Before | After |
+|---|---|---|
+| Rocket equation | a box labeled "rocket + fuel" | a drawn rocket with labeled parts, its equation and plot tied to a slider |
+| CRISPR | letter tiles | a component with the protein, the guide strand, the strands parting and the cut |
+| Heat pump | 36 boxes and arrows | a drawn refrigerant loop, fluid flowing and changing color |
+
+**On merge:**
+- **A real bug, caught by the new test:** the hosted-matches-local test caught one on its first run. Component manifests did not carry `aliasOf`, so the hosted manual would have listed the retired Dog, Bird, Rodent, Pour and Heap. Manifests carry it now.
+- **The components guide** kept the new framing with the current rig names.
+
+This supersedes the earlier entry saying the core lives in scene_beat's description.

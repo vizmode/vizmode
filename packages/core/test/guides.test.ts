@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { STANDARD_COMPONENTS, offered } from "@vizmode/scene";
 import { TOPICS, guideFor, guideText } from "../src/guides.ts";
-import { CORE, beatPrimer } from "../src/primer.ts";
+import { CORE, manual } from "../src/primer.ts";
 
 void suite("guides", () => {
   void test("every standard component is taught: in the core, or in a guide", () => {
@@ -47,7 +47,7 @@ void suite("guides", () => {
     assert.match(sound, /"tuning": "just", "root": "C4"/);
     assert.match(sound, /scene_film labels each frame with the notes/);
     assert.equal(guideFor("Tone"), "sound");
-    const primer = beatPrimer(STANDARD_COMPONENTS);
+    const primer = manual(STANDARD_COMPONENTS);
     assert.match(primer, /\{"play": \{"notes": \["C4", "G4"\]/);
     assert.match(primer, /^ {2}sound: making the scene sound/m);
     assert.match(primer, /^ {2}Tone: A sustained tone .* \(sound\)$/m);
@@ -84,11 +84,11 @@ void suite("guides", () => {
     assert.match(threeD, /lift each by a hair/);
     assert.match(guide("motion"), /"use": "Belt"/);
     assert.equal(guideFor("Belt"), "motion");
-    assert.match(beatPrimer(STANDARD_COMPONENTS), /"space"\?: name \| null/);
+    assert.match(manual(STANDARD_COMPONENTS), /"space"\?: name \| null/);
     assert.match(guide("motion"), /scene_frame takes the same "sweep"/);
     // What takes an expression is said plainly, in the core, and each
     // capability is taught where it is used (vizmode#40, #54, #43, #9, #42).
-    const primer = beatPrimer(STANDARD_COMPONENTS);
+    const primer = manual(STANDARD_COMPONENTS);
     assert.match(
       primer,
       /\{"\$": "…"\} computes a value. It is accepted by: any prop/,
@@ -109,7 +109,7 @@ void suite("guides", () => {
     // set's grammar lists every key a set takes, orbit among them.
     assert.match(guide("3d"), /\{"set": "surf", "orbit": \{/);
     assert.match(
-      beatPrimer(STANDARD_COMPONENTS),
+      manual(STANDARD_COMPONENTS),
       /\{"set": id \| \[ids\], [^\n]*"orbit"\?: \{…\} \| null/,
     );
   });
@@ -153,11 +153,11 @@ void suite("guides", () => {
       guideText("math", STANDARD_COMPONENTS),
       /Bar\(bars: \{value: number, stack/,
     );
-    assert.match(beatPrimer(STANDARD_COMPONENTS), /\(guide: stages\)/);
+    assert.match(manual(STANDARD_COMPONENTS), /\(guide: stages\)/);
   });
 
   void test("the core indexes every guide and every component", () => {
-    const core = beatPrimer(STANDARD_COMPONENTS);
+    const core = manual(STANDARD_COMPONENTS);
     for (const topic of TOPICS) {
       assert.match(core, new RegExp(`  ${topic}: `));
     }
@@ -172,7 +172,7 @@ void suite("guides", () => {
       .map(([n]) => n);
     assert.deepEqual(retired, ["Dog", "Rodent", "Bird", "Pour", "Heap"]);
     const texts = [
-      beatPrimer(STANDARD_COMPONENTS),
+      manual(STANDARD_COMPONENTS),
       ...TOPICS.map((t) => guideText(t, STANDARD_COMPONENTS)),
     ];
     for (const name of retired) {

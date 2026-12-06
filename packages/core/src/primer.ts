@@ -1,14 +1,26 @@
 /**
- * The primer: what the tool descriptions teach Claude about the
- * substrate. It is most of the product's surface, so it is written to be
- * read once and used without looking anything else up.
+ * The primer: what VizMode teaches Claude. The manual, which scene_guide
+ * returns with no topic, is most of the product's surface, so it is
+ * written to be read once and used without looking anything else up.
+ * The tool descriptions are short and send Claude to it: a client may
+ * show a model only the tools it searched for, and may cut a long
+ * description or drop the server's instructions, but a tool's result
+ * arrives whole.
  */
 
 import type { Library } from "@vizmode/scene/fold";
 import { guideFor, guideIndex } from "./guides.ts";
 import { signature } from "./signature.ts";
 
-const BEAT = String.raw`VizMode: explain with a live, narrated, animated scene instead of text. Each call commits one beat, a chapter of narration with the changes it shows. The scene persists across turns; build on it.
+const MANUAL = String.raw`VizMode: explain with a live, narrated, animated scene instead of text. Each beat is a chapter of narration with the changes it shows. The scene persists across turns; build on it.
+
+DRAW THE THING
+A scene is a drawing of what the explanation is about: the thing itself, its parts, and what they do, moving as the narration says it. Labels, charts, equations and tables support that drawing; they never stand in for it. A story told in text, formulas, boxes and plots alone has missed what VizMode is for, however correct each piece is.
+- If no standard component draws what you are explaining, write one: a component of your own, in TypeScript, in the beat's "library" (guide: components), made of shapes, curves and gradients, each part keyed so the script can label, focus, move and animate it, all driven by params. Few things have a standard component, so most explainers need one or more.
+- Before the first beat, decide what the viewer should see: what the thing looks like, which parts matter, what moves or changes, and what is inside it. Open on that drawing, and let each later beat change it.
+- Then bring in what supports the drawing, tied to it: labels on its parts, a formula whose terms light as their parts move, a plot whose point follows the param that drives the drawing.
+- Each guide teaches one kind of visual (GUIDES below). Read the ones your drawing needs before the first beat that uses them.
+Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". The background is dark gray (#191919, Claude's own).
 
 WORKFLOW
 - While a scene is open, start each turn with scene_get: it returns the scene and what the user did in the viewer.
@@ -20,7 +32,7 @@ WORKFLOW
 - Append to continue; replace to fix a beat that is wrong. If a committed beat came out broken, or the user asks for a change to it, send the whole corrected beat with "replace": "b6": it takes b6's place and id, and the beats after it must still work with it. Don't append a beat that redoes a wrong one, which leaves the wrong one in the story, and don't reset to fix one. scene_remove_beat takes back the latest beat.
 - scene_frame shows any committed state: after a given step, or at a word of the narration. scene_film shows a beat's motion as a contact sheet over time.
 - If the scene comes back empty in a conversation that already used VizMode, the server was restarted: reopen the earlier session with scene_open rather than rebuilding it.
-- Before using a capability for the first time in a conversation, read its guide with scene_guide (GUIDES below): each is short, and carries the full props, the patterns that work and the pitfalls.
+- Before using a kind of visual for the first time in a conversation, read its guide with scene_guide (GUIDES below): each carries the full props, the patterns that work and the pitfalls.
 - If VizMode cannot express what you need, or behaves wrongly, say so with scene_feedback, briefly and specifically.
 - The scene and its narration are the answer. After a beat, write at most one short sentence in chat, or nothing. Never recap what the scene showed, report the checks you ran, say where to find the viewer, or list what you could do next.
 
@@ -81,37 +93,40 @@ COMPONENTS
 {{SIGNATURES}}
 More, each with its full props in a guide:
 {{INDEX}}
-Your own components, when none of these can say it: guide "components".
+Your own components draw everything else: guide "components".
 
 GUIDES (scene_guide with the topic)
 {{GUIDES}}
-
-Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". The background is dark gray (#191919, Claude's own).
 
 STYLE
 Show code as code, with a Code node, rather than redrawing it as boxes. Join boxes with Connector, not Arrows between anchors. One idea per beat, in three to six lines. For a child: one idea a line, everyday words, a few large things on screen, each named as it appears; the readout repeats the audience's advice. Keep the bottom 1.1 of the frame clear: the captions cover it. Say what the picture shows as it appears: tie each change to the word that names it. Prefer motion and labels to sentences on screen. Move and reuse what is there rather than clearing the scene; open a new scene only for a new subject.
 
 EXAMPLE
-{"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "label": "learning rate"}},
+A first beat: the thing drawn, its parts named as they appear, what it does, and the formula beside it.
+{"story": {"title": "A short name for the explainer", "description": "A sentence on what it explains."},
+ "params": {"s": {"value": 0, "min": 0, "max": 1, "label": "travel"}},
+ "library": {"Thing": "import { component, z, rect, circle, line } from 'vizmode';\nexport default component({\n  describe: 'The thing explained: its body, a track inside, and the part that rides it as s goes 0 to 1.',\n  props: z.object({ s: z.number().default(0) }),\n  render: (p) => [\n    rect(5, 2.4, { key: 'body', radius: 0.3, fill: '#22313f', color: 'blue' }),\n    line([-2, 0], [2, 0], { key: 'track', color: 'gray', width: 0.08 }),\n    circle(0.35, { key: 'part', at: [-2 + 4 * p.s, 0], fill: 'gold', stroke: null }),\n  ],\n  bounds: () => [-2.5, -1.2, 2.5, 1.2],\n});"},
  "script": [
-  {"say": "Here is a loss curve: a bowl, lowest in the middle."},
-  {"add": {"id": "loss", "use": "Plot", "props": {"f": "x^2", "x": [-3, 3], "y": [-0.5, 9]}, "place": {"at": "left", "margin": 0.8}}, "at": "bowl"},
-  {"say": "Gradient descent steps downhill, each step the learning rate times the slope."},
-  {"add": {"id": "rule", "use": "Math", "props": {"tex": "\\theta \\leftarrow \\theta - \\cssId{lr}{\\eta}\\,\\nabla L"}, "place": {"beside": "loss", "gap": 1}}, "at": "steps"},
-  {"add": {"id": "lrSlider", "use": "Slider", "props": {"param": "lr", "color": "yellow"}, "place": {"beside": "rule", "side": "below", "gap": 0.8}}, "at": "learning"},
-  {"add": {"id": "ptr", "use": "Arrow", "props": {"from": {"$": "@lrSlider.top"}, "to": {"$": "@rule.lr.bottom"}, "color": "yellow"}}, "at": "after"},
-  {"say": "Drag it, and watch the steps."}
+  {"say": "Open on the thing itself, drawn."},
+  {"add": {"id": "thing", "use": "Thing", "props": {"s": {"$": "s"}}, "place": {"at": "left", "margin": 1}}, "at": "thing", "style": "draw"},
+  {"say": "Name its parts as each one is shown: the body, the track, the part."},
+  {"add": {"id": "names", "use": "Callouts", "props": {"around": "thing", "labels": [{"to": "thing.body", "text": "body", "side": "below"}, {"to": "thing.track", "text": "track"}, {"to": "thing.part", "text": "part"}]}}, "at": ["body", "track", "part"]},
+  {"say": "Then show what it does: the part moves along the track."},
+  {"animate": "s", "to": 1, "at": "moves"},
+  {"say": "And bring in the formula beside it, its terms on the parts they describe."},
+  {"add": {"id": "rule", "use": "Math", "props": {"tex": "x = \\cssId{s}{s}\\,L"}, "place": {"beside": "thing", "gap": 1.2}}, "at": "formula"},
+  {"pulse": ["rule.s", "thing.part"], "at": "terms"}
  ]}`;
 
 /** Components every scene uses: their full props are always at hand. */
 export const CORE = ["Text", "Box", "Dot", "Line", "Arrow"];
 
 /**
- * The scene_beat description: the core, the common components' full
- * props, one line for every other component naming its guide, and the
- * guides' index.
+ * The manual, scene_guide's answer with no topic: the core, the common
+ * components' full props, one line for every other component naming
+ * its guide, and the guides' index.
  */
-export function beatPrimer(library: Library): string {
+export function manual(library: Library): string {
   const sigs = CORE.filter((n) => library.has(n))
     .map((n) => `  ${signature(n, library.get(n)!)}`)
     .join("\n");
@@ -123,13 +138,29 @@ export function beatPrimer(library: Library): string {
       return `  ${n}: ${first}${topic === undefined ? "" : ` (${topic})`}`;
     })
     .join("\n");
-  return BEAT.replace("{{SIGNATURES}}", sigs)
+  return MANUAL.replace("{{SIGNATURES}}", sigs)
     .replace("{{INDEX}}", index)
     .replace("{{GUIDES}}", guideIndex());
 }
 
+/**
+ * The scene_beat description: what a scene is for, and where to read how
+ * to write one. Short enough that every client shows all of it.
+ */
+export const BEAT_PRIMER =
+  'Commit one beat of the VizMode scene: a chapter of spoken narration and the changes to the picture it shows. The scene persists across turns. A scene draws the thing itself, its parts and what they do; labels, charts and equations support the drawing and never stand in for it. If no standard component draws what you are explaining, write one: a component of your own, in TypeScript, in the beat\'s "library" (scene_guide topic "components"). Before your first beat in a conversation, read the manual, scene_guide with no topic: it gives the beat format, the components and how to draw, none of which this description repeats; then the guide for each kind of visual you use. Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". Check a beat that adds or moves several things with scene_check first.';
+
+/**
+ * The scene_guide description: the first call, before any beat. A client
+ * that shows a model only tool names until it searches shows it this
+ * when it searches for VizMode's tools, so it says where to start.
+ */
 export const GUIDE_PRIMER =
-  "Read a short guide to one VizMode capability: its components' full props, the patterns that work, worked examples and the pitfalls. Read the one you need before using a capability for the first time in a conversation; the scene_beat description indexes them.";
+  'Start here: VizMode\'s manual and its guides. Before your first beat in a conversation, call scene_guide with no topic: the manual says how to draw what you are explaining as a live, narrated, animated scene, and gives the beat format, every component and the guides. Then read the guide for each kind of visual before first using it: "components" to draw, as a component of your own, what no standard component draws; the others for motion, 3D, layouts, plots and formulas, figures, effects, sound and more, each with the full props, the patterns that work, worked examples and the pitfalls.';
+
+/** What scene_guide's topic says. */
+export const TOPIC_PRIMER =
+  "Leave it out for the manual, which lists the guides; or a guide's topic.";
 
 export const SHOW_PRIMER =
   "Show the VizMode scene in this reply: opens one view in the conversation, which plays every beat you commit in this reply, in order, as each commits. Call it once at the start of each reply that will commit beats (new ones or replacements), before the first scene_beat, and not again in that reply. A reply that commits no beats doesn't call it. The view waits quietly until the first beat arrives, so call it before you plan the beat, not after. If the conversation's earlier scene needs reopening with scene_open, reopen it first.";
@@ -138,7 +169,7 @@ export const GET_PRIMER =
   "Read the open VizMode scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session's components, any issues, and what the user did in the viewer since you last looked (dragged sliders, clicks, replays). Call it at the start of every turn while a scene is open, and react to what the user did.";
 
 export const FRAME_PRIMER =
-  'Render a PNG of a committed state: the end of the latest beat by default, or of a given beat, or the state after a given step of it (steps count from 1, says included). Or give "at" instead of step: a word of the beat\'s narration, written as a step\'s "at" is ("spiral", "spiral#2", "l2:spiral", "start", "end"), to see the picture mid-motion as that word begins; a change anchored to that word is only just starting there. "params" draws with other param values, as if the user had moved a slider or turned an orbit, and stores nothing: "params": {"yaw": 60}. "sweep" draws the same moment at several values as one contact sheet, as scene_check\'s does: "sweep": {"k": [3, 7, 12]}, every combination of several params, up to 24 pictures. A line beside the picture says which moment it drew, such as "b2 after step 5 of 9 (camera)": check it is the one you meant. Look at it when layout, overlap or legibility matter.';
+  'Render a PNG of a committed state: the end of the latest beat by default, or of a given beat, or the state after a given step of it (steps count from 1, says included). Or give "at" instead of step: a word of the beat\'s narration, written as a step\'s "at" is ("spiral", "spiral#2", "l2:spiral", "start", "end"), to see the picture mid-motion as that word begins; a change anchored to that word is only just starting there. "params" draws with other param values, as if the user had moved a slider or turned an orbit, and stores nothing: "params": {"yaw": 60}. "sweep" draws the same moment at several values as one contact sheet, as scene_check\'s does: "sweep": {"k": [3, 7, 12]}, every combination of several params, up to 24 pictures. A line beside the picture names the moment it drew, such as "b2 after step 5 of 9": check it is the one you meant.';
 
 export const FILM_PRIMER =
   'Film a committed beat: one PNG contact sheet of frames spread evenly over it (8 by default, "frames" for 2 to 24), each labeled with its time, line and the word being spoken, and with any notes sounding and each Tone\'s pitch. Use it to check motion that one frame cannot show: a curve drawing on, a spiral turning, a packet crossing a diagram, things arriving on their words. "from" and "to" narrow it to a stretch between two words ("from": "chirp", "to": "l4:proton"), to look closely at a short change. "params" films with other param values, as scene_frame does: "params": {"yaw": 60}.';
