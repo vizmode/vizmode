@@ -56,6 +56,8 @@ interface ConversationDef extends ConversationRef {
   readonly storyId: string;
   /** Whether its client shows scenes in the conversation (MCP Apps). */
   readonly views: boolean;
+  /** Its client's name, such as claude-ai; null until a request says. */
+  readonly client: string | null;
 }
 
 interface ConversationVal extends ConversationDef {
@@ -68,6 +70,7 @@ interface ConversationRow {
   readonly conversationId: string;
   readonly storyId: string;
   readonly views: number;
+  readonly client: string | null;
   readonly createdAt: number;
   readonly updatedAt: number;
 }

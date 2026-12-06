@@ -120,6 +120,14 @@ Wrangler writes the ids of the resources it creates into the config it deployed 
 
 **Logs.** Both Workers have Workers Logs on, with invocation logs, and keep every request (`head_sampling_rate: 1`): at a demo's traffic every line is worth keeping. Lower vizmode-mcp's rate once its volume costs something. Query strings are redacted from logged URLs, since sign-in's carry codes and state. Logs are kept for 7 days.
 
+**Feedback.** Each report Claude files with `scene_feedback` is kept as one JSON object under `feedback/` in the `vizmode-media` bucket, so it outlives the logs and needs no resource of its own. A report holds its time, the explainer and its latest beat, the person's opaque id (never their email), the client's name when it gave one, the story's title and number of beats, and Claude's message. That message may quote or describe the person's story, so it is personal data. The privacy page must say that it is kept. No route serves `feedback/` to anyone, and so far nothing deletes a report. Its one log line is still written for `wrangler tail`. To read them, with wrangler logged in to the account:
+
+```sh
+pnpm --filter @vizmode/mcp feedback [--since 7d] [--json]
+```
+
+`scripts/feedback.ts` reads only. Wrangler can fetch an R2 object but cannot list a bucket, so the script reads through Cloudflare's REST API with the token from `wrangler auth token`. It prints what `vizmode feedback` prints for a local install, with the story, client and person after each heading; `--json` prints one report per line. Set `CLOUDFLARE_ACCOUNT_ID` if the login reaches more than one account.
+
 **Until the app exists,** the rest of the apex, `/privacy` and `/terms` among them, answers with a Cloudflare error page, since its placeholder record has no origin behind it.
 
 **Afterwards,** connect Claude Code with `claude mcp add --transport http vizmode https://mcp.vizmode.ai`. A client added at `https://mcp.vizmode.ai/mcp`, before MCP moved to the root, is redirected there and asked to sign in again; add it again at the root (`claude mcp remove vizmode`, then the command above) before the redirect is removed.

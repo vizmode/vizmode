@@ -115,12 +115,23 @@ export interface ViewerPrefs {
   readonly muted: boolean;
 }
 
-/** A report Claude filed with scene_feedback. */
+/**
+ * A report Claude filed with scene_feedback. A local install records
+ * the first four; a hosted service adds whose it was and what it was
+ * about, so that a report read weeks later leads back to its story.
+ */
 export interface FeedbackEntry {
   readonly session: string;
   readonly beat: string;
   readonly message: string;
   readonly at: string;
+  /** The person's opaque id, never their email. */
+  readonly person?: string;
+  /** The MCP client's name, such as claude-ai, when it said. */
+  readonly client?: string;
+  /** The story's title and length when the report was filed. */
+  readonly title?: string;
+  readonly beats?: number;
 }
 
 /**
@@ -131,7 +142,10 @@ export interface FeedbackEntry {
  */
 export interface FeedbackSink {
   record(entry: FeedbackEntry): Promise<{
-    /** Where it was kept, for the user. */
+    /**
+     * Where it was kept, for the user: a file on their computer, or,
+     * when it reaches the developers, the rest of "it is kept …".
+     */
     readonly where: string;
     /** Whether the developers will see it without the user's help. */
     readonly reachesDevelopers: boolean;

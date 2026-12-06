@@ -18,8 +18,9 @@
  *                   [-s session]
  *     vizmode poster [-o poster.png] [-s session]
  *         the moment that stands for the story, as a gallery would show it
- *     vizmode feedback
- *         every report Claude filed with scene_feedback, newest last
+ *     vizmode feedback [--since 7d] [--json]
+ *         every report Claude filed with scene_feedback, newest last;
+ *         --since takes a span (7d, 12h, 30m) or a date
  *     vizmode snapshot [-s session]
  *     vizmode library [name] [-s session]
  *     vizmode image <file> [--name dog] [-s session]
@@ -49,6 +50,7 @@ import { parseArgs } from "node:util";
 import type { CaptionMode, FeedbackEntry, VideoProgress } from "@vizmode/core";
 import { Session, imageName } from "@vizmode/core";
 import { writePage } from "./export.ts";
+import { feedbackFrom, feedbackSince, formatFeedback } from "./feedback.ts";
 import { loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
 import { serve } from "./mcp.ts";
@@ -79,6 +81,8 @@ const { values, positionals } = parseArgs({
     "no-open": { type: "boolean" },
     captions: { type: "string" },
     name: { type: "string" },
+    since: { type: "string" },
+    json: { type: "boolean" },
   },
 });
 
@@ -232,11 +236,14 @@ switch (command) {
     break;
   }
   case "feedback": {
-    for (const f of await allFeedback()) {
-      console.log(
-        `${f.at}  ${f.session}${f.beat === "" ? "" : ` ${f.beat}`}\n  ${f.message.replace(/\n/g, "\n  ")}\n`,
-      );
+    const since =
+      values.since === undefined ? undefined : feedbackSince(values.since);
+    if (values.since !== undefined && since === undefined) {
+      fail(`--since: give a span such as 7d, 12h or 30m, or a date`);
     }
+    process.stdout.write(
+      formatFeedback(feedbackFrom(await allFeedback(), since), values.json),
+    );
     break;
   }
   case "snapshot": {
@@ -489,5 +496,5 @@ async function allFeedback(): Promise<FeedbackEntry[]> {
       }
     }
   }
-  return [...seen.values()].sort((a, b) => a.at.localeCompare(b.at));
+  return [...seen.values()];
 }
