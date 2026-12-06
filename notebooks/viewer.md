@@ -373,3 +373,13 @@ The WebKit e2e ("sound cut off mid-turn…") failed from 2026-12-05 on. Merged t
   The mix now joins the destination when the context first runs. The unit test's fake context reproduces the WebKit behavior, and 6 of 12 audio tests fail against the old code.
 
 On merge, 570 unit tests passed, and the WebKit test passed three times alone.
+
+### Controls no longer force a layout every frame (2026-12-06)
+
+The depth agent found that `SceneControls.update` read `getBoundingClientRect` of the controls' layer and the drawing on every frame, right after the renderer's attribute writes, forcing a layout per frame in every scene: 130–250 ms over a 120-step orbit drag. Both rectangles move only when the page lays out again, so they are now measured once and kept until a ResizeObserver on either element, a window resize or a scroll marks them stale.
+
+**Verified:** all 19 browser tests passed, including the slider, drag, stop-snapping and orbit tests in Chrome and WebKit.
+
+**Not done:** I did not re-measure the time saved.
+
+**A known gap:** the drawing moving without resizing, with no scroll and no resize, would leave the cache stale. Nothing in the viewer does that now: the bar and overlays are positioned over the stage.

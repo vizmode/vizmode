@@ -144,10 +144,34 @@ export class SceneControls {
   readonly #live = new Map<string, Live>();
   readonly #orbits = new Map<string, Orbit>();
 
+  /**
+   * Where the controls' layer and the drawing sit on the page. They move
+   * only when the page lays out again, never because a frame changed the
+   * drawing, so they are measured once and kept until something resizes
+   * or scrolls. Measuring them on every frame, after the renderer's
+   * writes, forced a layout per frame.
+   */
+  #rects: { host: DOMRect; svg: DOMRect } | null = null;
+
   constructor(host: HTMLElement, svg: SVGSVGElement, actions: ControlActions) {
     this.#host = host;
     this.#svg = svg;
     this.#actions = actions;
+    const stale = (): void => {
+      this.#rects = null;
+    };
+    const resized = new ResizeObserver(stale);
+    resized.observe(host);
+    resized.observe(svg);
+    addEventListener("resize", stale);
+    addEventListener("scroll", stale, { capture: true, passive: true });
+  }
+
+  #measured(): { host: DOMRect; svg: DOMRect } {
+    return (this.#rects ??= {
+      host: this.#host.getBoundingClientRect(),
+      svg: this.#svg.getBoundingClientRect(),
+    });
   }
 
   /** Follows the frame just drawn: controls that are visible take input. */
@@ -158,8 +182,7 @@ export class SceneControls {
         visible.add(m.node);
       }
     }
-    const host = this.#host.getBoundingClientRect();
-    const svg = this.#svg.getBoundingClientRect();
+    const { host, svg } = this.#measured();
     const seen = new Set<string>();
     for (const [id, info] of frame.nodes) {
       if (!visible.has(id)) {
@@ -482,7 +505,7 @@ export class SceneControls {
       (_, i) => c.min + ((c.max - c.min) * i) / SAMPLES,
     );
     const m = screenMatrix(live.view, live.width, c.fixed);
-    const svg = this.#svg.getBoundingClientRect();
+    const { svg } = this.#measured();
     const scene = this.#actions.trace(c.node, c.anchor, c.param, values);
     const points: Vec[] = [];
     const kept: number[] = [];
