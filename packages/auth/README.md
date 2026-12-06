@@ -1,0 +1,111 @@
+# vizmode-auth
+
+The hosted service's authorization server, run locally. MCP clients such as Claude Code get their tokens for [vizmode-mcp](../mcp/README.md) here, and people sign in here with Google or GitHub. Its routes are all on the issuer's origin, `https://vizmode.ai` in production. Nothing here is deployed.
+
+## Run it
+
+`pnpm --filter @vizmode/mcp dev` runs this Worker beside vizmode-mcp, which is how it is used. To run it alone on `http://localhost:8788`:
+
+```sh
+pnpm --filter @vizmode/auth dev
+```
+
+The first run makes `.dev.vars` with fresh random keys (`scripts/dev-vars.ts`). `.dev.vars.example` names every secret. Sign-in then goes through the stand-in provider, since no Google or GitHub client exists yet.
+
+## What it does
+
+**The authorization server** is workers-oauth-provider 1.x's `OAuthAuthorizationServer` (`src/oauth/oauth.ts`). It implements MCP's 2026-07-28 authorization:
+
+- **Discovery.** RFC 8414 metadata at `/.well-known/oauth-authorization-server`. vizmode-mcp publishes the RFC 9728 protected-resource metadata that points here.
+- **Clients.** A client may be known by its Client ID Metadata Document, which is how Claude Code connects, as `https://claude.ai/oauth/claude-code-client-metadata`. Dynamic registration at `/oauth/register` is the fallback MCP keeps for older clients.
+- **PKCE** with S256, required of every public client.
+- **Resources.** There is one resource, vizmode-mcp's `/mcp`. Every grant and token is bound to it (RFC 8707). A request naming another resource is refused with `invalid_target`.
+- **Tokens.** An access token lasts an hour. Refresh tokens rotate on every use. A grant ends after 30 days unused, or after a year. A code presented twice revokes its grant.
+- **Scopes.** One scope, `explainers`, covers every tool, since each acts only on the person's own explainers. `offline_access` adds a refresh token.
+- **Storage.** Clients, grants and tokens live in `OAUTH_KV`, by hash. A grant's props, `{ personId }`, are encrypted with a key that only its tokens unwrap.
+
+**The authorization endpoint**, `/authorize` (`src/authorize/`), is ours. It asks the library to check the request, and sends a browser that is not signed in to sign-in first. It then shows the consent page, unless this person already approved this client for as much:
+
+- The page shows the client's name, its domain for a metadata-document client (a registered client's name is only what it says of itself), and the host the tokens go to, with a warning when that is this computer. It also shows who is signed in and what is granted.
+- It is the library's safe consent in shape: a handle that works once, in the browser that opened the page. The request it approves comes from storage, never the form. The page is never framed and runs no script.
+- Remembered approvals are a signed cookie bound to the person, the client, its redirect URI and the resource.
+
+**Sign-in** (`src/signin/`) is our own, after MSL's LoginProvider and encrypted-state flow, with three changes:
+
+- **The state is bound to the browser.** The state sent through the provider is sealed with AES-GCM (`VIZMODE_AUTH_KEY`). It carries the PKCE verifier for the provider's code, where to return, and the digest of a cookie this flow set. The callback accepts it only beside that cookie, within ten minutes.
+- **A verified email is required.** Google's `email_verified`, or GitHub's primary email marked verified.
+- **Return URLs are fixed.** Sign-in returns only to `/authorize` on this origin, or to vizmode-mcp's `/auth/callback`.
+
+A person is a digest of the provider and its subject: Google's `sub`, or GitHub's numeric user id. The same email at two providers is two people until accounts can be linked on purpose. Linking by email alone would let whoever controls an address at one provider into the other's studio.
+
+**Sessions** (`src/session/`, in each person's `PersonDomain`) are a cookie holding `<personId>.<secret>`, of which the object keeps only the digest. Each session is valid on one origin, its audience, for 30 days, and signing out deletes it.
+
+A viewer on vizmode-mcp's origin is handed a session of its own:
+
+1. The viewer sends the browser to `/signin` with the S256 challenge of a verifier it keeps in a cookie.
+2. Once the browser is signed in here, it goes back with a code that works once, for a minute.
+3. vizmode-mcp redeems the code with the verifier, over RPC.
+
+**The RPC** (`AuthRpc`) is what vizmode-mcp calls over its service binding: `validateToken`, `viewer`, `redeem` and `endViewer`. The binding names its caller in `props`, which only a Worker's own configuration can set, and every call checks it.
+
+**Rate limits**, per address: sign-in and `/authorize` 30 a minute, the token endpoint 60, and registration 10.
+
+## The stand-in provider
+
+There is no Google or GitHub client yet, so sign-in is built and tested against a stand-in (`src/standin/`) that speaks the OAuth 2.0 and OpenID Connect Google does:
+
+- an authorization endpoint whose form takes any email and name, with "verified" as a checkbox;
+- codes bound to their PKCE challenge, redirect URI and client, each single-use;
+- a token endpoint that authenticates the client by its secret;
+- a userinfo endpoint answering `sub`, `email`, `email_verified` and `name`.
+
+Sign-in reaches it through the same code as Google, as Requests and Responses handed to its handler in this Worker.
+
+It signs in as anyone, so it answers only when all three hold:
+
+- `VIZMODE_STANDIN` is `"1"`;
+- the issuer is `http` on a loopback host, which no deployed issuer can be, since the library accepts `http` only there;
+- the request itself came to a loopback host.
+
+Otherwise its routes answer 404 and sign-in does not offer it. `wrangler.jsonc` holds local development's values; a deployment sets an `https` issuer, which closes it whatever else is set.
+
+## Tests
+
+`pnpm test` at the root runs:
+
+- `test/auth.test.ts`: this Worker in workerd under wrangler's test harness, as a client meets it by hand. It covers metadata, a registered client and a metadata-document client, PKCE, the resource indicator, refresh rotation, consent (forged, denied, remembered), sign-in's checks, the RPC's caller check, the stand-in's gate, rate limits, and a network guard that serves the tests' metadata document and refuses everything else.
+- `test/providers.test.ts`: Google and GitHub at the HTTP boundary, with responses recorded in the shapes their documentation gives, and where sign-in may return.
+- vizmode-mcp's `test/worker.test.ts`: both Workers together, signing in with the MCP SDK's own OAuth support.
+
+## Before deploying
+
+Create these, then set the secrets with `wrangler secret put <NAME>` on vizmode-auth. Committed config holds no ids or secrets; ids go in an untracked override.
+
+**A Google OAuth client** (Google Cloud console, APIs & Services):
+
+1. Configure the OAuth consent screen. Its scopes are `openid`, `email` and `profile`, all non-sensitive.
+2. Create an OAuth client ID of type **Web application**.
+3. Set its authorized redirect URI to `https://vizmode.ai/signin/google/callback`. To try Google locally, also add `http://localhost:8788/signin/google/callback`.
+4. Its id and secret are `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+**A GitHub OAuth app** (Settings, Developer settings, OAuth Apps):
+
+1. Set the homepage URL to `https://vizmode.ai`.
+2. Set the authorization callback URL to `https://vizmode.ai/signin/github/callback`.
+3. Its client id and a generated secret are `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+
+An OAuth app has one callback URL, so trying GitHub locally needs a second app, with `http://localhost:8788/signin/github/callback`.
+
+**Two keys**, each `openssl rand -base64 32`: `VIZMODE_AUTH_KEY` and `VIZMODE_CONSENT_SECRET`.
+
+**A KV namespace** for `OAUTH_KV`.
+
+**Production vars:**
+
+- vizmode-auth: `VIZMODE_ISSUER=https://vizmode.ai`, `VIZMODE_MCP_ORIGIN=https://mcp.vizmode.ai`, and no `VIZMODE_STANDIN`.
+- vizmode-mcp: `VIZMODE_ORIGIN=https://mcp.vizmode.ai` and `VIZMODE_ISSUER=https://vizmode.ai`.
+
+**Routes:**
+
+- vizmode-mcp on `mcp.vizmode.ai`.
+- vizmode-auth on `vizmode.ai` for `/.well-known/oauth-authorization-server`, `/authorize`, `/oauth/*`, `/signin*` and `/signout`. The app takes the rest of the host once it exists.

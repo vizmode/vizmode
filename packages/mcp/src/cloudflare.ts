@@ -4,10 +4,24 @@
  * Objects can import the type without a collision.
  */
 
+import type { AuthRpc } from "@vizmode/auth/service";
 import type { StoryDomain } from "./story/story-domain.ts";
 import type { StudioDomain } from "./studio/studio-domain.ts";
 
 export interface Env {
+  /**
+   * vizmode-auth's RPC, over a service binding: tokens checked for this
+   * resource, viewers' sessions, and sign-in handed to a viewer.
+   */
+  readonly AUTH: Service<AuthRpc>;
+  /** Calls to /mcp per person; tool calls can be costly engine jobs. */
+  readonly MCP_LIMIT: RateLimit;
+  /** Viewer sign-in callbacks per address. */
+  readonly SIGNIN_LIMIT: RateLimit;
+  /** This Worker's origin: /mcp under it is the resource tokens are for. */
+  readonly VIZMODE_ORIGIN: string;
+  /** vizmode-auth's issuer, where a viewer's browser signs in. */
+  readonly VIZMODE_ISSUER: string;
   /** One per explainer: its record, viewers and narration. */
   readonly StoryDomain: DurableObjectNamespace<StoryDomain>;
   /** One per person: their explainers, settings and conversations. */

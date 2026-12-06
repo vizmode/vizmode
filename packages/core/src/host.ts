@@ -26,6 +26,17 @@ export interface SessionStore {
   appendEvent(event: ViewerEvent): Promise<void>;
   readEvents(): Promise<ViewerEvent[]>;
   clearEvents(): Promise<void>;
+  /**
+   * Components a check compiled that no beat has committed yet, by
+   * name, as the session holds them between a check and its commit.
+   * A host whose session can leave memory between the two, as a
+   * Durable Object can be evicted, keeps them here; without these the
+   * session keeps them in memory only, as the local server does, where
+   * the process outlives the conversation's checks.
+   */
+  loadPending?(): Promise<Record<string, string>>;
+  /** Replaces what is pending, whole; an empty record clears it. */
+  savePending?(pending: Readonly<Record<string, string>>): Promise<void>;
 }
 
 /** Pushes committed changes to every viewer of the session. */

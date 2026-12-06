@@ -1,0 +1,21 @@
+# vizmode-auth's secrets for `wrangler dev`. Copy to .dev.vars, which git
+# ignores; `pnpm dev` makes one with fresh random keys if there is none.
+# A deployment sets each with `wrangler secret put NAME` instead.
+
+# 32 random bytes, base64: seals sign-in state through a provider, and
+# the stand-in's codes and tokens. `openssl rand -base64 32`
+VIZMODE_AUTH_KEY=
+
+# At least 32 characters: signs the cookie that remembers consent.
+# `openssl rand -base64 32`
+VIZMODE_CONSENT_SECRET=
+
+# Google sign-in: an OAuth client of type "Web application" in Google
+# Cloud (README.md). Leave unset to not offer Google.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# GitHub sign-in: a GitHub OAuth app (README.md). Leave unset to not
+# offer GitHub.
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=

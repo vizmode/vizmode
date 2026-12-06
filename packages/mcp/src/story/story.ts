@@ -26,7 +26,7 @@ interface StoryContext {
 
 /**
  * What a call into a story from outside it carries: the studio it acts
- * for, which must be the story's own. Step 3 adds who signed in.
+ * for, the signed-in person's, which must be the story's own.
  */
 interface StoryCaller {
   readonly studioId: string;

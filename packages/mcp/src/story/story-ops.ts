@@ -63,6 +63,14 @@ function storeOf(context: Story.Context): SessionStore {
       StorySql.deleteEvents(context.sql, ref);
       return Promise.resolve();
     },
+    // In storage, not memory: the object may be evicted between a check
+    // and the beat that commits what it checked.
+    loadPending: () =>
+      Promise.resolve(StorySql.selectPending(context.sql, ref)),
+    savePending: (pending) => {
+      StorySql.replacePending(context.storage, ref, pending);
+      return Promise.resolve();
+    },
   };
 }
 

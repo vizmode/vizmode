@@ -12,12 +12,14 @@ import type {
   ViewerEvent,
 } from "@vizmode/core/hosted";
 import migration0001 from "../../migrations/story/0001-initial.sql";
+import migration0002 from "../../migrations/story/0002-pending.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import type * as Story from "./story.ts";
 
 const storyMigrations: readonly Migration[] = [
   { aspect: "story", version: 1, name: "initial", sql: migration0001 },
+  { aspect: "story", version: 2, name: "pending", sql: migration0002 },
 ];
 
 interface StoryRow {
@@ -233,8 +235,44 @@ function deleteEvents(sql: SqlStorage, ref: Story.Ref): void {
   sql.exec("DELETE FROM Event WHERE storyId = ?", ref.storyId);
 }
 
+/** The components checks left pending, by name (core's SessionStore). */
+function selectPending(
+  sql: SqlStorage,
+  ref: Story.Ref,
+): Record<string, string> {
+  return Object.fromEntries(
+    rows<{ name: string; source: string }>(
+      sql,
+      "SELECT name, source FROM Pending WHERE storyId = ? ORDER BY name",
+      ref.storyId,
+    ).map((r) => [r.name, r.source]),
+  );
+}
+
+/** Replaces what is pending, whole, in one transaction. */
+function replacePending(
+  storage: DurableObjectStorage,
+  ref: Story.Ref,
+  pending: Readonly<Record<string, string>>,
+): void {
+  const sql = storage.sql;
+  storage.transactionSync(() => {
+    sql.exec("DELETE FROM Pending WHERE storyId = ?", ref.storyId);
+    for (const [name, source] of Object.entries(pending)) {
+      sql.exec(
+        "INSERT INTO Pending (storyId, name, source) VALUES (?, ?, ?)",
+        ref.storyId,
+        name,
+        source,
+      );
+    }
+  });
+}
+
 export {
   storyMigrations as migrations,
+  selectPending,
+  replacePending,
   selectStory as select,
   insertStory as insert,
   loadRecord,

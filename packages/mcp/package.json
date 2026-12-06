@@ -7,24 +7,27 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.ts",
-    "dev": "pnpm --filter @vizmode/viewer build && node scripts/build.ts && wrangler dev",
+    "dev": "pnpm --filter @vizmode/viewer build && node scripts/build.ts && node scripts/dev.ts",
     "harness": "wrangler dev -c wrangler.harness.jsonc",
     "parity": "node scripts/parity.ts",
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json"
   },
   "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.4.0",
     "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@modelcontextprotocol/server": "^2.4.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "@vizmode/core": "workspace:*",
     "@vizmode/scene": "workspace:*",
-    "sucrase": "^3.35.1"
+    "sucrase": "^3.35.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261203.1",
     "@modelcontextprotocol/client": "^2.4.0",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.11",
+    "@vizmode/auth": "workspace:*",
     "@vizmode/host-local": "workspace:*",
     "@vizmode/viewer": "workspace:*",
     "esbuild": "^0.28.2",

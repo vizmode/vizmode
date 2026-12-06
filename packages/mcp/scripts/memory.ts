@@ -15,10 +15,8 @@
  */
 
 import { parseArgs } from "node:util";
-import {
-  Client,
-  StreamableHTTPClientTransport,
-} from "@modelcontextprotocol/client";
+import { Browser } from "../../auth/test/browser.ts";
+import { connectSignedIn } from "../test/oauth-client.ts";
 import { Harness } from "./client.ts";
 import type { Heap } from "./inspect.ts";
 import { findInspector, heapOf, mb, targets } from "./inspect.ts";
@@ -78,10 +76,11 @@ if (base === undefined) {
 const service = (id: string) => id === "core:user:vizmode-mcp";
 line("loaded, nothing served", await heap(base, service));
 
-const client = new Client({ name: "claude-code", version: "0" });
-await client.connect(
-  new StreamableHTTPClientTransport(new URL("/mcp", values.service)),
-);
+// Signed in through vizmode-auth's stand-in, as drive.ts is.
+const { client } = await connectSignedIn(new URL("/mcp", values.service), {
+  browser: new Browser((input, init) => fetch(input, init)),
+  email: "ada@example.com",
+});
 const call = async (name: string, args: Record<string, unknown> = {}) => {
   const r = (await client.callTool({ name, arguments: args })) as {
     isError?: boolean;

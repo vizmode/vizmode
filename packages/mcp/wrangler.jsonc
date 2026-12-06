@@ -3,11 +3,43 @@
   // vizmode-mcp: the MCP endpoint, its explainers' and studios' Durable
   // Objects, and the viewer, run locally with `pnpm dev`. Nothing here
   // is deployed yet; it names bindings, never resource ids, and its one
-  // secret, ELEVENLABS_API_KEY, lives in .dev.vars (README.md).
+  // secret, ELEVENLABS_API_KEY, lives in .dev.vars (README.md). The
+  // vars are local development's; a deployment sets its own.
   "name": "vizmode-mcp",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-20",
   "dev": { "port": 8787 },
+  "vars": {
+    // This Worker's origin, whose /mcp is the protected resource. In
+    // production, https://mcp.vizmode.ai.
+    "VIZMODE_ORIGIN": "http://localhost:8787",
+    // vizmode-auth's issuer. In production, https://vizmode.ai.
+    "VIZMODE_ISSUER": "http://localhost:8788",
+  },
+  // vizmode-auth's RPC entrypoint. The props name this Worker as the
+  // caller, which only a Worker's own configuration can say, and which
+  // every call there checks.
+  "services": [
+    {
+      "binding": "AUTH",
+      "service": "vizmode-auth",
+      "entrypoint": "AuthRpc",
+      "props": { "caller": "vizmode-mcp" },
+    },
+  ],
+  // The namespace ids are this Worker's own numbering, not resource ids.
+  "ratelimits": [
+    {
+      "name": "MCP_LIMIT",
+      "namespace_id": "2001",
+      "simple": { "limit": 300, "period": 60 },
+    },
+    {
+      "name": "SIGNIN_LIMIT",
+      "namespace_id": "2002",
+      "simple": { "limit": 30, "period": 60 },
+    },
+  ],
   "worker_loaders": [{ "binding": "LOADER" }],
   "durable_objects": {
     "bindings": [
@@ -22,7 +54,15 @@
   "assets": {
     "directory": "./dist/public",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/mcp", "/s/*", "/api/*"],
+    "run_worker_first": [
+      "/",
+      "/mcp",
+      "/mcp/*",
+      "/s/*",
+      "/api/*",
+      "/auth/*",
+      "/.well-known/*",
+    ],
     "html_handling": "none",
     "not_found_handling": "none",
   },

@@ -466,6 +466,7 @@ export class Session {
       eventsSeen: 0,
     };
     const session = new Session(host, record);
+    session.#pending = { ...(await host.store.loadPending?.()) };
     await session.#prepare();
     return session;
   }
@@ -565,11 +566,14 @@ export class Session {
    */
   submit(input: unknown): Promise<SubmitResult> {
     const run = this.#queue.then(async (): Promise<SubmitResult> => {
+      const before = JSON.stringify(this.#pending);
       try {
         return await this.#submit(input);
       } catch (err) {
         // Whatever a beat contains, the answer is a verdict, never a crash.
         return { ok: false, errors: [internalError(err)], warnings: [] };
+      } finally {
+        await this.#storePending(before);
       }
     });
     this.#queue = run.catch(() => undefined);
@@ -591,6 +595,7 @@ export class Session {
     options: { width?: number } = {},
   ): Promise<CheckResult> {
     const run = this.#queue.then(async (): Promise<CheckResult> => {
+      const before = JSON.stringify(this.#pending);
       try {
         let sweep: unknown;
         let body = input;
@@ -675,10 +680,30 @@ export class Session {
         };
       } catch (err) {
         return { ok: false, errors: [internalError(err)], warnings: [] };
+      } finally {
+        await this.#storePending(before);
       }
     });
     this.#queue = run.catch(() => undefined);
     return run;
+  }
+
+  /**
+   * Keeps what is pending where the host keeps it, if the host keeps it
+   * anywhere but here and it changed since `before`. A store that fails
+   * costs only the pending components, and only if the session then
+   * leaves memory, so the check or beat it followed still answers.
+   */
+  async #storePending(before: string): Promise<void> {
+    const save = this.host.store.savePending;
+    if (save === undefined || JSON.stringify(this.#pending) === before) {
+      return;
+    }
+    try {
+      await save.call(this.host.store, { ...this.#pending });
+    } catch (err) {
+      this.host.log?.(`pending components were not stored: ${String(err)}`);
+    }
   }
 
   /**
@@ -2190,7 +2215,9 @@ export class Session {
     this.record.libraries = [];
     this.record.eventsSeen = 0;
     this.record.edits = [];
+    const before = JSON.stringify(this.#pending);
     this.#pending = {};
+    await this.#storePending(before);
     await this.host.store.clearEvents();
     this.#libraries.clear();
     if (this.#engine.libraryNow === undefined) {

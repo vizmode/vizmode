@@ -1,0 +1,23 @@
+{
+  "name": "@vizmode/auth",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The hosted service's authorization server (vizmode-auth): MCP authorization on workers-oauth-provider, and sign-in with Google and GitHub, run locally under wrangler dev",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./service": "./src/service.ts"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-vars.ts && wrangler dev",
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.4.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@types/node": "^26.6.11",
+    "wrangler": "^4.171.0"
+  }
+}
