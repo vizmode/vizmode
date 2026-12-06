@@ -31,7 +31,7 @@
  */
 import {
   BEACON_REPORTS,
-  BEACON_SCRIPT,
+  BEACON_SOURCE,
   analyticsAllowed,
 } from "./analytics.ts";
 
@@ -66,7 +66,7 @@ export function pageHeaders(
 ): Readonly<Record<string, string>> {
   const forms = issuer === undefined ? "'self'" : `'self' ${issuer}`;
   const scripts = analytics
-    ? `'self' 'unsafe-inline' ${BEACON_SCRIPT}`
+    ? `'self' 'unsafe-inline' ${BEACON_SOURCE}`
     : "'self' 'unsafe-inline'";
   const connect = analytics ? `'self' ${BEACON_REPORTS}` : "'self'";
   return {

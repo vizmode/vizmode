@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import {
   BEACON_REPORTS,
   BEACON_SCRIPT,
+  BEACON_SOURCE,
   analyticsAllowed,
   beacon,
 } from "../src/analytics.ts";
@@ -73,7 +74,7 @@ void suite("analytics", () => {
       const csp = headersFor(p)["content-security-policy"] ?? "";
       assert.match(
         csp,
-        new RegExp(`script-src 'self' 'unsafe-inline' ${BEACON_SCRIPT}(;|$)`),
+        new RegExp(`script-src 'self' 'unsafe-inline' ${BEACON_SOURCE}(;|$)`),
         p,
       );
       assert.match(
@@ -90,12 +91,13 @@ void suite("analytics", () => {
       BEACON_SCRIPT,
       "https://static.cloudflareinsights.com/beacon.min.js",
     );
+    assert.equal(BEACON_SOURCE, "https://static.cloudflareinsights.com");
     assert.equal(BEACON_REPORTS, "https://cloudflareinsights.com");
     // The static pages are public; the story documents among them keep
     // the story CSP, which reaches nothing.
     assert.match(
       headersFile(),
-      /^\/\*\n.*script-src 'self' 'unsafe-inline' https:\/\/static\.cloudflareinsights\.com/,
+      /^\/\*\n.*script-src 'self' 'unsafe-inline' https:\/\/static\.cloudflareinsights\.com;/,
     );
     assert.doesNotMatch(STORY_CSP, /cloudflareinsights/);
   });

@@ -18,6 +18,14 @@
 export const BEACON_SCRIPT =
   "https://static.cloudflareinsights.com/beacon.min.js";
 
+/**
+ * The beacon's host, as the public pages' CSP allows it. The host, not
+ * the script's path: Cloudflare's edge can also inject the beacon
+ * itself, at a versioned path under beacon.min.js/, and an exact path
+ * would block it.
+ */
+export const BEACON_SOURCE = "https://static.cloudflareinsights.com";
+
 /** Where the beacon reports, for a beacon embedded by hand. */
 export const BEACON_REPORTS = "https://cloudflareinsights.com";
 
