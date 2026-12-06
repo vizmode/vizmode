@@ -338,32 +338,137 @@ export function smooth(points: readonly Vec[], closed = false): Path {
   return b.build();
 }
 
+export interface PlotOptions {
+  /**
+   * The range the samples are spaced across, `[x0, x1]` by default. A
+   * graph drawn over part of a wider range samples on that range's grid,
+   * so it keeps its shape as its end moves rather than shimmering.
+   */
+  readonly grid?: readonly [number, number];
+  /**
+   * Clips the graph to this range of y. A piece that leaves the range
+   * stops exactly on the edge it crosses.
+   */
+  readonly y?: readonly [number, number];
+}
+
 /**
  * The graph of `f` over `[x0, x1]`, sampled densely enough to follow its
- * curvature and broken where `f` is not finite.
+ * curvature and broken where `f` is not finite. Nothing is drawn when
+ * `x1` is not past `x0`.
  */
 export function plot(
   f: (x: number) => number,
   x0: number,
   x1: number,
   samples = 96,
+  options: PlotOptions = {},
 ): Path {
+  if (!(x1 > x0)) {
+    return [];
+  }
+  const [lo, hi] = options.y ?? [-Infinity, Infinity];
+  const inRange = (y: number) => Number.isFinite(y) && y >= lo && y <= hi;
+  // Past an edge of the range, as opposed to a gap where f is undefined.
+  const beyond = (y: number) =>
+    options.y !== undefined && !Number.isNaN(y) && !inRange(y);
   const runs: Vec[][] = [];
   let run: Vec[] = [];
-  for (let i = 0; i <= samples; i++) {
-    const x = x0 + ((x1 - x0) * i) / samples;
+  let prev: Vec | undefined;
+  for (const x of sampleXs(x0, x1, samples, options.grid ?? [x0, x1])) {
     const y = f(x);
-    if (Number.isFinite(y)) {
-      run.push([x, y]);
+    const p: Vec = [x, y];
+    if (inRange(y)) {
+      // Entering the range from beyond an edge: start on the edge.
+      if (run.length === 0 && prev !== undefined && beyond(prev[1])) {
+        run.push(edgeCrossing(f, p, prev, lo, hi));
+      }
+      run.push(p);
     } else if (run.length > 0) {
+      // Leaving it: end on the edge. A gap in f just ends the piece.
+      if (beyond(y)) {
+        run.push(edgeCrossing(f, run.at(-1)!, p, lo, hi));
+      }
       runs.push(run);
       run = [];
     }
+    prev = p;
   }
   if (run.length > 0) {
     runs.push(run);
   }
-  return runs.flatMap((r) => smooth(r));
+  return runs.flatMap((r) => {
+    const curve = smooth(r);
+    if (options.y === undefined) {
+      return curve;
+    }
+    // Every sample is in range, but the spline between two near an edge
+    // may bulge past it. A cubic stays within the hull of its control
+    // points, so holding those in range holds the curve.
+    return curve.map((sub) => ({
+      closed: sub.closed,
+      pts: sub.pts.map((v, i) =>
+        i % 2 === 1 ? Math.min(hi, Math.max(lo, v)) : v,
+      ),
+    }));
+  });
+}
+
+/**
+ * Where a plot samples `[x0, x1]`: both ends, and every point of the
+ * grid of `samples` steps across `grid` that lies strictly between them.
+ */
+function sampleXs(
+  x0: number,
+  x1: number,
+  samples: number,
+  grid: readonly [number, number],
+): number[] {
+  const step = (grid[1] - grid[0]) / samples;
+  if (!(step > 0) || !Number.isFinite(step)) {
+    return [x0, x1];
+  }
+  const xs = [x0];
+  // Points closer to an end than this would make a degenerate segment.
+  const tiny = step * 1e-3;
+  for (let k = Math.ceil((x0 - grid[0]) / step); k <= samples; k++) {
+    const x = grid[0] + k * step;
+    if (x >= x1 - tiny) {
+      break;
+    }
+    if (x > x0 + tiny) {
+      xs.push(x);
+    }
+  }
+  xs.push(x1);
+  return xs;
+}
+
+/**
+ * The point between `inside`, whose y is in `[lo, hi]`, and `outside`,
+ * beyond one of its edges, where `f` crosses that edge: found by
+ * bisection, so the clipped graph ends on the edge, not short of it.
+ */
+function edgeCrossing(
+  f: (x: number) => number,
+  inside: Vec,
+  outside: Vec,
+  lo: number,
+  hi: number,
+): Vec {
+  const edge = outside[1] > hi ? hi : lo;
+  let a = inside[0];
+  let b = outside[0];
+  for (let i = 0; i < 30; i++) {
+    const m = (a + b) / 2;
+    const y = f(m);
+    if (Number.isFinite(y) && y >= lo && y <= hi) {
+      a = m;
+    } else {
+      b = m;
+    }
+  }
+  return [(a + b) / 2, edge];
 }
 
 // ----- SVG path data --------------------------------------------------------

@@ -94,6 +94,8 @@ export interface FlattenEnv {
   /** Nodes placed so far, for components that name others. */
   readonly nodes: ReadonlyMap<string, NodeInfo>;
   readonly fixed: boolean;
+  /** Where the node's components report warnings; see `RenderContext.warn`. */
+  readonly warn?: (message: string, prop?: string) => void;
 }
 
 /** Flattens what a node's component rendered. */
@@ -304,6 +306,7 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     nodeInfo: (id: string) => env.nodes.get(id),
     measure: (r: Rendered) => measure(node, r, env),
     random,
+    warn: (message: string, prop?: string) => env.warn?.(message, prop),
   };
 }
 

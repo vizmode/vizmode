@@ -6,17 +6,18 @@
  */
 
 import { BACKGROUND, formatColor } from "./color.ts";
-import type { Matrix } from "./geometry.ts";
+import type { Box, Matrix } from "./geometry.ts";
 import {
   FRAME_HEIGHT,
   FRAME_WIDTH,
+  isEmpty,
   multiply,
   rotate,
   scale,
   translate,
 } from "./geometry.ts";
 import type { Frame, Mark, View } from "./mark.ts";
-import { toSvgPath, transformPath } from "./path.ts";
+import { isFinitePath, pathBounds, toSvgPath, transformPath } from "./path.ts";
 
 export interface SvgOptions {
   /** Output width in pixels. The height follows the 16:9 frame. */
@@ -46,16 +47,37 @@ export function screenMatrix(
   );
 }
 
-/** One mark as an SVG element in screen space. */
+/**
+ * One mark as an SVG element in screen space. With a viewport, a mark
+ * drawn wholly outside it is left out: it shows nothing, and resvg
+ * panics on a translucent shape that misses the canvas, which takes the
+ * whole process down. A mark with a coordinate that is not finite is
+ * left out too, rather than written as "NaN".
+ */
 export function markToSvg(
   mark: Mark,
   screen: Matrix,
   pxPerUnit: number,
+  viewport?: Box,
 ): string {
-  const d = toSvgPath(
-    transformPath(mark.path, multiply(screen, mark.matrix)),
-    2,
-  );
+  const path = transformPath(mark.path, multiply(screen, mark.matrix));
+  if (!isFinitePath(path)) {
+    return "";
+  }
+  if (viewport !== undefined) {
+    const b = pathBounds(path);
+    const reach = mark.stroke === null ? 0 : (mark.width * pxPerUnit) / 2;
+    if (
+      isEmpty(b) ||
+      b.x1 + reach < viewport.x0 ||
+      b.x0 - reach > viewport.x1 ||
+      b.y1 + reach < viewport.y0 ||
+      b.y0 - reach > viewport.y1
+    ) {
+      return "";
+    }
+  }
+  const d = toSvgPath(path, 2);
   if (d === "") {
     return "";
   }
@@ -99,12 +121,15 @@ export function frameToSvg(
   const scene = screenMatrix(frame.view, width, false);
   const fixed = screenMatrix(frame.view, width, true);
   const px = width / FRAME_WIDTH;
+  const viewport: Box = { x0: 0, y0: 0, x1: width, y1: height };
   for (const mark of frame.marks) {
     if (mark.opacity <= 0) {
       continue;
     }
     const zoom = mark.fixed ? 1 : frame.view.zoom;
-    parts.push(markToSvg(mark, mark.fixed ? fixed : scene, px * zoom));
+    parts.push(
+      markToSvg(mark, mark.fixed ? fixed : scene, px * zoom, viewport),
+    );
   }
   parts.push("</svg>");
   return parts.join("");

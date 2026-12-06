@@ -32,8 +32,11 @@ export type Edge = "left" | "right" | "top" | "bottom" | "centerX" | "centerY";
  * drew it.
  */
 export type Place =
-  /** Pins a point of the node's box to the same point of the frame. */
-  | { readonly at: BoxPoint; readonly margin?: number }
+  /**
+   * Pins a point of the node's box to the same point of the frame,
+   * inset by the margin and then moved by the offset, `[dx, dy]`.
+   */
+  | { readonly at: BoxPoint; readonly margin?: number; readonly offset?: Vec }
   /** Sets the node next to another, with a gap, aligned along the side. */
   | {
       readonly beside: string;
@@ -43,8 +46,16 @@ export type Place =
     }
   /** Lines one edge up with the same edge of another node. */
   | { readonly align: Edge; readonly with: string; readonly offset?: number }
-  /** Pins a point of the node's box to the same point inside another's. */
-  | { readonly inside: string; readonly at?: BoxPoint; readonly pad?: number }
+  /**
+   * Pins a point of the node's box to the same point inside another's,
+   * inset by the pad and then moved by the offset, `[dx, dy]`.
+   */
+  | {
+      readonly inside: string;
+      readonly at?: BoxPoint;
+      readonly pad?: number;
+      readonly offset?: Vec;
+    }
   /** Puts the box's center at a point. The only explicit coordinate. */
   | { readonly center: Vec }
   /** Scales the node to a width or a height, keeping its proportions. */

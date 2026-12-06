@@ -278,7 +278,9 @@ export interface AxesOptions {
 /**
  * Axes mapping data coordinates to scene units, centered on the origin.
  * `map` converts a data point, `plot` draws a function in data space,
- * and `el` is the axes themselves, keyed `xAxis`, `yAxis`, `ticks`.
+ * clipped to the axes' ranges and optionally only `from` one x `to`
+ * another, and `el` is the axes themselves, keyed `xAxis`, `yAxis`,
+ * `ticks`.
  */
 export function axes(o: AxesOptions): {
   map: (x: number, y: number) => Vec;
@@ -366,14 +368,15 @@ export function axes(o: AxesOptions): {
     opts: Opts & { from?: number; to?: number; samples?: number } = {},
   ): PathElement => {
     const { from, to, samples, ...style } = opts;
-    const lo = from ?? x0;
-    const hi = to ?? x1;
-    // Clip to the y range by breaking the curve where it leaves.
-    const g = (x: number) => {
-      const y = f(x);
-      return y < y0 - (y1 - y0) * 0.02 || y > y1 + (y1 - y0) * 0.02 ? NaN : y;
-    };
-    const raw = P.plot(g, lo, hi, samples ?? 160);
+    // Samples sit on the grid of the whole x range, so a curve revealed
+    // up to a moving "to" keeps its shape; it is clipped to the axes.
+    const raw = P.plot(
+      f,
+      Math.max(x0, from ?? x0),
+      Math.min(x1, to ?? x1),
+      samples ?? 160,
+      { grid: [x0, x1], y: [y0, y1] },
+    );
     return path(
       P.transformPath(raw, [
         sx,
@@ -696,9 +699,13 @@ const plotLine = z.object({
 
 const Plot = component({
   describe:
-    "Axes with functions of x plotted on them, centered on 0,0. f is a formula in x and the scene's params, such as \"lr * x^2\". points (by name) and lines are given in the plot's own x/y, so they sit exactly on its curves; lines are clipped to the plot, and extend: true draws the whole line through two points (a secant or tangent). Anchors: origin, and each point by name (@plot.a).",
+    'Axes with functions of x plotted on them, centered on 0,0. f is a formula in x and the scene\'s params, such as "lr * x^2". Curves are clipped to the x and y ranges, and from and to draw them only over part of x: to: {"$": "t"} reveals them as t animates. points (by name) and lines are given in the plot\'s own x/y, so they sit exactly on its curves; lines are clipped to the plot, points outside it are not drawn, and extend: true draws the whole line through two points (a secant or tangent). Anchors: origin, and each point by name (@plot.a).',
   props: z.object({
     f: z.union([z.string(), z.array(z.string())]).optional(),
+    /** Draws every function only from this x on. */
+    from: z.number().optional(),
+    /** Draws every function only up to this x. */
+    to: z.number().optional(),
     x: z.tuple([z.number(), z.number()]).default([-3, 3]),
     y: z.tuple([z.number(), z.number()]).default([-1, 9]),
     width: z.number().positive().default(7),
@@ -739,24 +746,47 @@ const Plot = component({
             }),
           ];
     });
-    const points = Object.entries(p.points).map(([name, pt]) =>
-      use(
-        "Dot",
-        {
-          at: a.map(pt.x, pt.y),
-          r: pt.r,
-          color: pt.color,
-          labelSide: pt.labelSide,
-          ...(pt.label === undefined ? {} : { label: pt.label }),
-        },
-        { key: `point-${name}` },
-      ),
-    );
+    // A point outside the ranges is left out, as a line is clipped: drawn
+    // far off the axes, it would also stretch the plot's layout box and
+    // pull the axes off where they were placed.
+    const inside = (v: number, [lo, hi]: readonly [number, number]) =>
+      v >= Math.min(lo, hi) - 1e-9 && v <= Math.max(lo, hi) + 1e-9;
+    const outside = Object.entries(p.points)
+      .filter(([, pt]) => !inside(pt.x, p.x) || !inside(pt.y, p.y))
+      .map(([name]) => name);
+    if (outside.length > 0) {
+      const named = outside
+        .slice(0, 5)
+        .map((n) => `"${n}"`)
+        .join(", ");
+      const more = outside.length > 5 ? ` and ${outside.length - 5} more` : "";
+      ctx.warn(
+        `${outside.length === 1 ? `point ${named} lies` : `points ${named}${more} lie`} outside the plot's x and y ranges, so ${outside.length === 1 ? "it is" : "they are"} not drawn; to show a point later, add it to "points" with a set when it should appear`,
+        "points",
+      );
+    }
+    const points = Object.entries(p.points)
+      .filter(([name]) => !outside.includes(name))
+      .map(([name, pt]) =>
+        use(
+          "Dot",
+          {
+            at: a.map(pt.x, pt.y),
+            r: pt.r,
+            color: pt.color,
+            labelSide: pt.labelSide,
+            ...(pt.label === undefined ? {} : { label: pt.label }),
+          },
+          { key: `point-${name}` },
+        ),
+      );
     return [
       a.el,
       ...fs.map((src, i) =>
         a.plot(fn(src, ctx.params), {
           key: `f${i}`,
+          ...(p.from === undefined ? {} : { from: p.from }),
+          ...(p.to === undefined ? {} : { to: p.to }),
           color:
             p.colors?.[i] ??
             (i === 0 ? p.color : ["yellow", "teal", "red", "purple"][i % 4]!),
@@ -785,7 +815,8 @@ const Plot = component({
 
 /**
  * Clips a segment (or, with `extend`, the whole line through two points)
- * to the plot's x and y ranges: Liang-Barsky. Null when nothing is left.
+ * to the plot's x and y ranges: Liang-Barsky. Null when nothing of any
+ * length is left: a segment whose ends meet would draw a stray dot.
  */
 function clipLine(
   from: Vec,
@@ -796,6 +827,9 @@ function clipLine(
 ): [Vec, Vec] | null {
   const dx = to[0] - from[0];
   const dy = to[1] - from[1];
+  if (dx === 0 && dy === 0) {
+    return null;
+  }
   let t0 = extend ? -Infinity : 0;
   let t1 = extend ? Infinity : 1;
   const edges: [number, number][] = [
@@ -818,7 +852,7 @@ function clipLine(
       t1 = Math.min(t1, r);
     }
   }
-  if (!Number.isFinite(t0) || !Number.isFinite(t1) || t0 > t1) {
+  if (!Number.isFinite(t0) || !Number.isFinite(t1) || t0 >= t1) {
     return null;
   }
   return [

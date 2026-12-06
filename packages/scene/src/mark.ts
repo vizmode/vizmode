@@ -99,6 +99,13 @@ export interface Issue {
   readonly node?: string;
   readonly prop?: string;
   readonly message: string;
+  /**
+   * For a warning that measures something: what it is about, named the
+   * same in every frame, and how far past the limit it is. A check over
+   * many frames reports one warning per node and subject, from the frame
+   * where it is worst.
+   */
+  readonly measure?: { readonly subject: string; readonly excess: number };
 }
 
 export interface Frame {

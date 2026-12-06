@@ -56,6 +56,12 @@ export interface RenderContext {
   measure(r: Rendered): Box;
   /** A seeded random generator. The same seed gives the same sequence. */
   random(seed: number): () => number;
+  /**
+   * Reports a problem with the props that does not stop the node from
+   * drawing, such as a point outside a plot's ranges. It reaches the
+   * author as a warning on this node, one per prop.
+   */
+  warn(message: string, prop?: string): void;
 }
 
 export interface ComponentSpec<P> {

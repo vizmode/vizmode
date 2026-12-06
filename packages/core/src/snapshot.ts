@@ -158,11 +158,15 @@ function describePlace(p: Place): string {
   if ("with" in p) {
     return `${p.align} aligned with ${p.with}${p.offset !== undefined ? ` +${num(p.offset)}` : ""}`;
   }
+  const offset =
+    "offset" in p && Array.isArray(p.offset)
+      ? ` offset ${num(p.offset[0])},${num(p.offset[1])}`
+      : "";
   if ("inside" in p) {
-    return `inside ${p.inside} at ${p.at ?? "center"}`;
+    return `inside ${p.inside} at ${p.at ?? "center"}${offset}`;
   }
   if ("at" in p) {
-    return `at frame ${p.at}`;
+    return `at frame ${p.at}${offset}`;
   }
   if ("center" in p) {
     return `centered at ${num(p.center[0])},${num(p.center[1])}`;
