@@ -277,3 +277,26 @@ The user asked for a poster frame in a story's metadata, beside its title and de
 Tests:
 - the life cycle: the default, choosing, refusing a missing beat or word, drawing, and both fallbacks;
 - a commit through the real `scene_beat` tool, to confirm the poster survives the tool's schema (as `story` once didn't).
+
+### Exporting a story as a web page (2026-12-05)
+
+The user asked for export "both as a video and as a static standalone web page". Merged the web page, `a79c29b` from an agent; the video is still being built.
+
+- **The page.** One HTML file plays the whole story with no server and no network, from disk or any static host. It embeds:
+  - the viewer, as a third single-file build (`export.html`);
+  - only the library versions the beats use;
+  - each line's audio with its timing;
+  - fonts cut to the characters this story draws, 1.08 MB against about 5 MB whole.
+- **Opening.** The page rests on the poster, dimmed under the title, description and a Play button, and never autoplays.
+- **Head tags.** It carries the story's title, description, and Open Graph and Twitter tags. There's no og:image: sharing services fetch images by URL, and a file on disk has none.
+- **Sizes.** 8 to 10 MB for the real stories, about 4 to 5 MB gzipped. The viewer's script and math glyphs are 4.3 MB of it; narration is the rest.
+- **Reuse.** The assembly lives in `core/src/story.ts`, so the hosted service can reuse it.
+- **Where it's exposed.**
+  - `vizmode export html`;
+  - `scene_export` with `"format": "html"`;
+  - `GET /api/sessions/<id>/export.html`;
+  - a Download menu in the browser window's bar, which offers the video too.
+- **A fix elsewhere.** The in-chat build's fixed font cut dropped ⟨ ⟩ and box drawing; it now keeps them.
+- **On merge.** The export unit tests need the built template, so `pnpm build` must come before `pnpm test`. CLAUDE.md already ordered it so; the README's Development section didn't, and now does.
+
+The agent saw a live window once rest at the story's end showing Pause, and couldn't reproduce it. It's noted here, unconfirmed.

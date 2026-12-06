@@ -5,15 +5,19 @@
  * unlocked. Everything else lives in a player bar below the scene, so
  * nothing ever covers the picture or its captions: one play button
  * (pause, resume, or replay at a turn's end), mute, a scrubber over the
- * whole story, captions, the chapters, and fullscreen. A scene's own
- * controls are nodes of the scene, drawn with it (see controls.ts).
+ * whole story, captions, the chapters, downloads in a browser window,
+ * and fullscreen. A scene's own controls are nodes of the scene, drawn
+ * with it (see controls.ts).
  */
 
 import {
   Captions,
   ListVideo,
   CaptionsOff,
+  Download,
   ExternalLink,
+  Film,
+  Globe,
   Maximize2,
   Minimize2,
   Pause,
@@ -52,7 +56,23 @@ export function Overlay({
           {s.status}
         </div>
       )}
-      {(s.needsStart && !s.playing) || s.waiting ? (
+      {s.cover === null ? null : (
+        // The poster, dimmed, under the story's name: the picture shows
+        // through, and nothing of the scene's own reads as the title.
+        <div className="cover">
+          {s.cover.title === undefined ? null : (
+            <h1 className="cover-title">{s.cover.title}</h1>
+          )}
+          {s.cover.description === undefined ? null : (
+            <p className="cover-description">{s.cover.description}</p>
+          )}
+          <button type="button" className="start" onClick={actions.start}>
+            <Play aria-hidden />
+            <span>Play</span>
+          </button>
+        </div>
+      )}
+      {s.cover === null && ((s.needsStart && !s.playing) || s.waiting) ? (
         <div className="start-box">
           {s.waiting ? (
             <div className="start-note">Plays after the turn above</div>
@@ -91,8 +111,9 @@ export function PlayerBar({
       <div className="bar">
         <div className="transport" role="toolbar" aria-label="Playback">
           {/* As video players order them: play and volume, the timeline,
-              then captions, chapters, and fullscreen at the far edge. The
-              play button pauses, resumes, and replays at a turn's end. */}
+              then captions, chapters, downloading, and fullscreen at the
+              far edge. The play button pauses, resumes, and replays at a
+              turn's end. */}
           <IconButton
             label={
               s.playing
@@ -129,6 +150,12 @@ export function PlayerBar({
             windowUrl={s.windowUrl}
             actions={actions}
           />
+          {s.downloads === null ? null : (
+            <DownloadMenu
+              downloads={s.downloads}
+              disabled={s.turns.length === 0}
+            />
+          )}
           {s.fullscreen === null ? null : (
             <IconButton
               label={s.fullscreen.active ? "Exit fullscreen" : "Fullscreen"}
@@ -320,6 +347,64 @@ function TurnsMenu({
               </DropdownMenu.Item>
             </>
           )}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
+/**
+ * The story to keep: as a web page that plays it anywhere, or as a
+ * video. Each is a plain link the server answers with a file.
+ */
+function DownloadMenu({
+  downloads,
+  disabled,
+}: {
+  downloads: { readonly html: string; readonly video: string };
+  disabled: boolean;
+}): ReactNode {
+  return (
+    <DropdownMenu.Root>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <DropdownMenu.Trigger
+            className="icon-button"
+            aria-label="Download"
+            disabled={disabled}
+          >
+            <Download />
+          </DropdownMenu.Trigger>
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content className="tooltip" side="top" sideOffset={6}>
+            Download
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          className="menu"
+          align="end"
+          side="top"
+          sideOffset={6}
+          collisionPadding={8}
+        >
+          <DropdownMenu.Label className="menu-label">
+            Download the story as
+          </DropdownMenu.Label>
+          <DropdownMenu.Item className="menu-item" asChild>
+            <a href={downloads.html} download>
+              <Globe aria-hidden />
+              Web page (HTML)
+            </a>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className="menu-item" asChild>
+            <a href={downloads.video} download>
+              <Film aria-hidden />
+              Video (MP4)
+            </a>
+          </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

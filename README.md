@@ -78,6 +78,10 @@ A scene is a tree of nodes with stable ids, placed by relations ("beside the plo
 
 Sessions are stored on disk under `~/.vizmode/sessions/`. A session reopens by name, so a conversation resumed later continues its scene.
 
+## Sharing a story
+
+A story exports as one HTML file that plays it whole, with its voice, captions, chapters and interactive controls, and needs no server: open it from disk or put it on any static host. Press Download in the browser window's player bar, ask Claude to export the story, or run `vizmode export html -o story.html -s <session>`.
+
 ## Settings
 
 | Variable | Effect |
@@ -90,8 +94,8 @@ Sessions are stored on disk under `~/.vizmode/sessions/`. A session reopens by n
 ## Development
 
 ```sh
+pnpm build                             # the viewer bundles; tests and the server need them
 pnpm check && pnpm lint && pnpm test   # types, lint, unit tests
-pnpm build                             # the viewer bundle the server serves
 pnpm e2e                               # the live loop in a real Chrome
 ```
 

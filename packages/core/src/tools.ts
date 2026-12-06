@@ -23,6 +23,7 @@ import type { Session, ViewerEvent } from "./session.ts";
 import { beatsStamp, playbackTimes, playedBeats } from "./session.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
+import { base64 } from "./story.ts";
 
 /**
  * The session the tools work on, and a way to reopen an earlier one: a
@@ -40,6 +41,24 @@ export interface ToolOptions {
   viewerUrl(session: string, beat?: string): string;
   /** The MCP App resource `scene_beat` renders as, when the host has one. */
   appResource?: string;
+  /**
+   * Writes the story as a file the user can keep and share, when the
+   * host can: a standalone web page, at `path` or a place of the host's
+   * choosing. Rejects with a message for the model when it cannot.
+   */
+  exportStory?(
+    session: Session,
+    format: "html",
+    path?: string,
+  ): Promise<ExportedStory>;
+}
+
+/** A story scene_export wrote out. */
+export interface ExportedStory {
+  readonly file: string;
+  readonly bytes: number;
+  /** Where the user can also download it, while the host serves it. */
+  readonly url?: string;
 }
 
 /** A beat as Claude sends it. The shape is checked in full by the session. */
@@ -460,6 +479,65 @@ export function registerTools(
   );
 
   server.registerTool(
+    "scene_export",
+    {
+      title: "VizMode: export the story",
+      description:
+        'Save the whole story as a file the user can keep and share. "html" writes one standalone web page that plays it with its voice, captions, chapters and interactive controls, and needs no server: it opens from disk or from any static host. Use it when the user asks to export, save, download or share the story. The page takes its title and description from the story, so name it first ("story": {"title", "description"} on a beat).',
+      inputSchema: z.object({
+        format: z
+          .enum(["html", "video"])
+          .describe('"html" for a standalone web page.'),
+        path: z
+          .string()
+          .optional()
+          .describe(
+            "Where to write it: an absolute path to a new file. Defaults to a new temporary folder.",
+          ),
+      }),
+    },
+    async ({ format, path }) => {
+      if (format === "video") {
+        return {
+          isError: true,
+          content: [
+            text(
+              'exporting a video is not available yet; "html" exports the story as a standalone web page',
+            ),
+          ],
+        };
+      }
+      const s = sessions.current;
+      if (options.exportStory === undefined) {
+        return {
+          isError: true,
+          content: [text("this VizMode host cannot export a story")],
+        };
+      }
+      try {
+        const out = await options.exportStory(s, format, path);
+        const name =
+          s.record.title === undefined
+            ? "the story, untitled,"
+            : `"${s.record.title}"`;
+        const also =
+          out.url === undefined
+            ? ""
+            : ` While VizMode runs, it also downloads from ${out.url}.`;
+        return {
+          content: [
+            text(
+              `ok: wrote ${name} as a standalone web page of ${megabytes(out.bytes)} to ${out.file}. It plays with no server: the user can open it from disk or put it on any static host.${also}`,
+            ),
+          ],
+        };
+      } catch (err) {
+        return { isError: true, content: [text(messageOf(err))] };
+      }
+    },
+  );
+
+  server.registerTool(
     "scene_remove_beat",
     {
       title: "VizMode: take back the latest beat",
@@ -507,6 +585,10 @@ export function registerTools(
       };
     },
   );
+}
+
+function megabytes(bytes: number): string {
+  return `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
 /** What a commit did, as its result opens: "committed b3." */
@@ -718,12 +800,4 @@ function stripUndefined<T extends object>(o: T): T {
   return Object.fromEntries(
     Object.entries(o).filter(([, v]) => v !== undefined),
   ) as T;
-}
-
-function base64(bytes: Uint8Array): string {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(bin);
 }

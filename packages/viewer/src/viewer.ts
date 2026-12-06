@@ -64,6 +64,17 @@ export interface ViewerOptions {
   /** The story was named or renamed: a page shows it as its title. */
   readonly onStory?: (story: { title?: string; description?: string }) => void;
   readonly onError?: (message: string) => void;
+  /**
+   * Plays the story whole, as an exported page does: it rests at its
+   * poster, under its name, until played; then it plays, and replays,
+   * from its first turn to its last. Without a poster, the last turn's
+   * end stands for it.
+   */
+  readonly whole?: {
+    readonly poster?: { readonly beat: string; readonly at: string };
+  };
+  /** Where the story downloads from, in a browser window the server serves. */
+  readonly downloads?: { readonly html: string; readonly video: string };
 }
 
 export function startViewer(o: ViewerOptions): void {
@@ -83,6 +94,7 @@ export function startViewer(o: ViewerOptions): void {
     windowUrl: o.windowUrl ?? null,
     fullscreen:
       o.fullscreen === undefined ? null : { active: o.fullscreen.active() },
+    downloads: o.downloads ?? null,
   });
   o.fullscreen?.onChange(() =>
     store.set({ fullscreen: { active: o.fullscreen!.active() } }),
@@ -145,10 +157,16 @@ export function startViewer(o: ViewerOptions): void {
     moves++;
     skipWait?.();
     skipWait = null;
+    store.set({ cover: null });
   };
 
   const actions: UiActions = {
     start: () => {
+      if (store.get().cover !== null) {
+        // The poster rests at the story's start: the play button plays.
+        actions.togglePlay();
+        return;
+      }
       store.set({ waiting: false });
       skipWait?.();
       skipWait = null;
@@ -165,6 +183,9 @@ export function startViewer(o: ViewerOptions): void {
         p.pause();
       } else if (p.paused) {
         p.resume();
+      } else if (o.whole !== undefined && p.entries.length > 0) {
+        // A story played whole replays from its start.
+        void p.play(0, p.entries.length - 1);
       } else if (p.current >= 0) {
         // At the end of a turn the same button replays it.
         source.send({ kind: "replay", beat: p.entries[p.current]!.id });
@@ -337,6 +358,10 @@ export function startViewer(o: ViewerOptions): void {
       onMessage(p, m);
     }
     store.set({ status: null, turns: turnsOf(p) });
+    if (o.whole !== undefined) {
+      atPoster(p, o.whole.poster, state);
+      return;
+    }
     const target =
       pinned === null
         ? p.entries.length - 1
@@ -362,6 +387,47 @@ export function startViewer(o: ViewerOptions): void {
         }
       }
     }
+  }
+
+  /**
+   * A story played whole waits at its poster, under its name, for the
+   * play that starts it from the beginning. It never plays by itself: a
+   * page that spoke the moment it opened would startle whoever opened
+   * it, and most browsers hold its sound until a click in any case. A
+   * poster whose word the story no longer says shows its beat's end.
+   */
+  function atPoster(
+    p: Playback,
+    poster: { readonly beat: string; readonly at: string } | undefined,
+    story: { readonly title?: string; readonly description?: string },
+  ): void {
+    const last = p.entries.length - 1;
+    if (last < 0) {
+      store.set({ status: "this story has no turns" });
+      return;
+    }
+    const found =
+      poster === undefined
+        ? -1
+        : p.entries.findIndex((e) => e.id === poster.beat);
+    const index = found < 0 ? last : found;
+    let t = p.player.moment(index, "end");
+    if (poster !== undefined && found >= 0) {
+      try {
+        t = p.player.moment(index, poster.at);
+      } catch {
+        // The word is gone; the beat's end stands in.
+      }
+    }
+    p.poster(index, t, last);
+    store.set({
+      cover: {
+        ...(story.title === undefined ? {} : { title: story.title }),
+        ...(story.description === undefined
+          ? {}
+          : { description: story.description }),
+      },
+    });
   }
 
   /**

@@ -21,6 +21,7 @@
     "@vizmode/core": "workspace:*",
     "@vizmode/scene": "workspace:*",
     "esbuild": "^0.28.2",
+    "subset-font": "^2.10.0",
     "ws": "^8.23.1"
   },
   "devDependencies": {

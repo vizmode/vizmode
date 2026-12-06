@@ -93,6 +93,12 @@ export class Playback {
    * which the user asked for, does not.
    */
   #restedAt: number | null = null;
+  /**
+   * A moment drawn in place of the story's start while playback rests
+   * there unplayed: the poster (see `poster`). Anything that plays,
+   * seeks or rests elsewhere takes it away.
+   */
+  #poster: { readonly index: number; readonly t: number } | null = null;
   readonly #lastGood = new Map<string, PlayFrame["marks"]>();
   readonly #reported = new Set<string>();
   /** The story's timeline, built again when a turn or its timing changes. */
@@ -206,6 +212,18 @@ export class Playback {
     this.#overrides = {};
     this.#view.chapter(index, false);
     this.#view.caption(null);
+  }
+
+  /**
+   * Rests at the story's start, ready to play it through chapter `last`,
+   * and shows the moment that stands for it meanwhile: chapter `index`
+   * at `t` seconds into it, played alone. The scrubber reads the start,
+   * where play begins, as a video's does under its poster image.
+   */
+  poster(index: number, t: number, last: number): void {
+    this.cue(0);
+    this.#pausedLast = last;
+    this.#poster = { index, t };
   }
 
   /**
@@ -416,6 +434,7 @@ export class Playback {
     at: number,
     firstMode: PlayMode = from === to ? "alone" : "sequence",
   ): void {
+    this.#poster = null;
     this.#restedAt = null;
     this.#run = {
       index: from,
@@ -506,6 +525,7 @@ export class Playback {
       return;
     }
     const playing = this.#run !== null || this.#starting !== null;
+    this.#poster = null;
     if (index !== this.current) {
       // Another turn's script takes the params back from the user, and
       // its clocks start afresh, as when it is played from the menu.
@@ -541,6 +561,18 @@ export class Playback {
     param: string,
     values: readonly number[],
   ): (Vec | null)[] {
+    const poster = this.#poster;
+    if (poster !== null) {
+      return values.map(
+        (v) =>
+          this.player
+            .frame(poster.index, poster.t, "alone", {
+              ...this.#overrides,
+              [param]: v,
+            })
+            .nodes.get(node)?.anchors[anchor] ?? null,
+      );
+    }
     const index = this.current;
     if (index < 0) {
       return values.map(() => null);
@@ -688,6 +720,7 @@ export class Playback {
   }
 
   #stop(): void {
+    this.#poster = null;
     this.#starting = null;
     this.#narration.stop();
     if (this.#run !== null) {
@@ -777,16 +810,19 @@ export class Playback {
       );
     } else if (this.#held >= 0) {
       const at = this.#pausedAt;
+      const poster = this.#poster;
       frame =
-        at === null
-          ? this.player.end(this.#held, overrides, this.#holdsNow())
-          : this.player.frame(
-              this.#held,
-              at,
-              this.#modeOf(this.#held),
-              overrides,
-              this.#holds,
-            );
+        poster !== null
+          ? this.player.frame(poster.index, poster.t, "alone", overrides)
+          : at === null
+            ? this.player.end(this.#held, overrides, this.#holdsNow())
+            : this.player.frame(
+                this.#held,
+                at,
+                this.#modeOf(this.#held),
+                overrides,
+                this.#holds,
+              );
       this.#view.position(
         at === null
           ? tl.spans[this.#held]!.end
@@ -794,7 +830,8 @@ export class Playback {
         tl.total,
         at === null ? "ended" : "paused",
       );
-      if (at !== null) {
+      // A poster is a picture, not a moment being said.
+      if (at !== null && poster === null) {
         this.#view.caption(frame);
       }
     }

@@ -72,6 +72,12 @@ startViewer({
   },
   pinned,
   ...(pinned === null ? {} : { windowUrl: `${connection.base}/s/${session}` }),
+  // The server makes each file when asked; only a browser window it
+  // serves can ask it.
+  downloads: {
+    html: `${connection.base}/api/sessions/${session}/export.html`,
+    video: `${connection.base}/api/sessions/${session}/export.mp4`,
+  },
   fonts: async () =>
     Object.fromEntries(
       await Promise.all(

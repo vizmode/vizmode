@@ -1,0 +1,299 @@
+/**
+ * A story exported whole: everything a page needs to play a session's
+ * story with no server and no network, and nothing about the session it
+ * came from. The beats, the compiled components they render with, the
+ * narration audio with its timing, the story's name and its poster go
+ * into one bundle, and the bundle into one HTML file with the viewer.
+ *
+ * The assembly is the same on every host. A host supplies only what
+ * differs: the viewer's export template, which it has built or stored,
+ * and the fonts, cut to the characters the story needs (storyText),
+ * since subsetting a font takes a tool each host runs its own way.
+ *
+ * This module imports nothing at run time, so the viewer can read its
+ * constants without carrying the core.
+ */
+
+import type { BeatEntry, LibraryVersion, Session } from "./session.ts";
+
+/** A story as an exported page plays it. */
+export interface StoryBundle {
+  readonly title?: string;
+  readonly description?: string;
+  /**
+   * The moment that stands for the story, as Session.poster() resolves
+   * it: a beat, and "start", "end" or a word of its narration. The page
+   * shows it until the story is played.
+   */
+  readonly poster?: { readonly beat: string; readonly at: string };
+  readonly beats: readonly BeatEntry[];
+  /**
+   * The library versions the beats render with, compiled code only: a
+   * viewer runs nothing else, and the sources would double their size.
+   */
+  readonly libraries: readonly LibraryVersion[];
+  /** Each line's narration audio by asset key, base64. */
+  readonly audio: Readonly<
+    Record<string, { readonly type: string; readonly data: string }>
+  >;
+}
+
+/** What an exported page carries: the story, and its fonts by face, base64. */
+export interface StoryPageData extends StoryBundle {
+  readonly fonts: Readonly<Record<string, string>>;
+}
+
+/** The id of the element in the export template that carries the story. */
+export const STORY_ELEMENT = "vizmode-story";
+
+/** Where the page's title, description and sharing tags go in the template. */
+const HEAD_MARK = "<!--vizmode:head-->";
+
+/** The element the story's data goes into, empty in the template. */
+const DATA_MARK = `<script type="application/json" id="${STORY_ELEMENT}"></script>`;
+
+/** A page's title when the story has none. */
+export const UNTITLED = "A VizMode story";
+
+/**
+ * Gathers a session's story for export. Narration still being made in
+ * this process is waited for, so a story exported just after a commit
+ * keeps its voice. A line whose audio is missing from storage plays on
+ * its timing in silence, with its caption, as a viewer would play it.
+ */
+export async function storyBundle(session: Session): Promise<StoryBundle> {
+  const { record } = session;
+  if (record.beats.length === 0) {
+    throw new Error(
+      "the story has no beats yet, so there is nothing to export",
+    );
+  }
+  await Promise.all(record.beats.map((b) => session.speech(b.id)));
+  const audio: Record<string, { type: string; data: string }> = {};
+  const beats: BeatEntry[] = [];
+  for (const entry of record.beats) {
+    const lines: BeatEntry["lines"] = [];
+    for (const line of entry.lines) {
+      const key = line.audio;
+      if (key !== undefined && audio[key] === undefined) {
+        const asset = await session.host.store.getAsset(key);
+        if (asset !== null) {
+          audio[key] = { type: asset.type, data: base64(asset.bytes) };
+        }
+      }
+      lines.push(
+        key === undefined || key in audio
+          ? line
+          : {
+              id: line.id,
+              text: line.text,
+              ...(line.alignment === undefined
+                ? {}
+                : { alignment: line.alignment }),
+            },
+      );
+    }
+    beats.push({ ...entry, lines });
+  }
+  const used = new Set(beats.map((b) => b.library));
+  const libraries = record.libraries
+    .filter((v) => used.has(v.version))
+    .map((v) => ({ version: v.version, sources: {}, compiled: v.compiled }));
+  const poster = session.poster();
+  return {
+    ...(record.title === undefined ? {} : { title: record.title }),
+    ...(record.description === undefined
+      ? {}
+      : { description: record.description }),
+    ...(poster === undefined
+      ? {}
+      : { poster: { beat: poster.beat, at: poster.at } }),
+    beats,
+    libraries,
+    audio,
+  };
+}
+
+/**
+ * Characters a page may draw whatever the story says: what components
+ * make up as they run, such as numbers and their signs, the ellipsis a
+ * clipped text ends with, quotes and dashes, and the commonest arrows
+ * and relations. The rest of a page's text is the story's own.
+ */
+const ALWAYS: readonly (readonly [number, number])[] = [
+  [0x20, 0x7e], // ASCII
+  [0xa0, 0xff], // Latin-1: accents, °, ±, ×, ·
+  [0x2010, 0x2027], // dashes, quotes, bullets, the ellipsis
+  [0x2030, 0x203a], // per mille, primes, angle quotes
+  [0x2190, 0x2193], // ← ↑ → ↓
+  [0x2212, 0x2212], // the minus sign
+  [0x2248, 0x2248], // ≈
+  [0x2260, 0x2260], // ≠
+  [0x2264, 0x2265], // ≤ ≥
+  [0x221e, 0x221e], // ∞
+];
+
+/**
+ * Every character a story's page may need its fonts to draw: the
+ * story's name, its beats (narration, labels, TeX, code), the strings
+ * in its components' code, with their escapes read as the characters
+ * they stand for (compiled code writes most characters past ASCII as
+ * escapes), and the characters any page may draw (ALWAYS). A host cuts
+ * the fonts to these, which keeps them a fraction of their size without
+ * losing a glyph the story draws, as a fixed cut can: the in-chat
+ * view's dropped ⟨ and ⟩.
+ */
+export function storyText(bundle: StoryBundle): string {
+  const chars = new Set<string>();
+  const add = (text: string) => {
+    for (const ch of text) {
+      chars.add(ch);
+    }
+  };
+  for (const [from, to] of ALWAYS) {
+    for (let cp = from; cp <= to; cp++) {
+      chars.add(String.fromCodePoint(cp));
+    }
+  }
+  add(bundle.title ?? UNTITLED);
+  add(bundle.description ?? "");
+  add(JSON.stringify(bundle.beats));
+  for (const text of bundle.libraries.flatMap((v) =>
+    Object.values(v.compiled),
+  )) {
+    add(text);
+    add(unescape(text));
+  }
+  return [...chars].sort().join("");
+}
+
+/** The characters a script's escapes stand for: \u2192, \u{1F600}, \xB0. */
+function unescape(code: string): string {
+  let out = "";
+  for (const m of code.matchAll(
+    /\\u\{([0-9a-fA-F]{1,6})\}|\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})/g,
+  )) {
+    const cp = Number.parseInt(m[1] ?? m[2] ?? m[3]!, 16);
+    if (cp <= 0x10ffff) {
+      out += String.fromCodePoint(cp);
+    }
+  }
+  return out;
+}
+
+/**
+ * The exported page: the template with the story's title, description
+ * and sharing tags in its head, and the story with its fonts in its
+ * body. The template is the viewer's export build, which carries the
+ * whole viewer and leaves these places empty.
+ *
+ * There is no og:image. A data: URL is not one sharing services fetch,
+ * and the page has no address of its own to point one at, so a host
+ * that publishes the page at an address adds the image there. Until it
+ * plays, the page shows the poster itself, drawn by the viewer.
+ */
+export function storyPage(
+  template: string,
+  bundle: StoryBundle,
+  fonts: Readonly<Record<string, Uint8Array>>,
+): string {
+  // Each place is there exactly once, or the template is not the one
+  // this code fills: a mark inside the viewer's own script would
+  // otherwise take the story in the wrong place.
+  const [before, rest, ...heads] = template.split(HEAD_MARK);
+  const [between, after, ...datas] = rest?.split(DATA_MARK) ?? [];
+  if (
+    before === undefined ||
+    between === undefined ||
+    after === undefined ||
+    heads.length > 0 ||
+    datas.length > 0 ||
+    before.includes(DATA_MARK)
+  ) {
+    throw new Error(
+      "the viewer's export template does not have one place each for the story's head and data; build the viewer again (pnpm build)",
+    );
+  }
+  const title = bundle.title ?? UNTITLED;
+  const description = bundle.description ?? opening(bundle);
+  const head = [
+    `<title>${escapeHtml(title)}</title>`,
+    meta("name", "description", description),
+    meta("name", "generator", "VizMode"),
+    meta("property", "og:type", "website"),
+    meta("property", "og:title", title),
+    meta("property", "og:description", description),
+    meta("name", "twitter:card", "summary"),
+    meta("name", "twitter:title", title),
+    meta("name", "twitter:description", description),
+  ].join("\n    ");
+  const data: StoryPageData = {
+    ...bundle,
+    fonts: Object.fromEntries(
+      Object.entries(fonts).map(([face, bytes]) => [face, base64(bytes)]),
+    ),
+  };
+  // In a script element, "</script>" or "<!--" would end or confuse
+  // it; JSON may write "<" as an escape instead, which reads the same.
+  const json = JSON.stringify(data).replaceAll("<", "\\u003c");
+  return [
+    before,
+    head,
+    between,
+    `<script type="application/json" id="${STORY_ELEMENT}">${json}</script>`,
+    after,
+  ].join("");
+}
+
+/** A file name for the story's page: its title as a slug, or the session's id. */
+export function storyFileName(
+  title: string | undefined,
+  session: string,
+  extension: string,
+): string {
+  const slug = (title ?? "")
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/, "");
+  return `${slug === "" ? `vizmode-${session}` : slug}.${extension}`;
+}
+
+/** What an untitled story says first, as its description. */
+function opening(bundle: StoryBundle): string {
+  const said = bundle.beats
+    .flatMap((b) => b.lines.map((l) => l.text))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (said.length <= 200) {
+    return said;
+  }
+  const cut = said.slice(0, 200);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 120))}…`;
+}
+
+function meta(attribute: string, name: string, content: string): string {
+  return `<meta ${attribute}="${name}" content="${escapeHtml(content)}" />`;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+/** Bytes as base64, in pieces, since one call takes only so many arguments. */
+export function base64(bytes: Uint8Array): string {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}

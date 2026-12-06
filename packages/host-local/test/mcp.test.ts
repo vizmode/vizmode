@@ -35,6 +35,7 @@ void suite("vizmode serve over MCP", () => {
       assert.deepEqual(tools.map((t) => t.name).sort(), [
         "scene_beat",
         "scene_check",
+        "scene_export",
         "scene_feedback",
         "scene_film",
         "scene_frame",
@@ -568,6 +569,61 @@ export default component({
       });
       assert.equal(r.isError, true);
       assert.match(textOf(r), /beat: unknown key "storry"/);
+    } finally {
+      await c.close();
+    }
+  });
+
+  void test("exports the story as a web page, never over an existing file", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
+    const t = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const c = new Client({ name: "claude-code", version: "0" });
+    await c.connect(t);
+    const exported = (args: Record<string, unknown>) =>
+      c.callTool({ name: "scene_export", arguments: args });
+    try {
+      assert.match(textOf(await exported({ format: "html" })), /no beats yet/);
+      const r = await c.callTool({
+        name: "scene_beat",
+        arguments: {
+          story: { title: "A dot" },
+          script: [
+            { say: "Here is a dot." },
+            { add: { id: "d", use: "Dot", props: { at: [0, 0] } } },
+          ],
+        },
+      });
+      assert.equal(r.isError ?? false, false, textOf(r));
+      const done = textOf(await exported({ format: "html" }));
+      const file = /to (\/\S+\/a-dot\.html)\. It plays with no server/.exec(
+        done,
+      )?.[1];
+      assert.ok(file !== undefined, done);
+      assert.match(
+        done,
+        /downloads from http:\/\/127\.0\.0\.1:\d+\/api\/sessions\/[\w-]+\/export\.html/,
+      );
+      assert.match(await fs.readFile(file, "utf8"), /<title>A dot<\/title>/);
+      const again = await exported({ format: "html", path: file });
+      assert.equal(again.isError, true);
+      assert.match(textOf(again), /already exists; name a new file/);
+      const relative = await exported({ format: "html", path: "dot.html" });
+      assert.match(textOf(relative), /not an absolute path to an \.html file/);
+      const chosen = path.join(home, "chosen.html");
+      assert.match(
+        textOf(await exported({ format: "html", path: chosen })),
+        /standalone web page/,
+      );
+      assert.ok((await fs.stat(chosen)).size > 1_000_000);
+      const video = await exported({ format: "video" });
+      assert.equal(video.isError, true);
+      assert.match(textOf(video), /not available yet/);
+      await fs.rm(path.dirname(file), { recursive: true });
     } finally {
       await c.close();
     }

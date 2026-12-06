@@ -1,0 +1,178 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import type { BeatEntry } from "../src/session.ts";
+import type { StoryBundle, StoryPageData } from "../src/story.ts";
+import {
+  STORY_ELEMENT,
+  UNTITLED,
+  storyFileName,
+  storyPage,
+  storyText,
+} from "../src/story.ts";
+
+const TEMPLATE = [
+  "<!doctype html><html><head>",
+  "<!--vizmode:head-->",
+  "<script type=module>/* the viewer */</script>",
+  "</head><body>",
+  `<script type="application/json" id="${STORY_ELEMENT}"></script>`,
+  "</body></html>",
+].join("\n");
+
+function entry(id: string, ...lines: string[]): BeatEntry {
+  return {
+    id,
+    beat: { script: lines.map((say) => ({ say })) },
+    library: 0,
+    scene: "main",
+    committed: "2026-12-05T00:00:00.000Z",
+    lines: lines.map((text, i) => ({ id: `l${i + 1}`, text })),
+  };
+}
+
+function bundle(over: Partial<StoryBundle> = {}): StoryBundle {
+  return {
+    title: "Vectors",
+    description: "What a vector is.",
+    poster: { beat: "b1", at: "end" },
+    beats: [entry("b1", "An arrow has a length and a direction.")],
+    libraries: [],
+    audio: { "audio/a": { type: "audio/mpeg", data: "AAEC" } },
+    ...over,
+  };
+}
+
+/** The story a page carries, read back as the page reads it. */
+function carried(html: string): StoryPageData {
+  const m = new RegExp(
+    `<script type="application/json" id="${STORY_ELEMENT}">(.*?)</script>`,
+    "s",
+  ).exec(html);
+  assert.ok(m !== null, "the page carries the story");
+  return JSON.parse(m[1]!) as StoryPageData;
+}
+
+void suite("an exported story's page", () => {
+  void test("carries the story and its fonts, named in its head", () => {
+    const html = storyPage(TEMPLATE, bundle(), {
+      "sans-regular": new Uint8Array([1, 2, 3]),
+    });
+    const head = html.slice(0, html.indexOf("</head>"));
+    assert.match(head, /<title>Vectors<\/title>/);
+    for (const tag of [
+      'name="description" content="What a vector is."',
+      'property="og:title" content="Vectors"',
+      'property="og:description" content="What a vector is."',
+      'name="twitter:card" content="summary"',
+      'name="twitter:title" content="Vectors"',
+    ]) {
+      assert.ok(head.includes(tag), `the head has ${tag}`);
+    }
+    // A data: URL is no image a sharing service fetches.
+    assert.doesNotMatch(head, /og:image/);
+    assert.ok(html.includes("/* the viewer */"));
+    const data = carried(html);
+    assert.deepEqual(data, { ...bundle(), fonts: { "sans-regular": "AQID" } });
+  });
+
+  void test("keeps text that looks like markup or a replacement pattern as text", () => {
+    const tricky = 'A <b>bold</b> "claim" & </script><!-- $& $1';
+    const html = storyPage(
+      TEMPLATE,
+      bundle({
+        title: tricky,
+        description: tricky,
+        beats: [entry("b1", tricky)],
+      }),
+      {},
+    );
+    assert.equal(html.match(/<\/script>/g)?.length, 2);
+    assert.ok(
+      html.includes(
+        "<title>A &lt;b&gt;bold&lt;/b&gt; &quot;claim&quot; &amp; &lt;/script&gt;&lt;!-- $&amp; $1</title>",
+      ),
+    );
+    assert.equal(carried(html).beats[0]!.lines[0]!.text, tricky);
+  });
+
+  void test("an untitled story is named for VizMode and described by its opening", () => {
+    const said = "word ".repeat(80).trim();
+    const html = storyPage(
+      TEMPLATE,
+      {
+        beats: [entry("b1", "First, a line.", said)],
+        libraries: [],
+        audio: {},
+      },
+      {},
+    );
+    assert.ok(html.includes(`<title>${UNTITLED}</title>`));
+    const description = /name="description" content="([^"]*)"/.exec(html)![1]!;
+    assert.ok(description.startsWith("First, a line. word word"));
+    assert.ok(description.endsWith("…") && description.length <= 201);
+  });
+
+  void test("refuses a template without one place each for the story", () => {
+    for (const template of [
+      "<html></html>",
+      TEMPLATE.replace("<!--vizmode:head-->", ""),
+      TEMPLATE.replace("</head>", "<!--vizmode:head--></head>"),
+      `${TEMPLATE}<script type="application/json" id="${STORY_ELEMENT}"></script>`,
+    ]) {
+      assert.throws(
+        () => storyPage(template, bundle(), {}),
+        /build the viewer again/,
+      );
+    }
+  });
+});
+
+void suite("the characters a story's fonts must keep", () => {
+  void test("are the story's own, its components' strings and escapes, and the common ones", () => {
+    const text = storyText(
+      bundle({
+        title: "Ångström",
+        beats: [entry("b1", "The bra ⟨ψ| and ket |ψ⟩.")],
+        libraries: [
+          {
+            version: 1,
+            sources: {},
+            compiled: {
+              Box: 'const corner = "\\u250C", wide = "\\u{1F600}", deg = "\\xB0";',
+            },
+          },
+        ],
+      }),
+    );
+    for (const ch of [
+      ...Array.from("Ångström⟨ψ|⟩"), // the story's own
+      "┌", // escaped in a component's compiled code
+      "😀",
+      "°",
+      ...Array.from("09az+-−…→≤"), // what any page may draw
+    ]) {
+      assert.ok(text.includes(ch), `keeps ${ch}`);
+    }
+    assert.ok(!text.includes("⟪"), "keeps no more than it needs");
+    assert.equal(new Set(text).size, Array.from(text).length, "each once");
+  });
+});
+
+void suite("an exported story's file name", () => {
+  void test("is its title as a slug, or the session's name", () => {
+    assert.equal(
+      storyFileName("Anatomy of a Cell: Part II!", "s1", "html"),
+      "anatomy-of-a-cell-part-ii.html",
+    );
+    assert.equal(
+      storyFileName("Crème brûlée", "s1", "html"),
+      "creme-brulee.html",
+    );
+    assert.equal(
+      storyFileName(undefined, "20261205-1", "html"),
+      "vizmode-20261205-1.html",
+    );
+    assert.equal(storyFileName("⟨ψ|ψ⟩", "s2", "mp4"), "vizmode-s2.mp4");
+    assert.ok(storyFileName("a".repeat(100), "s", "html").length <= 65);
+  });
+});

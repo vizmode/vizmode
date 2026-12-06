@@ -1,0 +1,103 @@
+/**
+ * Exporting a story on this machine. Core assembles the page; this
+ * supplies what is local: the viewer's export template from the build
+ * on disk, the scene's fonts cut to the characters the story draws
+ * (HarfBuzz, through subset-font), and the file.
+ */
+
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type { Session } from "@vizmode/core";
+import {
+  storyBundle,
+  storyFileName,
+  storyPage,
+  storyText,
+} from "@vizmode/core";
+import { FONT_FILES } from "@vizmode/scene";
+import subsetFont from "subset-font";
+import { FONT_DIR } from "./fonts.ts";
+
+/** The viewer's build of the exported page, with places for a story. */
+export const EXPORT_TEMPLATE = path.join(
+  path.dirname(
+    fileURLToPath(import.meta.resolve("@vizmode/viewer/package.json")),
+  ),
+  "dist-export",
+  "export.html",
+);
+
+/** A story's page, and the name it is saved under. */
+export interface StoryPage {
+  readonly html: string;
+  readonly name: string;
+}
+
+/** The session's whole story as one standalone page. */
+export async function exportPage(session: Session): Promise<StoryPage> {
+  const bundle = await storyBundle(session);
+  let template: string;
+  try {
+    template = await fs.readFile(EXPORT_TEMPLATE, "utf8");
+  } catch {
+    throw new Error(
+      "the viewer is not built, so there is no page to export into; run pnpm build",
+    );
+  }
+  return {
+    html: storyPage(template, bundle, await subsetFonts(storyText(bundle))),
+    name: storyFileName(session.record.title, session.record.id, "html"),
+  };
+}
+
+/**
+ * Writes the story's page to `out`, or under its own name into a new
+ * temporary folder, so nothing lands where nobody asked. With
+ * `fresh`, an existing file is refused rather than replaced.
+ */
+export async function writePage(
+  session: Session,
+  out?: string,
+  fresh = false,
+): Promise<{ readonly file: string; readonly bytes: number }> {
+  const page = await exportPage(session);
+  const file =
+    out ??
+    path.join(await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-")), page.name);
+  const bytes = Buffer.from(page.html, "utf8");
+  try {
+    await fs.writeFile(file, bytes, { flag: fresh ? "wx" : "w" });
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    throw new Error(
+      code === "EEXIST"
+        ? `${file} already exists; name a new file`
+        : code === "ENOENT"
+          ? `there is no folder ${path.dirname(file)} to write into`
+          : `could not write ${file}: ${(err as Error).message}`,
+      { cause: err },
+    );
+  }
+  return { file, bytes: bytes.length };
+}
+
+/**
+ * The scene's fonts, each cut to the given characters. Kerning and
+ * ligatures among them survive, since HarfBuzz keeps the layout
+ * closure.
+ */
+export async function subsetFonts(
+  text: string,
+): Promise<Record<string, Uint8Array>> {
+  return Object.fromEntries(
+    await Promise.all(
+      Object.entries(FONT_FILES).map(async ([face, file]) => {
+        const full = await fs.readFile(new URL(file, FONT_DIR));
+        const cut = await subsetFont(full, text, { targetFormat: "sfnt" });
+        return [face, cut] as const;
+      }),
+    ),
+  );
+}

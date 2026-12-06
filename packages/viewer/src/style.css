@@ -154,6 +154,51 @@ body {
   align-items: center;
   gap: 10px;
 }
+/* Over a story's poster until it first plays: the poster dimmed, and on
+   it the story's name, what it explains, and Play. */
+.cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  text-align: center;
+  /* The poster runs on beneath the words; a halo keeps them legible. */
+  text-shadow: 0 0 12px var(--bg);
+  pointer-events: none;
+}
+.cover-title {
+  max-width: 28ch;
+  margin: 0;
+  color: var(--ink);
+  font:
+    600 clamp(18px, 3.2vw, 36px) / 1.2 "Inter",
+    system-ui,
+    sans-serif;
+  text-wrap: balance;
+}
+.cover-description {
+  max-width: 56ch;
+  margin: 0 0 8px;
+  color: var(--ink);
+  opacity: 0.8;
+  font-size: clamp(13px, 1.5vw, 17px);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.cover .start {
+  text-shadow: none;
+}
+/* A small player has no room for the sentence. */
+@media (max-width: 600px) {
+  .cover-description {
+    display: none;
+  }
+}
 .start-note {
   padding: 3px 10px;
   border-radius: 6px;

@@ -30,7 +30,7 @@
  */
 
 import type { Beat, ChangeStep, FlowStep, Folded, SetStep } from "./beat.ts";
-import { applyChange, foldBeat, isSay } from "./beat.ts";
+import { applyChange, findBeatWord, foldBeat, isSay } from "./beat.ts";
 import type { Library } from "./component.ts";
 import type { Blend, Move } from "./evaluate.ts";
 import { evaluateScene, partMarks } from "./evaluate.ts";
@@ -219,6 +219,26 @@ export class Player {
   /** Whether a chapter opens a new scene (and so has a cut before it in sequence). */
   opens(index: number): boolean {
     return index > 0 && this.#chapters[index]!.chapter.beat.scene !== undefined;
+  }
+
+  /**
+   * When a moment of chapter `index` comes, in seconds into the chapter
+   * played alone: "start", "end", or a word of its narration as a
+   * step's "at" names it ("spiral", "spiral#2", "l2:spiral"), on the
+   * narration's timing as far as it is known. Throws a BeatError naming
+   * the words there are when the chapter does not say the word.
+   */
+  moment(index: number, at: string): number {
+    const c = this.#chapters[index]!;
+    if (at === "start") {
+      return 0;
+    }
+    if (at === "end") {
+      return c.schedule.duration;
+    }
+    const found = findBeatWord(at, c.folded.lines);
+    const line = c.schedule.lines.find((l) => l.id === found.line.id);
+    return line?.words[found.word] ?? c.schedule.duration;
   }
 
   /** The time a chapter takes to play, including its scene cut in sequence. */
