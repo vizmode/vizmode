@@ -20,6 +20,7 @@ import { z } from "zod";
 import type { Session, SessionStore, Sessions } from "@vizmode/core/hosted";
 import {
   APP_URI,
+  SERVER_ICONS,
   SERVER_INSTRUCTIONS,
   registerShowTool,
   registerTools,
@@ -62,7 +63,7 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
       // The lists never change while a client is connected, so no client
       // is invited to hold a stream open to hear that they did.
       const server = new McpServer(
-        { name: "vizmode", version: "0.0.0" },
+        { name: "vizmode", version: "0.0.0", icons: SERVER_ICONS },
         {
           instructions: SERVER_INSTRUCTIONS,
           capabilities: {

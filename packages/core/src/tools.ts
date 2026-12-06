@@ -37,6 +37,30 @@ import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
 export const SERVER_INSTRUCTIONS =
   "VizMode shows explanations as a live, narrated, animated scene. When the user asks for an explanation that a picture would carry better than text, or asks to see something, build it with scene_beat (checking larger beats with scene_check first), and where scene_show is available, call it once at the start of each reply that commits beats. While a scene is open, start each turn with scene_get to see what the user did in the viewer.";
 
+/**
+ * The server's icons, as MCP clients show beside its name: the brand's
+ * icon, served by the hosted endpoint. Clients must read PNG and should
+ * read SVG, so both are given; the URLs are the public ones even for a
+ * local server, which has no address a client could fetch from.
+ */
+export const SERVER_ICONS = [
+  {
+    src: "https://mcp.vizmode.ai/favicon.svg",
+    mimeType: "image/svg+xml",
+    sizes: ["any"],
+  },
+  {
+    src: "https://mcp.vizmode.ai/icon-192.png",
+    mimeType: "image/png",
+    sizes: ["192x192"],
+  },
+  {
+    src: "https://mcp.vizmode.ai/icon-512.png",
+    mimeType: "image/png",
+    sizes: ["512x512"],
+  },
+];
+
 /** The MCP App resource scene_show opens, one view for each reply. */
 export const APP_URI = "ui://vizmode/scene.html";
 
