@@ -235,7 +235,7 @@ void suite("MCP App", () => {
       // The player bar: one play/pause/replay button, and a turns menu
       // that is one flat list of "play from here", with no submenus.
       await view.waitForSelector('.transport button[aria-label$="(space)"]');
-      await view.click('.transport button[aria-label="Turns"]');
+      await view.click('.transport button[aria-label="Chapters"]');
       await view.waitForSelector(".menu [role=menuitem]");
       const menu = await view.evaluate(() => ({
         items: [...document.querySelectorAll(".menu [role=menuitem]")].map(
@@ -243,7 +243,7 @@ void suite("MCP App", () => {
         ),
         submenus: document.querySelectorAll(".menu [aria-haspopup]").length,
       }));
-      assert.equal(menu.submenus, 0, "the turns menu has no submenus");
+      assert.equal(menu.submenus, 0, "the chapters menu has no submenus");
       assert.equal(menu.items.length, 1);
       await page.screenshot({
         path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app-menu.png"),

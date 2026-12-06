@@ -157,3 +157,15 @@ The user restarted Claude Code and resumed a conversation that had used VizMode.
 - **The fix.** The conversation itself carries the name. Every scene readout (the results of `scene_beat`, `scene_check`, `scene_get` and `scene_open`) now begins with `session: <name>`. A new `scene_open` tool reopens a session by that name, refusing names that are not on disk or are not plain names. An empty `scene_get` tells Claude to reopen the earlier session instead of rebuilding, and so does the primer. Results from before this change carry the name in the viewer link (`/s/<name>`), and the hint says so.
 - **New conversations still start fresh.** That is right: a new conversation should not inherit another one's scene.
 - **Not done.** If Claude never reads the hint, nothing reopens on its own. A server cannot see the conversation, so this cannot be automatic.
+
+### Turns from one reply still played at once (same session)
+
+The rule from the player rebuild did not work in Desktop. The log of `20261205-155819-ceca` shows b4 and b5 committed at 00:20:23 and 00:20:29. Desktop made both views at 00:21:33, after the reply had finished, and both played at 00:21:33.49.
+- **The cause.** The view for b5 saw that b4 had not been played, and that b4 had been committed over 30 s earlier. It took that to mean nobody would play b4, so it didn't wait. The commit time says nothing about when the host shows a view.
+- **The fix.** Each pinned view now reports an `open` event when it appears, next to `play` and `ended`. `holdForTurnAbove` (in `core/src/order.ts`, which imports nothing, because the viewer bundles it) holds a turn in these cases:
+  - while the turn above is playing (up to its length plus 15 s);
+  - while its view is open but has not played yet (up to 10 minutes);
+  - for a 4 s grace while that view may still be appearing.
+- **Tested.** The tests include this exact timeline.
+- **The menu** is now named Chapters and uses Lucide's `ListVideo` icon.
+- **Bundle size.** Importing through `@vizmode/core`'s index pulled 120 KB into the in-chat bundle. The viewer now imports `@vizmode/core/order` directly.

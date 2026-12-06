@@ -5,7 +5,8 @@
   "description": "Host-agnostic sessions, beat validation and commit, snapshots, narration and MCP tools",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./order": "./src/order.ts"
   },
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json"

@@ -15,6 +15,7 @@ import {
   frameToSvg,
 } from "@vizmode/scene";
 import { checkBeatShape } from "./beat-shape.ts";
+import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host } from "./host.ts";
 import { snapshot } from "./snapshot.ts";
 import { compileLibrary } from "./library.ts";
@@ -55,6 +56,7 @@ export interface ViewerEvent {
     | "click"
     | "play"
     | "ended"
+    | "open"
     | "feedback"
     | "pause"
     | "seek"
@@ -81,13 +83,19 @@ export interface SessionRecord {
 /** When each beat last started and finished playing in any view. */
 export function playbackTimes(
   events: readonly ViewerEvent[],
-): Record<string, { played?: string; ended?: string }> {
-  const out: Record<string, { played?: string; ended?: string }> = {};
+): Record<string, TurnTimes> {
+  const out: Record<string, TurnTimes> = {};
   for (const e of events) {
-    if (e.kind === "play") {
-      out[e.beat] = { ...out[e.beat], played: e.at };
-    } else if (e.kind === "ended") {
-      out[e.beat] = { ...out[e.beat], ended: e.at };
+    const key =
+      e.kind === "play"
+        ? "played"
+        : e.kind === "ended"
+          ? "ended"
+          : e.kind === "open"
+            ? "opened"
+            : null;
+    if (key !== null) {
+      out[e.beat] = { ...out[e.beat], [key]: e.at };
     }
   }
   return out;

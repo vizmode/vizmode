@@ -425,6 +425,7 @@ export function registerViewTools(
           "click",
           "play",
           "ended",
+          "open",
           "pause",
           "seek",
           "replay",

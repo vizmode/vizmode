@@ -10,8 +10,8 @@
 
 import {
   Captions,
+  ListVideo,
   CaptionsOff,
-  Ellipsis,
   ExternalLink,
   Maximize2,
   Minimize2,
@@ -231,13 +231,13 @@ function TurnsMenu({
     <DropdownMenu.Root modal={false}>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
-          <DropdownMenu.Trigger className="icon-button" aria-label="Turns">
-            <Ellipsis />
+          <DropdownMenu.Trigger className="icon-button" aria-label="Chapters">
+            <ListVideo />
           </DropdownMenu.Trigger>
         </Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Content className="tooltip" side="top" sideOffset={6}>
-            Turns
+            Chapters
           </Tooltip.Content>
         </Tooltip.Portal>
       </Tooltip.Root>

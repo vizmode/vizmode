@@ -11,6 +11,7 @@
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import type { BeatEntry, LibraryVersion, ViewerMessage } from "@vizmode/core";
+import { holdForTurnAbove } from "@vizmode/core/order";
 import type { PlayFrame } from "@vizmode/scene";
 import { Player, createShaper } from "@vizmode/scene";
 import { Narration } from "./audio.ts";
@@ -247,6 +248,9 @@ export function startViewer(o: ViewerOptions): void {
       });
     } else if (!p.playing) {
       p.hold(target);
+      if (pinned !== null) {
+        source.send({ kind: "open", beat: pinned });
+      }
       // Narration plays on its own only once: for a turn no viewer has played yet.
       if (!state.played.includes(p.entries[target]!.id)) {
         await waitForTurnAbove(p, target);
@@ -257,10 +261,9 @@ export function startViewer(o: ViewerOptions): void {
 
   /**
    * When Claude commits several turns in one reply, each gets its own view,
-   * and the views cannot talk to each other. They all talk to the server,
-   * though, so a view waits until the turn above it has played (or was
-   * never going to: nobody started it soon after it was made), and the
-   * turns play in order, one continuous narration. "Play now" skips it.
+   * and the views cannot see each other, so each tells the server when it
+   * opens, plays and ends, and holds its turn while the turn above plays:
+   * one continuous narration. See holdForTurnAbove. "Play now" skips it.
    */
   async function waitForTurnAbove(p: Playback, index: number): Promise<void> {
     if (pinned === null || index === 0) {
@@ -274,25 +277,22 @@ export function startViewer(o: ViewerOptions): void {
         resolve();
       };
     });
-    const expected = (p.duration(index - 1) + 15) * 1000;
+    const since = Date.now();
+    const duration = p.duration(index - 1);
     while (!skipped) {
       const state = await source.state().catch(() => null);
-      const times = state?.playback?.[above.id];
-      const now = Date.now();
-      const done =
-        times?.ended !== undefined &&
-        (times.played === undefined || times.ended >= times.played);
-      const neverStarted =
-        times?.played === undefined &&
-        now - Date.parse(above.committed) > 30_000;
-      const stale =
-        times?.played !== undefined &&
-        now - Date.parse(times.played) > expected;
-      if (state === null || done || neverStarted || stale) {
+      if (
+        state === null ||
+        !holdForTurnAbove(state.playback?.[above.id], {
+          now: Date.now(),
+          since,
+          duration,
+        })
+      ) {
         break;
       }
       store.set({ waiting: true });
-      await Promise.race([skip, new Promise((r) => setTimeout(r, 700))]);
+      await Promise.race([skip, new Promise((r) => setTimeout(r, 500))]);
     }
     skipWait = null;
     store.set({ waiting: false });
