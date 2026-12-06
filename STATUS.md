@@ -71,22 +71,29 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 
 ## In flight
 
-Five agents in worktrees, at most five at a time; each merges only after review. Issues being worked carry the "in progress" label.
-- **Procedural audio:** one synthesizer in core for the view, the MP4 and the HTML page; a `play` step timed to words; a `Tone` node bound to params; narration ducking; ElevenLabs requests queued and retried under its concurrency limit.
-- **Hosted step 1** (PLAN.md step 9): the engine seam in core, `packages/mcp` running jobs in a Dynamic Worker under wrangler dev, a parity suite over every committed beat, memory and latency under the real limit, and a verdict on the design.
-- **Expressions:** #40 opacity and color by param, #54 derived params, #43 a node at a computed point, #9 indexing a layout's items, #42 Code line anchors and a cursor.
-- **Outlines:** #65 connectors ending on real outlines, #56 keyed elements as points, #17 Callouts leaders, #18 L-routes.
-- **Structures:** #5 Checklist, #4 Scale, #66 Timeline, #46 Bar, #6 timer.
+At most five agents in worktrees; each merges after review. Issues being worked carry the "in progress" label; merged ones close from their merge commits.
+
+**Merged on 2026-12-06:**
+- procedural audio (a synthesizer, `play` steps, Tone nodes, ElevenLabs queueing);
+- hosted step 1: the engine seam and the workerd measurements (notebooks/hosting.md);
+- staged structures (#5, #4, #66, #46, #6);
+- expressions (#40, #54, #43, #9, #42);
+- outlines (#65, #56, #17, #18).
+
+**Rebasing onto main** (each hit many conflicts after the merges above):
+- motion (#13, #52, #12, #35, #14, #8, #11, #37);
+- graph layout and layout gaps (#25, #60, #76, #15, #48, #70, #74, #71);
+- the WebKit e2e fix. The cause is an asleep clamshell display making WebKit build 2388 misplace synthetic clicks; with audio merged, the test now sees an extra context closed, being diagnosed.
+
+**Building:**
+- check gaps and text (#16, #63, #64, #49);
+- people and things (#58, #59, #2, #61, #57);
+- effects (#31, #32, #33, #34, #1, #3);
+- interaction (#73, #36, #53).
 
 **Next, in order**, each group to one agent as a slot frees:
-1. **Motion:** #13 oscillation for a span, #52 keyframed animate, #12 along a path, #35 clock rate (slow motion), #14 parts that come and go, #8 a value that travels, #11 emphasis on a changed value, #37 shake and flash.
-2. **Graph layout and layout gaps:** #25 layered graph layout (asked for by four reports, CFGs and proof DAGs among them), #60 add into a layout, #76 Grid rows and columns as parts, #15 beside with alignment to a part, #48 fit to height, #70 labels aligned to parts, #74 tiers, #71 scene titles.
-3. **Check gaps and text:** #16 transient states (a fill covering a drawing, a node cut off mid-travel), #63 text halos, #64 point-label placement, #49 a brace under a term.
-4. **People and things:** #58 figures, #59 bubbles, #2 props and icons, #61 images, #57 Dimension.
-5. **Effects:** #31 glow and blending, #32 gradients, #33 trails, #34 and #1 particles and pouring, #3 stuff.
-6. **Interaction:** #73 draining params and clickable nodes, #36 Button, #53 Slider stops.
-7. **Subject kits:** #75 music, #62 maps, #41 spans beside code, #68 Page, #69 Funnel, #23 Table and Module, #44 and #45 Plot.
-8. **Then the rest:** #7, #10, #19, #20, #21, #22, #24, #26, #27, #38, #39, #47, #50, #51, #67, #72, and #28 (Safari, needs a person).
+1. **Subject kits:** #75 music, #62 maps, #41 spans beside code, #68 Page, #69 Funnel, #23 Table and Module, #44 and #45 Plot.
+2. **Then the rest:** #7, #10, #19, #20, #21, #22, #24, #26, #27, #38, #39, #47, #50, #51, #67, #72, and #28 (Safari, needs a person).
 
 Hosted steps 2–6 continue as their own line after step 1's verdict.
 
