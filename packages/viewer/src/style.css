@@ -144,6 +144,88 @@ body {
 .caption .said {
   color: var(--ink);
 }
+/* A story told to a child: captions a reader of picture books reads. */
+.caption.large {
+  font-size: clamp(15px, 2.2vw, 24px);
+  line-height: 1.35;
+}
+/* A line's sources after it, quieter than its words, never spoken. */
+.caption .cite {
+  margin-left: 0.6em;
+  font-size: 0.78em;
+  white-space: nowrap;
+}
+.caption .cite > * + * {
+  margin-left: 0.4em;
+}
+.caption .cite a {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  pointer-events: auto;
+}
+.caption .cite a:hover {
+  color: var(--ink);
+}
+/* How sure a claim is, as the scene's badge draws it. */
+.confidence {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+  flex: none;
+}
+.confidence .ring {
+  fill: var(--bg);
+  stroke: #bdbdbd;
+  stroke-width: 2.4;
+}
+.confidence .glyph {
+  fill: none;
+  stroke: #bdbdbd;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.confidence .dot {
+  fill: #bdbdbd;
+}
+.confidence.verified .ring {
+  fill: #7cc46a;
+  stroke: #7cc46a;
+}
+.confidence.verified .glyph {
+  stroke: var(--bg);
+}
+.confidence.contested .ring,
+.confidence.contested .glyph {
+  stroke: #ee9a4d;
+}
+.confidence.contested .dot {
+  fill: #ee9a4d;
+}
+:root[data-theme="light"] .confidence .ring {
+  stroke: #4a4a4a;
+}
+:root[data-theme="light"] .confidence .glyph {
+  stroke: #4a4a4a;
+}
+:root[data-theme="light"] .confidence .dot {
+  fill: #4a4a4a;
+}
+:root[data-theme="light"] .confidence.verified .ring {
+  fill: #468c33;
+  stroke: #468c33;
+}
+:root[data-theme="light"] .confidence.verified .glyph {
+  stroke: #ffffff;
+}
+:root[data-theme="light"] .confidence.contested .ring,
+:root[data-theme="light"] .confidence.contested .glyph {
+  stroke: #b16200;
+}
+:root[data-theme="light"] .confidence.contested .dot {
+  fill: #b16200;
+}
 .start-box {
   position: absolute;
   left: 50%;
@@ -476,6 +558,23 @@ body {
   cursor: grabbing;
 }
 
+/* A node that links somewhere: it takes the click over all it draws,
+   beneath the controls drawn within it, and shows it leads away. */
+.scene-link {
+  position: absolute;
+  z-index: 1;
+  border-radius: 10px;
+  cursor: pointer;
+  pointer-events: auto;
+  outline: none;
+}
+.scene-link:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.scene-link:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 /* A node the user clicks: it takes the click over all it draws, beneath
    any slider, button or drag handle drawn within it, and above an orbit.
    A ring on hover says it can be pressed, and each press sends one out. */
@@ -570,6 +669,70 @@ body {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+/* The sources list: each source over the claims that cite it. */
+.menu.sources {
+  max-width: min(420px, 92vw);
+}
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.source-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+}
+.source-label {
+  font-weight: 600;
+}
+.source-title {
+  color: var(--dim);
+  font-style: italic;
+}
+.source-note {
+  color: var(--dim);
+}
+a.menu-item .source-label {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.claims {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.claim {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--dim);
+  font-size: 12px;
+}
+.claim-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.menu-item .confidence {
+  width: 11px;
+  height: 11px;
+}
+.confidence-key {
+  display: flex;
+  gap: 12px;
+  padding: 4px 8px 6px;
+  color: var(--dim);
+  font-size: 11px;
+}
+.confidence-key span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 .menu-separator {
   height: 1px;

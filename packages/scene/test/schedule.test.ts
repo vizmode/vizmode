@@ -141,3 +141,26 @@ void suite("schedule", () => {
     near(after!.start, list!.items!.at(-1)!.end);
   });
 });
+
+void suite("an audience's pace", () => {
+  const two = foldBeat(EMPTY_SCENE, {
+    script: [{ say: "A line long enough to time." }, { say: "Another." }],
+  });
+
+  void test("a child's lines are estimated slower and rest longer between them", () => {
+    const general = schedule(two, new Map()).lines;
+    const child = schedule(two, new Map(), "child").lines;
+    const length = (l: { start: number; end: number }) => l.end - l.start;
+    assert.ok(Math.abs(length(child[0]!) - length(general[0]!) / 0.85) < 1e-9);
+    assert.ok(Math.abs(child[1]!.start - child[0]!.end - 0.9) < 1e-9);
+    assert.ok(Math.abs(general[1]!.start - general[0]!.end - LINE_GAP) < 1e-9);
+  });
+
+  void test("a general audience is timed as every story was before audiences", () => {
+    assert.deepEqual(
+      schedule(two, new Map(), "general"),
+      schedule(two, new Map()),
+    );
+    assert.equal(estimateDuration("x".repeat(31)), 2);
+  });
+});

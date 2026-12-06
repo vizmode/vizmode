@@ -212,6 +212,17 @@ export interface SceneNode {
    */
   readonly hidden?: readonly string[];
   /**
+   * The story's sources the node's claim comes from, by id, and how
+   * sure it is; see `Citation`. The node wears a small mark saying so.
+   */
+  readonly cite?: string | readonly string[];
+  readonly confidence?: Confidence;
+  /**
+   * An http or https address the node leads to when clicked in the
+   * viewer: a source, a page, a file and line in a repository.
+   */
+  readonly link?: string;
+  /**
    * Draws the node once per version, side by side, each reading the
    * params as its version sets them: a counterfactual, the same pan
    * on low heat and on high, laid out alike and moving together as
@@ -306,6 +317,49 @@ export function derivedRefusal(
         ? `"${reads[0]!}", the param it reads,`
         : `one of the params it reads (${reads.map((r) => `"${r}"`).join(", ")})`;
   return `param "${name}" is derived, {"$": ${JSON.stringify(def.$)}}: it follows the params it reads, so ${what} cannot set it. Give ${what} ${which} instead`;
+}
+
+/**
+ * How sure a claim is: "verified" when checked first-hand, by running
+ * the code or reading the record; "reported" when a source says so and
+ * it was not checked; "contested" when sources disagree or the evidence
+ * is thin.
+ */
+export type Confidence = "verified" | "reported" | "contested";
+
+export const CONFIDENCES: readonly Confidence[] = [
+  "verified",
+  "reported",
+  "contested",
+];
+
+/**
+ * Where a claim comes from and how sure it is: the story's sources it
+ * cites, by id, and its confidence. A claim checked first-hand may cite
+ * nothing.
+ */
+export interface Citation {
+  readonly sources: readonly string[];
+  readonly confidence: Confidence;
+}
+
+/**
+ * A citation as a beat writes it, on a line or a node: "cite" names
+ * one source or several, "confidence" says how sure, "reported" when
+ * a source is named and nothing is said; undefined when neither is
+ * given.
+ */
+export function citationOf(
+  cite: string | readonly string[] | undefined,
+  confidence: Confidence | undefined,
+): Citation | undefined {
+  if (cite === undefined && confidence === undefined) {
+    return undefined;
+  }
+  return {
+    sources: cite === undefined ? [] : typeof cite === "string" ? [cite] : cite,
+    confidence: confidence ?? "reported",
+  };
 }
 
 /**

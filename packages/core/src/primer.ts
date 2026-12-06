@@ -28,12 +28,12 @@ BEAT
 {"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion), "relax"?: {"to", "rate"} (guide: interaction)}, {"$": "expression"} derived from others, or null to remove it},
  "library"?: {"ComponentName": "TypeScript source" | {"edits": [{"old", "new"}]}},   ← edits change a committed component in place; one a check sent stays pending, so leave it out to commit it as checked; a camelCase name, "palette", is a module of code components share (guide: components)
  "scene"?: {"name", "title"?, "transition"?: "fade"|"slide"|"zoom"|"cut"|{"zoom": "node", "out"?: true}, "carry"?: [ids]},   ← opens a new scene with only the carried nodes, which may come back from an earlier scene; "title" heads it, carried from scene to scene; {"zoom": "node"} dives into a box to the diagram inside it (guide: motion)
- "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains", "poster"?: {"beat": "b4", "at": "word"}, "pronounce"?: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi", "SQL": "sequel"}},   ← name the story on its first beat; it titles its page. The poster is the moment that shows the story best (no "beat": this one; no "at": its end); until one is chosen, it is the latest beat's end. "pronounce" tells the voice how to say a name, symbol, acronym or formula it would guess at, for the whole story, while captions keep the words as written; null drops one. scene_check shows each line it changes as it will be said
+ "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains", "poster"?: {"beat": "b4", "at": "word"}, "pronounce"?: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi", "SQL": "sequel"}, "sources"?: {"festinger": {"title", "by"?, "year"?, "url"?}}, "audience"?: "child"|"general"|"expert"},   ← name the story on its first beat; it titles its page. The poster is the moment that shows the story best (no "beat": this one; no "at": its end); until one is chosen, it is the latest beat's end. "pronounce" tells the voice how to say a name, symbol, acronym or formula it would guess at, for the whole story, while captions keep the words as written; null drops one. scene_check shows each line it changes as it will be said. "sources" are what lines and nodes cite (guide: sources). "audience" is who the story is told to: "child" slows the narration and rests longer between lines, warns of text under 0.3 and of lines over 16 words, and enlarges captions
  "script": [steps, in the order they happen],
  "replace"?: "b6"}   ← in place of committed beat b6 rather than after the latest; components it leaves out are kept from b6
 Params last across scenes until removed. To let the user move a param, add a Slider (numbers; needs min and max) or Toggle (true/false) node bound to it: {"use": "Slider", "props": {"param": "lr"}}; a Button sets off a moment (guide: interaction). A control is part of the picture: place it beside what it changes, bring it in with the line that invites the user to try it, and remove it when it no longer matters.
 Steps:
-  {"say": "one or two sentences, spoken aloud"}
+  {"say": "one or two sentences, spoken aloud", "cite"?: "festinger", "confidence"?: "verified"|"reported"|"contested"}   ← where a claim comes from, shown, never spoken (guide: sources)
   {"add": node | [nodes]}
   {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "backdrop"?, "drag"?: {…} | null, "orbit"?: {…} | null, "click"?: {…} | null, "within"?: id | null, "space"?: name | null, "versions"?: […] | null}   ← a new place moves the node there; "via" says how (guide: motion)
   {"remove": id | [ids]}   ← "toilet.brush" removes only that keyed part; {"add": "toilet.brush"} brings it back (guide: motion)
@@ -55,7 +55,7 @@ Timing has no seconds. A change happens during the most recent say before it, st
 NODES
 {"id": "ball", "use": "Dot", "props": {…}, "place"?: relation | [relations], "fixed"?: true, "z"?: n, "opacity"?: n, "rotate"?: degrees, "drag"?: {"param": "a", "anchor"?: "center"}, "click"?: {"param": "a", "add": 0.1}}
 "rotate" tilts the node about its center, counter-clockwise, its anchors with it; set it to swing the node round.
-"drag" lets the user drag the node itself to set a param, and "click" lets them click it to change one (guide: interaction).
+"drag" lets the user drag the node itself to set a param, and "click" lets them click it to change one (guide: interaction). "link": "https://…" opens a page when the node is clicked; "cite" and "confidence" mark where its claim comes from (guide: sources).
 "backdrop": true marks background texture, specks of soil or stars, that text may lie over and that may run off the frame (guide: diagrams).
 "versions": [{"name": "low", "label": "low heat", "params": {"heat": 0.2}}, {"name": "high", …}] draws the node side by side under each version's params: a counterfactual in one node (guide: interaction).
 The frame is 16 wide and 9 tall, origin at the center, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
@@ -89,7 +89,7 @@ GUIDES (scene_guide with the topic)
 Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". The background is dark gray (#191919, Claude's own).
 
 STYLE
-Show code as code, with a Code node, rather than redrawing it as boxes. Join boxes with Connector, not Arrows between anchors. One idea per beat, in three to six lines. Keep the bottom 1.1 of the frame clear: the captions cover it. Say what the picture shows as it appears: tie each change to the word that names it. Prefer motion and labels to sentences on screen. Move and reuse what is there rather than clearing the scene; open a new scene only for a new subject.
+Show code as code, with a Code node, rather than redrawing it as boxes. Join boxes with Connector, not Arrows between anchors. One idea per beat, in three to six lines. For a child: one idea a line, everyday words, a few large things on screen, each named as it appears; the readout repeats the audience's advice. Keep the bottom 1.1 of the frame clear: the captions cover it. Say what the picture shows as it appears: tie each change to the word that names it. Prefer motion and labels to sentences on screen. Move and reuse what is there rather than clearing the scene; open a new scene only for a new subject.
 
 EXAMPLE
 {"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "label": "learning rate"}},

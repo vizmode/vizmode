@@ -23,6 +23,7 @@ import {
   multiply,
   onLight,
   paths,
+  rasterHref,
   screenMatrix,
 } from "@vizmode/scene";
 
@@ -178,7 +179,11 @@ export class Renderer {
       order.push(mark.key);
       // A picture that has just arrived takes its placeholder's place.
       const href =
-        mark.image === undefined ? undefined : this.#images.get(mark.image);
+        mark.raster !== undefined
+          ? rasterHref(mark.raster)
+          : mark.image === undefined
+            ? undefined
+            : this.#images.get(mark.image);
       if (href !== undefined) {
         const el = this.#element(mark.key, "picture");
         const m = multiply(mark.fixed ? fixed : scene, mark.matrix);
@@ -473,6 +478,16 @@ export class Renderer {
     this.#set(image, "width", "1");
     this.#set(image, "height", "1");
     this.#set(image, "preserveAspectRatio", "none");
+    // A raster that shows its cells enlarges each as a square of one
+    // color, as the frame writer asks resvg to. Browsers ignore the
+    // "optimizeSpeed" resvg reads, and resvg ignores CSS's "pixelated".
+    this.#set(
+      image,
+      "style",
+      mark.raster !== undefined && !mark.raster.smooth
+        ? "image-rendering:pixelated"
+        : "",
+    );
     this.#set(
       image,
       "transform",

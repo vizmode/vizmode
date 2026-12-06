@@ -172,6 +172,28 @@ export interface FlattenEnv {
   readonly images?: ImageTable;
 }
 
+/**
+ * A raster's mean color, weighted by its cells' alpha, so a field with
+ * clear holes reads as the color it shows; clear when every cell is.
+ */
+function meanPixel(pixels: Uint8Array): RGBA {
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let a = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const w = pixels[i + 3]!;
+    r += pixels[i]! * w;
+    g += pixels[i + 1]! * w;
+    b += pixels[i + 2]! * w;
+    a += w;
+  }
+  const n = pixels.length / 4;
+  return a === 0
+    ? [0, 0, 0, 0]
+    : [r / a / 255, g / a / 255, b / a / 255, a / n / 255];
+}
+
 /** Flattens what a node's component rendered. */
 export function flatten(
   node: string,
@@ -359,6 +381,50 @@ export function flatten(
           ...depthOf(style),
           trueColor: true,
           image: el.asset,
+          ...(style.clip === undefined ? {} : { clip: style.clip }),
+        });
+        box = union(
+          box,
+          clippedBox(transformBox(m, pathBounds(path)), style.clip),
+        );
+        return;
+      }
+      case "raster": {
+        const { width: w, height: h, cols, rows, pixels } = el;
+        const where = `raster "${keyPath.slice(node.length + 1)}"`;
+        if (!(w > 0 && h > 0 && Number.isFinite(w) && Number.isFinite(h))) {
+          throw new RenderError(`${where} needs a positive width and height`);
+        }
+        if (
+          !Number.isInteger(cols) ||
+          !Number.isInteger(rows) ||
+          cols < 1 ||
+          rows < 1 ||
+          !(pixels instanceof Uint8Array) ||
+          pixels.length !== cols * rows * 4
+        ) {
+          throw new RenderError(
+            `${where} needs cols by rows colors as RGBA bytes, cols * rows * 4 of them; got ${String(cols)} by ${String(rows)} and ${pixels instanceof Uint8Array ? `${pixels.length} bytes` : "no bytes"}`,
+          );
+        }
+        const path = rectPath(-w / 2, -h / 2, w, h, 0);
+        out.marks.push({
+          key: keyPath,
+          node,
+          path,
+          matrix: m,
+          // What the checks and a fade read in its place: the picture
+          // covers what lies under it, in about this color.
+          fill: meanPixel(pixels),
+          stroke: null,
+          width: 0,
+          dash: null,
+          opacity: style.opacity,
+          cap: style.cap,
+          join: style.join,
+          fixed: env.fixed,
+          trueColor: true,
+          raster: { cols, rows, pixels, smooth: el.smooth ?? true },
           ...(style.clip === undefined ? {} : { clip: style.clip }),
         });
         box = union(

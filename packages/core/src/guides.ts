@@ -20,6 +20,7 @@ export const TOPICS = [
   "sound",
   "figures",
   "effects",
+  "sources",
   "components",
 ] as const;
 
@@ -312,6 +313,10 @@ Lifetimes, live ranges, scopes, loans in force and registers are bars in columns
    "at": ["live", "loan"], "style": "draw"}
 A bar is drawn from "from" toward "to", so "draw" grows a liveness range back from its last use. Each column's header is its label, and the column is a part named by it ("loans.L0") for focus, pulse and Connectors; a register holding several ranges is one column with "spans": [{"from": 2, "to": 4}, {"from": 6, "to": 9}].
 
+LINKING TO THE FILE
+"file" names the file over the panel, and "repo" the repository: clicking the panel in the viewer, or the exported page, opens the file at the lines shown. A GitHub repository's address is enough; for another host give the base of its file URLs, branch included.
+  {"add": {"id": "code", "use": "Code", "props": {"source": "…", "start": 113, "file": "packages/scene/src/schedule.ts", "repo": "https://github.com/vizmode/vizmode"}}}
+
 POINTING FROM CODE
 A line or identifier is a part: {"use": "Connector", "props": {"from": "code.l124", "to": "stageBox"}} leaves through the panel's side. For Arrows, @code.l124right is the panel's edge at that line and @code.foldBeat an identifier's first use.
 
@@ -319,8 +324,17 @@ PITFALLS
 - Keep text at 0.25 or more on screen: scroll with "show" rather than shrinking a long excerpt with "height" or "scale".`,
   },
   math: {
-    when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them, curves in a parameter, data you computed, step functions, shaded regions, log axes, zeta and the primes, bars against a floor for an inequality",
-    components: ["Math", "Brace", "Plot", "Dot", "Line", "Bar"],
+    when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them, curves in a parameter, data you computed, step functions, shaded regions, log axes, zeta and the primes, bars against a floor for an inequality, fields and heat maps colored cell by cell with a colorbar",
+    components: [
+      "Math",
+      "Brace",
+      "Plot",
+      "Dot",
+      "Line",
+      "Bar",
+      "Raster",
+      "Colorbar",
+    ],
     body: String.raw`FORMULAS
 Math typesets TeX. \cssId{key}{…} keys a term: it can be colored ("colors": {"key": "yellow"}), morphed when the formula changes, and pointed at (@eq.key, @eq.key.top) or placed against ({"beside": "eq.key", "side": "below"}).
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
@@ -372,7 +386,14 @@ Curves are clipped to the y range: one that leaves it stops at the edge and come
 QUANTITIES AGAINST A FLOOR
 Bar draws bars on a scale from "min" to "max", for an inequality: a side that cannot drop below a floor. A bar's "value", or each piece of its "stack", may read a param, and "threshold" draws the floor as a dashed line:
   {"add": {"id": "bars", "use": "Bar", "props": {"bars": [{"label": "a² + b²", "stack": [{"value": {"$": "a^2"}, "label": "a²"}, {"value": 4, "label": "b²"}]}, {"label": "2ab", "value": {"$": "4 * a"}}], "max": 16, "threshold": {"value": {"$": "4 * a"}, "label": "2ab"}}}}
-Give "max" room for every value the param takes: the scale holds still, and a bar past it is cut off. "bars.b1" is a bar and "bars.b1_2" its second piece; @bars.b1Top is its top.`,
+Give "max" room for every value the param takes: the scale holds still, and a bar past it is cut off. "bars.b1" is a bar and "bars.b1_2" its second piece; @bars.b1Top is its top.
+
+FIELDS AND HEAT MAPS
+A Raster colors every cell by a value: a formula in x and y, or "values", rows of numbers from the top, such as a matrix or an image. Animate a param the formula reads and the field moves; a Colorbar with the same colormap and range says what the colors mean:
+  {"add": [{"id": "heat", "use": "Raster", "props": {"f": "exp(-(x^2 + y^2) / (0.2 + t)) * 0.2 / (0.2 + t)", "x": [-3, 3], "y": [-2, 2], "grid": [90, 60], "width": 6, "colormap": "magma", "range": [0, 1], "points": {"probe": {"x": 1, "y": 0}}}},
+           {"id": "key", "use": "Colorbar", "props": {"colormap": "magma", "range": [0, 1], "label": "temperature"}, "place": {"beside": "heat"}}]}
+  {"animate": "t", "to": 2, "over": "line", "ease": "linear"}
+Colormaps: "viridis" and "magma" for amounts, low to high; "diverging" for signed values, light at zero. Give "range": without it the colors rescale to each moment's values, so a field that cools never looks cooler. @heat.probe is a point given in the data's x and y, to mark or point at; a Colorbar "marker" reading a param shows a value on the bar. A grid of 100 by 100 animates smoothly; more cells cost frame time.`,
   },
   interaction: {
     when: "letting the user change things: sliders and their named stops, switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, reacting to what they did; the same thing side by side under different params, a counterfactual or a before and after",
@@ -714,6 +735,33 @@ PITFALLS
 - Add a Liquid after its container, so it sits in it rather than behind it.
 - A burst animated with the default ease starts slowly; animate its t with "ease": "linear".`,
   },
+  sources: {
+    when: "saying where claims come from and how sure each is: citing books, papers, pages and code, marking what you checked first-hand against what others report and what is contested, and linking a node to a page or to a file and line of code",
+    components: [],
+    body: String.raw`SOURCES
+Declare the story's sources once, by id, in any beat's "story"; they last for the whole story, and null drops one:
+  "story": {"sources": {"festinger": {"title": "When Prophecy Fails", "by": "Festinger, Riecken & Schachter", "year": 1956},
+                        "sched": {"title": "scheduler.ts", "by": "vizmode", "url": "https://github.com/vizmode/vizmode/blob/main/packages/scene/src/schedule.ts#L113", "note": "schedule()"}}}
+
+CITING
+A line or a node cites sources by id, and says how sure its claim is:
+  {"say": "When the flood never came, the most committed members believed harder.", "cite": "festinger", "confidence": "reported"}
+  {"add": {"id": "est", "use": "Text", "props": {"text": "≈ 2.9 words a second"}, "cite": "sched", "confidence": "verified"}}
+  {"set": "claim", "confidence": "contested"}   ← null takes a citation away
+"verified": you checked it first-hand: ran the code, read the source, measured. It may cite nothing.
+"reported": a source says so and you did not check it; the default when a line cites.
+"contested": sources disagree, or the evidence is thin.
+Nothing is spoken, so keep hedges out of the narration: the viewer shows a line's sources after its caption, a cited node wears a small badge at its top right corner (a check for verified, a ring for reported, a question mark for contested), and the player's Sources list, in the exported page too, names every source with its link and the claims citing it.
+
+LINKS
+"link" on any node opens an http or https page beside the scene when the node is clicked in the viewer:
+  {"id": "repo", "use": "Box", "props": {"label": "vizmode on GitHub"}, "link": "https://github.com/vizmode/vizmode"}
+A Code panel links to the file and lines it shows (guide: code).
+
+PITFALLS
+- Cite where the claim is made: the line that says it, or the node that shows it, not every node near it.
+- A cited id must be one of the story's sources; declare new ones in the same beat.`,
+  },
   components: {
     when: "drawing something the standard components cannot: writing your own component in TypeScript",
     components: [],
@@ -752,6 +800,7 @@ Helpers:
   axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges; labels are plain text, or TeX in dollars
   fn("formula in x", ctx.params) returns (x) => number
   vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
+  raster(rows of values, {width, height?, colormap?, range?, smooth?}) draws values as colored cells, rows from the top (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
 
 MECHANISMS

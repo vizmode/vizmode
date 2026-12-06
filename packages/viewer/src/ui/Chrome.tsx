@@ -11,6 +11,7 @@
  */
 
 import {
+  BookOpen,
   Captions,
   ListVideo,
   CaptionsOff,
@@ -32,6 +33,9 @@ import { DropdownMenu, Slider, Tooltip } from "radix-ui";
 import { snap, step, ticks } from "../timeline.ts";
 import { captionPieces } from "./caption.ts";
 import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
+import type { Confidence } from "@vizmode/scene";
+import type { CaptionCite, Claim, StorySources } from "./sources.ts";
+import { CONFIDENCE_WORDS } from "./sources.ts";
 
 /** How far Shift and an arrow key move the scrubber, in seconds. */
 const FINE_STEP = 1;
@@ -111,7 +115,12 @@ export function Overlay({
         </div>
       ) : null}
       {s.captionsOn && s.caption !== null ? (
-        <Caption text={s.caption.text} word={s.caption.word} />
+        <Caption
+          text={s.caption.text}
+          word={s.caption.word}
+          large={s.audience === "child"}
+          {...(s.caption.cite === undefined ? {} : { cite: s.caption.cite })}
+        />
       ) : null}
     </div>
   );
@@ -171,6 +180,10 @@ export function PlayerBar({
           >
             {s.captionsOn ? <Captions /> : <CaptionsOff />}
           </IconButton>
+          {s.sources.items.length === 0 &&
+          s.sources.firsthand.length === 0 ? null : (
+            <SourcesMenu sources={s.sources} />
+          )}
           <TurnsMenu
             turns={s.turns}
             current={s.current}
@@ -476,11 +489,26 @@ function IconButton({
   );
 }
 
-/** A line's caption, its words lit as they are said. */
-function Caption({ text, word }: { text: string; word: number }): ReactNode {
+/**
+ * A line's caption, its words lit as they are said, and after it, when
+ * the line cites, how sure it is and its sources, each a link where it
+ * has one. Nothing of it is spoken.
+ */
+function Caption({
+  text,
+  word,
+  large,
+  cite,
+}: {
+  text: string;
+  word: number;
+  /** For a young audience, who reads larger. */
+  large: boolean;
+  cite?: CaptionCite;
+}): ReactNode {
   const pieces = useMemo(() => captionPieces(text), [text]);
   return (
-    <div className="caption">
+    <div className={large ? "caption large" : "caption"}>
       {pieces.map((p, i) =>
         p.space ? (
           p.text
@@ -490,7 +518,159 @@ function Caption({ text, word }: { text: string; word: number }): ReactNode {
           </span>
         ),
       )}
+      {cite === undefined ? null : (
+        <span className="cite">
+          <ConfidenceMark confidence={cite.confidence} />
+          {cite.refs.map((r, i) =>
+            r.url === undefined ? (
+              <span key={i}>{r.label}</span>
+            ) : (
+              // A link in the caption opens the source without pausing:
+              // the click stops here rather than reaching the scene.
+              <a
+                key={i}
+                href={r.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {r.label}
+              </a>
+            ),
+          )}
+        </span>
+      )}
     </div>
+  );
+}
+
+/**
+ * How sure a claim is, drawn as the scene's badge is: a filled disc
+ * with a check for verified, a ring with a dot for reported, an orange
+ * ring with a question mark for contested.
+ */
+function ConfidenceMark({ confidence }: { confidence: Confidence }): ReactNode {
+  return (
+    <svg
+      className={`confidence ${confidence}`}
+      viewBox="-12 -12 24 24"
+      role="img"
+      aria-label={CONFIDENCE_WORDS[confidence]}
+    >
+      <title>{CONFIDENCE_WORDS[confidence]}</title>
+      <circle r="10" className="ring" />
+      {confidence === "verified" ? (
+        <path d="M -5 0 L -1.5 4 L 5.5 -4" className="glyph" />
+      ) : confidence === "reported" ? (
+        <circle r="3" className="dot" />
+      ) : (
+        <>
+          <path
+            d="M -3.6 -2.6 A 3.6 3.4 0 1 1 0 1.2 L 0 2.4"
+            className="glyph"
+          />
+          <circle cy="6.2" r="1.3" className="dot" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * The story's sources: each with its author, year and a link, and the
+ * claims that cite it with how sure each is; then the claims checked
+ * first-hand, and what the marks mean.
+ */
+function SourcesMenu({ sources }: { sources: StorySources }): ReactNode {
+  return (
+    <DropdownMenu.Root>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <DropdownMenu.Trigger className="icon-button" aria-label="Sources">
+            <BookOpen />
+          </DropdownMenu.Trigger>
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content className="tooltip" side="top" sideOffset={6}>
+            Sources
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          className="menu sources"
+          align="end"
+          side="top"
+          sideOffset={6}
+          collisionPadding={8}
+        >
+          <DropdownMenu.Label className="menu-label">
+            Sources
+          </DropdownMenu.Label>
+          {sources.items.map((item) => {
+            const body = (
+              <span className="source">
+                <span className="source-head">
+                  <span className="source-label">{item.label}</span>
+                  <span className="source-title">{item.title}</span>
+                  {item.note === undefined ? null : (
+                    <span className="source-note">{item.note}</span>
+                  )}
+                </span>
+                <Claims claims={item.claims} />
+              </span>
+            );
+            return item.url === undefined ? (
+              <DropdownMenu.Item key={item.id} className="menu-item">
+                {body}
+              </DropdownMenu.Item>
+            ) : (
+              <DropdownMenu.Item key={item.id} className="menu-item" asChild>
+                <a href={item.url} target="_blank" rel="noopener noreferrer">
+                  {body}
+                </a>
+              </DropdownMenu.Item>
+            );
+          })}
+          {sources.firsthand.length === 0 ? null : (
+            <>
+              <DropdownMenu.Label className="menu-label">
+                Checked first-hand
+              </DropdownMenu.Label>
+              <DropdownMenu.Item className="menu-item">
+                <Claims claims={sources.firsthand} />
+              </DropdownMenu.Item>
+            </>
+          )}
+          <DropdownMenu.Separator className="menu-separator" />
+          <div className="confidence-key" aria-hidden>
+            {(["verified", "reported", "contested"] as const).map((c) => (
+              <span key={c}>
+                <ConfidenceMark confidence={c} />
+                {c}
+              </span>
+            ))}
+          </div>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
+/** The claims that cite a source, each with how sure it is. */
+function Claims({ claims }: { claims: readonly Claim[] }): ReactNode {
+  if (claims.length === 0) {
+    return null;
+  }
+  return (
+    <span className="claims">
+      {claims.map((c, i) => (
+        <span key={i} className="claim">
+          <ConfidenceMark confidence={c.confidence} />
+          <span className="claim-text">{c.text}</span>
+        </span>
+      ))}
+    </span>
   );
 }
 

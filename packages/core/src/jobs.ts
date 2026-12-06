@@ -24,6 +24,7 @@
  */
 
 import type {
+  Audience,
   Beat,
   Folded,
   ImageTable,
@@ -46,6 +47,8 @@ export interface ValidateJob {
   readonly inMotion?: "error" | "warning";
   /** The session's pictures, for Image nodes. */
   readonly images?: ImageTable;
+  /** Who the story is told to: its pace, text size and line length. */
+  readonly audience?: Audience;
 }
 
 /** What validating a beat found. */
@@ -93,6 +96,8 @@ export interface JobChapter {
     readonly text: string;
     readonly alignment?: Alignment;
   }[];
+  /** Who the story is told to, which paces lines not yet spoken. */
+  readonly audience?: Audience;
 }
 
 /** Param values a picture is drawn at, over the declared ones. */

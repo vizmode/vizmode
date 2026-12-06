@@ -41,7 +41,7 @@ export class ElevenLabs implements TTSProvider {
 
   async speak(
     text: string,
-    context: { previous?: string; next?: string },
+    context: { previous?: string; next?: string; speed?: number },
   ): Promise<Speech> {
     const f = this.#o.fetch ?? fetch;
     const res = await f(
@@ -59,6 +59,11 @@ export class ElevenLabs implements TTSProvider {
             ? {}
             : { previous_text: context.previous }),
           ...(context.next === undefined ? {} : { next_text: context.next }),
+          // Only when it differs from the voice's own pace, so a request
+          // at that pace is the one it always was.
+          ...(context.speed === undefined || context.speed === 1
+            ? {}
+            : { voice_settings: { speed: context.speed } }),
         }),
       },
     );

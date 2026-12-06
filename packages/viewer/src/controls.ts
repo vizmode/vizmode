@@ -50,6 +50,9 @@ export interface ControlActions {
   ): (Vec | null)[];
 }
 
+/** Only addresses a browser opens as pages; a scene links nowhere else. */
+const WEB = /^https?:\/\//i;
+
 /**
  * A slider, a toggle, a draggable node, or something pressed (a Button,
  * or a clickable node), as one kind of control.
@@ -143,6 +146,7 @@ export class SceneControls {
   readonly #actions: ControlActions;
   readonly #live = new Map<string, Live>();
   readonly #orbits = new Map<string, Orbit>();
+  readonly #links = new Map<string, HTMLAnchorElement>();
 
   /**
    * Where the controls' layer and the drawing sit on the page. They move
@@ -243,6 +247,66 @@ export class SceneControls {
       if (!orbiting.has(id) && !o.active) {
         o.el.remove();
         this.#orbits.delete(id);
+      }
+    }
+    this.#updateLinks(frame, visible, width, svg, host);
+  }
+
+  /**
+   * A linked node takes the click over all it draws, as a link: a real
+   * anchor, so it reads as one to assistive technology, shows where it
+   * goes, and opens in a new tab. A node that is also clicked for a
+   * param, or is a control, keeps that instead.
+   */
+  #updateLinks(
+    frame: PlayFrame,
+    visible: ReadonlySet<string>,
+    width: number,
+    svg: DOMRect,
+    host: DOMRect,
+  ): void {
+    const seen = new Set<string>();
+    for (const [id, info] of frame.nodes) {
+      const url = info.link;
+      if (
+        url === undefined ||
+        !WEB.test(url) ||
+        !visible.has(id) ||
+        handlesOf(id, info).length > 0
+      ) {
+        continue;
+      }
+      seen.add(id);
+      let a = this.#links.get(id);
+      if (a === undefined) {
+        a = document.createElement("a");
+        a.className = "scene-link";
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        // The scene's own click pauses and resumes; this one leaves,
+        // in a new tab, or where the viewer's host opens links.
+        a.addEventListener("click", (e) => e.stopPropagation());
+        this.#host.appendChild(a);
+        this.#links.set(id, a);
+      }
+      if (a.getAttribute("href") !== url) {
+        a.href = url;
+        a.title = url;
+        a.setAttribute("aria-label", `${id}: open ${url}`);
+      }
+      const m = screenMatrix(frame.view, width, info.fixed);
+      const b = drawnBox(frame, id) ?? info.box;
+      const corners = [apply(m, b.x0, b.y0), apply(m, b.x1, b.y1)];
+      const style = a.style;
+      style.left = `${svg.left - host.left + Math.min(corners[0]![0], corners[1]![0]) - PAD}px`;
+      style.top = `${svg.top - host.top + Math.min(corners[0]![1], corners[1]![1]) - PAD}px`;
+      style.width = `${Math.abs(corners[1]![0] - corners[0]![0]) + 2 * PAD}px`;
+      style.height = `${Math.abs(corners[1]![1] - corners[0]![1]) + 2 * PAD}px`;
+    }
+    for (const [id, a] of this.#links) {
+      if (!seen.has(id)) {
+        a.remove();
+        this.#links.delete(id);
       }
     }
   }

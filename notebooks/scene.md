@@ -440,3 +440,21 @@ Replay: identical, including films of existing scene cuts.
 I looked at the CPU-into-ALU film, the two learning rates in both themes, and the four-stroke dial following its piston.
 
 **Found, not fixed in the branch:** the check samples an animated param partway, but `Warnings.add` keeps only warnings from those samples, so an error that exists only mid-animation passes, and the node vanishes in playback. That breaks "never show a broken state". Fixed next (below).
+
+### Raster, sources, code links and audience merged (2026-12-06)
+
+Merged `1e48f35`, `48ffd51` and `08b36e4`:
+- **#21, Raster and Colorbar:** a field `f(x, y)` or a grid of values through viridis, magma or a diverging map, with a Colorbar whose marker can follow a param.
+  - **Drawing:** a raster is one mark, its cells encoded as a palette PNG with no zlib, so the viewer, resvg and the hosted engine get the same bytes. Rasters keep their true colors in light.
+  - **Square cells:** resvg needs `image-rendering="optimizeSpeed"` and Chrome needs CSS `pixelated`, so each gets its own.
+  - **Cost:** a 100×100 field animating costs 2.2 ms a frame in Node, after numeric formulas compile to closures and sampled fields are cached, and 13 kB.
+  - **Parity:** Chrome against resvg differs by 0.04–0.05 levels on average.
+- **#47, sources and confidence:** story-level `sources`, and `cite` and `confidence` ("verified", "reported", "contested") on lines, nodes and sets, never spoken. They show as a mark after the caption, a badge on a cited node, and a Sources menu in the bar, in the exported page too. Each beat carries the sources as they stood when it was committed, as it carries pictures.
+- **#24, links:** `"link"` on any node lays a real anchor over it, opened through the host's `openLink` in an MCP App. Code takes `file` and `repo` and links to the lines shown.
+- **#38, audience:**
+  - **What it is:** `"story": {"audience": "child"}` lengthens the rests between lines, raises the minimum text size, warns of long lines and enlarges captions.
+  - **Voice speed:** it also asks the voice for speed 0.85, but ElevenLabs v4 Turbo, the default model, ignores speed (measured: 4.00 s at 0.7 and 1.2), so on the default voice the slower pace comes from the rests alone.
+
+**Replay:** identical. Hosted parity has 0 engine mismatches.
+
+I looked at the heat field diffusing in both themes, the exported page's Sources menu in light, and the child telling. 1018 unit tests passed.

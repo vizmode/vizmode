@@ -286,6 +286,12 @@ export interface ComponentSpec<P> {
   /** Makes the node a control the user can move in the viewer. */
   control?(props: P, ctx: RenderContext): Control;
   /**
+   * Makes the node a link: an http or https address the viewer opens
+   * when the node is clicked, as a Code panel links to the file and
+   * lines it shows. A node's own "link" wins over it.
+   */
+  link?(props: P, ctx: RenderContext): string | undefined;
+  /**
    * Makes the node sound while it is in the scene, as a Tone does: its
    * pitch, timbre and level now. The viewer and a video follow it as
    * its props move.

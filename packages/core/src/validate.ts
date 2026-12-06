@@ -5,6 +5,7 @@
 
 import type {
   AnimateStep,
+  Audience,
   ChangeStep,
   Cue,
   EvaluateOptions,
@@ -25,12 +26,15 @@ import {
   EDGE_ROOM,
   EMPTY_BOX,
   FRAME,
+  MIN_TEXT_SIZE,
   applyChange,
+  audienceSettings,
   describeStep,
   ease,
   evaluateScene,
   formatIssue,
   intersects,
+  isCiteMark,
   isEmpty,
   markBox,
   nameBox,
@@ -90,9 +94,19 @@ export async function validateStates(
     readonly inMotion?: "error" | "warning";
     /** The session's pictures, for Image nodes. */
     readonly images?: ImageTable;
+    /** Who the story is told to: its pace, text size and line length. */
+    readonly audience?: Audience;
   } = {},
 ): Promise<{ errors: string[]; warnings: string[] }> {
-  const images = options.images === undefined ? {} : { images: options.images };
+  const audience = audienceSettings(options.audience);
+  // How every state is evaluated: with the session's pictures, and the
+  // smallest text the audience reads.
+  const base: EvaluateOptions = {
+    ...(options.images === undefined ? {} : { images: options.images }),
+    ...(audience.minText === MIN_TEXT_SIZE
+      ? {}
+      : { minTextSize: audience.minText }),
+  };
   const errors: string[] = [];
   const seen = new Set<string>();
   const report = (where: string, frame: Frame) => {
@@ -112,13 +126,13 @@ export async function validateStates(
   if (folded.start.nodes.length > 0) {
     report(
       "at the start of the beat",
-      await settle(folded.start, library, shaper, images),
+      await settle(folded.start, library, shaper, base),
     );
   }
   // A zoom frames its node as drawn, so a part it names must be drawn.
   if (folded.zoom !== undefined) {
     const { name, scene } = folded.zoom;
-    const where = await settle(scene, library, shaper, images);
+    const where = await settle(scene, library, shaper, base);
     const found = nameBox(name, where.nodes, where.marks);
     if (typeof found === "string") {
       errors.push(`scene.transition: "zoom" names "${name}", ${found}`);
@@ -147,7 +161,7 @@ export async function validateStates(
       const parts = names.filter((n) => splitPart(n).part !== undefined);
       if (parts.length > 0) {
         const before =
-          latest ?? (await settle(previous, library, shaper, images));
+          latest ?? (await settle(previous, library, shaper, base));
         for (const name of parts) {
           const { node, part } = splitPart(name);
           const info = before.nodes.get(node);
@@ -163,7 +177,7 @@ export async function validateStates(
     }
     if (state !== previous) {
       previous = state;
-      latest = await settle(state, library, shaper, images);
+      latest = await settle(state, library, shaper, base);
       drawn.set(state, latest);
       report(`after ${describeStep(step, i)}`, latest);
       if (animations.some((a) => a.last === i)) {
@@ -191,7 +205,7 @@ export async function validateStates(
         if (part === undefined) {
           continue;
         }
-        latest ??= await settle(state, library, shaper, images);
+        latest ??= await settle(state, library, shaper, base);
         const info = latest.nodes.get(node);
         // A set of a layout's items, as a grid's row, swells its items.
         const found =
@@ -228,18 +242,18 @@ export async function validateStates(
   // Broken partway through an animation: a value the param passes
   // through on its way, though it neither starts nor lands there.
   const midway: string[] = [];
-  const end = await settle(folded.end, library, shaper, images);
+  const end = await settle(folded.end, library, shaper, base);
   const warnings = new Warnings();
   warnings.add(end.issues);
   if (errors.length === 0) {
     let timed: Schedule | undefined;
     try {
-      timed = schedule(folded, new Map());
+      timed = schedule(folded, new Map(), options.audience);
     } catch {
       timed = undefined;
     }
     if (timed !== undefined) {
-      await lintPlayed(folded, timed, drawn, library, shaper, warnings);
+      await lintPlayed(folded, timed, drawn, library, shaper, warnings, base);
       await lintTravels(folded, timed, drawn, library, shaper, warnings);
     }
     // The viewer shows every value an animated param passes through, but
@@ -267,7 +281,7 @@ export async function validateStates(
             params[name] = along(path, (leg + t) / legs);
           }
           const frame = await settle(state, library, shaper, {
-            ...images,
+            ...base,
             params,
           });
           if (t === 1) {
@@ -314,6 +328,12 @@ export async function validateStates(
         `line ${line.id} is ${line.text.length} characters; split it into shorter lines so each change can follow its sentence`,
       );
     }
+    const words = line.words.length;
+    if (audience.maxWords !== undefined && words > audience.maxWords) {
+      lines.push(
+        `line ${line.id} has ${words} words; for a ${options.audience} keep a line to about ${audience.maxWords}, one idea in plain words, and split the rest into lines of their own`,
+      );
+    }
   }
   lines.push(...briefChanges(folded));
   if (folded.lines.length === 0 && folded.cues.length > 0) {
@@ -353,6 +373,7 @@ async function lintPlayed(
   library: Library,
   shaper: Shaper,
   warnings: Warnings,
+  base: EvaluateOptions,
 ): Promise<void> {
   // A pulse, a flow or a note changes nothing: the state before it
   // holds on.
@@ -401,7 +422,7 @@ async function lintPlayed(
         : undefined;
     const frame =
       (own === undefined ? undefined : drawn.get(own)) ??
-      (await settle(own ?? scene, library, shaper));
+      (await settle(own ?? scene, library, shaper, base));
     // A state broken as played is the play-order check's to report; what
     // a broken state draws is no picture to lint.
     if (frame.issues.some((i) => i.severity === "error")) {
@@ -482,7 +503,7 @@ async function lintTravels(
       const way = `${Math.round(t * 100)}% of the way through its travel in ${describeStep(step, index)}, at ${wordAt(timed, when)}; keep its way in view: give it another "via", or a place that keeps the path in the frame`;
       for (const id of travellers) {
         const box = frame.marks
-          .filter((m) => m.node === id && shows(m))
+          .filter((m) => m.node === id && shows(m) && !isCiteMark(m))
           .reduce((b, m) => union(b, markBox(m)), EMPTY_BOX);
         const area =
           frame.nodes.get(id)?.fixed === true ? FRAME : viewBox(frame.view);

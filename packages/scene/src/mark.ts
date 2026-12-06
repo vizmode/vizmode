@@ -57,6 +57,12 @@ export interface Mark {
    */
   readonly image?: string;
   /**
+   * A grid of colors drawn in place of the path, which is the
+   * rectangle it fills; see `RasterElement`. `fill` holds its mean
+   * color, for whatever reads one color.
+   */
+  readonly raster?: RasterData;
+  /**
    * The outlines of the clipping groups the mark sits in, outermost
    * first: only what lies inside every one of them shows.
    */
@@ -76,6 +82,19 @@ export interface Mark {
   readonly glow?: number;
   /** Light added to what lies beneath, rather than laid over it. */
   readonly blend?: "screen";
+}
+
+/**
+ * A raster's colors: `cols` by `rows` RGBA bytes, row by row from the
+ * top, and whether neighboring cells blend as it is enlarged. Never
+ * written to once made, so a renderer can keep what it made of one by
+ * identity.
+ */
+export interface RasterData {
+  readonly cols: number;
+  readonly rows: number;
+  readonly pixels: Uint8Array;
+  readonly smooth: boolean;
 }
 
 /** A gradient's color at an offset from 0 to 1. */
@@ -282,6 +301,11 @@ export interface NodeInfo {
   readonly groups?: Readonly<Record<string, readonly string[]>>;
   /** Present when the user can click the node to change a param. */
   readonly click?: ClickHandle;
+  /**
+   * Where the node leads when clicked: a page, or a file and line in a
+   * repository. Opened beside the scene, never in its place.
+   */
+  readonly link?: string;
 }
 
 /**

@@ -192,6 +192,7 @@ export class Playback {
       id: entry.id,
       beat: entry.beat,
       library: libraryFor(library),
+      ...(entry.audience === undefined ? {} : { audience: entry.audience }),
     });
     for (const line of entry.lines) {
       this.timing(entry.id, line.id);
@@ -304,6 +305,7 @@ export class Playback {
         id: entry.id,
         beat: entry.beat,
         library: libraryFor(library),
+        ...(entry.audience === undefined ? {} : { audience: entry.audience }),
       });
     }
     if (chapters.length > 0) {

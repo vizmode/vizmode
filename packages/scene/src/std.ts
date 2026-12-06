@@ -67,6 +67,7 @@ import { Trail, echoes, trail } from "./trail.ts";
 import { Spans } from "./spans.ts";
 import { Table } from "./table.ts";
 import { Dial } from "./dial.ts";
+import { Colorbar, Raster, raster } from "./raster.ts";
 import { ease } from "./tween.ts";
 import { loopTick } from "./guard.ts";
 import type {
@@ -2860,6 +2861,8 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["PitchClock", PitchClock],
   ["NumberLine", NumberLine],
   ["Dial", Dial],
+  ["Raster", Raster],
+  ["Colorbar", Colorbar],
 ]);
 
 // Where fold reads them when a caller names no library; see
@@ -2911,6 +2914,7 @@ export const VIZMODE_MODULE = Object.freeze({
   trail,
   echoes,
   particles,
+  raster,
   palette: PALETTE,
   paths: Object.freeze({ ...P }),
 });

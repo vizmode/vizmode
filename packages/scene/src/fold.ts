@@ -7,6 +7,7 @@
  * (core's manifest.ts) rather than run them.
  */
 
+export * from "./audience.ts";
 export * from "./beat.ts";
 export * from "./scene.ts";
 export * from "./schedule.ts";

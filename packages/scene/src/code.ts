@@ -8,6 +8,7 @@
 import { component, z } from "./component.ts";
 import type { Rendered } from "./element.ts";
 import type { Vec } from "./geometry.ts";
+import { RenderError } from "./flatten.ts";
 import { suggest } from "./suggest.ts";
 
 /** The languages Code highlights; "text" is plain. */
@@ -378,7 +379,7 @@ const emphasisSchema = z
 
 export const Code = component({
   describe:
-    'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh c cpp rust go lean text); common indentation is removed. Lines are numbered from "start". "show": [a, b] shows only lines a to b of a longer source; set it to scroll. "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style. Styles carry meaning: band, box, marker and underline point at code (this part, here); focus dims the rest; squiggle says the code is wrong (red an error, yellow a warning), so never squiggle correct code; strike says it is removed or obsolete. A squiggle, underline or strike on lines runs under the text of each line. Change emphasis with set, at a word, and it animates. "cursor": a line number draws a debugger\'s current-line arrow in the gutter; give it {"$": "pc"} and it follows the param, gliding between lines as the param animates. Anchors: l12 (the end of the text of line 12), l12start, l12left and l12right (the edges of the panel at line 12), and each identifier by name (its first use); an expression reads a line by a number it computes, @code.line(pt) (@code.line(pt).y, @code.line(pt).right). Parts, for Connectors and placement ("code.l12", "code.submit"): each line across the panel, and the first use of each identifier.',
+    'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh c cpp rust go lean text); common indentation is removed. Lines are numbered from "start". "show": [a, b] shows only lines a to b of a longer source; set it to scroll. "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style. Styles carry meaning: band, box, marker and underline point at code (this part, here); focus dims the rest; squiggle says the code is wrong (red an error, yellow a warning), so never squiggle correct code; strike says it is removed or obsolete. A squiggle, underline or strike on lines runs under the text of each line. Change emphasis with set, at a word, and it animates. "cursor": a line number draws a debugger\'s current-line arrow in the gutter; give it {"$": "pc"} and it follows the param, gliding between lines as the param animates. Anchors: l12 (the end of the text of line 12), l12start, l12left and l12right (the edges of the panel at line 12), and each identifier by name (its first use); an expression reads a line by a number it computes, @code.line(pt) (@code.line(pt).y, @code.line(pt).right). Parts, for Connectors and placement ("code.l12", "code.submit"): each line across the panel, and the first use of each identifier. "file" names the file over the panel ("src/session.ts"); with "repo", the repository\'s address ("https://github.com/org/repo", or a base ending in the branch for other hosts), clicking the panel in the viewer opens the file at the lines shown. Keyed parts: file, opens (the arrow out).',
   props: z.object({
     source: z.string(),
     lang: z.enum(LANGS).default("ts"),
@@ -389,11 +390,48 @@ export const Code = component({
     show: z.tuple([z.number().int(), z.number().int()]).optional(),
     emphasis: z.array(emphasisSchema).default([]),
     cursor: z.number().optional(),
+    /** The file the code is from, shown over the panel. */
+    file: z.string().optional(),
+    /** Where the repository's files are, to link the file and its lines. */
+    repo: z.string().optional(),
   }),
   indexed: { line: "l" },
+  link: (p, ctx) => fileLink(p, geometry(p, ctx)),
   render: (p, ctx) => {
     const g = geometry(p, ctx);
     const out: Rendered[] = [];
+    if (p.file !== undefined) {
+      const b = panel(p, g);
+      const size = p.size * 0.85;
+      const header: Rendered = {
+        kind: "text",
+        key: "file",
+        // The lines it shows, as the link opens them.
+        text: `${p.file}  ${lineSpan(g)}`,
+        font: "mono",
+        size,
+        color: "gray-light",
+        at: [b.x0 + 0.08, b.y1 + FILE_GAP],
+        align: "left",
+        valign: "bottom",
+      };
+      out.push(header);
+      if (fileLink(p, g) !== undefined) {
+        // An arrow out after the name, drawn, since the bundled faces
+        // have no such glyph: the panel opens the file.
+        const right = ctx.ink(header).x1 + size * 0.5;
+        const y = b.y1 + FILE_GAP + size * 0.3;
+        const h = size * 0.55;
+        out.push({
+          kind: "path",
+          key: "opens",
+          d: `M ${right} ${y} L ${right + h} ${y + h} M ${right + h * 0.35} ${y + h} L ${right + h} ${y + h} L ${right + h} ${y + h * 0.35}`,
+          stroke: "gray-light",
+          fill: null,
+          width: 0.018,
+        });
+      }
+    }
     if (p.panel) {
       const b = panel(p, g);
       out.push({
@@ -524,13 +562,16 @@ export const Code = component({
     }
     return out;
   },
-  // The box is the window, whatever lines are drawn outside it.
+  // The box is the window, whatever lines are drawn outside it, and
+  // the file's name over it.
   bounds: (p, ctx) => {
     const g = geometry(p, ctx);
     const b = p.panel
       ? panel(p, g)
       : { x0: 0, y0: g.y1, x1: g.x1, y1: g.lh / 2 };
-    return [b.x0, b.y0, b.x1, b.y1];
+    const top =
+      p.file === undefined ? b.y1 : b.y1 + FILE_GAP + p.size * 0.85 * 1.2;
+    return [b.x0, b.y0, b.x1, top];
   },
   anchors: (p, ctx) => {
     const g = geometry(p, ctx);
@@ -587,6 +628,49 @@ export const Code = component({
     return out;
   },
 });
+
+/** Room between the panel's top and the file's name over it. */
+const FILE_GAP = 0.1;
+
+/** The lines a panel shows, as a file's line numbers: "L12-L30". */
+function lineSpan(g: Geometry): string {
+  const last = g.first + g.widths.length - 1;
+  return last > g.first ? `L${g.first}-L${last}` : `L${g.first}`;
+}
+
+/**
+ * Where a Code panel's file is, at the lines it shows: the repository's
+ * address, the file's path, and the lines as GitHub and its imitators
+ * mark them ("#L12-L30"). A GitHub repository's bare address gains
+ * "/blob/HEAD", its default branch; another host's base must name its
+ * branch itself. None without both a file and a repository, and none
+ * for an address that is not http or https, which a viewer would not
+ * open.
+ */
+function fileLink(
+  p: { file?: string | undefined; repo?: string | undefined },
+  g: Geometry,
+): string | undefined {
+  if (p.file === undefined || p.repo === undefined) {
+    return undefined;
+  }
+  if (!/^https?:\/\/[^\s/]+/i.test(p.repo)) {
+    throw new RenderError(
+      `"${p.repo}" is not an http or https address; give the repository's, such as "https://github.com/org/repo"`,
+      "repo",
+    );
+  }
+  let base = p.repo.replace(/\/+$/, "");
+  if (/^https:\/\/github\.com\/[^/]+\/[^/]+$/i.test(base)) {
+    base += "/blob/HEAD";
+  }
+  const path = p.file
+    .replace(/^\.?\/+/, "")
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+  return `${base}/${path}#${lineSpan(g)}`;
+}
 
 /**
  * The current-line arrow in the gutter, as a debugger draws it, at line

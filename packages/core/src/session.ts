@@ -5,6 +5,7 @@
  */
 
 import type {
+  Audience,
   Beat,
   Folded,
   ImageTable,
@@ -21,6 +22,7 @@ import {
   BeatError,
   EMPTY_SCENE,
   Timeline,
+  audienceSettings,
   derivedRefusal,
   describeStep,
   isClock,
@@ -48,6 +50,9 @@ import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host } from "./host.ts";
 import { compileLibrary, resolveEdits } from "./library.ts";
 import { captionAlignment, spokenForm, withLexicon } from "./pronounce.ts";
+import type { SourceEntry, Sources } from "./sources.ts";
+import { sourceLabel, unknownSources, withSources } from "./sources.ts";
+import { audienceAdvice } from "./audience.ts";
 import type { ImageEntry } from "./images.ts";
 import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
 import { base64 } from "./story.ts";
@@ -85,6 +90,18 @@ export interface BeatEntry {
    * what its Image nodes show. Absent when it held none.
    */
   readonly images?: ImageTable;
+  /**
+   * The story's sources when this version of the beat was committed,
+   * so a view can name what its lines and nodes cite. Absent when it
+   * had none.
+   */
+  readonly sources?: Sources;
+  /**
+   * Who the story is told to, which paces its narration; the story's
+   * as it stands, absent for a general audience. A change of audience
+   * restamps every beat, so all of a story is told one way.
+   */
+  readonly audience?: Audience;
   /**
    * The reply this version of the beat was committed in, counted from
    * 0 in the order `scene_show` opened them (SessionRecord.replies).
@@ -177,6 +194,28 @@ export interface SessionRecord {
    * show the words as written; see pronounce.ts.
    */
   pronounce?: Record<string, string>;
+  /**
+   * Where the story's claims come from, by the id lines and nodes cite
+   * them by, for the whole story; see sources.ts.
+   */
+  sources?: Record<string, SourceEntry>;
+  /** Who the story is told to; absent for a general audience. */
+  audience?: Audience;
+}
+
+/** The audience a beat's "story" names, if it names one. */
+function audienceOf(input: unknown): Audience | undefined {
+  return (input as { story?: { audience?: Audience } }).story?.audience;
+}
+
+/** The changes a beat's "story" makes to the story's sources. */
+function sourceChanges(
+  input: unknown,
+): Readonly<Record<string, SourceEntry | null>> {
+  const sources = (
+    input as { story?: { sources?: Record<string, SourceEntry | null> } }
+  ).story?.sources;
+  return sources ?? {};
 }
 
 /**
@@ -804,13 +843,25 @@ export class Session {
       fresh,
     );
     const errors = folded.issues.map((i) => i.message);
+    const audience = audienceOf(body) ?? this.record.audience;
     const checked = await this.#engine.validate(
-      { folded, library: version, images: this.images() },
+      {
+        folded,
+        library: version,
+        images: this.images(),
+        ...(audience === undefined ? {} : { audience }),
+      },
       this.#jobLibraries(fresh),
     );
     errors.push(...checked.errors);
     const own = replaced?.id ?? `b${this.record.beats.length + 1}`;
     errors.push(...this.#checkPoster(posterOf(body), own, folded));
+    errors.push(
+      ...unknownSources(
+        beat.script,
+        withSources(this.record.sources, sourceChanges(body)),
+      ),
+    );
     if (errors.length > 0) {
       return { ok: false, errors, warnings: checked.warnings };
     }
@@ -905,7 +956,15 @@ export class Session {
       );
       const own = folded.issues.map((i) => i.message);
       const checked = await this.#engine.validate(
-        { folded, library: v, inMotion: "warning", images: this.images() },
+        {
+          folded,
+          library: v,
+          inMotion: "warning",
+          images: this.images(),
+          ...(this.record.audience === undefined
+            ? {}
+            : { audience: this.record.audience }),
+        },
         this.#jobLibraries(fresh),
       );
       own.push(...checked.errors);
@@ -1199,6 +1258,7 @@ export class Session {
       beat: entry.beat,
       library: entry.library,
       lines: entry.lines,
+      ...(entry.audience === undefined ? {} : { audience: entry.audience }),
     }));
   }
 
@@ -1281,6 +1341,15 @@ export class Session {
     }
     const respeak =
       story.pronounce !== undefined && this.#pronounce(story.pronounce);
+    const sources = sourceChanges(input);
+    if (Object.keys(sources).length > 0) {
+      this.record.sources = withSources(this.record.sources, sources);
+    }
+    const audience = audienceOf(input);
+    const retold =
+      audience !== undefined &&
+      audience !== (this.record.audience ?? "general") &&
+      this.#retell(audience);
     const poster = posterOf(input);
     if (poster !== undefined) {
       this.record.poster = {
@@ -1295,6 +1364,16 @@ export class Session {
       this.record.description = story.description.trim();
     }
     await this.host.store.save(this.record);
+    if (retold) {
+      // Every beat is told to the new audience; views reschedule them.
+      const entries = [...this.record.beats];
+      const versions = new Set(entries.map((e) => e.library));
+      this.host.channel.broadcast({
+        type: "replace",
+        entries,
+        libraries: [...versions].map((v) => this.#stored(v)),
+      });
+    }
     this.host.channel.broadcast({
       type: "story",
       ...(this.record.title === undefined ? {} : { title: this.record.title }),
@@ -1302,7 +1381,39 @@ export class Session {
         ? {}
         : { description: this.record.description }),
     });
-    return respeak;
+    return respeak || retold;
+  }
+
+  /**
+   * Tells the whole story to another audience: every committed beat is
+   * restamped with it, and where the voice's speed changes with it, its
+   * lines lose their audio to be spoken again once the beat that
+   * changed it commits (#submit), as a change to the lexicon does. Says
+   * whether any line lost its audio.
+   */
+  #retell(audience: Audience): boolean {
+    const before = audienceSettings(this.record.audience).speed;
+    if (audience === "general") {
+      delete this.record.audience;
+    } else {
+      this.record.audience = audience;
+    }
+    const respeak = audienceSettings(audience).speed !== before;
+    let cleared = false;
+    this.record.beats = this.record.beats.map((entry) => {
+      if (respeak) {
+        for (const line of entry.lines) {
+          if (line.audio !== undefined) {
+            delete line.audio;
+            delete line.alignment;
+            cleared = true;
+          }
+        }
+      }
+      const { audience: _, ...rest } = entry;
+      return { ...rest, ...this.#audienceNow() };
+    });
+    return cleared;
   }
 
   /**
@@ -1444,6 +1555,20 @@ export class Session {
     return imageTable(this.record.images);
   }
 
+  /** The audience a beat committed now is told to, unless a general one. */
+  #audienceNow(): { audience?: Audience } {
+    const audience = this.record.audience;
+    return audience === undefined ? {} : { audience };
+  }
+
+  /** The sources a beat committed now carries, when the story has any. */
+  #sourcesNow(): { sources?: Sources } {
+    const sources = this.record.sources;
+    return sources === undefined || Object.keys(sources).length === 0
+      ? {}
+      : { sources: { ...sources } };
+  }
+
   /** The pictures a beat committed now carries, when there are any. */
   #imagesNow(): { images?: ImageTable } {
     const images = this.images();
@@ -1569,6 +1694,8 @@ export class Session {
       committed: new Date().toISOString(),
       lines: plan.folded.lines.map((l) => ({ id: l.id, text: l.text })),
       ...this.#imagesNow(),
+      ...this.#sourcesNow(),
+      ...this.#audienceNow(),
       ...this.#reply(),
     };
     this.record.beats.push(entry);
@@ -1607,6 +1734,8 @@ export class Session {
       committed,
       lines: keepSpeech(old.lines, plan.folded.lines),
       ...this.#imagesNow(),
+      ...this.#sourcesNow(),
+      ...this.#audienceNow(),
       ...this.#reply(),
     };
     beats[plan.index] = entry;
@@ -1790,6 +1919,10 @@ export class Session {
     const lexicon = this.record.pronounce ?? {};
     const said = (text: string | undefined) =>
       text === undefined ? undefined : spokenForm(text, lexicon).text;
+    // Slower for a child. At the voice's own pace the request, and the
+    // key its audio is kept under, are what they always were.
+    const speed = audienceSettings(this.record.audience).speed;
+    const paced = speed === 1 ? "" : `\u0000speed ${speed}`;
     const prior = said(this.record.beats[index - 1]?.lines.at(-1)?.text);
     const following = said(this.record.beats[index + 1]?.lines[0]?.text);
     // A beat replaced or removed meanwhile is shown nowhere, and its
@@ -1806,7 +1939,7 @@ export class Session {
         const spoken = spokenForm(line.text, lexicon);
         const previous = i === 0 ? prior : said(entry.lines[i - 1]!.text);
         const next = said(entry.lines[i + 1]?.text) ?? following;
-        const key = `audio/${await digest([tts.voiceKey, previous ?? "", spoken.text, next ?? ""].join("\u0000"))}`;
+        const key = `audio/${await digest([tts.voiceKey, previous ?? "", spoken.text, next ?? ""].join("\u0000") + paced)}`;
         try {
           let alignment: Alignment;
           const cached = await this.host.store.getAsset(`${key}.json`);
@@ -1818,6 +1951,7 @@ export class Session {
             const speech = await tts.speak(spoken.text, {
               ...(previous === undefined ? {} : { previous }),
               ...(next === undefined ? {} : { next }),
+              ...(speed === 1 ? {} : { speed }),
             });
             await this.host.store.putAsset(key, speech.audio, speech.type);
             await this.host.store.putAsset(
@@ -1832,7 +1966,8 @@ export class Session {
           if (
             !current() ||
             spokenForm(line.text, this.record.pronounce ?? {}).text !==
-              spoken.text
+              spoken.text ||
+            audienceSettings(this.record.audience).speed !== speed
           ) {
             return;
           }
@@ -1899,7 +2034,16 @@ export class Session {
       pictures.length === 0
         ? ""
         : `pictures (Image "src"): ${pictures.map(([name, e]) => `${name} (${e.width}×${e.height})`).join(" · ")}\n`;
-    return `session: ${this.record.id}\n${story}${said}${held}${body}`;
+    const told =
+      this.record.audience === undefined
+        ? ""
+        : `audience: ${this.record.audience} · ${audienceAdvice(this.record.audience)}\n`;
+    const cited = Object.entries(this.record.sources ?? {});
+    const sources =
+      cited.length === 0
+        ? ""
+        : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}\n`;
+    return `session: ${this.record.id}\n${story}${told}${said}${held}${sources}${body}`;
   }
 
   /** The scene evaluated, where the engine runs in this process. */
@@ -2170,6 +2314,7 @@ export class Session {
         id: c.id,
         beat: c.beat,
         library: this.library(c.library),
+        ...(c.audience === undefined ? {} : { audience: c.audience }),
       });
       for (const line of c.lines) {
         if (line.alignment !== undefined) {

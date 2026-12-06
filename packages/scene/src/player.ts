@@ -85,7 +85,7 @@ import {
 import { STANDARD_COMPONENTS } from "./std.ts";
 import type { Clip, Frame, Mark, NodeInfo, View } from "./mark.ts";
 import { markBox, moveMark } from "./mark.ts";
-import type { Scene, SceneNode } from "./scene.ts";
+import type { Citation, Scene, SceneNode } from "./scene.ts";
 import { clockRate, paramValue, splitPart } from "./scene.ts";
 import { elementKeys, elementMarks, marksBox } from "./parts.ts";
 import type { Schedule, ScheduledChange } from "./schedule.ts";
@@ -123,6 +123,8 @@ export interface PlayFrame {
     readonly line: string;
     readonly text: string;
     readonly word: number;
+    /** Where the line's claim comes from, when it says. */
+    readonly cite?: Citation;
   } | null;
   readonly issues: Frame["issues"];
   /** The params the picture reads, for showing only the controls that matter. */
@@ -1496,7 +1498,12 @@ function captionAt(s: Schedule, t: number): PlayFrame["caption"] {
           word = i;
         }
       }
-      return { line: line.id, text: line.text, word };
+      return {
+        line: line.id,
+        text: line.text,
+        word,
+        ...(line.cite === undefined ? {} : { cite: line.cite }),
+      };
     }
   }
   return null;
