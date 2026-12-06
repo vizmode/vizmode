@@ -13,12 +13,21 @@ import type { Entrance, Ease } from "./beat.ts";
 import type { RGBA } from "./color.ts";
 import { lerpColor } from "./color.ts";
 import type { Matrix } from "./geometry.ts";
-import { lerp, lerpMatrix, multiply, scale, translate } from "./geometry.ts";
+import type { Vec } from "./geometry.ts";
+import {
+  apply,
+  lerp,
+  lerpMatrix,
+  multiply,
+  rotate,
+  scale,
+  translate,
+} from "./geometry.ts";
 import type { Mark } from "./mark.ts";
 import type { Aligned } from "./morph.ts";
 import { alignPaths, lerpAligned } from "./morph.ts";
 import type { Path } from "./path.ts";
-import { pathBounds, trimPath } from "./path.ts";
+import { pathBounds, pointAt, trimPath } from "./path.ts";
 
 /** Maps linear progress to eased progress. */
 export function ease(kind: Ease, t: number): number {
@@ -282,5 +291,77 @@ export function tweenMembership(
       out.push(e);
     }
   });
+  return out;
+}
+
+/**
+ * Arrowheads ride the line as it draws. An arrow arrives or leaves as
+ * separate marks: its shaft, a stroke, draws on along its path, while its
+ * head, a filled shape, would only fade in where the line will end. Here
+ * each head goes where its shaft's drawn part ends, turned to its
+ * direction there, and a double arrow's tail to where it starts. A head
+ * whose shaft has not begun is not drawn. Marks are the arriving or
+ * leaving marks of one node; `full` are the same marks undrawn.
+ */
+export function carryHeads(
+  marks: readonly Mark[],
+  full: readonly Mark[],
+): Mark[] {
+  const byKey = new Map(marks.map((m) => [m.key, m]));
+  const fullByKey = new Map(full.map((m) => [m.key, m]));
+  const out: Mark[] = [];
+  for (const m of marks) {
+    const end = m.key.endsWith("/head")
+      ? "head"
+      : m.key.endsWith("/tail")
+        ? "tail"
+        : null;
+    if (end === null) {
+      out.push(m);
+      continue;
+    }
+    const prefix = m.key.slice(0, m.key.lastIndexOf("/"));
+    const whole = fullByKey.get(`${prefix}/shaft`);
+    const original = fullByKey.get(m.key);
+    if (whole === undefined || original === undefined) {
+      out.push(m);
+      continue;
+    }
+    const drawn = byKey.get(`${prefix}/shaft`);
+    if (drawn === undefined) {
+      continue;
+    }
+    // Where the head sits on the whole shaft, and where on the drawn part.
+    const at = (mark: Mark, t: number): [Vec, number] | null => {
+      const a = pointAt(mark.path, t);
+      const b = pointAt(
+        mark.path,
+        end === "head" ? Math.max(0, t - 0.02) : Math.min(1, t + 0.02),
+      );
+      if (a === null || b === null) {
+        return null;
+      }
+      const p = apply(mark.matrix, a[0], a[1]);
+      const q = apply(mark.matrix, b[0], b[1]);
+      return [p, Math.atan2(p[1] - q[1], p[0] - q[0])];
+    };
+    const was = at(whole, end === "head" ? 1 : 0);
+    const now = at(drawn, end === "head" ? 1 : 0);
+    if (was === null || now === null) {
+      out.push(m);
+      continue;
+    }
+    const [p0, a0] = was;
+    const [p1, a1] = now;
+    const move = multiply(
+      translate(p1[0], p1[1]),
+      multiply(rotate(a1 - a0), translate(-p0[0], -p0[1])),
+    );
+    out.push({
+      ...original,
+      matrix: multiply(move, original.matrix),
+      opacity: drawn.opacity,
+    });
+  }
   return out;
 }

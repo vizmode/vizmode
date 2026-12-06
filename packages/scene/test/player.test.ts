@@ -391,4 +391,44 @@ void suite("clocks", () => {
       );
     }
   });
+
+  void test("an arrowhead rides the tip of its line as the line draws on", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          {
+            say: "An arrow draws on from left to right across the whole line.",
+          },
+          {
+            add: {
+              id: "a",
+              use: "Arrow",
+              props: { from: [-4, 0], to: [4, 0] },
+            },
+            at: "arrow",
+            over: "line",
+          },
+        ],
+      },
+    });
+    const change = p.schedule(0).changes[0]!;
+    const mid = p.frame(
+      0,
+      change.start + (change.end - change.start) * 0.35,
+      "alone",
+    );
+    const shaft = mid.marks.find((m) => m.key.endsWith("/shaft"))!;
+    const head = mid.marks.find((m) => m.key.endsWith("/head"))!;
+    const shaftEnd = transformBox(shaft.matrix, pathBounds(shaft.path)).x1;
+    const headBox = transformBox(head.matrix, pathBounds(head.path));
+    assert.ok(shaftEnd < 3, `the line is part drawn (to ${shaftEnd})`);
+    assert.ok(
+      Math.abs(headBox.x1 - shaftEnd) < 0.3,
+      `the head sits at the line's tip (${headBox.x1} vs ${shaftEnd})`,
+    );
+    assert.equal(head.opacity, shaft.opacity, "and shows as fully as the line");
+  });
 });

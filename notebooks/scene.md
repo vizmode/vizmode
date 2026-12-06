@@ -103,3 +103,10 @@ The film of the dev session's b2 (`vizmode film`):
 ### Arrows stop short of what they connect (2026-12-05)
 
 The user showed a pipeline diagram whose arrows ran from `@a.right` to `@b.left`. Each arrow started on one box's border and ended with its head drawn over the other's. Arrow now takes `gap` (default 0.1), which trims both ends along the curve's direction at that end, so a bent arrow trims as cleanly as a straight one. A short arrow loses at most a quarter of its length at each end. `gap: 0` restores touching. The anchors `from` and `to` stay at the given points. This was checked by re-rendering the user's session `20261205-163109-b809` at b2.
+
+### Arrowheads ride the line as it draws (2026-12-05)
+
+The user, watching vizmode-test-8's school-refusal explainer, said: "The arrowheads appear at their destination and the line draws towards them, rather than the arrowhead moving with the line as its drawn."
+- **The cause.** Marks enter one by one. The automatic style draws an unfilled shaft but fades a filled head, so the head sat at the end from the start.
+- **The fix.** `carryHeads` in `tween.ts`, run on every arriving and leaving node. Each `…/head` goes to the drawn shaft's tip, turned to its tangent there. A double arrow's `…/tail` rides the start. A head whose shaft hasn't begun isn't drawn. It covers Arrow and Connector and anything keyed the same way, and undraws symmetrically.
+- **Checked.** A filmed sheet shows the head riding a straight connector and a bent double arrow, and a unit test holds it.

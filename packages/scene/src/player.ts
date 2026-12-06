@@ -60,6 +60,7 @@ import { schedule } from "./schedule.ts";
 import type { Shaper } from "./shape.ts";
 import {
   MorphCache,
+  carryHeads,
   ease,
   enterMark,
   exitMark,
@@ -421,12 +422,14 @@ export class Player {
       if (!targetMarks.has(id)) {
         const pr = progress.get(id);
         const p = pr?.p ?? 1;
+        const leaving: Mark[] = [];
         ms.forEach((m, i) => {
           const e = exitMark(m, p, pr?.style ?? "auto", i, ms.length);
           if (e !== null) {
-            marks.push(e);
+            leaving.push(e);
           }
         });
+        marks.push(...carryHeads(leaving, ms));
       }
     }
     for (const [id, ms] of targetMarks) {
@@ -434,12 +437,14 @@ export class Player {
       if (pr === undefined) {
         marks.push(...ms);
       } else if (!doneMarks.has(id)) {
+        const arriving: Mark[] = [];
         ms.forEach((m, i) => {
           const e = enterMark(m, pr.p, pr.style ?? "auto", i, ms.length);
           if (e !== null) {
-            marks.push(e);
+            arriving.push(e);
           }
         });
+        marks.push(...carryHeads(arriving, ms));
       } else if (morphing.has(id)) {
         marks.push(
           ...tweenMarks(
