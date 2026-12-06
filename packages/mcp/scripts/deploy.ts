@@ -541,5 +541,28 @@ if (site !== undefined) {
   for (const p of ["/", "/mcp", "/privacy", "/terms", "/gallery"]) {
     console.log(`  ${site}${p}: ${await probe(`${site}${p}`, 12)}`);
   }
+  // The story documents among the static files, where they are really
+  // served: static assets redirect a .html address, and only the
+  // production edge does, so no local test sees the document's own
+  // headers. Each must be sandboxed and reach nothing.
+  for (const p of ["/viewer/frame.html", "/stories/conversation.html"]) {
+    const r = await fetch(`${site}${p}`).catch(() => undefined);
+    const csp = r?.headers.get("content-security-policy") ?? "";
+    const sealed =
+      r?.ok === true &&
+      csp.startsWith("sandbox allow-scripts;") &&
+      csp.includes("connect-src 'none'") &&
+      !csp.includes(",");
+    console.log(
+      `  ${site}${p}: ${sealed ? `sandboxed at ${r.url}` : `NOT SANDBOXED at ${r?.url ?? "nowhere"} (${r?.status ?? "unreachable"}): ${csp}`}`,
+    );
+    if (!sealed) {
+      process.exitCode = 1;
+    }
+  }
 }
-console.log("\nvizmode deploy: done.");
+console.log(
+  process.exitCode === 1
+    ? "\nvizmode deploy: done, but a story document is not sandboxed."
+    : "\nvizmode deploy: done.",
+);

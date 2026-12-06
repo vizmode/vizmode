@@ -102,6 +102,12 @@ export function headersFor(
  * among them, the home page's conversation (/stories/*.html) and the
  * viewer's frame (/viewer/frame.html), whose page-wide CSP is removed
  * (`! content-security-policy`) for the story's own.
+ *
+ * Each rule ends in a splat, because static assets answer
+ * /viewer/frame.html with a redirect to /viewer/frame and serve the
+ * document there: a rule naming only the .html address gave the
+ * document itself the site's page CSP, without the sandbox and with
+ * the network.
  */
 export function headersFile(): string {
   // The static pages are the public ones: home, /mcp, /privacy, /terms.
@@ -111,8 +117,8 @@ export function headersFile(): string {
   const story = `  ! content-security-policy\n  content-security-policy: ${STORY_CSP}`;
   return [
     `/*\n${lines.join("\n")}`,
-    `/stories/*.html\n${story}`,
-    `/viewer/frame.html\n${story}`,
+    `/stories/*\n${story}`,
+    `/viewer/frame*\n${story}`,
   ]
     .join("\n\n")
     .concat("\n");
