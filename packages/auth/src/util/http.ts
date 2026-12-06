@@ -1,29 +1,48 @@
-/** HTTP errors a route throws, and the answers and pages it gives. */
+/** HTTP errors a route throws, and the answers and headers it gives. */
+
+import type { IconName } from "../page/page-marks.ts";
+
+/**
+ * What a person reads when a request stops: what happened, and what to
+ * do about it, in the brand's voice (brand/README.md). The words live
+ * in page/problems.ts; the page that shows them is page/problem-page.ts.
+ */
+export interface Problem {
+  /** The icon beside the heading. */
+  readonly icon?: IconName;
+  /** The heading: what happened, in a few words. */
+  readonly title: string;
+  /** What happened, and why when that helps. */
+  readonly what: string;
+  /** What to do now. */
+  readonly next: string;
+  /** A way to do it from the page: a link on this origin. */
+  readonly action?: { readonly href: string; readonly label: string };
+  /** The words of the request's own error, for the developer of the app. */
+  readonly detail?: string;
+  /** Seconds to wait before trying again, sent as Retry-After. */
+  readonly retryAfter?: number;
+}
 
 export class HttpError extends Error {
   readonly status: number;
+  readonly problem: Problem;
 
-  constructor(status: number, message: string) {
-    super(message);
+  constructor(status: number, problem: Problem | string) {
+    const p: Problem =
+      typeof problem === "string"
+        ? { title: "VizMode stopped this request", what: problem, next: "" }
+        : problem;
+    super(p.next === "" ? p.what : `${p.what} ${p.next}`);
     this.name = "HttpError";
     this.status = status;
+    this.problem = p;
   }
-}
 
-/**
- * The answer for an error a route threw: its own status and message
- * on a page, or a 500 that says nothing of what went wrong.
- */
-export function toHttpErrorResponse(error: unknown): Response {
-  if (error instanceof HttpError) {
-    return page(
-      "Sign-in stopped",
-      `<p>${escapeHtml(error.message)}</p>`,
-      error.status,
-    );
+  /** The same error, with a way forward from its page. */
+  withAction(action: NonNullable<Problem["action"]>): HttpError {
+    return new HttpError(this.status, { ...this.problem, action });
   }
-  console.error(error);
-  return page("Something went wrong", "<p>Please try again.</p>", 500);
 }
 
 export function json(body: unknown, status = 200): Response {
@@ -44,56 +63,33 @@ export function escapeHtml(value: string): string {
 /**
  * Headers every page here carries: never framed (a sign-in or consent
  * page in a frame invites clickjacking), never cached, no scripts at
- * all, and forms that post only to this origin.
+ * all, fonts and images from this origin only, and forms that post
+ * only to this origin, or to `formTargets`: the one client redirect a
+ * consent page's form is answered with, since a browser holds a form's
+ * redirect to form-action too.
  */
-export function pageHeaders(headers = new Headers()): Headers {
+export function pageHeaders(
+  headers = new Headers(),
+  formTargets: readonly string[] = [],
+): Headers {
   headers.set("content-type", "text/html; charset=utf-8");
   headers.set("cache-control", "no-store");
   headers.set(
     "content-security-policy",
-    "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    [
+      "default-src 'none'",
+      "style-src 'unsafe-inline'",
+      "img-src 'self'",
+      "font-src 'self'",
+      `form-action ${["'self'", ...formTargets].join(" ")}`,
+      "frame-ancestors 'none'",
+      "base-uri 'none'",
+    ].join("; "),
   );
   headers.set("x-frame-options", "DENY");
   headers.set("x-content-type-options", "nosniff");
   headers.set("referrer-policy", "no-referrer");
   return headers;
-}
-
-/** A small page, its body already escaped by the caller. */
-export function page(
-  title: string,
-  body: string,
-  status = 200,
-  headers?: Headers,
-): Response {
-  return new Response(
-    `<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)} · VizMode</title>
-<style>
-  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-  body { max-width: 30rem; margin: 4rem auto; padding: 0 1.25rem; line-height: 1.5; }
-  h1 { font-size: 1.35rem; }
-  .warn { border-left: 3px solid #d97706; padding-left: 0.75rem; }
-  form.row { display: flex; gap: 0.5rem; margin-top: 1.5rem; }
-  button, .button { font: inherit; padding: 0.5rem 1rem; border-radius: 0.375rem;
-    border: 1px solid #8884; background: none; color: inherit; cursor: pointer;
-    text-decoration: none; display: inline-block; }
-  button.primary { background: #2563eb; border-color: #2563eb; color: white; }
-  label { display: block; margin: 0.75rem 0 0.25rem; }
-  input[type=email], input[type=text] { font: inherit; width: 100%; padding: 0.4rem; box-sizing: border-box; }
-  ul.providers { list-style: none; padding: 0; }
-  ul.providers li { margin: 0.5rem 0; }
-  .muted { opacity: 0.7; font-size: 0.9rem; }
-</style>
-<h1>${escapeHtml(title)}</h1>
-${body}
-</html>
-`,
-    { status, headers: pageHeaders(headers) },
-  );
 }
 
 /** A redirect carrying `headers`, such as the cookies it sets. */

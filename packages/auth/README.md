@@ -28,6 +28,7 @@ The first run makes `.dev.vars` with fresh random keys (`scripts/dev-vars.ts`). 
 
 - The page shows the client's name, its domain for a metadata-document client (a registered client's name is only what it says of itself), and the host the tokens go to, with a warning when that is this computer. It also shows who is signed in and what is granted.
 - It is the library's safe consent in shape: a handle that works once, in the browser that opened the page. The request it approves comes from storage, never the form. The page is never framed and runs no script.
+- Allow and Deny are answered with a redirect to the client. A browser holds a form's redirects to the page's `form-action`, so with `'self'` alone Chrome and WebKit both stopped there. The consent page's CSP therefore adds the client's redirect origin, which the library has checked against the client's registered URIs, and nothing else; every other page keeps `'self'`. A page that linked or refreshed to the redirect instead would put the code in its own markup, and add a page.
 - Remembered approvals are a signed cookie bound to the person, the client, its redirect URI and the resource.
 
 **Sign-in** (`src/signin/`) is our own, after MSL's LoginProvider and encrypted-state flow, with three changes:
@@ -49,6 +50,17 @@ A viewer on vizmode-mcp's origin is handed a session of its own:
 **The RPC** (`AuthRpc`) is what vizmode-mcp calls over its service binding: `validateToken`, `viewer`, `redeem` and `endViewer`. The binding names its caller in `props`, which only a Worker's own configuration can set, and every call checks it.
 
 **Rate limits**, per address: sign-in and `/authorize` 30 a minute, the token endpoint 60, and registration 10.
+
+## The pages
+
+Every page a person sees here is drawn by `src/page/`: sign-in, the stand-in's form, consent, every error, signed out, and the root. Each is one card under VizMode's lockup, in the brand's type and colors (`brand/README.md`), light or dark as the system is. At a phone's width the card's edges go.
+
+- **Nothing from another origin.** The fonts and Google's "G" are served by this Worker under `/signin/assets/`, a path production already routes here (`src/page/page-assets.ts`), and the CSP allows fonts and images from this origin only. `scripts/fonts.ts` cuts Inter and Google Sans into `assets/fonts/`, beside their licenses. Inter Display comes from `brand/fonts/`.
+- **The provider buttons follow their owners' rules.** Google's follows its [sign-in branding guidelines](https://developers.google.com/identity/branding-guidelines): the "G" from Google's own bundle, unchanged, the light or dark theme's fill, stroke and text colors, Google Sans Medium at 14/20, and the guidelines' padding. GitHub's uses the Invertocat from [GitHub's logo files](https://brand.github.com/foundations/logo), in black or white only, on a button the same size as Google's.
+- **Every error is designed.** `src/page/problems.ts` holds what each says: what happened, and what to do, in the brand's voice. Those that can be retried offer to start again for the same request.
+- **Accessible.** One heading, labeled controls, visible focus, reduced motion, forced colors, and text that reflows at 400% zoom. axe finds no violation at WCAG 2.2 AA in Chrome or WebKit.
+
+`src/page/page-style.ts` restates `brand/tokens.css` under the site's names (`packages/site`), following the system's theme as the site does, and its shared components (`.button`, `.note`, `.badge`) match the site's. To share one stylesheet, move its first two sections into `brand/` and import it in both.
 
 ## The stand-in provider
 
@@ -76,8 +88,14 @@ Otherwise its routes answer 404 and sign-in does not offer it. No committed conf
 - `test/auth.test.ts`: this Worker in workerd under wrangler's test harness, as a client meets it by hand. It covers metadata, a registered client and a metadata-document client, PKCE, the resource indicator, refresh rotation, consent (forged, denied, remembered), sign-in's checks, the RPC's caller check, the stand-in's gate, rate limits, and a network guard that serves the tests' metadata document and refuses everything else.
 - `test/providers.test.ts`: Google and GitHub at the HTTP boundary, with responses recorded in the shapes their documentation gives, and where sign-in may return.
 - `test/production.test.ts`: this Worker under its production config, with `VIZMODE_STANDIN` set anyway, where the stand-in stays closed.
+- `test/pages.test.ts`: every page and state (`test/pages.ts` lists them), as HTML: its headers, its markup, what it says, and escaping.
 - vizmode-mcp's `test/worker.test.ts`: both Workers together, signing in with the MCP SDK's own OAuth support.
 - vizmode-mcp's `test/production.test.ts`: the checks its deploy script runs on both production configs.
+
+`pnpm e2e` at the root also runs:
+
+- `e2e/pages.e2e.ts`: every page in Chrome and WebKit, dark and light, at a desktop's and a phone's width and at 400% zoom, with axe, and with no CSP violation. Allow, Deny and the stand-in's form land where they are answered, and a control page with `form-action 'self'` alone does not. `VIZMODE_AUTH_SHOTS=<folder>` keeps a screenshot of each.
+- `e2e/flow.e2e.ts`: the whole flow through this Worker in Chrome, from an app's request to its redirect URI with a code, for an app on this computer and one on the web. WebKit keeps no `Secure` cookie on `http://localhost`, so it sees the pages alone.
 
 ## Production
 

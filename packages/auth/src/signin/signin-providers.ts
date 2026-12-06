@@ -10,6 +10,11 @@
 
 import type { Env } from "../cloudflare.ts";
 import type { Profile } from "../person/person.ts";
+import {
+  codeRefused,
+  providerDown,
+  unverified as unverifiedEmail,
+} from "../page/problems.ts";
 import { HttpError } from "../util/http.ts";
 import type { Provider, TokenResponse } from "./signin.ts";
 
@@ -28,7 +33,7 @@ async function answer<T>(
     console.error(
       `vizmode-auth: ${provider} ${what} answered ${response.status}${await errorCode(response)}`,
     );
-    throw new HttpError(502, `${provider} did not answer sign-in. Try again.`);
+    throw new HttpError(502, providerDown(provider));
   }
   return response.json<T>();
 }
@@ -60,10 +65,7 @@ function bearer(url: string, token: string, headers: HeadersInit = {}) {
 }
 
 function unverified(provider: string): HttpError {
-  return new HttpError(
-    403,
-    `Your ${provider} account has no verified email address. Verify one with ${provider}, then sign in again.`,
-  );
+  return new HttpError(403, unverifiedEmail(provider));
 }
 
 /**
@@ -89,7 +91,7 @@ function oidcProfile(
       await fetch(bearer(userinfo, tokens.access_token)),
     );
     if (typeof info.sub !== "string" || info.sub === "") {
-      throw new HttpError(502, `${provider} named no account.`);
+      throw new HttpError(502, providerDown(provider));
     }
     if (typeof info.email !== "string" || info.email_verified !== true) {
       throw unverified(provider);
@@ -171,7 +173,7 @@ export function github(env: Env, fetch: Fetch): Provider | undefined {
         ),
       );
       if (typeof user.id !== "number") {
-        throw new HttpError(502, "GitHub named no account.");
+        throw new HttpError(502, providerDown("GitHub"));
       }
       const emails = await answer<unknown>(
         "GitHub",
@@ -214,7 +216,7 @@ export function standin(
 ): Provider {
   return {
     name: "standin",
-    label: "the local test provider",
+    label: "the stand-in",
     authorizeEndpoint: `${issuer}/standin/authorize`,
     tokenEndpoint: `${issuer}/standin/token`,
     clientId: STANDIN_CLIENT_ID,
@@ -223,7 +225,7 @@ export function standin(
     fetch,
     profile: oidcProfile(
       "standin",
-      "Stand-in",
+      "the stand-in",
       `${issuer}/standin/userinfo`,
       fetch,
     ),
@@ -271,10 +273,7 @@ export async function exchange(
     console.error(
       `vizmode-auth: ${provider.name} refused the code: ${tokens.error ?? "no access_token"}`,
     );
-    throw new HttpError(
-      400,
-      "The sign-in could not be completed. Start again from VizMode.",
-    );
+    throw new HttpError(400, codeRefused(provider.label));
   }
   return {
     access_token: tokens.access_token,

@@ -5,6 +5,7 @@
  *                                            for a browser signed in already
  *   GET  /signin/:provider?return_to=…       to the provider
  *   GET  /signin/:provider/callback?code=…   back from it: signed in
+ *   GET  /signin/assets/…                    the pages' fonts and drawings
  *   POST /signout                            signed out
  *
  * `return_to` is the authorization request that needs a signed-in
@@ -12,11 +13,16 @@
  */
 
 import type { Env } from "../cloudflare.ts";
+import { authorizationServer } from "../oauth/oauth.ts";
+import { isAsset, serveAsset } from "../page/page-assets.ts";
+import { problemPage } from "../page/problem-page.ts";
+import { noProviders, notFound, unknownProvider } from "../page/problems.ts";
 import { person } from "../person/person-client.ts";
 import { personOf } from "../session/session.ts";
 import { clearCookie, readCookie } from "../util/cookies.ts";
-import { HttpError, escapeHtml, page, redirect } from "../util/http.ts";
+import { HttpError, redirect } from "../util/http.ts";
 import { limited } from "../util/limits.ts";
+import type { Return } from "./signin.ts";
 import {
   SESSION_COOKIE,
   begin,
@@ -28,6 +34,8 @@ import {
   signIn,
   signedIn,
 } from "./signin-flow.ts";
+import type { Purpose } from "./signin-pages.ts";
+import { signedOutPage, signinPage } from "./signin-pages.ts";
 
 export async function handleSignin(
   request: Request,
@@ -35,6 +43,9 @@ export async function handleSignin(
 ): Promise<Response> {
   const url = new URL(request.url);
   const p = url.pathname;
+  if (isAsset(p)) {
+    return serveAsset(request, p);
+  }
   if (p === "/signout" && request.method === "POST") {
     return signOut(request, env);
   }
@@ -52,12 +63,12 @@ export async function handleSignin(
   }
   const m = /^\/signin\/([a-z]+)(\/callback)?$/.exec(p);
   if (m === null) {
-    return new Response("Not found", { status: 404 });
+    return problemPage(404, notFound());
   }
   await limited(env.SIGNIN_LIMIT, request);
   const provider = (await providers(env, url)).find((x) => x.name === m[1]);
   if (provider === undefined) {
-    throw new HttpError(404, "That way of signing in is not offered here.");
+    throw new HttpError(404, unknownProvider());
   }
   if (m[2] === undefined) {
     return begin(env, provider, back());
@@ -71,7 +82,7 @@ async function chooser(
   request: Request,
   env: Env,
   url: URL,
-  back: ReturnType<typeof parseReturn>,
+  back: Return,
 ): Promise<Response> {
   const now = await signedIn(env, request);
   if (now !== undefined) {
@@ -79,24 +90,44 @@ async function chooser(
   }
   const offered = await providers(env, url);
   if (offered.length === 0) {
-    throw new HttpError(
-      503,
-      "No way of signing in is configured here yet (README.md says how).",
-    );
+    throw new HttpError(503, noProviders());
   }
+  // Limited as /authorize is, since naming the app may fetch its
+  // metadata document.
+  await limited(env.SIGNIN_LIMIT, request);
   const q = returnQuery(back);
-  return page(
-    "Sign in to VizMode",
-    `<p>VizMode keeps your explainers under your account.</p>
-<ul class="providers">
-${offered
-  .map(
-    (o) =>
-      `<li><a class="button" href="/signin/${o.name}?${escapeHtml(q)}">Continue with ${escapeHtml(o.label)}</a></li>`,
-  )
-  .join("\n")}
-</ul>`,
+  return signinPage(
+    offered.map((o) => ({
+      name: o.name,
+      label: o.label,
+      href: `/signin/${o.name}?${q}`,
+    })),
+    await purposeOf(env, back),
   );
+}
+
+/**
+ * What sign-in is for: the app whose authorization request sent the
+ * browser here, named as the consent page will name it, or a viewer's
+ * stories. A request that no longer parses names nothing here; the
+ * authorization endpoint says what is wrong with it once signed in.
+ */
+async function purposeOf(env: Env, back: Return): Promise<Purpose> {
+  if (back.kind === "viewer") {
+    return { kind: "stories" };
+  }
+  try {
+    const oauth = authorizationServer(env).getOAuthApi(env);
+    const asked = await oauth.parseAuthRequest(new Request(back.url));
+    const d = await oauth.describeConsent(asked);
+    return {
+      kind: "connect",
+      client: d.clientName,
+      ...(d.clientDomain === undefined ? {} : { domain: d.clientDomain }),
+    };
+  } catch {
+    return { kind: "connect-unknown" };
+  }
 }
 
 /**
@@ -119,10 +150,5 @@ async function signOut(request: Request, env: Env): Promise<Response> {
     const back = parseReturn(env, returnTo, null);
     return redirect(`/signin?${returnQuery(back)}`, headers);
   }
-  return page(
-    "Signed out",
-    "<p>You are signed out of VizMode.</p>",
-    200,
-    headers,
-  );
+  return signedOutPage(headers);
 }
