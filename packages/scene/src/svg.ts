@@ -22,6 +22,7 @@ import { clippedBox, hasEffects } from "./mark.ts";
 import type { Look } from "./effects.ts";
 import { DARK, effectReach, effectToSvg, paintFor } from "./effects.ts";
 import { isFinitePath, pathBounds, toSvgPath, transformPath } from "./path.ts";
+import { rasterHref } from "./png.ts";
 
 export interface SvgOptions {
   /** Output width in pixels. The height follows the 16:9 frame. */
@@ -83,6 +84,9 @@ export function markToSvg(
   images?: SvgOptions["images"],
   look: Look = DARK,
 ): string {
+  if (mark.raster !== undefined) {
+    return imageToSvg(mark, screen, rasterHref(mark.raster));
+  }
   const href = mark.image === undefined ? undefined : images?.(mark.image);
   if (href !== undefined) {
     return imageToSvg(mark, screen, href);
@@ -163,7 +167,20 @@ function imageToSvg(mark: Mark, screen: Matrix, href: string): string {
   const t = m.map((v) => Math.round(v * 1e4) / 1e4).join(" ");
   const opacity =
     mark.opacity < 1 ? ` opacity="${round(Math.max(0, mark.opacity))}"` : "";
-  return `<g${opacity}><image href="${href}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform="matrix(${t})"/></g>`;
+  return `<g${opacity}><image href="${href}" x="0" y="0" width="1" height="1" preserveAspectRatio="none"${cellsAttr(mark)} transform="matrix(${t})"/></g>`;
+}
+
+/**
+ * How a raster that shows its cells asks to be enlarged: each cell a
+ * square of one color, not blended into its neighbors. resvg reads the
+ * attribute's "optimizeSpeed" as nearest-neighbor and knows no other
+ * value for it; browsers ignore it, so the viewer's renderer asks them
+ * for CSS's "pixelated" instead.
+ */
+function cellsAttr(mark: Mark): string {
+  return mark.raster !== undefined && !mark.raster.smooth
+    ? ' image-rendering="optimizeSpeed"'
+    : "";
 }
 
 /**

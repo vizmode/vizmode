@@ -206,6 +206,25 @@ export interface ImageElement extends Placement {
   readonly opacity?: number;
 }
 
+/**
+ * A grid of colored cells, `width` by `height` scene units centered on
+ * its origin: a field sampled to a grid, or an image of values, drawn
+ * as one picture rather than a path per cell. `pixels` holds `cols` by
+ * `rows` colors as RGBA bytes, row by row from the top. Smooth blends
+ * neighboring cells as the picture is enlarged; otherwise each cell is
+ * a square of one color. Its colors are its own in every theme.
+ */
+export interface RasterElement extends Placement {
+  readonly kind: "raster";
+  readonly cols: number;
+  readonly rows: number;
+  readonly pixels: Uint8Array;
+  readonly width: number;
+  readonly height: number;
+  readonly smooth?: boolean;
+  readonly opacity?: number;
+}
+
 export interface UseElement extends Placement {
   readonly kind: "use";
   readonly component: string;
@@ -219,6 +238,7 @@ export type Element =
   | MathElement
   | GroupElement
   | ImageElement
+  | RasterElement
   | UseElement;
 
 /** What `render` may return: one element, a list, or nothing. */
@@ -274,6 +294,17 @@ export const ELEMENT_KEYS: Readonly<
   ],
   group: ["kind", "children", "clip", ...STYLE_KEYS, ...PLACEMENT_KEYS],
   image: ["kind", "asset", "width", "height", "opacity", ...PLACEMENT_KEYS],
+  raster: [
+    "kind",
+    "cols",
+    "rows",
+    "pixels",
+    "width",
+    "height",
+    "smooth",
+    "opacity",
+    ...PLACEMENT_KEYS,
+  ],
   use: ["kind", "component", "props", "opacity", ...PLACEMENT_KEYS],
 };
 
@@ -285,6 +316,9 @@ export const ARGUMENT_KEYS: ReadonlySet<string> = new Set([
   "tex",
   "children",
   "asset",
+  "cols",
+  "rows",
+  "pixels",
   "component",
   "props",
 ]);

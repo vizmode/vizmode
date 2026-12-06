@@ -913,6 +913,173 @@ export function evaluate(e: Expr, env: Env): Value {
   }
 }
 
+const TESTS = new Set(["&&", "||", "<", "<=", ">", ">=", "==", "!="]);
+
+/**
+ * Numbers equal as `evaluate` compares them, as JSON, where every
+ * number that is not finite is null, so those are all equal.
+ */
+function same(p: number, q: number): boolean {
+  return p === q || (!Number.isFinite(p) && !Number.isFinite(q));
+}
+
+/** Math functions of numbers alone, as FUNCTIONS computes them. */
+const NUMERIC: Readonly<Record<string, (...a: number[]) => number>> = {
+  sin: Math.sin,
+  cos: Math.cos,
+  tan: Math.tan,
+  asin: Math.asin,
+  acos: Math.acos,
+  atan: Math.atan,
+  sqrt: Math.sqrt,
+  abs: Math.abs,
+  exp: Math.exp,
+  log: Math.log,
+  log10: Math.log10,
+  floor: Math.floor,
+  ceil: Math.ceil,
+  round: Math.round,
+  sign: Math.sign,
+  deg: (r) => (r * 180) / Math.PI,
+  rad: (d) => (d * Math.PI) / 180,
+  atan2: (y, x) => Math.atan2(y, x),
+  pow: (a, b) => a ** b,
+  min: (...a) => Math.min(...a),
+  max: (...a) => Math.max(...a),
+  clamp: (x, lo, hi) => Math.min(hi, Math.max(lo, x)),
+};
+
+const ARITHMETIC: Readonly<Record<string, (p: number, q: number) => number>> = {
+  "+": (p, q) => p + q,
+  "-": (p, q) => p - q,
+  "*": (p, q) => p * q,
+  "/": (p, q) => p / q,
+  "%": (p, q) => ((p % q) + q) % q,
+  "^": (p, q) => p ** q,
+};
+
+/**
+ * An expression of numbers compiled to a function, for a formula
+ * evaluated at every cell of a grid, where interpreting the tree each
+ * time costs most of a frame. `variable` gives a reader for each name
+ * the expression reads, or undefined for a name it cannot read as a
+ * number. Only arithmetic, numeric math functions, comparisons and
+ * conditionals compile, and they give exactly what `evaluate` gives;
+ * anything else, a list, a string, an anchor, a comparison used as a
+ * number, gives undefined, and the caller interprets instead, which
+ * also words any error.
+ */
+export function compileNumeric(
+  e: Expr,
+  variable: (name: string) => (() => number) | undefined,
+): (() => number) | undefined {
+  const number = (e: Expr): (() => number) | undefined => {
+    switch (e.kind) {
+      case "num": {
+        const v = e.value;
+        return () => v;
+      }
+      case "param":
+        return variable(e.name);
+      case "unary": {
+        if (e.op !== "-") {
+          return undefined;
+        }
+        const a = number(e.arg);
+        return a === undefined ? undefined : () => -a();
+      }
+      case "binary": {
+        const f = ARITHMETIC[e.op];
+        const l = number(e.left);
+        const r = number(e.right);
+        if (f === undefined || l === undefined || r === undefined) {
+          return undefined;
+        }
+        return () => f(l(), r());
+      }
+      case "cond": {
+        const test = truth(e.test);
+        const a = number(e.then);
+        const b = number(e.else);
+        if (test === undefined || a === undefined || b === undefined) {
+          return undefined;
+        }
+        return () => (test() ? a() : b());
+      }
+      case "call": {
+        const f = Object.hasOwn(NUMERIC, e.fn) ? NUMERIC[e.fn] : undefined;
+        const args = e.args.map(number);
+        // Other counts of arguments go to `evaluate`, which says what
+        // is wrong with them; min and max take any count.
+        if (
+          f === undefined ||
+          (f.length > 0 && args.length !== f.length) ||
+          args.some((a) => a === undefined)
+        ) {
+          return undefined;
+        }
+        const fs = args as (() => number)[];
+        if (fs.length === 1) {
+          const a = fs[0]!;
+          return () => f(a());
+        }
+        if (fs.length === 2) {
+          const [a, b] = fs as [() => number, () => number];
+          return () => f(a(), b());
+        }
+        return () => f(...fs.map((a) => a()));
+      }
+      default:
+        return undefined;
+    }
+  };
+  // A test, giving what `truthy` makes of the expression's value:
+  // comparisons of numbers, !, && and || of tests, or a number, true
+  // unless 0. `a && b` is a or b, so its truth is that of both.
+  const truth = (e: Expr): (() => boolean) | undefined => {
+    if (e.kind === "unary" && e.op === "!") {
+      const a = truth(e.arg);
+      return a === undefined ? undefined : () => !a();
+    }
+    if (e.kind === "bool") {
+      const v = e.value;
+      return () => v;
+    }
+    if (e.kind !== "binary" || !TESTS.has(e.op)) {
+      const n = number(e);
+      return n === undefined ? undefined : () => n() !== 0;
+    }
+    if (e.op === "&&" || e.op === "||") {
+      const l = truth(e.left);
+      const r = truth(e.right);
+      if (l === undefined || r === undefined) {
+        return undefined;
+      }
+      return e.op === "&&" ? () => l() && r() : () => l() || r();
+    }
+    const l = number(e.left);
+    const r = number(e.right);
+    if (l === undefined || r === undefined) {
+      return undefined;
+    }
+    switch (e.op) {
+      case "<":
+        return () => l() < r();
+      case "<=":
+        return () => l() <= r();
+      case ">":
+        return () => l() > r();
+      case ">=":
+        return () => l() >= r();
+      case "==":
+        return () => same(l(), r());
+      default:
+        return () => !same(l(), r());
+    }
+  };
+  return number(e);
+}
+
 /** A prop written as an expression: `{"$": "…"}`. */
 export function isExpression(v: unknown): v is { readonly $: string } {
   return (

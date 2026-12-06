@@ -1,5 +1,6 @@
 export * from "./beat.ts";
 export * from "./color.ts";
+export * from "./colormaps.ts";
 export * from "./component.ts";
 export * from "./effects.ts";
 export * from "./element.ts";
@@ -18,6 +19,7 @@ export * from "./organic.ts";
 export * as paths from "./path.ts";
 export type { Path, Subpath } from "./path.ts";
 export * from "./player.ts";
+export * from "./png.ts";
 export * from "./scene.ts";
 export * from "./schedule.ts";
 export * from "./shape.ts";

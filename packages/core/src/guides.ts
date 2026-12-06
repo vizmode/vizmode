@@ -319,8 +319,17 @@ PITFALLS
 - Keep text at 0.25 or more on screen: scroll with "show" rather than shrinking a long excerpt with "height" or "scale".`,
   },
   math: {
-    when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them, curves in a parameter, data you computed, step functions, shaded regions, log axes, zeta and the primes, bars against a floor for an inequality",
-    components: ["Math", "Brace", "Plot", "Dot", "Line", "Bar"],
+    when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them, curves in a parameter, data you computed, step functions, shaded regions, log axes, zeta and the primes, bars against a floor for an inequality, fields and heat maps colored cell by cell with a colorbar",
+    components: [
+      "Math",
+      "Brace",
+      "Plot",
+      "Dot",
+      "Line",
+      "Bar",
+      "Raster",
+      "Colorbar",
+    ],
     body: String.raw`FORMULAS
 Math typesets TeX. \cssId{key}{…} keys a term: it can be colored ("colors": {"key": "yellow"}), morphed when the formula changes, and pointed at (@eq.key, @eq.key.top) or placed against ({"beside": "eq.key", "side": "below"}).
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
@@ -372,7 +381,14 @@ Curves are clipped to the y range: one that leaves it stops at the edge and come
 QUANTITIES AGAINST A FLOOR
 Bar draws bars on a scale from "min" to "max", for an inequality: a side that cannot drop below a floor. A bar's "value", or each piece of its "stack", may read a param, and "threshold" draws the floor as a dashed line:
   {"add": {"id": "bars", "use": "Bar", "props": {"bars": [{"label": "a² + b²", "stack": [{"value": {"$": "a^2"}, "label": "a²"}, {"value": 4, "label": "b²"}]}, {"label": "2ab", "value": {"$": "4 * a"}}], "max": 16, "threshold": {"value": {"$": "4 * a"}, "label": "2ab"}}}}
-Give "max" room for every value the param takes: the scale holds still, and a bar past it is cut off. "bars.b1" is a bar and "bars.b1_2" its second piece; @bars.b1Top is its top.`,
+Give "max" room for every value the param takes: the scale holds still, and a bar past it is cut off. "bars.b1" is a bar and "bars.b1_2" its second piece; @bars.b1Top is its top.
+
+FIELDS AND HEAT MAPS
+A Raster colors every cell by a value: a formula in x and y, or "values", rows of numbers from the top, such as a matrix or an image. Animate a param the formula reads and the field moves; a Colorbar with the same colormap and range says what the colors mean:
+  {"add": [{"id": "heat", "use": "Raster", "props": {"f": "exp(-(x^2 + y^2) / (0.2 + t)) * 0.2 / (0.2 + t)", "x": [-3, 3], "y": [-2, 2], "grid": [90, 60], "width": 6, "colormap": "magma", "range": [0, 1], "points": {"probe": {"x": 1, "y": 0}}}},
+           {"id": "key", "use": "Colorbar", "props": {"colormap": "magma", "range": [0, 1], "label": "temperature"}, "place": {"beside": "heat"}}]}
+  {"animate": "t", "to": 2, "over": "line", "ease": "linear"}
+Colormaps: "viridis" and "magma" for amounts, low to high; "diverging" for signed values, light at zero. Give "range": without it the colors rescale to each moment's values, so a field that cools never looks cooler. @heat.probe is a point given in the data's x and y, to mark or point at; a Colorbar "marker" reading a param shows a value on the bar. A grid of 100 by 100 animates smoothly; more cells cost frame time.`,
   },
   interaction: {
     when: "letting the user change things: sliders and their named stops, switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, reacting to what they did; the same thing side by side under different params, a counterfactual or a before and after",
@@ -752,6 +768,7 @@ Helpers:
   axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges; labels are plain text, or TeX in dollars
   fn("formula in x", ctx.params) returns (x) => number
   vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
+  raster(rows of values, {width, height?, colormap?, range?, smooth?}) draws values as colored cells, rows from the top (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
 
 MECHANISMS
