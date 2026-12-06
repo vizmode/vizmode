@@ -94,6 +94,10 @@ void suite("production config", () => {
     const found = problems(all);
     assert.ok(found.some((p) => p.includes("names an id")));
     assert.ok(found.some((p) => p.includes("workers_dev")));
+    // The deploy's own copy names the namespace an earlier deploy made.
+    const copy = problems(all, { deployCopy: true });
+    assert.ok(!copy.some((p) => p.includes("names an id")));
+    assert.ok(copy.some((p) => p.includes("workers_dev")));
   });
 
   void test("refuses auth routes that miss a path, or reach the stand-in", () => {
