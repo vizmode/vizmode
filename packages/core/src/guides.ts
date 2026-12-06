@@ -54,6 +54,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Connector",
       "Callouts",
       "Dots",
+      "Map",
       "Notes",
       "Page",
       "Arrow",
@@ -176,6 +177,15 @@ Towns on a map, points on a chart: one Dots node draws the dots and picks each l
   {"add": {"id": "towns", "use": "Dots", "props": {"around": ["map", "river"], "dots": [
     {"at": [-3.4, 0.85], "label": "Riverford"}, {"at": "map.ford", "label": "Millbrook"}, {"at": {"$": "@plot.peak"}, "label": "peak"}]}}}
 A dot is at a point in scene space or a named one. "side" fixes a label's side; "at" with a word per dot brings them in one by one, as for Callouts. Each dot is keyed by its label, "towns.Riverford", for focus and pulse.
+
+MAPS
+Don't draw coastlines by hand: Map draws the world's coasts, lakes and rivers for a "view" [west, south, east, north], with your territories, routes and places in [lon, lat] on it. Name places with Dots, and recolor territories with one set of "colors":
+  {"add": [{"id": "gaul", "use": "Map", "props": {"view": [-5, 42.3, 9.5, 51.3], "width": 10, "rivers": ["Loire", "Rhône"],
+             "territories": {"aedui": {"points": [[3.2, 46.3], [4.3, 46], [5, 46.5], [4.9, 47.4], [4.1, 47.7]], "label": "Aedui"}},
+             "places": {"alesia": [4.5, 47.54]}}},
+           {"id": "towns", "use": "Dots", "props": {"around": "gaul", "dots": [{"at": "gaul.alesia", "label": "Alesia"}]}}]}
+  {"set": "gaul", "props": {"colors": {"aedui": "gold"}}, "at": "Aedui"}   ← the fill and edge turn gold; "gaul.aedui" is a part for focus, pulse and Connectors
+Each tribe that joins is one more name in "colors"; list them all each time, as a set replaces the prop. A route is a line: "lines": {"march": {"points": [[4.8, 45.7], [3.3, 48.2]], "dash": [0.15, 0.1]}}; adding one with a set draws it on. Places are anchors, @gaul.alesia, for Arrows and Bubbles too.
 
 TEXT OVER LINES
 Where words must sit over lines, as a map's names sit over its rivers and borders, give the text a "halo": a ring of the background's color around each letter, drawn beneath the text, that paints out the lines under it. Text, Dot labels, Callouts and Dots take it ({"halo": true}, or a color to match what the text sits on; Dots have it on by default).
@@ -302,7 +312,7 @@ PITFALLS
 - Keep text at 0.25 or more on screen: scroll with "show" rather than shrinking a long excerpt with "height" or "scale".`,
   },
   math: {
-    when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them, bars against a floor for an inequality",
+    when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them, curves in a parameter, data you computed, step functions, shaded regions, log axes, zeta and the primes, bars against a floor for an inequality",
     components: ["Math", "Brace", "Plot", "Dot", "Line", "Bar"],
     body: String.raw`FORMULAS
 Math typesets TeX. \cssId{key}{…} keys a term: it can be colored ("colors": {"key": "yellow"}), morphed when the formula changes, and pointed at (@eq.key, @eq.key.top) or placed against ({"beside": "eq.key", "side": "below"}).
@@ -335,6 +345,18 @@ An entry of "f" may be an object, to give one curve its own color, reveal, dashe
         {"f": "8 * pow(0.86, days) * x * exp(-x / 2)", "color": "orange", "to": {"$": "goes"}, "label": "goes in"},
         {"f": "8 * x * exp(-x / 2)", "color": "gray", "dash": [0.12, 0.1], "label": "day one"}]
 Each "to" or "from" may read its own param: animate them one after another to draw the curves in turn. A curve's own bounds win over the plot's. A label rides the end of its curve as it draws.
+
+CURVES IN t, DATA AND STEPS
+An entry of "f" may be a curve in t, whose "from" and "to" are values of t, or a series of points you computed, drawn straight between them and revealed by x:
+  {"xy": "zeta([0.5, t])", "t": [0, 40], "to": {"$": "T"}}   or "x": "cos(t)", "y": "sin(t)"
+  {"data": [[2, 0.69], [3, 1.79], [4, 1.79]], "dots"?: true, "steps"?: true}
+"steps": true draws a count as stairs with exact jumps: {"f": "primepi(x)", "steps": true}. Expressions have zeta(s) (s a number, or a complex [re, im], giving [re, im]), primepi, psi (Chebyshev's), mangoldt, isprime and li. Past what they compute, pass data.
+"xLog" or "yLog": true makes an axis logarithmic, for a range above 0.
+
+SHADING
+"regions" shade by name, in the plot's x and y; limits given together all hold:
+  "regions": {"critical": {"x": [0, 1], "color": "teal", "label": "critical strip"}, "area": {"between": ["x^2", 0], "x": [0, {"$": "b"}]}}
+"y": [a, b] is a band; "above" and "below" take a number, a formula or a series. Animate a param a limit reads and the region grows with it.
 
 AXIS LABELS
 "xLabel" and "yLabel" are plain text: "xLabel": "that morning". For math, wrap TeX in dollars: "yLabel": "$\\theta$".
@@ -517,8 +539,8 @@ scene_check and a plain scene_frame show where a beat ends, not how it gets ther
 A machine driven by a param can be looked at in several positions before committing: scene_check with "sweep": {"st": [3.5, 3.56, 3.8]} returns a sheet of the beat's end at each value, with any warning only some of them show. Once committed, scene_frame takes the same "sweep", at any step or word of a beat: {"at": "folds", "sweep": {"k": [3, 7, 12]}}.`,
   },
   sound: {
-    when: "making the scene sound: notes, intervals and chords, scales and progressions, just against equal tuning, two tones beating, a pitch that follows a slider",
-    components: ["Tone"],
+    when: "making the scene sound, and drawing what is heard: notes, intervals and chords, scales and progressions, just against equal tuning, two tones beating, a pitch that follows a slider; a piano keyboard, a staff, the clock of twelve pitch classes, ratios on a line",
+    components: ["Tone", "Keyboard", "Staff", "PitchClock", "NumberLine"],
     body: String.raw`WHEN
 Sound teaches what a picture can only stand in for: an interval, a chord, two tones beating, a just interval against an equal-tempered one, a resonance. Use it where hearing is the point, and draw what is heard at the same time: a muted viewer sees only the picture and the captions.
 
@@ -546,6 +568,15 @@ A Tone node sounds while it is in the scene and draws nothing. Bind its "freq" (
   {"animate": "ratio", "to": 1.414, "over": "line"}
 Two sines a few Hz apart beat: {"freq": 440, "wave": "sine"} beside {"freq": {"$": "440 + d"}, "wave": "sine"} beats d times a second.
 While the story plays, a Tone sounds the whole time it is in the scene: add it on the word that introduces it, and remove it when it has made its point. At rest, paused or at a turn's end, it sounds only while the user moves what it follows, so a Slider beside it is how the user plays with it afterwards.
+
+DRAWING WHAT IS HEARD
+Keyboard, Staff, PitchClock and NumberLine name notes as a play step does. Light a scale by pitch class, and pulse the whole node in the play step: each key swells as its note sounds.
+  {"add": [{"id": "kb", "use": "Keyboard", "props": {"from": "C4", "to": "C5", "lit": ["C", "D", "E", "F", "G", "A", "B"]}},
+           {"id": "clock", "use": "PitchClock", "props": {"lit": ["C", "D", "E", "F", "G", "A", "B"], "steps": "wh", "shape": true}}]}
+  {"play": {"notes": ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"], "pulse": "kb"}, "at": ["do", "re", "mi", "fa", "sol", "la", "ti", "do#2"]}
+  {"set": "clock", "props": {"fifths": 1}, "at": "fifths", "over": "line"}   ← each class walks round the circle into fifths order
+Staff writes "notes" (a list for a chord) on a treble or bass "clef". NumberLine lays points out by ratio, "log": true over "range": [1, 2], with bars between neighbors labeled "gaps": "cents", equal gaps in one color, so a scale's two step sizes show at once. Keys, notes and classes are parts by name: "kb.F#4", "clock.Bb", "staff.n3".
+Set "fifths" in a step of its own: a set that also changes "lit" or "steps" redraws the clock rather than walking it.
 
 CHECKING
 You can't listen, so look: scene_film labels each frame with the notes sounding ("notes C4 G4") and each Tone's pitch ("tones 264 396 Hz"). Check that each note lands on its word and that a Tone follows its param. A bad note name or a frequency out of range (20 to 8000 Hz) is an error naming it.
@@ -719,7 +750,7 @@ Code several components need, a palette, a projection, a helper, goes in a modul
 Edits, pending checks and scene_library work on modules as on components.
 
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode" and your own modules). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
-Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points and Axes3D, and for people and things Person, Dog, Bubble and Icon (guide: figures), cover most of what sessions have built by hand.`,
+Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points and Axes3D, for people and things Person, Dog, Bubble and Icon (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
   },
 };
 

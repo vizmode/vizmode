@@ -433,7 +433,7 @@ void suite("evaluateScene", () => {
     );
     assert.match(
       warnings({ down: 5 }),
-      /node "r": extends 0\.5 past the bottom edge of the camera's view; move it in or make it smaller/,
+      /node "r": extends 0\.5 past the bottom edge of the camera's view; move it up at least 1\.6, above the captions, or make it smaller/,
     );
     // A mark nobody can see is not drawn, so it is not measured.
     assert.equal(warnings({ down: 5, opacity: 0 }), "");

@@ -94,6 +94,33 @@ void suite("guides", () => {
     );
   });
 
+  void test("the subject kits are taught where they are used (vizmode#45, #44, #62, #75)", () => {
+    const guide = (topic: Parameters<typeof guideText>[0]) =>
+      guideText(topic, STANDARD_COMPONENTS);
+    const math = guide("math");
+    assert.match(math, /\{"xy": "zeta\(\[0\.5, t\]\)", "t": \[0, 40\]/);
+    assert.match(math, /\{"data": \[\[2, 0\.69\]/);
+    assert.match(math, /\{"f": "primepi\(x\)", "steps": true\}/);
+    assert.match(math, /"regions": \{"critical": \{"x": \[0, 1\]/);
+    assert.match(math, /"xLog" or "yLog": true/);
+    assert.match(math, /Plot\([^\n]*regions\?/);
+    assert.equal(guideFor("Map"), "diagrams");
+    const diagrams = guide("diagrams");
+    assert.match(diagrams, /Map\(view\?/);
+    assert.match(
+      diagrams,
+      /\{"set": "gaul", "props": \{"colors": \{"aedui": "gold"\}\}/,
+    );
+    assert.match(diagrams, /\{"at": "gaul\.alesia", "label": "Alesia"\}/);
+    const sound = guide("sound");
+    for (const name of ["Keyboard", "Staff", "PitchClock", "NumberLine"]) {
+      assert.equal(guideFor(name), "sound");
+      assert.ok(sound.includes(`${name}(`), `the sound guide carries ${name}`);
+    }
+    assert.match(sound, /"pulse": "kb"\}, "at": \["do", "re"/);
+    assert.match(sound, /\{"set": "clock", "props": \{"fifths": 1\}/);
+  });
+
   void test("the stages guide teaches moving each staged component on with one set", () => {
     const stages = guideText("stages", STANDARD_COMPONENTS);
     for (const name of ["Checklist(", "Scale(", "Timeline(", "Timer("]) {

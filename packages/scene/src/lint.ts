@@ -220,6 +220,12 @@ const STACKED = 0.4;
  * a component sets its own words close on purpose, as Code sets tokens
  * edge to edge. A Callouts node's labels are each placed for their own
  * part, so they are held to crowding as well.
+ *
+ * Every overlap is looked for before any crowding, and a pair of nodes
+ * that crowd is still told when they also overlap: a town's name only
+ * near a tribe's must not hide another town's name lying on it. Labels
+ * a labeler places are told of one by one, since each is moved on its
+ * own; other nodes once a pair, as two paragraphs are moved as wholes.
  */
 function lintTextOverlap(
   bounds: readonly Box[],
@@ -232,10 +238,15 @@ function lintTextOverlap(
   const callouts = (node: string) =>
     LABELERS.has(infos.get(node)?.component ?? "");
   // Each pair once, whichever measure finds it: by node, or by element
-  // for two texts of one node.
+  // for two texts of one node or a labeler's label. An overlap is kept
+  // apart from crowding, so being told of the lesser fault never hides
+  // the greater.
   const reported = new Set<string>();
+  const crowded = new Set<string>();
   const pairOf = (a: string, ka: string, b: string, kb: string) =>
-    a === b ? `${a}:${[ka, kb].sort().join("|")}` : [a, b].sort().join("|");
+    a === b || callouts(a) || callouts(b)
+      ? [`${a}:${ka}`, `${b}:${kb}`].sort().join("|")
+      : [a, b].sort().join("|");
   // A label is the Callouts node's to move, so a pair with one names
   // that node first.
   const order = (ra: Said, rb: Said): [Said, Said] =>
@@ -302,9 +313,27 @@ function lintTextOverlap(
       });
       if (collide(ra, rb, !own)) {
         report(said(ra), said(rb));
-      } else if (!own) {
-        crowd(ra, rb, said(ra), said(rb));
       }
+    }
+  }
+  for (let i = 0; i < runs.length; i++) {
+    for (let j = i + 1; j < runs.length; j++) {
+      const ra = runs[i]!;
+      const rb = runs[j]!;
+      const pair = pairOf(ra.node, ra.key, rb.node, rb.key);
+      if (
+        (ra.node === rb.node && !callouts(ra.node)) ||
+        reported.has(pair) ||
+        crowded.has(pair)
+      ) {
+        continue;
+      }
+      crowd(
+        ra,
+        rb,
+        { node: ra.node, key: ra.key, text: quote(ra) },
+        { node: rb.node, key: rb.key, text: quote(rb) },
+      );
     }
   }
 
@@ -362,11 +391,7 @@ function lintTextOverlap(
         if (gap < 0 || gap >= near) {
           continue;
         }
-        const pair = pairOf(ra.node, ra.key, rb.node, rb.key);
-        if (reported.has(pair)) {
-          return;
-        }
-        reported.add(pair);
+        crowded.add(pairOf(ra.node, ra.key, rb.node, rb.key));
         const [one, other] = order(sa, sb);
         const theirs =
           one.node === other.node
@@ -1112,10 +1137,25 @@ function lintFraming(
     // sends the author back for the other a check later.
     for (const [edge, gap] of gaps) {
       if (gap < -1e-6) {
+        // Words cut by the edge are named, since a sliver past it reads
+        // as nothing until it is a number's lower half. And past the
+        // bottom, the captions want their room as well, so the distance
+        // to move is said whole rather than only to the edge.
+        const cut = runs.find(
+          (run) =>
+            run.node === node.id &&
+            gapsTo(run.box, area).some(([e, g]) => e === edge && g < -TOUCH),
+        );
+        const cuts =
+          cut === undefined ? "" : `, cutting its text "${quote(cut)}"`;
+        const whole =
+          edge === "bottom" && !subject
+            ? `move it up at least ${round(room(edge) - gap)}, above the captions, or make it smaller`
+            : fix;
         warn(
           edge,
           room(edge) - gap,
-          `extends ${round(-gap)} past the ${edge} edge of the camera's view; ${fix}`,
+          `extends ${round(-gap)} past the ${edge} edge of the camera's view${cuts}; ${whole}`,
         );
       } else if (edge === "bottom" && gap < captions) {
         warn(
@@ -1331,7 +1371,8 @@ function shows(m: Mark): boolean {
  * shape it does not start inside is someone else's layout, and is not
  * flagged. Nor is text lying on a backdrop's shape, such as a label on
  * the ground: a backdrop is the ground things stand on, not a box that
- * holds them.
+ * holds them. Nor is text over a wash, a faint fill with no edge, such
+ * as a plot's shaded region.
  *
  * How far text runs past is measured at the middle of each side of each
  * letter, which for a rectangle is exactly how far past its edges the
@@ -1351,8 +1392,12 @@ function lintOverflow(
   const pairs = new Set<string>();
   const shapes: number[] = [];
   for (const [i, m] of marks.entries()) {
+    // A faint fill with no edge is a wash over an area, as a plot's
+    // shaded strip is, not a box: numbers and labels lie across it.
+    const wash = m.stroke === null && m.opacity < 0.5;
     if (
       m.opacity > 0.05 &&
+      !wash &&
       m.glyph === undefined &&
       m.path.some((sub) => sub.closed) &&
       (m.fill !== null || m.stroke !== null)

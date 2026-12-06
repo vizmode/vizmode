@@ -370,3 +370,27 @@ Merged `6f9d82a`, a clean merge onto `a65b422`:
 Replay: identical verdicts and byte-identical end pictures. One older session defined its own `Page` component, and it still replays, because a session's own components override standard ones.
 
 I looked at the borrow-checker spans swept over the toggle, the abstract with Notes and a highlighted result, and the module graph in both themes. 815 unit tests passed.
+
+### Plots, maps and music merged (2026-12-06)
+
+Merged `72a4795` and `e428aa1`:
+- **#45, Plot:**
+  - **New curve kinds:** curves in t, data series, and step functions (formula jumps found by bisection, so `primepi` rises exactly at each prime).
+  - **Log axes:** ticks at powers of ten labeled 10⁴.
+  - **Number theory:** `zeta` takes a complex point and agrees with mpmath to 3e-12 up to t = 100, alongside `primepi`, `psi`, `mangoldt`, `isprime` and `li`.
+- **#44, shaded regions:** strips, bands, and regions above, below or between formulas or series. A faint fill with no edge now counts as a wash, not a box text can overflow.
+- **#62, Map:**
+  - **Data:** Natural Earth 1:50m land, lakes and rivers (public domain), simplified to about 5 km: 133 KB, 79 KB gzipped.
+  - **Contents:** keyed territories to recolor and focus, and places as anchors that Dots labels.
+  - **Labels:** a territory's name takes the nearest clear spot around its middle.
+- **#75, music:** Keyboard, Staff (both clefs, ledger lines, accidentals, chords), PitchClock (steps, fifths) and NumberLine (gaps in cents or ratios). A `play` step's pulse swells only the keys or heads that sound.
+
+**Sent back once.** Its screenshots showed a map with tribe names colliding, interval labels cut off by the frame, and a title nearly invisible in light. The review also found two lint gaps:
+- **Unreported overlap:** the text lint reported each pair of nodes once, for whichever fault came first, so a town crowding a tribe's name hid another town overlapping a second name. It now looks for every overlap before any crowding.
+- **A too-small edge fix:** the edge warning gave only half a label's height to move by, which led straight into the captions. It now names the text it cuts and the whole distance to clear the captions.
+
+The faint title was the example's own focus dimming it; a title takes `"fixed": true`.
+
+**Replay:** no verdict or picture changed. Three warnings changed wording.
+
+I looked at zeta along the critical line, the C major scale on the circle of fifths, and the fixed Gaul map and staff in light. 882 unit tests passed.
