@@ -59,7 +59,12 @@ import {
 } from "./outline.ts";
 import { Bubble } from "./bubble.ts";
 import { Dimension } from "./dimension.ts";
+import { Bird } from "./bird.ts";
 import { Dog } from "./dog.ts";
+import { Orbit } from "./orbit.ts";
+import { Planet } from "./planet.ts";
+import { Rodent } from "./rodent.ts";
+import { Sun } from "./sun.ts";
 import { Icon } from "./icons.ts";
 import { Image } from "./image.ts";
 import { Page } from "./page.ts";
@@ -3240,6 +3245,11 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Dial", Dial],
   ["Raster", Raster],
   ["Colorbar", Colorbar],
+  ["Sun", Sun],
+  ["Planet", Planet],
+  ["Orbit", Orbit],
+  ["Bird", Bird],
+  ["Rodent", Rodent],
 ]);
 
 // Where fold reads them when a caller names no library; see

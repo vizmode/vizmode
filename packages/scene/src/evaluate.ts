@@ -271,6 +271,12 @@ export function expressionsIn(
  * detail, which fixed `bounds` guarantee; otherwise the camera frames
  * the second pass's boxes, a little off from the zoom the component was
  * told. Scenes that never read the zoom evaluate once, as before.
+ *
+ * `ctx.placement()`, where the node itself landed, is measured the same
+ * way, for a drawing that depends on where it is, as a planet's lit
+ * side faces its sun wherever its orbit has carried it. It is exact
+ * when the component's box does not depend on what it reads, which
+ * fixed `bounds` guarantee.
  */
 export function evaluateScene(
   scene: Scene,
@@ -279,7 +285,7 @@ export function evaluateScene(
   options: EvaluateOptions = {},
 ): Frame {
   const first = evaluatePass(scene, library, shaper, options, undefined);
-  if (first.zoomed.size === 0) {
+  if (first.zoomed.size === 0 && first.placements.size === 0) {
     return first.frame;
   }
   const zooms = new Map<string, number>();
@@ -292,7 +298,10 @@ export function evaluateScene(
       );
     }
   }
-  const second = evaluatePass(scene, library, shaper, options, zooms);
+  const second = evaluatePass(scene, library, shaper, options, {
+    zooms,
+    placements: first.placements,
+  });
   return {
     ...second.frame,
     paramsRead: new Set([
@@ -303,18 +312,36 @@ export function evaluateScene(
 }
 
 /**
- * One evaluation, with `zooms` giving the magnification each node's
- * components see, or the provisional one for a node it leaves out.
- * Returns the frame and the nodes whose components read the zoom.
+ * What a first pass measured for the second: each node's magnification
+ * and, for the nodes that asked, where they were placed.
+ */
+interface Measured {
+  readonly zooms: ReadonlyMap<string, number>;
+  readonly placements: ReadonlyMap<string, Matrix>;
+}
+
+/**
+ * One evaluation, with `measured` giving the magnification each node's
+ * components see, or the provisional one for a node it leaves out, and
+ * where each node that asks was placed. Returns the frame, the nodes
+ * whose components read the zoom, and where the nodes whose components
+ * asked for their placement were placed.
  */
 function evaluatePass(
   scene: Scene,
   library: Library,
   shaper: Shaper,
   options: EvaluateOptions,
-  zooms: ReadonlyMap<string, number> | undefined,
-): { frame: Frame; zoomed: ReadonlySet<string> } {
+  measured: Measured | undefined,
+): {
+  frame: Frame;
+  zoomed: ReadonlySet<string>;
+  placements: ReadonlyMap<string, Matrix>;
+} {
+  const zooms = measured?.zooms;
   const zoomed = new Set<string>();
+  const located = new Set<string>();
+  const placements = new Map<string, Matrix>();
   const provisional =
     typeof scene.camera.zoom === "number" &&
     scene.camera.zoom > 0 &&
@@ -1072,6 +1099,10 @@ function evaluatePass(
             zoomed.add(id);
             return zooms?.get(id) ?? (node.fixed === true ? 1 : provisional);
           },
+          placement: () => {
+            located.add(id);
+            return measured?.placements.get(id);
+          },
           shapeOf,
           inkOf,
           neighbors: () =>
@@ -1417,6 +1448,9 @@ function evaluatePass(
           ? at
           : { ...at, textSize: mark.textSize * t.s };
       });
+      if (located.has(id)) {
+        placements.set(id, m);
+      }
       let info = place(node, d, m, t.s);
       const own = groups.get(id);
       if (own !== undefined) {
@@ -1574,6 +1608,7 @@ function evaluatePass(
     frame:
       pending.length > 0 ? { ...frame, pending: Promise.all(pending) } : frame,
     zoomed,
+    placements,
   };
 }
 

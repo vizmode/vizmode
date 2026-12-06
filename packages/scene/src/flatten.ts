@@ -163,6 +163,8 @@ export interface FlattenEnv {
   readonly warn?: (message: string, prop?: string) => void;
   /** How magnified the node is shown; see `RenderContext.zoom`. */
   readonly zoom?: () => number;
+  /** Where the node was placed; see `RenderContext.placement`. */
+  readonly placement?: () => Matrix | undefined;
   /** The area a placed node paints; see `RenderContext.shapeOf`. */
   readonly shapeOf?: (name: string) => Painted | undefined;
   /** What a placed node draws; see `RenderContext.inkOf`. */
@@ -879,6 +881,7 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     ...(env.space === undefined ? {} : { space: env.space }),
     ...(env.between === undefined ? {} : { between: env.between }),
     paramDef: (name: string) => env.paramDefs[name],
+    placement: () => env.placement?.(),
     nodeInfo: (id: string) => env.nodes.get(id),
     shapeOf: (name: string) => env.shapeOf?.(name),
     inkOf: (name: string) => env.inkOf?.(name),

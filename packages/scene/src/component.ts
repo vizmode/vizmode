@@ -7,7 +7,7 @@
  */
 
 import { z } from "zod";
-import type { Box, Vec } from "./geometry.ts";
+import type { Box, Matrix, Vec } from "./geometry.ts";
 import type { Rendered } from "./element.ts";
 import type { Value } from "./expr.ts";
 import type { Painted } from "./organic.ts";
@@ -108,6 +108,16 @@ export interface RenderContext {
   readonly space?: string;
   /** A param's declaration: its range, step and label. */
   paramDef(name: string): ParamDef | undefined;
+  /**
+   * Where the node itself is placed: the matrix from the component's
+   * own coordinates to the scene's, for a drawing that depends on where
+   * it lands, as a planet's lit side faces its sun wherever its orbit
+   * carries it. Like `zoom`, it is measured from the frame as first
+   * laid out, and the frame is then drawn again; in that first layout
+   * it is undefined. Give a component that reads it fixed `bounds`, so
+   * what it draws does not move where it is placed.
+   */
+  placement(): Matrix | undefined;
   /**
    * Another node, placed: its box and anchors in scene space. Only the
    * nodes the component names through its `nodeProps`.

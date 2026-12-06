@@ -128,6 +128,51 @@ void suite("Icon", () => {
     assert.ok(hand(0.5).y0 < hand(0.25).y0 - 0.2);
   });
 
+  void test("level is a thermometer's reading, its column rising from the bulb", () => {
+    const column = (level: number) =>
+      boxOf(marksOf(run([icon({ name: "thermometer", level })]), "column"));
+    const low = column(0);
+    const high = column(1);
+    // The column always starts in the bulb, and its top rises.
+    assert.ok(Math.abs(low.y0 - high.y0) < 1e-9);
+    assert.ok(high.y1 > low.y1 + 0.35);
+    assert.ok(column(0.5).y1 > low.y1 && column(0.5).y1 < high.y1);
+    // The bulb stays full however cold it is.
+    assert.equal(
+      marksOf(run([icon({ name: "thermometer", level: 0 })]), "bulb").length,
+      1,
+    );
+  });
+
+  void test("level is how much a factory smokes and a reactor steams", () => {
+    for (const [name, part] of [
+      ["factory", "smoke"],
+      ["reactor", "steam"],
+    ] as const) {
+      assert.equal(marksOf(run([icon({ name, level: 0 })]), part).length, 0);
+      const big = boxOf(marksOf(run([icon({ name })]), part));
+      const small = boxOf(marksOf(run([icon({ name, level: 0.4 })]), part));
+      assert.ok(big.x1 - big.x0 > small.x1 - small.x0 + 0.05, name);
+    }
+  });
+
+  void test("the science icons answer to the words a story uses", () => {
+    const keys = (name: string) =>
+      run([icon({ name })]).marks.map((m) => m.key);
+    for (const [word, name] of [
+      ["temperature", "thermometer"],
+      ["snow", "snowflake"],
+      ["wheat", "grain"],
+      ["cattle", "cow"],
+      ["nuclear", "reactor"],
+      ["forest", "tree"],
+    ] as const) {
+      assert.deepEqual(keys(word), keys(name), word);
+    }
+    assert.equal(nearIcons("thermometr")[0], "thermometer");
+    assert.equal(nearIcons("snowflakes")[0], "snowflake");
+  });
+
   void test("a label sits under it, and its box makes room", () => {
     const f = run([icon({ name: "glove", label: "gloves on" })]);
     const label = boxOf(marksOf(f, "label"));
