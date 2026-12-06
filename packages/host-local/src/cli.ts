@@ -27,6 +27,10 @@
  *         a contact sheet of a beat's frames over time, to check motion
  *     vizmode export html [-o story.html] [-s session]
  *         the whole story as one web page that plays with no server
+ *     vizmode export video [-o story.mp4] [--width 1920] [--fps 30]
+ *                          [--captions soft|burn|off] [-s session]
+ *         the whole story as an MP4, narrated, as the viewer plays it;
+ *         needs ffmpeg
  *
  * Sessions live under ~/.vizmode/sessions (or $VIZMODE_HOME/sessions).
  * Without -o, check, frame, film and export write into a new temporary
@@ -38,12 +42,14 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import type { CaptionMode, VideoProgress } from "@vizmode/core";
 import { Session } from "@vizmode/core";
 import { writePage } from "./export.ts";
 import { loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
 import { serve } from "./mcp.ts";
 import { LocalServer } from "./server.ts";
+import { writeVideo } from "./video.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -66,6 +72,7 @@ const { values, positionals } = parseArgs({
     columns: { type: "string" },
     port: { type: "string" },
     "no-open": { type: "boolean" },
+    captions: { type: "string" },
   },
 });
 
@@ -278,13 +285,33 @@ switch (command) {
     break;
   }
   case "export": {
-    if (arg !== "html") {
-      fail("usage: vizmode export html [-o story.html] [-s session]");
+    if (arg !== "html" && arg !== "video") {
+      fail(
+        "usage: vizmode export html [-o story.html] [-s session]\n       vizmode export video [-o story.mp4] [--width 1920] [--fps 30] [--captions soft|burn|off] [-s session]",
+      );
     }
     const session = await open();
-    const page = await orFail(writePage(session, values.out));
+    if (arg === "html") {
+      const page = await orFail(writePage(session, values.out));
+      console.log(
+        `${page.file}: the story as one web page, ${(page.bytes / 1_000_000).toFixed(1)} MB`,
+      );
+      break;
+    }
+    const video = await orFail(
+      writeVideo(session, {
+        out: values.out,
+        ...(values.width === undefined ? {} : { width: Number(values.width) }),
+        ...(values.fps === undefined ? {} : { fps: Number(values.fps) }),
+        ...(values.captions === undefined
+          ? {}
+          : { captions: values.captions as CaptionMode }),
+        progress: progressLine(),
+      }).finally(clearProgress),
+    );
+    const silent = video.lines - video.voiced;
     console.log(
-      `${page.file}: the story as one web page, ${(page.bytes / 1_000_000).toFixed(1)} MB`,
+      `${video.path}: ${clock(video.duration)}, ${video.width}×${video.height} at ${video.fps} fps, ${(video.bytes / 1e6).toFixed(1)} MB; narration ${video.voiced === 0 ? "none (silent)" : `${video.voiced} of ${video.lines} lines`}${silent > 0 && video.voiced > 0 ? `, ${silent} silent` : ""}; captions ${video.captions}; ${video.frames} frames in ${video.seconds.toFixed(1)} s (${video.rate.toFixed(1)} frames a second)`,
     );
     break;
   }
@@ -358,6 +385,36 @@ async function outPath(name: string): Promise<string> {
   }
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-"));
   return path.join(dir, name);
+}
+
+/**
+ * Progress on stderr, so stdout keeps only the result: one line
+ * rewritten in place on a terminal, a line every tenth otherwise.
+ */
+function progressLine(): (p: VideoProgress) => void {
+  let tenth = -1;
+  return (p) => {
+    const pct = Math.floor((100 * p.done) / Math.max(1, p.total));
+    if (process.stderr.isTTY) {
+      process.stderr.write(`\r\u001b[K${p.message} (${pct}%)`);
+    } else if (Math.floor(pct / 10) !== tenth || p.done === p.total) {
+      tenth = Math.floor(pct / 10);
+      process.stderr.write(`${p.message} (${pct}%)\n`);
+    }
+  };
+}
+
+/** Takes the progress line away, before the result or an error. */
+function clearProgress(): void {
+  if (process.stderr.isTTY) {
+    process.stderr.write("\r\u001b[K");
+  }
+}
+
+/** `2:13` for 133 seconds. */
+function clock(seconds: number): string {
+  const s = Math.round(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 /** Settles a session request, or exits with what it found wrong. */

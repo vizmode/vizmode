@@ -23,6 +23,7 @@ import { loadShaper } from "./fonts.ts";
 import { localHost, ttsFromEnv } from "./host.ts";
 import { LocalServer, VIEWER_DIST, log as logLine } from "./server.ts";
 import { FileStore } from "./store.ts";
+import { writeVideo } from "./video.ts";
 
 /** The MCP App resource every scene_beat renders as. */
 export const APP_URI = "ui://vizmode/scene.html";
@@ -132,22 +133,30 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
   registerTools(mcp, sessions, {
     viewerUrl: viewer,
     appResource: APP_URI,
-    // A path the model names must be a new .html file, so an export
-    // never writes over anything.
-    exportStory: async (s, _format, out) => {
+    // A path the model names must be a new file of the format's kind,
+    // so an export never writes over anything.
+    exportStory: async (s, format, out, request) => {
+      const ext = format === "video" ? "mp4" : "html";
       if (
         out !== undefined &&
-        (!path.isAbsolute(out) || !/\.html?$/i.test(out))
+        (!path.isAbsolute(out) ||
+          !(format === "video" ? /\.mp4$/i : /\.html?$/i).test(out))
       ) {
         throw new Error(
-          `path: "${out}" is not an absolute path to an .html file; give one, or leave path out for a new temporary folder`,
+          `path: "${out}" is not an absolute path to an .${ext} file; give one, or leave path out for a new temporary folder`,
         );
       }
-      const page = await writePage(s, out, true);
-      return {
-        ...page,
-        url: `${url}/api/sessions/${s.record.id}/export.html`,
-      };
+      const download = `${url}/api/sessions/${s.record.id}/export.${ext}`;
+      if (format === "video") {
+        const video = await writeVideo(s, { ...request, out, fresh: true });
+        return {
+          file: video.path,
+          bytes: video.bytes,
+          video,
+          url: download,
+        };
+      }
+      return { ...(await writePage(s, out, true)), url: download };
     },
   });
   // The view's hidden tools only make sense to a client that renders MCP

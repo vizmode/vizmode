@@ -1088,6 +1088,38 @@ export class Session {
   }
 
   /**
+   * Speaks every line of the story that has no audio yet, as its commit
+   * would have, and settles once all of them have landed or failed. A
+   * session reopened from disk may hold lines committed without speech
+   * or whose speech failed; a video of the story needs their voice. A
+   * line spoken before comes from the cache, and with no speech service
+   * the lines stay silent.
+   */
+  async narrate(): Promise<void> {
+    await Promise.all(
+      this.record.beats.map(async (entry) => {
+        // Speech already under way finishes first, and so does any that
+        // another call starts meanwhile, so no line is asked for twice.
+        let pending = this.#speech.get(entry.id);
+        while (pending !== undefined) {
+          await pending;
+          const now = this.#speech.get(entry.id);
+          pending = now === pending ? undefined : now;
+        }
+        if (
+          this.host.tts === null ||
+          entry.lines.every((l) => l.audio !== undefined)
+        ) {
+          return;
+        }
+        const speaking = this.#speak(entry);
+        this.#speech.set(entry.id, speaking);
+        await speaking;
+      }),
+    );
+  }
+
+  /**
    * Generates speech for a beat's lines, in parallel, and tells viewers
    * as each lands. Lines that already have audio, kept by a replacement,
    * are left as they are. Each line is spoken with the lines around it
@@ -1728,7 +1760,7 @@ function sweepTiles(
  * Draws until the fonts and math a frame needs have loaded, so a
  * picture never lacks a glyph that was still on its way.
  */
-async function drawn<F extends { readonly pending?: Promise<unknown> }>(
+export async function drawn<F extends { readonly pending?: Promise<unknown> }>(
   draw: () => F,
 ): Promise<F> {
   let frame = draw();

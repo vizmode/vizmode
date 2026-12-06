@@ -655,9 +655,69 @@ export default component({
         /standalone web page/,
       );
       assert.ok((await fs.stat(chosen)).size > 1_000_000);
-      const video = await exported({ format: "video" });
-      assert.equal(video.isError, true);
-      assert.match(textOf(video), /not available yet/);
+      await fs.rm(path.dirname(file), { recursive: true });
+    } finally {
+      await c.close();
+    }
+  });
+
+  void test("exports the story as a video, telling of its progress", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
+    const t = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const c = new Client({ name: "claude-code", version: "0" });
+    await c.connect(t);
+    const exported = (args: Record<string, unknown>) =>
+      c.callTool({ name: "scene_export", arguments: args });
+    try {
+      const committed = await c.callTool({
+        name: "scene_beat",
+        arguments: {
+          story: { title: "Dots" },
+          script: [
+            { say: "A dot." },
+            { add: { id: "d", use: "Dot", props: { at: [0, 0] } } },
+          ],
+        },
+      });
+      assert.equal(committed.isError ?? false, false, textOf(committed));
+      const bad = await exported({ format: "video", width: 1001 });
+      assert.equal(bad.isError, true);
+      assert.match(textOf(bad), /^width: 1001 won't do/);
+      const html = await exported({
+        format: "video",
+        path: path.join(home, "dots.html"),
+      });
+      assert.match(textOf(html), /not an absolute path to an \.mp4 file/);
+
+      const progress: { progress: number; message?: string | undefined }[] = [];
+      const r = await c.callTool(
+        {
+          name: "scene_export",
+          arguments: { format: "video", width: 640, fps: 10 },
+        },
+        { onprogress: (p) => progress.push(p) },
+      );
+      assert.equal(r.isError ?? false, false, textOf(r));
+      const done = textOf(r);
+      const file =
+        /as a video to (\/\S+\/dots\.mp4): 0:0\d, 640×360 at 10 fps, [\d.]+ MB, silent, .*captions as a track/.exec(
+          done,
+        )?.[1];
+      assert.ok(file !== undefined, done);
+      assert.match(
+        done,
+        /downloads from http:\/\/127\.0\.0\.1:\d+\/api\/sessions\/[\w-]+\/export\.mp4/,
+      );
+      assert.ok((await fs.stat(file)).size > 0);
+      assert.ok(progress.length >= 2, `${progress.length} notifications`);
+      assert.equal(progress.at(-1)?.message, "finishing the file");
+      const again = await exported({ format: "video", path: file });
+      assert.match(textOf(again), /already exists; name a new file/);
       await fs.rm(path.dirname(file), { recursive: true });
     } finally {
       await c.close();

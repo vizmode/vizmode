@@ -300,3 +300,22 @@ The user asked for export "both as a video and as a static standalone web page".
 - **On merge.** The export unit tests need the built template, so `pnpm build` must come before `pnpm test`. CLAUDE.md already ordered it so; the README's Development section didn't, and now does.
 
 The agent saw a live window once rest at the story's end showing Pause, and couldn't reproduce it. It's noted here, unconfirmed.
+
+### Exporting a story as a video (2026-12-05)
+
+Merged `c00af86` from an agent, completing the export the user asked for.
+
+- **The video.** An MP4 of the whole story as the viewer plays it in sequence, scene cuts and running clocks included:
+  - H.264 at 1920×1080 and 30 fps by default;
+  - narration placed to the sample, and AAC audio;
+  - captions as a mov_text track, or burned in as the viewer draws them;
+  - faststart, so it plays as it downloads.
+- **Same timeline as the viewer.** The story timeline moved from the viewer into `core/timeline.ts`, so the viewer and the video lay turns out by one definition. A test plays a real `Playback` on a hand-moved clock and requires the video's exact frame at each moment.
+- **Speed.** 89–156 frames/s at 1080p, so a two- to three-minute story exports in 35–45 s, 8–18 MB.
+  - Up to four rasterizer processes, and frames identical to the one before are reused.
+  - A defect it fixed on the way: resvg loaded every system font on each construction, 150 of 155 ms a frame. Rasterizing now passes `loadSystemFonts: false`, safe because text is drawn as outlines, and scene_frame, film and check got faster with it.
+- **ffmpeg.** Found on PATH, then the Homebrew locations, because Claude Desktop starts servers without the shell's PATH. If missing, the error says how to install it.
+- **Checked by hand.** The streams with ffprobe; a frame from the cell video; a burned caption.
+- **Left out:** a light-theme video; parallel frame evaluation (the next speedup for heavy scenes).
+
+A viewer defect it found: the caption highlight splits words on whitespace while word anchors count differently, so after "—" or in "input/output" the highlight runs one word off. Fixed next.

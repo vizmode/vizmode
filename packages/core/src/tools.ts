@@ -24,6 +24,7 @@ import { beatsStamp, playbackTimes, playedBeats } from "./session.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
+import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
 
 /**
  * The session the tools work on, and a way to reopen an earlier one: a
@@ -43,13 +44,16 @@ export interface ToolOptions {
   appResource?: string;
   /**
    * Writes the story as a file the user can keep and share, when the
-   * host can: a standalone web page, at `path` or a place of the host's
-   * choosing. Rejects with a message for the model when it cannot.
+   * host can: a standalone web page or a video, at `path` or a place of
+   * the host's choosing. A video takes `video`'s options, and reports
+   * its progress there. Rejects with a message for the model when it
+   * cannot.
    */
   exportStory?(
     session: Session,
-    format: "html",
+    format: "html" | "video",
     path?: string,
+    video?: VideoRequest,
   ): Promise<ExportedStory>;
 }
 
@@ -59,6 +63,8 @@ export interface ExportedStory {
   readonly bytes: number;
   /** Where the user can also download it, while the host serves it. */
   readonly url?: string;
+  /** For a video, what is in it. */
+  readonly video?: VideoFile;
 }
 
 /** A beat as Claude sends it. The shape is checked in full by the session. */
@@ -496,30 +502,36 @@ export function registerTools(
     {
       title: "VizMode: export the story",
       description:
-        'Save the whole story as a file the user can keep and share. "html" writes one standalone web page that plays it with its voice, captions, chapters and interactive controls, and needs no server: it opens from disk or from any static host. Use it when the user asks to export, save, download or share the story. The page takes its title and description from the story, so name it first ("story": {"title", "description"} on a beat).',
+        'Save the whole story as a file the user can keep and share. "html" writes one standalone web page that plays it with its voice, captions, chapters and interactive controls, and needs no server: it opens from disk or from any static host. "video" writes an MP4 of every turn played in sequence, as the viewer plays it, narrated and captioned; it takes about a minute for a few minutes of story. Use it when the user asks to export, save, download or share the story. Both take their title from the story, so name it first ("story": {"title", "description"} on a beat).',
       inputSchema: z.object({
         format: z
           .enum(["html", "video"])
-          .describe('"html" for a standalone web page.'),
+          .describe('"html" for a standalone web page, "video" for an MP4.'),
         path: z
           .string()
           .optional()
           .describe(
             "Where to write it: an absolute path to a new file. Defaults to a new temporary folder.",
           ),
+        width: z
+          .number()
+          .optional()
+          .describe(
+            "video: the width in pixels, 1920 by default; the height follows the 16:9 frame.",
+          ),
+        fps: z
+          .number()
+          .optional()
+          .describe("video: frames a second, 30 by default."),
+        captions: z
+          .enum(["soft", "burn", "off"])
+          .optional()
+          .describe(
+            'video: "soft" (default) adds a captions track the player can turn on; "burn" draws them into the picture as the viewer does; "off" leaves them out.',
+          ),
       }),
     },
-    async ({ format, path }) => {
-      if (format === "video") {
-        return {
-          isError: true,
-          content: [
-            text(
-              'exporting a video is not available yet; "html" exports the story as a standalone web page',
-            ),
-          ],
-        };
-      }
+    async ({ format, path, width, fps, captions }, ctx) => {
       const s = sessions.current;
       if (options.exportStory === undefined) {
         return {
@@ -527,8 +539,40 @@ export function registerTools(
           content: [text("this VizMode host cannot export a story")],
         };
       }
+      // A video takes a while; a client that asked for progress hears
+      // of it a second of video at a time.
+      const token = ctx.mcpReq._meta?.progressToken;
+      const progress =
+        token === undefined
+          ? undefined
+          : (p: VideoProgress) => {
+              void ctx.mcpReq
+                .notify({
+                  method: "notifications/progress",
+                  params: {
+                    progressToken: token,
+                    progress: p.done,
+                    total: p.total,
+                    message: p.message,
+                  },
+                })
+                .catch(() => undefined);
+            };
       try {
-        const out = await options.exportStory(s, format, path);
+        const out = await options.exportStory(
+          s,
+          format,
+          path,
+          format === "video"
+            ? {
+                ...(width === undefined ? {} : { width }),
+                ...(fps === undefined ? {} : { fps }),
+                ...(captions === undefined ? {} : { captions }),
+                ...(progress === undefined ? {} : { progress }),
+                signal: ctx.mcpReq.signal,
+              }
+            : undefined,
+        );
         const name =
           s.record.title === undefined
             ? "the story, untitled,"
@@ -537,13 +581,11 @@ export function registerTools(
           out.url === undefined
             ? ""
             : ` While VizMode runs, it also downloads from ${out.url}.`;
-        return {
-          content: [
-            text(
-              `ok: wrote ${name} as a standalone web page of ${megabytes(out.bytes)} to ${out.file}. It plays with no server: the user can open it from disk or put it on any static host.${also}`,
-            ),
-          ],
-        };
+        const what =
+          out.video === undefined
+            ? `as a standalone web page of ${megabytes(out.bytes)} to ${out.file}. It plays with no server: the user can open it from disk or put it on any static host.`
+            : `as a video to ${out.file}: ${describeVideo(out.video)}.`;
+        return { content: [text(`ok: wrote ${name} ${what}${also}`)] };
       } catch (err) {
         return { isError: true, content: [text(messageOf(err))] };
       }
@@ -598,6 +640,25 @@ export function registerTools(
       };
     },
   );
+}
+
+/** What is in a video, as an export's result tells it. */
+function describeVideo(v: VideoFile): string {
+  const s = Math.round(v.duration);
+  const length = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const narration =
+    v.voiced === 0
+      ? "silent, since no line has narration audio (no speech service), so the captions carry the words"
+      : v.voiced < v.lines
+        ? `narrated, but ${v.lines - v.voiced} of ${v.lines} lines have no audio and are silent`
+        : "narrated";
+  const captions =
+    v.captions === "soft"
+      ? "captions as a track the player can turn on"
+      : v.captions === "burn"
+        ? "captions drawn into the picture"
+        : "no captions";
+  return `${length}, ${v.width}×${v.height} at ${v.fps} fps, ${megabytes(v.bytes)}, ${narration}, ${captions}`;
 }
 
 function megabytes(bytes: number): string {
