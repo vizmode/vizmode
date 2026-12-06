@@ -3,9 +3,10 @@
  * and the viewer's page and API, for whoever signed in. Everything
  * stateful is a Durable Object's; this decides which, and whose.
  *
- *   POST /mcp                         MCP, with a bearer token for /mcp
- *   GET  /.well-known/oauth-protected-resource/mcp   RFC 9728 metadata
- *   GET  /                            the signed-in person's latest explainer
+ *   POST /                            MCP, with a bearer token for this origin
+ *   GET  /.well-known/oauth-protected-resource   RFC 9728 metadata
+ *   GET  /                            a browser: the person's latest explainer
+ *   *    /mcp                         308 to /, where MCP was until it moved
  *   GET  /s/:id                       a viewer page, if the explainer is theirs
  *   GET  /api/sessions/:id            what a viewer loads first
  *   GET  /api/sessions/:id/live       a viewer's WebSocket, into its story
@@ -62,9 +63,12 @@ let resource:
   | undefined;
 
 /**
- * /mcp as a protected resource: its RFC 9728 metadata, the 401 that
- * points a client at it, and every token checked by vizmode-auth for
- * this resource, and no other, before the handler sees the request.
+ * The origin as a protected resource, MCP being served at its root:
+ * its RFC 9728 metadata, at the well-known path with no suffix since
+ * the resource has no path, the 401 that points a client at it, and
+ * every token checked by vizmode-auth for this resource, and no other,
+ * before the handler sees the request. The resource is written as the
+ * origin, without a trailing slash, as vizmode-auth binds tokens to it.
  */
 function resourceServer(env: Env): OAuthResourceServer<Env, GrantProps> {
   const key = `${env.VIZMODE_ORIGIN} ${env.VIZMODE_ISSUER}`;
@@ -73,7 +77,7 @@ function resourceServer(env: Env): OAuthResourceServer<Env, GrantProps> {
       key,
       server: new OAuthResourceServer<Env, GrantProps>({
         resourceMetadata: {
-          resource: `${env.VIZMODE_ORIGIN}/mcp`,
+          resource: env.VIZMODE_ORIGIN,
           authorization_servers: [env.VIZMODE_ISSUER],
           bearer_methods_supported: ["header"],
           resource_name: "VizMode",
@@ -99,14 +103,16 @@ export class VizModeService extends WorkerEntrypoint<Env> {
     const url = new URL(request.url);
     const p = url.pathname;
     try {
+      if (p === "/mcp") {
+        return moved(url);
+      }
       if (
-        p === "/mcp" ||
-        p.startsWith("/mcp/") ||
+        (p === "/" && speaksMcp(request)) ||
         p.startsWith("/.well-known/oauth-protected-resource")
       ) {
         // A browser's request carries its page's origin; refuse any but
-        // this one's, so no web page can drive /mcp with a token it
-        // came by (and DNS rebinding finds nothing to rebind).
+        // this one's, so no web page can drive MCP with a token it came
+        // by (and DNS rebinding finds nothing to rebind).
         const origin = request.headers.get("origin");
         if (origin !== null && origin !== this.env.VIZMODE_ORIGIN) {
           return new Response("Forbidden origin.", { status: 403 });
@@ -257,6 +263,53 @@ async function explainerList(
 }
 
 /**
+ * Whether a request to `/` is MCP's rather than a browser's. The root
+ * is both MCP's endpoint and the viewer's front door, and a browser
+ * asks for it only by GET (or HEAD), with no header MCP sends. So
+ * anything else is MCP's: every POST, the methods a client may use
+ * there (DELETE, an OPTIONS preflight) and those it may not, which the
+ * handler refuses as it always has; and a GET that names MCP, by
+ * accepting the event stream that a client's GET opens (Streamable
+ * HTTP requires it in the Accept header), by carrying a bearer token
+ * (the viewer signs in by cookie), or by carrying MCP's own session or
+ * protocol header.
+ */
+function speaksMcp(request: Request): boolean {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return true;
+  }
+  const h = request.headers;
+  return (
+    h.has("authorization") ||
+    h.has(SESSION_HEADER) ||
+    h.has("mcp-protocol-version") ||
+    /\btext\/event-stream\b/i.test(h.get("accept") ?? "")
+  );
+}
+
+/**
+ * Where MCP was until it moved to the root: a permanent redirect there,
+ * for a while, since a client may have been added with the old URL.
+ * 308 keeps the method and body, and a client follows it within the
+ * origin with its token: the MCP SDK does by its default redirect
+ * policy, and Claude Code 2.1.337 does on every request, GET, POST and
+ * all, without remembering it. The token it holds is for the old
+ * resource, so the root answers 401 and the client signs in again, for
+ * the new one. The body says what changed, for anyone who reads the
+ * response rather than following it.
+ */
+function moved(url: URL): Response {
+  const to = new URL(`/${url.search}`, url).toString();
+  return new Response(
+    `VizMode's MCP endpoint moved to ${url.origin}, with no /mcp; connect to it there.\n`,
+    {
+      status: 308,
+      headers: { location: to, "content-type": "text/plain; charset=utf-8" },
+    },
+  );
+}
+
+/**
  * An MCP request with a valid token: passed to the explainer it is
  * for. Which one that is, in order:
  *
@@ -287,7 +340,7 @@ async function mcp(
   if (!ctx.auth.scope.includes(SCOPE)) {
     return insufficientScope(ctx.auth, [SCOPE]);
   }
-  if (new URL(request.url).pathname !== "/mcp") {
+  if (new URL(request.url).pathname !== "/") {
     return new Response("Not found.", { status: 404 });
   }
   if (request.method !== "POST") {
@@ -352,6 +405,7 @@ async function mcp(
   console.log(
     `vizmode mcp ${message?.method ?? "?"} ${named === undefined ? "" : `named ${named} `}studio ${ref.studioId} story ${storyId}`,
   );
+  // The story's own route for MCP, inside the object; not a public path.
   const inner = new Request(new URL("/mcp", request.url), request);
   inner.headers.delete("authorization");
   inner.headers.set(CALLER_HEADER, ref.studioId);

@@ -15,7 +15,7 @@ interface Env {
 export default class Intruder extends WorkerEntrypoint<Env> {
   override async fetch(): Promise<Response> {
     try {
-      await this.env.AUTH.validateToken("http://localhost:8787/mcp", "x");
+      await this.env.AUTH.validateToken("http://localhost:8787", "x");
       return new Response("answered");
     } catch (error) {
       return new Response(`refused: ${String(error)}`, { status: 403 });

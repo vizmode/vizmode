@@ -15,7 +15,8 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { handleAuthorize } from "./authorize/authorize-routes.ts";
 import type { GrantProps } from "./authorize/authorize-routes.ts";
 import type { Env } from "./cloudflare.ts";
-import { authorizationServer, mcpResource } from "./oauth/oauth.ts";
+import { authorizationServer } from "./oauth/oauth.ts";
+import { canonicalResource } from "./oauth/oauth-resource.ts";
 import { person } from "./person/person-client.ts";
 import { signedIn } from "./signin/signin-flow.ts";
 import { handleSignin } from "./signin/signin-routes.ts";
@@ -145,14 +146,19 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
     }
   }
 
-  /** workers-oauth-provider's check, for the one resource it serves. */
+  /**
+   * workers-oauth-provider's check, for the one resource it serves. A
+   * token bound to any other, such as the `/mcp` resource of before the
+   * endpoint moved, is no token here.
+   */
   async validateToken(resource: string, token: string) {
     this.#caller();
-    if (resource !== mcpResource(this.env)) {
+    const canonical = canonicalResource(this.env, resource);
+    if (canonical === null) {
       return null;
     }
     return authorizationServer(this.env).validateToken<GrantProps>(
-      resource,
+      canonical,
       token,
       this.env,
     );

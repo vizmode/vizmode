@@ -95,4 +95,4 @@ await run("mcp", mcpDir, [
   mcpPort,
   ...vars,
 ]);
-console.log(`vizmode: MCP at ${mcpOrigin}/mcp, sign-in at ${issuer}`);
+console.log(`vizmode: MCP at ${mcpOrigin}, sign-in at ${issuer}`);

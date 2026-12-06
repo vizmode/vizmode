@@ -77,7 +77,7 @@ const service = (id: string) => id === "core:user:vizmode-mcp";
 line("loaded, nothing served", await heap(base, service));
 
 // Signed in through vizmode-auth's stand-in, as drive.ts is.
-const { client } = await connectSignedIn(new URL("/mcp", values.service), {
+const { client } = await connectSignedIn(new URL("/", values.service), {
   browser: new Browser((input, init) => fetch(input, init)),
   email: "ada@example.com",
 });

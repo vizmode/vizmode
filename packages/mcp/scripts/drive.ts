@@ -6,7 +6,7 @@
  * a film, and writes the pictures to a folder to be looked at.
  *
  * Run `pnpm dev` first, then
- *   node scripts/drive.ts [--url http://localhost:8787/mcp] [--out <dir>]
+ *   node scripts/drive.ts [--url http://localhost:8787] [--out <dir>]
  *     [--email ada@example.com]
  */
 
@@ -19,7 +19,7 @@ import { connectSignedIn } from "../test/oauth-client.ts";
 
 const { values } = parseArgs({
   options: {
-    url: { type: "string", default: "http://localhost:8787/mcp" },
+    url: { type: "string", default: "http://localhost:8787" },
     out: { type: "string" },
     email: { type: "string", default: "ada@example.com" },
   },
