@@ -99,3 +99,7 @@ The film of the dev session's b2 (`vizmode film`):
 
 - **A dependent node can jump.** An untouched node that reads a node whose marks morph (rather than blend) jumps to its end position instead of following. That is rare: blended sources carry their dependents correctly.
 - **No freeze-on-error yet.** That will live in the runtime.
+
+### Arrows stop short of what they connect (2026-12-05)
+
+The user showed a pipeline diagram whose arrows ran from `@a.right` to `@b.left`. Each arrow started on one box's border and ended with its head drawn over the other's. Arrow now takes `gap` (default 0.1), which trims both ends along the curve's direction at that end, so a bent arrow trims as cleanly as a straight one. A short arrow loses at most a quarter of its length at each end. `gap: 0` restores touching. The anchors `from` and `to` stay at the given points. This was checked by re-rendering the user's session `20261205-163109-b809` at b2.

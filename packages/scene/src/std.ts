@@ -464,21 +464,52 @@ const LineC = component({
     }),
 });
 
+/**
+ * Moves both ends of an arrow inward by `gap`, along the curve's own
+ * direction at each end, so a bent arrow trims as cleanly as a straight
+ * one. A short arrow gives up at most a quarter of its length to each end.
+ */
+function trimEnds(from: Vec, to: Vec, bend: number, gap: number): [Vec, Vec] {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const length = Math.hypot(dx, dy);
+  if (gap <= 0 || length < 1e-9) {
+    return [from, to];
+  }
+  const g = Math.min(gap, length / 4);
+  const mid: Vec = [
+    (from[0] + to[0]) / 2 - dy * bend,
+    (from[1] + to[1]) / 2 + dx * bend,
+  ];
+  const control: Vec = [
+    2 * mid[0] - (from[0] + to[0]) / 2,
+    2 * mid[1] - (from[1] + to[1]) / 2,
+  ];
+  const s = unit([control[0] - from[0], control[1] - from[1]]);
+  const e = unit([to[0] - control[0], to[1] - control[1]]);
+  return [
+    [from[0] + s[0] * g, from[1] + s[1] * g],
+    [to[0] - e[0] * g, to[1] - e[1] * g],
+  ];
+}
+
 const ArrowC = component({
   describe:
-    "An arrow between two points, optionally labeled. bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc.",
+    "An arrow between two points, optionally labeled. It stops gap short of each point, so an arrow from one box's edge to another's never touches their borders (gap: 0 to touch). bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc.",
   props: z.object({
     from: vecSchema,
     to: vecSchema,
     color: colorSchema.optional(),
     width: z.number().positive().default(0.045),
     bend: z.number().default(0),
+    gap: z.number().nonnegative().default(0.1),
     double: z.boolean().default(false),
     label: z.string().optional(),
     labelSize: z.number().positive().default(0.32),
   }),
   render: (p) => {
-    const a = arrow(p.from, p.to, {
+    const [from, to] = trimEnds(p.from, p.to, p.bend, p.gap);
+    const a = arrow(from, to, {
       key: "arrow",
       width: p.width,
       bend: p.bend,
