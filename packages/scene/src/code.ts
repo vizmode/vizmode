@@ -9,7 +9,21 @@ import { component, z } from "./component.ts";
 import type { Rendered } from "./element.ts";
 import type { Vec } from "./geometry.ts";
 
-export type Lang = "ts" | "js" | "py" | "json" | "sh" | "text";
+/** The languages Code highlights; "text" is plain. */
+export const LANGS = [
+  "ts",
+  "js",
+  "py",
+  "json",
+  "sh",
+  "c",
+  "cpp",
+  "rust",
+  "go",
+  "text",
+] as const;
+
+export type Lang = (typeof LANGS)[number];
 
 type Kind =
   | "keyword"
@@ -27,29 +41,60 @@ export interface Token {
   readonly kind: Kind;
 }
 
+const words = (s: string): ReadonlySet<string> => new Set(s.split(" "));
+
+const C_KEYWORDS =
+  "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool true false NULL nullptr alignas alignof constexpr static_assert thread_local typeof _Bool _Atomic _Noreturn _Static_assert _Thread_local _Generic";
+
 const KEYWORDS: Record<Lang, ReadonlySet<string>> = {
-  ts: new Set(
-    "abstract as async await break case catch class const continue default delete do else enum export extends false finally for from function if implements import in instanceof interface let new null of private protected public readonly return satisfies static super switch this throw true try type typeof undefined var void while yield".split(
-      " ",
-    ),
+  ts: words(
+    "abstract as async await break case catch class const continue default delete do else enum export extends false finally for from function if implements import in instanceof interface let new null of private protected public readonly return satisfies static super switch this throw true try type typeof undefined var void while yield",
   ),
-  js: new Set(
-    "as async await break case catch class const continue default delete do else export extends false finally for from function if import in instanceof let new null of return static super switch this throw true try typeof undefined var void while yield".split(
-      " ",
-    ),
+  js: words(
+    "as async await break case catch class const continue default delete do else export extends false finally for from function if import in instanceof let new null of return static super switch this throw true try typeof undefined var void while yield",
   ),
-  py: new Set(
-    "and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return self True try while with yield".split(
-      " ",
-    ),
+  py: words(
+    "and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return self True try while with yield",
   ),
-  json: new Set(["true", "false", "null"]),
-  sh: new Set(
-    "if then else elif fi for while until do done case esac function in return local export set unset echo cd".split(
-      " ",
-    ),
+  json: words("true false null"),
+  sh: words(
+    "if then else elif fi for while until do done case esac function in return local export set unset echo cd",
+  ),
+  c: words(C_KEYWORDS),
+  cpp: words(
+    `${C_KEYWORDS} and asm catch char8_t char16_t char32_t class co_await co_return co_yield concept const_cast consteval constinit decltype delete dynamic_cast explicit export final friend mutable namespace new noexcept not operator or override private protected public reinterpret_cast requires static_cast template this throw try typeid typename using virtual wchar_t xor`,
+  ),
+  rust: words(
+    "as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type union unsafe use where while",
+  ),
+  go: words(
+    "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var true false nil iota",
   ),
   text: new Set(),
+};
+
+/**
+ * Types that are lower-case words, which the rule that a capitalized
+ * name is a type would miss. C and C++ name theirs `size_t`, `pid_t`:
+ * those are found by their ending instead.
+ */
+const BUILTIN_TYPES: Partial<Record<Lang, ReadonlySet<string>>> = {
+  rust: words(
+    "i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 bool char str",
+  ),
+  go: words(
+    "bool byte complex64 complex128 error float32 float64 int int8 int16 int32 int64 rune string uint uint8 uint16 uint32 uint64 uintptr any comparable",
+  ),
+};
+
+/** What may follow a number's digits: C's 10UL and 1.5f, Rust's 1u32. */
+const NUMBER_SUFFIX: Partial<Record<Lang, string>> = {
+  ts: "n?",
+  js: "n?",
+  c: "[uUlLfF]*",
+  cpp: "[uUlLfF]*",
+  rust: "(?:_?[iuf](?:8|16|32|64|128|size))?",
+  go: "i?",
 };
 
 /** Splits source into tokens, by kind; whitespace and newlines kept. */
@@ -62,18 +107,54 @@ export function lex(source: string, lang: Lang): Token[] {
       .map((text) => ({ text, kind: "plain" }));
   }
   const hash = lang === "py" || lang === "sh";
-  const slashes = lang === "ts" || lang === "js";
+  const slashes = ["ts", "js", "c", "cpp", "rust", "go"].includes(lang);
+  const preprocessor = lang === "c" || lang === "cpp";
+  // Rust quotes strings only with double quotes: its single quote
+  // starts a char or a lifetime, told apart below. Go's backticks
+  // quote raw strings, which may span lines, also below.
+  const quotes =
+    lang === "rust"
+      ? '"'
+      : lang === "c" || lang === "cpp" || lang === "go"
+        ? `"'`
+        : "\"'`";
+  const string = new RegExp(
+    `^([${quotes}])(?:\\\\[\\s\\S]|(?!\\1)[^\\\\\\n]|(?<=\`)\\n)*\\1?`,
+  );
+  const number = new RegExp(
+    `^(?:0[xX][\\da-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d+)?)${NUMBER_SUFFIX[lang] ?? ""}`,
+  );
   const keywords = KEYWORDS[lang];
+  const types = BUILTIN_TYPES[lang];
   let i = 0;
   const push = (text: string, kind: Kind) => {
     out.push({ text, kind });
     i += text.length;
   };
+  // Whether only blanks stand between the start of the line and `i`.
+  const lineStart = () =>
+    /^[ \t]*$/.test(source.slice(source.lastIndexOf("\n", i - 1) + 1, i));
   while (i < source.length) {
     const rest = source.slice(i);
     let m: RegExpExecArray | null;
     if ((m = /^[ \t]+|^\n/.exec(rest)) !== null) {
       push(m[0], "space");
+    } else if (
+      preprocessor &&
+      rest.startsWith("#") &&
+      lineStart() &&
+      (m = /^#[ \t]*[A-Za-z]+/.exec(rest)) !== null
+    ) {
+      // A directive is a keyword; what an include names is a string,
+      // and the rest of the line lexes as code.
+      push(m[0], "keyword");
+      const header = /^([ \t]*)(<[^>\n]*>)/.exec(source.slice(i));
+      if (/include|import/.test(m[0]) && header !== null) {
+        if (header[1] !== "") {
+          push(header[1]!, "space");
+        }
+        push(header[2]!, "string");
+      }
     } else if (
       (hash && rest.startsWith("#")) ||
       (slashes && rest.startsWith("//"))
@@ -90,26 +171,56 @@ export function lex(source: string, lang: Lang): Token[] {
       const end = rest.indexOf(q, 3);
       push(end < 0 ? rest : rest.slice(0, end + 3), "string");
     } else if (
-      (m = /^(["'`])(?:\\[\s\S]|(?!\1)[^\\\n]|(?<=`)\n)*\1?/.exec(rest)) !==
-        null &&
-      /["'`]/.test(rest[0]!)
+      lang === "cpp" &&
+      (m = /^(?:u8|[uUL])?R"([^()\\\s]{0,16})\(/.exec(rest)) !== null
+    ) {
+      // A raw string runs to `)delimiter"`, newlines and quotes and all.
+      const close = `)${m[1]!}"`;
+      const end = rest.indexOf(close, m[0].length);
+      push(end < 0 ? rest : rest.slice(0, end + close.length), "string");
+    } else if (lang === "rust" && (m = /^b?r(#*)"/.exec(rest)) !== null) {
+      // A raw string runs to a quote followed by as many hashes.
+      const close = `"${m[1]!}`;
+      const end = rest.indexOf(close, m[0].length);
+      push(end < 0 ? rest : rest.slice(0, end + close.length), "string");
+    } else if (lang === "rust" && /^b?'/.test(rest)) {
+      // A char, 'a' or '\n', is a string; otherwise 'a is a lifetime.
+      m =
+        /^b?'(?:\\(?:u\{[\da-fA-F]{1,6}\}|x[\da-fA-F]{2}|[^\n])|[^\\'\n])'/.exec(
+          rest,
+        );
+      if (m !== null) {
+        push(m[0], "string");
+      } else if ((m = /^'[A-Za-z_]\w*/.exec(rest)) !== null) {
+        push(m[0], "keyword");
+      } else {
+        push(rest[0]!, "punct");
+      }
+    } else if (
+      lang === "rust" &&
+      (m = /^b"(?:\\[\s\S]|[^\\"])*"?/.exec(rest)) !== null
     ) {
       push(m[0], "string");
-    } else if (
-      (m =
-        /^(?:0x[\da-fA-F_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?n?)/.exec(
-          rest,
-        )) !== null
-    ) {
+    } else if (lang === "go" && (m = /^`[^`]*`?/.exec(rest)) !== null) {
+      push(m[0], "string");
+    } else if ((m = string.exec(rest)) !== null) {
+      push(m[0], "string");
+    } else if ((m = number.exec(rest)) !== null) {
       push(m[0], "number");
     } else if ((m = /^[A-Za-z_$][\w$]*/.exec(rest)) !== null) {
       const word = m[0];
       const after = source.slice(i + word.length);
       const kind: Kind = keywords.has(word)
         ? "keyword"
-        : /^\s*\(/.test(after) || /^\s*<[\w\s,]*>\s*\(/.test(after)
+        : /^\s*\(/.test(after) ||
+            // A generic one, its parameters lifetimes too: f<'a, T>(…).
+            /^\s*<[\w\s,']*>\s*\(/.test(after) ||
+            // A Rust macro: println!(…), vec![…].
+            (lang === "rust" && /^![([{]/.test(after))
           ? "function"
-          : /^[A-Z]/.test(word)
+          : /^[A-Z]/.test(word) ||
+              types?.has(word) === true ||
+              ((lang === "c" || lang === "cpp") && /[a-z\d]_t$/.test(word))
             ? "type"
             : "plain";
       push(word, kind);
@@ -215,10 +326,10 @@ const emphasisSchema = z
 
 export const Code = component({
   describe:
-    'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh text); common indentation is removed. Lines are numbered from "start". "show": [a, b] shows only lines a to b of a longer source; set it to scroll. "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style. Styles carry meaning: band, box, marker and underline point at code (this part, here); focus dims the rest; squiggle says the code is wrong (red an error, yellow a warning), so never squiggle correct code; strike says it is removed or obsolete. A squiggle, underline or strike on lines runs under the text of each line. Change emphasis with set, at a word, and it animates. Anchors: l12 (the end of the text of line 12), l12start, l12left and l12right (the edges of the panel at line 12), and each identifier by name (its first use). Parts, for Connectors and placement ("code.l12", "code.submit"): each line across the panel, and the first use of each identifier.',
+    'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh c cpp rust go text); common indentation is removed. Lines are numbered from "start". "show": [a, b] shows only lines a to b of a longer source; set it to scroll. "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style. Styles carry meaning: band, box, marker and underline point at code (this part, here); focus dims the rest; squiggle says the code is wrong (red an error, yellow a warning), so never squiggle correct code; strike says it is removed or obsolete. A squiggle, underline or strike on lines runs under the text of each line. Change emphasis with set, at a word, and it animates. Anchors: l12 (the end of the text of line 12), l12start, l12left and l12right (the edges of the panel at line 12), and each identifier by name (its first use). Parts, for Connectors and placement ("code.l12", "code.submit"): each line across the panel, and the first use of each identifier.',
   props: z.object({
     source: z.string(),
-    lang: z.enum(["ts", "js", "py", "json", "sh", "text"]).default("ts"),
+    lang: z.enum(LANGS).default("ts"),
     size: z.number().positive().default(0.26),
     start: z.number().int().default(1),
     numbers: z.boolean().default(true),

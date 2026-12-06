@@ -29,7 +29,7 @@ import { elementsOf } from "./element.ts";
 import type { Value } from "./expr.ts";
 import { evaluate as evalExpr, parse } from "./expr.ts";
 import type { Box as Extent, Vec } from "./geometry.ts";
-import { boxHeight, boxWidth } from "./geometry.ts";
+import { boxHeight, boxWidth, intersects } from "./geometry.ts";
 import type { Path } from "./path.ts";
 import * as P from "./path.ts";
 
@@ -273,6 +273,7 @@ export interface AxesOptions {
   /** Tick spacing in data units. Omit for no ticks. */
   readonly xStep?: number;
   readonly yStep?: number;
+  /** Plain text, or TeX wrapped in dollars: "$\\theta$". */
   readonly xLabel?: string;
   readonly yLabel?: string;
   /** Labels the ticks with their values. */
@@ -350,22 +351,12 @@ export function axes(o: AxesOptions): {
   children.push({ kind: "group", key: "ticks", children: ticks });
   if (o.xLabel !== undefined) {
     children.push(
-      math(o.xLabel, {
-        key: "xLabel",
-        size: 0.36,
-        at: vecAdd(map(x1, ay), [0.15, -0.12]),
-        valign: "top",
-      }),
+      axisLabel(o.xLabel, "xLabel", vecAdd(map(x1, ay), [0.15, -0.12])),
     );
   }
   if (o.yLabel !== undefined) {
     children.push(
-      math(o.yLabel, {
-        key: "yLabel",
-        size: 0.36,
-        at: vecAdd(map(ax, y1), [0.18, 0]),
-        valign: "top",
-      }),
+      axisLabel(o.yLabel, "yLabel", vecAdd(map(ax, y1), [0.18, 0])),
     );
   }
   const plot = (
@@ -402,6 +393,29 @@ export function axes(o: AxesOptions): {
 
 function vecAdd(a: Vec, b: Vec): Vec {
   return [a[0] + b[0], a[1] + b[1]];
+}
+
+/**
+ * TeX wrapped in dollars, as in "$\\theta$": the TeX inside, else null.
+ * An axis label is a word or two far more often than a symbol, and TeX
+ * typesets words as a run of italic variables with their spaces
+ * dropped, so labels are plain text unless they ask for math.
+ */
+function texOf(label: string): string | null {
+  const m = /^\s*\$([^$]+)\$\s*$/.exec(label);
+  return m === null ? null : m[1]!;
+}
+
+/** Whether plain text looks like TeX that was meant to be typeset. */
+function looksLikeTex(label: string): boolean {
+  return texOf(label) === null && /\\[A-Za-z]|\^/.test(label);
+}
+
+function axisLabel(label: string, key: string, at: Vec): Element {
+  const tex = texOf(label);
+  return tex === null
+    ? text(label, { key, size: 0.32, at, valign: "top" })
+    : math(tex, { key, size: 0.36, at, valign: "top" });
 }
 
 // ----- Built-in components --------------------------------------------------
@@ -606,49 +620,103 @@ const Dot = component({
   anchors: (p) => ({ dot: p.at }),
 });
 
+const boxProps = z.object({
+  label: z.string().optional(),
+  /** A smaller second line under the label, such as a source path. */
+  caption: z.string().optional(),
+  width: z.number().positive().optional(),
+  height: z.number().positive().optional(),
+  color: colorSchema.default("blue"),
+  fill: colorSchema.optional(),
+  size: z.number().positive().default(0.38),
+  pad: z.number().nonnegative().default(0.3),
+  radius: z.number().nonnegative().default(0.12),
+});
+
+/** A caption's size, as a fraction of its label's. */
+const CAPTION = 0.72;
+
+/**
+ * The least room a line of a Box's text keeps from each side before it
+ * wraps. Text that fits on one line keeps it even where it reaches into
+ * the padding, as boxes sized by hand were made to hold it.
+ */
+const WRAP_MARGIN = 0.1;
+
+/**
+ * A Box's size and its text, the label over the caption, centered
+ * together. With a width, text too long for one line wraps to fit
+ * inside the padding, so a long label takes more lines rather than
+ * running past the edges; with no height, the box grows to hold them.
+ */
+function boxLayout(
+  p: z.infer<typeof boxProps>,
+  ctx: RenderContext,
+): { w: number; h: number; texts: TextElement[] } {
+  const line = (
+    value: string | undefined,
+    opts: Omit<TextElement, "kind" | "text">,
+  ): { el: TextElement; box: Extent } | null => {
+    if (value === undefined) {
+      return null;
+    }
+    const el = text(value, { align: "center", valign: "middle", ...opts });
+    const box = ctx.measure(el);
+    if (p.width === undefined || boxWidth(box) <= p.width - 2 * WRAP_MARGIN) {
+      return { el, box };
+    }
+    const wrapped = { ...el, maxWidth: Math.max(p.size, p.width - 2 * p.pad) };
+    return { el: wrapped, box: ctx.measure(wrapped) };
+  };
+  const labelLine = line(p.label, { key: "label", size: p.size, color: "ink" });
+  const captionLine = line(p.caption, {
+    key: "caption",
+    size: p.size * CAPTION,
+    color: "gray-light",
+  });
+  const label = labelLine?.el ?? null;
+  const caption = captionLine?.el ?? null;
+  const lb = labelLine?.box ?? null;
+  const cb = captionLine?.box ?? null;
+  const lh = lb === null ? 0 : boxHeight(lb);
+  const ch = cb === null ? 0 : boxHeight(cb);
+  const gap = lb !== null && cb !== null ? p.size * 0.3 : 0;
+  const texts: TextElement[] = [];
+  // Alone, the label sits on the middle, as it always has.
+  if (label !== null) {
+    texts.push({ ...label, at: [0, (ch + gap) / 2] });
+  }
+  if (caption !== null) {
+    texts.push({ ...caption, at: [0, -(lh + gap) / 2] });
+  }
+  const none = lb === null && cb === null;
+  const w =
+    p.width ??
+    (none
+      ? 2
+      : Math.max(
+          lb === null ? 0 : boxWidth(lb),
+          cb === null ? 0 : boxWidth(cb),
+        ) +
+        2 * p.pad);
+  const h = p.height ?? (none ? 1 : lh + gap + ch + 2 * p.pad);
+  return { w, h, texts };
+}
+
 const Box = component({
   describe:
-    "A rounded box, sized to its label unless width and height are given. Anchors: in (left middle) and out (right middle).",
-  props: z.object({
-    label: z.string().optional(),
-    width: z.number().positive().optional(),
-    height: z.number().positive().optional(),
-    color: colorSchema.default("blue"),
-    fill: colorSchema.optional(),
-    size: z.number().positive().default(0.38),
-    pad: z.number().nonnegative().default(0.3),
-    radius: z.number().nonnegative().default(0.12),
-  }),
+    "A rounded box, sized to its label unless width and height are given. With a width, a long label wraps to fit it, and the box grows taller unless height is given. caption adds a smaller second line under the label, such as a source path under a module's name. Anchors: in (left middle) and out (right middle).",
+  props: boxProps,
   render: (p, ctx) => {
-    const label =
-      p.label === undefined
-        ? null
-        : text(p.label, {
-            key: "label",
-            size: p.size,
-            align: "center",
-            valign: "middle",
-            color: "ink",
-          });
-    const measured = label === null ? null : ctx.measure(label);
-    const w =
-      p.width ?? (measured === null ? 2 : boxWidth(measured) + 2 * p.pad);
-    const h =
-      p.height ?? (measured === null ? 1 : boxHeight(measured) + 2 * p.pad);
+    const { w, h, texts } = boxLayout(p, ctx);
     const fill = p.fill ?? mix(p.color, PALETTE.background!, 0.82);
     return [
       rect(w, h, { key: "box", radius: p.radius, color: p.color, fill }),
-      label,
+      ...texts,
     ];
   },
   anchors: (p, ctx) => {
-    const label =
-      p.label === undefined
-        ? null
-        : text(p.label, { size: p.size, align: "center", valign: "middle" });
-    const measured = label === null ? null : ctx.measure(label);
-    const w =
-      p.width ?? (measured === null ? 2 : boxWidth(measured) + 2 * p.pad);
+    const { w } = boxLayout(p, ctx);
     return { in: [-w / 2, 0], out: [w / 2, 0] };
   },
 });
@@ -704,11 +772,28 @@ const plotLine = z.object({
   dash: z.array(z.number().positive()).optional(),
 });
 
+/** One curve of a Plot, when it needs more than its formula. */
+const plotCurve = z.object({
+  f: z.string(),
+  color: colorSchema.optional(),
+  /** Draws it only from this x on, over the plot's own "from". */
+  from: z.number().optional(),
+  /** Draws it only up to this x, over the plot's own "to". */
+  to: z.number().optional(),
+  dash: z.array(z.number().positive()).optional(),
+  /** Text placed at the curve's visible end, in its color. */
+  label: z.string().optional(),
+});
+
+type PlotCurve = z.infer<typeof plotCurve>;
+
+const plotEntry = z.union([z.string(), plotCurve]);
+
 const Plot = component({
   describe:
-    'Axes with functions of x plotted on them, centered on 0,0. f is a formula in x and the scene\'s params, such as "lr * x^2". Curves are clipped to the x and y ranges, and from and to draw them only over part of x: to: {"$": "t"} reveals them as t animates. points (by name) and lines are given in the plot\'s own x/y, so they sit exactly on its curves; lines are clipped to the plot, points outside it are not drawn, and extend: true draws the whole line through two points (a secant or tangent). Anchors: origin, and each point by name (@plot.a).',
+    'Axes with functions of x plotted on them, centered on 0,0. f is a formula in x and the scene\'s params, such as "lr * x^2", or a list of them. Curves are clipped to the x and y ranges, and from and to draw them only over part of x: to: {"$": "t"} reveals them as t animates. An entry of f may be {"f", "color"?, "from"?, "to"?, "dash"?, "label"?} to give one curve its own color, reveal, dashes and a label at its visible end. xLabel and yLabel are plain text; wrap TeX in dollars for math: "$\\\\theta$". points (by name) and lines are given in the plot\'s own x/y, so they sit exactly on its curves; lines are clipped to the plot, points outside it are not drawn, and extend: true draws the whole line through two points (a secant or tangent). Anchors: origin, and each point by name (@plot.a).',
   props: z.object({
-    f: z.union([z.string(), z.array(z.string())]).optional(),
+    f: z.union([plotEntry, z.array(plotEntry)]).optional(),
     /** Draws every function only from this x on. */
     from: z.number().optional(),
     /** Draws every function only up to this x. */
@@ -739,7 +824,20 @@ const Plot = component({
       ...(p.xLabel === undefined ? {} : { xLabel: p.xLabel }),
       ...(p.yLabel === undefined ? {} : { yLabel: p.yLabel }),
     });
-    const fs = p.f === undefined ? [] : typeof p.f === "string" ? [p.f] : p.f;
+    const entries: PlotCurve[] = (
+      p.f === undefined ? [] : Array.isArray(p.f) ? p.f : [p.f]
+    ).map((c) => (typeof c === "string" ? { f: c } : c));
+    for (const [prop, label] of [
+      ["xLabel", p.xLabel],
+      ["yLabel", p.yLabel],
+    ] as const) {
+      if (label !== undefined && looksLikeTex(label)) {
+        ctx.warn(
+          `${prop} ${JSON.stringify(label)} looks like TeX, but labels are plain text unless wrapped in dollars; to typeset it, write ${JSON.stringify(`$${label}$`)}`,
+          prop,
+        );
+      }
+    }
     const lines = p.lines.flatMap((l, i) => {
       const seg = clipLine(l.from, l.to, l.extend, p.x, p.y);
       return seg === null
@@ -787,20 +885,26 @@ const Plot = component({
           { key: `point-${name}` },
         ),
       );
+    const curves = entries.map((c, i) => {
+      const from = c.from ?? p.from;
+      const to = c.to ?? p.to;
+      return a.plot(fn(c.f, ctx.params), {
+        key: `f${i}`,
+        ...(from === undefined ? {} : { from }),
+        ...(to === undefined ? {} : { to }),
+        ...(c.dash === undefined ? {} : { dash: c.dash }),
+        color:
+          c.color ??
+          p.colors?.[i] ??
+          (i === 0 ? p.color : ["yellow", "teal", "red", "purple"][i % 4]!),
+      });
+    });
     return [
       a.el,
-      ...fs.map((src, i) =>
-        a.plot(fn(src, ctx.params), {
-          key: `f${i}`,
-          ...(p.from === undefined ? {} : { from: p.from }),
-          ...(p.to === undefined ? {} : { to: p.to }),
-          color:
-            p.colors?.[i] ??
-            (i === 0 ? p.color : ["yellow", "teal", "red", "purple"][i % 4]!),
-        }),
-      ),
+      ...curves,
       group({ key: "lines" }, lines),
       group({ key: "points" }, points),
+      ...curveLabels(entries, curves, [a.el, ...points], lines, ctx),
     ];
   },
   anchors: (p) => {
@@ -819,6 +923,164 @@ const Plot = component({
     return out;
   },
 });
+
+const CURVE_LABEL_SIZE = 0.3;
+/** How far a curve's label stands off the curve's end. */
+const CURVE_LABEL_GAP = 0.14;
+/** The clearance a label keeps from what it must not touch. */
+const CURVE_LABEL_CLEAR = 0.05;
+
+/**
+ * Labels at the visible ends of the curves that have one, in their
+ * colors. Each goes to the first place around its curve's end that
+ * clears the axes, their labels and numbers, the points, and the labels
+ * placed before it, and among those to the one crossing the fewest
+ * curves and lines. To the right of the end comes first, as a textbook
+ * labels a curve, then above or below it, then the left, then stepped
+ * up or down on the right. A curve with nothing drawn has no label.
+ */
+function curveLabels(
+  entries: readonly PlotCurve[],
+  curves: readonly PathElement[],
+  solid: readonly Element[],
+  lines: readonly Element[],
+  ctx: RenderContext,
+): TextElement[] {
+  if (entries.every((c) => c.label === undefined)) {
+    return [];
+  }
+  const blocked: Extent[] = [];
+  const block = (el: Element) => {
+    // Each part of an untransformed group is blocked on its own, so
+    // the space between the axes stays open.
+    if (
+      el.kind === "group" &&
+      el.at === undefined &&
+      el.scale === undefined &&
+      el.rotate === undefined
+    ) {
+      el.children.forEach(block);
+    } else {
+      blocked.push(grow(ctx.measure(el), CURVE_LABEL_CLEAR));
+    }
+  };
+  solid.forEach(block);
+  const crossed: Vec[] = [...curves, ...lines].flatMap((el) =>
+    el.kind === "path" && typeof el.d !== "string" ? samplePath(el.d) : [],
+  );
+  const out: TextElement[] = [];
+  entries.forEach((entry, i) => {
+    const d = curves[i]!.d;
+    const last = typeof d === "string" ? undefined : d.at(-1)?.pts;
+    if (entry.label === undefined || last === undefined) {
+      return;
+    }
+    const end: Vec = [last.at(-2)!, last.at(-1)!];
+    const shape = text(entry.label, {
+      size: CURVE_LABEL_SIZE,
+      align: "left",
+      valign: "middle",
+    });
+    const own = ctx.measure(shape);
+    const w = boxWidth(own);
+    const h = boxHeight(own);
+    const g = CURVE_LABEL_GAP;
+    const d1 = g * 0.7;
+    type Spot = readonly [
+      Vec,
+      "left" | "center" | "right",
+      "middle" | "top" | "bottom",
+    ];
+    const spots: Spot[] = [
+      [[g, 0], "left", "middle"],
+      [[d1, d1], "left", "bottom"],
+      [[d1, -d1], "left", "top"],
+      [[0, g], "center", "bottom"],
+      [[0, -g], "center", "top"],
+      [[-d1, d1], "right", "bottom"],
+      [[-d1, -d1], "right", "top"],
+      [[-g, 0], "right", "middle"],
+      ...[1, -1, 2, -2, 3, -3].map((k): Spot => [
+        [g, k * (h + CURVE_LABEL_CLEAR)],
+        "left",
+        "middle",
+      ]),
+    ];
+    let best: { spot: Spot; box: Extent; cost: number } | undefined;
+    for (const spot of spots) {
+      const [off, align, valign] = spot;
+      const x = end[0] + off[0];
+      const y = end[1] + off[1];
+      const x0 = align === "left" ? x : align === "center" ? x - w / 2 : x - w;
+      // A middle-aligned box sits about the line's own middle, which
+      // the measured box gives.
+      const y0 =
+        valign === "middle" ? y + own.y0 : valign === "bottom" ? y : y - h;
+      const box = { x0, y0, x1: x0 + w, y1: y0 + h };
+      const hits = blocked.filter((b) => intersects(b, box)).length;
+      const crossing = crossed.filter(
+        ([px, py]) =>
+          px >= box.x0 && px <= box.x1 && py >= box.y0 && py <= box.y1,
+      ).length;
+      const cost = hits * 1000 + crossing;
+      if (best === undefined || cost < best.cost) {
+        best = { spot, box, cost };
+      }
+      if (cost === 0) {
+        break;
+      }
+    }
+    const [off, align, valign] = best!.spot;
+    blocked.push(grow(best!.box, CURVE_LABEL_CLEAR));
+    out.push(
+      text(entry.label, {
+        key: `f${i}-label`,
+        size: CURVE_LABEL_SIZE,
+        color: curves[i]!.color ?? "ink",
+        at: [end[0] + off[0], end[1] + off[1]],
+        align,
+        valign,
+      }),
+    );
+  });
+  return out;
+}
+
+function grow(b: Extent, by: number): Extent {
+  return { x0: b.x0 - by, y0: b.y0 - by, x1: b.x1 + by, y1: b.y1 + by };
+}
+
+/** Points along a path, about every tenth of a unit, to test boxes against. */
+function samplePath(path: Path): Vec[] {
+  const out: Vec[] = [];
+  for (const sub of path) {
+    const p = sub.pts;
+    out.push([p[0]!, p[1]!]);
+    for (let i = 2; i + 5 < p.length; i += 6) {
+      const x0 = p[i - 2]!;
+      const y0 = p[i - 1]!;
+      const x3 = p[i + 4]!;
+      const y3 = p[i + 5]!;
+      const n = Math.min(
+        50,
+        Math.max(1, Math.ceil(Math.hypot(x3 - x0, y3 - y0) / 0.1)),
+      );
+      for (let k = 1; k <= n; k++) {
+        const t = k / n;
+        const u = 1 - t;
+        const a = u * u * u;
+        const b = 3 * u * u * t;
+        const c = 3 * u * t * t;
+        const e = t * t * t;
+        out.push([
+          a * x0 + b * p[i]! + c * p[i + 2]! + e * x3,
+          a * y0 + b * p[i + 1]! + c * p[i + 3]! + e * y3,
+        ]);
+      }
+    }
+  }
+  return out;
+}
 
 /**
  * Clips a segment (or, with `extend`, the whole line through two points)

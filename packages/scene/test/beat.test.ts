@@ -4,6 +4,7 @@ import type { Beat } from "../src/beat.ts";
 import { BeatError, findBeatWord, foldBeat, wordsOf } from "../src/beat.ts";
 import { EMPTY_SCENE } from "../src/scene.ts";
 import type { Scene } from "../src/scene.ts";
+import { STANDARD_COMPONENTS } from "../src/std.ts";
 
 const messages = (b: Beat, from: Scene = EMPTY_SCENE) =>
   foldBeat(from, b).issues.map((i) => i.message);
@@ -210,5 +211,143 @@ void suite("beats", () => {
     const miss = messages(beat("scene_beats")).join("\n");
     assert.match(miss, /did you mean "scene_beat"/);
     assert.match(miss, /Its words: each, scene_beat, calls, session.submit/);
+  });
+
+  void test("says when a step names a node that a later step adds", () => {
+    const m = messages({
+      script: [
+        { say: "Look at the third box, then the fourth." },
+        { focus: "c", at: "third" },
+        { pulse: ["a", "d.label"], at: "fourth" },
+        { set: "c", props: { label: "C" } },
+        { remove: "c" },
+        { add: { id: "a", use: "Box" } },
+        {
+          add: [
+            { id: "c", use: "Box" },
+            { id: "d", use: "Box" },
+          ],
+        },
+      ],
+    });
+    const later =
+      'there is no node "c" yet: step 7 (add "c", "d") adds it, later in this beat. Move this step after that one';
+    assert.deepEqual(m, [
+      `step 2 (focus "c"): ${later}`,
+      'step 3 (pulse "a", "d.label"): there is no node "a" yet: step 6 (add "a") adds it, later in this beat. Move this step after that one',
+      `step 4 (set "c"): ${later}`,
+      `step 5 (remove "c"): ${later}`,
+    ]);
+    // A node no step adds is simply missing.
+    assert.deepEqual(messages({ script: [{ focus: "zz" }] }), [
+      'step 1 (focus "zz"): there is no node "zz" to focus on',
+    ]);
+  });
+
+  void test("staggers a list on a word per item, a layout arriving with the first", () => {
+    const beat: Beat = {
+      script: [
+        { say: "Dread, then the body, then home, then relief." },
+        {
+          add: [
+            { id: "dread", use: "Box" },
+            { id: "body", use: "Box" },
+            { id: "home", use: "Box" },
+            { id: "relief", use: "Box" },
+            {
+              id: "loop",
+              use: "Grid",
+              props: { items: ["dread", "body", "home", "relief"], columns: 2 },
+            },
+          ],
+          at: ["dread", "body", "home", "relief"],
+        },
+      ],
+    };
+    const f = foldBeat(EMPTY_SCENE, beat, STANDARD_COMPONENTS);
+    assert.deepEqual(f.issues, []);
+    const cue = f.cues[0]!;
+    assert.deepEqual(cue.stagger?.items, [
+      ["loop", "dread"],
+      ["body"],
+      ["home"],
+      ["relief"],
+    ]);
+    assert.deepEqual(
+      cue.stagger?.starts?.map((a) => (a.kind === "word" ? a.word : -1)),
+      [0, 3, 5, 7],
+    );
+    assert.deepEqual(cue.start, { kind: "word", line: "l1", word: 0 });
+    // Without its library nothing is a layout, so the Grid wants a word.
+    assert.match(
+      messages(beat).join("\n"),
+      /"at" lists 4 words for 5 items \("dread", "body", "home", "relief", "loop"\)/,
+    );
+  });
+
+  void test("says how many words a staggered list needs, and which take none", () => {
+    const m = foldBeat(
+      EMPTY_SCENE,
+      {
+        script: [
+          { say: "Dread, then the body, then home." },
+          {
+            add: [
+              { id: "a", use: "Box" },
+              { id: "b", use: "Box" },
+              { id: "row", use: "Row", props: { items: ["a", "b"] } },
+            ],
+            at: ["dread", "body", "home"],
+          },
+          { animate: "x", to: 1, at: ["dread", "body"] },
+          { flow: ["a", "b"], at: ["dread", "body"] },
+        ],
+      },
+      STANDARD_COMPONENTS,
+    ).issues.map((i) => i.message);
+    assert.deepEqual(m, [
+      'step 2 (add "a", "b", "row"): "at" lists 3 words for 2 items ("a", "b"); give one word per item, in the same order, or one word and "stagger": true to spread them evenly. The layout "row" takes no word: it arrives with the first item.',
+      `step 3 (animate "x"): there is no param "x"; declare it in the beat's "params" first`,
+      'step 4 (flow "a", "b"): there is no node "a" to send a flow along',
+    ]);
+    const shape = foldBeat(EMPTY_SCENE, {
+      params: { x: { value: 0 } },
+      script: [
+        { say: "Dread, then the body." },
+        {
+          add: [
+            { id: "a", use: "Box" },
+            { id: "b", use: "Box" },
+          ],
+        },
+        { animate: "x", to: 1, at: ["dread", "body"] },
+        { flow: ["a", "b"], at: ["dread", "body"] },
+      ],
+    }).issues.map((i) => i.message);
+    assert.deepEqual(shape, [
+      'step 3 (animate "x"): "at" lists words, one per item of a list of nodes, but this step has no list to go through; give one word, such as "at": "dread"',
+      'step 4 (flow "a", "b"): "at" lists words, one per item of a list, but a flow already travels its list in order; give one word, such as "at": "dread", and "over" to set its pace',
+    ]);
+  });
+
+  void test("an even stagger needs two items, and goes over each in turn", () => {
+    const f = foldBeat(EMPTY_SCENE, {
+      script: [
+        { say: "Three boxes." },
+        {
+          add: [
+            { id: "a", use: "Box" },
+            { id: "b", use: "Box" },
+          ],
+          stagger: true,
+        },
+        { pulse: ["a", "b.box"], stagger: true },
+        { set: "a", props: { label: "A" }, stagger: true },
+      ],
+    });
+    assert.deepEqual(
+      f.cues.map((c) => c.stagger?.items ?? null),
+      [[["a"], ["b"]], [["a"], ["b.box"]], null],
+    );
   });
 });

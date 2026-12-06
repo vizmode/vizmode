@@ -238,3 +238,27 @@ The user authorized delegating to subagents, with the maintainer staying critica
 - **Edge-side `at`** fixes only its own axis when another relation fixes the other.
 - **Callouts.** One node labels a whole figure: labels stack outside it level with their parts, without crossing leaders. Checked by eye on the cell session: clean, textbook-like.
 - **Merge.** Callouts' imports moved to `lint.ts`, and two stale imports were dropped.
+
+### Agent H merged: authoring polish (2026-12-05)
+
+Merged `3d97f2f` from agent H:
+- per-curve Plot entries with their own color, reveal and end label;
+- plain-text axis labels, with TeX in dollars and a warning when a plain label looks like TeX;
+- Box `caption` and wrapping at a `width`;
+- stagger by a word list, one word per item;
+- Code lexers for C, C++, Rust and Go;
+- `scene_frame` saying what moment it drew;
+- an error naming the later step when a step uses a node before its add.
+
+It found and fixed three defects:
+- `"stagger": true` was parsed and taught but never played.
+- An emphasis step (focus, pulse) overwrote a node's entrance progress while it arrived.
+- The overflow lint missed text wrapping to more lines than its shape's height.
+
+Its regression replay is worth repeating for future agents. It checked every committed beat of all 17 sessions on disk with the old and the new code. Errors and warnings were identical, except one overflow warning that wrapping now cures.
+
+Conflicts on merge, both resolved by keeping both sides:
+- the motion guide's ease line (my "snap" note) against its new ONE BY ONE section;
+- my snap test against its stagger test, at the same place in player.test.ts.
+
+224 unit tests and 7 e2e passed on the merged tree. In t8 b2, "day one" writes on garbled for one frame at its final end while the dashed curve draws on; that's queued.

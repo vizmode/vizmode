@@ -457,4 +457,44 @@ void suite("clocks", () => {
       "already at 3 just after its word",
     );
   });
+
+  void test("a staggered list arrives item by item, laid out from the start", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          { say: "First the left box, and much later the right one." },
+          {
+            add: [
+              { id: "a", use: "Box", props: { label: "a" } },
+              { id: "b", use: "Box", props: { label: "b" } },
+              { id: "row", use: "Row", props: { items: ["a", "b"] } },
+            ],
+            at: ["left", "right"],
+            style: "fade",
+          },
+          { pulse: ["a", "b"], at: ["much", "right"] },
+        ],
+      },
+    });
+    const [add] = p.schedule(0).changes;
+    const [first, second] = add!.items!;
+    assert.deepEqual(first!.names, ["row", "a"]);
+    const between = p.frame(0, (first!.end + second!.start) / 2, "alone");
+    const box = (f: typeof between, node: string) =>
+      f.marks.find((m) => m.node === node && m.key.endsWith("/box"));
+    // The first is in, at its place in the row; the second not yet.
+    const a = box(between, "a")!;
+    assert.equal(a.opacity, 1);
+    assert.equal(box(between, "b"), undefined);
+    const end = p.end(0);
+    assert.deepEqual(center(box(end, "a")!), center(a));
+    // Half way through its own item, the second is half faded in.
+    const half = p.frame(0, (second!.start + second!.end) / 2, "alone");
+    const b = box(half, "b")!;
+    assert.ok(b.opacity > 0.2 && b.opacity < 0.8, `opacity ${b.opacity}`);
+    assert.deepEqual(center(b), center(box(end, "b")!));
+  });
 });

@@ -46,4 +46,42 @@ void suite("beat shape", () => {
       ],
     );
   });
+
+  void test("at is a word, or one word per node of a list", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(
+      check([
+        { say: "Dread, then the body." },
+        {
+          add: [
+            { id: "a", use: "Dot" },
+            { id: "b", use: "Dot" },
+          ],
+          at: ["dread", "body"],
+        },
+        { pulse: ["a", "b"], at: "dread", stagger: true },
+      ]),
+      [],
+    );
+    const list =
+      'a word of the line, as a string, or for a list of nodes one word per node, such as ["dread", "body"]';
+    assert.deepEqual(
+      check([
+        { add: { id: "a", use: "Dot" }, at: [] },
+        { add: { id: "b", use: "Dot" }, at: ["dread", 2] },
+        { add: { id: "c", use: "Dot" }, at: 3, over: ["x"] },
+        { pulse: "a", stagger: "yes" },
+      ]),
+      [
+        `script[0].at: ${list}`,
+        `script[1].at: ${list}`,
+        `script[2].at: ${list}`,
+        "script[2].over: a word of the line, as a string",
+        "script[3].stagger: true, to bring a list of nodes in one after another",
+      ],
+    );
+  });
 });

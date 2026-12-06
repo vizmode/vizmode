@@ -3,6 +3,7 @@ import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import type { Component } from "../src/component.ts";
 import { component, z } from "../src/component.ts";
+import { parseColor } from "../src/color.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import { formatIssue } from "../src/mark.ts";
 import type { Frame } from "../src/mark.ts";
@@ -494,6 +495,207 @@ void suite("evaluateScene", () => {
     assert.ok(wave.mark.path.length > 2);
     near(wave.box.y0, -2.25, 1e-9);
     near(wave.box.y1, 2.25, 1e-9);
+  });
+
+  void test("a Plot's curves each take their own color, reveal, dashes and label", () => {
+    const f = run(
+      scene(
+        [
+          {
+            id: "p",
+            use: "Plot",
+            props: {
+              x: [0, 4],
+              y: [0, 2],
+              from: 1,
+              colors: ["teal", "orange", "red"],
+              f: [
+                "x / 4",
+                { f: "x / 2", to: { $: "home" }, label: "stays home" },
+                {
+                  f: "1",
+                  color: "gray",
+                  from: 0,
+                  dash: [0.1, 0.1],
+                  label: "day one",
+                },
+                { f: "x / 3", to: { $: "goes" }, label: "goes in" },
+              ],
+            },
+          },
+        ],
+        { params: { home: { value: 2 }, goes: { value: 0 } } },
+      ),
+    );
+    assert.deepEqual(errors(f), []);
+    const curve = (k: string) => f.marks.find((m) => m.key === `p/${k}`);
+    const box = (k: string) =>
+      transformBox(curve(k)!.matrix, pathBounds(curve(k)!.path));
+    // The plot's "from" holds unless a curve gives its own; "to" reads
+    // a param per curve.
+    near(box("f0").x0, 1 * 1.75 - 3.5);
+    near(box("f1").x0, 1 * 1.75 - 3.5);
+    near(box("f1").x1, 2 * 1.75 - 3.5);
+    near(box("f2").x0, -3.5);
+    // An entry's color wins over "colors", which wins over the default.
+    assert.deepEqual(curve("f0")!.stroke, parseColor("teal"));
+    assert.deepEqual(curve("f1")!.stroke, parseColor("orange"));
+    assert.deepEqual(curve("f2")!.stroke, parseColor("gray"));
+    assert.deepEqual(curve("f2")!.dash, [0.1, 0.1]);
+    assert.equal(curve("f1")!.dash, null);
+    // Labels sit at the visible ends, in their curves' colors; a curve
+    // with nothing drawn yet has none.
+    const label = (k: string) =>
+      f.marks.filter((m) => m.key.startsWith(`p/${k}-label/`));
+    assert.equal(label("f3").length, 0);
+    const home = label("f1");
+    assert.ok(home.length > 0);
+    assert.deepEqual(home[0]!.fill, curve("f1")!.stroke);
+    const textBox = (ms: typeof home) =>
+      ms
+        .map((m) => transformBox(m.matrix, pathBounds(m.path)))
+        .reduce((a, b) => ({
+          x0: Math.min(a.x0, b.x0),
+          y0: Math.min(a.y0, b.y0),
+          x1: Math.max(a.x1, b.x1),
+          y1: Math.max(a.y1, b.y1),
+        }));
+    const end = { x: box("f1").x1, y: box("f1").y1 };
+    const hb = textBox(home);
+    assert.ok(
+      hb.x0 >= end.x - 0.05 && hb.x0 < end.x + 0.4,
+      `"stays home" starts just right of its curve's end (${hb.x0} vs ${end.x})`,
+    );
+    assert.ok(hb.y0 < end.y + 0.3 && hb.y1 > end.y - 0.3);
+    // "day one" runs to the right edge, and its label stands beyond it,
+    // clear of the other label.
+    const db = textBox(label("f2"));
+    assert.ok(db.x0 > box("f2").x1 - 0.05);
+    assert.ok(db.x1 < hb.x0 || db.x0 > hb.x1 || db.y1 < hb.y0 || db.y0 > hb.y1);
+  });
+
+  void test("a curve's label keeps clear of the axes and the labels before it", () => {
+    // Two curves end at the same point, on the x axis: neither label
+    // may cross the axis or the other.
+    const f = run(
+      scene([
+        {
+          id: "p",
+          use: "Plot",
+          props: {
+            x: [0, 4],
+            y: [0, 2],
+            xLabel: "time",
+            f: [
+              { f: "2 - x / 2", label: "first" },
+              { f: "(4 - x) / 2", label: "second" },
+            ],
+          },
+        },
+      ]),
+    );
+    const boxOf = (prefix: string) =>
+      f.marks
+        .filter((m) => m.key.startsWith(prefix))
+        .map((m) => transformBox(m.matrix, pathBounds(m.path)))
+        .reduce((a, b) => ({
+          x0: Math.min(a.x0, b.x0),
+          y0: Math.min(a.y0, b.y0),
+          x1: Math.max(a.x1, b.x1),
+          y1: Math.max(a.y1, b.y1),
+        }));
+    const first = boxOf("p/f0-label/");
+    const second = boxOf("p/f1-label/");
+    const xAxis = boxOf("p/axes/xAxis/");
+    const time = boxOf("p/axes/xLabel/");
+    const apart = (a: typeof first, b: typeof first) =>
+      a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0;
+    assert.ok(apart(first, second), "the labels do not overlap");
+    for (const l of [first, second]) {
+      assert.ok(apart(l, xAxis), "a label does not cross the x axis");
+      assert.ok(apart(l, time), "nor the axis's own label");
+    }
+  });
+
+  void test("axis labels are plain text, and TeX in dollars", () => {
+    const f = run(
+      scene([
+        {
+          id: "p",
+          use: "Plot",
+          props: { xLabel: "that morning", yLabel: "$\\theta$" },
+        },
+        { id: "q", use: "Plot", props: { yLabel: "\\theta" } },
+      ]),
+    );
+    const glyphs = (key: string) =>
+      f.marks.filter((m) => m.key.startsWith(key)).map((m) => m.glyph);
+    // Plain text keeps its space: two words, eleven letters.
+    assert.equal(glyphs("p/axes/xLabel/").length, 11);
+    const words = f.marks
+      .filter((m) => m.key.startsWith("p/axes/xLabel/"))
+      .map((m) => transformBox(m.matrix, pathBounds(m.path)));
+    const gaps = words.slice(1).map((b, i) => b.x0 - words[i]!.x1);
+    assert.ok(Math.max(...gaps) > 0.06, "a space between the words");
+    // TeX typesets: \theta is one glyph.
+    assert.equal(glyphs("p/axes/yLabel").length, 1);
+    // TeX without dollars is drawn as written, with a warning saying so.
+    const warnings = f.issues.map(formatIssue).join("\n");
+    assert.match(
+      warnings,
+      /node "q": prop "yLabel": yLabel "\\\\theta" looks like TeX, but labels are plain text unless wrapped in dollars; to typeset it, write "\$\\\\theta\$"/,
+    );
+    assert.doesNotMatch(warnings, /node "p": prop/);
+  });
+
+  void test("a Box wraps a long label to its width and grows to hold it, with a caption under it", () => {
+    const f = run(
+      scene([
+        {
+          id: "one",
+          use: "Box",
+          props: { label: "scheduler", width: 3 },
+          place: { center: [-4, 0] },
+        },
+        {
+          id: "wrapped",
+          use: "Box",
+          props: { label: "virtual filesystem and the page cache", width: 3 },
+          place: { center: [0, 0] },
+        },
+        {
+          id: "captioned",
+          use: "Box",
+          props: { label: "scheduler", caption: "kernel/sched/", width: 3 },
+          place: { center: [4, 0] },
+        },
+      ]),
+    );
+    assert.deepEqual(
+      f.issues.map(formatIssue),
+      [],
+      "nothing runs past an edge",
+    );
+    const height = (id: string) => boxHeight(f.nodes.get(id)!.box);
+    assert.ok(height("wrapped") > height("one") * 1.6, "wrapped is taller");
+    assert.ok(height("captioned") > height("one"), "a caption adds a line");
+    const textBox = (prefix: string) =>
+      f.marks
+        .filter((m) => m.key.startsWith(prefix))
+        .map((m) => transformBox(m.matrix, pathBounds(m.path)))
+        .reduce((a, b) => ({
+          x0: Math.min(a.x0, b.x0),
+          y0: Math.min(a.y0, b.y0),
+          x1: Math.max(a.x1, b.x1),
+          y1: Math.max(a.y1, b.y1),
+        }));
+    const label = textBox("captioned/label/");
+    const caption = textBox("captioned/caption/");
+    assert.ok(caption.y1 < label.y0, "the caption sits under the label");
+    assert.ok(boxHeight(caption) < boxHeight(label), "and is smaller than it");
+    // Label and caption are centered in the box together.
+    const box = f.nodes.get("captioned")!.box;
+    near((label.y1 + caption.y0) / 2 - (box.y0 + box.y1) / 2, 0, 0.12);
   });
 
   void test("a point outside a Plot's ranges is not drawn, and does not move the plot", () => {
