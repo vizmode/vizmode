@@ -8,6 +8,7 @@
  *   GET  /authorize, POST /authorize                sign-in gate and consent
  *   GET  /signin…, POST /signout                    our own sign-in
  *   /standin/…                                      the local stand-in provider
+ *   any request to www.<issuer host>                 301 to the issuer, same path
  */
 
 import { WorkerEntrypoint } from "cloudflare:workers";
@@ -29,11 +30,40 @@ import {
 import { limited, limitedOAuth } from "./util/limits.ts";
 import { guardNetwork } from "./util/net.ts";
 
+/**
+ * A request to the issuer's www host, sent to the same path and query
+ * on the issuer, before this Worker reads anything of it. Production
+ * routes all of www.vizmode.ai here (wrangler.jsonc), so the redirect
+ * is deployed and tested with the rest, and needs no rule set by hand
+ * in the dashboard. Permanent, and 308 for any method but GET and
+ * HEAD, so a form posted to www is posted again to the apex.
+ */
+function toApex(env: Env, request: Request, url: URL): Response | undefined {
+  let issuer: URL;
+  try {
+    issuer = new URL(env.VIZMODE_ISSUER);
+  } catch {
+    return undefined;
+  }
+  if (url.host !== `www.${issuer.host}`) {
+    return undefined;
+  }
+  const read = request.method === "GET" || request.method === "HEAD";
+  return new Response(null, {
+    status: read ? 301 : 308,
+    headers: { location: `${issuer.origin}${url.pathname}${url.search}` },
+  });
+}
+
 export class AuthService extends WorkerEntrypoint<Env> {
   override async fetch(request: Request): Promise<Response> {
     guardNetwork(this.env);
     const url = new URL(request.url);
     const p = url.pathname;
+    const apex = toApex(this.env, request, url);
+    if (apex !== undefined) {
+      return apex;
+    }
     try {
       if (p === "/authorize") {
         // Limited as sign-in is: each request with a new client id can

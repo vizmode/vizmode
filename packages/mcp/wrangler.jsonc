@@ -1,10 +1,12 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   // vizmode-mcp: the MCP endpoint, its explainers' and studios' Durable
-  // Objects, and the viewer, run locally with `pnpm dev`. Nothing here
-  // is deployed yet; it names bindings, never resource ids, and its one
-  // secret, ELEVENLABS_API_KEY, lives in .dev.vars (README.md). The
-  // vars are local development's; a deployment sets its own.
+  // Objects, and the viewer, run locally with `pnpm dev`. The top level
+  // is local development's; `env.production` below is what
+  // mcp.vizmode.ai runs, deployed only by scripts/deploy.ts
+  // (README.md). It names bindings, never resource ids. Its one
+  // secret, ELEVENLABS_API_KEY, lives in .dev.vars locally and in
+  // `wrangler secret` in production.
   "name": "vizmode-mcp",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-20",
@@ -76,4 +78,70 @@
     },
     { "type": "Text", "globs": ["**/*.sql", "**/*.txt"], "fallthrough": false },
   ],
+  "env": {
+    // Production, on mcp.vizmode.ai. Bindings and vars are not
+    // inherited from the top level, so each is named again here; the
+    // tests check that this list and the top level's agree
+    // (test/production.test.ts). The Worker Loader needs Workers Paid.
+    "production": {
+      // The same name as local development's, not wrangler's default
+      // "vizmode-mcp-production", so `wrangler secret put --env
+      // production` and the dashboard name one Worker.
+      "name": "vizmode-mcp",
+      "vars": {
+        "VIZMODE_ORIGIN": "https://mcp.vizmode.ai",
+        "VIZMODE_ISSUER": "https://vizmode.ai",
+      },
+      // Deploying fails while it is unset: hosted scenes speak.
+      "secrets": { "required": ["ELEVENLABS_API_KEY"] },
+      // The whole hostname, so a custom domain: the first deploy makes
+      // its DNS record and certificate.
+      "routes": [{ "pattern": "mcp.vizmode.ai", "custom_domain": true }],
+      // One origin only, the resource's: /mcp's metadata names it, and
+      // the viewer's socket and sign-in check it.
+      "workers_dev": false,
+      "preview_urls": false,
+      // vizmode-auth's production Worker has the same name as its local
+      // one (its env.production), so the binding reads the same.
+      "services": [
+        {
+          "binding": "AUTH",
+          "service": "vizmode-auth",
+          "entrypoint": "AuthRpc",
+          "props": { "caller": "vizmode-mcp" },
+        },
+      ],
+      "ratelimits": [
+        {
+          "name": "MCP_LIMIT",
+          "namespace_id": "2001",
+          "simple": { "limit": 300, "period": 60 },
+        },
+        {
+          "name": "SIGNIN_LIMIT",
+          "namespace_id": "2002",
+          "simple": { "limit": 30, "period": 60 },
+        },
+      ],
+      "worker_loaders": [{ "binding": "LOADER" }],
+      "durable_objects": {
+        "bindings": [
+          { "name": "StoryDomain", "class_name": "StoryDomain" },
+          { "name": "StudioDomain", "class_name": "StudioDomain" },
+        ],
+      },
+      // A bucket name, not an id: the first deploy creates it if the
+      // account has none by that name, and later deploys find it.
+      "r2_buckets": [{ "binding": "media", "bucket_name": "vizmode-media" }],
+      // Workers Logs, every request kept while traffic is a demo's;
+      // lower head_sampling_rate once volume makes it cost. Query
+      // strings are redacted, since /auth/callback's carries a code.
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "redact_query_string": true,
+        "logs": { "enabled": true, "invocation_logs": true },
+      },
+    },
+  },
 }

@@ -69,6 +69,9 @@ const vars = [
     `VIZMODE_ISSUER:${issuer}`,
     `VIZMODE_MCP_ORIGIN:${mcpOrigin}`,
     `VIZMODE_ORIGIN:${mcpOrigin}`,
+    // Opens vizmode-auth's stand-in sign-in, which no committed config
+    // does, so that no config wrangler could deploy carries it.
+    "VIZMODE_STANDIN:1",
   ].flatMap((v) => ["--var", v]),
   ...process.argv.slice(2),
 ];

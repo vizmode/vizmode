@@ -9,7 +9,7 @@
     "./service": "./src/service.ts"
   },
   "scripts": {
-    "dev": "node scripts/dev-vars.ts && wrangler dev",
+    "dev": "node scripts/dev-vars.ts && wrangler dev --var VIZMODE_STANDIN:1",
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json"
   },
   "dependencies": {

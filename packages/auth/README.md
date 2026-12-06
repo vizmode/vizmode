@@ -1,6 +1,6 @@
 # vizmode-auth
 
-The hosted service's authorization server, run locally. MCP clients such as Claude Code get their tokens for [vizmode-mcp](../mcp/README.md) here, and people sign in here with Google or GitHub. Its routes are all on the issuer's origin, `https://vizmode.ai` in production. Nothing here is deployed.
+The hosted service's authorization server, run locally. MCP clients such as Claude Code get their tokens for [vizmode-mcp](../mcp/README.md) here, and people sign in here with Google or GitHub. Its routes are all on the issuer's origin, `https://vizmode.ai` in production. Nothing is deployed yet; its production configuration is ready ([Production](#production)).
 
 ## Run it
 
@@ -67,7 +67,7 @@ It signs in as anyone, so it answers only when all three hold:
 - the issuer is `http` on a loopback host, which no deployed issuer can be, since the library accepts `http` only there;
 - the request itself came to a loopback host.
 
-Otherwise its routes answer 404 and sign-in does not offer it. `wrangler.jsonc` holds local development's values; a deployment sets an `https` issuer, which closes it whatever else is set.
+Otherwise its routes answer 404 and sign-in does not offer it. No committed config sets `VIZMODE_STANDIN`: `pnpm dev` and the tests pass it on their command lines, so neither a production deploy nor a mistaken plain `wrangler deploy` ships it. Production's `https` issuer closes the stand-in whatever else is set, and production routes nothing to `/standin/`.
 
 ## Tests
 
@@ -75,11 +75,32 @@ Otherwise its routes answer 404 and sign-in does not offer it. `wrangler.jsonc` 
 
 - `test/auth.test.ts`: this Worker in workerd under wrangler's test harness, as a client meets it by hand. It covers metadata, a registered client and a metadata-document client, PKCE, the resource indicator, refresh rotation, consent (forged, denied, remembered), sign-in's checks, the RPC's caller check, the stand-in's gate, rate limits, and a network guard that serves the tests' metadata document and refuses everything else.
 - `test/providers.test.ts`: Google and GitHub at the HTTP boundary, with responses recorded in the shapes their documentation gives, and where sign-in may return.
+- `test/production.test.ts`: this Worker under its production config, with `VIZMODE_STANDIN` set anyway, where the stand-in stays closed.
 - vizmode-mcp's `test/worker.test.ts`: both Workers together, signing in with the MCP SDK's own OAuth support.
+- vizmode-mcp's `test/production.test.ts`: the checks its deploy script runs on both production configs.
 
-## Before deploying
+## Production
 
-Create these, then set the secrets with `wrangler secret put <NAME>` on vizmode-auth. Committed config holds no ids or secrets; ids go in an untracked override.
+`env.production` in `wrangler.jsonc` is what runs on `https://vizmode.ai`. It is deployed with vizmode-mcp, by vizmode-mcp's deploy script, never alone; [its README](../mcp/README.md#deploy-to-production) has the procedure and the whole checklist. What this Worker needs is below.
+
+**Routes on the apex, `vizmode.ai`,** never the whole hostname, which the app (step 6) will take as its custom domain. A route outranks a custom domain on the same hostname, so these stay this Worker's beside the app:
+
+- `vizmode.ai/.well-known/oauth-authorization-server*`
+- `vizmode.ai/authorize*`
+- `vizmode.ai/oauth/*`
+- `vizmode.ai/signin*`
+- `vizmode.ai/signout*`
+- `vizmode.ai/`, this Worker's own page (who is signed in, and a way out) until the app exists. Step 6 drops this route.
+
+A route's pattern is matched against the query too, so each path that takes one ends in `*`. Every other path on the apex, `/privacy` and `/terms` among them, is the app's: until the app exists, those requests reach the empty origin of the apex's placeholder DNS record and get a Cloudflare error page. `/privacy` and `/terms` are registered with Google's consent screen (#88), so they must be served before Google reviews it.
+
+**`www.vizmode.ai/*`** is routed here too, and this Worker answers it before anything else with a redirect to the same path and query on the apex: 301, or 308 for a method other than GET and HEAD. A route rather than a Redirect Rule keeps the redirect in this config, deployed and tested with the rest (`test/production.test.ts`), with nothing set by hand in the dashboard. Step 6 may move it to the app or to a Redirect Rule.
+
+Routes need proxied DNS records, which they do not create: an `AAAA` record to `100::`, the address Cloudflare keeps for hosts with no origin, for each of `vizmode.ai` and `www.vizmode.ai`.
+
+**Vars:** `VIZMODE_ISSUER=https://vizmode.ai` and `VIZMODE_MCP_ORIGIN=https://mcp.vizmode.ai`.
+
+**Bindings,** with no ids: the first deploy creates the KV namespace `vizmode-auth-oauth-kv` for `OAUTH_KV` and the `PersonDomain` Durable Object, and later deploys keep them.
 
 **A Google OAuth client** (Google Cloud console, APIs & Services):
 
@@ -96,16 +117,15 @@ Create these, then set the secrets with `wrangler secret put <NAME>` on vizmode-
 
 An OAuth app has one callback URL, so trying GitHub locally needs a second app, with `http://localhost:8788/signin/github/callback`.
 
-**Two keys**, each `openssl rand -base64 32`: `VIZMODE_AUTH_KEY` and `VIZMODE_CONSENT_SECRET`.
+**Secrets.** Deploying fails while any of these six is unset (`secrets.required`). Set each in this directory:
 
-**A KV namespace** for `OAUTH_KV`.
+```sh
+pnpm exec wrangler secret put VIZMODE_AUTH_KEY --env production        # openssl rand -base64 32
+pnpm exec wrangler secret put VIZMODE_CONSENT_SECRET --env production  # openssl rand -base64 32
+pnpm exec wrangler secret put GOOGLE_CLIENT_ID --env production
+pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET --env production
+pnpm exec wrangler secret put GITHUB_CLIENT_ID --env production
+pnpm exec wrangler secret put GITHUB_CLIENT_SECRET --env production
+```
 
-**Production vars:**
-
-- vizmode-auth: `VIZMODE_ISSUER=https://vizmode.ai`, `VIZMODE_MCP_ORIGIN=https://mcp.vizmode.ai`, and no `VIZMODE_STANDIN`.
-- vizmode-mcp: `VIZMODE_ORIGIN=https://mcp.vizmode.ai` and `VIZMODE_ISSUER=https://vizmode.ai`.
-
-**Routes:**
-
-- vizmode-mcp on `mcp.vizmode.ai`.
-- vizmode-auth on `vizmode.ai` for `/.well-known/oauth-authorization-server`, `/authorize`, `/oauth/*`, `/signin*` and `/signout`. The app takes the rest of the host once it exists.
+Production's two keys are new ones, not those in `.dev.vars`. Before the first deploy the Worker does not exist, and the first `secret put` asks to create it as an empty Worker that answers nothing: say yes. Never set `VIZMODE_STANDIN`; the deploy script refuses a Worker that has it.

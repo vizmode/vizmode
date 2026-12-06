@@ -60,7 +60,8 @@ export async function stack(
       },
       {
         configPath: authConfig,
-        vars: { VIZMODE_NO_NETWORK: "1", ...o.authVars },
+        // The stand-in, opened as `pnpm dev` opens it: no config does.
+        vars: { VIZMODE_NO_NETWORK: "1", VIZMODE_STANDIN: "1", ...o.authVars },
         // Fresh keys, and no Google or GitHub, whatever .dev.vars holds.
         secrets: {
           VIZMODE_AUTH_KEY: randomBytes(32).toString("base64"),

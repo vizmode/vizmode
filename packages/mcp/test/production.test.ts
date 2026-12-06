@@ -1,0 +1,164 @@
+/**
+ * The production configs of both Workers, through the checks
+ * scripts/deploy.ts runs before it deploys (scripts/production.ts):
+ * they pass as committed, and each kind of mistake they exist for is
+ * caught. vizmode-auth's own production test runs its Worker under the
+ * production config, to show the stand-in stays closed there.
+ */
+
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import type { Pair } from "../scripts/production.ts";
+import {
+  AUTH_PATHS,
+  problems,
+  readAll,
+  routeMatches,
+} from "../scripts/production.ts";
+
+/** Both configs, a fresh copy each time, for a test to spoil. */
+function configs(): Record<string, Pair> {
+  return structuredClone(readAll());
+}
+
+void suite("production config", () => {
+  void test("passes every check as committed", () => {
+    assert.deepEqual(problems(configs()), []);
+  });
+
+  void test("keeps both Workers' names, which the service binding and secrets use", () => {
+    const all = configs();
+    assert.equal(all["vizmode-auth"]!.production.name, "vizmode-auth");
+    assert.equal(all["vizmode-mcp"]!.production.name, "vizmode-mcp");
+  });
+
+  void test("cannot set VIZMODE_STANDIN, as a var or a required secret", () => {
+    const asVar = configs();
+    (asVar["vizmode-auth"]!.production.vars as Record<string, string>)[
+      "VIZMODE_STANDIN"
+    ] = "1";
+    assert.ok(
+      problems(asVar).some((p) => p.includes("VIZMODE_STANDIN")),
+      "a production var",
+    );
+    const asSecret = configs();
+    asSecret["vizmode-auth"]!.production.secrets = {
+      required: ["VIZMODE_STANDIN"],
+    };
+    assert.ok(
+      problems(asSecret).some((p) => p.includes("VIZMODE_STANDIN")),
+      "a required secret",
+    );
+    const atTop = configs();
+    (atTop["vizmode-auth"]!.local.vars as Record<string, string>)[
+      "VIZMODE_STANDIN"
+    ] = "1";
+    assert.ok(
+      problems(atTop).some((p) => p.includes("top level")),
+      "the top level, which a plain `wrangler deploy` would ship",
+    );
+  });
+
+  void test("refuses an issuer or origin that is not https, or that the Workers disagree on", () => {
+    const http = configs();
+    (http["vizmode-auth"]!.production.vars as Record<string, string>)[
+      "VIZMODE_ISSUER"
+    ] = "http://localhost:8788";
+    assert.ok(problems(http).some((p) => p.includes("https origin")));
+    const apart = configs();
+    (apart["vizmode-mcp"]!.production.vars as Record<string, string>)[
+      "VIZMODE_ORIGIN"
+    ] = "https://elsewhere.vizmode.ai";
+    assert.ok(problems(apart).some((p) => p.includes("differ")));
+  });
+
+  void test("finds a binding local development has and production lacks", () => {
+    const all = configs();
+    all["vizmode-mcp"]!.production.worker_loaders = [];
+    assert.ok(
+      problems(all).some((p) =>
+        p.includes("vizmode-mcp (env.production): lacks loader:LOADER"),
+      ),
+    );
+  });
+
+  void test("refuses resource ids and workers.dev", () => {
+    const all = configs();
+    all["vizmode-auth"]!.production.kv_namespaces = [
+      { binding: "OAUTH_KV", id: "0123456789abcdef" },
+    ];
+    all["vizmode-mcp"]!.production.workers_dev = true;
+    const found = problems(all);
+    assert.ok(found.some((p) => p.includes("names an id")));
+    assert.ok(found.some((p) => p.includes("workers_dev")));
+  });
+
+  void test("refuses auth routes that miss a path, or reach the stand-in", () => {
+    const missing = configs();
+    missing["vizmode-auth"]!.production.routes = [
+      { pattern: "vizmode.ai/authorize", zone_name: "vizmode.ai" },
+    ];
+    assert.ok(
+      problems(missing).some((p) => p.includes("no route reaches /authorize?")),
+      "a query needs the trailing *",
+    );
+    const all = configs();
+    all["vizmode-auth"]!.production.routes = [
+      { pattern: "vizmode.ai/*", zone_name: "vizmode.ai" },
+    ];
+    const found = problems(all);
+    assert.ok(found.some((p) => p.includes("reaches /standin/")));
+    assert.ok(
+      found.some((p) => p.includes("reaches /privacy")),
+      "the whole apex takes the app's pages",
+    );
+  });
+
+  void test("requires www to reach vizmode-auth, which sends it to the apex", () => {
+    const all = configs();
+    all["vizmode-auth"]!.production.routes = (
+      all["vizmode-auth"]!.production.routes ?? []
+    ).filter((r) => typeof r === "string" || !r.pattern.startsWith("www."));
+    assert.ok(problems(all).some((p) => p.includes("www.vizmode.ai")));
+  });
+});
+
+void suite("route matching", () => {
+  const route = (pattern: string, customDomain = false) => ({
+    pattern,
+    customDomain,
+  });
+
+  void test("matches the query too, so only a trailing * takes one", () => {
+    assert.ok(routeMatches(route("vizmode.ai/signout*"), "vizmode.ai/signout"));
+    assert.ok(
+      routeMatches(route("vizmode.ai/authorize*"), "vizmode.ai/authorize?a=b"),
+    );
+    assert.ok(!routeMatches(route("vizmode.ai/"), "vizmode.ai/?a=b"));
+    assert.ok(!routeMatches(route("vizmode.ai/"), "vizmode.ai/standin/token"));
+    assert.ok(
+      !routeMatches(route("vizmode.ai/oauth/*"), "vizmode.ai/oauthx/token"),
+    );
+  });
+
+  void test("a custom domain takes its whole host and no other", () => {
+    assert.ok(
+      routeMatches(route("mcp.vizmode.ai", true), "mcp.vizmode.ai/s/x?y"),
+    );
+    assert.ok(!routeMatches(route("mcp.vizmode.ai", true), "vizmode.ai/mcp"));
+  });
+
+  void test("the committed auth routes reach every path vizmode-auth serves", () => {
+    const routes = readAll()["vizmode-auth"]!.production.routes ?? [];
+    for (const path of AUTH_PATHS) {
+      assert.ok(
+        routes.some(
+          (r) =>
+            typeof r !== "string" &&
+            routeMatches(route(r.pattern), `vizmode.ai${path}`),
+        ),
+        path,
+      );
+    }
+  });
+});

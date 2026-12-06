@@ -1,0 +1,312 @@
+/**
+ * The production configuration of both Workers, as wrangler resolves
+ * each one's `env.production`, and the checks it must pass before
+ * scripts/deploy.ts deploys it. test/production.test.ts runs the same
+ * checks, so a change that breaks one fails the tests first.
+ *
+ * The checks are what review alone would miss: a binding added at the
+ * top level for local development and forgotten in production (which
+ * wrangler does not inherit), the two Workers disagreeing about each
+ * other's origins, an id or a workers.dev address slipping in, and
+ * anything that could open the stand-in sign-in.
+ */
+
+import { fileURLToPath } from "node:url";
+import type { Unstable_Config } from "wrangler";
+import { unstable_readConfig } from "wrangler";
+
+export type Config = Unstable_Config;
+
+/** The environment every production command names. */
+export const ENV = "production";
+
+/** A Worker this procedure deploys, in the order it deploys them. */
+export interface Worker {
+  readonly name: string;
+  /** Its package's directory, where its wrangler.jsonc is. */
+  readonly dir: string;
+}
+
+/** vizmode-auth before vizmode-mcp, whose service binding names it. */
+export const WORKERS: readonly Worker[] = [
+  {
+    name: "vizmode-auth",
+    dir: fileURLToPath(new URL("../../auth/", import.meta.url)),
+  },
+  { name: "vizmode-mcp", dir: fileURLToPath(new URL("../", import.meta.url)) },
+];
+
+/** A Worker's config, as `wrangler --env <env>` would read it. */
+export function readConfig(
+  dir: string,
+  env?: string,
+  file = "wrangler.jsonc",
+): Config {
+  return unstable_readConfig(
+    { config: `${dir}${file}`, ...(env === undefined ? {} : { env }) },
+    { hideWarnings: true },
+  );
+}
+
+/** Both Workers' local and production configs. */
+export function readAll(file?: string): Record<string, Pair> {
+  return Object.fromEntries(
+    WORKERS.map((w) => [
+      w.name,
+      {
+        local: readConfig(w.dir, undefined, file),
+        production: readConfig(w.dir, ENV, file),
+      },
+    ]),
+  );
+}
+
+export interface Pair {
+  readonly local: Config;
+  readonly production: Config;
+}
+
+/** The binding names of each kind a config declares, as one sorted list. */
+export function bindingNames(c: Config): string[] {
+  return [
+    ...c.kv_namespaces.map((b) => `kv:${b.binding}`),
+    ...c.r2_buckets.map((b) => `r2:${b.binding}`),
+    ...c.durable_objects.bindings.map((b) => `do:${b.name}=${b.class_name}`),
+    ...(c.services ?? []).map(
+      (b) => `service:${b.binding}=${b.service}#${b.entrypoint ?? ""}`,
+    ),
+    ...c.ratelimits.map(
+      (b) =>
+        `ratelimit:${b.name}=${b.namespace_id}:${b.simple.limit}/${b.simple.period}`,
+    ),
+    ...c.worker_loaders.map((b) => `loader:${b.binding}`),
+    ...Object.keys(c.vars).map((v) => `var:${v}`),
+    ...(c.assets?.binding === undefined ? [] : [`assets:${c.assets.binding}`]),
+  ].sort();
+}
+
+/** A route's pattern, and whether it is a custom domain. */
+export function routesOf(
+  c: Config,
+): { pattern: string; customDomain: boolean }[] {
+  return (c.routes ?? []).map((r) =>
+    typeof r === "string"
+      ? { pattern: r, customDomain: false }
+      : {
+          pattern: r.pattern,
+          customDomain: "custom_domain" in r && r.custom_domain,
+        },
+  );
+}
+
+/**
+ * Requests vizmode-auth must receive on the issuer's host (its
+ * service.ts), each with the query it is sent with, since a route's
+ * pattern is matched against the query too.
+ */
+export const AUTH_PATHS = [
+  "/.well-known/oauth-authorization-server",
+  "/authorize?response_type=code&client_id=x",
+  "/oauth/token",
+  "/oauth/register",
+  "/signin?return_to=x",
+  "/signin/google?return_to=x",
+  "/signin/google/callback?code=x&state=y",
+  "/signin/github/callback?code=x&state=y",
+  "/signout",
+  "/",
+];
+
+/**
+ * Paths on the issuer's host vizmode-auth must never take: the
+ * stand-in's, and the pages the app will serve there (#88 registers
+ * /privacy and /terms with Google).
+ */
+export const NOT_AUTH_PATHS = [
+  "/standin/authorize?client_id=x",
+  "/standin/token",
+  "/privacy",
+  "/terms",
+  "/s/x",
+  "/?ref=x",
+];
+
+/**
+ * Whether a route takes a request, by Cloudflare's rules: the pattern
+ * is matched against the host, path and query, and `*` matches any
+ * run of characters. A custom domain takes its whole host.
+ */
+export function routeMatches(
+  route: { pattern: string; customDomain: boolean },
+  hostPathQuery: string,
+): boolean {
+  if (route.customDomain) {
+    return hostPathQuery.split("/")[0] === route.pattern;
+  }
+  const glob = route.pattern
+    .split("*")
+    .map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^${glob}$`).test(hostPathQuery);
+}
+
+/** A var's value, if it is a string. */
+export function varOf(c: Config, name: string): string | undefined {
+  const v = c.vars[name];
+  return typeof v === "string" ? v : undefined;
+}
+
+/** An https origin, or undefined for anything else. */
+function httpsOrigin(value: string | undefined): URL | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.origin === value ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Everything wrong with the production configs, each as a sentence
+ * naming the Worker and the key; empty when they may be deployed.
+ */
+export function problems(all: Record<string, Pair>): string[] {
+  const out: string[] = [];
+  const auth = all["vizmode-auth"];
+  const mcp = all["vizmode-mcp"];
+  if (auth === undefined || mcp === undefined) {
+    return ["both vizmode-auth and vizmode-mcp must be read"];
+  }
+
+  for (const [name, { local, production }] of Object.entries(all)) {
+    const p = `${name} (env.${ENV})`;
+    // One name in both, so the service binding, `wrangler secret put
+    // --env production` and the dashboard all mean the same Worker.
+    if (production.name !== name) {
+      out.push(`${p}: name is "${production.name}", not "${name}"`);
+    }
+    const missing = bindingNames(local).filter(
+      (b) => !bindingNames(production).includes(b),
+    );
+    const extra = bindingNames(production).filter(
+      (b) => !bindingNames(local).includes(b),
+    );
+    for (const b of missing) {
+      out.push(`${p}: lacks ${b}, which local development has`);
+    }
+    for (const b of extra) {
+      out.push(`${p}: has ${b}, which local development lacks`);
+    }
+    for (const kv of production.kv_namespaces) {
+      if (kv.id !== undefined || kv.preview_id !== undefined) {
+        out.push(`${p}: kv_namespaces ${kv.binding} names an id`);
+      }
+    }
+    if (production.account_id !== undefined) {
+      out.push(`${p}: names an account_id`);
+    }
+    if (production.workers_dev !== false) {
+      out.push(`${p}: workers_dev must be false, one origin only`);
+    }
+    if (production.preview_urls !== false) {
+      out.push(`${p}: preview_urls must be false, one origin only`);
+    }
+    if (
+      production.observability?.enabled !== true ||
+      production.observability.logs?.enabled === false
+    ) {
+      out.push(`${p}: observability must be enabled, with logs`);
+    }
+    if (production.observability?.redact_query_string !== true) {
+      out.push(`${p}: observability.redact_query_string must be true`);
+    }
+    if (
+      production.vars["VIZMODE_STANDIN"] !== undefined ||
+      production.secrets?.required?.includes("VIZMODE_STANDIN") === true
+    ) {
+      out.push(`${p}: sets VIZMODE_STANDIN, which only local tools may`);
+    }
+    if (local.vars["VIZMODE_STANDIN"] !== undefined) {
+      out.push(
+        `${name}: the top level sets VIZMODE_STANDIN; pass it on the command line instead`,
+      );
+    }
+  }
+
+  const a = auth.production;
+  const m = mcp.production;
+  const issuer = httpsOrigin(varOf(a, "VIZMODE_ISSUER"));
+  const mcpOrigin = httpsOrigin(varOf(m, "VIZMODE_ORIGIN"));
+  if (issuer === undefined) {
+    out.push("vizmode-auth: VIZMODE_ISSUER must be an https origin");
+  }
+  if (mcpOrigin === undefined) {
+    out.push("vizmode-mcp: VIZMODE_ORIGIN must be an https origin");
+  }
+  if (varOf(a, "VIZMODE_MCP_ORIGIN") !== varOf(m, "VIZMODE_ORIGIN")) {
+    out.push(
+      "vizmode-auth's VIZMODE_MCP_ORIGIN and vizmode-mcp's VIZMODE_ORIGIN differ",
+    );
+  }
+  if (varOf(m, "VIZMODE_ISSUER") !== varOf(a, "VIZMODE_ISSUER")) {
+    out.push(
+      "vizmode-mcp's VIZMODE_ISSUER and vizmode-auth's VIZMODE_ISSUER differ",
+    );
+  }
+  // The issuer's routes are paths on its host, never the whole host,
+  // which the app takes in step 6, plus all of its www host, which
+  // vizmode-auth sends to the apex. They reach every path vizmode-auth
+  // serves to a browser or a client, and never the stand-in's or the
+  // pages the app will serve.
+  const www = issuer === undefined ? undefined : `www.${issuer.host}/*`;
+  for (const r of routesOf(a)) {
+    if (
+      issuer === undefined ||
+      r.customDomain ||
+      !(r.pattern.startsWith(`${issuer.host}/`) || r.pattern === www)
+    ) {
+      out.push(
+        `vizmode-auth: route ${r.pattern} is neither a path on the issuer nor its www host`,
+      );
+    }
+  }
+  if (issuer !== undefined) {
+    const reaches = (hostPath: string) =>
+      routesOf(a).some((r) => routeMatches(r, hostPath));
+    for (const path of AUTH_PATHS) {
+      if (!reaches(`${issuer.host}${path}`)) {
+        out.push(`vizmode-auth: no route reaches ${path}`);
+      }
+    }
+    for (const path of NOT_AUTH_PATHS) {
+      if (reaches(`${issuer.host}${path}`)) {
+        out.push(
+          `vizmode-auth: a route reaches ${path}, which is not its to serve`,
+        );
+      }
+    }
+    if (!reaches(`www.${issuer.host}/signin?return_to=x`)) {
+      out.push(`vizmode-auth: no route sends www.${issuer.host} to the apex`);
+    }
+  }
+  // vizmode-mcp is the whole of its origin's host.
+  const domains = routesOf(m);
+  if (
+    mcpOrigin === undefined ||
+    domains.length !== 1 ||
+    !domains[0]!.customDomain ||
+    domains[0]!.pattern !== mcpOrigin.host
+  ) {
+    out.push(
+      "vizmode-mcp: its one route must be a custom domain on VIZMODE_ORIGIN's host",
+    );
+  }
+  const binding = (m.services ?? []).find((s) => s.binding === "AUTH");
+  if (binding?.service !== a.name) {
+    out.push(`vizmode-mcp: AUTH must bind ${a.name}, the Worker deployed`);
+  }
+  return out;
+}

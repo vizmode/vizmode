@@ -12,6 +12,10 @@ packages/viewer/src/fonts-subset/
 # Worker secrets for wrangler dev, such as ELEVENLABS_API_KEY.
 .dev.vars
 
+# The configs scripts/deploy.ts deploys from, into which wrangler writes
+# the ids of resources it creates: account-specific, so never committed.
+wrangler.deploy.jsonc
+
 # Agents' git worktrees: their own branches, never part of this tree.
 .claude/worktrees/
 
