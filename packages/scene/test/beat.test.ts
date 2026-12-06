@@ -149,6 +149,63 @@ void suite("beats", () => {
     assert.deepEqual(f.end.nodes[0]!.props, { text: "b" });
   });
 
+  void test("adds labels by key, replaces one in place, and drops by key", () => {
+    const f = foldBeat(EMPTY_SCENE, {
+      script: [
+        { add: { id: "dev", use: "Box" } },
+        {
+          add: {
+            id: "l",
+            use: "Callouts",
+            props: {
+              labels: [
+                { to: "dev.yolk", text: "yolk" },
+                { to: "dev.embryo", text: "embryo" },
+                { to: "dev.albumen", text: "albumen" },
+              ],
+            },
+          },
+        },
+        {
+          set: "l",
+          props: {
+            labels: {
+              drop: ["albumen"],
+              add: [
+                { to: "dev.embryo", text: "chick" },
+                { to: "dev.tooth", text: "egg tooth", key: "tip" },
+              ],
+            },
+          },
+        },
+      ],
+    });
+    assert.deepEqual(f.end.nodes[1]!.props!.labels, [
+      { to: "dev.yolk", text: "yolk" },
+      { to: "dev.embryo", text: "chick" },
+      { to: "dev.tooth", text: "egg tooth", key: "tip" },
+    ]);
+  });
+
+  void test("dropping a key the list lacks names the keys it has", () => {
+    const m = messages({
+      script: [
+        { add: { id: "dev", use: "Box" } },
+        {
+          add: {
+            id: "l",
+            use: "Callouts",
+            props: { labels: [{ to: "dev.yolk", text: "yolk" }] },
+          },
+        },
+        { set: "l", props: { labels: { drop: ["yokl"] } } },
+      ],
+    });
+    assert.deepEqual(m, [
+      'step 3 (set "l"): node "l": prop "labels": "drop" names "yokl", but no item of "labels" is keyed so (did you mean "yolk"?); its keys are "yolk"',
+    ]);
+  });
+
   void test("sets a node's container, and clears it with null", () => {
     const f = foldBeat(EMPTY_SCENE, {
       script: [

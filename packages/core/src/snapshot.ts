@@ -237,7 +237,9 @@ function describeNode(node: SceneNode, frame: Frame): string {
     flags.push(`opacity ${value(node.opacity)}`);
   }
   if (node.rotate !== undefined && node.rotate !== 0) {
-    flags.push(`rotate ${num(node.rotate)}`);
+    flags.push(
+      `rotate ${typeof node.rotate === "number" ? num(node.rotate) : value(node.rotate)}`,
+    );
   }
   if (node.hidden !== undefined && node.hidden.length > 0) {
     flags.push(

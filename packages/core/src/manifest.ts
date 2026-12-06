@@ -18,7 +18,12 @@
  */
 
 import { z } from "zod";
-import type { Component, ComponentSpec, Library } from "@vizmode/scene/fold";
+import type {
+  Component,
+  ComponentSpec,
+  IndexedFamily,
+  Library,
+} from "@vizmode/scene/fold";
 import { BeatError, component } from "@vizmode/scene/fold";
 import { SIGNATURE, signature } from "./signature.ts";
 
@@ -34,7 +39,7 @@ export interface ComponentManifest {
   readonly describe?: string;
   readonly arranges?: string;
   readonly structure?: readonly string[];
-  readonly indexed?: Readonly<Record<string, string>>;
+  readonly indexed?: Readonly<Record<string, string | IndexedFamily>>;
   readonly nodeProps?: readonly string[];
   readonly neighbors?: boolean;
   readonly backdrop?: boolean;

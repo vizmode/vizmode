@@ -564,3 +564,29 @@ Merged `27ada9f`:
 **Replay:** one true warning added, on the circle of fifths ("6♯" and "5♯" read as one run), and one picture changed, an axis label moved clear of a tick.
 
 **Left:** the lint never compares one node's own texts and lines with each other. A Plot's region label running into its own tick number, as in the dark-sun cooling curve I looked at, goes unwarned.
+
+### The egg report merged: computed names refused, show, add/drop, Duct, Layers, Magnifier (2026-12-06)
+
+Merged `c580a17`, after one round of review.
+- **#94, the bug:** Callouts with computed `labels` drew nothing and passed the check.
+  - **The mechanism is general:** every prop through which a component names other nodes (its `nodeProps`, and a layout's `arranges`) is read before expressions are computed. A name that comes out of an expression got no node info and silently drew nothing.
+  - **The fix:** the evaluator refuses an expression that may give a name on such a path, reading every branch of its syntax tree, with an error naming the node, prop and step.
+- **#95:**
+  - **Labels:** per-label `show` on Callouts and Notes (laid out jointly), empty lists, and adding and dropping labels by key in a `set`.
+  - **Rotation:** `rotate` as an expression.
+  - **The guide:** always draw keyed parts, at opacity 0 while absent.
+- **#96, general forms that pass the library rule:**
+  - **Duct:** a path with named sections, and `@duct.at(s)`.
+  - **Layers:** a concentric cross-section.
+  - **Magnifier:** a live lens that copies nodes' marks, enlarged, through a new `lens` hook.
+  - **Scale:** labels too narrow for their stage move down on leaders.
+- **Two defects fixed along the way:**
+  - arrivals broke on computed label fields;
+  - leaders to concentric parts warned through every band (a new `encloses`).
+
+**Sent back once.** The rebuilt egg story's labels overlapped, and a leader ran across the Scale.
+- The check had warned of the overlap; that was the example's fault.
+- It had not warned of the crossing, because leaders were only compared with other Callouts. Now a Callouts leader crossing any component's leader warns.
+- The long leader exposed a layout defect: Callouts kept labels off a labeling neighbor's whole box, which spans everything it labels. Now they keep off its words, leaders and elements separately.
+
+**Results:** the replay is identical. I looked at the fixed beat, where every label is clear. 1253 unit tests passed.

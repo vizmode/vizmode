@@ -156,6 +156,30 @@ void suite("Notes", () => {
     ]);
   });
 
+  void test("a word per note still brings them in when their text or show is computed", () => {
+    const folded = foldBeat(EMPTY_SCENE, {
+      params: { k: { value: 0, min: 0, max: 2 } },
+      script: [
+        { add: page },
+        { say: "The topic, then the gap." },
+        {
+          add: notes({
+            notes: [
+              { to: "page.l1", text: { $: "'Topic ' + fixed(k, 0)" } },
+              { to: "page.l2", text: "Gap", show: { $: "k > 1" } },
+            ],
+          }),
+          at: ["topic", "gap"],
+        },
+      ],
+    });
+    assert.deepEqual(folded.issues, []);
+    assert.deepEqual(folded.cues.at(-1)!.stagger!.items, [
+      ["notes.l1"],
+      ["notes.l2"],
+    ]);
+  });
+
   void test("two notes keyed alike is an error that says how to tell them apart", () => {
     const f = run([
       page,
@@ -170,5 +194,42 @@ void suite("Notes", () => {
       f.issues.map(formatIssue).join("\n"),
       /two notes are keyed "l1"; give one of them a "key" of its own/,
     );
+  });
+
+  void test("a hidden note keeps its key and takes no room in the column", () => {
+    const long =
+      "a sentence long enough to wrap onto a second and a third line in a narrow column";
+    const written = (show: boolean) =>
+      run([
+        page,
+        notes({
+          width: 2.5,
+          notes: [
+            { to: "page.l1", text: long, show },
+            { to: "page.l2", text: "two" },
+          ],
+        }),
+      ]);
+    const shown = written(true);
+    const hidden = written(false);
+    assert.deepEqual(
+      hidden.issues.filter((i) => i.severity === "error").map(formatIssue),
+      [],
+    );
+    // Shown, the long note pushes the next one down and bends its leader;
+    // hidden, the next one stays level on a straight one.
+    assert.equal(leader(shown, "l2").length, 3);
+    assert.equal(leader(hidden, "l2").length, 2);
+    const l1 = hidden.marks.filter((m) => m.key.startsWith("notes/l1/"));
+    assert.ok(l1.length > 0 && l1.every((m) => m.opacity === 0));
+  });
+
+  void test("an empty list of notes draws nothing and is no error", () => {
+    const f = run([page, notes({ notes: [] })]);
+    assert.deepEqual(
+      f.issues.filter((i) => i.severity === "error"),
+      [],
+    );
+    assert.equal(f.marks.filter((m) => m.node === "notes").length, 0);
   });
 });
