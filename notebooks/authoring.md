@@ -220,3 +220,21 @@ The user authorized delegating to subagents, with the maintainer staying critica
 - **Events** from before an edit are marked as such in the readout. Plays of an old version don't count for the new one.
 - **Its find:** `FileStore.save` shared one temp file per process, so two overlapping saves could fail a rename inside an unawaited narration task and crash the server, about one run in twelve. Saves now take turns.
 - **Merge.** The story moved out of `#append` into `#submit`, so a replace can carry a story too. The readout's new story line updated one of its tests.
+
+**Agent G: lint gaps** (from the cell, kernel and strain-map sessions). The lint moved to `scene/src/lint.ts`, with point-in-shape geometry in `region.ts`.
+- **Camera noise.** A zoomed camera collapses off-view nodes into one line.
+- **The missed crossing.** Its root cause: wrapped text was boxed as one block, shrunk by a fraction of the whole block's height, and only stroke centerlines were tested. Now each line of text is boxed, stroke half-widths count, and rows of dots count as lines.
+- **Hidden text.** Text under a later node's fill is warned, naming both. b6's strain-map title now warns.
+- **Containment.** Opt-in `"within"` warns when a part pokes out of its container or overlaps a sibling.
+- **`inside` overflow** is warned automatically.
+- **Short arrows.** An arrow whose shaft hides behind its head is warned.
+- **Timing** unchanged on the heaviest session.
+
+**Agent F: diagram parts** (`scene/src/parts.ts`, `callouts.ts`).
+- **Names.** `"node.name"` resolves to a declared part, then an anchor, then a keyed element of the drawing, everywhere a node is named: relations, Connector ends, Callouts, `@` expressions, focus and pulse.
+- **Placing by origin.** `{"origin": …}` puts a component's own 0,0 at a point.
+- **Rotate.** Node-level `rotate` turns about the box center and swings when set.
+- **Focus and pulse on parts.**
+- **Edge-side `at`** fixes only its own axis when another relation fixes the other.
+- **Callouts.** One node labels a whole figure: labels stack outside it level with their parts, without crossing leaders. Checked by eye on the cell session: clean, textbook-like.
+- **Merge.** Callouts' imports moved to `lint.ts`, and two stale imports were dropped.

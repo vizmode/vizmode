@@ -9,6 +9,7 @@ import { suggest } from "./evaluate.ts";
 import { RenderError } from "./flatten.ts";
 import type { ParamDef } from "./scene.ts";
 import { clockRefusal, isClock } from "./scene.ts";
+import { Callouts } from "./callouts.ts";
 import { Code } from "./code.ts";
 import { Axes3D, Points, Surface, camera3d } from "./three.ts";
 import { component, niceStep, z } from "./component.ts";
@@ -1501,6 +1502,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Line", LineC],
   ["Arrow", ArrowC],
   ["Connector", Connector],
+  ["Callouts", Callouts],
   ["Dot", Dot],
   ["Box", Box],
   ["Shape", Shape],

@@ -13,7 +13,13 @@ import type {
   Scene,
   Shaper,
 } from "@vizmode/scene";
-import { describeStep, evaluateScene, formatIssue } from "@vizmode/scene";
+import {
+  describeStep,
+  evaluateScene,
+  formatIssue,
+  partMarks,
+  splitPart,
+} from "@vizmode/scene";
 
 /** Lines longer than this delay the voice and tire the listener. */
 const LONG_LINE = 280;
@@ -55,17 +61,38 @@ export async function validateStates(
   const animations = animationsOf(folded);
   const ends = new Map<number, Frame>();
   let previous: Scene = folded.start;
+  let latest: Frame | undefined;
   const script = folded.script;
   for (let i = 0; i < folded.states.length; i++) {
     const state = folded.states[i]!;
-    if (state === previous) {
-      continue;
+    const step = script[i]!;
+    if (state !== previous) {
+      previous = state;
+      latest = await settle(state, library, shaper);
+      report(`after ${describeStep(step, i)}`, latest);
+      if (animations.some((a) => a.last === i)) {
+        ends.set(i, latest);
+      }
     }
-    previous = state;
-    const frame = await settle(state, library, shaper);
-    report(`after ${describeStep(script[i]!, i)}`, frame);
-    if (animations.some((a) => a.last === i)) {
-      ends.set(i, frame);
+    // A pulse changes nothing, so no state shows it: check the parts it
+    // names against the scene it swells them in.
+    if ("pulse" in step) {
+      const names = typeof step.pulse === "string" ? [step.pulse] : step.pulse;
+      for (const name of names) {
+        const { node, part } = splitPart(name);
+        if (part === undefined) {
+          continue;
+        }
+        latest ??= await settle(state, library, shaper);
+        const info = latest.nodes.get(node);
+        const found =
+          info === undefined
+            ? undefined
+            : partMarks(node, part, info, latest.marks);
+        if (typeof found === "string") {
+          errors.push(`${describeStep(step, i)}: pulse: ${found}`);
+        }
+      }
     }
   }
   const end = await settle(folded.end, library, shaper);

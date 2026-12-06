@@ -20,7 +20,13 @@ import type {
   SceneNode,
 } from "./scene.ts";
 import { suggest } from "./evaluate.ts";
-import { ID_PATTERN, clockRefusal, isClock, placeTargets } from "./scene.ts";
+import {
+  ID_PATTERN,
+  clockRefusal,
+  isClock,
+  placeTargets,
+  splitPart,
+} from "./scene.ts";
 
 /** How a change eases in and out. */
 export type Ease = "smooth" | "linear" | "in" | "out" | "snap";
@@ -71,6 +77,8 @@ export interface SetStep extends Timing {
   readonly use?: string;
   readonly z?: number;
   readonly opacity?: number;
+  /** Tilts the node, in degrees; the change turns it there. */
+  readonly rotate?: number;
   /** Makes the node draggable, or with null, no longer. */
   readonly drag?: DragDef | null;
   /** Makes the node orbitable, or with null, no longer. */
@@ -94,12 +102,19 @@ export interface CameraStep extends Timing {
   readonly camera: CameraDef;
 }
 
-/** Dims every node but these, until the focus changes; null shows all. */
+/**
+ * Dims every node but these, until the focus changes; null shows all.
+ * A name may be a part of a node, "nucleus.nucleolus", which dims the
+ * rest of its node too.
+ */
 export interface FocusStep extends Timing {
   readonly focus: string | readonly string[] | null;
 }
 
-/** Swells the nodes and lets them settle: "this one". Changes nothing. */
+/**
+ * Swells the nodes, or parts of them ("nucleus.nucleolus"), and lets
+ * them settle: "this one". Changes nothing.
+ */
 export interface PulseStep extends Timing {
   readonly pulse: string | readonly string[];
 }
@@ -500,11 +515,19 @@ export function applyChange(
   if ("camera" in step) {
     return { scene: { ...scene, camera: step.camera }, nodes: [] };
   }
-  const known = (list: readonly string[], verb: string) => {
-    for (const id of list) {
+  // Names a part of a node may be given, "nucleus.nucleolus": the node
+  // must be here, and evaluating says whether the part is.
+  const known = (list: readonly string[], verb: string, parts: boolean) => {
+    for (const name of list) {
+      const { node: id, part } = splitPart(name);
       if (!ids.has(id)) {
         throw new BeatError(
           `there is no node "${id}" to ${verb}${suggest(id, [...ids])}`,
+        );
+      }
+      if (part !== undefined && !parts) {
+        throw new BeatError(
+          `"${name}" names a part of "${id}"; ${verb} takes whole nodes`,
         );
       }
     }
@@ -517,17 +540,20 @@ export function applyChange(
       return { scene: rest, nodes: all };
     }
     const list = asList(step.focus);
-    known(list, "focus on");
+    known(list, "focus on", true);
     return { scene: { ...scene, focus: list }, nodes: all };
   }
   if ("pulse" in step) {
     const list = asList(step.pulse);
-    known(list, "pulse");
-    return { scene, nodes: [...list] };
+    known(list, "pulse", true);
+    return {
+      scene,
+      nodes: [...new Set(list.map((name) => splitPart(name).node))],
+    };
   }
   if ("flow" in step) {
     const list = asList(step.flow);
-    known(list, "send a flow along");
+    known(list, "send a flow along", false);
     return { scene, nodes: [] };
   }
   throw new BeatError(
@@ -566,6 +592,9 @@ function setNode(n: SceneNode, step: SetStep): SceneNode {
   }
   if (step.opacity !== undefined) {
     out = { ...out, opacity: step.opacity };
+  }
+  if (step.rotate !== undefined) {
+    out = { ...out, rotate: step.rotate };
   }
   if (step.fixed !== undefined) {
     out = { ...out, fixed: step.fixed };

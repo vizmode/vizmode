@@ -140,6 +140,9 @@ function describeNode(node: SceneNode, frame: Frame): string {
   if (node.opacity !== undefined && node.opacity !== 1) {
     flags.push(`opacity ${num(node.opacity)}`);
   }
+  if (node.rotate !== undefined && node.rotate !== 0) {
+    flags.push(`rotate ${num(node.rotate)}`);
+  }
   if (flags.length > 0) {
     parts.push(`· ${flags.join(", ")}`);
   }
@@ -151,9 +154,9 @@ function describeNode(node: SceneNode, frame: Frame): string {
     parts.push(
       `· box ${num(b.x0, 1)},${num(b.y0, 1)}..${num(b.x1, 1)},${num(b.y1, 1)}`,
     );
-    const terms = Object.keys(info.parts);
-    if (terms.length > 0) {
-      parts.push(`· terms ${terms.join(", ")}`);
+    const named = Object.keys(info.parts);
+    if (named.length > 0) {
+      parts.push(`· parts ${named.join(", ")}`);
     }
   }
   return parts.join(" ");
@@ -179,6 +182,13 @@ function describePlace(p: Place): string {
   }
   if ("center" in p) {
     return `centered at ${num(p.center[0])},${num(p.center[1])}`;
+  }
+  if ("origin" in p) {
+    const at =
+      typeof p.origin === "string"
+        ? p.origin
+        : `${num(p.origin[0])},${num(p.origin[1])}`;
+    return `origin at ${at}${offset}`;
   }
   if ("width" in p) {
     return `width ${num(p.width)}`;

@@ -32,6 +32,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "use",
     "z",
     "opacity",
+    "rotate",
     "fixed",
     "drag",
     "orbit",
@@ -54,10 +55,29 @@ const NODE_KEYS = [
   "fixed",
   "z",
   "opacity",
+  "rotate",
   "drag",
   "orbit",
   "within",
 ];
+
+/** Node-level numbers, which a set may change too. */
+function numbersShape(
+  node: Record<string, Json>,
+  at: string,
+  errors: string[],
+): void {
+  for (const key of ["z", "opacity", "rotate"]) {
+    const v = node[key];
+    if (v !== undefined && !(typeof v === "number" && Number.isFinite(v))) {
+      errors.push(
+        key === "rotate"
+          ? `${at}.rotate: degrees to tilt the node, counter-clockwise, as a number`
+          : `${at}.${key}: a number`,
+      );
+    }
+  }
+}
 
 /** An orbit's shape: {"yaw": param, "pitch"?: param, "zoom"?: param}. */
 function orbitShape(orbit: unknown, at: string, errors: string[]): void {
@@ -315,6 +335,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
             `${at}.within: the id of the node whose shape this one sits inside`,
           );
         }
+        numbersShape(node, at, errors);
       });
       break;
     }
@@ -340,6 +361,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
           `${where}.within: the id of the node whose shape it sits inside, or null for none`,
         );
       }
+      numbersShape(step, where, errors);
       break;
     case "remove":
       if (!isIdList(step.remove)) {
@@ -366,13 +388,15 @@ function checkStep(step: Json, i: number, errors: string[]): void {
     case "focus":
       if (step.focus !== null && !isIdList(step.focus)) {
         errors.push(
-          `${where}.focus: a node id, a list of them, or null to show all`,
+          `${where}.focus: a node id or a part of one ("nucleus.nucleolus"), a list of them, or null to show all`,
         );
       }
       break;
     case "pulse":
       if (!isIdList(step.pulse)) {
-        errors.push(`${where}.pulse: a node id, or a list of them`);
+        errors.push(
+          `${where}.pulse: a node id or a part of one ("nucleus.nucleolus"), or a list of them`,
+        );
       }
       break;
     case "flow":

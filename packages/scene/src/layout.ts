@@ -19,6 +19,12 @@ export interface LayoutItem {
   /** The node's box in its own coordinates. */
   readonly box: Box;
   readonly places: readonly Place[];
+  /**
+   * Where the component's 0,0 lies in the coordinates of `box`, which
+   * differ from the component's own when the node is turned. Defaults
+   * to 0,0.
+   */
+  readonly origin?: Vec;
 }
 
 /** A node already placed: its box in scene space and its scale. */
@@ -40,6 +46,7 @@ interface Vars {
   readonly ty: kiwi.Variable;
   readonly s: kiwi.Variable;
   readonly box: Box;
+  readonly origin: Vec;
 }
 
 const DEFAULT_GAP = 0.4;
@@ -64,6 +71,7 @@ export function solveLayout(
       ty: new kiwi.Variable(`${item.id}.ty`),
       s: new kiwi.Variable(`${item.id}.s`),
       box: item.box,
+      origin: item.origin ?? [0, 0],
     });
   }
 
@@ -95,22 +103,45 @@ export function solveLayout(
   for (const item of items) {
     const v = vars.get(item.id)!;
     const fixedAxes = { x: false, y: false, s: false };
-    for (const place of item.places) {
-      let equations: Equation[] | string;
+    const all = item.places.map((place): [Place, Equation[] | string] => {
       try {
         const problem = malformed(place);
-        equations =
+        return [
+          place,
           problem ??
-          relation(item.id, item.box, place, edge, (id) =>
-            vars.has(id) ? vars.get(id)!.s : placed.get(id)?.scale,
-          );
+            relation(
+              item.id,
+              item.box,
+              place,
+              edge,
+              (id) => (vars.has(id) ? vars.get(id)!.s : placed.get(id)?.scale),
+              v,
+            ),
+        ];
       } catch (err) {
-        equations = `place ${JSON.stringify(place)} could not be used: ${err instanceof Error ? err.message : String(err)}`;
+        return [
+          place,
+          `place ${JSON.stringify(place)} could not be used: ${err instanceof Error ? err.message : String(err)}`,
+        ];
       }
-      if (typeof equations === "string") {
-        issues.push({ severity: "error", node: item.id, message: equations });
+    });
+    // An equation that yields gives its axis up to any other relation
+    // of the node that fixes it outright, wherever that one is listed.
+    const firm = new Set(
+      all.flatMap(([, eqs]) =>
+        typeof eqs === "string"
+          ? []
+          : eqs.filter((e) => e.yields !== true).map((e) => e.axis),
+      ),
+    );
+    for (const [place, found] of all) {
+      if (typeof found === "string") {
+        issues.push({ severity: "error", node: item.id, message: found });
         continue;
       }
+      const equations = found.filter(
+        (e) => e.yields !== true || !firm.has(e.axis),
+      );
       if (equations.some((e) => fixedAxes[e.axis])) {
         const axes = [...new Set(equations.map((e) => e.axis))].join(" and ");
         issues.push({
@@ -186,6 +217,12 @@ interface Equation {
   readonly axis: "x" | "y" | "s";
   readonly lhs: kiwi.Expression;
   readonly rhs: Term;
+  /**
+   * Gives way to another relation that fixes the same axis: an edge
+   * point such as "right" centers the node along the edge only when
+   * nothing else says where along it the node goes.
+   */
+  readonly yields?: true;
 }
 
 /**
@@ -213,6 +250,17 @@ function malformed(place: Place): string | undefined {
   ) {
     return `${where}: "center" must be [x, y] numbers`;
   }
+  if (
+    "origin" in place &&
+    typeof place.origin !== "string" &&
+    !(
+      Array.isArray(place.origin) &&
+      place.origin.length === 2 &&
+      place.origin.every(isNumber)
+    )
+  ) {
+    return `${where}: "origin" puts the component's own 0,0 at a point: [x, y] numbers, a node id for its center, or "node.anchor" for one of its anchors or the center of one of its parts`;
+  }
   if ("align" in place && !("beside" in place)) {
     const edges = ["left", "right", "top", "bottom", "centerX", "centerY"];
     if (
@@ -238,7 +286,7 @@ function malformed(place: Place): string | undefined {
   }
   if ("offset" in place && place.offset !== undefined) {
     // An edge moves along one axis; a point may move along both.
-    const point = "at" in place || "inside" in place;
+    const point = "at" in place || "inside" in place || "origin" in place;
     const ok = point
       ? Array.isArray(place.offset) &&
         place.offset.length === 2 &&
@@ -246,7 +294,7 @@ function malformed(place: Place): string | undefined {
       : isNumber(place.offset);
     if (!ok) {
       return point
-        ? `${where}: "offset" must be [dx, dy] numbers, the nudge from where "at" puts the node`
+        ? `${where}: "offset" must be [dx, dy] numbers, the nudge from where "${"origin" in place ? "origin" : "inside" in place ? "inside" : "at"}" puts the node`
         : `${where}: "offset" must be a number, the distance from the aligned edge`;
     }
   }
@@ -264,6 +312,7 @@ function relation(
   place: Place,
   edge: (id: string, which: Edge) => Term | undefined,
   scaleOf: (id: string) => kiwi.Variable | number | undefined,
+  own: Vars,
 ): Equation[] | string {
   const mine = (which: Edge) => edge(self, which) as kiwi.Expression;
   const theirs = (id: string, which: Edge): Term | string => {
@@ -370,6 +419,29 @@ function relation(
     const [x, y] = place.center;
     return [eq("x", "centerX", x), eq("y", "centerY", y)];
   }
+  if ("origin" in place) {
+    const [dx, dy] = place.offset ?? [0, 0];
+    let x: Term;
+    let y: Term;
+    if (typeof place.origin === "string") {
+      const tx = theirs(place.origin, "centerX");
+      const ty = theirs(place.origin, "centerY");
+      if (typeof tx === "string") {
+        return tx;
+      }
+      x = tx;
+      y = ty as Term;
+    } else {
+      [x, y] = place.origin;
+    }
+    // The origin sits at tx + s * o, as any point of the box does.
+    const at = (variable: kiwi.Variable, o: number) =>
+      new kiwi.Expression(variable, [o, own.s]);
+    return [
+      { axis: "x", lhs: at(own.tx, own.origin[0]), rhs: plus(x, dx) },
+      { axis: "y", lhs: at(own.ty, own.origin[1]), rhs: plus(y, dy) },
+    ];
+  }
   if ("width" in place || "height" in place || "scale" in place) {
     const s = scaleOf(self) as kiwi.Variable;
     let k: number;
@@ -432,9 +504,15 @@ function pointEquations(
       : "centerY";
   const xInset = xEdge === "left" ? inset : xEdge === "right" ? -inset : 0;
   const yInset = yEdge === "bottom" ? inset : yEdge === "top" ? -inset : 0;
+  // On an edge, but at neither corner, the node is only centered along
+  // the edge, which another relation may say otherwise.
+  const edge =
+    point !== "center" && (xEdge === "centerX") !== (yEdge === "centerY");
+  const x = eq("x", xEdge, plus(target(xEdge), xInset + offset[0]));
+  const y = eq("y", yEdge, plus(target(yEdge), yInset + offset[1]));
   return [
-    eq("x", xEdge, plus(target(xEdge), xInset + offset[0])),
-    eq("y", yEdge, plus(target(yEdge), yInset + offset[1])),
+    edge && xEdge === "centerX" ? { ...x, yields: true } : x,
+    edge && yEdge === "centerY" ? { ...y, yields: true } : y,
   ];
 }
 

@@ -1,0 +1,203 @@
+/**
+ * Names inside a node: "nucleus.pore".
+ *
+ * A name inside a node is one of three things, looked up in this order:
+ * a declared part, a box the component names through `parts()` or a
+ * TeX term keyed with `\cssId`; an anchor, a point the component names
+ * through `anchors()`; or a keyed element of its drawing, every mark
+ * whose key path passes through that key. The last needs nothing from
+ * the component's author but stable keys, which components give anyway
+ * so that morphs match, so a drawing keyed "nucleolus" can be pointed
+ * at, placed against, focused and pulsed by that name.
+ */
+
+import type { Box } from "./geometry.ts";
+import { EMPTY_BOX, isEmpty, transformBox, union } from "./geometry.ts";
+import type { Mark, NodeInfo } from "./mark.ts";
+import { pathBounds } from "./path.ts";
+
+/**
+ * Keys flatten gives elements that have none of their own: the kind
+ * and its count among siblings. They are positions, not names.
+ */
+const AUTO_KEY = /^(path|text|math|group|use)\d+$/;
+
+/** The nine points every node's box gives, which are not the component's. */
+export const BOX_POINT_NAMES: ReadonlySet<string> = new Set([
+  "center",
+  "top",
+  "bottom",
+  "left",
+  "right",
+  "topLeft",
+  "topRight",
+  "bottomLeft",
+  "bottomRight",
+]);
+
+/**
+ * The element keys a mark's key path passes through, leaving out the
+ * node's id, keys flatten made up, and a glyph's own key, which names
+ * a letter rather than a piece of the drawing.
+ */
+export function elementKeys(mark: Mark): string[] {
+  const segments = mark.key.split("/").slice(1);
+  if (mark.glyph !== undefined) {
+    segments.pop();
+  }
+  return segments.filter((s) => !AUTO_KEY.test(s));
+}
+
+/** The marks of a node's element keyed `name`. */
+export function elementMarks(
+  marks: readonly Mark[],
+  node: string,
+  name: string,
+): Mark[] {
+  return marks.filter((m) => m.node === node && elementKeys(m).includes(name));
+}
+
+/** The marks of a node whose drawn middle lies inside a box. */
+export function marksWithin(
+  marks: readonly Mark[],
+  node: string,
+  box: Box,
+): Mark[] {
+  return marks.filter((m) => {
+    if (m.node !== node) {
+      return false;
+    }
+    const b = markBox(m);
+    const cx = (b.x0 + b.x1) / 2;
+    const cy = (b.y0 + b.y1) / 2;
+    return cx >= box.x0 && cx <= box.x1 && cy >= box.y0 && cy <= box.y1;
+  });
+}
+
+/** A mark's box in scene space. */
+export function markBox(m: Mark): Box {
+  return transformBox(m.matrix, pathBounds(m.path));
+}
+
+/** The box around some marks, or undefined when there are none. */
+export function marksBox(marks: readonly Mark[]): Box | undefined {
+  const box = marks.reduce((b, m) => union(b, markBox(m)), EMPTY_BOX);
+  return isEmpty(box) ? undefined : box;
+}
+
+/**
+ * A node's element names in the order they are drawn, for messages.
+ * Numbered runs, such as the 240 heads of a membrane, are written as
+ * one range, "h0…h239", so the list stays short enough to read.
+ */
+export function elementNames(marks: readonly Mark[], node: string): string[] {
+  const seen = new Set<string>();
+  for (const m of marks) {
+    if (m.node === node) {
+      for (const k of elementKeys(m)) {
+        seen.add(k);
+      }
+    }
+  }
+  const runs = new Map<string, number[]>();
+  const out: (string | { prefix: string })[] = [];
+  for (const name of seen) {
+    const match = /^(.*?)(\d+)$/.exec(name);
+    if (match === null) {
+      out.push(name);
+      continue;
+    }
+    const [, prefix, n] = match as unknown as [string, string, string];
+    let run = runs.get(prefix);
+    if (run === undefined) {
+      run = [];
+      runs.set(prefix, run);
+      out.push({ prefix });
+    }
+    run.push(Number(n));
+  }
+  return out.map((x) => {
+    if (typeof x === "string") {
+      return x;
+    }
+    const run = runs.get(x.prefix)!;
+    if (run.length <= 3) {
+      return run.map((n) => `${x.prefix}${n}`).join(", ");
+    }
+    return `${x.prefix}${Math.min(...run)}…${x.prefix}${Math.max(...run)}`;
+  });
+}
+
+/**
+ * Says what a node has, for a message naming something it lacks: its
+ * parts, its component's anchors and its keyed elements.
+ */
+export function describeNames(info: NodeInfo, marks: readonly Mark[]): string {
+  const parts = Object.keys(info.parts);
+  const anchors = Object.keys(info.anchors).filter(
+    (a) => !BOX_POINT_NAMES.has(a),
+  );
+  const elements = elementNames(marks, info.id).filter(
+    (e) => !parts.includes(e) && !anchors.includes(e),
+  );
+  const lists = [
+    parts.length > 0 ? `parts ${clip(parts)}` : "",
+    anchors.length > 0 ? `anchors ${clip(anchors)}` : "",
+    elements.length > 0 ? `keyed elements ${clip(elements)}` : "",
+  ].filter((s) => s !== "");
+  return lists.length === 0
+    ? `it has no parts, anchors or keyed elements; key the elements of its drawing, or name the whole node`
+    : `it has ${lists.join("; ")}`;
+}
+
+/**
+ * The node names a component's node prop holds, with where each sits.
+ * The path is a prop, such as "from", or a path into one through lists
+ * and objects, "labels.*.to", where `*` is every item. At the end of the
+ * path a string is one name and a list of strings is several.
+ */
+export function nodeNamesIn(
+  props: Readonly<Record<string, unknown>>,
+  path: string,
+): { prop: string; value: string }[] {
+  const out: { prop: string; value: string }[] = [];
+  const walk = (v: unknown, rest: readonly string[], where: string): void => {
+    if (rest.length === 0) {
+      if (typeof v === "string") {
+        out.push({ prop: where, value: v });
+      } else if (Array.isArray(v)) {
+        v.forEach((x, i) => {
+          if (typeof x === "string") {
+            out.push({ prop: `${where}[${i}]`, value: x });
+          }
+        });
+      }
+      return;
+    }
+    const [head, ...tail] = rest as [string, ...string[]];
+    if (head === "*") {
+      if (Array.isArray(v)) {
+        v.forEach((x, i) => walk(x, tail, `${where}[${i}]`));
+      } else if (isRecord(v)) {
+        for (const [k, x] of Object.entries(v)) {
+          walk(x, tail, `${where}.${k}`);
+        }
+      }
+    } else if (isRecord(v) && head in v) {
+      walk(v[head], tail, where === "" ? head : `${where}.${head}`);
+    }
+  };
+  walk(props, path.split("."), "");
+  return out;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** A list for a message, cut after its first 24 names. */
+function clip(names: readonly string[]): string {
+  return names.length <= 24
+    ? names.join(", ")
+    : `${names.slice(0, 24).join(", ")} and ${names.length - 24} more`;
+}
