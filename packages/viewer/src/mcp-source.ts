@@ -18,12 +18,21 @@ const POLL_EVERY = 500;
 const POLL_FOR = 20_000;
 /** How often a view on screen looks for edits once all is quiet. */
 const WATCH_EVERY = 4000;
+/**
+ * How often a view on screen looks while it expects its reply's next
+ * beat, and for how long after it last said so. Claude can take a
+ * minute or more to write a beat, so the brisk look at the start is too
+ * short, and the quiet one would start each beat seconds late.
+ */
+const EXPECT_EVERY = 1000;
+const EXPECT_FOR = 5 * 60_000;
 
 export class McpSource implements Source {
   readonly #app: App;
   readonly #session: string;
+  #expectUntil = 0;
 
-  /** The session comes from the scene_beat result this view shows. */
+  /** The session comes from the tool result this view shows. */
   constructor(app: App, session: string) {
     this.#app = app;
     this.#session = session;
@@ -127,6 +136,8 @@ export class McpSource implements Source {
       const visible = onScreen && document.visibilityState === "visible";
       if (Date.now() < busyUntil) {
         timer = setTimeout(() => void look(), POLL_EVERY);
+      } else if (visible && Date.now() < this.#expectUntil) {
+        timer = setTimeout(() => void look(), EXPECT_EVERY);
       } else if (visible) {
         timer = setTimeout(() => void look(), WATCH_EVERY);
       }
@@ -150,6 +161,10 @@ export class McpSource implements Source {
     }
     document.addEventListener("visibilitychange", back);
     next();
+  }
+
+  expect(on: boolean): void {
+    this.#expectUntil = on ? Date.now() + EXPECT_FOR : 0;
   }
 
   send(event: Omit<ViewerEvent, "at">): void {

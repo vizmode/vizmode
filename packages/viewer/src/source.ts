@@ -31,6 +31,15 @@ export interface SessionState {
   >;
   /** Captions and sound as the person last set them in any view. */
   readonly prefs?: { readonly captionsOn: boolean; readonly muted: boolean };
+  /**
+   * The replies that showed the scene in the conversation, in order:
+   * the index the reply's first new beat took, and when its view last
+   * appeared. Given only to views in the conversation.
+   */
+  readonly replies?: readonly {
+    readonly first: number;
+    readonly opened?: string;
+  }[];
 }
 
 export interface Source {
@@ -42,4 +51,11 @@ export interface Source {
   send(event: Omit<ViewerEvent, "at">): void;
   /** Diagnostics for whoever runs the server. */
   report(message: string): void;
+  /**
+   * Whether the viewer expects something to arrive soon, as the next
+   * turn of a reply still under way: a source that has to look for
+   * changes looks often while it does, for a while. A source that is
+   * told of changes has nothing to do.
+   */
+  expect?(on: boolean): void;
 }

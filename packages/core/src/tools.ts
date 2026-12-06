@@ -1,7 +1,7 @@
 /**
- * The MCP tools: the same on every host. A host supplies the session,
- * the viewer's address, and optionally the MCP App resource to attach
- * to `scene_beat`, so each committed turn shows up in the conversation.
+ * The MCP tools: the same on every host. A host supplies the session
+ * and the viewer's address; a host whose client renders MCP Apps adds
+ * `scene_show`, the view in the conversation, and the view's own tools.
  */
 
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -16,6 +16,7 @@ import {
   LIBRARY_PRIMER,
   REMOVE_PRIMER,
   RESET_PRIMER,
+  SHOW_PRIMER,
   beatPrimer,
 } from "./primer.ts";
 import type { SessionStore } from "./host.ts";
@@ -24,6 +25,7 @@ import {
   beatsStamp,
   playbackTimes,
   playedBeats,
+  replyViews,
   savePrefs,
 } from "./session.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
@@ -45,8 +47,12 @@ export interface Sessions {
 export interface ToolOptions {
   /** The address of the viewer for a session, pinned to a turn if given. */
   viewerUrl(session: string, beat?: string): string;
-  /** The MCP App resource `scene_beat` renders as, when the host has one. */
-  appResource?: string;
+  /**
+   * Whether the client shows the scene in the conversation, through
+   * `scene_show`'s views. Asked at each commit, since a host learns it
+   * only once the client has said what it renders.
+   */
+  viewsRender?(): boolean;
   /**
    * Writes the story as a file the user can keep and share, when the
    * host can: a standalone web page or a video, at `path` or a place of
@@ -176,9 +182,6 @@ export function registerTools(
       title: "VizMode: commit a beat",
       description: beatPrimer(STANDARD_COMPONENTS),
       inputSchema: BEAT_INPUT,
-      ...(options.appResource === undefined
-        ? {}
-        : { _meta: { ui: { resourceUri: options.appResource } } }),
     },
     async (beat) => {
       const r = await sessions.current.submit(beat);
@@ -206,7 +209,14 @@ export function registerTools(
         };
       }
       const url = options.viewerUrl(sessions.current.record.id, r.beat);
-      const note = `${committedWhat(r.beat, r.replaced)} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`;
+      // Where views render, the beat plays in the view scene_show
+      // opened. A reply that forgot to open one has its beats played by
+      // the view above, so the note asks for one now, for the rest.
+      const where =
+        options.viewsRender?.() === true
+          ? " It plays in the view this reply's scene_show opened; if this reply has not called scene_show, call it now, before the next beat."
+          : "";
+      const note = `${committedWhat(r.beat, r.replaced)}${where} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`;
       return {
         content: [
           text(
@@ -714,6 +724,46 @@ function guideHints(errors: readonly string[]): string[] {
   return [...topics].map((t) => `guide: scene_guide("${t}") covers this`);
 }
 
+/**
+ * `scene_show`: the view in the conversation, for clients that render
+ * MCP Apps. A host makes a view for every call of a tool that declares
+ * one, so the view hangs on this tool rather than on scene_beat, and
+ * Claude calls it once at the start of each reply that commits beats.
+ * The view it opens plays that reply's beats as they commit, so a reply
+ * shows as one view however many beats it adds, and each new reply gets
+ * a view of its own, where the user is reading.
+ */
+export function registerShowTool(
+  server: McpServer,
+  sessions: Sessions,
+  appResource: string,
+): void {
+  server.registerTool(
+    "scene_show",
+    {
+      title: "VizMode: show the scene in this reply",
+      description: SHOW_PRIMER,
+      _meta: { ui: { resourceUri: appResource } },
+    },
+    async () => {
+      const s = sessions.current;
+      const { reply, first } = await s.showReply();
+      const from = `b${first + 1}`;
+      const note = `the scene shows in this reply's view. Each beat you commit in this reply plays there in order, from ${from}; a beat you replace plays there too. Don't call scene_show again in this reply.`;
+      return {
+        content: [text(`ok: ${note}\nsession: ${s.record.id}`)],
+        structuredContent: {
+          ok: true,
+          session: s.record.id,
+          reply,
+          from,
+          note,
+        },
+      };
+    },
+  );
+}
+
 /** The largest piece of an asset one view call returns, in bytes. */
 const ASSET_CHUNK = 96 * 1024;
 
@@ -762,10 +812,13 @@ export function registerViewTools(
       // A view watching for edits asks often; when nothing changed, the
       // answer is a few bytes rather than the whole session. The viewer
       // settings are in the stamp, so a change in one view reaches the
-      // others on their next look.
+      // others on their next look. So is the count of replies, so the
+      // view of a reply learns its reply is over when the next begins,
+      // before any beat of it.
       const prefs = (await sessions.current.host.prefs?.load()) ?? undefined;
       const stamp =
         beatsStamp(record.beats) +
+        ` r${record.replies?.length ?? 0}` +
         (prefs === undefined
           ? ""
           : ` c${prefs.captionsOn ? 1 : 0}m${prefs.muted ? 1 : 0}`);
@@ -783,6 +836,7 @@ export function registerViewTools(
         libraries: record.libraries,
         played: playedBeats(events, record.beats),
         playback: playbackTimes(events, record.beats),
+        replies: replyViews(events, record.replies),
         speech: sessions.current.host.tts !== null,
         ...(record.title === undefined ? {} : { title: record.title }),
         ...(record.description === undefined
@@ -854,6 +908,7 @@ export function registerViewTools(
         sound: z.enum(["on", "off"]).optional(),
         captionsOn: z.boolean().optional(),
         muted: z.boolean().optional(),
+        reply: z.number().int().nonnegative().optional(),
       }),
       _meta: hidden,
     },

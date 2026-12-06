@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { ABOVE_GRACE, holdForTurnAbove } from "../src/order.ts";
+import { ABOVE_GRACE, holdForTurnAbove, replyTimes } from "../src/order.ts";
 
 const at = (ms: number) => new Date(ms).toISOString();
 const T = Date.parse("2026-12-06T00:21:33.100Z");
@@ -84,5 +84,41 @@ void suite("holdForTurnAbove", () => {
       ),
       true,
     );
+  });
+});
+
+void suite("replyTimes", () => {
+  const wait = { since: T, duration: 20 };
+  void test("a reply's view plays as one turn, from its first beat to the end of its last", () => {
+    const opened = at(T);
+    // Its first beat has ended and its second has yet to start: the
+    // moment between them still counts as playing.
+    const between = replyTimes(
+      [{ played: at(T + 100), ended: at(T + 5_000) }, undefined, undefined],
+      opened,
+    );
+    assert.deepEqual(between, { opened, played: at(T + 100) });
+    assert.equal(holdForTurnAbove(between, { ...wait, now: T + 5_010 }), true);
+    // Its last beat ends: the reply below plays.
+    const done = replyTimes(
+      [
+        { played: at(T + 100), ended: at(T + 5_000) },
+        { played: at(T + 5_020), ended: at(T + 9_000) },
+        { played: at(T + 9_020), ended: at(T + 14_000) },
+      ],
+      opened,
+    );
+    assert.deepEqual(done, {
+      opened,
+      played: at(T + 9_020),
+      ended: at(T + 14_000),
+    });
+    assert.equal(holdForTurnAbove(done, { ...wait, now: T + 14_100 }), false);
+  });
+
+  void test("a reply whose view is up but has not played holds the reply below", () => {
+    const times = replyTimes([undefined, undefined], at(T));
+    assert.deepEqual(times, { opened: at(T) });
+    assert.equal(holdForTurnAbove(times, { ...wait, now: T + 30_000 }), true);
   });
 });

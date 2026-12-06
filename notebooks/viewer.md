@@ -319,3 +319,18 @@ Merged `c00af86` from an agent, completing the export the user asked for.
 - **Left out:** a light-theme video; parallel frame evaluation (the next speedup for heavy scenes).
 
 A viewer defect it found: the caption highlight splits words on whitespace while word anchors count differently, so after "—" or in "input/output" the highlight runs one word off. Fixed next.
+
+### One view per reply (2026-12-05)
+
+The user: "It feels like there should be one view per turn. Separate turns should get new views so that the user doesn't need to scroll back." I first said the host would keep creating a view per call and proposed collapsing the extras. The user rejected both ("I don't buy it"; "Shrinking a view to nothing is a terrible idea") and was right. A view attaches to a tool through `_meta.ui.resourceUri`, and nothing requires that tool to be `scene_beat`. PLAN.md records the decision.
+
+Merged `c6a8d3d` from an agent:
+- **The tools.** `scene_show` declares the view and is offered only where views render. Each call adds an entry to `record.replies`, and beats committed after it are tagged with the reply. `scene_beat` declares no view.
+- **The reply's view** plays its own beats as they arrive and stops at the reply's end, over the whole story's timeline. Before its first beat it shows "The scene is on its way". While its reply is the latest it checks for beats every second, lapsing after 5 minutes.
+- **Order across replies** works through `replyTimes`, which treats the reply above as one turn.
+- **Why tags, not boundary indices alone:** a reply that replaces an earlier beat plays it in its own view, not one far up the conversation.
+- **Graceful failure:** if Claude forgets `scene_show`, the beats join the latest reply and play in the view above, and the beat's note asks Claude to call it. In a very first reply with no `scene_show` they have no view in chat.
+
+On merge, I reworded the primer's "One beat per turn", which contradicted replies of several beats.
+
+**Not verified in Desktop or claude.ai.** In particular: does a host render past `scene_beat` calls from their stored `resourceUri`, or from the tool's current metadata? If the latter, past conversations show those calls without views. 424 unit tests and 13 browser tests pass.

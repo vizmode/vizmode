@@ -199,6 +199,63 @@ body {
     display: none;
   }
 }
+/* A reply's view before its first turn: a quiet pill with three soft
+   dots, in the middle of an empty stage, or in the caption band over
+   the scene as the reply found it. */
+.reply-empty {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--scrim);
+  color: var(--dim);
+  font-size: clamp(12px, 1.4vw, 15px);
+  white-space: nowrap;
+}
+.reply-empty.alone {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.reply-empty.over {
+  bottom: 4.5%;
+  transform: translateX(-50%);
+}
+.reply-empty-dots {
+  display: flex;
+  gap: 4px;
+}
+.reply-empty-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: reply-empty-pulse 1.4s ease-in-out infinite;
+}
+.reply-empty-dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.reply-empty-dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes reply-empty-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reply-empty-dots i {
+    animation: none;
+    opacity: 0.6;
+  }
+}
 .start-note {
   padding: 3px 10px;
   border-radius: 6px;
@@ -320,7 +377,7 @@ body {
   border-radius: 1px;
   background: var(--tick-scene);
 }
-/* In a view pinned to one turn: that turn's stretch of the story. */
+/* In a view of one reply, or pinned to one turn: its stretch of the story. */
 .track-own {
   position: absolute;
   top: 0;

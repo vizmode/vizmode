@@ -1,8 +1,9 @@
 /**
  * The viewer, wherever it runs: a browser window following the session,
- * or a view inside Claude pinned to one turn. What differs between them
- * is only where the session comes from (a Source) and where the fonts
- * come from.
+ * a view inside Claude playing one reply's turns, or a view pinned to
+ * one turn. What differs between them is only where the session comes
+ * from (a Source), where the fonts come from, and which turns are the
+ * view's own.
  *
  * The scene is drawn frame by frame into an SVG outside React; the
  * chrome around it is React, fed from a small store.
@@ -11,7 +12,8 @@
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import type { BeatEntry, LibraryVersion, ViewerMessage } from "@vizmode/core";
-import { holdForTurnAbove } from "@vizmode/core/order";
+import type { TurnTimes } from "@vizmode/core/order";
+import { holdForTurnAbove, replyTimes } from "@vizmode/core/order";
 import type { PlayFrame } from "@vizmode/scene";
 import { Player, createShaper } from "@vizmode/scene";
 import { Narration } from "./audio.ts";
@@ -44,6 +46,12 @@ export interface ViewerOptions {
   readonly source: Source;
   /** Show one turn and stop there; null follows the session. */
   readonly pinned: string | null;
+  /**
+   * Show one reply of the conversation, by its number: the turns Claude
+   * commits in it, played as each arrives, stopping at its last. Takes
+   * the place of `pinned`, which is then null.
+   */
+  readonly reply?: number;
   /** Drawn in the flow of the page at 16:9, rather than filling the window. */
   readonly inline?: boolean;
   /** The font files the shaper needs, by face. */
@@ -79,6 +87,14 @@ export interface ViewerOptions {
 
 export function startViewer(o: ViewerOptions): void {
   const { source, pinned } = o;
+  const reply = o.reply ?? null;
+  /** The replies the session has opened, as of the last state read. */
+  let replies: NonNullable<SessionState["replies"]> = [];
+  /**
+   * Whether this reply's view has had turns of its own: until then it
+   * waits for them, and the first to come plays after the reply above.
+   */
+  let replyStarted = false;
   const root = el("div", o.inline === true ? "viewer inline" : "viewer");
   o.mount.appendChild(root);
   const frame = el("div", "frame");
@@ -349,14 +365,14 @@ export function startViewer(o: ViewerOptions): void {
           store.set({ position: t, total, playing, ended: state === "ended" });
         }
       },
-      timeline: (tl) => store.set({ timeline: tl, own: ownTurn(p) }),
+      timeline: (tl) => store.set({ timeline: tl, own: ownRange(p) }),
     });
-    // A view pinned to a turn plays it by default, and the turns before
-    // it play on up to it, as one reply's turns do across their views;
-    // played from past it, the story plays on to its end.
+    // A view of a reply, or pinned to a turn, plays its own turns by
+    // default, and the turns before them play on up to their last;
+    // played from past them, the story plays on to its end.
     p.limit = (from) => {
-      const own = ownTurn(p);
-      return own !== null && from <= own ? own : p.entries.length - 1;
+      const own = ownRange(p);
+      return own !== null && from <= own.last ? own.last : p.entries.length - 1;
     };
     playback = p;
     // Listen before reading the state, so nothing committed meanwhile is
@@ -385,6 +401,10 @@ export function startViewer(o: ViewerOptions): void {
     store.set({ status: null, turns: turnsOf(p) });
     if (o.whole !== undefined) {
       atPoster(p, o.whole.poster, state);
+      return;
+    }
+    if (reply !== null) {
+      openReply(p, state);
       return;
     }
     const target =
@@ -456,16 +476,132 @@ export function startViewer(o: ViewerOptions): void {
   }
 
   /**
-   * When Claude commits several turns in one reply, each gets its own view,
-   * and the views cannot see each other, so each tells the server when it
-   * opens, plays and ends, and holds its turn while the turn above plays:
-   * one continuous narration. See holdForTurnAbove. "Play now" skips it.
+   * A reply's view as it opens. It plays the reply's turns that no view
+   * has played yet, after the reply above; once they have all played,
+   * as when the host remounts it, it rests at the end of the last. With
+   * none yet, it waits for them.
    */
-  async function waitForTurnAbove(p: Playback, index: number): Promise<void> {
-    if (pinned === null || index === 0) {
+  function openReply(p: Playback, state: SessionState): void {
+    const own = ownRange(p);
+    if (own === null) {
+      awaitReply(p);
       return;
     }
-    const above = p.entries[index - 1]!;
+    replyStarted = true;
+    const played = new Set(state.played);
+    const unplayed = p.entries.findIndex(
+      (e, i) => i >= own.first && isOwn(e) && !played.has(e.id),
+    );
+    if (unplayed < 0) {
+      p.hold(own.last);
+      return;
+    }
+    void playReply(p, unplayed);
+  }
+
+  /** Whether this view's reply is the latest, which may still add turns. */
+  function replyOpen(): boolean {
+    return reply !== null && reply >= replies.length - 1;
+  }
+
+  /**
+   * A reply's view with no turns of its own: before Claude has committed
+   * the first, or once they are taken back. It shows the scene as the
+   * reply found it, the end of the turn before, and says calmly why
+   * there is nothing more: while the reply may still add to it, that
+   * more is coming, looking often for it; once a later reply has begun,
+   * that this one added nothing, or that what it added was taken back.
+   */
+  function awaitReply(p: Playback): void {
+    if (reply === null) {
+      return;
+    }
+    const found = replies[reply]?.first ?? p.entries.length;
+    const before = Math.min(found, p.entries.length) - 1;
+    if (p.current < 0 && before >= 0) {
+      p.hold(before);
+    }
+    const open = replyOpen();
+    store.set({
+      replyEmpty: {
+        kind: open ? "coming" : replyStarted ? "gone" : "none",
+        over: p.current >= 0,
+      },
+    });
+    source.expect?.(open);
+  }
+
+  /**
+   * Plays a reply's turns from `from` through its last, after the reply
+   * above has played, resting meanwhile where it will begin, so that
+   * the play button plays the whole reply from there. Turns of the
+   * reply that arrive during the wait extend it.
+   */
+  async function playReply(p: Playback, from: number): Promise<void> {
+    const own = ownRange(p);
+    if (own === null || reply === null) {
+      return;
+    }
+    store.set({ replyEmpty: null });
+    p.cue(from);
+    p.extend(own.last);
+    source.send({ kind: "open", beat: p.entries[from]!.id, reply });
+    const before = moves;
+    await waitForTurnAbove(p, from);
+    const now = ownRange(p);
+    // Superseded meanwhile, as by the user pressing play. The turn it
+    // was to start from may have been taken back during the wait.
+    if (moves === before && now !== null) {
+      await begin(p, now.last, Math.min(from, now.last));
+    }
+  }
+
+  /**
+   * Turns of this reply that arrived, the first at `index`: new ones, or
+   * replacements Claude made in this reply. The first to come plays after
+   * the reply above; later ones carry on from whatever this view is
+   * doing, as the browser window does, never cutting anything off.
+   */
+  function followReply(p: Playback, index: number | null): void {
+    const own = ownRange(p);
+    if (own === null) {
+      awaitReply(p);
+      return;
+    }
+    source.expect?.(replyOpen());
+    if (index === null) {
+      return;
+    }
+    store.set({ replyEmpty: null });
+    if (!replyStarted) {
+      replyStarted = true;
+      void playReply(p, index);
+      return;
+    }
+    follow(p, own.last, index);
+  }
+
+  /**
+   * A view of a reply, or one pinned to a turn, holds its new turns while
+   * the turn above plays, since the views cannot see each other: each
+   * tells the server when it opens, plays and ends (see holdForTurnAbove),
+   * so the views play as one continuous narration. For a reply, the turn
+   * above is the nearest reply above with turns, taken whole. "Play now"
+   * skips the wait.
+   */
+  async function waitForTurnAbove(p: Playback, index: number): Promise<void> {
+    if (reply === null && (pinned === null || index === 0)) {
+      return;
+    }
+    const aboveOf = (
+      state: SessionState,
+    ): { times: TurnTimes | undefined; duration: number } | null =>
+      reply === null
+        ? {
+            times: state.playback?.[p.entries[index - 1]!.id],
+            duration: p.duration(index - 1),
+          }
+        : replyAbove(p, state);
     let skipped = false;
     const skip = new Promise<void>((resolve) => {
       skipWait = () => {
@@ -474,15 +610,15 @@ export function startViewer(o: ViewerOptions): void {
       };
     });
     const since = Date.now();
-    const duration = p.duration(index - 1);
     while (!skipped) {
       const state = await source.state().catch(() => null);
+      const above = state === null ? null : aboveOf(state);
       if (
-        state === null ||
-        !holdForTurnAbove(state.playback?.[above.id], {
+        above === null ||
+        !holdForTurnAbove(above.times, {
           now: Date.now(),
           since,
-          duration,
+          duration: above.duration,
         })
       ) {
         break;
@@ -494,11 +630,54 @@ export function startViewer(o: ViewerOptions): void {
     store.set({ waiting: false });
   }
 
+  /**
+   * The nearest reply above this one that has turns, as one turn, and
+   * the length of its longest turn; null when there is none to wait for.
+   */
+  function replyAbove(
+    p: Playback,
+    state: SessionState,
+  ): { times: TurnTimes; duration: number } | null {
+    for (let k = (reply ?? 0) - 1; k >= 0; k--) {
+      const own = p.entries.flatMap((e, i) => (e.reply === k ? [i] : []));
+      if (own.length > 0) {
+        return {
+          times: replyTimes(
+            own.map((i) => state.playback?.[p.entries[i]!.id]),
+            state.replies?.[k]?.opened,
+          ),
+          duration: Math.max(...own.map((i) => p.duration(i))),
+        };
+      }
+    }
+    return null;
+  }
+
+  /** Whether a turn is this view's own: of its reply, or the one it is pinned to. */
+  function isOwn(entry: BeatEntry): boolean {
+    return reply !== null ? entry.reply === reply : entry.id === pinned;
+  }
+
+  /**
+   * This view's own turns, first to last by index, while there are any.
+   * A reply's run on from its first to its last, and a turn between
+   * them that a later reply replaced still plays with them.
+   */
+  function ownRange(p: Playback): { first: number; last: number } | null {
+    let first = -1;
+    let last = -1;
+    p.entries.forEach((e, i) => {
+      if (isOwn(e)) {
+        first = first < 0 ? i : first;
+        last = i;
+      }
+    });
+    return first < 0 ? null : { first, last };
+  }
+
   /** The turn this view is pinned to, by index, while it exists. */
   function ownTurn(p: Playback): number | null {
-    const i =
-      pinned === null ? -1 : p.entries.findIndex((e) => e.id === pinned);
-    return i < 0 ? null : i;
+    return pinned === null ? null : (ownRange(p)?.first ?? null);
   }
 
   /** The story's turns, every one, since the timeline spans them all. */
@@ -513,9 +692,9 @@ export function startViewer(o: ViewerOptions): void {
    * Brings this viewer's turns in line with the session's state: turns
    * taken back, turns replaced or moved to another library version,
    * turns added, and narration that has arrived. Returns the first turn
-   * added, what putting replacements in place did, and whether the
-   * pinned turn is a new commit (added, or replaced), for the caller to
-   * follow.
+   * added, what putting replacements in place did, and the first of
+   * this view's own turns that is a new commit (added, or replaced), for
+   * the caller to follow.
    */
   function merge(
     p: Playback,
@@ -524,8 +703,9 @@ export function startViewer(o: ViewerOptions): void {
     added: number | null;
     edited: number | null;
     idle: boolean;
-    pinnedAnew: boolean;
+    ownAnew: number | null;
   } {
+    replies = state.replies ?? [];
     for (const v of state.libraries) {
       libraries.set(v.version, v);
     }
@@ -536,17 +716,18 @@ export function startViewer(o: ViewerOptions): void {
     const changes: { entry: BeatEntry; library: LibraryVersion | undefined }[] =
       [];
     const added: BeatEntry[] = [];
-    let pinnedAnew = false;
+    const anew = new Set<string>();
     for (const entry of state.beats) {
       const have = p.entries.find((e) => e.id === entry.id);
       if (have === undefined) {
         added.push(entry);
-        pinnedAnew ||= entry.id === pinned;
+        anew.add(entry.id);
         continue;
       }
       if (changed(have, entry)) {
-        pinnedAnew ||=
-          entry.id === pinned && have.committed !== entry.committed;
+        if (have.committed !== entry.committed) {
+          anew.add(entry.id);
+        }
         changes.push({
           entry: copy(entry),
           library: libraries.get(entry.library),
@@ -574,7 +755,8 @@ export function startViewer(o: ViewerOptions): void {
     for (const entry of added) {
       p.add(copy(entry), libraries.get(entry.library));
     }
-    return { added: first, ...replaced, pinnedAnew };
+    const own = p.entries.findIndex((e) => anew.has(e.id) && isOwn(e));
+    return { added: first, ...replaced, ownAnew: own < 0 ? null : own };
   }
 
   async function catchUp(p: Playback): Promise<void> {
@@ -584,8 +766,10 @@ export function startViewer(o: ViewerOptions): void {
     adoptPrefs(state.prefs);
     const m = merge(p, state);
     store.set({ turns: turnsOf(p) });
-    if (pinned !== null) {
-      if (m.pinnedAnew) {
+    if (reply !== null) {
+      followReply(p, m.ownAnew);
+    } else if (pinned !== null) {
+      if (m.ownAnew !== null) {
         playAnew(p);
       } else {
         showPinned(p);
@@ -599,13 +783,16 @@ export function startViewer(o: ViewerOptions): void {
 
   /**
    * A turn taken back. A view pinned to it shows nothing and says so,
-   * rather than another turn, until a turn takes its place.
+   * rather than another turn, until a turn takes its place. A reply's
+   * view that loses its last turn waits for the reply's turns again.
    */
   function removed(p: Playback, id: string): void {
     p.removeLast(id);
     if (pinned === id) {
       p.blank();
       store.set({ status: "this turn was removed" });
+    } else if (reply !== null && ownRange(p) === null) {
+      awaitReply(p);
     }
     store.set({ turns: turnsOf(p) });
   }
@@ -739,7 +926,9 @@ export function startViewer(o: ViewerOptions): void {
         libraries.set(m.library.version, m.library);
         p.add(copy(m.entry), m.library.version === 0 ? undefined : m.library);
         store.set({ turns: turnsOf(p) });
-        if (pinned === null) {
+        if (reply !== null) {
+          followReply(p, isOwn(m.entry) ? p.entries.length - 1 : null);
+        } else if (pinned === null) {
           store.set({ status: null });
           follow(p, p.entries.length - 1);
         } else if (m.entry.id === pinned) {
@@ -761,17 +950,22 @@ export function startViewer(o: ViewerOptions): void {
         if (changes.length === 0) {
           return;
         }
-        const anew = changes.some(
-          (c) =>
-            c.entry.id === pinned &&
-            p.entries.find((e) => e.id === pinned)?.committed !==
-              c.entry.committed,
-        );
+        const anew = changes
+          .filter(
+            (c) =>
+              isOwn(c.entry) &&
+              p.entries.find((e) => e.id === c.entry.id)?.committed !==
+                c.entry.committed,
+          )
+          .map((c) => c.entry.id);
         const r = p.replace(changes);
         store.set({ turns: turnsOf(p) });
-        if (pinned === null && r.edited !== null && r.idle) {
+        if (reply !== null) {
+          const first = p.entries.findIndex((e) => anew.includes(e.id));
+          followReply(p, first < 0 ? null : first);
+        } else if (pinned === null && r.edited !== null && r.idle) {
           follow(p, r.edited);
-        } else if (anew) {
+        } else if (anew.length > 0) {
           playAnew(p);
         }
         break;

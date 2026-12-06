@@ -73,6 +73,32 @@ export function Overlay({
           </button>
         </div>
       )}
+      {s.replyEmpty === null ? null : (
+        // A reply's view before its first turn: a quiet word where the
+        // scene will be, or where captions go over the scene as it
+        // stands, so the view reads as about to play, not as broken.
+        <div
+          className={`reply-empty ${s.replyEmpty.over ? "over" : "alone"}`}
+          role="status"
+        >
+          {s.replyEmpty.kind !== "coming" ? null : (
+            <span className="reply-empty-dots" aria-hidden>
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+          <span>
+            {s.replyEmpty.kind === "gone"
+              ? "This reply's part of the scene was taken back"
+              : s.replyEmpty.kind === "none"
+                ? "Nothing was added to the scene in this reply"
+                : s.replyEmpty.over
+                  ? "More of the scene is on its way"
+                  : "The scene is on its way"}
+          </span>
+        </div>
+      )}
       {s.cover === null && ((s.needsStart && !s.playing) || s.waiting) ? (
         <div className="start-box">
           {s.waiting ? (
@@ -200,7 +226,12 @@ function Scrubber({
   }
   const hint = useId();
   const total = Math.max(0.01, tl.total);
-  const own = s.own === null ? undefined : tl.spans[s.own];
+  const ownFirst = s.own === null ? undefined : tl.spans[s.own.first];
+  const ownLast = s.own === null ? undefined : tl.spans[s.own.last];
+  const own =
+    ownFirst === undefined || ownLast === undefined
+      ? undefined
+      : { start: ownFirst.start, end: ownLast.end };
   const pct = (t: number) => `${(100 * t) / total}%`;
   const keep = (e: PointerEvent) => {
     shift.current = e.shiftKey;

@@ -35,15 +35,24 @@ const POLICY = [
   "frame-src 'none'",
 ].join("; ");
 
-/** The host side: an AppBridge talking to the view in an iframe. */
+/**
+ * The host side: an AppBridge talking to each view in an iframe, one
+ * below another as in a conversation. A view is mounted by name, and
+ * its theme can be changed as Claude's would be.
+ */
 const HOST_SCRIPT = `
 import { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";
 window.contexts = [];
-window.mount = async (html, policy, result) => {
+const bridges = {};
+const context = { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], theme: "dark" };
+window.mount = async (html, policy, result, name) => {
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts");
+  frame.name = name;
+  frame.style.display = "block";
   frame.style.width = "960px";
-  frame.style.height = "700px";
+  frame.style.height = "620px";
+  frame.style.border = "0";
   frame.srcdoc = html.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">');
   document.body.appendChild(frame);
   await new Promise((r) => frame.addEventListener("load", r, { once: true }));
@@ -51,13 +60,15 @@ window.mount = async (html, policy, result) => {
     openLinks: {},
     serverTools: {},
     updateModelContext: { text: {} },
-  }, { hostContext: { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"] } });
+  }, { hostContext: context });
   bridge.oncalltool = (params) => window.callTool(params);
   bridge.onupdatemodelcontext = async (params) => { window.contexts.push(params); return {}; };
   bridge.oninitialized = () => { bridge.sendToolResult(result); };
   await bridge.connect(new PostMessageTransport(frame.contentWindow, frame.contentWindow));
+  bridges[name] = bridge;
   return true;
 };
+window.theme = (name, theme) => bridges[name].setHostContext({ ...context, theme });
 `;
 
 const COMPONENT = `import { component, z, axes, fn, circle } from "vizmode";
@@ -76,160 +87,258 @@ export default component({
   },
 });`;
 
-void suite("MCP App", () => {
-  void test("the scene_beat view plays the turn with no network and no generated code", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-app-"));
-    const transport = new StdioClientTransport({
-      command: process.execPath,
-      args: [cli, "serve", "--no-open", "-s", "app", "--port", "0"],
-      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
-      stderr: "pipe",
-    });
-    const client = new Client(
-      { name: "test-host", version: "0" },
-      {
-        capabilities: {
-          extensions: {
-            "io.modelcontextprotocol/ui": {
-              mimeTypes: ["text/html;profile=mcp-app"],
-            },
+/** A viewer event as the session's log keeps it. */
+interface LoggedEvent {
+  readonly kind: string;
+  readonly beat: string;
+  readonly at: string;
+  readonly reply?: number;
+}
+
+/**
+ * A server for a client that renders MCP Apps, from a fresh home; a host
+ * page in Chrome that mounts views in sandboxed frames and forwards
+ * their tool calls to that server; the server's event log; and the
+ * view's resource, read from the tool that declares it.
+ */
+async function appHost(
+  session: string,
+  viewport = { width: 1000, height: 760 },
+) {
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-app-"));
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [cli, "serve", "--no-open", "-s", session, "--port", "0"],
+    env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+    stderr: "pipe",
+  });
+  const client = new Client(
+    { name: "test-host", version: "0" },
+    {
+      capabilities: {
+        extensions: {
+          "io.modelcontextprotocol/ui": {
+            mimeTypes: ["text/html;profile=mcp-app"],
           },
         },
       },
+    },
+  );
+  await client.connect(transport);
+  const bundle = await build({
+    stdin: {
+      contents: HOST_SCRIPT,
+      resolveDir: path.dirname(cli),
+      loader: "js",
+    },
+    bundle: true,
+    format: "esm",
+    write: false,
+    platform: "browser",
+  });
+  const hostJs = bundle.outputFiles[0]!.text;
+  const hostServer = http.createServer((req, res) => {
+    if (req.url === "/host.js") {
+      res.writeHead(200, { "content-type": "text/javascript" });
+      res.end(hostJs);
+    } else {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end(
+        '<!doctype html><body style="background:#222;margin:0"><script type="module" src="/host.js"></script></body>',
+      );
+    }
+  });
+  await new Promise<void>((r) => hostServer.listen(0, "127.0.0.1", () => r()));
+  const browser = await chromium.launch({ channel: "chrome" });
+
+  // The view hangs on scene_show alone: a beat never opens one.
+  const { tools } = await client.listTools();
+  const uriOf = (name: string) =>
+    (
+      tools.find((t) => t.name === name)?._meta as
+        | { ui?: { resourceUri?: string } }
+        | undefined
+    )?.ui?.resourceUri;
+  assert.equal(uriOf("scene_beat"), undefined);
+  const uri = uriOf("scene_show");
+  assert.equal(uri, "ui://vizmode/scene.html");
+  const resource = await client.readResource({ uri });
+  const html = (resource.contents[0] as unknown as { text: string }).text;
+
+  const page = await browser.newPage({ viewport });
+  const errors: string[] = [];
+  const violations: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (/Content Security Policy|Refused to/.test(m.text())) {
+      violations.push(m.text());
+    }
+  });
+  // Tool calls from the view go to the real server, as a host forwards them.
+  await page.exposeFunction(
+    "callTool",
+    (params: { name: string; arguments?: Record<string, unknown> }) =>
+      client.callTool(params),
+  );
+  await page.goto(
+    `http://127.0.0.1:${(hostServer.address() as AddressInfo).port}/`,
+  );
+  await page.waitForFunction(
+    () => typeof (window as { mount?: unknown }).mount === "function",
+  );
+
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const r = await client.callTool({ name, arguments: args });
+    assert.equal(r.isError ?? false, false, JSON.stringify(r.content));
+    return r;
+  };
+  /** Mounts a view for a tool's result, below the others, and waits for it to start. */
+  const mount = async (
+    name: string,
+    result: { content?: unknown; structuredContent?: unknown },
+  ) => {
+    await page.evaluate(
+      ([h, policy, r, n]) =>
+        (
+          window as unknown as {
+            mount: (...a: unknown[]) => Promise<boolean>;
+          }
+        ).mount(h, policy, r, n),
+      [
+        html,
+        POLICY,
+        {
+          content: result.content,
+          structuredContent: result.structuredContent,
+        },
+        name,
+      ] as const,
     );
-    await client.connect(transport);
-    const bundle = await build({
-      stdin: {
-        contents: HOST_SCRIPT,
-        resolveDir: path.dirname(cli),
-        loader: "js",
-      },
-      bundle: true,
-      format: "esm",
-      write: false,
-      platform: "browser",
-    });
-    const hostJs = bundle.outputFiles[0]!.text;
-    const hostServer = http.createServer((req, res) => {
-      if (req.url === "/host.js") {
-        res.writeHead(200, { "content-type": "text/javascript" });
-        res.end(hostJs);
-      } else {
-        res.writeHead(200, { "content-type": "text/html" });
-        res.end(
-          '<!doctype html><body style="background:#222"><script type="module" src="/host.js"></script></body>',
-        );
-      }
-    });
-    await new Promise<void>((r) =>
-      hostServer.listen(0, "127.0.0.1", () => r()),
-    );
-    const browser = await chromium.launch({ channel: "chrome" });
+    const view = page.frame({ name })!;
     try {
-      const { tools } = await client.listTools();
-      const beatTool = tools.find((t) => t.name === "scene_beat")!;
-      const uri = (
-        beatTool._meta as { ui?: { resourceUri?: string } } | undefined
-      )?.ui?.resourceUri;
-      assert.equal(uri, "ui://vizmode/scene.html");
-      const resource = await client.readResource({ uri: uri });
-      const html = (resource.contents[0] as unknown as { text: string }).text;
-
-      const committed = await client.callTool({
-        name: "scene_beat",
-        arguments: {
-          library: { Steps: COMPONENT },
-          params: {
-            lr: {
-              value: 0.3,
-              min: 0,
-              max: 1.2,
-              label: "learning rate",
-            },
-          },
-          script: [
-            { say: "A loss curve, and the steps of descent." },
-            { add: { id: "steps", use: "Steps", props: { lr: { $: "lr" } } } },
-            {
-              add: {
-                id: "lrSlider",
-                use: "Slider",
-                props: { param: "lr" },
-                place: { at: "bottomRight", margin: 1.3 },
-              },
-            },
-          ],
-        },
-      });
-      assert.equal(
-        committed.isError ?? false,
-        false,
-        JSON.stringify(committed.content),
+      await view.waitForFunction(
+        () => document.body.dataset.state === "ready",
+        null,
+        { timeout: 20000 },
       );
-
-      const page = await browser.newPage({
-        viewport: { width: 1000, height: 760 },
-      });
-      const errors: string[] = [];
-      const violations: string[] = [];
-      page.on("pageerror", (e) => errors.push(e.message));
-      page.on("console", (m) => {
-        if (/Content Security Policy|Refused to/.test(m.text())) {
-          violations.push(m.text());
-        }
-      });
-      // Tool calls from the view go to the real server, as a host forwards them.
-      await page.exposeFunction(
-        "callTool",
-        (params: { name: string; arguments?: Record<string, unknown> }) =>
-          client.callTool(params),
+    } catch (err) {
+      const state = await view.evaluate(() => ({
+        state: document.body.dataset.state,
+        status: document.querySelector(".status")?.textContent,
+      }));
+      throw new Error(
+        `view not ready: ${JSON.stringify(state)}\n${[...errors, ...violations].join("\n")}`,
+        { cause: err },
       );
-      await page.goto(
-        `http://127.0.0.1:${(hostServer.address() as AddressInfo).port}/`,
-      );
-      await page.waitForFunction(
-        () => typeof (window as { mount?: unknown }).mount === "function",
-      );
-      await page.evaluate(
-        ([h, policy, result]) =>
-          (
-            window as unknown as {
-              mount: (...a: unknown[]) => Promise<boolean>;
-            }
-          ).mount(h, policy, result),
-        [
-          html,
-          POLICY,
-          {
-            content: committed.content,
-            structuredContent: committed.structuredContent,
-          },
-        ] as const,
-      );
-
-      const view = page.frames().find((f) => f !== page.mainFrame())!;
-      const consoleLines: string[] = [];
-      page.on("console", (m) =>
-        consoleLines.push(`${m.type()}: ${m.text().slice(0, 300)}`),
-      );
-      try {
-        await view.waitForFunction(
-          () => document.body.dataset.state === "ready",
-          null,
-          { timeout: 20000 },
-        );
-      } catch (err) {
-        const state = await view.evaluate(() => ({
-          state: document.body.dataset.state,
-          status: document.querySelector(".status")?.textContent,
-        }));
-        throw new Error(
-          `view not ready: ${JSON.stringify(state)}\n${[...errors, ...violations, ...consoleLines].join("\n")}`,
-          {
-            cause: err,
-          },
-        );
+    }
+    return view;
+  };
+  const theme = (name: string, t: "light" | "dark") =>
+    page.evaluate(
+      ([n, x]) =>
+        (window as unknown as { theme: (n: string, t: string) => void }).theme(
+          n,
+          x,
+        ),
+      [name, t] as const,
+    );
+  const events = async (): Promise<LoggedEvent[]> =>
+    (
+      await fs
+        .readFile(path.join(home, "sessions", session, "events.jsonl"), "utf8")
+        .catch(() => "")
+    )
+      .split("\n")
+      .filter((l) => l.trim() !== "")
+      .map((l) => JSON.parse(l) as LoggedEvent);
+  const until = async (
+    what: string,
+    done: (log: LoggedEvent[]) => boolean,
+    ms = 40_000,
+  ): Promise<LoggedEvent[]> => {
+    const deadline = Date.now() + ms;
+    for (;;) {
+      const log = await events();
+      if (done(log)) {
+        return log;
       }
+      assert.ok(
+        Date.now() < deadline,
+        `${what}: ${log.map((e) => `${e.at.slice(17, 23)} ${e.kind} ${e.beat}`).join(", ")}`,
+      );
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  };
+  const shot = (name: string) =>
+    path.join(process.env.VIZMODE_E2E_OUT ?? home, name);
+  return {
+    home,
+    client,
+    page,
+    errors,
+    violations,
+    call,
+    mount,
+    theme,
+    events,
+    until,
+    shot,
+    close: async () => {
+      await browser.close();
+      await client.close();
+      hostServer.close();
+    },
+  };
+}
+
+/** A beat that adds one labeled dot, saying a line of `words` words. */
+function dotBeat(id: string, x: number, words: number) {
+  const say = [
+    `Dot ${id} arrives.`,
+    ...Array.from({ length: Math.max(0, words - 3) }, () => "and"),
+  ].join(" ");
+  return {
+    script: [
+      { say },
+      {
+        add: { id, use: "Dot", props: { at: [x, 0], label: id } },
+      },
+    ],
+  };
+}
+
+void suite("MCP App", () => {
+  void test("the scene_show view plays its reply's turn with no network and no generated code", async () => {
+    const app = await appHost("app");
+    const { page, client } = app;
+    try {
+      // Claude opens the reply's view first, then commits its beat. The
+      // host shows the view only afterwards, as Desktop often does.
+      const shown = await app.call("scene_show");
+      await app.call("scene_beat", {
+        library: { Steps: COMPONENT },
+        params: {
+          lr: {
+            value: 0.3,
+            min: 0,
+            max: 1.2,
+            label: "learning rate",
+          },
+        },
+        script: [
+          { say: "A loss curve, and the steps of descent." },
+          { add: { id: "steps", use: "Steps", props: { lr: { $: "lr" } } } },
+          {
+            add: {
+              id: "lrSlider",
+              use: "Slider",
+              props: { param: "lr" },
+              place: { at: "bottomRight", margin: 1.3 },
+            },
+          },
+        ],
+      });
+      const view = await app.mount("reply", shown);
       await view.waitForFunction(
         () => document.querySelectorAll("svg.stage path").length > 6,
         null,
@@ -238,9 +347,7 @@ void suite("MCP App", () => {
         },
       );
       await page.waitForTimeout(3000);
-      await page.screenshot({
-        path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app.png"),
-      });
+      await page.screenshot({ path: app.shot("app.png") });
 
       // The player bar: one play/pause/replay button, and a turns menu
       // that is one flat list of "play from here", with no submenus.
@@ -255,9 +362,7 @@ void suite("MCP App", () => {
       }));
       assert.equal(menu.submenus, 0, "the chapters menu has no submenus");
       assert.equal(menu.items.length, 1);
-      await page.screenshot({
-        path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app-menu.png"),
-      });
+      await page.screenshot({ path: app.shot("app-menu.png") });
       await page.keyboard.press("Escape");
       // Closing the menu hands focus back to its button, a moment later;
       // wait for that, or it could take the focus from the slider below.
@@ -304,40 +409,30 @@ void suite("MCP App", () => {
         null,
         { timeout: 5000 },
       );
-      await page.screenshot({
-        path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app-slider.png"),
-      });
+      await page.screenshot({ path: app.shot("app-slider.png") });
 
-      // Claude replaces the turn: the view already in the conversation,
+      // Claude replaces the turn in the same reply: the reply's view,
       // which has no socket, finds the edit and shows the new version.
       // The replacement leaves its component out, which keeps it.
       const paths = () =>
         view.evaluate(() => document.querySelectorAll("svg.stage path").length);
       const before = await paths();
-      const replaced = await client.callTool({
-        name: "scene_beat",
-        arguments: {
-          replace: "b1",
-          params: { lr: { value: 0.3, min: 0, max: 1.2 } },
-          script: [
-            { say: "The steps of descent, now with a title." },
-            { add: { id: "steps", use: "Steps", props: { lr: { $: "lr" } } } },
-            {
-              add: {
-                id: "title",
-                use: "Text",
-                props: { text: "Descent", size: 0.6 },
-                place: { at: "top" },
-              },
+      const replaced = await app.call("scene_beat", {
+        replace: "b1",
+        params: { lr: { value: 0.3, min: 0, max: 1.2 } },
+        script: [
+          { say: "The steps of descent, now with a title." },
+          { add: { id: "steps", use: "Steps", props: { lr: { $: "lr" } } } },
+          {
+            add: {
+              id: "title",
+              use: "Text",
+              props: { text: "Descent", size: 0.6 },
+              place: { at: "top" },
             },
-          ],
-        },
+          },
+        ],
       });
-      assert.equal(
-        replaced.isError ?? false,
-        false,
-        JSON.stringify(replaced.content),
-      );
       // The slider goes, and a title comes.
       await view.waitForFunction(
         (n) => document.querySelectorAll("svg.stage path").length !== n,
@@ -351,23 +446,177 @@ void suite("MCP App", () => {
         /now with a title/,
       );
       await page.keyboard.press("Escape");
-      await page.screenshot({
-        path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app-edit.png"),
-      });
+      await page.screenshot({ path: app.shot("app-edit.png") });
+
+      // A conversation from before scene_show had a view on each beat.
+      // A host that shows one again hands the view a beat's result, and
+      // it shows that turn, as it did then.
+      const old = await app.mount("beat", replaced);
+      await old.waitForFunction(
+        () => document.querySelectorAll("svg.stage path").length > 6,
+        null,
+        { timeout: 15_000 },
+      );
+      assert.equal(await old.$(".reply-empty"), null);
 
       // The view reported how it ran, to the server's log.
       const log = await fs.readFile(
-        path.join(home, "logs", "server.log"),
+        path.join(app.home, "logs", "server.log"),
         "utf8",
       );
       assert.match(log, /view app: ready: 1 turns, components run interpreted/);
 
-      assert.deepEqual(errors, []);
-      assert.deepEqual(violations, []);
+      assert.deepEqual(app.errors, []);
+      assert.deepEqual(app.violations, []);
     } finally {
-      await browser.close();
-      await client.close();
-      hostServer.close();
+      await app.close();
+    }
+  });
+
+  void test("each reply is one view that plays its own turns in order, after the reply above", async () => {
+    // Tall enough for two views, one below the other, both in sight.
+    const app = await appHost("replies", { width: 1000, height: 1300 });
+    const { page } = app;
+    /**
+     * Where a view's player is, and how long the story it shows is:
+     * a view resting at the end of its own reply's last turn reads
+     * less than the whole story once a later reply has added more.
+     */
+    const position = (view: Awaited<ReturnType<typeof app.mount>>) =>
+      view.evaluate(() => {
+        const thumb = document.querySelector(".scrubber [role=slider]");
+        return {
+          now: Number(thumb?.getAttribute("aria-valuenow")),
+          max: Number(thumb?.getAttribute("aria-valuemax")),
+        };
+      });
+    const plays = (log: LoggedEvent[]) =>
+      log
+        .filter((e) => e.kind === "play" || e.kind === "ended")
+        .map((e) => `${e.kind} ${e.beat}`);
+    try {
+      // The first reply opens its view before it has drawn anything.
+      // The view says, quietly, that the scene is coming.
+      const first = await app.call("scene_show");
+      const one = await app.mount("reply-1", first);
+      await one.waitForSelector(".reply-empty.alone");
+      assert.match(
+        (await one.textContent(".reply-empty")) ?? "",
+        /The scene is on its way/,
+      );
+      const frameOne = await one.frameElement();
+      await frameOne.screenshot({ path: app.shot("reply-waiting-dark.png") });
+      await app.theme("reply-1", "light");
+      await one.waitForFunction(
+        () => document.documentElement.dataset.theme === "light",
+      );
+      await frameOne.screenshot({ path: app.shot("reply-waiting-light.png") });
+      await app.theme("reply-1", "dark");
+
+      // Three beats in the reply. The one view plays each as it comes,
+      // in order, without cutting one off for the next.
+      await app.call("scene_beat", dotBeat("a", -5, 4));
+      await app.call("scene_beat", dotBeat("b", -2, 4));
+      // The third talks long enough to be playing when the next reply
+      // opens its view.
+      await app.call("scene_beat", dotBeat("c", 1, 26));
+      await app.until("c never started", (log) =>
+        plays(log).includes("play b3"),
+      );
+      await page.waitForTimeout(1500);
+      await frameOne.screenshot({ path: app.shot("reply-playing-dark.png") });
+      await app.theme("reply-1", "light");
+      await page.waitForTimeout(300);
+      await frameOne.screenshot({ path: app.shot("reply-playing-light.png") });
+      await app.theme("reply-1", "dark");
+
+      // The next reply opens its own view while the first still plays.
+      // Its turn waits for the reply above to finish.
+      const second = await app.call("scene_show");
+      const two = await app.mount("reply-2", second);
+      // Until its first beat, it shows the scene as the reply found it,
+      // and says more is coming.
+      await two.waitForSelector(".reply-empty.over");
+      await (
+        await two.frameElement()
+      ).screenshot({
+        path: app.shot("reply-waiting-more.png"),
+      });
+      await app.call("scene_beat", dotBeat("d", 4, 4));
+      await two.waitForSelector(".start-note", { timeout: 15_000 });
+      assert.match(
+        (await two.textContent(".start-note")) ?? "",
+        /Plays after the turn above/,
+      );
+      await (
+        await two.frameElement()
+      ).screenshot({
+        path: app.shot("reply-after-above.png"),
+      });
+      const log = await app.until("d never ended", (l) =>
+        plays(l).includes("ended b4"),
+      );
+      assert.deepEqual(plays(log), [
+        "play b1",
+        "ended b1",
+        "play b2",
+        "ended b2",
+        "play b3",
+        "ended b3",
+        "play b4",
+        "ended b4",
+      ]);
+      // Each reply's view said when it opened, so the next could wait.
+      assert.deepEqual(
+        log.filter((e) => e.kind === "open").map((e) => [e.reply, e.beat]),
+        [
+          [0, "b1"],
+          [1, "b4"],
+        ],
+      );
+      // The first view stopped at the end of its reply; the second plays
+      // only its own turn and rests at the story's end.
+      const p1 = await position(one);
+      const p2 = await position(two);
+      assert.ok(p1.now < p1.max - 0.5, JSON.stringify(p1));
+      assert.ok(Math.abs(p2.now - p2.max) < 0.05, JSON.stringify(p2));
+
+      // A third reply forgets scene_show. Its beat still commits, and
+      // the view of the latest reply, the second, plays it.
+      await app.call("scene_beat", dotBeat("e", 6, 4));
+      const after = await app.until("e never ended", (l) =>
+        plays(l).includes("ended b5"),
+      );
+      assert.deepEqual(plays(after).slice(-2), ["play b5", "ended b5"]);
+      assert.equal(
+        plays(after).filter((x) => x === "play b5").length,
+        1,
+        "one view played it",
+      );
+      const q1 = await position(one);
+      const q2 = await position(two);
+      assert.ok(Math.abs(q1.now - p1.now) < 0.05, "the first view stayed put");
+      assert.ok(Math.abs(q2.now - q2.max) < 0.05, JSON.stringify(q2));
+      await page.screenshot({ path: app.shot("replies.png") });
+
+      // A reply that opens its view and then commits nothing: once the
+      // next reply begins, its view says so over the scene it found,
+      // rather than waiting for ever.
+      const third = await app.mount("reply-3", await app.call("scene_show"));
+      await third.waitForSelector(".reply-empty.over");
+      await app.call("scene_show");
+      await third.waitForFunction(
+        () =>
+          document.querySelector(".reply-empty")?.textContent ===
+          "Nothing was added to the scene in this reply",
+        null,
+        { timeout: 15_000 },
+      );
+
+      assert.deepEqual(app.errors, []);
+      assert.deepEqual(app.violations, []);
+    } finally {
+      await app.close();
     }
   });
 });

@@ -68,7 +68,7 @@ Add the server to `claude_desktop_config.json` (Settings → Developer → Edit 
 }
 ```
 
-Each beat then plays inline in the chat.
+Each of Claude's replies that adds to the scene then plays it inline in the chat, in one view per reply.
 
 ## How it works
 
