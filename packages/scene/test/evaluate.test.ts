@@ -592,7 +592,7 @@ void suite("evaluateScene", () => {
       ]),
     );
     assert.deepEqual(errors(f), [
-      'node "bad": is placed relative to "eq.c", but "eq" has no term "c"; its terms are b',
+      'node "bad": is placed relative to "eq.c", but "eq" has no part, anchor or keyed element "c"; it has parts b; keyed elements tex; to name a term, key it in the TeX with \\cssId{c}{…}',
     ]);
     const term = f.nodes.get("eq")!.parts.b!;
     const note = f.nodes.get("note")!.box;
@@ -1113,7 +1113,10 @@ void suite("evaluateScene", () => {
         { id: "k", use: "Connector", props: { from: "c.l9", to: "box" } },
       ]),
     );
-    assert.match(errors(typo).join("\n"), /"c" has no part or anchor "l9"/);
+    assert.match(
+      errors(typo).join("\n"),
+      /prop "from": names "c.l9", but "c" has no part, anchor or keyed element "l9"; it has parts l1, a;/,
+    );
   });
 
   void test("text scaled below the legible size is flagged", () => {

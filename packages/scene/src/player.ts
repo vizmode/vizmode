@@ -33,7 +33,7 @@ import type { Beat, ChangeStep, FlowStep, Folded } from "./beat.ts";
 import { applyChange, foldBeat, isSay } from "./beat.ts";
 import type { Library } from "./component.ts";
 import type { Blend } from "./evaluate.ts";
-import { evaluateScene } from "./evaluate.ts";
+import { evaluateScene, partMarks } from "./evaluate.ts";
 import { parseColor } from "./color.ts";
 import type { Vec } from "./geometry.ts";
 import {
@@ -53,7 +53,8 @@ import {
 } from "./path.ts";
 import type { Frame, Mark, NodeInfo, View } from "./mark.ts";
 import type { Scene, SceneNode } from "./scene.ts";
-import { EMPTY_SCENE, isClock } from "./scene.ts";
+import { EMPTY_SCENE, isClock, splitPart } from "./scene.ts";
+import { marksBox } from "./parts.ts";
 import type { LineTiming, Schedule, ScheduledChange } from "./schedule.ts";
 import { schedule } from "./schedule.ts";
 import type { Shaper } from "./shape.ts";
@@ -342,7 +343,15 @@ export class Player {
         ) {
           structural.add(id);
         }
-        blend.set(id, { from: before.props, t: p });
+        // A turn is blended too, so the node swings round rather than
+        // morphing straight across to where it ends.
+        blend.set(id, {
+          from: before.props,
+          ...((before.rotate ?? 0) === (after.rotate ?? 0)
+            ? {}
+            : { rotate: before.rotate ?? 0 }),
+          t: p,
+        });
       }
     }
     const targetFrame = evaluateScene(target, c.chapter.library, this.#shaper, {
@@ -413,20 +422,21 @@ export class Player {
       const step = script[s.cue.step] as ChangeStep;
       if ("pulse" in step) {
         const k = 1 + PULSE * Math.sin(Math.PI * p);
-        for (const id of s.cue.nodes) {
-          const box = targetFrame.nodes.get(id)?.box;
-          if (box === undefined) {
+        const names =
+          typeof step.pulse === "string" ? [step.pulse] : step.pulse;
+        for (const name of names) {
+          const swell = pulseOf(name, targetFrame);
+          if (swell === null) {
             continue;
           }
-          const cx = (box.x0 + box.x1) / 2;
-          const cy = (box.y0 + box.y1) / 2;
+          const [cx, cy] = swell.center;
           const around = multiply(
             translate(cx, cy),
             multiply(scale(k), translate(-cx, -cy)),
           );
           for (let i = 0; i < marks.length; i++) {
             const m = marks[i]!;
-            if (m.node === id && !m.fixed) {
+            if (m.node === swell.node && !m.fixed && swell.swells(m)) {
               marks[i] = { ...m, matrix: multiply(around, m.matrix) };
             }
           }
@@ -570,6 +580,42 @@ function captionAt(s: Schedule, t: number): PlayFrame["caption"] {
 
 /** How much a pulse swells a node at its height. */
 const PULSE = 0.12;
+
+/**
+ * What a pulse swells, and about which point: a whole node about the
+ * center of its box, or a part of one ("nucleus.nucleolus") about the
+ * center of the part. A part's marks are matched by key, so the marks
+ * of the frame being drawn, which may be mid-change, still match.
+ */
+function pulseOf(
+  name: string,
+  frame: Frame,
+): { node: string; center: Vec; swells: (m: Mark) => boolean } | null {
+  const { node, part } = splitPart(name);
+  const info = frame.nodes.get(node);
+  if (info === undefined) {
+    return null;
+  }
+  if (part === undefined) {
+    const b = info.box;
+    return {
+      node,
+      center: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2],
+      swells: () => true,
+    };
+  }
+  const found = partMarks(node, part, info, frame.marks);
+  if (typeof found === "string") {
+    return null;
+  }
+  const keys = new Set(found.map((m) => m.key));
+  const b = info.parts[part] ?? marksBox(found)!;
+  return {
+    node,
+    center: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2],
+    swells: (m) => keys.has(m.key),
+  };
+}
 
 /**
  * The packet of a flow at progress `p`: a dot with a halo, travelling the

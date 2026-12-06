@@ -11,12 +11,13 @@
 import { formatColor, lerpColor, parseColor } from "./color.ts";
 import type { Component, Control, Library } from "./component.ts";
 import { describeIssues, niceStep, z } from "./component.ts";
-import type { Box, Vec } from "./geometry.ts";
+import type { Box, Matrix, Vec } from "./geometry.ts";
 import {
   EMPTY_BOX,
   FRAME,
   FRAME_HEIGHT,
   FRAME_WIDTH,
+  IDENTITY,
   apply,
   boxHeight,
   boxWidth,
@@ -24,6 +25,7 @@ import {
   isEmpty,
   multiply,
   overlapArea,
+  rotate as rotateMatrix,
   scale as scaleMatrix,
   transformBox,
   translate,
@@ -40,7 +42,7 @@ import {
 import type { FlattenEnv } from "./flatten.ts";
 import { refillLoopBudget } from "./guard.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
-import type { Placed, Transform } from "./layout.ts";
+import type { Placed } from "./layout.ts";
 import { solveLayout } from "./layout.ts";
 import type {
   Frame,
@@ -50,9 +52,23 @@ import type {
   ParamHandle,
   View,
 } from "./mark.ts";
+import {
+  describeNames,
+  elementMarks,
+  elementNames,
+  marksBox,
+  marksWithin,
+  nodeNamesIn,
+} from "./parts.ts";
 import { pathBounds } from "./path.ts";
 import type { CameraDef, ParamDef, Place, Scene, SceneNode } from "./scene.ts";
-import { clockRefusal, isClock, placeTargets, placesOf } from "./scene.ts";
+import {
+  clockRefusal,
+  isClock,
+  placeTargets,
+  placesOf,
+  splitPart,
+} from "./scene.ts";
 import type { Shaper } from "./shape.ts";
 import { PendingError } from "./shape.ts";
 
@@ -73,6 +89,8 @@ export interface EvaluateOptions {
 export interface Blend {
   /** The node's props before the change. */
   readonly from: Readonly<Record<string, unknown>> | undefined;
+  /** The node's rotate before the change, when that changes too. */
+  readonly rotate?: number;
   readonly t: number;
 }
 
@@ -138,6 +156,27 @@ export function evaluateScene(
   const reads = new Map<string, Set<string>>();
   const placedBy = new Map<string, Set<string>>();
   const broken = new Set<string>();
+  // Names inside other nodes that each node refers to, "nucleus.pore",
+  // and the names wanted inside each node, so that a keyed element is
+  // measured only when something names it.
+  const refs = new Map<string, NameRef[]>();
+  const wanted = new Map<string, Set<string>>();
+  const want = (from: string, ref: NameRef) => {
+    const { node, part } = splitPart(ref.name);
+    if (part === undefined) {
+      return;
+    }
+    refs.get(from)!.push(ref);
+    let names = wanted.get(node);
+    if (names === undefined) {
+      names = new Set();
+      wanted.set(node, names);
+    }
+    names.add(part);
+  };
+  for (const node of scene.nodes) {
+    refs.set(node.id, []);
+  }
   for (const node of scene.nodes) {
     const r = new Set<string>();
     for (const { path, src } of expressionsIn(node.props ?? {}, "")) {
@@ -175,6 +214,12 @@ export function evaluateScene(
             r.add(n);
           }
         }
+        for (const name of deps.names) {
+          const base = splitPart(name).node;
+          if (byId.has(base) && base !== node.id) {
+            want(node.id, { name, how: "reads", prop: path });
+          }
+        }
       } catch (err) {
         issues.push({
           severity: "error",
@@ -186,13 +231,12 @@ export function evaluateScene(
       }
     }
     // Props that name other nodes, such as a Connector's ends.
-    for (const prop of library.get(node.use)?.nodeProps ?? []) {
-      const value = node.props?.[prop];
-      if (typeof value !== "string") {
-        continue;
-      }
+    const nodeProps = library.get(node.use)?.nodeProps ?? [];
+    for (const { prop, value } of nodeProps.flatMap((path) =>
+      nodeNamesIn(node.props ?? {}, path),
+    )) {
       // "code.l12" names a part of node code.
-      const named = value.split(".")[0]!;
+      const named = splitPart(value).node;
       if (!byId.has(named)) {
         issues.push({
           severity: "error",
@@ -211,6 +255,7 @@ export function evaluateScene(
         broken.add(node.id);
       } else {
         r.add(named);
+        want(node.id, { name: value, how: "names", prop });
       }
     }
     reads.set(node.id, r);
@@ -218,7 +263,7 @@ export function evaluateScene(
     for (const place of placesOf(node)) {
       for (const t of placeTargets(place)) {
         // "eq.lr" names a TeX term of node eq.
-        const base = t.split(".")[0]!;
+        const base = splitPart(t).node;
         if (!byId.has(base)) {
           issues.push({
             severity: "error",
@@ -226,10 +271,18 @@ export function evaluateScene(
             message: `is placed relative to "${t}", but there is no such node${suggest(base, [...byId.keys()])}`,
           });
           broken.add(node.id);
+        } else if (base === node.id && base !== t) {
+          issues.push({
+            severity: "error",
+            node: node.id,
+            message: `is placed relative to "${t}", which is part of the node itself`,
+          });
+          broken.add(node.id);
         } else if (base !== t) {
-          // A term's box is known only once its node is placed, so a
-          // node placed against a term comes in a later layer.
+          // A part's box is known only once its node is placed, so a
+          // node placed against a part comes in a later layer.
           r.add(base);
+          want(node.id, { name: t, how: "place" });
         } else {
           p.add(t);
         }
@@ -310,11 +363,24 @@ export function evaluateScene(
       return target[key as string];
     },
   });
-  // A focus dims everything else; a layout in focus brings its items.
+  // A focus dims everything else; a layout in focus brings its items,
+  // and a part in focus ("nucleus.nucleolus") keeps only its own marks
+  // of its node lit.
   const focused =
     scene.focus === undefined
       ? null
-      : new Set(scene.focus.flatMap((id) => [id, ...(arranged.get(id) ?? [])]));
+      : new Set(
+          scene.focus
+            .filter((name) => splitPart(name).part === undefined)
+            .flatMap((id) => [id, ...(arranged.get(id) ?? [])]),
+        );
+  const focusedParts = new Map<string, string[]>();
+  for (const name of scene.focus ?? []) {
+    const { node, part } = splitPart(name);
+    if (part !== undefined) {
+      focusedParts.set(node, [...(focusedParts.get(node) ?? []), part]);
+    }
+  }
   const infos = new Map<string, NodeInfo>();
   const env: FlattenEnv & { fixed: boolean } = {
     library,
@@ -329,7 +395,9 @@ export function evaluateScene(
   const nodeMarks = new Map<string, Mark[]>();
 
   for (const ids of layers) {
-    const items: { id: string; box: Box }[] = [];
+    const items: { id: string; box: Box; origin: Vec }[] = [];
+    // How each node of the layer turns, about the center of its box.
+    const turns = new Map<string, Matrix>();
     // Layouts drawn in this layer, arranged once their nodes are drawn.
     const layouts = new Map<string, { comp: Component; props: unknown }>();
     const within = new Map<string, Place[]>();
@@ -359,9 +427,12 @@ export function evaluateScene(
         });
         continue;
       }
-      const missingTerm = missingTerms(node, infos);
-      if (missingTerm !== undefined) {
-        issues.push({ severity: "error", node: id, message: missingTerm });
+      const missing = refs
+        .get(id)!
+        .map((ref) => unresolved(ref, infos, nodeMarks))
+        .find((issue) => issue !== undefined);
+      if (missing !== undefined) {
+        issues.push({ severity: "error", node: id, ...missing });
         continue;
       }
       try {
@@ -519,9 +590,31 @@ export function evaluateScene(
         if (options.lint !== false) {
           issues.push(...warned.values());
         }
+        const own = isEmpty(box) ? { x0: 0, y0: 0, x1: 0, y1: 0 } : box;
+        const angle =
+          blend?.rotate === undefined
+            ? (node.rotate ?? 0)
+            : blend.rotate + ((node.rotate ?? 0) - blend.rotate) * blend.t;
+        if (!Number.isFinite(angle)) {
+          throw new RenderError(
+            `rotate must be a number of degrees, got ${JSON.stringify(node.rotate)}`,
+          );
+        }
+        if (angle !== 0 && comp.arranges !== undefined) {
+          issues.push({
+            severity: "warning",
+            node: id,
+            message: `rotate turns a node's own drawing, but the nodes a ${node.use} arranges are drawn by themselves, so nothing turns; rotate each of them instead`,
+          });
+        }
+        // A turned node is laid out by the box around its turned box,
+        // and its origin moves as the box turns about its center.
+        const turn = angle === 0 ? IDENTITY : turnAbout(own, angle);
+        turns.set(id, turn);
         items.push({
           id,
-          box: isEmpty(box) ? { x0: 0, y0: 0, x1: 0, y1: 0 } : box,
+          box: transformBox(turn, own),
+          origin: apply(turn, 0, 0),
         });
       } catch (err) {
         if (err instanceof PendingError) {
@@ -567,7 +660,8 @@ export function evaluateScene(
       drawn.set(lid, { ...drawn.get(lid)!, box });
       const at = items.findIndex((it) => it.id === lid);
       if (at >= 0) {
-        items[at] = { id: lid, box };
+        items[at] = { id: lid, box, origin: [0, 0] };
+        turns.set(lid, IDENTITY);
       }
       members.forEach((m, k) => {
         const c = result.centers[k];
@@ -580,6 +674,7 @@ export function evaluateScene(
       items.map((it) => ({
         id: it.id,
         box: it.box,
+        origin: it.origin,
         places: [...placesOf(byId.get(it.id)!), ...(within.get(it.id) ?? [])],
       })),
       placed,
@@ -592,32 +687,68 @@ export function evaluateScene(
         continue;
       }
       const node = byId.get(id)!;
-      const info = withOrbit(
+      const m = multiply(
+        translate(t.tx, t.ty),
+        multiply(scaleMatrix(t.s), turns.get(id) ?? IDENTITY),
+      );
+      const placedMarks = d.marks.map((mark) => ({
+        ...mark,
+        matrix: multiply(m, mark.matrix),
+        // Text scaled with its node is that much smaller on screen.
+        ...(mark.textSize === undefined
+          ? {}
+          : { textSize: mark.textSize * t.s }),
+      }));
+      let info = place(node, d, m, t.s);
+      // Keyed elements that other nodes name become parts, boxed as
+      // drawn, unless a declared part or an anchor has the name.
+      const elements: Record<string, Box> = {};
+      for (const name of wanted.get(id) ?? []) {
+        if (
+          info.parts[name] === undefined &&
+          info.anchors[name] === undefined
+        ) {
+          const box = marksBox(elementMarks(placedMarks, id, name));
+          if (box !== undefined) {
+            elements[name] = box;
+          }
+        }
+      }
+      if (Object.keys(elements).length > 0) {
+        info = { ...info, parts: { ...info.parts, ...elements } };
+      }
+      info = withOrbit(
         node,
-        withDrag(node, place(node, d, t), scene.params, tracked, issues),
+        withDrag(node, info, scene.params, tracked, issues),
         scene.params,
         tracked,
         issues,
       );
       infos.set(id, info);
       placed.set(id, { box: info.box, scale: t.s });
-      for (const [term, box] of Object.entries(info.parts)) {
-        placed.set(`${id}.${term}`, { box, scale: t.s });
+      // Anchors are places to put things too, as boxes of no size.
+      for (const [name, [x, y]] of Object.entries(info.anchors)) {
+        placed.set(`${id}.${name}`, {
+          box: { x0: x, y0: y, x1: x, y1: y },
+          scale: t.s,
+        });
       }
-      const m = multiply(translate(t.tx, t.ty), scaleMatrix(t.s));
-      const opacity =
-        (node.opacity ?? 1) *
-        (focused === null || focused.has(id) ? 1 : FOCUS_DIM);
+      for (const [name, box] of Object.entries(info.parts)) {
+        placed.set(`${id}.${name}`, { box, scale: t.s });
+      }
+      const opacity = node.opacity ?? 1;
+      const whole = focused === null || focused.has(id);
+      const lit = whole
+        ? null
+        : focusLit(id, focusedParts.get(id), info, placedMarks, issues);
       nodeMarks.set(
         id,
-        d.marks.map((mark) => ({
+        placedMarks.map((mark) => ({
           ...mark,
-          matrix: multiply(m, mark.matrix),
-          opacity: mark.opacity * opacity,
-          // Text scaled with its node is that much smaller on screen.
-          ...(mark.textSize === undefined
-            ? {}
-            : { textSize: mark.textSize * t.s }),
+          opacity:
+            mark.opacity *
+            opacity *
+            (whole || lit?.has(mark) === true ? 1 : FOCUS_DIM),
         })),
       );
     }
@@ -645,28 +776,117 @@ export function evaluateScene(
     : frame;
 }
 
-/** Why a node's placement names a TeX term that does not exist, if it does. */
-function missingTerms(
-  node: SceneNode,
+/**
+ * How a node refers to a name inside another, "nucleus.pore": placed
+ * against it, naming it in a prop such as a Connector's end, or reading
+ * it in an expression.
+ */
+interface NameRef {
+  readonly name: string;
+  readonly how: "place" | "names" | "reads";
+  readonly prop?: string;
+}
+
+/**
+ * Why a name inside a node does not resolve, as an issue's prop and
+ * message, or undefined when it does. A node that failed to evaluate
+ * is reported elsewhere, as a failed dependency.
+ */
+function unresolved(
+  ref: NameRef,
   infos: ReadonlyMap<string, NodeInfo>,
-): string | undefined {
-  for (const place of placesOf(node)) {
-    for (const t of placeTargets(place)) {
-      const dot = t.indexOf(".");
-      if (dot < 0) {
-        continue;
-      }
-      const base = t.slice(0, dot);
-      const term = t.slice(dot + 1);
-      const parts = Object.keys(infos.get(base)?.parts ?? {});
-      if (!parts.includes(term)) {
-        return parts.length === 0
-          ? `is placed relative to "${t}", but "${base}" has no keyed terms; key them in its TeX with \\cssId{${term}}{…}`
-          : `is placed relative to "${t}", but "${base}" has no term "${term}"; its terms are ${parts.join(", ")}`;
-      }
+  marks: ReadonlyMap<string, readonly Mark[]>,
+): { prop?: string; message: string } | undefined {
+  const { node, part } = splitPart(ref.name);
+  const info = infos.get(node);
+  if (info === undefined || part === undefined) {
+    return undefined;
+  }
+  if (info.parts[part] !== undefined || info.anchors[part] !== undefined) {
+    return undefined;
+  }
+  // Expressions also read a node's size and one coordinate of a point.
+  if (ref.how === "reads" && ["x", "y", "width", "height"].includes(part)) {
+    return undefined;
+  }
+  const what =
+    ref.how === "place"
+      ? `is placed relative to "${ref.name}"`
+      : ref.how === "names"
+        ? `names "${ref.name}"`
+        : `reads @${ref.name}`;
+  const names = [
+    ...Object.keys(info.parts),
+    ...Object.keys(info.anchors),
+    ...elementNames(marks.get(node) ?? [], node),
+  ];
+  const tex =
+    info.component === "Math"
+      ? `; to name a term, key it in the TeX with \\cssId{${part}}{…}`
+      : "";
+  return {
+    ...(ref.prop === undefined ? {} : { prop: ref.prop }),
+    message: `${what}, but "${node}" has no part, anchor or keyed element "${part}"${suggest(part, names)}; ${describeNames(info, marks.get(node) ?? [])}${tex}`,
+  };
+}
+
+/**
+ * The marks a focus on parts of a node keeps lit: each part's keyed
+ * element, or for a declared part such as a line of code, the marks
+ * drawn inside its box. A name that is neither is an error, since a
+ * focus that silently dims a whole node reads as a broken scene.
+ */
+function focusLit(
+  id: string,
+  parts: readonly string[] | undefined,
+  info: NodeInfo,
+  marks: readonly Mark[],
+  issues: Issue[],
+): Set<Mark> | null {
+  if (parts === undefined) {
+    return null;
+  }
+  const lit = new Set<Mark>();
+  for (const part of parts) {
+    const found = partMarks(id, part, info, marks);
+    if (typeof found === "string") {
+      issues.push({ severity: "error", message: `focus: ${found}` });
+      continue;
+    }
+    for (const m of found) {
+      lit.add(m);
     }
   }
-  return undefined;
+  return lit;
+}
+
+/**
+ * The marks of a part of a node, for emphasis: its keyed element's, or
+ * those drawn inside a declared part's box. Or why there are none.
+ */
+export function partMarks(
+  id: string,
+  part: string,
+  info: NodeInfo,
+  marks: readonly Mark[],
+): Mark[] | string {
+  const element = elementMarks(marks, id, part);
+  if (element.length > 0) {
+    return element;
+  }
+  const box = info.parts[part];
+  if (box !== undefined) {
+    const inside = marksWithin(marks, id, box);
+    if (inside.length > 0) {
+      return inside;
+    }
+    return `"${id}.${part}" is a part with nothing drawn in it`;
+  }
+  if (info.anchors[part] !== undefined) {
+    return `"${id}.${part}" is an anchor, a point with no drawing of its own; name a part or a keyed element of "${id}" instead; ${describeNames(info, marks)}`;
+  }
+  const names = [...Object.keys(info.parts), ...elementNames(marks, id)];
+  return `"${id}" has no part or keyed element "${part}"${suggest(part, names)}; ${describeNames(info, marks)}`;
 }
 
 /**
@@ -924,6 +1144,20 @@ function readAnchor(
   return v;
 }
 
+/**
+ * Turns a box about its center by `degrees`, counter-clockwise: how a
+ * node with "rotate" turns before it is scaled and placed.
+ */
+function turnAbout(box: Box, degrees: number): Matrix {
+  const cx = (box.x0 + box.x1) / 2;
+  const cy = (box.y0 + box.y1) / 2;
+  return multiply(
+    translate(cx, cy),
+    multiply(rotateMatrix((degrees * Math.PI) / 180), translate(-cx, -cy)),
+  );
+}
+
+/** A node's info in scene space, given the matrix that places it. */
 function place(
   node: SceneNode,
   d: {
@@ -932,9 +1166,9 @@ function place(
     anchors: Record<string, Vec>;
     control?: Control;
   },
-  t: Transform,
+  m: Matrix,
+  scale: number,
 ): NodeInfo {
-  const m = multiply(translate(t.tx, t.ty), scaleMatrix(t.s));
   const box = transformBox(m, d.box);
   const anchors: Record<string, Vec> = {};
   for (const name of BOX_POINTS) {
@@ -953,7 +1187,7 @@ function place(
     box,
     anchors,
     parts,
-    scale: t.s,
+    scale,
     fixed: node.fixed === true,
     ...(d.control === undefined ? {} : { control: d.control }),
   };

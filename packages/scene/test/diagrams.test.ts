@@ -1,0 +1,611 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { testShaper } from "./fixtures.ts";
+import type { Beat } from "../src/beat.ts";
+import { foldBeat } from "../src/beat.ts";
+import type { Component } from "../src/component.ts";
+import { component, z } from "../src/component.ts";
+import { FOCUS_DIM, evaluateScene } from "../src/evaluate.ts";
+import type { Box } from "../src/geometry.ts";
+import { overlapArea, transformBox } from "../src/geometry.ts";
+import type { Frame, Mark } from "../src/mark.ts";
+import { formatIssue } from "../src/mark.ts";
+import { pathBounds } from "../src/path.ts";
+import { Player } from "../src/player.ts";
+import type { Scene, SceneNode } from "../src/scene.ts";
+import { EMPTY_SCENE } from "../src/scene.ts";
+import { STANDARD_COMPONENTS, circle, group, rect } from "../src/std.ts";
+
+const shaper = await testShaper();
+
+/**
+ * An organ drawn around its own 0,0, off-center the way session
+ * components often are: a body, a keyed core inside it, a group of
+ * keyed spots, and one anchor.
+ */
+const Organ = component({
+  props: z.object({ r: z.number().default(1) }),
+  render: (p) => [
+    circle(p.r, { key: "body", fill: "#335", stroke: "#99f" }),
+    circle(p.r * 0.3, {
+      key: "core",
+      at: [p.r * 0.4, -p.r * 0.3],
+      fill: "#64c",
+      stroke: null,
+    }),
+    group(
+      { key: "spots" },
+      [0, 1, 2].map((i) =>
+        circle(0.05, {
+          key: `s${i}`,
+          at: [-p.r * 0.5 + i * 0.2, p.r * 0.4],
+          fill: "#fff",
+          stroke: null,
+        }),
+      ),
+    ),
+  ],
+  anchors: (p) => ({ tip: [p.r, 0] }),
+});
+
+/** A long thin bar from 0,0 rightward: its origin is not its center. */
+const Bar = component({
+  props: z.object({}),
+  render: () => rect(2, 0.4, { key: "bar", at: [1, 0] }),
+  anchors: () => ({ end: [2, 0] }),
+});
+
+const LIBRARY = new Map<string, Component>([
+  ...STANDARD_COMPONENTS,
+  ["Organ", Organ],
+  ["Bar", Bar],
+]);
+
+function scene(nodes: SceneNode[], extra: Partial<Scene> = {}): Scene {
+  return { name: "test", nodes, params: {}, camera: {}, ...extra };
+}
+
+function run(s: Scene): Frame {
+  return evaluateScene(s, LIBRARY, shaper);
+}
+
+function errors(f: Frame): string[] {
+  return f.issues.filter((i) => i.severity === "error").map(formatIssue);
+}
+
+function boxOf(marks: readonly Mark[]): Box {
+  const bs = marks.map((m) => transformBox(m.matrix, pathBounds(m.path)));
+  return {
+    x0: Math.min(...bs.map((b) => b.x0)),
+    y0: Math.min(...bs.map((b) => b.y0)),
+    x1: Math.max(...bs.map((b) => b.x1)),
+    y1: Math.max(...bs.map((b) => b.y1)),
+  };
+}
+
+function marksOf(f: Frame, prefix: string): Mark[] {
+  return f.marks.filter(
+    (m) => m.key === prefix || m.key.startsWith(`${prefix}/`),
+  );
+}
+
+function near(actual: number, expected: number, tolerance = 1e-6): void {
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `expected ${expected}, got ${actual}`,
+  );
+}
+
+const organ: SceneNode = {
+  id: "organ",
+  use: "Organ",
+  place: { origin: [-3, 1] },
+};
+
+void suite("relations against parts, anchors and keyed elements", () => {
+  void test("places a node beside an anchor and against a keyed element", () => {
+    const f = run(
+      scene([
+        organ,
+        {
+          id: "a",
+          use: "Text",
+          props: { text: "tip" },
+          place: { beside: "organ.tip", side: "right", gap: 0.3 },
+        },
+        {
+          id: "b",
+          use: "Text",
+          props: { text: "core" },
+          place: { beside: "organ.core", side: "below", gap: 0.1 },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const a = f.nodes.get("a")!.box;
+    near(a.x0, -3 + 1 + 0.3);
+    near((a.y0 + a.y1) / 2, 1);
+    // The core is drawn at 0.4, -0.3 from the origin with radius 0.3.
+    const b = f.nodes.get("b")!.box;
+    near((b.x0 + b.x1) / 2, -3 + 0.4, 1e-3);
+    near(b.y1, 1 - 0.3 - 0.3 - 0.1, 1e-3);
+    // A keyed element named by another node is listed among its parts.
+    assert.ok(f.nodes.get("organ")!.parts.core !== undefined);
+  });
+
+  void test("a missing name lists the node's parts, anchors and keyed elements", () => {
+    const f = run(
+      scene([
+        organ,
+        {
+          id: "a",
+          use: "Text",
+          props: { text: "x" },
+          place: { beside: "organ.cor" },
+        },
+        {
+          id: "k",
+          use: "Connector",
+          props: { from: "organ", to: "organ.nope" },
+        },
+        {
+          id: "d",
+          use: "Dot",
+          props: { at: { $: "@organ.spot" } },
+        },
+      ]),
+    );
+    const out = errors(f);
+    assert.ok(
+      out.includes(
+        'node "a": is placed relative to "organ.cor", but "organ" has no part, anchor or keyed element "cor" (did you mean "core"?); it has anchors tip; keyed elements body, core, spots, s0, s1, s2',
+      ),
+      out.join("\n"),
+    );
+    assert.ok(
+      out.some((e) =>
+        e.startsWith(
+          'node "k": prop "to": names "organ.nope", but "organ" has no part, anchor or keyed element "nope"',
+        ),
+      ),
+      out.join("\n"),
+    );
+    assert.ok(
+      out.some((e) =>
+        e.startsWith(
+          'node "d": prop "at": reads @organ.spot, but "organ" has no part, anchor or keyed element "spot"',
+        ),
+      ),
+      out.join("\n"),
+    );
+  });
+
+  void test("expressions read a keyed element as a part", () => {
+    const f = run(
+      scene([
+        organ,
+        { id: "d", use: "Dot", props: { at: { $: "@organ.core.top" } } },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const dot = boxOf(marksOf(f, "d"));
+    near((dot.x0 + dot.x1) / 2, -3 + 0.4, 1e-3);
+    near((dot.y0 + dot.y1) / 2, 1 - 0.3 + 0.3, 1e-3);
+  });
+});
+
+void suite("an edge of the frame fixes one axis", () => {
+  const box = (place: SceneNode["place"]): SceneNode => ({
+    id: "b",
+    use: "Box",
+    props: { width: 2, height: 1 },
+    ...(place === undefined ? {} : { place }),
+  });
+  const anchor: SceneNode = {
+    id: "a",
+    use: "Box",
+    props: { width: 1, height: 1 },
+    place: { center: [0, 2] },
+  };
+
+  void test('"right" keeps the node on the right edge while another relation sets its y', () => {
+    for (const place of [
+      [{ at: "right" }, { align: "top", with: "a" }],
+      [{ align: "top", with: "a" }, { at: "right" }],
+    ] as const) {
+      const f = run(scene([anchor, box([...place])]));
+      assert.deepEqual(errors(f), []);
+      const b = f.nodes.get("b")!.box;
+      near(b.x1, 8 - 0.5);
+      near(b.y1, 2.5);
+    }
+  });
+
+  void test('"top" and "left" together put it in the corner, each fixing its own axis', () => {
+    const f = run(
+      scene([
+        box([
+          { at: "top", margin: 0.2 },
+          { at: "left", margin: 0.3 },
+        ]),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const b = f.nodes.get("b")!.box;
+    near(b.x0, -8 + 0.3);
+    near(b.y1, 4.5 - 0.2);
+  });
+
+  void test("alone, an edge still centers along it", () => {
+    const f = run(scene([box({ at: "bottom" })]));
+    const b = f.nodes.get("b")!.box;
+    near((b.x0 + b.x1) / 2, 0);
+    near(b.y0, -4.5 + 0.5);
+  });
+
+  void test("fixing the edge's own axis twice is still an error, and so is a corner with another relation", () => {
+    const twice = run(scene([anchor, box([{ at: "right" }, { beside: "a" }])]));
+    assert.match(
+      errors(twice).join("\n"),
+      /place \{"beside":"a"\} fixes x and y, which an earlier relation already fixes/,
+    );
+    const corner = run(
+      scene([anchor, box([{ at: "topRight" }, { align: "top", with: "a" }])]),
+    );
+    assert.match(
+      errors(corner).join("\n"),
+      /place \{"align":"top","with":"a"\} fixes y, which an earlier relation already fixes/,
+    );
+  });
+});
+
+void suite("placing by origin", () => {
+  void test("puts the component's own 0,0 at a point, not its box's center", () => {
+    const f = run(
+      scene([{ id: "bar", use: "Bar", place: { origin: [1, 2] } }]),
+    );
+    assert.deepEqual(errors(f), []);
+    const b = f.nodes.get("bar")!.box;
+    near(b.x0, 1);
+    near(b.x1, 3);
+    near((b.y0 + b.y1) / 2, 2);
+  });
+
+  void test("at another node's center, at an anchor, with an offset", () => {
+    const f = run(
+      scene([
+        { id: "bar", use: "Bar", place: { origin: [1, 2] } },
+        { id: "a", use: "Bar", place: { origin: "bar" } },
+        {
+          id: "b",
+          use: "Bar",
+          place: { origin: "bar.end", offset: [0, -1] },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    near(f.nodes.get("a")!.box.x0, 2);
+    near(f.nodes.get("b")!.box.x0, 3);
+    near((f.nodes.get("b")!.box.y0 + f.nodes.get("b")!.box.y1) / 2, 1);
+  });
+
+  void test("a scaled node keeps its origin at the point", () => {
+    const f = run(
+      scene([
+        {
+          id: "bar",
+          use: "Bar",
+          place: [{ origin: [1, 0] }, { scale: 2 }],
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    near(f.nodes.get("bar")!.box.x0, 1);
+    near(f.nodes.get("bar")!.box.x1, 5);
+  });
+
+  void test("rejects an origin that is not a point or a name", () => {
+    const f = run(
+      scene([{ id: "bar", use: "Bar", place: { origin: [1] as never } }]),
+    );
+    assert.match(errors(f).join("\n"), /"origin" puts the component's own 0,0/);
+  });
+});
+
+void suite("rotate", () => {
+  void test("turns the drawing, its anchors and its layout box about its center", () => {
+    const f = run(
+      scene([
+        { id: "bar", use: "Bar", rotate: 90, place: { center: [0, 0] } },
+        {
+          id: "label",
+          use: "Text",
+          props: { text: "beside" },
+          place: { beside: "bar", side: "right", gap: 0.5 },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const info = f.nodes.get("bar")!;
+    // A 2 by 0.4 bar turned upright: 0.4 wide, 2 tall.
+    near(info.box.x1 - info.box.x0, 0.4);
+    near(info.box.y1 - info.box.y0, 2);
+    // Its end, at the right of the bar, is now at the top.
+    near(info.anchors.end![0], 0);
+    near(info.anchors.end![1], 1);
+    const drawn = boxOf(marksOf(f, "bar"));
+    near(drawn.x1 - drawn.x0, 0.4);
+    // A neighbor is placed against the turned box.
+    near(f.nodes.get("label")!.box.x0, 0.2 + 0.5);
+  });
+
+  void test("turns about the box's center, carrying the origin with it", () => {
+    const f = run(
+      scene([
+        { id: "bar", use: "Bar", rotate: 180, place: { origin: [0, 0] } },
+      ]),
+    );
+    // Turned about its middle, the bar's 0,0 end is now its right end,
+    // and that end is the one pinned to the point: the bar runs left.
+    const b = f.nodes.get("bar")!.box;
+    near(b.x0, -2);
+    near(b.x1, 0);
+    near(f.nodes.get("bar")!.anchors.end![0], -2);
+  });
+
+  void test("a set of rotate swings the node round over the change", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: LIBRARY,
+      beat: {
+        script: [
+          { add: { id: "bar", use: "Bar", place: { center: [0, 0] } } },
+          { say: "It turns upright." },
+          { set: "bar", rotate: 90, at: "turns", over: "line" },
+        ],
+      },
+    });
+    const change = p.schedule(0).changes.at(-1)!;
+    const mid = p.frame(0, (change.start + change.end) / 2, "alone");
+    const end = mid.nodes.get("bar")!.anchors.end!;
+    // Half way, the end has swung to 45 degrees, on the circle it turns
+    // on, rather than cutting straight across it.
+    near(Math.hypot(end[0], end[1]), 1, 1e-6);
+    near(Math.atan2(end[1], end[0]), Math.PI / 4, 1e-6);
+  });
+});
+
+void suite("focus and pulse on parts", () => {
+  void test("a focused part stays lit and the rest of its node dims", () => {
+    const f = run(scene([organ], { focus: ["organ.core"] }));
+    assert.deepEqual(errors(f), []);
+    const core = marksOf(f, "organ/core");
+    const body = marksOf(f, "organ/body");
+    assert.ok(core.length > 0 && core.every((m) => m.opacity === 1));
+    assert.ok(body.every((m) => Math.abs(m.opacity - FOCUS_DIM) < 1e-9));
+  });
+
+  void test("a part declared as a box lights the marks drawn in it", () => {
+    const f = run(
+      scene(
+        [
+          {
+            id: "code",
+            use: "Code",
+            props: { source: "let a = 1;\nlet b = 2;" },
+          },
+        ],
+        { focus: ["code.b"] },
+      ),
+    );
+    assert.deepEqual(errors(f), []);
+    const lit = f.marks.filter((m) => m.opacity === 1);
+    assert.ok(lit.length > 0);
+    assert.ok(lit.every((m) => m.key.startsWith("code/l2/")));
+  });
+
+  void test("focus on an unknown part or an anchor says what there is", () => {
+    const f = run(scene([organ], { focus: ["organ.cor", "organ.tip"] }));
+    const out = errors(f);
+    assert.ok(
+      out.includes(
+        'focus: "organ" has no part or keyed element "cor" (did you mean "core"?); it has anchors tip; keyed elements body, core, spots, s0, s1, s2',
+      ),
+      out.join("\n"),
+    );
+    assert.ok(
+      out.some((e) =>
+        e.startsWith(
+          'focus: "organ.tip" is an anchor, a point with no drawing of its own',
+        ),
+      ),
+      out.join("\n"),
+    );
+  });
+
+  void test("a focus or pulse step names parts of nodes that exist; a flow names whole ones", () => {
+    const fold = (step: object) =>
+      foldBeat({ ...EMPTY_SCENE, nodes: [organ] }, {
+        script: [{ say: "Look." }, step],
+      } as Beat).issues.map((i) => i.message);
+    assert.deepEqual(fold({ focus: "organ.core" }), []);
+    assert.deepEqual(fold({ pulse: ["organ.core", "organ"] }), []);
+    assert.match(
+      fold({ pulse: "organs.core" }).join(),
+      /there is no node "organs" to pulse \(did you mean "organ"\?\)/,
+    );
+    assert.match(
+      fold({ flow: "organ.core" }).join(),
+      /"organ.core" names a part of "organ"; send a flow along takes whole nodes/,
+    );
+  });
+
+  void test("a pulse on a part swells that part about its own center", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: LIBRARY,
+      beat: {
+        script: [
+          { add: organ },
+          { say: "This is the core." },
+          { pulse: "organ.core", at: "core" },
+        ],
+      },
+    });
+    const pulse = p.schedule(0).changes.at(-1)!;
+    const during = p.frame(0, (pulse.start + pulse.end) / 2, "alone");
+    const after = p.end(0);
+    const width = (f: { marks: readonly Mark[] }, key: string) => {
+      const b = boxOf(f.marks.filter((m) => m.key.startsWith(key)));
+      return b.x1 - b.x0;
+    };
+    assert.ok(width(during, "organ/core") > width(after, "organ/core") * 1.05);
+    near(width(during, "organ/body"), width(after, "organ/body"));
+    const center = (f: { marks: readonly Mark[] }) => {
+      const b = boxOf(f.marks.filter((m) => m.key.startsWith("organ/core")));
+      return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+    };
+    near(center(during)[0]!, center(after)[0]!);
+    near(center(during)[1]!, center(after)[1]!);
+  });
+});
+
+void suite("Callouts", () => {
+  const labels = (extra: object = {}): SceneNode => ({
+    id: "labels",
+    use: "Callouts",
+    props: {
+      labels: [
+        { to: "organ.core", text: "core" },
+        { to: "organ.tip", text: "tip" },
+        { to: "organ.spots", text: "spots" },
+        { to: "organ", text: "the organ" },
+      ],
+      ...extra,
+    },
+  });
+  const textBox = (f: Frame, key: string) =>
+    boxOf(marksOf(f, `labels/${key}/text`));
+
+  void test("labels sit outside the drawing, apart, each with a leader to its part", () => {
+    const f = run(scene([organ, labels()]));
+    assert.deepEqual(errors(f), []);
+    const body = f.nodes.get("organ")!.box;
+    const keys = ["core", "tip", "spots", "organ"];
+    const boxes = keys.map((k) => textBox(f, k));
+    for (const b of boxes) {
+      assert.equal(overlapArea(b, body), 0, "a label lies off the drawing");
+    }
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        assert.equal(overlapArea(boxes[i]!, boxes[j]!), 0, "labels overlap");
+      }
+    }
+    // The leader to the tip, an anchor, starts on the anchor.
+    const leader = marksOf(f, "labels/tip/leader")[0]!;
+    const pts = leader.path[0]!.pts;
+    near(pts[0]!, -2);
+    near(pts[1]!, 1);
+    // No overlap or crossing warnings among its own labels and leaders.
+    assert.deepEqual(
+      f.issues.filter((i) => i.node === "labels").map(formatIssue),
+      [],
+    );
+  });
+
+  void test("labels on one side keep the order of their parts", () => {
+    const f = run(
+      scene([
+        organ,
+        {
+          id: "labels",
+          use: "Callouts",
+          props: {
+            labels: [
+              { to: "organ.core", text: "core", side: "right" },
+              { to: "organ.spots", text: "spots", side: "right" },
+              { to: "organ.tip", text: "tip", side: "right" },
+            ],
+          },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const y = (k: string) => {
+      const b = textBox(f, k);
+      return (b.y0 + b.y1) / 2;
+    };
+    // Spots are highest, then the tip, then the core.
+    assert.ok(y("spots") > y("tip") && y("tip") > y("core"));
+  });
+
+  void test("around a larger figure, labels clear it", () => {
+    const f = run(
+      scene([
+        organ,
+        {
+          id: "cell",
+          use: "Organ",
+          props: { r: 2.5 },
+          place: { origin: [-2.5, 0.5] },
+          z: -1,
+        },
+        labels({ around: "cell" }),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const cell = f.nodes.get("cell")!.box;
+    for (const k of ["core", "tip", "spots", "organ"]) {
+      assert.equal(overlapArea(textBox(f, k), cell), 0, `${k} clears the cell`);
+    }
+  });
+
+  void test("a label is keyed by its part, so it can be focused", () => {
+    const f = run(scene([organ, labels()], { focus: ["labels.core"] }));
+    assert.deepEqual(errors(f), []);
+    assert.ok(marksOf(f, "labels/core").every((m) => m.opacity === 1));
+    assert.ok(
+      marksOf(f, "labels/tip").every(
+        (m) => Math.abs(m.opacity - FOCUS_DIM) < 1e-9,
+      ),
+    );
+  });
+
+  void test("two labels with one key, or a missing part, are errors that say what to do", () => {
+    const dup = run(
+      scene([
+        organ,
+        {
+          id: "labels",
+          use: "Callouts",
+          props: {
+            labels: [
+              { to: "organ.core", text: "a" },
+              { to: "organ.core", text: "b" },
+            ],
+          },
+        },
+      ]),
+    );
+    assert.match(
+      errors(dup).join("\n"),
+      /prop "labels\[1\]": two labels are keyed "core"; give one of them a "key" of its own/,
+    );
+    const missing = run(
+      scene([
+        organ,
+        {
+          id: "labels",
+          use: "Callouts",
+          props: { labels: [{ to: "organ.nucleus", text: "a" }] },
+        },
+      ]),
+    );
+    assert.match(
+      errors(missing).join("\n"),
+      /prop "labels\[0\]\.to": names "organ.nucleus", but "organ" has no part, anchor or keyed element "nucleus"/,
+    );
+  });
+});

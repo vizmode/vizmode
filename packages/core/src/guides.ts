@@ -31,8 +31,17 @@ interface Guide {
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, flows, trees: layout without coordinates, connectors, walking through a diagram",
-    components: ["Box", "Row", "Column", "Grid", "Connector", "Arrow", "Shape"],
+    when: "boxes and arrows, pipelines, architectures, flows, trees, labeled figures: layout without coordinates, connectors, labeling and pointing at parts of a drawing, tilting, walking through a diagram",
+    components: [
+      "Box",
+      "Row",
+      "Column",
+      "Grid",
+      "Connector",
+      "Callouts",
+      "Arrow",
+      "Shape",
+    ],
     body: String.raw`LAYOUT
 Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
   {"add": [{"id": "parse", "use": "Box", "props": {"label": "parse"}}, {"id": "check", "use": "Box", "props": {"label": "check"}},
@@ -50,6 +59,28 @@ Rather than adding boxes one at a time as the narration names them, show the dia
   {"pulse": "check", "at": "this"}   swells it and lets it settle
   {"flow": ["c1", "c2"], "at": "request", "over": "line"}   a packet runs along the connectors in order
 A focused layout keeps its items lit.
+
+PARTS OF A NODE
+"node.name" names a part of a node wherever a node can be named: in a relation, a Connector's end, a Callouts label, focus and pulse, and as @node.name in expressions. The name is a part the component declares (a line of Code, a TeX term), an anchor (a point it names), or any keyed element of its drawing: the element keyed "nucleolus" in its render is "nucleus.nucleolus".
+  {"beside": "nucleus.pore", "side": "right"}   {"focus": "nucleus.nucleolus"}   {"pulse": "nucleus.nucleolus"}
+A focused part dims the rest of its own node too; a pulsed part swells about its own center. A name the node lacks is an error that lists what it has.
+
+LABELING PARTS
+Label the parts of a drawing with one Callouts node, not a Text and an Arrow per label. Each label sits outside the drawing, level with its part where it can, with a leader to it, and labels keep clear of each other.
+  {"add": {"id": "labels", "use": "Callouts", "props": {"around": "cell", "labels": [
+    {"to": "nucleus.nucleolus", "text": "nucleolus"}, {"to": "nucleus.pore", "text": "nuclear pore"}, {"to": "mito1", "text": "mitochondrion"}]}}}
+"around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. To add labels as the narration names them, set "labels" again with one more; the labels on that side slide to make room. Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
+
+DRAWINGS AROUND A POINT OF THEIR OWN
+A component drawn around its own 0,0 (an ER curving around where the nucleus is) is placed by that point, not by its box's center:
+  {"origin": "nucleus"}   its 0,0 at the nucleus's center; also {"origin": [x, y]}, {"origin": "nucleus.pore"}, and "offset": [dx, dy]
+Write such components around 0,0 and place them this way, rather than giving them an "at" prop.
+
+TILTING
+"rotate": degrees on any node turns it about its center, its anchors and parts with it; layout uses the box around the turned drawing. Changed with set, it swings round: {"set": "mito1", "rotate": 30, "over": "line"}.
+
+EDGES
+{"at": "right"} fixes only x when another relation sets y, as {"align": "top", "with": "title"} does; alone it centers along the edge. Likewise left, top and bottom; corners and center fix both.
 
 PITFALLS
 - A Box sizes to its label; long labels make wide boxes. Give "width" to keep a row even, and check for the warning that text runs past its shape.

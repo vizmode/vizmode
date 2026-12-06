@@ -405,11 +405,17 @@ export function parse(src: string): Expr {
 export interface Dependencies {
   readonly params: ReadonlySet<string>;
   readonly nodes: ReadonlySet<string>;
+  /**
+   * The names it reads inside nodes, "nucleus.pore" for @nucleus.pore
+   * and @nucleus.pore.top alike.
+   */
+  readonly names: ReadonlySet<string>;
 }
 
 export function dependencies(e: Expr): Dependencies {
   const params = new Set<string>();
   const nodes = new Set<string>();
+  const names = new Set<string>();
   const walk = (x: Expr): void => {
     switch (x.kind) {
       case "param":
@@ -417,6 +423,9 @@ export function dependencies(e: Expr): Dependencies {
         break;
       case "ref":
         nodes.add(x.node);
+        if (x.path.length > 0) {
+          names.add(`${x.node}.${x.path[0]!}`);
+        }
         break;
       case "list":
         x.items.forEach(walk);
@@ -450,7 +459,7 @@ export function dependencies(e: Expr): Dependencies {
     }
   };
   walk(e);
-  return { params, nodes };
+  return { params, nodes, names };
 }
 
 // ----- Evaluation -----------------------------------------------------------

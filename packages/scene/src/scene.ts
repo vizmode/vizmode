@@ -58,6 +58,13 @@ export type Place =
     }
   /** Puts the box's center at a point. The only explicit coordinate. */
   | { readonly center: Vec }
+  /**
+   * Puts the component's own origin, the 0,0 it draws around, at a
+   * point: `[x, y]`, another node's center ("nucleus"), or the center
+   * of a part or an anchor of one ("nucleus.pore"), then moves it by
+   * the offset.
+   */
+  | { readonly origin: Vec | string; readonly offset?: Vec }
   /** Scales the node to a width or a height, keeping its proportions. */
   | { readonly width: number }
   | { readonly height: number }
@@ -81,6 +88,12 @@ export interface SceneNode {
   /** Draw order. Higher draws later. Ties keep the order nodes were added. */
   readonly z?: number;
   readonly opacity?: number;
+  /**
+   * Tilts the node about the center of its box, in degrees
+   * counter-clockwise. Its anchors and parts turn with it, and layout
+   * places the box around the turned box.
+   */
+  readonly rotate?: number;
   /** Lets the user drag the node itself to set a param. */
   readonly drag?: DragDef;
   /** Lets the user turn a 3D drawing by dragging across it. */
@@ -183,8 +196,14 @@ function isPlaceList(p: Place | readonly Place[]): p is readonly Place[] {
   return Array.isArray(p);
 }
 
-/** The ids of the other nodes a relation refers to. */
+/**
+ * The ids of the other nodes a relation refers to. One may point into
+ * a node, "nucleus.pore", at a part, an anchor or a keyed element.
+ */
 export function placeTargets(place: Place): string[] {
+  if ("origin" in place) {
+    return typeof place.origin === "string" ? [place.origin] : [];
+  }
   if ("beside" in place) {
     return [place.beside];
   }
@@ -201,6 +220,21 @@ export function placeTargets(place: Place): string[] {
     return [place.within];
   }
   return [];
+}
+
+/**
+ * Splits a name that may point into a node, "nucleus.pore", into the
+ * node's id and the name within it, which is undefined for the whole
+ * node.
+ */
+export function splitPart(name: string): {
+  readonly node: string;
+  readonly part: string | undefined;
+} {
+  const dot = name.indexOf(".");
+  return dot < 0
+    ? { node: name, part: undefined }
+    : { node: name.slice(0, dot), part: name.slice(dot + 1) };
 }
 
 /** Ids are names a person would say: letters, digits, `_` and `-`. */

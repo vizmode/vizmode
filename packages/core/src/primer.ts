@@ -30,12 +30,13 @@ Params last across scenes until removed. To let the user move a param, add a Sli
 Steps:
   {"say": "one or two sentences, spoken aloud"}
   {"add": node | [nodes]}
-  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "use"?, "opacity"?, "z"?, "drag"?: {…} | null}
+  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "use"?, "opacity"?, "z"?, "rotate"?, "drag"?: {…} | null}
   {"remove": id | [ids]}
   {"animate": "param", "to": value}   ← everything that reads the param moves with it
   {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}
   {"focus": id | [ids] | null}   ← dims everything else until the focus changes; null shows all again
   {"pulse": id | [ids]}   ← the node swells and settles: "this one", without changing it
+  Focus and pulse also take a part of a node, "nucleus.nucleolus" (guide: diagrams).
   {"flow": [connector or arrow ids], "color"?}   ← a packet travels them in order: a request walking the diagram; give it "over" to set its pace
 Timing has no seconds. A change happens during the most recent say before it, starting with that line; changes before the first say happen at the start.
   "at": a word of the line ("gap", "gap#2" for its second occurrence, "l3:gap" for another line), "start", "end", or "after" (when the previous change ends)
@@ -43,17 +44,19 @@ Timing has no seconds. A change happens during the most recent say before it, st
   "style" for add and remove: "fade"|"draw"|"grow"|"write"|"none". "ease": "smooth"|"linear"|"in"|"out"|"snap". "stagger": true.
 
 NODES
-{"id": "ball", "use": "Dot", "props": {…}, "place"?: relation | [relations], "fixed"?: true, "z"?: n, "opacity"?: n, "drag"?: {"param": "a", "anchor"?: "center"}}
+{"id": "ball", "use": "Dot", "props": {…}, "place"?: relation | [relations], "fixed"?: true, "z"?: n, "opacity"?: n, "rotate"?: degrees, "drag"?: {"param": "a", "anchor"?: "center"}}
+"rotate" tilts the node about its center, counter-clockwise, its anchors with it; set it to swing the node round.
 "drag" lets the user drag the node itself to set a param (guide: interaction).
 The frame is 16 wide and 9 tall, origin at the center, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
 Lay out sets of nodes with a Row, Column or Grid node (guide: diagrams). Place everything else with relations, not coordinates:
-  {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5, "offset"?: [dx, dy]}   ← against the frame; offset nudges it from there
+  {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5, "offset"?: [dx, dy]}   ← against the frame; offset nudges it from there. An edge ("right") fixes only its own axis when another relation sets the other
   {"beside": id, "side"?: "right"|"left"|"above"|"below", "gap"?: 0.4, "align"?: "center"|"start"|"end"}
   {"align": "left"|"right"|"top"|"bottom"|"centerX"|"centerY", "with": id, "offset"?: n}
   {"inside": id, "at"?: point, "pad"?: 0.3, "offset"?: [dx, dy]}
-  Any id above may name a Math node's keyed term, "eq.lr", to place a label against that term.
+  Any id above may name a part of a node: a Math node's keyed term, "eq.lr", or an anchor or keyed element of any drawing, "nucleus.pore".
   {"width": n} | {"height": n} | {"scale": n} | {"sameScale": id}
   {"center": [x, y]}   ← only when nothing else fits
+  {"origin": [x, y] | id | "id.part", "offset"?: [dx, dy]}   ← puts the component's own 0,0 there, for a drawing made around a point (guide: diagrams)
 One relation per axis. A node with no relation stays where its component draws it, which for most is centered on 0,0.
 
 EXPRESSIONS
