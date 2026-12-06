@@ -190,9 +190,10 @@ export interface SceneNode {
   /**
    * Tilts the node about the center of its box, in degrees
    * counter-clockwise. Its anchors and parts turn with it, and layout
-   * places the box around the turned box.
+   * places the box around the turned box. An expression may compute
+   * it, so an egg can spin as a param carries it along.
    */
-  readonly rotate?: number;
+  readonly rotate?: number | Expression;
   /** Lets the user drag the node itself to set a param. */
   readonly drag?: DragDef;
   /** Lets the user turn a 3D drawing by dragging across it. */

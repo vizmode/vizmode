@@ -274,11 +274,33 @@ void suite("Scale", () => {
     near(f.nodes.get("s")!.anchors.marker![0], 1, 1e-6);
   });
 
-  void test("warns of a value off the scale and of labels that run together", () => {
+  void test("warns of a value off the scale", () => {
     assert.match(
       warnings(run(eggs({ value: 12 }))).join("\n"),
       /"value" is 12, outside the scale's 0 to 10, so the marker stops at its end/,
     );
+  });
+
+  void test("warns when the moved labels need more room than the scale is wide", () => {
+    const f = run({
+      id: "s",
+      use: "Scale",
+      props: {
+        stages: [
+          { label: "germination", to: 1 },
+          { label: "first roots", to: 2 },
+          { label: "true leaves", to: 3 },
+        ],
+        width: 3,
+      },
+    });
+    assert.match(
+      warnings(f).join("\n"),
+      /the stages' labels too wide for their stages, moved below them, need [\d.]+ across, more than the scale's width, so they reach past its ends; give "width": [\d.]+/,
+    );
+  });
+
+  void test("moves a label that would meet its neighbor's down a row, on a leader", () => {
     const narrow = run({
       id: "s",
       use: "Scale",
@@ -291,10 +313,61 @@ void suite("Scale", () => {
         width: 6,
       },
     });
-    assert.match(
-      warnings(narrow).join("\n"),
-      /the labels "germination" and "first roots" run into each other, their stages too narrow to hold them; give "width": [\d.]+/,
-    );
+    assert.deepEqual(errors(narrow), []);
+    assert.deepEqual(warnings(narrow), []);
+    const box = (k: string) =>
+      drawn(narrow.marks.filter((m) => m.key.startsWith(`s/${k}/label`)));
+    const [g, r, s] = [box("s1"), box("s2"), box("s3")];
+    // "germination" and "first roots" would meet, so the one that
+    // overhangs its stage more moves below the row; the other would then
+    // stand over its leader, so it moves too, and they keep their order.
+    // "shoot" stays under its stage.
+    assert.ok(g.y1 < s.y0 && r.y1 < s.y0, "moved below the row");
+    assert.ok(g.x1 < r.x0, "in order, apart");
+    for (const k of ["s1", "s2"]) {
+      const l = drawn([mark(narrow, `s/${k}/leader`)]);
+      const stage = drawn([mark(narrow, `s/${k}/band`)]);
+      assert.ok(l.x0 <= stage.x1 && l.x1 >= stage.x0, `${k}'s leader`);
+    }
+    assert.ok(!narrow.marks.some((m) => m.key === "s/s3/leader"));
+  });
+
+  void test("a label reaching a little past its stage, into room no other wants, stays", () => {
+    // The last stage is narrower than its label, which reaches past the
+    // scale's end, as "coughed up" did in an owl's digestion.
+    const f = run({
+      id: "s",
+      use: "Scale",
+      props: {
+        stages: [
+          { label: "digesting", to: 6 },
+          { label: "pellet waits", to: 14 },
+          { label: "coughed up", to: 18 },
+        ],
+        width: 6.2,
+      },
+    });
+    assert.ok(!f.marks.some((m) => m.key.endsWith("/leader")));
+  });
+
+  void test("a stage left unlabeled on purpose gets no leader", () => {
+    const f = run({
+      id: "s",
+      use: "Scale",
+      props: {
+        stages: [
+          { label: "", to: 0.25 },
+          { label: "shell gland", to: 24.5 },
+          { label: "", to: 25 },
+        ],
+        width: 6,
+      },
+    });
+    assert.deepEqual(warnings(f), []);
+    assert.ok(!f.marks.some((m) => m.key.endsWith("/leader")));
+  });
+
+  void test("refuses stages out of order", () => {
     const backwards = run(
       eggs({
         stages: [

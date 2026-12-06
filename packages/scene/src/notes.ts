@@ -29,12 +29,23 @@ const noteSchema = z.object({
   /** The note's key, for focus and pulse; defaults to the part's name. */
   key: z.string().optional(),
   color: z.string().optional(),
+  /**
+   * Whether the note shows: true or false, or how much, from 0 to 1,
+   * usually computed from a param, so notes come and go with a slider.
+   */
+  show: z.union([z.boolean(), z.number()]).optional(),
 });
 
 type Note = z.infer<typeof noteSchema>;
 
+/**
+ * What of a note as written gives its key, for the words that bring
+ * notes in: its other fields may still be expressions, as "show" is.
+ */
+const keyedSchema = z.object({ to: z.string(), key: z.string().optional() });
+
 const notesProps = z.object({
-  notes: z.array(noteSchema).min(1),
+  notes: z.array(noteSchema),
   /** The figure the column stands beside; by default, the notes' nodes. */
   beside: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
   side: z.enum(["right", "left"]).default("right"),
@@ -50,8 +61,22 @@ const notesProps = z.object({
 
 type NotesProps = z.infer<typeof notesProps>;
 
+/** How much a note shows, from 0, hidden, to 1. */
+function shown(note: Note): number {
+  const s = note.show;
+  return s === undefined
+    ? 1
+    : typeof s === "boolean"
+      ? s
+        ? 1
+        : 0
+      : Number.isFinite(s)
+        ? Math.min(1, Math.max(0, s))
+        : 0;
+}
+
 /** A note's key: its own, or the name of the part it is about. */
-function noteKey(note: Note): string {
+function noteKey(note: Pick<Note, "to" | "key">): string {
   const { node, part } = splitPart(note.to);
   return note.key ?? part ?? node;
 }
@@ -67,7 +92,7 @@ const MAX_WIDTH = 5.5;
 
 export const Notes = component({
   describe:
-    'A column of notes beside a figure, each level with the part it is about and joined to it by a straight leader, in the order of the parts: the job of each line of an abstract, the role of each row of a table. notes: [{"to": "page.l2", "text": "Gap: what earlier work leaves open"}], where "to" names a part of a node, or a node. beside: the figure the column stands beside (default: the notes\' nodes); side: "right" or "left"; width: the column\'s width, which full sentences wrap to (default: the room to the frame\'s edge). A note keeps level with its part; where wrapped notes would overlap, the later move down. Each note is keyed by its part\'s name (or its "key"), so "focus": "notes.l2" lights one, and a step that adds them takes a word per note. Takes no place: it draws where its parts are.',
+    'A column of notes beside a figure, each level with the part it is about and joined to it by a straight leader, in the order of the parts: the job of each line of an abstract, the role of each row of a table. notes: [{"to": "page.l2", "text": "Gap: what earlier work leaves open"}], where "to" names a part of a node, or a node. beside: the figure the column stands beside (default: the notes\' nodes); side: "right" or "left"; width: the column\'s width, which full sentences wrap to (default: the room to the frame\'s edge). A note keeps level with its part; where wrapped notes would overlap, the later move down. A note given "show": {"$": "s >= 2"} appears only while that holds, and only the notes showing take room. Each note is keyed by its part\'s name (or its "key"), so "focus": "notes.l2" lights one, and a step that adds them takes a word per note. Takes no place: it draws where its parts are.',
   props: notesProps,
   nodeProps: ["notes.*.to", "beside"],
   arrivals: (props) => {
@@ -77,7 +102,7 @@ export const Notes = component({
     }
     const keys: string[] = [];
     for (const n of notes as unknown[]) {
-      const parsed = noteSchema.safeParse(n);
+      const parsed = keyedSchema.safeParse(n);
       if (!parsed.success) {
         return undefined;
       }
@@ -167,8 +192,13 @@ function drawNotes(p: NotesProps, ctx: RenderContext): Element[] {
       top: y + line / 2,
     };
   });
-  space(laid);
-  const moved = laid.filter((n) => Math.abs(n.top - n.want) > line * 0.75);
+  // Only the notes that show take room in the column; a hidden one
+  // keeps its key at its own level, ready to fade in there.
+  laid.sort((a, b) => b.want - a.want);
+  space(laid.filter((n) => shown(n.note) > 0));
+  const moved = laid.filter(
+    (n) => shown(n.note) > 0 && Math.abs(n.top - n.want) > line * 0.75,
+  );
   if (moved.length > 0) {
     ctx.warn(
       `${moved.length === 1 ? "the note" : "the notes"} ${moved.map((n) => `"${n.key}"`).join(", ")} ${moved.length === 1 ? "is" : "are"} too tall to sit level with ${moved.length === 1 ? "its part" : "their parts"}, so ${moved.length === 1 ? "it moves" : "they move"} down and ${moved.length === 1 ? "its leader bends" : "their leaders bend"}; give the column a wider "width", a smaller "size", or shorter notes`,
@@ -181,12 +211,14 @@ function drawNotes(p: NotesProps, ctx: RenderContext): Element[] {
       ? Math.max(n.from[0], column - p.gap / 2)
       : Math.min(n.from[0], column + p.gap / 2);
     const level = Math.abs(end[1] - n.from[1]) < 1e-6;
+    const opacity = shown(n.note);
     const leader = level
       ? P.polyline([n.from, end])
       : P.polyline([n.from, [knee, n.from[1]], end]);
     return {
       kind: "group",
       key: n.key,
+      ...(opacity < 1 ? { opacity } : {}),
       children: [
         {
           kind: "path",

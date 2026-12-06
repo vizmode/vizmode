@@ -15,6 +15,7 @@ import type {
   ImageTable,
   Ink,
   InkMark,
+  Lens,
   Library,
   PlayableKey,
   RenderContext,
@@ -37,6 +38,7 @@ import {
   apply,
   boxHeight,
   boxWidth,
+  intersects,
   isEmpty,
   lerp,
   multiply,
@@ -55,7 +57,9 @@ import {
   evaluate as evalExpr,
   formatNumber,
   isExpression,
+  mayGiveText,
   parse,
+  valueGivesText,
 } from "./expr.ts";
 import type { Rendered } from "./element.ts";
 import type { FlattenEnv, Flattened } from "./flatten.ts";
@@ -83,6 +87,7 @@ import { exactMarkBox, markBox, moveMark } from "./mark.ts";
 import type { Painted } from "./organic.ts";
 import type { Path } from "./path.ts";
 import {
+  circle as circlePath,
   pathLength,
   pointAt,
   polyline as polylinePath,
@@ -93,6 +98,7 @@ import type { Region } from "./region.ts";
 import { markLines, pathRegion, regionOf } from "./region.ts";
 import { edgeToward, middleOf, outlineMarks } from "./outline.ts";
 import {
+  computedNamesIn,
   describeNames,
   elementKeys,
   elementMarks,
@@ -105,6 +111,7 @@ import {
 import type {
   CameraDef,
   DerivedParam,
+  Expression,
   ParamDef,
   Scene,
   SceneNode,
@@ -175,7 +182,7 @@ export interface Blend {
   /** The node's props before the change. */
   readonly from: Readonly<Record<string, unknown>> | undefined;
   /** The node's rotate before the change, when that changes too. */
-  readonly rotate?: number;
+  readonly rotate?: number | Expression;
   readonly t: number;
 }
 
@@ -213,6 +220,9 @@ export function nodeExpressions(
   if (isExpression(node.opacity)) {
     out.push({ path: "opacity", src: node.opacity.$ });
   }
+  if (isExpression(node.rotate)) {
+    out.push({ path: "rotate", src: node.rotate.$ });
+  }
   const list = Array.isArray(node.place);
   placesOf(node).forEach((place, j) => {
     if (typeof place !== "object" || place === null) {
@@ -225,6 +235,204 @@ export function nodeExpressions(
     }
   });
   return out;
+}
+
+/**
+ * Refuses expressions that would hide the names of nodes. The props a
+ * component names other nodes through, Callouts' labels, a Connector's
+ * ends, a Row's items, are read before any expression is computed: the
+ * names in them decide the order nodes are placed in and which of their
+ * parts are measured. A name an expression gives is seen by neither, so
+ * its node is not placed first and its part not measured, and the
+ * component, finding nothing by that name, would draw nothing without a
+ * word. So a list whose items name nodes is written out, its other
+ * fields free to be computed, and a name is never computed, while a
+ * point in its place may be, as a Dot's "at" may follow @plot.peak.
+ */
+function computedNames(
+  node: SceneNode,
+  comp: Component | undefined,
+  defs: Readonly<Record<string, ParamDef>>,
+  params: Readonly<Record<string, Value>>,
+): Issue[] {
+  if (comp === undefined) {
+    return [];
+  }
+  // A derived param may give text on a branch its inputs do not take
+  // now, so its formula is read rather than its value.
+  const reading = new Set<string>();
+  const paramGivesText = (name: string, key: string | undefined): boolean => {
+    const def = defs[name];
+    if (def === undefined || !isDerived(def)) {
+      return valueGivesText(params[name], key);
+    }
+    if (reading.has(name)) {
+      return false;
+    }
+    reading.add(name);
+    try {
+      return mayGiveText(compileExpr(def.$), paramGivesText, key);
+    } catch {
+      return false;
+    } finally {
+      reading.delete(name);
+    }
+  };
+  const paths = [
+    ...(comp.nodeProps ?? []),
+    ...(comp.arranges === undefined ? [] : [comp.arranges]),
+  ];
+  const out: Issue[] = [];
+  const seen = new Set<string>();
+  for (const path of paths) {
+    for (const { prop, src, rest } of computedNamesIn(node.props ?? {}, path)) {
+      if (seen.has(prop)) {
+        continue;
+      }
+      // A list computed whole names nodes only where its items' names
+      // go, so a list of Dots whose points are computed is fine.
+      const key = rest.length === 0 ? undefined : rest[rest.length - 1];
+      let named: boolean;
+      try {
+        named = mayGiveText(compileExpr(src), paramGivesText, key);
+      } catch {
+        // A bad expression is reported where expressions are checked.
+        continue;
+      }
+      if (!named) {
+        continue;
+      }
+      seen.add(prop);
+      if (rest.length === 0) {
+        out.push({
+          severity: "error",
+          node: node.id,
+          prop,
+          message: `is computed and may give the name of a node, but ${node.use} reads the nodes it names before anything is computed, to place them first and measure their parts, so a computed name would draw nothing. Write it out; to change it, set it at a word`,
+        });
+        continue;
+      }
+      const at = rest.filter((k) => k !== "*").join(".");
+      const show = takesShow(comp, path, rest);
+      out.push({
+        severity: "error",
+        node: node.id,
+        prop,
+        message: `is computed, but it holds names of nodes${at === "" ? "" : ` (its items' "${at}")`}, which ${node.use} reads before anything is computed, to place those nodes first and measure their parts, so the names in a computed one would draw nothing. Write it out as a list; what in it names no node may still be computed${show ? `, and an item given "show": {"$": "…"} appears only while that holds, laid out with the rest` : ""}`,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * A magnifier's marks with the enlargement set in after its face: the
+ * marks other nodes draw inside the circle it enlarges, scaled about
+ * that circle's middle into the lens and cut to the lens. Text is left
+ * out, since letters blown up read as a second label, as are other
+ * magnifiers and nodes drawn on the screen rather than in the scene.
+ */
+function magnified(
+  id: string,
+  lens: Lens,
+  own: readonly Mark[],
+  nodes: readonly SceneNode[],
+  nodeMarks: ReadonlyMap<string, readonly Mark[]>,
+  lenses: ReadonlyMap<string, Lens>,
+  byId: ReadonlyMap<string, SceneNode>,
+): Mark[] {
+  if (
+    !(lens.zoom > 0 && lens.radius > 0) ||
+    ![...lens.from, ...lens.to].every(Number.isFinite)
+  ) {
+    return [...own];
+  }
+  const reach = lens.radius / lens.zoom;
+  const seen: Box = {
+    x0: lens.from[0] - reach,
+    y0: lens.from[1] - reach,
+    x1: lens.from[0] + reach,
+    y1: lens.from[1] + reach,
+  };
+  const m = multiply(
+    translate(lens.to[0], lens.to[1]),
+    multiply(scaleMatrix(lens.zoom), translate(-lens.from[0], -lens.from[1])),
+  );
+  const clip: Clip = {
+    key: `${id}/lens`,
+    path: circlePath(lens.to[0], lens.to[1], lens.radius),
+    matrix: IDENTITY,
+  };
+  const shown = lens.nodes ?? nodes.map((n) => n.id);
+  const copies: Mark[] = [];
+  for (const other of shown) {
+    if (other === id || lenses.has(other) || byId.get(other)?.fixed === true) {
+      continue;
+    }
+    const moved = new Map<Clip, Clip>();
+    for (const mark of nodeMarks.get(other) ?? []) {
+      if (
+        mark.glyph !== undefined ||
+        mark.halo === true ||
+        mark.fixed ||
+        !intersects(markBox(mark), seen)
+      ) {
+        continue;
+      }
+      const at = moveMark(mark, m, moved);
+      copies.push({
+        ...at,
+        key: `${id}/view/${mark.key}`,
+        node: id,
+        width: mark.width * lens.zoom,
+        clip: [...(at.clip ?? []), clip],
+        ...(mark.blur === undefined ? {} : { blur: mark.blur * lens.zoom }),
+        ...(mark.glow === undefined ? {} : { glow: mark.glow * lens.zoom }),
+      });
+    }
+  }
+  const face = own.findLastIndex((mk) => mk.key.startsWith(`${id}/face`));
+  return [...own.slice(0, face + 1), ...copies, ...own.slice(face + 1)];
+}
+
+/**
+ * Whether the items a computed prop holds take "show", so the message
+ * refusing it can point there: Callouts' labels and Notes' notes do.
+ */
+function takesShow(
+  comp: Component,
+  path: string,
+  rest: readonly string[],
+): boolean {
+  const steps = path.split(".");
+  let schema: unknown = comp.props;
+  for (const step of steps.slice(0, steps.length - rest.length)) {
+    schema = unwrapSchema(schema);
+    if (step === "*") {
+      schema = schema instanceof z.ZodArray ? schema.element : undefined;
+    } else {
+      schema =
+        schema instanceof z.ZodObject
+          ? (schema.shape as Record<string, unknown>)[step]
+          : undefined;
+    }
+  }
+  schema = unwrapSchema(schema);
+  if (schema instanceof z.ZodArray) {
+    schema = unwrapSchema(schema.element);
+  }
+  return schema instanceof z.ZodObject && "show" in schema.shape;
+}
+
+function unwrapSchema(s: unknown): unknown {
+  while (
+    s instanceof z.ZodOptional ||
+    s instanceof z.ZodDefault ||
+    s instanceof z.ZodNullable
+  ) {
+    s = s.unwrap();
+  }
+  return s;
 }
 
 /** Where a relation's value sits, as an issue names it. */
@@ -464,6 +672,15 @@ function evaluatePass(
     }
     // Props that name other nodes, such as a Connector's ends.
     const nodeProps = library.get(node.use)?.nodeProps ?? [];
+    for (const issue of computedNames(
+      node,
+      library.get(node.use),
+      scene.params,
+      params,
+    )) {
+      issues.push(issue);
+      broken.add(node.id);
+    }
     for (const { prop, value } of nodeProps.flatMap((path) =>
       nodeNamesIn(node.props ?? {}, path),
     )) {
@@ -751,6 +968,9 @@ function evaluatePass(
   // opacity, as the layer it is in finds them.
   const solved = new Map<string, readonly SolvedPlace[]>();
   const opacities = new Map<string, number>();
+  // What each magnifier shows, filled in when it is placed, after the
+  // nodes it shows.
+  const lenses = new Map<string, Lens>();
 
   for (const ids of layers) {
     const items: { id: string; box: Box; origin: Vec }[] = [];
@@ -899,6 +1119,11 @@ function evaluatePass(
         }
         box = { x0: b[0]!, y0: b[1]!, x1: b[2]!, y1: b[3]! };
       }
+      let lens: Lens | undefined;
+      if (comp.lens !== undefined && d.versions === undefined) {
+        refillLoopBudget();
+        lens = comp.lens(props, ctx);
+      }
       let parts: Record<string, Box> = flat.parts;
       if (comp.parts !== undefined && d.versions === undefined) {
         refillLoopBudget();
@@ -917,19 +1142,21 @@ function evaluatePass(
         ...(link === undefined ? {} : { link }),
         ...(keys === undefined ? {} : { keys }),
       });
+      if (lens !== undefined) {
+        lenses.set(id, lens);
+      }
       if (options.lint !== false) {
         issues.push(...d.warned.values());
       }
       const own = isEmpty(box) ? { x0: 0, y0: 0, x1: 0, y1: 0 } : box;
-      const angle =
+      // A set swings a node round from where it was turned, computed
+      // or written, to where it is turned now.
+      const now = resolveRotate(node.rotate, exprEnv);
+      const was =
         d.blend?.rotate === undefined
-          ? (node.rotate ?? 0)
-          : d.blend.rotate + ((node.rotate ?? 0) - d.blend.rotate) * d.blend.t;
-      if (!Number.isFinite(angle)) {
-        throw new RenderError(
-          `rotate must be a number of degrees, got ${JSON.stringify(node.rotate)}`,
-        );
-      }
+          ? now
+          : resolveRotate(d.blend.rotate, exprEnv);
+      const angle = was + (now - was) * (d.blend?.t ?? 1);
       if (angle !== 0 && comp.arranges !== undefined) {
         issues.push({
           severity: "warning",
@@ -1441,7 +1668,7 @@ function evaluatePass(
         multiply(scaleMatrix(t.s), turns.get(id) ?? IDENTITY),
       );
       const moved = new Map<Clip, Clip>();
-      const placedMarks = d.marks.map((mark) => {
+      let placedMarks = d.marks.map((mark) => {
         const at = moveMark(mark, m, moved);
         // Text scaled with its node is that much smaller on screen.
         return mark.textSize === undefined
@@ -1450,6 +1677,21 @@ function evaluatePass(
       });
       if (located.has(id)) {
         placements.set(id, m);
+      }
+      // A magnifier comes after the nodes it shows, which its component
+      // asks for, so what they draw is to hand, focus and all; its parts
+      // are then the parts it shows, for a label to name.
+      const lens = lenses.get(id);
+      if (lens !== undefined) {
+        placedMarks = magnified(
+          id,
+          lens,
+          placedMarks,
+          scene.nodes,
+          nodeMarks,
+          lenses,
+          byId,
+        );
       }
       let info = place(node, d, m, t.s);
       const own = groups.get(id);
@@ -2354,6 +2596,28 @@ function resolveOpacity(node: SceneNode, env: Env): number {
 }
 
 /**
+ * A node's rotate in degrees, computed when it is an expression, so a
+ * node can turn as a param moves it, as an egg spins on its way.
+ */
+function resolveRotate(r: number | Expression | undefined, env: Env): number {
+  const v = isExpression(r) ? evaluateAt(r.$, env, "rotate") : (r ?? 0);
+  if (typeof v !== "number" || !Number.isFinite(v)) {
+    throw new RenderError(
+      isExpression(r)
+        ? exprMessage(
+            r.$,
+            new ExprError(
+              `gives ${describe(v)}, but rotate is a number of degrees, counter-clockwise`,
+            ),
+          )
+        : `rotate must be a number of degrees, got ${JSON.stringify(r)}`,
+      "rotate",
+    );
+  }
+  return v;
+}
+
+/**
  * A node's relations with the expressions in them resolved: each
  * computed point must be [x, y] numbers and each computed number a
  * number. An expression where none may go, such as in a node's name,
@@ -2577,8 +2841,8 @@ function readRef(
       throw new ExprError(`reads @${id}, which failed to evaluate`);
     }
     const families = library.get(info.component)?.indexed ?? {};
-    const prefix = families[name];
-    if (prefix === undefined) {
+    const family = families[name];
+    if (family === undefined) {
       const own = Object.keys(families);
       throw new ExprError(
         own.length === 0
@@ -2586,14 +2850,28 @@ function readRef(
           : `@${id}.${name}(…): a ${info.component} reads ${own.map((f) => `${f}(n)`).join(" and ")} by number${suggest(name, own)}`,
       );
     }
+    const {
+      prefix,
+      per = 1,
+      hold = false,
+    } = typeof family === "string" ? { prefix: family } : family;
     const shown = `@${id}.${name}(${formatNumber(arg)})`;
     const pattern = new RegExp(`^${prefix}(\\d+)$`);
     const numbers = [...Object.keys(info.anchors), ...Object.keys(info.parts)]
       .map((n) => pattern.exec(n)?.[1])
       .filter((n) => n !== undefined)
       .map(Number);
+    const index =
+      hold && numbers.length > 0
+        ? Math.min(
+            Math.max(...numbers),
+            Math.max(Math.min(...numbers), arg * per),
+          )
+        : arg * per;
+    // Said in the numbers the author reads by, not the names'.
+    const read = (n: number) => formatNumber(n / per);
     return between(
-      arg,
+      index,
       (n) => {
         const named = `${prefix}${n}`;
         if (
@@ -2602,8 +2880,8 @@ function readRef(
         ) {
           throw new ExprError(
             numbers.length === 0
-              ? `${shown}: "${id}" has no ${name} ${n}, nor any ${name}`
-              : `${shown}: "${id}" has no ${name} ${n}; it has ${name} ${Math.min(...numbers)} to ${Math.max(...numbers)}`,
+              ? `${shown}: "${id}" has no ${name} ${read(n)}, nor any ${name}`
+              : `${shown}: "${id}" has no ${name} ${read(n)}; it has ${name} ${read(Math.min(...numbers))} to ${read(Math.max(...numbers))}`,
           );
         }
         return readAnchor(id, [named, ...path], infos);

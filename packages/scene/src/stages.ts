@@ -546,6 +546,13 @@ interface ScaleLayout {
   readonly xs: readonly number[];
   readonly x: (v: number) => number;
   readonly texts: readonly TextElement[];
+  /**
+   * For each label moved out from under a stage too narrow to hold it,
+   * the leader that runs to it from its stage; none for the others.
+   */
+  readonly leaders: readonly (readonly Vec[] | undefined)[];
+  /** How wide the moved labels' row is, when wider than the scale. */
+  readonly overflow?: number;
   readonly numbers: readonly TextElement[];
   readonly markerLabel: TextElement | null;
   readonly bounds: Box;
@@ -600,14 +607,84 @@ function scaleLayout(p: ScaleProps, ctx: RenderContext): ScaleLayout {
     });
     below -= boxHeight(ctx.measure(label("0", { size }))) + 0.04;
   }
-  const texts = p.stages.map((stage, i) =>
+  const mids = p.stages.map((_, i) => (xs[i]! + xs[i + 1]!) / 2);
+  let texts = p.stages.map((stage, i) =>
     topAt(
       label(labelOf(stage), { key: "label", size: p.size, align: "center" }),
-      (xs[i]! + xs[i + 1]!) / 2,
+      mids[i]!,
       below,
       ctx,
     ),
   );
+  // A label that would run into its neighbor's, its stage too narrow
+  // to hold it, moves down a row, clear of the labels that stay, spread
+  // along that row in the stages' order, and a leader runs to it from
+  // its stage. So a stage only a hair wide still says what it is. Of two
+  // labels that meet, the one that overhangs its stage more moves; one
+  // that only reaches a little past its stage, or past the scale's end,
+  // into room no other label wants, stays. A stage left unlabeled on
+  // purpose, with "", takes no room and gets no leader to nothing. A
+  // label that stays clears the leaders dropping past it from the row.
+  const widths = texts.map((t) => boxWidth(ctx.measure(t)));
+  const overhang = (i: number) => widths[i]! - (xs[i + 1]! - xs[i]!);
+  const labeled = p.stages.flatMap((stage, i) =>
+    labelOf(stage).trim() === "" ? [] : [i],
+  );
+  let staying = labeled;
+  for (;;) {
+    const k = staying.findIndex(
+      (i, n) =>
+        n + 1 < staying.length &&
+        mids[i]! + widths[i]! / 2 + LABEL_APART >
+          mids[staying[n + 1]!]! - widths[staying[n + 1]!]! / 2,
+    );
+    const moved = labeled.filter((i) => !staying.includes(i));
+    const crossed = staying.find((i) =>
+      moved.some(
+        (j) => Math.abs(mids[j]! - mids[i]!) < widths[i]! / 2 + LABEL_APART / 2,
+      ),
+    );
+    if (k < 0 && crossed === undefined) {
+      break;
+    }
+    const [a, b] =
+      k < 0 ? [crossed!, crossed!] : [staying[k]!, staying[k + 1]!];
+    const moves = overhang(b) > overhang(a) ? b : a;
+    staying = staying.filter((i) => i !== moves);
+  }
+  const narrow = p.stages.flatMap((stage, i) =>
+    labelOf(stage).trim() !== "" && !staying.includes(i) ? [i] : [],
+  );
+  const leaders: (Vec[] | undefined)[] = p.stages.map(() => undefined);
+  const across =
+    narrow.reduce((sum, i) => sum + widths[i]!, 0) +
+    LABEL_APART * Math.max(0, narrow.length - 1);
+  if (narrow.length > 0) {
+    const tall = boxHeight(ctx.measure(texts[0]));
+    // With every label moved there is no row of them to clear.
+    const row =
+      narrow.length === p.stages.length ? below - 0.25 : below - tall - 0.3;
+    const centers = spreadRow(
+      narrow.map((i) => mids[i]!),
+      narrow.map((i) => widths[i]!),
+      LABEL_APART,
+      -p.width / 2,
+      p.width / 2,
+    );
+    texts = texts.map((t, i) => {
+      const k = narrow.indexOf(i);
+      return k < 0 ? t : topAt(t, centers[k]!, row, ctx);
+    });
+    narrow.forEach((i, k) => {
+      const from: Vec = [mids[i]!, -half - 0.04];
+      const to: Vec = [centers[k]!, row + 0.05];
+      const knee: Vec = [mids[i]!, Math.max(to[1] + 0.1, below - tall)];
+      leaders[i] =
+        Math.abs(to[0] - from[0]) < 0.02 || knee[1] >= from[1]
+          ? [from, to]
+          : [from, knee, to];
+    });
+  }
   const colors = p.stages.map((stage) =>
     typeof stage === "string" ? p.color : (stage.color ?? p.color),
   );
@@ -633,6 +710,11 @@ function scaleLayout(p: ScaleProps, ctx: RenderContext): ScaleLayout {
   for (const el of [...texts, ...numbers]) {
     bounds = union(bounds, ctx.measure(el));
   }
+  for (const l of leaders) {
+    for (const [x, y] of l ?? []) {
+      bounds = union(bounds, { x0: x, y0: y, x1: x, y1: y });
+    }
+  }
   if (p.value !== undefined) {
     // Room for the pointer and its label wherever the marker goes, so
     // the box holds still as it moves.
@@ -656,10 +738,77 @@ function scaleLayout(p: ScaleProps, ctx: RenderContext): ScaleLayout {
     xs,
     x,
     texts,
+    leaders,
+    ...(across > p.width + 1e-9 ? { overflow: across } : {}),
     numbers,
     markerLabel,
     bounds,
   };
+}
+
+/**
+ * Centers along a row for labels that want to stand at `wants`, in that
+ * order, `gap` apart: each as near its want as the others allow, as a
+ * least-squares fit of offsets that may not decrease, found exactly by
+ * pooling adjacent violators. Then each is pushed in from lo and hi,
+ * the ends of the scale, as far as it must; a row too long for them is
+ * centered on them instead.
+ */
+function spreadRow(
+  wants: readonly number[],
+  widths: readonly number[],
+  gap: number,
+  lo: number,
+  hi: number,
+): number[] {
+  const shift: number[] = [];
+  let packed = 0;
+  wants.forEach((_, i) => {
+    if (i > 0) {
+      packed += (widths[i - 1]! + widths[i]!) / 2 + gap;
+    }
+    shift.push(packed);
+  });
+  const blocks: { sum: number; count: number }[] = [];
+  wants.forEach((w, i) => {
+    blocks.push({ sum: w - shift[i]!, count: 1 });
+    while (blocks.length > 1) {
+      const last = blocks.at(-1)!;
+      const prev = blocks.at(-2)!;
+      if (prev.sum / prev.count <= last.sum / last.count) {
+        break;
+      }
+      blocks.pop();
+      prev.sum += last.sum;
+      prev.count += last.count;
+    }
+  });
+  const out: number[] = [];
+  for (const b of blocks) {
+    for (let k = 0; k < b.count; k++) {
+      out.push(b.sum / b.count + shift[out.length]!);
+    }
+  }
+  const n = out.length;
+  const span = (i: number, j: number) => (widths[i]! + widths[j]!) / 2 + gap;
+  if (shift[n - 1]! + (widths[0]! + widths[n - 1]!) / 2 > hi - lo) {
+    const middle =
+      (out[0]! - widths[0]! / 2 + out[n - 1]! + widths[n - 1]! / 2) / 2;
+    return out.map((c) => c + (lo + hi) / 2 - middle);
+  }
+  for (let i = 0; i < n; i++) {
+    out[i] = Math.max(
+      out[i]!,
+      i === 0 ? lo + widths[0]! / 2 : out[i - 1]! + span(i - 1, i),
+    );
+  }
+  for (let i = n - 1; i >= 0; i--) {
+    out[i] = Math.min(
+      out[i]!,
+      i === n - 1 ? hi - widths[i]! / 2 : out[i + 1]! - span(i, i + 1),
+    );
+  }
+  return out;
 }
 
 function labelOf(stage: z.infer<typeof stageSchema>): string {
@@ -686,27 +835,9 @@ export const Scale = component({
       }
       mx = g.x(Math.min(hi, Math.max(lo, p.value)));
     }
-    // Labels too wide for their stages run into each other.
-    const crowded: string[] = [];
-    let need = 1;
-    for (let i = 0; i + 1 < n; i++) {
-      const left = g.texts[i]!;
-      const right = g.texts[i + 1]!;
-      const apart = right.at![0] - left.at![0];
-      // How far each label reaches toward the other from its middle.
-      const wants =
-        ctx.measure(left).x1 -
-        left.at![0] +
-        (right.at![0] - ctx.measure(right).x0) +
-        LABEL_APART;
-      if (wants > apart + 1e-9) {
-        crowded.push(`"${g.labels[i]}" and "${g.labels[i + 1]}"`);
-        need = Math.max(need, wants / apart);
-      }
-    }
-    if (crowded.length > 0) {
+    if (g.overflow !== undefined) {
       ctx.warn(
-        `the labels ${crowded.join(", ")} run into each other, their stages too narrow to hold them; give "width": ${Math.ceil(p.width * need * 10) / 10}, or shorten the labels`,
+        `the stages' labels too wide for their stages, moved below them, need ${formatNumber(g.overflow)} across, more than the scale's width, so they reach past its ends; give "width": ${Math.ceil((g.overflow + 0.4) * 10) / 10}, or shorten them`,
         "stages",
       );
     }
@@ -752,6 +883,18 @@ export const Scale = component({
             stroke: null,
           },
           { ...g.texts[i]!, color: mix("gray", "ink", lit[i]!) },
+          ...(g.leaders[i] === undefined
+            ? []
+            : [
+                {
+                  kind: "path" as const,
+                  key: "leader",
+                  d: P.polyline(g.leaders[i]),
+                  color: "gray",
+                  width: 0.02,
+                  fill: null,
+                },
+              ]),
         ],
       });
     });
