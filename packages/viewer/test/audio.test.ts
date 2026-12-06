@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, suite, test } from "node:test";
-import { voiceOf } from "@vizmode/scene";
+import { PRESS_HOLD, releaseOf, voiceOf } from "@vizmode/scene";
 import { Narration } from "../src/audio.ts";
 
 /**
@@ -44,15 +44,19 @@ class FakeContext extends EventTarget {
 
   createBufferSource() {
     const started = this.started;
+    const stopped = this.stopped;
     return {
       buffer: null as unknown,
       connect: (to: unknown) => {
         this.wired.push(to);
       },
-      start: (when: number, offset: number) => started.push({ when, offset }),
-      stop: () => undefined,
+      start: (when: number, offset = 0) => started.push({ when, offset }),
+      stop: (when = 0) => stopped.push(when),
     };
   }
+
+  /** When each source was told to stop, in order. */
+  readonly stopped: number[] = [];
 
   /** What each source started was connected to, in order. */
   readonly wired: unknown[] = [];
@@ -119,6 +123,11 @@ class FakeParam {
   }
   setTargetAtTime(v: number, t: number): void {
     this.events.push(`fade to ${v.toFixed(2)} at ${t.toFixed(2)}`);
+  }
+  setValueCurveAtTime(curve: Float32Array, t: number, d: number): void {
+    this.events.push(
+      `curve ${curve[0]!.toFixed(2)}..${curve.at(-1)!.toFixed(2)} at ${t.toFixed(2)} over ${d.toFixed(2)}`,
+    );
   }
 }
 
@@ -381,6 +390,76 @@ void suite("Narration, playing a turn's notes", () => {
     ]);
     // Only play's own reset to full level: nothing goes down.
     assert.deepEqual(musicBus!.gain.events, ["set 1.00 at 0.00"]);
+  });
+
+  void test("a key pressed sounds now, on the music bus, held until let go, and fades as a note does", async () => {
+    const { n, ctx } = narration();
+    await n.unlock();
+    const c = ctx();
+    c.currentTime = 5;
+    const [, voiceBus, musicBus] = c.gains;
+    // A chord, as a whole node pressed sounds.
+    const release = n.strike([261.6, 329.6], voice, true);
+    assert.deepEqual(c.started, [
+      { when: 5, offset: 0 },
+      { when: 5, offset: 0 },
+    ]);
+    // Both through one level of their own, into the music bus, which
+    // dips under a spoken line; the voice's bus is not touched.
+    const level = c.wired[0] as { to: unknown; gain: FakeParam };
+    assert.equal(c.wired[1], level);
+    assert.equal(level.to, musicBus);
+    assert.deepEqual(voiceBus!.gain.events, []);
+    // Let go a moment later: it falls over the synthesizer's release.
+    c.currentTime = 5.4;
+    release();
+    assert.deepEqual(level.gain.events, [
+      `curve 1.00..0.00 at 5.40 over ${releaseOf(voice).toFixed(2)}`,
+    ]);
+    assert.deepEqual(c.stopped, [
+      5.4 + releaseOf(voice),
+      5.4 + releaseOf(voice),
+    ]);
+    // Letting go twice does nothing more.
+    release();
+    assert.equal(level.gain.events.length, 1);
+  });
+
+  void test("a key held past its longest lets go by itself, and a tap needs no release", async () => {
+    const { n, ctx } = narration();
+    await n.unlock();
+    const c = ctx();
+    const release = n.strike([440], voice, true);
+    const level = c.wired[0] as { gain: FakeParam };
+    c.currentTime = PRESS_HOLD + 0.1;
+    release();
+    assert.deepEqual(level.gain.events, [], "already let go by its envelope");
+    // A tap's buffer is shorter: held for TAP_HOLD, then its release.
+    n.strike([440], voice, false);
+    assert.equal(c.started.length, 2);
+  });
+
+  void test("a key pressed before any sound may play starts it, and muted it is silent", async () => {
+    const { n, ctx } = narration();
+    const c = ctx();
+    assert.equal(c.state, "suspended");
+    n.strike([440], voice, true);
+    await settle();
+    assert.equal(
+      c.state,
+      "running",
+      "the press is the gesture sound waits for",
+    );
+    assert.equal(c.started.length, 1);
+    // Muting fades the note still held, and letting it go then does
+    // nothing more to it.
+    const release = n.strike([440], voice, true);
+    const level = c.wired[1] as { gain: FakeParam };
+    n.muted = true;
+    release();
+    assert.deepEqual(level.gain.events, ["fade to 0.00 at 0.00"]);
+    n.strike([440], voice, true);
+    assert.equal(c.started.length, 2);
   });
 
   void test("muted, it plays no notes", async () => {

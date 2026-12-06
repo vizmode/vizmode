@@ -170,6 +170,8 @@ export interface FlattenEnv {
   readonly neighbors?: () => readonly string[];
   /** The session's pictures; see `RenderContext.image`. */
   readonly images?: ImageTable;
+  /** Where a set is moving the node from; see `RenderContext.between`. */
+  readonly between?: { readonly from: unknown; readonly t: number };
 }
 
 /**
@@ -741,6 +743,7 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
       return env.zoom?.() ?? 1;
     },
     ...(env.space === undefined ? {} : { space: env.space }),
+    ...(env.between === undefined ? {} : { between: env.between }),
     paramDef: (name: string) => env.paramDefs[name],
     nodeInfo: (id: string) => env.nodes.get(id),
     shapeOf: (name: string) => env.shapeOf?.(name),

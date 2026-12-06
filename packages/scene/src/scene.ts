@@ -197,7 +197,7 @@ export interface SceneNode {
   readonly drag?: DragDef;
   /** Lets the user turn a 3D drawing by dragging across it. */
   readonly orbit?: OrbitDef;
-  /** Lets the user click the node to change a param. */
+  /** Lets the user click the node to change a param, or to play it. */
   readonly click?: ClickDef;
   /**
    * The id of the node whose shape this one is drawn inside, such as an
@@ -367,9 +367,13 @@ export function citationOf(
  * admiration. Exactly one of `add`, `set` and `toggle` says what a
  * click does to an ordinary param. A clock takes none of them: a click
  * restarts it, so it reads the seconds since the click.
+ *
+ * Or a node the user plays: a click sounds a note. `play` on a
+ * Keyboard, a PitchClock or a Staff plays the key, class or note
+ * clicked; on any other node it gives the notes, which sound together.
  */
 export interface ClickDef {
-  readonly param: string;
+  readonly param?: string;
   /** Added to a number param, kept within its range. */
   readonly add?: number;
   /** The value a click sets, of the param's type. */
@@ -378,6 +382,25 @@ export interface ClickDef {
   readonly toggle?: true;
   /** What a click does, in a few words, for assistive technology. */
   readonly label?: string;
+  /**
+   * Sounds a note as the node is pressed: `true` for the part pressed,
+   * in its component's own voice, or the notes and voice to play.
+   */
+  readonly play?: true | ClickPlay;
+}
+
+/**
+ * What a click plays, written as a play step's sound is: the notes
+ * (sounding together, as one chord), and the voice. Without notes, the
+ * key or note pressed plays, in this voice.
+ */
+export interface ClickPlay {
+  readonly notes?: string | number | readonly (string | number)[];
+  readonly wave?: "sine" | "harmonic" | "pluck";
+  readonly partials?: number | readonly number[];
+  readonly gain?: number;
+  readonly tuning?: "equal" | "just";
+  readonly root?: string | number;
 }
 
 /**

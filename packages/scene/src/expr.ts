@@ -27,6 +27,15 @@ import {
   primePi,
   zeta,
 } from "./numbers.ts";
+import { SoundError } from "./sound.ts";
+import {
+  chordOf,
+  circleKey,
+  nameOf,
+  scaleOf,
+  signatureOf,
+  transposeName,
+} from "./theory.ts";
 
 export type Value =
   | number
@@ -125,6 +134,39 @@ const vec = (v: Value, fn: string): readonly number[] => {
   return v;
 };
 
+const str = (v: Value, fn: string): string => {
+  if (typeof v !== "string") {
+    throw new ExprError(
+      `${fn}() expects a note name in quotes, such as 'G' or 'C4', got ${describe(v)}`,
+    );
+  }
+  return v;
+};
+
+/** A mode argument, "major" when left out. */
+const optionalMode = (v: Value | undefined, fn: string): string => {
+  if (v === undefined) {
+    return "major";
+  }
+  if (typeof v !== "string") {
+    throw new ExprError(
+      `${fn}() takes the mode in quotes, such as 'minor', got ${describe(v)}`,
+    );
+  }
+  return v;
+};
+
+/** A theory function, with its refusals as expression errors. */
+const theory = <T extends Value>(fn: string, f: () => T): T => {
+  try {
+    return f();
+  } catch (err) {
+    throw err instanceof SoundError
+      ? new ExprError(`${fn}(): ${err.message}`)
+      : err;
+  }
+};
+
 const unary =
   (fn: string, f: (x: number) => number): Fn =>
   (x) =>
@@ -209,6 +251,33 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
   mangoldt: special("mangoldt", mangoldt),
   isprime: special("isprime", isPrime),
   li: unary("li", logIntegral),
+  // Music theory, spelled as a musician spells it (theory.ts): names
+  // with an octave give notes to play, names without give pitch
+  // classes to light.
+  scale: (tonic, mode) =>
+    theory("scale", () =>
+      scaleOf(str(tonic, "scale"), optionalMode(mode, "scale")).map(nameOf),
+    ),
+  chord: (numeral, key, mode) =>
+    theory("chord", () =>
+      chordOf(
+        str(numeral, "chord"),
+        str(key, "chord"),
+        optionalMode(mode, "chord"),
+      ).map(nameOf),
+    ),
+  transpose: (note, by) =>
+    theory("transpose", () => {
+      const n = num(by, "transpose");
+      return isList(note)
+        ? note.map((x) => transposeName(str(x, "transpose"), n))
+        : transposeName(str(note, "transpose"), n);
+    }),
+  circle: (n) => circleKey(num(n, "circle")),
+  signature: (tonic, mode) =>
+    theory("signature", () =>
+      signatureOf(str(tonic, "signature"), optionalMode(mode, "signature")),
+    ),
   str: (v) => textOf(v),
   fixed: (v, d) => num(v, "fixed").toFixed(num(d, "fixed")),
   // Mixed in Oklab, as a set between two colors blends, so a mix

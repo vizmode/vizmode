@@ -55,7 +55,7 @@ Timing has no seconds. A change happens during the most recent say before it, st
 NODES
 {"id": "ball", "use": "Dot", "props": {…}, "place"?: relation | [relations], "fixed"?: true, "z"?: n, "opacity"?: n, "rotate"?: degrees, "drag"?: {"param": "a", "anchor"?: "center"}, "click"?: {"param": "a", "add": 0.1}}
 "rotate" tilts the node about its center, counter-clockwise, its anchors with it; set it to swing the node round.
-"drag" lets the user drag the node itself to set a param, and "click" lets them click it to change one (guide: interaction). "link": "https://…" opens a page when the node is clicked; "cite" and "confidence" mark where its claim comes from (guide: sources).
+"drag" lets the user drag the node itself to set a param, and "click" lets them click it to change one (guide: interaction), or, with {"play": true} on a Keyboard, PitchClock or Staff, play it (guide: sound). "link": "https://…" opens a page when the node is clicked; "cite" and "confidence" mark where its claim comes from (guide: sources).
 "backdrop": true marks background texture, specks of soil or stars, that text may lie over and that may run off the frame (guide: diagrams).
 "versions": [{"name": "low", "label": "low heat", "params": {"heat": 0.2}}, {"name": "high", …}] draws the node side by side under each version's params: a counterfactual in one node (guide: interaction).
 The frame is 16 wide and 9 tall, origin at the center, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.

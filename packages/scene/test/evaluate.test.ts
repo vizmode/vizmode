@@ -1113,7 +1113,7 @@ void suite("evaluateScene", () => {
     };
     const clicked = (click: Record<string, unknown>) =>
       run(
-        scene([{ id: "praise", use: "Dot", click: click as never }], {
+        scene([{ id: "praise", use: "Dot", click }], {
           params,
         }),
         STANDARD_COMPONENTS,

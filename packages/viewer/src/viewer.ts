@@ -338,7 +338,7 @@ export function startViewer(o: ViewerOptions): void {
   const controls = new SceneControls(controlsHost, renderer.svg, {
     set: (name, value) => actions.setParam(name, value),
     commit: (name, value) => actions.commitParam(name, value),
-    press: (node, param, value) => {
+    press: (node, param, value, notes) => {
       const p = playback;
       if (p === undefined || p.current < 0) {
         return;
@@ -352,7 +352,27 @@ export function startViewer(o: ViewerOptions): void {
         node,
         param,
         ...(value === null ? {} : { value }),
+        ...(notes === undefined ? {} : { notes }),
       });
+    },
+    // A key the user plays sounds at once, whether the story plays or
+    // rests, and never pauses it. Under a line being spoken it dips as
+    // the scene's own notes do: the voice is never the one to give way.
+    strike: (key, voice, held) => narration.strike(key.freqs, voice, held),
+    played: (node, key) => {
+      const p = playback;
+      if (p === undefined || p.current < 0) {
+        return;
+      }
+      source.send({
+        kind: "click",
+        beat: p.entries[p.current]!.id,
+        node,
+        notes: key.label,
+      });
+    },
+    land: (play) => {
+      narration.strike(play.freqs, play.voice, false);
     },
     trace: (node, anchor, param, values) =>
       playback?.trace(node, anchor, param, values) ?? values.map(() => null),

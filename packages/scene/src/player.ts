@@ -1166,10 +1166,33 @@ const NOTE_KEY = /^[A-G]#?(-?\d)?$/;
  * What a play step's pulse of a name swells while one entry of its
  * notes sounds. A whole node that draws notes by name, as a Keyboard's
  * keys "C4" or a PitchClock's classes "C" are keyed, swells only those
- * sounding, so a scale lights key after key, and a note it does not
- * draw swells nothing. Any other node, and a part, swell as named.
+ * sounding, so a scale lights key after key. A note it does not draw
+ * swells the same note an octave or more away, nearest first, so a
+ * tune running past a keyboard's top still lights as it goes; the
+ * check warns of it (`movedPulses`). Any other node, and a part, swell
+ * as named.
  */
 function notePulses(name: string, label: string, frame: Frame): string[] {
+  return pulsedNotes(name, label, frame).names;
+}
+
+/**
+ * The notes of one entry a play step's pulse of a whole node finds only
+ * in another octave: each as played, and the key that swells for it.
+ */
+export function movedPulses(
+  name: string,
+  label: string,
+  frame: Frame,
+): { note: string; key: string }[] {
+  return pulsedNotes(name, label, frame).moved;
+}
+
+function pulsedNotes(
+  name: string,
+  label: string,
+  frame: Frame,
+): { names: string[]; moved: { note: string; key: string }[] } {
   const { node, part } = splitPart(name);
   const info = frame.nodes.get(node);
   if (
@@ -1179,9 +1202,12 @@ function notePulses(name: string, label: string, frame: Frame): string[] {
       (m) => m.node === node && elementKeys(m).some((k) => NOTE_KEY.test(k)),
     )
   ) {
-    return [name];
+    return { names: [name], moved: [] };
   }
   const found: string[] = [];
+  const moved: { note: string; key: string }[] = [];
+  const has = (n: string) =>
+    typeof partMarks(node, n, info, frame.marks) !== "string";
   for (const note of label.split("+")) {
     let midi: number;
     try {
@@ -1190,14 +1216,23 @@ function notePulses(name: string, label: string, frame: Frame): string[] {
       // A frequency or a ratio has no name to find.
       continue;
     }
-    const named = [canonicalNote(midi), pitchClassName(midi)].find(
-      (n) => typeof partMarks(node, n, info, frame.marks) !== "string",
-    );
+    const named = [canonicalNote(midi), pitchClassName(midi)].find(has);
     if (named !== undefined) {
       found.push(`${node}.${named}`);
+      continue;
+    }
+    for (let octaves = 1; octaves <= 8; octaves++) {
+      const near = [midi - 12 * octaves, midi + 12 * octaves]
+        .map(canonicalNote)
+        .find(has);
+      if (near !== undefined) {
+        found.push(`${node}.${near}`);
+        moved.push({ note: note.trim(), key: near });
+        break;
+      }
     }
   }
-  return found;
+  return { names: found, moved };
 }
 
 function safeApply(scene: Scene, step: ChangeStep, library: Library): Scene {

@@ -12,6 +12,7 @@ import type { Path } from "./path.ts";
 import { pathBounds, transformPath } from "./path.ts";
 import type { Control, Sound } from "./component.ts";
 import type { Value } from "./expr.ts";
+import type { Voice } from "./sound.ts";
 
 export interface Mark {
   /** Unique in the frame: the node id, then element keys, joined by "/". */
@@ -301,6 +302,8 @@ export interface NodeInfo {
   readonly groups?: Readonly<Record<string, readonly string[]>>;
   /** Present when the user can click the node to change a param. */
   readonly click?: ClickHandle;
+  /** Present when the user can click the node, or its keys, to sound them. */
+  readonly play?: PlayHandle;
   /**
    * Where the node leads when clicked: a page, or a file and line in a
    * repository. Opened beside the scene, never in its place.
@@ -326,6 +329,38 @@ export interface ClickHandle {
   readonly max?: number;
   /** What a click does, in a few words. */
   readonly label: string;
+}
+
+/**
+ * A node the user plays, resolved: each key it can sound, where it is,
+ * and the voice they all sound in.
+ */
+export interface PlayHandle {
+  /**
+   * In the order they are drawn, so a key drawn over another, as a
+   * black key over a white one, comes after it and takes the pointer
+   * where they overlap.
+   */
+  readonly keys: readonly PlayKey[];
+  readonly voice: Voice;
+}
+
+export interface PlayKey {
+  /** The part pressed, "kb.E4" being "E4"; empty for the whole node. */
+  readonly part: string;
+  /**
+   * Its box in scene space. The whole node's is its layout box, which
+   * the viewer widens to what the node draws, as for any clicked node.
+   */
+  readonly box: Box;
+  /** Round, as a PitchClock's classes are, rather than square. */
+  readonly round: boolean;
+  /** What it sounds, at once. */
+  readonly freqs: readonly number[];
+  /** Its notes as written, "E4" or "C4+E4+G4", for the user and Claude. */
+  readonly label: string;
+  /** Where it falls in pitch among the keys, for arrow keys to walk. */
+  readonly pitch: number;
 }
 
 /** A param an orbit turns: its value now, and its range if declared. */

@@ -12,6 +12,7 @@ import type { Rendered } from "./element.ts";
 import type { Value } from "./expr.ts";
 import type { Painted } from "./organic.ts";
 import type { ParamDef } from "./scene.ts";
+import type { Voice } from "./sound.ts";
 
 /**
  * What makes a node a control the viewer lets the user move: which param
@@ -29,6 +30,17 @@ export type Control =
       readonly label: string;
       /** Named values the thumb snaps to when dragged near them. */
       readonly stops?: readonly SliderStop[];
+      /**
+       * Lands only on a stop: dragged, it moves freely, and let go it
+       * settles on the nearest; the arrow keys go stop to stop.
+       */
+      readonly snap?: boolean;
+      /** What the user hears when the thumb lands, at the value it shows. */
+      readonly play?: {
+        readonly freqs: readonly number[];
+        readonly label: string;
+        readonly voice: Voice;
+      };
     }
   | {
       readonly kind: "toggle";
@@ -53,6 +65,15 @@ export interface Sound {
   readonly gain: number;
 }
 
+/** A key a component lets the user play: its part, and its notes. */
+export interface PlayableKey {
+  readonly part: string;
+  /** Note names, as a play step writes them, sounding together. */
+  readonly notes: readonly string[];
+  /** Round, as a PitchClock's classes are, rather than its part's box. */
+  readonly round?: boolean;
+}
+
 /** A value marked on a Slider's track, with its name if it has one. */
 export interface SliderStop {
   readonly value: number;
@@ -73,6 +94,12 @@ export interface RenderContext {
    * its detail does not change its box.
    */
   readonly zoom: number;
+  /**
+   * For a component that `blends` props of its own, while a set moves
+   * them: the props it is moving from, as parsed, and how far it has
+   * got, eased, from 0 to 1. Absent at rest.
+   */
+  readonly between?: { readonly from: unknown; readonly t: number };
   /**
    * The 3D space the node shares with other nodes, if it is given one:
    * their drawings are merged by depth, so a component that orders its
@@ -241,6 +268,14 @@ export interface ComponentSpec<P> {
    */
   readonly structure?: readonly string[];
   /**
+   * Props the component blends itself, where its own sense of between
+   * is not the numbers': a PitchClock's lit set turns round the circle,
+   * one class fading as the next lights. Mid-set they take their new
+   * value at once, and `ctx.between` says what they were and how far
+   * the set has got, for `render` to draw the way between.
+   */
+  readonly blends?: readonly string[];
+  /**
    * For a layout that sets its items along one axis with a "gap" prop
    * between each, as a Row and a Column do: that axis. A node placed
    * with {"fill": true} widens its gaps along it to fill the room the
@@ -297,6 +332,13 @@ export interface ComponentSpec<P> {
    * its props move.
    */
   sound?(props: P, ctx: RenderContext): Sound;
+  /**
+   * What the user can play when the node is clicked with "play": each
+   * key, a part named as `parts` names it, with the notes it sounds,
+   * in the order they are drawn. A Keyboard's keys, a PitchClock's
+   * classes, a Staff's notes and chords.
+   */
+  keys?(props: P, ctx: RenderContext): readonly PlayableKey[];
   /**
    * A fixed layout box `[x0, y0, x1, y1]` in the component's own
    * coordinates. Placement uses it instead of what was drawn, so a

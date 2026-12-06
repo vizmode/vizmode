@@ -585,6 +585,21 @@ body {
 .scene-control.press:not(.button):hover {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
 }
+/* A key the user plays lies exactly over its key, under no other
+   control, and lights while it is down. */
+.scene-control.key {
+  z-index: 1;
+  border-radius: 3px;
+}
+.scene-control.key.round {
+  border-radius: 50%;
+}
+.scene-control.key:hover {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.scene-control.key.down {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
 /* A Button draws its own face, dip and ring; it needs no hover ring. */
 .scene-control.press.button {
   border-radius: 999px;

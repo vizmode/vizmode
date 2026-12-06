@@ -501,6 +501,104 @@ void suite("MCP App", () => {
     }
   });
 
+  void test("a key in the reply's view sounds its note, never pausing, and reaches the model's context", async () => {
+    const app = await appHost("keys");
+    const { page } = app;
+    try {
+      // Every source the view starts, as the pitch of its samples: the
+      // session has no voice, so each one is a key's note.
+      await page.addInitScript(() => {
+        const w = window as unknown as { heard?: number[] };
+        w.heard = [];
+        const Base = window.AudioContext;
+        window.AudioContext = class extends Base {
+          override createBufferSource(): AudioBufferSourceNode {
+            const src = super.createBufferSource();
+            const start = src.start.bind(src);
+            src.start = (when?: number, offset?: number) => {
+              const b = src.buffer;
+              const d = b?.getChannelData(0).subarray(0, 8192) ?? [];
+              let crossings = 0;
+              for (let i = 1; i < d.length; i++) {
+                if (d[i - 1]! < 0 !== d[i]! < 0) {
+                  crossings++;
+                }
+              }
+              const hz = (crossings / 2) * ((b?.sampleRate ?? 0) / 8192);
+              w.heard!.push(Math.round(69 + 12 * Math.log2(hz / 440)));
+              start(when, offset);
+            };
+            return src;
+          }
+        };
+      });
+      const shown = await app.call("scene_show");
+      await app.call("scene_beat", {
+        script: [
+          {
+            say: "Play the keyboard yourself while this line goes on, for as long as it takes to say.",
+          },
+          {
+            add: {
+              id: "kb",
+              use: "Keyboard",
+              props: { from: "C4", to: "B4" },
+              click: { play: true },
+            },
+          },
+        ],
+      });
+      const view = await app.mount("reply", shown);
+      const e4 = '.scene-control.key[aria-label="kb: play E4"]';
+      await view.waitForSelector(e4, { timeout: 15_000 });
+      const playing = () =>
+        view.evaluate(
+          () =>
+            document.querySelector('.transport button[aria-label^="Pause"]') !==
+            null,
+        );
+      await view.waitForFunction(
+        () =>
+          document.querySelector('.transport button[aria-label^="Pause"]') !==
+          null,
+        null,
+        { timeout: 15_000 },
+      );
+      await view.click(e4);
+      await view.waitForFunction(
+        () =>
+          ((window as unknown as { heard: number[] }).heard.length ?? 0) > 0,
+        null,
+        { timeout: 5000 },
+      );
+      assert.deepEqual(
+        await view.evaluate(
+          () => (window as unknown as { heard: number[] }).heard,
+        ),
+        [64],
+        "E4 sounds in the sandboxed view",
+      );
+      assert.ok(await playing(), "the turn plays on");
+      await page.waitForFunction(
+        () =>
+          JSON.stringify(
+            (window as unknown as { contexts: unknown[] }).contexts,
+          ).includes("played E4 on kb (on b1)"),
+        null,
+        { timeout: 5000 },
+      );
+      await app.until("the key never reached the log", (log) =>
+        log.some(
+          (e) => e.kind === "click" && (e as { notes?: string }).notes === "E4",
+        ),
+      );
+      assert.deepEqual(app.errors, []);
+      assert.deepEqual(app.violations, []);
+    } finally {
+      await app.close();
+    }
+  });
+
   void test("each reply is one view that plays its own turns in order, after the reply above", async () => {
     // Tall enough for two views, one below the other, both in sight.
     const app = await appHost("replies", { width: 1000, height: 1300 });

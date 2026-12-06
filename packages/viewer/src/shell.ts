@@ -153,7 +153,9 @@ function withModelContext(source: Source): Source {
       return `set ${event.param} to ${String(event.value)} (on ${event.beat})`;
     }
     if (event.kind === "click" && event.node !== undefined) {
-      return `clicked ${event.node} (on ${event.beat})`;
+      return event.param === undefined && event.notes !== undefined
+        ? `played ${event.notes} on ${event.node} (on ${event.beat})`
+        : `clicked ${event.node} (on ${event.beat})`;
     }
     if (event.kind === "replay") {
       return `replayed ${event.beat}`;

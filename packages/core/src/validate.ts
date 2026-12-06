@@ -37,6 +37,7 @@ import {
   isCiteMark,
   isEmpty,
   markBox,
+  movedPulses,
   nameBox,
   STANDARD_COMPONENTS,
   animateTargets,
@@ -197,6 +198,27 @@ export async function validateStates(
             : "flash" in step
               ? { verb: "flash", names: step.flash }
               : undefined;
+    // A note a whole node does not draw swells its key in another
+    // octave: say so, as the picture then shows another note.
+    if ("play" in step) {
+      const play = playOf(step);
+      const frame = (latest ??= await settle(state, library, shaper, base));
+      const shown = new Set<string>();
+      play.pulses.forEach((names, k) => {
+        for (const name of names) {
+          if (splitPart(name).part !== undefined) {
+            continue;
+          }
+          for (const m of movedPulses(name, play.entries[k]!.label, frame)) {
+            const line = `${describeStep(step, i)}: pulse "${name}": ${m.note} is not on ${name}, so ${m.key} swells for it; widen its range to take ${m.note}, or play within it`;
+            if (!shown.has(line)) {
+              shown.add(line);
+              tagWarnings.push(line);
+            }
+          }
+        }
+      });
+    }
     if (emphasis !== undefined && emphasis.names !== true) {
       const names =
         typeof emphasis.names === "string" ? [emphasis.names] : emphasis.names;

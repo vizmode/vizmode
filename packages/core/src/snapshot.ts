@@ -183,9 +183,19 @@ function describeNode(node: SceneNode, frame: Frame): string {
   }
   if (node.click !== undefined) {
     const c = node.click;
-    flags.push(
-      `click ${c.param}${c.add !== undefined ? ` ${c.add < 0 ? "-" : "+"}${num(Math.abs(c.add))}` : c.set !== undefined ? ` = ${String(c.set)}` : c.toggle === true ? " toggles" : " restarts"}`,
-    );
+    if (c.param !== undefined) {
+      flags.push(
+        `click ${c.param}${c.add !== undefined ? ` ${c.add < 0 ? "-" : "+"}${num(Math.abs(c.add))}` : c.set !== undefined ? ` = ${String(c.set)}` : c.toggle === true ? " toggles" : " restarts"}`,
+      );
+    }
+    if (c.play !== undefined) {
+      const notes = c.play === true ? undefined : c.play.notes;
+      flags.push(
+        notes === undefined
+          ? "click plays"
+          : `click plays ${(Array.isArray(notes) ? notes : [notes]).map(String).join("+")}`,
+      );
+    }
   }
   if (node.fixed === true) {
     flags.push("fixed");
@@ -337,6 +347,9 @@ function value(v: unknown): string {
   return String(v);
 }
 
+/** How many notes the user played on a node the readout lists. */
+const PLAYED_SHOWN = 12;
+
 function num(v: number, digits = 3): string {
   return String(Number(v.toFixed(digits)));
 }
@@ -391,6 +404,34 @@ export function describeEvents(
       i = j + 1;
       continue;
     }
+    if (
+      e.kind === "click" &&
+      e.node !== undefined &&
+      e.param === undefined &&
+      e.notes !== undefined
+    ) {
+      // A tune played on one node reads as one line, its notes in the
+      // order played, the first dozen and then how many in all.
+      let j = i;
+      while (
+        j + 1 < events.length &&
+        events[j + 1]!.kind === "click" &&
+        events[j + 1]!.node === e.node &&
+        events[j + 1]!.param === undefined &&
+        events[j + 1]!.notes !== undefined &&
+        since(events[j + 1]!) === since(e)
+      ) {
+        j++;
+      }
+      const notes = events.slice(i, j + 1).map((x) => x.notes!);
+      const shown =
+        notes.length <= PLAYED_SHOWN
+          ? notes.join(" ")
+          : `${notes.slice(0, PLAYED_SHOWN).join(" ")} … (${notes.length} in all)`;
+      out.push(`played ${shown} on ${e.node} ${on(e)}`);
+      i = j + 1;
+      continue;
+    }
     if (e.kind === "click" && e.node !== undefined && e.param !== undefined) {
       // A run of clicks on one node, as a treadmill is worked, reads as
       // one line: how many, and where the last one left its param. A
@@ -406,10 +447,12 @@ export function describeEvents(
       }
       const last = events[j]!;
       const times = j > i ? ` ${j - i + 1} times` : "";
+      // A node that plays its own chord as it changes a param says so.
+      const playing = last.notes === undefined ? "" : `, playing ${last.notes}`;
       out.push(
         last.value === undefined
-          ? `pressed ${e.node}${times}, restarting ${e.param} ${on(e)}`
-          : `clicked ${e.node}${times}, leaving ${e.param} at ${typeof last.value === "number" ? num(last.value) : String(last.value)} ${on(e)}`,
+          ? `pressed ${e.node}${times}, restarting ${e.param}${playing} ${on(e)}`
+          : `clicked ${e.node}${times}, leaving ${e.param} at ${typeof last.value === "number" ? num(last.value) : String(last.value)}${playing} ${on(e)}`,
       );
       i = j + 1;
       continue;

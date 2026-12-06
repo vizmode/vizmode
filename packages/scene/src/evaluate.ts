@@ -16,6 +16,7 @@ import type {
   Ink,
   InkMark,
   Library,
+  PlayableKey,
   RenderContext,
   Size,
   Sound,
@@ -60,6 +61,8 @@ import type { Rendered } from "./element.ts";
 import type { FlattenEnv, Flattened } from "./flatten.ts";
 import { group, text } from "./draw.ts";
 import { refillLoopBudget } from "./guard.ts";
+import type { ResolvedChord } from "./sound.ts";
+import { SoundError, noteFrequency, resolveChord } from "./sound.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
 import type { Placed } from "./layout.ts";
 import type { LayoutItem } from "./layout.ts";
@@ -73,6 +76,7 @@ import type {
   Mark,
   NodeInfo,
   ParamHandle,
+  PlayKey,
   View,
 } from "./mark.ts";
 import { exactMarkBox, markBox, moveMark } from "./mark.ts";
@@ -827,6 +831,12 @@ function evaluatePass(
           );
         }
       }
+      // A node played key by key names its keys as its parts.
+      let keys: readonly PlayableKey[] | undefined;
+      if (node.click?.play !== undefined && comp.keys !== undefined) {
+        refillLoopBudget();
+        keys = comp.keys(props, ctx);
+      }
       // The node's own link wins over one its component makes, as a
       // Code panel's to the file it shows.
       let link = node.link;
@@ -877,6 +887,7 @@ function evaluatePass(
         ...(control === undefined ? {} : { control }),
         ...(sound === undefined ? {} : { sound }),
         ...(link === undefined ? {} : { link }),
+        ...(keys === undefined ? {} : { keys }),
       });
       if (options.lint !== false) {
         issues.push(...d.warned.values());
@@ -959,6 +970,9 @@ function evaluatePass(
         solved.set(id, resolvePlaces(node, exprEnv));
         const comp = library.get(node.use)!;
         const blend = options.blend?.get(id);
+        // For a component that blends props of its own: where they come
+        // from, while a set moves them.
+        let between: { from: unknown; t: number } | undefined;
         // The props as the component reads them, with expressions read
         // in `at`: the scene's params, or a version's.
         const propsIn = (at: Env) => {
@@ -983,10 +997,22 @@ function evaluatePass(
             const structure = [
               ...(comp.arranges === undefined ? [] : [arrangedProp(comp)!]),
               ...(comp.structure ?? []),
+              ...(comp.blends ?? []),
             ];
             const mixed = lerpValue(settled(was, now, structure), now, blend.t);
             if (mixed.ok) {
               props = mixed.value;
+              const own = comp.blends ?? [];
+              if (
+                a.success &&
+                own.some(
+                  (k) =>
+                    JSON.stringify((was as Record<string, unknown>)[k]) !==
+                    JSON.stringify((now as Record<string, unknown>)[k]),
+                )
+              ) {
+                between = { from: was, t: blend.t };
+              }
             } else {
               unblended.add(id);
             }
@@ -1039,6 +1065,7 @@ function evaluatePass(
         const nodeEnv = {
           ...env,
           ...(node.space === undefined ? {} : { space: node.space }),
+          ...(between === undefined ? {} : { between }),
           fixed: node.fixed === true,
           zoom: () => {
             zoomed.add(id);
@@ -1422,6 +1449,7 @@ function evaluatePass(
         issues,
       );
       info = withClick(node, info, scene.params, tracked, issues);
+      info = withPlay(node, info, d.keys, issues);
       infos.set(id, info);
       placed.set(id, { box: info.box, scale: t.s });
       // Anchors are places to put things too, as boxes of no size.
@@ -1781,6 +1809,8 @@ interface Drawn {
   readonly control?: Control;
   readonly sound?: Sound;
   readonly link?: string;
+  /** For a node the user plays: the keys its component offers. */
+  readonly keys?: readonly PlayableKey[];
 }
 
 /** A node ready to draw: a layout waits until its nodes are drawn. */
@@ -3092,6 +3122,14 @@ function withClick(
     return info;
   };
   const name = click.param;
+  if (name === undefined) {
+    // A click that only plays changes no param.
+    return click.play === undefined
+      ? fail(
+          `click: say which param a click changes, {"param": "a", "add": 0.1}, or what it plays, {"play": true}`,
+        )
+      : info;
+  }
   const def = defs[name];
   if (def === undefined) {
     return fail(
@@ -3203,6 +3241,91 @@ function withClick(
       label: said(`sets ${shown} to ${String(to)}`),
     },
   };
+}
+
+/**
+ * Resolves what a click plays: the notes it gives, or each key of a
+ * component that offers keys, as parts placed in scene space, and the
+ * voice they sound in.
+ */
+function withPlay(
+  node: SceneNode,
+  info: NodeInfo,
+  keys: readonly PlayableKey[] | undefined,
+  issues: Issue[],
+): NodeInfo {
+  const play = node.click?.play;
+  if (play === undefined) {
+    return info;
+  }
+  const fail = (message: string): NodeInfo => {
+    issues.push({ severity: "error", node: node.id, message });
+    return info;
+  };
+  let chord: ResolvedChord;
+  try {
+    chord = resolveChord(play === true ? {} : play);
+  } catch (err) {
+    if (err instanceof SoundError) {
+      return fail(`click.play: ${err.message}`);
+    }
+    throw err;
+  }
+  const { voice } = chord;
+  if (chord.freqs.length > 0) {
+    return {
+      ...info,
+      play: {
+        voice,
+        keys: [
+          {
+            part: "",
+            box: info.box,
+            round: false,
+            freqs: chord.freqs,
+            label: chord.label,
+            pitch: Math.min(...chord.freqs),
+          },
+        ],
+      },
+    };
+  }
+  if (keys === undefined) {
+    return fail(
+      `click: "play": true plays the key or note pressed, and a ${node.use} has none of its own; give the notes it plays, "play": {"notes": ["C4", "E4", "G4"]}`,
+    );
+  }
+  if (node.click?.param !== undefined) {
+    return fail(
+      `click: a ${node.use} played key by key sounds each key pressed, and changes no param; leave "param" out, or give "play" its own "notes" for the node to sound as one`,
+    );
+  }
+  const placed: PlayKey[] = [];
+  for (const k of keys) {
+    const box = info.parts[k.part];
+    if (box === undefined) {
+      continue;
+    }
+    let freqs: number[];
+    try {
+      freqs = k.notes.map((n) => noteFrequency(n));
+    } catch (err) {
+      // A key too low or too high for a speaker, as C0 is.
+      if (err instanceof SoundError) {
+        return fail(`click.play: ${node.id}.${k.part}: ${err.message}`);
+      }
+      throw err;
+    }
+    placed.push({
+      part: k.part,
+      box,
+      round: k.round === true,
+      freqs,
+      label: k.notes.join("+"),
+      pitch: Math.min(...freqs),
+    });
+  }
+  return { ...info, play: { voice, keys: placed } };
 }
 
 /**
