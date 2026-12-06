@@ -18,7 +18,7 @@ import {
 import { blob } from "../src/organic.ts";
 import { frameToSvg } from "../src/svg.ts";
 import { MorphCache, morphMark } from "../src/tween.ts";
-import { translate } from "../src/geometry.ts";
+import { isEmpty, translate } from "../src/geometry.ts";
 
 const shaper = await testShaper();
 
@@ -291,6 +291,58 @@ void suite("clip on group()", () => {
       shaper,
     );
     assert.deepEqual(f.issues.map(formatIssue), []);
+  });
+
+  void test("a clip shrunk to nothing draws nothing, not a dot of the strokes through it", () => {
+    // A yolk's vessels clipped to the yolk, which a param shrinks to a
+    // floor of 0.001 (#97); and a band squashed flat.
+    const Yolk = component({
+      props: z.object({ r: z.number(), flat: z.boolean().default(false) }),
+      render: (p) =>
+        group(
+          {
+            key: "vessels",
+            clip: p.flat ? rect(2, 0) : circle(p.r, { at: [0, 0] }),
+          },
+          [line([-1, 0], [1, 0], { key: "v", color: "red", width: 0.2 })],
+        ),
+      bounds: () => [-1, -1, 1, 1],
+    });
+    const draw = (props: { r: number; flat?: boolean }) => {
+      const f = evaluateScene(
+        {
+          name: "t",
+          params: {},
+          // Close in, where a clip of 0.001 would show a dot 2 px across.
+          camera: { center: [0, 0], zoom: 10 },
+          nodes: [{ id: "y", use: "Yolk", props }],
+        },
+        new Map([...library, ["Yolk", Yolk]]),
+        shaper,
+      );
+      assert.deepEqual(errors(f), []);
+      const png = new Resvg(frameToSvg(f, { width: 1600 })).render();
+      const i = (450 * png.width + 800) * 4;
+      return {
+        box: markBox(marksOf(f, "y/vessels/v")[0]!),
+        red: png.pixels[i]! - png.pixels[i + 1]!,
+      };
+    };
+    for (const props of [
+      { r: 0 },
+      { r: 1e-9 },
+      { r: 0.001 },
+      { r: 1, flat: true },
+    ]) {
+      const { box, red } = draw(props);
+      const what = JSON.stringify(props);
+      assert.ok(isEmpty(box), `${what}: shows ${JSON.stringify(box)}`);
+      assert.equal(red, 0, `${what}: a dot`);
+    }
+    // A small clip that is more than a speck still shows what it holds.
+    const small = draw({ r: 0.01 });
+    assert.ok(!isEmpty(small.box));
+    assert.ok(small.red > 100, "red shows through");
   });
 
   void test("morphs a clip that moves, and moves clips with their marks", () => {
