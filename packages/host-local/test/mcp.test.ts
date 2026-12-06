@@ -118,7 +118,9 @@ void suite("vizmode serve over MCP", () => {
         name: "scene_frame",
         arguments: { beat: "b1" },
       });
-      assert.equal(((frame.content ?? []) as Content[])[0]?.type, "image");
+      // What it drew is said beside the picture.
+      assert.equal(textOf(frame), "b1 at its end, after all 2 steps.");
+      assert.equal(((frame.content ?? []) as Content[])[1]?.type, "image");
 
       const lib = textOf(
         await client.callTool({ name: "scene_library", arguments: {} }),
@@ -175,7 +177,20 @@ void suite("vizmode serve over MCP", () => {
         arguments: { at: "slowly", params: { x: -2 } },
       });
       assert.equal(at.isError ?? false, false, textOf(at));
-      assert.equal(((at.content ?? []) as Content[])[0]?.type, "image");
+      assert.match(
+        textOf(at),
+        /^b1 at "slowly" \(\d+\.\d\d s of \d+\.\d\d s, timed by an estimate until its narration has audio\), with x = -2\.$/,
+      );
+      assert.equal(((at.content ?? []) as Content[])[1]?.type, "image");
+
+      const step = await client.callTool({
+        name: "scene_frame",
+        arguments: { step: 1 },
+      });
+      assert.equal(
+        textOf(step),
+        'b1 after step 1 of 3 (say "A dot rolls to the right, slowly.").',
+      );
 
       const miss = await client.callTool({
         name: "scene_frame",

@@ -137,7 +137,7 @@ export class Player {
   /** Adds the next chapter, folded from where the last one ended. */
   push(chapter: Chapter): void {
     const before = this.#chapters.at(-1)?.folded.end ?? EMPTY_SCENE;
-    const folded = foldBeat(before, chapter.beat);
+    const folded = foldBeat(before, chapter.beat, chapter.library);
     const timing = new Map<string, LineTiming>();
     this.#chapters.push({
       chapter,
@@ -173,7 +173,7 @@ export class Player {
         ? new Map<string, LineTiming>()
         : old.timing;
       const before = this.#chapters[i - 1]?.folded.end ?? EMPTY_SCENE;
-      const folded = foldBeat(before, chapter.beat);
+      const folded = foldBeat(before, chapter.beat, chapter.library);
       this.#chapters[i] = {
         chapter,
         before,
@@ -324,7 +324,12 @@ export class Player {
     const script = c.folded.script;
     let done = c.folded.start;
     let target = c.folded.start;
-    const live: { s: ScheduledChange; p: number }[] = [];
+    const live: {
+      s: ScheduledChange;
+      p: number;
+      /** A node's or pulsed name's own progress, which a stagger sets. */
+      of: (name: string) => number;
+    }[] = [];
     for (const s of c.schedule.changes) {
       const step = script[s.cue.step] as ChangeStep;
       const raw = (t - s.start) / Math.max(1e-6, s.end - s.start);
@@ -346,7 +351,7 @@ export class Player {
       if (raw >= 1) {
         done = safeApply(done, step);
       } else {
-        live.push({ s, p });
+        live.push({ s, p, of: itemProgress(s, t, p) });
       }
     }
     // A clock comes last: nothing the user does can set one.
@@ -359,7 +364,7 @@ export class Player {
     // before and after it.
     const blend = new Map<string, Blend>();
     const structural = new Set<string>();
-    for (const { s, p } of live) {
+    for (const { s, of } of live) {
       const step = script[s.cue.step] as ChangeStep;
       if ("focus" in step) {
         // A focus fades every node between how bright it was and will be.
@@ -392,7 +397,7 @@ export class Player {
           ...((before.rotate ?? 0) === (after.rotate ?? 0)
             ? {}
             : { rotate: before.rotate ?? 0 }),
-          t: p,
+          t: of(id),
         });
       }
     }
@@ -405,9 +410,25 @@ export class Player {
       string,
       { p: number; style: ScheduledChange["cue"]["style"] }
     >();
-    for (const { s, p } of live) {
-      for (const id of s.cue.nodes) {
-        progress.set(id, { p, style: s.cue.style });
+    // Emphasis changes no node, so it must not hold back one that another
+    // change is bringing in or taking out: a pulse or a flow sets no
+    // progress, and a focus only where nothing else is under way.
+    const emphasis = (step: ChangeStep) =>
+      "pulse" in step || "flow" in step || "focus" in step;
+    for (const { s, of } of live) {
+      if (!emphasis(script[s.cue.step] as ChangeStep)) {
+        for (const id of s.cue.nodes) {
+          progress.set(id, { p: of(id), style: s.cue.style });
+        }
+      }
+    }
+    for (const { s, of } of live) {
+      if ("focus" in (script[s.cue.step] as ChangeStep)) {
+        for (const id of s.cue.nodes) {
+          if (!progress.has(id)) {
+            progress.set(id, { p: of(id), style: s.cue.style });
+          }
+        }
       }
     }
     const morphing = new Set<string>([
@@ -464,13 +485,13 @@ export class Player {
       }
     }
     // Emphasis that changes nothing: drawn only while its step runs.
-    for (const { s, p } of live) {
+    for (const { s, p, of } of live) {
       const step = script[s.cue.step] as ChangeStep;
       if ("pulse" in step) {
-        const k = 1 + PULSE * Math.sin(Math.PI * p);
         const names =
           typeof step.pulse === "string" ? [step.pulse] : step.pulse;
         for (const name of names) {
+          const k = 1 + PULSE * Math.sin(Math.PI * of(name));
           const swell = pulseOf(name, targetFrame);
           if (swell === null) {
             continue;
@@ -575,6 +596,31 @@ function safeApply(scene: Scene, step: ChangeStep): Scene {
     // Committed beats were validated; a step that no longer applies is skipped.
     return scene;
   }
+}
+
+/**
+ * How far each name has got through a live change. A staggered change
+ * gives each item its own progress, so an item not yet begun shows as
+ * before the change and one finished shows as after it; otherwise every
+ * name has the change's own.
+ */
+function itemProgress(
+  s: ScheduledChange,
+  t: number,
+  p: number,
+): (name: string) => number {
+  if (s.items === undefined) {
+    return () => p;
+  }
+  const byName = new Map<string, number>();
+  for (const item of s.items) {
+    const raw = (t - item.start) / Math.max(1e-6, item.end - item.start);
+    const q = raw <= 0 ? 0 : raw >= 1 ? 1 : ease(s.cue.ease, raw);
+    for (const name of item.names) {
+      byName.set(name, q);
+    }
+  }
+  return (name) => byName.get(name) ?? p;
 }
 
 function findNode(scene: Scene, id: string): SceneNode | undefined {

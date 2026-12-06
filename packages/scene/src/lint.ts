@@ -325,11 +325,12 @@ function shows(m: Mark): boolean {
 
 /**
  * Warns where a run of text sits in a shape but runs past its edge: a
- * label longer than its box. A run is the glyphs of one text element; its
- * shape is the smallest closed shape, of any node, that holds the run's
- * middle and is larger than the run is tall. Text overhanging a shape it
- * does not start inside is someone else's layout, and is not flagged.
- * Returns the pairs it warned of, as "text node>shape node".
+ * label longer than its box, or wrapped to more lines than it holds. A
+ * run is the glyphs of one text element; its shape is the smallest
+ * closed shape, of any node, that holds the run's middle and is larger
+ * than a line of the run is tall. Text overhanging a shape it does not
+ * start inside is someone else's layout, and is not flagged. Returns
+ * the pairs it warned of, as "text node>shape node".
  */
 function lintOverflow(
   marks: readonly Mark[],
@@ -352,7 +353,9 @@ function lintOverflow(
   for (const run of runs) {
     const cx = (run.box.x0 + run.box.x1) / 2;
     const cy = (run.box.y0 + run.box.y1) / 2;
-    const tall = boxHeight(run.box);
+    // Measured by a line, not the whole run: text wrapped to more lines
+    // than its box is tall still sits in the box, and overflows it.
+    const tall = Math.max(0, ...run.rows.map(boxHeight));
     let holder: { node: string; box: Box } | undefined;
     for (const sh of shapes) {
       const b = sh.box;
@@ -374,12 +377,9 @@ function lintOverflow(
       continue;
     }
     const b = holder.box;
-    const over = Math.max(
-      b.x0 - run.box.x0,
-      run.box.x1 - b.x1,
-      b.y0 - run.box.y0,
-      run.box.y1 - b.y1,
-    );
+    const across = Math.max(b.x0 - run.box.x0, run.box.x1 - b.x1);
+    const up = Math.max(b.y0 - run.box.y0, run.box.y1 - b.y1);
+    const over = Math.max(across, up);
     if (over > 0.02) {
       pairs.add(`${run.node}>${holder.node}`);
       issues.push({
@@ -387,7 +387,7 @@ function lintOverflow(
         node: run.node,
         message:
           holder.node === run.node
-            ? `its text "${quote(run)}" runs ${round(over)} past the edge of the shape it sits in; shorten it, make it smaller, or widen the shape`
+            ? `its text "${quote(run)}" runs ${round(over)} past the edge of the shape it sits in; shorten it, make it smaller, or ${up > across ? "make the shape taller" : "widen the shape"}`
             : `its text "${quote(run)}" lies across the edge of "${holder.node}"; move one of them apart, or fit the text inside`,
         measure: { subject: `overflow ${run.key}`, excess: over },
       });

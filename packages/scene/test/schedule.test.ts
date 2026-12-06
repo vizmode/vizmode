@@ -5,6 +5,7 @@ import { EMPTY_SCENE } from "../src/scene.ts";
 import {
   DEFAULT_DURATION,
   LINE_GAP,
+  STAGGER,
   estimateDuration,
   schedule,
   timingFromAlignment,
@@ -77,5 +78,66 @@ void suite("schedule", () => {
     near(l2.end - l2.start, text.length * 0.1);
     // "ball" starts at character 2.
     near(l2.words[1]! - l2.start, 0.2);
+  });
+
+  void test("staggers a list evenly, each item its own share of the time", () => {
+    const f = foldBeat(EMPTY_SCENE, {
+      script: [
+        { say: "Four things arrive, one after another, over this line." },
+        {
+          add: ["a", "b", "c", "d"].map((id) => ({ id, use: "Dot" })),
+          stagger: true,
+        },
+        {
+          add: ["e", "f", "g"].map((id) => ({ id, use: "Dot" })),
+          stagger: true,
+          over: "line",
+        },
+      ],
+    });
+    const s = schedule(f, new Map());
+    const [loose, spread] = s.changes;
+    // With no span, each takes the usual time, starting part way into
+    // the one before.
+    const starts = loose!.items!.map((i) => i.start - loose!.start);
+    starts.forEach((t, i) => near(t, i * STAGGER * DEFAULT_DURATION));
+    for (const item of loose!.items!) {
+      near(item.end - item.start, DEFAULT_DURATION);
+    }
+    near(loose!.end, loose!.items!.at(-1)!.end);
+    // Over a span, they share it and the last ends with it.
+    const line = s.lines[0]!;
+    near(spread!.start, line.start);
+    near(spread!.items!.at(-1)!.end, line.end);
+    near(spread!.end, line.end);
+    assert.deepEqual(
+      spread!.items!.map((i) => i.names),
+      [["e"], ["f"], ["g"]],
+    );
+  });
+
+  void test("starts each item of a list on its own word", () => {
+    const f = foldBeat(EMPTY_SCENE, {
+      script: [
+        { say: "Dread, then the body, then home." },
+        {
+          add: ["a", "b", "c"].map((id) => ({ id, use: "Dot" })),
+          at: ["dread", "body", "home"],
+        },
+        { add: { id: "z", use: "Dot" }, at: "after" },
+      ],
+    });
+    const s = schedule(f, new Map());
+    const [list, after] = s.changes;
+    const words = s.lines[0]!.words;
+    assert.deepEqual(
+      list!.items!.map((i) => i.start),
+      [words[0], words[3], words[5]],
+    );
+    for (const item of list!.items!) {
+      near(item.end - item.start, DEFAULT_DURATION);
+    }
+    // What follows the list follows its last item.
+    near(after!.start, list!.items!.at(-1)!.end);
   });
 });

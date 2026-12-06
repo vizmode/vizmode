@@ -39,6 +39,180 @@ void suite("lex", () => {
     ]);
   });
 
+  void test("C: preprocessor lines, block comments, chars, suffixed numbers, _t types", () => {
+    assert.deepEqual(
+      kinds(
+        "#include <stdio.h>\n  # define MAX 10UL\nstatic size_t n(const char *s) { /* a\nb */ return s[0] == '\\n' ? 0x1Fu : 1.5f; } // done",
+        "c",
+      ),
+      [
+        "keyword:#include",
+        "string:<stdio.h>",
+        "keyword:# define",
+        "type:MAX",
+        "number:10UL",
+        "keyword:static",
+        "type:size_t",
+        "function:n",
+        "punct:(",
+        "keyword:const",
+        "keyword:char",
+        "punct:*",
+        "plain:s",
+        "punct:)",
+        "punct:{",
+        "comment:/* a\nb */",
+        "keyword:return",
+        "plain:s",
+        "punct:[",
+        "number:0",
+        "punct:]",
+        "punct:=",
+        "punct:=",
+        "string:'\\n'",
+        "punct:?",
+        "number:0x1Fu",
+        "punct::",
+        "number:1.5f",
+        "punct:;",
+        "punct:}",
+        "comment:// done",
+      ],
+    );
+  });
+
+  void test("C: a # inside a line is not a directive", () => {
+    assert.deepEqual(kinds("x = a # b;", "c"), [
+      "plain:x",
+      "punct:=",
+      "plain:a",
+      "punct:#",
+      "plain:b",
+      "punct:;",
+    ]);
+  });
+
+  void test("C++: its keywords and raw strings", () => {
+    assert.deepEqual(
+      kinds(
+        'template <typename T> class Q : public Base { auto s = R"x(a "b")x"; nullptr; }',
+        "cpp",
+      ),
+      [
+        "keyword:template",
+        "punct:<",
+        "keyword:typename",
+        "type:T",
+        "punct:>",
+        "keyword:class",
+        "type:Q",
+        "punct::",
+        "keyword:public",
+        "type:Base",
+        "punct:{",
+        "keyword:auto",
+        "plain:s",
+        "punct:=",
+        'string:R"x(a "b")x"',
+        "punct:;",
+        "keyword:nullptr",
+        "punct:;",
+        "punct:}",
+      ],
+    );
+  });
+
+  void test("Rust: lifetimes, chars, raw strings, macros, number suffixes, primitive types", () => {
+    assert.deepEqual(
+      kinds(
+        "fn f<'a>(x: &'a str) -> u32 { let c = 'x'; println!(r#\"q \"y\"\"#); 1_000u64 }",
+        "rust",
+      ),
+      [
+        "keyword:fn",
+        "function:f",
+        "punct:<",
+        "keyword:'a",
+        "punct:>",
+        "punct:(",
+        "plain:x",
+        "punct::",
+        "punct:&",
+        "keyword:'a",
+        "type:str",
+        "punct:)",
+        "punct:-",
+        "punct:>",
+        "type:u32",
+        "punct:{",
+        "keyword:let",
+        "plain:c",
+        "punct:=",
+        "string:'x'",
+        "punct:;",
+        "function:println",
+        "punct:!",
+        "punct:(",
+        'string:r#"q "y""#',
+        "punct:)",
+        "punct:;",
+        "number:1_000u64",
+        "punct:}",
+      ],
+    );
+  });
+
+  void test("Go: raw strings across lines, runes, builtin types", () => {
+    assert.deepEqual(
+      kinds(
+        "func (s *Server) Serve() error { m := `a\nb`; var r rune = 'x'; return nil } // ok",
+        "go",
+      ),
+      [
+        "keyword:func",
+        "punct:(",
+        "plain:s",
+        "punct:*",
+        "type:Server",
+        "punct:)",
+        "function:Serve",
+        "punct:(",
+        "punct:)",
+        "type:error",
+        "punct:{",
+        "plain:m",
+        "punct::",
+        "punct:=",
+        "string:`a\nb`",
+        "punct:;",
+        "keyword:var",
+        "plain:r",
+        "type:rune",
+        "punct:=",
+        "string:'x'",
+        "punct:;",
+        "keyword:return",
+        "keyword:nil",
+        "punct:}",
+        "comment:// ok",
+      ],
+    );
+  });
+
+  void test("keeps every character in every language", () => {
+    const src =
+      '#include <a.h>\nfn f<\'a>() { r#"x"# } `go\nraw` R"(c++)" \'q\' /* c */ 1u8\n';
+    for (const lang of ["c", "cpp", "rust", "go"] as const) {
+      assert.equal(
+        lex(src, lang)
+          .map((t) => t.text)
+          .join(""),
+        src,
+        lang,
+      );
+    }
+  });
+
   void test("keeps every character, newlines included", () => {
     const src = "a = `x\ny` /* c */ 0x1F\n";
     assert.equal(

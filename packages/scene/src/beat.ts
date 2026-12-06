@@ -19,6 +19,7 @@ import type {
   Scene,
   SceneNode,
 } from "./scene.ts";
+import type { Library } from "./component.ts";
 import { suggest } from "./evaluate.ts";
 import {
   ID_PATTERN,
@@ -41,8 +42,11 @@ export interface Timing {
    * (`"gap"`, or `"gap#2"` for its second occurrence), `"start"`,
    * `"end"`, or `"after"` the previous change ends. A word of another
    * line is written `"l2:gap"`. Defaults to the start of the line.
+   *
+   * A change to a list of nodes may give one word per node instead,
+   * and they then arrive one by one, each on its own word.
    */
-  readonly at?: string;
+  readonly at?: string | readonly string[];
   /**
    * How long it runs: `"line"` to the end of the line, or a word of the
    * line to end with that word. Defaults to a short, natural duration.
@@ -51,7 +55,7 @@ export interface Timing {
   readonly ease?: Ease;
   /** For adds and removes. Defaults to "write" for text, "draw" for strokes. */
   readonly style?: Entrance;
-  /** Staggers the parts of a multi-node change rather than moving them as one. */
+  /** Spreads a change to a list of nodes so they go one after another. */
   readonly stagger?: boolean;
 }
 
@@ -196,11 +200,25 @@ export interface Cue {
   readonly span: Span;
   readonly ease: Ease;
   readonly style: Entrance | undefined;
-  readonly stagger: boolean;
+  /** Present when the change goes over its items one after another. */
+  readonly stagger: Stagger | null;
   /** The nodes the change touches; empty for a param or the camera. */
   readonly nodes: readonly string[];
   readonly param?: string;
   readonly camera?: boolean;
+}
+
+/**
+ * A change that goes over its items one after another: nodes added,
+ * set or removed, or names pulsed. A layout among them arrives with the
+ * first item, since what shows is the items it lays out, and they
+ * arrive on their own.
+ */
+export interface Stagger {
+  /** The step's names in the order they go, a layout with the first. */
+  readonly items: readonly (readonly string[])[];
+  /** Where each item starts, when "at" gives a word per item. */
+  readonly starts?: readonly Anchor[];
 }
 
 /** A problem with a beat, written for its author. */
@@ -339,8 +357,13 @@ function withoutPlace(n: SceneNode): SceneNode {
  * unknown node, a duplicate id, a word that is not in its line) become
  * issues naming the step; the step is skipped and folding goes on, so
  * one pass reports every problem.
+ *
+ * `library` says which nodes are layouts. A staggered change brings a
+ * layout in with its first item rather than giving it a turn of its
+ * own, so without the library a beat that staggers a layout's items
+ * does not fold as it was committed.
  */
-export function foldBeat(prev: Scene, beat: Beat): Folded {
+export function foldBeat(prev: Scene, beat: Beat, library?: Library): Folded {
   const issues: BeatIssue[] = [];
   let scene = openScene(prev, beat.scene, issues);
   if (beat.params !== undefined) {
@@ -361,6 +384,9 @@ export function foldBeat(prev: Scene, beat: Beat): Folded {
   const start = scene;
   const lines: Line[] = [];
   const lineIds = new Set<string>();
+  // Where each node is added, so that a step naming a node before the
+  // step that adds it can say which step that is.
+  const adds: { step: number; id: string }[] = [];
   // Collect lines first, so a change may anchor to a later line by id.
   beat.script.forEach((step, i) => {
     if (isSay(step)) {
@@ -373,9 +399,16 @@ export function foldBeat(prev: Scene, beat: Beat): Folded {
       }
       lineIds.add(id);
       lines.push({ id, text: step.say, words: wordsOf(step.say) });
+    } else if ("add" in step) {
+      for (const node of asList(step.add)) {
+        if (typeof node === "object" && node !== null) {
+          adds.push({ step: i, id: node.id });
+        }
+      }
     }
   });
   const lineById = new Map(lines.map((l) => [l.id, l]));
+  const isLayout = (use: string) => library?.get(use)?.arranges !== undefined;
 
   const states: Scene[] = [];
   const cues: Cue[] = [];
@@ -391,15 +424,32 @@ export function foldBeat(prev: Scene, beat: Beat): Folded {
     const where = describeStep(step, i);
     try {
       const next = applyChange(scene, step);
-      const cue = cueFor(step, i, current, previousChange, lineById);
+      // A node's component, from the scene before the step or, for a
+      // node it adds, after.
+      const use = (id: string) =>
+        (
+          scene.nodes.find((n) => n.id === id) ??
+          next.scene.nodes.find((n) => n.id === id)
+        )?.use;
+      const cue = cueFor(step, i, current, previousChange, lineById, (id) => {
+        const u = use(id);
+        return u !== undefined && isLayout(u);
+      });
       scene = next.scene;
       cues.push({ ...cue, nodes: next.nodes });
       previousChange = i;
     } catch (err) {
-      issues.push({
-        step: i,
-        message: `${where}: ${err instanceof BeatError ? err.message : String(err)}`,
-      });
+      const later =
+        err instanceof BeatError && err.missing !== undefined
+          ? adds.find((a) => a.step > i && a.id === err.missing)
+          : undefined;
+      const message =
+        later !== undefined
+          ? `there is no node "${later.id}" yet: ${describeStep(beat.script[later.step]!, later.step)} adds it, later in this beat. Move this step after that one`
+          : err instanceof BeatError
+            ? err.message
+            : String(err);
+      issues.push({ step: i, message: `${where}: ${message}` });
     }
     states.push(scene);
   });
@@ -416,9 +466,13 @@ export function foldBeat(prev: Scene, beat: Beat): Folded {
 
 /** A structural problem with a step. */
 export class BeatError extends Error {
-  constructor(message: string) {
+  /** The node the step names that the scene lacks, when that is the problem. */
+  readonly missing: string | undefined;
+
+  constructor(message: string, missing?: string) {
     super(message);
     this.name = "BeatError";
+    this.missing = missing;
   }
 }
 
@@ -464,7 +518,10 @@ export function applyChange(
     const targets = asList(step.set);
     for (const id of targets) {
       if (!ids.has(id)) {
-        throw new BeatError(`there is no node "${id}"${addHint(scene, id)}`);
+        throw new BeatError(
+          `there is no node "${id}"${addHint(scene, id)}`,
+          id,
+        );
       }
     }
     const nodes = scene.nodes.map((n) =>
@@ -478,6 +535,7 @@ export function applyChange(
       if (!ids.has(id)) {
         throw new BeatError(
           `there is no node "${id}" to remove${suggest(id, [...ids])}`,
+          id,
         );
       }
     }
@@ -523,6 +581,7 @@ export function applyChange(
       if (!ids.has(id)) {
         throw new BeatError(
           `there is no node "${id}" to ${verb}${suggest(id, [...ids])}`,
+          id,
         );
       }
       if (part !== undefined && !parts) {
@@ -634,8 +693,46 @@ function cueFor(
   current: Line | null,
   previousChange: number | null,
   lines: ReadonlyMap<string, Line>,
+  isLayout: (id: string) => boolean,
 ): Omit<Cue, "nodes"> {
-  const start = resolveStart(step.at, current, previousChange, lines);
+  const words: readonly string[] | undefined = Array.isArray(step.at)
+    ? (step.at as readonly string[])
+    : undefined;
+  const flow = "flow" in step;
+  let stagger =
+    words !== undefined || step.stagger === true
+      ? staggerOf(step, isLayout)
+      : null;
+  let start: Anchor;
+  if (words === undefined) {
+    start = resolveStart(
+      step.at as string | undefined,
+      current,
+      previousChange,
+      lines,
+    );
+    // One item has nothing to go after.
+    if (stagger !== null && stagger.items.length < 2) {
+      stagger = null;
+    }
+  } else {
+    if (stagger === null) {
+      const one = `give one word, such as "at": ${JSON.stringify(words[0] ?? "start")}`;
+      throw new BeatError(
+        flow
+          ? `"at" lists words, one per item of a list, but a flow already travels its list in order; ${one}, and "over" to set its pace`
+          : `"at" lists words, one per item of a list of nodes, but this step has no list to go through; ${one}`,
+      );
+    }
+    if (words.length !== stagger.items.length) {
+      throw new BeatError(wordCountMessage(words, stagger));
+    }
+    const starts = words.map((w) =>
+      resolveStart(w, current, previousChange, lines),
+    );
+    start = starts[0]!;
+    stagger = { ...stagger, starts };
+  }
   const span = resolveSpan(step, current, lines);
   return {
     step: index,
@@ -644,10 +741,57 @@ function cueFor(
     span,
     ease: step.ease ?? "smooth",
     style: step.style,
-    stagger: step.stagger ?? false,
+    stagger,
     ...("animate" in step ? { param: step.animate } : {}),
     ...("camera" in step ? { camera: true } : {}),
   };
+}
+
+/**
+ * The items a change goes through one by one: the nodes it adds, sets
+ * or removes, or the names it pulses. Null for a change with no list.
+ */
+function staggerOf(
+  step: ChangeStep,
+  isLayout: (id: string) => boolean,
+): Stagger | null {
+  const names =
+    "add" in step
+      ? asList(step.add).map((n) => n.id)
+      : "set" in step
+        ? asList(step.set)
+        : "remove" in step
+          ? asList(step.remove)
+          : "pulse" in step
+            ? asList(step.pulse)
+            : null;
+  if (names === null) {
+    return null;
+  }
+  const layouts = names.filter(
+    (n) => splitPart(n).part === undefined && isLayout(n),
+  );
+  const items = names.filter((n) => !layouts.includes(n)).map((n) => [n]);
+  if (items.length === 0) {
+    return { items: [layouts] };
+  }
+  items[0] = [...layouts, ...items[0]!];
+  return { items };
+}
+
+/** Why a list of words does not fit the items it times. */
+function wordCountMessage(words: readonly string[], stagger: Stagger): string {
+  const items = stagger.items.map((group) => group.at(-1)!);
+  const layouts = stagger.items[0]!.slice(0, -1);
+  const plural = (n: number, word: string) =>
+    `${n} ${word}${n === 1 ? "" : "s"}`;
+  const quoted = (list: readonly string[]) =>
+    list.map((x) => `"${x}"`).join(", ");
+  const besides =
+    layouts.length === 0
+      ? ""
+      : ` The layout${layouts.length === 1 ? "" : "s"} ${quoted(layouts)} take${layouts.length === 1 ? "s" : ""} no word: ${layouts.length === 1 ? "it arrives" : "they arrive"} with the first item.`;
+  return `"at" lists ${plural(words.length, "word")} for ${plural(items.length, "item")} (${quoted(items)}); give one word per item, in the same order, or one word and "stagger": true to spread them evenly.${besides}`;
 }
 
 function resolveStart(

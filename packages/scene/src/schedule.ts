@@ -11,7 +11,7 @@
  * cues and its lines' timing, so seeking and export recompute it.
  */
 
-import type { Cue, Folded, Line } from "./beat.ts";
+import type { Anchor, Cue, Folded, Line, Stagger } from "./beat.ts";
 
 /** The voice's pace, measured on ElevenLabs (notebooks/foundations.md). */
 export const CHARS_PER_SECOND = 15.5;
@@ -51,7 +51,23 @@ export interface ScheduledChange {
   readonly cue: Cue;
   readonly start: number;
   readonly end: number;
+  /** A staggered change's items, in the cue's order, each with its own times. */
+  readonly items?: readonly ScheduledItem[];
 }
+
+export interface ScheduledItem {
+  /** The nodes, or pulsed names, that go together. */
+  readonly names: readonly string[];
+  readonly start: number;
+  readonly end: number;
+}
+
+/**
+ * In an even stagger, each item starts this fraction of an item's
+ * duration after the one before, so they overlap and read as one
+ * gesture rather than a list of separate ones.
+ */
+export const STAGGER = 0.5;
 
 export interface Schedule {
   readonly lines: readonly ScheduledLine[];
@@ -113,43 +129,48 @@ export function schedule(
     if (depth > folded.cues.length) {
       throw new Error("changes wait on each other in a cycle");
     }
-    let start: number;
-    switch (cue.start.kind) {
-      case "beat-start":
-        start = 0;
-        break;
-      case "line-start":
-        start = lineById.get(cue.start.line)!.start;
-        break;
-      case "line-end":
-        start = lineById.get(cue.start.line)!.end;
-        break;
-      case "word":
-        start = lineById.get(cue.start.line)!.words[cue.start.word]!;
-        break;
-      case "after": {
-        const before = byStep.get(cue.start.step);
-        start = before === undefined ? 0 : resolve(before, depth + 1).end;
-        break;
+    const at = (anchor: Anchor): number => {
+      switch (anchor.kind) {
+        case "beat-start":
+          return 0;
+        case "line-start":
+          return lineById.get(anchor.line)!.start;
+        case "line-end":
+          return lineById.get(anchor.line)!.end;
+        case "word":
+          return lineById.get(anchor.line)!.words[anchor.word]!;
+        case "after": {
+          const before = byStep.get(anchor.step);
+          return before === undefined ? 0 : resolve(before, depth + 1).end;
+        }
       }
-    }
-    let end: number;
-    switch (cue.span.kind) {
-      case "default":
-        end = start + DEFAULT_DURATION;
-        break;
-      case "line":
-        end = lineById.get(cue.span.line)!.end;
-        break;
-      case "word": {
-        const line = lineById.get(cue.span.line)!;
-        const next = line.words[cue.span.word + 1];
-        end = next ?? line.end;
-        break;
+    };
+    // Where the change ends when it starts at `start`: a span it names
+    // ends where it ends, however late the change starts.
+    const until = (start: number): number => {
+      let end: number;
+      switch (cue.span.kind) {
+        case "default":
+          end = start + DEFAULT_DURATION;
+          break;
+        case "line":
+          end = lineById.get(cue.span.line)!.end;
+          break;
+        case "word": {
+          const line = lineById.get(cue.span.line)!;
+          const next = line.words[cue.span.word + 1];
+          end = next ?? line.end;
+          break;
+        }
       }
-    }
-    end = Math.max(end, start + MIN_DURATION);
-    const scheduled = { cue, start, end };
+      return Math.max(end, start + MIN_DURATION);
+    };
+    const start = at(cue.start);
+    const end = until(start);
+    const scheduled =
+      cue.stagger === null
+        ? { cue, start, end }
+        : staggered(cue, cue.stagger, start, end, at, until);
     changes.set(cue.step, scheduled);
     return scheduled;
   };
@@ -160,6 +181,47 @@ export function schedule(
     ...ordered.map((c) => c.end),
   );
   return { lines, changes: ordered, duration };
+}
+
+/**
+ * Times the items of a staggered change. Items given a word each start
+ * on their words and run as the change would from there. Otherwise they
+ * share the change's time, each starting a fraction of an item's
+ * duration after the one before; when the change names no span, each
+ * item takes the usual duration, so a longer list takes longer.
+ */
+function staggered(
+  cue: Cue,
+  stagger: Stagger,
+  start: number,
+  end: number,
+  at: (anchor: Anchor) => number,
+  until: (start: number) => number,
+): ScheduledChange {
+  const starts = stagger.starts;
+  let items: ScheduledItem[];
+  if (starts !== undefined) {
+    items = stagger.items.map((names, i) => {
+      const s = at(starts[i]!);
+      return { names, start: s, end: until(s) };
+    });
+  } else {
+    const n = stagger.items.length;
+    const d =
+      cue.span.kind === "default"
+        ? DEFAULT_DURATION
+        : Math.max(MIN_DURATION, (end - start) / (1 + STAGGER * (n - 1)));
+    items = stagger.items.map((names, i) => {
+      const s = start + i * STAGGER * d;
+      return { names, start: s, end: s + d };
+    });
+  }
+  return {
+    cue,
+    start: Math.min(...items.map((i) => i.start)),
+    end: Math.max(...items.map((i) => i.end)),
+    items,
+  };
 }
 
 /** Seconds from a line's start to the character at `offset`. */

@@ -152,7 +152,7 @@ switch (command) {
   }
   case "frame": {
     const session = await open();
-    const png = await orFail(
+    const still = await orFail(
       session.frame({
         ...(values.beat === undefined ? {} : { beat: values.beat }),
         ...(values.step === undefined ? {} : { step: Number(values.step) }),
@@ -162,8 +162,8 @@ switch (command) {
       }),
     );
     const out = values.out ?? "frame.png";
-    await fs.writeFile(out, png);
-    console.log(out);
+    await fs.writeFile(out, still.png);
+    console.log(`${out}: ${still.label}`);
     break;
   }
   case "snapshot": {

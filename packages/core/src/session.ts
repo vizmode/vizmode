@@ -20,7 +20,9 @@ import {
   Player,
   SCENE_TRANSITION,
   clockRefusal,
+  describeStep,
   isClock,
+  isSay,
   timingFromAlignment,
   STANDARD_COMPONENTS,
   evaluateScene,
@@ -288,6 +290,13 @@ export interface FrameOptions {
   readonly width?: number;
 }
 
+/** A picture of one moment, and which moment it is. */
+export interface Still {
+  readonly png: Uint8Array;
+  /** `b1 after step 5 of 9 (camera)`, `b1 at "two" (2.31 s of 8.40 s)`. */
+  readonly label: string;
+}
+
 export interface FilmOptions {
   /** A committed beat; the latest by default. */
   readonly beat?: string;
@@ -359,7 +368,7 @@ export class Session {
   scene(upTo?: string): Scene {
     let scene = EMPTY_SCENE;
     for (const entry of this.record.beats) {
-      scene = foldBeat(scene, entry.beat).end;
+      scene = foldBeat(scene, entry.beat, this.library(entry.library)).end;
       if (entry.id === upTo) {
         break;
       }
@@ -498,7 +507,7 @@ export class Session {
       version = made.version;
     }
     const library = this.#libraryOf(version, fresh);
-    const folded = foldBeat(this.#sceneBefore(index), beat);
+    const folded = foldBeat(this.#sceneBefore(index), beat, library);
     const errors = folded.issues.map((i) => i.message);
     const checked = await validateStates(folded, library, this.host.shaper);
     errors.push(...checked.errors);
@@ -585,11 +594,11 @@ export class Session {
         v = running;
       }
       const library = this.#libraryOf(v, fresh);
-      const folded = foldBeat(scene, entry.beat);
+      const folded = foldBeat(scene, entry.beat, library);
       const own = folded.issues.map((i) => i.message);
       own.push(...(await validateStates(folded, library, shaper)).errors);
       errors.push(...own.map((e) => `${where}: ${e}`));
-      const old = foldBeat(before, entry.beat).end;
+      const old = foldBeat(before, entry.beat, this.library(entry.library)).end;
       if (own.length === 0) {
         const had = new Set(
           await warningsAt(old, this.library(entry.library), shaper),
@@ -954,10 +963,12 @@ export class Session {
   /**
    * Renders a moment as PNG: the end of a beat, the state after one of
    * its steps, or the picture as a word of its narration begins.
-   * Defaults to the end of the latest beat.
+   * Defaults to the end of the latest beat. The label says which moment
+   * it drew, in words a miscounted step or a misplaced word shows up in.
    */
-  async frame(options: FrameOptions = {}): Promise<Uint8Array> {
+  async frame(options: FrameOptions = {}): Promise<Still> {
     const width = options.width ?? 1280;
+    const overridden = withParams(options.params);
     if (options.at !== undefined) {
       if (options.step !== undefined) {
         throw new Error(
@@ -974,7 +985,14 @@ export class Session {
       const player = this.player();
       const t = momentOf(options.at, folded, player, index, "at");
       const frame = await drawn(() => player.frame(index, t, "alone", params));
-      return this.host.rasterizer.png(frameToSvg(frame, { width }));
+      const schedule = player.schedule(index);
+      const estimated = schedule.lines.every((l) => l.spoken)
+        ? ""
+        : ", timed by an estimate until its narration has audio";
+      return {
+        png: await this.host.rasterizer.png(frameToSvg(frame, { width })),
+        label: `${entry.id} at "${options.at}" (${t.toFixed(2)} s of ${schedule.duration.toFixed(2)} s${estimated})${overridden}`,
+      };
     }
     // An empty session draws its empty scene, as the viewer shows it.
     const index =
@@ -982,19 +1000,23 @@ export class Session {
         ? -1
         : this.#beatIndex(options.beat);
     let state: Scene = EMPTY_SCENE;
+    let label = "the empty scene: nothing is committed yet";
     if (index >= 0) {
+      const id = this.record.beats[index]!.id;
       const folded = this.#fold(index);
+      const count = folded.states.length;
       state = folded.end;
+      label = `${id} at its end, after all ${count} steps`;
       if (options.step !== undefined) {
         const s = folded.states[options.step - 1];
         if (s === undefined) {
-          throw new Error(
-            `beat ${this.record.beats[index]!.id} has steps 1 to ${folded.states.length}`,
-          );
+          throw new Error(`beat ${id} has steps 1 to ${count}`);
         }
         state = s;
+        label = `${id} after ${stepLabel(folded, options.step - 1)}`;
       }
     }
+    label += overridden;
     const params = checkParams(
       options.params,
       state.params,
@@ -1020,7 +1042,10 @@ export class Session {
         params: { ...params, ...clocks },
       }),
     );
-    return this.host.rasterizer.png(frameToSvg(frame, { width }));
+    return {
+      png: await this.host.rasterizer.png(frameToSvg(frame, { width })),
+      label,
+    };
   }
 
   /**
@@ -1113,14 +1138,19 @@ export class Session {
 
   /** A committed beat, folded over the scene the beats before it leave. */
   #fold(index: number): Folded {
-    return foldBeat(this.#sceneBefore(index), this.record.beats[index]!.beat);
+    const entry = this.record.beats[index]!;
+    return foldBeat(
+      this.#sceneBefore(index),
+      entry.beat,
+      this.library(entry.library),
+    );
   }
 
   /** The scene the first `count` committed beats leave. */
   #sceneBefore(count: number): Scene {
     let scene = EMPTY_SCENE;
     for (const entry of this.record.beats.slice(0, count)) {
-      scene = foldBeat(scene, entry.beat).end;
+      scene = foldBeat(scene, entry.beat, this.library(entry.library)).end;
     }
     return scene;
   }
@@ -1203,6 +1233,31 @@ function momentOf(
   }
   const line = schedule.lines.find((l) => l.id === found.line.id)!;
   return line.words[found.word]!;
+}
+
+/**
+ * A step as a still names it: `step 5 of 9 (camera)`. A say is quoted,
+ * a long one by its first words, since says count as steps and are the
+ * steps a count leaves out.
+ */
+function stepLabel(folded: Folded, index: number): string {
+  const step = folded.script[index]!;
+  const of = `step ${index + 1} of ${folded.states.length}`;
+  if (isSay(step)) {
+    const words = step.say.split(/\s+/);
+    const quote =
+      words.length > 8 ? `${words.slice(0, 6).join(" ")}…` : step.say;
+    return `${of} (say "${quote}")`;
+  }
+  return describeStep(step, index).replace(/^step \d+/, of);
+}
+
+/** The overrides a picture was drawn with, as its label ends. */
+function withParams(params: ParamValues | undefined): string {
+  const set = Object.entries(params ?? {});
+  return set.length === 0
+    ? ""
+    : `, with ${set.map(([k, v]) => `${k} = ${String(v)}`).join(", ")}`;
 }
 
 /**

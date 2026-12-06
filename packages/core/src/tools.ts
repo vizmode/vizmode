@@ -282,14 +282,14 @@ export function registerTools(
     },
     async ({ beat, step, at, params }) => {
       try {
-        const png = await sessions.current.frame({
+        const still = await sessions.current.frame({
           width: 1024,
           ...(beat === undefined ? {} : { beat }),
           ...(step === undefined ? {} : { step }),
           ...(at === undefined ? {} : { at }),
           ...(params === undefined ? {} : { params }),
         });
-        return { content: [image(png)] };
+        return { content: [text(`${still.label}.`), image(still.png)] };
       } catch (err) {
         return { isError: true, content: [text(messageOf(err))] };
       }

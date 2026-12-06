@@ -287,10 +287,26 @@ function checkStep(step: Json, i: number, errors: string[]): void {
   if (step.style !== undefined && !isOneOf(step.style, STYLES)) {
     errors.push(`${where}.style: one of ${STYLES.join(", ")}`);
   }
-  for (const key of ["at", "over"]) {
-    if (step[key] !== undefined && typeof step[key] !== "string") {
-      errors.push(`${where}.${key}: a word of the line, as a string`);
-    }
+  if (
+    step.at !== undefined &&
+    typeof step.at !== "string" &&
+    !(
+      Array.isArray(step.at) &&
+      step.at.length > 0 &&
+      step.at.every((w) => typeof w === "string")
+    )
+  ) {
+    errors.push(
+      `${where}.at: a word of the line, as a string, or for a list of nodes one word per node, such as ["dread", "body"]`,
+    );
+  }
+  if (step.over !== undefined && typeof step.over !== "string") {
+    errors.push(`${where}.over: a word of the line, as a string`);
+  }
+  if (step.stagger !== undefined && typeof step.stagger !== "boolean") {
+    errors.push(
+      `${where}.stagger: true, to bring a list of nodes in one after another`,
+    );
   }
   switch (kind) {
     case "say":

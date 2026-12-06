@@ -277,8 +277,8 @@ export default component({
         },
       ],
     });
-    const png = await s.frame({ beat: "b1", step: 1, width: 320 });
-    assert.deepEqual([...png.subarray(1, 4)], [...Buffer.from("PNG")]);
+    const still = await s.frame({ beat: "b1", step: 1, width: 320 });
+    assert.deepEqual([...still.png.subarray(1, 4)], [...Buffer.from("PNG")]);
     await assert.rejects(
       () => s.frame({ beat: "b9" }),
       /there is no beat "b9"/,
@@ -296,19 +296,38 @@ export default component({
         { animate: "x", to: 3, at: "rolls", over: "right" },
       ],
     });
-    const at = (word: string) => s.frame({ at: word, width: 320 });
+    const at = async (word: string) =>
+      (await s.frame({ at: word, width: 320 })).png;
+    const end = async (params?: Record<string, number>) =>
+      (
+        await s.frame({
+          width: 320,
+          ...(params === undefined ? {} : { params }),
+        })
+      ).png;
     const same = (a: Uint8Array, b: Uint8Array) =>
       Buffer.from(a).equals(Buffer.from(b));
     // A bare word is found through the whole beat, so "rolls#2" and
     // "l2:rolls" are the same moment, as the animation begins.
     assert.ok(same(await at("rolls#2"), await at("l2:rolls")));
     assert.ok(!same(await at("l2:rolls"), await at("slowly")));
-    assert.ok(same(await at("end"), await s.frame({ width: 320 })));
-    assert.ok(
-      !same(
-        await s.frame({ width: 320 }),
-        await s.frame({ width: 320, params: { x: -2 } }),
-      ),
+    assert.ok(same(await at("end"), await end()));
+    assert.ok(!same(await end(), await end({ x: -2 })));
+    // Each still says which moment it is, counting says as steps.
+    const label = async (o: Parameters<typeof s.frame>[0]) =>
+      (await s.frame({ width: 160, ...o })).label;
+    assert.equal(
+      await label({ step: 4 }),
+      'b1 after step 4 of 4 (animate "x")',
+    );
+    assert.equal(
+      await label({ step: 3, params: { x: 1 } }),
+      'b1 after step 3 of 4 (say "It rolls on, slowly, to the right."), with x = 1',
+    );
+    assert.equal(await label({}), "b1 at its end, after all 4 steps");
+    assert.match(
+      await label({ at: "l2:rolls" }),
+      /^b1 at "l2:rolls" \((\d+\.\d\d) s of (\d+\.\d\d) s, timed by an estimate until its narration has audio\)$/,
     );
     await assert.rejects(
       () => at("rols"),
@@ -359,7 +378,7 @@ export default component({
     });
     assert.deepEqual(r.ok ? [] : r.errors, []);
     assert.match(await s.snapshot(), /params: t=0 \(clock\)/);
-    const png = await s.frame({ width: 320 });
+    const { png } = await s.frame({ width: 320 });
     assert.deepEqual([...png.subarray(1, 4)], [...Buffer.from("PNG")]);
     const errors = errorsOf(
       await s.submit({
@@ -391,7 +410,7 @@ export default component({
       ],
     });
     assert.equal(r.ok, true);
-    const png = await s.frame();
+    const { png } = await s.frame();
     assert.ok(png.length > 0);
   });
 

@@ -87,8 +87,12 @@ TILTING
 EDGES
 {"at": "right"} fixes only x when another relation sets y, as {"align": "top", "with": "title"} does; alone it centers along the edge. Likewise left, top and bottom; corners and center fix both.
 
+BOXES
+A Box with a "width" wraps a long label to it and grows taller to hold it: keep the words and give the width. "caption" adds a smaller second line under the label:
+  {"use": "Box", "props": {"label": "scheduler", "caption": "kernel/sched/", "width": 3.4}}
+
 PITFALLS
-- A Box sizes to its label; long labels make wide boxes. Give "width" to keep a row even, and check for the warning that text runs past its shape.
+- A Box sizes to its label; long labels make wide boxes. Give "width" to keep a row even, and it wraps the label. A "height" too short for the wrapped lines draws a warning: leave height out and the box fits them.
 - Keep the bottom 1.1 of the frame clear: captions cover it.
 - A later node draws over an earlier one: a title added before a large filled drawing is hidden wherever they meet. Add the title after it, or give it a higher "z".`,
   },
@@ -96,7 +100,7 @@ PITFALLS
     when: "showing source code and walking through it line by line: highlighting, emphasis on lines and tokens, pointing at code",
     components: ["Code"],
     body: String.raw`SHOWING CODE
-Paste the excerpt into "source" (indentation shared by every line is removed) and number it from its real line with "start". A long function: "show": [a, b] displays lines a to b; set it to scroll.
+Paste the excerpt into "source" (indentation shared by every line is removed) and number it from its real line with "start". A long function: "show": [a, b] displays lines a to b; set it to scroll. "lang" is ts, js, py, json, sh, c, cpp, rust, go or text.
   {"add": {"id": "code", "use": "Code", "props": {"source": "…", "lang": "ts", "start": 120, "show": [120, 140]}, "place": {"at": "left", "margin": 0.6}}}
 
 WALKING THROUGH IT
@@ -136,6 +140,16 @@ DRAWING A CURVE OVER TIME
            "points": {"pen": {"x": {"$": "t"}, "y": {"$": "sin(20 * t^2)"}}}}}}
   {"animate": "t", "to": 3, "over": "line", "ease": "linear"}
 Not "x <= t ? f : 0": that draws a flat line ahead of the curve.
+
+CURVES ONE BY ONE
+An entry of "f" may be an object, to give one curve its own color, reveal, dashes and a label at its visible end, placed clear of the axes and the other labels:
+  "f": [{"f": "8 * x * exp(-x)", "color": "green", "to": {"$": "home"}, "label": "stays home"},
+        {"f": "8 * pow(0.86, days) * x * exp(-x / 2)", "color": "orange", "to": {"$": "goes"}, "label": "goes in"},
+        {"f": "8 * x * exp(-x / 2)", "color": "gray", "dash": [0.12, 0.1], "label": "day one"}]
+Each "to" or "from" may read its own param: animate them one after another to draw the curves in turn. A curve's own bounds win over the plot's. A label rides the end of its curve as it draws.
+
+AXIS LABELS
+"xLabel" and "yLabel" are plain text: "xLabel": "that morning". For math, wrap TeX in dollars: "yLabel": "$\\theta$".
 Curves are clipped to the y range: one that leaves it stops at the edge and comes back where it returns, so choose "y" to fit what matters.`,
   },
   interaction: {
@@ -206,7 +220,13 @@ For motion that should keep going once the narration ends, such as a binary that
 Set speeds in the expression: 2 * t turns 2 radians a second. The clock runs on while a turn's end is on screen and into later turns, so the picture stays alive while the user looks or orbits it, and it stops while the user pauses. It is ambient motion, not timing: tie events to words, never to t. A clock cannot be animated or given to a Slider, drag or orbit. Give those an ordinary param and add the two: "yaw": {"$": "yaw + 10 * t"} drifts the view while "orbit" still turns "yaw".
 
 ENTRANCES AND EXITS
-"style" on add and remove: "fade", "draw" (strokes draw on), "grow", "write" (text writes on), "none". "stagger": true brings a list in one after another. "ease": "smooth" | "linear" | "in" | "out" | "snap".
+"style" on add and remove: "fade", "draw" (strokes draw on), "grow", "write" (text writes on), "none". "ease": "smooth" | "linear" | "in" | "out" | "snap".
+
+ONE BY ONE
+An add, set, remove or pulse of a list can go through its items in turn. "stagger": true spreads them evenly; with "over": "line" they share the line. Or give each the word that names it, one word per item, in order:
+  {"add": [{"id": "dread", …}, {"id": "body", …}, {"id": "home", …}, {"id": "loop", "use": "Grid", "props": {"items": ["dread", "body", "home"], …}}],
+   "at": ["dread", "body", "home"]}
+A layout in the list (Row, Column, Grid) takes no word: it comes with the first item, and every item is in its place from the start.
 
 CAMERA
 {"camera": {"focus": ["eq", "plot"], "zoom"?: 1.5, "pad"?: 0.4}} frames nodes; {"camera": {}} returns to the whole frame. Use it to look closer at something already on screen, not to show new things.
@@ -215,7 +235,7 @@ SCENES
 "scene": {"name": "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
 
 CHECKING MOTION
-scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way.`,
+scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way. Each picture comes with a line naming the moment it shows, "b2 after step 5 of 9 (camera)" or "b2 at "two" (2.31 s of 9.80 s)"; steps count says too, so read it before judging the picture.`,
   },
   components: {
     when: "drawing something the standard components cannot: writing your own component in TypeScript",
@@ -227,7 +247,7 @@ When the standard set cannot say it, write a component and use it like any other
     describe: "A loss curve with a ball at x.",
     props: z.object({ f: z.string().default("x^2"), x: z.number(), size: z.tuple([z.number(), z.number()]).default([6, 4]) }),
     render(p, ctx) {
-      const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1], xLabel: "\\theta" });   // centered on 0,0
+      const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1], xLabel: "$\\theta$" });   // centered on 0,0
       const f = fn(p.f, ctx.params);
       return [a.el, a.plot(f, { key: "curve", color: "blue" }), circle(0.12, { key: "ball", at: a.map(p.x, f(p.x)), fill: "yellow", stroke: null })];
     },
@@ -243,7 +263,7 @@ Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke,
   group({style}, [children]) use("Component", props)
   text() aligns left by default: pass align: "center" to center a label in a box.
 Helpers:
-  axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges
+  axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges; labels are plain text, or TeX in dollars
   fn("formula in x", ctx.params) returns (x) => number
   vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
