@@ -80,3 +80,23 @@ Smaller:
    - relations take ids and numbers only.
 
 Not done: a row-centering relation, and listing the standard components' props in `scene_library`, which will come with the MCP tools. Measuring whether these changes help needs a second probe, after the viewer exists.
+
+## Feedback from vizmode-test-2: explaining VizMode's own code (2026-12-05)
+
+A Claude Code session used VizMode to explain VizMode's structure: session `20261205-165433-7296`, five turns, all boxes and arrows. It reported that almost all of its effort went into coordinates rather than the explanation. It ranked what it wanted, most valuable first:
+1. row, column, grid or layered layout;
+2. connectors by id;
+3. a Code component;
+4. emphasis on what is already on screen;
+5. drill-down;
+6. checker gaps: text overflowing its shape, and `text()` defaulting to left alignment;
+7. identifiers as word anchors;
+8. Module and Table components;
+9. links to code.
+
+**Fixed in the first batch:**
+- **Identifiers as word anchors (7).** Words keep `_` and `.` between letters, so `scene_beat`, `Session.submit` and `evaluate.ts` are single anchors. A miss suggests the nearest word and lists the line's words.
+- **Text past its shape (6).** A run of text whose middle sits in a closed shape but reaches past its edge is warned about, in the same node or across nodes. Run against the real session, it flags exactly the overflowing blurb in b3 that the session described.
+- **Arrow labels.** They sat at half the bow, inside the curve, and always on the travel direction's left. Now they sit on the curve's midpoint, outside the bend, and `labelSide` can choose.
+- **Connector (2).** `{"from": id, "to": id}` leaves the side facing the other node and enters the facing side, straight when the two share a band. Diagonal pairs get an L with one rounded turn rather than a Z through the middle, because the first Z routed straight through a box in between. `route: "elbow" | "straight"` overrides. It sits on a generic mechanism: a component lists `nodeProps`, the evaluator validates those names, places those nodes first, and gives their boxes through `ctx.nodeInfo`. Session components can use it too.
+- **Not done:** routing around arbitrary obstacles. The lint flags any line through text.

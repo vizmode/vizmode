@@ -41,6 +41,15 @@ export interface RenderContext {
   readonly params: Readonly<Record<string, Value>>;
   /** A param's declaration: its range, step and label. */
   paramDef(name: string): ParamDef | undefined;
+  /**
+   * Another node, placed: its box and anchors in scene space. Only the
+   * nodes the component names through its `nodeProps`.
+   */
+  nodeInfo(
+    id: string,
+  ):
+    | { readonly box: Box; readonly anchors: Readonly<Record<string, Vec>> }
+    | undefined;
   /** The layout box an element tree would occupy, before placement. */
   measure(r: Rendered): Box;
   /** A seeded random generator. The same seed gives the same sequence. */
@@ -51,6 +60,11 @@ export interface ComponentSpec<P> {
   /** One line on what the component draws, shown to authors. */
   readonly describe?: string;
   readonly props: z.ZodType<P>;
+  /**
+   * Props whose values name other nodes, such as a connector's ends. The
+   * named nodes are placed first, and `ctx.nodeInfo` gives their boxes.
+   */
+  readonly nodeProps?: readonly string[];
   render(props: P, ctx: RenderContext): Rendered;
   /** Named points in the component's own coordinates, for arrows and layout. */
   anchors?(props: P, ctx: RenderContext): Readonly<Record<string, Vec>>;

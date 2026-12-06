@@ -582,4 +582,97 @@ void suite("evaluateScene", () => {
       /drag: no anchor "nope"; it has .*pt/,
     );
   });
+
+  void test("warns when text runs past the shape it sits in", () => {
+    const box = (label: string) =>
+      run(
+        scene([
+          { id: "b", use: "Box", props: { label, width: 2, height: 0.8 } },
+        ]),
+      )
+        .issues.map(formatIssue)
+        .join("\n");
+    assert.match(
+      box("a label far too long for its box"),
+      /node "b": its text "label" runs .* past the edge of the shape it sits in/,
+    );
+    assert.doesNotMatch(box("fits"), /past the edge/);
+  });
+
+  void test("a Connector joins two nodes by id, between the sides that face", () => {
+    const f = run(
+      scene([
+        {
+          id: "a",
+          use: "Box",
+          props: { label: "a" },
+          place: { center: [-3, 0] },
+        },
+        {
+          id: "b",
+          use: "Box",
+          props: { label: "b" },
+          place: { center: [3, 0] },
+        },
+        {
+          id: "c",
+          use: "Box",
+          props: { label: "c" },
+          place: { center: [3, -3] },
+        },
+        { id: "ab", use: "Connector", props: { from: "a", to: "b" } },
+        { id: "ac", use: "Connector", props: { from: "a", to: "c" } },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const a = f.nodes.get("a")!.box;
+    const b = f.nodes.get("b")!.box;
+    const c = f.nodes.get("c")!.box;
+    const ab = f.nodes.get("ab")!.anchors;
+    near(ab.from![0], a.x1);
+    near(ab.to![0], b.x0);
+    near(ab.from![1], ab.to![1]);
+    // a and c sit diagonally: out of a's right side, one turn, into c's top.
+    const ac = f.nodes.get("ac")!.anchors;
+    near(ac.from![0], a.x1);
+    near(ac.to![1], c.y1);
+    near(ac.to![0], (c.x0 + c.x1) / 2);
+    const typo = run(
+      scene([
+        { id: "core", use: "Box", props: { label: "core" } },
+        { id: "x", use: "Connector", props: { from: "cor", to: "core" } },
+      ]),
+    );
+    assert.match(
+      errors(typo).join("\n"),
+      /names node "cor", but there is no such node \(did you mean "core"\?\)/,
+    );
+  });
+
+  void test("a bent Arrow's label sits outside the bend", () => {
+    const labelY = (bend: number) => {
+      const f = run(
+        scene([
+          {
+            id: "a",
+            use: "Arrow",
+            props: { from: [-3, 0], to: [3, 0], bend, label: "x" },
+          },
+        ]),
+      );
+      const glyphs = f.marks.filter((m) => m.key.startsWith("a/label"));
+      const box = glyphs.map((m) => transformBox(m.matrix, pathBounds(m.path)));
+      return (
+        (Math.min(...box.map((b) => b.y0)) +
+          Math.max(...box.map((b) => b.y1))) /
+        2
+      );
+    };
+    // Travel is +x, so a positive bend bows up (left) and a negative one down.
+    assert.ok(labelY(0.3) > 0.3 * 6, `above the upward bow (${labelY(0.3)})`);
+    assert.ok(
+      labelY(-0.3) < -0.3 * 6,
+      `below the downward bow (${labelY(-0.3)})`,
+    );
+  });
 });

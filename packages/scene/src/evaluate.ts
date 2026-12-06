@@ -178,6 +178,32 @@ export function evaluateScene(
         broken.add(node.id);
       }
     }
+    // Props that name other nodes, such as a Connector's ends.
+    for (const prop of library.get(node.use)?.nodeProps ?? []) {
+      const named = node.props?.[prop];
+      if (typeof named !== "string") {
+        continue;
+      }
+      if (!byId.has(named)) {
+        issues.push({
+          severity: "error",
+          node: node.id,
+          prop,
+          message: `names node "${named}", but there is no such node${suggest(named, [...byId.keys()])}`,
+        });
+        broken.add(node.id);
+      } else if (named === node.id) {
+        issues.push({
+          severity: "error",
+          node: node.id,
+          prop,
+          message: "names the node itself",
+        });
+        broken.add(node.id);
+      } else {
+        r.add(named);
+      }
+    }
     reads.set(node.id, r);
     const p = new Set<string>();
     for (const place of placesOf(node)) {
@@ -224,14 +250,15 @@ export function evaluateScene(
       return target[key as string];
     },
   });
+  const infos = new Map<string, NodeInfo>();
   const env: FlattenEnv & { fixed: boolean } = {
     library,
     shaper,
     params: tracked,
     paramDefs: scene.params,
+    nodes: infos,
     fixed: false,
   };
-  const infos = new Map<string, NodeInfo>();
   const unblended = new Set<string>();
   const placed = new Map<string, Placed>();
   const nodeMarks = new Map<string, Mark[]>();
@@ -908,6 +935,7 @@ function lint(
       });
     }
   }
+  lintOverflow(marks, issues);
   const texts = [...textBoxes.entries()];
   for (let i = 0; i < texts.length; i++) {
     for (let j = i + 1; j < texts.length; j++) {
@@ -978,6 +1006,80 @@ function lint(
     }
   }
   lintCrossings(marks, issues);
+}
+
+/**
+ * Warns where a run of text sits in a shape but runs past its edge: a
+ * label longer than its box. A run is the glyphs of one text element; its
+ * shape is the smallest closed shape, of any node, that holds the run's
+ * middle and is larger than the run is tall. Text overhanging a shape it
+ * does not start inside is someone else's layout, and is not flagged.
+ */
+function lintOverflow(marks: readonly Mark[], issues: Issue[]): void {
+  const runs = new Map<string, { node: string; box: Box }>();
+  const shapes: { node: string; box: Box }[] = [];
+  for (const m of marks) {
+    if (m.opacity <= 0.05) {
+      continue;
+    }
+    const box = transformBox(m.matrix, pathBounds(m.path));
+    if (m.glyph !== undefined) {
+      const key = m.key.slice(0, m.key.lastIndexOf("/"));
+      const run = runs.get(key);
+      runs.set(key, {
+        node: m.node,
+        box: run === undefined ? box : union(run.box, box),
+      });
+    } else if (
+      m.path.some((sub) => sub.closed) &&
+      (m.fill !== null || m.stroke !== null)
+    ) {
+      shapes.push({ node: m.node, box });
+    }
+  }
+  const reported = new Set<string>();
+  for (const [key, run] of runs) {
+    const cx = (run.box.x0 + run.box.x1) / 2;
+    const cy = (run.box.y0 + run.box.y1) / 2;
+    const tall = boxHeight(run.box);
+    let holder: { node: string; box: Box } | undefined;
+    for (const sh of shapes) {
+      const b = sh.box;
+      if (
+        cx > b.x0 &&
+        cx < b.x1 &&
+        cy > b.y0 &&
+        cy < b.y1 &&
+        boxHeight(b) > tall &&
+        boxWidth(b) > tall &&
+        (holder === undefined ||
+          boxWidth(b) * boxHeight(b) <
+            boxWidth(holder.box) * boxHeight(holder.box))
+      ) {
+        holder = sh;
+      }
+    }
+    if (holder === undefined) {
+      continue;
+    }
+    const b = holder.box;
+    const over = Math.max(
+      b.x0 - run.box.x0,
+      run.box.x1 - b.x1,
+      b.y0 - run.box.y0,
+      run.box.y1 - b.y1,
+    );
+    const id = `${run.node}:${key}`;
+    if (over > 0.02 && !reported.has(id)) {
+      reported.add(id);
+      const label = key.slice(key.indexOf("/") + 1);
+      issues.push({
+        severity: "warning",
+        node: run.node,
+        message: `its text "${label}" runs ${round(over)} past the edge of the shape it sits in${holder.node === run.node ? "" : ` ("${holder.node}")`}; shorten it, make it smaller, or widen the shape`,
+      });
+    }
+  }
 }
 
 /** Space a node should keep from the edge of the view. */

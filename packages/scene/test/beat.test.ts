@@ -61,7 +61,7 @@ void suite("beats", () => {
       ],
     });
     assert.deepEqual(m, [
-      'step 2 (add "a"): "gapp" is not a word of line l1 ("Robust fitting closes the gap.")',
+      'step 2 (add "a"): "gapp" is not a word of line l1 (did you mean "gap"?). Its words: robust, fitting, closes, the, gap',
       'step 3 (add "b"): "the#2": line l1 has "the" only 1 time',
     ]);
   });
@@ -135,5 +135,25 @@ void suite("beats", () => {
       f.issues.map((i) => i.message),
       ['scene: carry names "ghost", which is not in the scene being left'],
     );
+  });
+
+  void test("keeps identifiers whole as words, and lists a line's words on a miss", () => {
+    assert.deepEqual(
+      wordsOf("Each scene_beat calls Session.submit in evaluate.ts.").map(
+        (w) => w.text,
+      ),
+      ["each", "scene_beat", "calls", "session.submit", "in", "evaluate.ts"],
+    );
+    const beat = (at: string): Beat => ({
+      script: [
+        { say: "Each scene_beat calls Session.submit." },
+        { add: { id: "d", use: "Dot" }, at },
+      ],
+    });
+    assert.deepEqual(messages(beat("scene_beat")), []);
+    assert.deepEqual(messages(beat("Session.submit")), []);
+    const miss = messages(beat("scene_beats")).join("\n");
+    assert.match(miss, /did you mean "scene_beat"/);
+    assert.match(miss, /Its words: each, scene_beat, calls, session.submit/);
   });
 });

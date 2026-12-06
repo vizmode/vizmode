@@ -188,7 +188,8 @@ export interface Folded {
  */
 export function wordsOf(text: string): Word[] {
   const out: Word[] = [];
-  for (const m of text.matchAll(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)) {
+  // Identifiers stay whole: scene_beat, Session.submit, evaluate.ts.
+  for (const m of text.matchAll(/[\p{L}\p{N}_]+(?:['’._-][\p{L}\p{N}_]+)*/gu)) {
     out.push({
       text: m[0].toLowerCase(),
       start: m.index,
@@ -614,12 +615,18 @@ function findWord(
       return { line, word: i };
     }
   }
-  const quoted =
-    line.text.length > 60 ? `${line.text.slice(0, 57)}…` : line.text;
+  if (seen > 0) {
+    throw new BeatError(
+      `"${ref}": line ${line.id} has "${text}" only ${seen} time${seen === 1 ? "" : "s"}`,
+    );
+  }
+  const words = [...new Set(line.words.map((w) => w.text))];
+  const hint = suggest(target, words);
+  const one = /\s/.test(text.trim())
+    ? " An anchor is one word; name the first word of the phrase."
+    : "";
   throw new BeatError(
-    seen > 0
-      ? `"${ref}": line ${line.id} has "${text}" only ${seen} time${seen === 1 ? "" : "s"}`
-      : `"${text}" is not a word of line ${line.id} ("${quoted}")`,
+    `"${text}" is not a word of line ${line.id}${hint}.${one} Its words: ${words.join(", ")}`,
   );
 }
 

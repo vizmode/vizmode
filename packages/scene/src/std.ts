@@ -23,7 +23,7 @@ import type {
 import { elementsOf } from "./element.ts";
 import type { Value } from "./expr.ts";
 import { evaluate as evalExpr, parse } from "./expr.ts";
-import type { Vec } from "./geometry.ts";
+import type { Box as Extent, Vec } from "./geometry.ts";
 import { boxHeight, boxWidth } from "./geometry.ts";
 import type { Path } from "./path.ts";
 import * as P from "./path.ts";
@@ -495,7 +495,7 @@ function trimEnds(from: Vec, to: Vec, bend: number, gap: number): [Vec, Vec] {
 
 const ArrowC = component({
   describe:
-    "An arrow between two points, optionally labeled. It stops gap short of each point, so an arrow from one box's edge to another's never touches their borders (gap: 0 to touch). bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc.",
+    'An arrow between two points, optionally labeled. It stops gap short of each point, so an arrow from one box\'s edge to another\'s never touches their borders (gap: 0 to touch). bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc. The label sits outside the bend unless labelSide says "left" or "right" of travel.',
   props: z.object({
     from: vecSchema,
     to: vecSchema,
@@ -506,6 +506,8 @@ const ArrowC = component({
     double: z.boolean().default(false),
     label: z.string().optional(),
     labelSize: z.number().positive().default(0.32),
+    /** Which side of travel the label sits on; auto is the outside of the bend. */
+    labelSide: z.enum(["auto", "left", "right"]).default("auto"),
   }),
   render: (p) => {
     const [from, to] = trimEnds(p.from, p.to, p.bend, p.gap);
@@ -521,10 +523,21 @@ const ArrowC = component({
     }
     const dx = p.to[0] - p.from[0];
     const dy = p.to[1] - p.from[1];
-    const n = unit([-dy, dx]);
+    // The curve's own midpoint, then out to one side of travel: the left
+    // normal, or the right; by default whichever side the curve bows to.
+    const left = unit([-dy, dx]);
+    const side =
+      p.labelSide === "left"
+        ? 1
+        : p.labelSide === "right"
+          ? -1
+          : p.bend < 0
+            ? -1
+            : 1;
+    const away = p.labelSize * 0.85;
     const mid: Vec = [
-      (p.from[0] + p.to[0]) / 2 - dy * p.bend * 0.5 + n[0] * 0.28,
-      (p.from[1] + p.to[1]) / 2 + dx * p.bend * 0.5 + n[1] * 0.28,
+      (p.from[0] + p.to[0]) / 2 - dy * p.bend + left[0] * side * away,
+      (p.from[1] + p.to[1]) / 2 + dx * p.bend + left[1] * side * away,
     ];
     return [
       a,
@@ -991,6 +1004,247 @@ const Toggle = component({
   },
 });
 
+/**
+ * Where a connector between two boxes runs: from the side of one that
+ * faces the other, to the facing side of the other. Straight when the
+ * boxes share a band on the crossing axis. Otherwise, by default, an L:
+ * out along the axis that separates them more, one turn, and into the
+ * other's near side, which keeps to the two boxes rather than crossing
+ * the space between them. "elbow" asks for a Z through the middle.
+ */
+function connectorRoute(
+  a: Extent,
+  b: Extent,
+  style: "auto" | "straight" | "elbow",
+): Vec[] {
+  const ac: Vec = [(a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2];
+  const bc: Vec = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+  const gapX = Math.max(b.x0 - a.x1, a.x0 - b.x1);
+  const gapY = Math.max(b.y0 - a.y1, a.y0 - b.y1);
+  if (gapX <= 0 && gapY <= 0) {
+    return [ac, bc];
+  }
+  const across = gapX >= gapY;
+  if (across) {
+    const right = bc[0] > ac[0];
+    const sx = right ? a.x1 : a.x0;
+    const ex = right ? b.x0 : b.x1;
+    const lo = Math.max(a.y0, b.y0);
+    const hi = Math.min(a.y1, b.y1);
+    if (style === "straight") {
+      return [
+        [sx, ac[1]],
+        [ex, bc[1]],
+      ];
+    }
+    if (hi - lo > 0.1 && style === "auto") {
+      const y = (lo + hi) / 2;
+      return [
+        [sx, y],
+        [ex, y],
+      ];
+    }
+    if (style === "auto") {
+      const below = bc[1] < ac[1];
+      return [
+        [sx, ac[1]],
+        [bc[0], ac[1]],
+        [bc[0], below ? b.y1 : b.y0],
+      ];
+    }
+    const mx = (sx + ex) / 2;
+    return [
+      [sx, ac[1]],
+      [mx, ac[1]],
+      [mx, bc[1]],
+      [ex, bc[1]],
+    ];
+  }
+  const up = bc[1] > ac[1];
+  const sy = up ? a.y1 : a.y0;
+  const ey = up ? b.y0 : b.y1;
+  const lo = Math.max(a.x0, b.x0);
+  const hi = Math.min(a.x1, b.x1);
+  if (style === "straight") {
+    return [
+      [ac[0], sy],
+      [bc[0], ey],
+    ];
+  }
+  if (hi - lo > 0.1 && style === "auto") {
+    const x = (lo + hi) / 2;
+    return [
+      [x, sy],
+      [x, ey],
+    ];
+  }
+  if (style === "auto") {
+    const right = bc[0] > ac[0];
+    return [
+      [ac[0], sy],
+      [ac[0], bc[1]],
+      [right ? b.x0 : b.x1, bc[1]],
+    ];
+  }
+  const my = (sy + ey) / 2;
+  return [
+    [ac[0], sy],
+    [ac[0], my],
+    [bc[0], my],
+    [bc[0], ey],
+  ];
+}
+
+/** Shortens a route by `gap` at each end, along its end segments. */
+function trimRoute(points: Vec[], gap: number): Vec[] {
+  const out = points.map((p): Vec => [p[0], p[1]]);
+  const move = (i: number, toward: number) => {
+    const p = out[i]!;
+    const q = out[toward]!;
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const g = Math.min(gap, len / 3);
+    if (len > 1e-9) {
+      out[i] = [
+        p[0] + ((q[0] - p[0]) / len) * g,
+        p[1] + ((q[1] - p[1]) / len) * g,
+      ];
+    }
+  };
+  move(0, 1);
+  move(out.length - 1, out.length - 2);
+  return out;
+}
+
+/** A route as a path, its corners rounded by up to `radius`. */
+function roundedRoute(points: readonly Vec[], radius: number): P.PathBuilder {
+  const b = new P.PathBuilder().moveTo(points[0]![0], points[0]![1]);
+  for (let i = 1; i < points.length - 1; i++) {
+    const p = points[i - 1]!;
+    const c = points[i]!;
+    const n = points[i + 1]!;
+    const r = Math.min(
+      radius,
+      Math.hypot(c[0] - p[0], c[1] - p[1]) / 2,
+      Math.hypot(n[0] - c[0], n[1] - c[1]) / 2,
+    );
+    const into = unit([c[0] - p[0], c[1] - p[1]]);
+    const out = unit([n[0] - c[0], n[1] - c[1]]);
+    b.lineTo(c[0] - into[0] * r, c[1] - into[1] * r);
+    b.quadTo(c[0], c[1], c[0] + out[0] * r, c[1] + out[1] * r);
+  }
+  const last = points[points.length - 1]!;
+  b.lineTo(last[0], last[1]);
+  return b;
+}
+
+const Connector = component({
+  describe:
+    'An arrow from one node to another, named by id: it leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn ("route": "elbow" for a Z through the middle, "straight" for the diagonal). It follows both nodes wherever they are placed. Anchors: from, to, mid.',
+  props: z.object({
+    from: z.string(),
+    to: z.string(),
+    color: colorSchema.optional(),
+    width: z.number().positive().default(0.045),
+    route: z.enum(["auto", "straight", "elbow"]).default("auto"),
+    gap: z.number().nonnegative().default(0.1),
+    double: z.boolean().default(false),
+    dash: z.array(z.number().positive()).optional(),
+    label: z.string().optional(),
+    labelSize: z.number().positive().default(0.3),
+  }),
+  nodeProps: ["from", "to"],
+  render: (p, ctx) => {
+    const a = ctx.nodeInfo(p.from);
+    const b = ctx.nodeInfo(p.to);
+    if (a === undefined || b === undefined) {
+      return [];
+    }
+    const route = trimRoute(connectorRoute(a.box, b.box, p.route), p.gap);
+    const size = 0.22;
+    const n = route.length;
+    const endDir = unit([
+      route[n - 1]![0] - route[n - 2]![0],
+      route[n - 1]![1] - route[n - 2]![1],
+    ]);
+    const startDir = unit([
+      route[1]![0] - route[0]![0],
+      route[1]![1] - route[0]![1],
+    ]);
+    // The shaft stops where the heads begin.
+    const shaft = route.map((q): Vec => [q[0], q[1]]);
+    shaft[n - 1] = [
+      route[n - 1]![0] - endDir[0] * size,
+      route[n - 1]![1] - endDir[1] * size,
+    ];
+    if (p.double) {
+      shaft[0] = [
+        route[0]![0] + startDir[0] * size,
+        route[0]![1] + startDir[1] * size,
+      ];
+    }
+    const children: Element[] = [
+      {
+        kind: "path",
+        key: "shaft",
+        d: roundedRoute(shaft, 0.18).build(),
+        fill: null,
+      },
+      arrowHead("head", route[n - 1]!, endDir, size),
+    ];
+    if (p.double) {
+      children.push(
+        arrowHead("tail", route[0]!, [-startDir[0], -startDir[1]], size),
+      );
+    }
+    const out: Rendered[] = [
+      {
+        kind: "group",
+        key: "arrow",
+        width: p.width,
+        ...(p.color === undefined ? {} : { color: p.color }),
+        ...(p.dash === undefined ? {} : { dash: p.dash }),
+        children,
+      },
+    ];
+    if (p.label !== undefined) {
+      const [m, horizontal] = routeMiddle(route);
+      out.push(
+        text(p.label, {
+          key: "label",
+          size: p.labelSize,
+          at: horizontal
+            ? [m[0], m[1] + p.labelSize * 0.35]
+            : [m[0] + p.labelSize * 0.45, m[1]],
+          align: horizontal ? "center" : "left",
+          valign: horizontal ? "bottom" : "middle",
+          ...(p.color === undefined ? {} : { color: p.color }),
+        }),
+      );
+    }
+    return out;
+  },
+  anchors: (p, ctx) => {
+    const a = ctx.nodeInfo(p.from);
+    const b = ctx.nodeInfo(p.to);
+    if (a === undefined || b === undefined) {
+      return {};
+    }
+    const route = connectorRoute(a.box, b.box, p.route);
+    return { from: route[0]!, to: route.at(-1)!, mid: routeMiddle(route)[0] };
+  },
+});
+
+/** The middle of a route's middle segment, and whether that segment runs across. */
+function routeMiddle(route: readonly Vec[]): [Vec, boolean] {
+  const i = Math.floor((route.length - 1) / 2);
+  const a = route[i]!;
+  const b = route[i + 1]!;
+  return [
+    [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+    Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]),
+  ];
+}
+
 /** The components every scene can use by name. */
 export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   string,
@@ -1000,6 +1254,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Math", MathC],
   ["Line", LineC],
   ["Arrow", ArrowC],
+  ["Connector", Connector],
   ["Dot", Dot],
   ["Box", Box],
   ["Shape", Shape],
