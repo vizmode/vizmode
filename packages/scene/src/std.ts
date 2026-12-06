@@ -55,6 +55,8 @@ import { Dog } from "./dog.ts";
 import { Icon } from "./icons.ts";
 import { Image } from "./image.ts";
 import { Page } from "./page.ts";
+import { MapC } from "./map.ts";
+import { Keyboard, NumberLine, PitchClock, Staff } from "./music.ts";
 import { Person } from "./person.ts";
 import { along, linear, radial } from "./gradient.ts";
 import { Heap, Liquid, Particles, Pour, particles } from "./matter.ts";
@@ -82,6 +84,18 @@ import type { Box as Extent, Vec } from "./geometry.ts";
 import { boxHeight, boxWidth, intersects } from "./geometry.ts";
 import type { Path } from "./path.ts";
 import * as P from "./path.ts";
+import type { PlotCurve } from "./plotting.ts";
+import {
+  drawCurve,
+  drawRegions,
+  isPlainFormula,
+  logLabel,
+  logRange,
+  logTicks,
+  plotCurve,
+  plotRegion,
+  plotSpace,
+} from "./plotting.ts";
 
 export { camera3d };
 
@@ -368,6 +382,12 @@ export interface AxesOptions {
   /** Labels the ticks with their values. */
   readonly numbers?: boolean;
   readonly color?: string;
+  /**
+   * Logarithmic axes, for a range above 0: ticks at each power of ten,
+   * and the step, if any, ignored.
+   */
+  readonly xLog?: boolean;
+  readonly yLog?: boolean;
 }
 
 /**
@@ -385,14 +405,16 @@ export function axes(o: AxesOptions): {
   ) => PathElement;
   el: GroupElement;
 } {
+  for (const axis of ["x", "y"] as const) {
+    const bad = o[`${axis}Log`] === true ? logRange(o[axis], axis) : null;
+    if (bad !== null) {
+      throw new Error(bad);
+    }
+  }
+  const space = plotSpace(o);
+  const { map } = space;
   const [x0, x1] = o.x;
   const [y0, y1] = o.y;
-  const sx = o.width / (x1 - x0);
-  const sy = o.height / (y1 - y0);
-  const map = (x: number, y: number): Vec => [
-    (x - x0) * sx - o.width / 2,
-    (y - y0) * sy - o.height / 2,
-  ];
   // The axes cross at zero when zero is in range, else at the low edge.
   const ax = x0 <= 0 && 0 <= x1 ? 0 : x0;
   const ay = y0 <= 0 && 0 <= y1 ? 0 : y0;
@@ -402,7 +424,38 @@ export function axes(o: AxesOptions): {
     arrow(map(ax, y0), map(ax, y1), { key: "yAxis", head: 0.16, width: 0.03 }),
   ];
   const ticks: Element[] = [];
+  const addLogTicks = (axis: "x" | "y") => {
+    const [lo, hi] = axis === "x" ? o.x : o.y;
+    for (const { value, major } of logTicks(lo, hi)) {
+      // Keyed by value, so a tick keeps its identity as the range moves.
+      const key = `${axis}L${Math.round(Math.log10(value) * 1000)}`;
+      const p = axis === "x" ? map(value, ay) : map(ax, value);
+      const t = major ? 0.08 : 0.045;
+      ticks.push(
+        line(
+          axis === "x" ? [p[0], p[1] - t] : [p[0] - t, p[1]],
+          axis === "x" ? [p[0], p[1] + t] : [p[0] + t, p[1]],
+          { key, width: 0.025 },
+        ),
+      );
+      if (o.numbers === true && major) {
+        ticks.push(
+          text(logLabel(value), {
+            key: `${key}n`,
+            size: 0.26,
+            align: axis === "x" ? "center" : "right",
+            valign: axis === "x" ? "top" : "middle",
+            at: axis === "x" ? [p[0], p[1] - 0.16] : [p[0] - 0.16, p[1]],
+          }),
+        );
+      }
+    }
+  };
   const addTicks = (axis: "x" | "y", step: number | undefined) => {
+    if (o[`${axis}Log`] === true) {
+      addLogTicks(axis);
+      return;
+    }
     if (step === undefined || step <= 0) {
       return;
     }
@@ -455,27 +508,21 @@ export function axes(o: AxesOptions): {
     const { from, to, samples, ...style } = opts;
     // Samples sit on the grid of the whole x range, so a curve revealed
     // up to a moving "to" keeps its shape; it is clipped to the axes.
+    // On a log axis they are spaced evenly along it, as it is drawn.
+    const { xs, ys, u, v } = space;
+    // A start at or below zero on a log axis starts at its low end.
+    const start = xs.to(from ?? x0);
     const raw = P.plot(
-      f,
-      Math.max(x0, from ?? x0),
-      Math.min(x1, to ?? x1),
+      xs.log || ys.log ? (w) => ys.to(f(xs.from(w))) : f,
+      Math.max(u[0], xs.log && Number.isNaN(start) ? -Infinity : start),
+      Math.min(u[1], xs.to(to ?? x1)),
       samples ?? 160,
-      { grid: [x0, x1], y: [y0, y1] },
+      { grid: u, y: v },
     );
-    return path(
-      P.transformPath(raw, [
-        sx,
-        0,
-        0,
-        sy,
-        -x0 * sx - o.width / 2,
-        -y0 * sy - o.height / 2,
-      ]),
-      {
-        width: 0.05,
-        ...style,
-      },
-    );
+    return path(P.transformPath(raw, space.matrix), {
+      width: 0.05,
+      ...style,
+    });
   };
   return { map, plot, el: { kind: "group", key: "axes", color, children } };
 }
@@ -1126,26 +1173,11 @@ const plotLine = z.object({
   dash: z.array(z.number().positive()).optional(),
 });
 
-/** One curve of a Plot, when it needs more than its formula. */
-const plotCurve = z.object({
-  f: z.string(),
-  color: colorSchema.optional(),
-  /** Draws it only from this x on, over the plot's own "from". */
-  from: z.number().optional(),
-  /** Draws it only up to this x, over the plot's own "to". */
-  to: z.number().optional(),
-  dash: z.array(z.number().positive()).optional(),
-  /** Text placed at the curve's visible end, in its color. */
-  label: z.string().optional(),
-});
-
-type PlotCurve = z.infer<typeof plotCurve>;
-
 const plotEntry = z.union([z.string(), plotCurve]);
 
 const Plot = component({
   describe:
-    'Axes with functions of x plotted on them, centered on 0,0. f is a formula in x and the scene\'s params, such as "lr * x^2", or a list of them. Curves are clipped to the x and y ranges, and from and to draw them only over part of x: to: {"$": "t"} reveals them as t animates. An entry of f may be {"f", "color"?, "from"?, "to"?, "dash"?, "label"?} to give one curve its own color, reveal, dashes and a label at its visible end. xLabel and yLabel are plain text; wrap TeX in dollars for math: "$\\\\theta$". points (by name) and lines are given in the plot\'s own x/y, so they sit exactly on its curves; lines are clipped to the plot, points outside it are not drawn, and extend: true draws the whole line through two points (a secant or tangent). Anchors: origin, and each point by name (@plot.a).',
+    'Axes with curves plotted on them, centered on 0,0. f is a formula in x and the scene\'s params, such as "lr * x^2", or a list of them. Curves are clipped to the x and y ranges, and from and to draw them only over part of x: to: {"$": "t"} reveals them as t animates. An entry of f may be {"f", "color"?, "from"?, "to"?, "dash"?, "width"?, "label"?} to give one curve its own color, reveal, dashes and a label at its visible end; "steps": true draws a step function such as "primepi(x)" with its jumps exact. Instead of "f", an entry may be a curve in t, {"x": "cos(t)", "y": "sin(t)", "t": [0, 6.283]} or {"xy": "zeta([0.5, t])", "t": [0, 40]}, whose from and to are values of t; or a series of points computed elsewhere, {"data": [[1, 0.5], [2, 1.2], …], "steps"?, "dots"?: true or a radius, "line"?: false}. regions (by name) shade the plot in its own x and y: {"x": [0, 1]} a strip, {"y": [a, b]} a band, {"above": 3} or {"below": "x^2"} one side of a value, formula or series, {"between": ["sin(x)", 0]} the area between two; limits given together all hold; "color", "opacity" (0.25), "label", "labelAt" [x, y]. xLog or yLog: true make an axis logarithmic, with ticks at powers of ten. xLabel and yLabel are plain text; wrap TeX in dollars for math: "$\\\\theta$". points (by name) and lines are given in the plot\'s own x/y, so they sit exactly on its curves; lines are clipped to the plot, points outside it are not drawn, and extend: true draws the whole line through two points (a secant or tangent). Anchors: origin, and each point by name (@plot.a).',
   props: z.object({
     f: z.union([plotEntry, z.array(plotEntry)]).optional(),
     /** Draws every function only from this x on. */
@@ -1158,6 +1190,8 @@ const Plot = component({
     height: z.number().positive().default(4.5),
     xStep: z.number().positive().optional(),
     yStep: z.number().positive().optional(),
+    xLog: z.boolean().optional(),
+    yLog: z.boolean().optional(),
     xLabel: z.string().optional(),
     yLabel: z.string().optional(),
     numbers: z.boolean().default(false),
@@ -1165,14 +1199,31 @@ const Plot = component({
     colors: z.array(colorSchema).optional(),
     points: z.record(z.string(), plotPoint).default({}),
     lines: z.array(plotLine).default([]),
+    regions: z.record(z.string(), plotRegion).optional(),
   }),
   render: (p, ctx) => {
+    for (const axis of ["x", "y"] as const) {
+      const log = p[`${axis}Log`] === true;
+      const bad = log ? logRange(p[axis], axis) : null;
+      if (bad !== null) {
+        throw new RenderError(bad, axis);
+      }
+      if (log && p[`${axis}Step`] !== undefined) {
+        ctx.warn(
+          `${axis}Step is ignored on a log axis, whose ticks fall at each power of ten; leave it out`,
+          `${axis}Step`,
+        );
+      }
+    }
+    const space = plotSpace(p);
     const a = axes({
       x: p.x,
       y: p.y,
       width: p.width,
       height: p.height,
       numbers: p.numbers,
+      ...(p.xLog === true ? { xLog: true } : {}),
+      ...(p.yLog === true ? { yLog: true } : {}),
       ...(p.xStep === undefined ? {} : { xStep: p.xStep }),
       ...(p.yStep === undefined ? {} : { yStep: p.yStep }),
       ...(p.xLabel === undefined ? {} : { xLabel: p.xLabel }),
@@ -1192,12 +1243,23 @@ const Plot = component({
         );
       }
     }
+    // Lines are straight as drawn, so on a log axis they are clipped
+    // where the axis is straight, and taken back to data to be placed.
+    const { xs, ys } = space;
+    const axial = (q: readonly number[]): Vec => [xs.to(q[0]!), ys.to(q[1]!)];
+    const back = (q: Vec): Vec => a.map(xs.from(q[0]), ys.from(q[1]));
     const lines = p.lines.flatMap((l, i) => {
-      const seg = clipLine(l.from, l.to, l.extend, p.x, p.y);
+      const seg = clipLine(
+        axial(l.from),
+        axial(l.to),
+        l.extend,
+        space.u,
+        space.v,
+      );
       return seg === null
         ? []
         : [
-            line(a.map(seg[0][0], seg[0][1]), a.map(seg[1][0], seg[1][1]), {
+            line(back(seg[0]), back(seg[1]), {
               key: `line${i}`,
               color: l.color,
               width: l.width,
@@ -1240,35 +1302,49 @@ const Plot = component({
           { key: `point-${name}` },
         ),
       );
+    const dots: Element[] = [];
     const curves = entries.map((c, i) => {
       const from = c.from ?? p.from;
       const to = c.to ?? p.to;
-      return a.plot(fn(c.f, ctx.params), {
+      const color =
+        c.color ??
+        p.colors?.[i] ??
+        (i === 0 ? p.color : ["yellow", "teal", "red", "purple"][i % 4]!);
+      if (!isPlainFormula(c)) {
+        const drawn = drawCurve(c, i, Array.isArray(p.f) ? `f[${i}]` : "f", {
+          space,
+          params: ctx.params,
+          from: p.from,
+          to: p.to,
+          color,
+        });
+        if (drawn.dots !== null) {
+          dots.push(drawn.dots);
+        }
+        return drawn.curve;
+      }
+      return a.plot(fn(c.f!, ctx.params), {
         key: `f${i}`,
         ...(from === undefined ? {} : { from }),
         ...(to === undefined ? {} : { to }),
         ...(c.dash === undefined ? {} : { dash: c.dash }),
-        color:
-          c.color ??
-          p.colors?.[i] ??
-          (i === 0 ? p.color : ["yellow", "teal", "red", "purple"][i % 4]!),
+        ...(c.width === undefined ? {} : { width: c.width }),
+        ...(c.samples === undefined ? {} : { samples: c.samples }),
+        color,
       });
     });
     return [
+      ...(p.regions === undefined ? [] : [drawRegions(p.regions, space, ctx)]),
       a.el,
       ...curves,
+      ...dots,
       group({ key: "lines" }, lines),
       group({ key: "points" }, points),
       ...curveLabels(entries, curves, [a.el, ...points], lines, ctx),
     ];
   },
   anchors: (p) => {
-    const sx = p.width / (p.x[1] - p.x[0]);
-    const sy = p.height / (p.y[1] - p.y[0]);
-    const map = (x: number, y: number): Vec => [
-      (x - p.x[0]) * sx - p.width / 2,
-      (y - p.y[0]) * sy - p.height / 2,
-    ];
+    const { map } = plotSpace(p);
     const ox = p.x[0] <= 0 && 0 <= p.x[1] ? 0 : p.x[0];
     const oy = p.y[0] <= 0 && 0 <= p.y[1] ? 0 : p.y[0];
     const out: Record<string, Vec> = { origin: map(ox, oy) };
@@ -2769,6 +2845,11 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Funnel", Funnel],
   ["Table", Table],
   ["Module", Module],
+  ["Map", MapC],
+  ["Keyboard", Keyboard],
+  ["Staff", Staff],
+  ["PitchClock", PitchClock],
+  ["NumberLine", NumberLine],
 ]);
 
 // Where fold reads them when a caller names no library; see

@@ -18,6 +18,15 @@
  */
 
 import { formatColor, lerpColor, parseColor } from "./color.ts";
+import {
+  NumberError,
+  chebyshevPsi,
+  isPrime,
+  logIntegral,
+  mangoldt,
+  primePi,
+  zeta,
+} from "./numbers.ts";
 
 export type Value =
   | number
@@ -121,6 +130,17 @@ const unary =
   (x) =>
     mapNumeric(x, (n) => f(n), fn);
 
+/** A function of numbers.ts, with its refusals as expression errors. */
+const special =
+  (fn: string, f: (x: number) => number): Fn =>
+  (x) => {
+    try {
+      return mapNumeric(x, f, fn);
+    } catch (err) {
+      throw err instanceof NumberError ? new ExprError(err.message) : err;
+    }
+  };
+
 const FUNCTIONS: Readonly<Record<string, Fn>> = {
   sin: unary("sin", Math.sin),
   cos: unary("cos", Math.cos),
@@ -170,6 +190,25 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
     const aa = num(a, "polar");
     return [rr * Math.cos(aa), rr * Math.sin(aa)];
   },
+  // A complex number is a point [re, im], as a parametric curve takes
+  // one, so zeta([0.5, t]) traces the image of the critical line.
+  zeta: (s) => {
+    if (typeof s === "number") {
+      return zeta([s, 0])[0];
+    }
+    const p = vec(s, "zeta");
+    if (p.length !== 2) {
+      throw new ExprError(
+        `zeta() takes a number, or a complex number as a point [re, im], got ${describe(s)}`,
+      );
+    }
+    return zeta([p[0]!, p[1]!]);
+  },
+  primepi: special("primepi", primePi),
+  psi: special("psi", chebyshevPsi),
+  mangoldt: special("mangoldt", mangoldt),
+  isprime: special("isprime", isPrime),
+  li: unary("li", logIntegral),
   str: (v) => textOf(v),
   fixed: (v, d) => num(v, "fixed").toFixed(num(d, "fixed")),
   // Mixed in Oklab, as a set between two colors blends, so a mix

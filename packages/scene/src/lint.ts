@@ -1331,7 +1331,8 @@ function shows(m: Mark): boolean {
  * shape it does not start inside is someone else's layout, and is not
  * flagged. Nor is text lying on a backdrop's shape, such as a label on
  * the ground: a backdrop is the ground things stand on, not a box that
- * holds them.
+ * holds them. Nor is text over a wash, a faint fill with no edge, such
+ * as a plot's shaded region.
  *
  * How far text runs past is measured at the middle of each side of each
  * letter, which for a rectangle is exactly how far past its edges the
@@ -1351,8 +1352,12 @@ function lintOverflow(
   const pairs = new Set<string>();
   const shapes: number[] = [];
   for (const [i, m] of marks.entries()) {
+    // A faint fill with no edge is a wash over an area, as a plot's
+    // shaded strip is, not a box: numbers and labels lie across it.
+    const wash = m.stroke === null && m.opacity < 0.5;
     if (
       m.opacity > 0.05 &&
+      !wash &&
       m.glyph === undefined &&
       m.path.some((sub) => sub.closed) &&
       (m.fill !== null || m.stroke !== null)

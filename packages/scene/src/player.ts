@@ -80,6 +80,8 @@ import { clockRate, paramValue, splitPart } from "./scene.ts";
 import { elementKeys, elementMarks, marksBox } from "./parts.ts";
 import type { Schedule, ScheduledChange } from "./schedule.ts";
 import type { ToneState } from "./sound.ts";
+import { noteNumber } from "./sound.ts";
+import { canonicalNote, pitchClassName } from "./music.ts";
 import type { Shaper } from "./shape.ts";
 import type { Arrival } from "./tween.ts";
 import type { Holds, PlayMode } from "./timeline.ts";
@@ -621,7 +623,13 @@ export class Player extends Timeline {
           ),
         );
       } else if ("play" in step) {
-        notes.push(...playing(step, s, t, swellAt));
+        notes.push(
+          ...playing(step, s, t, (name, label, q) => {
+            for (const n of notePulses(name, label, targetFrame)) {
+              swellAt(n, q);
+            }
+          }),
+        );
       }
     }
     // Shakes and flashes, after the pulses, so a node can swell and
@@ -823,13 +831,14 @@ export class Player extends Timeline {
 /**
  * The notes of a play step sounding at `t`, by their labels, swelling
  * the nodes each pulses while it sounds: a chord's all at once, a
- * sequence's each over its own note.
+ * sequence's each over its own note. `swell` hears which entry's notes
+ * it swells for, by its label ("C4+E4+G4").
  */
 function playing(
   step: PlayStep,
   s: ScheduledChange,
   t: number,
-  swell: (name: string, q: number) => void,
+  swell: (name: string, label: string, q: number) => void,
 ): string[] {
   let play: ReturnType<typeof playOf>;
   try {
@@ -846,10 +855,51 @@ function playing(
     out.push(...entry.label.split("+"));
     const q = ease(s.cue.ease, (t - item.start) / (item.end - item.start));
     for (const name of play.pulses[i] ?? []) {
-      swell(name, q);
+      swell(name, entry.label, q);
     }
   });
   return out;
+}
+
+/** A key that names a note or a pitch class, as music.ts keys them. */
+const NOTE_KEY = /^[A-G]#?(-?\d)?$/;
+
+/**
+ * What a play step's pulse of a name swells while one entry of its
+ * notes sounds. A whole node that draws notes by name, as a Keyboard's
+ * keys "C4" or a PitchClock's classes "C" are keyed, swells only those
+ * sounding, so a scale lights key after key, and a note it does not
+ * draw swells nothing. Any other node, and a part, swell as named.
+ */
+function notePulses(name: string, label: string, frame: Frame): string[] {
+  const { node, part } = splitPart(name);
+  const info = frame.nodes.get(node);
+  if (
+    part !== undefined ||
+    info === undefined ||
+    !frame.marks.some(
+      (m) => m.node === node && elementKeys(m).some((k) => NOTE_KEY.test(k)),
+    )
+  ) {
+    return [name];
+  }
+  const found: string[] = [];
+  for (const note of label.split("+")) {
+    let midi: number;
+    try {
+      midi = noteNumber(note);
+    } catch {
+      // A frequency or a ratio has no name to find.
+      continue;
+    }
+    const named = [canonicalNote(midi), pitchClassName(midi)].find(
+      (n) => typeof partMarks(node, n, info, frame.marks) !== "string",
+    );
+    if (named !== undefined) {
+      found.push(`${node}.${named}`);
+    }
+  }
+  return found;
 }
 
 function safeApply(scene: Scene, step: ChangeStep, library: Library): Scene {
