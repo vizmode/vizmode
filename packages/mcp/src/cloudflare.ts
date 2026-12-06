@@ -20,6 +20,14 @@ export interface Env {
   readonly SIGNIN_LIMIT: RateLimit;
   /** This Worker's origin: the resource tokens are for, MCP at its root. */
   readonly VIZMODE_ORIGIN: string;
+  /**
+   * The web app's origin, vizmode.ai, where people see their stories:
+   * every viewer, share and export link points there, and this host
+   * sends the viewer's old paths there. In local development, until
+   * the app serves the viewer, it is VIZMODE_ORIGIN, and this Worker
+   * serves the viewer itself (service.ts).
+   */
+  readonly VIZMODE_APP_ORIGIN: string;
   /** vizmode-auth's issuer, where a viewer's browser signs in. */
   readonly VIZMODE_ISSUER: string;
   /** One per explainer: its record, viewers and narration. */

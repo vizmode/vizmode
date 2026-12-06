@@ -177,13 +177,17 @@ export function resourceMetadataUrl(origin: string): string {
 /**
  * Paths on vizmode-mcp's host that its Worker must answer before the
  * static assets are looked in, each matched as a request would be:
- * MCP's endpoint (also the viewer's root), the resource's metadata,
- * and the old endpoint, which redirects to the new one.
+ * MCP's endpoint (where a browser is sent on to the app), the
+ * resource's metadata, the old endpoint, which redirects to the new
+ * one, and the viewer's old paths, which redirect to the app.
  */
 export const MCP_WORKER_PATHS = [
   "/",
   "/.well-known/oauth-protected-resource",
   "/mcp",
+  "/s/x",
+  "/api/sessions/x",
+  "/auth/callback",
 ];
 
 /**
@@ -310,6 +314,16 @@ export function problems(
   if (mcpOrigin === undefined) {
     out.push("vizmode-mcp: VIZMODE_ORIGIN must be an https origin");
   }
+  // The viewer lives on the web app in production; only local
+  // development serves it from vizmode-mcp's own origin.
+  const appOrigin = httpsOrigin(varOf(m, "VIZMODE_APP_ORIGIN"));
+  if (appOrigin === undefined) {
+    out.push("vizmode-mcp: VIZMODE_APP_ORIGIN must be an https origin");
+  } else if (appOrigin.origin === mcpOrigin?.origin) {
+    out.push(
+      "vizmode-mcp: VIZMODE_APP_ORIGIN must be the web app's, not VIZMODE_ORIGIN",
+    );
+  }
   if (varOf(a, "VIZMODE_MCP_ORIGIN") !== varOf(m, "VIZMODE_ORIGIN")) {
     out.push(
       "vizmode-auth's VIZMODE_MCP_ORIGIN and vizmode-mcp's VIZMODE_ORIGIN differ",
@@ -369,8 +383,8 @@ export function problems(
     );
   }
   // MCP is served at the root of vizmode-mcp's origin, where static
-  // assets must never answer first, nor at the metadata or the old
-  // endpoint's redirect.
+  // assets must never answer first, nor at the metadata or at the old
+  // paths' redirects.
   for (const path of MCP_WORKER_PATHS) {
     if (!runsWorkerFirst(m, path)) {
       out.push(

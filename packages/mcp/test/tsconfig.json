@@ -6,6 +6,7 @@
     "../../scene/src/**/*.d.ts",
     "../../viewer/src/subset-font.d.ts"
   ],
+  "exclude": ["fixtures"],
   "compilerOptions": {
     "lib": ["esnext", "dom"],
     "types": ["node"]

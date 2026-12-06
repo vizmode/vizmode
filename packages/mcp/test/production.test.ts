@@ -62,6 +62,19 @@ void suite("production config", () => {
     );
   });
 
+  void test("sends viewers to the web app, never to vizmode-mcp's own origin", () => {
+    const own = configs();
+    const vars = own["vizmode-mcp"]!.production.vars as Record<string, string>;
+    assert.equal(vars["VIZMODE_APP_ORIGIN"], "https://vizmode.ai");
+    vars["VIZMODE_APP_ORIGIN"] = vars["VIZMODE_ORIGIN"]!;
+    assert.ok(problems(own).some((p) => p.includes("the web app's")));
+    const http = configs();
+    (http["vizmode-mcp"]!.production.vars as Record<string, string>)[
+      "VIZMODE_APP_ORIGIN"
+    ] = "http://localhost:8787";
+    assert.ok(problems(http).some((p) => p.includes("VIZMODE_APP_ORIGIN")));
+  });
+
   void test("refuses an issuer or origin that is not https, or that the Workers disagree on", () => {
     const http = configs();
     (http["vizmode-auth"]!.production.vars as Record<string, string>)[
@@ -131,8 +144,8 @@ void suite("production config", () => {
     );
   });
 
-  void test("refuses assets that would answer the endpoint, its metadata or the old /mcp", () => {
-    for (const path of ["/", "/.well-known/*", "/mcp"]) {
+  void test("refuses assets that would answer the endpoint, its metadata or the old paths", () => {
+    for (const path of ["/", "/.well-known/*", "/mcp", "/s/*", "/api/*"]) {
       const all = configs();
       const assets = all["vizmode-mcp"]!.production.assets!;
       assets.run_worker_first = (assets.run_worker_first as string[]).filter(
