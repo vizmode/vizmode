@@ -9,6 +9,7 @@
  * known, and never before.
  */
 
+import type { Library } from "./component.ts";
 import type {
   OrbitDef,
   DragDef,
@@ -20,6 +21,7 @@ import type {
   SceneNode,
 } from "./scene.ts";
 import { suggest } from "./evaluate.ts";
+import { STANDARD_COMPONENTS } from "./std.ts";
 import {
   ID_PATTERN,
   clockRefusal,
@@ -86,6 +88,13 @@ export interface SetStep extends Timing {
   readonly fixed?: boolean;
   /** Declares the node it is drawn inside, or with null, none. */
   readonly within?: string | null;
+  /**
+   * How the node travels to its new place: "arc" hops over, and a list
+   * of names takes it along them in order, connectors and arrows along
+   * their shafts, other nodes and parts through their centers. Straight
+   * across by default.
+   */
+  readonly via?: "arc" | readonly string[];
 }
 
 export interface RemoveStep extends Timing {
@@ -121,11 +130,15 @@ export interface PulseStep extends Timing {
 
 /**
  * Sends a packet along connectors or arrows, in order: a request walking
- * through a diagram. Changes nothing.
+ * through a diagram. A name may be any other node, or a part of one,
+ * which the packet passes through, so it can travel between parts with
+ * no arrows drawn. Changes nothing.
  */
 export interface FlowStep extends Timing {
   readonly flow: string | readonly string[];
   readonly color?: string;
+  /** A node whose drawing travels in place of the packet. */
+  readonly shape?: string;
 }
 
 export type ChangeStep =
@@ -297,16 +310,36 @@ function asList<T>(v: T | readonly T[]): readonly T[] {
 /**
  * Applies a beat's opening:
  * a new scene keeps only carried nodes and the params.
+ * Carrying a layout carries the nodes it arranges, and theirs in turn,
+ * since a Row without its items has nothing to lay out. `library` says
+ * which components are layouts.
  */
 export function openScene(
   prev: Scene,
   opening: SceneOpening | undefined,
   issues: BeatIssue[],
+  library: Library = STANDARD_COMPONENTS,
 ): Scene {
   if (opening === undefined) {
     return prev;
   }
   const carried: SceneNode[] = [];
+  const seen = new Set<string>();
+  const carry = (node: SceneNode): void => {
+    if (seen.has(node.id)) {
+      return;
+    }
+    seen.add(node.id);
+    carried.push(node);
+    const prop = library.get(node.use)?.arranges;
+    const items = prop === undefined ? undefined : node.props?.[prop];
+    for (const item of Array.isArray(items) ? items : []) {
+      const found = prev.nodes.find((n) => n.id === item);
+      if (found !== undefined) {
+        carry(found);
+      }
+    }
+  };
   for (const id of opening.carry ?? []) {
     const node = prev.nodes.find((n) => n.id === id);
     if (node === undefined) {
@@ -314,7 +347,7 @@ export function openScene(
         message: `scene: carry names "${id}", which is not in the scene being left`,
       });
     } else {
-      carried.push(node);
+      carry(node);
     }
   }
   // A carried node keeps its placement only if what it is placed against crossed too.
@@ -340,9 +373,13 @@ function withoutPlace(n: SceneNode): SceneNode {
  * issues naming the step; the step is skipped and folding goes on, so
  * one pass reports every problem.
  */
-export function foldBeat(prev: Scene, beat: Beat): Folded {
+export function foldBeat(
+  prev: Scene,
+  beat: Beat,
+  library: Library = STANDARD_COMPONENTS,
+): Folded {
   const issues: BeatIssue[] = [];
-  let scene = openScene(prev, beat.scene, issues);
+  let scene = openScene(prev, beat.scene, issues, library);
   if (beat.params !== undefined) {
     const params: Record<string, ParamDef> = { ...scene.params };
     for (const [name, def] of Object.entries(beat.params)) {
@@ -467,6 +504,9 @@ export function applyChange(
         throw new BeatError(`there is no node "${id}"${addHint(scene, id)}`);
       }
     }
+    if (step.via !== undefined) {
+      checkVia(step, ids);
+    }
     const nodes = scene.nodes.map((n) =>
       targets.includes(n.id) ? setNode(n, step) : n,
     );
@@ -553,12 +593,62 @@ export function applyChange(
   }
   if ("flow" in step) {
     const list = asList(step.flow);
-    known(list, "send a flow along", false);
+    known(list, "send a flow along", true);
+    if (step.shape !== undefined) {
+      if (!ids.has(step.shape)) {
+        throw new BeatError(
+          `flow carries "shape" "${step.shape}", but there is no such node${suggest(step.shape, [...ids])}; add the node whose drawing should travel, then name it`,
+        );
+      }
+      if (list.some((name) => splitPart(name).node === step.shape)) {
+        throw new BeatError(
+          `flow carries "${step.shape}" along a route that names it; the shape is what travels, so name only where it goes`,
+        );
+      }
+    }
     return { scene, nodes: [] };
   }
   throw new BeatError(
     `is not a step this format knows; use say, add, set, remove, animate, camera, focus, pulse or flow`,
   );
+}
+
+/**
+ * A travel path says how a node gets to a new place, so it goes with
+ * one: "arc", or names of nodes and parts that are in the scene.
+ */
+function checkVia(step: SetStep, ids: ReadonlySet<string>): void {
+  const via = step.via;
+  if (step.place === undefined || step.place === null) {
+    throw new BeatError(
+      `"via" says how the node travels to a new place, so it needs "place" in the same step: {"set": "marker", "place": {"beside": "step3", "side": "above"}, "via": "arc"}`,
+    );
+  }
+  if (via === "arc") {
+    return;
+  }
+  if (
+    !Array.isArray(via) ||
+    via.length === 0 ||
+    via.some((v) => typeof v !== "string")
+  ) {
+    throw new BeatError(
+      `"via" is "arc", to hop over, or a list of what to travel along: connectors and arrows by id, other nodes or parts ("golgi.trans") to pass through`,
+    );
+  }
+  for (const name of via as readonly string[]) {
+    const { node } = splitPart(name);
+    if (!ids.has(node)) {
+      throw new BeatError(
+        `"via" names "${name}", but there is no node "${node}"${suggest(node, [...ids])}`,
+      );
+    }
+    if (asList(step.set).includes(node)) {
+      throw new BeatError(
+        `"via" names "${name}", which is the node travelling; name only what it passes along`,
+      );
+    }
+  }
 }
 
 function setNode(n: SceneNode, step: SetStep): SceneNode {
@@ -781,10 +871,14 @@ function findAmong(
 }
 
 /** Folds a whole log of beats from an empty scene. */
-export function foldBeats(beats: readonly Beat[], from: Scene): Scene {
+export function foldBeats(
+  beats: readonly Beat[],
+  from: Scene,
+  library: Library = STANDARD_COMPONENTS,
+): Scene {
   let scene = from;
   for (const beat of beats) {
-    scene = foldBeat(scene, beat).end;
+    scene = foldBeat(scene, beat, library).end;
   }
   return scene;
 }

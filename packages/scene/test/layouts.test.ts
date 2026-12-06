@@ -1,0 +1,746 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { testShaper } from "./fixtures.ts";
+import type { Beat, Step } from "../src/beat.ts";
+import { foldBeat } from "../src/beat.ts";
+import { evaluateScene } from "../src/evaluate.ts";
+import type { Box, Vec } from "../src/geometry.ts";
+import { transformBox } from "../src/geometry.ts";
+import type { Frame, Mark } from "../src/mark.ts";
+import { formatIssue } from "../src/mark.ts";
+import { pathBounds } from "../src/path.ts";
+import { Player } from "../src/player.ts";
+import type { Scene, SceneNode } from "../src/scene.ts";
+import { EMPTY_SCENE } from "../src/scene.ts";
+import { STANDARD_COMPONENTS } from "../src/std.ts";
+
+const shaper = await testShaper();
+
+function scene(nodes: SceneNode[], extra: Partial<Scene> = {}): Scene {
+  return { name: "test", nodes, params: {}, camera: {}, ...extra };
+}
+
+function run(s: Scene): Frame {
+  return evaluateScene(s, STANDARD_COMPONENTS, shaper);
+}
+
+function errors(f: Frame): string[] {
+  return f.issues.filter((i) => i.severity === "error").map(formatIssue);
+}
+
+function warnings(f: Frame): string[] {
+  return f.issues.filter((i) => i.severity === "warning").map(formatIssue);
+}
+
+function near(actual: number, expected: number, tolerance = 1e-6): void {
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `expected ${expected}, got ${actual}`,
+  );
+}
+
+function center(b: Box): Vec {
+  return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+}
+
+function boxOf(f: Frame, id: string): Box {
+  const b = f.nodes.get(id)?.box;
+  assert.ok(b !== undefined, `no node ${id}`);
+  return b;
+}
+
+/** Where a node's marks are drawn, rather than its layout box. */
+function drawnBox(marks: readonly Mark[], node: string): Box {
+  const bs = marks
+    .filter((m) => m.node === node)
+    .map((m) => transformBox(m.matrix, pathBounds(m.path)));
+  assert.ok(bs.length > 0, `nothing drawn for ${node}`);
+  return {
+    x0: Math.min(...bs.map((b) => b.x0)),
+    y0: Math.min(...bs.map((b) => b.y0)),
+    x1: Math.max(...bs.map((b) => b.x1)),
+    y1: Math.max(...bs.map((b) => b.y1)),
+  };
+}
+
+function box(id: string, w = 2, h = 1): SceneNode {
+  return { id, use: "Box", props: { label: id, width: w, height: h } };
+}
+
+function contains(outer: Box, inner: Box, margin = 0): boolean {
+  return (
+    inner.x0 >= outer.x0 + margin - 1e-9 &&
+    inner.x1 <= outer.x1 - margin + 1e-9 &&
+    inner.y0 >= outer.y0 + margin - 1e-9 &&
+    inner.y1 <= outer.y1 - margin + 1e-9
+  );
+}
+
+void suite("Group", () => {
+  void test("frames its items with padding, its title in the corner above them", () => {
+    const f = run(
+      scene([
+        box("a"),
+        box("b"),
+        {
+          id: "g",
+          use: "Group",
+          props: { items: ["a", "b"], title: "pair", gap: 0.5, pad: 0.4 },
+          place: { center: [0, 0] },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const g = boxOf(f, "g");
+    const a = boxOf(f, "a");
+    const b = boxOf(f, "b");
+    near(b.x0 - a.x1, 0.5);
+    near(a.x0 - g.x0, 0.4);
+    near(g.x1 - b.x1, 0.4);
+    near(a.y0 - g.y0, 0.4);
+    // The title takes a band across the top, so the items sit lower.
+    const title = drawnBox(
+      f.marks.filter((m) => m.key.startsWith("g/title")),
+      "g",
+    );
+    assert.ok(title.y0 > a.y1, "the title sits above the items");
+    near(title.x0, g.x0 + 0.4, 0.05);
+    // The frame is drawn around exactly the Group's box.
+    const frame = f.marks.find((m) => m.key === "g/frame")!;
+    const fb = transformBox(frame.matrix, pathBounds(frame.path));
+    near(fb.x0, g.x0, 1e-6);
+    near(fb.y1, g.y1, 1e-6);
+  });
+
+  void test("nests: a Group holds a Grid and another Group, and sits in a Column", () => {
+    const f = run(
+      scene([
+        box("s1"),
+        box("s2"),
+        box("s3"),
+        box("s4"),
+        {
+          id: "grid",
+          use: "Grid",
+          props: { items: ["s1", "s2", "s3", "s4"], columns: 2 },
+        },
+        { id: "core", use: "Group", props: { items: ["grid"], title: "core" } },
+        box("d1", 1.5),
+        { id: "drv", use: "Group", props: { items: ["d1"], title: "drivers" } },
+        {
+          id: "kernel",
+          use: "Group",
+          props: { items: ["core", "drv"], title: "kernel" },
+        },
+        box("apps", 6),
+        {
+          id: "stack",
+          use: "Column",
+          props: { items: ["apps", "kernel"], gap: 0.5 },
+          place: { at: "top", margin: 0.3 },
+        },
+        { id: "c", use: "Connector", props: { from: "apps", to: "kernel" } },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const kernel = boxOf(f, "kernel");
+    assert.ok(contains(kernel, boxOf(f, "core"), 0.3));
+    assert.ok(contains(kernel, boxOf(f, "drv"), 0.3));
+    assert.ok(contains(boxOf(f, "core"), boxOf(f, "grid"), 0.3));
+    for (const id of ["s1", "s2", "s3", "s4"]) {
+      assert.ok(contains(boxOf(f, "core"), boxOf(f, id), 0.3), id);
+    }
+    near(boxOf(f, "apps").y0 - kernel.y1, 0.5);
+    // A Connector reaches the Group's frame.
+    near(f.nodes.get("c")!.anchors.to![1], kernel.y1, 1e-6);
+  });
+
+  void test("draws behind the nodes it holds, though added after them", () => {
+    const f = run(
+      scene([
+        box("a"),
+        { id: "g", use: "Group", props: { items: ["a"], title: "t" } },
+        { id: "outer", use: "Group", props: { items: ["g"] } },
+      ]),
+    );
+    const first = (id: string) => f.marks.findIndex((m) => m.node === id);
+    assert.ok(first("outer") < first("g"), "the outer frame first");
+    assert.ok(first("g") < first("a"), "then the inner frame, then its item");
+  });
+
+  void test("a focus on a Group lights everything inside it, however deep", () => {
+    const f = run(
+      scene(
+        [
+          box("a"),
+          { id: "row", use: "Row", props: { items: ["a"] } },
+          { id: "g", use: "Group", props: { items: ["row"] } },
+          { ...box("b"), place: { at: "top" } },
+        ],
+        { focus: ["g"] },
+      ),
+    );
+    const lit = (id: string) =>
+      Math.max(...f.marks.filter((m) => m.node === id).map((m) => m.opacity));
+    assert.equal(lit("a"), 1);
+    assert.ok(lit("b") < 0.3);
+  });
+});
+
+void suite("Cycle, Quadrant and Staircase", () => {
+  void test("a Cycle sets its items evenly round a ring and closes the loop with arrows", () => {
+    const ids = ["a", "b", "c", "d"];
+    const f = run(
+      scene([
+        ...ids.map((id) => box(id, 2.4, 0.9)),
+        {
+          id: "loop",
+          use: "Cycle",
+          props: { items: ids },
+          place: { center: [0, 0] },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const [a, b, c, d] = ids.map((id) => center(boxOf(f, id)));
+    // The first at the top, then clockwise: right, bottom, left.
+    assert.ok(a![1] > b![1] && b![0] > d![0] && c![1] < b![1]);
+    near(a![0], c![0], 1e-6);
+    near(b![1], d![1], 1e-6);
+    // One arrow per neighbor, the last back to the first, none touching a box.
+    const arcs = ["arc1", "arc2", "arc3", "arc4"];
+    for (const arc of arcs) {
+      const shaft = f.marks.find((m) => m.key === `loop/${arc}/shaft`);
+      assert.ok(shaft !== undefined, `${arc} is drawn`);
+      const sb = transformBox(shaft.matrix, pathBounds(shaft.path));
+      for (const id of ids) {
+        const bb = boxOf(f, id);
+        const overlaps =
+          sb.x0 < bb.x0 + 0.05 &&
+          sb.x1 > bb.x1 - 0.05 &&
+          sb.y0 < bb.y0 + 0.05 &&
+          sb.y1 > bb.y1 - 0.05;
+        assert.ok(!overlaps, `${arc} runs through ${id}`);
+      }
+    }
+    const off = run(
+      scene([
+        ...ids.map((id) => box(id)),
+        { id: "loop", use: "Cycle", props: { items: ids, arrows: false } },
+      ]),
+    );
+    assert.ok(!off.marks.some((m) => m.node === "loop"));
+  });
+
+  void test("a Quadrant fills equal cells in reading order and labels its axes", () => {
+    const f = run(
+      scene([
+        box("tl", 3, 1),
+        box("tr", 2, 1.4),
+        box("bl"),
+        box("br"),
+        {
+          id: "q",
+          use: "Quadrant",
+          props: {
+            items: ["tl", "tr", "bl", "br"],
+            x: "warmth",
+            y: "firmness",
+          },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const [tl, tr, bl, br] = ["tl", "tr", "bl", "br"].map((id) =>
+      center(boxOf(f, id)),
+    );
+    near(tl![1], tr![1]);
+    near(bl![1], br![1]);
+    near(tl![0], bl![0]);
+    assert.ok(tl![1] > bl![1] && tr![0] > tl![0]);
+    // Cells are as large as the largest item, so columns are 3 apart plus the gap.
+    near(tr![0] - tl![0], 3 + 0.3);
+    assert.ok(f.marks.some((m) => m.key.startsWith("q/xLabel/")));
+    assert.ok(f.marks.some((m) => m.key.startsWith("q/yLabel/")));
+    const xAxis = f.marks.find((m) => m.key === "q/xAxis/shaft")!;
+    const ab = transformBox(xAxis.matrix, pathBounds(xAxis.path));
+    assert.ok(ab.y1 < boxOf(f, "bl").y0, "the x axis runs below the cells");
+    const five = run(
+      scene([
+        ...["a", "b", "c", "d", "e"].map((id) => box(id)),
+        {
+          id: "q",
+          use: "Quadrant",
+          props: { items: ["a", "b", "c", "d", "e"] },
+        },
+      ]),
+    );
+    assert.match(errors(five).join("\n"), /Quadrant: prop "items"/);
+  });
+
+  void test("a Staircase stands each item a rise above the last, on drawn steps", () => {
+    const ids = ["s1", "s2", "s3"];
+    const f = run(
+      scene([
+        ...ids.map((id) => ({ id, use: "Text", props: { text: id } })),
+        { id: "st", use: "Staircase", props: { items: ids, rise: 0.8 } },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const [a, b, c] = ids.map((id) => boxOf(f, id));
+    near(b!.y0 - a!.y0, 0.8);
+    near(c!.y0 - b!.y0, 0.8);
+    assert.ok(b!.x0 > a!.x1 && c!.x0 > b!.x1, "steps run left to right");
+    const steps = drawnBox(f.marks, "st");
+    assert.ok(steps.y0 < a!.y0 && steps.x0 <= a!.x0, "the steps lie under");
+  });
+});
+
+void suite("Bands", () => {
+  const stack: SceneNode[] = [
+    box("apps", 6),
+    box("libc", 6),
+    box("kernel", 6),
+    box("hw", 6),
+    {
+      id: "col",
+      use: "Column",
+      props: { items: ["apps", "libc", "kernel", "hw"], gap: 0.4 },
+      place: { at: "center" },
+    },
+  ];
+
+  void test("spans the frame, meets its neighbor halfway, and draws first", () => {
+    const f = run(
+      scene([
+        ...stack,
+        {
+          id: "layers",
+          use: "Bands",
+          props: {
+            bands: [
+              { label: "user space", items: ["apps", "libc"], name: "user" },
+              {
+                label: "kernel space",
+                items: ["kernel"],
+                name: "kernel",
+                line: "privilege boundary",
+              },
+              { label: "hardware", items: ["hw"] },
+            ],
+          },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f), []);
+    const info = f.nodes.get("layers")!;
+    const user = info.parts.user!;
+    const kernel = info.parts.kernel!;
+    near(user.x0, -8);
+    near(user.x1, 8);
+    near(user.y0, kernel.y1);
+    near(user.y0, (boxOf(f, "libc").y0 + boxOf(f, "kernel").y1) / 2);
+    assert.ok(info.parts.band3 !== undefined, "an unnamed band is band3");
+    assert.equal(f.marks[0]!.node, "layers", "it draws behind everything");
+    assert.ok(f.marks.some((m) => m.key === "layers/kernel/line"));
+  });
+
+  void test("warns when a band's nodes reach below the next band's", () => {
+    const f = run(
+      scene([
+        ...stack,
+        {
+          id: "layers",
+          use: "Bands",
+          props: {
+            bands: [
+              { label: "low", items: ["hw"] },
+              { label: "high", items: ["apps"] },
+            ],
+          },
+        },
+      ]),
+    );
+    assert.match(
+      warnings(f).join("\n"),
+      /band "low" reaches down to .*, below the top of "high".*list bands top to bottom/,
+    );
+  });
+});
+
+void suite("Connector routes around a side", () => {
+  const row: SceneNode[] = [
+    box("a"),
+    box("mid", 2, 1.6),
+    box("b"),
+    {
+      id: "row",
+      use: "Row",
+      props: { items: ["a", "mid", "b"], gap: 0.6 },
+      place: { center: [0, 0] },
+    },
+  ];
+
+  void test("below runs under both ends and anything listed in around", () => {
+    const route = (extra: object) => {
+      const f = run(
+        scene([
+          ...row,
+          {
+            id: "c",
+            use: "Connector",
+            props: {
+              from: "a",
+              to: "b",
+              route: "below",
+              label: "back",
+              ...extra,
+            },
+          },
+        ]),
+      );
+      assert.deepEqual(errors(f), []);
+      return f;
+    };
+    const f = route({});
+    const shaft = f.marks.find((m) => m.key === "c/arrow/shaft")!;
+    const sb = transformBox(shaft.matrix, pathBounds(shaft.path));
+    near(sb.y0, boxOf(f, "a").y0 - 0.45, 1e-6);
+    near(f.nodes.get("c")!.anchors.from![0], center(boxOf(f, "a"))[0]);
+    const label = drawnBox(
+      f.marks.filter((m) => m.key.startsWith("c/label")),
+      "c",
+    );
+    assert.ok(label.y1 < sb.y0, "the label sits outside the run");
+    const around = route({ around: ["row"] });
+    const ab = transformBox(
+      around.marks.find((m) => m.key === "c/arrow/shaft")!.matrix,
+      pathBounds(around.marks.find((m) => m.key === "c/arrow/shaft")!.path),
+    );
+    near(ab.y0, boxOf(around, "row").y0 - 0.45, 1e-6);
+  });
+
+  void test("warns when one end lies on the side it would leave through", () => {
+    const f = run(
+      scene([
+        { ...box("top"), place: { center: [0, 2] } },
+        { ...box("bottom"), place: { center: [0, -1] } },
+        {
+          id: "c",
+          use: "Connector",
+          props: { from: "top", to: "bottom", route: "below" },
+        },
+        {
+          id: "d",
+          use: "Connector",
+          props: { from: "top", to: "bottom", around: ["top"] },
+        },
+      ]),
+    );
+    const text = warnings(f).join("\n");
+    assert.match(
+      text,
+      /node "c": prop "route": route "below" leaves one end through the other, which lies below it; route "left" or "right" instead/,
+    );
+    assert.match(
+      text,
+      /node "d": prop "around": "around" lists nodes for a route to go around, but route "auto" goes straight/,
+    );
+  });
+});
+
+void suite("carrying layouts into a new scene", () => {
+  void test("carrying a layout carries its items, and theirs", () => {
+    const prev: Scene = {
+      ...EMPTY_SCENE,
+      nodes: [
+        box("a"),
+        box("b"),
+        box("x"),
+        { id: "grid", use: "Grid", props: { items: ["a", "b"], columns: 2 } },
+        { id: "g", use: "Group", props: { items: ["grid"], title: "t" } },
+      ],
+    };
+    const folded = foldBeat(prev, {
+      scene: { name: "next", carry: ["g"] },
+      script: [{ say: "On." }],
+    });
+    assert.deepEqual(folded.issues, []);
+    assert.deepEqual(
+      folded.start.nodes.map((n) => n.id),
+      ["g", "grid", "a", "b"],
+    );
+    assert.deepEqual(errors(run(folded.start)), []);
+  });
+});
+
+void suite("moving nodes", () => {
+  function play(steps: Step[], start: Beat["script"]): Player {
+    const p = new Player(shaper);
+    p.push({ id: "b1", library: STANDARD_COMPONENTS, beat: { script: start } });
+    p.push({ id: "b2", library: STANDARD_COMPONENTS, beat: { script: steps } });
+    return p;
+  }
+
+  const stairs: Beat["script"] = [
+    ...["s1", "s2", "s3"].map((id): Step => ({
+      add: { id, use: "Text", props: { text: id } },
+    })),
+    {
+      add: { id: "st", use: "Staircase", props: { items: ["s1", "s2", "s3"] } },
+    },
+    {
+      add: {
+        id: "her",
+        use: "Dot",
+        props: { r: 0.15 },
+        place: { beside: "s1", side: "above" },
+      },
+    },
+  ];
+
+  void test("a marker set to a new place hops there by an arc, and rests", () => {
+    const p = play(
+      [
+        { say: "She climbs one step, then another." },
+        {
+          set: "her",
+          place: { beside: "s2", side: "above" },
+          via: "arc",
+          at: "climbs",
+          over: "step",
+        },
+        { set: "her", place: { beside: "s3", side: "above" }, at: "another" },
+      ],
+      stairs,
+    );
+    const [hop, slide] = p.schedule(1).changes;
+    const at = (t: number) =>
+      center(p.frame(1, t, "alone").nodes.get("her")!.box);
+    const from = at(hop!.start);
+    const to = at(hop!.end);
+    const mid = at((hop!.start + hop!.end) / 2);
+    // Halfway, it is above the straight line between, on the upper side.
+    const line = (from[1] + to[1]) / 2;
+    assert.ok(mid[1] > line + 0.2, `hops over (${mid[1]} vs ${line})`);
+    // It rests on the step until the next change moves it on.
+    assert.deepEqual(at((hop!.end + slide!.start) / 2), to);
+    // Without via, it moves straight across.
+    const s0 = at(slide!.start);
+    const s1 = at(slide!.end);
+    const sm = at((slide!.start + slide!.end) / 2);
+    near(sm[1], (s0[1] + s1[1]) / 2, 0.05);
+  });
+
+  void test("via a connector, the node follows its shaft", () => {
+    const p = play(
+      [
+        { say: "The token goes down and around." },
+        {
+          set: "tok",
+          place: { beside: "b", side: "above" },
+          via: ["c"],
+          at: "token",
+          over: "around",
+        },
+      ],
+      [
+        { add: { ...box("a"), place: { center: [-4, 0] } } },
+        { add: { ...box("b"), place: { center: [4, 0] } } },
+        {
+          add: {
+            id: "c",
+            use: "Connector",
+            props: { from: "a", to: "b", route: "below" },
+          },
+        },
+        {
+          add: {
+            id: "tok",
+            use: "Dot",
+            props: {},
+            place: { beside: "a", side: "above" },
+          },
+        },
+      ],
+    );
+    const move = p.schedule(1).changes[0]!;
+    const mid = center(
+      p.frame(1, (move.start + move.end) / 2, "alone").nodes.get("tok")!.box,
+    );
+    assert.ok(
+      mid[1] < -0.9,
+      `it dips under the boxes with the connector (${mid[1]})`,
+    );
+  });
+
+  void test("a node moved into another layout flies while both layouts reflow", () => {
+    const p = play(
+      [
+        { say: "The module moves into the kernel." },
+        {
+          set: "shelf",
+          props: { items: ["m2"] },
+          at: "module",
+          over: "kernel",
+        },
+        {
+          set: "kern",
+          props: { items: ["k1", "m1"] },
+          at: "module",
+          over: "kernel",
+        },
+      ],
+      [
+        ...["k1", "m1", "m2"].map((id): Step => ({ add: box(id) })),
+        {
+          add: {
+            id: "kern",
+            use: "Group",
+            props: { items: ["k1"], title: "kernel" },
+            place: { center: [-4, 0] },
+          },
+        },
+        {
+          add: {
+            id: "shelf",
+            use: "Column",
+            props: { items: ["m1", "m2"] },
+            place: { center: [4, 0] },
+          },
+        },
+      ],
+    );
+    const change = p.schedule(1).changes[0]!;
+    const frame = (u: number) =>
+      p.frame(1, change.start + u * (change.end - change.start), "alone");
+    const before = frame(0);
+    const mid = frame(0.5);
+    const after = p.end(1);
+    const x = (f: Frame | typeof before, id: string) =>
+      center(f.nodes.get(id)!.box)[0];
+    const y = (f: Frame | typeof before, id: string) =>
+      center(f.nodes.get(id)!.box)[1];
+    // The node travels between where it was and where it goes.
+    assert.ok(
+      x(mid, "m1") < x(before, "m1") - 1 && x(mid, "m1") > x(after, "m1") + 1,
+    );
+    // The column it left closes up over the same span, not at once.
+    const y0 = y(before, "m2");
+    const y1 = y(after, "m2");
+    assert.ok(Math.abs(y0 - y1) > 0.5, "m2 has somewhere to go");
+    assert.ok(
+      Math.abs(y(mid, "m2") - (y0 + y1) / 2) < Math.abs(y0 - y1) * 0.3,
+      `m2 is on its way (${y0} → ${y(mid, "m2")} → ${y1})`,
+    );
+    // The Group it joins grows over the span too.
+    const w = (f: Frame | typeof before) => {
+      const b = f.nodes.get("kern")!.box;
+      return b.x1 - b.x0;
+    };
+    assert.ok(w(before) < w(mid) && w(mid) < w(after));
+  });
+
+  void test("via names nodes in the scene, and needs a place", () => {
+    const fold = (step: object) =>
+      foldBeat({ ...EMPTY_SCENE, nodes: [box("a"), box("b")] }, {
+        script: [{ say: "Go." }, step],
+      } as Beat).issues.map((i) => i.message);
+    assert.deepEqual(
+      fold({ set: "a", place: { beside: "b" }, via: "arc" }),
+      [],
+    );
+    assert.match(
+      fold({ set: "a", via: "arc" }).join(),
+      /"via" says how the node travels to a new place, so it needs "place"/,
+    );
+    assert.match(
+      fold({ set: "a", place: { beside: "b" }, via: ["bb.top"] }).join(),
+      /"via" names "bb.top", but there is no node "bb"/,
+    );
+    assert.match(
+      fold({ set: "a", place: { beside: "b" }, via: ["a"] }).join(),
+      /which is the node travelling/,
+    );
+  });
+});
+
+void suite("flows through points and carrying shapes", () => {
+  function flowing(step: Step): { p: Player; at: (u: number) => Frame } {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          { add: { ...box("a"), place: { center: [-4, 2] } } },
+          { add: { ...box("b"), place: { center: [0, -2] } } },
+          { add: { ...box("c"), place: { center: [4, 2] } } },
+          {
+            add: {
+              id: "ves",
+              use: "Dot",
+              props: { r: 0.2, color: "gold" },
+              place: { center: [-6, -3] },
+            },
+          },
+          { say: "Cargo goes from a by b to c." },
+          step,
+        ],
+      },
+    });
+    const change = p.schedule(0).changes.at(-1)!;
+    return {
+      p,
+      at: (u) =>
+        p.frame(0, change.start + u * (change.end - change.start), "alone"),
+    };
+  }
+
+  void test("a packet passes through nodes with no arrow between them", () => {
+    const { at } = flowing({ flow: ["a", "b", "c"], at: "goes", over: "c" });
+    const packet = (u: number) =>
+      center(
+        drawnBox(
+          at(u).marks.filter((m) => m.key.endsWith("/core")),
+          "a",
+        ),
+      );
+    const mid = packet(0.5);
+    near(mid[0], 0, 0.3);
+    near(mid[1], -2, 0.3);
+    assert.ok(packet(0.1)[0] < -2.5 && packet(0.9)[0] > 2.5);
+  });
+
+  void test("a flow with a shape carries a copy of the node, which stays put", () => {
+    const { at } = flowing({
+      flow: ["a", "b", "c"],
+      shape: "ves",
+      at: "goes",
+      over: "c",
+    });
+    const f = at(0.5);
+    const copy = f.marks.filter((m) => m.key.startsWith("a/flow5/ves/"));
+    assert.ok(copy.length > 0, "the shape travels");
+    near(center(drawnBox(copy, "a"))[0], 0, 0.3);
+    assert.ok(!f.marks.some((m) => m.key.endsWith("/core")), "and no dot");
+    near(center(f.nodes.get("ves")!.box)[0], -6, 1e-6);
+  });
+
+  void test("a flow names nodes and parts that exist, and a shape off its route", () => {
+    const fold = (step: object) =>
+      foldBeat({ ...EMPTY_SCENE, nodes: [box("a"), box("b")] }, {
+        script: [{ say: "Go." }, step],
+      } as Beat).issues.map((i) => i.message);
+    assert.deepEqual(fold({ flow: ["a.label", "b"] }), []);
+    assert.match(
+      fold({ flow: ["a", "b"], shape: "vesicle" }).join(),
+      /flow carries "shape" "vesicle", but there is no such node/,
+    );
+    assert.match(
+      fold({ flow: ["a", "b"], shape: "a" }).join(),
+      /the shape is what travels, so name only where it goes/,
+    );
+  });
+});

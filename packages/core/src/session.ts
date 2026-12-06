@@ -359,7 +359,7 @@ export class Session {
   scene(upTo?: string): Scene {
     let scene = EMPTY_SCENE;
     for (const entry of this.record.beats) {
-      scene = foldBeat(scene, entry.beat).end;
+      scene = foldBeat(scene, entry.beat, this.library(entry.library)).end;
       if (entry.id === upTo) {
         break;
       }
@@ -498,7 +498,7 @@ export class Session {
       version = made.version;
     }
     const library = this.#libraryOf(version, fresh);
-    const folded = foldBeat(this.#sceneBefore(index), beat);
+    const folded = foldBeat(this.#sceneBefore(index), beat, library);
     const errors = folded.issues.map((i) => i.message);
     const checked = await validateStates(folded, library, this.host.shaper);
     errors.push(...checked.errors);
@@ -585,11 +585,11 @@ export class Session {
         v = running;
       }
       const library = this.#libraryOf(v, fresh);
-      const folded = foldBeat(scene, entry.beat);
+      const folded = foldBeat(scene, entry.beat, library);
       const own = folded.issues.map((i) => i.message);
       own.push(...(await validateStates(folded, library, shaper)).errors);
       errors.push(...own.map((e) => `${where}: ${e}`));
-      const old = foldBeat(before, entry.beat).end;
+      const old = foldBeat(before, entry.beat, this.library(entry.library)).end;
       if (own.length === 0) {
         const had = new Set(
           await warningsAt(old, this.library(entry.library), shaper),
@@ -1113,14 +1113,19 @@ export class Session {
 
   /** A committed beat, folded over the scene the beats before it leave. */
   #fold(index: number): Folded {
-    return foldBeat(this.#sceneBefore(index), this.record.beats[index]!.beat);
+    const entry = this.record.beats[index]!;
+    return foldBeat(
+      this.#sceneBefore(index),
+      entry.beat,
+      this.library(entry.library),
+    );
   }
 
   /** The scene the first `count` committed beats leave. */
   #sceneBefore(count: number): Scene {
     let scene = EMPTY_SCENE;
     for (const entry of this.record.beats.slice(0, count)) {
-      scene = foldBeat(scene, entry.beat).end;
+      scene = foldBeat(scene, entry.beat, this.library(entry.library)).end;
     }
     return scene;
   }

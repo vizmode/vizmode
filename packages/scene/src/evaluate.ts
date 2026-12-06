@@ -9,7 +9,13 @@
  */
 
 import { formatColor, lerpColor, parseColor } from "./color.ts";
-import type { Component, Control, Library } from "./component.ts";
+import type {
+  Component,
+  Control,
+  Library,
+  RenderContext,
+  Size,
+} from "./component.ts";
 import { describeIssues, niceStep, z } from "./component.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import {
@@ -21,6 +27,7 @@ import {
   boxHeight,
   boxWidth,
   isEmpty,
+  lerp,
   multiply,
   rotate as rotateMatrix,
   scale as scaleMatrix,
@@ -81,6 +88,26 @@ export interface EvaluateOptions {
    * frame's `unblended`, for the caller to morph its marks instead.
    */
   readonly blend?: ReadonlyMap<string, Blend>;
+  /** Nodes caught moving to a new place, pinned along the way. */
+  readonly move?: ReadonlyMap<string, Move>;
+}
+
+/**
+ * A node caught moving to a new place: on its way from where it was to
+ * where its placement now puts it. Everything placed against it, and
+ * whatever it arranges, follows it along the way.
+ */
+export interface Move {
+  /** The center of its box before the change, in scene space. */
+  readonly from: Vec;
+  /** Its scale before the change. */
+  readonly scale: number;
+  /** A layout's size before, in its own units, to grow or shrink from. */
+  readonly size?: Size;
+  /** How far along it is, from 0 to 1. */
+  readonly t: number;
+  /** Where its center is now, given where it ends; straight by default. */
+  at?(to: Vec): Vec;
 }
 
 export interface Blend {
@@ -373,15 +400,15 @@ export function evaluateScene(
     },
   });
   // A focus dims everything else; a layout in focus brings its items,
-  // and a part in focus ("nucleus.nucleolus") keeps only its own marks
-  // of its node lit.
+  // and the items of layouts among them, and a part in focus
+  // ("nucleus.nucleolus") keeps only its own marks of its node lit.
   const focused =
     scene.focus === undefined
       ? null
       : new Set(
           scene.focus
             .filter((name) => splitPart(name).part === undefined)
-            .flatMap((id) => [id, ...(arranged.get(id) ?? [])]),
+            .flatMap((id) => [id, ...membersOf(id, arranged)]),
         );
   const focusedParts = new Map<string, string[]>();
   for (const name of scene.focus ?? []) {
@@ -407,19 +434,153 @@ export function evaluateScene(
     const items: { id: string; box: Box; origin: Vec }[] = [];
     // How each node of the layer turns, about the center of its box.
     const turns = new Map<string, Matrix>();
-    // Layouts drawn in this layer, arranged once their nodes are drawn.
-    const layouts = new Map<string, { comp: Component; props: unknown }>();
+    // Layouts of this layer. Each draws once the nodes it arranges are
+    // drawn and arranged, since it may draw around them, as a Group
+    // draws its frame.
+    const layouts = new Map<string, Deferred>();
     const within = new Map<string, Place[]>();
-    const drawn = new Map<
-      string,
-      {
-        marks: Mark[];
-        box: Box;
-        parts: Record<string, Box>;
-        anchors: Record<string, Vec>;
-        control?: Control;
+    const drawn = new Map<string, Drawn>();
+    const fail = (id: string, err: unknown): void => {
+      if (err instanceof PendingError) {
+        pending.push(err.ready);
+        return;
       }
-    >();
+      issues.push({
+        severity: "error",
+        node: id,
+        ...(err instanceof RenderError && err.prop !== undefined
+          ? { prop: err.prop }
+          : {}),
+        message: err instanceof ExprError ? err.message : messageOf(err),
+      });
+    };
+    // Renders a node and measures it for the layer's solve. A layout
+    // passes the box its arrangement gives, which neither turns nor
+    // depends on what it drew.
+    const draw = (
+      id: string,
+      d: Deferred,
+      ctx: RenderContext,
+      layoutBox?: Box,
+    ): void => {
+      const { node, comp, props } = d;
+      let rendered;
+      try {
+        refillLoopBudget();
+        rendered = comp.render(props, ctx);
+      } catch (err) {
+        if (err instanceof PendingError || err instanceof RenderError) {
+          throw err;
+        }
+        throw new RenderError(
+          `${node.use} threw while rendering: ${messageOf(err)}`,
+        );
+      }
+      const flat = flatten(id, rendered, d.env);
+      let anchors: Record<string, Vec> = {};
+      if (comp.anchors !== undefined) {
+        try {
+          refillLoopBudget();
+          anchors = { ...comp.anchors(props, ctx) };
+        } catch (err) {
+          throw new RenderError(
+            `${node.use} threw computing its anchors: ${messageOf(err)}`,
+          );
+        }
+      }
+      let control: Control | undefined;
+      if (comp.control !== undefined) {
+        try {
+          refillLoopBudget();
+          control = comp.control(props, ctx);
+        } catch (err) {
+          if (err instanceof RenderError) {
+            throw err;
+          }
+          throw new RenderError(
+            `${node.use} threw describing its control: ${messageOf(err)}`,
+          );
+        }
+        // Slider and Toggle refuse a clock themselves, before their
+        // other checks; this catches a session's own control too.
+        if (control !== undefined && isClock(scene.params[control.param])) {
+          throw new RenderError(
+            clockRefusal(control.param, `a ${node.use}`),
+            "param",
+          );
+        }
+      }
+      let box = layoutBox ?? flat.box;
+      if (layoutBox === undefined && comp.bounds !== undefined) {
+        let b: readonly number[];
+        try {
+          refillLoopBudget();
+          b = comp.bounds(props, ctx);
+        } catch (err) {
+          throw new RenderError(
+            `${node.use} threw computing its bounds: ${messageOf(err)}`,
+          );
+        }
+        if (
+          b.length !== 4 ||
+          !b.every(Number.isFinite) ||
+          b[0]! > b[2]! ||
+          b[1]! > b[3]!
+        ) {
+          throw new RenderError(
+            `${node.use}: bounds must be [x0, y0, x1, y1] with x0 <= x1 and y0 <= y1`,
+          );
+        }
+        box = { x0: b[0]!, y0: b[1]!, x1: b[2]!, y1: b[3]! };
+      }
+      let parts: Record<string, Box> = flat.parts;
+      if (comp.parts !== undefined) {
+        refillLoopBudget();
+        parts = { ...parts };
+        for (const [name, b] of Object.entries(comp.parts(props, ctx))) {
+          parts[name] = { x0: b[0], y0: b[1], x1: b[2], y1: b[3] };
+        }
+      }
+      drawn.set(id, {
+        marks: flat.marks,
+        box,
+        parts,
+        anchors,
+        ...(control === undefined ? {} : { control }),
+      });
+      if (options.lint !== false) {
+        issues.push(...d.warned.values());
+      }
+      const own = isEmpty(box) ? { x0: 0, y0: 0, x1: 0, y1: 0 } : box;
+      const angle =
+        d.blend?.rotate === undefined
+          ? (node.rotate ?? 0)
+          : d.blend.rotate + ((node.rotate ?? 0) - d.blend.rotate) * d.blend.t;
+      if (!Number.isFinite(angle)) {
+        throw new RenderError(
+          `rotate must be a number of degrees, got ${JSON.stringify(node.rotate)}`,
+        );
+      }
+      if (angle !== 0 && comp.arranges !== undefined) {
+        issues.push({
+          severity: "warning",
+          node: id,
+          message: `rotate turns a node's own drawing, but the nodes a ${node.use} arranges are drawn by themselves, so nothing turns; rotate each of them instead`,
+        });
+      }
+      // A turned node is laid out by the box around its turned box,
+      // and its origin moves as the box turns about its center.
+      const turn =
+        angle === 0 || layoutBox !== undefined
+          ? IDENTITY
+          : turnAbout(own, angle);
+      turns.set(id, turn);
+      items.push({
+        id,
+        box: transformBox(turn, own),
+        origin: apply(turn, 0, 0),
+      });
+    };
     for (const id of ids) {
       const node = byId.get(id)!;
       if (broken.has(id)) {
@@ -506,141 +667,27 @@ export function evaluateScene(
             }
           },
         };
-        const ctx = contextFor(id, nodeEnv);
-        let rendered;
-        try {
-          refillLoopBudget();
-          rendered = comp.render(parsed.data, ctx);
-          if (comp.arrange !== undefined && arranged.has(id)) {
-            layouts.set(id, { comp, props: parsed.data });
-          }
-        } catch (err) {
-          if (err instanceof PendingError || err instanceof RenderError) {
-            throw err;
-          }
-          throw new RenderError(
-            `${node.use} threw while rendering: ${messageOf(err)}`,
-          );
+        const deferred: Deferred = {
+          node,
+          comp,
+          props: parsed.data,
+          env: nodeEnv,
+          warned,
+          blend,
+        };
+        if (comp.arrange !== undefined && arranged.has(id)) {
+          layouts.set(id, deferred);
+        } else {
+          draw(id, deferred, contextFor(id, nodeEnv));
         }
-        const flat = flatten(id, rendered, nodeEnv);
-        let anchors: Record<string, Vec> = {};
-        if (comp.anchors !== undefined) {
-          try {
-            refillLoopBudget();
-            anchors = { ...comp.anchors(parsed.data, ctx) };
-          } catch (err) {
-            throw new RenderError(
-              `${node.use} threw computing its anchors: ${messageOf(err)}`,
-            );
-          }
-        }
-        let control: Control | undefined;
-        if (comp.control !== undefined) {
-          try {
-            refillLoopBudget();
-            control = comp.control(parsed.data, ctx);
-          } catch (err) {
-            if (err instanceof RenderError) {
-              throw err;
-            }
-            throw new RenderError(
-              `${node.use} threw describing its control: ${messageOf(err)}`,
-            );
-          }
-          // Slider and Toggle refuse a clock themselves, before their
-          // other checks; this catches a session's own control too.
-          if (control !== undefined && isClock(scene.params[control.param])) {
-            throw new RenderError(
-              clockRefusal(control.param, `a ${node.use}`),
-              "param",
-            );
-          }
-        }
-        let box = flat.box;
-        if (comp.bounds !== undefined) {
-          let b: readonly number[];
-          try {
-            refillLoopBudget();
-            b = comp.bounds(parsed.data, ctx);
-          } catch (err) {
-            throw new RenderError(
-              `${node.use} threw computing its bounds: ${messageOf(err)}`,
-            );
-          }
-          if (
-            b.length !== 4 ||
-            !b.every(Number.isFinite) ||
-            b[0]! > b[2]! ||
-            b[1]! > b[3]!
-          ) {
-            throw new RenderError(
-              `${node.use}: bounds must be [x0, y0, x1, y1] with x0 <= x1 and y0 <= y1`,
-            );
-          }
-          box = { x0: b[0]!, y0: b[1]!, x1: b[2]!, y1: b[3]! };
-        }
-        let parts: Record<string, Box> = flat.parts;
-        if (comp.parts !== undefined) {
-          refillLoopBudget();
-          parts = { ...parts };
-          for (const [name, b] of Object.entries(
-            comp.parts(parsed.data, ctx),
-          )) {
-            parts[name] = { x0: b[0], y0: b[1], x1: b[2], y1: b[3] };
-          }
-        }
-        drawn.set(id, {
-          marks: flat.marks,
-          box,
-          parts,
-          anchors,
-          ...(control === undefined ? {} : { control }),
-        });
-        if (options.lint !== false) {
-          issues.push(...warned.values());
-        }
-        const own = isEmpty(box) ? { x0: 0, y0: 0, x1: 0, y1: 0 } : box;
-        const angle =
-          blend?.rotate === undefined
-            ? (node.rotate ?? 0)
-            : blend.rotate + ((node.rotate ?? 0) - blend.rotate) * blend.t;
-        if (!Number.isFinite(angle)) {
-          throw new RenderError(
-            `rotate must be a number of degrees, got ${JSON.stringify(node.rotate)}`,
-          );
-        }
-        if (angle !== 0 && comp.arranges !== undefined) {
-          issues.push({
-            severity: "warning",
-            node: id,
-            message: `rotate turns a node's own drawing, but the nodes a ${node.use} arranges are drawn by themselves, so nothing turns; rotate each of them instead`,
-          });
-        }
-        // A turned node is laid out by the box around its turned box,
-        // and its origin moves as the box turns about its center.
-        const turn = angle === 0 ? IDENTITY : turnAbout(own, angle);
-        turns.set(id, turn);
-        items.push({
-          id,
-          box: transformBox(turn, own),
-          origin: apply(turn, 0, 0),
-        });
       } catch (err) {
-        if (err instanceof PendingError) {
-          pending.push(err.ready);
-          continue;
-        }
-        issues.push({
-          severity: "error",
-          node: id,
-          ...(err instanceof RenderError && err.prop !== undefined
-            ? { prop: err.prop }
-            : {}),
-          message: err instanceof ExprError ? err.message : messageOf(err),
-        });
+        fail(id, err);
       }
     }
-    for (const [lid, { comp, props }] of layouts) {
+    // Layouts nest, so the innermost arrange first: a layout's size is
+    // what the layout around it arranges.
+    for (const lid of insideOut([...layouts.keys()], arranged)) {
+      const d = layouts.get(lid)!;
       const members = arranged.get(lid)!;
       const sizes = members.map((m) => {
         const b = drawn.get(m)?.box;
@@ -648,47 +695,88 @@ export function evaluateScene(
           ? { width: 0, height: 0 }
           : { width: boxWidth(b), height: boxHeight(b) };
       });
-      let result;
       try {
-        refillLoopBudget();
-        result = comp.arrange!(props, sizes);
-      } catch (err) {
-        issues.push({
-          severity: "error",
-          node: lid,
-          message: `${byId.get(lid)!.use} threw arranging its nodes: ${messageOf(err)}`,
-        });
-        continue;
-      }
-      const box = {
-        x0: -result.width / 2,
-        y0: -result.height / 2,
-        x1: result.width / 2,
-        y1: result.height / 2,
-      };
-      drawn.set(lid, { ...drawn.get(lid)!, box });
-      const at = items.findIndex((it) => it.id === lid);
-      if (at >= 0) {
-        items[at] = { id: lid, box, origin: [0, 0] };
-        turns.set(lid, IDENTITY);
-      }
-      members.forEach((m, k) => {
-        const c = result.centers[k];
-        if (drawn.has(m) && c !== undefined) {
-          within.set(m, [{ within: lid, dx: c[0], dy: c[1] }]);
+        const ctx = contextFor(lid, d.env);
+        let result;
+        try {
+          refillLoopBudget();
+          result = d.comp.arrange!(d.props, sizes, ctx);
+        } catch (err) {
+          if (err instanceof RenderError) {
+            throw err;
+          }
+          throw new RenderError(
+            `${d.node.use} threw arranging its nodes: ${messageOf(err)}`,
+          );
         }
-      });
+        // A layout caught mid-move grows or shrinks to its new size.
+        const move = options.move?.get(lid);
+        const width =
+          move?.size === undefined
+            ? result.width
+            : lerp(move.size.width, result.width, move.t);
+        const height =
+          move?.size === undefined
+            ? result.height
+            : lerp(move.size.height, result.height, move.t);
+        draw(
+          lid,
+          d,
+          {
+            ...ctx,
+            arrangement: { width, height, centers: result.centers, sizes },
+          },
+          { x0: -width / 2, y0: -height / 2, x1: width / 2, y1: height / 2 },
+        );
+        members.forEach((m, k) => {
+          const c = result.centers[k];
+          if (drawn.has(m) && c !== undefined) {
+            within.set(m, [{ within: lid, dx: c[0], dy: c[1] }]);
+          }
+        });
+      } catch (err) {
+        fail(lid, err);
+      }
     }
-    const transforms = solveLayout(
-      items.map((it) => ({
-        id: it.id,
-        box: it.box,
-        origin: it.origin,
-        places: [...placesOf(byId.get(it.id)!), ...(within.get(it.id) ?? [])],
-      })),
-      placed,
-      issues,
-    );
+    const entries = items.map((it) => ({
+      id: it.id,
+      box: it.box,
+      origin: it.origin,
+      places: [...placesOf(byId.get(it.id)!), ...(within.get(it.id) ?? [])],
+    }));
+    let transforms = solveLayout(entries, placed, issues);
+    // Nodes caught mid-move are pinned where they are along the way,
+    // and the layer is solved again around them, so whatever is placed
+    // against them, or arranged by them, follows them there.
+    if (options.move !== undefined) {
+      const pins = new Map<string, Place[]>();
+      for (const it of items) {
+        const move = options.move.get(it.id);
+        const t = transforms.get(it.id);
+        if (move === undefined || t === undefined) {
+          continue;
+        }
+        const to: Vec = [
+          t.tx + t.s * ((it.box.x0 + it.box.x1) / 2),
+          t.ty + t.s * ((it.box.y0 + it.box.y1) / 2),
+        ];
+        const at = move.at?.(to) ?? [
+          lerp(move.from[0], to[0], move.t),
+          lerp(move.from[1], to[1], move.t),
+        ];
+        pins.set(it.id, [
+          { center: at },
+          { scale: lerp(move.scale, t.s, move.t) },
+        ]);
+      }
+      if (pins.size > 0) {
+        transforms = solveLayout(
+          entries.map((e) => ({ ...e, places: pins.get(e.id) ?? e.places })),
+          placed,
+          [],
+        );
+      }
+    }
     for (const id of ids) {
       const d = drawn.get(id);
       const t = transforms.get(id);
@@ -763,14 +851,38 @@ export function evaluateScene(
     }
   }
 
-  // Draw order: by z, then by the order nodes were added.
+  // Draw order: by z, then by the order nodes were added, except that
+  // what holds other nodes draws behind every other node of its z, so
+  // a frame or a band never covers a node, not even one passing over it
+  // on its way somewhere else. Backdrops, such as bands across a stack,
+  // come first, then layouts, the outer before the inner.
+  const depth = (id: string): number => {
+    const holder = arrangedBy.get(id);
+    return holder === undefined ? 0 : depth(holder) + 1;
+  };
+  const tier = (n: SceneNode): number =>
+    library.get(n.use)?.backdrop === true ? 0 : arranged.has(n.id) ? 1 : 2;
   const order = scene.nodes
-    .map((n, i) => ({ n, i }))
-    .sort((a, b) => (a.n.z ?? 0) - (b.n.z ?? 0) || a.i - b.i);
+    .map((n, i) => {
+      const t = tier(n);
+      return { n, i, tier: t, depth: t === 1 ? depth(n.id) : 0 };
+    })
+    .sort(
+      (a, b) =>
+        (a.n.z ?? 0) - (b.n.z ?? 0) ||
+        a.tier - b.tier ||
+        a.depth - b.depth ||
+        a.i - b.i,
+    );
   const marks = order.flatMap(({ n }) => nodeMarks.get(n.id) ?? []);
   const view = resolveCamera(scene.camera, infos, issues);
   if (options.lint !== false) {
-    lint(scene, marks, infos, view, arranged, issues);
+    const backdrops = new Set(
+      scene.nodes
+        .filter((n) => library.get(n.use)?.backdrop === true)
+        .map((n) => n.id),
+    );
+    lint(scene, marks, infos, view, arranged, backdrops, issues);
   }
   const frame: Frame = {
     marks,
@@ -783,6 +895,64 @@ export function evaluateScene(
   return pending.length > 0
     ? { ...frame, pending: Promise.all(pending) }
     : frame;
+}
+
+/** A node rendered, before the layer it is in is solved. */
+interface Drawn {
+  readonly marks: Mark[];
+  readonly box: Box;
+  readonly parts: Record<string, Box>;
+  readonly anchors: Record<string, Vec>;
+  readonly control?: Control;
+}
+
+/** A node ready to draw: a layout waits until its nodes are drawn. */
+interface Deferred {
+  readonly node: SceneNode;
+  readonly comp: Component;
+  readonly props: unknown;
+  readonly env: FlattenEnv;
+  readonly warned: ReadonlyMap<string, Issue>;
+  readonly blend: Blend | undefined;
+}
+
+/**
+ * Every node a layout holds: the nodes it arranges, and theirs in turn
+ * when they are layouts too.
+ */
+export function membersOf(
+  id: string,
+  arranged: ReadonlyMap<string, readonly string[]>,
+): string[] {
+  return (arranged.get(id) ?? []).flatMap((m) => [
+    m,
+    ...membersOf(m, arranged),
+  ]);
+}
+
+/**
+ * Layouts ordered so that each comes after every layout among the nodes
+ * it arranges. A node belongs to one layout, so there is no cycle.
+ */
+function insideOut(
+  layouts: readonly string[],
+  arranged: ReadonlyMap<string, readonly string[]>,
+): string[] {
+  const todo = new Set(layouts);
+  const out: string[] = [];
+  const visit = (id: string): void => {
+    if (!todo.delete(id)) {
+      return;
+    }
+    for (const m of arranged.get(id) ?? []) {
+      visit(m);
+    }
+    out.push(id);
+  };
+  for (const id of layouts) {
+    visit(id);
+  }
+  return out;
 }
 
 /**

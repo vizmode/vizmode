@@ -34,14 +34,14 @@ Params last across scenes until removed. To let the user move a param, add a Sli
 Steps:
   {"say": "one or two sentences, spoken aloud"}
   {"add": node | [nodes]}
-  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "use"?, "opacity"?, "z"?, "rotate"?, "drag"?: {…} | null}
+  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "drag"?: {…} | null}   ← a new place moves the node there; "via" says how (guide: motion)
   {"remove": id | [ids]}
   {"animate": "param", "to": value}   ← everything that reads the param moves with it
   {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}
   {"focus": id | [ids] | null}   ← dims everything else until the focus changes; null shows all again
   {"pulse": id | [ids]}   ← the node swells and settles: "this one", without changing it
   Focus and pulse also take a part of a node, "nucleus.nucleolus" (guide: diagrams).
-  {"flow": [connector or arrow ids], "color"?}   ← a packet travels them in order: a request walking the diagram; give it "over" to set its pace
+  {"flow": [connector or arrow ids], "color"?, "shape"?}   ← a packet travels them in order: a request walking the diagram; give it "over" to set its pace
 Timing has no seconds. A change happens during the most recent say before it, starting with that line; changes before the first say happen at the start.
   "at": a word of the line ("gap", "gap#2" for its second occurrence, "l3:gap" for another line), "start", "end", or "after" (when the previous change ends)
   "over": "line" (run to the line's end) or a word (end with that word). animate runs over its line unless told otherwise.
@@ -52,7 +52,7 @@ NODES
 "rotate" tilts the node about its center, counter-clockwise, its anchors with it; set it to swing the node round.
 "drag" lets the user drag the node itself to set a param (guide: interaction).
 The frame is 16 wide and 9 tall, origin at the center, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
-Lay out sets of nodes with a Row, Column or Grid node (guide: diagrams). Place everything else with relations, not coordinates:
+Lay out sets of nodes with a Row, Column or Grid node, frame them with a Group, and show loops, two-by-twos, steps and layers with Cycle, Quadrant, Staircase and Bands (guide: diagrams). Place everything else with relations, not coordinates:
   {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5, "offset"?: [dx, dy]}   ← against the frame; offset nudges it from there. An edge ("right") fixes only its own axis when another relation sets the other
   {"beside": id, "side"?: "right"|"left"|"above"|"below", "gap"?: 0.4, "align"?: "center"|"start"|"end"}
   {"align": "left"|"right"|"top"|"bottom"|"centerX"|"centerY", "with": id, "offset"?: n}

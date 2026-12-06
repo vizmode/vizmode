@@ -46,4 +46,29 @@ void suite("beat shape", () => {
       ],
     );
   });
+
+  void test("via on set is arc or a list of names; shape on flow is a node id", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(
+      check([
+        { set: "her", place: { beside: "s2" }, via: "arc" },
+        { set: "her", place: { beside: "s3" }, via: ["c1", "golgi.trans"] },
+        { flow: ["golgi.trans", "membrane"], shape: "vesicle" },
+      ]),
+      [],
+    );
+    assert.deepEqual(
+      check([
+        { set: "her", place: { beside: "s2" }, via: "hop" },
+        { flow: ["a", "b"], shape: ["vesicle"] },
+      ]),
+      [
+        'script[0].via: how the node travels to its new place: "arc" to hop over, or a list of connectors, arrows, nodes or parts ("golgi.trans") to travel along, in order',
+        "script[1].shape: the id of a node whose drawing travels in place of the packet",
+      ],
+    );
+  });
 });

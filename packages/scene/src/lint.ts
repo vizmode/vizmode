@@ -73,11 +73,14 @@ export function lint(
   infos: ReadonlyMap<string, NodeInfo>,
   view: View,
   arranged: ReadonlyMap<string, readonly string[]>,
+  backdrops: ReadonlySet<string>,
   issues: Issue[],
 ): void {
   // Every check below measures marks in scene space; measure them once.
   const bounds = marks.map((m) => transformBox(m.matrix, pathBounds(m.path)));
-  const textBoxes = new Map<string, Box>();
+  // Text is boxed per element, not per node: one node's labels may sit
+  // far apart, as bands' labels down a stack do, with others' between.
+  const textBoxes = new Map<string, { node: string; box: Box }>();
   const smallest = new Map<string, number>();
   marks.forEach((mark, i) => {
     if (mark.textSize === undefined || mark.opacity === 0) {
@@ -89,10 +92,11 @@ export function lint(
       mark.node,
       Math.min(smallest.get(mark.node) ?? Infinity, size),
     );
-    textBoxes.set(
-      mark.node,
-      union(textBoxes.get(mark.node) ?? EMPTY_BOX, bounds[i]!),
-    );
+    const run = mark.key.slice(0, mark.key.lastIndexOf("/"));
+    textBoxes.set(run, {
+      node: mark.node,
+      box: union(textBoxes.get(run)?.box ?? EMPTY_BOX, bounds[i]!),
+    });
   });
   for (const [node, size] of smallest) {
     if (size < MIN_TEXT_SIZE) {
@@ -106,17 +110,22 @@ export function lint(
   }
   const runs = textRuns(marks, bounds);
   const overflowed = lintOverflow(marks, bounds, runs, issues);
-  const texts = [...textBoxes.entries()];
+  const texts = [...textBoxes.values()];
+  const overlapping = new Set<string>();
   for (let i = 0; i < texts.length; i++) {
     for (let j = i + 1; j < texts.length; j++) {
-      const [a, ba] = texts[i]!;
-      const [b, bb] = texts[j]!;
+      const { node: a, box: ba } = texts[i]!;
+      const { node: b, box: bb } = texts[j]!;
+      if (a === b || overlapping.has(`${a}>${b}`)) {
+        continue;
+      }
       const area = overlapArea(ba, bb);
       const smaller = Math.min(
         boxWidth(ba) * boxHeight(ba),
         boxWidth(bb) * boxHeight(bb),
       );
       if (area > 0.15 * smaller) {
+        overlapping.add(`${a}>${b}`);
         issues.push({
           severity: "warning",
           node: a,
@@ -125,7 +134,7 @@ export function lint(
       }
     }
   }
-  lintFraming(scene, marks, bounds, infos, viewBox(view), issues);
+  lintFraming(scene, marks, bounds, infos, viewBox(view), backdrops, issues);
   const regions = new Regions(marks, bounds);
   const opaque = new Opaque(marks, bounds, regions);
   const covered = lintCovered(marks, bounds, runs, opaque, view, issues);
@@ -226,11 +235,14 @@ function lintFraming(
   bounds: readonly Box[],
   infos: ReadonlyMap<string, NodeInfo>,
   visible: Box,
+  backdrops: ReadonlySet<string>,
   issues: Issue[],
 ): void {
   const drawn = new Map<string, Box>();
   marks.forEach((m, i) => {
-    if (shows(m)) {
+    // A backdrop is meant to run off the edges; only its words must
+    // stay in view.
+    if (shows(m) && (!backdrops.has(m.node) || m.glyph !== undefined)) {
       drawn.set(m.node, union(drawn.get(m.node) ?? EMPTY_BOX, bounds[i]!));
     }
   });

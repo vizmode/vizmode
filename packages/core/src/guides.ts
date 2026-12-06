@@ -31,12 +31,17 @@ interface Guide {
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, flows, trees, labeled figures: layout without coordinates, connectors, labeling and pointing at parts of a drawing, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, flows, trees, labeled figures: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
       "Column",
       "Grid",
+      "Group",
+      "Cycle",
+      "Quadrant",
+      "Staircase",
+      "Bands",
       "Connector",
       "Callouts",
       "Arrow",
@@ -46,19 +51,38 @@ const GUIDES: Record<Topic, Guide> = {
 Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
   {"add": [{"id": "parse", "use": "Box", "props": {"label": "parse"}}, {"id": "check", "use": "Box", "props": {"label": "check"}},
            {"id": "stages", "use": "Row", "props": {"items": ["parse", "check"], "gap": 1}, "place": {"at": "center"}}]}
-Layouts nest by placing one layout beside another ({"beside": "stages", "side": "below", "gap": 1.2}). A node outside the layout can sit beside any item.
+Layouts nest by placing one layout beside another ({"beside": "stages", "side": "below", "gap": 1.2}), or by listing one in another's items. A node outside the layout can sit beside any item.
+
+CONTAINERS
+To draw a box around a set of nodes, wrap them in a Group rather than sizing a Box by hand: it lays its items out in a row (or "direction": "column"), sizes its frame to them, and puts its title in the top-left corner. Groups nest, and a Group is a node like any other: place it, list it in a Column, connect to it.
+  {"add": [{"id": "subsys", "use": "Grid", "props": {"items": ["sched", "mm", "vfs", "net"], "columns": 2}},
+           {"id": "kernel", "use": "Group", "props": {"items": ["subsys", "drivers"], "title": "kernel", "color": "blue"}}]}
+
+SHAPES OF AN EXPLANATION
+  Cycle: items around a ring with arrows closing the loop. {"use": "Cycle", "props": {"items": ["dread", "symptoms", "home", "relief"]}}; {"flow": "loop"} runs once round it.
+  Quadrant: a two-by-two with labeled axes, items in reading order. {"use": "Quadrant", "props": {"items": ["forcing", "both", "drift", "rescue"], "x": "warmth", "y": "firmness"}}
+  Staircase: steps rising left to right, each item on its own tread. {"use": "Staircase", "props": {"items": ["s1", "s2", "s3"]}}; a marker climbing it is in the motion guide.
+
+LAYERED STACKS
+Bands draws full-width regions behind a stack, top to bottom, each spanning the nodes it lists, with an optional dashed boundary along its top. It moves nothing: lay the stack out first (a Column), then add the Bands.
+  {"add": {"id": "layers", "use": "Bands", "props": {"bands": [
+    {"label": "user space", "items": ["apps", "libc"], "color": "teal"},
+    {"label": "kernel space", "items": ["syscalls", "kernel"], "color": "blue", "name": "kernel", "line": "privilege boundary"}]}}}
+"layers.kernel" names a band, for focus, pulse and Connectors.
 
 CONNECTING
 Join nodes by id with Connector, not Arrows between anchors. It leaves the side that faces the other node: straight when they line up, one rounded turn when they sit diagonally. An end may name a part, "code.l12" (a line of a Code node), "eq.lr" (a TeX term).
   {"add": {"id": "c1", "use": "Connector", "props": {"from": "parse", "to": "check", "label"?: "ok"}}}
 Use Arrow only for free-floating arrows between points.
+A path that must go around what lies between, such as a reply back along a row: "route": "below" (or "above", "left", "right") leaves both ends on that side and runs clear of them, and of any nodes in "around".
+  {"add": {"id": "irq", "use": "Connector", "props": {"from": "ssd", "to": "cache", "route": "below", "around": ["path"], "label": "interrupt"}}}
 
 WALKING THROUGH WHAT IS ON SCREEN
 Rather than adding boxes one at a time as the narration names them, show the diagram, then guide the eye:
   {"focus": "check", "at": "validates"}   dims everything else; {"focus": null} brings it back
   {"pulse": "check", "at": "this"}   swells it and lets it settle
   {"flow": ["c1", "c2"], "at": "request", "over": "line"}   a packet runs along the connectors in order
-A focused layout keeps its items lit.
+A focused layout keeps its items lit, and theirs. A flow may also pass through nodes and parts with no arrow drawn ("golgi.trans"), and carry a node's drawing instead of the dot (guide: motion).
 
 PARTS DRAWN INSIDE A SHAPE
 Placing parts by hand inside an outline (organelles in a cell, rooms in a floor plan), declare the container on each part:
@@ -90,7 +114,7 @@ EDGES
 PITFALLS
 - A Box sizes to its label; long labels make wide boxes. Give "width" to keep a row even, and check for the warning that text runs past its shape.
 - Keep the bottom 1.1 of the frame clear: captions cover it.
-- A later node draws over an earlier one: a title added before a large filled drawing is hidden wherever they meet. Add the title after it, or give it a higher "z".`,
+- A later node draws over an earlier one: a title added before a large filled drawing is hidden wherever they meet. Add the title after it, or give it a higher "z". Groups, the other layouts and Bands are the exception: they always draw behind the nodes of their z.`,
   },
   code: {
     when: "showing source code and walking through it line by line: highlighting, emphasis on lines and tokens, pointing at code",
@@ -194,7 +218,7 @@ PITFALLS
 - Angles the user may orbit to are not checked: look at them with scene_frame's "params": {"yaw": 60, "pitch": 10}.`,
   },
   motion: {
-    when: "animation and pacing: animating params, clocks that keep things moving after the narration, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
+    when: "animation and pacing: animating params, clocks that keep things moving after the narration, moving a node somewhere new and what it travels along, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
     components: [],
     body: String.raw`ANIMATING
 {"animate": "lr", "to": 1.1, "over": "line"} moves a param; everything that reads it moves with it. A set that changes props or placement morphs the node; keyed parts of it (TeX terms, Code tokens) move to their new places.
@@ -205,6 +229,22 @@ For motion that should keep going once the narration ends, such as a binary that
   {"add": {"id": "moon", "use": "Dot", "props": {"at": {"$": "[2 * cos(2 * t), 2 * sin(2 * t)]"}}}}
 Set speeds in the expression: 2 * t turns 2 radians a second. The clock runs on while a turn's end is on screen and into later turns, so the picture stays alive while the user looks or orbits it, and it stops while the user pauses. It is ambient motion, not timing: tie events to words, never to t. A clock cannot be animated or given to a Slider, drag or orbit. Give those an ordinary param and add the two: "yaw": {"$": "yaw + 10 * t"} drifts the view while "orbit" still turns "yaw".
 
+MOVING A NODE
+A set that gives a node a new "place" sends it there over the step's span, and whatever is placed against it or connected to it follows. It stays where it lands, so a marker moved word by word rests on each step:
+  {"add": {"id": "her", "use": "Dot", "props": {"color": "yellow", "label": "her"}, "place": {"beside": "s1", "side": "above"}}}
+  {"set": "her", "place": {"beside": "s2", "side": "above"}, "via": "arc", "at": "counselor"}
+"via": "arc" hops over; a list travels along connectors and arrows and through nodes and parts, in order: "via": ["c4"], or ["er.outer", "golgi.cis"]. Straight across without it.
+
+MOVING BETWEEN LAYOUTS
+Change both layouts' "items" in steps with the same "at" and "over". The node flies to its new layout while the one it left closes the gap and the one it joins makes room, all over that span:
+  {"set": "shelf", "props": {"items": ["btrfs", "snd"]}, "at": "linked", "over": "line"}
+  {"set": "drivers", "props": {"items": ["e1000e", "usb", "nvme"]}, "at": "linked", "over": "line"}
+
+CARRYING SHAPES ALONG A ROUTE
+A flow with "shape" sends a copy of that node's drawing along the route instead of a dot, and the node stays where it is: vesicles budding off and travelling. Names in a flow may be nodes and parts with no arrow between them; the shape passes through their centers on a smooth curve.
+  {"flow": ["golgi.trans", "membrane.east"], "shape": "vesicle", "at": "ship", "over": "line"}
+For one object that travels and stays, use set with "via" instead.
+
 ENTRANCES AND EXITS
 "style" on add and remove: "fade", "draw" (strokes draw on), "grow", "write" (text writes on), "none". "stagger": true brings a list in one after another. "ease": "smooth" | "linear" | "in" | "out" | "snap".
 
@@ -212,7 +252,7 @@ CAMERA
 {"camera": {"focus": ["eq", "plot"], "zoom"?: 1.5, "pad"?: 0.4}} frames nodes; {"camera": {}} returns to the whole frame. Use it to look closer at something already on screen, not to show new things.
 
 SCENES
-"scene": {"name": "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
+"scene": {"name": "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout or Group carries what it holds. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
 
 CHECKING MOTION
 scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way.`,
