@@ -120,6 +120,13 @@ export type Place<E = Expression> =
    */
   | { readonly fit: true }
   /**
+   * Sizes a Row or a Column to the room the frame has for it, as "fit"
+   * does, and when there is room to spare, widens its gaps until it
+   * fills it, or until each gap has grown by FILL_MAX_GAP: a list of
+   * steps spread down the frame under its title.
+   */
+  | { readonly fill: true }
+  /**
    * Puts the node's center at an offset from another's center, in that
    * node's units, and scales it with that node, times `scale` (1 by
    * default). A layout node (Row, Column, Grid) sets it for each node it
@@ -204,6 +211,25 @@ export interface SceneNode {
    * node keeps its layout box, so nothing placed against it moves.
    */
   readonly hidden?: readonly string[];
+  /**
+   * Draws the node once per version, side by side, each reading the
+   * params as its version sets them: a counterfactual, the same pan
+   * on low heat and on high, laid out alike and moving together as
+   * every other param moves.
+   */
+  readonly versions?: readonly Version[];
+}
+
+/**
+ * One drawing of a node with versions. Its name keys its marks and
+ * names it as a part, "pan.low"; its params stand in for the scene's
+ * while it draws, each a value or an expression read in the scene.
+ */
+export interface Version {
+  readonly name: string;
+  /** Written over the version: "low heat". */
+  readonly label?: string;
+  readonly params?: Readonly<Record<string, PropValue>>;
 }
 
 /**

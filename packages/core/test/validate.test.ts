@@ -396,4 +396,34 @@ void suite("validating motion", () => {
       /step 2 \(flash\): "color": "blu" is not a color/,
     );
   });
+
+  void test("a zoom into a part the drawing lacks is refused, naming what it has", async () => {
+    const left = foldBeat(EMPTY_SCENE, {
+      script: [
+        { say: "Gaul." },
+        {
+          add: {
+            id: "map",
+            use: "Dots",
+            props: { dots: [{ at: [1, 1], label: "Alesia" }] },
+          },
+        },
+      ],
+    }).end;
+    const dive = (zoom: string) =>
+      validateStates(
+        foldBeat(left, {
+          scene: { name: "siege", transition: { zoom } },
+          script: [{ say: "The siege." }],
+        }),
+        STANDARD_COMPONENTS,
+        shaper,
+      );
+    const bad = await dive("map.Alesai");
+    assert.match(
+      bad.errors.join("\n"),
+      /^scene\.transition: "zoom" names "map\.Alesai", but "map" has no part, anchor or element "Alesai"; it has .*Alesia/m,
+    );
+    assert.deepEqual((await dive("map.Alesia")).errors, []);
+  });
 });

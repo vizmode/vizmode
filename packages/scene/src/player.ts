@@ -43,23 +43,33 @@ import type {
   PlayStep,
   SetStep,
 } from "./beat.ts";
-import { applyChange, playOf } from "./beat.ts";
+import type { ZoomTransition } from "./beat.ts";
+import { applyChange, playOf, zoomOf } from "./beat.ts";
 import type { ImageTable, Library } from "./component.ts";
 import { arrangedItems } from "./component.ts";
 import type { Blend, Move } from "./evaluate.ts";
-import { evaluateScene, partMarks } from "./evaluate.ts";
+import { evaluateScene, nameBox, partMarks } from "./evaluate.ts";
 import type { RGBA } from "./color.ts";
 import { lerpColor, parseColor } from "./color.ts";
-import type { Box, Vec } from "./geometry.ts";
+import type { Box, Matrix, Vec } from "./geometry.ts";
 import {
+  EMPTY_BOX,
+  FRAME,
   FRAME_HEIGHT,
   FRAME_WIDTH,
   IDENTITY,
+  boxHeight,
+  boxWidth,
+  invert,
+  isEmpty,
   lerp,
   lerpAngle,
   multiply,
+  rotate,
   scale,
+  transformBox,
   translate,
+  union,
 } from "./geometry.ts";
 import { animateValue, envelope, shakeOffset } from "./motion.ts";
 import type { Path } from "./path.ts";
@@ -73,8 +83,8 @@ import {
   transformPath,
 } from "./path.ts";
 import { STANDARD_COMPONENTS } from "./std.ts";
-import type { Frame, Mark, NodeInfo, View } from "./mark.ts";
-import { moveMark } from "./mark.ts";
+import type { Clip, Frame, Mark, NodeInfo, View } from "./mark.ts";
+import { markBox, moveMark } from "./mark.ts";
 import type { Scene, SceneNode } from "./scene.ts";
 import { clockRate, paramValue, splitPart } from "./scene.ts";
 import { elementKeys, elementMarks, marksBox } from "./parts.ts";
@@ -85,11 +95,11 @@ import { canonicalNote, pitchClassName } from "./music.ts";
 import type { Shaper } from "./shape.ts";
 import type { Arrival } from "./tween.ts";
 import type { Holds, PlayMode } from "./timeline.ts";
-import { NO_HOLDS, SCENE_TRANSITION, Timeline } from "./timeline.ts";
+import { NO_HOLDS, Timeline } from "./timeline.ts";
 
 // The timeline's names, where they were before it was split out.
 export type { Chapter, Holds, PlayMode } from "./timeline.ts";
-export { SCENE_TRANSITION, Timeline } from "./timeline.ts";
+export { SCENE_TRANSITION, Timeline, ZOOM_TRANSITION } from "./timeline.ts";
 import {
   MorphCache,
   carryHeads,
@@ -184,10 +194,14 @@ export class Player extends Timeline {
   ): PlayFrame {
     let local = t;
     if (mode === "sequence" && this.opens(index)) {
-      if (t < SCENE_TRANSITION) {
-        return this.#cut(index, t / SCENE_TRANSITION, params, holds, readings);
+      const cut = this.cut(index);
+      if (t < cut) {
+        return this.#cut(index, t / cut, params, holds, readings);
       }
-      local = t - SCENE_TRANSITION;
+      local = t - cut;
+      if (zoomOf(this.chapters[index]!.chapter.beat.scene) !== undefined) {
+        local = Math.max(local, this.settled(index));
+      }
     }
     return this.#within(index, local, params, holds, readings);
   }
@@ -760,8 +774,36 @@ export class Player extends Timeline {
     readings: Readonly<Record<string, number>> | undefined,
   ): PlayFrame {
     const prev = this.end(index - 1, params, holds);
+    const opening = this.chapters[index]!.chapter.beat.scene;
+    const zoom = zoomOf(opening);
+    if (zoom !== undefined) {
+      const next = this.#within(
+        index,
+        this.settled(index),
+        params,
+        holds,
+        readings,
+      );
+      const dive = zoomThrough(prev, next, zoom, u, this.#morphs);
+      if (dive !== null) {
+        return dive;
+      }
+      // The node is not drawn after all, as when a param hides it: the
+      // scenes cross-fade instead.
+      return this.#crossCut(prev, next, "fade", u);
+    }
     const next = this.#within(index, 0, params, holds, readings);
-    const kind = this.chapters[index]!.chapter.beat.scene?.transition ?? "fade";
+    const kind = (opening?.transition ?? "fade") as SceneCut;
+    return this.#crossCut(prev, next, kind, u);
+  }
+
+  /** A cut that fades, slides or zooms the old scene away. */
+  #crossCut(
+    prev: PlayFrame,
+    next: PlayFrame,
+    kind: SceneCut,
+    u: number,
+  ): PlayFrame {
     const p = ease("smooth", u);
     const carried = new Set(next.marks.map((m) => m.node));
     const out: Mark[] = [];
@@ -802,20 +844,7 @@ export class Player extends Timeline {
           : tweenMarks(old, ms, p, "fade", this.#morphs)),
       );
     }
-    // A Tone carried across goes on; the rest fade out and in with
-    // their scenes.
-    const nextTones = new Set((next.tones ?? []).map((tone) => tone.node));
-    const tones: ToneState[] = [
-      ...(prev.tones ?? [])
-        .filter((tone) => !nextTones.has(tone.node))
-        .map((tone) => ({ ...tone, gain: tone.gain * (1 - p) })),
-      ...(next.tones ?? []).map((tone) =>
-        carried.has(tone.node) ||
-        prev.tones?.some((x) => x.node === tone.node) === true
-          ? tone
-          : { ...tone, gain: tone.gain * p },
-      ),
-    ].filter((tone) => tone.gain > 0);
+    const tones = cutTones(prev, next, p);
     return {
       marks: out,
       view: lerpView(prev.view, next.view, p),
@@ -826,6 +855,273 @@ export class Player extends Timeline {
       ...(tones.length === 0 ? {} : { tones }),
     };
   }
+}
+
+/** The ways a scene cut that names no node can go. */
+type SceneCut = "fade" | "slide" | "zoom" | "cut";
+
+/**
+ * The tones sounding through a cut at progress `p`: a Tone carried
+ * across goes on, and the rest fade out and in with their scenes.
+ */
+function cutTones(prev: PlayFrame, next: PlayFrame, p: number): ToneState[] {
+  const carried = new Set(next.marks.map((m) => m.node));
+  const nextTones = new Set((next.tones ?? []).map((tone) => tone.node));
+  return [
+    ...(prev.tones ?? [])
+      .filter((tone) => !nextTones.has(tone.node))
+      .map((tone) => ({ ...tone, gain: tone.gain * (1 - p) })),
+    ...(next.tones ?? []).map((tone) =>
+      carried.has(tone.node) ||
+      prev.tones?.some((x) => x.node === tone.node) === true
+        ? tone
+        : { ...tone, gain: tone.gain * p },
+    ),
+  ].filter((tone) => tone.gain > 0);
+}
+
+/**
+ * The smallest box a zoom frames, in scene units, so that a dot on a
+ * map or a point still has a size for the scene inside it to grow
+ * from.
+ */
+const ZOOM_MIN = 0.3;
+
+/**
+ * How much of its node the scene inside fills at the start of a dive,
+ * leaving a margin of the node's own drawing round it, so the inside
+ * reads as being within the box rather than over its border.
+ */
+const ZOOM_FILL = 0.82;
+
+/**
+ * A cut that moves the camera through a node, at progress `u`.
+ *
+ * Two scenes take part: the outer one, which holds the node and which
+ * the camera moves in, and the inner one, which is set inside the
+ * node's box at the scale it would have there, and shown in the outer
+ * scene's coordinates. Diving in, the outer scene is the one being
+ * left; pulling back out, it is the new one, and the move is the dive
+ * played backward. The camera's path keeps the node's growth even:
+ * its zoom is geometric about the point that stays put on screen.
+ *
+ * Nodes in both scenes by the same id, a box and the group that
+ * stands for its inside, morph from one picture to the other, so an
+ * id given to both keeps their identity through the move. The rest of
+ * the outer scene fades as the camera passes it, the node's own words
+ * first so they clear the way for the inside, and the inner scene
+ * fades in while it is still small.
+ *
+ * Null when the node draws nothing to frame, which the check reports
+ * before a beat commits.
+ */
+function zoomThrough(
+  prev: PlayFrame,
+  next: PlayFrame,
+  zoom: ZoomTransition,
+  u: number,
+  morphs: MorphCache,
+): PlayFrame | null {
+  const out = zoom.out === true;
+  const outer = out ? next : prev;
+  const inner = out ? prev : next;
+  const found = nameBox(zoom.zoom, outer.nodes, outer.marks);
+  if (typeof found === "string" || isEmpty(found)) {
+    return null;
+  }
+  const box = atLeast(found, ZOOM_MIN);
+  const content = screenContent(inner);
+  // The view of the outer scene in which the node's box holds what the
+  // inner scene shows, centered and fitted.
+  const fit = Math.min(
+    (boxWidth(box) * ZOOM_FILL) / boxWidth(content),
+    (boxHeight(box) * ZOOM_FILL) / boxHeight(content),
+  );
+  const insideZoom = 1 / fit;
+  const inside: View = {
+    center: [
+      (box.x0 + box.x1) / 2 - (content.x0 + content.x1) / 2 / insideZoom,
+      (box.y0 + box.y1) / 2 - (content.y0 + content.y1) / 2 / insideZoom,
+    ],
+    zoom: insideZoom,
+    rotate: 0,
+  };
+  const p = ease("smooth", u);
+  // How far in the camera is: 0 at the outer scene's own view, 1 inside.
+  const depth = out ? 1 - p : p;
+  const view = zoomView(outer.view, inside, depth);
+  // The inner scene's marks in outer coordinates: what `inside` shows of
+  // them is what the inner scene's own view shows of it. Widths are in
+  // scene units the view scales, so they shrink with the geometry.
+  const carry = multiply(invert(viewMatrix(inside)), viewMatrix(inner.view));
+  const ratio = inner.view.zoom / insideZoom;
+  const moved = new Map<Clip, Clip>();
+  const nested = inner.marks.map((m) =>
+    m.fixed ? m : scaleMark(moveMark(m, carry, moved), ratio),
+  );
+  const target = zoom.zoom.split(".")[0]!;
+  const shared = new Set(
+    outer.marks.filter((m) => inner.nodes.has(m.node)).map((m) => m.node),
+  );
+  const marks: Mark[] = [];
+  for (const m of outer.marks) {
+    if (shared.has(m.node)) {
+      continue;
+    }
+    const fade =
+      m.node !== target
+        ? ramp(depth, 0.35, 0.85)
+        : m.glyph !== undefined || m.halo === true
+          ? ramp(depth, 0.03, 0.28)
+          : ramp(depth, 0.45, 0.95);
+    if (fade < 1) {
+      marks.push({ ...m, opacity: m.opacity * (1 - fade) });
+    }
+  }
+  const outerByNode = groupByNode(outer.marks);
+  const innerByNode = groupByNode(inner.marks);
+  const appear = ramp(depth, 0.12, 0.45);
+  for (const [id, ms] of groupByNode(nested)) {
+    let own = outerByNode.get(id);
+    if (own === undefined) {
+      if (appear > 0) {
+        marks.push(...ms.map((m) => ({ ...m, opacity: m.opacity * appear })));
+      }
+      continue;
+    }
+    let mine = ms;
+    if (id === target) {
+      // The node's words go early even when its drawing morphs, or
+      // they would sprawl across the inside as the camera nears them.
+      const words = 1 - ramp(depth, 0.03, 0.28);
+      own = own.map((m) =>
+        m.glyph !== undefined || m.halo === true
+          ? { ...m, opacity: m.opacity * words }
+          : m,
+      );
+    } else {
+      // Any other node in both scenes, a timeline carried across or a
+      // heading, keeps to the screen and glides to its new place there,
+      // as it would through a fade, rather than flying past the camera.
+      own = heldOnScreen(own, outer.view, view);
+      mine = heldOnScreen(innerByNode.get(id)!, inner.view, view);
+    }
+    // From the scene being left to the new one, whichever is outer.
+    marks.push(
+      ...(out
+        ? tweenMarks(mine, own, p, "fade", morphs)
+        : tweenMarks(own, mine, p, "fade", morphs)),
+    );
+  }
+  const tones = cutTones(prev, next, p);
+  return {
+    marks,
+    view,
+    nodes: next.nodes,
+    caption: null,
+    issues: next.issues,
+    paramsRead: next.paramsRead,
+    ...(tones.length === 0 ? {} : { tones }),
+  };
+}
+
+/**
+ * Marks drawn under view `own`, moved so that `view` shows them where
+ * `own` did.
+ */
+function heldOnScreen(marks: readonly Mark[], own: View, view: View): Mark[] {
+  const m = multiply(invert(viewMatrix(view)), viewMatrix(own));
+  const k = own.zoom / view.zoom;
+  const moved = new Map<Clip, Clip>();
+  return marks.map((x) => (x.fixed ? x : scaleMark(moveMark(x, m, moved), k)));
+}
+
+/** A box grown about its center to at least `min` on each side. */
+function atLeast(box: Box, min: number): Box {
+  const w = Math.max(0, min - boxWidth(box)) / 2;
+  const h = Math.max(0, min - boxHeight(box)) / 2;
+  return { x0: box.x0 - w, y0: box.y0 - h, x1: box.x1 + w, y1: box.y1 + h };
+}
+
+/**
+ * What a frame shows, in screen units: the box round the marks drawn
+ * under its camera, cut to the frame's 16 by 9 about its center, or
+ * the whole frame when it shows nothing that the camera moves.
+ */
+function screenContent(frame: PlayFrame): Box {
+  const toScreen = viewMatrix(frame.view);
+  let box = EMPTY_BOX;
+  for (const m of frame.marks) {
+    if (!m.fixed && m.opacity > 0) {
+      box = union(box, transformBox(toScreen, markBox(m)));
+    }
+  }
+  const cut: Box = {
+    x0: Math.max(box.x0, FRAME.x0),
+    y0: Math.max(box.y0, FRAME.y0),
+    x1: Math.min(box.x1, FRAME.x1),
+    y1: Math.min(box.y1, FRAME.y1),
+  };
+  return isEmpty(cut) || boxWidth(cut) < 1e-6 || boxHeight(cut) < 1e-6
+    ? FRAME
+    : cut;
+}
+
+/** From scene space to screen units, as a camera's view sees it. */
+function viewMatrix(view: View): Matrix {
+  return multiply(
+    multiply(scale(view.zoom), rotate((-view.rotate * Math.PI) / 180)),
+    translate(-view.center[0], -view.center[1]),
+  );
+}
+
+/**
+ * A mark drawn `k` times its size: what the view scales of a mark
+ * besides its geometry, its stroke, dashes, blur and glow, follows.
+ */
+function scaleMark(m: Mark, k: number): Mark {
+  return {
+    ...m,
+    width: m.width * k,
+    ...(m.dash === null ? {} : { dash: m.dash.map((d) => d * k) }),
+    ...(m.blur === undefined ? {} : { blur: m.blur * k }),
+    ...(m.glow === undefined ? {} : { glow: m.glow * k }),
+  };
+}
+
+/**
+ * The camera `t` of the way from view `a` to view `b`, zooming
+ * geometrically about the one point of the screen the move leaves in
+ * place, so a node the camera dives into grows evenly and drifts only
+ * as far as it must to end up framed.
+ */
+function zoomView(a: View, b: View, t: number): View {
+  const r = b.zoom / a.zoom;
+  if (Math.abs(1 - r) < 1e-6) {
+    return lerpView(a, b, t);
+  }
+  const grow = r ** t;
+  const zoom = a.zoom * grow;
+  // The fixed point, in screen units: the point of the screen that the
+  // move from a to b maps onto itself.
+  const px = ((a.center[0] - b.center[0]) * b.zoom) / (1 - r);
+  const py = ((a.center[1] - b.center[1]) * b.zoom) / (1 - r);
+  return {
+    center: [
+      a.center[0] - (px * (1 - grow)) / zoom,
+      a.center[1] - (py * (1 - grow)) / zoom,
+    ],
+    zoom,
+    rotate:
+      (lerpAngle((a.rotate * Math.PI) / 180, (b.rotate * Math.PI) / 180, t) *
+        180) /
+      Math.PI,
+  };
+}
+
+/** 0 before `a`, 1 after `b`, and eased between. */
+function ramp(x: number, a: number, b: number): number {
+  return ease("smooth", Math.min(1, Math.max(0, (x - a) / (b - a))));
 }
 
 /**

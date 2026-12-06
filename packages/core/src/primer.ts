@@ -27,7 +27,7 @@ WORKFLOW
 BEAT
 {"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion), "relax"?: {"to", "rate"} (guide: interaction)}, {"$": "expression"} derived from others, or null to remove it},
  "library"?: {"ComponentName": "TypeScript source" | {"edits": [{"old", "new"}]}},   ← edits change a committed component in place; one a check sent stays pending, so leave it out to commit it as checked; a camelCase name, "palette", is a module of code components share (guide: components)
- "scene"?: {"name", "title"?, "transition"?: "fade"|"slide"|"zoom"|"cut", "carry"?: [ids]},   ← opens a new scene with only the carried nodes, which may come back from an earlier scene; "title" heads it, carried from scene to scene (guide: motion)
+ "scene"?: {"name", "title"?, "transition"?: "fade"|"slide"|"zoom"|"cut"|{"zoom": "node", "out"?: true}, "carry"?: [ids]},   ← opens a new scene with only the carried nodes, which may come back from an earlier scene; "title" heads it, carried from scene to scene; {"zoom": "node"} dives into a box to the diagram inside it (guide: motion)
  "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains", "poster"?: {"beat": "b4", "at": "word"}, "pronounce"?: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi", "SQL": "sequel"}},   ← name the story on its first beat; it titles its page. The poster is the moment that shows the story best (no "beat": this one; no "at": its end); until one is chosen, it is the latest beat's end. "pronounce" tells the voice how to say a name, symbol, acronym or formula it would guess at, for the whole story, while captions keep the words as written; null drops one. scene_check shows each line it changes as it will be said
  "script": [steps, in the order they happen],
  "replace"?: "b6"}   ← in place of committed beat b6 rather than after the latest; components it leaves out are kept from b6
@@ -35,7 +35,7 @@ Params last across scenes until removed. To let the user move a param, add a Sli
 Steps:
   {"say": "one or two sentences, spoken aloud"}
   {"add": node | [nodes]}
-  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "backdrop"?, "drag"?: {…} | null, "orbit"?: {…} | null, "click"?: {…} | null, "within"?: id | null, "space"?: name | null}   ← a new place moves the node there; "via" says how (guide: motion)
+  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "backdrop"?, "drag"?: {…} | null, "orbit"?: {…} | null, "click"?: {…} | null, "within"?: id | null, "space"?: name | null, "versions"?: […] | null}   ← a new place moves the node there; "via" says how (guide: motion)
   {"remove": id | [ids]}   ← "toilet.brush" removes only that keyed part; {"add": "toilet.brush"} brings it back (guide: motion)
   {"animate": "param", "to": value}   ← everything that reads the param moves with it; "to": [3, 4, 5] goes through several, "times": 3 goes there and back, "t.rate" slows a clock (guide: motion)
   {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}
@@ -57,14 +57,15 @@ NODES
 "rotate" tilts the node about its center, counter-clockwise, its anchors with it; set it to swing the node round.
 "drag" lets the user drag the node itself to set a param, and "click" lets them click it to change one (guide: interaction).
 "backdrop": true marks background texture, specks of soil or stars, that text may lie over and that may run off the frame (guide: diagrams).
+"versions": [{"name": "low", "label": "low heat", "params": {"heat": 0.2}}, {"name": "high", …}] draws the node side by side under each version's params: a counterfactual in one node (guide: interaction).
 The frame is 16 wide and 9 tall, origin at the center, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
-Lay out sets of nodes with a Row, Column or Grid node, frame them with a Group, show loops, two-by-twos, steps and layers with Cycle, Quadrant, Staircase and Bands, and nodes joined by edges with a Graph, which places them from the edges alone (guide: diagrams). Teach in stages with a Checklist of steps, a Scale with a marker, a Timeline of dates and a Timer for a wait, each moved on by setting one number (guide: stages). Place everything else with relations, not coordinates:
+Lay out sets of nodes with a Row, Column or Grid node, frame them with a Group, show loops, two-by-twos, steps and layers with Cycle, Quadrant, Staircase and Bands, and nodes joined by edges with a Graph, which places them from the edges alone (guide: diagrams). Teach in stages with a Checklist of steps, a Scale with a marker, a Timeline of dates, a Timer for a wait and a Dial for a cycle that repeats, each moved on by setting one number (guide: stages). Place everything else with relations, not coordinates:
   {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5, "offset"?: [dx, dy]}   ← against the frame; offset nudges it from there. An edge ("right") fixes only its own axis when another relation sets the other
   {"beside": id, "side"?: "right"|"left"|"above"|"below", "gap"?: 0.4, "align"?: "center"|"start"|"end", "with"?: id}   ← "with" lines it up along that side with another node or a part, "pan.body", instead
   {"align": "left"|"right"|"top"|"bottom"|"centerX"|"centerY", "with": id, "offset"?: n}
   {"inside": id, "at"?: point, "pad"?: 0.3, "offset"?: [dx, dy]}
   Any id above may name a part of a node: a Math node's keyed term, "eq.lr", or an anchor or keyed element of any drawing, "nucleus.pore".
-  {"width": n} | {"height": n} | {"scale": n} | {"sameScale": id} | {"fit": true}   ← fit shrinks it, never grows it, to the room the frame has, clear of the captions
+  {"width": n} | {"height": n} | {"scale": n} | {"sameScale": id} | {"fit": true} | {"fill": true}   ← fit shrinks it, never grows it, to the room the frame has, clear of the captions; fill does too, and spaces a Row's or Column's items out to fill that room
   {"center": [x, y]}   ← only when nothing else fits
   {"origin": [x, y] | id | "id.part" | {"$": "…"}, "offset"?: [dx, dy]}   ← puts the component's own 0,0 there, for a drawing made around a point or a label that follows one (guide: diagrams)
   {"along": "id.path", "param": "s", "orient"?: true}   ← rides a path another node draws, s from 0 to 1, staying on it as that node moves (guide: motion)

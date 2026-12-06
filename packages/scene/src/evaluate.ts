@@ -56,11 +56,14 @@ import {
   isExpression,
   parse,
 } from "./expr.ts";
-import type { FlattenEnv } from "./flatten.ts";
+import type { Rendered } from "./element.ts";
+import type { FlattenEnv, Flattened } from "./flatten.ts";
+import { group, text } from "./draw.ts";
 import { refillLoopBudget } from "./guard.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
 import type { Placed } from "./layout.ts";
-import { isSize, sizeScale, solveLayout } from "./layout.ts";
+import type { LayoutItem } from "./layout.ts";
+import { FILL_MAX_GAP, isSize, sizeScale, solveLayout } from "./layout.ts";
 import { lint } from "./lint.ts";
 import type {
   Clip,
@@ -101,6 +104,7 @@ import type {
   Scene,
   SceneNode,
   SolvedPlace,
+  Version,
 } from "./scene.ts";
 import {
   COMPUTED_PLACE_KEYS,
@@ -192,6 +196,9 @@ export function nodeExpressions(
   node: SceneNode,
 ): { path: string; src: string }[] {
   const out = expressionsIn(node.props ?? {}, "");
+  (node.versions ?? []).forEach((v, i) =>
+    expressionsIn(v.params ?? {}, `versions[${i}].params`, out),
+  );
   if (isExpression(node.opacity)) {
     out.push({ path: "opacity", src: node.opacity.$ });
   }
@@ -742,19 +749,10 @@ function evaluatePass(
       layoutBox?: Box,
     ): void => {
       const { node, comp, props } = d;
-      let rendered;
-      try {
-        refillLoopBudget();
-        rendered = comp.render(props, ctx);
-      } catch (err) {
-        if (err instanceof PendingError || err instanceof RenderError) {
-          throw err;
-        }
-        throw new RenderError(
-          `${node.use} threw while rendering: ${messageOf(err)}`,
-        );
-      }
-      const flat = flatten(id, rendered, d.env);
+      const flat =
+        d.versions === undefined
+          ? flatten(id, renderNode(node, comp, props, ctx), d.env)
+          : flattenVersions(id, node, comp, d.versions);
       // Parts a remove took away are not drawn, but the box keeps them,
       // so nothing placed against the node moves when one goes.
       const hidden = node.hidden ?? [];
@@ -765,7 +763,7 @@ function evaluatePass(
               (m) => !elementKeys(m).some((k) => hidden.includes(k)),
             );
       let anchors: Record<string, Vec> = {};
-      if (comp.anchors !== undefined) {
+      if (comp.anchors !== undefined && d.versions === undefined) {
         try {
           refillLoopBudget();
           anchors = { ...comp.anchors(props, ctx) };
@@ -823,7 +821,11 @@ function evaluatePass(
         }
       }
       let box = layoutBox ?? flat.box;
-      if (layoutBox === undefined && comp.bounds !== undefined) {
+      if (
+        layoutBox === undefined &&
+        comp.bounds !== undefined &&
+        d.versions === undefined
+      ) {
         let b: readonly number[];
         try {
           refillLoopBudget();
@@ -846,7 +848,7 @@ function evaluatePass(
         box = { x0: b[0]!, y0: b[1]!, x1: b[2]!, y1: b[3]! };
       }
       let parts: Record<string, Box> = flat.parts;
-      if (comp.parts !== undefined) {
+      if (comp.parts !== undefined && d.versions === undefined) {
         refillLoopBudget();
         parts = { ...parts };
         for (const [name, b] of Object.entries(comp.parts(props, ctx))) {
@@ -938,53 +940,61 @@ function evaluatePass(
         alongs.set(id, at);
       }
       try {
-        let props = resolveProps(node.props, exprEnv);
         opacities.set(id, resolveOpacity(node, exprEnv));
         solved.set(id, resolvePlaces(node, exprEnv));
         const comp = library.get(node.use)!;
         const blend = options.blend?.get(id);
-        if (blend !== undefined) {
-          let from: unknown;
-          try {
-            from = resolveProps(blend.from, exprEnv);
-          } catch {
-            from = undefined;
+        // The props as the component reads them, with expressions read
+        // in `at`: the scene's params, or a version's.
+        const propsIn = (at: Env) => {
+          let props = resolveProps(node.props, at);
+          if (blend !== undefined) {
+            let from: unknown;
+            try {
+              from = resolveProps(blend.from, at);
+            } catch {
+              from = undefined;
+            }
+            // Both ends as the component reads them, defaults filled in,
+            // so a set that gives a prop its first value, such as a
+            // Timer's "progress" from its default 0 to 1, blends from the
+            // default rather than morphing between two drawings.
+            const a = comp.props.safeParse(from);
+            const b = comp.props.safeParse(props);
+            const [was, now] =
+              a.success && b.success ? [a.data, b.data] : [from, props];
+            // What a layout holds, and how, changes at once: the layout
+            // reflows, and draws where its items are on their way.
+            const structure = [
+              ...(comp.arranges === undefined ? [] : [arrangedProp(comp)!]),
+              ...(comp.structure ?? []),
+            ];
+            const mixed = lerpValue(settled(was, now, structure), now, blend.t);
+            if (mixed.ok) {
+              props = mixed.value;
+            } else {
+              unblended.add(id);
+            }
           }
-          // Both ends as the component reads them, defaults filled in,
-          // so a set that gives a prop its first value, such as a
-          // Timer's "progress" from its default 0 to 1, blends from the
-          // default rather than morphing between two drawings.
-          const a = comp.props.safeParse(from);
-          const b = comp.props.safeParse(props);
-          const [was, now] =
-            a.success && b.success ? [a.data, b.data] : [from, props];
-          // What a layout holds, and how, changes at once: the layout
-          // reflows, and draws where its items are on their way.
-          const structure = [
-            ...(comp.arranges === undefined ? [] : [arrangedProp(comp)!]),
-            ...(comp.structure ?? []),
-          ];
-          const mixed = lerpValue(settled(was, now, structure), now, blend.t);
-          if (mixed.ok) {
-            props = mixed.value;
-          } else {
-            unblended.add(id);
+          let parsed = comp.props.safeParse(props);
+          // A blend can make a value no end of it has, such as 19.5 dots
+          // between 26 and 12 where the count must be whole. The node then
+          // morphs to its new props instead, as one that cannot blend does,
+          // rather than failing to draw partway through.
+          if (!parsed.success && blend !== undefined) {
+            const unmixed = resolveProps(node.props, at);
+            const plain = comp.props.safeParse(unmixed);
+            if (plain.success) {
+              parsed = plain;
+              unblended.add(id);
+            }
           }
-        }
-        let parsed = comp.props.safeParse(props);
-        // A blend can make a value no end of it has, such as 19.5 dots
-        // between 26 and 12 where the count must be whole. The node then
-        // morphs to its new props instead, as one that cannot blend does,
-        // rather than failing to draw partway through.
-        if (!parsed.success && blend !== undefined) {
-          const unmixed = resolveProps(node.props, exprEnv);
-          const plain = comp.props.safeParse(unmixed);
-          if (plain.success) {
-            parsed = plain;
-            unblended.add(id);
-          }
-        }
-        if (!parsed.success) {
+          return parsed;
+        };
+        // A node drawn as versions is never drawn under the scene's own
+        // params, so only its versions' props must hold.
+        const parsed = propsIn(exprEnv);
+        if (!parsed.success && node.versions === undefined) {
           for (const line of describeIssues(parsed.error)) {
             issues.push({
               severity: "error",
@@ -1039,13 +1049,71 @@ function evaluatePass(
             }
           },
         };
+        let versions: VersionDrawing[] | undefined;
+        if (node.versions !== undefined) {
+          const made = versionsOf(
+            node,
+            comp,
+            arranged.has(id),
+            (over) => {
+              // The params as the version sets them, derived ones read
+              // again from its values. A param it leaves alone is the
+              // scene's, read as the scene reads it.
+              const base: Record<string, Value> = {};
+              for (const [name, def] of Object.entries(scene.params)) {
+                if (!isDerived(def)) {
+                  base[name] = name in over ? over[name]! : params[name]!;
+                }
+              }
+              deriveParams(scene.params, base, []);
+              const own = new Proxy(base, {
+                get(target, key) {
+                  if (typeof key !== "string") {
+                    return undefined;
+                  }
+                  // A param read through the scene's counts as read,
+                  // for the controls that matter; the version's own
+                  // values, and what derives from them, are its own.
+                  const scenes = key in over ? undefined : tracked[key];
+                  return target[key] ?? scenes;
+                },
+              });
+              const at: Env = { ...exprEnv, param: (name) => own[name] };
+              const parsedHere = propsIn(at);
+              if (!parsedHere.success) {
+                return describeIssues(parsedHere.error)
+                  .map((line) => `${node.use}: ${line}`)
+                  .join("; ");
+              }
+              const venv = { ...nodeEnv, params: own };
+              return {
+                props: parsedHere.data,
+                env: venv,
+                ctx: contextFor(id, venv),
+              };
+            },
+            exprEnv,
+            scene.params,
+          );
+          if (typeof made === "string") {
+            issues.push({
+              severity: "error",
+              node: id,
+              prop: "versions",
+              message: made,
+            });
+            continue;
+          }
+          versions = made;
+        }
         const deferred: Deferred = {
           node,
           comp,
-          props: parsed.data,
+          props: parsed.success ? parsed.data : undefined,
           env: nodeEnv,
           warned,
           blend,
+          ...(versions === undefined ? {} : { versions }),
         };
         if (comp.arrange !== undefined && arranged.has(id)) {
           layouts.set(id, deferred);
@@ -1056,9 +1124,9 @@ function evaluatePass(
         fail(id, err);
       }
     }
-    // Layouts nest, so the innermost arrange first: a layout's size is
-    // what the layout around it arranges.
-    for (const lid of insideOut([...layouts.keys()], arranged)) {
+    // Lays a layout out over its items. `wider` widens each of its
+    // gaps, for a Row or Column placed to fill the room it has.
+    const arrangeLayout = (lid: string, wider = 0): void => {
       const d = layouts.get(lid)!;
       const members = arranged.get(lid)!;
       // Each item's own scale, from the one size it may take, relative
@@ -1118,7 +1186,14 @@ function evaluatePass(
         let result;
         try {
           refillLoopBudget();
-          result = d.comp.arrange!(d.props, sizes, ctx);
+          const props =
+            wider === 0
+              ? d.props
+              : {
+                  ...(d.props as Record<string, unknown>),
+                  gap: (d.props as { gap: number }).gap + wider,
+                };
+          result = d.comp.arrange!(props, sizes, ctx);
         } catch (err) {
           if (err instanceof RenderError) {
             throw err;
@@ -1171,19 +1246,82 @@ function evaluatePass(
       } catch (err) {
         fail(lid, err);
       }
+    };
+    // Layouts nest, so the innermost arrange first: a layout's size is
+    // what the layout around it arranges.
+    for (const lid of insideOut([...layouts.keys()], arranged)) {
+      arrangeLayout(lid);
     }
     // An arranged item's own size is in its "within", which sizes it
     // with its layout. A node riding a path has its origin put at its
     // point on the path.
-    const entries = items.map((it) => ({
-      id: it.id,
-      box: it.box,
-      origin: it.origin,
-      places: (within.get(it.id) ?? solved.get(it.id) ?? []).map(
-        (p): SolvedPlace =>
-          "along" in p ? { origin: alongs.get(it.id)!.point } : p,
-      ),
-    }));
+    const entriesOf = () =>
+      items.map((it) => ({
+        id: it.id,
+        box: it.box,
+        origin: it.origin,
+        places: (within.get(it.id) ?? solved.get(it.id) ?? []).map(
+          (p): SolvedPlace =>
+            "along" in p ? { origin: alongs.get(it.id)!.point } : p,
+        ),
+      }));
+    let entries = entriesOf();
+    // A Row or Column placed to fill the room is solved once free to
+    // grow along its axis, which its gaps widening would give it, then
+    // laid out again with them that much wider, and the layer solved
+    // with its new box. Kiwi sees the growth as one variable, since the
+    // gaps grow together: the layout's box grows by the gaps' growth
+    // times their number.
+    const filling = entries.filter((e) =>
+      e.places.some((p) => typeof p === "object" && p !== null && "fill" in p),
+    );
+    if (filling.length > 0) {
+      const free = new Map<string, LayoutItem["spread"]>();
+      for (const e of filling) {
+        const axis = layouts.get(e.id)?.comp.spreads;
+        const gaps = (arranged.get(e.id)?.length ?? 1) - 1;
+        if (axis === undefined) {
+          issues.push({
+            severity: "error",
+            node: e.id,
+            message: `place {"fill": true} spaces out the items of a Row or a Column until it fills the room the frame has; a ${byId.get(e.id)!.use} has no one line of gaps to widen, so give it {"fit": true}, which shrinks it to the room instead`,
+          });
+        } else if (gaps > 0) {
+          free.set(e.id, { axis, max: gaps * FILL_MAX_GAP });
+        }
+      }
+      const grown = solveLayout(
+        entries.map((e) => {
+          const spread = free.get(e.id);
+          return spread === undefined ? e : { ...e, spread };
+        }),
+        placed,
+        [],
+      );
+      let changed = false;
+      for (const [id] of free) {
+        const t = grown.get(id);
+        const gaps = arranged.get(id)!.length - 1;
+        // The growth is in scene units; the gaps are in the layout's.
+        const wider = (t?.spread ?? 0) / (t?.s ?? 1) / gaps;
+        const at = items.findIndex((it) => it.id === id);
+        if (wider > 1e-6 && at >= 0) {
+          // Laid out again, it is measured and warned of again.
+          items.splice(at, 1);
+          const warned = new Set<Issue>(layouts.get(id)!.warned.values());
+          for (let i = issues.length - 1; i >= 0; i--) {
+            if (warned.has(issues[i]!)) {
+              issues.splice(i, 1);
+            }
+          }
+          arrangeLayout(id, wider);
+          changed = true;
+        }
+      }
+      if (changed) {
+        entries = entriesOf();
+      }
+    }
     let transforms = solveLayout(entries, placed, issues);
     // Nodes caught mid-move are pinned where they are along the way,
     // and the layer is solved again around them, so whatever is placed
@@ -1595,6 +1733,195 @@ interface Deferred {
   readonly env: FlattenEnv;
   readonly warned: ReadonlyMap<string, Issue>;
   readonly blend: Blend | undefined;
+  /** For a node drawn as versions: each, ready to draw. */
+  readonly versions?: readonly VersionDrawing[];
+}
+
+/** One version of a node, with its props and params as it draws. */
+interface VersionDrawing {
+  readonly version: Version;
+  readonly props: unknown;
+  readonly env: FlattenEnv;
+  readonly ctx: RenderContext;
+}
+
+/** The room between two versions of a node, in the node's units. */
+export const VERSION_GAP = 0.8;
+
+/** How far above the drawings their labels sit, and how large. */
+const VERSION_LABEL_GAP = 0.25;
+const VERSION_LABEL_SIZE = 0.3;
+
+/**
+ * A component's drawing, or a RenderError naming the component when
+ * its code throws.
+ */
+function renderNode(
+  node: SceneNode,
+  comp: Component,
+  props: unknown,
+  ctx: RenderContext,
+): Rendered {
+  try {
+    refillLoopBudget();
+    return comp.render(props, ctx);
+  } catch (err) {
+    if (err instanceof PendingError || err instanceof RenderError) {
+      throw err;
+    }
+    throw new RenderError(
+      `${node.use} threw while rendering: ${messageOf(err)}`,
+    );
+  }
+}
+
+/**
+ * The versions of a node, ready to draw, or why they cannot be.
+ * `prepare` gives a version's props and contexts from the values it sets, or a
+ * message when its props fail; a value given as an expression is read
+ * in `env`, the scene's.
+ */
+function versionsOf(
+  node: SceneNode,
+  comp: Component,
+  arranges: boolean,
+  prepare: (
+    over: Readonly<Record<string, Value>>,
+  ) => Omit<VersionDrawing, "version"> | string,
+  env: Env,
+  defs: Readonly<Record<string, ParamDef>>,
+): VersionDrawing[] | string {
+  if (arranges) {
+    return `a ${node.use} arranges other nodes, which draw themselves, so it has no drawing of its own to repeat; give the versions to a node it holds`;
+  }
+  if (comp.control !== undefined || comp.sound !== undefined) {
+    return `a ${node.use} is ${comp.control !== undefined ? "a control" : "a sound"}, and one is enough; draw versions of what it changes`;
+  }
+  const list = node.versions ?? [];
+  if (list.length < 2) {
+    return `versions draws a node two or more times, one per version; give at least two, such as [{"name": "low", "params": {"heat": 0.2}}, {"name": "high", "params": {"heat": 0.9}}]`;
+  }
+  const out: VersionDrawing[] = [];
+  const names = new Set<string>();
+  for (const [i, version] of list.entries()) {
+    const where = `versions[${i}]`;
+    if (names.has(version.name)) {
+      return `${where}: "${version.name}" names two versions; give each its own name`;
+    }
+    names.add(version.name);
+    const over: Record<string, Value> = {};
+    for (const [name, value] of Object.entries(version.params ?? {})) {
+      const def = defs[name];
+      if (def === undefined) {
+        return `${where}.params: "${name}" is not a param${suggest(name, Object.keys(defs))}; declare it in "params" first`;
+      }
+      if (isDerived(def)) {
+        return `${where}.params: "${name}" is derived from other params, so a version sets those instead`;
+      }
+      over[name] = isExpression(value)
+        ? evaluateAt(value.$, env, `${where}.params.${name}`)
+        : (value as Value);
+    }
+    const made = prepare(over);
+    if (typeof made === "string") {
+      return `${where} ("${version.name}"): ${made}`;
+    }
+    out.push({ version, ...made });
+  }
+  return out;
+}
+
+/**
+ * Draws each version of a node side by side, in the component's own
+ * coordinates, each keyed under its name, so "pan/low/…" matches
+ * itself from frame to frame while the others move.
+ *
+ * The versions stand at equal steps, as wide apart as the widest is
+ * wide, measured from the component's own origin rather than from each
+ * drawing's box. So their axes, pans and lines of code line up with
+ * each other, and a version whose drawing grows or shrinks with a
+ * param stays where it is instead of jostling the rest. Each label
+ * sits centered over its drawing, at one height for all.
+ */
+function flattenVersions(
+  id: string,
+  node: SceneNode,
+  comp: Component,
+  versions: readonly VersionDrawing[],
+): Flattened {
+  const drawings = versions.map((v) => {
+    const flat = flatten(
+      id,
+      group({ key: v.version.name }, [renderNode(node, comp, v.props, v.ctx)]),
+      v.env,
+    );
+    let box = flat.box;
+    if (comp.bounds !== undefined) {
+      const [x0, y0, x1, y1] = comp.bounds(v.props, v.ctx);
+      if ([x0, y0, x1, y1].every(Number.isFinite)) {
+        box = { x0, y0, x1, y1 };
+      }
+    }
+    // The label, written about the origin and moved over the drawing
+    // once the drawings are spaced.
+    const said = v.version.label;
+    const label =
+      said === undefined || said === ""
+        ? undefined
+        : flatten(
+            id,
+            group({ key: v.version.name }, [
+              text(said, {
+                key: "versionLabel",
+                size: VERSION_LABEL_SIZE,
+                align: "center",
+                valign: "bottom",
+              }),
+            ]),
+            v.env,
+          );
+    return {
+      v,
+      flat,
+      label,
+      box: isEmpty(box) ? { x0: 0, y0: 0, x1: 0, y1: 0 } : box,
+    };
+  });
+  // A step wide enough for the widest drawing or label, so labels never
+  // run into each other.
+  const step =
+    Math.max(
+      ...drawings.map((d) =>
+        Math.max(
+          boxWidth(d.box),
+          d.label === undefined ? 0 : boxWidth(d.label.box),
+        ),
+      ),
+    ) + VERSION_GAP;
+  const top = Math.max(...drawings.map((d) => d.box.y1));
+  const middle = (drawings.length - 1) / 2;
+  const out: Flattened = {
+    marks: [],
+    box: EMPTY_BOX,
+    parts: {},
+    warnings: [],
+  };
+  let box = EMPTY_BOX;
+  drawings.forEach((d, i) => {
+    const shift = translate((i - middle) * step, 0);
+    const moved = new Map<Clip, Clip>();
+    out.marks.push(...d.flat.marks.map((m) => moveMark(m, shift, moved)));
+    out.warnings.push(...d.flat.warnings);
+    let own = transformBox(shift, d.box);
+    if (d.label !== undefined) {
+      const over = translate((own.x0 + own.x1) / 2, top + VERSION_LABEL_GAP);
+      out.marks.push(...d.label.marks.map((m) => moveMark(m, over)));
+      own = union(own, transformBox(over, d.label.box));
+    }
+    out.parts[d.v.version.name] = own;
+    box = union(box, own);
+  });
+  return { ...out, box };
 }
 
 /**
@@ -2818,6 +3145,39 @@ function withClick(
   };
 }
 
+/**
+ * The box in scene space of what a name stands for in a drawn frame:
+ * a node's layout box, or, for "node.part", the part's box, its
+ * keyed element's ink, or an anchor's point as an empty box. Or why
+ * there is none, to follow the name in a message.
+ */
+export function nameBox(
+  id: string,
+  infos: ReadonlyMap<string, NodeInfo>,
+  marks: readonly Mark[],
+): Box | string {
+  const dot = id.indexOf(".");
+  const base = dot < 0 ? id : id.slice(0, dot);
+  const info = infos.get(base);
+  if (info === undefined) {
+    return "which is not in the scene";
+  }
+  if (dot < 0) {
+    return info.box;
+  }
+  const name = id.slice(dot + 1);
+  const point = info.anchors[name];
+  const part =
+    info.parts[name] ??
+    (point === undefined
+      ? marksBox(elementMarks(marks, base, name))
+      : { x0: point[0], y0: point[1], x1: point[0], y1: point[1] });
+  return (
+    part ??
+    `but "${base}" has no part, anchor or element "${name}"; it has ${describeNames(info, marks)}`
+  );
+}
+
 function resolveCamera(
   camera: CameraDef,
   infos: ReadonlyMap<string, NodeInfo>,
@@ -2831,36 +3191,17 @@ function resolveCamera(
       typeof camera.focus === "string" ? [camera.focus] : camera.focus;
     let box = EMPTY_BOX;
     for (const id of ids) {
-      // "node.part" frames a part, as it names one everywhere else.
-      const dot = id.indexOf(".");
-      const base = dot < 0 ? id : id.slice(0, dot);
-      const info = infos.get(base);
-      if (info === undefined) {
+      const found = nameBox(id, infos, marks);
+      if (typeof found === "string") {
+        // A message about a part belongs to the node that lacks it.
+        const base = id.split(".")[0]!;
         issues.push({
           severity: "error",
-          message: `camera: focus names "${id}", which is not in the scene`,
-        });
-        continue;
-      }
-      if (dot < 0) {
-        box = union(box, info.box);
-        continue;
-      }
-      const name = id.slice(dot + 1);
-      const point = info.anchors[name];
-      const part =
-        info.parts[name] ??
-        (point === undefined
-          ? marksBox(elementMarks(marks, base, name))
-          : { x0: point[0], y0: point[1], x1: point[0], y1: point[1] });
-      if (part === undefined) {
-        issues.push({
-          severity: "error",
-          node: base,
-          message: `camera: focus names "${id}", but "${base}" has no part, anchor or element "${name}"; it has ${describeNames(info, marks)}`,
+          ...(infos.has(base) ? { node: base } : {}),
+          message: `camera: focus names "${id}", ${found}`,
         });
       } else {
-        box = union(box, part);
+        box = union(box, found);
       }
     }
     if (!isEmpty(box)) {

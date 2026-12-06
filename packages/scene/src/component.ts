@@ -241,6 +241,13 @@ export interface ComponentSpec<P> {
    */
   readonly structure?: readonly string[];
   /**
+   * For a layout that sets its items along one axis with a "gap" prop
+   * between each, as a Row and a Column do: that axis. A node placed
+   * with {"fill": true} widens its gaps along it to fill the room the
+   * frame has for it.
+   */
+  readonly spreads?: "x" | "y";
+  /**
    * Given the arranged nodes' sizes, in order: this node's own size, and
    * where each node's center goes, from this node's center.
    */

@@ -416,4 +416,74 @@ void suite("beat shape of motion", () => {
       [],
     );
   });
+
+  void test("a transition through a node is {zoom, out?}", () => {
+    const check = (transition: unknown): string[] => {
+      const result = checkBeatShape({
+        scene: { name: "inside", transition },
+        script: [{ say: "Inside." }],
+      });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(check({ zoom: "alu" }), []);
+    assert.deepEqual(check({ zoom: "alu", out: true }), []);
+    assert.deepEqual(check("zoom"), []);
+    assert.match(
+      check({ into: "alu" })[0]!,
+      /^scene\.transition: \{"zoom": "alu"\} dives into/,
+    );
+    assert.match(
+      check({ zoom: "alu", out: "yes" })[0]!,
+      /^scene\.transition\.out: true to pull back out/,
+    );
+    assert.match(
+      check({ zoom: "alu", ease: "in" })[0]!,
+      /"ease" is not part of a zoom/,
+    );
+    assert.match(
+      check("dive")[0]!,
+      /one of fade, slide, zoom, cut, or \{"zoom": "node"\}/,
+    );
+  });
+
+  void test("versions are a list of {name, label?, params?}, on an add or a set", () => {
+    const check = (
+      versions: unknown,
+      verb: "add" | "set" = "add",
+    ): string[] => {
+      const step =
+        verb === "add"
+          ? { add: { id: "pan", use: "Dot", versions } }
+          : { set: "pan", versions };
+      const result = checkBeatShape({ script: [{ say: "Two pans." }, step] });
+      return "errors" in result ? result.errors : [];
+    };
+    const ok = [
+      { name: "low", label: "low heat", params: { heat: 0.2 } },
+      { name: "high", params: { heat: { $: "heat * 2" } } },
+    ];
+    assert.deepEqual(check(ok), []);
+    assert.deepEqual(check(ok, "set"), []);
+    assert.deepEqual(check(null, "set"), []);
+    assert.match(
+      check({ low: 0.2 })[0]!,
+      /^script\[1\]\.add\.versions: a list of versions/,
+    );
+    assert.match(
+      check([{ label: "low" }])[0]!,
+      /versions\[0\]: \{"name": "low"/,
+    );
+    assert.match(
+      check([{ name: "low heat" }])[0]!,
+      /versions\[0\]\.name: "low heat" names the version as a part, "node\.low heat"; use letters, digits and _/,
+    );
+    assert.match(
+      check([{ name: "low", heat: 0.2 }])[0]!,
+      /unknown key "heat"; a version has name, label and params/,
+    );
+    assert.match(
+      check([{ name: "low", params: 0.2 }])[0]!,
+      /versions\[0\]\.params: the params as this version reads them/,
+    );
+  });
 });

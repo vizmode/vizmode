@@ -125,8 +125,10 @@ void suite("fit to the frame", () => {
     const col = f.nodes.get("col")!;
     const title = f.nodes.get("title")!.box;
     assert.ok(col.scale < 1);
+    // Down to the captions, short by a hair so the boxes' strokes
+    // clear them too.
     assert.ok(
-      Math.abs(col.box.y0 - (-4.5 + 1.1)) < 1e-6,
+      Math.abs(col.box.y0 - (-4.5 + 1.1 + 0.08)) < 1e-6,
       "down to the captions",
     );
     assert.ok(
@@ -160,5 +162,125 @@ void suite("fit to the frame", () => {
       errors(f).join("\n"),
       /fixes the scale|already gives it a size/,
     );
+  });
+});
+
+void suite("fill the room", () => {
+  const steps = ["s1", "s2", "s3"];
+  const title: SceneNode = {
+    id: "title",
+    use: "Text",
+    props: { text: "Three steps", size: 0.6 },
+    place: { at: "top", margin: 0.4 },
+  };
+  const boxes = steps.map((id): SceneNode => ({
+    id,
+    use: "Box",
+    props: { label: id, width: 3 },
+  }));
+  const layout = (
+    use: "Column" | "Row",
+    place: unknown,
+    items = steps,
+  ): SceneNode => ({
+    id: "col",
+    use,
+    props: { items, gap: 0.3 },
+    place: place as SceneNode["place"] & object,
+  });
+
+  void test("a Column with room to spare widens its gaps until it reaches the captions", () => {
+    const f = run([
+      title,
+      ...boxes,
+      layout("Column", [{ beside: "title", side: "below" }, { fill: true }]),
+    ]);
+    assert.deepEqual(errors(f), []);
+    const col = f.nodes.get("col")!;
+    const top = f.nodes.get("title")!.box;
+    assert.equal(col.scale, 1, "its items keep their size");
+    assert.ok(Math.abs(col.box.y1 - (top.y0 - 0.4)) < 1e-6, "under the title");
+    assert.ok(
+      Math.abs(col.box.y0 - (-4.5 + 1.1 + 0.08)) < 1e-6,
+      "down to the captions",
+    );
+    // The gaps widen alike.
+    const [a, b, c] = steps.map((id) => f.nodes.get(id)!.box);
+    const gap1 = a!.y0 - b!.y1;
+    const gap2 = b!.y0 - c!.y1;
+    assert.ok(gap1 > 1, `wider than declared: ${gap1}`);
+    assert.ok(Math.abs(gap1 - gap2) < 1e-6);
+    assert.deepEqual(
+      f.issues.filter((i) => /captions|edge/.test(i.message)).map(formatIssue),
+      [],
+    );
+  });
+
+  void test("a Row fills the width the same way", () => {
+    const f = run([
+      ...boxes,
+      layout("Row", [{ at: "center" }, { fill: true }]),
+    ]);
+    assert.deepEqual(errors(f), []);
+    const box = f.nodes.get("col")!.box;
+    assert.ok(
+      box.x1 - box.x0 > 3 * 3 + 2 * 0.3 + 1,
+      `wider: ${box.x1 - box.x0}`,
+    );
+    assert.ok(Math.abs(box.x0 + box.x1) < 1e-6, "still centered");
+  });
+
+  void test("a Column too tall shrinks as fit does, and spreads not at all", () => {
+    const many = ["a", "b", "c", "d", "e", "f", "g"];
+    const f = run([
+      title,
+      ...many.map((id): SceneNode => ({
+        id,
+        use: "Box",
+        props: { label: id, caption: "with a caption" },
+      })),
+      layout(
+        "Column",
+        [{ beside: "title", side: "below" }, { fill: true }],
+        many,
+      ),
+    ]);
+    assert.deepEqual(errors(f), []);
+    const col = f.nodes.get("col")!;
+    assert.ok(col.scale < 1);
+    const [a, b] = ["a", "b"].map((id) => f.nodes.get(id)!.box);
+    assert.ok(
+      Math.abs(a!.y0 - b!.y1 - 0.3 * col.scale) < 1e-6,
+      "gaps as declared",
+    );
+  });
+
+  void test("each gap widens by at most so much, so two items do not fly apart", () => {
+    const f = run([
+      ...boxes.slice(0, 2),
+      layout("Column", [{ at: "center" }, { fill: true }], ["s1", "s2"]),
+    ]);
+    const [a, b] = ["s1", "s2"].map((id) => f.nodes.get(id)!.box);
+    assert.ok(Math.abs(a!.y0 - b!.y1 - (0.3 + 1.6)) < 1e-6);
+  });
+
+  void test("fill is for a Row or a Column, and is not a fit too", () => {
+    const box = run([
+      {
+        id: "a",
+        use: "Box",
+        props: { label: "a" },
+        place: [{ at: "center" }, { fill: true }],
+      },
+    ]);
+    assert.match(
+      errors(box).join("\n"),
+      /place \{"fill": true\} spaces out the items of a Row or a Column.*a Box has no one line of gaps to widen, so give it \{"fit": true\}/,
+    );
+    const both = run([
+      ...boxes,
+      layout("Column", [{ at: "center" }, { fill: true }, { fit: true }]),
+    ]);
+    assert.match(errors(both).join("\n"), /both size the node to the room/);
   });
 });
