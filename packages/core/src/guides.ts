@@ -132,6 +132,9 @@ Bands draws full-width regions behind a stack, top to bottom, each spanning the 
 CONNECTING
 Join nodes by id with Connector, not Arrows between anchors. It leaves the side that faces the other node: straight when they line up, one rounded turn when they sit diagonally, and around a box in the way, such as the middle of a row it would run through. An end may name a part, "code.l12" (a line of a Code node), "eq.lr" (a TeX term). An end that draws a shape, a Blob, a closed Shape or a keyed element ("cell.nucleus"), ends on its outline rather than its box, and follows it as a param changes the shape.
   {"add": {"id": "c1", "use": "Connector", "props": {"from": "parse", "to": "check", "label"?: "ok"}}}
+A Shape drawn inline takes "anchors", named points in its own coordinates, so Connectors, placement and expressions can reach its ports as they reach a component's:
+  {"add": {"id": "alu", "use": "Shape", "props": {"points": [[-1, 0.8], [-0.25, 0.8], [0, 0.5], [0.25, 0.8], [1, 0.8], [0.5, -0.8], [-0.5, -0.8]], "closed": true, "anchors": {"inA": [-0.6, 0.8], "inB": [0.6, 0.8], "out": [0, -0.8]}}}}
+  {"add": {"id": "w1", "use": "Connector", "props": {"from": "regA", "to": "alu.inA"}}}
 Use Arrow only for free-floating arrows between points. To end one on a shape, edge(@node, point) is where the node's outline meets the line from its middle toward the point, and edge(@node, 30) is the outline 30° counterclockwise from its right; a part works too, edge(@cell.nucleus, …):
   {"use": "Arrow", "props": {"from": {"$": "@praise.left"}, "to": {"$": "edge(@shell, @praise.left)"}}}
 A path that must go around what lies between, such as a reply back along a row: "route": "below" (or "above", "left", "right") leaves both ends on that side and runs clear of them, and of any nodes in "around".
@@ -503,6 +506,10 @@ A close-up crops what lies around its subject, and the check names what it crops
 
 SCENES
 "scene": {"name": "…", "title"?: "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout or Group carries what it holds. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
+"carry" also brings back a node from a scene before the one being left, as that scene ended, fading in with the cut; it keeps its id, so what you then do to it moves and morphs it. The readout lists the earlier scenes' nodes. Two scenes after the hourglass, the abstract's sentences fly into its bands:
+  "scene": {"name": "miniature", "carry": ["s1", "s2", "hourglass"]}   ← s1 and s2 on screen now, the hourglass from two scenes back
+  {"set": "s1", "place": {"inside": "hourglass.top"}, "at": "question"}
+  {"set": "s2", "place": {"inside": "hourglass.waist"}, "at": "method"}
 A story whose scenes share a heading gives each its "title" rather than adding a Text to each: the first puts a node "title" across the top, and each later one carries it over the cut with its words changed, in the place and style it had; {"set": "title", …} restyles it.
 
 CHECKING MOTION
@@ -697,8 +704,21 @@ CHANGING A COMMITTED COMPONENT
 To change a few lines of one, send edits instead of the whole source:
   "library": {"Lockstitch": {"edits": [{"old": "at: [-1.3, 2.3]", "new": "at: [-1.6, 2.3]"}]}}
 Each "old" must occur exactly once in the source as the edits before it leave it. scene_library with its name shows the committed source. Send the whole source when most of it changes.
+A component you are still writing needs its whole source only once: scene_check keeps what it was sent as pending, so the next check sends edits, and the scene_beat that commits leaves the component out and gets it as last checked:
+  scene_check  {"library": {"Gear": "…whole source…"}, "script": […]}
+  scene_check  {"library": {"Gear": {"edits": [{"old": "teeth: 12", "new": "teeth: 16"}]}}, "script": […]}
+  scene_beat   {"script": […]}   ← commits Gear with 16 teeth
+A commit takes every pending component it does not name; "Gear": null drops one instead.
 
-Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode"). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
+SHARED CODE
+Code several components need, a palette, a projection, a helper, goes in a module of its own: a library entry with a camelCase name, which exports what it likes and is imported as "./name". It runs once per library version, shared by every component that imports it, and changing it changes them all from that beat on. A module may import "vizmode" and other modules, but not components: draw those with use("Name", props).
+  "library": {
+    "palette": "import { mix } from 'vizmode'; export const SKY = '#4a90d9'; export const shade = (t: number) => mix('#1d2e33', SKY, t);",
+    "Cloud": "import { component, z, blob } from 'vizmode'; import { shade } from './palette'; export default component({ props: z.object({ t: z.number().default(0.5) }), render: (p) => blob(1.2, 0.6, { key: 'body', fill: shade(p.t) }) });"
+  }
+Edits, pending checks and scene_library work on modules as on components.
+
+Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode" and your own modules). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
 Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points and Axes3D, and for people and things Person, Dog, Bubble and Icon (guide: figures), cover most of what sessions have built by hand.`,
   },
 };

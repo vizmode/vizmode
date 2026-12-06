@@ -13,13 +13,12 @@ import type {
   ValidateJob,
 } from "@vizmode/core/engine";
 import { runDraw, runValidate } from "@vizmode/core/engine";
-import type { Component, Library, Shaper } from "@vizmode/scene";
+import type { Library, Shaper } from "@vizmode/scene";
 import {
   FONT_FILES,
   STANDARD_COMPONENTS,
-  VIZMODE_MODULE,
   createShaper,
-  isComponent,
+  linkLibrary,
   refillLoopBudget,
 } from "@vizmode/scene";
 import interBold from "./fonts/Inter-Bold.ttf";
@@ -99,43 +98,20 @@ function library(version: number): Library {
       `this engine was not loaded with library version ${version}`,
     );
   }
-  const own = new Map<string, Component>();
-  for (const [name, init] of entry?.[1] ?? []) {
+  const own = linkLibrary(new Map(entry?.[1] ?? []), (_name, init, require) => {
     const module = { exports: {} as Record<string, unknown> };
-    const require = (specifier: string): unknown => {
-      if (specifier === "vizmode") {
-        return VIZMODE_MODULE;
-      }
-      throw new Error(
-        `library ${name}: imports "${specifier}", but components can import only from "vizmode"`,
-      );
-    };
-    try {
-      refillLoopBudget();
-      init(
-        module,
-        module.exports,
-        require,
-        SAFE_MATH,
-        undefined,
-        undefined,
-        undefined,
-      );
-    } catch (err) {
-      const message = (err as { message?: unknown }).message;
-      const text = typeof message === "string" ? message : String(err);
-      throw new Error(
-        text.startsWith(`library ${name}:`) ? text : `library ${name}: ${text}`,
-      );
-    }
-    const exported = module.exports["default"];
-    if (!isComponent(exported)) {
-      throw new Error(
-        `library ${name}: the module must "export default component({ props, render })"`,
-      );
-    }
-    own.set(name, exported);
-  }
+    refillLoopBudget();
+    init(
+      module,
+      module.exports,
+      require,
+      SAFE_MATH,
+      undefined,
+      undefined,
+      undefined,
+    );
+    return module.exports;
+  });
   lib = new Map([...STANDARD_COMPONENTS, ...own]);
   libraries.set(version, lib);
   return lib;

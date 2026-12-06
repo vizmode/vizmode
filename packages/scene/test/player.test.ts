@@ -242,6 +242,51 @@ void suite("player", () => {
     );
   });
 
+  void test("a node carried back from an earlier scene comes in with the cut and keeps its identity", () => {
+    const p = new Player(shaper);
+    const push = (id: string, beat: Beat) =>
+      p.push({ id, library: STANDARD_COMPONENTS, beat });
+    push("b1", {
+      script: [
+        { say: "An hourglass." },
+        { add: { id: "glass", use: "Box", props: { label: "glass" } } },
+      ],
+    });
+    push("b2", {
+      scene: { name: "abstract" },
+      script: [
+        { say: "An abstract." },
+        { add: { id: "abs", use: "Text", props: { text: "abstract" } } },
+      ],
+    });
+    push("b3", {
+      scene: { name: "both", carry: ["abs", "glass"] },
+      script: [
+        { say: "The hourglass in miniature." },
+        { set: "glass", props: { color: "teal" }, over: "line" },
+      ],
+    });
+    const opacity = (u: number) =>
+      p
+        .frame(2, u * SCENE_TRANSITION, "sequence")
+        .marks.filter((m) => m.node === "glass")
+        .reduce((most, m) => Math.max(most, m.opacity), 0);
+    assert.equal(opacity(0), 0, "not on screen as the cut begins");
+    assert.ok(opacity(0.6) > 0 && opacity(0.6) < 1, "coming in");
+    assert.equal(opacity(1), 1);
+    // The abstract, on screen before, stays through the cut.
+    const mid = p.frame(2, SCENE_TRANSITION * 0.1, "sequence");
+    assert.ok(mid.marks.some((m) => m.node === "abs" && m.opacity === 1));
+    // Its keys are its own, so its change in the new scene morphs.
+    const end = p.end(2);
+    const keys = (f: { marks: readonly Mark[] }) =>
+      f.marks
+        .filter((m) => m.node === "glass")
+        .map((m) => m.key)
+        .sort();
+    assert.deepEqual(keys(end), keys(p.end(0)));
+  });
+
   void test("captions the line being spoken and its current word", () => {
     const p = player();
     const line = p.schedule(1).lines[0]!;

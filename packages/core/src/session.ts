@@ -30,6 +30,8 @@ import {
   findBeatWord,
   foldBeat,
   formatIssue,
+  isModuleName,
+  moduleImports,
   suggest,
 } from "@vizmode/scene";
 import { checkBeatShape } from "./beat-shape.ts";
@@ -47,6 +49,7 @@ import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host } from "./host.ts";
 import { snapshot } from "./snapshot.ts";
 import { compileLibrary, resolveEdits } from "./library.ts";
+import { captionAlignment, spokenForm, withLexicon } from "./pronounce.ts";
 import { warningsAt } from "./validate.ts";
 
 // Kept here for the modules that import it from the session.
@@ -174,6 +177,12 @@ export interface SessionRecord {
    * under; see images.ts. Never removed, since a beat may show one.
    */
   images?: Record<string, ImageEntry>;
+  /**
+   * How the narration says words it would guess at, for the whole
+   * story: a word or phrase as written, to its spoken form. Captions
+   * show the words as written; see pronounce.ts.
+   */
+  pronounce?: Record<string, string>;
 }
 
 /**
@@ -317,6 +326,11 @@ export type CheckResult =
       readonly png: Uint8Array;
       /** For a sweep, each picture's param values, in the sheet's order. */
       readonly sweep?: readonly string[];
+      /**
+       * The lines the voice would say otherwise than they read, as it
+       * would say them, by the story's lexicon.
+       */
+      readonly spoken?: readonly string[];
     }
   | {
       readonly ok: false;
@@ -337,6 +351,8 @@ export type SubmitResult =
         /** Whether its component changes carry on into them. */
         readonly carried: boolean;
       };
+      /** Components it took, unnamed, as earlier checks left them. */
+      readonly pending?: readonly string[];
     }
   | {
       readonly ok: false;
@@ -427,6 +443,11 @@ export class Session {
   readonly #speech = new Map<string, Promise<void>>();
   /** Where checks and pictures are evaluated; see engine.ts. */
   readonly #engine: Engine;
+  /**
+   * Components as the latest checks and refused beats compiled them,
+   * whole, until a beat commits them; see #keep.
+   */
+  #pending: Record<string, string> = {};
   #queue: Promise<unknown> = Promise.resolve();
 
   private constructor(host: Host, record: SessionRecord) {
@@ -547,13 +568,15 @@ export class Session {
         });
         const libraries = this.#jobLibraries(v.fresh);
         const images = this.images();
+        const said = this.#spokenLines(v.folded.lines, body);
+        const spoken = said.length === 0 ? {} : { spoken: said };
         const drawing = await this.#engine.draw(
           { tiles: [end({})], width: options.width ?? 1280, images },
           libraries,
         );
         if (sweep === undefined) {
           const png = await this.#png(drawing.svg);
-          return { ok: true, warnings: v.warnings, png };
+          return { ok: true, warnings: v.warnings, png, ...spoken };
         }
         const tiles = sweepTiles(sweep, beatParams(v.folded));
         if ("errors" in tiles) {
@@ -591,6 +614,7 @@ export class Session {
           ],
           png: await this.#png(sheet.svg),
           sweep: tiles.tiles.map((t) => t.label),
+          ...spoken,
         };
       } catch (err) {
         return { ok: false, errors: [internalError(err)], warnings: [] };
@@ -632,16 +656,29 @@ export class Session {
       replace = target;
       body = rest;
     }
-    // Edits to committed components become whole sources before
-    // anything else looks at the beat; see resolveEdits.
+    // Components kept from earlier checks join the beat, and edits to
+    // committed or kept components become whole sources, before
+    // anything else looks at it; see #keep and resolveEdits.
     let edited: readonly string[] = [];
-    if (typeof body === "object" && body !== null && "library" in body) {
-      const resolved = resolveEdits(body.library, this.#sourcesFor(replace));
-      if ("errors" in resolved) {
-        return rejected(resolved.errors);
+    let pending: readonly string[] = [];
+    if (typeof body === "object" && body !== null) {
+      const own = this.#sourcesFor(replace);
+      const sent = this.#keep((body as { library?: unknown }).library, own);
+      if ("errors" in sent) {
+        return rejected(sent.errors);
       }
-      body = { ...body, library: resolved.library };
-      edited = resolved.edited;
+      if (sent.library !== undefined) {
+        const resolved = resolveEdits(sent.library, {
+          ...own,
+          ...this.#pending,
+        });
+        if ("errors" in resolved) {
+          return rejected(resolved.errors);
+        }
+        edited = resolved.edited;
+        pending = sent.pending;
+        body = { ...body, library: resolved.library };
+      }
     }
     const shape = checkBeatShape(body);
     if ("errors" in shape) {
@@ -670,9 +707,14 @@ export class Session {
     } else if (beat.library !== undefined && hasComponents(beat.library)) {
       const made = await this.#version(beat.library, base, fresh);
       if ("errors" in made) {
-        return rejected(made.errors.map((e) => editedLines(e, edited)));
+        return rejected(
+          made.errors.map((e) => pendingLines(editedLines(e, edited), pending)),
+        );
       }
       version = made.version;
+      // Its components compile and load, so they are worth keeping
+      // whether or not the rest of the beat passes.
+      this.#remember(beat.library, this.#sourcesFor(replace));
     }
     const library = this.#libraryOf(version, fresh);
     const folded = foldBeat(this.#sceneBefore(index), beat, library);
@@ -698,6 +740,7 @@ export class Session {
       fresh,
       later: [],
       carried: false,
+      pending,
       warnings: [
         ...this.#changedComponents(index, base, version, fresh, own),
         ...checked.warnings,
@@ -847,10 +890,41 @@ export class Session {
       return [];
     }
     const before = this.record.libraries[base - 1]?.sources ?? {};
-    const changed = Object.keys(made.sources).filter(
+    const edited = Object.keys(made.sources).filter(
       (name) =>
         before[name] !== undefined && before[name] !== made.sources[name],
     );
+    // A component draws differently when a module it imports, or one
+    // those import, changes, though its own source is the same.
+    const through = new Map<string, string>();
+    const modules = new Set(edited.filter(isModuleName));
+    if (modules.size > 0) {
+      const reaches = (name: string, seen: Set<string>): string | undefined => {
+        for (const m of moduleImports(made.compiled[name] ?? "")) {
+          if (modules.has(m)) {
+            return m;
+          }
+          if (!seen.has(m)) {
+            seen.add(m);
+            const deeper = reaches(m, seen);
+            if (deeper !== undefined) {
+              return deeper;
+            }
+          }
+        }
+        return undefined;
+      };
+      for (const name of Object.keys(made.sources)) {
+        const m = isModuleName(name) ? undefined : reaches(name, new Set());
+        if (m !== undefined && !edited.includes(name)) {
+          through.set(name, m);
+        }
+      }
+    }
+    const changed = [
+      ...edited.filter((name) => !isModuleName(name)),
+      ...through.keys(),
+    ];
     const notes: string[] = [];
     for (const name of changed) {
       const drew: string[] = [];
@@ -872,11 +946,100 @@ export class Session {
         carried.length === 0
           ? ""
           : `, and ${carried.join(", ")}, on screen as ${own} begins, ${carried.length === 1 ? "switches" : "switch"} to the new ${name} at its start, with no transition`;
+      const via = through.get(name);
       notes.push(
-        `${name} changes in ${own}: ${beats} ${drew.length === 1 ? "keeps" : "keep"} the ${name} ${drew.length === 1 ? "it was" : "they were"} committed with${from}; to change how ${beats} ${drew.length === 1 ? "draws" : "draw"} it, replace ${drew[0]} with the new ${name}`,
+        `${name}${via === undefined ? "" : `, through its import of ${via},`} changes in ${own}: ${beats} ${drew.length === 1 ? "keeps" : "keep"} the ${name} ${drew.length === 1 ? "it was" : "they were"} committed with${from}; to change how ${beats} ${drew.length === 1 ? "draws" : "draw"} it, replace ${drew[0]} with the new ${name}`,
       );
     }
     return notes;
+  }
+
+  /**
+   * The library a beat goes on with: the components it names, and every
+   * component an earlier check left pending that it does not name and
+   * that differs from the one committed where it goes. So a component
+   * written over several checks needs its whole source only once: each
+   * later check may send edits to it, and the beat that commits it may
+   * leave it out, committing exactly what was checked. `"Gear": null`
+   * leaves Gear out instead, dropping it from pending. A library that is
+   * not an object goes on as sent, for the beat's shape check to name.
+   */
+  #keep(
+    library: unknown,
+    own: Readonly<Record<string, string>>,
+  ): { library: unknown; pending: readonly string[] } | { errors: string[] } {
+    if (
+      library !== undefined &&
+      (typeof library !== "object" ||
+        library === null ||
+        Array.isArray(library))
+    ) {
+      return { library, pending: [] };
+    }
+    const sent: Record<string, unknown> = { ...library };
+    const errors: string[] = [];
+    for (const [name, entry] of Object.entries(sent)) {
+      if (entry !== null) {
+        continue;
+      }
+      delete sent[name];
+      if (name in this.#pending) {
+        delete this.#pending[name];
+        continue;
+      }
+      const held = Object.keys(this.#pending);
+      errors.push(
+        `library.${name}: null leaves out a component an earlier check left pending, and none left ${name}${held.length === 0 ? "" : ` (pending: ${held.join(", ")})`}; to keep a committed component as it is, leave it out of the library`,
+      );
+    }
+    if (errors.length > 0) {
+      return { errors };
+    }
+    const pending = Object.keys(this.#pending).filter(
+      (name) => !(name in sent) && this.#pending[name] !== own[name],
+    );
+    for (const name of pending) {
+      sent[name] = this.#pending[name];
+    }
+    return library === undefined && pending.length === 0
+      ? { library: undefined, pending }
+      : { library: sent, pending };
+  }
+
+  /**
+   * The components pending now that the next beat would take, so an
+   * answer can say which.
+   */
+  pending(): string[] {
+    const own = this.#sourcesFor(undefined);
+    return Object.keys(this.#pending).filter(
+      (name) => this.#pending[name] !== own[name],
+    );
+  }
+
+  /**
+   * Keeps a beat's components, edits applied, for the checks and the
+   * beat after it; a commit takes them all. Only components that
+   * compiled and loaded are kept: a beat refused for a compile error
+   * changed nothing, so the edits that fix it apply to what was there
+   * before, as its author expects of a refusal.
+   *
+   * A component sent as it is already committed where the beat goes is
+   * not kept, and stops being pending: a replacement that carries an
+   * earlier beat's components unchanged must not hand those older
+   * sources to the next beat, over the changes later beats made.
+   */
+  #remember(
+    library: Readonly<Record<string, string>>,
+    own: Readonly<Record<string, string>>,
+  ): void {
+    for (const [name, source] of Object.entries(library)) {
+      if (source === own[name]) {
+        delete this.#pending[name];
+      } else {
+        this.#pending[name] = source;
+      }
+    }
   }
 
   /**
@@ -955,10 +1118,13 @@ export class Session {
       this.record.libraries.push(f.version);
       this.#libraries.set(f.version.version, f.library);
     }
+    // The beat took every pending component that differs from what it
+    // builds on, so what is left is committed already.
+    this.#pending = {};
     // The story is named first, so the readout the commit returns shows
     // the title, description and poster this beat set. Once planned, a
     // commit cannot fail.
-    await this.#name(
+    const respeak = await this.#name(
       input,
       plan.replaced?.id ?? `b${this.record.beats.length + 1}`,
     );
@@ -966,6 +1132,11 @@ export class Session {
       plan.replaced === undefined
         ? await this.#append(plan)
         : await this.#replace(plan, plan.replaced);
+    // Lines a change to the lexicon took the audio from are spoken
+    // again, alongside the new beat's own.
+    if (respeak) {
+      void this.narrate();
+    }
     if (this.host.channel.viewers() === 0) {
       void this.host.openViewer?.();
     }
@@ -973,16 +1144,25 @@ export class Session {
   }
 
   /**
-   * Takes the story's name and description from a committed beat, which
-   * may carry them on any commit, appended or replacing.
+   * Takes the story's name, description, poster and lexicon from a
+   * committed beat, which may carry them on any commit, appended or
+   * replacing. Says whether committed lines must be spoken again.
    */
-  async #name(input: unknown, committed: string): Promise<void> {
+  async #name(input: unknown, committed: string): Promise<boolean> {
     const story = (
-      input as { story?: { title?: string; description?: string } }
+      input as {
+        story?: {
+          title?: string;
+          description?: string;
+          pronounce?: Record<string, string | null>;
+        };
+      }
     ).story;
     if (story === undefined) {
-      return;
+      return false;
     }
+    const respeak =
+      story.pronounce !== undefined && this.#pronounce(story.pronounce);
     const poster = posterOf(input);
     if (poster !== undefined) {
       this.record.poster = {
@@ -1003,6 +1183,50 @@ export class Session {
       ...(this.record.description === undefined
         ? {}
         : { description: this.record.description }),
+    });
+    return respeak;
+  }
+
+  /**
+   * Changes the story's lexicon. A committed line whose spoken form
+   * changes with it loses its audio, to be spoken again once the beat
+   * that changed it commits (#submit); every other line keeps its own.
+   * Says whether any line lost its audio.
+   */
+  #pronounce(changes: Readonly<Record<string, string | null>>): boolean {
+    const before = this.record.pronounce ?? {};
+    const after = withLexicon(before, changes);
+    this.record.pronounce = after;
+    let cleared = false;
+    for (const entry of this.record.beats) {
+      for (const line of entry.lines) {
+        if (
+          line.audio !== undefined &&
+          spokenForm(line.text, before).text !==
+            spokenForm(line.text, after).text
+        ) {
+          delete line.audio;
+          delete line.alignment;
+          cleared = true;
+        }
+      }
+    }
+    return cleared;
+  }
+
+  /**
+   * The lines of a beat that the voice says otherwise than they read,
+   * by the story's lexicon with a beat's changes to it, each as said:
+   * `l2: "Ver-sin-JET-or-ix rallied Gaul."`.
+   */
+  #spokenLines(lines: readonly Line[], input: unknown): string[] {
+    const changes = (
+      input as { story?: { pronounce?: Record<string, string | null> } }
+    ).story?.pronounce;
+    const lexicon = withLexicon(this.record.pronounce, changes);
+    return lines.flatMap((line) => {
+      const said = spokenForm(line.text, lexicon);
+      return said.swaps.length === 0 ? [] : [`${line.id}: "${said.text}"`];
     });
   }
 
@@ -1242,6 +1466,7 @@ export class Session {
       beat: entry.id,
       warnings: plan.warnings,
       snapshot: await this.snapshot(),
+      ...(plan.pending.length === 0 ? {} : { pending: plan.pending }),
     };
   }
 
@@ -1298,6 +1523,7 @@ export class Session {
       beat: entry.id,
       warnings: plan.warnings,
       snapshot: await this.snapshot(),
+      ...(plan.pending.length === 0 ? {} : { pending: plan.pending }),
       replaced: {
         later: plan.later.map((l) => l.id),
         carried: plan.carried,
@@ -1440,8 +1666,14 @@ export class Session {
       return;
     }
     const index = this.record.beats.indexOf(entry);
-    const prior = this.record.beats[index - 1]?.lines.at(-1)?.text;
-    const following = this.record.beats[index + 1]?.lines[0]?.text;
+    // The voice is given each line, and its neighbors for context, as
+    // the story's lexicon says them; the caption keeps the line as
+    // written. A line the lexicon leaves alone keys its audio as before.
+    const lexicon = this.record.pronounce ?? {};
+    const said = (text: string | undefined) =>
+      text === undefined ? undefined : spokenForm(text, lexicon).text;
+    const prior = said(this.record.beats[index - 1]?.lines.at(-1)?.text);
+    const following = said(this.record.beats[index + 1]?.lines[0]?.text);
     // A beat replaced or removed meanwhile is shown nowhere, and its
     // line ids may now name other lines, so its audio is not announced.
     const current = () =>
@@ -1453,9 +1685,10 @@ export class Session {
         if (line.audio !== undefined) {
           return;
         }
-        const previous = i === 0 ? prior : entry.lines[i - 1]!.text;
-        const next = entry.lines[i + 1]?.text ?? following;
-        const key = `audio/${await digest([tts.voiceKey, previous ?? "", line.text, next ?? ""].join("\u0000"))}`;
+        const spoken = spokenForm(line.text, lexicon);
+        const previous = i === 0 ? prior : said(entry.lines[i - 1]!.text);
+        const next = said(entry.lines[i + 1]?.text) ?? following;
+        const key = `audio/${await digest([tts.voiceKey, previous ?? "", spoken.text, next ?? ""].join("\u0000"))}`;
         try {
           let alignment: Alignment;
           const cached = await this.host.store.getAsset(`${key}.json`);
@@ -1464,7 +1697,7 @@ export class Session {
               new TextDecoder().decode(cached.bytes),
             ) as Alignment;
           } else {
-            const speech = await tts.speak(line.text, {
+            const speech = await tts.speak(spoken.text, {
               ...(previous === undefined ? {} : { previous }),
               ...(next === undefined ? {} : { next }),
             });
@@ -1476,17 +1709,23 @@ export class Session {
             );
             alignment = speech.alignment;
           }
-          if (!current()) {
+          // Nor is speech made before the lexicon changed how the line
+          // is said; the change speaks it again.
+          if (
+            !current() ||
+            spokenForm(line.text, this.record.pronounce ?? {}).text !==
+              spoken.text
+          ) {
             return;
           }
           line.audio = key;
-          line.alignment = alignment;
+          line.alignment = captionAlignment(line.text, spoken, alignment);
           this.host.channel.broadcast({
             type: "line",
             beat: entry.id,
             line: line.id,
             audio: key,
-            alignment,
+            alignment: line.alignment,
           });
         } catch (err) {
           // Without audio the viewer shows captions on estimated timing.
@@ -1529,12 +1768,17 @@ export class Session {
       this.record.title === undefined
         ? 'story: untitled; name it with "story": {"title", "description", "poster"} on a beat\n'
         : `story: "${this.record.title}"${this.record.description === undefined ? "" : ` · ${this.record.description}`}\n${posterLine(this.poster())}`;
+    const lexicon = Object.entries(this.record.pronounce ?? {});
+    const said =
+      lexicon.length === 0
+        ? ""
+        : `pronounced: ${lexicon.map(([word, as]) => `${word} as "${as}"`).join(" · ")}\n`;
     const pictures = Object.entries(this.record.images ?? {});
     const held =
       pictures.length === 0
         ? ""
         : `pictures (Image "src"): ${pictures.map(([name, e]) => `${name} (${e.width}×${e.height})`).join(" · ")}\n`;
-    return `session: ${this.record.id}\n${story}${held}${body}`;
+    return `session: ${this.record.id}\n${story}${said}${held}${body}`;
   }
 
   evaluate(
@@ -1804,6 +2048,7 @@ export class Session {
     this.record.libraries = [];
     this.record.eventsSeen = 0;
     this.record.edits = [];
+    this.#pending = {};
     await this.host.store.clearEvents();
     this.#libraries.clear();
     await this.host.store.save(this.record);
@@ -2082,6 +2327,8 @@ interface Plan {
   readonly later: readonly Later[];
   /** Whether a replacement's component changes carry on into later beats. */
   readonly carried: boolean;
+  /** Components it took, unnamed, as earlier checks left them. */
+  readonly pending: readonly string[];
   readonly warnings: string[];
 }
 
@@ -2101,6 +2348,18 @@ function editedLines(error: string, edited: readonly string[]): string {
   return name === undefined
     ? error
     : `${error} (lines count in ${name}'s source after your edits)`;
+}
+
+/**
+ * Notes on a compile error in a component the beat took from an
+ * earlier check, unnamed, that it came from there, and how to be rid
+ * of it.
+ */
+function pendingLines(error: string, pending: readonly string[]): string {
+  const name = pending.find((n) => error.startsWith(`library ${n}: `));
+  return name === undefined
+    ? error
+    : `${error} (${name} is as an earlier check left it, since this beat did not name it: send edits or its whole source to fix it, or "${name}": null to leave it out)`;
 }
 
 function rejected(errors: string[]): Rejected {

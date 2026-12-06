@@ -17,6 +17,7 @@ import type {
   ClickDef,
   CameraDef,
   ParamDef,
+  PastScene,
   Place,
   PropValue,
   Scene,
@@ -483,7 +484,9 @@ export function openScene(
   }
   const carried: SceneNode[] = [];
   const seen = new Set<string>();
-  const carry = (node: SceneNode): void => {
+  // A node and what it arranges come from the same scene: the one being
+  // left, or the earlier one it is recalled from.
+  const carry = (node: SceneNode, from: readonly SceneNode[]): void => {
     if (seen.has(node.id)) {
       return;
     }
@@ -491,20 +494,32 @@ export function openScene(
     carried.push(node);
     const items = arrangedItems(library.get(node.use), node.props);
     for (const item of items ?? []) {
-      const found = prev.nodes.find((n) => n.id === item);
+      const found = from.find((n) => n.id === item);
       if (found !== undefined) {
-        carry(found);
+        carry(found, from);
       }
     }
   };
+  const past = prev.past ?? [];
   for (const id of opening.carry ?? []) {
     const node = prev.nodes.find((n) => n.id === id);
-    if (node === undefined) {
+    if (node !== undefined) {
+      carry(node, prev.nodes);
+      continue;
+    }
+    // Not on screen: recalled from the latest earlier scene that ended
+    // with it, as it was there, keeping its id so later changes to it
+    // morph as they would have in that scene.
+    const earlier = past.findLast((p) => p.nodes.some((n) => n.id === id));
+    if (earlier === undefined) {
       issues.push({
-        message: `scene: carry names "${id}", which is not in the scene being left`,
+        message: `scene: carry names "${id}", which is neither in the scene being left nor in an earlier scene${nearestIds(id, prev, past)}`,
       });
     } else {
-      carry(node);
+      carry(
+        earlier.nodes.find((n) => n.id === id)!,
+        earlier.nodes,
+      );
     }
   }
   if (opening.title !== undefined) {
@@ -527,7 +542,35 @@ export function openScene(
     );
     return ok ? n : withoutPlace(n);
   });
-  return { name: opening.name, nodes, params: prev.params, camera: {} };
+  return {
+    name: opening.name,
+    nodes,
+    params: prev.params,
+    camera: {},
+    // The scene being left joins the earlier ones, so a later scene can
+    // still call back to what it showed.
+    past:
+      prev.nodes.length === 0
+        ? past
+        : [...past, { name: prev.name, nodes: prev.nodes }],
+  };
+}
+
+/**
+ * The ids a carry might have meant, for its error: the scene being
+ * left's and the earlier scenes', the closest first.
+ */
+function nearestIds(
+  id: string,
+  prev: Scene,
+  past: readonly PastScene[],
+): string {
+  const ids = [
+    ...new Set(
+      [...prev.nodes, ...past.flatMap((p) => p.nodes)].map((n) => n.id),
+    ),
+  ];
+  return suggest(id, ids);
 }
 
 /** The id of the node a scene's "title" opens it with. */

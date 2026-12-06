@@ -6,7 +6,7 @@
 
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { STANDARD_COMPONENTS } from "@vizmode/scene";
+import { STANDARD_COMPONENTS, isModuleName } from "@vizmode/scene";
 import {
   CHECK_PRIMER,
   FILM_PRIMER,
@@ -92,11 +92,12 @@ const BEAT_INPUT = z
           z.object({
             edits: z.array(z.object({ old: z.string(), new: z.string() })),
           }),
+          z.null(),
         ]),
       )
       .optional()
       .describe(
-        'New or changed components: name to TypeScript source, or to {"edits": [{"old", "new"}]} to change a committed one in place.',
+        'New or changed components: name to TypeScript source, or to {"edits": [{"old", "new"}]} to change a committed one, or one a check left pending, in place. Components a check sent stay pending: leave them out to commit them as checked, or give null to drop one.',
       ),
     params: z.record(z.string(), z.unknown()).optional(),
     scene: z
@@ -111,6 +112,12 @@ const BEAT_INPUT = z
           .object({ beat: z.string().optional(), at: z.string().optional() })
           .loose()
           .optional(),
+        pronounce: z
+          .record(z.string(), z.string().nullable())
+          .optional()
+          .describe(
+            'How the voice says words it would guess at, for the whole story: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi"}. Captions show the words as written; null drops an entry.',
+          ),
       })
       .loose()
       .optional()
@@ -191,7 +198,7 @@ export function registerTools(
           content: [
             text(
               [
-                "rejected; nothing was committed. Fix these and resubmit:",
+                `rejected; nothing was committed. Fix these and resubmit:${pendingNote(sessions.current.pending(), "pending")}`,
                 ...r.errors.map((e) => `error: ${e}`),
                 ...guideHints(r.errors),
                 ...r.warnings.map((w) => `warning: ${w}`),
@@ -216,7 +223,7 @@ export function registerTools(
         options.viewsRender?.() === true
           ? " It plays in the view this reply's scene_show opened; if this reply has not called scene_show, call it now, before the next beat."
           : "";
-      const note = `${committedWhat(r.beat, r.replaced)}${where} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`;
+      const note = `${committedWhat(r.beat, r.replaced)}${pendingNote(r.pending, "it took")}${where} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`;
       return {
         content: [
           text(
@@ -253,13 +260,14 @@ export function registerTools(
     },
     async (beat) => {
       const r = await sessions.current.check(beat, { width: 1024 });
+      const pending = pendingNote(sessions.current.pending(), "pending");
       if (!r.ok) {
         return {
           isError: true,
           content: [
             text(
               [
-                "would be rejected:",
+                `would be rejected:${pending}`,
                 ...r.errors.map((e) => `error: ${e}`),
                 ...guideHints(r.errors),
                 ...r.warnings.map((w) => `warning: ${w}`),
@@ -268,21 +276,27 @@ export function registerTools(
           ],
         };
       }
-      const ok =
+      const ok = `${
         beat.replace === undefined
           ? "ok: the beat would commit with no warnings."
-          : `ok: the beat would replace ${beat.replace} with no warnings, and the beats after it still work with it.`;
-      const end =
+          : `ok: the beat would replace ${beat.replace} with no warnings, and the beats after it still work with it.`
+      }${pending}`;
+      const end = `${
+        r.spoken === undefined
+          ? ""
+          : `Spoken as the story's "pronounce" says, captions as written:\n${r.spoken.map((l) => `  ${l}`).join("\n")}\n`
+      }${
         r.sweep === undefined
           ? "Its end:"
-          : `Its end at ${r.sweep.join("; ")}, left to right and top to bottom:`;
+          : `Its end at ${r.sweep.join("; ")}, left to right and top to bottom:`
+      }`;
       return {
         content: [
           text(
             r.warnings.length === 0
-              ? `${ok} ${end}`
+              ? `${ok}${r.spoken === undefined ? " " : "\n"}${end}`
               : [
-                  "ok, but fix these before committing:",
+                  `ok, but fix these before committing:${pending}`,
                   ...r.warnings.map((w) => `warning: ${w}`),
                   end,
                 ].join("\n"),
@@ -466,9 +480,14 @@ export function registerTools(
         };
       }
       const lib = sessions.current.library();
-      const lines = [...lib].map(
-        ([n, c]) => `${n in own ? "own" : "standard"}  ${signature(n, c)}`,
-      );
+      const lines = [
+        ...[...lib].map(
+          ([n, c]) => `${n in own ? "own" : "standard"}  ${signature(n, c)}`,
+        ),
+        ...Object.keys(own)
+          .filter(isModuleName)
+          .map((n) => `module  ${n}  (import from "./${n}")`),
+      ];
       return { content: [text(lines.join("\n"))] };
     },
   );
@@ -695,6 +714,23 @@ function megabytes(bytes: number): string {
 }
 
 /** What a commit did, as its result opens: "committed b3." */
+/**
+ * Names the components a check left pending, or that a commit took
+ * from one, so a component never joins the library unannounced.
+ */
+function pendingNote(
+  names: readonly string[] | undefined,
+  kind: "pending" | "it took",
+): string {
+  if (names === undefined || names.length === 0) {
+    return "";
+  }
+  const list = names.join(", ");
+  return kind === "pending"
+    ? ` Pending as checked: ${list}. The next check or scene_beat takes ${names.length === 1 ? "it" : "them"} unless it names ${names.length === 1 ? "it" : "them"}, so commit without resending, or send edits.`
+    : ` It took ${list} as last checked.`;
+}
+
 function committedWhat(
   beat: string,
   replaced:

@@ -1,0 +1,222 @@
+/**
+ * How the narration says words it would otherwise guess at: a story's
+ * lexicon of spoken forms, applied to each line on its way to the
+ * speech service, never to its caption.
+ *
+ * A spoken form is an alias, a respelling the voice reads plainly
+ * ("Ver-sin-JET-or-ix", "pi", "sequel", "x squared"). It is what
+ * ElevenLabs' own pronunciation dictionaries do with an alias rule, and
+ * it works on every model, where a phoneme tag works only on some, and
+ * it needs no dictionary kept on the account. The caption keeps the
+ * word as written, and the timing the service returns for the spoken
+ * text is mapped back onto the caption's characters, so a change tied
+ * to "Vercingetorix" starts as the voice begins the name.
+ */
+
+import type { Alignment } from "./host.ts";
+
+/** A story's lexicon: a word or phrase as written, to how it is said. */
+export type Lexicon = Readonly<Record<string, string>>;
+
+/** The longest word or phrase a lexicon takes, and its spoken form. */
+export const LEXICON_KEY = 60;
+export const LEXICON_VALUE = 200;
+
+/** A stretch of the caption said otherwise, and where that is spoken. */
+interface Swap {
+  /** In the caption, from `start` up to `end`. */
+  readonly start: number;
+  readonly end: number;
+  /** In the spoken text. */
+  readonly spokenStart: number;
+  readonly spokenEnd: number;
+}
+
+/** A line as spoken, and how its stretches map to the caption's. */
+export interface Spoken {
+  readonly text: string;
+  readonly swaps: readonly Swap[];
+}
+
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
+
+/**
+ * The line as the voice should say it. Each entry matches as written,
+ * case and all; one that begins or ends with a letter or digit matches
+ * only whole words there, so "Gaul" leaves "Gauls" alone unless the
+ * lexicon has "Gauls" too. Where entries overlap, the longest wins.
+ */
+export function spokenForm(text: string, lexicon: Lexicon): Spoken {
+  const keys = Object.keys(lexicon)
+    .filter((k) => k !== "")
+    .sort((a, b) => b.length - a.length);
+  if (keys.length === 0) {
+    return { text, swaps: [] };
+  }
+  const swaps: Swap[] = [];
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const key = keys.find((k) => matchesAt(text, k, i));
+    if (key === undefined) {
+      out += text[i];
+      i++;
+      continue;
+    }
+    const said = lexicon[key]!;
+    swaps.push({
+      start: i,
+      end: i + key.length,
+      spokenStart: out.length,
+      spokenEnd: out.length + said.length,
+    });
+    out += said;
+    i += key.length;
+  }
+  return { text: out, swaps };
+}
+
+function matchesAt(text: string, key: string, i: number): boolean {
+  if (!text.startsWith(key, i)) {
+    return false;
+  }
+  const before = text[i - 1];
+  const after = text[i + key.length];
+  const wordStart = WORD_CHAR.test(key[0]!);
+  const wordEnd = WORD_CHAR.test(key.at(-1)!);
+  return (
+    !(wordStart && before !== undefined && WORD_CHAR.test(before)) &&
+    !(wordEnd && after !== undefined && WORD_CHAR.test(after))
+  );
+}
+
+/**
+ * The timing of speech made from `spoken`, laid on the caption's
+ * characters: those outside a swap take their spoken twins' times, and
+ * a swapped stretch is spread evenly over the time its spoken form
+ * took. A word of the caption therefore starts when the voice starts
+ * saying it, however it is said.
+ */
+export function captionAlignment(
+  caption: string,
+  spoken: Spoken,
+  alignment: Alignment,
+): Alignment {
+  if (spoken.swaps.length === 0) {
+    return alignment;
+  }
+  const times = perUnit(spoken.text, alignment);
+  const chars: string[] = [];
+  const starts: number[] = [];
+  const ends: number[] = [];
+  let shift = 0;
+  let next = 0;
+  for (let i = 0; i < caption.length;) {
+    const swap = spoken.swaps[next];
+    if (swap?.start === i) {
+      const t0 = times.starts[swap.spokenStart] ?? times.last;
+      const t1 = times.ends[swap.spokenEnd - 1] ?? t0;
+      const n = swap.end - swap.start;
+      for (let k = 0; k < n; k++) {
+        chars.push(caption[i + k]!);
+        starts.push(t0 + ((t1 - t0) * k) / n);
+        ends.push(t0 + ((t1 - t0) * (k + 1)) / n);
+      }
+      shift = swap.spokenEnd - swap.end;
+      i = swap.end;
+      next++;
+      continue;
+    }
+    const j = i + shift;
+    chars.push(caption[i]!);
+    starts.push(times.starts[j] ?? times.last);
+    ends.push(times.ends[j] ?? times.last);
+    i++;
+  }
+  return { chars, starts, ends };
+}
+
+/**
+ * Start and end times for each UTF-16 unit of the spoken text, as the
+ * caption's word offsets count. The service times characters, which
+ * are code points; when what it timed is not exactly the text sent,
+ * the times are spread over the text in proportion.
+ */
+function perUnit(
+  text: string,
+  a: Alignment,
+): { starts: number[]; ends: number[]; last: number } {
+  const last = a.ends.at(-1) ?? 0;
+  const starts: number[] = [];
+  const ends: number[] = [];
+  if (a.chars.join("") === text) {
+    a.chars.forEach((c, k) => {
+      for (let u = 0; u < c.length; u++) {
+        starts.push(a.starts[k] ?? last);
+        ends.push(a.ends[k] ?? last);
+      }
+    });
+    return { starts, ends, last };
+  }
+  const n = a.starts.length;
+  for (let u = 0; u < text.length; u++) {
+    const k = Math.min(n - 1, Math.floor((u / text.length) * n));
+    starts.push(a.starts[k] ?? 0);
+    ends.push(a.ends[k] ?? last);
+  }
+  return { starts, ends, last };
+}
+
+/**
+ * The problems with a story's "pronounce", written for its author:
+ * each entry a word or phrase as the narration writes it, to how the
+ * voice should say it, or to null to say it as written again.
+ */
+export function lexiconErrors(value: unknown): string[] {
+  const usage = `story.pronounce: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi"}, each word or phrase as the narration writes it, to how the voice should say it; null drops an entry`;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return [usage];
+  }
+  const errors: string[] = [];
+  for (const [key, said] of Object.entries(value)) {
+    const at = `story.pronounce["${key}"]`;
+    if (key.trim() === "" || key !== key.trim()) {
+      errors.push(
+        `${at}: give the word or phrase as the narration writes it, without spaces around it`,
+      );
+    } else if (key.length > LEXICON_KEY) {
+      errors.push(`${at}: at most ${LEXICON_KEY} characters`);
+    }
+    if (said === null) {
+      continue;
+    }
+    if (typeof said !== "string" || said.trim() === "") {
+      errors.push(
+        `${at}: how the voice should say it, as plain words or a respelling such as "Ver-sin-JET-or-ix"; null drops the entry`,
+      );
+    } else if (said.length > LEXICON_VALUE) {
+      errors.push(`${at}: at most ${LEXICON_VALUE} characters`);
+    } else if (/[<>]/.test(said)) {
+      errors.push(
+        `${at}: plain words or a respelling, with no tags: the voice reads the text as given`,
+      );
+    }
+  }
+  return errors;
+}
+
+/** A lexicon with a beat's changes to it: null drops an entry. */
+export function withLexicon(
+  lexicon: Lexicon | undefined,
+  changes: Readonly<Record<string, string | null>> | undefined,
+): Record<string, string> {
+  const out: Record<string, string> = { ...lexicon };
+  for (const [key, said] of Object.entries(changes ?? {})) {
+    if (said === null) {
+      delete out[key];
+    } else {
+      out[key] = said.trim();
+    }
+  }
+  return out;
+}

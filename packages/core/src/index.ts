@@ -9,6 +9,7 @@ export * from "./snapshot.ts";
 export * from "./validate.ts";
 export * from "./signature.ts";
 export * from "./primer.ts";
+export * from "./pronounce.ts";
 export * from "./tools.ts";
 export * from "./order.ts";
 export * from "./guides.ts";

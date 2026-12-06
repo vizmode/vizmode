@@ -1113,11 +1113,16 @@ export class Player {
       }
     }
     const prevByNode = groupByNode(prev.marks);
+    // What opens the new scene without having been in the old one, a
+    // node carried back from an earlier scene or a first title, comes
+    // in as the old scene goes, in the second part of the cut; at once
+    // in a hard cut, as the old scene goes at once.
+    const r = kind === "cut" ? 1 : Math.max(0, p * 1.6 - 0.6);
     for (const [id, ms] of groupByNode(next.marks)) {
       const old = prevByNode.get(id);
       out.push(
         ...(old === undefined
-          ? ms
+          ? ms.map((m) => ({ ...m, opacity: m.opacity * r }))
           : tweenMarks(old, ms, p, "fade", this.#morphs)),
       );
     }

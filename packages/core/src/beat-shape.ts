@@ -7,7 +7,8 @@
  */
 
 import type { Beat } from "@vizmode/scene";
-import { isExpression } from "@vizmode/scene";
+import { isExpression, isModuleName } from "@vizmode/scene";
+import { lexiconErrors } from "./pronounce.ts";
 
 const STEP_KINDS = [
   "say",
@@ -306,14 +307,14 @@ export function checkBeatShape(
       );
     } else {
       for (const [name, src] of Object.entries(input.library)) {
-        if (!COMPONENT_NAME.test(name)) {
+        if (!COMPONENT_NAME.test(name) && !isModuleName(name)) {
           errors.push(
-            `library: "${name}" is not a component name; use PascalCase, like "LossBowl"`,
+            `library: "${name}" is not a component name; use PascalCase for a component, like "LossBowl", or camelCase for a module of code your components share, like "palette"`,
           );
         }
         if (typeof src !== "string") {
           errors.push(
-            `library.${name}: the TypeScript source, as a string, or {"edits": [{"old", "new"}]} to change a committed component`,
+            `library.${name}: the TypeScript source, as a string, or {"edits": [{"old", "new"}]} to change a committed one`,
           );
         }
       }
@@ -423,14 +424,18 @@ export function checkBeatShape(
     if (
       !isObject(s) ||
       Object.keys(s).some(
-        (k) => k !== "title" && k !== "description" && k !== "poster",
+        (k) =>
+          k !== "title" &&
+          k !== "description" &&
+          k !== "poster" &&
+          k !== "pronounce",
       ) ||
       (s.title !== undefined &&
         (typeof s.title !== "string" || s.title.trim() === "")) ||
       (s.description !== undefined && typeof s.description !== "string")
     ) {
       errors.push(
-        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}}`,
+        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}}`,
       );
     } else if (
       poster !== undefined &&
@@ -442,6 +447,11 @@ export function checkBeatShape(
       errors.push(
         `story.poster: the moment that stands for the story, {"beat"?: "b3", "at"?: "a word of its narration"}; without "beat" it is this beat, without "at" the beat's end`,
       );
+    } else if (
+      s.pronounce !== undefined &&
+      lexiconErrors(s.pronounce).length > 0
+    ) {
+      errors.push(...lexiconErrors(s.pronounce));
     } else if (typeof s.title === "string" && s.title.length > STORY_TITLE) {
       errors.push(
         `story.title: at most ${STORY_TITLE} characters, so it fits a page's title; this one has ${s.title.length}`,

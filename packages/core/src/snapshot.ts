@@ -20,6 +20,7 @@ import {
   formatIssue,
   isDerived,
   isExpression,
+  isModuleName,
   placesOf,
 } from "@vizmode/scene";
 import type { EditEntry, LibraryVersion, ViewerEvent } from "./session.ts";
@@ -35,6 +36,29 @@ export interface SnapshotInput {
   readonly edits?: readonly EditEntry[];
 }
 
+/**
+ * The nodes of earlier scenes that are not on screen, each under the
+ * latest scene that ended with it, which is where a carry takes it
+ * from: `intro: glass, tag · abstract: abs`.
+ */
+function earlierScenes(scene: Scene): string {
+  const here = new Set(scene.nodes.map((n) => n.id));
+  const taken = new Set<string>();
+  const out: string[] = [];
+  for (const past of [...(scene.past ?? [])].reverse()) {
+    const ids = past.nodes
+      .map((n) => n.id)
+      .filter((id) => !here.has(id) && !taken.has(id));
+    for (const id of ids) {
+      taken.add(id);
+    }
+    if (ids.length > 0) {
+      out.unshift(`${past.name}: ${ids.join(", ")}`);
+    }
+  }
+  return out.join(" · ");
+}
+
 export function snapshot(s: SnapshotInput): string {
   const out: string[] = [];
   if (s.beat === null) {
@@ -44,9 +68,10 @@ export function snapshot(s: SnapshotInput): string {
       `scene "${s.scene.name}" after ${s.beat} (${s.beats} beat${s.beats === 1 ? "" : "s"})`,
     );
   }
-  const own = Object.keys(s.library.sources);
+  const own = Object.keys(s.library.sources).filter((n) => !isModuleName(n));
+  const shared = Object.keys(s.library.sources).filter(isModuleName);
   out.push(
-    `library v${s.library.version}: ${own.length > 0 ? own.join(", ") : "none of its own"} · standard: ${[...STANDARD_COMPONENTS.keys()].join(", ")}`,
+    `library v${s.library.version}: ${own.length > 0 ? own.join(", ") : "none of its own"}${shared.length > 0 ? ` · modules: ${shared.join(", ")}` : ""} · standard: ${[...STANDARD_COMPONENTS.keys()].join(", ")}`,
   );
   // Named here too, so a conversation holding an older tool description
   // still learns what a newer server offers.
@@ -113,6 +138,10 @@ export function snapshot(s: SnapshotInput): string {
     for (const node of s.scene.nodes) {
       out.push(`  ${node.id.padEnd(width)}  ${describeNode(node, s.frame)}`);
     }
+  }
+  const earlier = earlierScenes(s.scene);
+  if (earlier !== "") {
+    out.push(`earlier scenes, whose nodes "carry" can bring back: ${earlier}`);
   }
   const warnings = s.frame.issues.map(
     (i) => `${i.severity}: ${formatIssue(i)}`,

@@ -15,8 +15,7 @@ import type { LibraryVersion } from "@vizmode/core";
 import type { Component, Library } from "@vizmode/scene";
 import {
   STANDARD_COMPONENTS,
-  VIZMODE_MODULE,
-  isComponent,
+  linkLibrary,
   refillLoopBudget,
 } from "@vizmode/scene";
 import Sval from "sval";
@@ -60,52 +59,46 @@ export function libraryFor(version: LibraryVersion | undefined): Library {
   if (hit !== undefined) {
     return hit;
   }
-  const lib = new Map<string, Component>(STANDARD_COMPONENTS);
-  for (const [name, code] of Object.entries(version.compiled)) {
-    const module = { exports: {} as Record<string, unknown> };
-    const require = (specifier: string): unknown => {
-      if (specifier === "vizmode") {
-        return VIZMODE_MODULE;
+  const own = linkLibrary(
+    new Map(Object.entries(version.compiled)),
+    (_name, code, require) => {
+      const module = { exports: {} as Record<string, unknown> };
+      refillLoopBudget();
+      if (executionMode() === "native") {
+        // oxlint-disable-next-line typescript/no-implied-eval -- running the session's own compiled components is the point
+        const run = new Function(
+          "module",
+          "exports",
+          "require",
+          "Math",
+          "Date",
+          code,
+        ) as (...args: unknown[]) => void;
+        run(module, module.exports, require, DETERMINISTIC_MATH, undefined);
+      } else {
+        // The module runs as a function of its imports, as it does
+        // natively, so its own declarations never collide with them.
+        const interpreter = new Sval({
+          ecmaVer: "latest",
+          sourceType: "script",
+          sandBox: true,
+        });
+        interpreter.import("__vz", {
+          module,
+          exports: module.exports,
+          require,
+          Math: DETERMINISTIC_MATH,
+        });
+        interpreter.run(
+          `(function (module, exports, require, Math, Date) {\n${code}\n})(__vz.module, __vz.exports, __vz.require, __vz.Math, undefined);`,
+        );
       }
-      throw new Error(
-        `library ${name}: components can import only from "vizmode"`,
-      );
-    };
-    refillLoopBudget();
-    if (executionMode() === "native") {
-      // oxlint-disable-next-line typescript/no-implied-eval -- running the session's own compiled components is the point
-      const run = new Function(
-        "module",
-        "exports",
-        "require",
-        "Math",
-        "Date",
-        code,
-      ) as (...args: unknown[]) => void;
-      run(module, module.exports, require, DETERMINISTIC_MATH, undefined);
-    } else {
-      // The module runs as a function of its imports, as it does natively,
-      // so its own declarations never collide with them.
-      const interpreter = new Sval({
-        ecmaVer: "latest",
-        sourceType: "script",
-        sandBox: true,
-      });
-      interpreter.import("__vz", {
-        module,
-        exports: module.exports,
-        require,
-        Math: DETERMINISTIC_MATH,
-      });
-      interpreter.run(
-        `(function (module, exports, require, Math, Date) {\n${code}\n})(__vz.module, __vz.exports, __vz.require, __vz.Math, undefined);`,
-      );
-    }
-    const exported = module.exports.default;
-    if (isComponent(exported)) {
-      lib.set(name, exported);
-    }
-  }
+      return module.exports;
+    },
+    // The server checked every version before a viewer saw it.
+    { lenient: true },
+  );
+  const lib = new Map<string, Component>([...STANDARD_COMPONENTS, ...own]);
   cache.set(version.version, lib);
   return lib;
 }

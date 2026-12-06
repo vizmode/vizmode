@@ -1309,6 +1309,337 @@ void suite("Editing components in place", () => {
   });
 });
 
+void suite("Pronouncing words the voice would guess at", () => {
+  void test("speaks the story's spoken forms, keeps the caption, and times its words", async () => {
+    const { tts, calls } = recordingTts();
+    const { s, channel } = await session(tts);
+    const r = await s.submit({
+      story: { pronounce: { Vercingetorix: "Ver-sin-JET-or-ix" } },
+      script: [
+        { say: "Vercingetorix rallied Gaul." },
+        { add: { id: "d", use: "Dot" }, at: "rallied" },
+      ],
+    });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    await s.speech("b1");
+    assert.deepEqual(
+      calls.map((c) => c.text),
+      ["Ver-sin-JET-or-ix rallied Gaul."],
+    );
+    const line = s.record.beats[0]!.lines[0]!;
+    assert.equal(line.text, "Vercingetorix rallied Gaul.");
+    assert.equal(line.alignment!.chars.join(""), line.text);
+    // "rallied" starts as the voice says it: after eighteen characters
+    // of the spoken name and a space, a tenth of a second each.
+    const rallied = line.text.indexOf("rallied");
+    assert.equal(line.alignment!.starts[rallied], 1.8);
+    const told = channel.sent.find((m) => m.type === "line");
+    assert.equal(
+      told?.type === "line" ? told.alignment.chars.join("") : "",
+      line.text,
+    );
+    assert.match(
+      r.snapshot,
+      /\npronounced: Vercingetorix as "Ver-sin-JET-or-ix"\n/,
+    );
+  });
+
+  void test("a change to the lexicon speaks again only the lines it changes", async () => {
+    const { tts, calls } = recordingTts();
+    const { s } = await session(tts);
+    await s.submit({
+      script: [{ say: "Caesar marched." }, { say: "Gaul rose." }],
+    });
+    await s.speech("b1");
+    const kept = s.record.beats[0]!.lines[0]!.audio;
+    calls.length = 0;
+    // A check shows how the beat's lines will be said, and stores nothing.
+    const checked = await s.check({
+      story: { pronounce: { Gaul: "Gawl" } },
+      script: [{ say: "Gaul fell." }],
+    });
+    assert.ok(checked.ok);
+    assert.deepEqual(checked.spoken, ['l1: "Gawl fell."']);
+    assert.equal(s.record.pronounce, undefined);
+    const r = await s.submit({
+      story: { pronounce: { Gaul: "Gawl" } },
+      script: [{ say: "Gaul fell." }],
+    });
+    assert.ok(r.ok);
+    await s.narrate();
+    assert.deepEqual(calls.map((c) => c.text).sort(), [
+      "Gawl fell.",
+      "Gawl rose.",
+    ]);
+    // The untouched line keeps its audio; the changed one has new audio
+    // timed on its caption.
+    const [caesar, gaul] = s.record.beats[0]!.lines;
+    assert.equal(caesar!.audio, kept);
+    assert.equal(gaul!.alignment!.chars.join(""), "Gaul rose.");
+    // Dropping the entry speaks those lines as written again.
+    calls.length = 0;
+    await s.submit({
+      story: { pronounce: { Gaul: null } },
+      script: [{ say: "The end." }],
+    });
+    await s.narrate();
+    assert.deepEqual(calls.map((c) => c.text).sort(), [
+      "Gaul fell.",
+      "Gaul rose.",
+      "The end.",
+    ]);
+  });
+
+  void test("refuses a lexicon the voice cannot use", async () => {
+    const { s } = await session();
+    assert.deepEqual(
+      errorsOf(
+        await s.submit({
+          story: { pronounce: { Gaul: 3 } },
+          script: [{ say: "Gaul." }],
+        }),
+      ),
+      [
+        'story.pronounce["Gaul"]: how the voice should say it, as plain words or a respelling such as "Ver-sin-JET-or-ix"; null drops the entry',
+      ],
+    );
+  });
+});
+
+void suite("Bringing back a node from an earlier scene", () => {
+  void test("the readout lists earlier scenes' nodes, and carry brings one back", async () => {
+    const { s } = await session();
+    await s.submit({
+      scene: { name: "overview" },
+      script: [
+        { say: "The hourglass." },
+        { add: { id: "glass", use: "Box", props: { label: "hourglass" } } },
+      ],
+    });
+    const r = await s.submit({
+      scene: { name: "abstract" },
+      script: [
+        { say: "The abstract." },
+        { add: { id: "s1", use: "Text", props: { text: "Question." } } },
+      ],
+    });
+    assert.ok(r.ok);
+    assert.match(
+      r.snapshot,
+      /\nearlier scenes, whose nodes "carry" can bring back: overview: glass$/,
+    );
+    const back = await s.submit({
+      scene: { name: "miniature", carry: ["s1", "glass"] },
+      script: [
+        { say: "The hourglass in miniature." },
+        { set: "s1", place: { inside: "glass" }, over: "line" },
+      ],
+    });
+    assert.ok(back.ok, back.ok ? "" : back.errors.join("\n"));
+    assert.deepEqual(
+      s.scene().nodes.map((n) => n.id),
+      ["s1", "glass"],
+    );
+    // Both are on screen again, so no earlier scene has more to give.
+    assert.doesNotMatch(back.ok ? back.snapshot : "", /earlier scenes/);
+  });
+});
+
+void suite("Modules components share", () => {
+  // The guide's own example, as Claude would send it.
+  const PALETTE =
+    "import { mix } from 'vizmode'; export const SKY = '#4a90d9'; export const shade = (t: number) => mix('#1d2e33', SKY, t);";
+  const CLOUD =
+    "import { component, z, blob } from 'vizmode'; import { shade } from './palette'; export default component({ props: z.object({ t: z.number().default(0.5) }), render: (p) => blob(1.2, 0.6, { key: 'body', fill: shade(p.t) }) });";
+
+  void test("a component imports a module of the session, versioned with the library", async () => {
+    const { s } = await session();
+    const r = await s.submit({
+      library: { palette: PALETTE, Cloud: CLOUD },
+      script: [
+        { say: "A cloud." },
+        { add: { id: "c", use: "Cloud", props: { t: 1 } } },
+      ],
+    });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.match(r.snapshot, /\nlibrary v1: Cloud · modules: palette · /);
+    assert.deepEqual([...s.library().keys()].slice(-1), ["Cloud"]);
+    const fill = () => {
+      const rgba = s
+        .player()
+        .end(s.record.beats.length - 1)
+        .marks.find((m) => m.node === "c")!.fill as readonly number[];
+      return `#${rgba
+        .slice(0, 3)
+        .map((c) =>
+          Math.round(c * 255)
+            .toString(16)
+            .padStart(2, "0"),
+        )
+        .join("")}`;
+    };
+    assert.equal(fill(), "#4a90d9");
+    // Changing the module alone changes the component from that beat on,
+    // and says so as for a changed component.
+    const changed = await s.submit({
+      library: {
+        palette: { edits: [{ old: "'#4a90d9'", new: "'#d94a4a'" }] },
+      },
+      script: [{ say: "It reddens." }],
+    });
+    assert.ok(changed.ok, changed.ok ? "" : changed.errors.join("\n"));
+    assert.equal(s.libraryVersion, 2);
+    assert.equal(fill(), "#d94a4a");
+    assert.match(
+      changed.warnings[0]!,
+      /^Cloud, through its import of palette, changes in b2: b1 keeps the Cloud it was committed with/,
+    );
+  });
+
+  void test("refuses a module used as a node, and an import of one that is not there", async () => {
+    const { s } = await session();
+    assert.match(
+      errorsOf(
+        await s.submit({
+          library: { Cloud: CLOUD },
+          script: [{ add: { id: "c", use: "Cloud" } }],
+        }),
+      ).join("\n"),
+      /library Cloud: imports "\.\/palette", but there is no module "palette" in the library \(this session has none\)/,
+    );
+    assert.match(
+      errorsOf(
+        await s.submit({
+          library: { palette: PALETTE },
+          script: [{ add: { id: "p", use: "palette" } }],
+        }),
+      ).join("\n"),
+      /"palette"/,
+    );
+    assert.match(
+      errorsOf(
+        await s.submit({ library: { "my-kit": PALETTE }, script: [] }),
+      )[0]!,
+      /^library: "my-kit" is not a component name; use PascalCase for a component, like "LossBowl", or camelCase for a module of code your components share, like "palette"$/,
+    );
+  });
+});
+
+void suite("Components pending from checks", () => {
+  const disc = (id: string) => ({
+    add: { id, use: "Disc", props: { r: 0.5 } },
+  });
+
+  void test("a check keeps its components, so the next check sends edits and the commit sends none", async () => {
+    const { s } = await session();
+    const first = await s.check({
+      library: { Disc: COMPONENT },
+      script: [disc("a")],
+    });
+    assert.ok(first.ok);
+    assert.deepEqual(s.pending(), ["Disc"]);
+    // Edits apply to the checked source, which nothing has committed.
+    const second = await s.check({
+      library: {
+        Disc: { edits: [{ old: 'fill: "teal"', new: 'fill: "orange"' }] },
+      },
+      script: [disc("a")],
+    });
+    assert.ok(second.ok, second.ok ? "" : second.errors.join("\n"));
+    const r = await s.submit({ script: [disc("a")] });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.deepEqual(r.pending, ["Disc"]);
+    assert.equal(
+      s.record.libraries[0]!.sources.Disc,
+      COMPONENT.replace('fill: "teal"', 'fill: "orange"'),
+    );
+    assert.deepEqual(s.pending(), [], "the commit took it");
+    // The next beat takes nothing it was not sent.
+    const next = await s.submit({ script: [{ say: "Still orange." }] });
+    assert.ok(next.ok);
+    assert.equal(next.pending, undefined);
+    assert.equal(s.libraryVersion, 1);
+  });
+
+  void test("a later check can use a component only an earlier check sent", async () => {
+    const { s } = await session();
+    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    const r = await s.check({
+      scene: { name: "two" },
+      script: [disc("b"), { say: "Another disc." }],
+    });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+  });
+
+  void test("a component that fails to compile is not kept, so a fix edits what came before", async () => {
+    const { s } = await session();
+    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    const broken = await s.check({
+      library: {
+        Disc: { edits: [{ old: 'fill: "teal" })', new: 'fill: "teal" ' }] },
+      },
+      script: [disc("a")],
+    });
+    assert.equal(broken.ok, false);
+    assert.equal(s.pending()[0], "Disc");
+    // The edit that fixes it is written against the source before.
+    const fixed = await s.submit({
+      library: {
+        Disc: { edits: [{ old: 'fill: "teal"', new: 'fill: "red"' }] },
+      },
+      script: [disc("a")],
+    });
+    assert.ok(fixed.ok, fixed.ok ? "" : fixed.errors.join("\n"));
+    assert.match(s.record.libraries[0]!.sources.Disc!, /fill: "red" \}\)/);
+  });
+
+  void test("null drops a pending component, and names what is pending when none was", async () => {
+    const { s } = await session();
+    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    assert.match(
+      errorsOf(await s.submit({ library: { Ring: null }, script: [] }))[0]!,
+      /^library\.Ring: null leaves out a component an earlier check left pending, and none left Ring \(pending: Disc\)/,
+    );
+    const r = await s.submit({
+      library: { Disc: null },
+      script: [{ say: "Nothing drawn." }],
+    });
+    assert.ok(r.ok);
+    assert.equal(s.libraryVersion, 0, "Disc was left out");
+    assert.deepEqual(s.pending(), []);
+  });
+
+  void test("a check that resends an earlier beat's components unchanged leaves nothing pending", async () => {
+    const { s } = await session();
+    await s.submit({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    const orange = COMPONENT.replace('fill: "teal"', 'fill: "orange"');
+    await s.submit({ library: { Disc: orange }, script: [] });
+    // b1 resent whole, as committed, to fix its script.
+    const r = await s.check({
+      replace: "b1",
+      library: { Disc: COMPONENT },
+      script: [disc("a"), { say: "A disc." }],
+    });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.deepEqual(s.pending(), []);
+    // So the next beat keeps b2's orange Disc rather than b1's.
+    const next = await s.submit({ script: [{ say: "Still orange." }] });
+    assert.ok(next.ok);
+    assert.equal(next.pending, undefined);
+    assert.equal(
+      s.record.libraries[s.libraryVersion - 1]!.sources.Disc,
+      orange,
+    );
+  });
+
+  void test("a reset forgets pending components", async () => {
+    const { s } = await session();
+    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    await s.reset();
+    assert.deepEqual(s.pending(), []);
+  });
+});
+
 void suite("Checking a beat over several param values", () => {
   const beat = {
     params: { st: { value: 0, min: 0, max: 1 } },
