@@ -16,7 +16,7 @@
  */
 
 import type { RGBA } from "./color.ts";
-import { formatColor, parseColor } from "./color.ts";
+import { formatColor, notAColor, parseColor } from "./color.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement } from "./element.ts";
@@ -667,10 +667,7 @@ function colorOf(value: string, prop: string): RGBA {
   try {
     return parseColor(value);
   } catch {
-    throw new RenderError(
-      `"${value}" is not a color; use a palette name such as "blue" or "red-light", or "#rrggbb"`,
-      prop,
-    );
+    throw new RenderError(notAColor(value), prop);
   }
 }
 

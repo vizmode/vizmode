@@ -6,6 +6,7 @@ import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { DESCRIPTION_BUDGET } from "@vizmode/core";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
@@ -19,7 +20,77 @@ function textOf(r: { content?: unknown }): string {
     .join("\n");
 }
 
+/** Every description in a JSON Schema, by where it is. */
+function schemaDescriptions(schema: unknown, at: string): [string, string][] {
+  if (schema === null || typeof schema !== "object") {
+    return [];
+  }
+  return Object.entries(schema).flatMap(([k, v]): [string, string][] =>
+    k === "description" && typeof v === "string"
+      ? [[at, v]]
+      : schemaDescriptions(v, `${at}.${k}`),
+  );
+}
+
 void suite("vizmode serve over MCP", () => {
+  void test("every text the model reads before a call fits the budget, and sends it to the manual", async () => {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", "budget", "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    // As claude.ai is: a client that renders MCP Apps, and so is shown
+    // scene_show and the view's tools too.
+    const client = new Client(
+      { name: "claude-ai", version: "0" },
+      {
+        capabilities: {
+          extensions: {
+            "io.modelcontextprotocol/ui": {
+              mimeTypes: ["text/html;profile=mcp-app"],
+            },
+          },
+        },
+      },
+    );
+    await client.connect(transport);
+    try {
+      const { tools } = await client.listTools();
+      assert.ok(tools.some((t) => t.name === "scene_show"));
+      const texts: [string, string][] = [
+        ["instructions", client.getInstructions() ?? ""],
+        ...tools.flatMap((t): [string, string][] => [
+          [t.name, t.description ?? ""],
+          ...schemaDescriptions(t.inputSchema, t.name),
+        ]),
+      ];
+      for (const [where, text] of texts) {
+        assert.ok(
+          text.length <= DESCRIPTION_BUDGET,
+          `${where} is ${text.length} characters, over ${DESCRIPTION_BUDGET}`,
+        );
+      }
+      // The instructions say first what a scene is and where to start,
+      // within the 512 characters ChatGPT reads closest.
+      const instructions = client.getInstructions() ?? "";
+      assert.match(instructions.slice(0, 512), /drawing[\s\S]*scene_guide/);
+      for (const name of ["scene_beat", "scene_guide"]) {
+        assert.match(
+          tools.find((t) => t.name === name)?.description ?? "",
+          /scene_guide with no topic/,
+          `${name} sends the model to the manual`,
+        );
+      }
+      assert.match(
+        tools.find((t) => t.name === "scene_guide")?.description ?? "",
+        /^Start here/,
+      );
+    } finally {
+      await client.close();
+    }
+  });
+
   void test("lists the tools, checks, commits, reads and draws", async () => {
     const transport = new StdioClientTransport({
       command: process.execPath,
@@ -50,16 +121,17 @@ void suite("vizmode serve over MCP", () => {
       // Claude Code shows no views: scene_show is left out, and a beat
       // never declares a view of its own.
       assert.equal(beatTool._meta?.ui, undefined);
-      assert.match(
-        beatTool.description ?? "",
-        /If a scene_show tool is available/,
+      // The description sends Claude to the manual, scene_guide with no
+      // topic, which carries the core: the common components' props, an
+      // index of the rest, whose props come with their guide, and when
+      // to show the scene.
+      assert.match(beatTool.description ?? "", /scene_guide with no topic/);
+      const manual = textOf(
+        await client.callTool({ name: "scene_guide", arguments: {} }),
       );
-      // The core carries the common components' props and indexes the
-      // rest, whose props come with their guide.
-      assert.match(
-        beatTool.description ?? "",
-        /COMPONENTS[\s\S]*Box\([\s\S]*Plot: .*\(math\)/,
-      );
+      assert.match(manual, /^VizMode: explain with a live/);
+      assert.match(manual, /If a scene_show tool is available/);
+      assert.match(manual, /COMPONENTS[\s\S]*Box\([\s\S]*Plot: .*\(math\)/);
       const guide = await client.callTool({
         name: "scene_guide",
         arguments: { topic: "diagrams" },
@@ -305,10 +377,9 @@ void suite("vizmode serve over MCP", () => {
     const client = new Client({ name: "claude-code", version: "0" });
     await client.connect(transport);
     try {
-      const { tools } = await client.listTools();
-      // The core teaches when to edit, and the beat's shape shows how.
+      // The manual teaches when to edit, and the beat's shape shows how.
       assert.match(
-        tools.find((t) => t.name === "scene_beat")!.description ?? "",
+        textOf(await client.callTool({ name: "scene_guide", arguments: {} })),
         /Append to continue; replace to fix a beat that is wrong\.[\s\S]*"replace"\?: "b6"/,
       );
       const beat = (say: string, x: number) => ({

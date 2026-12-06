@@ -17,7 +17,9 @@ import {
   REMOVE_PRIMER,
   RESET_PRIMER,
   SHOW_PRIMER,
-  beatPrimer,
+  BEAT_PRIMER,
+  TOPIC_PRIMER,
+  manual,
 } from "./primer.ts";
 import type { SessionStore } from "./host.ts";
 import type { Session, ViewerEvent } from "./session.ts";
@@ -35,7 +37,20 @@ import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
 
 /** What the server tells the client about itself, on every host. */
 export const SERVER_INSTRUCTIONS =
-  "VizMode shows explanations as a live, narrated, animated scene. When the user asks for an explanation that a picture would carry better than text, or asks to see something, build it with scene_beat (checking larger beats with scene_check first), and where scene_show is available, call it once at the start of each reply that commits beats. While a scene is open, start each turn with scene_get to see what the user did in the viewer.";
+  "VizMode explains by drawing: a live, narrated, animated scene of the thing being explained, its parts and what they do, with labels, charts and equations in support. When the user asks for an explanation that a picture would carry better than text, or asks to see something, build one. Before the first beat in a conversation, read the manual with scene_guide (no topic), then the guide for each kind of visual you will use. Build the scene with scene_beat, checking larger beats with scene_check first, and where scene_show is available, call it once at the start of each reply that commits beats. While a scene is open, start each turn with scene_get to see what the user did in the viewer.";
+
+/**
+ * The most characters a text the model reads before calling a tool may
+ * have: the server's instructions, a tool's description, a description
+ * in a tool's input schema. Clients cut longer ones without saying so,
+ * and the shortest cut known is OpenAI's, whose API refuses a function
+ * description over 1,024 characters; Claude Code cuts at 4,096 (2,048
+ * before v2.1.296), and ChatGPT asks for what matters most in the first
+ * 512 characters of the instructions. This leaves a margin under the
+ * shortest. What does not fit goes in the manual and the guides, which
+ * scene_guide returns whole.
+ */
+export const DESCRIPTION_BUDGET = 900;
 
 /**
  * The server's icons, as MCP clients show beside its name: the brand's
@@ -239,8 +254,7 @@ export function registerTools(
     "scene_beat",
     {
       title: "VizMode: commit a beat",
-      // Version 0 is the standard components alone.
-      description: beatPrimer(sessions.current.library(0)),
+      description: BEAT_PRIMER,
       inputSchema: BEAT_INPUT,
     },
     async (beat) => {
@@ -253,7 +267,7 @@ export function registerTools(
               [
                 `rejected; nothing was committed. Fix these and resubmit:${pendingNote(sessions.current.pending(), "pending")}`,
                 ...r.errors.map((e) => `error: ${e}`),
-                ...guideHints(r.errors),
+                ...guideHints(r.errors, sessions.current),
                 ...r.warnings.map((w) => `warning: ${w}`),
               ].join("\n"),
             ),
@@ -263,7 +277,7 @@ export function registerTools(
           structuredContent: {
             ok: false,
             errors: [...r.errors],
-            hints: guideHints(r.errors),
+            hints: guideHints(r.errors, sessions.current),
             warnings: [...r.warnings],
           },
         };
@@ -322,7 +336,7 @@ export function registerTools(
               [
                 `would be rejected:${pending}`,
                 ...r.errors.map((e) => `error: ${e}`),
-                ...guideHints(r.errors),
+                ...guideHints(r.errors, sessions.current),
                 ...r.warnings.map((w) => `warning: ${w}`),
               ].join("\n"),
             ),
@@ -555,15 +569,27 @@ export function registerTools(
   server.registerTool(
     "scene_guide",
     {
-      title: "VizMode: read a guide",
+      title: "VizMode: start here, the manual and guides",
       description: GUIDE_PRIMER,
-      inputSchema: z.object({ topic: z.enum(TOPICS) }),
+      inputSchema: z.object({
+        topic: z.enum(TOPICS).optional().describe(TOPIC_PRIMER),
+      }),
       annotations: { readOnlyHint: true },
     },
     ({ topic }) => {
       const s = sessions.current;
-      s.host.log?.(`guide ${s.record.id}: ${topic}`);
-      return { content: [text(guideText(topic, s.library()))] };
+      s.host.log?.(`guide ${s.record.id}: ${topic ?? "manual"}`);
+      // The manual is the same for every session: the standard
+      // components, version 0, and no session's own.
+      return {
+        content: [
+          text(
+            topic === undefined
+              ? manual(s.library(0))
+              : guideText(topic, s.library()),
+          ),
+        ],
+      };
     },
   );
 
@@ -834,9 +860,17 @@ const EMPTY_HINT =
 
 /**
  * Pointers from errors to the guides that cover what they name: an error
- * about a Connector's props points at the diagrams guide.
+ * about a Connector's props points at the diagrams guide. A rejected
+ * first beat points at the manual too, which a model that went straight
+ * to scene_beat has not read.
  */
-function guideHints(errors: readonly string[]): string[] {
+function guideHints(errors: readonly string[], s: Session): string[] {
+  const manualHint =
+    s.record.beats.length === 0
+      ? [
+          "guide: the manual, scene_guide with no topic, gives the beat format, every component and how to draw what you are explaining",
+        ]
+      : [];
   const topics = new Set<string>();
   for (const e of errors) {
     for (const name of e.matchAll(/\b([A-Z][A-Za-z]+)(?=[:(])/g)) {
@@ -850,7 +884,10 @@ function guideHints(errors: readonly string[]): string[] {
       topics.add("sound");
     }
   }
-  return [...topics].map((t) => `guide: scene_guide("${t}") covers this`);
+  return [
+    ...manualHint,
+    ...[...topics].map((t) => `guide: scene_guide("${t}") covers this`),
+  ];
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   PALETTE,
   formatColor,
   luminance,
+  notAColor,
   onLight,
   parseColor,
 } from "../src/color.ts";
@@ -50,5 +51,26 @@ void suite("onLight", () => {
 
   void test("keeps transparency", () => {
     assert.equal(onLight([0.5, 0.5, 0.5, 0.4])[3], 0.4);
+  });
+});
+
+void suite("notAColor", () => {
+  void test("lists the palette, and names the nearest color where there is one", () => {
+    const listed =
+      /use a palette name, ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark/;
+    assert.match(notAColor("muted"), listed);
+    assert.doesNotMatch(notAColor("muted"), /did you mean/);
+    assert.match(notAColor("violet"), /\(did you mean "purple"\?\)$/);
+    assert.match(notAColor("gren"), /\(did you mean "green"\?\)$/);
+    assert.match(notAColor("light blue"), /\(did you mean "blue-light"\?\)$/);
+    assert.match(notAColor("darkred"), /\(did you mean "red-dark"\?\)$/);
+    assert.throws(() => parseColor("violet"), /did you mean "purple"/);
+  });
+
+  void test("every color it names is in the palette", () => {
+    for (const name of ["violet", "cyan", "brown", "navy", "deep violet"]) {
+      const near = /did you mean "([^"]+)"/.exec(notAColor(name))?.[1];
+      assert.ok(near !== undefined && near in PALETTE, `${name}: ${near}`);
+    }
   });
 });
