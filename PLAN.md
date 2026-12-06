@@ -187,8 +187,51 @@ The interface never says "beat".
 6. **`host-local` live.** Covers stdio MCP on `@modelcontextprotocol/server` v2, HTTP and WebSocket, opening the window on the first beat and reopening it if closed, and TTS on commit. Verified by registering the server with Claude Code and running demo steps 1 and 2 from a fresh session. From here this is the main development loop.
 7. **Claude Desktop.** Covers the MCP App shell, the framed viewer, views pinned to their turn, autoplay once, fullscreen via `preferredDisplayMode`, and `updateModelContext`. The open facts (framed or `ws://` localhost, `pip`) are measured here, and the fallback is built if needed.
 8. **Closing the loop.** Covers slider and toggle events, freeze-on-error at runtime, events in `scene_get`, and the Claude Code hook. Verified by demo step 2 working without prompting.
-9. **`host-cf`.** The same core behind a Durable Object, with Dynamic Worker evaluation, esbuild-wasm, resvg-wasm, R2 audio and a remote MCP endpoint. Verified by a shared golden suite of beats (snapshots and PNGs) that both hosts must pass, and by the demo running as a remote connector.
+9. **The hosted service.** Its design is in "The hosted service" below. Verified by a parity suite (every committed beat on disk, checked and drawn in workerd, must match the local server) and by Claude Desktop and Claude Code connecting to it as a remote MCP server with sign-in.
 10. **Demo polish.** Demo steps 1–4 run end to end, locally and hosted.
+
+## The hosted service (step 9)
+
+Decided on 2026-12-05 with the user, who set the names and the web stack: "The MCP worker should be vizmode-mcp. The bare vizmode worker should be the website/app. I've generally been a fan of Astro with SSR." Reference points were the auth service in the MSL platform and the Toolcog MCP server; neither is copied.
+
+**Three Workers, split by trust and by what they load, not by feature:**
+- **`vizmode`, the app, in Astro with server rendering.**
+  - The website, explainer pages (viewer, posters, HTML and video downloads), account pages, and the sign-in and consent pages.
+  - It binds `vizmode-auth` over RPC and `vizmode-mcp`'s Durable Objects by `script_name`, so a viewer's WebSocket goes straight to its explainer's object.
+  - Astro's checker is built on TypeScript 5's API while the repo is on TypeScript 7. So the app pins its own TypeScript for `astro check`, and its logic lives in typed modules outside `.astro` files.
+- **`vizmode-mcp`, plain TypeScript.**
+  - The MCP endpoint (`mcp.vizmode.ai`), on the official SDK over Streamable HTTP, behind `workers-oauth-provider`'s resource server.
+  - It owns the Durable Objects: `StoryDomain`, one per explainer; `StudioDomain`, one per person (their explainers, viewer settings, and each conversation's current explainer); and the video job that drives the Container.
+  - It holds the Worker Loader for engine isolates.
+- **`vizmode-auth`, plain TypeScript.**
+  - The authorization server, with `workers-oauth-provider` 1.x. It implements MCP's 2026-07-28 authorization: Client ID Metadata Documents, registration as a fallback, PKCE, resource-bound tokens, and rotating refresh tokens.
+  - Sign-in with Google and GitHub is our own, after MSL's `LoginProvider` and encrypted-state flow. Unlike that code, it binds the state to the browser, checks verified email, and validates return URLs.
+  - It holds the only provider secrets and the grant store, and has its own rate-limit rules. The issuer is `https://vizmode.ai`, with its routes on that host.
+
+**Why the engine runs in Dynamic Workers.** A Worker or Durable Object gets 128 MB per isolate, and objects of one class share an isolate. The engine measured 31 MB loaded and 49 MB after four stories in Node, with transient peaks under Node's lazy garbage collection. And `evaluateScene` is synchronous while a Dynamic Worker can only be called asynchronously. So the hosted engine runs whole jobs (check these states, draw this film) in a Dynamic Worker per library version, with no network, and Durable Objects never load MathJax. The seam this needs in `core` is the main refactor of the step.
+
+**Elsewhere:**
+- **Rendering:** resvg's WebAssembly build.
+- **Compiling:** Sucrase or Cloudflare's worker-bundler, not esbuild's WebAssembly build, unmeasured until the first measurement.
+- **Audio and exports:** in R2.
+- **Video:** a Container running the Node exporter with resvg and ffmpeg, as a job.
+
+**Conventions:**
+- **The newer aspect pattern,** with JS RPC instead of `fetch` to fake hosts for internal calls.
+- **Every internal entry point checks its caller.**
+- **Config:** committed configs name bindings without IDs; IDs stay in an untracked override; secrets stay in `.dev.vars` and `wrangler secret`.
+- **Tests:** integration tests with `vitest-pool-workers` and a guard that fails on any network access.
+- **Local development:** one `wrangler dev -c … -c … -c …` runs the stack locally.
+
+**Order, each step verified:**
+1. Measure the engine in a Dynamic Worker under the real limit, and run the parity suite there. This could change the plan.
+2. `vizmode-mcp` with an unauthenticated local endpoint that Claude Code drives.
+3. `vizmode-auth`, tested with MCP Inspector, Claude Code and Claude Desktop.
+4. Frames, posters and HTML export in Workers.
+5. The video Container.
+6. The Astro app.
+
+Stripe and sharing come after.
 
 ## After the hosted step: sharing, forking and a public gallery
 
