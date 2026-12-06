@@ -401,3 +401,16 @@ The user: "The voiceover should never duck. The voice should always be a constan
 - The video test decodes the MP4: the voice keeps its level within 10% while a note sounds, and a Tone under the second line sounds at the dip level against its level after the line.
 
 1029 unit tests and 21 browser tests passed.
+
+### Playback follows the user's intent across beats and views (decided 2026-12-06)
+
+On claude.ai, the hosted in-chat view stopped after b1 showing Replay, and a follow-up reply's new view showed the overlay Play instead of continuing. The user set the rule:
+
+"if the last user-initiated state was playing, and the page has not lost focus at any point in the interim, then the next beat to arrive--whether in the current view or a subsequent view--should continue playing. The ethos should be to preserve the user's intent. A scene reaching its end is not a user-initiated request to stop. Switching tabs should not actively pause the player, but if the player reached an implicit pause point, de-focusing the window should be considered to make the pause explicit, even if the user switches back before the next beat loads."
+
+They are open to the overlay Play being necessary where a browser requires a gesture.
+
+**What follows from it:**
+- The end of the available beats is an implicit pause point, shown as Play, never Replay, while more may come.
+- The intent and the focus-loss fact carry across a conversation's views as prefs do.
+- Being built with the fix for the stopped view.
