@@ -20,7 +20,7 @@ The static symbol is the last frame of its own motion, with the frames before it
 | `mark/motion-loop-{dark,light}.svg` | The entrance on a loop with a rest, for waiting states. |
 | `mark/motion-beat.json` | The entrance as a VizMode beat, each part landing on its word. |
 
-The symbol's geometry is in units of a 66 × 24 box: the word is 24.5 × 7, the in-between 11 × 19, the picture a disc of 24, with gaps of 3.5 and 3. The word is about as long as the picture is wide, so the three parts carry even weight and the height does the growing. In the lockup the disc stands at 0.86 of the cap height, 13 units from the wordmark, on the same baseline. The wordmark is Inter Display SemiBold at −0.012 em, outlined.
+The symbol's geometry is in units of a 65 × 24 box: the word is 23.5 × 7, the in-between 11 × 19, the picture a disc of 24, with gaps of 3.5 and 3. The word reads as wide as the picture. It measures half a unit less, because a disc is only full width along its middle and so looks narrower than a bar of the same measure. The three parts then carry even weight, and the height does the growing. In the lockup the disc stands at 0.86 of the cap height, 13 units from the wordmark, on the same baseline. The wordmark is Inter Display SemiBold at −0.012 em, outlined.
 
 The light mark is not a second design. It is the dark one passed through `onLight` in `packages/scene/src/color.ts`, the function the viewer applies to every scene in Claude's light theme.
 
@@ -125,7 +125,7 @@ VizMode speaks the way its README opens: what it does, in plain words, in the pr
 
 In the player, the mark has two places and no others. It replaces the "waiting for the first turn" line in the browser window with the looping mark. An exported story's cover gets a quiet "Made with VizMode" credit, which goes with the cover when the story plays. The bar stays as it is, and the in-chat view carries nothing, because inside Claude the scene should look like part of the conversation.
 
-`record/` keeps two comparisons from review. `bar-width-comparison.png` set the word at 24.5 units, down from 28. `icons-before-after.png` shows the icons before and after the whole symbol moved inside the square.
+`record/` keeps the comparisons from review. `bar-width-comparison.png` first brought the word down from 28 units to 24.5, and `word-width-equal.png` then set it to read as wide as the picture, at 23.5. `icons-before-after.png` shows the icons before and after the whole symbol moved inside the square.
 
 The mocks use frames from the stories in `docs/images` and captures of the player in `applications/captures`. The PNGs were rendered in Chrome, and the icons with resvg, the rasterizer VizMode uses.
 
