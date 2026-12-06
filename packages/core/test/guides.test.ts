@@ -58,6 +58,21 @@ void suite("guides", () => {
     );
   });
 
+  void test("the stages guide teaches moving each staged component on with one set", () => {
+    const stages = guideText("stages", STANDARD_COMPONENTS);
+    for (const name of ["Checklist(", "Scale(", "Timeline(", "Timer("]) {
+      assert.ok(stages.includes(name), `the stages guide carries ${name}`);
+    }
+    assert.match(stages, /\{"set": "steps", "props": \{"current": 2\}/);
+    assert.match(stages, /"lit": "reached"/);
+    assert.match(stages, /"breaks": \[\[-1350, 1150\]\]/);
+    assert.match(
+      guideText("math", STANDARD_COMPONENTS),
+      /Bar\(bars: \{value: number, stack/,
+    );
+    assert.match(beatPrimer(STANDARD_COMPONENTS), /\(guide: stages\)/);
+  });
+
   void test("the core indexes every guide and every component", () => {
     const core = beatPrimer(STANDARD_COMPONENTS);
     for (const topic of TOPICS) {

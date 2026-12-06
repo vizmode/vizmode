@@ -11,6 +11,7 @@ import { signature } from "./signature.ts";
 
 export const TOPICS = [
   "diagrams",
+  "stages",
   "code",
   "math",
   "interaction",
@@ -140,6 +141,39 @@ PITFALLS
 - Keep the bottom 1.1 of the frame clear: captions cover it.
 - A later node draws over an earlier one: a title added before a large filled drawing is hidden wherever they meet. Add the title after it, or give it a higher "z". Groups, the other layouts and Bands are the exception: they always draw behind the nodes of their z.`,
   },
+  stages: {
+    when: "teaching in stages: a how-to's steps with the one under way, a process with a reading on its scale (doneness, ripeness, growth), a history's dates one by one, a wait the narration lets run",
+    components: ["Checklist", "Scale", "Timeline", "Timer"],
+    body: String.raw`ONE NUMBER SETS THE STATE
+Each of these draws its state from one number, and a set of that number moves it on: the highlight slides to the next row, the marker rides along, the next date appears. Give the number when you add the node, so the first set has a value to move from, and set it over the line that tells it.
+
+STEPS OF A HOW-TO
+Checklist numbers the steps, highlights "current" and checks every step before it. Advance it with one set, not by recoloring texts:
+  {"add": {"id": "steps", "use": "Checklist", "props": {"steps": ["Boil the water", "Warm the pot", "Add the leaves", "Pour, and wait"], "current": 1}}}
+  {"set": "steps", "props": {"current": 2}, "at": "warm", "over": "line"}   ← the check draws on step 1 as the highlight moves to step 2
+"current": 0 is before any step, one past the last when all are done. "list.s3" is the third step, for focus, pulse and a Connector; {"text", "name"} names one. "width" wraps long steps.
+
+A READING ON A SCALE OF STAGES
+Scale lays stages along one bar, each as long as the values it spans, with a marker at "value"; read a param in it and animate the param to move the marker. The stage it is in lights up.
+  {"params": {"cook": {"value": 0, "min": 0, "max": 10}}}
+  {"add": {"id": "doneness", "use": "Scale", "props": {"stages": [{"label": "runny", "to": 3}, {"label": "glossy", "to": 5.5}, {"label": "just set", "to": 7}, {"label": "dry", "to": 10}], "value": {"$": "cook"}, "label": "your eggs"}}}
+  {"animate": "cook", "to": 6.4, "at": "set", "over": "line"}
+A tracker that lights each stage once reached (seed, root, shoot, leaf) is the same with "lit": "reached". Give each stage a "color" for a ramp, such as yellow to red; "numbers": true writes the edge values, with "unit".
+
+A HISTORY, ONE DATE AT A TIME
+Timeline puts dated events on an axis to scale, labels alternating above and below. With "current", the events up to it show, earlier ones dimmed, and one set a beat advances it:
+  {"add": {"id": "history", "use": "Timeline", "props": {"events": [{"date": -1500, "label": "water clocks"}, {"date": 1283, "label": "tower clocks"}, {"date": 1656, "label": "pendulum clocks"}, {"date": 1927, "label": "quartz"}], "breaks": [[-1350, 1150]], "current": 1}}}
+  {"set": "history", "props": {"current": 2}, "at": "towers", "over": "line"}
+"date" is a number, negative before the common era; "when": "c. 1500 BCE" writes it as you like. A long empty stretch crowds the rest of the axis: cut it out with "breaks", drawn as a break mark, or give "spacing": "even". "upcoming": "show" shows the events still to come.
+
+A WAIT
+Timer is a clock face whose hand sweeps once round as "progress" runs from 0 to 1. Set it over the line that waits, linear, so the sweep spans the line:
+  {"set": "timer", "props": {"progress": 1}, "at": "sit", "over": "line", "ease": "linear"}
+
+PITFALLS
+- Don't redraw these from Columns of Text and colored Boxes: the states would not move between steps.
+- To add a step or an event, set the whole list with one more, and the list lays itself out again. For a history told a date a beat, list every event from the start and move "current" instead: nothing shifts, and the axis keeps its scale.`,
+  },
   code: {
     when: "showing source code and walking through it line by line: highlighting, emphasis on lines and tokens, pointing at code",
     components: ["Code"],
@@ -164,8 +198,8 @@ PITFALLS
 - Keep text at 0.25 or more on screen: scroll with "show" rather than shrinking a long excerpt with "height" or "scale".`,
   },
   math: {
-    when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them",
-    components: ["Math", "Plot", "Dot", "Line"],
+    when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them, bars against a floor for an inequality",
+    components: ["Math", "Plot", "Dot", "Line", "Bar"],
     body: String.raw`FORMULAS
 Math typesets TeX. \cssId{key}{…} keys a term: it can be colored ("colors": {"key": "yellow"}), morphed when the formula changes, and pointed at (@eq.key, @eq.key.top) or placed against ({"beside": "eq.key", "side": "below"}).
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
@@ -195,7 +229,12 @@ Each "to" or "from" may read its own param: animate them one after another to dr
 
 AXIS LABELS
 "xLabel" and "yLabel" are plain text: "xLabel": "that morning". For math, wrap TeX in dollars: "yLabel": "$\\theta$".
-Curves are clipped to the y range: one that leaves it stops at the edge and comes back where it returns, so choose "y" to fit what matters.`,
+Curves are clipped to the y range: one that leaves it stops at the edge and comes back where it returns, so choose "y" to fit what matters.
+
+QUANTITIES AGAINST A FLOOR
+Bar draws bars on a scale from "min" to "max", for an inequality: a side that cannot drop below a floor. A bar's "value", or each piece of its "stack", may read a param, and "threshold" draws the floor as a dashed line:
+  {"add": {"id": "bars", "use": "Bar", "props": {"bars": [{"label": "a² + b²", "stack": [{"value": {"$": "a^2"}, "label": "a²"}, {"value": 4, "label": "b²"}]}, {"label": "2ab", "value": {"$": "4 * a"}}], "max": 16, "threshold": {"value": {"$": "4 * a"}, "label": "2ab"}}}}
+Give "max" room for every value the param takes: the scale holds still, and a bar past it is cut off. "bars.b1" is a bar and "bars.b1_2" its second piece; @bars.b1Top is its top.`,
   },
   interaction: {
     when: "letting the user change things: sliders, switches, dragging a point along a curve, reacting to what they did",
