@@ -26,10 +26,9 @@ export class StudioDomain extends DurableObject<Env> {
   }
 
   /**
-   * Makes the studio if it is not made yet, and answers with it. With
-   * one local person and no sign-in, the Worker makes theirs on first
-   * use; with sign-in (step 3), a studio is made when its person first
-   * signs in, and nothing else makes one.
+   * Makes the studio if it is not made yet, and answers with it. The
+   * Worker makes a person's on their first signed-in request, MCP or
+   * viewer, with the person's id from vizmode-auth as the studio's.
    */
   ensure(ref: Studio.Ref): Studio.Val {
     const context = initStudioDomain(this);
@@ -48,8 +47,12 @@ export class StudioDomain extends DurableObject<Env> {
     return StudioOps.conversation({ context: required(this) }, ask);
   }
 
-  async begin(ask: ConversationAsk): Promise<Studio.ConversationVal> {
-    return StudioOps.begin({ context: required(this) }, ask);
+  start(): Promise<string> {
+    return StudioOps.start({ context: required(this) });
+  }
+
+  has(storyId: string): boolean {
+    return StudioOps.has({ context: required(this) }, storyId);
   }
 
   async switchTo(

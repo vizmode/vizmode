@@ -1,25 +1,31 @@
 /**
- * The Worker: the MCP endpoint, the viewer's page and API, and the
- * static assets, for one local person with no sign-in yet (step 3 adds
- * it). Everything stateful is a Durable Object's; this decides which.
+ * The Worker: the MCP endpoint, a protected resource of vizmode-auth's,
+ * and the viewer's page and API, for whoever signed in. Everything
+ * stateful is a Durable Object's; this decides which, and whose.
  *
- *   POST /mcp                         MCP, routed to a conversation's explainer
- *   GET  /                            the latest explainer's viewer
- *   GET  /s/:id                       a viewer page
+ *   POST /mcp                         MCP, with a bearer token for /mcp
+ *   GET  /.well-known/oauth-protected-resource/mcp   RFC 9728 metadata
+ *   GET  /                            the signed-in person's latest explainer
+ *   GET  /s/:id                       a viewer page, if the explainer is theirs
  *   GET  /api/sessions/:id            what a viewer loads first
  *   GET  /api/sessions/:id/live       a viewer's WebSocket, into its story
  *   GET  /api/sessions/:id/assets/:k  narration audio and pictures, from R2
+ *   GET  /auth/callback               a viewer's sign-in, back from vizmode-auth
+ *   POST /auth/signout                a viewer's sign-out
  *   GET  /viewer/*, /fonts/*          static assets (dist/public)
  */
 
 import { getUiCapability } from "@modelcontextprotocol/ext-apps/server";
+import type {
+  OAuthResourceContext,
+  OAuthResourceTokenValidation,
+} from "@cloudflare/workers-oauth-provider";
 import {
-  hostHeaderValidationResponse,
-  localhostAllowedHostnames,
-  localhostAllowedOrigins,
-  originValidationResponse,
-} from "@modelcontextprotocol/server";
+  OAuthResourceServer,
+  insufficientScope,
+} from "@cloudflare/workers-oauth-provider";
 import { WorkerEntrypoint } from "cloudflare:workers";
+import type { GrantProps } from "@vizmode/auth/service";
 import { clientViews } from "@vizmode/core/hosted";
 import type { Env } from "./cloudflare.ts";
 import * as MediaR2 from "./media/media-r2.ts";
@@ -30,31 +36,87 @@ import {
   story,
 } from "./story/story-client.ts";
 import * as StoryClient from "./story/story-client.ts";
+import type * as Studio from "./studio/studio.ts";
 import { studio } from "./studio/studio-client.ts";
 import { HttpError, json, toHttpErrorResponse } from "./util/http.ts";
 import { guardNetwork } from "./util/net.ts";
+import * as ViewerSignin from "./viewer/viewer-signin.ts";
 
-/**
- * The one person this serves until there is sign-in: their studio.
- * With sign-in, the studio is the signed-in person's.
- */
-const LOCAL_STUDIO = { studioId: "local" } as const;
+/** The one scope VizMode's tools need (vizmode-auth's oauth.ts). */
+const SCOPE = "explainers";
 
-/** The conversation of a client that sends no MCP session id. */
+/** The conversation of a client that names none, for what is not a tool call. */
 const DEFAULT_CONVERSATION = "default";
 
 const SESSION_HEADER = "mcp-session-id";
+
+let resource:
+  | { key: string; server: OAuthResourceServer<Env, GrantProps> }
+  | undefined;
+
+/**
+ * /mcp as a protected resource: its RFC 9728 metadata, the 401 that
+ * points a client at it, and every token checked by vizmode-auth for
+ * this resource, and no other, before the handler sees the request.
+ */
+function resourceServer(env: Env): OAuthResourceServer<Env, GrantProps> {
+  const key = `${env.VIZMODE_ORIGIN} ${env.VIZMODE_ISSUER}`;
+  if (resource?.key !== key) {
+    resource = {
+      key,
+      server: new OAuthResourceServer<Env, GrantProps>({
+        resourceMetadata: {
+          resource: `${env.VIZMODE_ORIGIN}/mcp`,
+          authorization_servers: [env.VIZMODE_ISSUER],
+          bearer_methods_supported: ["header"],
+          resource_name: "VizMode",
+        },
+        requiredScopes: [SCOPE],
+        validateToken: (e) => async (resourceId, token) => {
+          const checked: unknown = await e.AUTH.validateToken(
+            resourceId,
+            token,
+          );
+          return checked as OAuthResourceTokenValidation<GrantProps> | null;
+        },
+        handler: { fetch: mcp },
+      }),
+    };
+  }
+  return resource.server;
+}
 
 export class VizModeService extends WorkerEntrypoint<Env> {
   override async fetch(request: Request): Promise<Response> {
     guardNetwork(this.env);
     const url = new URL(request.url);
+    const p = url.pathname;
     try {
-      if (url.pathname === "/mcp") {
-        return await this.#mcp(request, url);
+      if (
+        p === "/mcp" ||
+        p.startsWith("/mcp/") ||
+        p.startsWith("/.well-known/oauth-protected-resource")
+      ) {
+        // A browser's request carries its page's origin; refuse any but
+        // this one's, so no web page can drive /mcp with a token it
+        // came by (and DNS rebinding finds nothing to rebind).
+        const origin = request.headers.get("origin");
+        if (origin !== null && origin !== this.env.VIZMODE_ORIGIN) {
+          return new Response("Forbidden origin.", { status: 403 });
+        }
+        return await resourceServer(this.env).fetch(
+          request,
+          this.env,
+          this.ctx,
+        );
       }
-      // The person's studio, made on first use while there is one.
-      await studio(this.env, LOCAL_STUDIO).ensure(LOCAL_STUDIO);
+      if (p === "/auth/callback") {
+        await limited(this.env.SIGNIN_LIMIT, addressOf(request));
+        return await ViewerSignin.callback(this.env, request);
+      }
+      if (p === "/auth/signout" && request.method === "POST") {
+        return await ViewerSignin.signOut(this.env, request);
+      }
       return await this.#viewer(request, url);
     } catch (error) {
       if (!(error instanceof HttpError)) {
@@ -65,104 +127,36 @@ export class VizModeService extends WorkerEntrypoint<Env> {
   }
 
   /**
-   * An MCP request, passed to the explainer its conversation is working
-   * on. A conversation is the client's MCP session where it has one:
-   * the 2025 protocol names one in a header, which this Worker gives out
-   * when a client initializes, since the SDK's stateless serving gives
-   * none, and each starts a new explainer.
-   *
-   * The 2026 protocol, which Claude Code speaks, has no sessions and
-   * names no conversation. So all of a person's requests that name none
-   * are one conversation, `default`, and each `server/discover`, which a
-   * client sends as it connects, starts it on a new explainer: as a
-   * local server does when Claude Code starts it, and a resumed
-   * conversation reopens its explainer with scene_open, as the empty
-   * readout tells Claude to. Two conversations at once share the latest.
+   * The viewer's page, API and live socket, each for the signed-in
+   * person's own explainers alone. A page asked for by a browser not
+   * signed in here goes to sign in; its API answers 401. Another
+   * person's explainer is not found, as one that does not exist is
+   * not, so a name says nothing of whose it is.
    */
-  async #mcp(request: Request, url: URL): Promise<Response> {
-    // An unauthenticated endpoint on localhost: refuse a request a web
-    // page in a browser made, and one to a name that is not local, as
-    // a DNS rebinding attack would send.
-    const refused =
-      hostHeaderValidationResponse(request, localhostAllowedHostnames()) ??
-      originValidationResponse(request, localhostAllowedOrigins());
-    if (refused !== undefined) {
-      return refused;
-    }
-    if (request.method !== "POST") {
-      // No stream is ever held open, so the object can sleep.
-      return new Response("Method not allowed.", {
-        status: 405,
-        headers: { allow: "POST" },
-      });
-    }
-    await studio(this.env, LOCAL_STUDIO).ensure(LOCAL_STUDIO);
-    const message = await firstMessage(request);
-    if (message?.method === "subscriptions/listen") {
-      // Nothing is announced (the server says its lists never change),
-      // and a stream held open would keep its story awake.
-      return json({
-        jsonrpc: "2.0",
-        id: message.id ?? null,
-        error: { code: -32601, message: "subscriptions are not offered" },
-      });
-    }
-    const given = request.headers.get(SESSION_HEADER);
-    const initializing = message?.method === "initialize";
-    const conversationId =
-      given ?? (initializing ? crypto.randomUUID() : DEFAULT_CONVERSATION);
-    const s = studio(this.env, LOCAL_STUDIO);
-    // The client says what it renders when it initializes (2025), or on
-    // every request (2026); a request that does not say leaves it.
-    const said = viewsSaid(message);
-    if (given === null && message?.method === "server/discover") {
-      await s.begin({
-        conversationId,
-        ...(said === undefined ? {} : { views: said }),
-      });
-    } else if (message?.method === "tools/call") {
-      const params = message.params as
-        | { name?: unknown; arguments?: { session?: unknown } }
-        | undefined;
-      const name = params?.arguments?.session;
-      if (params?.name === "scene_open" && typeof name === "string") {
-        await s.switchTo({
-          conversationId,
-          storyId: name,
-          ...(said === undefined ? {} : { views: said }),
-        });
-      }
-    }
-    const conversation = await s.conversation({
-      conversationId,
-      ...(said === undefined ? {} : { views: said }),
-    });
-    console.log(
-      `vizmode mcp ${message?.method ?? "?"} conversation ${conversationId} story ${conversation.storyId}`,
-    );
-    const inner = new Request(new URL("/mcp", url), request);
-    inner.headers.set(CALLER_HEADER, LOCAL_STUDIO.studioId);
-    inner.headers.set(ORIGIN_HEADER, url.origin);
-    inner.headers.set(VIEWS_HEADER, conversation.views ? "1" : "0");
-    const answer = await story(this.env, conversation).fetch(inner);
-    if (given !== null || !initializing || !answer.ok) {
-      return answer;
-    }
-    const out = new Response(answer.body, answer);
-    out.headers.set(SESSION_HEADER, conversationId);
-    return out;
-  }
-
-  /** The viewer's page, API and live socket. */
   async #viewer(request: Request, url: URL): Promise<Response> {
     const p = url.pathname;
-    let m: RegExpExecArray | null;
+    const page = p === "/" || /^\/s\/[\w-]+\/?$/.test(p);
+    const api =
+      /^\/api\/sessions\/([\w-]+)(?:\/(live|assets\/(.+)|export\.(?:html|mp4)))?$/.exec(
+        p,
+      );
+    if (!page && api === null) {
+      // The viewer's code and fonts, the same for everyone.
+      return this.env.ASSETS.fetch(request);
+    }
+    const viewer = await ViewerSignin.viewerOf(this.env, request);
+    if (viewer === undefined) {
+      if (page && request.method === "GET") {
+        return ViewerSignin.signIn(this.env, `${p}${url.search}`);
+      }
+      throw new HttpError(401, "sign in to see this explainer");
+    }
+    const s = studio(this.env, viewer);
+    await s.ensure(viewer);
     if (p === "/") {
       // The latest with something to show: a conversation that has only
       // connected has an explainer that is still empty.
-      const latest = (await studio(this.env, LOCAL_STUDIO).explainers()).find(
-        (e) => e.beats > 0,
-      );
+      const latest = (await s.explainers()).find((e) => e.beats > 0);
       if (latest === undefined) {
         throw new HttpError(404, "no explainers yet: commit a beat first");
       }
@@ -171,45 +165,156 @@ export class VizModeService extends WorkerEntrypoint<Env> {
         302,
       );
     }
-    if (/^\/s\/[\w-]+\/?$/.test(p)) {
-      const page = await this.env.ASSETS.fetch(
+    const storyId = page ? /^\/s\/([\w-]+)/.exec(p)![1]! : api![1]!;
+    if (!(await s.has(storyId))) {
+      throw new HttpError(404, "no such explainer");
+    }
+    if (page) {
+      const html = await this.env.ASSETS.fetch(
         new URL("/viewer/index.html", url).toString(),
       );
-      return new Response(page.body, {
-        status: page.status,
+      return new Response(html.body, {
+        status: html.status,
         headers: {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "no-cache",
         },
       });
     }
-    if ((m = /^\/api\/sessions\/([\w-]+)\/assets\/(.+)$/.exec(p)) !== null) {
-      return MediaR2.serveAsset(this.env.media, m[2]!);
+    const [, , part, key] = api!;
+    if (part === undefined) {
+      return json(await StoryClient.viewerState(this.env, { storyId }, viewer));
     }
-    if ((m = /^\/api\/sessions\/([\w-]+)\/live$/.exec(p)) !== null) {
+    if (part === "live") {
+      // A cross-site page may open a WebSocket here, and its browser
+      // would send the cookie: only this origin's own pages may.
+      if (request.headers.get("origin") !== this.env.VIZMODE_ORIGIN) {
+        throw new HttpError(403, "a viewer's socket opens from its own page");
+      }
       const inner = new Request(new URL("/live", url), request);
-      inner.headers.set(CALLER_HEADER, LOCAL_STUDIO.studioId);
-      return story(this.env, { storyId: m[1]! }).fetch(inner);
+      inner.headers.set(CALLER_HEADER, viewer.studioId);
+      return story(this.env, { storyId }).fetch(inner);
     }
-    if (
-      (m = /^\/api\/sessions\/([\w-]+)\/export\.(html|mp4)$/.exec(p)) !== null
-    ) {
-      throw new HttpError(
-        501,
-        "exports are not served here yet; the local server makes them",
-      );
+    if (key !== undefined) {
+      return MediaR2.serveAsset(this.env.media, key);
     }
-    if ((m = /^\/api\/sessions\/([\w-]+)$/.exec(p)) !== null) {
-      return json(
-        await StoryClient.viewerState(
-          this.env,
-          { storyId: m[1]! },
-          LOCAL_STUDIO,
-        ),
-      );
-    }
-    return this.env.ASSETS.fetch(request);
+    throw new HttpError(
+      501,
+      "exports are not served here yet; the local server makes them",
+    );
   }
+}
+
+/**
+ * An MCP request with a valid token: passed to the explainer it is
+ * for. Which one that is, in order:
+ *
+ * - The explainer a tool call names in its `session` argument, if it
+ *   is the person's. Every tool takes one here (mcp-ops.ts), and every
+ *   readout begins with the name, so a conversation that has made one
+ *   call keeps its explainer whatever else is running. This is how the
+ *   2026 protocol carries state across calls: a handle the server
+ *   minted, passed back as an argument. Neither the token (one grant
+ *   serves every conversation of a client, and a CIMD client's id is
+ *   the same for everyone) nor the protocol (no sessions) can tell two
+ *   conversations apart, and Claude Code sends no conversation id.
+ * - A 2025-protocol client's MCP session: the conversation it began
+ *   when it initialized, which keeps its explainer, and follows the
+ *   names its calls give.
+ * - A tool call from a 2026-protocol client that names none: a new
+ *   explainer. It is a conversation's first call, or one that forgot
+ *   the name; sending it to the person's latest would join two
+ *   conversations started together on one explainer.
+ * - Anything else (discovery, lists, the view's page): the person's
+ *   default conversation, since these read nothing of an explainer.
+ */
+async function mcp(
+  request: Request,
+  env: Env,
+  ctx: OAuthResourceContext<GrantProps>,
+): Promise<Response> {
+  if (!ctx.auth.scope.includes(SCOPE)) {
+    return insufficientScope(ctx.auth, [SCOPE]);
+  }
+  if (new URL(request.url).pathname !== "/mcp") {
+    return new Response("Not found.", { status: 404 });
+  }
+  if (request.method !== "POST") {
+    // No stream is ever held open, so the object can sleep.
+    return new Response("Method not allowed.", {
+      status: 405,
+      headers: { allow: "POST" },
+    });
+  }
+  const ref: Studio.Ref = { studioId: ctx.props.personId };
+  const message = await firstMessage(request);
+  const { success } = await env.MCP_LIMIT.limit({ key: ref.studioId });
+  if (!success) {
+    return rpcError(message, -32000, "too many requests; wait a minute");
+  }
+  if (message?.method === "subscriptions/listen") {
+    // Nothing is announced (the server says its lists never change),
+    // and a stream held open would keep its story awake.
+    return rpcError(message, -32601, "subscriptions are not offered");
+  }
+  const s = studio(env, ref);
+  await s.ensure(ref);
+  const given = request.headers.get(SESSION_HEADER);
+  const initializing = message?.method === "initialize";
+  // The client says what it renders when it initializes (2025), or on
+  // every request (2026); a request that does not say leaves it.
+  const said = viewsSaid(message);
+  const views = said === undefined ? {} : { views: said };
+  const named = namedExplainer(message);
+  let conversationId: string | undefined;
+  let storyId: string;
+  let rendersViews = said ?? false;
+  if (named !== undefined) {
+    if (!(await s.has(named))) {
+      return toolError(
+        message,
+        `no explainer of yours is named ${named}; leave "session" out to start a new one, or pass the name from a readout of this conversation's`,
+      );
+    }
+    storyId = named;
+    if (given !== null) {
+      await s.switchTo({ conversationId: given, storyId, ...views });
+      rendersViews =
+        said ??
+        (await s.conversation({ conversationId: given, ...views })).views;
+    }
+  } else if (given !== null || initializing) {
+    conversationId = given ?? crypto.randomUUID();
+    const c = await s.conversation({ conversationId, ...views });
+    storyId = c.storyId;
+    rendersViews = c.views;
+  } else if (message?.method === "tools/call") {
+    storyId = await s.start();
+  } else {
+    const c = await s.conversation({
+      conversationId: DEFAULT_CONVERSATION,
+      ...views,
+    });
+    storyId = c.storyId;
+    rendersViews = said ?? c.views;
+  }
+  console.log(
+    `vizmode mcp ${message?.method ?? "?"} ${named === undefined ? "" : `named ${named} `}studio ${ref.studioId} story ${storyId}`,
+  );
+  const inner = new Request(new URL("/mcp", request.url), request);
+  inner.headers.delete("authorization");
+  inner.headers.set(CALLER_HEADER, ref.studioId);
+  inner.headers.set(ORIGIN_HEADER, env.VIZMODE_ORIGIN);
+  inner.headers.set(VIEWS_HEADER, rendersViews ? "1" : "0");
+  const answer = await story(env, { storyId }).fetch(inner);
+  if (!initializing || conversationId === undefined || !answer.ok) {
+    return answer;
+  }
+  // The SDK's stateless serving gives no session id, so this Worker
+  // gives its own, the conversation's.
+  const out = new Response(answer.body, answer);
+  out.headers.set(SESSION_HEADER, conversationId);
+  return out;
 }
 
 /** A JSON-RPC message as far as routing reads it. */
@@ -229,6 +334,43 @@ async function firstMessage(request: Request): Promise<RpcMessage | undefined> {
     // Not JSON: the SDK answers it as it answers any malformed request.
     return undefined;
   }
+}
+
+/** The explainer a tool call names, if it names one. */
+function namedExplainer(message: RpcMessage | undefined): string | undefined {
+  if (message?.method !== "tools/call") {
+    return undefined;
+  }
+  const args = (message.params as { arguments?: { session?: unknown } })
+    ?.arguments;
+  return typeof args?.session === "string" && args.session !== ""
+    ? args.session
+    : undefined;
+}
+
+function rpcError(
+  message: RpcMessage | undefined,
+  code: number,
+  text: string,
+): Response {
+  return json({
+    jsonrpc: "2.0",
+    id: message?.id ?? null,
+    error: { code, message: text },
+  });
+}
+
+/** A tool's answer that it could not run, as the tool itself would give. */
+function toolError(message: RpcMessage | undefined, text: string): Response {
+  return json({
+    jsonrpc: "2.0",
+    id: message?.id ?? null,
+    result: {
+      resultType: "complete",
+      isError: true,
+      content: [{ type: "text", text }],
+    },
+  });
 }
 
 /** Whether the client shows scenes, if this message says. */
@@ -256,4 +398,15 @@ function viewsSaid(message: RpcMessage | undefined): boolean | undefined {
     info as { name?: string } | undefined,
     getUiCapability(caps ?? {}) !== undefined,
   );
+}
+
+function addressOf(request: Request): string {
+  return request.headers.get("cf-connecting-ip") ?? "unknown";
+}
+
+async function limited(limiter: RateLimit, key: string): Promise<void> {
+  const { success } = await limiter.limit({ key });
+  if (!success) {
+    throw new HttpError(429, "too many sign-ins; wait a minute");
+  }
 }

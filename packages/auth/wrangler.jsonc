@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // vizmode-auth: the authorization server, and sign-in with Google and
+  // GitHub, run locally with `pnpm dev`. Nothing here is deployed yet.
+  // It names bindings, never resource ids; its secrets live in
+  // .dev.vars (.dev.vars.example says which), and the values below are
+  // local development's: a deployment sets its own (README.md).
+  "name": "vizmode-auth",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-20",
+  // Client ID Metadata Documents are fetched from URLs a client names;
+  // this flag keeps those fetches off private addresses.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "dev": { "port": 8788 },
+  "vars": {
+    // The issuer, whose origin serves every route here. In production
+    // it is https://vizmode.ai.
+    "VIZMODE_ISSUER": "http://localhost:8788",
+    // vizmode-mcp's origin: its /mcp is the one resource tokens are
+    // issued for, and its /auth/callback the one place sign-in hands a
+    // viewer back to. In production, https://mcp.vizmode.ai.
+    "VIZMODE_MCP_ORIGIN": "http://localhost:8787",
+    // The stand-in sign-in provider, for local development only. The
+    // code also requires a loopback issuer and a loopback request, so
+    // a deployed Worker can never offer it (src/standin/).
+    "VIZMODE_STANDIN": "1",
+  },
+  // The grant store: clients, grants and tokens, by hash, as
+  // workers-oauth-provider keeps them.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "durable_objects": {
+    "bindings": [{ "name": "PersonDomain", "class_name": "PersonDomain" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PersonDomain"] }],
+  // Per-address limits on the routes a stranger can call at will. The
+  // namespace ids are this Worker's own numbering, not resource ids.
+  "ratelimits": [
+    {
+      "name": "SIGNIN_LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 30, "period": 60 },
+    },
+    {
+      "name": "TOKEN_LIMIT",
+      "namespace_id": "1002",
+      "simple": { "limit": 60, "period": 60 },
+    },
+    {
+      "name": "REGISTER_LIMIT",
+      "namespace_id": "1003",
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": false }],
+}

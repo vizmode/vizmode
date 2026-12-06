@@ -235,6 +235,14 @@ Decided on 2026-12-05 with the user, who set the names and the web stack: "The M
 - **Tests run on wrangler's `createTestHarness` under node:test**, not vitest-pool-workers, whose newest release pins an older workerd than the one step 1 measured.
 - **Pending components** (#39) live in the server process locally. Hosted, they must live in the story's storage, since an object can be evicted between a check and a commit.
 
+**What step 3 decided** (notebooks/hosting.md):
+- **Sign-in and grants.** `vizmode-auth` runs workers-oauth-provider with Client ID Metadata Documents, registration as a fallback, PKCE and one resource (`/mcp`). Our own Google and GitHub sign-in requires a verified email, and a person's id is a digest of provider and subject, with no linking of accounts by email.
+- **A local stand-in provider** answers only with a loopback issuer and a loopback request, so a deployed Worker, whose issuer is https, cannot offer it.
+- **Conversation identity.** No conversation id reaches the server: one grant serves every conversation, and the 2026 protocol has no sessions. Following the 2026 changelog, every hosted tool takes an optional `session`, the explainer's name that every readout begins with. A call naming none starts a new explainer.
+  - This lives in the hosted wrapper only; core's tools and local behavior are unchanged.
+  - The cost is one empty explainer per conversation's first unnamed call, cleaned up later.
+- **Pending components** live in the story's storage through an optional `SessionStore` pair, so they survive eviction; locally they stay in memory.
+
 **Order, each step verified:**
 1. Measure the engine in a Dynamic Worker under the real limit, and run the parity suite there. This could change the plan.
 2. `vizmode-mcp` with an unauthenticated local endpoint that Claude Code drives.

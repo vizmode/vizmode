@@ -4,10 +4,10 @@
  * at a time (the SDK's per-request serving), with no stream left open,
  * so the object can hibernate between requests.
  *
- * The Worker chooses the explainer: a conversation's requests reach the
- * story its studio says it is working on (service.ts), and a scene_open
- * that names another of the person's explainers is routed to that one,
- * whose session then opens as itself.
+ * The Worker chooses the explainer (service.ts): the one a tool call
+ * names in its `session` argument, which every tool here takes, or the
+ * one its conversation is working on; scene_open is routed to the
+ * explainer it names, whose session then opens as itself.
  */
 
 import {
@@ -16,6 +16,7 @@ import {
 } from "@modelcontextprotocol/ext-apps/server";
 import type { McpHttpHandler } from "@modelcontextprotocol/server";
 import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
+import { z } from "zod";
 import type { Session, SessionStore, Sessions } from "@vizmode/core/hosted";
 import {
   APP_URI,
@@ -64,6 +65,7 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
           },
         },
       );
+      namingExplainers(server, session.record.id);
       registerTools(server, sessions, {
         viewerUrl: (id, beat) =>
           `${origin}/s/${id}${beat === undefined ? "" : `?beat=${beat}`}`,
@@ -103,6 +105,93 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
       onerror: (err) => console.error(err),
     },
   );
+}
+
+/**
+ * What the `session` argument every tool takes here tells Claude. The
+ * name is the one each readout begins with, and the local server's
+ * tools have no such argument, since each conversation there has a
+ * process of its own.
+ */
+export const SESSION_ARGUMENT =
+  'The explainer this call is for: the name on the "session:" line that heads every scene readout. Once you have one, pass it on every call, so this conversation keeps working on its own explainer; leave it out only before you have one, and a new explainer starts.';
+
+/**
+ * Makes every tool registered on `server` take the explainer it is for
+ * as `session`, the handle by which a conversation names its explainer
+ * when its client has no MCP session (the 2026 protocol's way: state
+ * across calls is a server-minted handle the model passes back). The
+ * Worker routes a call by it (service.ts), so here it only has to be
+ * this story's; it is taken out before the tool sees the arguments, so
+ * a beat's own check never meets it. A tool that takes a `session` of
+ * its own already, as scene_open and the view's tools do, keeps it.
+ */
+function namingExplainers(server: McpServer, storyId: string): void {
+  type Handler = (...args: unknown[]) => unknown;
+  type Config = { inputSchema?: unknown } & Record<string, unknown>;
+  const register = server.registerTool.bind(server) as unknown as (
+    name: string,
+    config: Config,
+    handler: Handler,
+  ) => unknown;
+  const argument = z.string().min(1).optional().describe(SESSION_ARGUMENT);
+  const elsewhere = (named: unknown) => ({
+    isError: true,
+    content: [
+      {
+        type: "text" as const,
+        text: `session: this call reached the explainer ${storyId}, not ${String(named)}; pass the name the readouts give`,
+      },
+    ],
+  });
+  /**
+   * A call that named no explainer learns which one it reached, as its
+   * last line, whatever the tool: a rejected first beat says nothing
+   * of its session otherwise, and the retry, naming none, would start
+   * another explainer. A readout that names it already is left alone.
+   */
+  const named = async (result: unknown): Promise<unknown> => {
+    const r = (await result) as { content?: { type: string; text?: string }[] };
+    const line = `session: ${storyId}`;
+    if (
+      Array.isArray(r?.content) &&
+      !r.content.some((c) => c.type === "text" && (c.text ?? "").includes(line))
+    ) {
+      r.content.push({ type: "text", text: line });
+    }
+    return r;
+  };
+  const patched = (name: string, config: Config, handler: Handler) => {
+    const schema = config.inputSchema;
+    if (schema === undefined) {
+      return register(
+        name,
+        { ...config, inputSchema: z.object({ session: argument }) },
+        (args: unknown, extra: unknown) => {
+          const given = (args as { session?: unknown }).session;
+          if (given === undefined) {
+            return named(handler(extra));
+          }
+          return given === storyId ? handler(extra) : elsewhere(given);
+        },
+      );
+    }
+    if (!(schema instanceof z.ZodObject) || "session" in schema.shape) {
+      return register(name, config, handler);
+    }
+    return register(
+      name,
+      { ...config, inputSchema: schema.extend({ session: argument }) },
+      (args: unknown, extra: unknown) => {
+        const { session: given, ...rest } = args as Record<string, unknown>;
+        if (given === undefined) {
+          return named(handler(rest, extra));
+        }
+        return given === storyId ? handler(rest, extra) : elsewhere(given);
+      },
+    );
+  };
+  server.registerTool = patched as unknown as typeof server.registerTool;
 }
 
 /** The MCP App's page, a static asset (scripts/build.ts). */

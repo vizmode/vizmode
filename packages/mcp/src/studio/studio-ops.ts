@@ -48,22 +48,23 @@ export async function conversation(
   });
 }
 
-/** Starts the conversation on a new explainer, as a client connects. */
-export async function begin(
-  access: StudioContextAccess,
-  ask: ConversationAsk,
-): Promise<Studio.ConversationVal> {
+/**
+ * A new explainer, for a tool call that names none from a client that
+ * has no conversation to say whose it is (service.ts).
+ */
+export function start(access: StudioContextAccess): Promise<string> {
+  return newExplainer(access);
+}
+
+/** Whether the person has an explainer by this name. */
+export function has(access: StudioContextAccess, storyId: string): boolean {
   const { context } = access;
-  const ref = {
-    studioId: context.entity.studioId,
-    conversationId: ask.conversationId,
-  };
-  const had = StudioSql.selectConversation(context.sql, ref);
-  return StudioSql.upsertConversation(context.sql, {
-    ...ref,
-    storyId: await newExplainer(access),
-    views: ask.views ?? had?.views ?? false,
-  });
+  return (
+    StudioSql.selectExplainer(context.sql, {
+      studioId: context.entity.studioId,
+      storyId,
+    }) !== undefined
+  );
 }
 
 /**
@@ -127,9 +128,11 @@ export function savePrefs(
 
 /**
  * A new explainer: named for the moment it began, as a local session
- * is, with a random suffix, since two may begin in the same second.
- * The story is made before the studio lists it, so a listed explainer
- * always exists.
+ * is, with a random suffix, since two may begin in the same second;
+ * four bytes of it, since names are one space across everyone's
+ * explainers. The name is not a secret: every route that takes one
+ * checks it is the caller's. The story is made before the studio
+ * lists it, so a listed explainer always exists.
  */
 async function newExplainer(access: StudioContextAccess): Promise<string> {
   const { context } = access;
@@ -144,7 +147,7 @@ function explainerName(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
   const stamp = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}-${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
-  const bytes = crypto.getRandomValues(new Uint8Array(2));
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
   return `${stamp}-${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 

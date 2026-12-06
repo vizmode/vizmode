@@ -98,3 +98,45 @@ The agent drove it by hand with three `claude -p` runs, about $1.50 in all.
 - production's memory limit and the latency of calls from an object to an engine isolate, unmeasured.
 
 I looked at Claude Code's binary-search story playing from the Worker. 822 unit tests and 19 browser tests passed after the merge.
+
+## Step 3: vizmode-auth and sign-in (2026-12-06)
+
+Merged `0f4efc8`, plus one change of mine. Nothing is deployed, no OAuth app or Cloudflare resource exists, and no ids or secrets are committed; `packages/auth/README.md` lists what to create before deploying.
+
+**vizmode-auth:**
+- **The authorization server:** workers-oauth-provider 1.4. Metadata-document clients are fetched with `global_fetch_strictly_public`, registration is the fallback, and PKCE S256 is required.
+- **Tokens:** every grant and token is bound to `/mcp`. Access tokens last an hour, refresh tokens rotate, and a replayed code revokes its grant.
+- **Consent:** a page of our own showing the client's domain, or "unverified" for a registered one, and a warning when the redirect goes to this computer.
+- **Sign-in:** Google, GitHub and the stand-in, after MSL's sealed-state flow, with the state bound to the browser by a cookie digest, a verified email required, and return URLs limited to two targets.
+- **Sessions:** a `PersonDomain`, which stores only digests of its cookies. Viewers get a session through a one-time handoff code bound to PKCE.
+- **Calls and limits:** RPC callers are checked by the props on their service binding, and every route a stranger can call has a per-address rate limit.
+
+**vizmode-mcp:**
+- **The resource server:** `/mcp` sits behind it, and the studio is the signed-in person's.
+- **Ownership:** viewer pages, the API, assets and the socket require ownership, answering 404 otherwise, and the socket also requires its own origin.
+
+**Conversations.** Claude Code 2.1.337 speaks the 2026 protocol, has no session id, and shares one grant across conversations, so the server cannot tell two conversations apart. Every hosted tool therefore takes an optional `session`, the explainer's name, as the 2026 changelog recommends for state across calls.
+- A call naming none starts a new explainer, and every answer names it.
+- **Why every answer names it:** in the first run a rejected first beat named nothing, and Claude's retry opened a second explainer.
+- **The test:** two `claude -p` conversations running at once kept two explainers. All the agent's Claude Code runs this step cost about $0.56.
+
+**Claude Code's OAuth flow, as observed:**
+1. A 401.
+2. Protected-resource metadata, then server metadata.
+3. `/authorize` with its metadata document at `https://claude.ai/oauth/claude-code-client-metadata`, a loopback redirect, `explainers offline_access`, the resource, and S256.
+4. The code exchanged: "Authenticated".
+
+The agent removed its registration and signed out afterwards.
+
+**The security review fixed three things:**
+- a viewer return path that a tab slipped past (`/\t/evil.example`);
+- no rate limit on `/authorize`, though each new metadata-document client makes the server fetch a URL;
+- a 2-byte explainer-name suffix, now 4.
+
+**My change:** the agent logged up to 300 characters of a provider's error body, which can describe the account. It now logs only the status and the OAuth error code.
+
+**Open, before deploying:**
+- #77: an asset key is not checked against the explainer it is fetched through.
+- Wrangler's dev registry is machine-wide, so two worktrees running `dev` collide on worker names.
+
+975 unit tests passed after the merge.

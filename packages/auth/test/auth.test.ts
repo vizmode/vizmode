@@ -1,0 +1,554 @@
+/**
+ * vizmode-auth in workerd, with its own wrangler.jsonc, under wrangler's
+ * test harness (as vizmode-mcp's tests run, and for the same reasons):
+ * the authorization server as an MCP client meets it, by hand, step by
+ * step, and our sign-in through the stand-in provider.
+ *
+ * Nothing may reach the network: the Worker's fetch serves the tests'
+ * fixtures (a client's metadata document) and refuses everything else,
+ * logging a line every test looks for.
+ */
+
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import { after, before, suite, test } from "node:test";
+import type { TestHarness } from "wrangler";
+import { createTestHarness } from "wrangler";
+import { NETWORK_REFUSED } from "../src/util/net.ts";
+import type { Fetch } from "./browser.ts";
+import { Browser, formOf, signInThroughStandin } from "./browser.ts";
+
+const config = new URL("../wrangler.jsonc", import.meta.url);
+const intruder = new URL("./fixtures/intruder.ts", import.meta.url);
+
+const AUTH = "http://localhost:8788";
+const RESOURCE = "http://localhost:8787/mcp";
+const REDIRECT = "http://127.0.0.1:33418/callback";
+const CIMD = "https://client.example/oauth/metadata.json";
+
+const CIMD_DOCUMENT = JSON.stringify({
+  client_id: CIMD,
+  client_name: "Example Client",
+  redirect_uris: [REDIRECT],
+  grant_types: ["authorization_code", "refresh_token"],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+});
+
+interface Harness {
+  readonly server: TestHarness;
+  readonly fetch: Fetch;
+}
+
+async function harness(vars: Record<string, string> = {}): Promise<Harness> {
+  const server = createTestHarness({
+    workers: [
+      {
+        configPath: config,
+        vars: {
+          VIZMODE_NO_NETWORK: "1",
+          VIZMODE_TEST_FIXTURES: JSON.stringify({ [CIMD]: CIMD_DOCUMENT }),
+          ...vars,
+        },
+        secrets: {
+          VIZMODE_AUTH_KEY: randomBytes(32).toString("base64"),
+          VIZMODE_CONSENT_SECRET: randomBytes(32).toString("base64"),
+          GOOGLE_CLIENT_ID: "",
+          GOOGLE_CLIENT_SECRET: "",
+          GITHUB_CLIENT_ID: "",
+          GITHUB_CLIENT_SECRET: "",
+        },
+      },
+      {
+        // A Worker bound to the RPC without naming itself (fixtures/).
+        config: {
+          name: "intruder",
+          main: intruder.pathname,
+          compatibility_date: "2026-11-20",
+          services: [
+            { binding: "AUTH", service: "vizmode-auth", entrypoint: "AuthRpc" },
+          ],
+        },
+      },
+    ],
+  });
+  await server.listen();
+  const worker = server.getWorker("vizmode-auth");
+  return {
+    server,
+    fetch: (input, init) =>
+      worker.fetch(
+        input.toString(),
+        init as never,
+      ) as unknown as Promise<Response>,
+  };
+}
+
+function refused(server: TestHarness): string[] {
+  return server
+    .getLogs()
+    .map((l) => JSON.stringify(l))
+    .filter((l) => l.includes(NETWORK_REFUSED));
+}
+
+function b64url(bytes: Buffer): string {
+  return bytes.toString("base64url");
+}
+
+function pkce(): { verifier: string; challenge: string } {
+  const verifier = b64url(randomBytes(32));
+  return {
+    verifier,
+    challenge: b64url(createHash("sha256").update(verifier).digest()),
+  };
+}
+
+async function register(h: Harness): Promise<string> {
+  const r = await h.fetch(`${AUTH}/oauth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      client_name: "Registered Client",
+      redirect_uris: [REDIRECT],
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code", "refresh_token"],
+      application_type: "native",
+    }),
+  });
+  assert.equal(r.status, 201, await r.clone().text());
+  return (await r.json<{ client_id: string }>()).client_id;
+}
+
+function authorizeUrl(
+  clientId: string,
+  challenge: string | undefined,
+  extra: Record<string, string> = {},
+): URL {
+  const url = new URL(`${AUTH}/authorize`);
+  for (const [k, v] of Object.entries({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: REDIRECT,
+    scope: "explainers offline_access",
+    state: "s-123",
+    resource: RESOURCE,
+    ...(challenge === undefined
+      ? {}
+      : { code_challenge: challenge, code_challenge_method: "S256" }),
+    ...extra,
+  })) {
+    url.searchParams.set(k, v);
+  }
+  return url;
+}
+
+/** Through sign-in and consent to the code at the client's redirect URI. */
+async function codeFor(
+  browser: Browser,
+  url: URL,
+  email = "ada@example.com",
+): Promise<URL> {
+  const done = await signInThroughStandin(browser, url, email, (to) =>
+    to.toString().startsWith(REDIRECT),
+  );
+  assert.ok(
+    done.stopped !== undefined,
+    `no redirect to the client: ${done.response.status} at ${done.url.toString()}`,
+  );
+  return done.stopped;
+}
+
+/** Signs the browser in here, as if an authorization had sent it. */
+async function signedIn(browser: Browser, email = "ada@example.com") {
+  const done = await signInThroughStandin(
+    browser,
+    `${AUTH}/signin?return_to=${encodeURIComponent(`${AUTH}/authorize`)}`,
+    email,
+    (to) => to.pathname === "/authorize",
+  );
+  assert.ok(done.stopped !== undefined, "signed in");
+}
+
+async function token(
+  h: Harness,
+  params: Record<string, string>,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const r = await h.fetch(`${AUTH}/oauth/token`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params).toString(),
+  });
+  return {
+    status: r.status,
+    body: await r.json<Record<string, unknown>>(),
+  };
+}
+
+void suite("vizmode-auth in workerd", () => {
+  let h: Harness;
+
+  before(async () => {
+    h = await harness();
+  });
+
+  after(async () => {
+    await h?.server.close();
+  });
+
+  void test("publishes RFC 8414 metadata for MCP's authorization", async () => {
+    const m = await (
+      await h.fetch(`${AUTH}/.well-known/oauth-authorization-server`)
+    ).json<Record<string, unknown>>();
+    assert.equal(m["issuer"], AUTH);
+    assert.equal(m["authorization_endpoint"], `${AUTH}/authorize`);
+    assert.equal(m["token_endpoint"], `${AUTH}/oauth/token`);
+    assert.equal(m["registration_endpoint"], `${AUTH}/oauth/register`);
+    assert.deepEqual(m["code_challenge_methods_supported"], ["S256"]);
+    assert.equal(m["client_id_metadata_document_supported"], true);
+    assert.equal(m["authorization_response_iss_parameter_supported"], true);
+    assert.deepEqual(m["protected_resources"], [RESOURCE]);
+    assert.deepEqual(m["scopes_supported"], ["explainers", "offline_access"]);
+    assert.deepEqual(refused(h.server), []);
+  });
+
+  void test("a registered client: sign-in, consent, PKCE, the resource, and refresh tokens that rotate", async () => {
+    const clientId = await register(h);
+    const browser = new Browser(h.fetch);
+    const { challenge } = pkce();
+
+    // No PKCE: refused, back to the client, since it and its redirect
+    // URI are known.
+    const bare = await browser.request(authorizeUrl(clientId, undefined));
+    assert.equal(bare.status, 302);
+    const bareTo = new URL(bare.headers.get("location")!);
+    assert.equal(bareTo.origin + bareTo.pathname, REDIRECT);
+    assert.equal(bareTo.searchParams.get("error"), "invalid_request");
+
+    // Another resource: refused.
+    const elsewhere = await browser.request(
+      authorizeUrl(clientId, challenge, {
+        resource: "http://localhost:9999/mcp",
+      }),
+    );
+    assert.equal(
+      new URL(elsewhere.headers.get("location")!).searchParams.get("error"),
+      "invalid_target",
+    );
+
+    // The consent page says the client named itself.
+    const first = await browser.follow(authorizeUrl(clientId, challenge));
+    assert.match(first.url.pathname, /^\/signin$/, "sign-in first");
+    const back = await codeFor(browser, authorizeUrl(clientId, challenge));
+    assert.equal(back.searchParams.get("state"), "s-123");
+    assert.equal(back.searchParams.get("iss"), AUTH);
+    const code = back.searchParams.get("code")!;
+
+    const wrong = await token(h, {
+      grant_type: "authorization_code",
+      code,
+      client_id: clientId,
+      redirect_uri: REDIRECT,
+      code_verifier: pkce().verifier,
+      resource: RESOURCE,
+    });
+    assert.equal(wrong.status, 400);
+    assert.equal(wrong.body["error"], "invalid_grant");
+
+    // A second consent for a fresh code, the first spent by the wrong
+    // verifier (codes are single-use).
+    const again = pkce();
+    const code2 = (
+      await codeFor(browser, authorizeUrl(clientId, again.challenge))
+    ).searchParams.get("code")!;
+    const issued = await token(h, {
+      grant_type: "authorization_code",
+      code: code2,
+      client_id: clientId,
+      redirect_uri: REDIRECT,
+      code_verifier: again.verifier,
+      resource: RESOURCE,
+    });
+    assert.equal(issued.status, 200, JSON.stringify(issued.body));
+    assert.equal(issued.body["token_type"], "bearer");
+    assert.equal(issued.body["scope"], "explainers offline_access");
+    assert.equal(issued.body["resource"], RESOURCE);
+    assert.ok(typeof issued.body["refresh_token"] === "string");
+    // Refresh: each use rotates it, and one used twice back is dead.
+    const r1 = String(issued.body["refresh_token"]);
+    const retarget = await token(h, {
+      grant_type: "refresh_token",
+      refresh_token: r1,
+      client_id: clientId,
+      resource: "http://localhost:9999/mcp",
+    });
+    assert.equal(retarget.body["error"], "invalid_target");
+    const second = await token(h, {
+      grant_type: "refresh_token",
+      refresh_token: r1,
+      client_id: clientId,
+    });
+    assert.equal(second.status, 200, JSON.stringify(second.body));
+    const r2 = second.body["refresh_token"] as string;
+    assert.notEqual(r2, r1, "rotated");
+    assert.notEqual(second.body["access_token"], issued.body["access_token"]);
+    const third = await token(h, {
+      grant_type: "refresh_token",
+      refresh_token: r2,
+      client_id: clientId,
+    });
+    assert.equal(third.status, 200);
+    const stale = await token(h, {
+      grant_type: "refresh_token",
+      refresh_token: r1,
+      client_id: clientId,
+    });
+    assert.equal(stale.body["error"], "invalid_grant", "r1 is gone");
+
+    // A code presented again is refused, and revokes what it issued, as
+    // a stolen code being replayed would.
+    const replay = await token(h, {
+      grant_type: "authorization_code",
+      code: code2,
+      client_id: clientId,
+      redirect_uri: REDIRECT,
+      code_verifier: again.verifier,
+    });
+    assert.equal(replay.body["error"], "invalid_grant", "a code works once");
+    const revoked = await token(h, {
+      grant_type: "refresh_token",
+      refresh_token: third.body["refresh_token"] as string,
+      client_id: clientId,
+    });
+    assert.equal(revoked.body["error"], "invalid_grant", "the grant is gone");
+    assert.deepEqual(refused(h.server), []);
+  });
+
+  void test("a client known by its metadata document shows its domain, and gets tokens", async () => {
+    const browser = new Browser(h.fetch);
+    const { verifier, challenge } = pkce();
+    // Signed in first, to see the consent page itself.
+    await signedIn(browser);
+    const consent = await browser.follow(authorizeUrl(CIMD, challenge));
+    const html = await consent.response.text();
+    assert.match(html, /Allow Example Client to use VizMode\?/);
+    assert.match(html, /Published by <strong>client\.example<\/strong>/);
+    assert.match(
+      html,
+      /a program on your computer/,
+      "loopback redirect warned",
+    );
+    assert.match(html, /Signed in as ada@example\.com/);
+    assert.equal(
+      consent.response.headers.get("x-frame-options"),
+      "DENY",
+      "never framed",
+    );
+    const form = formOf(html);
+    const approved = await browser.submit(
+      consent.url,
+      form.action,
+      { ...form.fields, decision: "approve" },
+      (to) => to.toString().startsWith(REDIRECT),
+    );
+    const code = approved.stopped!.searchParams.get("code")!;
+    const issued = await token(h, {
+      grant_type: "authorization_code",
+      code,
+      client_id: CIMD,
+      redirect_uri: REDIRECT,
+      code_verifier: verifier,
+      resource: RESOURCE,
+    });
+    assert.equal(issued.status, 200, JSON.stringify(issued.body));
+    assert.equal(issued.body["resource"], RESOURCE);
+    // Remembered: the next authorization skips the page.
+    const next = pkce();
+    const quick = await browser.follow(
+      authorizeUrl(CIMD, next.challenge),
+      (to) => to.toString().startsWith(REDIRECT),
+    );
+    assert.ok(
+      (quick.stopped?.searchParams.get("code") ?? "") !== "",
+      "consent remembered",
+    );
+    assert.deepEqual(refused(h.server), []);
+  });
+
+  void test("a consent page posted from another browser, or denied, issues nothing", async () => {
+    const clientId = await register(h);
+    const ada = new Browser(h.fetch);
+    await signedIn(ada);
+    const consent = await ada.follow(authorizeUrl(clientId, pkce().challenge));
+    const form = formOf(await consent.response.text());
+    // Mallory has the page's handle, but not Ada's cookies.
+    const mallory = new Browser(h.fetch);
+    const forged = await mallory.submit(consent.url, form.action, {
+      ...form.fields,
+      decision: "approve",
+    });
+    assert.notEqual(forged.response.status, 302);
+    assert.equal(forged.stopped, undefined);
+    const denied = await ada.submit(
+      consent.url,
+      form.action,
+      { ...form.fields, decision: "deny" },
+      (to) => to.toString().startsWith(REDIRECT),
+    );
+    assert.equal(denied.stopped?.searchParams.get("error"), "access_denied");
+    assert.equal(denied.stopped?.searchParams.get("code"), null);
+  });
+
+  void test("sign-in needs a verified email, its own browser, and a VizMode page to return to", async () => {
+    const back = `${AUTH}/authorize?client_id=x`;
+    const start = `${AUTH}/signin?return_to=${encodeURIComponent(back)}`;
+    const unverified = await signInThroughStandin(
+      new Browser(h.fetch),
+      start,
+      "nobody@example.com",
+      (to) => to.pathname === "/authorize",
+      { verified: false },
+    );
+    assert.equal(unverified.response.status, 403);
+    assert.match(await unverified.response.text(), /no verified email/);
+
+    // The provider's callback, opened in another browser.
+    const ada = new Browser(h.fetch);
+    const toCallback = await signInThroughStandin(
+      ada,
+      start,
+      "ada@example.com",
+      (to) => to.pathname === "/signin/standin/callback",
+    );
+    const callback = toCallback.stopped!;
+    const elsewhere = await new Browser(h.fetch).request(callback);
+    assert.equal(elsewhere.status, 400);
+    assert.match(await elsewhere.text(), /another browser/);
+    // In its own, it signs in and returns where it was asked to.
+    const mine = await ada.request(callback);
+    assert.equal(mine.status, 302);
+    assert.equal(mine.headers.get("location"), back);
+    assert.notEqual(ada.cookie(AUTH, "__Host-vizmode-session"), undefined);
+    const cookie = mine.headers
+      .getSetCookie()
+      .find((c) => c.startsWith("__Host-vizmode-session="))!;
+    assert.match(
+      cookie,
+      /; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=\d+/,
+    );
+    // A state that has been tampered with opens to nothing.
+    const tampered = new URL(callback);
+    tampered.searchParams.set(
+      "state",
+      `${tampered.searchParams.get("state")!.slice(0, -2)}AA`,
+    );
+    assert.equal((await ada.request(tampered)).status, 400);
+
+    for (const to of [
+      "https://evil.example/authorize",
+      `${AUTH}/not-authorize`,
+      "http://localhost:8788@evil.example/authorize",
+      `${AUTH}/authorize#x`,
+      "/authorize",
+    ]) {
+      const r = await ada.request(
+        `${AUTH}/signin?return_to=${encodeURIComponent(to)}`,
+      );
+      assert.equal(r.status, 400, to);
+    }
+    // Signed out, the session is gone for good, not just its cookie.
+    const token = ada.cookie(AUTH, "__Host-vizmode-session")!;
+    await ada.submit(new URL(`${AUTH}/`), "/signout", {});
+    assert.equal(ada.cookie(AUTH, "__Host-vizmode-session"), undefined);
+    const replayed = new Browser(h.fetch);
+    replayed.setCookie(AUTH, "__Host-vizmode-session", token);
+    const home = await replayed.request(`${AUTH}/`);
+    assert.match(await home.text(), /You are not signed in/);
+    assert.deepEqual(refused(h.server), []);
+  });
+
+  void test("the RPC refuses a Worker its binding does not name", async () => {
+    const r = await h.server.getWorker("intruder").fetch("http://intruder/");
+    assert.equal(r.status, 403);
+    assert.match(await r.text(), /not a caller of vizmode-auth/);
+  });
+
+  void test("a client whose metadata document cannot be fetched is not trusted, and nothing leaves", async () => {
+    const browser = new Browser(h.fetch);
+    await signedIn(browser);
+    const r = await browser.request(
+      authorizeUrl("https://unknown.example/client.json", pkce().challenge),
+    );
+    assert.equal(r.status, 400);
+    assert.match(await r.text(), /could not be verified/);
+    assert.ok(refused(h.server).length > 0, "the guard refused the fetch");
+    h.server.clearLogs();
+  });
+
+  void test("registration is limited per address", async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      const r = await h.fetch(`${AUTH}/oauth/register`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          redirect_uris: [REDIRECT],
+          token_endpoint_auth_method: "none",
+        }),
+      });
+      statuses.push(r.status);
+    }
+    assert.ok(statuses.includes(429), statuses.join(" "));
+  });
+});
+
+void suite("the stand-in provider", () => {
+  const signinPage = async (h: Harness, url: string) => {
+    const r = await h.fetch(
+      `${url}/signin?return_to=${encodeURIComponent(`${url}/authorize`)}`,
+    );
+    return r.text();
+  };
+
+  void test("is never offered with an issuer that is not this computer", async () => {
+    const h = await harness({ VIZMODE_ISSUER: "https://auth.example" });
+    try {
+      const r = await h.fetch(
+        `http://localhost:8788/standin/authorize?client_id=vizmode-auth`,
+      );
+      assert.equal(r.status, 404);
+      assert.equal(
+        (await h.fetch("https://auth.example/standin/userinfo")).status,
+        404,
+      );
+      assert.match(
+        await signinPage(h, "https://auth.example"),
+        /No way of signing in is configured/,
+      );
+    } finally {
+      await h.server.close();
+    }
+  });
+
+  void test("is never offered without VIZMODE_STANDIN, nor to a request for another host", async () => {
+    const h = await harness({ VIZMODE_STANDIN: "" });
+    try {
+      assert.equal(
+        (await h.fetch(`${AUTH}/standin/authorize?client_id=vizmode-auth`))
+          .status,
+        404,
+      );
+    } finally {
+      await h.server.close();
+    }
+    const open = await harness();
+    try {
+      assert.equal(
+        (await open.fetch("https://vizmode.example/standin/userinfo")).status,
+        404,
+      );
+      assert.match(await signinPage(open, AUTH), /\/signin\/standin\?/);
+    } finally {
+      await open.server.close();
+    }
+  });
+});

@@ -1,26 +1,27 @@
 /**
  * Drives a running vizmode-mcp as Claude Code does, with the MCP SDK's
- * client over Streamable HTTP: it commits a short story of two beats,
- * checks a third, reads the scene, and draws a frame and a film, and
- * writes the pictures to a folder to be looked at.
+ * client over Streamable HTTP: it signs in through vizmode-auth's
+ * stand-in provider with the SDK's OAuth support, commits a short story
+ * of two beats, checks a third, reads the scene, and draws a frame and
+ * a film, and writes the pictures to a folder to be looked at.
  *
  * Run `pnpm dev` first, then
  *   node scripts/drive.ts [--url http://localhost:8787/mcp] [--out <dir>]
+ *     [--email ada@example.com]
  */
 
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import {
-  Client,
-  StreamableHTTPClientTransport,
-} from "@modelcontextprotocol/client";
+import { Browser } from "../../auth/test/browser.ts";
+import { connectSignedIn } from "../test/oauth-client.ts";
 
 const { values } = parseArgs({
   options: {
     url: { type: "string", default: "http://localhost:8787/mcp" },
     out: { type: "string" },
+    email: { type: "string", default: "ada@example.com" },
   },
 });
 const out =
@@ -84,8 +85,17 @@ export const STORY = [
 
 type Content = { type: string; text?: string; data?: string };
 
-const client = new Client({ name: "claude-code", version: "0" });
-await client.connect(new StreamableHTTPClientTransport(new URL(values.url)));
+const browser = new Browser((input, init) => fetch(input, init));
+const { client, provider } = await connectSignedIn(new URL(values.url), {
+  browser,
+  email: values.email,
+});
+console.log(
+  `signed in as ${values.email}, client ${provider.client?.client_id ?? "?"}`,
+);
+for (const step of browser.visited) {
+  console.log(`  ${step.length > 150 ? `${step.slice(0, 150)}…` : step}`);
+}
 
 async function call(
   name: string,

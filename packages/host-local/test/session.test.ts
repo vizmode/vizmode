@@ -1638,6 +1638,47 @@ void suite("Components pending from checks", () => {
     await s.reset();
     assert.deepEqual(s.pending(), []);
   });
+
+  void test("live in memory here, so a session opened again has none", async () => {
+    const { s } = await session();
+    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    const reopened = await Session.open(s.record.id, s.host);
+    assert.deepEqual(reopened.pending(), []);
+  });
+
+  void test("survive the session leaving memory where the store keeps them", async () => {
+    // A store that keeps them, as a Durable Object's does: the session
+    // is opened again from storage alone, as after an eviction.
+    const id = `s${++counter}`;
+    const base = localHost({ session: id, shaper, tts: null, root });
+    let kept: Record<string, string> = {};
+    const writes: string[][] = [];
+    const host = {
+      ...base,
+      store: Object.assign(Object.create(base.store) as typeof base.store, {
+        loadPending: () => Promise.resolve({ ...kept }),
+        savePending: (p: Readonly<Record<string, string>>) => {
+          kept = { ...p };
+          writes.push(Object.keys(p));
+          return Promise.resolve();
+        },
+      }),
+    };
+    const s = await Session.open(id, host);
+    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    assert.deepEqual(writes, [["Disc"]]);
+    // A check that changes nothing pending writes nothing.
+    await s.check({ script: [disc("a")] });
+    assert.equal(writes.length, 1);
+
+    const evicted = await Session.open(id, host);
+    assert.deepEqual(evicted.pending(), ["Disc"]);
+    const r = await evicted.submit({ script: [disc("a")] });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.deepEqual(r.pending, ["Disc"], "the commit took the checked one");
+    assert.equal(evicted.record.libraries[0]!.sources.Disc, COMPONENT);
+    assert.deepEqual(kept, {}, "and nothing is pending after it");
+  });
 });
 
 void suite("Checking a beat over several param values", () => {
