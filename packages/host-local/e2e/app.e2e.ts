@@ -232,6 +232,24 @@ void suite("MCP App", () => {
         path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app.png"),
       });
 
+      // The player bar: one play/pause/replay button, and a turns menu
+      // that is one flat list of "play from here", with no submenus.
+      await view.waitForSelector('.transport button[aria-label$="(space)"]');
+      await view.click('.transport button[aria-label="Turns"]');
+      await view.waitForSelector(".menu [role=menuitem]");
+      const menu = await view.evaluate(() => ({
+        items: [...document.querySelectorAll(".menu [role=menuitem]")].map(
+          (e) => e.textContent,
+        ),
+        submenus: document.querySelectorAll(".menu [aria-haspopup]").length,
+      }));
+      assert.equal(menu.submenus, 0, "the turns menu has no submenus");
+      assert.equal(menu.items.length, 1);
+      await page.screenshot({
+        path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app-menu.png"),
+      });
+      await page.keyboard.press("Escape");
+
       // Dragging the slider reaches the model's context and the server.
       // The learning-rate slider, driven from the keyboard: End sets its maximum.
       await view.focus(".param-slider [role=slider]");

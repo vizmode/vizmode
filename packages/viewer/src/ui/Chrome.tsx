@@ -69,19 +69,29 @@ export function PlayerBar({
   actions: UiActions;
 }): ReactNode {
   const s = useSyncExternalStore(store.subscribe, store.get);
+  const ended = !s.playing && s.duration > 0 && s.position >= s.duration - 0.05;
   return (
     <Tooltip.Provider delayDuration={500}>
       <div className="bar">
         <div className="transport" role="toolbar" aria-label="Playback">
+          {/* One button: pause while playing, resume while paused, replay at the end. */}
           <IconButton
-            label={s.playing ? "Pause (space)" : "Play (space)"}
+            label={
+              s.playing
+                ? "Pause (space)"
+                : ended
+                  ? "Replay (space)"
+                  : "Play (space)"
+            }
             onClick={actions.togglePlay}
           >
-            {s.playing ? <Pause /> : <Play />}
+            {s.playing ? <Pause /> : ended ? <RotateCcw /> : <Play />}
           </IconButton>
-          <IconButton label="Replay this turn" onClick={actions.replay}>
-            <RotateCcw />
-          </IconButton>
+          {ended ? null : (
+            <IconButton label="Replay from the start" onClick={actions.replay}>
+              <RotateCcw />
+            </IconButton>
+          )}
           <Slider.Root
             className="scrubber"
             min={0}
