@@ -5,6 +5,7 @@
  */
 
 import type {
+  AnimateStep,
   Audience,
   Beat,
   Folded,
@@ -28,6 +29,7 @@ import {
   isClock,
   isDerived,
   isSay,
+  paramValue,
   findBeatWord,
   foldBeat,
   formatIssue,
@@ -843,6 +845,11 @@ export class Session {
       this.#remember(beat.library, this.#sourcesFor(replace));
     }
     const library = this.#libraryOf(version, fresh);
+    const stopped = await this.#stops(beat, index, version, fresh);
+    if ("errors" in stopped) {
+      return rejected(stopped.errors);
+    }
+    beat = stopped.beat;
     const folded = await this.#folding(
       () => foldBeat(this.#sceneBefore(index), beat, library),
       fresh,
@@ -870,10 +877,11 @@ export class Session {
     if (errors.length > 0) {
       return { ok: false, errors, warnings: checked.warnings };
     }
-    const changed = await this.#folding(
-      () => this.#changedComponents(index, base, version, fresh, own),
-      fresh,
-    );
+    // An edit's notes are the later beats' rechecks instead.
+    const changed =
+      replaced === undefined
+        ? await this.#changedComponents(index, base, version, fresh, own)
+        : [];
     const plan: Plan = {
       ok: true,
       beat,
@@ -1048,20 +1056,155 @@ export class Session {
   }
 
   /**
-   * Says which earlier beats drew a component this beat changes. Each
-   * beat keeps the library version it was committed with, so they draw
-   * as they did; but the nodes they leave on screen are drawn by this
-   * beat's version from its start, so in a played story the drawing
-   * changes there, without a transition. Nothing when the beat makes no
-   * new version or changes no component an earlier beat drew.
+   * Says which earlier beats would look different with a component this
+   * beat changes. Each beat keeps the library version it was committed
+   * with, so they draw as they did; but the nodes they leave on screen
+   * are drawn by this beat's version from its start, so in a played
+   * story the drawing changes there, without a transition. A change no
+   * earlier beat shows, such as one to how a stage they never reach
+   * draws, says nothing: each beat's states are drawn with both
+   * versions and compared. Nothing when the beat makes no new version
+   * or changes no component an earlier beat drew.
    */
-  #changedComponents(
+  async #changedComponents(
     index: number,
     base: number,
     version: number,
     fresh: readonly Fresh[],
     own: string,
-  ): string[] {
+  ): Promise<string[]> {
+    const changes = await this.#folding(
+      () => this.#componentChanges(index, base, version, fresh),
+      fresh,
+    );
+    const libraries = this.#jobLibraries(fresh);
+    const images = this.images();
+    const notes: string[] = [];
+    for (const { name, via, drew, carried } of changes) {
+      const shown: string[] = [];
+      for (const b of drew) {
+        const at = await this.#engine.differs(
+          {
+            states: b.states.map((scene) => ({ scene, library: b.library })),
+            library: version,
+            images,
+          },
+          libraries,
+        );
+        if (at >= 0) {
+          shown.push(b.id);
+        }
+      }
+      if (shown.length === 0) {
+        continue;
+      }
+      // The nodes on screen as this beat begins are drawn as the beat
+      // before ends, so they switch visibly only if that end differs.
+      const prior = drew.at(-1)!;
+      const switching =
+        carried.length > 0 &&
+        prior.id === this.#idBefore(index) &&
+        shown.includes(prior.id) &&
+        (await this.#engine.differs(
+          {
+            states: [{ scene: prior.states.at(-1)!, library: prior.library }],
+            library: version,
+            images,
+          },
+          libraries,
+        )) >= 0;
+      const beats = beatList(
+        shown,
+        drew.map((b) => b.id),
+      );
+      const one = shown.length === 1;
+      const from = switching
+        ? `, and ${carried.join(", ")}, on screen as ${own} begins, ${carried.length === 1 ? "switches" : "switch"} to the new ${name} at its start, with no transition`
+        : "";
+      notes.push(
+        `${name}${via === undefined ? "" : `, through its import of ${via},`} changes in ${own}: ${beats} ${one ? "keeps" : "keep"} the ${name} ${one ? "it was" : "they were"} committed with${from}; to change how ${beats} ${one ? "draws" : "draw"} it, replace ${shown[0]} with the new ${name}`,
+      );
+    }
+    return notes;
+  }
+
+  /**
+   * The beat with each animate that names a point, "to": "@owl.prov",
+   * given the number that stops the node riding a path by its param
+   * nearest that point, as the scene stands when the step starts. The
+   * beat is stored with the number, so it folds anywhere, as a beat
+   * whose author worked out 0.75 by hand would.
+   */
+  async #stops(
+    beat: Beat,
+    index: number,
+    version: number,
+    fresh: readonly Fresh[],
+  ): Promise<{ beat: Beat } | { errors: string[] }> {
+    const named = beat.script.flatMap((step, i) =>
+      "animate" in step && typeof step.to === "string" ? [i] : [],
+    );
+    if (named.length === 0) {
+      return { beat };
+    }
+    const library = this.#libraryOf(version, fresh);
+    const steps = [...beat.script];
+    const errors: string[] = [];
+    for (const i of named) {
+      const step = steps[i] as AnimateStep;
+      const before = await this.#folding(
+        () =>
+          foldBeat(
+            this.#sceneBefore(index),
+            { ...beat, script: steps.slice(0, i) },
+            library,
+          ).end,
+        fresh,
+      );
+      const found = await this.#engine.nearest(
+        {
+          scene: before,
+          library: version,
+          param: step.animate,
+          name: (step.to as string).slice(1),
+          images: this.images(),
+        },
+        this.#jobLibraries(fresh),
+      );
+      if ("error" in found) {
+        errors.push(`${describeStep(step, i)}: ${found.error}`);
+      } else {
+        steps[i] = { ...step, to: found.value };
+      }
+    }
+    return errors.length > 0
+      ? { errors }
+      : { beat: { ...beat, script: steps } };
+  }
+
+  /** The id of the beat before `index`, if there is one. */
+  #idBefore(index: number): string | undefined {
+    return this.record.beats[index - 1]?.id;
+  }
+
+  /**
+   * The components a new version changes that earlier beats drew: for
+   * each, the beats that drew it, with the states each shows, and the
+   * nodes drawn by it on screen as the beat at `index` begins. A
+   * component imports a module, so a changed module changes it too,
+   * `via` that module.
+   */
+  #componentChanges(
+    index: number,
+    base: number,
+    version: number,
+    fresh: readonly Fresh[],
+  ): {
+    name: string;
+    via: string | undefined;
+    drew: { id: string; library: number; states: Scene[] }[];
+    carried: string[];
+  }[] {
     const made = fresh.find((f) => f.version.version === version)?.version;
     if (made === undefined) {
       return [];
@@ -1102,33 +1245,43 @@ export class Session {
       ...edited.filter((name) => !isModuleName(name)),
       ...through.keys(),
     ];
-    const notes: string[] = [];
+    if (changed.length === 0) {
+      return [];
+    }
+    // The earlier beats, folded once, each with the states it shows.
+    const folds: { id: string; library: number; folded: Folded }[] = [];
+    let scene = EMPTY_SCENE;
+    for (const entry of this.record.beats.slice(0, index)) {
+      const folded = foldBeat(scene, entry.beat, this.library(entry.library));
+      folds.push({ id: entry.id, library: entry.library, folded });
+      scene = folded.end;
+    }
+    const out = [];
     for (const name of changed) {
-      const drew: string[] = [];
-      let scene = EMPTY_SCENE;
-      for (const entry of this.record.beats.slice(0, index)) {
-        scene = foldBeat(scene, entry.beat, this.library(entry.library)).end;
-        if (scene.nodes.some((n) => n.use === name)) {
-          drew.push(entry.id);
-        }
-      }
+      const drew = folds
+        .filter(({ folded }) =>
+          [folded.start, ...folded.states].some((s) =>
+            s.nodes.some((n) => n.use === name),
+          ),
+        )
+        .map(({ id, library, folded }) => ({
+          id,
+          library,
+          states: statesShown(folded),
+        }));
       if (drew.length === 0) {
         continue;
       }
-      const carried = scene.nodes
-        .filter((n) => n.use === name)
-        .map((n) => `"${n.id}"`);
-      const beats = drew.length === 1 ? drew[0]! : `${drew[0]}–${drew.at(-1)}`;
-      const from =
-        carried.length === 0
-          ? ""
-          : `, and ${carried.join(", ")}, on screen as ${own} begins, ${carried.length === 1 ? "switches" : "switch"} to the new ${name} at its start, with no transition`;
-      const via = through.get(name);
-      notes.push(
-        `${name}${via === undefined ? "" : `, through its import of ${via},`} changes in ${own}: ${beats} ${drew.length === 1 ? "keeps" : "keep"} the ${name} ${drew.length === 1 ? "it was" : "they were"} committed with${from}; to change how ${beats} ${drew.length === 1 ? "draws" : "draw"} it, replace ${drew[0]} with the new ${name}`,
-      );
+      out.push({
+        name,
+        via: through.get(name),
+        drew,
+        carried: scene.nodes
+          .filter((n) => n.use === name)
+          .map((n) => `"${n.id}"`),
+      });
     }
-    return notes;
+    return out;
   }
 
   /**
@@ -2771,6 +2924,61 @@ function internalError(err: unknown): string {
 }
 
 const EMPTY_LIBRARY: LibraryVersion = { version: 0, sources: {}, compiled: {} };
+
+/**
+ * The states a committed beat shows, for comparing how two versions
+ * draw it: where it starts, each step's, and three points along each
+ * change of a number between steps, where an animation passes through
+ * values no step rests at, a stage between two that are drawn.
+ */
+function statesShown(folded: Folded): Scene[] {
+  const out: Scene[] = [folded.start];
+  let prev = folded.start;
+  for (const next of folded.states) {
+    if (next === prev) {
+      continue;
+    }
+    const moving = Object.entries(next.params).flatMap(([name, def]) => {
+      const a = paramValue(prev.params[name]);
+      const b = paramValue(def);
+      return typeof a === "number" && typeof b === "number" && a !== b
+        ? [{ name, def, a, b }]
+        : [];
+    });
+    for (const t of moving.length === 0 ? [] : [0.25, 0.5, 0.75]) {
+      const params = { ...next.params };
+      for (const { name, def, a, b } of moving) {
+        params[name] = { ...def, value: a + (b - a) * t } as ParamDef;
+      }
+      out.push({ ...next, params });
+    }
+    out.push(next);
+    prev = next;
+  }
+  return out;
+}
+
+/**
+ * Beats for a message, in order: a run of consecutive ones of `all` as
+ * "b4–b6", others listed, "b2, b4 and b6".
+ */
+function beatList(ids: readonly string[], all: readonly string[]): string {
+  const runs: string[][] = [];
+  for (const id of ids) {
+    const run = runs.at(-1);
+    if (run !== undefined && all.indexOf(id) === all.indexOf(run.at(-1)!) + 1) {
+      run.push(id);
+    } else {
+      runs.push([id]);
+    }
+  }
+  const named = runs.map((r) =>
+    r.length === 1 ? r[0]! : `${r[0]}–${r.at(-1)}`,
+  );
+  return named.length === 1
+    ? named[0]!
+    : `${named.slice(0, -1).join(", ")} and ${named.at(-1)!}`;
+}
 
 async function digest(text: string): Promise<string> {
   const bytes = await crypto.subtle.digest(

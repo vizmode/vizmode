@@ -57,6 +57,69 @@ void suite("Session", () => {
     assert.equal(reopened.record.beats.length, 1);
   });
 
+  void test("a changed component is noted only for the earlier beats it would draw differently", async () => {
+    const { s } = await session();
+    const staged = (rule: string) => `
+import { component, z, circle } from "vizmode";
+export default component({
+  props: z.object({ s: z.number() }),
+  render: (p) => circle(${rule}, { key: "c", fill: "teal" }),
+});`;
+    await s.submit({
+      library: { Staged: staged("p.s > 2 ? 2 : 0.5") },
+      params: { s: { value: 0, min: 0, max: 3 } },
+      script: [
+        { add: { id: "a", use: "Staged", props: { s: { $: "s" } } } },
+        { say: "It grows." },
+        { animate: "s", to: 1, over: "line" },
+      ],
+    });
+    await s.submit({ script: [{ say: "And rests." }] });
+    // How a stage past 2 draws, which neither beat reaches: no note.
+    const unseen = await s.submit({
+      library: { Staged: staged("p.s > 2 ? 3 : 0.5") },
+      script: [{ say: "Nothing to see." }],
+    });
+    assert.ok(unseen.ok);
+    assert.deepEqual(unseen.warnings, []);
+    // A stage b1 passes through while it animates, and b2 never shows:
+    // b1 alone, and nothing on screen switches.
+    const passing = await s.submit({
+      library: { Staged: staged("p.s > 0.4 && p.s < 0.6 ? 1 : 0.5") },
+      script: [{ say: "A swell on the way." }],
+    });
+    assert.ok(passing.ok);
+    assert.deepEqual(passing.warnings, [
+      "Staged changes in b4: b1 keeps the Staged it was committed with; to change how b1 draws it, replace b1 with the new Staged",
+    ]);
+  });
+
+  void test("an animate to a named point stops the rider nearest it, stored as the number", async () => {
+    const { s } = await session();
+    const beat = (to: string) => ({
+      params: { s: { value: 0, min: 0, max: 1 } },
+      script: [
+        {
+          add: [
+            { id: "track", use: "Line", props: { from: [-3, 0], to: [3, 0] } },
+            { id: "stop", use: "Dot", props: { at: [1.5, 0.4] } },
+            { id: "cart", use: "Dot", place: { along: "track", param: "s" } },
+          ],
+        },
+        { say: "The cart rolls to the stop." },
+        { animate: "s", to, over: "line" },
+      ],
+    });
+    const missing = await s.check(beat("@depot"));
+    assert.deepEqual(missing.ok ? [] : missing.errors, [
+      'step 3 (animate "s"): "to": "@depot" names no point of the drawing; name an anchor, a part or a keyed element, such as "owl.prov"',
+    ]);
+    const r = await s.submit(beat("@stop"));
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    const step = s.record.beats[0]!.beat.script[2] as { to: unknown };
+    assert.equal(step.to, 0.75);
+  });
+
   void test("compiles session components and versions the library", async () => {
     const { s } = await session();
     const r = await s.submit({

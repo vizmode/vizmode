@@ -174,6 +174,7 @@ Label the parts of a drawing with one Callouts node, not a Text and an Arrow per
   {"add": {"id": "labels", "use": "Callouts", "props": {"around": "cell", "labels": [
     {"to": "nucleus.nucleolus", "text": "nucleolus"}, {"to": "nucleus.pore", "text": "nuclear pore"}, {"to": "mito1", "text": "mitochondrion"}]}}}
 "around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. Labels clear what the figure draws, not its declared bounds, and keep off other nodes beside it, such as a slider. Each leader leaves its part where it runs clear of the rest of the drawing and of the other leaders, and a label with no "side" also takes the side from which it runs clear. The check warns of a leader that still crosses another, runs through another part, or runs along another part's edge; give that label another side. To bring labels in as the narration names them, give the step that adds the Callouts a word per label, in order: "at": ["ears", "eyes", "mouth", "tail"]; each label arrives on its word, already in its place. A set that adds labels takes a word per new label the same way. Or set "labels" again with one more; the labels on that side slide to make room. Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
+A leader may cross the outline of the shape that holds its part, and a line drawn along that outline, open or closed: a membrane lining a shell, a crack along it. Leaders into a cutaway (guide: components) cross its window and what it is cut into without a warning. Where a leader must cross other parts by design, as one into a crowded cutaway crosses the parts beside its own, name them in "open", nodes or parts, and the leaders may cross them: {"use": "Callouts", "props": {"around": "owl", "open": ["owl.inside"], "labels": […]}}.
 
 LABELED POINTS
 Towns on a map, points on a chart: one Dots node draws the dots and picks each label's side (right, left, above, below or a corner) to keep it clear of the other labels and dots and of the lines and words of the figure named in "around", inside that figure, with no leaders.
@@ -567,6 +568,8 @@ RIDING ANOTHER NODE'S PATH
 "place": {"along": "toilet.scrubPath", "param": "s", "orient"?: true} puts a node's own 0,0 on a path another node draws, s of the way along it, 0 at its start and 1 at its end; animate s and it travels. The path is read as drawn each moment, so the rider stays on it while the other node moves, turns or morphs. "orient" turns the rider to face along the path. The path is a keyed element of the other node: draw it in your component with opacity 0 if it should not show, line(a, b, {key: "scrubPath", opacity: 0}). A whole node rides its longest path ("along": "track"), a list of anchors or parts is joined by straight lines (["pan.a", "pan.b", "pan.c"]), and a closed path goes round again past 1. With "times", a brush scrubs back and forth along it:
   {"add": {"id": "brush", "use": "Brush", "place": {"along": "toilet.scrubPath", "param": "s", "orient": true}}}   ← Brush, a component of your own, drawn with its head at 0,0
   {"animate": "s", "to": 1, "times": 4, "at": "scrub", "over": "line"}
+To stop a rider at a place on its path, name the place: "to": "@owl.prov" (an anchor, part or keyed element) sends s to where the rider comes nearest it, worked out as the scene stands when the step starts and stored as that number:
+  {"animate": "s", "to": "@owl.prov", "at": "travels", "over": "line"}
 
 PARTS THAT COME AND GO
 A keyed part of a drawing can leave and come back on its own, faded with the step's "style", while the node stays: {"remove": "toilet.brush", "at": "done"} and later {"add": "toilet.brush"}. The node keeps its size, so nothing placed against it moves. Use this, not a prop that hides the part, which tweens the part through in-between values before it goes. A part that leaves while its node moves or turns goes with it as it fades.
@@ -592,7 +595,7 @@ Change both layouts' "items" in steps with the same "at" and "over". The node fl
   {"set": "drivers", "props": {"items": ["e1000e", "usb", "nvme"]}, "at": "linked", "over": "line"}
 
 CARRYING SHAPES ALONG A ROUTE
-A flow with "shape" sends a copy of that node's drawing along the route instead of a dot, and the node stays where it is: vesicles budding off and travelling. Names in a flow may be nodes and parts with no arrow between them; the shape passes through their centers on a smooth curve.
+A flow with "shape" sends a copy of that node's drawing along the route instead of a dot, and the node stays where it is: vesicles budding off and travelling. Names in a flow may be nodes and parts with no arrow between them; the shape passes through their centers on a smooth curve. A part drawn as a line, a keyed curve such as an intestine, is followed as drawn, from its start to its end: {"flow": ["gut.gizzard", "gut.intestine"]}.
   {"flow": ["golgi.trans", "membrane.east"], "shape": "vesicle", "at": "ship", "over": "line"}
 For one object that travels and stays, use set with "via" instead.
 
@@ -622,6 +625,7 @@ DRILLING DOWN
 To show what is inside a box, open the inside as a scene of its own with "transition": {"zoom": "alu"}: the camera dives into the node (or part, "map.alesia") of the scene being left, the new scene fades in inside it at the scale it has there, and grows until it is the frame. Add the inside before the first line, so it is there to dive into. Give the inside's Group the box's id, and the box becomes its frame:
   {"scene": {"name": "alu", "transition": {"zoom": "alu"}}, "script": [{"add": [{"id": "adder", …}, {"id": "shifter", …}, {"id": "alu", "use": "Group", "props": {"items": ["adder", "shifter"], "title": "ALU"}}]}, {"say": "Inside, …"}]}
 Back out is the same move backward, {"zoom": "alu", "out": true}: the inside shrinks into the node "alu" of the new scene. A scene keeps only what it carries, so that beat adds the outside again, before its first line. To see the move, film the beat with "cut": true.
+A dive into a cutaway, or a part inside one ({"zoom": "owl.gut"}), goes in through its window: the inside shows only through the window, which widens past the frame as the camera passes. A part the new scene has as a node of the same name, the gut drawn small in the owl and the "gut" node drawn large inside, grows into it as one thing.
 
 CHECKING MOTION
 scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way. Each picture comes with a line naming the moment it shows, "b2 after step 5 of 9 (camera)" or "b2 at "two" (2.31 s of 9.80 s)"; steps count says too, so read it before judging the picture.
@@ -720,10 +724,10 @@ Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf,
 heading is degrees (90 up, -90 down) and turn the degrees it bends by its tip; curl saves the bend for the tip, wave sways it. Anchors: base, tip, and @root.at(5) halfway along. Give it no place: it draws where "from" is.
 
 SPEECH AND THOUGHT
-Bubble puts words in someone's mouth. Its tail points at the node or part in "to" and stops short of them, and it takes no place: it sits beside its speaker and follows them as they move.
+Bubble puts words in someone's mouth. Its tail points at the node or part in "to" and stops short of them, and it takes no place: it sits beside its speaker and follows them as they move. It finds room beside the speaker clear of every word on screen, headings and labels included, and of as much drawing as it can, above first, then the side facing into the frame, then below; "side" keeps it to one side, and "offset" nudges it from where it lands.
   {"add": {"id": "says", "use": "Bubble", "props": {"to": "sam.mouth", "text": "You never listen."}}}
   {"add": {"id": "thinks", "use": "Bubble", "props": {"to": "dog.head", "kind": "thought", "text": "is that the vet?"}}}
-A reply lists the bubble it answers in "avoid" and moves clear of it. Set "text" for the next line rather than adding a new bubble.
+A reply lists the bubble it answers in "avoid" and moves clear of it, as it does of words. Set "text" for the next line rather than adding a new bubble.
 
 THINGS AND SIGNS
 Icon draws an everyday object or sign in the house style. A row of them sets out what a how-to needs, or the steps it takes:
@@ -740,7 +744,7 @@ COLORS
 People, dogs and pictures keep their true colors on a light background, where the viewer restates palette colors; Bubbles, Icons and captions follow the theme as Boxes do. In a component of your own, trueColor: true on an element or a group keeps the colors a thing has of its own, such as skin, fur or wood.
 
 PITFALLS
-- A Bubble given a "place" is moved off its speaker: leave it out, and use "side" and "offset".
+- A Bubble given a "place" is moved off its speaker: leave it out; it finds its own room, and "side" and "offset" adjust it.
 - Long speech wraps at "maxWidth" (3.4): keep a bubble to a sentence; say the rest.`,
   },
   effects: {
@@ -817,7 +821,7 @@ PITFALLS
     components: [],
     body: String.raw`YOUR OWN COMPONENTS
 When the standard set cannot say it, write a component and use it like any other. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
-  import { component, z, path, line, polyline, polygon, curve, rect, circle, ellipse, arc, arrow, text, math, group, use, axes, fn, vec, mix, cycle, window, lerp, triangle, polar, blob, scatter } from "vizmode";
+  import { component, z, path, line, polyline, polygon, curve, rect, circle, ellipse, arc, arrow, text, math, group, cutaway, use, axes, fn, vec, mix, cycle, window, lerp, triangle, polar, keyframes, blob, scatter } from "vizmode";
   export default component({
     describe: "A loss curve with a ball at x.",
     props: z.object({ f: z.string().default("x^2"), x: z.number(), size: z.tuple([z.number(), z.number()]).default([6, 4]) }),
@@ -839,6 +843,7 @@ Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color
   pivot is the point rotate and scale turn about, in the element's own coordinates, so a joint swings about itself: group({ key: "leg", pivot: [-1.4, -1.9], rotate: angle }, [thigh, shin]) turns the leg about its hip.
   cap ends open strokes "round" (the default), "butt" or "square"; join turns their corners "round" (the default), "miter" or "bevel". A thick line(hip, foot, { width: 0.33 }) ends round, as a limb does.
   trueColor: true keeps colors as written on a light background, where palette colors are restated: give it to skin, fur and wood, on a group around them. A dark eye left to the theme turns white.
+  The check warns of a part drawn over another node in a color too close to it to be seen apart, cream bones on a pink stomach lining: make one of them lighter or darker, to a contrast of 3:1, or outline the part in a color that stands out from both. A part of a different hue, yellow-green juice on the same pink, reads and passes.
 The elements:
   path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points, {closed}) rect(w, h, {radius}) circle(r) ellipse(rx, ry) arc(r, a0, a1)
   arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
@@ -846,6 +851,15 @@ The elements:
   blob(rx, ry, {seed, wobble}): a smooth closed shape wobbling around an ellipse, 0.1 a cell, 0.3 an amoeba; another seed gives another of the kind
   text() aligns left by default: pass align: "center" to center a label in a box.
 group({ clip: [x0, y0, x1, y1] }, children) shows only what of the children lies inside the box, so threads end at the edge of the cloth without computing where they cross it. clip also takes a polygon's points or a closed shape: rect(w, h, {at}), circle(r), ellipse(rx, ry), blob(rx, ry).
+cutaway({key, window, open?, ground?, rim?}, children) cuts a window into what is drawn before it and shows the children through it: an owl's gut through its feathers, the pistons in an engine block. The children are clipped to the window, over a dark ground, with a dashed rim round the cut; open (0 to 1) opens it from its middle. Its key names it as a part: Callouts point into it (guide: diagrams), and a drill-down dives through it (guide: motion).
+  cutaway({ key: "inside", window: curve(points, { closed: true }), open: p.cut }, [throat, group({ key: "gut", at: [0.45, -0.55], scale: 0.45 }, [use("Gut", {})])])
+
+ONE THING THROUGH STATES
+To carry a drawing through stages, a mouse to a skeleton to a pellet, write each stage as a pose and let keyframes give the moment between, rather than a lerp per part per stage. A pose names parts by key, or is any object of values, a yolk's size and an embryo's color over 21 days; a value a pose leaves out runs between the poses either side that give it, numbers, points and colors blend, and each stretch eases (ease: "linear" for none):
+  const pose = keyframes({ 0: { skull: { at: [1.1, 0.1], rotate: 0 }, fur: { opacity: 1 } }, 1: { fur: { opacity: 0.25 } }, 2: { skull: { at: [0.4, 0], rotate: 40 }, fur: { opacity: 0.9 } } }, p.stage);
+  group({ key: "skull", ...pose.skull }, skull())   // the skull's at and rotate at this stage
+For an exploded view, group({ explode: t }, parts) takes the group's keyed children apart into a grid as t goes 0 to 1, each from where it sits to a cell of its own, turning flat; or {t, rows: [["skull", "jaw"], ["v1", "v2", "v3"]], gap, at, columns} to choose rows of like parts and where the grid goes:
+  group({ key: "bones", explode: { t: clamp(p.stage - 2), at: [0.6, 0], rows: ROWS } }, BONES.map((b) => group({ key: b.key, ...pose[b.key] }, b.draw())))
 Helpers:
   axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges; labels are plain text, or TeX in dollars
   fn("formula in x", ctx.params) returns (x) => number

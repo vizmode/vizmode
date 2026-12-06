@@ -83,6 +83,13 @@ export interface Mark {
   readonly glow?: number;
   /** Light added to what lies beneath, rather than laid over it. */
   readonly blend?: "screen";
+  /**
+   * Drawn by a cutaway for its window: "window" the cavity it opens,
+   * "rim" its cut edge. The drawing inside is seen through it, so a
+   * leader to a part inside crosses it by design, and a dive into the
+   * cutaway goes through it.
+   */
+  readonly opening?: "window" | "rim";
 }
 
 /**

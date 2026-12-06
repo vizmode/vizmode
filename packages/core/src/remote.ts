@@ -13,7 +13,10 @@
 
 import type {
   Checked,
+  DiffersJob,
   DrawJob,
+  Nearest,
+  NearestJob,
   Drawing,
   Engine,
   EngineAnswers,
@@ -158,6 +161,14 @@ export class RemoteEngine implements Engine {
     return this.#run("warnings", job, libraries);
   }
 
+  differs(job: DiffersJob, libraries: Libraries): Promise<number> {
+    return this.#run("differs", job, libraries);
+  }
+
+  nearest(job: NearestJob, libraries: Libraries): Promise<Nearest> {
+    return this.#run("nearest", job, libraries);
+  }
+
   readout(job: ReadoutJob, libraries: Libraries): Promise<string> {
     return this.#run("readout", job, libraries);
   }
@@ -166,7 +177,15 @@ export class RemoteEngine implements Engine {
     return this.#run("draw", job, libraries);
   }
 
-  #run<M extends "validate" | "warnings" | "readout" | "draw">(
+  #run<
+    M extends
+      | "validate"
+      | "warnings"
+      | "differs"
+      | "nearest"
+      | "readout"
+      | "draw",
+  >(
     method: M,
     job: EngineCalls[M],
     libraries: Libraries,

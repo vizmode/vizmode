@@ -88,6 +88,14 @@ import { markBox, moveMark } from "./mark.ts";
 import type { Citation, Scene, SceneNode } from "./scene.ts";
 import { clockRate, paramValue, splitPart } from "./scene.ts";
 import { elementKeys, elementMarks, marksBox } from "./parts.ts";
+import {
+  keyedAs,
+  keysBelow,
+  windowClip,
+  windowGrowth,
+  windowOf,
+} from "./cutaway.ts";
+import { viewBox } from "./lint.ts";
 import type { Schedule, ScheduledChange } from "./schedule.ts";
 import type { ToneState } from "./sound.ts";
 import { noteNumber } from "./sound.ts";
@@ -958,22 +966,81 @@ function zoomThrough(
   const carry = multiply(invert(viewMatrix(inside)), viewMatrix(inner.view));
   const ratio = inner.view.zoom / insideZoom;
   const moved = new Map<Clip, Clip>();
-  const nested = inner.marks.map((m) =>
-    m.fixed ? m : scaleMark(moveMark(m, carry, moved), ratio),
-  );
-  const target = zoom.zoom.split(".")[0]!;
+  const { node: target, part } = splitPart(zoom.zoom);
+  // Through a cutaway, the inside shows only through its window, which
+  // widens past the frame's edges by the time the camera is through.
+  const window = windowOf(outer.marks, target, part);
+  const through =
+    window === undefined
+      ? undefined
+      : windowClip(
+          window,
+          windowGrowth(window.path, viewBox(inside)) ** ramp(depth, 0.45, 1),
+        );
+  const nested = inner.marks.map((m) => {
+    if (m.fixed) {
+      return m;
+    }
+    const n = scaleMark(moveMark(m, carry, moved), ratio);
+    return through === undefined
+      ? n
+      : { ...n, clip: [...(n.clip ?? []), through] };
+  });
   const shared = new Set(
     outer.marks.filter((m) => inner.nodes.has(m.node)).map((m) => m.node),
   );
+  // A part the inside scene has as a node of its name, the gut drawn
+  // small in the owl and drawn large inside, grows into that node.
+  const grows =
+    part !== undefined &&
+    !shared.has(target) &&
+    !shared.has(part) &&
+    inner.nodes.has(part) &&
+    !outer.nodes.has(part);
+  const isPart = (m: Mark): boolean =>
+    grows &&
+    m.node === target &&
+    m.opening === undefined &&
+    elementKeys(m).includes(part);
+  // The part growing, keyed alike on both sides; drawn where the part
+  // is in the outside's order, so what lies over it there, the mouse in
+  // the gut, stays over it.
+  let grown: Mark[] = [];
+  if (grows) {
+    const small = keyedAs(outer.marks.filter(isPart), part, (m) =>
+      keysBelow(m, part),
+    );
+    const large = keyedAs(
+      nested.filter((m) => m.node === part),
+      part,
+      (m) => m.key.split("/").slice(1),
+    );
+    grown = (
+      out
+        ? tweenMarks(large, small, p, "fade", morphs)
+        : tweenMarks(small, large, p, "fade", morphs)
+    ).map((m) => ({ ...m, node: part }));
+  }
   const marks: Mark[] = [];
   for (const m of outer.marks) {
+    if (isPart(m)) {
+      marks.push(...grown);
+      grown = [];
+      continue;
+    }
     if (shared.has(m.node)) {
       continue;
     }
+    // What a cutaway shows of the outside's own drawing gives way to the
+    // inside early, as words do, so the two are not seen over each other.
+    const shown =
+      window !== undefined &&
+      m.opening === undefined &&
+      m.key.startsWith(`${window.prefix}/`);
     const fade =
       m.node !== target
         ? ramp(depth, 0.35, 0.85)
-        : m.glyph !== undefined || m.halo === true
+        : m.glyph !== undefined || m.halo === true || shown
           ? ramp(depth, 0.03, 0.28)
           : ramp(depth, 0.45, 0.95);
     if (fade < 1) {
@@ -984,6 +1051,9 @@ function zoomThrough(
   const innerByNode = groupByNode(inner.marks);
   const appear = ramp(depth, 0.12, 0.45);
   for (const [id, ms] of groupByNode(nested)) {
+    if (grows && id === part) {
+      continue;
+    }
     let own = outerByNode.get(id);
     if (own === undefined) {
       if (appear > 0) {
@@ -1415,7 +1485,8 @@ type Waypoint = { shafts: Path[] } | { at: Vec };
  * shafts of a connector, an arrow or a Cycle, in order, or a point, the
  * center of a node with none, or of a part, or an anchor. A node's
  * shafts are its marks keyed "shaft"; failing those, its longest
- * stroked open path, the curve of a Line or a Plot.
+ * stroked open path, the curve of a Line or a Plot. A part drawn only
+ * as open strokes, a keyed curve, is its longest stroke likewise.
  *
  * A route a node travels may also be an outline: with `outlines`, a
  * node that draws paths and no text stands for its longest path, open
@@ -1452,6 +1523,26 @@ function waypoint(
       .filter((path) => pathLength(path) > 0);
     if (shafts.length > 0) {
       return { shafts };
+    }
+    // A part that is a line, a keyed curve such as an intestine drawn
+    // as a stroke, is travelled along as drawn, start to end, rather
+    // than through its middle, which a winding line need not pass near.
+    const lines = marks
+      .filter(
+        (m) =>
+          m.glyph === undefined &&
+          m.fill === null &&
+          m.stroke !== null &&
+          m.path.every((sub) => !sub.closed),
+      )
+      .map((m) => transformPath(m.path, m.matrix))
+      .filter((path) => pathLength(path) > 0);
+    if (lines.length > 0 && lines.length === marks.length) {
+      return {
+        shafts: [
+          lines.reduce((a, b) => (pathLength(b) > pathLength(a) ? b : a)),
+        ],
+      };
     }
     const drawn = marksBox(marks);
     return drawn === undefined ? null : { at: boxCenter(drawn) };

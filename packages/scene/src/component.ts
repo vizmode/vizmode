@@ -197,6 +197,8 @@ export interface InkMark {
   readonly width: number;
   /** Whether it is a letter of text. */
   readonly text: boolean;
+  /** Whether a cutaway draws it for its window; see `Mark.opening`. */
+  readonly opening?: boolean;
 }
 
 /** A picture the session holds: where it is stored, and its size in pixels. */

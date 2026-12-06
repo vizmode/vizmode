@@ -74,9 +74,12 @@ import { Table } from "./table.ts";
 import { Dial } from "./dial.ts";
 import { Colorbar, Raster, raster } from "./raster.ts";
 import { ease } from "./tween.ts";
+import type { Explode } from "./explode.ts";
+import { keyframes } from "./keyframes.ts";
 import { loopTick } from "./guard.ts";
 import type {
   ClipShape,
+  Cutaway,
   Element,
   GroupElement,
   MathElement,
@@ -110,6 +113,7 @@ import {
 export { camera3d };
 
 type Opts = Style & Placement;
+type GroupOpts = Opts & { clip?: ClipShape; explode?: number | Explode };
 
 // ----- Element constructors -------------------------------------------------
 
@@ -295,10 +299,11 @@ export function math(
  * Groups elements under shared paint and placement. `clip` shows only
  * what of the children lies inside a box `[x0, y0, x1, y1]`, a polygon's
  * points or a closed shape (rect, circle, ellipse, blob), in the group's own
- * coordinates.
+ * coordinates. `explode` takes the children apart into a grid, 0 as
+ * they sit to 1 laid out.
  */
 export function group(
-  opts: (Opts & { clip?: ClipShape }) | readonly Rendered[],
+  opts: GroupOpts | readonly Rendered[],
   children?: readonly Rendered[],
 ): GroupElement {
   if (Array.isArray(opts)) {
@@ -307,10 +312,39 @@ export function group(
   return madeBy(
     {
       kind: "group",
-      ...(opts as Opts & { clip?: ClipShape }),
+      ...(opts as GroupOpts),
       children: elementsOf(children ?? []),
     },
     "group",
+  );
+}
+
+/**
+ * A window cut into what is drawn before it, showing the drawing
+ * inside: an owl's gut through its feathers, an engine's pistons
+ * through its block. The children are clipped to `window`, over a dark
+ * `ground`, with a dashed `rim` round the cut; `open` from 0 to 1 opens
+ * it from its middle. Its key names it as a part, so Callouts may point
+ * into it and a drill-down may dive through it.
+ */
+export function cutaway(
+  opts: Opts & Cutaway,
+  children: readonly Rendered[] = [],
+): GroupElement {
+  const { window, open, ground, rim, ...rest } = opts;
+  return madeBy(
+    {
+      kind: "group",
+      ...rest,
+      cutaway: {
+        window,
+        ...(open === undefined ? {} : { open }),
+        ...(ground === undefined ? {} : { ground }),
+        ...(rim === undefined ? {} : { rim }),
+      },
+      children: elementsOf(children),
+    },
+    "cutaway",
   );
 }
 
@@ -3231,6 +3265,7 @@ export const VIZMODE_MODULE = Object.freeze({
   text,
   math,
   group,
+  cutaway,
   use,
   vec,
   mix,
@@ -3248,6 +3283,7 @@ export const VIZMODE_MODULE = Object.freeze({
   triangle,
   square,
   polar,
+  keyframes,
   blob,
   blobOutline,
   scatter,

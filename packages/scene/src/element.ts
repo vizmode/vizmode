@@ -6,6 +6,7 @@
  * math into glyph paths, and flattens the tree into keyed marks.
  */
 
+import type { Explode } from "./explode.ts";
 import type { Vec } from "./geometry.ts";
 import type { Path } from "./path.ts";
 
@@ -191,6 +192,31 @@ export interface GroupElement extends Style, Placement {
   readonly children: readonly Element[];
   /** Shows only what of the children lies inside this outline. */
   readonly clip?: ClipShape;
+  /**
+   * Takes the children apart into a grid, an exploded view: 0 leaves
+   * them where they sit, 1 lays each flat in a cell of its own, and in
+   * between each is on its way. A number, or `{t, columns?, gap?, at?,
+   * order?}`; see `Explode`.
+   */
+  readonly explode?: number | Explode;
+  /**
+   * Makes the group a cutaway: a window cut into what is drawn before
+   * it, through which its children show, clipped to the window. The
+   * window grows from its middle as `open` goes from 0 to 1.
+   */
+  readonly cutaway?: Cutaway;
+}
+
+/** A cutaway's window; see `GroupElement.cutaway`. */
+export interface Cutaway {
+  /** The outline cut open, in the group's coordinates: a closed shape, points or a box. */
+  readonly window: ClipShape;
+  /** 0 shut, 1 fully open; 1 by default. */
+  readonly open?: number;
+  /** The cavity's color, behind the drawing inside, or null for none. */
+  readonly ground?: string | null;
+  /** The cut edge's color, a dashed line round the window, or null for none. */
+  readonly rim?: string | null;
 }
 
 /**
@@ -292,7 +318,15 @@ export const ELEMENT_KEYS: Readonly<
     ...STYLE_KEYS,
     ...PLACEMENT_KEYS,
   ],
-  group: ["kind", "children", "clip", ...STYLE_KEYS, ...PLACEMENT_KEYS],
+  group: [
+    "kind",
+    "children",
+    "clip",
+    "explode",
+    "cutaway",
+    ...STYLE_KEYS,
+    ...PLACEMENT_KEYS,
+  ],
   image: ["kind", "asset", "width", "height", "opacity", ...PLACEMENT_KEYS],
   raster: [
     "kind",

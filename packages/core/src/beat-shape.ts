@@ -801,6 +801,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       if (
         typeof step.to !== "number" &&
         typeof step.to !== "boolean" &&
+        !(typeof step.to === "string" && /^@\S+$/.test(step.to)) &&
         !(
           Array.isArray(step.to) &&
           step.to.length > 0 &&
@@ -808,7 +809,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         )
       ) {
         errors.push(
-          `${where}.to: the param's new value, a number or a boolean, or a list of numbers to go through in turn, such as [3, 4, 5]`,
+          `${where}.to: the param's new value, a number or a boolean, a list of numbers to go through in turn, such as [3, 4, 5], or "@owl.prov", a point for a node riding a path by the param to stop nearest`,
         );
       }
       if (step.back !== undefined && typeof step.back !== "boolean") {

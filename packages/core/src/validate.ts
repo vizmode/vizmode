@@ -368,11 +368,13 @@ export async function validateStates(
  * Whether a warning is one that motion makes in passing, which a frame
  * caught on the way may show but no picture keeps: a drawing hidden
  * behind another as it moves, as a moon passes behind its planet or a
- * root grows out from inside its seed. Only states at rest are held to
- * it.
+ * root grows out from inside its seed, or a part crossing another of a
+ * color close to its own on the way. Only states at rest are held to
+ * them.
  */
 function passing(issue: Issue): boolean {
-  return issue.measure?.subject.startsWith("hidden under ") === true;
+  const subject = issue.measure?.subject ?? "";
+  return subject.startsWith("hidden under ") || subject.startsWith("contrast ");
 }
 
 /**

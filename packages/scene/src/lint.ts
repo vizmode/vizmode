@@ -6,8 +6,9 @@
  */
 
 import type { InkMark } from "./component.ts";
+import { lintContrast } from "./contrast.ts";
 import { dependencies, isExpression, parse } from "./expr.ts";
-import type { Box } from "./geometry.ts";
+import type { Box, Vec } from "./geometry.ts";
 import {
   EMPTY_BOX,
   FRAME,
@@ -186,6 +187,15 @@ export function lint(
   lintCalloutTargets(scene, marks, bounds, infos, opaque, issues);
   lintLeaders(scene, marks, bounds, infos, backdrops, issues);
   lintRoutes(scene, marks, bounds, infos, backdrops, issues);
+  lintContrast(
+    marks,
+    bounds,
+    regions,
+    infos,
+    backdrops,
+    (i, x, y) => opaque.hides(i, x, y),
+    issues,
+  );
 }
 
 /**
@@ -640,55 +650,149 @@ function lintLeaders(
     }
     return m;
   };
-  // The element keys each node draws its marks under, outermost first.
+  // The element keys each node draws its marks under, outermost first;
+  // a cutaway is a window onto its parts, so they are named by their
+  // own keys rather than all as the cutaway.
+  const cutaways = new Set(
+    marks
+      .filter((m) => m.opening !== undefined)
+      .map((m) => `${m.node}/${elementKeys(m)[0] ?? ""}`),
+  );
+  const keyOf = (m: Mark): string | undefined => {
+    const [first, second] = elementKeys(m);
+    return second !== undefined && cutaways.has(`${m.node}/${first}`)
+      ? second
+      : first;
+  };
   const keys = new Map<string, Set<string>>();
   for (const m of marks) {
-    const [first] = elementKeys(m);
+    const first = keyOf(m);
     if (first !== undefined) {
       keys.set(m.node, (keys.get(m.node) ?? new Set()).add(first));
     }
   }
   for (const l of leaders) {
+    const open = openOf(scene, l.node);
     const { node: target, part } = splitPart(l.to);
     // A keyed element is its own part; a leader to a whole node, an
     // anchor or a declared part, such as a TeX term, owns the node.
-    const keyed =
-      part !== undefined &&
-      marks.some((m) => m.node === target && elementKeys(m).includes(part));
+    const own =
+      part === undefined
+        ? undefined
+        : marks.find((m) => m.node === target && elementKeys(m).includes(part));
+    const keyed = own !== undefined;
+    // The keys above the labeled part: a part beside it in the same
+    // group, the intestine beside the gizzard, is named by its own key
+    // rather than by the group they share.
+    const chain =
+      own === undefined
+        ? []
+        : elementKeys(own).slice(0, elementKeys(own).indexOf(part!) + 1);
+    const nameOf = (m: Mark): string => {
+      if (m.node === target && chain.length > 0) {
+        const ks = elementKeys(m);
+        let k = 0;
+        while (k < ks.length && ks[k] === chain[k]) {
+          k++;
+        }
+        if (k > 0 && ks[k] !== undefined) {
+          return `${m.node}.${ks[k]}`;
+        }
+      }
+      return partName(m, keyOf(m), keys);
+    };
     const box = l.points.reduce<Box>(
       (b, [x, y]) => union(b, { x0: x, y0: y, x1: x, y1: y }),
       EMPTY_BOX,
     );
     const start = l.points[0]!;
+    // A leader from inside a cutaway leaves through the drawing the
+    // window is cut into, by design: what its node draws beneath the
+    // window is hidden there, so it is measured only against the
+    // stretches of the leader outside the window.
+    const cutInto = new Map<string, number>();
+    for (const [i, m] of marks.entries()) {
+      if (
+        m.opening === "window" &&
+        !cutInto.has(m.node) &&
+        bounds[i]!.x0 <= start[0] &&
+        start[0] <= bounds[i]!.x1 &&
+        bounds[i]!.y0 <= start[1] &&
+        start[1] <= bounds[i]!.y1 &&
+        inside(inkAt(i), start[0], start[1])
+      ) {
+        cutInto.set(m.node, i);
+      }
+    }
+    const outside = new Map<string, Vec[][]>();
+    for (const [node, w] of cutInto) {
+      outside.set(node, runsOutside(l.points, inkAt(w)));
+    }
+    // A leader may cross the outline of a shape that holds its part, as
+    // one to the nucleus crosses the cell; and so a line that lines
+    // that outline, a membrane drawn just inside a shell or a crack
+    // along it, which a leader from inside crosses as it must.
+    let holders: InkMark[] | undefined;
+    const lines = (piece: InkMark): boolean => {
+      if (piece.area) {
+        return false;
+      }
+      holders ??= marks.flatMap((x, j) => {
+        const b = bounds[j]!;
+        if (
+          x.glyph !== undefined ||
+          start[0] < b.x0 ||
+          start[0] > b.x1 ||
+          start[1] < b.y0 ||
+          start[1] > b.y1
+        ) {
+          return [];
+        }
+        const ink = inkAt(j);
+        return ink.area && inside(ink, start[0], start[1]) ? [ink] : [];
+      });
+      return holders.some((h) => liningOf(piece, h));
+    };
     const through = new Set<string>();
     const along = new Map<string, number>();
     for (const [i, m] of marks.entries()) {
       if (
         m.glyph !== undefined ||
         !shows(m) ||
+        m.opening !== undefined ||
         backdrops.has(m.node) ||
         infos.get(m.node)?.component === "Callouts" ||
-        (m.node === target && (!keyed || elementKeys(m).includes(part))) ||
+        isOpen(open, m.node, m.key.slice(m.node.length + 1)) ||
+        (m.node === target && (!keyed || elementKeys(m).includes(part!))) ||
         !intersects(grown(box, SKIM + m.width), bounds[i]!)
       ) {
         continue;
       }
       const piece = inkAt(i);
-      const named = partName(m, keys);
-      if (isSpeck(piece)) {
+      const named = nameOf(m);
+      if (isSpeck(piece) || lines(piece)) {
         continue;
       }
       const holds = piece.area && inside(piece, start[0], start[1]);
+      const beneath = i < (cutInto.get(m.node) ?? -1);
+      const runs = beneath ? outside.get(m.node)! : [l.points];
       if (isSolid(piece) && !holds && !through.has(named)) {
-        for (let k = 1; k < l.points.length; k++) {
-          if (crossings([piece], l.points[k - 1]!, l.points[k]!).length > 0) {
-            through.add(named);
-            break;
+        for (const pts of runs) {
+          for (let k = 1; k < pts.length; k++) {
+            if (crossings([piece], pts[k - 1]!, pts[k]!).length > 0) {
+              through.add(named);
+              break;
+            }
           }
         }
       }
       if (!through.has(named)) {
-        const run = runAlong(l.points, l.width, piece);
+        const run = Math.max(
+          0,
+          ...runs.map((pts) =>
+            pts.length < 2 ? 0 : runAlong(pts, l.width, piece),
+          ),
+        );
         if (run >= SKIM_RUN) {
           along.set(named, Math.max(along.get(named) ?? 0, run));
         }
@@ -717,6 +821,125 @@ function lintLeaders(
       });
     }
   }
+}
+
+/**
+ * Whether a mark is in what the leaders may cross: a node named whole,
+ * or a part of one, "owl.inside", whose keyed element it is drawn under.
+ */
+export function isOpen(
+  open: readonly string[],
+  node: string,
+  key: string,
+): boolean {
+  return open.some((name) => {
+    const named = splitPart(name);
+    return (
+      named.node === node &&
+      (named.part === undefined || key.split("/").includes(named.part))
+    );
+  });
+}
+
+/**
+ * How near a line must keep to a shape's outline to line it: a wall's
+ * own lining, or a crack running along a shell.
+ */
+const LINING = 0.15;
+
+/**
+ * The widest line that lines an outline: a membrane or a crack is thin,
+ * where a gut or a vein drawn as a heavy stroke is a part of its own,
+ * even curled along the edge of what holds it.
+ */
+const LINING_WIDTH = 0.12;
+
+/**
+ * Whether an open line runs along a shape's outline for nearly all its
+ * length, as a membrane lining a shell does: a thin line within
+ * LINING, and its own width, of the outline at four in five of its
+ * points.
+ */
+function liningOf(line: InkMark, shape: InkMark): boolean {
+  if (line.width > LINING_WIDTH) {
+    return false;
+  }
+  let near = 0;
+  let total = 0;
+  for (const run of line.lines) {
+    for (let i = 0; i < run.length; i += 2) {
+      total++;
+      if (edgeGap(shape, run[i]!, run[i + 1]!) <= LINING + line.width / 2) {
+        near++;
+      }
+    }
+  }
+  return total > 0 && near >= 0.8 * total;
+}
+
+/** How far a point lies from a shape's outline. */
+function edgeGap(shape: InkMark, x: number, y: number): number {
+  let best = Infinity;
+  for (const ring of shape.lines) {
+    for (let i = 2; i < ring.length; i += 2) {
+      const ax = ring[i - 2]!;
+      const ay = ring[i - 1]!;
+      const dx = ring[i]! - ax;
+      const dy = ring[i + 1]! - ay;
+      const len = dx * dx + dy * dy;
+      const t =
+        len === 0
+          ? 0
+          : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len));
+      best = Math.min(best, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+    }
+  }
+  return best;
+}
+
+/**
+ * The stretches of a polyline that lie outside a closed shape, as
+ * polylines of their own, sampled finely enough that a stretch ends
+ * within a hair of where the line crosses the outline.
+ */
+function runsOutside(points: readonly Vec[], shape: InkMark): Vec[][] {
+  const runs: Vec[][] = [];
+  let run: Vec[] = [];
+  const end = () => {
+    if (run.length > 1) {
+      runs.push(run);
+    }
+    run = [];
+  };
+  for (let k = 1; k < points.length; k++) {
+    const a = points[k - 1]!;
+    const b = points[k]!;
+    const n = Math.max(
+      1,
+      Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02),
+    );
+    for (let j = k === 1 ? 0 : 1; j <= n; j++) {
+      const p: Vec = [
+        a[0] + ((b[0] - a[0]) * j) / n,
+        a[1] + ((b[1] - a[1]) * j) / n,
+      ];
+      if (inside(shape, p[0], p[1])) {
+        end();
+      } else {
+        run.push(p);
+      }
+    }
+  }
+  end();
+  return runs;
+}
+
+/** What a Callouts node's leaders may cross: its "open" prop, as given. */
+function openOf(scene: Scene, id: string): string[] {
+  const open = scene.nodes.find((n) => n.id === id)?.props?.open;
+  return Array.isArray(open)
+    ? open.filter((o): o is string => typeof o === "string")
+    : [];
 }
 
 /** Names for a message: "a", "a" and "b", or "a", "b" and "c". */
@@ -799,6 +1022,7 @@ function asInk(m: Mark, box: Box): InkMark {
     filled,
     width: m.stroke !== null && m.stroke[3] > 0 ? m.width : 0,
     text: m.glyph !== undefined,
+    ...(m.opening === undefined ? {} : { opening: true }),
   };
 }
 
@@ -806,8 +1030,11 @@ function asInk(m: Mark, box: Box): InkMark {
  * A mark's part, for a message: the node, or for a node that draws
  * several keyed elements, the one the mark belongs to, "er.sheet0".
  */
-function partName(m: Mark, keys: ReadonlyMap<string, Set<string>>): string {
-  const [first] = elementKeys(m);
+function partName(
+  m: Mark,
+  first: string | undefined,
+  keys: ReadonlyMap<string, Set<string>>,
+): string {
   return first === undefined || (keys.get(m.node)?.size ?? 0) < 2
     ? m.node
     : `${m.node}.${first}`;

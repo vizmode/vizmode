@@ -118,6 +118,7 @@ import {
   derivedRefusal,
   isClock,
   isDerived,
+  paramValue,
   placeTargets,
   placesOf,
   splitPart,
@@ -1683,6 +1684,7 @@ function inkBy(
       filled,
       width: m.stroke !== null && m.stroke[3] > 0 ? m.width : 0,
       text: m.glyph !== undefined,
+      ...(m.opening === undefined ? {} : { opening: true }),
     });
     box = union(box, b);
   }
@@ -2857,6 +2859,102 @@ function resolveAlong(
     point,
     angle: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
   };
+}
+
+/**
+ * Where a param that moves a rider along a path must stand for the rider
+ * to stop nearest a named point: the pellet stopping in the glandular
+ * stomach, "to": "@owl.prov", without working out 0.75 by hand. Read
+ * from `frame`, the scene as it stands when the animation starts, with
+ * the nodes that ride by `param`, which must share one path. The value
+ * keeps the rider where it is on a closed path's lap. A string is why
+ * there is no such value, for the author.
+ */
+export function nearestAlong(
+  scene: Scene,
+  frame: Frame,
+  param: string,
+  name: string,
+): { value: number; distance: number } | string {
+  const target = `"to": "@${name}"`;
+  const riders = scene.nodes.flatMap((n) =>
+    placesOf(n).flatMap((p) =>
+      "along" in p && p.param === param ? [{ id: n.id, along: p.along }] : [],
+    ),
+  );
+  if (riders.length === 0) {
+    return `${target} stops "${param}" where the node riding a path by it comes nearest "${name}", but no node rides one by "${param}"; give "to" a number, or place a node {"along": "track.groove", "param": "${param}"}`;
+  }
+  const ways = [...new Set(riders.map((r) => JSON.stringify(r.along)))];
+  if (ways.length > 1) {
+    return `${target}: ${riders.map((r) => `"${r.id}"`).join(" and ")} ride different paths by "${param}", so no one value stops them all nearest "${name}"; give "to" a number`;
+  }
+  const nodeMarks = new Map<string, Mark[]>();
+  for (const m of frame.marks) {
+    const list = nodeMarks.get(m.node);
+    if (list === undefined) {
+      nodeMarks.set(m.node, [m]);
+    } else {
+      list.push(m);
+    }
+  }
+  const at = pointOf(name, frame.nodes, nodeMarks);
+  if (at === undefined) {
+    return `${target} names no point of the drawing; name an anchor, a part or a keyed element, such as "owl.prov"`;
+  }
+  const along = riders[0]!.along;
+  const names = typeof along === "string" ? [along] : along;
+  let path: Path;
+  if (names.length === 1) {
+    const found = drawnPath(names[0]!, frame.nodes, nodeMarks);
+    if (typeof found === "string") {
+      return found;
+    }
+    path = found;
+  } else {
+    const points: Vec[] = [];
+    for (const n of names) {
+      const p = pointOf(n, frame.nodes, nodeMarks);
+      if (p === undefined) {
+        return `${target}: the path "${param}" moves along lists "${n}", which is no point of the drawing`;
+      }
+      points.push(p);
+    }
+    path = polylinePath(points);
+  }
+  // The fraction of the way along the path nearest the point: a fine
+  // sweep, then a closer look about the best of it.
+  const gap = (f: number): number => {
+    const p = pointAt(path, f);
+    return p === null ? Infinity : Math.hypot(p[0] - at[0], p[1] - at[1]);
+  };
+  const n = 400;
+  let best = 0;
+  for (let k = 1; k <= n; k++) {
+    if (gap(k / n) < gap(best)) {
+      best = k / n;
+    }
+  }
+  let lo = Math.max(0, best - 1 / n);
+  let hi = Math.min(1, best + 1 / n);
+  for (let k = 0; k < 40; k++) {
+    const a = lo + (hi - lo) / 3;
+    const b = hi - (hi - lo) / 3;
+    if (gap(a) <= gap(b)) {
+      hi = b;
+    } else {
+      lo = a;
+    }
+  }
+  const f = (lo + hi) / 2;
+  if (!Number.isFinite(gap(f))) {
+    return `${target}: the path "${param}" moves along has no length to stop on`;
+  }
+  // On a closed path the param counts laps; stop on the lap it is on.
+  const closed = path.every((sub) => sub.closed);
+  const now = paramValue(scene.params[param]);
+  const lap = closed && typeof now === "number" ? Math.floor(now) : 0;
+  return { value: Math.round((lap + f) * 1e4) / 1e4, distance: gap(f) };
 }
 
 /**
