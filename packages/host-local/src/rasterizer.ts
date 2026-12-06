@@ -16,7 +16,7 @@ import type { Rasterizer } from "@vizmode/core";
 const CHILD = fileURLToPath(new URL("./rasterizer-child.ts", import.meta.url));
 
 interface Pending {
-  resolve(png: Uint8Array): void;
+  resolve(bytes: Uint8Array): void;
   reject(err: Error): void;
 }
 
@@ -26,6 +26,29 @@ export class ResvgRasterizer implements Rasterizer {
   #next = 0;
 
   png(svg: string): Promise<Uint8Array> {
+    return this.#draw(svg, false);
+  }
+
+  /**
+   * The picture as raw pixels, four bytes (RGBA) a pixel, row by row:
+   * what a video encoder takes.
+   */
+  pixels(svg: string): Promise<Uint8Array> {
+    return this.#draw(svg, true);
+  }
+
+  /** How many pictures are being drawn now. */
+  get busy(): number {
+    return this.#pending.size;
+  }
+
+  /** Ends the child process; a later picture starts another. */
+  close(): void {
+    this.#child?.kill();
+    this.#child = null;
+  }
+
+  #draw(svg: string, raw: boolean): Promise<Uint8Array> {
     const child = this.#spawn();
     const id = this.#next++;
     return new Promise((resolve, reject) => {
@@ -33,7 +56,7 @@ export class ResvgRasterizer implements Rasterizer {
       // Only work in hand keeps the process alive, so a CLI still exits:
       // the child and its message channel each hold it open.
       hold(child, true);
-      child.send({ id, svg });
+      child.send({ id, svg, raw });
     });
   }
 
@@ -51,7 +74,12 @@ export class ResvgRasterizer implements Rasterizer {
     });
     child.on(
       "message",
-      (m: { id: number; png?: Uint8Array; error?: string }) => {
+      (m: {
+        id: number;
+        png?: Uint8Array;
+        pixels?: Uint8Array;
+        error?: string;
+      }) => {
         const p = this.#pending.get(m.id);
         this.#pending.delete(m.id);
         if (this.#pending.size === 0) {
@@ -60,7 +88,10 @@ export class ResvgRasterizer implements Rasterizer {
         if (p === undefined) {
           return;
         }
-        if (m.png !== undefined) {
+        if (m.pixels !== undefined) {
+          // Already this process's own copy, and large: used as it came.
+          p.resolve(m.pixels);
+        } else if (m.png !== undefined) {
           p.resolve(new Uint8Array(m.png));
         } else {
           p.reject(
@@ -72,7 +103,10 @@ export class ResvgRasterizer implements Rasterizer {
       },
     );
     child.on("exit", (code, signal) => {
-      this.#child = null;
+      // A child closed on purpose may exit after its successor started.
+      if (this.#child === child) {
+        this.#child = null;
+      }
       const why =
         /panicked at ([^\n]*)/.exec(stderr)?.[0] ?? `exit ${signal ?? code}`;
       const err = new Error(
@@ -106,5 +140,32 @@ function hold(child: ChildProcess, on: boolean): void {
     child.unref();
     channel?.unref();
     stderr?.unref?.();
+  }
+}
+
+/**
+ * Several rasterizer processes drawing at once, for a video's many
+ * frames. Each picture goes to the least busy, and a panic still costs
+ * only the pictures in that one process.
+ */
+export class RasterizerPool {
+  readonly #workers: ResvgRasterizer[];
+
+  constructor(size: number) {
+    this.#workers = Array.from(
+      { length: Math.max(1, size) },
+      () => new ResvgRasterizer(),
+    );
+  }
+
+  pixels(svg: string): Promise<Uint8Array> {
+    const idlest = this.#workers.reduce((a, b) => (b.busy < a.busy ? b : a));
+    return idlest.pixels(svg);
+  }
+
+  close(): void {
+    for (const w of this.#workers) {
+      w.close();
+    }
   }
 }

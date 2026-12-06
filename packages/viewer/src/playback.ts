@@ -25,7 +25,7 @@ import type { Source } from "./source.ts";
 import { libraryFor } from "./library.ts";
 import type { Renderer } from "./renderer.ts";
 import type { Timeline } from "./timeline.ts";
-import { locate, storyTime, timeline } from "./timeline.ts";
+import { locate, storyTime, storyTimeline } from "./timeline.ts";
 
 /** How long to wait for narration before playing on estimated timing. */
 const NARRATION_WAIT = 4000;
@@ -499,15 +499,7 @@ export class Playback {
    * sequence.
    */
   timeline(): Timeline {
-    this.#timeline ??= timeline(
-      this.entries.map((_, i) => ({
-        duration: this.player.duration(i, "sequence"),
-        cut: this.player.opens(i)
-          ? this.player.duration(i, "sequence") -
-            this.player.duration(i, "alone")
-          : 0,
-      })),
-    );
+    this.#timeline ??= storyTimeline(this.player);
     return this.#timeline;
   }
 

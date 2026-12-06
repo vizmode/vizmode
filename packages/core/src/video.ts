@@ -1,0 +1,464 @@
+/**
+ * A video of the whole story, as the viewer plays it straight through:
+ * every turn in sequence, scene cuts and all, each frame drawn by the
+ * same player, with the narration placed where the viewer plays each
+ * line and captions timed line by line.
+ *
+ * This is the part any host can use. It decides what each frame shows,
+ * where each line of narration sounds and when each caption shows, and
+ * draws frames as SVG. Rasterizing, mixing and encoding are the host's:
+ * ffmpeg locally.
+ */
+
+import type { PlayFrame, Player, Shaper } from "@vizmode/scene";
+import {
+  FRAME_HEIGHT,
+  FRAME_WIDTH,
+  frameToSvg,
+  paths,
+  wordsOf,
+} from "@vizmode/scene";
+import type { BeatEntry, Session } from "./session.ts";
+import { drawn } from "./session.ts";
+import type { Timeline } from "./timeline.ts";
+import { locate, storyTimeline } from "./timeline.ts";
+
+/**
+ * Captions as a track a player can turn on and off, drawn into the
+ * picture as the viewer draws them, or left out.
+ */
+export type CaptionMode = "soft" | "burn" | "off";
+
+export interface VideoOptions {
+  /** In pixels; the height follows the 16:9 frame. */
+  readonly width?: number;
+  readonly fps?: number;
+  readonly captions?: CaptionMode;
+}
+
+export const VIDEO_DEFAULTS = {
+  width: 1920,
+  fps: 30,
+  captions: "soft",
+} as const satisfies Required<VideoOptions>;
+
+/** How far an export has got, for a progress bar or line. */
+export interface VideoProgress {
+  readonly done: number;
+  readonly total: number;
+  readonly message: string;
+}
+
+/** What a host is asked for when it makes a video of a story. */
+export interface VideoRequest extends VideoOptions {
+  /** Called as the export goes; `done` only grows. */
+  readonly progress?: (p: VideoProgress) => void;
+  /** Stops the export, leaving nothing behind. */
+  readonly signal?: AbortSignal;
+}
+
+/** A finished video file, and what is in it. */
+export interface VideoFile {
+  readonly path: string;
+  readonly bytes: number;
+  readonly frames: number;
+  /** In seconds. */
+  readonly duration: number;
+  readonly width: number;
+  readonly height: number;
+  readonly fps: number;
+  readonly captions: CaptionMode;
+  /** Lines with narration in the video, of all the story's lines. */
+  readonly voiced: number;
+  readonly lines: number;
+}
+
+/** A line of narration, and where in the story it starts sounding. */
+export interface Narration {
+  readonly beat: string;
+  readonly line: string;
+  /** The asset key of the line's audio. */
+  readonly audio: string;
+  /** Seconds from the start of the story. */
+  readonly at: number;
+}
+
+/** A caption: a line's words, on screen while the line is spoken. */
+export interface CaptionCue {
+  readonly beat: string;
+  readonly line: string;
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+export interface VideoPlan {
+  readonly timeline: Timeline;
+  readonly fps: number;
+  /** How many frames the video has. */
+  readonly frames: number;
+  /** Its length in seconds: the frames at the frame rate. */
+  readonly duration: number;
+  readonly narration: readonly Narration[];
+  /** Lines with no audio: silent in the video, captioned all the same. */
+  readonly unvoiced: readonly {
+    readonly beat: string;
+    readonly line: string;
+  }[];
+  readonly cues: readonly CaptionCue[];
+}
+
+/**
+ * Plans a video of a player's chapters, which are `beats`, in order.
+ *
+ * Frame k shows the story at k / fps seconds, except the last, which
+ * shows the story's end, where the viewer comes to rest. So the video
+ * ends on the settled picture rather than a frame short of it.
+ */
+export function planVideo(
+  player: Player,
+  beats: readonly BeatEntry[],
+  fps: number,
+): VideoPlan {
+  const tl = storyTimeline(player);
+  const frames = Math.max(1, Math.ceil(tl.total * fps - 1e-9));
+  const narration: Narration[] = [];
+  const unvoiced: { beat: string; line: string }[] = [];
+  const cues: CaptionCue[] = [];
+  tl.spans.forEach((span, i) => {
+    const entry = beats[i]!;
+    // A turn's own clock starts after its scene cut, as the viewer
+    // schedules its lines.
+    const zero = span.start + span.cut;
+    for (const line of player.schedule(i).lines) {
+      const audio = entry.lines.find((l) => l.id === line.id)?.audio;
+      if (audio === undefined) {
+        unvoiced.push({ beat: entry.id, line: line.id });
+      } else {
+        narration.push({
+          beat: entry.id,
+          line: line.id,
+          audio,
+          at: zero + line.start,
+        });
+      }
+      cues.push({
+        beat: entry.id,
+        line: line.id,
+        text: line.text,
+        start: zero + line.start,
+        end: Math.min(zero + line.end, span.end),
+      });
+    }
+  });
+  return {
+    timeline: tl,
+    fps,
+    frames,
+    duration: frames / fps,
+    narration,
+    unvoiced,
+    cues,
+  };
+}
+
+/**
+ * The chapter frame `k` shows, and the time into it, counting its scene
+ * cut, as the player's `frame(index, t, "sequence")` takes them.
+ */
+export function frameMoment(
+  plan: Pick<VideoPlan, "timeline" | "fps" | "frames">,
+  k: number,
+): { index: number; t: number } {
+  const at = k >= plan.frames - 1 ? plan.timeline.total : k / plan.fps;
+  const { index, offset } = locate(plan.timeline, at);
+  return { index, t: offset };
+}
+
+/** Checks options as a model or a person wrote them, filling defaults. */
+export function videoOptions(given: VideoOptions = {}): Required<VideoOptions> {
+  const width = given.width ?? VIDEO_DEFAULTS.width;
+  const fps = given.fps ?? VIDEO_DEFAULTS.fps;
+  const captions = given.captions ?? VIDEO_DEFAULTS.captions;
+  if (
+    !Number.isInteger(width) ||
+    width < 320 ||
+    width > 3840 ||
+    width % 2 !== 0 ||
+    videoHeight(width) % 2 !== 0
+  ) {
+    throw new Error(
+      `width: ${String(width)} won't do; a video's width is an even number of pixels from 320 to 3840 whose 16:9 height is even too, such as 1280, 1920 or 3840`,
+    );
+  }
+  if (!Number.isInteger(fps) || fps < 1 || fps > 60) {
+    throw new Error(
+      `fps: ${String(fps)} won't do; give a whole number of frames a second from 1 to 60, such as 24, 30 or 60`,
+    );
+  }
+  if (!(["soft", "burn", "off"] as const).includes(captions)) {
+    throw new Error(
+      `captions: "${String(captions)}" won't do; give "soft" (a track the player can turn on), "burn" (drawn into the picture) or "off"`,
+    );
+  }
+  return { width, fps, captions };
+}
+
+/** A video's height for its width: the 16:9 frame, as frameToSvg draws it. */
+export function videoHeight(width: number): number {
+  return Math.round((width * FRAME_HEIGHT) / FRAME_WIDTH);
+}
+
+/** A story ready to be drawn frame by frame. */
+export interface StoryVideo {
+  readonly plan: VideoPlan;
+  readonly width: number;
+  readonly height: number;
+  readonly fps: number;
+  readonly captions: CaptionMode;
+  readonly title?: string;
+  readonly description?: string;
+  /** Frame `k` as an SVG document of the video's size. */
+  frame(k: number): Promise<string>;
+  /** Where frame `k` is, in words, for an error about it. */
+  describe(k: number): string;
+}
+
+/**
+ * Prepares a video of a session's whole story. The narration not yet
+ * spoken is spoken first, so the video has every voice it can, and the
+ * schedule is resolved against it.
+ */
+export async function storyVideo(
+  session: Session,
+  options: VideoOptions = {},
+): Promise<StoryVideo> {
+  const o = videoOptions(options);
+  const beats = session.record.beats;
+  if (beats.length === 0) {
+    throw new Error(
+      "nothing has been committed yet, so there is no story to make a video of",
+    );
+  }
+  await session.narrate();
+  const player = session.player();
+  const plan = planVideo(player, beats, o.fps);
+  const painter =
+    o.captions === "burn"
+      ? new CaptionPainter(session.host.shaper, o.width)
+      : null;
+  const record = session.record;
+  return {
+    plan,
+    width: o.width,
+    height: videoHeight(o.width),
+    fps: o.fps,
+    captions: o.captions,
+    ...(record.title === undefined ? {} : { title: record.title }),
+    ...(record.description === undefined
+      ? {}
+      : { description: record.description }),
+    async frame(k) {
+      const { index, t } = frameMoment(plan, k);
+      // As the viewer plays the story through from its start: every
+      // chapter in sequence, its clocks running from the story's start,
+      // and nobody touching a control.
+      const frame = await drawn(() => player.frame(index, t, "sequence"));
+      const svg = frameToSvg(frame, { width: o.width });
+      const caption = painter?.draw(frame.caption) ?? "";
+      return caption === "" ? svg : svg.replace(/<\/svg>$/, `${caption}</svg>`);
+    },
+    describe(k) {
+      const { index, t } = frameMoment(plan, k);
+      const at = k / plan.fps;
+      return `frame ${k} at ${clock(at)}, ${beats[index]!.id} at ${t.toFixed(2)} s`;
+    },
+  };
+}
+
+/** Captions as SubRip, the text track ffmpeg turns into an MP4's. */
+export function srt(cues: readonly CaptionCue[]): string {
+  return cues
+    .filter((c) => c.end > c.start)
+    .map(
+      (c, i) =>
+        `${i + 1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.text.replace(/\s+/g, " ").trim()}\n`,
+    )
+    .join("\n");
+}
+
+function srtTime(seconds: number): string {
+  const ms = Math.max(0, Math.round(seconds * 1000));
+  const pad = (n: number, w = 2) => String(n).padStart(w, "0");
+  return `${pad(Math.floor(ms / 3_600_000))}:${pad(Math.floor(ms / 60_000) % 60)}:${pad(Math.floor(ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
+}
+
+/** `1:05` for 65 seconds. */
+function clock(seconds: number): string {
+  const s = Math.floor(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/**
+ * The viewer's caption in pixels at 1280 wide, a usual window, from its
+ * stylesheet (`.caption`); a video scales it with its width.
+ */
+const CAPTION = {
+  reference: 1280,
+  size: 17,
+  leading: 1.4,
+  maxWidth: 860,
+  padX: 12,
+  padY: 4,
+  radius: 7,
+  /** From the bottom, as a fraction of the picture's height. */
+  bottom: 0.045,
+  scrim: "#0e0e0e",
+  scrimOpacity: 0.72,
+  ink: "#ececec",
+  /** The words not yet said. */
+  dimOpacity: 0.62,
+} as const;
+
+/** A caption's text as wrapped, centered lines of positioned words. */
+interface CaptionLayout {
+  readonly box: { x: number; y: number; width: number; height: number };
+  /** Each whitespace-separated piece: where it starts in the text, and its outline. */
+  readonly pieces: readonly { start: number; d: string }[];
+  /** Where each word of the line starts in the text, as anchors count words. */
+  readonly words: readonly number[];
+}
+
+/**
+ * Draws the caption into the picture as the viewer does: a dark,
+ * rounded band near the bottom, the line's words lit as they are said.
+ * Text is shaped into outlines like every other piece of text, so the
+ * rasterizer needs no fonts.
+ */
+export class CaptionPainter {
+  readonly #shaper: Shaper;
+  readonly #width: number;
+  readonly #layouts = new Map<string, CaptionLayout>();
+
+  constructor(shaper: Shaper, width: number) {
+    this.#shaper = shaper;
+    this.#width = width;
+  }
+
+  /** The caption as SVG elements to add to a frame, or "" for none. */
+  draw(caption: PlayFrame["caption"]): string {
+    if (caption === null || caption.text.trim() === "") {
+      return "";
+    }
+    let layout = this.#layouts.get(caption.text);
+    if (layout === undefined) {
+      layout = this.#layout(caption.text);
+      this.#layouts.set(caption.text, layout);
+    }
+    // A piece is lit once its first word has begun, so a dash or a
+    // piece of two words ("input/output") lights as speech reaches it.
+    const now = layout.words[caption.word] ?? 0;
+    const lit: string[] = [];
+    const dim: string[] = [];
+    for (const piece of layout.pieces) {
+      (piece.start <= now ? lit : dim).push(piece.d);
+    }
+    const s = this.#width / CAPTION.reference;
+    const { box } = layout;
+    const parts = [
+      `<rect x="${r(box.x)}" y="${r(box.y)}" width="${r(box.width)}" height="${r(box.height)}" rx="${r(CAPTION.radius * s)}" fill="${CAPTION.scrim}" fill-opacity="${CAPTION.scrimOpacity}"/>`,
+    ];
+    if (lit.length > 0) {
+      parts.push(`<path d="${lit.join("")}" fill="${CAPTION.ink}"/>`);
+    }
+    if (dim.length > 0) {
+      parts.push(
+        `<path d="${dim.join("")}" fill="${CAPTION.ink}" fill-opacity="${CAPTION.dimOpacity}"/>`,
+      );
+    }
+    return parts.join("");
+  }
+
+  #layout(text: string): CaptionLayout {
+    const s = this.#width / CAPTION.reference;
+    const height = videoHeight(this.#width);
+    const size = CAPTION.size * s;
+    const shape = (t: string) =>
+      this.#shaper.text(t, {
+        size,
+        font: "sans",
+        weight: "regular",
+        italic: false,
+        leading: 1,
+        align: "left",
+      });
+    const space = shape("a a").box.x1 - 2 * shape("a").box.x1;
+    const pieces = [...text.matchAll(/\S+/g)].map((m) => {
+      const shaped = shape(m[0]);
+      return { start: m.index, shaped, width: shaped.box.x1 - shaped.box.x0 };
+    });
+    // Wrapped greedily within the band's width, less its padding, as a
+    // browser wraps the caption.
+    const maxText =
+      Math.min(CAPTION.maxWidth * s, 0.88 * this.#width) - 2 * CAPTION.padX * s;
+    const lines: { pieces: typeof pieces; width: number }[] = [];
+    for (const piece of pieces) {
+      const line = lines.at(-1);
+      if (line !== undefined && line.width + space + piece.width <= maxText) {
+        line.pieces.push(piece);
+        line.width += space + piece.width;
+      } else {
+        lines.push({ pieces: [piece], width: piece.width });
+      }
+    }
+    const lineHeight = size * CAPTION.leading;
+    const widest = Math.max(...lines.map((l) => l.width));
+    const box = {
+      width: widest + 2 * CAPTION.padX * s,
+      height: lines.length * lineHeight + 2 * CAPTION.padY * s,
+      x: 0,
+      y: 0,
+    };
+    box.x = (this.#width - box.width) / 2;
+    box.y = height * (1 - CAPTION.bottom) - box.height;
+    // The baseline sits as in a CSS line box: the leading split evenly
+    // above and below the face's ascent and descent.
+    const metrics = shape("H").box;
+    const halfLeading = (lineHeight - (metrics.y1 - metrics.y0)) / 2;
+    const out: { start: number; d: string }[] = [];
+    lines.forEach((line, row) => {
+      const baseline =
+        box.y + CAPTION.padY * s + row * lineHeight + halfLeading + metrics.y1;
+      let x = (this.#width - line.width) / 2;
+      for (const piece of line.pieces) {
+        // Shaped glyphs are y-up from the baseline; the picture is y-down.
+        const d = piece.shaped.glyphs
+          .map((g) =>
+            paths.toSvgPath(
+              paths.transformPath(g.path, [
+                1,
+                0,
+                0,
+                -1,
+                x - piece.shaped.box.x0,
+                baseline,
+              ]),
+              2,
+            ),
+          )
+          .join("");
+        out.push({ start: piece.start, d });
+        x += piece.width + space;
+      }
+    });
+    return {
+      box,
+      pieces: out,
+      words: wordsOf(text).map((w) => w.start),
+    };
+  }
+}
+
+function r(v: number): number {
+  return Math.round(v * 100) / 100;
+}

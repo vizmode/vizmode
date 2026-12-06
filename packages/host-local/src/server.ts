@@ -7,13 +7,27 @@
  * live updates.
  */
 
+import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
-import type { ViewerChannel, ViewerEvent, ViewerMessage } from "@vizmode/core";
-import { Session, playedBeats } from "@vizmode/core";
+import type {
+  CaptionMode,
+  VideoOptions,
+  ViewerChannel,
+  ViewerEvent,
+  ViewerMessage,
+} from "@vizmode/core";
+import {
+  Session,
+  beatsStamp,
+  playedBeats,
+  storyFileName,
+  videoOptions,
+} from "@vizmode/core";
 import type { Shaper } from "@vizmode/scene";
 import { WebSocketServer } from "ws";
 import type { WebSocket } from "ws";
@@ -22,6 +36,7 @@ import { exportPage } from "./export.ts";
 import { FONT_DIR, loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
 import { FileStore } from "./store.ts";
+import { exportVideo } from "./video.ts";
 
 /** Where the built viewer lives. */
 export const VIEWER_DIST = path.join(
@@ -74,6 +89,14 @@ export class LocalServer {
   >();
   readonly #channels = new Map<string, SocketChannel>();
   readonly #options: ServerOptions;
+  /**
+   * Videos made, by session: for the state of its story they show, the
+   * file for each set of options.
+   */
+  readonly #videos = new Map<
+    string,
+    { stamp: string; files: Map<string, Promise<string>> }
+  >();
   /** Made once, the first time a session must be opened from disk. */
   #shaper: Promise<Shaper> | null = null;
   #server: http.Server | null = null;
@@ -256,6 +279,10 @@ export class LocalServer {
       res.end(page.html);
       return;
     }
+    if ((m = /^\/api\/sessions\/([\w-]+)\/export\.mp4$/.exec(p)) !== null) {
+      await this.#video(res, m[1]!, url.searchParams);
+      return;
+    }
     if ((m = /^\/api\/sessions\/([\w-]+)\/assets\/(.+)$/.exec(p)) !== null) {
       const store =
         this.#live.get(m[1]!)?.session.host.store ??
@@ -275,6 +302,101 @@ export class LocalServer {
     }
     res.writeHead(404, { "content-type": "text/plain" });
     res.end("not found");
+  }
+
+  /**
+   * A video of a session's story, as a download. ffmpeg writes the
+   * index at the end and faststart then moves it to the front, so the
+   * file can't be sent while it is encoded: it is made whole, then sent.
+   * Made once for each state of the story and each set of options, and
+   * kept while the server runs, so the same download again is at once;
+   * the same request while one is being made waits for that one. A
+   * session on disk is drawn with the narration it has, since this
+   * process speaks only for its own.
+   */
+  async #video(
+    res: http.ServerResponse,
+    id: string,
+    query: URLSearchParams,
+  ): Promise<void> {
+    const session = await this.#session(id);
+    if (session === null) {
+      res.writeHead(404, { "content-type": "text/plain" });
+      res.end(`no session ${id}`);
+      return;
+    }
+    let options: Required<VideoOptions>;
+    try {
+      options = videoOptions({
+        ...(query.has("width") ? { width: Number(query.get("width")) } : {}),
+        ...(query.has("fps") ? { fps: Number(query.get("fps")) } : {}),
+        ...(query.has("captions")
+          ? { captions: query.get("captions") as CaptionMode }
+          : {}),
+      });
+    } catch (err) {
+      res.writeHead(400, { "content-type": "text/plain" });
+      res.end(err instanceof Error ? err.message : String(err));
+      return;
+    }
+    if (session.record.beats.length === 0) {
+      res.writeHead(409, { "content-type": "text/plain" });
+      res.end("nothing has been committed yet, so there is no story to export");
+      return;
+    }
+    // Videos of an earlier state of the story show what is no longer
+    // there: they go.
+    const stamp = beatsStamp(session.record.beats);
+    let kept = this.#videos.get(id);
+    if (kept?.stamp !== stamp) {
+      for (const file of kept?.files.values() ?? []) {
+        void file
+          .then((f) => fs.rm(path.dirname(f), { recursive: true }))
+          .catch(() => undefined);
+      }
+      kept = { stamp, files: new Map() };
+      this.#videos.set(id, kept);
+    }
+    const key = `${options.width}-${options.fps}-${options.captions}`;
+    let made = kept.files.get(key);
+    if (made === undefined) {
+      made = this.#export(session, options);
+      kept.files.set(key, made);
+      // A failed export is not kept, so asking again tries again.
+      const files = kept.files;
+      made.catch(() => files.delete(key));
+    }
+    const file = await made;
+    const { size } = await fs.stat(file);
+    res.writeHead(200, {
+      "content-type": "video/mp4",
+      "content-length": String(size),
+      "content-disposition": `attachment; filename="${path.basename(file)}"`,
+      "cache-control": "no-store",
+    });
+    // A download given up partway has no one to tell; the file stays
+    // for the next ask.
+    await pipeline(createReadStream(file), res).catch(() => undefined);
+  }
+
+  /** Makes a video in a folder of its own, which goes if it fails. */
+  async #export(
+    session: Session,
+    options: Required<VideoOptions>,
+  ): Promise<string> {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-export-"));
+    const { title, id } = session.record;
+    const out = path.join(dir, storyFileName(title, id, "mp4"));
+    log(
+      `export ${id}: ${options.width} wide, ${options.fps} fps, captions ${options.captions}`,
+    );
+    try {
+      await exportVideo(session, { ...options, out });
+    } catch (err) {
+      await fs.rm(dir, { recursive: true, force: true });
+      throw err;
+    }
+    return out;
   }
 
   /**

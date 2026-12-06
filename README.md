@@ -82,6 +82,8 @@ Sessions are stored on disk under `~/.vizmode/sessions/`. A session reopens by n
 
 A story exports as one HTML file that plays it whole, with its voice, captions, chapters and interactive controls, and needs no server: open it from disk or put it on any static host. Press Download in the browser window's player bar, ask Claude to export the story, or run `vizmode export html -o story.html -s <session>`.
 
+A story also exports as an MP4 video: every turn in sequence as the viewer plays it, narrated, with captions as a track the player can turn on. Choose Video (MP4) from the same Download menu, ask Claude for a video, or run `vizmode export video -o story.mp4 -s <session>`. `--captions burn` draws the captions into the picture instead, and `--captions off` leaves them out. It is 1920×1080 at 30 fps unless `--width` and `--fps` say otherwise. A video needs [ffmpeg](https://ffmpeg.org/download.html) (`brew install ffmpeg` on macOS).
+
 ## Settings
 
 | Variable | Effect |
