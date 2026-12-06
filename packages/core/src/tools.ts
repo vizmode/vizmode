@@ -49,9 +49,19 @@ const BEAT_INPUT = z
       .array(z.record(z.string(), z.unknown()))
       .describe("The steps, in the order they happen."),
     library: z
-      .record(z.string(), z.string())
+      .record(
+        z.string(),
+        z.union([
+          z.string(),
+          z.object({
+            edits: z.array(z.object({ old: z.string(), new: z.string() })),
+          }),
+        ]),
+      )
       .optional()
-      .describe("New or changed components: name to TypeScript source."),
+      .describe(
+        'New or changed components: name to TypeScript source, or to {"edits": [{"old", "new"}]} to change a committed one in place.',
+      ),
     params: z.record(z.string(), z.unknown()).optional(),
     scene: z
       .record(z.string(), z.unknown())
@@ -76,6 +86,16 @@ const BEAT_INPUT = z
   // Unknown keys go through to the beat's own check, which names them
   // and says what a beat has. Stripped here, they would vanish silently.
   .loose();
+
+/** scene_check's input: a beat, and param values to draw its end at. */
+const CHECK_INPUT = BEAT_INPUT.extend({
+  sweep: z
+    .record(z.string(), z.array(z.union([z.number(), z.boolean()])))
+    .optional()
+    .describe(
+      'Draw the beat\'s end at each of these param values, as one contact sheet: {"st": [3.5, 3.56, 3.8]}. Several params give every combination, up to 24 pictures.',
+    ),
+});
 
 /** A word anchor, in the grammar a step's "at" uses. Never seconds. */
 const WORD = z.string().min(1);
@@ -168,7 +188,7 @@ export function registerTools(
     {
       title: "VizMode: check a beat without committing",
       description: CHECK_PRIMER,
-      inputSchema: BEAT_INPUT,
+      inputSchema: CHECK_INPUT,
       annotations: { readOnlyHint: true },
     },
     async (beat) => {
@@ -192,15 +212,19 @@ export function registerTools(
         beat.replace === undefined
           ? "ok: the beat would commit with no warnings."
           : `ok: the beat would replace ${beat.replace} with no warnings, and the beats after it still work with it.`;
+      const end =
+        r.sweep === undefined
+          ? "Its end:"
+          : `Its end at ${r.sweep.join("; ")}, left to right and top to bottom:`;
       return {
         content: [
           text(
             r.warnings.length === 0
-              ? `${ok} Its end:`
+              ? `${ok} ${end}`
               : [
                   "ok, but fix these before committing:",
                   ...r.warnings.map((w) => `warning: ${w}`),
-                  "Its end:",
+                  end,
                 ].join("\n"),
           ),
           image(r.png),

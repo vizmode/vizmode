@@ -13,8 +13,23 @@ import { Callouts } from "./callouts.ts";
 import { Code } from "./code.ts";
 import { Axes3D, Points, Surface, camera3d } from "./three.ts";
 import { component, niceStep, z } from "./component.ts";
+import {
+  clamp,
+  cycle,
+  lerp,
+  polar,
+  remap,
+  smoothstep,
+  square,
+  triangle,
+  window,
+  wrap,
+} from "./kit.ts";
+import { Blob, Scatter, blob, blobOutline, scatter } from "./organic.ts";
+import { ease } from "./tween.ts";
 import { loopTick } from "./guard.ts";
 import type {
+  ClipShape,
   Element,
   GroupElement,
   MathElement,
@@ -187,8 +202,14 @@ export function math(
   return { kind: "math", tex, ...opts };
 }
 
+/**
+ * Groups elements under shared paint and placement. `clip` shows only
+ * what of the children lies inside a box `[x0, y0, x1, y1]`, a polygon's
+ * points or a closed shape (rect, circle, blob), in the group's own
+ * coordinates.
+ */
 export function group(
-  opts: Opts | readonly Rendered[],
+  opts: (Opts & { clip?: ClipShape }) | readonly Rendered[],
   children?: readonly Rendered[],
 ): GroupElement {
   if (Array.isArray(opts)) {
@@ -196,7 +217,7 @@ export function group(
   }
   return {
     kind: "group",
-    ...(opts as Opts),
+    ...(opts as Opts & { clip?: ClipShape }),
     children: elementsOf(children ?? []),
   };
 }
@@ -1506,6 +1527,8 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Dot", Dot],
   ["Box", Box],
   ["Shape", Shape],
+  ["Blob", Blob],
+  ["Scatter", Scatter],
   ["Plot", Plot],
   ["Code", Code],
   ["Row", Row],
@@ -1542,6 +1565,20 @@ export const VIZMODE_MODULE = Object.freeze({
   fn,
   axes,
   camera3d,
+  clamp,
+  lerp,
+  smoothstep,
+  remap,
+  window,
+  ease,
+  wrap,
+  cycle,
+  triangle,
+  square,
+  polar,
+  blob,
+  blobOutline,
+  scatter,
   palette: PALETTE,
   paths: Object.freeze({ ...P }),
 });

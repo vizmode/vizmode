@@ -26,17 +26,18 @@ import {
   evaluateScene,
   findBeatWord,
   foldBeat,
+  formatIssue,
   frameToSvg,
   suggest,
   wordsOf,
 } from "@vizmode/scene";
 import { checkBeatShape } from "./beat-shape.ts";
 import type { Tile } from "./film.ts";
-import { contactSheet } from "./film.ts";
+import { contactSheet, sheetColumns } from "./film.ts";
 import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host } from "./host.ts";
 import { snapshot } from "./snapshot.ts";
-import { compileLibrary } from "./library.ts";
+import { compileLibrary, resolveEdits } from "./library.ts";
 import { settle, validateStates, warningsAt } from "./validate.ts";
 
 /** One narration line of a committed beat, and its audio once spoken. */
@@ -233,6 +234,8 @@ export type CheckResult =
       readonly ok: true;
       readonly warnings: readonly string[];
       readonly png: Uint8Array;
+      /** For a sweep, each picture's param values, in the sheet's order. */
+      readonly sweep?: readonly string[];
     }
   | {
       readonly ok: false;
@@ -404,6 +407,11 @@ export class Session {
    * Validates a beat without committing it: the same checks as submit,
    * replacing included, plus a picture of where it would end. Nothing
    * is stored or shown.
+   *
+   * With `"sweep": {"st": [3.5, 3.56, 3.8]}` beside the beat, the
+   * picture is a contact sheet of the beat's end at each value, and the
+   * warnings include those found only at some of them, so a mechanism
+   * can be looked at in several positions before it is committed.
    */
   check(
     input: unknown,
@@ -411,7 +419,12 @@ export class Session {
   ): Promise<CheckResult> {
     const run = this.#queue.then(async (): Promise<CheckResult> => {
       try {
-        const v = await this.#plan(input);
+        let sweep: unknown;
+        let body = input;
+        if (typeof input === "object" && input !== null && "sweep" in input) {
+          ({ sweep, ...body } = input as Record<string, unknown>);
+        }
+        const v = await this.#plan(body);
         if (!v.ok) {
           return v;
         }
@@ -419,13 +432,54 @@ export class Session {
         const player = this.player(v.index);
         player.push({ id: "check", beat: v.beat, library: v.library });
         const last = player.length - 1;
-        const frame = await settle(v.folded.end, v.library, this.host.shaper, {
-          params: player.clocks(last, player.schedule(last).duration),
-        });
-        const png = await this.host.rasterizer.png(
-          frameToSvg(frame, { width: options.width ?? 1280 }),
+        const clocks = player.clocks(last, player.schedule(last).duration);
+        const end = (params: Readonly<Record<string, number | boolean>>) =>
+          settle(v.folded.end, v.library, this.host.shaper, {
+            params: { ...clocks, ...params },
+          });
+        const frame = await end({});
+        if (sweep === undefined) {
+          const png = await this.host.rasterizer.png(
+            frameToSvg(frame, { width: options.width ?? 1280 }),
+          );
+          return { ok: true, warnings: v.warnings, png };
+        }
+        const tiles = sweepTiles(sweep, beatParams(v.folded));
+        if ("errors" in tiles) {
+          return { ok: false, errors: tiles.errors, warnings: v.warnings };
+        }
+        // What only some values show, said once with every value that
+        // shows it; what the beat's own end shows is already reported.
+        const had = new Set(frame.issues.map(formatIssue));
+        const found = new Map<string, string[]>();
+        const sheet: Tile[] = [];
+        for (const tile of tiles.tiles) {
+          const f = await end(tile.params);
+          sheet.push({ frame: f, label: tile.label });
+          for (const issue of f.issues) {
+            const line =
+              issue.severity === "error"
+                ? `it fails to draw: ${formatIssue(issue)}`
+                : formatIssue(issue);
+            if (!had.has(formatIssue(issue))) {
+              found.set(line, [...(found.get(line) ?? []), tile.label]);
+            }
+          }
+        }
+        const svg = contactSheet(
+          sheet,
+          { width: 1600, columns: sheetColumns(sheet.length) },
+          this.host.shaper,
         );
-        return { ok: true, warnings: v.warnings, png };
+        return {
+          ok: true,
+          warnings: [
+            ...v.warnings,
+            ...[...found].map(([line, at]) => `at ${at.join("; ")}: ${line}`),
+          ],
+          png: await this.host.rasterizer.png(svg),
+          sweep: tiles.tiles.map((t) => t.label),
+        };
       } catch (err) {
         return { ok: false, errors: [internalError(err)], warnings: [] };
       }
@@ -466,6 +520,17 @@ export class Session {
       replace = target;
       body = rest;
     }
+    // Edits to committed components become whole sources before
+    // anything else looks at the beat; see resolveEdits.
+    let edited: readonly string[] = [];
+    if (typeof body === "object" && body !== null && "library" in body) {
+      const resolved = resolveEdits(body.library, this.#sourcesFor(replace));
+      if ("errors" in resolved) {
+        return rejected(resolved.errors);
+      }
+      body = { ...body, library: resolved.library };
+      edited = resolved.edited;
+    }
     const shape = checkBeatShape(body);
     if ("errors" in shape) {
       return rejected(shape.errors);
@@ -493,7 +558,7 @@ export class Session {
     } else if (beat.library !== undefined && hasComponents(beat.library)) {
       const made = await this.#version(beat.library, base, fresh);
       if ("errors" in made) {
-        return rejected(made.errors);
+        return rejected(made.errors.map((e) => editedLines(e, edited)));
       }
       version = made.version;
     }
@@ -630,6 +695,18 @@ export class Session {
       library: compiled.library,
     });
     return { version };
+  }
+
+  /**
+   * The components a beat's edits apply to: those of the version the
+   * replaced beat rendered with, or of the latest when appending.
+   */
+  #sourcesFor(replace: string | undefined): Readonly<Record<string, string>> {
+    const entry =
+      replace === undefined
+        ? this.record.beats.at(-1)
+        : this.record.beats.find((b) => b.id === replace);
+    return this.record.libraries[(entry?.library ?? 0) - 1]?.sources ?? {};
   }
 
   /** A library version's components, whether stored or only planned. */
@@ -1075,9 +1152,7 @@ export class Session {
       const frame = await drawn(() => player.frame(index, t, mode, params));
       tiles.push({ frame, label: tileLabel(t, frame.caption) });
     }
-    const columns =
-      options.columns ??
-      (times.length <= 4 ? times.length : times.length <= 12 ? 4 : 6);
+    const columns = options.columns ?? sheetColumns(times.length);
     const svg = contactSheet(
       tiles,
       { width: options.width ?? 1600, columns },
@@ -1269,6 +1344,97 @@ function checkParams(
   return out;
 }
 
+/** The most pictures one sweep may ask for, as many as a film's frames. */
+export const SWEEP_LIMIT = 24;
+
+/**
+ * The pictures a sweep asks for: every combination of the values it
+ * gives each param, the last param varying fastest, each labeled with
+ * its values. Each param must be one the beat has, and each value one
+ * the param takes, as for a frame's params. A clock may be swept too:
+ * its value replaces what it reads at the beat's end.
+ */
+function sweepTiles(
+  sweep: unknown,
+  defs: Readonly<Record<string, ParamDef>>,
+):
+  | {
+      tiles: {
+        label: string;
+        params: Readonly<Record<string, number | boolean>>;
+      }[];
+    }
+  | { errors: string[] } {
+  const usage = `sweep: {"param": [value, …]}, such as {"st": [3.5, 3.56, 3.8]}: the beat's end is drawn at each value`;
+  if (
+    typeof sweep !== "object" ||
+    sweep === null ||
+    Array.isArray(sweep) ||
+    Object.keys(sweep).length === 0
+  ) {
+    return { errors: [usage] };
+  }
+  const names = Object.keys(defs);
+  const errors: string[] = [];
+  const axes: { name: string; values: (number | boolean)[] }[] = [];
+  for (const [name, values] of Object.entries(sweep)) {
+    const def = defs[name];
+    if (def === undefined) {
+      errors.push(
+        names.length === 0
+          ? `sweep: the beat has no params, so "${name}" cannot be swept`
+          : `sweep: the beat has no param "${name}"${suggest(name, names)}; its params: ${names.join(", ")}`,
+      );
+      continue;
+    }
+    if (!Array.isArray(values) || values.length === 0) {
+      errors.push(`sweep.${name}: a list of values, such as [1, 1.5, 2]`);
+      continue;
+    }
+    const kind = typeof def.value;
+    const bad = values.filter(
+      (x) =>
+        typeof x !== kind ||
+        (typeof x === "number" &&
+          (!Number.isFinite(x) ||
+            (def.min !== undefined && x < def.min) ||
+            (def.max !== undefined && x > def.max))),
+    );
+    if (bad.length > 0) {
+      errors.push(
+        kind === "boolean"
+          ? `sweep.${name}: "${name}" is a true/false param, so give true and false, not ${bad.map((x) => JSON.stringify(x)).join(", ")}`
+          : `sweep.${name}: ${bad.map((x) => JSON.stringify(x)).join(", ")} ${bad.length === 1 ? "is" : "are"} not ${def.min !== undefined || def.max !== undefined ? `numbers from ${def.min ?? "-∞"} to ${def.max ?? "∞"}, the range` : "numbers, the kind"} of "${name}"`,
+      );
+      continue;
+    }
+    axes.push({ name, values: values as (number | boolean)[] });
+  }
+  if (errors.length > 0) {
+    return { errors };
+  }
+  const count = axes.reduce((n, a) => n * a.values.length, 1);
+  if (count > SWEEP_LIMIT) {
+    return {
+      errors: [
+        `sweep: ${axes.map((a) => a.values.length).join(" × ")} = ${count} pictures; ask for at most ${SWEEP_LIMIT}`,
+      ],
+    };
+  }
+  let tiles: { label: string; params: Record<string, number | boolean> }[] = [
+    { label: "", params: {} },
+  ];
+  for (const a of axes) {
+    tiles = tiles.flatMap((t) =>
+      a.values.map((x) => ({
+        label: `${t.label}${t.label === "" ? "" : ", "}${a.name} = ${String(x)}`,
+        params: { ...t.params, [a.name]: x },
+      })),
+    );
+  }
+  return { tiles };
+}
+
 /**
  * Draws until the fonts and math a frame needs have loaded, so a
  * picture never lacks a glyph that was still on its way.
@@ -1339,6 +1505,18 @@ interface Rejected {
   readonly ok: false;
   readonly errors: string[];
   readonly warnings: string[];
+}
+
+/**
+ * Notes on a compile error in an edited component that its line
+ * numbers count in the source as edited, which the author never saw
+ * whole.
+ */
+function editedLines(error: string, edited: readonly string[]): string {
+  const name = edited.find((n) => error.startsWith(`library ${n}: line `));
+  return name === undefined
+    ? error
+    : `${error} (lines count in ${name}'s source after your edits)`;
 }
 
 function rejected(errors: string[]): Rejected {

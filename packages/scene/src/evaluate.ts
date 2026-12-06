@@ -43,6 +43,7 @@ import type { Placed } from "./layout.ts";
 import { solveLayout } from "./layout.ts";
 import { lint } from "./lint.ts";
 import type {
+  Clip,
   Frame,
   Issue,
   Mark,
@@ -50,6 +51,11 @@ import type {
   ParamHandle,
   View,
 } from "./mark.ts";
+import { markBox, moveMark } from "./mark.ts";
+import type { Painted } from "./organic.ts";
+import { rect as rectPath } from "./path.ts";
+import type { Region } from "./region.ts";
+import { pathRegion, regionOf } from "./region.ts";
 import {
   describeNames,
   elementMarks,
@@ -128,12 +134,77 @@ export function expressionsIn(
   return out;
 }
 
+/**
+ * Evaluates a scene into a frame.
+ *
+ * A component may read `ctx.zoom`, how magnified its node is on screen,
+ * to draw finer detail when close. The magnification depends on the
+ * layout, since a camera that focuses on nodes zooms to fit their
+ * boxes and a node scaled to a width takes its scale from its box, and
+ * the layout depends on what the components drew. So the frame is laid
+ * out once with a provisional zoom, the camera's own or 1, and if any
+ * component read it, drawn again with each such node's magnification
+ * as that first layout measured it.
+ *
+ * It is one pass more, not a search for a fixed point. Detail that
+ * switches on at a threshold can change a box enough to move the
+ * camera back across that threshold, and iterating would then flip
+ * between the two pictures or stop wherever an iteration limit fell.
+ * One measured pass always ends, and its result depends only on the
+ * scene. It is exact when the component's box does not change with its
+ * detail, which fixed `bounds` guarantee; otherwise the camera frames
+ * the second pass's boxes, a little off from the zoom the component was
+ * told. Scenes that never read the zoom evaluate once, as before.
+ */
 export function evaluateScene(
   scene: Scene,
   library: Library,
   shaper: Shaper,
   options: EvaluateOptions = {},
 ): Frame {
+  const first = evaluatePass(scene, library, shaper, options, undefined);
+  if (first.zoomed.size === 0) {
+    return first.frame;
+  }
+  const zooms = new Map<string, number>();
+  for (const id of first.zoomed) {
+    const info = first.frame.nodes.get(id);
+    if (info !== undefined) {
+      zooms.set(
+        id,
+        info.fixed ? info.scale : first.frame.view.zoom * info.scale,
+      );
+    }
+  }
+  const second = evaluatePass(scene, library, shaper, options, zooms);
+  return {
+    ...second.frame,
+    paramsRead: new Set([
+      ...first.frame.paramsRead,
+      ...second.frame.paramsRead,
+    ]),
+  };
+}
+
+/**
+ * One evaluation, with `zooms` giving the magnification each node's
+ * components see, or the provisional one for a node it leaves out.
+ * Returns the frame and the nodes whose components read the zoom.
+ */
+function evaluatePass(
+  scene: Scene,
+  library: Library,
+  shaper: Shaper,
+  options: EvaluateOptions,
+  zooms: ReadonlyMap<string, number> | undefined,
+): { frame: Frame; zoomed: ReadonlySet<string> } {
+  const zoomed = new Set<string>();
+  const provisional =
+    typeof scene.camera.zoom === "number" &&
+    scene.camera.zoom > 0 &&
+    Number.isFinite(scene.camera.zoom)
+      ? scene.camera.zoom
+      : 1;
   const issues: Issue[] = [];
   const pending: Promise<unknown>[] = [];
   const params: Record<string, Value> = {};
@@ -402,6 +473,13 @@ export function evaluateScene(
   const unblended = new Set<string>();
   const placed = new Map<string, Placed>();
   const nodeMarks = new Map<string, Mark[]>();
+  const painted = new Map<string, Painted | undefined>();
+  const shapeOf = (name: string): Painted | undefined => {
+    if (!painted.has(name)) {
+      painted.set(name, paintedBy(name, infos, nodeMarks));
+    }
+    return painted.get(name);
+  };
 
   for (const ids of layers) {
     const items: { id: string; box: Box; origin: Vec }[] = [];
@@ -493,6 +571,11 @@ export function evaluateScene(
         const nodeEnv = {
           ...env,
           fixed: node.fixed === true,
+          zoom: () => {
+            zoomed.add(id);
+            return zooms?.get(id) ?? (node.fixed === true ? 1 : provisional);
+          },
+          shapeOf,
           warn: (message: string, prop?: string) => {
             const subject = `prop ${prop ?? message}`;
             if (!warned.has(subject)) {
@@ -700,14 +783,14 @@ export function evaluateScene(
         translate(t.tx, t.ty),
         multiply(scaleMatrix(t.s), turns.get(id) ?? IDENTITY),
       );
-      const placedMarks = d.marks.map((mark) => ({
-        ...mark,
-        matrix: multiply(m, mark.matrix),
+      const moved = new Map<Clip, Clip>();
+      const placedMarks = d.marks.map((mark) => {
+        const at = moveMark(mark, m, moved);
         // Text scaled with its node is that much smaller on screen.
-        ...(mark.textSize === undefined
-          ? {}
-          : { textSize: mark.textSize * t.s }),
-      }));
+        return mark.textSize === undefined
+          ? at
+          : { ...at, textSize: mark.textSize * t.s };
+      });
       let info = place(node, d, m, t.s);
       // Keyed elements that other nodes name become parts, boxed as
       // drawn, unless a declared part or an anchor has the name.
@@ -780,9 +863,51 @@ export function evaluateScene(
     paramsRead: read,
     ...(unblended.size > 0 ? { unblended } : {}),
   };
-  return pending.length > 0
-    ? { ...frame, pending: Promise.all(pending) }
-    : frame;
+  return {
+    frame:
+      pending.length > 0 ? { ...frame, pending: Promise.all(pending) } : frame,
+    zoomed,
+  };
+}
+
+/**
+ * The area a placed node paints, or the part of it a name inside it
+ * picks ("cell.nucleus"): the filled and closed shapes of its keyed
+ * element, or a declared part's box. Undefined when the node is not
+ * placed yet, or has no such name.
+ */
+function paintedBy(
+  name: string,
+  infos: ReadonlyMap<string, NodeInfo>,
+  nodeMarks: ReadonlyMap<string, readonly Mark[]>,
+): Painted | undefined {
+  const { node, part } = splitPart(name);
+  const marks = nodeMarks.get(node);
+  const info = infos.get(node);
+  if (marks === undefined || info === undefined) {
+    return undefined;
+  }
+  const chosen = part === undefined ? marks : elementMarks(marks, node, part);
+  const regions: Region[] = [];
+  for (const m of chosen) {
+    const r = regionOf(m, markBox(m));
+    if (r !== null) {
+      regions.push(r);
+    }
+  }
+  const box = part === undefined ? undefined : info.parts[part];
+  if (regions.length === 0 && box !== undefined) {
+    const r = pathRegion(
+      rectPath(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0),
+      IDENTITY,
+    );
+    if (r !== null) {
+      regions.push(r);
+    }
+  }
+  return regions.length === 0 && part !== undefined
+    ? undefined
+    : { kind: "painted", regions };
 }
 
 /**

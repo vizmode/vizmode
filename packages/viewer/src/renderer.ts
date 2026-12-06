@@ -3,7 +3,7 @@
  * node from frame to frame, and only attributes that changed are set.
  */
 
-import type { Mark, View } from "@vizmode/scene";
+import type { Clip, Mark, Matrix, View } from "@vizmode/scene";
 import {
   FRAME_HEIGHT,
   FRAME_WIDTH,
@@ -18,9 +18,17 @@ const SVG = "http://www.w3.org/2000/svg";
 
 export type Theme = "light" | "dark";
 
+/** Renderers on one page, so each names its clips apart from the others'. */
+let renderers = 0;
+
 export class Renderer {
   readonly svg: SVGSVGElement;
   readonly #layer: SVGGElement;
+  readonly #defs: SVGDefsElement;
+  readonly #prefix = `vz${renderers++}c`;
+  /** Clip elements by slot: the clip's key and outer clip, and a count. */
+  readonly #clips = new Map<string, SVGClipPathElement>();
+  #made = 0;
   readonly #nodes = new Map<string, SVGPathElement>();
   readonly #attrs = new WeakMap<SVGPathElement, Map<string, string>>();
   #order: string[] = [];
@@ -58,6 +66,8 @@ export class Renderer {
   constructor(host: HTMLElement) {
     this.svg = document.createElementNS(SVG, "svg");
     this.svg.setAttribute("class", "stage");
+    this.#defs = document.createElementNS(SVG, "defs");
+    this.svg.appendChild(this.#defs);
     this.#layer = document.createElementNS(SVG, "g");
     this.svg.appendChild(this.#layer);
     host.appendChild(this.svg);
@@ -90,8 +100,16 @@ export class Renderer {
     const px = width / FRAME_WIDTH;
     const seen = new Set<string>();
     const order: string[] = [];
+    const clips = new FrameClips();
     for (const mark of marks) {
       if (mark.opacity <= 0.001 || seen.has(mark.key)) {
+        continue;
+      }
+      const clip =
+        mark.clip === undefined
+          ? "none"
+          : this.#clip(mark.clip, mark.fixed ? fixed : scene, clips);
+      if (clip === "") {
         continue;
       }
       seen.add(mark.key);
@@ -130,11 +148,18 @@ export class Renderer {
         "opacity",
         mark.opacity >= 0.999 ? "1" : mark.opacity.toFixed(3),
       );
+      this.#set(el, "clip-path", clip);
     }
     for (const [key, el] of this.#nodes) {
       if (!seen.has(key)) {
         el.remove();
         this.#nodes.delete(key);
+      }
+    }
+    for (const [slot, el] of this.#clips) {
+      if (!clips.slots.has(slot)) {
+        el.remove();
+        this.#clips.delete(slot);
       }
     }
     // Re-append only when the draw order changed.
@@ -149,6 +174,62 @@ export class Renderer {
     }
   }
 
+  /**
+   * The clip-path value for a mark's clips, "" when they hide it all.
+   * Each clip is a clipPath element, clipped in turn by the one around
+   * it, so a mark refers only to its innermost. Elements are kept by
+   * slot from frame to frame and only their outlines change, the way
+   * marks keep their paths. A slot is the clip's key, its outer clip
+   * and a count, since mid-morph the marks of one group can carry
+   * different outlines of its clip.
+   */
+  #clip(chain: readonly Clip[], screen: Matrix, clips: FrameClips): string {
+    let outer = "";
+    for (const c of chain) {
+      const d = paths.toSvgPath(
+        paths.transformPath(c.path, multiply(screen, c.matrix)),
+        2,
+      );
+      if (d === "") {
+        return "";
+      }
+      const known = clips.ids.get(`${outer}>${c.key}>${d}`);
+      if (known !== undefined) {
+        outer = known;
+        continue;
+      }
+      const base = `${outer}>${c.key}`;
+      const count = clips.counts.get(base) ?? 0;
+      clips.counts.set(base, count + 1);
+      const slot = `${base}#${count}`;
+      let el = this.#clips.get(slot);
+      if (el === undefined) {
+        el = document.createElementNS(SVG, "clipPath");
+        el.id = `${this.#prefix}${this.#made++}`;
+        el.setAttribute("clipPathUnits", "userSpaceOnUse");
+        el.appendChild(document.createElementNS(SVG, "path"));
+        this.#defs.appendChild(el);
+        this.#clips.set(slot, el);
+      }
+      const path = el.firstChild as SVGPathElement;
+      if (path.getAttribute("d") !== d) {
+        path.setAttribute("d", d);
+      }
+      const within = outer === "" ? null : `url(#${outer})`;
+      if (el.getAttribute("clip-path") !== within) {
+        if (within === null) {
+          el.removeAttribute("clip-path");
+        } else {
+          el.setAttribute("clip-path", within);
+        }
+      }
+      clips.slots.add(slot);
+      clips.ids.set(`${outer}>${c.key}>${d}`, el.id);
+      outer = el.id;
+    }
+    return `url(#${outer})`;
+  }
+
   #set(el: SVGPathElement, name: string, value: string): void {
     const attrs = this.#attrs.get(el)!;
     if (attrs.get(name) !== value) {
@@ -156,4 +237,13 @@ export class Renderer {
       el.setAttribute(name, value);
     }
   }
+}
+
+/** The clips one frame used, so the ones it did not are taken away. */
+class FrameClips {
+  /** Clip ids by outer clip, key and outline on screen. */
+  readonly ids = new Map<string, string>();
+  /** How many outlines each clip key had, under its outer clip. */
+  readonly counts = new Map<string, number>();
+  readonly slots = new Set<string>();
 }

@@ -143,7 +143,9 @@ export function checkBeatShape(
         `beat: unknown key "${key}"; a beat has script, and optionally library, params, scene and story` +
           (key === "patch" || key === "timeline"
             ? ` (changes and narration both go in "script", in the order they happen)`
-            : ""),
+            : key === "sweep"
+              ? ` ("sweep" is for scene_check, to look at the beat's end at several param values before committing)`
+              : ""),
       );
     }
   }
@@ -160,7 +162,9 @@ export function checkBeatShape(
           );
         }
         if (typeof src !== "string") {
-          errors.push(`library.${name}: the TypeScript source, as a string`);
+          errors.push(
+            `library.${name}: the TypeScript source, as a string, or {"edits": [{"old", "new"}]} to change a committed component`,
+          );
         }
       }
     }

@@ -12,9 +12,9 @@
  */
 
 import type { Box } from "./geometry.ts";
-import { EMPTY_BOX, isEmpty, transformBox, union } from "./geometry.ts";
+import { EMPTY_BOX, isEmpty, union } from "./geometry.ts";
 import type { Mark, NodeInfo } from "./mark.ts";
-import { pathBounds } from "./path.ts";
+import { markBox } from "./mark.ts";
 
 /**
  * Keys flatten gives elements that have none of their own: the kind
@@ -72,11 +72,6 @@ export function marksWithin(
     const cy = (b.y0 + b.y1) / 2;
     return cx >= box.x0 && cx <= box.x1 && cy >= box.y0 && cy <= box.y1;
   });
-}
-
-/** A mark's box in scene space. */
-export function markBox(m: Mark): Box {
-  return transformBox(m.matrix, pathBounds(m.path));
 }
 
 /** The box around some marks, or undefined when there are none. */

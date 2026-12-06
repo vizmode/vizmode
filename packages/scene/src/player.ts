@@ -52,6 +52,7 @@ import {
   transformPath,
 } from "./path.ts";
 import type { Frame, Mark, NodeInfo, View } from "./mark.ts";
+import { moveMark } from "./mark.ts";
 import type { Scene, SceneNode } from "./scene.ts";
 import { EMPTY_SCENE, isClock, splitPart } from "./scene.ts";
 import { marksBox } from "./parts.ts";
@@ -483,7 +484,7 @@ export class Player {
           for (let i = 0; i < marks.length; i++) {
             const m = marks[i]!;
             if (m.node === swell.node && !m.fixed && swell.swells(m)) {
-              marks[i] = { ...m, matrix: multiply(around, m.matrix) };
+              marks[i] = moveMark(m, around);
             }
           }
         }
@@ -534,14 +535,12 @@ export class Player {
       }
       if (kind === "slide") {
         out.push({
-          ...m,
-          matrix: multiply(translate(-16 * q, 0), m.matrix),
+          ...moveMark(m, translate(-16 * q, 0)),
           opacity: m.opacity * (1 - q),
         });
       } else if (kind === "zoom") {
         out.push({
-          ...m,
-          matrix: multiply(scale(1 + q), m.matrix),
+          ...moveMark(m, scale(1 + q)),
           opacity: m.opacity * (1 - q),
         });
       } else {

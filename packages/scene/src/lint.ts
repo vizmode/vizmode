@@ -18,12 +18,12 @@ import {
   intersects,
   isEmpty,
   overlapArea,
-  transformBox,
   union,
 } from "./geometry.ts";
 import type { Issue, Mark, NodeInfo, View } from "./mark.ts";
+import { markBox } from "./mark.ts";
 import { pathBounds } from "./path.ts";
-import { Regions, contains, outlinePoints } from "./region.ts";
+import { Regions, contains, outlinePoints, visible } from "./region.ts";
 import type { Scene, SceneNode } from "./scene.ts";
 import { placesOf } from "./scene.ts";
 
@@ -76,7 +76,8 @@ export function lint(
   issues: Issue[],
 ): void {
   // Every check below measures marks in scene space; measure them once.
-  const bounds = marks.map((m) => transformBox(m.matrix, pathBounds(m.path)));
+  // Clipped marks are measured by what of them shows.
+  const bounds = marks.map(markBox);
   const textBoxes = new Map<string, Box>();
   const smallest = new Map<string, number>();
   marks.forEach((mark, i) => {
@@ -511,7 +512,7 @@ function lintCrossings(
     const pad = dot ? 0 : m.width / 2;
     const pts: readonly (readonly [number, number])[] = dot
       ? [[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]]
-      : strokeSamples(m);
+      : strokeSamples(m).filter(([x, y]) => visible(m, x, y));
     for (const { node, box } of boxes) {
       if (node === m.node || reported.has(`${m.node}>${node}`)) {
         continue;

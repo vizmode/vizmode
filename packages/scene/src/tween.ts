@@ -23,7 +23,7 @@ import {
   scale,
   translate,
 } from "./geometry.ts";
-import type { Mark } from "./mark.ts";
+import type { Clip, Mark } from "./mark.ts";
 import type { Aligned } from "./morph.ts";
 import { alignPaths, lerpAligned } from "./morph.ts";
 import type { Path } from "./path.ts";
@@ -81,8 +81,11 @@ export function morphMark(
   }
   const path =
     a.path === b.path ? b.path : lerpAligned(cache.aligned(a.path, b.path), t);
+  const clip = morphClips(a.clip, b.clip, t, cache);
+  const { clip: _, ...rest } = b;
   return {
-    ...b,
+    ...rest,
+    ...(clip === undefined ? {} : { clip }),
     path,
     matrix: sameMatrix(a.matrix, b.matrix)
       ? b.matrix
@@ -92,6 +95,40 @@ export function morphMark(
     width: lerp(a.width, b.width, t),
     opacity: lerp(a.opacity, b.opacity, t),
   };
+}
+
+/**
+ * The clips of a morphing mark: each pair of clips at the same depth
+ * morphs as outlines do. A mark that gains or loses a clip keeps the
+ * clip it has for the whole morph, so the morph never shows what is
+ * hidden at the end where the clip is.
+ */
+function morphClips(
+  a: readonly Clip[] | undefined,
+  b: readonly Clip[] | undefined,
+  t: number,
+  cache: MorphCache,
+): readonly Clip[] | undefined {
+  if (a === b || a === undefined) {
+    return b;
+  }
+  if (b === undefined || a.length !== b.length) {
+    return b ?? a;
+  }
+  return b.map((cb, i) => {
+    const ca = a[i]!;
+    if (ca.path === cb.path && sameMatrix(ca.matrix, cb.matrix)) {
+      return cb;
+    }
+    return {
+      key: cb.key,
+      path:
+        ca.path === cb.path
+          ? cb.path
+          : lerpAligned(cache.aligned(ca.path, cb.path), t),
+      matrix: lerpMatrix(ca.matrix, cb.matrix, t),
+    };
+  });
 }
 
 function sameMatrix(m: Matrix, n: Matrix): boolean {

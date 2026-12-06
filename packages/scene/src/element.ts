@@ -89,9 +89,24 @@ export interface MathElement extends Style, Placement {
   readonly colors?: Readonly<Record<string, string>>;
 }
 
+/**
+ * What a group may clip its children to, in the group's coordinates:
+ * a box `[x0, y0, x1, y1]`, a polygon's points, or a closed outline, as
+ * a path element (rect, circle, blob, polygon; its own `at`, `rotate`
+ * and `scale` apply), cubic subpaths or SVG path data.
+ */
+export type ClipShape =
+  | readonly [number, number, number, number]
+  | readonly Vec[]
+  | PathElement
+  | Path
+  | string;
+
 export interface GroupElement extends Style, Placement {
   readonly kind: "group";
   readonly children: readonly Element[];
+  /** Shows only what of the children lies inside this outline. */
+  readonly clip?: ClipShape;
 }
 
 export interface UseElement extends Placement {

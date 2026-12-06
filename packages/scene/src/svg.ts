@@ -14,9 +14,11 @@ import {
   multiply,
   rotate,
   scale,
+  transformBox,
   translate,
 } from "./geometry.ts";
-import type { Frame, Mark, View } from "./mark.ts";
+import type { Clip, Frame, Mark, View } from "./mark.ts";
+import { clippedBox } from "./mark.ts";
 import { isFinitePath, pathBounds, toSvgPath, transformPath } from "./path.ts";
 
 export interface SvgOptions {
@@ -102,6 +104,42 @@ export function markToSvg(
   return `<path ${attrs.join(" ")}/>`;
 }
 
+/**
+ * The clips of a frame as SVG clipPath elements, made as marks ask for
+ * them. Marks of one clipped group share one, and a clip inside
+ * another clips its outline by the outer one, so a mark refers only to
+ * its innermost clip. A clip is matched by its key and its outline on
+ * screen, since mid-morph the marks of one group can carry different
+ * outlines of it.
+ */
+class SvgClips {
+  readonly defs: string[] = [];
+  readonly #ids = new Map<string, string>();
+
+  /** The id of a mark's innermost clip, or "" when it shows nothing. */
+  id(clips: readonly Clip[], screen: Matrix): string {
+    let outer: string | undefined;
+    for (const c of clips) {
+      const d = toSvgPath(transformPath(c.path, multiply(screen, c.matrix)), 2);
+      if (d === "") {
+        return "";
+      }
+      const name = `${outer ?? ""}>${c.key}>${d}`;
+      let id = this.#ids.get(name);
+      if (id === undefined) {
+        id = `clip${this.#ids.size}`;
+        this.#ids.set(name, id);
+        const within = outer === undefined ? "" : ` clip-path="url(#${outer})"`;
+        this.defs.push(
+          `<clipPath id="${id}" clipPathUnits="userSpaceOnUse"${within}><path d="${d}"/></clipPath>`,
+        );
+      }
+      outer = id;
+    }
+    return outer ?? "";
+  }
+}
+
 export function frameToSvg(
   frame: Pick<Frame, "marks" | "view">,
   options: SvgOptions = {},
@@ -122,16 +160,52 @@ export function frameToSvg(
   const fixed = screenMatrix(frame.view, width, true);
   const px = width / FRAME_WIDTH;
   const viewport: Box = { x0: 0, y0: 0, x1: width, y1: height };
+  const clips = new SvgClips();
+  const body: string[] = [];
   for (const mark of frame.marks) {
     if (mark.opacity <= 0) {
       continue;
     }
     const zoom = mark.fixed ? 1 : frame.view.zoom;
-    parts.push(
-      markToSvg(mark, mark.fixed ? fixed : scene, px * zoom, viewport),
+    const screen = mark.fixed ? fixed : scene;
+    if (mark.clip === undefined) {
+      body.push(markToSvg(mark, screen, px * zoom, viewport));
+      continue;
+    }
+    // A mark its clips hide wholly is left out, like one off the
+    // picture, which spares resvg an empty layer for it to paint. Its
+    // stroke counts: half of it reaches past the path it follows.
+    const half = mark.stroke === null ? 0 : mark.width / 2;
+    const drawn = transformBox(mark.matrix, pathBounds(mark.path));
+    const shown = clippedBox(
+      {
+        x0: drawn.x0 - half,
+        y0: drawn.y0 - half,
+        x1: drawn.x1 + half,
+        y1: drawn.y1 + half,
+      },
+      mark.clip,
     );
+    const onScreen = transformBox(screen, shown);
+    if (
+      isEmpty(shown) ||
+      onScreen.x1 < 0 ||
+      onScreen.x0 > width ||
+      onScreen.y1 < 0 ||
+      onScreen.y0 > height
+    ) {
+      continue;
+    }
+    const svg = markToSvg(mark, screen, px * zoom, viewport);
+    const id = svg === "" ? "" : clips.id(mark.clip, screen);
+    if (id !== "") {
+      body.push(svg.replace("<path ", `<path clip-path="url(#${id})" `));
+    }
   }
-  parts.push("</svg>");
+  if (clips.defs.length > 0) {
+    parts.push(`<defs>${clips.defs.join("")}</defs>`);
+  }
+  parts.push(...body, "</svg>");
   return parts.join("");
 }
 
