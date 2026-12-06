@@ -594,4 +594,59 @@ void suite("clocks", () => {
     assert.ok(b.opacity > 0.2 && b.opacity < 0.8, `opacity ${b.opacity}`);
     assert.deepEqual(center(b), center(box(end, "b")!));
   });
+
+  void test("one Callouts node brings its labels in one per word", () => {
+    const p = new Player(shaper);
+    const label = (to: string) => ({ to, text: `the ${to}` });
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          { add: { id: "ear", use: "Dot", props: { at: [-1, 1] } } },
+          { add: { id: "eye", use: "Dot", props: { at: [1, 1] } } },
+          { add: { id: "tail", use: "Dot", props: { at: [0, -1] } } },
+          { say: "Watch the ears, then a long while later the eyes." },
+          {
+            add: {
+              id: "parts",
+              use: "Callouts",
+              props: { labels: [label("ear"), label("eye")] },
+            },
+            at: ["ears", "eyes"],
+            style: "fade",
+          },
+          { say: "And last of all, the tail." },
+          {
+            set: "parts",
+            props: { labels: [label("ear"), label("eye"), label("tail")] },
+            at: ["tail"],
+            style: "fade",
+          },
+        ],
+      },
+    });
+    // Three dots, then the two Callouts steps.
+    const [add, set] = p.schedule(0).changes.slice(3);
+    const [first, second] = add!.items!;
+    assert.deepEqual(
+      [first!.names, second!.names],
+      [["parts.ear"], ["parts.eye"]],
+    );
+    const shown = (t: number, part: string) =>
+      p
+        .frame(0, t, "alone")
+        .marks.filter((m) => m.key.startsWith(`parts/${part}/`))
+        .reduce((most, m) => Math.max(most, m.opacity), 0);
+    const between = (first!.end + second!.start) / 2;
+    assert.equal(shown(between, "ear"), 1);
+    assert.equal(shown(between, "eye"), 0);
+    // A set brings in the labels it adds, on their words.
+    assert.deepEqual(
+      set!.items!.map((i) => i.names),
+      [["parts.tail"]],
+    );
+    assert.equal(shown(set!.start - 0.01, "tail"), 0);
+    assert.equal(shown(set!.end + 0.01, "tail"), 1);
+  });
 });

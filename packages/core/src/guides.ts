@@ -53,6 +53,7 @@ const GUIDES: Record<Topic, Guide> = {
 Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
   {"add": [{"id": "parse", "use": "Box", "props": {"label": "parse"}}, {"id": "check", "use": "Box", "props": {"label": "check"}},
            {"id": "stages", "use": "Row", "props": {"items": ["parse", "check"], "gap": 1}, "place": {"at": "center"}}]}
+A size on the layout, {"scale": 0.5} or {"width": 12}, shrinks or grows everything it holds, items and gaps together. An item may take a size of its own, {"scale": 0.5}, {"width": n} or {"height": n}, and the layout makes room for it at that size; nothing else.
 Layouts nest by placing one layout beside another ({"beside": "stages", "side": "below", "gap": 1.2}), or by listing one in another's items. A node outside the layout can sit beside any item.
 Removing a layout leaves the nodes it lays out, with no place of their own: remove them in the same step, {"remove": ["stages", "parse", "check"]}, or give each one you keep a "place" of its own.
 
@@ -104,6 +105,7 @@ Blob draws a smooth, closed, wobbly outline: a cell, a nucleus, a pond. Scatter 
   {"add": [{"id": "cell", "use": "Blob", "props": {"rx": 5, "ry": 3.2, "seed": 4, "fill": "#1d2e33", "color": "teal"}},
            {"id": "ribosomes", "use": "Scatter", "props": {"inside": "cell", "avoid": ["nucleus", "mito1"], "n": 30, "r": 0.05}}]}
 Scatter draws where the shapes are: give it no place. The same seed gives the same dots, and raising n keeps the dots already there; a warning says when fewer fit.
+Texture that only sets the scene, such as specks in soil or stars in a sky, is background: mark it "backdrop": true, and the check lets labels lie over it and lets it run off the frame. It keeps its place in the draw order, so draw it before the text over it: add it first, or give it a lower "z". Leave meaningful dots, ribosomes or particles, unmarked.
 
 PARTS OF A NODE
 "node.name" names a part of a node wherever a node can be named: in a relation, a Connector's end, a Callouts label, focus and pulse, and as @node.name in expressions. The name is a part the component declares (a line of Code, a TeX term), an anchor (a point it names), or any keyed element of its drawing: the element keyed "nucleolus" in its render is "nucleus.nucleolus".
@@ -114,7 +116,7 @@ LABELING PARTS
 Label the parts of a drawing with one Callouts node, not a Text and an Arrow per label. Each label sits outside the drawing, level with its part where it can, with a leader to it, and labels keep clear of each other.
   {"add": {"id": "labels", "use": "Callouts", "props": {"around": "cell", "labels": [
     {"to": "nucleus.nucleolus", "text": "nucleolus"}, {"to": "nucleus.pore", "text": "nuclear pore"}, {"to": "mito1", "text": "mitochondrion"}]}}}
-"around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. To add labels as the narration names them, set "labels" again with one more; the labels on that side slide to make room. Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
+"around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. To bring labels in as the narration names them, give the step that adds the Callouts a word per label, in order: "at": ["ears", "eyes", "mouth", "tail"]; each label arrives on its word, already in its place. A set that adds labels takes a word per new label the same way. Or set "labels" again with one more; the labels on that side slide to make room. Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
 
 DRAWINGS AROUND A POINT OF THEIR OWN
 A component drawn around its own 0,0 (an ER curving around where the nucleus is) is placed by that point, not by its box's center:
@@ -289,6 +291,7 @@ A layout in the list (Row, Column, Grid) takes no word: it comes with the first 
 
 CAMERA
 {"camera": {"focus": ["eq", "plot"], "zoom"?: 1.5, "pad"?: 0.4}} frames nodes; {"camera": {}} returns to the whole frame. Use it to look closer at something already on screen, not to show new things.
+A close-up crops what lies around its subject, and the check names what it crops in one line rather than warning of each. It still warns when the crop cuts through words, and when a node or part the camera focuses on runs past the edge.
 
 SCENES
 "scene": {"name": "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout or Group carries what it holds. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
@@ -319,7 +322,10 @@ When the standard set cannot say it, write a component and use it like any other
   });
 bounds, like anchors, takes the props, so the box can follow a part that is there only sometimes, and stays fixed while a param moves things:
   bounds(p) { return [-1.2, -0.8, p.whisk ? 2.4 : 1.2, 0.8]; }   // a bowl, wider on the right when its optional whisk is drawn
-Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke, width, dash, opacity, and are drawn in the order returned:
+Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color, fill, stroke, width, dash, opacity, cap and join, and are drawn in the order returned.
+  pivot is the point rotate and scale turn about, in the element's own coordinates, so a joint swings about itself: group({ key: "leg", pivot: [-1.4, -1.9], rotate: angle }, [thigh, shin]) turns the leg about its hip.
+  cap ends open strokes "round" (the default), "butt" or "square"; join turns their corners "round" (the default), "miter" or "bevel". A thick line(hip, foot, { width: 0.33 }) ends round, as a limb does.
+The elements:
   path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points, {closed}) rect(w, h, {radius}) circle(r) ellipse(rx, ry) arc(r, a0, a1)
   arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
   group({style, clip?}, [children]) use("Component", props)

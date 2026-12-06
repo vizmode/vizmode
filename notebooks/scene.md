@@ -152,3 +152,19 @@ Conflicts on merge:
 290 unit tests and 7 e2e passed. Backlog from it:
 - automatic L-routes cut through boxes in the same row (visible in its move film: VFS → drivers crosses "network");
 - `check` without `-o` writes check.png to the working directory.
+
+### Three small fixes, and five more, merged (2026-12-05)
+
+Merged `fa6af66` and `6650d9b`, which add:
+- a scale on a layout, and per-item sizes inside one (offsets are now in the layout's units);
+- a node-level `"backdrop": true` that exempts texture from overlap lints;
+- close-ups that crop unfocused nodes without warning about each;
+- `pivot` on elements;
+- validated and taught `cap` and `join`;
+- Callouts labels one per word;
+- a note when a component change jumps a carried node;
+- a warning for a callout whose target can't be seen.
+
+**Verified beyond the agent's replay.** Its replay compared errors and warnings across 24 sessions. The layout change could also move pictures, so I rendered all 124 committed beats with the old and new code and diffed them. 116 were identical; the other 8 differ by under one pixel (at most 4×10⁻⁶ of the image), float rounding from the solver. Nothing visible moved.
+
+The WebKit audio e2e failed once in the full suite while two export agents ran browser tests at the same time, then passed twice alone. It's the same contention its author saw.

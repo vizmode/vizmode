@@ -458,12 +458,30 @@ function parsePath(d: string) {
   }
 }
 
-/** The matrix an element's `at`, `rotate` and `scale` make. */
+/**
+ * The matrix an element's `at`, `rotate` and `scale` make, turning and
+ * sizing it about its `pivot`.
+ */
 export function placement(el: Element): Matrix {
   let m = IDENTITY;
   if (el.at !== undefined) {
     m = translate(el.at[0], el.at[1]);
   }
+  const pivot: unknown = el.pivot;
+  if (
+    pivot !== undefined &&
+    !(
+      Array.isArray(pivot) &&
+      pivot.length === 2 &&
+      pivot.every((v) => typeof v === "number" && Number.isFinite(v))
+    )
+  ) {
+    throw new RenderError(
+      `pivot must be [x, y], the point in the element's own coordinates that rotate and scale turn it about; got ${JSON.stringify(pivot)}`,
+    );
+  }
+  const [px, py] = el.pivot ?? [0, 0];
+  m = multiply(m, translate(px, py));
   if (el.rotate !== undefined && el.rotate !== 0) {
     m = multiply(m, rotate((el.rotate * Math.PI) / 180));
   }
@@ -472,7 +490,7 @@ export function placement(el: Element): Matrix {
       typeof el.scale === "number" ? [el.scale, el.scale] : el.scale;
     m = multiply(m, scale(s[0], s[1]));
   }
-  return m;
+  return multiply(m, translate(-px, -py));
 }
 
 function color(value: string | null | undefined, what: string): Paint {
@@ -497,10 +515,35 @@ function inherit(parent: Inherited, s: Style): Inherited {
     width: s.width ?? parent.width,
     dash: s.dash ?? parent.dash,
     opacity: parent.opacity * (s.opacity ?? 1),
-    cap: s.cap ?? parent.cap,
-    join: s.join ?? parent.join,
+    cap:
+      oneOf(s.cap, CAPS, "cap", "how a stroke's open ends are drawn") ??
+      parent.cap,
+    join:
+      oneOf(s.join, JOINS, "join", "how a stroke turns its corners") ??
+      parent.join,
     clip: parent.clip,
   };
+}
+
+const CAPS: readonly LineCap[] = ["round", "butt", "square"];
+const JOINS: readonly LineJoin[] = ["round", "miter", "bevel"];
+
+/**
+ * A stroke option checked against the values it may take, since a
+ * misspelled one would reach the renderers, which ignore it silently.
+ */
+function oneOf<T extends string>(
+  value: T | undefined,
+  allowed: readonly T[],
+  name: string,
+  what: string,
+): T | undefined {
+  if (value === undefined || allowed.includes(value)) {
+    return value;
+  }
+  throw new RenderError(
+    `${name} is ${what}: ${allowed.map((a) => `"${a}"`).join(", ")}; got ${JSON.stringify(value)}`,
+  );
 }
 
 /**

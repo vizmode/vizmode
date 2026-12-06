@@ -67,6 +67,46 @@ void suite("Session", () => {
     assert.equal(s.record.beats[1]!.library, 1);
   });
 
+  void test("a changed component leaves earlier beats as committed, and says so", async () => {
+    const { s } = await session();
+    await s.submit({
+      library: { Disc: COMPONENT },
+      script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
+    });
+    await s.submit({ script: [{ say: "Still a disc." }] });
+    const bigger = COMPONENT.replace("circle(p.r", "circle(2 * p.r");
+    const r = await s.submit({
+      library: { Disc: bigger },
+      script: [{ say: "A bigger disc." }],
+    });
+    assert.ok(r.ok);
+    assert.equal(
+      r.warnings[0],
+      'Disc changes in b3: b1–b2 keep the Disc they were committed with, and "a", on screen as b3 begins, switches to the new Disc at its start, with no transition; to change how b1–b2 draw it, replace b1 with the new Disc',
+    );
+    // They do: b1's end draws the disc at its old size, b3's at the new.
+    const width = async (beat: string) => {
+      const f = s.player().end(Number(beat.slice(1)) - 1);
+      return f.nodes.get("a")!.box.x1 - f.nodes.get("a")!.box.x0;
+    };
+    assert.equal(await width("b1"), 1);
+    assert.equal(await width("b2"), 1);
+    assert.equal(await width("b3"), 2);
+    // Played straight through, b3 opens on the new drawing.
+    const open = s.player().frame(2, 0, "sequence").nodes.get("a")!.box;
+    assert.equal(open.x1 - open.x0, 2);
+    // A beat that only adds a component says nothing.
+    const quiet = await s.submit({
+      library: { Ring: COMPONENT },
+      script: [{ add: { id: "ring", use: "Ring", props: { r: 0.2 } } }],
+    });
+    assert.ok(quiet.ok);
+    assert.deepEqual(
+      quiet.warnings.filter((w) => w.includes("changes in")),
+      [],
+    );
+  });
+
   void test("reports compile errors with the component, line and column", async () => {
     const { s } = await session();
     const errors = errorsOf(

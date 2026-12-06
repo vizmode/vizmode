@@ -417,9 +417,22 @@ function relation(
     if (typeof y === "string") {
       return y;
     }
+    // The offsets are in the layout's own units, and the node is sized
+    // with the layout: a scaled Row shrinks its items and the gaps
+    // between them together, rather than leaving full-size items around
+    // a small box.
+    const outer = scaleOf(place.within) ?? 1;
+    const times = (k: number): Term =>
+      typeof outer === "number" ? outer * k : new kiwi.Expression([k, outer]);
+    const s = scaleOf(self) as kiwi.Variable;
     return [
-      eq("x", "centerX", plus(x, place.dx)),
-      eq("y", "centerY", plus(y, place.dy)),
+      eq("x", "centerX", new kiwi.Expression(x, times(place.dx))),
+      eq("y", "centerY", new kiwi.Expression(y, times(place.dy))),
+      {
+        axis: "s",
+        lhs: new kiwi.Expression(s),
+        rhs: times(place.scale ?? 1),
+      },
     ];
   }
   if ("center" in place) {
@@ -451,23 +464,10 @@ function relation(
   }
   if ("width" in place || "height" in place || "scale" in place) {
     const s = scaleOf(self) as kiwi.Variable;
-    let k: number;
-    if ("width" in place) {
-      const w = boxWidth(box);
-      if (w <= 0) {
-        return `place {"width": …} needs a node with some width`;
-      }
-      k = place.width / w;
-    } else if ("height" in place) {
-      const h = boxHeight(box);
-      if (h <= 0) {
-        return `place {"height": …} needs a node with some height`;
-      }
-      k = place.height / h;
-    } else {
-      k = place.scale;
-    }
-    return [{ axis: "s", lhs: new kiwi.Expression(s), rhs: k }];
+    const k = sizeScale(place, box);
+    return typeof k === "string"
+      ? k
+      : [{ axis: "s", lhs: new kiwi.Expression(s), rhs: k }];
   }
   if ("sameScale" in place) {
     const other = scaleOf(place.sameScale);
@@ -484,6 +484,47 @@ function relation(
     ];
   }
   return `place ${JSON.stringify(place)} is not a relation this layout knows`;
+}
+
+/** A relation that sizes a node without moving it. */
+export type SizePlace =
+  | { readonly width: number }
+  | { readonly height: number }
+  | { readonly scale: number };
+
+/** Whether a relation only sizes the node: a width, a height or a scale, alone. */
+export function isSize(place: Place): place is SizePlace {
+  if (typeof place !== "object" || place === null) {
+    return false;
+  }
+  const keys = Object.keys(place);
+  return keys.length === 1 && ["width", "height", "scale"].includes(keys[0]!);
+}
+
+/**
+ * The scale a sizing relation gives a node whose own box is `box`, or
+ * why it gives none.
+ */
+export function sizeScale(place: SizePlace, box: Box): number | string {
+  // A beat is JSON, so the number the type promises may not be one.
+  const key =
+    "width" in place ? "width" : "height" in place ? "height" : "scale";
+  if (!isNumber((place as Record<string, unknown>)[key])) {
+    return `place ${JSON.stringify(place)}: "${key}" must be a number`;
+  }
+  if ("width" in place) {
+    const w = boxWidth(box);
+    return w > 0
+      ? place.width / w
+      : `place {"width": …} needs a node with some width`;
+  }
+  if ("height" in place) {
+    const h = boxHeight(box);
+    return h > 0
+      ? place.height / h
+      : `place {"height": …} needs a node with some height`;
+  }
+  return place.scale;
 }
 
 /**

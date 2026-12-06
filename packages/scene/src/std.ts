@@ -1973,7 +1973,7 @@ const layoutProps = z.object({
 
 const Row = component({
   describe:
-    'Lays out other nodes left to right with equal gaps, aligned across ("start" is the top). Place the Row like any node; its items take no place of their own, and Connectors and anchors still reach each one. Anchors: the box of the whole row.',
+    'Lays out other nodes left to right with equal gaps, aligned across ("start" is the top). Place the Row like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size, and Connectors and anchors still reach each one. Anchors: the box of the whole row.',
   props: layoutProps,
   arranges: "items",
   render: () => [],
@@ -1982,7 +1982,7 @@ const Row = component({
 
 const Column = component({
   describe:
-    'Lays out other nodes top to bottom with equal gaps, aligned across ("start" is the left). Place the Column like any node; its items take no place of their own.',
+    'Lays out other nodes top to bottom with equal gaps, aligned across ("start" is the left). Place the Column like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size.',
   props: layoutProps,
   arranges: "items",
   render: () => [],
@@ -1991,7 +1991,7 @@ const Column = component({
 
 const Grid = component({
   describe:
-    "Lays out other nodes in a grid, row by row, columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. Place the Grid like any node; its items take no place of their own.",
+    'Lays out other nodes in a grid, row by row, columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. Place the Grid like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size.',
   props: z.object({
     items: z.array(z.string()).min(1),
     columns: z.number().int().positive(),

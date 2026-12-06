@@ -72,10 +72,17 @@ export type Place =
   /** Uses the same scale as another node. */
   | { readonly sameScale: string }
   /**
-   * Puts the node's center at an offset from another's center. A layout
-   * node (Row, Column, Grid) sets it for each node it arranges.
+   * Puts the node's center at an offset from another's center, in that
+   * node's units, and scales it with that node, times `scale` (1 by
+   * default). A layout node (Row, Column, Grid) sets it for each node it
+   * arranges, so the items of a scaled layout scale with it.
    */
-  | { readonly within: string; readonly dx: number; readonly dy: number };
+  | {
+      readonly within: string;
+      readonly dx: number;
+      readonly dy: number;
+      readonly scale?: number;
+    };
 
 export interface SceneNode {
   readonly id: string;
@@ -87,6 +94,14 @@ export interface SceneNode {
   readonly fixed?: boolean;
   /** Draw order. Higher draws later. Ties keep the order nodes were added. */
   readonly z?: number;
+  /**
+   * Marks the node as background texture rather than content, such as
+   * specks in soil or a field of stars: the checks do not count what is
+   * drawn over it as crossing it, and its drawing may run off the frame.
+   * It keeps its place in the draw order, so content added after it, or
+   * given a higher z, stays on top and legible.
+   */
+  readonly backdrop?: boolean;
   readonly opacity?: number;
   /**
    * Tilts the node about the center of its box, in degrees

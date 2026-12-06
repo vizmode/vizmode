@@ -37,6 +37,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "drag",
     "orbit",
     "within",
+    "backdrop",
     "via",
     ...TIMING_KEYS,
   ],
@@ -60,6 +61,7 @@ const NODE_KEYS = [
   "drag",
   "orbit",
   "within",
+  "backdrop",
 ];
 
 /** The keys of a placement, which go inside a node's "place". */
@@ -117,6 +119,15 @@ function numbersShape(
           : `${at}.${key}: a number`,
       );
     }
+  }
+}
+
+/** A node's "backdrop": true or false, when it is given. */
+function backdropShape(value: unknown, at: string, errors: string[]): void {
+  if (value !== undefined && typeof value !== "boolean") {
+    errors.push(
+      `${at}.backdrop: true marks the node as background texture, false as content`,
+    );
   }
 }
 
@@ -422,6 +433,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
             `${at}.within: the id of the node whose shape this one sits inside`,
           );
         }
+        backdropShape(node.backdrop, at, errors);
         numbersShape(node, at, errors);
       });
       break;
@@ -448,6 +460,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
           `${where}.within: the id of the node whose shape it sits inside, or null for none`,
         );
       }
+      backdropShape(step.backdrop, where, errors);
       if (
         step.via !== undefined &&
         step.via !== "arc" &&

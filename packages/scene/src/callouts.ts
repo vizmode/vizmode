@@ -37,6 +37,12 @@ const labelSchema = z.object({
 
 type Label = z.infer<typeof labelSchema>;
 
+/** A label's key: its own, or the name of the part it labels. */
+function labelKey(label: Label): string {
+  const { node, part } = splitPart(label.to);
+  return label.key ?? part ?? node;
+}
+
 /** Room kept between two labels. */
 const PAD = 0.08;
 
@@ -69,6 +75,21 @@ export const Callouts = component({
     dot: z.boolean().default(true),
   }),
   nodeProps: ["labels.*.to", "around"],
+  arrivals: (props) => {
+    const labels = (props as { labels?: unknown } | undefined)?.labels;
+    if (!Array.isArray(labels)) {
+      return undefined;
+    }
+    const keys: string[] = [];
+    for (const l of labels as unknown[]) {
+      const parsed = labelSchema.safeParse(l);
+      if (!parsed.success) {
+        return undefined;
+      }
+      keys.push(labelKey(parsed.data));
+    }
+    return keys;
+  },
   render: (p, ctx) => {
     const around = aroundBox(p.around, ctx);
     const keys = new Set<string>();
@@ -79,7 +100,7 @@ export const Callouts = component({
       if (info === undefined) {
         return;
       }
-      const key = label.key ?? part ?? node;
+      const key = labelKey(label);
       if (keys.has(key)) {
         throw new RenderError(
           `two labels are keyed "${key}"; give one of them a "key" of its own, such as "${key}2"`,

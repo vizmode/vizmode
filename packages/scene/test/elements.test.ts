@@ -10,6 +10,7 @@ import { formatIssue } from "../src/mark.ts";
 import type { Path } from "../src/path.ts";
 import { pathBounds } from "../src/path.ts";
 import type { SceneNode } from "../src/scene.ts";
+import { frameToSvg } from "../src/svg.ts";
 import {
   STANDARD_COMPONENTS,
   VIZMODE_MODULE,
@@ -55,7 +56,7 @@ void suite("element options", () => {
     assert.ok(
       out.some((w) =>
         w.startsWith(
-          'node "d": polygon() has no option "smooth", so it is ignored; for a smooth line through points, use curve(points), with {closed: true} for an outline; its options are color, fill, stroke, width, dash, opacity, cap, join, key, at, rotate, scale, depth',
+          'node "d": polygon() has no option "smooth", so it is ignored; for a smooth line through points, use curve(points), with {closed: true} for an outline; its options are color, fill, stroke, width, dash, opacity, cap, join, key, at, rotate, scale, pivot, depth',
         ),
       ),
       out.join("\n"),
@@ -88,6 +89,67 @@ void suite("element options", () => {
       VIZMODE_MODULE.use("Dot", { r: 0.1 }, { at: [1, 0], opacity: 0.5 }),
     ]);
     assert.deepEqual(warnings(f), []);
+  });
+
+  void test("pivot turns and sizes an element about a point of its own", () => {
+    const hip: [number, number] = [-1.4, -1.9];
+    const leg = (opts: object) =>
+      draw(() =>
+        VIZMODE_MODULE.group({ key: "leg", ...opts }, [
+          VIZMODE_MODULE.line(hip, [-1.4, -3.9], { key: "bone" }),
+        ]),
+      );
+    const ends = (f: Frame) => {
+      const m = f.marks.find((k) => k.key === "d/leg/bone")!;
+      const p = m.path[0]!.pts;
+      const at = (x: number, y: number) => [
+        m.matrix[0] * x + m.matrix[2] * y + m.matrix[4],
+        m.matrix[1] * x + m.matrix[3] * y + m.matrix[5],
+      ];
+      return [at(p[0]!, p[1]!), at(p.at(-2)!, p.at(-1)!)];
+    };
+    // Turned a quarter about the hip, the hip stays and the foot swings
+    // out to the right: what the nested-group idiom did by hand.
+    const [top, foot] = ends(leg({ pivot: hip, rotate: 90, at: [0.5, 0] })).map(
+      (v) => v.map((n) => Math.round(n * 1e6) / 1e6),
+    );
+    assert.deepEqual(top, [-0.9, -1.9]);
+    assert.deepEqual(foot, [1.1, -1.9]);
+    // Halved about the hip, the leg shortens toward it.
+    const [, half] = ends(leg({ pivot: hip, scale: 0.5 }));
+    assert.ok(
+      Math.abs(half![1]! - -2.9) < 1e-9,
+      `foot at ${JSON.stringify(half)}`,
+    );
+    const bad = draw(() =>
+      VIZMODE_MODULE.group({ key: "leg", pivot: 3 } as never, []),
+    );
+    assert.match(
+      bad.issues.map(formatIssue).join("\n"),
+      /pivot must be \[x, y\], the point in the element's own coordinates that rotate and scale turn it about; got 3/,
+    );
+  });
+
+  void test("cap and join reach the mark, and a misspelled one is an error", () => {
+    const f = draw(() =>
+      VIZMODE_MODULE.line([0, 0], [1, 0], {
+        key: "l",
+        width: 0.3,
+        cap: "butt",
+        join: "bevel",
+      }),
+    );
+    const m = f.marks.find((k) => k.key === "d/l")!;
+    assert.equal(m.cap, "butt");
+    assert.equal(m.join, "bevel");
+    assert.match(frameToSvg(f, { width: 320 }), /stroke-linecap="butt"/);
+    const bad = draw(() =>
+      VIZMODE_MODULE.line([0, 0], [1, 0], { cap: "flat" } as never),
+    );
+    assert.match(
+      bad.issues.map(formatIssue).join("\n"),
+      /cap is how a stroke's open ends are drawn: "round", "butt", "square"; got "flat"/,
+    );
   });
 
   void test("an option on a raw element is named by its kind", () => {

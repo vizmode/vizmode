@@ -91,6 +91,8 @@ export interface SetStep extends Timing {
   readonly fixed?: boolean;
   /** Declares the node it is drawn inside, or with null, none. */
   readonly within?: string | null;
+  /** Marks the node as background texture, or with false, as content. */
+  readonly backdrop?: boolean;
   /**
    * How the node travels to its new place: "arc" hops over, and a list
    * of names takes it along them in order, connectors and arrows along
@@ -509,10 +511,18 @@ export function foldBeat(
         next.scene.nodes.find((n) => n.id === id)
       )?.use;
     try {
-      const cue = cueFor(step, i, current, previousChange, lineById, (id) => {
-        const u = use(id);
-        return u !== undefined && isLayout(u);
-      });
+      const cue = cueFor(
+        step,
+        i,
+        current,
+        previousChange,
+        lineById,
+        (id) => {
+          const u = use(id);
+          return u !== undefined && isLayout(u);
+        },
+        () => arrivalsOf(step, scene, next.scene, library),
+      );
       cues.push({ ...cue, nodes: next.nodes });
       previousChange = i;
     } catch (err) {
@@ -870,6 +880,9 @@ function setNode(n: SceneNode, step: SetStep): SceneNode {
   } else if (step.within !== undefined) {
     out = { ...out, within: step.within };
   }
+  if (step.backdrop !== undefined) {
+    out = { ...out, backdrop: step.backdrop };
+  }
   return out;
 }
 
@@ -888,6 +901,7 @@ function cueFor(
   previousChange: number | null,
   lines: ReadonlyMap<string, Line>,
   isLayout: (id: string) => boolean,
+  arrivals: () => readonly string[] | undefined,
 ): Omit<Cue, "nodes"> {
   const words: readonly string[] | undefined = Array.isArray(step.at)
     ? (step.at as readonly string[])
@@ -895,7 +909,7 @@ function cueFor(
   const flow = "flow" in step;
   let stagger =
     words !== undefined || step.stagger === true
-      ? staggerOf(step, isLayout)
+      ? staggerOf(step, isLayout, arrivals)
       : null;
   let start: Anchor;
   if (words === undefined) {
@@ -948,7 +962,14 @@ function cueFor(
 function staggerOf(
   step: ChangeStep,
   isLayout: (id: string) => boolean,
+  arrivals: () => readonly string[] | undefined,
 ): Stagger | null {
+  // One node whose parts arrive one by one, as a Callouts node's new
+  // labels: they are the list.
+  const parts = "add" in step || "set" in step ? arrivals() : undefined;
+  if (parts !== undefined && parts.length > 0) {
+    return { items: parts.map((name) => [name]) };
+  }
   const names =
     "add" in step
       ? asList(step.add).map((n) => n.id)
@@ -971,6 +992,42 @@ function staggerOf(
   }
   items[0] = [...layouts, ...items[0]!];
   return { items };
+}
+
+/**
+ * The parts that arrive when a step adds one node, or sets one, whose
+ * component lists its arrivals: all of them for an add, those new to
+ * the node for a set, as "labels.ears". Undefined when the step names
+ * several nodes or the component lists none.
+ */
+function arrivalsOf(
+  step: ChangeStep,
+  before: Scene,
+  after: Scene,
+  library: Library,
+): string[] | undefined {
+  const ids =
+    "add" in step
+      ? asList(step.add).map((n) => n.id)
+      : "set" in step
+        ? asList(step.set)
+        : [];
+  if (ids.length !== 1) {
+    return undefined;
+  }
+  const id = ids[0]!;
+  const keysOf = (scene: Scene) => {
+    const node = scene.nodes.find((n) => n.id === id);
+    return node === undefined
+      ? undefined
+      : library.get(node.use)?.arrivals?.(node.props);
+  };
+  const now = keysOf(after);
+  if (now === undefined) {
+    return undefined;
+  }
+  const had = "add" in step ? [] : (keysOf(before) ?? []);
+  return now.filter((k) => !had.includes(k)).map((k) => `${id}.${k}`);
 }
 
 /** Why a list of words does not fit the items it times. */

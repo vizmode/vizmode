@@ -604,7 +604,10 @@ export class Session {
       fresh,
       later: [],
       carried: false,
-      warnings: checked.warnings,
+      warnings: [
+        ...this.#changedComponents(index, base, version, fresh, own),
+        ...checked.warnings,
+      ],
     };
     if (replaced === undefined) {
       return plan;
@@ -718,6 +721,58 @@ export class Session {
       library: compiled.library,
     });
     return { version };
+  }
+
+  /**
+   * Says which earlier beats drew a component this beat changes. Each
+   * beat keeps the library version it was committed with, so they draw
+   * as they did; but the nodes they leave on screen are drawn by this
+   * beat's version from its start, so in a played story the drawing
+   * changes there, without a transition. Nothing when the beat makes no
+   * new version or changes no component an earlier beat drew.
+   */
+  #changedComponents(
+    index: number,
+    base: number,
+    version: number,
+    fresh: readonly Fresh[],
+    own: string,
+  ): string[] {
+    const made = fresh.find((f) => f.version.version === version)?.version;
+    if (made === undefined) {
+      return [];
+    }
+    const before = this.record.libraries[base - 1]?.sources ?? {};
+    const changed = Object.keys(made.sources).filter(
+      (name) =>
+        before[name] !== undefined && before[name] !== made.sources[name],
+    );
+    const notes: string[] = [];
+    for (const name of changed) {
+      const drew: string[] = [];
+      let scene = EMPTY_SCENE;
+      for (const entry of this.record.beats.slice(0, index)) {
+        scene = foldBeat(scene, entry.beat, this.library(entry.library)).end;
+        if (scene.nodes.some((n) => n.use === name)) {
+          drew.push(entry.id);
+        }
+      }
+      if (drew.length === 0) {
+        continue;
+      }
+      const carried = scene.nodes
+        .filter((n) => n.use === name)
+        .map((n) => `"${n.id}"`);
+      const beats = drew.length === 1 ? drew[0]! : `${drew[0]}–${drew.at(-1)}`;
+      const from =
+        carried.length === 0
+          ? ""
+          : `, and ${carried.join(", ")}, on screen as ${own} begins, ${carried.length === 1 ? "switches" : "switch"} to the new ${name} at its start, with no transition`;
+      notes.push(
+        `${name} changes in ${own}: ${beats} ${drew.length === 1 ? "keeps" : "keep"} the ${name} ${drew.length === 1 ? "it was" : "they were"} committed with${from}; to change how ${beats} ${drew.length === 1 ? "draws" : "draw"} it, replace ${drew[0]} with the new ${name}`,
+      );
+    }
+    return notes;
   }
 
   /**

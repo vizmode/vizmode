@@ -21,4 +21,22 @@ void suite("ResvgRasterizer", () => {
     const png = await r.png(SMALL);
     assert.deepEqual([...png.slice(1, 4)], [0x50, 0x4e, 0x47], "a PNG");
   });
+
+  void test("draws each stroke cap and join the scene asks for", async () => {
+    const r = new ResvgRasterizer();
+    const stroke = (cap: string, join: string) =>
+      r.png(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M10 30 L20 10 L30 30" fill="none" stroke="black" stroke-width="8" stroke-linecap="${cap}" stroke-linejoin="${join}"/></svg>`,
+      );
+    const pngs = await Promise.all([
+      stroke("butt", "miter"),
+      stroke("round", "miter"),
+      stroke("square", "miter"),
+      stroke("butt", "bevel"),
+    ]);
+    // Each differs from the others only by the option, so honored, each
+    // draws a picture of its own.
+    const distinct = new Set(pngs.map((p) => Buffer.from(p).toString("hex")));
+    assert.equal(distinct.size, 4);
+  });
 });
