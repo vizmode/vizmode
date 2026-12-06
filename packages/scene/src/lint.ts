@@ -22,9 +22,15 @@ import {
 } from "./geometry.ts";
 import type { Issue, Mark, NodeInfo, View } from "./mark.ts";
 import { markBox } from "./mark.ts";
-import { elementMarks, marksBox, marksWithin } from "./parts.ts";
+import { elementKeys, elementMarks, marksBox, marksWithin } from "./parts.ts";
 import { pathBounds } from "./path.ts";
-import { Regions, contains, outlinePoints, visible } from "./region.ts";
+import {
+  Regions,
+  contains,
+  edgeDistance,
+  outlinePoints,
+  visible,
+} from "./region.ts";
 import type { Scene, SceneNode } from "./scene.ts";
 import { placesOf, splitPart } from "./scene.ts";
 
@@ -113,31 +119,16 @@ export function lint(
     }
   }
   const runs = textRuns(marks, bounds);
-  const overflowed = lintOverflow(marks, bounds, runs, backdrops, issues);
-  const texts = [...textBoxes.values()];
-  const overlapping = new Set<string>();
-  for (let i = 0; i < texts.length; i++) {
-    for (let j = i + 1; j < texts.length; j++) {
-      const { node: a, box: ba } = texts[i]!;
-      const { node: b, box: bb } = texts[j]!;
-      if (a === b || overlapping.has(`${a}>${b}`)) {
-        continue;
-      }
-      const area = overlapArea(ba, bb);
-      const smaller = Math.min(
-        boxWidth(ba) * boxHeight(ba),
-        boxWidth(bb) * boxHeight(bb),
-      );
-      if (area > 0.15 * smaller) {
-        overlapping.add(`${a}>${b}`);
-        issues.push({
-          severity: "warning",
-          node: a,
-          message: `its text overlaps the text of "${b}"; place one beside the other`,
-        });
-      }
-    }
-  }
+  const regions = new Regions(marks, bounds);
+  const overflowed = lintOverflow(
+    marks,
+    bounds,
+    runs,
+    regions,
+    backdrops,
+    issues,
+  );
+  lintTextOverlap(bounds, textBoxes, runs, infos, issues);
   lintFraming(
     scene,
     marks,
@@ -149,14 +140,224 @@ export function lint(
     backdrops,
     issues,
   );
-  const regions = new Regions(marks, bounds);
   const opaque = new Opaque(marks, bounds, regions);
   const covered = lintCovered(marks, bounds, runs, opaque, view, issues);
   lintCrossings(marks, bounds, runs, opaque, covered, backdrops, issues);
+  lintOutlines(marks, bounds, runs, regions, opaque, backdrops, issues);
+  lintWrappedBoxes(scene, runs, infos, arranged, issues);
   lintWithin(scene, marks, bounds, regions, infos, issues);
   lintInside(scene, marks, bounds, infos, arranged, overflowed, issues);
   lintArrows(scene, marks, bounds, issues);
   lintCalloutTargets(scene, marks, bounds, infos, opaque, issues);
+}
+
+/**
+ * As a share of the smaller text's size: how far two letters may lie
+ * apart up and down and still touch, and how much of a letter's width
+ * one must stand over another by to collide rather than sit beside it.
+ */
+const COLLIDE = 0.1;
+
+/**
+ * As a share of the smaller text's size, how near texts of two nodes
+ * may come before they read as one: along a line, twice a word space,
+ * so "…faces in" and "Outer wall: …" side by side do not read as one
+ * phrase; one above the other, less than a paragraph's own lines keep
+ * between them, so two captions do not read as one paragraph.
+ */
+const RUN_ON = 0.5;
+const STACKED = 0.4;
+
+/**
+ * Warns where text overlaps other text, or crowds it. Two measures of
+ * overlap, since each misses what the other sees. Elements whose boxes
+ * share more than 15% of the smaller one's area overlap, even where
+ * their letters fall between each other's. And two elements overlap
+ * where a letter of one stands over a letter of the other and touches
+ * it, however little of either box that is: a label whose end sits on
+ * the tops of the line below, or a title drawn down over a sentence's
+ * capitals, share a sliver of each box, too little for the first
+ * measure, yet read as one smudge on screen.
+ *
+ * Texts of two nodes that do not overlap may still crowd each other,
+ * closer than RUN_ON along a line or STACKED one above the other.
+ *
+ * One node's texts are compared too, element by element, as a custom
+ * component may draw one label on another; but only for overlap, since
+ * a component sets its own words close on purpose, as Code sets tokens
+ * edge to edge. A Callouts node's labels are each placed for their own
+ * part, so they are held to crowding as well.
+ */
+function lintTextOverlap(
+  bounds: readonly Box[],
+  textBoxes: ReadonlyMap<string, { node: string; box: Box }>,
+  runs: readonly TextRun[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  issues: Issue[],
+): void {
+  const callouts = (node: string) => infos.get(node)?.component === "Callouts";
+  // Each pair once, whichever measure finds it: by node, or by element
+  // for two texts of one node.
+  const reported = new Set<string>();
+  const pairOf = (a: string, ka: string, b: string, kb: string) =>
+    a === b ? `${a}:${[ka, kb].sort().join("|")}` : [a, b].sort().join("|");
+  // A label is the Callouts node's to move, so a pair with one names
+  // that node first.
+  const order = (ra: Said, rb: Said): [Said, Said] =>
+    callouts(rb.node) && !callouts(ra.node) ? [rb, ra] : [ra, rb];
+  const name = (r: Said) =>
+    callouts(r.node) ? `label "${labelOf(r.key)}"` : `text "${r.text}"`;
+  const report = (ra: Said, rb: Said): void => {
+    const pair = pairOf(ra.node, ra.key, rb.node, rb.key);
+    if (reported.has(pair)) {
+      return;
+    }
+    reported.add(pair);
+    const [one, other] = order(ra, rb);
+    issues.push({
+      severity: "warning",
+      node: one.node,
+      message:
+        one.node === other.node
+          ? `its ${name(one)} overlaps its ${name(other)}; ${callouts(one.node) ? 'give one of them another "side", or "around" a larger figure' : "move one of them in the drawing"}`
+          : callouts(one.node)
+            ? `its ${name(one)} overlaps the text of "${other.node}"; give the label another "side", or move "${other.node}" clear of it`
+            : `its text overlaps the text of "${other.node}"; place one beside the other`,
+    });
+  };
+  const texts = [...textBoxes];
+  for (let i = 0; i < texts.length; i++) {
+    for (let j = i + 1; j < texts.length; j++) {
+      const [ka, { node: a, box: ba }] = texts[i]!;
+      const [kb, { node: b, box: bb }] = texts[j]!;
+      if ((a === b && !callouts(a)) || reported.has(pairOf(a, ka, b, kb))) {
+        continue;
+      }
+      const area = overlapArea(ba, bb);
+      const smaller = Math.min(
+        boxWidth(ba) * boxHeight(ba),
+        boxWidth(bb) * boxHeight(bb),
+      );
+      if (area > 0.15 * smaller) {
+        report({ node: a, key: ka, text: "" }, { node: b, key: kb, text: "" });
+      }
+    }
+  }
+  for (let i = 0; i < runs.length; i++) {
+    for (let j = i + 1; j < runs.length; j++) {
+      const ra = runs[i]!;
+      const rb = runs[j]!;
+      const own = ra.node === rb.node && !callouts(ra.node);
+      if (reported.has(pairOf(ra.node, ra.key, rb.node, rb.key))) {
+        continue;
+      }
+      const said = (r: TextRun): Said => ({
+        node: r.node,
+        key: r.key,
+        text: quote(r),
+      });
+      if (collide(ra, rb, !own)) {
+        report(said(ra), said(rb));
+      } else if (!own) {
+        crowd(ra, rb, said(ra), said(rb));
+      }
+    }
+  }
+
+  // Letters meet when one stands over another by a share of a letter's
+  // width and the two come closer up and down than a hair, or, within
+  // one drawing, cross by that much each way.
+  function collide(ra: TextRun, rb: TextRun, touch: boolean): boolean {
+    const share = Math.min(ra.size, rb.size) * COLLIDE;
+    if (!intersects(grown(ra.box, share), grown(rb.box, share))) {
+      return false;
+    }
+    const reach = (g: number): Box => {
+      const b = bounds[g]!;
+      return touch
+        ? { x0: b.x0, y0: b.y0 - share, x1: b.x1, y1: b.y1 + share }
+        : b;
+    };
+    return ra.glyphs.some((g) => {
+      const bg = reach(g);
+      return (
+        intersects(bg, grown(rb.box, share)) &&
+        rb.glyphs.some((h) => {
+          const shared = overlapBox(bg, bounds[h]!);
+          return (
+            shared !== null &&
+            boxWidth(shared) >= share &&
+            (touch || boxHeight(shared) >= share)
+          );
+        })
+      );
+    });
+  }
+
+  // Two texts, each line by each, closer than they read apart.
+  function crowd(ra: TextRun, rb: TextRun, sa: Said, sb: Said): void {
+    const em = Math.min(ra.size, rb.size);
+    for (const a of ra.rows) {
+      for (const b of rb.rows) {
+        const up = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+        const across = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+        let gap: number;
+        let near: number;
+        let how: string;
+        if (up >= 0.5 * Math.min(boxHeight(a), boxHeight(b))) {
+          gap = -across;
+          near = RUN_ON * em;
+          how = "along a line";
+        } else if (across >= COLLIDE * em) {
+          gap = -up;
+          near = STACKED * em;
+          how = "one above the other";
+        } else {
+          continue;
+        }
+        if (gap < 0 || gap >= near) {
+          continue;
+        }
+        const pair = pairOf(ra.node, ra.key, rb.node, rb.key);
+        if (reported.has(pair)) {
+          return;
+        }
+        reported.add(pair);
+        const [one, other] = order(sa, sb);
+        const theirs =
+          one.node === other.node
+            ? `its ${name(other)}`
+            : `the text of "${other.node}"`;
+        issues.push({
+          severity: "warning",
+          node: one.node,
+          message: `its ${name(one)} comes within ${round(gap)} of ${theirs} ${how}, so the two read as one; ${callouts(one.node) ? 'give the label another "side", or ' : ""}move them at least ${round(near - gap + 0.01)} further apart`,
+          measure: {
+            subject: `crowds ${[ra.key, rb.key].sort().join(" ")}`,
+            excess: near - gap,
+          },
+        });
+        return;
+      }
+    }
+  }
+}
+
+/** A text named in a warning: its node, its element's key, its words. */
+interface Said {
+  readonly node: string;
+  readonly key: string;
+  readonly text: string;
+}
+
+/** A box grown by `d` on every side. */
+function grown(b: Box, d: number): Box {
+  return { x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d };
+}
+
+/** A Callouts label's key, from its text's key: "labels/ears/text". */
+function labelOf(key: string): string {
+  return key.split("/")[1] ?? key;
 }
 
 /**
@@ -284,6 +485,8 @@ interface TextRun {
   readonly rows: readonly Box[];
   /** Indices of its glyph marks. */
   readonly glyphs: readonly number[];
+  /** Its text's size in scene units: an em, as the letters are drawn. */
+  readonly size: number;
 }
 
 function textRuns(marks: readonly Mark[], bounds: readonly Box[]): TextRun[] {
@@ -307,6 +510,7 @@ function textRuns(marks: readonly Mark[], bounds: readonly Box[]): TextRun[] {
     let row = EMPTY_BOX;
     let local = EMPTY_BOX;
     let box = EMPTY_BOX;
+    let size = 0;
     for (const i of glyphs) {
       const m = marks[i]!;
       const own = pathBounds(m.path);
@@ -333,11 +537,20 @@ function textRuns(marks: readonly Mark[], bounds: readonly Box[]): TextRun[] {
         local = union(local, own);
       }
       text += m.glyph;
+      size = Math.max(size, m.textSize ?? boxHeight(bounds[i]!));
       row = union(row, bounds[i]!);
       box = union(box, bounds[i]!);
     }
     rows.push(row);
-    runs.push({ key, node: marks[glyphs[0]!]!.node, text, box, rows, glyphs });
+    runs.push({
+      key,
+      node: marks[glyphs[0]!]!.node,
+      text,
+      box,
+      rows,
+      glyphs,
+      size,
+    });
   }
   return runs;
 }
@@ -581,22 +794,32 @@ function shows(m: Mark): boolean {
  * Warns where a run of text sits in a shape but runs past its edge: a
  * label longer than its box, or wrapped to more lines than it holds. A
  * run is the glyphs of one text element; its shape is the smallest
- * closed shape, of any node, that holds the run's middle and is larger
- * than a line of the run is tall. Text overhanging a shape it does not
- * start inside is someone else's layout, and is not flagged. Nor is
- * text lying on a backdrop's shape, such as a label on the ground: a
- * backdrop is the ground things stand on, not a box that holds them.
- * Returns the pairs it warned of, as "text node>shape node".
+ * closed shape, of any node, whose outline holds the run's middle and
+ * that is larger than a line of the run is tall. The outline, not its
+ * bounding box: a town's name well inside a map's land lies in the box
+ * of every province, whose outlines it never meets. Text overhanging a
+ * shape it does not start inside is someone else's layout, and is not
+ * flagged. Nor is text lying on a backdrop's shape, such as a label on
+ * the ground: a backdrop is the ground things stand on, not a box that
+ * holds them.
+ *
+ * How far text runs past is measured at the middle of each side of each
+ * letter, which for a rectangle is exactly how far past its edges the
+ * text's box reaches, and which a box's rounded corners do not catch.
+ * The warning names the shape's element, "map.province", since a node
+ * may draw many. Returns the pairs it warned of, as "text node>shape
+ * node".
  */
 function lintOverflow(
   marks: readonly Mark[],
   bounds: readonly Box[],
   runs: readonly TextRun[],
+  regions: Regions,
   backdrops: ReadonlySet<string>,
   issues: Issue[],
 ): Set<string> {
   const pairs = new Set<string>();
-  const shapes: { node: string; box: Box }[] = [];
+  const shapes: number[] = [];
   for (const [i, m] of marks.entries()) {
     if (
       m.opacity > 0.05 &&
@@ -604,49 +827,65 @@ function lintOverflow(
       m.path.some((sub) => sub.closed) &&
       (m.fill !== null || m.stroke !== null)
     ) {
-      shapes.push({ node: m.node, box: bounds[i]! });
+      shapes.push(i);
     }
   }
+  const area = (b: Box) => boxWidth(b) * boxHeight(b);
   for (const run of runs) {
     const cx = (run.box.x0 + run.box.x1) / 2;
     const cy = (run.box.y0 + run.box.y1) / 2;
     // Measured by a line, not the whole run: text wrapped to more lines
     // than its box is tall still sits in the box, and overflows it.
     const tall = Math.max(0, ...run.rows.map(boxHeight));
-    let holder: { node: string; box: Box } | undefined;
-    for (const sh of shapes) {
-      const b = sh.box;
+    let holder: number | undefined;
+    for (const i of shapes) {
+      const m = marks[i]!;
+      const b = bounds[i]!;
       if (
-        (sh.node === run.node || !backdrops.has(sh.node)) &&
-        cx > b.x0 &&
-        cx < b.x1 &&
-        cy > b.y0 &&
-        cy < b.y1 &&
+        (m.node === run.node || !backdrops.has(m.node)) &&
         boxHeight(b) > tall &&
         boxWidth(b) > tall &&
-        (holder === undefined ||
-          boxWidth(b) * boxHeight(b) <
-            boxWidth(holder.box) * boxHeight(holder.box))
+        (holder === undefined || area(b) < area(bounds[holder]!))
       ) {
-        holder = sh;
+        const region = regions.of(i);
+        if (region !== null && contains(region, cx, cy)) {
+          holder = i;
+        }
       }
     }
     if (holder === undefined) {
       continue;
     }
-    const b = holder.box;
-    const across = Math.max(b.x0 - run.box.x0, run.box.x1 - b.x1);
-    const up = Math.max(b.y0 - run.box.y0, run.box.y1 - b.y1);
+    const region = regions.of(holder)!;
+    let across = 0;
+    let up = 0;
+    for (const g of run.glyphs) {
+      const b = bounds[g]!;
+      const mx = (b.x0 + b.x1) / 2;
+      const my = (b.y0 + b.y1) / 2;
+      const past = (x: number, y: number) =>
+        contains(region, x, y) ? 0 : edgeDistance(region, x, y);
+      across = Math.max(across, past(b.x0, my), past(b.x1, my));
+      up = Math.max(up, past(mx, b.y0), past(mx, b.y1));
+    }
     const over = Math.max(across, up);
     if (over > 0.02) {
-      pairs.add(`${run.node}>${holder.node}`);
+      const shape = marks[holder]!;
+      const named = elementKeys(shape).at(-1);
+      const edge =
+        named === undefined
+          ? shape.node === run.node
+            ? "the shape it sits in"
+            : `"${shape.node}"`
+          : `"${shape.node}.${named}"${shape.node === run.node ? ", the shape it sits in" : ""}`;
+      pairs.add(`${run.node}>${shape.node}`);
       issues.push({
         severity: "warning",
         node: run.node,
         message:
-          holder.node === run.node
-            ? `its text "${quote(run)}" runs ${round(over)} past the edge of the shape it sits in; shorten it, make it smaller, or ${up > across ? "make the shape taller" : "widen the shape"}`
-            : `its text "${quote(run)}" lies across the edge of "${holder.node}"; move one of them apart, or fit the text inside`,
+          shape.node === run.node
+            ? `its text "${quote(run)}" runs ${round(over)} past the edge of ${edge}; shorten it, make it smaller, or ${up > across ? "make the shape taller" : "widen the shape"}`
+            : `its text "${quote(run)}" lies across the edge of ${edge}; move one of them apart, or fit the text inside`,
         measure: { subject: `overflow ${run.key}`, excess: over },
       });
     }
@@ -813,6 +1052,177 @@ function lintCrossings(
               : `a line of it runs through the text of "${node}"; move one of them, or route the line around (an Arrow's bend)`,
         });
       }
+    }
+  }
+}
+
+/**
+ * Warns where a closed outline, such as a dashed Shape drawn round a
+ * group, cuts across a box of another node: a closed shape of that node
+ * holding its own text, as a Box holds its label. An outline crossing
+ * text is the crossings lint's; this is the outline running through
+ * the box around the text, in at one side and out at another, so the
+ * box reads as half in the group and half out. An outline that holds a
+ * box whole, or lies inside one, does not cross it. Where a fill drawn
+ * later hides the outline, as a box drawn over a line hides the line
+ * behind it, the outline does not show there and does not count, and a
+ * box's own outline touching another's is grazing, not crossing.
+ */
+function lintOutlines(
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  runs: readonly TextRun[],
+  regions: Regions,
+  opaque: Opaque,
+  backdrops: ReadonlySet<string>,
+  issues: Issue[],
+): void {
+  // The boxes: for each run of text, the smallest closed shape of its
+  // own node whose outline holds its middle.
+  const boxes = new Map<number, string>();
+  for (const run of runs) {
+    const cx = (run.box.x0 + run.box.x1) / 2;
+    const cy = (run.box.y0 + run.box.y1) / 2;
+    let holder: number | undefined;
+    for (const [i, m] of marks.entries()) {
+      const b = bounds[i]!;
+      if (
+        m.node !== run.node ||
+        m.glyph !== undefined ||
+        !shows(m) ||
+        !m.path.some((sub) => sub.closed) ||
+        cx < b.x0 ||
+        cx > b.x1 ||
+        cy < b.y0 ||
+        cy > b.y1 ||
+        (holder !== undefined &&
+          boxWidth(b) * boxHeight(b) >=
+            boxWidth(bounds[holder]!) * boxHeight(bounds[holder]!))
+      ) {
+        continue;
+      }
+      const region = regions.of(i);
+      if (region !== null && contains(region, cx, cy)) {
+        holder = i;
+      }
+    }
+    if (holder !== undefined) {
+      boxes.set(holder, run.node);
+    }
+  }
+  if (boxes.size === 0) {
+    return;
+  }
+  const reported = new Set<string>();
+  for (const [i, m] of marks.entries()) {
+    if (
+      m.glyph !== undefined ||
+      backdrops.has(m.node) ||
+      m.opacity <= 0.05 ||
+      m.stroke === null ||
+      m.stroke[3] === 0 ||
+      m.width <= 0 ||
+      !m.path.some((sub) => sub.closed)
+    ) {
+      continue;
+    }
+    const pts = strokeSamples(m).filter(([x, y]) => visible(m, x, y));
+    for (const [j, node] of boxes) {
+      if (
+        node === m.node ||
+        reported.has(`${m.node}>${node}`) ||
+        !intersects(bounds[i]!, bounds[j]!)
+      ) {
+        continue;
+      }
+      const region = regions.of(j)!;
+      // Deep enough inside that the stroke clears the box's edge, and
+      // shown there, not hidden under a fill drawn after it.
+      const depth = m.width / 2 + TOUCH;
+      const inside = pts.some(
+        ([x, y]) =>
+          contains(region, x, y) &&
+          edgeDistance(region, x, y) > depth &&
+          !opaque.hides(i, x, y),
+      );
+      const outside = pts.some(([x, y]) => !contains(region, x, y));
+      if (inside && outside) {
+        reported.add(`${m.node}>${node}`);
+        issues.push({
+          severity: "warning",
+          node: m.node,
+          message: `its outline cuts across the box of "${node}", in at one side and out at another; draw it round "${node}" whole or clear of it`,
+          measure: { subject: `outline across ${node}`, excess: 1 },
+        });
+      }
+    }
+  }
+}
+
+/**
+ * Warns where a Box in a layout stands taller than a sibling Box
+ * because its label or caption wraps: a row of steps with one step
+ * twice as tall reads as a mistake, not a design. A Box given its own
+ * "height" does not grow, and is left alone.
+ */
+function lintWrappedBoxes(
+  scene: Scene,
+  runs: readonly TextRun[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  arranged: ReadonlyMap<string, readonly string[]>,
+  issues: Issue[],
+): void {
+  const rows = new Map(runs.map((r) => [r.key, r.rows.length]));
+  for (const [layout, items] of arranged) {
+    const boxes = items.filter(
+      (id) =>
+        infos.get(id)?.component === "Box" &&
+        scene.nodes.find((n) => n.id === id)?.props?.height === undefined,
+    );
+    for (const id of boxes) {
+      const lines = Math.max(
+        rows.get(`${id}/label`) ?? 0,
+        rows.get(`${id}/caption`) ?? 0,
+      );
+      if (lines < 2) {
+        continue;
+      }
+      const tall = boxHeight(infos.get(id)!.box);
+      const shortest = boxes
+        .filter((other) => other !== id)
+        .map((other) => ({ other, h: boxHeight(infos.get(other)!.box) }))
+        .reduce<{ other: string; h: number } | undefined>(
+          (a, b) => (a === undefined || b.h < a.h ? b : a),
+          undefined,
+        );
+      if (shortest === undefined || tall - shortest.h <= TOUCH) {
+        continue;
+      }
+      // The Box has already said its text wraps and the width that
+      // cures it; one defect, one warning, so say what it does there.
+      const said = issues.findIndex(
+        (i) =>
+          i.node === id &&
+          (i.prop === "label" || i.prop === "caption") &&
+          i.message.includes(" wraps to "),
+      );
+      if (said >= 0) {
+        const issue = issues[said]!;
+        issues[said] = {
+          ...issue,
+          message: issue.message.replace(
+            /; a width of/,
+            `, so it stands ${round(tall - shortest.h)} taller than "${shortest.other}" in "${layout}"; a width of`,
+          ),
+        };
+        continue;
+      }
+      issues.push({
+        severity: "warning",
+        node: id,
+        message: `its text wraps to ${lines} lines, so it stands ${round(tall - shortest.h)} taller than "${shortest.other}" in "${layout}"; widen it to keep its text on one line, or give the boxes one "height"`,
+        measure: { subject: "wrapped box", excess: tall - shortest.h },
+      });
     }
   }
 }
@@ -1211,7 +1621,9 @@ function lintInside(
  * side, as every standard arrow draws them. The shaft that shows is the
  * shorter of its path and the run from its start to the head's tip less
  * the head, since a head longer than its arrow turns the shaft back on
- * itself.
+ * itself. A standard arrow's head shrinks to fit a short arrow, so this
+ * speaks only when even its smallest head leaves no shaft, and how much
+ * further apart it asks for the ends is what that head needs.
  */
 function lintArrows(
   scene: Scene,
@@ -1254,7 +1666,11 @@ function lintArrows(
       continue;
     }
     reported.add(m.node);
-    const ends = endsOf(scene.nodes.find((n) => n.id === m.node));
+    const node = scene.nodes.find((n) => n.id === m.node);
+    const ends = endsOf(node);
+    // Its ends are trimmed by its gap, so they must part by that too.
+    const gap = node?.props?.gap;
+    const trims = 2 * (typeof gap === "number" ? gap : 0.1);
     const between =
       ends.length === 2
         ? `between "${ends[0]}" and "${ends[1]}"`
@@ -1262,7 +1678,7 @@ function lintArrows(
     issues.push({
       severity: "warning",
       node: m.node,
-      message: `its shaft shows ${round(shaft)} beside a head ${round(size)} long, so it reads as ${shaft < 0.05 ? "a lone arrowhead" : "little more than its head"} ${between}; set them at least ${round(size - shaft + 0.05)} further apart, or leave the arrow out`,
+      message: `its shaft shows ${round(shaft)} beside a head ${round(size)} long, so it reads as ${shaft < 0.05 ? "a lone arrowhead" : "little more than its head"} ${between}; set them at least ${round(Math.max(size - reach, 0.05) + trims)} further apart, or leave the arrow out`,
       measure: { subject: "short arrow", excess: size - shaft },
     });
   }

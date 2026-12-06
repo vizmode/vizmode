@@ -1115,7 +1115,7 @@ void suite("evaluateScene", () => {
         .join("\n");
     assert.match(
       box("a label far too long for its box"),
-      /node "b": its text "a label far too long for its box" runs .* past the edge of the shape it sits in/,
+      /node "b": its text "a label far too long for its box" runs .* past the edge of "b\.box", the shape it sits in/,
     );
     assert.doesNotMatch(box("fits"), /past the edge/);
   });
@@ -1664,5 +1664,138 @@ void suite("evaluateScene", () => {
       errors(bad).join("\n"),
       /camera: focus names "plot.nope", but "plot" has no part, anchor or element "nope"; it has/,
     );
+  });
+});
+
+void suite("components from the history and paper reports", () => {
+  const warned = (f: Frame) =>
+    f.issues.filter((i) => i.severity === "warning").map(formatIssue);
+  const glyphs = (f: Frame, node: string) =>
+    f.marks
+      .filter((m) => m.node === node && m.glyph !== undefined)
+      .map((m) => transformBox(m.matrix, pathBounds(m.path)));
+
+  void test("a Dot's label takes a size, as a Box's does", () => {
+    const tall = (size?: number) => {
+      const f = run(
+        scene([
+          {
+            id: "town",
+            use: "Dot",
+            props: { label: "Alesia", ...(size === undefined ? {} : { size }) },
+          },
+        ]),
+      );
+      assert.deepEqual(errors(f), []);
+      return f.marks.find((m) => m.key === "town/label/A")!.textSize!;
+    };
+    near(tall(), 0.32);
+    near(tall(0.24), 0.24);
+  });
+
+  void test("a short arrow's head shrinks to leave its shaft showing", () => {
+    const head = (to: number) => {
+      const f = run(
+        scene([
+          { id: "a", use: "Arrow", props: { from: [0, 0], to: [to, 0] } },
+        ]),
+      );
+      const h = f.marks.find((m) => m.key === "a/arrow/head")!;
+      const b = transformBox(h.matrix, pathBounds(h.path));
+      return { length: b.x1 - b.x0, warnings: warned(f).join("\n") };
+    };
+    // Points 0.6 apart, 0.4 after the gaps: a smaller head, no warning.
+    const short = head(0.6);
+    assert.ok(short.length < 0.24 && short.length > 0.13, `${short.length}`);
+    assert.equal(short.warnings, "");
+    near(head(3).length, 0.22 * 1.1, 1e-9);
+    // Too short even for the smallest head: warned, as before.
+    assert.match(
+      head(0.3).warnings,
+      /lone arrowhead|little more than its head/,
+    );
+  });
+
+  void test("a Box keeps a label on one line when its letters fit", () => {
+    const rows = (label: string, width: number) => {
+      const f = run(scene([{ id: "b", use: "Box", props: { label, width } }]));
+      const bottoms = new Set(glyphs(f, "b").map((g) => Math.round(g.y0 * 4)));
+      return { rows: bottoms.size, warnings: warned(f).join("\n") };
+    };
+    // Their ink fits; their advances, which were measured, did not.
+    assert.equal(rows("Outsider reads", 2.7).rows, 1);
+    assert.equal(rows("3  Discussion", 2.6).rows, 1);
+    // Kept whole so near the border, it says what width gives it room.
+    assert.match(
+      rows("Outsider reads", 2.7).warnings,
+      /node "b": prop "label": its label "Outsider reads" fits on one line with only 0\.05 to spare at each side, crowding the border; a width of 2\.85 gives it room/,
+    );
+    // One that wraps says what width keeps it whole.
+    assert.match(
+      rows("Outsider reads", 2.4).warnings,
+      /its label "Outsider reads" wraps to 2 lines in a width of 2\.4; a width of 2\.85 keeps it from wrapping/,
+    );
+    assert.equal(rows("Outsider reads", 3).warnings, "");
+  });
+
+  void test("a struck-through Text is crossed by a line of its own, and no line crosses it", () => {
+    const f = run(
+      scene([
+        {
+          id: "myth",
+          use: "Text",
+          props: { text: "Bats are blind\nand so are moles", strike: true },
+        },
+      ]),
+    );
+    const strikes = f.marks.filter((m) => m.key === "myth/text/strike");
+    assert.equal(strikes.length, 1);
+    // One stroke per line of the text, across its letters.
+    assert.equal(strikes[0]!.path.length, 2);
+    const ink = glyphs(f, "myth");
+    const line = transformBox(strikes[0]!.matrix, pathBounds(strikes[0]!.path));
+    near(line.x0, Math.min(...ink.map((b) => b.x0)), 1e-6);
+    assert.deepEqual(warned(f), []);
+  });
+
+  void test("a blend that makes a value the props refuse morphs instead of failing", () => {
+    const dots: SceneNode[] = [
+      {
+        id: "hill",
+        use: "Blob",
+        props: { rx: 2, ry: 1, fill: "gold" },
+      },
+      {
+        id: "gauls",
+        use: "Scatter",
+        props: { inside: "hill", n: 12, r: 0.05 },
+      },
+    ];
+    const f = evaluateScene(scene(dots), STANDARD_COMPONENTS, shaper, {
+      blend: new Map([
+        ["gauls", { from: { inside: "hill", n: 26, r: 0.05 }, t: 0.25 }],
+      ]),
+    });
+    assert.deepEqual(errors(f), []);
+    assert.equal(f.unblended?.has("gauls"), true);
+    assert.equal(f.marks.filter((m) => m.node === "gauls").length, 12);
+  });
+
+  void test("a focus leaves a fixed node, such as a title, lit", () => {
+    const f = run(
+      scene(
+        [
+          { id: "title", use: "Text", props: { text: "Title" }, fixed: true },
+          { id: "a", use: "Box", props: { label: "a" } },
+          { id: "b", use: "Box", props: { label: "b" } },
+        ],
+        { focus: ["a"] },
+      ),
+    );
+    const lit = (id: string) =>
+      f.marks.filter((m) => m.node === id).every((m) => m.opacity === 1);
+    assert.ok(lit("title"));
+    assert.ok(lit("a"));
+    assert.ok(!lit("b"));
   });
 });

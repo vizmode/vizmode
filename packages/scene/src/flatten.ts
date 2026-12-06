@@ -34,10 +34,11 @@ import {
 } from "./geometry.ts";
 import type { Value } from "./expr.ts";
 import type { Clip, Mark, NodeInfo } from "./mark.ts";
-import { clippedBox } from "./mark.ts";
+import { clippedBox, markBox } from "./mark.ts";
 import type { ParamDef } from "./scene.ts";
 import type { Path } from "./path.ts";
 import {
+  PathBuilder,
   isFinitePath,
   parseSvgPath,
   pathBounds,
@@ -328,6 +329,26 @@ export function flatten(
             ...(style.clip === undefined ? {} : { clip: style.clip }),
           });
         }
+        if (el.kind === "text" && el.strike === true) {
+          const struck = strikePath(shaped, size, el.leading ?? 1.3);
+          if (struck !== null) {
+            out.marks.push({
+              key: `${keyPath}/strike`,
+              node,
+              path: struck,
+              matrix: gm,
+              fill: null,
+              stroke: fill,
+              width: size * STRIKE_WIDTH,
+              dash: null,
+              opacity: style.opacity,
+              cap: "butt",
+              join: style.join,
+              fixed: env.fixed,
+              ...(style.clip === undefined ? {} : { clip: style.clip }),
+            });
+          }
+        }
         for (const [id, b] of Object.entries(shaped.parts)) {
           out.parts[id] ??= transformBox(gm, b);
         }
@@ -391,9 +412,55 @@ function unknownOptions(el: Element): string[] {
   });
 }
 
+/** A strike line's weight, and its height above the baseline, in ems. */
+const STRIKE_WIDTH = 0.07;
+const STRIKE_HEIGHT = 0.3;
+
+/**
+ * A line through each line of shaped text, from its first letter's ink
+ * to its last, at the middle of the lower-case letters: part of the
+ * text's own drawing, so it moves, fades and is placed with the words,
+ * and no lint reads it as a line drawn through someone else's text.
+ */
+function strikePath(
+  shaped: Shaped,
+  size: number,
+  leading: number,
+): Path | null {
+  const step = size * leading;
+  const rows = new Map<number, { x0: number; x1: number }>();
+  for (const g of shaped.glyphs) {
+    const b = pathBounds(g.path);
+    // A glyph's baseline is a whole number of line steps down.
+    const row = Math.round(-(b.y0 + b.y1) / 2 / step + 0.3 / leading);
+    const r = rows.get(row);
+    rows.set(row, {
+      x0: Math.min(r?.x0 ?? Infinity, b.x0),
+      x1: Math.max(r?.x1 ?? -Infinity, b.x1),
+    });
+  }
+  if (rows.size === 0) {
+    return null;
+  }
+  const b = new PathBuilder();
+  for (const [row, { x0, x1 }] of rows) {
+    const y = -row * step + size * STRIKE_HEIGHT;
+    b.moveTo(x0, y).lineTo(x1, y);
+  }
+  return b.build();
+}
+
 /** The layout box an element tree would occupy, for `ctx.measure`. */
 export function measure(node: string, r: Rendered, env: FlattenEnv): Box {
   return flatten(node, r, env).box;
+}
+
+/** The box an element tree's paint covers, for `ctx.ink`. */
+export function ink(node: string, r: Rendered, env: FlattenEnv): Box {
+  return flatten(node, r, env).marks.reduce(
+    (box, m) => union(box, markBox(m)),
+    EMPTY_BOX,
+  );
 }
 
 /**
@@ -437,6 +504,7 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     nodeInfo: (id: string) => env.nodes.get(id),
     shapeOf: (name: string) => env.shapeOf?.(name),
     measure: (r: Rendered) => measure(node, r, env),
+    ink: (r: Rendered) => ink(node, r, env),
     random,
     warn: (message: string, prop?: string) => env.warn?.(message, prop),
   };

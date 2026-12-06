@@ -76,6 +76,8 @@ export interface TextElement extends Style, Placement {
   readonly maxWidth?: number;
   /** Line spacing as a multiple of the size. */
   readonly leading?: number;
+  /** A line struck through each line of the text, in its color. */
+  readonly strike?: boolean;
 }
 
 export interface MathElement extends Style, Placement {
@@ -158,6 +160,7 @@ export const ELEMENT_KEYS: Readonly<
     "valign",
     "maxWidth",
     "leading",
+    "strike",
     ...STYLE_KEYS,
     ...PLACEMENT_KEYS,
   ],

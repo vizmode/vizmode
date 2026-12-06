@@ -70,6 +70,12 @@ export interface RenderContext {
   shapeOf(name: string): Painted | undefined;
   /** The layout box an element tree would occupy, before placement. */
   measure(r: Rendered): Box;
+  /**
+   * The box an element tree's paint covers, before placement: text by
+   * its letters' outlines rather than their advances, which run a
+   * little past the first and last letter.
+   */
+  ink(r: Rendered): Box;
   /** A seeded random generator. The same seed gives the same sequence. */
   random(seed: number): () => number;
   /**
@@ -171,6 +177,13 @@ export interface ComponentSpec<P> {
    * the beat writes them, before any expression in them is resolved.
    */
   arrivals?(props: unknown): readonly string[] | undefined;
+  /**
+   * For a layout: the keys of the elements it draws for each of its
+   * items, in the order of its items, such as a Cycle's arrow into an
+   * item. A staggered add brings each in with its item rather than all
+   * of them with the first. Given the props as the beat writes them.
+   */
+  itemParts?(props: unknown): readonly (readonly string[])[] | undefined;
 }
 
 /**

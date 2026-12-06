@@ -9,7 +9,13 @@ import type { Frame } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import type { CameraDef, Scene, SceneNode } from "../src/scene.ts";
-import { STANDARD_COMPONENTS, circle, group, polygon } from "../src/std.ts";
+import {
+  STANDARD_COMPONENTS,
+  circle,
+  group,
+  polygon,
+  text,
+} from "../src/std.ts";
 
 const shaper = await testShaper();
 
@@ -236,7 +242,7 @@ void suite("lint", () => {
     const plain = warnings(run(scene([ground, sign]), library));
     assert.match(
       plain,
-      /node "sign": its text .* lies across the edge of "ground"/,
+      /node "sign": its text .* lies across the edge of "ground\.body"/,
     );
     assert.match(plain, /node "ground": extends [\d.]+ past the left edge/);
     assert.equal(
@@ -544,8 +550,10 @@ void suite("lint", () => {
     };
     assert.match(
       pair(0.25, connector),
-      /^node "c": its shaft shows 0 beside a head 0\.24 long, so it reads as a lone arrowhead between "a" and "b"; set them at least 0\.29 further apart, or leave the arrow out$/m,
+      /^node "c": its shaft shows 0 beside a head 0\.13 long, so it reads as a lone arrowhead between "a" and "b"; set them at least 0\.35 further apart, or leave the arrow out$/m,
     );
+    // As far apart as it asks, the head fits with a shaft to spare.
+    assert.doesNotMatch(pair(0.25 + 0.35, connector), /shaft/);
     assert.doesNotMatch(pair(1.2, connector), /shaft/);
     const arrow: SceneNode = {
       id: "c",
@@ -559,3 +567,291 @@ void suite("lint", () => {
     assert.doesNotMatch(pair(1.2, arrow), /shaft/);
   });
 });
+
+void suite("text against text, outlines, and boxes", () => {
+  void test("a title drawn down over a sentence's capitals is overlap, however thin", () => {
+    // Long lines crossing in a band: too little of either box for the
+    // area measure, yet letter on letter.
+    const pair = (y: number) =>
+      warnings(
+        run(
+          scene([
+            {
+              id: "title",
+              use: "Text",
+              props: { text: "An abstract in five sentences", size: 0.6 },
+              place: { center: [0, 3.5] },
+            },
+            {
+              id: "s1",
+              use: "Text",
+              props: {
+                text: "Cities are getting hotter, and street trees are a cheap way to cool them.",
+                size: 0.36,
+              },
+              place: { center: [0.5, y] },
+            },
+          ]),
+        ),
+      );
+    assert.match(pair(3.1), /node "title": its text overlaps the text of "s1"/);
+    assert.doesNotMatch(pair(2.6), /overlaps/);
+  });
+
+  void test("a Callouts label is held to other nodes' text and to its own labels", () => {
+    const figure: SceneNode[] = [
+      {
+        id: "fort",
+        use: "Blob",
+        props: { rx: 1.5, ry: 1, seed: 2, color: "red" },
+        place: { center: [-3, 0] },
+      },
+      {
+        id: "hill",
+        use: "Blob",
+        props: { rx: 0.6, ry: 0.4, seed: 3, fill: "gold" },
+        place: { center: [-3, 0] },
+      },
+    ];
+    // A label set right runs into a column of dates standing there.
+    const dates: SceneNode = {
+      id: "dates",
+      use: "Text",
+      props: { text: "52 BC · Gergovia holds", size: 0.34 },
+      place: { center: [5, -0.2] },
+    };
+    const labels = (side: string): SceneNode => ({
+      id: "walls",
+      use: "Callouts",
+      props: {
+        around: "fort",
+        labels: [
+          {
+            to: "hill",
+            text: "the plateau of Alesia, the town of the Mandubii",
+            side,
+          },
+        ],
+      },
+    });
+    assert.match(
+      warnings(run(scene([...figure, dates, labels("right")]))),
+      /node "walls": its label "hill" (overlaps|comes within .* of) the text of "dates"/,
+    );
+    // Two labels on one side, level with each other, stand an em apart
+    // rather than reading as one phrase.
+    const below = run(
+      scene([
+        ...figure,
+        {
+          id: "walls",
+          use: "Callouts",
+          props: {
+            around: "fort",
+            labels: [
+              { to: "hill", text: "inner wall: faces in", side: "below" },
+              { to: "fort", text: "outer wall: faces out", side: "below" },
+            ],
+          },
+        },
+      ]),
+    );
+    assert.doesNotMatch(warnings(below), /walls/);
+    const boxes = ["hill", "fort"].map((k) =>
+      union(
+        below.marks
+          .filter((m) => m.key.startsWith(`walls/${k}/text/`))
+          .map((m) => transformBox(m.matrix, pathBounds(m.path))),
+      ),
+    );
+    const [l, r] = boxes[0]!.x0 < boxes[1]!.x0 ? boxes : [boxes[1]!, boxes[0]!];
+    assert.ok(r!.x0 - l!.x1 >= 0.3, `${r!.x0 - l!.x1} apart`);
+  });
+
+  void test("texts of two nodes crowding each other are warned of", () => {
+    const two = (dx: number, dy: number) =>
+      warnings(
+        run(
+          scene([
+            {
+              id: "t1",
+              use: "Text",
+              props: { text: "a city held by\nprophets, 1534", size: 0.28 },
+              place: { center: [0, 0] },
+            },
+            {
+              id: "t2",
+              use: "Text",
+              props: { text: "the world to end\nOctober 1844", size: 0.28 },
+              place: { center: [dx, dy] },
+            },
+          ]),
+        ),
+      );
+    // Side by side, a hair apart; then one above the other.
+    assert.match(
+      two(1.95, 0),
+      /node "t1": its text "a city held by prophets, 1534" comes within .* of the text of "t2" along a line, so the two read as one/,
+    );
+    assert.match(two(0, -0.72), /comes within .* one above the other/);
+    assert.equal(two(3.4, 0), "");
+    assert.equal(two(0, -1.2), "");
+  });
+
+  void test("one component's own texts are checked against each other", () => {
+    const Ties = component({
+      props: z.object({ iso: z.number() }),
+      render: (p) => [
+        text("outside world", { key: "heading", at: [0, 1], size: 0.4 }),
+        text("family", {
+          key: "family",
+          at: [0, 1 - 1.2 * (1 - p.iso)],
+          size: 0.4,
+        }),
+      ],
+    });
+    const lib = new Map([...STANDARD_COMPONENTS, ["Ties", Ties]]);
+    const at = (iso: number) =>
+      warnings(run(scene([{ id: "ties", use: "Ties", props: { iso } }]), lib));
+    assert.match(
+      at(0.9),
+      /node "ties": its text "family" overlaps its text "outside world"|node "ties": its text "outside world" overlaps its text "family"/,
+    );
+    assert.equal(at(0), "");
+  });
+
+  void test("text across a shape's outline is judged by the outline, and names it", () => {
+    // A town well inside the land, but inside the box of a province
+    // whose outline is far below it.
+    const Map2 = component({
+      props: z.object({}),
+      render: () => [
+        polygon(
+          [
+            [-5, -3],
+            [5, -3],
+            [5, 3.5],
+            [-5, 3.5],
+          ],
+          { key: "land", fill: "gray-dark" },
+        ),
+        polygon(
+          [
+            [-3, -2.5],
+            [3, -2.5],
+            [3, 1.5],
+            [-3, -2],
+          ],
+          { key: "province", fill: "red-dark" },
+        ),
+      ],
+    });
+    const lib = new Map([...STANDARD_COMPONENTS, ["Map2", Map2]]);
+    const town = (at: [number, number]) =>
+      warnings(
+        run(
+          scene([
+            { id: "map", use: "Map2", props: {} },
+            {
+              id: "town",
+              use: "Text",
+              props: { text: "Gergovia", size: 0.3 },
+              place: { center: at },
+            },
+          ]),
+          lib,
+        ),
+      );
+    assert.equal(town([-1.5, 1.2]), "");
+    assert.match(
+      town([2.6, 1.05]),
+      /node "town": its text "Gergovia" lies across the edge of "map\.province"/,
+    );
+  });
+
+  void test("a closed outline cutting across a labeled box is warned of", () => {
+    const boxes: SceneNode[] = [
+      {
+        id: "ctx",
+        use: "Box",
+        props: { label: "Context", width: 6 },
+        place: { center: [0, 1] },
+      },
+      {
+        id: "gap",
+        use: "Box",
+        props: { label: "Gap", width: 3 },
+        place: { center: [0, -1] },
+      },
+    ];
+    const outline = (points: [number, number][]): SceneNode => ({
+      id: "waist",
+      use: "Shape",
+      props: { points, closed: true, dash: [0.1, 0.08], color: "gold" },
+    });
+    assert.match(
+      warnings(
+        run(
+          scene([
+            ...boxes,
+            outline([
+              [-2, 2],
+              [2, 2],
+              [2, -2],
+              [-2, -2],
+            ]),
+          ]),
+        ),
+      ),
+      /node "waist": its outline cuts across the box of "ctx", in at one side and out at another/,
+    );
+    // Round both boxes whole, it crosses neither.
+    assert.doesNotMatch(
+      warnings(
+        run(
+          scene([
+            ...boxes,
+            outline([
+              [-3.5, 2],
+              [3.5, 2],
+              [3.5, -2],
+              [-3.5, -2],
+            ]),
+          ]),
+        ),
+      ),
+      /cuts across/,
+    );
+  });
+
+  void test("a Box whose text wraps stands taller than its siblings, and says so", () => {
+    const steps = (width: number) =>
+      warnings(
+        run(
+          scene([
+            { id: "w1", use: "Box", props: { label: "1  Figures", width } },
+            {
+              id: "w4",
+              use: "Box",
+              props: { label: "4  Introduction", width },
+            },
+            { id: "row", use: "Row", props: { items: ["w1", "w4"] } },
+          ]),
+        ),
+      );
+    assert.match(
+      steps(2.6),
+      /node "w4": prop "label": its label "4  Introduction" wraps to 2 lines in a width of 2\.6, so it stands .* taller than "w1" in "row"; a width of .* keeps it from wrapping/,
+    );
+    assert.equal(steps(3.2), "");
+  });
+});
+
+function union(bs: readonly Box[]): Box {
+  return {
+    x0: Math.min(...bs.map((b) => b.x0)),
+    y0: Math.min(...bs.map((b) => b.y0)),
+    x1: Math.max(...bs.map((b) => b.x1)),
+    y1: Math.max(...bs.map((b) => b.y1)),
+  };
+}

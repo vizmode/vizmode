@@ -202,6 +202,9 @@ type CycleProps = z.infer<typeof cycleProps>;
 /** How much clear ring an arrow between two items needs. */
 const MIN_ARC = 1.3;
 
+/** A ring arrow's head; an arrow with less ring than half again this is left out. */
+const ARC_HEAD = 0.22;
+
 /** How far an arrow on the ring keeps from the boxes it joins. */
 const ARC_CLEAR = 0.14;
 
@@ -369,21 +372,79 @@ function shortestArc(
   return shortest;
 }
 
+/** Pairs of items, for messages: "a" and "b", "c" and "d". */
+function pairsOf(pairs: readonly [string, string][]): string {
+  return pairs.map(([a, b]) => `"${a}" and "${b}"`).join(", ");
+}
+
 export const Cycle = component({
   describe:
     'Lays out nodes evenly around a ring, the first at the top, clockwise unless "clockwise": false, with an arrow along the ring from each to the next and the last back to the first ("arrows": false for none). The arrows are keyed arc1, arc2, …; a flow along the Cycle runs once round.',
   props: cycleProps,
   arranges: "items",
   arrange: (p, sizes) => ring(p, sizes),
+  // Each arrow comes in with the item it points at, and the last, back
+  // to the first, with the last item, when both its ends are there.
+  itemParts: (props) => {
+    const items = (props as { items?: unknown } | undefined)?.items;
+    if (!Array.isArray(items) || items.length < 2) {
+      return undefined;
+    }
+    const n = items.length;
+    return items.map((_, k) =>
+      k === 0 ? [] : k === n - 1 ? [`arc${k}`, `arc${n}`] : [`arc${k}`],
+    );
+  },
   render: (p, ctx) => {
     const a = arranged(ctx);
-    if (a === null || !p.arrows || p.width <= 0) {
+    if (a === null) {
       return [];
     }
     const g = liveRing(ring(p, a.sizes), a.centers);
-    const size = 0.22;
+    const items = p.items;
+    const n = a.sizes.length;
+    // A ring given its radius can be too small for what it holds: items
+    // that touch, or no room between them for an arrow to read.
+    if (p.radius !== undefined && n === items.length) {
+      const touching: [string, string][] = [];
+      const cramped: [string, string][] = [];
+      for (let k = 0; k < n; k++) {
+        const j = (k + 1) % n;
+        const [ax, ay] = g.centers[k]!;
+        const [bx, by] = g.centers[j]!;
+        const sa = a.sizes[k]!;
+        const sb = a.sizes[j]!;
+        const apart = Math.max(
+          Math.abs(bx - ax) - (sa.width + sb.width) / 2,
+          Math.abs(by - ay) - (sa.height + sb.height) / 2,
+        );
+        const arc = clearArc(g.r, k, g.angles, a.sizes);
+        const room = arc === null ? 0 : Math.abs(arc[1] - arc[0]) * g.r;
+        if (apart <= 0.02) {
+          touching.push([items[k]!, items[j]!]);
+        } else if (p.arrows && room < ARC_HEAD * 1.5) {
+          cramped.push([items[k]!, items[j]!]);
+        }
+      }
+      if (touching.length + cramped.length > 0) {
+        const what = [
+          touching.length > 0 ? `${pairsOf(touching)} touch` : "",
+          cramped.length > 0
+            ? `${pairsOf(cramped)} leave no room for the arrow between them, so it is left out`
+            : "",
+        ].filter((s) => s !== "");
+        ctx.warn(
+          `on a ring of radius ${p.radius}, ${what.join(", and ")}; give a larger "radius", or leave "radius" out to size the ring to fit`,
+          "radius",
+        );
+      }
+    }
+    if (!p.arrows || p.width <= 0) {
+      return [];
+    }
+    const size = ARC_HEAD;
     const out: Element[] = [];
-    for (let k = 0; k < a.sizes.length; k++) {
+    for (let k = 0; k < n; k++) {
       const arc = clearArc(g.r, k, g.angles, a.sizes);
       if (arc === null || Math.abs(arc[1] - arc[0]) * g.r < size * 1.5) {
         continue;
@@ -597,32 +658,70 @@ function stairs(p: StaircaseProps, sizes: readonly Size[]): Stairs {
 
 export const Staircase = component({
   describe:
-    'Lays out nodes as steps rising left to right, each on its own tread a "rise" above the last, with the steps drawn under them ("steps": false for none).',
+    'Lays out nodes as steps rising left to right, each on its own tread a "rise" above the last, with the steps drawn under them ("steps": false for none). The steps are keyed step1, step2, …, each arriving with its item.',
   props: staircaseProps,
   arranges: "items",
   arrange: (p, sizes) => stairs(p, sizes),
+  itemParts: (props) => {
+    const items = (props as { items?: unknown } | undefined)?.items;
+    return Array.isArray(items)
+      ? items.map((_, k) => [`step${k + 1}`])
+      : undefined;
+  },
   render: (p, ctx) => {
     const a = arranged(ctx);
     if (a === null || !p.steps) {
       return [];
     }
     const s = stairs(p, a.sizes);
-    const first = s.treads[0]!;
-    const last = s.treads.at(-1)!;
-    const outline: Vec[] = [[first.x0, s.base]];
-    for (const t of s.treads) {
-      outline.push([t.x0, t.y], [t.x1, t.y]);
-    }
-    outline.push([last.x1, s.base]);
-    return {
-      kind: "path",
-      key: "steps",
-      d: P.polyline(outline, true),
-      color: p.color,
-      fill: tint(p.color, 0.22),
-      width: 0.035,
-      join: "round",
-    };
+    const n = s.treads.length;
+    // One piece per step, so each can arrive with its item: the column
+    // of body under its tread, filled, and the edge it adds to the
+    // staircase's outline, stroked. Each fill reaches a hair under the
+    // next, which covers it, so the body shows no seam between steps.
+    return s.treads.map((t, k): Element => {
+      const below = k === 0 ? s.base : s.treads[k - 1]!.y;
+      const edge = new P.PathBuilder()
+        .moveTo(t.x0, s.base)
+        .lineTo(t.x1, s.base)
+        .moveTo(t.x0, below)
+        .lineTo(t.x0, t.y)
+        .lineTo(t.x1, t.y);
+      if (k === n - 1) {
+        edge.lineTo(t.x1, s.base);
+      }
+      const reach = k === n - 1 ? 0 : 0.02;
+      return {
+        kind: "group",
+        key: `step${k + 1}`,
+        children: [
+          {
+            kind: "path",
+            key: "body",
+            d: P.polyline(
+              [
+                [t.x0, s.base],
+                [t.x0, t.y],
+                [t.x1 + reach, t.y],
+                [t.x1 + reach, s.base],
+              ],
+              true,
+            ),
+            fill: tint(p.color, 0.22),
+            stroke: null,
+          },
+          {
+            kind: "path",
+            key: "edge",
+            d: edge.build(),
+            color: p.color,
+            fill: null,
+            width: 0.035,
+            join: "round",
+          },
+        ],
+      };
+    });
   },
 });
 

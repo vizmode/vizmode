@@ -18,11 +18,18 @@ import {
   evaluateScene,
   formatIssue,
   partMarks,
+  schedule,
   splitPart,
 } from "@vizmode/scene";
 
 /** Lines longer than this delay the voice and tire the listener. */
 const LONG_LINE = 280;
+
+/**
+ * A change given a span ("over") that runs shorter than this, in
+ * seconds at the narration's pace, passes in a blink.
+ */
+const BRIEF = 0.5;
 
 /**
  * Where an animated param is sampled between its two values, besides
@@ -137,6 +144,7 @@ export async function validateStates(
       );
     }
   }
+  lines.push(...briefChanges(folded));
   if (folded.lines.length === 0 && folded.cues.length > 0) {
     lines.push("the beat has no narration, so it plays silently");
   }
@@ -212,6 +220,38 @@ function animationsOf(folded: Folded): Animation[] {
       last: group.at(-1)!.step,
       label: `while ${moves} (step${steps.length > 1 ? "s" : ""} ${steps.join(", ")})`,
     });
+  }
+  return out;
+}
+
+/**
+ * Changes whose span the author set, with "over", that run shorter than
+ * BRIEF at the narration's estimated pace: an animate starting on a
+ * line's last word and running "over" the line runs to that line's end,
+ * a few tenths of a second, and the viewer sees it jump. A change left
+ * to its default span runs long enough, and is not named.
+ */
+function briefChanges(folded: Folded): string[] {
+  const out: string[] = [];
+  let timed: ReturnType<typeof schedule>;
+  try {
+    timed = schedule(folded, new Map());
+  } catch {
+    return out;
+  }
+  for (const c of timed.changes) {
+    const step = folded.script[c.cue.step];
+    if (
+      step === undefined ||
+      c.cue.span.kind === "default" ||
+      c.end - c.start >= BRIEF
+    ) {
+      continue;
+    }
+    const over = "over" in step ? step.over : undefined;
+    out.push(
+      `${describeStep(step, c.cue.step)} runs ${(c.end - c.start).toFixed(1)} s${over === undefined ? "" : ` over "${over}"`}, too quick to follow; start it at an earlier word, or let it run over a later one`,
+    );
   }
   return out;
 }
