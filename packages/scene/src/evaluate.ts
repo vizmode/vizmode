@@ -1081,14 +1081,35 @@ function evaluatePass(
         }
         return k;
       });
-      const sizes = members.map((m, k) => {
-        const b = drawn.get(m)?.box;
-        return b === undefined || isEmpty(b)
-          ? { width: 0, height: 0 }
-          : {
-              width: boxWidth(b) * scales[k]!,
-              height: boxHeight(b) * scales[k]!,
-            };
+      const sizes = members.map((m, k): Size => {
+        const d = drawn.get(m);
+        const b = d?.box;
+        if (b === undefined || isEmpty(b)) {
+          return { width: 0, height: 0 };
+        }
+        const s = scales[k]!;
+        const cx = (b.x0 + b.x1) / 2;
+        const cy = (b.y0 + b.y1) / 2;
+        const parts = Object.entries(d!.parts);
+        return {
+          width: boxWidth(b) * s,
+          height: boxHeight(b) * s,
+          ...(parts.length === 0
+            ? {}
+            : {
+                parts: Object.fromEntries(
+                  parts.map(([name, q]) => [
+                    name,
+                    {
+                      x0: (q.x0 - cx) * s,
+                      y0: (q.y0 - cy) * s,
+                      x1: (q.x1 - cx) * s,
+                      y1: (q.y1 - cy) * s,
+                    },
+                  ]),
+                ),
+              }),
+        };
       });
       try {
         const ctx = contextFor(lid, d.env);

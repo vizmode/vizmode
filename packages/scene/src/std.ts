@@ -21,7 +21,9 @@ import { Dots } from "./dots.ts";
 import { Code } from "./code.ts";
 import { Bar, Checklist, Scale, Timeline, Timer } from "./stages.ts";
 import { Bands, Cycle, Group, Quadrant, Staircase, line1d } from "./layouts.ts";
+import { Funnel } from "./funnel.ts";
 import { Graph } from "./graph.ts";
+import { Module, endPort, portRoute } from "./module.ts";
 import { Notes } from "./notes.ts";
 import { Tiers } from "./tiers.ts";
 import { Axes3D, Points, Surface, camera3d } from "./three.ts";
@@ -52,10 +54,13 @@ import { Dimension } from "./dimension.ts";
 import { Dog } from "./dog.ts";
 import { Icon } from "./icons.ts";
 import { Image } from "./image.ts";
+import { Page } from "./page.ts";
 import { Person } from "./person.ts";
 import { along, linear, radial } from "./gradient.ts";
 import { Heap, Liquid, Particles, Pour, particles } from "./matter.ts";
 import { Trail, echoes, trail } from "./trail.ts";
+import { Spans } from "./spans.ts";
+import { Table } from "./table.ts";
 import { ease } from "./tween.ts";
 import { loopTick } from "./guard.ts";
 import type {
@@ -2233,6 +2238,12 @@ function routeBetween(
   b: Extent,
   ctx: RenderContext,
 ): Vec[] {
+  // A port, a part across its node's edge, is met head on (module.ts).
+  const fromPort = p.route === "auto" ? endPort(p.from, ctx) : undefined;
+  const toPort = p.route === "auto" ? endPort(p.to, ctx) : undefined;
+  if (fromPort !== undefined || toPort !== undefined) {
+    return portRoute(a, fromPort, b, toPort);
+  }
   if (p.route === "auto" && p.from.includes(".")) {
     return sideways(a, b);
   }
@@ -2749,6 +2760,11 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Pour", Pour],
   ["Liquid", Liquid],
   ["Heap", Heap],
+  ["Spans", Spans],
+  ["Page", Page],
+  ["Funnel", Funnel],
+  ["Table", Table],
+  ["Module", Module],
 ]);
 
 /** The module component code imports as "vizmode". */

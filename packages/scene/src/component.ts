@@ -180,6 +180,12 @@ export type ImageTable = Readonly<Record<string, ImageInfo>>;
 export interface Size {
   readonly width: number;
   readonly height: number;
+  /**
+   * The node's declared parts, as boxes from its center at the size
+   * it is arranged at, for a layout that draws to them, as a Graph's
+   * edges end on a Module's ports. Absent for a node that has none.
+   */
+  readonly parts?: Readonly<Record<string, Box>>;
 }
 
 /**
