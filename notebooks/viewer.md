@@ -334,3 +334,13 @@ Merged `c6a8d3d` from an agent:
 On merge, I reworded the primer's "One beat per turn", which contradicted replies of several beats.
 
 **Not verified in Desktop or claude.ai.** In particular: does a host render past `scene_beat` calls from their stored `resourceUri`, or from the tool's current metadata? If the latter, past conversations show those calls without views. 424 unit tests and 13 browser tests pass.
+
+**A reply's view replayed the story (2026-12-05, found by the user in Desktop).** A follow-up reply's view played from b1. Its session's record showed why: the follow-up had replaced b1, so b1 was tagged with the follow-up reply, and the view's range, first to last tagged beat, ran b1–b8, taking in the first reply's b2–b4. The harness hadn't caught it because no test replaced an earlier beat.
+
+The rule now:
+- A reply's own turns are the ones it added, by position, from its `scene_show` to the next reply's.
+- A reply that only fixed earlier turns plays its last run of fixes.
+- A view starts playing only turns its own reply committed within that range, so an earlier view whose turn was fixed updates quietly.
+- "The reply above" uses the same ranges.
+
+The test reproduces the session: it fails on the old code, replaying b1 and b2, and passes on the new.

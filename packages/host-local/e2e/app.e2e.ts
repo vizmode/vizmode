@@ -619,4 +619,46 @@ void suite("MCP App", () => {
       await app.close();
     }
   });
+
+  void test("a later reply's view plays only the turns it added, even when it fixes an earlier one", async () => {
+    // As in a conversation: a reply's view plays, the user reads it and
+    // writes back, and only then does the next reply open its view.
+    const app = await appHost("later", { width: 1000, height: 1300 });
+    const plays = (log: LoggedEvent[]) =>
+      log
+        .filter((e) => e.kind === "play" || e.kind === "ended")
+        .map((e) => `${e.kind} ${e.beat}`);
+    try {
+      const one = await app.mount("reply-1", await app.call("scene_show"));
+      await one.waitForSelector(".reply-empty");
+      await app.call("scene_beat", dotBeat("a", -4, 4));
+      await app.call("scene_beat", dotBeat("b", -1, 4));
+      await app.until("b never ended", (l) => plays(l).includes("ended b2"));
+      await app.page.waitForTimeout(1500);
+
+      const two = await app.mount("reply-2", await app.call("scene_show"));
+      await two.waitForSelector(".reply-empty.over");
+      // The follow-up fixes the first turn, then adds one. The fix
+      // changes the scene, but the view plays only what this reply
+      // added, not the story again from the fix; and the first reply's
+      // view, whose turn it fixed, stays quiet.
+      await app.call("scene_beat", { replace: "b1", ...dotBeat("a", -5, 4) });
+      await app.call("scene_beat", dotBeat("c", 2, 4));
+      await app.until("c never ended", (l) => plays(l).includes("ended b3"));
+      await app.page.waitForTimeout(1000);
+      const log = await app.until("settled", () => true);
+      // The second view played b3 alone: nothing of the first reply again.
+      assert.deepEqual(plays(log), [
+        "play b1",
+        "ended b1",
+        "play b2",
+        "ended b2",
+        "play b3",
+        "ended b3",
+      ]);
+      assert.deepEqual(app.errors, []);
+    } finally {
+      await app.close();
+    }
+  });
 });

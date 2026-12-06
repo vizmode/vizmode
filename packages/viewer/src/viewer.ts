@@ -490,7 +490,7 @@ export function startViewer(o: ViewerOptions): void {
     replyStarted = true;
     const played = new Set(state.played);
     const unplayed = p.entries.findIndex(
-      (e, i) => i >= own.first && isOwn(e) && !played.has(e.id),
+      (e, i) => i >= own.first && i <= own.last && !played.has(e.id),
     );
     if (unplayed < 0) {
       p.hold(own.last);
@@ -639,7 +639,14 @@ export function startViewer(o: ViewerOptions): void {
     state: SessionState,
   ): { times: TurnTimes; duration: number } | null {
     for (let k = (reply ?? 0) - 1; k >= 0; k--) {
-      const own = p.entries.flatMap((e, i) => (e.reply === k ? [i] : []));
+      const range = replyRange(p, k);
+      const own =
+        range === null
+          ? []
+          : Array.from(
+              { length: range.last - range.first + 1 },
+              (_, i) => range.first + i,
+            );
       if (own.length > 0) {
         return {
           times: replyTimes(
@@ -659,20 +666,68 @@ export function startViewer(o: ViewerOptions): void {
   }
 
   /**
-   * This view's own turns, first to last by index, while there are any.
-   * A reply's run on from its first to its last, and a turn between
-   * them that a later reply replaced still plays with them.
+   * This view's own turns, first to last by index, while there are any:
+   * the turn it is pinned to, or its reply's.
    */
   function ownRange(p: Playback): { first: number; last: number } | null {
-    let first = -1;
+    if (reply === null) {
+      const i = p.entries.findIndex((e) => e.id === pinned);
+      return i < 0 ? null : { first: i, last: i };
+    }
+    return replyRange(p, reply);
+  }
+
+  /**
+   * A reply's turns: the ones it added, from where its view opened to
+   * where the next reply's did. A fix it made to an earlier turn is not
+   * among them, so a reply that adds turns and fixes one far back plays
+   * only what it added, not the story again from the fix. A reply that
+   * only fixed earlier turns has its last run of fixes instead.
+   */
+  function replyRange(
+    p: Playback,
+    k: number,
+  ): { first: number; last: number } | null {
+    const start = replies[k]?.first;
+    const end = Math.min(
+      (replies[k + 1]?.first ?? p.entries.length) - 1,
+      p.entries.length - 1,
+    );
+    if (start !== undefined && start <= end) {
+      return { first: start, last: end };
+    }
     let last = -1;
     p.entries.forEach((e, i) => {
-      if (isOwn(e)) {
-        first = first < 0 ? i : first;
+      if (e.reply === k) {
         last = i;
       }
     });
-    return first < 0 ? null : { first, last };
+    if (last < 0) {
+      return null;
+    }
+    let first = last;
+    while (first > 0 && p.entries[first - 1]!.reply === k) {
+      first--;
+    }
+    return { first, last };
+  }
+
+  /**
+   * Whether the turn at `index` is new to this view in a way it should
+   * play: committed by its own reply (or the turn it is pinned to) and
+   * among its own turns. A later reply's fix to one of this reply's
+   * turns changes the picture here but plays in the later reply's view.
+   */
+  function ownAnew(p: Playback, index: number): boolean {
+    const own = ownRange(p);
+    const entry = p.entries[index];
+    return (
+      entry !== undefined &&
+      isOwn(entry) &&
+      own !== null &&
+      index >= own.first &&
+      index <= own.last
+    );
   }
 
   /** The turn this view is pinned to, by index, while it exists. */
@@ -755,7 +810,7 @@ export function startViewer(o: ViewerOptions): void {
     for (const entry of added) {
       p.add(copy(entry), libraries.get(entry.library));
     }
-    const own = p.entries.findIndex((e) => anew.has(e.id) && isOwn(e));
+    const own = p.entries.findIndex((e, i) => anew.has(e.id) && ownAnew(p, i));
     return { added: first, ...replaced, ownAnew: own < 0 ? null : own };
   }
 
@@ -927,7 +982,8 @@ export function startViewer(o: ViewerOptions): void {
         p.add(copy(m.entry), m.library.version === 0 ? undefined : m.library);
         store.set({ turns: turnsOf(p) });
         if (reply !== null) {
-          followReply(p, isOwn(m.entry) ? p.entries.length - 1 : null);
+          const at = p.entries.length - 1;
+          followReply(p, ownAnew(p, at) ? at : null);
         } else if (pinned === null) {
           store.set({ status: null });
           follow(p, p.entries.length - 1);
@@ -961,7 +1017,9 @@ export function startViewer(o: ViewerOptions): void {
         const r = p.replace(changes);
         store.set({ turns: turnsOf(p) });
         if (reply !== null) {
-          const first = p.entries.findIndex((e) => anew.includes(e.id));
+          const first = p.entries.findIndex(
+            (e, i) => anew.includes(e.id) && ownAnew(p, i),
+          );
           followReply(p, first < 0 ? null : first);
         } else if (pinned === null && r.edited !== null && r.idle) {
           follow(p, r.edited);
