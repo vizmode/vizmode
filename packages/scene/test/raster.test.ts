@@ -232,7 +232,7 @@ void suite("Raster", () => {
     assert.equal(unknown.prop, "f");
     assert.match(
       unknown.message,
-      /reads "k", which is neither x or y nor a param declared/,
+      /reads "k", which is not x or y, nor a param declared/,
     );
     assert.match(
       issue({ f: "sqrt(-1 - x * x)" }).message,

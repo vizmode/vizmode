@@ -135,7 +135,7 @@ export function formula(
   const anchor = [...deps.nodes][0];
   if (anchor !== undefined) {
     throw new RenderError(
-      `formula "${src}" reads @${anchor}; a formula reads only ${names(locals)} and params`,
+      `formula "${src}" reads @${anchor}; a formula reads only ${[...locals, "params"].join(", ")}`,
       prop,
     );
   }
@@ -147,7 +147,7 @@ export function formula(
     const value = ctx.params[name];
     if (value === undefined) {
       throw new RenderError(
-        `formula "${src}" reads "${name}", which is neither ${names(locals)} nor a param declared in the beat's "params"${suggest(name, [...locals, ...Object.keys(ctx.params)])}`,
+        `formula "${src}" reads "${name}", which is not ${names(locals)}, nor a param declared in the beat's "params"${suggest(name, [...locals, ...Object.keys(ctx.params)])}`,
         prop,
       );
     }

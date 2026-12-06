@@ -102,14 +102,11 @@ void suite("Surface", () => {
   void test("a formula's problem is reported on the node and prop, in its terms", () => {
     const cases: [string, RegExp][] = [
       ["sin(x", /formula "sin\(x" at column 6: expected "\)" before the end/],
-      [
-        "k * x",
-        /formula "k \* x" reads "k", which is neither x or y nor a param/,
-      ],
+      ["k * x", /formula "k \* x" reads "k", which is not x or y, nor a param/],
       ["x > 0", /formula "x > 0" gives (true|false), not a number/],
       [
         "@a.b + x",
-        /formula "@a\.b \+ x" reads @a; a formula reads only x or y and params/,
+        /formula "@a\.b \+ x" reads @a; a formula reads only x, y, params/,
       ],
       [
         "log(-1 - x^2)",
