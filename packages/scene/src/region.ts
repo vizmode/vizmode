@@ -6,9 +6,10 @@
  * for drawing.
  */
 
-import type { Box } from "./geometry.ts";
-import { apply, intersects } from "./geometry.ts";
-import type { Mark } from "./mark.ts";
+import type { Box, Matrix } from "./geometry.ts";
+import { apply, intersects, meanScale } from "./geometry.ts";
+import type { Clip, Mark } from "./mark.ts";
+import type { Path } from "./path.ts";
 
 /**
  * A mark's outline in scene space: one closed ring per subpath, as
@@ -18,6 +19,8 @@ import type { Mark } from "./mark.ts";
 export interface Region {
   readonly rings: readonly Float64Array[];
   readonly box: Box;
+  /** The clips the paint shows through: a point must lie in each. */
+  readonly clips?: readonly Region[];
 }
 
 /**
@@ -30,19 +33,78 @@ export function regionOf(mark: Mark, box: Box): Region | null {
   const rings: Float64Array[] = [];
   for (const sub of mark.path) {
     if ((filled || sub.closed) && sub.pts.length >= 8) {
-      rings.push(flattenSubpath(mark, sub.pts));
+      rings.push(flattenSubpath(mark.matrix, sub.pts));
     }
   }
-  return rings.length === 0 ? null : { rings, box };
+  if (rings.length === 0) {
+    return null;
+  }
+  return mark.clip === undefined
+    ? { rings, box }
+    : { rings, box, clips: mark.clip.map(clipRegion) };
+}
+
+const clipRegions = new WeakMap<Clip, Region>();
+
+/**
+ * A clip's area in scene space, made once per clip: the marks of a
+ * clipped group share one clip object.
+ */
+export function clipRegion(clip: Clip): Region {
+  let r = clipRegions.get(clip);
+  if (r === undefined) {
+    r = pathRegion(clip.path, clip.matrix) ?? {
+      rings: [],
+      box: { x0: 0, y0: 0, x1: -1, y1: -1 },
+    };
+    clipRegions.set(clip, r);
+  }
+  return r;
+}
+
+/** Whether a point of a mark shows through the mark's clips. */
+export function visible(mark: Mark, x: number, y: number): boolean {
+  return (
+    mark.clip === undefined ||
+    mark.clip.every((c) => contains(clipRegion(c), x, y))
+  );
+}
+
+/**
+ * The area a path encloses, every subpath closed, mapped through a
+ * matrix: a clip, or an area to scatter points in. Null when no
+ * subpath encloses any.
+ */
+export function pathRegion(path: Path, m: Matrix): Region | null {
+  const rings: Float64Array[] = [];
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const sub of path) {
+    if (sub.pts.length < 8) {
+      continue;
+    }
+    const ring = flattenSubpath(m, sub.pts);
+    for (let i = 0; i < ring.length; i += 2) {
+      x0 = Math.min(x0, ring[i]!);
+      x1 = Math.max(x1, ring[i]!);
+      y0 = Math.min(y0, ring[i + 1]!);
+      y1 = Math.max(y1, ring[i + 1]!);
+    }
+    rings.push(ring);
+  }
+  return rings.length === 0 ? null : { rings, box: { x0, y0, x1, y1 } };
 }
 
 /** Scene units between points, flattening curves and sampling outlines. */
 const STEP = 0.05;
 
-function flattenSubpath(mark: Mark, p: readonly number[]): Float64Array {
+function flattenSubpath(m: Matrix, p: readonly number[]): Float64Array {
   const out: number[] = [];
+  const k = meanScale(m) || 1;
   const push = (x: number, y: number) => {
-    const [sx, sy] = apply(mark.matrix, x, y);
+    const [sx, sy] = apply(m, x, y);
     out.push(sx, sy);
   };
   push(p[0]!, p[1]!);
@@ -65,7 +127,7 @@ function flattenSubpath(mark: Mark, p: readonly number[]): Float64Array {
       Math.max(
         2,
         Math.ceil(
-          scaleOf(mark) *
+          k *
             (Math.hypot(p[i]! - x0, p[i + 1]! - y0) +
               Math.hypot(p[i + 2]! - p[i]!, p[i + 3]! - p[i + 1]!) +
               Math.hypot(x3 - p[i + 2]!, y3 - p[i + 3]!)) *
@@ -102,16 +164,16 @@ function onChord(
   return Math.abs(cross) <= 1e-9 + 1e-6 * length * length;
 }
 
-/** How much a mark's matrix enlarges lengths, roughly. */
-function scaleOf(mark: Mark): number {
-  const m = mark.matrix;
-  return Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
-}
-
 /** Whether a point lies in the region's paint, by the nonzero rule. */
 export function contains(region: Region, x: number, y: number): boolean {
   const b = region.box;
   if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) {
+    return false;
+  }
+  if (
+    region.clips !== undefined &&
+    !region.clips.every((c) => contains(c, x, y))
+  ) {
     return false;
   }
   let winding = 0;
@@ -175,7 +237,7 @@ export function outlinePoints(
   const rings: Float64Array[] = mark.path
     .filter((sub) => sub.pts.length >= 8)
     .map((sub) => {
-      const ring = flattenSubpath(mark, sub.pts);
+      const ring = flattenSubpath(mark.matrix, sub.pts);
       // A shape's edge runs back to its start, even where the path
       // leaves that last side for the fill or the close to draw.
       return sub.closed || filled
@@ -206,7 +268,10 @@ export function outlinePoints(
       carry = seg - (at - step);
     }
   }
-  return out;
+  // A clipped outline is measured only where it shows.
+  return mark.clip === undefined
+    ? out
+    : out.filter(([x, y]) => visible(mark, x, y));
 }
 
 /** Regions of marks, built on first use and kept for the frame's lint. */

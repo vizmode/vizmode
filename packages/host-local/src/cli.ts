@@ -9,7 +9,9 @@
  *     vizmode beat <beat.json|->  [--replace b2] [-s session]
  *         validate and commit a beat, after the latest or in place of b2
  *     vizmode check <beat.json|-> [--replace b2] [-o end.png] [-s session]
- *         validate only, and draw the end
+ *                   [--sweep name=v1,v2,... ...]
+ *         validate only, and draw the end, or a sheet of the end at
+ *         each swept param value
  *     vizmode remove <b3> [-s session]   take back the latest beat
  *     vizmode frame [-o out.png] [--beat b2] [--step 3 | --at word]
  *                   [--param name=value ...] [-s session]
@@ -44,6 +46,7 @@ const { values, positionals } = parseArgs({
     "no-speech": { type: "boolean" },
     at: { type: "string" },
     param: { type: "string", multiple: true },
+    sweep: { type: "string", multiple: true },
     fps: { type: "string" },
     frames: { type: "string" },
     from: { type: "string" },
@@ -67,6 +70,20 @@ async function open(): Promise<Session> {
     ...(values["no-speech"] === true ? { tts: null } : {}),
   });
   return Session.open(sessionId, host);
+}
+
+/** `--sweep st=3.5,3.56` as scene_check takes it: {"st": [3.5, 3.56]}. */
+function parseSweep(
+  given: readonly string[],
+): Record<string, (number | boolean)[]> {
+  const out: Record<string, (number | boolean)[]> = {};
+  for (const g of given) {
+    const [name = "", list = ""] = g.split("=");
+    out[name] = list
+      .split(",")
+      .map((v) => (v === "true" ? true : v === "false" ? false : Number(v)));
+  }
+  return out;
 }
 
 /** A beat from a file or stdin, with `--replace` added as scene_beat takes it. */
@@ -134,11 +151,20 @@ switch (command) {
       fail("usage: vizmode check <beat.json|-> [-o end.png]");
     }
     const session = await open();
-    const result = await session.check(await readInput(arg));
+    const input = await readInput(arg);
+    const result = await session.check(
+      values.sweep === undefined || typeof input !== "object" || input === null
+        ? input
+        : { ...input, sweep: parseSweep(values.sweep) },
+    );
     if (result.ok) {
       const out = values.out ?? "check.png";
       await fs.writeFile(out, result.png);
-      console.log(`ok: the beat would commit; its end is drawn in ${out}`);
+      console.log(
+        result.sweep === undefined
+          ? `ok: the beat would commit; its end is drawn in ${out}`
+          : `ok: the beat would commit; its end at ${result.sweep.join("; ")} is drawn in ${out}`,
+      );
     } else {
       for (const e of result.errors) {
         console.log(`error: ${e}`);

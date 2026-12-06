@@ -898,3 +898,140 @@ export default component({ props: z.object({}), render: () => circle(0.4, { key:
     assert.deepEqual(playedBeats(events, s.record.beats), []);
   });
 });
+
+void suite("Editing components in place", () => {
+  const recolor = (from: string, to: string) => ({
+    Disc: {
+      edits: [{ old: `fill: "${from}"`, new: `fill: "${to}"` }],
+    },
+  });
+
+  void test("commits edits as the whole edited source, in a new version", async () => {
+    const { s } = await session();
+    await s.submit({
+      library: { Disc: COMPONENT },
+      script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
+    });
+    const r = await s.submit({
+      library: recolor("teal", "orange"),
+      script: [{ say: "It turns orange." }],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    assert.equal(s.libraryVersion, 2);
+    const stored = s.record.beats[1]!.beat.library!.Disc!;
+    assert.equal(stored, COMPONENT.replace('fill: "teal"', 'fill: "orange"'));
+    assert.equal(s.record.libraries[1]!.sources.Disc, stored);
+  });
+
+  void test("edits a replaced beat's components as that beat had them", async () => {
+    const { s } = await session();
+    await s.submit({
+      library: { Disc: COMPONENT },
+      script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
+    });
+    await s.submit({ library: recolor("teal", "orange"), script: [] });
+    // b1 had a teal Disc; the later orange one is b2's.
+    const r = await s.submit({
+      replace: "b1",
+      library: recolor("teal", "red"),
+      script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    assert.match(s.record.beats[0]!.beat.library!.Disc!, /fill: "red"/);
+    // b2's own change still holds after it, over the edited b1.
+    const latest = s.record.libraries[s.libraryVersion - 1]!;
+    assert.match(latest.sources.Disc!, /fill: "orange"/);
+  });
+
+  void test("refuses an edit that misses, and counts an edited source's lines as edited", async () => {
+    const { s } = await session();
+    await s.submit({
+      library: { Disc: COMPONENT },
+      script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
+    });
+    const missed = errorsOf(
+      await s.submit({ library: recolor("purple", "red"), script: [] }),
+    );
+    assert.match(
+      missed.join("\n"),
+      /library\.Disc\.edits\[0\]: "old" is not in Disc's source/,
+    );
+    const broken = errorsOf(
+      await s.submit({
+        library: {
+          Disc: { edits: [{ old: 'fill: "teal" })', new: 'fill: "teal" ' }] },
+        },
+        script: [],
+      }),
+    );
+    assert.match(
+      broken.join("\n"),
+      /library Disc: line \d+:\d+: .*\(lines count in Disc's source after your edits\)/,
+    );
+    assert.equal(s.libraryVersion, 1, "nothing was committed");
+  });
+});
+
+void suite("Checking a beat over several param values", () => {
+  const beat = {
+    params: { st: { value: 0, min: 0, max: 1 } },
+    script: [
+      { say: "A dot that moves along." },
+      {
+        add: {
+          id: "d",
+          use: "Dot",
+          props: { at: { $: "[st * 12 - 4, 0]" } },
+        },
+      },
+    ],
+  };
+
+  void test("draws the end at each value, and names warnings only some show", async () => {
+    const { s } = await session();
+    const r = await s.check({ ...beat, sweep: { st: [0, 0.5, 1] } });
+    assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
+    if (!r.ok) {
+      return;
+    }
+    assert.deepEqual(r.sweep, ["st = 0", "st = 0.5", "st = 1"]);
+    assert.deepEqual([...r.png.subarray(1, 4)], [...Buffer.from("PNG")]);
+    // At 1 the dot sits at x = 8, on the frame's right edge; at 0 and
+    // 0.5, and at the beat's own end, it is well inside.
+    const swept = r.warnings.filter((w) => w.startsWith("at "));
+    assert.equal(swept.length, 1, r.warnings.join("\n"));
+    assert.match(swept[0]!, /^at st = 1: node "d": .*right edge/);
+    assert.equal(s.record.beats.length, 0, "nothing is committed");
+  });
+
+  void test("refuses a sweep of what the beat does not have, or of values it cannot take", async () => {
+    const { s } = await session();
+    const check = async (sweep: unknown) => {
+      const r = await s.check({ ...beat, sweep });
+      assert.equal(r.ok, false);
+      return r.ok ? [] : r.errors;
+    };
+    assert.deepEqual(await check({ sr: [1] }), [
+      'sweep: the beat has no param "sr"; its params: st',
+    ]);
+    assert.deepEqual(await check({ st: [0.5, 2, "x"] }), [
+      'sweep.st: 2, "x" are not numbers from 0 to 1, the range of "st"',
+    ]);
+    assert.deepEqual(await check({ st: [] }), [
+      "sweep.st: a list of values, such as [1, 1.5, 2]",
+    ]);
+    assert.deepEqual(
+      await check({ st: Array.from({ length: 25 }, (_, i) => i / 25) }),
+      ["sweep: 25 = 25 pictures; ask for at most 24"],
+    );
+    assert.match(
+      (await check([1, 2])).join(""),
+      /^sweep: \{"param": \[value, …\]\}/,
+    );
+    // A beat commits no sweep.
+    assert.match(
+      errorsOf(await s.submit({ ...beat, sweep: { st: [1] } })).join("\n"),
+      /unknown key "sweep".*"sweep" is for scene_check/,
+    );
+  });
+});

@@ -25,7 +25,7 @@ WORKFLOW
 
 BEAT
 {"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion)} or null to remove it},
- "library"?: {"ComponentName": "TypeScript source"},
+ "library"?: {"ComponentName": "TypeScript source" | {"edits": [{"old", "new"}]}},   ← edits change a committed component in place (guide: components)
  "scene"?: {"name", "transition"?: "fade"|"slide"|"zoom"|"cut", "carry"?: [ids]},   ← opens a new scene with only the carried nodes
  "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains"},   ← name the story on its first beat; it titles its page
  "script": [steps, in the order they happen],
@@ -134,7 +134,7 @@ export const FILM_PRIMER =
   'Film a committed beat: one PNG contact sheet of frames spread evenly over it (8 by default, "frames" for 2 to 24), each labeled with its time, line and the word being spoken. Use it to check motion that one frame cannot show: a curve drawing on, a spiral turning, a packet crossing a diagram, things arriving on their words. "from" and "to" narrow it to a stretch between two words ("from": "chirp", "to": "l4:proton"), to look closely at a short change. "params" films with other param values, as scene_frame does: "params": {"yaw": 60}.';
 
 export const CHECK_PRIMER =
-  'Check a beat without committing it: the same input as scene_beat, the same errors and warnings, and a PNG of the scene where the beat would end. Nothing is stored and the viewer does not change. Use it before scene_beat whenever a beat adds or moves several things, and fix what it shows first. With "replace": "b6" it checks the beat in place of b6, and every beat after it against it.';
+  'Check a beat without committing it: the same input as scene_beat, the same errors and warnings, and a PNG of the scene where the beat would end. Nothing is stored and the viewer does not change. Use it before scene_beat whenever a beat adds or moves several things, and fix what it shows first. With "replace": "b6" it checks the beat in place of b6, and every beat after it against it. "sweep": {"st": [3.5, 3.56, 3.8]} draws the end at each value of a param instead, as one contact sheet, to look at a mechanism in several positions; several params give every combination, up to 24 pictures.';
 
 export const REMOVE_PRIMER =
   'Take back the latest beat, as if it had never been committed: the scene returns to where the beat before it ended, the viewer drops it, and the next beat committed takes its id. Name it, such as "b7"; only the latest can be removed, since every beat builds on the ones before it. To fix an earlier beat, replace it instead: scene_beat with "replace": "b4" and the whole beat.';

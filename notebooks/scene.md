@@ -110,3 +110,23 @@ The user, watching vizmode-test-8's school-refusal explainer, said: "The arrowhe
 - **The cause.** Marks enter one by one. The automatic style draws an unfilled shaft but fades a filled head, so the head sat at the end from the start.
 - **The fix.** `carryHeads` in `tween.ts`, run on every arriving and leaving node. Each `…/head` goes to the drawn shaft's tip, turned to its tangent there. A double arrow's `…/tail` rides the start. A head whose shaft hasn't begun isn't drawn. It covers Arrow and Connector and anything keyed the same way, and undraws symmetrically.
 - **Checked.** A filmed sheet shows the head riding a straight connector and a bent double arrow, and a unit test holds it.
+
+### Agent J merged: mechanisms (2026-12-05)
+
+Merged `e4ec370` from agent J. What it adds:
+- `clip` on `group()`: a box, a polygon or a closed shape. It travels with marks, morphs, and counts in layout boxes and in every lint.
+- A timing kit in "vizmode": `window`, `remap`, `smoothstep`, `wrap`, `cycle`, `triangle` and the like.
+- `blob` and `scatter`, as helpers and as the standard components Blob and Scatter. Scatter fills "inside" a node or part and avoids other nodes.
+- `ctx.zoom`: one measured pass, re-evaluated only when a component reads it. The reason is deterministic: a fixed point could flip between two pictures across a detail threshold.
+- Component `edits` (old/new pairs), stored as the whole edited source.
+- `scene_check` "sweep": a contact sheet of the beat's end at each combination of param values.
+
+A mark its clip hides wholly is left out of the SVG. That also spares resvg empty translucent layers, the class of input that panicked it.
+
+On merge:
+- A guide conflict: H's frame-label sentence and J's sweep sentence went into the same paragraph; both kept.
+- One test failed: J's kit test expected `window(..., "snap")` to stay shut through its window. That was the old snap; I had changed snap the same day to change at once where its span starts. The kit follows the new rule, so I corrected the test.
+
+270 unit tests and 7 e2e passed, and the renderer-panic test still passes.
+
+J also reported that the cell session `20261205-180131-6152` read as having 0 beats in its copy, while the CLI refused a beat because a "nucleus" node already existed. To investigate.

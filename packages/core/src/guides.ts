@@ -41,6 +41,8 @@ const GUIDES: Record<Topic, Guide> = {
       "Callouts",
       "Arrow",
       "Shape",
+      "Blob",
+      "Scatter",
     ],
     body: String.raw`LAYOUT
 Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
@@ -64,6 +66,12 @@ PARTS DRAWN INSIDE A SHAPE
 Placing parts by hand inside an outline (organelles in a cell, rooms in a floor plan), declare the container on each part:
   {"add": {"id": "mito1", "use": "Mitochondrion", "props": {…}, "within": "membrane"}}
 It moves nothing. The check warns when a part pokes out of the container's filled shape, and when two parts within it overlap. {"set": "mito1", "within": null} drops it.
+
+ORGANIC SHAPES AND SCATTERED PARTS
+Blob draws a smooth, closed, wobbly outline: a cell, a nucleus, a pond. Scatter strews dots through another node's shape, clear of the nodes it avoids, spread evenly but not in rows: ribosomes in the cytoplasm.
+  {"add": [{"id": "cell", "use": "Blob", "props": {"rx": 5, "ry": 3.2, "seed": 4, "fill": "#1d2e33", "color": "teal"}},
+           {"id": "ribosomes", "use": "Scatter", "props": {"inside": "cell", "avoid": ["nucleus", "mito1"], "n": 30, "r": 0.05}}]}
+Scatter draws where the shapes are: give it no place. The same seed gives the same dots, and raising n keeps the dots already there; a warning says when fewer fit.
 
 PARTS OF A NODE
 "node.name" names a part of a node wherever a node can be named: in a relation, a Connector's end, a Callouts label, focus and pulse, and as @node.name in expressions. The name is a part the component declares (a line of Code, a TeX term), an anchor (a point it names), or any keyed element of its drawing: the element keyed "nucleolus" in its render is "nucleus.nucleolus".
@@ -235,14 +243,15 @@ SCENES
 "scene": {"name": "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
 
 CHECKING MOTION
-scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way. Each picture comes with a line naming the moment it shows, "b2 after step 5 of 9 (camera)" or "b2 at "two" (2.31 s of 9.80 s)"; steps count says too, so read it before judging the picture.`,
+scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way. Each picture comes with a line naming the moment it shows, "b2 after step 5 of 9 (camera)" or "b2 at "two" (2.31 s of 9.80 s)"; steps count says too, so read it before judging the picture.
+A machine driven by a param can be looked at in several positions before committing: scene_check with "sweep": {"st": [3.5, 3.56, 3.8]} returns a sheet of the beat's end at each value, with any warning only some of them show.`,
   },
   components: {
     when: "drawing something the standard components cannot: writing your own component in TypeScript",
     components: [],
     body: String.raw`YOUR OWN COMPONENTS
 When the standard set cannot say it, write a component and use it like any other. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
-  import { component, z, path, line, polyline, polygon, curve, rect, circle, arc, arrow, text, math, group, use, axes, fn, vec, mix } from "vizmode";
+  import { component, z, path, line, polyline, polygon, curve, rect, circle, arc, arrow, text, math, group, use, axes, fn, vec, mix, cycle, window, lerp, triangle, polar, blob, scatter } from "vizmode";
   export default component({
     describe: "A loss curve with a ball at x.",
     props: z.object({ f: z.string().default("x^2"), x: z.number(), size: z.tuple([z.number(), z.number()]).default([6, 4]) }),
@@ -260,13 +269,42 @@ When the standard set cannot say it, write a component and use it like any other
 Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke, width, dash, opacity, and are drawn in the order returned:
   path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points) rect(w, h, {radius}) circle(r) arc(r, a0, a1)
   arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
-  group({style}, [children]) use("Component", props)
+  group({style, clip?}, [children]) use("Component", props)
+  blob(rx, ry, {seed, wobble}): a smooth closed shape wobbling around an ellipse, 0.1 a cell, 0.3 an amoeba; another seed gives another of the kind
   text() aligns left by default: pass align: "center" to center a label in a box.
+group({ clip: [x0, y0, x1, y1] }, children) shows only what of the children lies inside the box, so threads end at the edge of the cloth without computing where they cross it. clip also takes a polygon's points or a closed shape: rect(w, h, {at}), circle(r), blob(rx, ry).
 Helpers:
   axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges; labels are plain text, or TeX in dollars
   fn("formula in x", ctx.params) returns (x) => number
   vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
+
+MECHANISMS
+Drive the whole machine from one param that counts cycles, and give each part its window of the cycle:
+  const { n, phase } = cycle(p.s);                  // s = 3.25: three cycles done, a quarter into the fourth
+  const needle = lerp(1.4, -0.4, triangle(phase));  // down and back up once a cycle
+  const feed = window(phase, 0.88, 1);              // 0 until 0.88, eased up to 1 by the cycle's end
+  const crank = polar(0.6, 90 - 360 * phase, [2, 0]);   // a point going round, clockwise from the top
+The kit: clamp(x, lo=0, hi=1) lerp(a, b, t) smoothstep(t) remap(x, a0, a1, b0=0, b1=1) (held at the ends) window(phase, a, b, ease="smooth") ease(kind, t) wrap(x, period=1) cycle(x) triangle(phase) square(phase, duty=0.5) polar(r, degrees, center?). Easings are the beat's: "smooth", "linear", "in", "out", "snap".
+Before committing, look at the machine at several positions: scene_check with "sweep": {"s": [3.1, 3.5, 3.9]} draws the beat's end at each.
+
+SCATTERING
+scatter(n, area, {avoid?, margin?, spacing?, seed?}) gives up to n points spread evenly through an area, clear of the areas it avoids. An area is {rx, ry, at?}, a list of points, a closed shape (blob, circle, rect), or ctx.shapeOf("nucleus"), the paint of a node named in nodeProps, in scene space. The same seed gives the same points, and raising n keeps them.
+  const cell = blob(4, 2.6, { key: "cell", seed: 3, fill: "#1d2e33", color: "teal" });
+  const dots = scatter(20, cell, { avoid: [{ rx: 1.2, ry: 1, at: [-1, 0.3] }], margin: 0.15, seed: 2 });
+  return [cell, ...dots.map((q, i) => circle(0.05, { key: "r" + i, at: q, fill: "yellow", stroke: null }))];
+The standard Blob and Scatter do this without code (guide: diagrams).
+
+DETAIL UP CLOSE
+ctx.zoom is how magnified the node is on screen: the camera's zoom times the node's scale. Draw finer parts when it is large, and give the component fixed bounds so they do not move its neighbors:
+  if (ctx.zoom >= 3) out.push(group({ key: "tails" }, tails));   // the bilayer's tails show only up close
+Detail that a camera step brings arrives while the camera moves in.
+
+CHANGING A COMMITTED COMPONENT
+To change a few lines of one, send edits instead of the whole source:
+  "library": {"Lockstitch": {"edits": [{"old": "at: [-1.3, 2.3]", "new": "at: [-1.6, 2.3]"}]}}
+Each "old" must occur exactly once in the source as the edits before it leave it. scene_library with its name shows the committed source. Send the whole source when most of it changes.
+
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode"). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
 Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, and in 3D Surface, Points and Axes3D, cover most of what sessions have built by hand.`,
   },

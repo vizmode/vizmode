@@ -6,8 +6,10 @@
 
 import type { RGBA } from "./color.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
+import { EMPTY_BOX, multiply, transformBox } from "./geometry.ts";
 import type { LineCap, LineJoin } from "./element.ts";
 import type { Path } from "./path.ts";
+import { pathBounds } from "./path.ts";
 import type { Control } from "./component.ts";
 
 export interface Mark {
@@ -32,6 +34,76 @@ export interface Mark {
   readonly textSize?: number;
   /** Drawn in screen space, ignoring the camera. */
   readonly fixed: boolean;
+  /**
+   * The outlines of the clipping groups the mark sits in, outermost
+   * first: only what lies inside every one of them shows.
+   */
+  readonly clip?: readonly Clip[];
+}
+
+/**
+ * A group's clip: its outline in the group's coordinates and the matrix
+ * from there to scene space, like a mark's own path and matrix. The key
+ * is the group's key path, which every mark inside it shares, so a
+ * renderer can make one clip for all of them.
+ */
+export interface Clip {
+  readonly key: string;
+  readonly path: Path;
+  readonly matrix: Matrix;
+}
+
+/**
+ * Moves a mark by a matrix applied after its own, as placing its node,
+ * pulsing it or sliding it out of a scene does. Its clips move with it,
+ * since they belong to the same drawing. `moved` shares the moved clip
+ * between the marks of one group, so they keep one clip object.
+ */
+export function moveMark(mark: Mark, m: Matrix, moved?: Map<Clip, Clip>): Mark {
+  const matrix = multiply(m, mark.matrix);
+  if (mark.clip === undefined) {
+    return { ...mark, matrix };
+  }
+  const clip = mark.clip.map((c) => {
+    let out = moved?.get(c);
+    if (out === undefined) {
+      out = { ...c, matrix: multiply(m, c.matrix) };
+      moved?.set(c, out);
+    }
+    return out;
+  });
+  return { ...mark, matrix, clip };
+}
+
+/** A clip's box in scene space. */
+export function clipBox(clip: Clip): Box {
+  return transformBox(clip.matrix, pathBounds(clip.path));
+}
+
+/**
+ * What of a box in scene space a mark's clips let show: the box cut to
+ * each clip's box, empty when a clip hides it all.
+ */
+export function clippedBox(box: Box, clip: readonly Clip[] | undefined): Box {
+  if (clip === undefined) {
+    return box;
+  }
+  let out = box;
+  for (const c of clip) {
+    const b = clipBox(c);
+    out = {
+      x0: Math.max(out.x0, b.x0),
+      y0: Math.max(out.y0, b.y0),
+      x1: Math.min(out.x1, b.x1),
+      y1: Math.min(out.y1, b.y1),
+    };
+  }
+  return out.x0 > out.x1 || out.y0 > out.y1 ? EMPTY_BOX : out;
+}
+
+/** The box in scene space of what a mark shows, its clips applied. */
+export function markBox(m: Mark): Box {
+  return clippedBox(transformBox(m.matrix, pathBounds(m.path)), m.clip);
 }
 
 /** Where a node ended up, and the points others may refer to. */

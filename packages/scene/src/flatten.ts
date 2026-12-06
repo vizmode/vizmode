@@ -11,7 +11,14 @@ import { INK, parseColor } from "./color.ts";
 import type { RGBA } from "./color.ts";
 import type { Component, Library, RenderContext } from "./component.ts";
 import { describeIssues, random } from "./component.ts";
-import type { Element, Rendered, Style, LineCap, LineJoin } from "./element.ts";
+import type {
+  ClipShape,
+  Element,
+  LineCap,
+  LineJoin,
+  Rendered,
+  Style,
+} from "./element.ts";
 import { elementsOf } from "./element.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import {
@@ -25,9 +32,19 @@ import {
   union,
 } from "./geometry.ts";
 import type { Value } from "./expr.ts";
-import type { Mark, NodeInfo } from "./mark.ts";
+import type { Clip, Mark, NodeInfo } from "./mark.ts";
+import { clippedBox } from "./mark.ts";
 import type { ParamDef } from "./scene.ts";
-import { isFinitePath, parseSvgPath, pathBounds } from "./path.ts";
+import type { Path } from "./path.ts";
+import {
+  isFinitePath,
+  parseSvgPath,
+  pathBounds,
+  polyline as polylinePath,
+  rect as rectPath,
+  transformPath,
+} from "./path.ts";
+import type { Painted } from "./organic.ts";
 import type { Shaped, Shaper } from "./shape.ts";
 import { PendingError, ShapeError } from "./shape.ts";
 
@@ -73,6 +90,8 @@ interface Inherited {
   readonly opacity: number;
   readonly cap: LineCap;
   readonly join: LineJoin;
+  /** The clips of the groups above, outermost first, in node space. */
+  readonly clip: readonly Clip[] | undefined;
 }
 
 const ROOT_STYLE: Inherited = {
@@ -84,6 +103,7 @@ const ROOT_STYLE: Inherited = {
   opacity: 1,
   cap: "round",
   join: "round",
+  clip: undefined,
 };
 
 export interface FlattenEnv {
@@ -96,6 +116,10 @@ export interface FlattenEnv {
   readonly fixed: boolean;
   /** Where the node's components report warnings; see `RenderContext.warn`. */
   readonly warn?: (message: string, prop?: string) => void;
+  /** How magnified the node is shown; see `RenderContext.zoom`. */
+  readonly zoom?: () => number;
+  /** The area a placed node paints; see `RenderContext.shapeOf`. */
+  readonly shapeOf?: (name: string) => Painted | undefined;
 }
 
 /** Flattens what a node's component rendered. */
@@ -174,9 +198,25 @@ export function flatten(
     }
     const style = inherit(inherited, el);
     switch (el.kind) {
-      case "group":
-        walkList(elementsOf(el.children), keyPath, m, style, depth);
+      case "group": {
+        if (el.clip === undefined) {
+          walkList(elementsOf(el.children), keyPath, m, style, depth);
+          return;
+        }
+        const clip: Clip = {
+          key: keyPath,
+          path: clipPath(el.clip, keyPath.slice(node.length + 1)),
+          matrix: m,
+        };
+        walkList(
+          elementsOf(el.children),
+          keyPath,
+          m,
+          { ...style, clip: [...(style.clip ?? []), clip] },
+          depth,
+        );
         return;
+      }
       case "path": {
         const path = typeof el.d === "string" ? parsePath(el.d) : el.d;
         if (!isFinitePath(path)) {
@@ -203,8 +243,13 @@ export function flatten(
           cap: style.cap,
           join: style.join,
           fixed: env.fixed,
+          ...(style.clip === undefined ? {} : { clip: style.clip }),
         });
-        box = union(box, transformBox(m, pathBounds(path)));
+        // A clipped drawing takes up only the room it shows.
+        box = union(
+          box,
+          clippedBox(transformBox(m, pathBounds(path)), style.clip),
+        );
         return;
       }
       case "text":
@@ -249,12 +294,13 @@ export function flatten(
             glyph: g.text,
             textSize: size * Math.sqrt(Math.abs(gm[0] * gm[3] - gm[1] * gm[2])),
             fixed: env.fixed,
+            ...(style.clip === undefined ? {} : { clip: style.clip }),
           });
         }
         for (const [id, b] of Object.entries(shaped.parts)) {
           out.parts[id] ??= transformBox(gm, b);
         }
-        box = union(box, transformBox(gm, shaped.box));
+        box = union(box, clippedBox(transformBox(gm, shaped.box), style.clip));
         return;
       }
     }
@@ -302,8 +348,12 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
   return {
     node,
     params: env.params,
+    get zoom() {
+      return env.zoom?.() ?? 1;
+    },
     paramDef: (name: string) => env.paramDefs[name],
     nodeInfo: (id: string) => env.nodes.get(id),
+    shapeOf: (name: string) => env.shapeOf?.(name),
     measure: (r: Rendered) => measure(node, r, env),
     random,
     warn: (message: string, prop?: string) => env.warn?.(message, prop),
@@ -326,7 +376,8 @@ function parsePath(d: string) {
   }
 }
 
-function placement(el: Element): Matrix {
+/** The matrix an element's `at`, `rotate` and `scale` make. */
+export function placement(el: Element): Matrix {
   let m = IDENTITY;
   if (el.at !== undefined) {
     m = translate(el.at[0], el.at[1]);
@@ -366,7 +417,79 @@ function inherit(parent: Inherited, s: Style): Inherited {
     opacity: parent.opacity * (s.opacity ?? 1),
     cap: s.cap ?? parent.cap,
     join: s.join ?? parent.join,
+    clip: parent.clip,
   };
+}
+
+/**
+ * A group's clip as a path in its own coordinates. A path element's
+ * own placement applies, so `rect(4, 2, { at: [1, 0] })` clips where
+ * it would draw. Paint on it means nothing and is ignored.
+ */
+function clipPath(shape: ClipShape, where: string): Path {
+  const fail = (why: string): never => {
+    throw new RenderError(
+      `group "${where}": clip ${why}; give [x0, y0, x1, y1], a polygon's points, or a closed shape such as rect(w, h), circle(r) or blob(rx, ry)`,
+    );
+  };
+  let path: Path;
+  if (typeof shape === "string") {
+    path = parsePath(shape);
+  } else if (isBox(shape)) {
+    const [x0, y0, x1, y1] = shape;
+    if (!(x0 <= x1 && y0 <= y1)) {
+      fail(`[${shape.join(", ")}] has x0 > x1 or y0 > y1`);
+    }
+    path = rectPath(x0, y0, x1 - x0, y1 - y0);
+  } else if (isPathElement(shape)) {
+    const d = typeof shape.d === "string" ? parsePath(shape.d) : shape.d;
+    path = transformPath(d, placement(shape));
+  } else if (isPoints(shape)) {
+    if (shape.length < 3) {
+      fail("has fewer than 3 points, which enclose nothing");
+    }
+    path = polylinePath(shape, true);
+  } else if (
+    Array.isArray(shape) &&
+    shape.every((s) => Array.isArray((s as { pts?: unknown }).pts))
+  ) {
+    path = shape as Path;
+  } else {
+    return fail(`is ${JSON.stringify(shape)}`);
+  }
+  if (!isFinitePath(path)) {
+    fail("has a coordinate that is not a finite number");
+  }
+  return path;
+}
+
+function isPoints(v: unknown): v is readonly Vec[] {
+  return (
+    Array.isArray(v) &&
+    v.every(
+      (p) =>
+        Array.isArray(p) &&
+        p.length === 2 &&
+        typeof p[0] === "number" &&
+        typeof p[1] === "number",
+    )
+  );
+}
+
+function isBox(v: unknown): v is readonly [number, number, number, number] {
+  return (
+    Array.isArray(v) && v.length === 4 && v.every((x) => typeof x === "number")
+  );
+}
+
+function isPathElement(
+  v: unknown,
+): v is { readonly kind: "path"; readonly d: Path | string } & Element {
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    (v as { kind?: unknown }).kind === "path"
+  );
 }
 
 function paintColor(value: string | undefined): RGBA | null {

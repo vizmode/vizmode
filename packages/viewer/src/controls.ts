@@ -21,13 +21,7 @@ import type {
   Vec,
   View,
 } from "@vizmode/scene";
-import {
-  apply,
-  paths,
-  screenMatrix,
-  transformBox,
-  union,
-} from "@vizmode/scene";
+import { apply, screenMatrix, markBox, union } from "@vizmode/scene";
 
 export interface ControlActions {
   /** The param moved: the scene answers at once. */
@@ -614,7 +608,7 @@ function drawnBox(frame: PlayFrame, id: string): Box | null {
     if (m.node !== id || m.opacity <= 0.05) {
       continue;
     }
-    const b = transformBox(m.matrix, paths.pathBounds(m.path));
+    const b = markBox(m);
     box = box === null ? b : union(box, b);
   }
   return box;

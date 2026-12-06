@@ -469,6 +469,80 @@ export default component({ props: z.object({}), render: () => circle(0.3) });`,
     }
   });
 
+  void test("checks a mechanism over several values, and edits a component in place", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
+    const t = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const c = new Client({ name: "claude-code", version: "0" });
+    await c.connect(t);
+    const crank = `
+import { component, z, group, line, circle, cycle, window, polar, blob, scatter } from "vizmode";
+export default component({
+  props: z.object({ s: z.number() }),
+  render(p) {
+    const { phase } = cycle(p.s);
+    const cell = blob(1.5, 1, { key: "cell", seed: 2, fill: "teal-dark" });
+    const dots = scatter(8, cell, { seed: 1, margin: 0.1 });
+    return [
+      cell,
+      group({ key: "dots" }, dots.map((q, i) => circle(0.05, { key: "d" + i, at: q, fill: "gold" }))),
+      group({ key: "arm", clip: [-1.5, -1, 1.5, 1], opacity: 0.5 + 0.5 * window(phase, 0.2, 0.4) }, [line([0, 0], polar(2, 360 * phase), { key: "l", color: "gold" })]),
+    ];
+  },
+});`;
+    try {
+      const committed = await c.callTool({
+        name: "scene_beat",
+        arguments: {
+          library: { Crank: crank },
+          params: { s: { value: 0, min: 0, max: 4 } },
+          script: [
+            { say: "A crank." },
+            { add: { id: "k", use: "Crank", props: { s: { $: "s" } } } },
+          ],
+        },
+      });
+      assert.equal(committed.isError ?? false, false, textOf(committed));
+      const sweep = await c.callTool({
+        name: "scene_check",
+        arguments: {
+          script: [{ say: "It turns." }],
+          sweep: { s: [0.1, 0.35, 0.6] },
+        },
+      });
+      assert.match(
+        textOf(sweep),
+        /Its end at s = 0\.1; s = 0\.35; s = 0\.6, left to right/,
+      );
+      assert.ok(
+        ((sweep.content ?? []) as Content[]).some((x) => x.type === "image"),
+      );
+      const edited = await c.callTool({
+        name: "scene_beat",
+        arguments: {
+          library: {
+            Crank: { edits: [{ old: 'color: "gold"', new: 'color: "red"' }] },
+          },
+          script: [{ say: "Now red." }],
+        },
+      });
+      assert.equal(edited.isError ?? false, false, textOf(edited));
+      const source = textOf(
+        await c.callTool({
+          name: "scene_library",
+          arguments: { name: "Crank" },
+        }),
+      );
+      assert.match(source, /key: "l", color: "red"/);
+    } finally {
+      await c.close();
+    }
+  });
+
   void test("a beat's unknown keys are named, not dropped on the way in", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
     const t = new StdioClientTransport({

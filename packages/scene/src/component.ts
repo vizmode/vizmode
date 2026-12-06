@@ -10,6 +10,7 @@ import { z } from "zod";
 import type { Box, Vec } from "./geometry.ts";
 import type { Rendered } from "./element.ts";
 import type { Value } from "./expr.ts";
+import type { Painted } from "./organic.ts";
 import type { ParamDef } from "./scene.ts";
 
 /**
@@ -39,6 +40,15 @@ export interface RenderContext {
   readonly node: string;
   /** Current param values, for components that read params directly. */
   readonly params: Readonly<Record<string, Value>>;
+  /**
+   * How magnified the node is on screen: the camera's zoom times the
+   * node's own scale, so 1 is as drawn and 5 is five times larger. Read
+   * it to draw finer detail when close. It is measured from the frame
+   * as first laid out, then the frame is drawn again with it, once; see
+   * `evaluateScene`. Give a component that reads it fixed `bounds`, so
+   * its detail does not change its box.
+   */
+  readonly zoom: number;
   /** A param's declaration: its range, step and label. */
   paramDef(name: string): ParamDef | undefined;
   /**
@@ -52,6 +62,12 @@ export interface RenderContext {
         readonly parts: Readonly<Record<string, Box>>;
       }
     | undefined;
+  /**
+   * The area another node paints, or a part of one ("cell.nucleus"),
+   * in scene space, for `scatter` to fill or avoid. Only the nodes the
+   * component names through its `nodeProps`, like `nodeInfo`.
+   */
+  shapeOf(name: string): Painted | undefined;
   /** The layout box an element tree would occupy, before placement. */
   measure(r: Rendered): Box;
   /** A seeded random generator. The same seed gives the same sequence. */
