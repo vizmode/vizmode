@@ -9,7 +9,8 @@ Read these first, in this order:
 - `STATUS.md`: where things stand;
 - `PLAN.md`: what is intended and why;
 - `notebooks/`: the measurements and reasoning, one notebook per subject;
-- `notebooks/opening.md`: the founding brief, verbatim. Where it and `PLAN.md` differ, the plan says why.
+- `notebooks/opening.md`: the founding brief, verbatim but for two phrases. Where it and `PLAN.md` differ, the plan says why.
+- GitHub Issues at github.com/vizmode/vizmode: the backlog. Small fixes are made directly, without an issue.
 
 ## Rules that are not negotiable
 

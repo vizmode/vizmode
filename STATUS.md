@@ -40,63 +40,11 @@
   - the Play overlay tied to the audio lock;
   - a waiting turn rests at its start;
   - arrowheads ride their lines.
-- **Backlog from the test sessions**, grouped as the next agents get it (sources in parentheses: t2…t8 = vizmode-test-2…8):
-  - **Authoring polish:**
-    - per-curve Plot entries with color, from/to, dash and an end label (t8);
-    - plain-text axis labels (t8);
-    - a Box subtitle and label wrapping (t7, t8);
-    - stagger by a list of words (t8);
-    - Code languages C, C++, Rust and Go (t7);
-    - scene_frame stating what it drew (t5);
-    - an error for focusing a node added later naming the step (t8).
-  - **Layouts and motion:**
-    - a Group container that sizes to its contents with a title (t7);
-    - Cycle, Quadrant and Staircase layouts (t8);
-    - labeled bands for layered stacks (t7);
-    - carrying a layout carries its items (t7);
-    - Connector routes above or below (t7);
-    - a marker that travels between nodes and rests (t8);
-    - a flow carrying a shape, or along anchors (t5);
-    - moving a node into another layout with the source reflowing (t7).
-  - **Mechanisms and organic shapes:**
-    - Blob, and scatter inside a region (t5);
-    - ctx.zoom for level of detail (t5);
-    - clip on group() (t6);
-    - an easing and phase kit (t6);
-    - patch edits to library components (t6);
-    - scene_check over several param values (t6);
-    - over/under crossings and belts (t6);
-    - a cycle dial (t6).
-  - **From vizmode-test-9 (cooking):**
-    - pour, stream and sprinkle motion between two objects;
-    - everyday props (bowl, pan, burner, cup, board) and "stuff" primitives (a heap of pieces, a liquid fill, bubbles);
-    - an `ellipse` element;
-    - a staged Scale with a marker driven by a param;
-    - side-by-side counterfactuals of one component;
-    - warnings on unknown element options;
-    - leaving elements following their node's motion;
-    - lints at the moments transient nodes exist;
-    - Callouts avoiding all neighbors;
-    - `beside` with cross-axis alignment to a part.
-  - **From vizmode-test-10 (a how-to):**
-    - a node following a path in another node's frame (`{"along": "toilet.scrubPath", "param": "s"}`);
-    - motion that oscillates only for a span (shake, scrub, stir);
-    - adding and removing a keyed part of a component (`{"remove": "toilet.brush"}`);
-    - particle effects (spray cone, drip along a path, swirl), with test-9's pour and stream;
-    - a prop and icon vocabulary for how-tos, with test-9's everyday props;
-    - a Checklist with a current step and check marks;
-    - a timer visual for "let it sit";
-    - Callouts: a lint for crossing leaders and leaders through filled parts, and side choice that avoids both;
-    - edge warnings naming every edge exceeded.
-  - **Larger:**
-    - the raster mark for per-pixel shading, plus a Colorbar (t3; supported, not a priority, per the user);
-    - drill-down, zooming a box into its inner diagram (t2, t7);
-    - Table and Module components (t2);
-    - links to code (t2);
-    - layered auto-layout (t2);
-    - depth across nodes (D);
-    - pictograms (t8);
-    - shared modules between components (t3).
+- **Since then, merged after review:**
+  - agents H, I and J (authoring polish, layouts and motion, mechanisms), and the story timeline with Safari audio recovery (`notebooks/authoring.md`, `notebooks/scene.md`);
+  - the overlay's Play now plays, a click off the chapters menu only closes it (a modal Radix menu), and a scrub snaps only within 8 px of a turn boundary.
+- **Published:** github.com/vizmode/vizmode, public, MIT. History was cleaned before the first push (`notebooks/publishing.md`).
+- **The backlog lives in GitHub Issues** (#1–#39), filed from the test sessions' reports. Small fixes are made directly, without an issue.
 - **Next:**
   - **Step 9:** `host-cf`. The spike in `packages/host-cf/` is uncommitted. Don't deploy without asking.
   - **After step 9:** sharing, forking and a moderated public gallery (PLAN.md).
@@ -122,9 +70,10 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 
 ## In flight
 
-Nothing.
+- **A batch of small fixes** from the test reports, delegated to an agent in a worktree: Callouts dot size, focused hole parts, the "origin" error, `check` writing check.png, unknown element options, every edge named, `ellipse`, vertical Arrow labels, follow-on errors, Box caption height, two guide notes, a garbled curve label, Cycle arrows during a reflow, removing a layout, clock overrides in frame and film, and crossfading text that changes a lot.
 
 ## Tree
 
-- **Committed** on `main`, with no remote.
+- **Committed** on `main`, pushed to `origin` (github.com/vizmode/vizmode).
+- **Local only:** a backup branch of the history before the cleanup. It holds what the cleanup removed, so it must never be pushed.
 - **Uncommitted:** `packages/host-cf/`, the Cloudflare spike, kept out of commits on purpose.
