@@ -92,7 +92,7 @@ void suite("the story sandbox", () => {
 
   void test("the static story documents are served under the story CSP alone", () => {
     const file = headersFile();
-    for (const route of ["/stories/*.html", "/viewer/frame.html"]) {
+    for (const route of ["/stories/*", "/viewer/frame*"]) {
       assert.ok(
         file.includes(
           `${route}\n  ! content-security-policy\n  content-security-policy: ${STORY_CSP}\n`,
