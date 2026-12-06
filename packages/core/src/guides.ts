@@ -53,6 +53,7 @@ const GUIDES: Record<Topic, Guide> = {
 Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
   {"add": [{"id": "parse", "use": "Box", "props": {"label": "parse"}}, {"id": "check", "use": "Box", "props": {"label": "check"}},
            {"id": "stages", "use": "Row", "props": {"items": ["parse", "check"], "gap": 1}, "place": {"at": "center"}}]}
+A size on the layout, {"scale": 0.5} or {"width": 12}, shrinks or grows everything it holds, items and gaps together. An item may take a size of its own, {"scale": 0.5}, {"width": n} or {"height": n}, and the layout makes room for it at that size; nothing else.
 Layouts nest by placing one layout beside another ({"beside": "stages", "side": "below", "gap": 1.2}), or by listing one in another's items. A node outside the layout can sit beside any item.
 Removing a layout leaves the nodes it lays out, with no place of their own: remove them in the same step, {"remove": ["stages", "parse", "check"]}, or give each one you keep a "place" of its own.
 
@@ -104,6 +105,7 @@ Blob draws a smooth, closed, wobbly outline: a cell, a nucleus, a pond. Scatter 
   {"add": [{"id": "cell", "use": "Blob", "props": {"rx": 5, "ry": 3.2, "seed": 4, "fill": "#1d2e33", "color": "teal"}},
            {"id": "ribosomes", "use": "Scatter", "props": {"inside": "cell", "avoid": ["nucleus", "mito1"], "n": 30, "r": 0.05}}]}
 Scatter draws where the shapes are: give it no place. The same seed gives the same dots, and raising n keeps the dots already there; a warning says when fewer fit.
+Texture that only sets the scene, such as specks in soil or stars in a sky, is background: mark it "backdrop": true, and the check lets labels lie over it and lets it run off the frame. It keeps its place in the draw order, so draw it before the text over it: add it first, or give it a lower "z". Leave meaningful dots, ribosomes or particles, unmarked.
 
 PARTS OF A NODE
 "node.name" names a part of a node wherever a node can be named: in a relation, a Connector's end, a Callouts label, focus and pulse, and as @node.name in expressions. The name is a part the component declares (a line of Code, a TeX term), an anchor (a point it names), or any keyed element of its drawing: the element keyed "nucleolus" in its render is "nucleus.nucleolus".
@@ -289,6 +291,7 @@ A layout in the list (Row, Column, Grid) takes no word: it comes with the first 
 
 CAMERA
 {"camera": {"focus": ["eq", "plot"], "zoom"?: 1.5, "pad"?: 0.4}} frames nodes; {"camera": {}} returns to the whole frame. Use it to look closer at something already on screen, not to show new things.
+A close-up crops what lies around its subject, and the check names what it crops in one line rather than warning of each. It still warns when the crop cuts through words, and when a node or part the camera focuses on runs past the edge.
 
 SCENES
 "scene": {"name": "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout or Group carries what it holds. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.

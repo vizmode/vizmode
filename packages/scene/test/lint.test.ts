@@ -109,14 +109,15 @@ void suite("lint", () => {
       },
     ];
     const zoomed = warnings(run(scene(nodes, { zoom: 4 }), library));
-    assert.match(
+    // A close-up crops what lies around its subject on purpose: what it
+    // cuts into joins what it leaves out, in the same line.
+    assert.equal(
       zoomed,
-      /^the camera frames part of the scene, and 2 nodes lie wholly outside its view \("far1", "far2"\); that is fine if the shot leaves them out on purpose$/m,
+      'the camera frames part of the scene, and 1 node runs past its edges ("cut"), and 2 nodes lie wholly outside its view ("far1", "far2"); that is fine if the shot crops them on purpose',
     );
-    assert.doesNotMatch(zoomed, /entirely outside/);
     assert.match(
-      zoomed,
-      /node "cut": extends 0\.6 past the right edge of the camera's view/,
+      warnings(run(scene(nodes.slice(0, 3), { zoom: 4 }), library)),
+      /^the camera frames part of the scene, and 2 nodes lie wholly outside its view \("far1", "far2"\); that is fine if the shot leaves them out on purpose$/m,
     );
     // At the full frame a node off screen is a mistake, named alone.
     const lost: SceneNode = {
@@ -128,6 +129,120 @@ void suite("lint", () => {
     const full = warnings(run(scene([nodes[0]!, lost]), library));
     assert.match(full, /node "lost": is entirely outside the camera's view/);
     assert.doesNotMatch(full, /frames part of the scene/);
+  });
+
+  void test("a close-up still warns of its subject cut off, and of words it cuts", () => {
+    // At zoom 4 on the origin the view runs from x = -2 to 2.
+    const wide: SceneNode = {
+      id: "wide",
+      use: "Box",
+      props: { width: 6, height: 1 },
+    };
+    const label: SceneNode = {
+      id: "label",
+      use: "Text",
+      props: { text: "a label" },
+      place: { center: [2, -0.8] },
+    };
+    const subject = warnings(
+      run(scene([wide, label], { focus: "wide", zoom: 4 }), library),
+    );
+    assert.match(
+      subject,
+      /node "wide": extends 1 past the left edge of the camera's view; the camera focuses on it, so give the camera more "pad" or less "zoom"/,
+    );
+    assert.match(
+      subject,
+      /node "label": its text "a label" is cut [\d.]+ by the right edge of the camera's view; move it into the shot or out of it, or frame the shot wider/,
+    );
+    // Looking at a layout, what it holds is the subject.
+    const pair: SceneNode[] = [
+      { id: "p", use: "Box", props: { width: 2, height: 1 } },
+      { id: "q", use: "Box", props: { width: 2, height: 1 } },
+      { id: "row", use: "Row", props: { items: ["p", "q"], gap: 0.5 } },
+    ];
+    assert.match(
+      warnings(run(scene(pair, { focus: "row", zoom: 4 }), library)),
+      /node "q": extends [\d.]+ past the right edge of the camera's view; the camera focuses on it/,
+    );
+    // Looking at a part, the part must show whole, and the rest of its
+    // node may be cropped.
+    const oval: SceneNode = { id: "o", use: "Oval", props: { rx: 3, ry: 0.5 } };
+    const part = warnings(
+      run(scene([oval], { focus: "o.body", zoom: 4 }), library),
+    );
+    assert.match(
+      part,
+      /node "o": the camera focuses on "o.body", but it extends 1(\.\d+)? past the left edge of the camera's view; give the camera more "pad" or less "zoom"/,
+    );
+    assert.doesNotMatch(part, /node "o": extends/);
+    // What the shot holds whole is held to its edges as ever.
+    const snug: SceneNode = {
+      id: "snug",
+      use: "Dot",
+      props: { r: 0.2 },
+      place: { center: [1.7, 0] },
+    };
+    assert.match(
+      warnings(run(scene([snug], { zoom: 4 }), library)),
+      /node "snug": sits [\d.]+ from the right edge of the view; leave at least 0\.25/,
+    );
+  });
+
+  void test("a backdrop runs off the frame, and lies under text unwarned", () => {
+    const label: SceneNode = {
+      id: "label",
+      use: "Text",
+      props: { text: "a label" },
+    };
+    const specks: SceneNode = {
+      id: "specks",
+      use: "Dots",
+      props: { from: [-2, 0], to: [2, 0] },
+    };
+    // Plain dots under the text are a crossing, with a word on texture.
+    assert.match(
+      warnings(run(scene([specks, label]), library)),
+      /node "specks": dots it draws lie on the text of "label"; move one of them, or, if the dots are only texture, mark "specks" "backdrop": true$/m,
+    );
+    assert.equal(
+      warnings(run(scene([{ ...specks, backdrop: true }, label]), library)),
+      "",
+    );
+    // Drawn over the text, a backdrop is in the way like anything else.
+    assert.match(
+      warnings(run(scene([label, { ...specks, backdrop: true }]), library)),
+      /node "specks": it is a backdrop, but dots it draws lie over the text of "label", drawn after it; draw it beneath: give it a lower "z" than "label"/,
+    );
+    assert.equal(
+      warnings(
+        run(scene([label, { ...specks, backdrop: true, z: -1 }]), library),
+      ),
+      "",
+    );
+    // A label on the ground is not overflowing it, and the ground may
+    // run off the frame.
+    const ground: SceneNode = {
+      id: "ground",
+      use: "Oval",
+      props: { at: [0, -4], rx: 9, ry: 3 },
+    };
+    const sign: SceneNode = {
+      id: "sign",
+      use: "Text",
+      props: { text: "a sign on the ground" },
+      place: { center: [0, -1] },
+    };
+    const plain = warnings(run(scene([ground, sign]), library));
+    assert.match(
+      plain,
+      /node "sign": its text .* lies across the edge of "ground"/,
+    );
+    assert.match(plain, /node "ground": extends [\d.]+ past the left edge/);
+    assert.equal(
+      warnings(run(scene([{ ...ground, backdrop: true }, sign]), library)),
+      "",
+    );
   });
 
   void test("a line through the first line of wrapped text, or its first letter, is a crossing", () => {

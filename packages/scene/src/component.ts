@@ -116,7 +116,8 @@ export interface ComponentSpec<P> {
   readonly nodeProps?: readonly string[];
   /**
    * Makes the component a layout: the prop that lists the nodes it
-   * arranges. Those nodes take no "place" of their own. A layout draws
+   * arranges. Those nodes take no "place" of their own but a size,
+   * which the layout makes room for, and they scale with it. A layout draws
    * after its nodes are arranged, with `ctx.arrangement` set, and its
    * drawing goes behind every node that is not a layout.
    */

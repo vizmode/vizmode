@@ -22,10 +22,11 @@ import {
 } from "./geometry.ts";
 import type { Issue, Mark, NodeInfo, View } from "./mark.ts";
 import { markBox } from "./mark.ts";
+import { elementMarks, marksBox } from "./parts.ts";
 import { pathBounds } from "./path.ts";
 import { Regions, contains, outlinePoints, visible } from "./region.ts";
 import type { Scene, SceneNode } from "./scene.ts";
-import { placesOf } from "./scene.ts";
+import { placesOf, splitPart } from "./scene.ts";
 
 /** Text smaller than this, in scene units at zoom 1, is hard to read. */
 export const MIN_TEXT_SIZE = 0.2;
@@ -65,7 +66,9 @@ export function viewBox(view: View): Box {
  * Warnings about legibility and layout: tiny text, overlapping text,
  * nodes off camera, text across shapes and lines, text under a later
  * shape, parts that leave the container they are declared within or
- * placed inside, and arrows too short to show a shaft.
+ * placed inside, and arrows too short to show a shaft. `backdrops` are
+ * the nodes that are background, by their component or their own
+ * "backdrop": texture that may run off the frame and lie under text.
  */
 export function lint(
   scene: Scene,
@@ -110,7 +113,7 @@ export function lint(
     }
   }
   const runs = textRuns(marks, bounds);
-  const overflowed = lintOverflow(marks, bounds, runs, issues);
+  const overflowed = lintOverflow(marks, bounds, runs, backdrops, issues);
   const texts = [...textBoxes.values()];
   const overlapping = new Set<string>();
   for (let i = 0; i < texts.length; i++) {
@@ -135,11 +138,21 @@ export function lint(
       }
     }
   }
-  lintFraming(scene, marks, bounds, infos, viewBox(view), backdrops, issues);
+  lintFraming(
+    scene,
+    marks,
+    bounds,
+    infos,
+    viewBox(view),
+    runs,
+    arranged,
+    backdrops,
+    issues,
+  );
   const regions = new Regions(marks, bounds);
   const opaque = new Opaque(marks, bounds, regions);
   const covered = lintCovered(marks, bounds, runs, opaque, view, issues);
-  lintCrossings(marks, bounds, runs, opaque, covered, issues);
+  lintCrossings(marks, bounds, runs, opaque, covered, backdrops, issues);
   lintWithin(scene, marks, bounds, regions, infos, issues);
   lintInside(scene, marks, bounds, infos, arranged, overflowed, issues);
   lintArrows(scene, marks, bounds, issues);
@@ -224,11 +237,29 @@ function quote(run: TextRun): string {
   return run.text.length > 40 ? `${run.text.slice(0, 39)}…` : run.text;
 }
 
+/** How far inside each edge of an area a box lies; negative past it. */
+function gapsTo(box: Box, area: Box): [string, number][] {
+  return [
+    ["left", box.x0 - area.x0],
+    ["right", area.x1 - box.x1],
+    ["bottom", box.y0 - area.y0],
+    ["top", area.y1 - box.y1],
+  ];
+}
+
 /**
  * Warns where a node is drawn off camera, against an edge, or under the
  * captions. It measures the node's visible marks, not its layout box: a
  * component's bounds() is a fixed box for layout, and what it draws may
  * reach past it, as a 3D drawing does when it turns.
+ *
+ * A camera that shows less than the whole frame, zoomed in or moved
+ * over, frames part of the scene, and a close-up crops what lies around
+ * its subject on purpose. So under such a camera a node it does not
+ * focus on that runs past an edge, or lies wholly outside, is named in
+ * one line rather than warned of, unless the crop cuts through its
+ * words. What the shot holds whole, and the nodes and parts the camera
+ * focuses on, are held to the edges as ever.
  */
 function lintFraming(
   scene: Scene,
@@ -236,6 +267,8 @@ function lintFraming(
   bounds: readonly Box[],
   infos: ReadonlyMap<string, NodeInfo>,
   visible: Box,
+  runs: readonly TextRun[],
+  arranged: ReadonlyMap<string, readonly string[]>,
   backdrops: ReadonlySet<string>,
   issues: Issue[],
 ): void {
@@ -247,15 +280,32 @@ function lintFraming(
       drawn.set(m.node, union(drawn.get(m.node) ?? EMPTY_BOX, bounds[i]!));
     }
   });
-  // A camera that shows less than the whole frame, zoomed in or moved
-  // over, frames part of the scene: what lies wholly outside its view
-  // is left out of the shot on purpose, and is named in one line.
   const framing =
     visible.x0 > FRAME.x0 + 1e-6 ||
     visible.x1 < FRAME.x1 - 1e-6 ||
     visible.y0 > FRAME.y0 + 1e-6 ||
     visible.y1 < FRAME.y1 - 1e-6;
+  const focus = scene.camera.focus;
+  const named = focus === undefined ? [] : [focus].flat();
+  // The nodes the camera looks at whole, with what the layouts among
+  // them hold, and the parts it looks at.
+  const subjects = new Set<string>();
+  const look = (id: string): void => {
+    subjects.add(id);
+    (arranged.get(id) ?? []).forEach(look);
+  };
+  named.filter((name) => !name.includes(".")).forEach(look);
+  if (framing) {
+    lintFocusParts(
+      named.filter((name) => name.includes(".")),
+      marks,
+      infos,
+      visible,
+      issues,
+    );
+  }
   const unseen: string[] = [];
+  const cropped: string[] = [];
   for (const node of scene.nodes) {
     const info = infos.get(node.id);
     const box = drawn.get(node.id);
@@ -263,12 +313,35 @@ function lintFraming(
       continue;
     }
     const area = info.fixed ? FRAME : visible;
-    const gaps: [string, number][] = [
-      ["left", box.x0 - area.x0],
-      ["right", area.x1 - box.x1],
-      ["bottom", box.y0 - area.y0],
-      ["top", area.y1 - box.y1],
-    ];
+    const gaps = gapsTo(box, area);
+    const crossing = gaps.some(([, gap]) => gap < -1e-6);
+    if (framing && !info.fixed && !subjects.has(node.id) && crossing) {
+      if (!intersects(box, area)) {
+        unseen.push(node.id);
+        continue;
+      }
+      // Cropping a shape shows less of it; cropping a word garbles it.
+      const cut = runs.find(
+        (run) =>
+          run.node === node.id &&
+          intersects(run.box, area) &&
+          gapsTo(run.box, area).some(([, gap]) => gap < -TOUCH),
+      );
+      if (cut === undefined) {
+        cropped.push(node.id);
+        continue;
+      }
+      const [edge, gap] = gapsTo(cut.box, area).reduce((a, b) =>
+        b[1] < a[1] ? b : a,
+      );
+      issues.push({
+        severity: "warning",
+        node: node.id,
+        message: `its text "${quote(cut)}" is cut ${round(-gap)} by the ${edge} edge of the camera's view; move it into the shot or out of it, or frame the shot wider`,
+        measure: { subject: `frame ${edge}`, excess: -gap },
+      });
+      continue;
+    }
     // Captions cover the bottom of the screen: as much of the scene as
     // CAPTION_ROOM of the full frame, whatever the zoom.
     const captions = CAPTION_ROOM * ((area.y1 - area.y0) / FRAME_HEIGHT);
@@ -283,12 +356,16 @@ function lintFraming(
         measure: { subject: `frame ${side}`, excess },
       });
     };
+    const subject = framing && subjects.has(node.id);
+    const fix = subject
+      ? `the camera focuses on it, so give the camera more "pad" or less "zoom"`
+      : "move it in or make it smaller";
     if (!intersects(box, area)) {
-      if (framing && !info.fixed) {
-        unseen.push(node.id);
-      } else {
-        warn("outside", Infinity, "is entirely outside the camera's view");
-      }
+      warn(
+        "outside",
+        Infinity,
+        `is entirely outside the camera's view${subject ? `; ${fix}` : ""}`,
+      );
       continue;
     }
     // Each edge on its own: a node in a corner, past the bottom and the
@@ -299,7 +376,7 @@ function lintFraming(
         warn(
           edge,
           room(edge) - gap,
-          `extends ${round(-gap)} past the ${edge} edge of the camera's view; move it in or make it smaller`,
+          `extends ${round(-gap)} past the ${edge} edge of the camera's view; ${fix}`,
         );
       } else if (edge === "bottom" && gap < captions) {
         warn(
@@ -316,19 +393,68 @@ function lintFraming(
       }
     }
   }
-  if (unseen.length > 0) {
-    const named = unseen
-      .slice(0, 6)
-      .map((id) => `"${id}"`)
-      .join(", ");
-    const more = unseen.length > 6 ? ` and ${unseen.length - 6} more` : "";
-    const count =
-      unseen.length === 1 ? "1 node lies" : `${unseen.length} nodes lie`;
+  if (unseen.length + cropped.length > 0) {
+    const list = (ids: readonly string[]) =>
+      ids
+        .slice(0, 6)
+        .map((id) => `"${id}"`)
+        .join(", ") + (ids.length > 6 ? ` and ${ids.length - 6} more` : "");
+    const count = (ids: readonly string[], one: string, many: string) =>
+      ids.length === 1 ? `1 node ${one}` : `${ids.length} nodes ${many}`;
+    const what = [
+      cropped.length > 0
+        ? `${count(cropped, "runs", "run")} past its edges (${list(cropped)})`
+        : "",
+      unseen.length > 0
+        ? `${count(unseen, "lies", "lie")} wholly outside its view (${list(unseen)})`
+        : "",
+    ].filter((s) => s !== "");
+    const purpose = cropped.length > 0 ? "crops them" : "leaves them out";
     issues.push({
       severity: "warning",
-      message: `the camera frames part of the scene, and ${count} wholly outside its view (${named}${more}); that is fine if the shot leaves them out on purpose`,
-      measure: { subject: "out of the shot", excess: unseen.length },
+      message: `the camera frames part of the scene, and ${what.join(", and ")}; that is fine if the shot ${purpose} on purpose`,
+      measure: {
+        subject: "out of the shot",
+        excess: unseen.length + cropped.length,
+      },
     });
+  }
+}
+
+/**
+ * Warns where a part the camera focuses on, "kernel.embryo", runs past
+ * the edge of its view: the one thing a close-up must show whole. The
+ * rest of its node may be cropped.
+ */
+function lintFocusParts(
+  names: readonly string[],
+  marks: readonly Mark[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  visible: Box,
+  issues: Issue[],
+): void {
+  for (const name of names) {
+    const { node, part } = splitPart(name);
+    const info = infos.get(node);
+    if (info === undefined || part === undefined) {
+      continue;
+    }
+    const box =
+      marksBox(elementMarks(marks, node, part).filter(shows)) ??
+      info.parts[part];
+    if (box === undefined) {
+      continue;
+    }
+    for (const [edge, gap] of gapsTo(box, visible)) {
+      if (gap < -TOUCH) {
+        issues.push({
+          severity: "warning",
+          node,
+          message: `the camera focuses on "${name}", but it extends ${round(-gap)} past the ${edge} edge of the camera's view; give the camera more "pad" or less "zoom"`,
+          measure: { subject: `focus ${name} ${edge}`, excess: -gap },
+        });
+      }
+    }
   }
 }
 
@@ -347,13 +473,16 @@ function shows(m: Mark): boolean {
  * run is the glyphs of one text element; its shape is the smallest
  * closed shape, of any node, that holds the run's middle and is larger
  * than a line of the run is tall. Text overhanging a shape it does not
- * start inside is someone else's layout, and is not flagged. Returns
- * the pairs it warned of, as "text node>shape node".
+ * start inside is someone else's layout, and is not flagged. Nor is
+ * text lying on a backdrop's shape, such as a label on the ground: a
+ * backdrop is the ground things stand on, not a box that holds them.
+ * Returns the pairs it warned of, as "text node>shape node".
  */
 function lintOverflow(
   marks: readonly Mark[],
   bounds: readonly Box[],
   runs: readonly TextRun[],
+  backdrops: ReadonlySet<string>,
   issues: Issue[],
 ): Set<string> {
   const pairs = new Set<string>();
@@ -378,6 +507,7 @@ function lintOverflow(
     for (const sh of shapes) {
       const b = sh.box;
       if (
+        (sh.node === run.node || !backdrops.has(sh.node)) &&
         cx > b.x0 &&
         cx < b.x1 &&
         cy > b.y0 &&
@@ -478,7 +608,8 @@ const DOT = 0.12;
  * later fill paints over the line, as a label's own box hides an edge
  * running behind it, the line does not show there and does not count.
  * A pair already warned of as text under a shape is skipped: one
- * defect, one warning.
+ * defect, one warning. So is a backdrop drawn beneath the text, since
+ * texture is meant to lie under the words on it.
  */
 function lintCrossings(
   marks: readonly Mark[],
@@ -486,6 +617,7 @@ function lintCrossings(
   runs: readonly TextRun[],
   opaque: Opaque,
   covered: ReadonlySet<string>,
+  backdrops: ReadonlySet<string>,
   issues: Issue[],
 ): void {
   if (runs.length === 0) {
@@ -496,12 +628,14 @@ function lintCrossings(
   // a share of a long line's width would excuse its first letters.
   // Boxing a wrapped element whole and shrinking that would excuse
   // half its first and last lines, a share of several lines' height.
-  const boxes = runs.flatMap(({ node, rows }) =>
+  const boxes = runs.flatMap(({ node, rows, glyphs }) =>
     rows.map((box) => {
       const iy = (box.y1 - box.y0) * 0.18;
       const ix = Math.min((box.x1 - box.x0) * 0.04, iy);
       return {
         node,
+        // Where the text comes in the draw order.
+        first: glyphs[0]!,
         box: {
           x0: box.x0 + ix,
           y0: box.y0 + iy,
@@ -530,8 +664,16 @@ function lintCrossings(
     const pts: readonly (readonly [number, number])[] = dot
       ? [[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]]
       : strokeSamples(m).filter(([x, y]) => visible(m, x, y));
-    for (const { node, box } of boxes) {
-      if (node === m.node || reported.has(`${m.node}>${node}`)) {
+    const backdrop = backdrops.has(m.node);
+    for (const { node, box, first } of boxes) {
+      // Texture drawn beneath text is the ground the text stands on.
+      // Drawn over it, it is in the way like anything else.
+      const beneath = i < first;
+      if (
+        node === m.node ||
+        reported.has(`${m.node}>${node}`) ||
+        (backdrop && beneath)
+      ) {
         continue;
       }
       if (
@@ -545,12 +687,15 @@ function lintCrossings(
         )
       ) {
         reported.add(`${m.node}>${node}`);
+        const lower = `give it a lower "z" than "${node}"`;
         issues.push({
           severity: "warning",
           node: m.node,
-          message: dot
-            ? `dots it draws lie on the text of "${node}"; move one of them`
-            : `a line of it runs through the text of "${node}"; move one of them, or route the line around (an Arrow's bend)`,
+          message: backdrop
+            ? `it is a backdrop, but ${dot ? "dots it draws lie" : "a line of it runs"} over the text of "${node}", drawn after it; draw it beneath: ${lower}`
+            : dot
+              ? `dots it draws lie on the text of "${node}"; move one of them, or, if the dots are only texture, mark "${m.node}" "backdrop": true${beneath ? "" : ` and ${lower}`}`
+              : `a line of it runs through the text of "${node}"; move one of them, or route the line around (an Arrow's bend)`,
         });
       }
     }

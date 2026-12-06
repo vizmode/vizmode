@@ -91,6 +91,8 @@ export interface SetStep extends Timing {
   readonly fixed?: boolean;
   /** Declares the node it is drawn inside, or with null, none. */
   readonly within?: string | null;
+  /** Marks the node as background texture, or with false, as content. */
+  readonly backdrop?: boolean;
   /**
    * How the node travels to its new place: "arc" hops over, and a list
    * of names takes it along them in order, connectors and arrows along
@@ -869,6 +871,9 @@ function setNode(n: SceneNode, step: SetStep): SceneNode {
     out = rest;
   } else if (step.within !== undefined) {
     out = { ...out, within: step.within };
+  }
+  if (step.backdrop !== undefined) {
+    out = { ...out, backdrop: step.backdrop };
   }
   return out;
 }

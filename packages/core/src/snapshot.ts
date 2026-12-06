@@ -134,6 +134,9 @@ function describeNode(node: SceneNode, frame: Frame): string {
   if (node.within !== undefined) {
     flags.push(`within ${node.within}`);
   }
+  if (node.backdrop === true) {
+    flags.push("backdrop");
+  }
   if (node.z !== undefined) {
     flags.push(`z ${node.z}`);
   }

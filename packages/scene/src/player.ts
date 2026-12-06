@@ -436,6 +436,12 @@ export class Player {
         }
         if (JSON.stringify(before.place) !== JSON.stringify(after.place)) {
           travel(id, of(id), step.via);
+          // An item's place is only its size, and its layout makes room
+          // for it as it grows, rather than opening the gap at once.
+          const holder = layoutOf(target, id, library);
+          if (holder !== undefined) {
+            reflows.push({ id: holder, p: of(id) });
+          }
         }
         if (library.get(after.use)?.arranges !== undefined) {
           reflows.push({ id, p: of(id) });
@@ -830,6 +836,19 @@ function waypoint(
 
 function findNode(scene: Scene, id: string): SceneNode | undefined {
   return scene.nodes.find((n) => n.id === id);
+}
+
+/** The layout that arranges a node, if one does. */
+function layoutOf(
+  scene: Scene,
+  id: string,
+  library: Library,
+): string | undefined {
+  return scene.nodes.find((n) => {
+    const prop = library.get(n.use)?.arranges;
+    const items = prop === undefined ? undefined : n.props?.[prop];
+    return Array.isArray(items) && items.includes(id);
+  })?.id;
 }
 
 function groupByNode(marks: readonly Mark[]): Map<string, Mark[]> {

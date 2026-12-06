@@ -47,6 +47,30 @@ void suite("beat shape", () => {
     );
   });
 
+  void test("backdrop is true or false, on add and on set", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(
+      check([
+        { add: { id: "o", use: "Dot", backdrop: true } },
+        { set: "o", backdrop: false },
+      ]),
+      [],
+    );
+    assert.deepEqual(
+      check([
+        { add: { id: "o", use: "Dot", backdrop: "yes" } },
+        { set: "o", backdrop: null },
+      ]),
+      [
+        "script[0].add.backdrop: true marks the node as background texture, false as content",
+        "script[1].backdrop: true marks the node as background texture, false as content",
+      ],
+    );
+  });
+
   void test("placement keys beside a node's own say they go under place", () => {
     const check = (script: unknown[]): string[] => {
       const result = checkBeatShape({ script });

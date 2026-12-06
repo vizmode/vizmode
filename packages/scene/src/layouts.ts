@@ -141,7 +141,7 @@ function groupTitle(p: GroupProps): TextElement | null {
 
 export const Group = component({
   describe:
-    'A titled frame around other nodes: lays them out in a row (or "direction": "column"), sizes itself to them plus "pad", and puts the title in its top-left corner. Nests: an item may be a Grid, a Row or another Group. Its items take no place of their own.',
+    'A titled frame around other nodes: lays them out in a row (or "direction": "column"), sizes itself to them plus "pad", and puts the title in its top-left corner. Nests: an item may be a Grid, a Row or another Group. Its items take no place of their own but a size.',
   props: groupProps,
   arranges: "items",
   arrange: (p, sizes, ctx) => {

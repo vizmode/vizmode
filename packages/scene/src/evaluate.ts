@@ -47,7 +47,7 @@ import type { FlattenEnv } from "./flatten.ts";
 import { refillLoopBudget } from "./guard.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
 import type { Placed } from "./layout.ts";
-import { solveLayout } from "./layout.ts";
+import { isSize, sizeScale, solveLayout } from "./layout.ts";
 import { lint } from "./lint.ts";
 import type {
   Clip,
@@ -444,11 +444,15 @@ function evaluatePass(
         broken.add(node.id);
         continue;
       }
-      if (placesOf(target!).length > 0) {
+      // An item may take a size, which the layout arranges it at, but
+      // not a position, which the layout gives it.
+      const own = placesOf(target!);
+      const sized = own.filter(isSize);
+      if (sized.length < own.length || sized.length > 1) {
         issues.push({
           severity: "error",
           node: item,
-          message: `is arranged by "${node.id}", so it takes no "place" of its own; place "${node.id}" instead, or take "${item}" out of its ${prop}`,
+          message: `is arranged by "${node.id}", so it takes no "place" of its own but one size, {"scale": n}, {"width": n} or {"height": n}, which "${node.id}" makes room for; place "${node.id}" instead, or take "${item}" out of its ${prop}`,
         });
         broken.add(item);
         continue;
@@ -776,11 +780,36 @@ function evaluatePass(
     for (const lid of insideOut([...layouts.keys()], arranged)) {
       const d = layouts.get(lid)!;
       const members = arranged.get(lid)!;
-      const sizes = members.map((m) => {
+      // Each item's own scale, from the one size it may take, relative
+      // to the layout's: the layout makes room for it at that size.
+      const scales = members.map((m) => {
+        const b = drawn.get(m)?.box;
+        const size = placesOf(byId.get(m)!).find(isSize);
+        if (size === undefined || b === undefined) {
+          return 1;
+        }
+        const k = sizeScale(size, b);
+        if (typeof k === "string" || !(k > 0)) {
+          issues.push({
+            severity: "error",
+            node: m,
+            message:
+              typeof k === "string"
+                ? k
+                : `place ${JSON.stringify(size)} gives it a scale of ${k}; a node's scale must be positive`,
+          });
+          return 1;
+        }
+        return k;
+      });
+      const sizes = members.map((m, k) => {
         const b = drawn.get(m)?.box;
         return b === undefined || isEmpty(b)
           ? { width: 0, height: 0 }
-          : { width: boxWidth(b), height: boxHeight(b) };
+          : {
+              width: boxWidth(b) * scales[k]!,
+              height: boxHeight(b) * scales[k]!,
+            };
       });
       try {
         const ctx = contextFor(lid, d.env);
@@ -832,18 +861,22 @@ function evaluatePass(
         members.forEach((m, k) => {
           const c = result.centers[k];
           if (drawn.has(m) && c !== undefined) {
-            within.set(m, [{ within: lid, dx: c[0], dy: c[1] }]);
+            within.set(m, [
+              { within: lid, dx: c[0], dy: c[1], scale: scales[k]! },
+            ]);
           }
         });
       } catch (err) {
         fail(lid, err);
       }
     }
+    // An arranged item's own size is in its "within", which sizes it
+    // with its layout.
     const entries = items.map((it) => ({
       id: it.id,
       box: it.box,
       origin: it.origin,
-      places: [...placesOf(byId.get(it.id)!), ...(within.get(it.id) ?? [])],
+      places: within.get(it.id) ?? placesOf(byId.get(it.id)!),
     }));
     let transforms = solveLayout(entries, placed, issues);
     // Nodes caught mid-move are pinned where they are along the way,
@@ -978,9 +1011,12 @@ function evaluatePass(
   const marks = order.flatMap(({ n }) => nodeMarks.get(n.id) ?? []);
   const view = resolveCamera(scene.camera, infos, marks, issues);
   if (options.lint !== false) {
+    // Backgrounds by kind, such as Bands, and by the author's word.
     const backdrops = new Set(
       scene.nodes
-        .filter((n) => library.get(n.use)?.backdrop === true)
+        .filter(
+          (n) => n.backdrop === true || library.get(n.use)?.backdrop === true,
+        )
         .map((n) => n.id),
     );
     lint(scene, marks, infos, view, arranged, backdrops, issues);

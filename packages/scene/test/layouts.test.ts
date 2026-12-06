@@ -696,6 +696,85 @@ void suite("moving nodes", () => {
     assert.ok(w(before) < w(mid) && w(mid) < w(after));
   });
 
+  void test("a Row set to a smaller scale shrinks its items along the way", () => {
+    const p = play(
+      [
+        { say: "The row shrinks to the top." },
+        {
+          set: "row",
+          place: [{ at: "top" }, { scale: 0.5 }],
+          at: "shrinks",
+          over: "top",
+        },
+      ],
+      [
+        ...["a", "b", "c"].map((id): Step => ({ add: box(id) })),
+        {
+          add: {
+            id: "row",
+            use: "Row",
+            props: { items: ["a", "b", "c"], gap: 0.6 },
+            place: [{ at: "top" }, { scale: 1 }],
+          },
+        },
+      ],
+    );
+    const change = p.schedule(1).changes[0]!;
+    const frame = (u: number) =>
+      p.frame(1, change.start + u * (change.end - change.start), "alone");
+    const width = (f: Frame | ReturnType<typeof frame>, id: string) => {
+      const b = f.nodes.get(id)!.box;
+      return b.x1 - b.x0;
+    };
+    near(width(frame(0), "a"), 2);
+    near(width(p.end(1), "a"), 1);
+    const mid = width(frame(0.5), "a");
+    assert.ok(mid > 1.1 && mid < 1.9, `a is on its way down (${mid})`);
+    // Its items stay inside it all the way, rather than spilling out of
+    // a box that shrinks around them.
+    for (const u of [0.25, 0.5, 0.75]) {
+      const f = frame(u);
+      for (const id of ["a", "b", "c"]) {
+        assert.ok(
+          contains(f.nodes.get("row")!.box, f.nodes.get(id)!.box, -1e-6),
+          `${id} inside the row at ${u}`,
+        );
+      }
+    }
+  });
+
+  void test("an item set to a new size grows while its layout makes room", () => {
+    const p = play(
+      [
+        { say: "The middle one swells to twice its size." },
+        { set: "b", place: { scale: 2 }, at: "swells", over: "size" },
+      ],
+      [
+        ...["a", "b", "c"].map((id): Step => ({ add: box(id) })),
+        {
+          add: {
+            id: "row",
+            use: "Row",
+            props: { items: ["a", "b", "c"], gap: 0.6 },
+            place: { center: [0, 0] },
+          },
+        },
+      ],
+    );
+    const change = p.schedule(1).changes[0]!;
+    for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+      const f = p.frame(
+        1,
+        change.start + u * (change.end - change.start),
+        "alone",
+      );
+      const [a, b, c] = ["a", "b", "c"].map((id) => f.nodes.get(id)!.box);
+      // The gaps stay a gap wide all the way, opening as b grows.
+      near(b!.x0 - a!.x1, 0.6, 1e-6);
+      near(c!.x0 - b!.x1, 0.6, 1e-6);
+    }
+  });
+
   void test("via names nodes in the scene, and needs a place", () => {
     const fold = (step: object) =>
       foldBeat({ ...EMPTY_SCENE, nodes: [box("a"), box("b")] }, {
@@ -795,6 +874,86 @@ void suite("flows through points and carrying shapes", () => {
     assert.match(
       fold({ flow: ["a", "b"], shape: "a" }).join(),
       /the shape is what travels, so name only where it goes/,
+    );
+  });
+});
+
+void suite("sizes in layouts", () => {
+  void test("a size on a layout scales its items and its gaps together", () => {
+    const f = run(
+      scene([
+        box("a", 1, 1),
+        box("b", 2, 0.6),
+        box("c", 1, 1),
+        box("d", 4, 1),
+        {
+          id: "r",
+          use: "Row",
+          props: { items: ["a", "b", "c"], gap: 0.5 },
+        },
+        {
+          id: "col",
+          use: "Column",
+          props: { items: ["r", "d"], gap: 0.4 },
+          place: [{ center: [0, 0] }, { scale: 0.5 }],
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const width = (id: string) => boxOf(f, id).x1 - boxOf(f, id).x0;
+    // Half size, nested a layout deep, and half the gap between.
+    for (const id of ["a", "b", "c", "d", "r"]) {
+      near(f.nodes.get(id)!.scale, 0.5);
+    }
+    near(width("a"), 0.5);
+    near(width("b"), 1);
+    near(boxOf(f, "b").x0 - boxOf(f, "a").x1, 0.25);
+    near(width("r"), (1 + 2 + 1 + 2 * 0.5) * 0.5);
+    near(boxOf(f, "r").y0 - boxOf(f, "d").y1, 0.2);
+    for (const id of ["a", "b", "c", "d"]) {
+      assert.ok(contains(boxOf(f, "col"), boxOf(f, id)), `${id} in col`);
+    }
+  });
+
+  void test("an item takes a size of its own, which its layout makes room for", () => {
+    const row = (size: NonNullable<SceneNode["place"]>) =>
+      run(
+        scene([
+          box("a", 1, 1),
+          { ...box("b", 2, 1), place: size },
+          box("c", 1, 1),
+          {
+            id: "r",
+            use: "Row",
+            props: { items: ["a", "b", "c"], gap: 0.5 },
+            place: { center: [0, 0] },
+          },
+        ]),
+      );
+    const f = row({ scale: 0.5 });
+    assert.deepEqual(errors(f), []);
+    const b = boxOf(f, "b");
+    near(b.x1 - b.x0, 1);
+    near(b.x0 - boxOf(f, "a").x1, 0.5);
+    near(boxOf(f, "c").x0 - b.x1, 0.5);
+    near(boxOf(f, "r").x1 - boxOf(f, "r").x0, 1 + 1 + 1 + 2 * 0.5);
+    // A width or a height sizes it the same way.
+    near(row({ width: 3 }).nodes.get("b")!.scale, 1.5);
+    near(row({ height: 0.5 }).nodes.get("b")!.scale, 0.5);
+    // Its layout places it, so a relation that moves it is refused, and
+    // so is a second size.
+    for (const place of [
+      { at: "left" } as const,
+      [{ scale: 0.5 }, { width: 3 }],
+    ]) {
+      assert.match(
+        errors(row(place)).join("\n"),
+        /node "b": is arranged by "r", so it takes no "place" of its own but one size, \{"scale": n\}, \{"width": n\} or \{"height": n\}/,
+      );
+    }
+    assert.match(
+      errors(row({ scale: 0 })).join("\n"),
+      /node "b": place \{"scale":0\} gives it a scale of 0; a node's scale must be positive/,
     );
   });
 });

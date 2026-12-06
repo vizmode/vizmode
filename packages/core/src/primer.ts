@@ -34,7 +34,7 @@ Params last across scenes until removed. To let the user move a param, add a Sli
 Steps:
   {"say": "one or two sentences, spoken aloud"}
   {"add": node | [nodes]}
-  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "drag"?: {…} | null, "orbit"?: {…} | null, "within"?: id | null}   ← a new place moves the node there; "via" says how (guide: motion)
+  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "backdrop"?, "drag"?: {…} | null, "orbit"?: {…} | null, "within"?: id | null}   ← a new place moves the node there; "via" says how (guide: motion)
   {"remove": id | [ids]}
   {"animate": "param", "to": value}   ← everything that reads the param moves with it
   {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}
@@ -53,6 +53,7 @@ NODES
 {"id": "ball", "use": "Dot", "props": {…}, "place"?: relation | [relations], "fixed"?: true, "z"?: n, "opacity"?: n, "rotate"?: degrees, "drag"?: {"param": "a", "anchor"?: "center"}}
 "rotate" tilts the node about its center, counter-clockwise, its anchors with it; set it to swing the node round.
 "drag" lets the user drag the node itself to set a param (guide: interaction).
+"backdrop": true marks background texture, specks of soil or stars, that text may lie over and that may run off the frame (guide: diagrams).
 The frame is 16 wide and 9 tall, origin at the center, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
 Lay out sets of nodes with a Row, Column or Grid node, frame them with a Group, and show loops, two-by-twos, steps and layers with Cycle, Quadrant, Staircase and Bands (guide: diagrams). Place everything else with relations, not coordinates:
   {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5, "offset"?: [dx, dy]}   ← against the frame; offset nudges it from there. An edge ("right") fixes only its own axis when another relation sets the other

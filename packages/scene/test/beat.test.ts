@@ -152,6 +152,18 @@ void suite("beats", () => {
     assert.equal("within" in f.end.nodes[1]!, false);
   });
 
+  void test("marks a node as a backdrop, and as content again", () => {
+    const f = foldBeat(EMPTY_SCENE, {
+      script: [
+        { add: { id: "o", use: "Dot" } },
+        { set: "o", backdrop: true },
+        { set: "o", backdrop: false },
+      ],
+    });
+    assert.equal(f.states[1]!.nodes[0]!.backdrop, true);
+    assert.equal(f.end.nodes[0]!.backdrop, false);
+  });
+
   void test("opens a new scene with only the carried nodes, keeping params", () => {
     const prev: Scene = {
       name: "one",
