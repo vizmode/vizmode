@@ -11,7 +11,9 @@
  * cues and its lines' timing, so seeking and export recompute it.
  */
 
-import type { Anchor, Cue, Folded, Line, Stagger } from "./beat.ts";
+import type { Anchor, Cue, Folded, Line, Stagger, Step } from "./beat.ts";
+import type { Voice } from "./sound.ts";
+import { NOTE_RELEASE, resolvePlay } from "./sound.ts";
 
 /** The voice's pace, measured on ElevenLabs (notebooks/foundations.md). */
 export const CHARS_PER_SECOND = 15.5;
@@ -68,6 +70,9 @@ export interface ScheduledItem {
  * gesture rather than a list of separate ones.
  */
 export const STAGGER = 0.5;
+
+/** A note in a sequence is never let go sooner than this, in seconds. */
+const SHORTEST_NOTE = 0.08;
 
 export interface Schedule {
   readonly lines: readonly ScheduledLine[];
@@ -176,9 +181,11 @@ export function schedule(
   };
   const ordered = folded.cues.map((c) => resolve(c, 0));
   const lastLine = lines.at(-1);
+  // A note rings past where it is let go, and the chapter waits for it
+  // rather than cut it off as the next begins.
   const duration = Math.max(
     lastLine === undefined ? 0 : lastLine.end + TAIL,
-    ...ordered.map((c) => c.end),
+    ...ordered.map((c) => c.end + (c.cue.play === true ? NOTE_RELEASE : 0)),
   );
   return { lines, changes: ordered, duration };
 }
@@ -214,6 +221,19 @@ function staggered(
     items = stagger.items.map((names, i) => {
       const s = start + i * STAGGER * d;
       return { names, start: s, end: s + d };
+    });
+  }
+  if (cue.play === true && cue.span.kind === "default") {
+    // Notes in a sequence are let go as the next one sounds, so a
+    // melody stays a melody rather than piling up into a cluster. A
+    // span the step names holds them all to it, as a sustain pedal does.
+    items = items.map((item) => {
+      const next = Math.min(
+        ...items.filter((o) => o.start > item.start).map((o) => o.start),
+      );
+      return next < item.end
+        ? { ...item, end: Math.max(item.start + SHORTEST_NOTE, next) }
+        : item;
     });
   }
   return {
@@ -263,4 +283,60 @@ export function timingFromAlignment(
       alignment.starts[Math.min(n - 1, Math.floor((i / text.length) * n))] ?? 0,
   );
   return { starts, duration };
+}
+
+/** A note of a play step, placed in its chapter's time. */
+export interface ScheduledNote {
+  /** The play step's index in the script. */
+  readonly step: number;
+  /** Which entry of the step's notes it belongs to. */
+  readonly entry: number;
+  /** The entry's label: "C4", or "C4+E4+G4" for a chord. */
+  readonly label: string;
+  readonly freq: number;
+  readonly voice: Voice;
+  /** When it sounds, in seconds into the chapter. */
+  readonly start: number;
+  /** When it is let go; it rings for its release after. */
+  readonly end: number;
+}
+
+/**
+ * Every note a chapter plays, in the order its steps are written, each
+ * placed where its schedule puts it: all of a step's notes at its start
+ * for a chord, or each entry on its own item for a sequence.
+ */
+export function notesOf(
+  script: readonly Step[],
+  sched: Schedule,
+): ScheduledNote[] {
+  const out: ScheduledNote[] = [];
+  for (const change of sched.changes) {
+    const step = script[change.cue.step];
+    if (step === undefined || !("play" in step)) {
+      continue;
+    }
+    let play: ReturnType<typeof resolvePlay>;
+    try {
+      play = resolvePlay(step.play);
+    } catch {
+      // Committed beats were checked; one that no longer resolves is silent.
+      continue;
+    }
+    play.entries.forEach((entry, i) => {
+      const item = change.items?.[i];
+      for (const freq of entry.freqs) {
+        out.push({
+          step: change.cue.step,
+          entry: i,
+          label: entry.label,
+          freq,
+          voice: play.voice,
+          start: item?.start ?? change.start,
+          end: item?.end ?? change.end,
+        });
+      }
+    });
+  }
+  return out;
 }

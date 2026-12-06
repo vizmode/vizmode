@@ -8,6 +8,7 @@
  */
 
 import type { Alignment, Speech, TTSProvider } from "./host.ts";
+import { SpeechError } from "./speech.ts";
 
 export interface ElevenLabsOptions {
   readonly apiKey: string;
@@ -63,8 +64,11 @@ export class ElevenLabs implements TTSProvider {
     );
     if (!res.ok || res.body === null) {
       const detail = await res.text().catch(() => "");
-      throw new Error(
+      const after = Number(res.headers.get("retry-after"));
+      throw new SpeechError(
         `ElevenLabs answered ${res.status}: ${detail.slice(0, 200)}`,
+        res.status,
+        Number.isFinite(after) && after > 0 ? after : undefined,
       );
     }
     const audio: Uint8Array[] = [];

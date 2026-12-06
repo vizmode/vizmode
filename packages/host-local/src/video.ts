@@ -1,9 +1,15 @@
 /**
  * Exports a story as an MP4 with ffmpeg: frames drawn by the player and
  * rasterized in a few child processes are piped to ffmpeg's stdin as raw
- * pixels, the narration is mixed in from the cached line audio at the
+ * pixels, the narration is mixed from the cached line audio at the
  * times the schedule plays each line, and the captions go in as a text
  * track or drawn into the picture.
+ *
+ * The picture is encoded first and the sound joined to it after. A
+ * story's Tones follow the picture, so what they sound is known only as
+ * its frames are drawn; once they are, the synthesizer renders them and
+ * the story's notes, the narration dips under the notes, and one pass
+ * joins picture, sound and captions without encoding the picture again.
  *
  * The result is H.264 in yuv420p with its index at the front
  * (faststart), so it plays in QuickTime, browsers and phones, and
@@ -18,11 +24,13 @@ import path from "node:path";
 import type { Writable } from "node:stream";
 import type {
   Session,
+  StorySound,
   StoryVideo,
   VideoFile,
   VideoRequest,
 } from "@vizmode/core";
 import { srt, storyFileName, storyVideo } from "@vizmode/core";
+import { limit } from "@vizmode/scene";
 import { RasterizerPool } from "./rasterizer.ts";
 
 export interface ExportOptions extends VideoRequest {
@@ -61,8 +69,17 @@ export async function exportVideo(
   let encoder: ChildProcess | null = null;
   try {
     const inputs = await writeInputs(session, video, dir);
-    const tmp = path.join(dir, "video.mp4");
-    encoder = spawn(ffmpeg, ffmpegArgs(video, inputs, tmp), {
+    // The narration is placed and mixed while the frames are drawn.
+    const voice =
+      inputs.narration.length === 0 ? null : path.join(dir, "narration.f32");
+    const voiced =
+      voice === null
+        ? Promise.resolve()
+        : runFfmpeg(ffmpeg, narrationArgs(video, inputs, voice), options);
+    // A failure here is reported when it is awaited, after the frames.
+    voiced.catch(() => undefined);
+    const picture = path.join(dir, "picture.mp4");
+    encoder = spawn(ffmpeg, pictureArgs(video, picture), {
       stdio: ["pipe", "ignore", "pipe"],
     });
     const done = finished(encoder);
@@ -88,6 +105,22 @@ export async function exportVideo(
       throw new Error("the export was cancelled");
     }
     encoder = null;
+    await voiced;
+    // The story's own sound, once every frame has said which Tones it
+    // sounds, goes under the narration, which dips beneath its notes,
+    // and all of it through the viewer's limiter.
+    const sound = video.sound(RATE);
+    let audio: string | null = null;
+    if (voice !== null || sound !== null) {
+      audio = path.join(dir, "audio.f32");
+      await mixSound(voice, sound, plan.duration, audio);
+    }
+    const tmp = path.join(dir, "video.mp4");
+    await runFfmpeg(
+      ffmpeg,
+      muxArgs(video, picture, audio, inputs.captions, tmp),
+      options,
+    );
     await place(tmp, options.out);
     const seconds = (performance.now() - started) / 1000;
     return {
@@ -155,17 +188,46 @@ function extension(type: string): string {
       : "";
 }
 
-/** The sample rate the narration is mixed at, as AAC usually is. */
+/** The sample rate sound is mixed at, as AAC usually is. */
 const RATE = 48_000;
 
-function ffmpegArgs(video: StoryVideo, inputs: Inputs, out: string): string[] {
-  const { plan } = video;
-  const args = [
-    "-hide_banner",
-    "-loglevel",
-    "error",
-    "-y",
-    // The frames, as raw RGBA on stdin.
+/** The arguments every ffmpeg run starts with. */
+const QUIET = ["-hide_banner", "-loglevel", "error", "-y"];
+
+/**
+ * The narration alone, as raw stereo samples: each line delayed to
+ * where it starts, to the sample, and the lines summed, not averaged,
+ * so each keeps its own loudness. It runs to the video's end, padded
+ * with silence.
+ */
+function narrationArgs(
+  video: StoryVideo,
+  inputs: Inputs,
+  out: string,
+): string[] {
+  const args = [...QUIET];
+  for (const n of inputs.narration) {
+    args.push("-i", n.file);
+  }
+  const lines = inputs.narration.map(
+    (n, i) =>
+      `[${i}:a]aresample=${RATE},adelay=delays=${Math.round(n.at * RATE)}S:all=1[l${i}]`,
+  );
+  const mixed = `${inputs.narration.map((_, i) => `[l${i}]`).join("")}amix=inputs=${inputs.narration.length}:normalize=0:dropout_transition=0,aformat=sample_fmts=flt:sample_rates=${RATE}:channel_layouts=stereo,apad,atrim=end=${video.plan.duration.toFixed(6)}[narration]`;
+  args.push(
+    "-filter_complex",
+    [...lines, mixed].join(";"),
+    "-map",
+    "[narration]",
+    ...["-f", "f32le", "-c:a", "pcm_f32le", out],
+  );
+  return args;
+}
+
+/** The picture alone, from raw RGBA frames on stdin. */
+function pictureArgs(video: StoryVideo, out: string): string[] {
+  return [
+    ...QUIET,
     "-f",
     "rawvideo",
     "-pix_fmt",
@@ -176,39 +238,6 @@ function ffmpegArgs(video: StoryVideo, inputs: Inputs, out: string): string[] {
     String(video.fps),
     "-i",
     "pipe:0",
-  ];
-  for (const n of inputs.narration) {
-    args.push("-i", n.file);
-  }
-  const captionInput = 1 + inputs.narration.length;
-  if (inputs.captions !== null) {
-    args.push("-i", inputs.captions);
-  }
-  args.push("-map", "0:v");
-  if (inputs.narration.length > 0) {
-    // Each line is delayed to where it starts, to the sample, and the
-    // lines are summed, not averaged, so each keeps its own loudness.
-    // The mix runs to the video's end, padded with silence.
-    const lines = inputs.narration.map(
-      (n, i) =>
-        `[${i + 1}:a]aresample=${RATE},adelay=delays=${Math.round(n.at * RATE)}S:all=1[l${i}]`,
-    );
-    const mixed = `${inputs.narration.map((_, i) => `[l${i}]`).join("")}amix=inputs=${inputs.narration.length}:normalize=0:dropout_transition=0,aformat=sample_rates=${RATE}:channel_layouts=stereo,apad,atrim=end=${plan.duration.toFixed(6)}[narration]`;
-    args.push(
-      "-filter_complex",
-      [...lines, mixed].join(";"),
-      "-map",
-      "[narration]",
-      "-c:a",
-      "aac",
-      "-b:a",
-      "160k",
-    );
-  }
-  if (inputs.captions !== null) {
-    args.push("-map", `${captionInput}:s`, "-c:s", "mov_text");
-  }
-  args.push(
     "-c:v",
     "libx264",
     "-preset",
@@ -225,9 +254,37 @@ function ffmpegArgs(video: StoryVideo, inputs: Inputs, out: string): string[] {
     // frames are tagged so too, since the encoder writes what they say.
     "-vf",
     "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
-    "-movflags",
-    "+faststart",
-  );
+    out,
+  ];
+}
+
+/**
+ * The finished file: the picture as encoded, the sound as AAC, and the
+ * captions as a text track, with its index at the front (faststart).
+ */
+function muxArgs(
+  video: StoryVideo,
+  picture: string,
+  audio: string | null,
+  captions: string | null,
+  out: string,
+): string[] {
+  const args = [...QUIET, "-i", picture];
+  if (audio !== null) {
+    args.push(...["-f", "f32le", "-ar", String(RATE), "-ac", "2"]);
+    args.push("-i", audio);
+  }
+  if (captions !== null) {
+    args.push("-i", captions);
+  }
+  args.push("-map", "0:v", "-c:v", "copy");
+  if (audio !== null) {
+    args.push("-map", "1:a", "-c:a", "aac", "-b:a", "160k");
+  }
+  if (captions !== null) {
+    args.push("-map", `${audio === null ? 1 : 2}:s`, "-c:s", "mov_text");
+  }
+  args.push("-movflags", "+faststart");
   if (video.title !== undefined) {
     args.push("-metadata", `title=${video.title}`);
   }
@@ -236,6 +293,76 @@ function ffmpegArgs(video: StoryVideo, inputs: Inputs, out: string): string[] {
   }
   args.push(out);
   return args;
+}
+
+/**
+ * Writes the sound track: the narration, dipped under the story's
+ * notes, with its notes and Tones added, through the limiter the
+ * viewer plays through, as raw stereo samples, a second at a time so a
+ * long story never sits in memory whole.
+ */
+async function mixSound(
+  voice: string | null,
+  sound: StorySound | null,
+  duration: number,
+  out: string,
+): Promise<void> {
+  const total = Math.round(duration * RATE);
+  const block = RATE;
+  const input = voice === null ? null : await fs.open(voice, "r");
+  const output = await fs.open(out, "w");
+  try {
+    const stereo = new Float32Array(2 * block);
+    const music = new Float32Array(block);
+    const levels = new Float32Array(block);
+    for (let from = 0; from < total; from += block) {
+      const n = Math.min(block, total - from);
+      stereo.fill(0);
+      if (input !== null) {
+        // The narration may run a sample short of the plan; the rest
+        // reads as silence.
+        await input.read(
+          new Uint8Array(stereo.buffer, 0, 8 * n),
+          0,
+          8 * n,
+          8 * from,
+        );
+      }
+      music.fill(0);
+      levels.fill(1);
+      sound?.render(music.subarray(0, n), from);
+      sound?.levels(levels.subarray(0, n), from);
+      for (let i = 0; i < n; i++) {
+        const m = music[i]!;
+        const g = levels[i]!;
+        stereo[2 * i] = limit(stereo[2 * i]! * g + m);
+        stereo[2 * i + 1] = limit(stereo[2 * i + 1]! * g + m);
+      }
+      await output.write(new Uint8Array(stereo.buffer, 0, 8 * n));
+    }
+  } finally {
+    await input?.close();
+    await output.close();
+  }
+}
+
+/** Runs ffmpeg to its end, or stops it when the export is cancelled. */
+async function runFfmpeg(
+  ffmpeg: string,
+  args: string[],
+  options: Pick<ExportOptions, "signal">,
+): Promise<void> {
+  const child = spawn(ffmpeg, args, { stdio: ["ignore", "ignore", "pipe"] });
+  const stop = () => child.kill("SIGKILL");
+  options.signal?.addEventListener("abort", stop);
+  try {
+    await finished(child);
+  } finally {
+    options.signal?.removeEventListener("abort", stop);
+  }
+  if (options.signal?.aborted === true) {
+    throw new Error("the export was cancelled");
+  }
 }
 
 /**

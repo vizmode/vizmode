@@ -22,6 +22,26 @@ void suite("beat shape", () => {
     ]);
   });
 
+  void test("play is a step of its own, timed like the others, never in seconds", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(
+      check([
+        { say: "Do, re." },
+        { play: { notes: ["C4", "D4"] }, at: ["do", "re"], over: "line" },
+      ]),
+      [],
+    );
+    assert.deepEqual(check([{ play: ["C4"] }]), [
+      'script[0].play: {"notes": ["C4", "G4"], "wave"?: "sine" | "harmonic" | "pluck", "pulse"?: id or ids}; a list inside "notes" is a chord (guide: sound)',
+    ]);
+    assert.deepEqual(check([{ play: { notes: ["C4"] }, duration: 1 }]), [
+      'script[0] (play): unknown key "duration" (beats have no seconds; use "at" a word of the line and "over" a span)',
+    ]);
+  });
+
   void test("within names a node: a string on add, a string or null on set", () => {
     const check = (script: unknown[]): string[] => {
       const result = checkBeatShape({ script });

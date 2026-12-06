@@ -43,7 +43,7 @@ export function snapshot(s: SnapshotInput): string {
   // Named here too, so a conversation holding an older tool description
   // still learns what a newer server offers.
   out.push(
-    "steps: say, add, set, remove, animate, camera, focus, pulse, flow (scene_library lists every component's props)",
+    "steps: say, add, set, remove, animate, camera, focus, pulse, flow, play (scene_library lists every component's props)",
   );
   const params = Object.entries(s.scene.params);
   if (params.length > 0) {
@@ -154,9 +154,15 @@ function describeNode(node: SceneNode, frame: Frame): string {
     parts.push("· NOT DRAWN (see issues)");
   } else {
     const b = info.box;
+    // A node that draws nothing, as a Tone, has no box to give.
     parts.push(
-      `· box ${num(b.x0, 1)},${num(b.y0, 1)}..${num(b.x1, 1)},${num(b.y1, 1)}`,
+      b.x0 > b.x1
+        ? "· draws nothing"
+        : `· box ${num(b.x0, 1)},${num(b.y0, 1)}..${num(b.x1, 1)},${num(b.y1, 1)}`,
     );
+    if (info.sound !== undefined) {
+      parts.push(`· sounds ${num(info.sound.freq, 1)} Hz`);
+    }
     const named = Object.keys(info.parts);
     if (named.length > 0) {
       parts.push(`· parts ${named.join(", ")}`);

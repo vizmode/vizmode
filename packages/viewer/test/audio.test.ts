@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, suite, test } from "node:test";
+import { voiceOf } from "@vizmode/scene";
 import { Narration } from "../src/audio.ts";
 
 /**
@@ -45,10 +46,61 @@ class FakeContext extends EventTarget {
     const started = this.started;
     return {
       buffer: null as unknown,
-      connect: () => undefined,
+      connect: (to: unknown) => {
+        this.wired.push(to);
+      },
       start: (when: number, offset: number) => started.push({ when, offset }),
       stop: () => undefined,
     };
+  }
+
+  /** What each source started was connected to, in order. */
+  readonly wired: unknown[] = [];
+  readonly sampleRate = 8000;
+  /** Every gain made, in order, with its automation. */
+  readonly gains: { readonly gain: FakeParam }[] = [];
+
+  createGain() {
+    const node = {
+      gain: new FakeParam(),
+      /** What it was connected to. */
+      to: null as unknown,
+      connect: (to: unknown) => {
+        node.to = to;
+      },
+      disconnect: () => undefined,
+    };
+    this.gains.push(node);
+    return node;
+  }
+
+  createWaveShaper() {
+    return { curve: null as unknown, connect: () => undefined };
+  }
+
+  createBuffer(_channels: number, length: number, rate: number) {
+    return {
+      duration: length / rate,
+      copyToChannel: () => undefined,
+    };
+  }
+}
+
+/** An AudioParam that records what it is told. */
+class FakeParam {
+  value = 1;
+  readonly events: string[] = [];
+  cancelScheduledValues(): void {
+    this.events.length = 0;
+  }
+  setValueAtTime(v: number, t: number): void {
+    this.events.push(`set ${v.toFixed(2)} at ${t.toFixed(2)}`);
+  }
+  linearRampToValueAtTime(v: number, t: number): void {
+    this.events.push(`ramp ${v.toFixed(2)} at ${t.toFixed(2)}`);
+  }
+  setTargetAtTime(v: number, t: number): void {
+    this.events.push(`fade to ${v.toFixed(2)} at ${t.toFixed(2)}`);
   }
 }
 
@@ -221,5 +273,69 @@ void suite("Narration, saying whether a chapter sounds", () => {
   void test("describes its state for the ready report", () => {
     const { n } = narration();
     assert.equal(n.describe(), "suspended until a click");
+  });
+});
+
+void suite("Narration, playing a turn's notes", () => {
+  beforeEach(() => {
+    FakeContext.made = [];
+    as(CHROME);
+  });
+
+  const voice = voiceOf("sine", undefined, 0.3);
+
+  void test("starts each note at its time, on the music bus, and dips the voice under them", async () => {
+    const { n, ctx } = narration();
+    await n.unlock();
+    const c = ctx();
+    c.currentTime = 1;
+    // The limiter's input first, then the voice's bus and the music's.
+    const [, voiceBus, musicBus] = c.gains;
+    await n.play([{ start: 0.5, audio: "a" }], 1, [
+      { start: 2, end: 2.5, freq: 440, voice },
+      // Under way already: it starts part-way through.
+      { start: -0.2, end: 0.4, freq: 330, voice },
+    ]);
+    assert.deepEqual(
+      c.started
+        .slice(0, 2)
+        .map(({ when, offset }) => [when, Math.round(offset * 1e6) / 1e6]),
+      [
+        [3, 0],
+        [1, 0.2],
+      ],
+    );
+    // Notes go to the music bus, each through a level of its own; the
+    // line, after them, to the voice's.
+    const [first, second, line] = c.wired as {
+      to?: unknown;
+      gain?: FakeParam;
+    }[];
+    assert.equal(first!.to, musicBus);
+    assert.equal(second!.to, musicBus);
+    assert.equal(line, voiceBus);
+    // Down to the dip before each stretch of notes, back up after.
+    assert.deepEqual(voiceBus!.gain.events, [
+      "set 0.40 at 1.00",
+      "ramp 0.40 at 1.70",
+      "ramp 1.00 at 1.95",
+      "ramp 1.00 at 2.94",
+      "ramp 0.40 at 3.00",
+      "ramp 0.40 at 3.80",
+      "ramp 1.00 at 4.05",
+    ]);
+    // Stopped, the voice is whole again, and each note fades rather
+    // than cut off mid-wave.
+    n.stop();
+    assert.deepEqual(voiceBus!.gain.events, ["set 1.00 at 1.00"]);
+    assert.deepEqual(first!.gain!.events, ["fade to 0.00 at 1.00"]);
+  });
+
+  void test("muted, it plays no notes", async () => {
+    const { n, ctx } = narration();
+    await n.unlock();
+    n.muted = true;
+    await n.play([], 0, [{ start: 0, end: 1, freq: 440, voice }]);
+    assert.deepEqual(ctx().started, []);
   });
 });

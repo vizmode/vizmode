@@ -15,6 +15,7 @@ import type {
   Library,
   RenderContext,
   Size,
+  Sound,
 } from "./component.ts";
 import { describeIssues, niceStep, z } from "./component.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
@@ -596,6 +597,20 @@ function evaluatePass(
           );
         }
       }
+      let sound: Sound | undefined;
+      if (comp.sound !== undefined) {
+        try {
+          refillLoopBudget();
+          sound = comp.sound(props, ctx);
+        } catch (err) {
+          if (err instanceof RenderError) {
+            throw err;
+          }
+          throw new RenderError(
+            `${node.use} threw describing its sound: ${messageOf(err)}`,
+          );
+        }
+      }
       let box = layoutBox ?? flat.box;
       if (layoutBox === undefined && comp.bounds !== undefined) {
         let b: readonly number[];
@@ -633,6 +648,7 @@ function evaluatePass(
         parts,
         anchors,
         ...(control === undefined ? {} : { control }),
+        ...(sound === undefined ? {} : { sound }),
       });
       if (options.lint !== false) {
         issues.push(...d.warned.values());
@@ -1097,6 +1113,7 @@ interface Drawn {
   readonly parts: Record<string, Box>;
   readonly anchors: Record<string, Vec>;
   readonly control?: Control;
+  readonly sound?: Sound;
 }
 
 /** A node ready to draw: a layout waits until its nodes are drawn. */
@@ -1538,6 +1555,7 @@ function place(
     parts: Record<string, Box>;
     anchors: Record<string, Vec>;
     control?: Control;
+    sound?: Sound;
   },
   m: Matrix,
   scale: number,
@@ -1563,6 +1581,7 @@ function place(
     scale,
     fixed: node.fixed === true,
     ...(d.control === undefined ? {} : { control: d.control }),
+    ...(d.sound === undefined ? {} : { sound: d.sound }),
   };
 }
 

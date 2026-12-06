@@ -10,7 +10,7 @@ import { EMPTY_BOX, multiply, transformBox } from "./geometry.ts";
 import type { LineCap, LineJoin } from "./element.ts";
 import type { Path } from "./path.ts";
 import { pathBounds } from "./path.ts";
-import type { Control } from "./component.ts";
+import type { Control, Sound } from "./component.ts";
 
 export interface Mark {
   /** Unique in the frame: the node id, then element keys, joined by "/". */
@@ -120,6 +120,8 @@ export interface NodeInfo {
   readonly fixed: boolean;
   /** Present when the node is a control the user can move. */
   readonly control?: Control;
+  /** Present when the node sounds, as a Tone does. */
+  readonly sound?: Sound;
   /** Present when the user can drag the node itself to set a param. */
   readonly drag?: DragHandle;
   /** Present when the user can orbit the node's 3D drawing. */

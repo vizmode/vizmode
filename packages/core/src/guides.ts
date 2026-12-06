@@ -16,6 +16,7 @@ export const TOPICS = [
   "interaction",
   "3d",
   "motion",
+  "sound",
   "components",
 ] as const;
 
@@ -301,6 +302,45 @@ SCENES
 CHECKING MOTION
 scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way. Each picture comes with a line naming the moment it shows, "b2 after step 5 of 9 (camera)" or "b2 at "two" (2.31 s of 9.80 s)"; steps count says too, so read it before judging the picture.
 A machine driven by a param can be looked at in several positions before committing: scene_check with "sweep": {"st": [3.5, 3.56, 3.8]} returns a sheet of the beat's end at each value, with any warning only some of them show. Once committed, scene_frame takes the same "sweep", at any step or word of a beat: {"at": "folds", "sweep": {"k": [3, 7, 12]}}.`,
+  },
+  sound: {
+    when: "making the scene sound: notes, intervals and chords, scales and progressions, just against equal tuning, two tones beating, a pitch that follows a slider",
+    components: ["Tone"],
+    body: String.raw`WHEN
+Sound teaches what a picture can only stand in for: an interval, a chord, two tones beating, a just interval against an equal-tempered one, a resonance. Use it where hearing is the point, and draw what is heard at the same time: a muted viewer sees only the picture and the captions.
+
+PLAYING NOTES
+A play step sounds notes on a word, timed like any step, and changes nothing in the picture:
+  {"play": {"notes": ["C4", "G4"]}, "at": "fifth"}
+Notes are names ("C4" is middle C, "G#3", "Bb2"), frequencies in Hz (440), or ratios to a "root" ("3/2"). A note lasts about a second, or to a word with "over", or to the line's end with "over": "line".
+  A chord: the notes of one step sound together.
+  A sequence: one word per note, in order, or "stagger": true to spread them evenly. Each note is let go as the next sounds; "over" holds them all, like a sustain pedal.
+    {"play": {"notes": ["C4", "D4", "E4"]}, "at": ["do", "re", "mi"]}
+  A list inside "notes" is a chord taking one word: a progression.
+    {"play": {"notes": [["C4", "E4", "G4"], ["F4", "A4", "C5"], ["G4", "B4", "D5"]]}, "at": ["one", "four", "five"]}
+  "pulse" swells a node as its note sounds: one per entry of "notes", or one for all.
+    {"play": {"notes": ["C4", "E4", "G4"], "pulse": ["keyC", "keyE", "keyG"]}, "at": ["c", "e", "g"]}
+Voice: "wave": "harmonic" (the default, with overtones, which make consonance and roughness audible), "sine" (pure, for beating and single frequencies) or "pluck" (a plucked string). "partials": 8 sets how many overtones, or [1, 0, 0.33, 0, 0.2] each one's amplitude. "gain": 0 to 1, 0.3 by default.
+Tuning is equal temperament from A4 = 440. "tuning": "just" with a "root" tunes each name by a small whole-number ratio to the root (E4 5/4 and G4 3/2 above C4, F#4 45/32). To hear the difference, play one and then the other:
+  {"play": {"notes": ["C4", "E4"]}, "at": "tempered"}
+  {"play": {"notes": ["C4", "E4"], "tuning": "just", "root": "C4"}, "at": "just"}
+The narration dips while notes sound, so give them room: play on a line's last word and let the next line follow, or write a short line for the note to sound under ("Listen.").
+
+A TONE THAT FOLLOWS A PARAM
+A Tone node sounds while it is in the scene and draws nothing. Bind its "freq" (or "gain") to a param and it follows, as the narration animates the param or the user drags a Slider bound to it:
+  {"params": {"ratio": {"value": 1.5, "min": 1.3, "max": 1.6, "step": 0.001, "label": "ratio"}}}
+  {"add": [{"id": "low", "use": "Tone", "props": {"freq": 264}}, {"id": "high", "use": "Tone", "props": {"freq": {"$": "264 * ratio"}}}], "at": "listen"}
+  {"animate": "ratio", "to": 1.414, "over": "line"}
+Two sines a few Hz apart beat: {"freq": 440, "wave": "sine"} beside {"freq": {"$": "440 + d"}, "wave": "sine"} beats d times a second.
+While the story plays, a Tone sounds the whole time it is in the scene: add it on the word that introduces it, and remove it when it has made its point. At rest, paused or at a turn's end, it sounds only while the user moves what it follows, so a Slider beside it is how the user plays with it afterwards.
+
+CHECKING
+You can't listen, so look: scene_film labels each frame with the notes sounding ("notes C4 G4") and each Tone's pitch ("tones 264 396 Hz"). Check that each note lands on its word and that a Tone follows its param. A bad note name or a frequency out of range (20 to 8000 Hz) is an error naming it.
+
+PITFALLS
+- No seconds: a note lasts as its step does.
+- Several harmonic notes at once add up; keep "gain" modest for big chords.
+- Never carry a fact by sound alone: say it, and draw it.`,
   },
   components: {
     when: "drawing something the standard components cannot: writing your own component in TypeScript",

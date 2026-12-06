@@ -8,8 +8,14 @@
  * otherwise draw the sheet with blank labels.
  */
 
-import type { Frame, Shaper } from "@vizmode/scene";
-import { FRAME_HEIGHT, FRAME_WIDTH, frameToSvg, paths } from "@vizmode/scene";
+import type { Frame, PlayFrame, Shaper } from "@vizmode/scene";
+import {
+  FRAME_HEIGHT,
+  FRAME_WIDTH,
+  frameToSvg,
+  paths,
+  wordsOf,
+} from "@vizmode/scene";
 
 /** One frame of a sheet and the words printed under it. */
 export interface Tile {
@@ -61,17 +67,48 @@ export function contactSheet(
         /^<svg [^>]*>/,
         `<svg x="${x}" y="${y}" width="${tileW}" height="${tileH}" viewBox="0 0 ${tileW} ${tileH}">`,
       ),
-      label(
-        tile.label,
-        x + size * 0.4,
-        y + tileH + labelH * 0.72,
-        size,
-        shaper,
-      ),
+      // Clipped to its tile, so a long label, with the notes sounding,
+      // cannot run into the next one.
+      `<svg x="${x}" y="${y + tileH}" width="${tileW}" height="${labelH}">`,
+      label(tile.label, size * 0.4, labelH * 0.72, size, shaper),
+      "</svg>",
     );
   });
   parts.push("</svg>");
   return parts.join("");
+}
+
+/**
+ * A film tile's label: its time, the line and word being spoken, and
+ * what sounds, since a film is the one place a sound can be checked
+ * without listening: the notes played ("notes C4 G4") and each Tone's
+ * pitch ("tones 264 396 Hz").
+ */
+export function tileLabel(
+  t: number,
+  frame: Pick<PlayFrame, "caption" | "notes" | "tones">,
+): string {
+  const parts = [`${t.toFixed(2)} s`];
+  const caption = frame.caption;
+  // The caption counts words as anchors do, so find the word the same
+  // way rather than splitting on spaces, which counts a dash as a word.
+  const w = caption === null ? undefined : wordsOf(caption.text)[caption.word];
+  if (caption !== null && w !== undefined) {
+    parts.push(caption.line, caption.text.slice(w.start, w.end));
+  }
+  if (frame.notes !== undefined) {
+    // Frequencies share one unit: "notes 264 396 Hz".
+    parts.push(
+      `notes ${frame.notes.join(" ").replace(/ Hz(?= [\d.]+ Hz)/g, "")}`,
+    );
+  }
+  const tones = (frame.tones ?? []).map((x) => Math.round(x.freq * 10) / 10);
+  if (tones.length > 0) {
+    parts.push(
+      `${tones.length === 1 ? "tone" : "tones"} ${tones.join(" ")} Hz`,
+    );
+  }
+  return parts.join(" · ");
 }
 
 /** A line of text as outlines, its baseline starting at `x`, `y`. */

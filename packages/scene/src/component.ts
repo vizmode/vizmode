@@ -35,6 +35,16 @@ export type Control =
       readonly label: string;
     };
 
+/** What a sounding node sounds like at one moment. */
+export interface Sound {
+  /** In Hz. */
+  readonly freq: number;
+  /** Each harmonic's amplitude, the fundamental first, summing to 1. */
+  readonly partials: readonly number[];
+  /** From 0 to 1. */
+  readonly gain: number;
+}
+
 export interface RenderContext {
   /** The id of the scene node being rendered. */
   readonly node: string;
@@ -160,6 +170,12 @@ export interface ComponentSpec<P> {
   anchors?(props: P, ctx: RenderContext): Readonly<Record<string, Vec>>;
   /** Makes the node a control the user can move in the viewer. */
   control?(props: P, ctx: RenderContext): Control;
+  /**
+   * Makes the node sound while it is in the scene, as a Tone does: its
+   * pitch, timbre and level now. The viewer and a video follow it as
+   * its props move.
+   */
+  sound?(props: P, ctx: RenderContext): Sound;
   /**
    * A fixed layout box `[x0, y0, x1, y1]` in the component's own
    * coordinates. Placement uses it instead of what was drawn, so a

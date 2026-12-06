@@ -104,6 +104,7 @@ void suite("a video of the story", () => {
       ready: () => Promise.resolve(),
       settled: () => true,
       muted: false,
+      tones: () => undefined,
     };
     const drawn: PlayFrame[] = [];
     const p = new Playback(

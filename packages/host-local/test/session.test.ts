@@ -4,7 +4,13 @@ import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import type { Speech, TTSProvider } from "@vizmode/core";
-import { Session, playedBeats } from "@vizmode/core";
+import {
+  Session,
+  SpeechError,
+  SpeechQueue,
+  playedBeats,
+  queuedSpeech,
+} from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
 
@@ -275,6 +281,52 @@ export default component({
     );
     assert.equal(channel.sent.filter((m) => m.type === "line").length, 3);
     assert.ok(s.record.beats[0]!.lines.every((l) => l.audio !== undefined));
+  });
+
+  void test("a line the service refuses as one too many is spoken late, not dropped", async () => {
+    // The service allows two requests open at once and refuses the rest
+    // with 429, as ElevenLabs does past its limit; this process's queue
+    // lets three through, so it is refused and has to retry.
+    let open = 0;
+    let refused = 0;
+    const strict: TTSProvider = {
+      voiceKey: "strict",
+      async speak(text): Promise<Speech> {
+        if (open >= 2) {
+          refused++;
+          throw new SpeechError(
+            "ElevenLabs answered 429: concurrent_limit_exceeded",
+            429,
+          );
+        }
+        open++;
+        await new Promise((r) => setTimeout(r, 10));
+        open--;
+        return {
+          audio: new Uint8Array([1]),
+          type: "audio/mpeg",
+          alignment: { chars: Array.from(text), starts: [], ends: [] },
+        };
+      },
+    };
+    const tts = queuedSpeech(strict, new SpeechQueue(3), {
+      delay: 5,
+      random: () => 0.5,
+    });
+    const { s } = await session(tts);
+    const r = await s.submit({
+      script: ["One.", "Two.", "Three.", "Four.", "Five."].map((say) => ({
+        say,
+      })),
+    });
+    await s.speech(r.ok ? r.beat : "");
+    assert.ok(refused > 0, "the service refused some");
+    assert.ok(s.record.beats[0]!.lines.every((l) => l.audio !== undefined));
+    const log = await s.host.store.readEvents();
+    assert.deepEqual(
+      log.filter((e) => e.kind === "error"),
+      [],
+    );
   });
 
   void test("shows Claude what the viewer did, once", async () => {

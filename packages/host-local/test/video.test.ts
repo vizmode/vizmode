@@ -7,6 +7,7 @@ import { suite, test } from "node:test";
 import { promisify } from "node:util";
 import type { Speech, TTSProvider } from "@vizmode/core";
 import { Session, planVideo, storyVideo } from "@vizmode/core";
+import { DUCK } from "@vizmode/scene";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { LocalServer } from "../src/server.ts";
@@ -225,6 +226,93 @@ void suite("exporting a story as video", { skip }, () => {
     assert.ok(
       !(await burned.frame(0)).includes(scrim),
       "before the first line",
+    );
+  });
+
+  void test("sounds the story's notes and Tones where the viewer plays them, the voice dipping under the notes", async () => {
+    const id = `v${++counter}`;
+    const s = await Session.open(
+      id,
+      localHost({ session: id, shaper, tts: toneTts, root }),
+    );
+    const r = await s.submit({
+      script: [
+        { say: "Listen to this note, and then to this other one." },
+        { play: { notes: ["C5"], wave: "sine" }, at: "note" },
+        { play: { notes: ["E5"], wave: "sine" }, at: "other" },
+        { say: "Now a steady tone." },
+        {
+          add: { id: "hum", use: "Tone", props: { freq: 300, wave: "sine" } },
+          at: "steady",
+        },
+      ],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    await s.speech(r.ok ? r.beat : "");
+    const out = path.join(root, "notes.mp4");
+    await exportVideo(s, { out, width: 320, fps: 12, workers: 1 });
+    const plan = planVideo(s.player(), s.record.beats, 12);
+    const [c5, e5] = plan.notes;
+    assert.deepEqual(
+      plan.notes.map((n) => n.label),
+      ["C5", "E5"],
+    );
+
+    // The sound track, decoded to samples.
+    const { stdout } = await run(
+      ffmpeg!,
+      [
+        ...["-v", "error", "-i", out, "-map", "0:a", "-ac", "1"],
+        ...["-ar", "48000", "-f", "f32le", "pipe:1"],
+      ],
+      { encoding: "buffer", maxBuffer: 1 << 26 },
+    );
+    const pcm = new Float32Array(
+      stdout.buffer,
+      stdout.byteOffset,
+      stdout.byteLength / 4,
+    );
+    /** The strength of `freq` between two moments, as one DFT bin. */
+    const level = (freq: number, from: number, to: number): number => {
+      const xs = pcm.subarray(Math.round(from * 48000), Math.round(to * 48000));
+      const c = 2 * Math.cos((2 * Math.PI * freq) / 48000);
+      let s1 = 0;
+      let s2 = 0;
+      for (const x of xs) {
+        const s0 = x + c * s1 - s2;
+        s2 = s1;
+        s1 = s0;
+      }
+      return Math.sqrt(s1 * s1 + s2 * s2 - c * s1 * s2) / xs.length;
+    };
+    const C5 = 523.25;
+    const E5 = 659.26;
+    // Each note sounds from its word, and not before.
+    for (const [note, f] of [
+      [c5!, C5],
+      [e5!, E5],
+    ] as const) {
+      const before = level(f, note.start - 0.3, note.start - 0.05);
+      const during = level(f, note.start + 0.05, note.start + 0.3);
+      assert.ok(
+        during > 0.03 && during > 20 * before,
+        `${note.label} at ${note.start.toFixed(2)} s: ${before} before, ${during} during`,
+      );
+    }
+    // The narration, a 440 Hz tone here, dips while a note sounds.
+    const voice = level(440, c5!.start - 0.3, c5!.start - 0.1);
+    const ducked = level(440, c5!.start + 0.1, c5!.start + 0.3);
+    assert.ok(
+      Math.abs(ducked / voice - DUCK) < 0.1,
+      `the voice at ${(ducked / voice).toFixed(2)} of itself under the note`,
+    );
+    // The Tone sounds from its add on, to the story's end.
+    const add = s.player().schedule(0).changes.at(-1)!;
+    const zero = plan.timeline.spans[0]!.start;
+    assert.ok(level(300, 0, zero + add.start - 0.05) < 0.002);
+    assert.ok(
+      level(300, zero + add.end + 0.05, plan.duration - 0.1) > 0.05,
+      "the Tone sounds once added",
     );
   });
 

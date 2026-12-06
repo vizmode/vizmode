@@ -74,6 +74,8 @@ Each of Claude's replies that adds to the scene then plays it inline in the chat
 
 Claude writes a beat as JSON: lines of narration, and steps tied to words in those lines ("add the arrow at *downhill*"). Steps never name seconds. The server voices the lines, and the beat's timing is resolved against the real audio, so a change lands on the word it belongs to.
 
+A beat can also play notes on its words, and a Tone node sounds a pitch that follows a slider or an animation, for intervals, chords, beating and the like. One small synthesizer writes the samples, so the viewer, the exported video and the exported page sound the same.
+
 A scene is a tree of nodes with stable ids, placed by relations ("beside the plot", "inside the cell") rather than coordinates. Claude can also write its own components in TypeScript, as part of a beat. Every beat is checked before it is committed: one that would draw a broken state is rejected whole, with errors that name the node, the property and the line. Lints catch text overlapping shapes, labels off the frame, and arrows through boxes.
 
 Sessions are stored on disk under `~/.vizmode/sessions/`. A session reopens by name, so a conversation resumed later continues its scene.
@@ -91,6 +93,7 @@ A story also exports as an MP4 video: every turn in sequence as the viewer plays
 | `ELEVENLABS_API_KEY` | Turns on narration. Read only by the server; never sent to a viewer. |
 | `VIZMODE_VOICE`, `VIZMODE_MODEL` | Choose the ElevenLabs voice and model. |
 | `VIZMODE_TTS=off` | Silences speech even with a key. |
+| `VIZMODE_TTS_CONCURRENCY` | How many speech requests the server has open at once (default 3, under ElevenLabs' limit of 5). More wait their turn, and a request refused as one too many is retried. |
 | `VIZMODE_HOME` | Moves the sessions directory. |
 
 ## Development

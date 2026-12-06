@@ -100,6 +100,8 @@ export class Playback {
    */
   #poster: { readonly index: number; readonly t: number } | null = null;
   readonly #lastGood = new Map<string, PlayFrame["marks"]>();
+  /** The Tones of the picture last drawn. */
+  #tones: NonNullable<PlayFrame["tones"]> = [];
   readonly #reported = new Set<string>();
   /** The story's timeline, built again when a turn or its timing changes. */
   #timeline: Timeline | null = null;
@@ -130,6 +132,9 @@ export class Playback {
     this.#view = view;
     const tick = () => {
       this.#tick();
+      // The Tones on screen sound with the picture: while a run plays,
+      // and at rest only as the user moves them (tones.ts).
+      this.#narration.tones(this.#tones, this.#run !== null);
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -345,6 +350,7 @@ export class Playback {
     this.#overrides = {};
     this.#holds = new Map();
     this.#renderer.draw([], { center: [0, 0], zoom: 1, rotate: 0 });
+    this.#tones = [];
     this.#view.caption(null);
     this.#view.chapter(-1, false);
   }
@@ -653,6 +659,12 @@ export class Playback {
           audio: entry.lines.find((x) => x.id === l.id)?.audio,
         })),
         run.origin,
+        // The turn's notes, on the same clock as its lines.
+        this.player.notes(run.index).map((n) => ({
+          ...n,
+          start: n.start + cut,
+          end: n.end + cut,
+        })),
       )
       .then(
         (sounding) => this.#announce(note, voiced ? (sounding ?? null) : null),
@@ -767,6 +779,7 @@ export class Playback {
               this.#holds,
             );
             this.#renderer.draw(this.#guard(held), held.view);
+            this.#tones = held.tones ?? [];
             this.#view.drawn?.(held);
             return;
           }
@@ -829,6 +842,7 @@ export class Playback {
     }
     if (frame !== null) {
       this.#renderer.draw(this.#guard(frame), frame.view);
+      this.#tones = frame.tones ?? [];
       this.#view.drawn?.(frame);
     }
   }
