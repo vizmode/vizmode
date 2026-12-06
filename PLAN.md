@@ -190,6 +190,15 @@ The interface never says "beat".
 9. **`host-cf`.** The same core behind a Durable Object, with Dynamic Worker evaluation, esbuild-wasm, resvg-wasm, R2 audio and a remote MCP endpoint. Verified by a shared golden suite of beats (snapshots and PNGs) that both hosts must pass, and by the demo running as a remote connector.
 10. **Demo polish.** Demo steps 1–4 run end to end, locally and hosted.
 
+## After the hosted step: sharing, forking and a public gallery
+
+The user set these down on 2026-12-05 for the cloud work, not before it. In the user's words: "It's going to be important to be able to share these, and maybe even fork them by pasting an ID/link into a new session." And: "You should be able to "publish" an explainer to a public gallery too, which should be searchable and filterable by topic. We'll want to have a moderation agent check any published explainer for appropriateness before including it in any public gallery."
+
+- **Share.** An explainer has a link that plays it for anyone with the link.
+- **Fork.** Pasting an explainer's id or link into a new session continues from it. A fork copies the record (beats, component library versions, narration assets) into a new session, and the original never changes. The session record is already self-contained, and narration assets are keyed by content, so a fork is a copy plus shared assets.
+- **Publish to a public gallery,** searchable and filterable by topic. Topics can come from the narration, on-screen text and component names, reviewed by the author on publishing.
+- **Moderation before the gallery.** A moderation agent checks every published explainer for appropriateness before it appears in any public gallery. It reads the narration and on-screen text, and looks at rendered frames (`scene_film` makes a contact sheet of each beat for exactly this). Nothing reaches the gallery without passing.
+
 ## What this will not build (for now)
 
 - video export;
