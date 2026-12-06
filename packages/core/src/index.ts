@@ -11,6 +11,7 @@ export * from "./snapshot.ts";
 export * from "./validate.ts";
 export * from "./signature.ts";
 export * from "./primer.ts";
+export * from "./audience.ts";
 export * from "./pronounce.ts";
 export * from "./sources.ts";
 export * from "./tools.ts";

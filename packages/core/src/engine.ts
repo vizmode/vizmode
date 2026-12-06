@@ -194,6 +194,7 @@ export function runValidate(
   return validateStates(job.folded, library(job.library), shaper, {
     ...(job.inMotion === undefined ? {} : { inMotion: job.inMotion }),
     ...(job.images === undefined ? {} : { images: job.images }),
+    ...(job.audience === undefined ? {} : { audience: job.audience }),
   });
 }
 
@@ -264,7 +265,12 @@ export function playerOf(
   const player = new Player(shaper);
   player.images = images;
   for (const c of chapters) {
-    player.push({ id: c.id, beat: c.beat, library: library(c.library) });
+    player.push({
+      id: c.id,
+      beat: c.beat,
+      library: library(c.library),
+      ...(c.audience === undefined ? {} : { audience: c.audience }),
+    });
     for (const line of c.lines) {
       if (line.alignment !== undefined) {
         player.setTiming(

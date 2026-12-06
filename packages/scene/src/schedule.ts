@@ -20,6 +20,8 @@ import type {
   Stages,
   Step,
 } from "./beat.ts";
+import type { Audience } from "./audience.ts";
+import { AUDIENCE, audienceSettings } from "./audience.ts";
 import type { Citation } from "./scene.ts";
 import type { Voice } from "./sound.ts";
 import { NOTE_RELEASE, resolvePlay } from "./sound.ts";
@@ -28,7 +30,7 @@ import { NOTE_RELEASE, resolvePlay } from "./sound.ts";
 export const CHARS_PER_SECOND = 15.5;
 
 /** A breath between lines. */
-export const LINE_GAP = 0.35;
+export const LINE_GAP = AUDIENCE.general.gap;
 
 /** How long a change runs when nothing says otherwise. */
 export const DEFAULT_DURATION = 0.9;
@@ -104,19 +106,26 @@ export interface Schedule {
   readonly duration: number;
 }
 
-/** A line's length in seconds when its audio is not known yet. */
-export function estimateDuration(text: string): number {
-  return Math.max(1, text.length / CHARS_PER_SECOND);
+/**
+ * A line's length in seconds when its audio is not known yet, at the
+ * voice's pace times `speed`.
+ */
+export function estimateDuration(text: string, speed = 1): number {
+  return Math.max(1, text.length / (CHARS_PER_SECOND * speed));
 }
 
 /**
  * Resolves a folded beat's cues against line timing. `timing` holds
- * whatever lines have audio; the rest are estimated.
+ * whatever lines have audio; the rest are estimated, at the pace the
+ * story's audience is spoken to, which also sets the rest between
+ * lines.
  */
 export function schedule(
   folded: Pick<Folded, "lines" | "cues">,
   timing: ReadonlyMap<string, LineTiming>,
+  audience?: Audience,
 ): Schedule {
+  const pace = audienceSettings(audience);
   const changes = new Map<number, ScheduledChange>();
   const byStep = new Map(folded.cues.map((c) => [c.step, c]));
 
@@ -133,7 +142,7 @@ export function schedule(
   let cursor = lead > 0 ? lead : 0.2;
   for (const line of folded.lines) {
     const t = timing.get(line.id);
-    const duration = t?.duration ?? estimateDuration(line.text);
+    const duration = t?.duration ?? estimateDuration(line.text, pace.speed);
     const start = cursor;
     const words = line.words.map(
       (w) => start + wordTime(line, w.start, t, duration),
@@ -147,7 +156,7 @@ export function schedule(
       spoken: t !== undefined,
       ...(line.cite === undefined ? {} : { cite: line.cite }),
     });
-    cursor = start + duration + LINE_GAP;
+    cursor = start + duration + pace.gap;
   }
   const lineById = new Map(lines.map((l) => [l.id, l]));
 

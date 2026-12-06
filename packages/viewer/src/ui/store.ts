@@ -4,6 +4,7 @@
  * outside it. The controller sets state; React subscribes.
  */
 
+import type { Audience } from "@vizmode/scene";
 import type { Timeline } from "../timeline.ts";
 import type { CaptionCite, StorySources } from "./sources.ts";
 
@@ -70,6 +71,8 @@ export interface UiState {
   readonly downloads: { readonly html: string; readonly video: string } | null;
   /** The story's sources and the claims citing them; empty when it cites none. */
   readonly sources: StorySources;
+  /** Who the story is told to, when not a general audience: captions grow for a child. */
+  readonly audience: Audience | null;
 }
 
 export const INITIAL: UiState = {
@@ -94,6 +97,7 @@ export const INITIAL: UiState = {
   cover: null,
   downloads: null,
   sources: { items: [], firsthand: [], table: {} },
+  audience: null,
 };
 
 export class UiStore {

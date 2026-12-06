@@ -12,6 +12,7 @@
 
 import type { AnimateStep, Beat, ChangeStep, Folded } from "./beat.ts";
 import { findBeatWord, foldBeat, isSay, zoomOf } from "./beat.ts";
+import type { Audience } from "./audience.ts";
 import type { Library } from "./component.ts";
 import { lerp } from "./geometry.ts";
 import { clockElapsed } from "./motion.ts";
@@ -50,6 +51,8 @@ export interface Chapter {
   readonly id: string;
   readonly beat: Beat;
   readonly library: Library;
+  /** Who the story is told to, which sets its narration's pace. */
+  readonly audience?: Audience;
 }
 
 /**
@@ -89,7 +92,7 @@ export class Timeline {
       before,
       folded,
       timing,
-      schedule: schedule(folded, timing),
+      schedule: schedule(folded, timing, chapter.audience),
     });
   }
 
@@ -124,7 +127,7 @@ export class Timeline {
         before,
         folded,
         timing,
-        schedule: schedule(folded, timing),
+        schedule: schedule(folded, timing, chapter.audience),
       };
     }
   }
@@ -139,7 +142,7 @@ export class Timeline {
     const c = this.chapters.find((x) => x.chapter.id === id);
     if (c !== undefined) {
       c.timing.set(line, timing);
-      c.schedule = schedule(c.folded, c.timing);
+      c.schedule = schedule(c.folded, c.timing, c.chapter.audience);
     }
   }
 

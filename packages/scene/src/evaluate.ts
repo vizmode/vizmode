@@ -131,6 +131,11 @@ export interface EvaluateOptions {
   /** Skips the layout lint, for frames evaluated mid-animation. */
   readonly lint?: boolean;
   /**
+   * The smallest text the lint accepts, in scene units on screen, when
+   * the story's audience needs larger than anyone does (audience.ts).
+   */
+  readonly minTextSize?: number;
+  /**
    * Nodes caught mid-change: their props are resolved at both ends and
    * interpolated at `t`. A node whose props cannot interpolate (a
    * changed string, say) keeps its new props and is listed in the
@@ -1506,7 +1511,17 @@ function evaluatePass(
         )
         .map((n) => n.id),
     );
-    lint(scene, marks, infos, view, arranged, backdrops, issues, dimmed);
+    lint(
+      scene,
+      marks,
+      infos,
+      view,
+      arranged,
+      backdrops,
+      issues,
+      dimmed,
+      options.minTextSize,
+    );
   }
   const frame: Frame = {
     marks: drawn,

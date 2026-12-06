@@ -103,6 +103,7 @@ export function lint(
   backdrops: ReadonlySet<string>,
   issues: Issue[],
   dimmed: ReadonlyMap<Mark, number> = new Map(),
+  minText: number = MIN_TEXT_SIZE,
 ): void {
   // A halo is part of its text, the color of what lies beneath, not a
   // shape or a line of its own: the checks below only need to know
@@ -139,12 +140,15 @@ export function lint(
     });
   });
   for (const [node, size] of smallest) {
-    if (size < MIN_TEXT_SIZE) {
+    if (size < minText) {
       issues.push({
         severity: "warning",
         node,
-        message: `text is ${round(size)} units tall on screen, below the legible minimum of ${MIN_TEXT_SIZE}; make it larger or zoom in`,
-        measure: { subject: "text size", excess: MIN_TEXT_SIZE - size },
+        message:
+          minText === MIN_TEXT_SIZE
+            ? `text is ${round(size)} units tall on screen, below the legible minimum of ${MIN_TEXT_SIZE}; make it larger or zoom in`
+            : `text is ${round(size)} units tall on screen, below the ${minText} this story's audience reads easily; make it larger or zoom in`,
+        measure: { subject: "text size", excess: minText - size },
       });
     }
   }

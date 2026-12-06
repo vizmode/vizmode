@@ -97,7 +97,15 @@ export interface TTSProvider {
   readonly voiceKey: string;
   speak(
     text: string,
-    context: { previous?: string; next?: string },
+    context: {
+      previous?: string;
+      next?: string;
+      /**
+       * How fast to speak, as a multiple of the voice's own pace: below
+       * 1 slower, for a young audience. Absent is 1.
+       */
+      speed?: number;
+    },
   ): Promise<Speech>;
 }
 

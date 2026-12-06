@@ -8,6 +8,7 @@
 
 import type { Beat } from "@vizmode/scene/fold";
 import { isExpression, isModuleName } from "@vizmode/scene/fold";
+import { audienceError } from "./audience.ts";
 import { lexiconErrors } from "./pronounce.ts";
 import { citeShapeErrors, isWebAddress, sourcesErrors } from "./sources.ts";
 
@@ -545,14 +546,15 @@ export function checkBeatShape(
           k !== "description" &&
           k !== "poster" &&
           k !== "pronounce" &&
-          k !== "sources",
+          k !== "sources" &&
+          k !== "audience",
       ) ||
       (s.title !== undefined &&
         (typeof s.title !== "string" || s.title.trim() === "")) ||
       (s.description !== undefined && typeof s.description !== "string")
     ) {
       errors.push(
-        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}, "sources"?: {"id": {"title", "by"?, "year"?, "url"?}}}`,
+        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}, "sources"?: {"id": {"title", "by"?, "year"?, "url"?}}, "audience"?: "child" | "general" | "expert"}`,
       );
     } else if (
       poster !== undefined &&
@@ -571,6 +573,11 @@ export function checkBeatShape(
       errors.push(...lexiconErrors(s.pronounce));
     } else if (s.sources !== undefined && sourcesErrors(s.sources).length > 0) {
       errors.push(...sourcesErrors(s.sources));
+    } else if (
+      s.audience !== undefined &&
+      audienceError(s.audience) !== undefined
+    ) {
+      errors.push(audienceError(s.audience)!);
     } else if (typeof s.title === "string" && s.title.length > STORY_TITLE) {
       errors.push(
         `story.title: at most ${STORY_TITLE} characters, so it fits a page's title; this one has ${s.title.length}`,

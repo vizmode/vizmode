@@ -144,6 +144,11 @@ body {
 .caption .said {
   color: var(--ink);
 }
+/* A story told to a child: captions a reader of picture books reads. */
+.caption.large {
+  font-size: clamp(15px, 2.2vw, 24px);
+  line-height: 1.35;
+}
 /* A line's sources after it, quieter than its words, never spoken. */
 .caption .cite {
   margin-left: 0.6em;

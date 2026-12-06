@@ -118,6 +118,7 @@ export function Overlay({
         <Caption
           text={s.caption.text}
           word={s.caption.word}
+          large={s.audience === "child"}
           {...(s.caption.cite === undefined ? {} : { cite: s.caption.cite })}
         />
       ) : null}
@@ -496,15 +497,18 @@ function IconButton({
 function Caption({
   text,
   word,
+  large,
   cite,
 }: {
   text: string;
   word: number;
+  /** For a young audience, who reads larger. */
+  large: boolean;
   cite?: CaptionCite;
 }): ReactNode {
   const pieces = useMemo(() => captionPieces(text), [text]);
   return (
-    <div className="caption">
+    <div className={large ? "caption large" : "caption"}>
       {pieces.map((p, i) =>
         p.space ? (
           p.text

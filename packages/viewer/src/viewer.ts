@@ -14,7 +14,7 @@ import { createRoot } from "react-dom/client";
 import type { BeatEntry, LibraryVersion, ViewerMessage } from "@vizmode/core";
 import type { TurnTimes } from "@vizmode/core/order";
 import { holdForTurnAbove, replyTimes } from "@vizmode/core/order";
-import type { PlayFrame } from "@vizmode/scene";
+import type { Audience, PlayFrame } from "@vizmode/scene";
 import { Player, createShaper } from "@vizmode/scene";
 import { Narration } from "./audio.ts";
 import { executionMode } from "./library.ts";
@@ -786,6 +786,7 @@ export function startViewer(o: ViewerOptions): void {
   function turnsOf(p: Playback): {
     turns: { id: string; label: string }[];
     sources: StorySources;
+    audience: Audience | null;
   } {
     sources = storySources(p.entries);
     return {
@@ -794,6 +795,9 @@ export function startViewer(o: ViewerOptions): void {
         label: e.lines[0]?.text ?? `Turn ${i + 1}`,
       })),
       sources,
+      // The whole story is told to one audience, which every beat
+      // carries as it now stands.
+      audience: p.entries.at(-1)?.audience ?? null,
     };
   }
 
