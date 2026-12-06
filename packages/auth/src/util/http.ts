@@ -62,7 +62,7 @@ export function escapeHtml(value: string): string {
 
 /**
  * Headers every page here carries: never framed (a sign-in or consent
- * page in a frame invites clickjacking), never cached, no scripts at
+ * page in a frame invites clickjacking), never cached or measured, no scripts at
  * all, fonts and images from this origin only, and forms that post
  * only to this origin, or to `formTargets`: the one client redirect a
  * consent page's form is answered with, since a browser holds a form's
@@ -73,7 +73,9 @@ export function pageHeaders(
   formTargets: readonly string[] = [],
 ): Headers {
   headers.set("content-type", "text/html; charset=utf-8");
-  headers.set("cache-control", "no-store");
+  // no-transform also keeps Cloudflare's edge from injecting its
+  // analytics beacon: these pages count no one.
+  headers.set("cache-control", "no-store, no-transform");
   headers.set(
     "content-security-policy",
     [

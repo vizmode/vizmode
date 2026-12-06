@@ -7,7 +7,8 @@
 
 import { defineMiddleware } from "astro:middleware";
 import { siteEnv } from "./env.ts";
-import { headersFor } from "./security.ts";
+import { analyticsAllowed } from "./analytics.ts";
+import { headersFor, withoutEdgeInjection } from "./security.ts";
 import { isViewerApi } from "./routes.ts";
 import { serveViewerApi } from "./viewer.ts";
 
@@ -43,6 +44,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if (!response.headers.has(k)) {
       response.headers.set(k, v);
     }
+  }
+  if (!analyticsAllowed(context.url.pathname)) {
+    response.headers.set(
+      "cache-control",
+      withoutEdgeInjection(response.headers.get("cache-control")),
+    );
   }
   return response;
 });

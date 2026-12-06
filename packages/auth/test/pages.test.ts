@@ -43,7 +43,11 @@ void suite("every page", () => {
       assert.match(csp.get("form-action") ?? "", /^'self'( \S+)?$/);
       assert.equal(response.headers.get("x-frame-options"), "DENY");
       assert.equal(response.headers.get("x-content-type-options"), "nosniff");
-      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(
+        response.headers.get("cache-control"),
+        "no-store, no-transform",
+        "never cached, and no beacon injected at the edge",
+      );
       assert.equal(response.headers.get("referrer-policy"), "no-referrer");
       assert.match(response.headers.get("content-type")!, /^text\/html/);
 

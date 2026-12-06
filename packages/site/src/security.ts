@@ -77,6 +77,21 @@ export function pageHeaders(
   };
 }
 
+/**
+ * A response's Cache-Control with `no-transform` added, which is what
+ * keeps Cloudflare's edge from injecting its analytics beacon into a
+ * page (Web Analytics' automatic setup measures every page of the zone
+ * otherwise). Every page the beacon may not go on carries it.
+ */
+export function withoutEdgeInjection(cacheControl: string | null): string {
+  if (cacheControl === null || cacheControl.trim() === "") {
+    return "no-transform";
+  }
+  return /(^|,)\s*no-transform\s*(,|$)/i.test(cacheControl)
+    ? cacheControl
+    : `${cacheControl}, no-transform`;
+}
+
 /** The embed page's: any site may frame it, and it posts no form. */
 export const EMBED_CSP =
   "frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'none'";
@@ -114,7 +129,7 @@ export function headersFile(): string {
   const lines = Object.entries(pageHeaders(undefined, true)).map(
     ([k, v]) => `  ${k}: ${v}`,
   );
-  const story = `  ! content-security-policy\n  content-security-policy: ${STORY_CSP}`;
+  const story = `  ! content-security-policy\n  content-security-policy: ${STORY_CSP}\n  cache-control: no-transform`;
   return [
     `/*\n${lines.join("\n")}`,
     `/stories/*\n${story}`,
