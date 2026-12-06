@@ -11,7 +11,7 @@
  * drawn, and Stem puts them together as a node grown by one prop.
  */
 
-import { parseColor } from "./color.ts";
+import { notAColor, parseColor } from "./color.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement } from "./element.ts";
 import { RenderError } from "./flatten.ts";
@@ -347,10 +347,7 @@ function colorOf(value: string, prop: string): void {
   try {
     parseColor(value);
   } catch {
-    throw new RenderError(
-      `"${value}" is not a color; use a palette name such as "green" or "#rrggbb"`,
-      prop,
-    );
+    throw new RenderError(notAColor(value), prop);
   }
 }
 

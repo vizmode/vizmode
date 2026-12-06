@@ -53,6 +53,7 @@ import {
   wordsOf,
   unremovable,
 } from "@vizmode/scene";
+import { wordsOnly } from "./drawing.ts";
 
 /** Lines longer than this delay the voice and tire the listener. */
 const LONG_LINE = 280;
@@ -358,6 +359,10 @@ export async function validateStates(
     }
   }
   lines.push(...briefChanges(folded));
+  const undrawn = wordsOnly(folded.end);
+  if (undrawn !== undefined) {
+    lines.push(undrawn);
+  }
   if (folded.lines.length === 0 && folded.cues.length > 0) {
     lines.push("the beat has no narration, so it plays silently");
   }

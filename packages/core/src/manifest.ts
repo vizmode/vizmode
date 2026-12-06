@@ -43,6 +43,11 @@ export interface ComponentManifest {
   readonly nodeProps?: readonly string[];
   readonly neighbors?: boolean;
   readonly backdrop?: boolean;
+  /**
+   * The component a retired name stands for, kept so old stories draw;
+   * carried so the primer and listings leave it out, as they do locally.
+   */
+  readonly aliasOf?: string;
   /** Which of the hooks it defines. */
   readonly hooks: readonly HookName[];
 }
@@ -109,6 +114,7 @@ export function describeLibrary(library: Library): LibraryManifest {
       ...(c.nodeProps === undefined ? {} : { nodeProps: [...c.nodeProps] }),
       ...(c.neighbors === undefined ? {} : { neighbors: c.neighbors }),
       ...(c.backdrop === undefined ? {} : { backdrop: c.backdrop }),
+      ...(c.aliasOf === undefined ? {} : { aliasOf: c.aliasOf }),
       hooks: HOOKS.filter((h) => typeof c[h] === "function"),
     };
   }
@@ -174,6 +180,7 @@ export function manifestLibrary(
       ...(m.nodeProps === undefined ? {} : { nodeProps: m.nodeProps }),
       ...(m.neighbors === undefined ? {} : { neighbors: m.neighbors }),
       ...(m.backdrop === undefined ? {} : { backdrop: m.backdrop }),
+      ...(m.aliasOf === undefined ? {} : { aliasOf: m.aliasOf }),
     };
     const hooks = spec as unknown as Record<
       HookName,
