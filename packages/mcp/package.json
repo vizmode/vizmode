@@ -2,16 +2,19 @@
   "name": "@vizmode/mcp",
   "version": "0.0.0",
   "private": true,
-  "description": "The hosted MCP Worker (vizmode-mcp); for now, a harness that runs engine jobs in Dynamic Workers under workerd",
+  "description": "The hosted MCP Worker (vizmode-mcp): the MCP endpoint, explainers and studios as Durable Objects, and engine jobs in Dynamic Workers, run locally under wrangler dev",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.ts",
-    "dev": "wrangler dev",
+    "dev": "pnpm --filter @vizmode/viewer build && node scripts/build.ts && wrangler dev",
+    "harness": "wrangler dev -c wrangler.harness.jsonc",
     "parity": "node scripts/parity.ts",
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json"
   },
   "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/server": "^2.4.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "@vizmode/core": "workspace:*",
     "@vizmode/scene": "workspace:*",
@@ -19,9 +22,11 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261203.1",
+    "@modelcontextprotocol/client": "^2.4.0",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.11",
     "@vizmode/host-local": "workspace:*",
+    "@vizmode/viewer": "workspace:*",
     "esbuild": "^0.28.2",
     "wrangler": "^4.171.0"
   }

@@ -10,7 +10,7 @@
  */
 
 import type { Library } from "./component.ts";
-import { arrangedItems } from "./component.ts";
+import { arrangedItems, standardLibrary } from "./component.ts";
 import type {
   OrbitDef,
   DragDef,
@@ -23,10 +23,9 @@ import type {
   SceneNode,
 } from "./scene.ts";
 import { parseColor } from "./color.ts";
-import { suggest } from "./evaluate.ts";
+import { suggest } from "./suggest.ts";
 import type { PlaySpec } from "./sound.ts";
 import { SoundError, resolvePlay } from "./sound.ts";
-import { STANDARD_COMPONENTS } from "./std.ts";
 import {
   ID_PATTERN,
   clockRate,
@@ -476,7 +475,7 @@ export function openScene(
   prev: Scene,
   opening: SceneOpening | undefined,
   issues: BeatIssue[],
-  library: Library = STANDARD_COMPONENTS,
+  library: Library = standardLibrary(),
 ): Scene {
   if (opening === undefined) {
     return prev;
@@ -591,7 +590,7 @@ function withoutPlace(n: SceneNode): SceneNode {
 export function foldBeat(
   prev: Scene,
   beat: Beat,
-  library: Library = STANDARD_COMPONENTS,
+  library: Library = standardLibrary(),
 ): Folded {
   const issues: BeatIssue[] = [];
   let scene = openScene(prev, beat.scene, issues, library);
@@ -816,7 +815,7 @@ export class BeatError extends Error {
 export function applyChange(
   scene: Scene,
   step: ChangeStep,
-  library: Library = STANDARD_COMPONENTS,
+  library: Library = standardLibrary(),
 ): { scene: Scene; nodes: string[] } {
   const ids = new Set(scene.nodes.map((n) => n.id));
   if ("add" in step) {
@@ -1914,7 +1913,7 @@ function findAmong(
 export function foldBeats(
   beats: readonly Beat[],
   from: Scene,
-  library: Library = STANDARD_COMPONENTS,
+  library: Library = standardLibrary(),
 ): Scene {
   let scene = from;
   for (const beat of beats) {

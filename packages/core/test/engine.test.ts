@@ -47,7 +47,8 @@ const beat: Beat = {
 };
 
 void suite("engine jobs", () => {
-  const engine = inProcessEngine(shaper);
+  // The beat uses standard components only, so no module is loaded.
+  const engine = inProcessEngine(shaper, { load: () => new Map() });
   const folded = foldBeat(EMPTY_SCENE, beat);
 
   void test("validating in process answers as validateStates does", async () => {

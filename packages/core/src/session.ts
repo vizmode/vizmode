@@ -7,31 +7,32 @@
 import type {
   Beat,
   Folded,
-  Frame,
   ImageTable,
   Library,
   Line,
   ParamDef,
-  Player,
   PlayMode,
   Scene,
-} from "@vizmode/scene";
+} from "@vizmode/scene/fold";
+// Types only: the session folds and schedules here, and leaves drawing
+// to its engine, so that it loads without the evaluator.
+import type { Frame, Player } from "@vizmode/scene";
 import {
   BeatError,
   EMPTY_SCENE,
   SCENE_TRANSITION,
+  Timeline,
   derivedRefusal,
   describeStep,
   isClock,
   isDerived,
   isSay,
-  STANDARD_COMPONENTS,
-  evaluateScene,
   findBeatWord,
   foldBeat,
   formatIssue,
   suggest,
-} from "@vizmode/scene";
+  timingFromAlignment,
+} from "@vizmode/scene/fold";
 import { checkBeatShape } from "./beat-shape.ts";
 import type {
   DrawJob,
@@ -40,17 +41,11 @@ import type {
   Engine,
   JobChapter,
   Libraries,
-} from "./engine.ts";
-import { ASSET_HREF, inProcessEngine, playerOf } from "./engine.ts";
-import { sheetColumns } from "./film.ts";
+} from "./jobs.ts";
+import { ASSET_HREF, sheetColumns } from "./jobs.ts";
 import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host } from "./host.ts";
-import { snapshot } from "./snapshot.ts";
 import { compileLibrary, resolveEdits } from "./library.ts";
-import { warningsAt } from "./validate.ts";
-
-// Kept here for the modules that import it from the session.
-export { drawn } from "./engine.ts";
 import type { ImageEntry } from "./images.ts";
 import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
 import { base64 } from "./story.ts";
@@ -418,6 +413,13 @@ export interface Film {
 /** The frames a film takes when not told. */
 const FILM_FRAMES = 8;
 
+/**
+ * Rounds of answering a fold's questions before giving up: each round
+ * answers every question the fold reached, so a fold needs a round for
+ * each question that depends on the answer to another.
+ */
+const FOLD_ROUNDS = 32;
+
 export class Session {
   /** Pictures as data: URLs by asset key, read once; see imageHrefs. */
   readonly #hrefs = new Map<string, string>();
@@ -432,7 +434,7 @@ export class Session {
   private constructor(host: Host, record: SessionRecord) {
     this.host = host;
     this.record = record;
-    this.#engine = host.engine ?? inProcessEngine(host.shaper);
+    this.#engine = host.engine;
   }
 
   static async open(id: string, host: Host): Promise<Session> {
@@ -443,7 +445,59 @@ export class Session {
       libraries: [],
       eventsSeen: 0,
     };
-    return new Session(host, record);
+    const session = new Session(host, record);
+    await session.#prepare();
+    return session;
+  }
+
+  /**
+   * Readies the libraries folds read, where the engine cannot load one
+   * the moment it is needed, as an engine elsewhere cannot: every
+   * version is loaded now, and every committed beat folded once, so the
+   * hooks its fold calls are answered before anything folds it in
+   * passing (manifest.ts).
+   */
+  async #prepare(): Promise<void> {
+    if (this.#engine.libraryNow !== undefined) {
+      return;
+    }
+    for (let v = 0; v <= this.record.libraries.length; v++) {
+      await this.#load(v);
+    }
+    await this.#folding(() => this.scene());
+  }
+
+  /** Loads a stored library version through the engine. */
+  async #load(version: number): Promise<void> {
+    const loaded = await this.#engine.library(version, this.#jobLibraries());
+    if ("errors" in loaded) {
+      throw new Error(
+        `library version ${version} no longer loads: ${loaded.errors.join("; ")}`,
+      );
+    }
+    this.#libraries.set(version, loaded.library);
+  }
+
+  /**
+   * Runs a fold, and runs it again for as long as it asked a component
+   * a question the engine had not answered yet, once the engine has.
+   * In this process a fold reads the components themselves and runs
+   * once. `work` must be pure, since it may run more than once.
+   */
+  async #folding<T>(work: () => T, fresh: readonly Fresh[] = []): Promise<T> {
+    for (let round = 1; ; round++) {
+      const out = work();
+      const missed = this.#engine.missed?.() ?? [];
+      if (missed.length === 0) {
+        return out;
+      }
+      if (round > FOLD_ROUNDS || this.#engine.answer === undefined) {
+        throw new Error(
+          `a fold still asked ${missed.length} questions of its components after ${round} rounds`,
+        );
+      }
+      await this.#engine.answer(missed, this.#jobLibraries(fresh));
+    }
   }
 
   /**
@@ -468,16 +522,17 @@ export class Session {
     return scene;
   }
 
-  /** Standard components plus a library version's own. */
+  /**
+   * Standard components plus a library version's own, as folds read
+   * them; version 0 is the standard components alone.
+   */
   library(version: number = this.libraryVersion): Library {
     let lib = this.#libraries.get(version);
     if (lib === undefined) {
-      const v = this.record.libraries[version - 1];
-      const own =
-        v === undefined
-          ? new Map()
-          : this.host.loader.load(new Map(Object.entries(v.compiled)));
-      lib = new Map([...STANDARD_COMPONENTS, ...own]);
+      if (this.#engine.libraryNow === undefined) {
+        throw new Error(`library version ${version} is not loaded`);
+      }
+      lib = this.#engine.libraryNow(version, this.#jobLibraries());
       this.#libraries.set(version, lib);
     }
     return lib;
@@ -532,10 +587,13 @@ export class Session {
         }
         // Its clocks, and its relaxing params, read as at the beat's
         // end, on estimated timing.
-        const player = this.player(v.index);
-        player.push({ id: "check", beat: v.beat, library: v.library });
-        const last = player.length - 1;
-        const clocks = player.timed(last, player.schedule(last).duration);
+        const timeline = await this.#folding(() => {
+          const t = this.#timeline(v.index);
+          t.push({ id: "check", beat: v.beat, library: v.library });
+          return t;
+        }, v.fresh);
+        const last = timeline.length - 1;
+        const clocks = timeline.timed(last, timeline.schedule(last).duration);
         const end = (
           params: Readonly<Record<string, number | boolean>>,
           label?: string,
@@ -675,7 +733,10 @@ export class Session {
       version = made.version;
     }
     const library = this.#libraryOf(version, fresh);
-    const folded = foldBeat(this.#sceneBefore(index), beat, library);
+    const folded = await this.#folding(
+      () => foldBeat(this.#sceneBefore(index), beat, library),
+      fresh,
+    );
     const errors = folded.issues.map((i) => i.message);
     const checked = await this.#engine.validate(
       { folded, library: version, images: this.images() },
@@ -687,6 +748,10 @@ export class Session {
     if (errors.length > 0) {
       return { ok: false, errors, warnings: checked.warnings };
     }
+    const changed = await this.#folding(
+      () => this.#changedComponents(index, base, version, fresh, own),
+      fresh,
+    );
     const plan: Plan = {
       ok: true,
       beat,
@@ -698,10 +763,7 @@ export class Session {
       fresh,
       later: [],
       carried: false,
-      warnings: [
-        ...this.#changedComponents(index, base, version, fresh, own),
-        ...checked.warnings,
-      ],
+      warnings: [...changed, ...checked.warnings],
     };
     if (replaced === undefined) {
       return plan;
@@ -743,7 +805,6 @@ export class Session {
     rebuild: boolean,
     fresh: Fresh[],
   ): Promise<{ beats: Later[]; warnings: string[] } | { errors: string[] }> {
-    const shaper = this.host.shaper;
     const errors: string[] = [];
     const warnings: string[] = [];
     const beats: Later[] = [];
@@ -770,7 +831,11 @@ export class Session {
         v = running;
       }
       const library = this.#libraryOf(v, fresh);
-      const folded = foldBeat(scene, entry.beat, library);
+      const start = scene;
+      const folded = await this.#folding(
+        () => foldBeat(start, entry.beat, library),
+        fresh,
+      );
       const own = folded.issues.map((i) => i.message);
       const checked = await this.#engine.validate(
         { folded, library: v, playOrder: "warning", images: this.images() },
@@ -783,14 +848,25 @@ export class Session {
           .map((w) => `${entry.id}: ${w}`),
       );
       errors.push(...own.map((e) => `${where}: ${e}`));
-      const old = foldBeat(before, entry.beat, this.library(entry.library)).end;
+      const was = before;
+      const old = await this.#folding(
+        () => foldBeat(was, entry.beat, this.library(entry.library)).end,
+        fresh,
+      );
       if (own.length === 0) {
-        const images = this.images();
-        const had = new Set(
-          await warningsAt(old, this.library(entry.library), shaper, images),
+        const [had, now] = await this.#engine.warnings(
+          {
+            states: [
+              { scene: old, library: entry.library },
+              { scene: folded.end, library: v },
+            ],
+            images: this.images(),
+          },
+          this.#jobLibraries(fresh),
         );
-        for (const w of await warningsAt(folded.end, library, shaper, images)) {
-          if (!had.has(w)) {
+        const seen = new Set(had);
+        for (const w of now ?? []) {
+          if (!seen.has(w)) {
             warnings.push(`${entry.id}: ${w}`);
           }
         }
@@ -815,15 +891,28 @@ export class Session {
     const previous =
       fresh.find((f) => f.version.version === base)?.version ??
       this.record.libraries[base - 1];
-    const compiled = await compileLibrary(changes, previous, this.host);
+    const compiled = await compileLibrary(
+      changes,
+      previous,
+      this.host.compiler,
+      this.library(0),
+    );
     if ("errors" in compiled) {
       return compiled;
     }
     const version = this.record.libraries.length + fresh.length + 1;
-    fresh.push({
-      version: { version, ...compiled.version },
-      library: compiled.library,
+    const made: LibraryVersion = { version, ...compiled.version };
+    // The load check: every module loads and exports a component.
+    const before = this.#jobLibraries(fresh);
+    const loaded = await this.#engine.library(version, {
+      library: (v) => before.library(v),
+      compiled: (v) => (v === version ? made.compiled : before.compiled(v)),
+      latest: () => version,
     });
+    if ("errors" in loaded) {
+      return loaded;
+    }
+    fresh.push({ version: made, library: loaded.library });
     return { version };
   }
 
@@ -908,6 +997,11 @@ export class Session {
           fresh.find((f) => f.version.version === version)?.version ??
           this.#stored(version)
         ).compiled,
+      latest: () =>
+        Math.max(
+          this.record.libraries.length,
+          ...fresh.map((f) => f.version.version),
+        ),
     };
   }
 
@@ -1506,23 +1600,26 @@ export class Session {
 
   /** The compact outline Claude reads: scene, params, library, warnings, new events. */
   async snapshot(options: { markSeen?: boolean } = {}): Promise<string> {
-    const scene = this.scene();
-    const frame = this.evaluate(scene);
+    const scene = await this.#folding(() => this.scene());
     const log = await this.host.store.readEvents();
     const events = log.slice(this.record.eventsSeen);
     if (options.markSeen !== false && events.length > 0) {
       this.record.eventsSeen = log.length;
       await this.host.store.save(this.record);
     }
-    const body = snapshot({
-      scene,
-      frame,
-      beat: this.record.beats.at(-1)?.id ?? null,
-      beats: this.record.beats.length,
-      library: this.#stored(this.libraryVersion),
-      events,
-      edits: this.record.edits ?? [],
-    });
+    // Where each node is drawn takes evaluating the scene: the engine's.
+    const body = await this.#engine.readout(
+      {
+        scene,
+        library: this.#stored(this.libraryVersion),
+        beat: this.record.beats.at(-1)?.id ?? null,
+        beats: this.record.beats.length,
+        events,
+        edits: this.record.edits ?? [],
+        images: this.images(),
+      },
+      this.#jobLibraries(),
+    );
     // Named first, so a conversation resumed against a restarted server
     // can find its session again in its own history.
     const story =
@@ -1537,11 +1634,15 @@ export class Session {
     return `session: ${this.record.id}\n${story}${held}${body}`;
   }
 
+  /** The scene evaluated, where the engine runs in this process. */
   evaluate(
     scene: Scene,
     params?: Readonly<Record<string, number | boolean>>,
   ): Frame {
-    return evaluateScene(scene, this.library(), this.host.shaper, {
+    if (this.#engine.evaluate === undefined) {
+      throw new Error("this host evaluates scenes elsewhere, not here");
+    }
+    return this.#engine.evaluate(scene, this.library(), {
       ...(params === undefined ? {} : { params }),
       images: this.images(),
     });
@@ -1565,7 +1666,8 @@ export class Session {
     // moment asked for, once for each combination of values.
     const index = this.#beatIndex(options.beat);
     const entry = this.record.beats[index]!;
-    const tiles = sweepTiles(options.sweep, beatParams(this.#fold(index)));
+    const { folded: swept } = await this.#committed(index);
+    const tiles = sweepTiles(options.sweep, beatParams(swept));
     if ("errors" in tiles) {
       throw new Error(tiles.errors.join("\n"));
     }
@@ -1610,13 +1712,12 @@ export class Session {
       // Real narration timing moves words; wait for it, so the picture
       // is the one the user sees at that word.
       await this.speech(entry.id);
-      const folded = this.#fold(index);
+      const { folded, timeline } = await this.#committed(index);
       const defs = beatParams(folded);
       const params = checkParams(options.params, defs, entry.id);
       const readings = clockReadings(params, defs);
-      const player = this.player();
-      const t = momentOf(options.at, folded, player, index, "at");
-      const schedule = player.schedule(index);
+      const t = momentOf(options.at, folded, timeline, index, "at");
+      const schedule = timeline.schedule(index);
       const estimated = schedule.lines.every((l) => l.spoken)
         ? ""
         : ", timed by an estimate until its narration has audio";
@@ -1632,9 +1733,12 @@ export class Session {
         : this.#beatIndex(options.beat);
     let state: Scene = EMPTY_SCENE;
     let label = "the empty scene: nothing is committed yet";
+    let timeline: Timeline | undefined;
     if (index >= 0) {
       const id = this.record.beats[index]!.id;
-      const folded = this.#fold(index);
+      const committed = await this.#committed(index);
+      const folded = committed.folded;
+      timeline = committed.timeline;
       const count = folded.states.length;
       state = folded.end;
       label = `${id} at its end, after all ${count} steps`;
@@ -1658,13 +1762,12 @@ export class Session {
     // the step done, or the beat's end, unless the params give one a
     // value of its own.
     let clocks: Record<string, number> = {};
-    if (index >= 0) {
-      const player = this.player();
-      clocks = player.timed(
+    if (timeline !== undefined) {
+      clocks = timeline.timed(
         index,
         options.step === undefined
-          ? player.schedule(index).duration
-          : player.stepTime(index, options.step - 1),
+          ? timeline.schedule(index).duration
+          : timeline.stepTime(index, options.step - 1),
       );
     }
     return {
@@ -1688,22 +1791,21 @@ export class Session {
     const index = this.#beatIndex(options.beat);
     const entry = this.record.beats[index]!;
     await this.speech(entry.id);
-    const folded = this.#fold(index);
+    const { folded, timeline } = await this.#committed(index);
     const defs = beatParams(folded);
     const params = checkParams(options.params, defs, entry.id);
     const readings = clockReadings(params, defs);
-    const player = this.player();
     const mode = options.mode ?? "alone";
-    const duration = player.duration(index, mode);
+    const duration = timeline.duration(index, mode);
     // In sequence a scene cut plays before the beat's own timeline.
     const lead =
-      mode === "sequence" && player.opens(index) ? SCENE_TRANSITION : 0;
+      mode === "sequence" && timeline.opens(index) ? SCENE_TRANSITION : 0;
     const when = (at: string, role: string): number =>
       at === "start"
         ? 0
         : at === "end"
           ? duration
-          : lead + momentOf(at, folded, player, index, role);
+          : lead + momentOf(at, folded, timeline, index, role);
     const from = options.from === undefined ? 0 : when(options.from, "from");
     const to = options.to === undefined ? duration : when(options.to, "to");
     if (to <= from) {
@@ -1735,7 +1837,7 @@ export class Session {
       mode,
       duration,
       times,
-      spoken: player.schedule(index).lines.every((l) => l.spoken),
+      spoken: timeline.schedule(index).lines.every((l) => l.spoken),
     };
   }
 
@@ -1777,14 +1879,56 @@ export class Session {
   }
 
   /**
+   * A committed beat folded, and the timeline of every committed beat,
+   * with the narration timing known so far, to place its moments in.
+   */
+  async #committed(
+    index: number,
+  ): Promise<{ folded: Folded; timeline: Timeline }> {
+    return this.#folding(() => ({
+      folded: this.#fold(index),
+      timeline: this.#timeline(),
+    }));
+  }
+
+  /**
+   * The first `count` committed beats, every one by default, placed in
+   * time with the narration timing known so far. It draws nothing, so
+   * it needs no engine.
+   */
+  #timeline(count: number = this.record.beats.length): Timeline {
+    const timeline = new Timeline();
+    for (const c of this.#chapters(count)) {
+      timeline.push({
+        id: c.id,
+        beat: c.beat,
+        library: this.library(c.library),
+      });
+      for (const line of c.lines) {
+        if (line.alignment !== undefined) {
+          timeline.setTiming(
+            c.id,
+            line.id,
+            timingFromAlignment(line.text, line.alignment),
+          );
+        }
+      }
+    }
+    return timeline;
+  }
+
+  /**
    * A player loaded with the first `count` committed beats, every one by
-   * default, and the narration timing known so far.
+   * default, and the narration timing known so far, where the engine
+   * runs in this process, for what is drawn here frame by frame.
    */
   player(count: number = this.record.beats.length): Player {
-    return playerOf(
+    if (this.#engine.player === undefined) {
+      throw new Error("this host draws elsewhere, so it has no player here");
+    }
+    return this.#engine.player(
       this.#chapters(count),
       (version) => this.library(version),
-      this.host.shaper,
       this.images(),
     );
   }
@@ -1806,6 +1950,9 @@ export class Session {
     this.record.edits = [];
     await this.host.store.clearEvents();
     this.#libraries.clear();
+    if (this.#engine.libraryNow === undefined) {
+      await this.#load(0);
+    }
     await this.host.store.save(this.record);
     this.host.channel.broadcast({ type: "reset" });
   }
@@ -1819,11 +1966,11 @@ export class Session {
 function momentOf(
   at: string,
   folded: Folded,
-  player: Player,
+  timeline: Timeline,
   index: number,
   role: string,
 ): number {
-  const schedule = player.schedule(index);
+  const schedule = timeline.schedule(index);
   if (at === "start") {
     return 0;
   }

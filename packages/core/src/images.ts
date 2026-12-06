@@ -15,7 +15,7 @@
  * Pure: no Node or DOM APIs. Fetching is the host's (see Host.images).
  */
 
-import type { ImageInfo, ImageTable } from "@vizmode/scene";
+import type { ImageInfo, ImageTable } from "@vizmode/scene/fold";
 
 /** The most bytes a picture may have. */
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;

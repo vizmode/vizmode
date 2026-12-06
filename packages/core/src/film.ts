@@ -31,10 +31,8 @@ export interface SheetOptions {
   readonly images?: (key: string) => string | undefined;
 }
 
-/** How many columns a sheet of `count` tiles reads best in. */
-export function sheetColumns(count: number): number {
-  return count <= 4 ? count : count <= 12 ? 4 : 6;
-}
+// Kept beside the jobs that draw sheets, which load without the evaluator.
+export { sheetColumns } from "./jobs.ts";
 
 /** The space between tiles, in pixels, drawn as the sheet's black. */
 const GUTTER = 6;

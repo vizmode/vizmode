@@ -17,7 +17,10 @@ import {
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
+  APP_URI,
+  SERVER_INSTRUCTIONS,
   Session,
+  clientViews,
   registerShowTool,
   registerTools,
   registerViewTools,
@@ -30,8 +33,8 @@ import { LocalServer, VIEWER_DIST, log as logLine } from "./server.ts";
 import { FileStore } from "./store.ts";
 import { writeVideo } from "./video.ts";
 
-/** The MCP App resource scene_show opens, one view for each reply. */
-export const APP_URI = "ui://vizmode/scene.html";
+// Where it was before the hosted service shared it.
+export { APP_URI } from "@vizmode/core";
 
 /** The built shell: one self-contained page. */
 const SHELL_HTML = path.join(
@@ -110,8 +113,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
   const mcp = new McpServer(
     { name: "vizmode", version: "0.0.0" },
     {
-      instructions:
-        "VizMode shows explanations as a live, narrated, animated scene. When the user asks for an explanation that a picture would carry better than text, or asks to see something, build it with scene_beat (checking larger beats with scene_check first), and where scene_show is available, call it once at the start of each reply that commits beats. While a scene is open, start each turn with scene_get to see what the user did in the viewer.",
+      instructions: SERVER_INSTRUCTIONS,
     },
   );
   // In Claude Desktop and claude.ai, each reply that shows the scene
@@ -179,7 +181,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
     logLine(
       `client ${client?.name ?? "?"} ${client?.version ?? ""} ${apps ? "renders MCP Apps" : "does not say it renders MCP Apps"}`,
     );
-    if (apps || !/claude-code/i.test(client?.name ?? "")) {
+    if (clientViews(client, apps)) {
       views = true;
       registerShowTool(mcp, sessions, APP_URI);
       registerViewTools(mcp, sessions, (other) => new FileStore(other));

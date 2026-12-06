@@ -13,7 +13,7 @@ import { animateTargets } from "./beat.ts";
 import type { Vec } from "./geometry.ts";
 import { lerp } from "./geometry.ts";
 import type { ScheduledChange } from "./schedule.ts";
-import { ease } from "./tween.ts";
+import { ease } from "./ease.ts";
 
 /**
  * The value an animate gives its param at time `t`, from `from`, the

@@ -1,0 +1,116 @@
+/**
+ * StudioDomain: one per person. Its methods are called by RPC, from the
+ * Worker and from the person's StoryDomains, never from the network.
+ */
+
+import { DurableObject } from "cloudflare:workers";
+import type { ViewerPrefs } from "@vizmode/core/hosted";
+import type { Env } from "../cloudflare.ts";
+import { HttpError } from "../util/http.ts";
+import { applyAspectMigrations } from "../util/migrations.ts";
+import { guardNetwork } from "../util/net.ts";
+import type * as Studio from "./studio.ts";
+import type { ConversationAsk } from "./studio-ops.ts";
+import * as StudioOps from "./studio-ops.ts";
+import * as StudioSql from "./studio-sql.ts";
+
+export class StudioDomain extends DurableObject<Env> {
+  declare ctx: DurableObjectState<{}>;
+  declare env: Env;
+  context: Studio.Context | undefined;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.context = undefined;
+    guardNetwork(env);
+  }
+
+  /**
+   * Makes the studio if it is not made yet, and answers with it. With
+   * one local person and no sign-in, the Worker makes theirs on first
+   * use; with sign-in (step 3), a studio is made when its person first
+   * signs in, and nothing else makes one.
+   */
+  ensure(ref: Studio.Ref): Studio.Val {
+    const context = initStudioDomain(this);
+    if (context !== undefined) {
+      if (context.entity.studioId !== ref.studioId) {
+        throw new HttpError(409, `this studio is ${context.entity.studioId}`);
+      }
+      return context.entity;
+    }
+    applyAspectMigrations(this.ctx.storage.sql, migrations());
+    const entity = StudioSql.insert(this.ctx.storage.sql, ref);
+    return initStudioContext(this, entity).entity;
+  }
+
+  async conversation(ask: ConversationAsk): Promise<Studio.ConversationVal> {
+    return StudioOps.conversation({ context: required(this) }, ask);
+  }
+
+  async begin(ask: ConversationAsk): Promise<Studio.ConversationVal> {
+    return StudioOps.begin({ context: required(this) }, ask);
+  }
+
+  async switchTo(
+    ask: ConversationAsk & { readonly storyId: string },
+  ): Promise<boolean> {
+    return StudioOps.switchTo({ context: required(this) }, ask);
+  }
+
+  noteExplainer(note: {
+    readonly storyId: string;
+    readonly title: string | null;
+    readonly beats: number;
+  }): void {
+    StudioOps.noteExplainer({ context: required(this) }, note);
+  }
+
+  explainers(): Studio.ExplainerVal[] {
+    const context = required(this);
+    return StudioSql.listExplainers(context.sql, context.entity);
+  }
+
+  prefs(): ViewerPrefs | null {
+    return StudioOps.prefs({ context: required(this) });
+  }
+
+  savePrefs(prefs: ViewerPrefs): void {
+    StudioOps.savePrefs({ context: required(this) }, prefs);
+  }
+}
+
+function migrations() {
+  return StudioSql.migrations;
+}
+
+function initStudioDomain(domain: StudioDomain): Studio.Context | undefined {
+  if (domain.context !== undefined) {
+    return domain.context;
+  }
+  const entity = StudioSql.select(domain.ctx.storage.sql);
+  return entity === undefined ? undefined : initStudioContext(domain, entity);
+}
+
+function initStudioContext(
+  domain: StudioDomain,
+  entity: Studio.Val,
+): Studio.Context {
+  applyAspectMigrations(domain.ctx.storage.sql, migrations());
+  domain.context = {
+    env: domain.env,
+    state: domain.ctx,
+    storage: domain.ctx.storage,
+    sql: domain.ctx.storage.sql,
+    entity,
+  };
+  return domain.context;
+}
+
+function required(domain: StudioDomain): Studio.Context {
+  const context = initStudioDomain(domain);
+  if (context === undefined) {
+    throw new HttpError(404, "no such studio");
+  }
+  return context;
+}

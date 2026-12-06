@@ -53,3 +53,48 @@ An agent ran the measurement that could change the plan. Merged as `27abdd0`.
 Local workerd never evicts Worker Loader isolates, about 100 MB each, and aborted after 55–110 of them; restart wrangler between long runs.
 
 **On merge.** Audio had added notes and tones to film labels in `film.ts`, while the engine branch carried its own copy of the old label function. The engine now uses `film.ts`'s, and a film of the audio example still labels its tones. Browser suite: 15 of 16, the known WebKit test.
+
+## Step 2: vizmode-mcp serves a real endpoint (2026-12-06)
+
+Merged `7966ad5`. Claude Code drove the hosted endpoint end to end under `wrangler dev`: it checked, committed, filmed and framed. Narration landed in R2, and the story played in the viewer the Worker serves. Nothing is deployed and no Cloudflare resource exists.
+
+**The seam:**
+- `core/src/manifest.ts` records what a fold reads of each component. Its hooks are answered by the engine and kept; a fold that asks something new has the engine answer, then folds again. A hook that throws is thrown again by name, so errors read as they do locally.
+- Three more engine jobs: the library load check (which returns the manifest), warnings and the readout. The Host now requires an `engine`.
+- `scene/src/timeline.ts` is the fold-and-schedule half of Player (`Player extends Timeline`).
+- Two subpath exports load no MathJax: `@vizmode/scene/fold` and `@vizmode/core/hosted`.
+
+| | Bundle | Heap after GC |
+|---|---|---|
+| All of `@vizmode/core` | 3.2 MiB | 8.8 MB |
+| `@vizmode/core/hosted` | 0.9 MiB | 1.6 MB |
+
+**The service isolate** (Worker and both objects together under local workerd):
+- heap after GC: 4.3 MB loaded, 5.2 MB with a story open, 5.4 MB after a frame and a film;
+- about 21 MB of buffers, the Data modules (engine bundle, resvg, fonts), which isolate code from R2 would free.
+
+**A story's engine isolate:** 12.4 MB heap. Step 1's measurements reran the same: cold start 97–114 ms, the heaviest stories 16–19 MB after GC.
+
+**Design:**
+- **StoryDomain** runs core's `Session` unchanged, over SQLite tables `Story`, `Beat`, `Library`, `Edit`, `Image`, `Event` and an engine memo. Audio and pictures go to R2 by content key, viewers connect over hibernating WebSockets, and speech is made in the object with the key from `.dev.vars`.
+- **StudioDomain** holds viewer settings, the person's explainers and each conversation's current explainer.
+- The Worker serves `/mcp`, the viewer page and assets, and the live socket. It refuses `subscriptions/listen` so no stream is held open.
+
+**Verified:**
+- the parity suite through the hosted path, with 0 engine mismatches over 170 beats (the one PNG off by 6 px is the same as in step 1);
+- a workerd integration test covering the tools, viewer socket, eviction and hibernation, with a network guard;
+- a hermetic test of a local session over `RemoteEngine` with structured-cloned jobs.
+
+The agent drove it by hand with three `claude -p` runs, about $1.50 in all.
+
+**Left for later steps:**
+- sign-in (the studio is hard-wired to "local", and `/mcp` accepts only localhost hosts);
+- a conversation identity for 2026-protocol clients;
+- exports;
+- fetching pictures by URL;
+- cleaning up empty explainers;
+- the actor queue for speech;
+- isolate code from R2;
+- production's memory limit and the latency of calls from an object to an engine isolate, unmeasured.
+
+I looked at Claude Code's binary-search story playing from the Worker. 822 unit tests and 19 browser tests passed after the merge.

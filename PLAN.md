@@ -229,6 +229,12 @@ Decided on 2026-12-05 with the user, who set the names and the web stack: "The M
 - **Isolate code from a Data module or R2,** not Text modules.
 - **Recycle the rasterizer** past about 64 MB of WebAssembly, and bound the shaper's caches.
 
+**What step 2 decided** (notebooks/hosting.md):
+- **A fold reads a manifest.** The engine records what each component answers a fold: its signature, layout flags, and its hooks' answers to the props as written. A fold that asks something new has the engine answer, then folds again. So a Durable Object folds and schedules with `@vizmode/scene/fold` and `@vizmode/core/hosted` (0.9 MiB, 1.6 MB heap) and never evaluates.
+- **Conversations.** A 2025-protocol client's `Mcp-Session-Id` is a conversation with its own explainer. The 2026 protocol has no sessions, and Claude Code sends no conversation id, so each `server/discover` starts a new explainer, as a new local process does. Two Claude Code conversations at once share the latest explainer until step 3 gives a conversation an identity.
+- **Tests run on wrangler's `createTestHarness` under node:test**, not vitest-pool-workers, whose newest release pins an older workerd than the one step 1 measured.
+- **Pending components** (#39) live in the server process locally. Hosted, they must live in the story's storage, since an object can be evicted between a check and a commit.
+
 **Order, each step verified:**
 1. Measure the engine in a Dynamic Worker under the real limit, and run the parity suite there. This could change the plan.
 2. `vizmode-mcp` with an unauthenticated local endpoint that Claude Code drives.

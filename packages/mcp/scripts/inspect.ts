@@ -34,8 +34,13 @@ export interface Target {
   readonly webSocketDebuggerUrl: string;
 }
 
-/** The base URL of workerd's inspector, or undefined if none is found. */
-export async function findInspector(): Promise<string | undefined> {
+/**
+ * The base URL of workerd's inspector, or undefined if none is found:
+ * the one running the Worker `worker`, if named, else the first found.
+ */
+export async function findInspector(
+  worker?: string,
+): Promise<string | undefined> {
   let pids: string[];
   try {
     pids = execFileSync("pgrep", ["-f", "workerd serve"], {
@@ -64,7 +69,9 @@ export async function findInspector(): Promise<string | undefined> {
           signal: AbortSignal.timeout(500),
         });
         const list = (await res.json()) as Target[];
-        if (list.some((t) => t.id.startsWith("core:user:"))) {
+        const main =
+          worker === undefined ? "core:user:" : `core:user:${worker}`;
+        if (list.some((t) => t.id.startsWith(main))) {
           return base;
         }
       } catch {

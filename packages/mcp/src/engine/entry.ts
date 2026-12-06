@@ -1,22 +1,17 @@
 /**
  * The engine isolate: a Dynamic Worker holding the scene evaluator, its
- * fonts and MathJax, and a set of library versions, which runs engine
- * jobs (core's engine.ts) over RPC. It has no network and no bindings;
- * everything it needs comes in the job or was loaded with it.
+ * fonts and MathJax, and one session's library versions, 1 to the
+ * latest, which answers engine calls (core's engine.ts and remote.ts)
+ * over RPC. It has no network and no bindings; everything it needs
+ * comes in the call or was loaded with it.
  */
 
 import { WorkerEntrypoint } from "cloudflare:workers";
-import type {
-  Checked,
-  DrawJob,
-  Drawing,
-  ValidateJob,
-} from "@vizmode/core/engine";
-import { runDraw, runValidate } from "@vizmode/core/engine";
+import type { EngineAnswers, EngineCalls } from "@vizmode/core/engine";
+import { runCall, withStandard } from "@vizmode/core/engine";
 import type { Component, Library, Shaper } from "@vizmode/scene";
 import {
   FONT_FILES,
-  STANDARD_COMPONENTS,
   VIZMODE_MODULE,
   createShaper,
   isComponent,
@@ -60,8 +55,9 @@ const SAFE_MATH: Math = Object.create(Math, {
   },
 }) as Math;
 
-// Made on the first job rather than at startup: a startup that typesets
-// would count against the isolate's one second to start.
+// Made on the first job that draws rather than at startup: a startup
+// that typesets would count against the isolate's one second to start,
+// and a manifest or a hook's answer needs no shaper at all.
 let shaper: Promise<Shaper> | undefined;
 const libraries = new Map<number, Library>();
 
@@ -136,7 +132,7 @@ function library(version: number): Library {
     }
     own.set(name, exported);
   }
-  lib = new Map([...STANDARD_COMPONENTS, ...own]);
+  lib = withStandard(own);
   libraries.set(version, lib);
   return lib;
 }
@@ -152,11 +148,10 @@ export default class Engine extends WorkerEntrypoint {
     await getShaper();
   }
 
-  async validate(job: ValidateJob): Promise<Checked> {
-    return runValidate(job, library, await getShaper());
-  }
-
-  async draw(job: DrawJob): Promise<Drawing> {
-    return runDraw(job, library, await getShaper());
+  call<M extends keyof EngineCalls>(
+    method: M,
+    job: EngineCalls[M],
+  ): Promise<EngineAnswers[M]> {
+    return runCall(method, job, library, getShaper);
   }
 }

@@ -28,7 +28,7 @@ import { Notes } from "./notes.ts";
 import { Tiers } from "./tiers.ts";
 import { Axes3D, Points, Surface, camera3d } from "./three.ts";
 import { Tone } from "./tone.ts";
-import { component, niceStep, z } from "./component.ts";
+import { component, niceStep, setStandardLibrary, z } from "./component.ts";
 import {
   clamp,
   cycle,
@@ -2766,6 +2766,10 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Table", Table],
   ["Module", Module],
 ]);
+
+// Where fold reads them when a caller names no library; see
+// standardLibrary.
+setStandardLibrary(STANDARD_COMPONENTS);
 
 /** The module component code imports as "vizmode". */
 export const VIZMODE_MODULE = Object.freeze({

@@ -22,10 +22,29 @@ declare module "*.wasm.bin" {
   export default bytes;
 }
 
-/** A built isolate's code, as text to hand the Worker Loader. */
+/**
+ * A built isolate's code, as the bytes of a Data module, decoded only
+ * when the Worker Loader takes it (engine/isolates.ts).
+ */
 declare module "*.isolate.js" {
-  const code: string;
+  const code: ArrayBuffer;
   export default code;
+}
+
+/** Text the build or the repository supplies: SQL, HTML, JSON. */
+declare module "*.txt" {
+  const text: string;
+  export default text;
+}
+
+declare module "*.sql" {
+  const text: string;
+  export default text;
+}
+
+declare module "*.html" {
+  const text: string;
+  export default text;
 }
 
 /** MathJax's on-demand font modules, bundled; see scripts/build.ts. */

@@ -31,7 +31,7 @@ import {
   wordsOf,
 } from "@vizmode/scene";
 import type { BeatEntry, Session } from "./session.ts";
-import { drawn } from "./session.ts";
+import { drawn } from "./engine.ts";
 import type { Timeline } from "./timeline.ts";
 import { locate, storyTimeline } from "./timeline.ts";
 
@@ -306,9 +306,15 @@ export async function storyVideo(
   const player = session.player();
   const images = await session.imageHrefs();
   const plan = planVideo(player, beats, o.fps);
+  const shaper = session.host.shaper;
+  if (o.captions === "burn" && shaper === undefined) {
+    throw new Error(
+      "this host draws elsewhere, so it cannot burn captions into a video here",
+    );
+  }
   const painter =
-    o.captions === "burn"
-      ? new CaptionPainter(session.host.shaper, o.width)
+    o.captions === "burn" && shaper !== undefined
+      ? new CaptionPainter(shaper, o.width)
       : null;
   const record = session.record;
   // The Tones each frame sounds, noted as it is drawn, so the sound

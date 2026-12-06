@@ -1,18 +1,25 @@
 /**
  * The parity suite: every committed beat of every story on disk is
  * checked, and its end drawn, both in this process (the local host's
- * path) and in a Dynamic Worker under workerd (the hosted path), and
- * the answers must match exactly: the same errors and warnings, in the
- * same order, and the same SVG, byte for byte. The engine is the same
- * code in both places, so any difference is the platform's, and an
- * exact match is the only bar that would catch one.
+ * path) and the hosted service's way, and the answers must match
+ * exactly: the same errors and warnings, in the same order, and the
+ * same SVG, byte for byte. The engine is the same code in both places,
+ * so any difference is the platform's or the seam's, and an exact match
+ * is the only bar that would catch one.
+ *
+ * The hosted way is the service's whole path short of its storage: a
+ * Session over core's RemoteEngine, as a StoryDomain runs it, folding
+ * from library manifests with hook calls answered in the engine
+ * isolate, and every check, readout and picture a job in that isolate,
+ * here reached through the harness Worker. Each story's folded scene
+ * and its readout are compared too.
  *
  * Pictures are also rasterized both ways, resvg-js here and resvg's
  * WebAssembly build in its isolate. Those are two builds of one
  * renderer, so their PNGs are compared by pixel and reported, not
  * required to match: see the tolerance below.
  *
- * Run `pnpm build` in this package and `wrangler dev` first, then
+ * Run `pnpm build` in this package and `pnpm harness` first, then
  *   node scripts/parity.ts [--harness http://localhost:8799] [--json out.json]
  * Stories are read from copies; ~/.vizmode is never written.
  */
@@ -20,8 +27,8 @@
 import fs from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { Resvg } from "@resvg/resvg-js";
+import { isDeepStrictEqual } from "node:util";
 import type { Checked, Libraries } from "@vizmode/core";
-import { inProcessEngine } from "@vizmode/core";
 import { loadShaper } from "@vizmode/host-local";
 import { EMPTY_SCENE, foldBeat } from "@vizmode/scene";
 import { Harness } from "./client.ts";
@@ -55,12 +62,13 @@ interface BeatResult {
 
 const harness = new Harness(values.harness);
 const shaper = await loadShaper();
-const local = inProcessEngine(shaper);
 const remote = harness.engineFor();
 const copies = await copyStories();
 const only =
   values.only === undefined ? undefined : new Set(values.only.split(","));
 const results: BeatResult[] = [];
+/** Stories whose folded scene or readout differ, with how. */
+const storyOff: string[] = [];
 try {
   for (const id of copies.ids) {
     if (only !== undefined && !only.has(id)) {
@@ -74,6 +82,17 @@ try {
       rasterizer: there,
       engine: remote,
     });
+    const local = mine.host.engine;
+    if (!isDeepStrictEqual(theirs.scene(), mine.scene())) {
+      storyOff.push(`${id}: the scene folded from manifests differs`);
+    }
+    const readHere = await mine.snapshot({ markSeen: false });
+    const readThere = await theirs.snapshot({ markSeen: false });
+    if (readHere !== readThere) {
+      storyOff.push(
+        `${id}: readouts differ: ${firstDifference(readHere, readThere)}`,
+      );
+    }
     const libraries: Libraries = {
       library: (v) => mine.library(v),
       compiled: (v) => record.libraries[v - 1]?.compiled ?? {},
@@ -141,6 +160,9 @@ try {
 }
 
 const bad = results.filter((r) => r.validate !== "same" || r.svg !== "same");
+for (const s of storyOff) {
+  console.log(`MISMATCH ${s}`);
+}
 const pngOff = results.filter((r) => !r.png.same);
 console.log(
   `\n${results.length} beats in ${new Set(results.map((r) => r.session)).size} stories: ${bad.length} engine mismatches; ${pngOff.length} PNGs not byte-identical (largest: ${Math.max(0, ...pngOff.map((r) => r.png.pixels))} px, step ${Math.max(0, ...pngOff.map((r) => r.png.max))})`,
@@ -148,7 +170,10 @@ console.log(
 if (values.json !== undefined) {
   await fs.writeFile(values.json, JSON.stringify(results, null, 2));
 }
-process.exitCode = bad.length > 0 ? 1 : 0;
+console.log(
+  `${new Set(results.map((r) => r.session)).size - storyOff.length} stories folded and read out the same both ways`,
+);
+process.exitCode = bad.length > 0 || storyOff.length > 0 ? 1 : 0;
 
 function sameChecks(a: Checked, b: Checked): "same" | string {
   const ja = JSON.stringify(a);

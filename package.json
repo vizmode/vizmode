@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter @vizmode/viewer build",
+    "build": "pnpm --filter @vizmode/viewer build && pnpm --filter @vizmode/mcp build",
     "check": "pnpm -r --no-bail check",
     "lint": "oxlint && oxfmt --check ./packages/",
     "format": "oxfmt ./packages/",

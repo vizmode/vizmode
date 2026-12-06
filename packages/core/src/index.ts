@@ -4,6 +4,8 @@ export * from "./speech.ts";
 export * from "./engine.ts";
 export type * from "./host.ts";
 export * from "./library.ts";
+export * from "./manifest.ts";
+export * from "./remote.ts";
 export * from "./session.ts";
 export * from "./snapshot.ts";
 export * from "./validate.ts";

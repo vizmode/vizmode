@@ -6,15 +6,16 @@
  */
 
 import type {
-  Checked,
   CompileDiagnostic,
   DrawJob,
-  Drawing,
   Engine,
-  Libraries,
+  EngineAnswers,
+  EngineCalls,
+  EngineTransport,
   ValidateJob,
 } from "@vizmode/core";
-import { jobVersions } from "@vizmode/core";
+import { RemoteEngine } from "@vizmode/core";
+import { wire } from "../src/engine/wire.ts";
 
 /** A call to the harness, and how long it took from either side. */
 export interface Timing {
@@ -74,7 +75,7 @@ export class Harness {
 
   /** Calls an engine method with the versions a job names. */
   async engine<T>(
-    method: "ping" | "warm" | "validate" | "draw",
+    method: "ping" | "warm" | keyof EngineCalls,
     versions: VersionMap,
     job?: unknown,
     fresh?: Fresh,
@@ -83,7 +84,7 @@ export class Harness {
       `engine ${method}`,
       `/engine/${method}`,
       fresh,
-      JSON.stringify({ versions, job }),
+      wire({ versions, job }),
     );
     return { out: (await res.json()) as T, timing };
   }
@@ -133,73 +134,109 @@ export class Harness {
     return (await this.#post("probe", "/probe/core", fresh, "")).timing;
   }
 
+  /** The probe that imports core as a Durable Object does now. */
+  async probeHosted(fresh?: Fresh): Promise<Timing> {
+    return (await this.#post("probe", "/probe/hosted", fresh, "")).timing;
+  }
+
   /**
-   * An Engine whose jobs run in the harness's engine isolates.
+   * An Engine whose jobs run in the harness's engine isolates, as the
+   * service's run (core's RemoteEngine): libraries folded from
+   * manifests, hooks answered there, every evaluation a job.
    *
-   * Each job carries every version up to the latest it names, not only
-   * those it names: versions only ever grow, so the isolate for a
-   * session's latest version serves all its jobs, rather than one
-   * isolate per combination a job happens to need.
+   * Each call carries every version up to the latest the session has,
+   * as the service sends them: versions only grow, so one isolate
+   * serves all of a session's jobs.
    *
    * `offset` renumbers versions, so that several stories' versions can
    * share one isolate without colliding, to measure an isolate that
    * serves many, given all their versions as `versions` so that every
-   * job names the same isolate; `fresh` names the isolate.
+   * call names the same isolate; `fresh` names the isolate.
    */
   engineFor(
     options: { fresh?: Fresh; offset?: number; versions?: VersionMap } = {},
   ): Engine {
     const offset = options.offset ?? 0;
     const shift = (v: number) => (v === 0 ? 0 : v + offset);
-    const versionsOf = (job: ValidateJob | DrawJob, libraries: Libraries) => {
-      if (options.versions !== undefined) {
-        return options.versions;
-      }
-      const latest = Math.max(0, ...jobVersions(job));
-      const out: Record<number, Readonly<Record<string, string>>> = {};
-      for (let v = 1; v <= latest; v++) {
-        out[shift(v)] = libraries.compiled(v);
-      }
-      return out;
-    };
-    const moved = <J extends ValidateJob | DrawJob>(job: J): J =>
-      offset === 0
-        ? job
-        : "folded" in job
-          ? { ...job, library: shift(job.library) }
-          : {
-              ...job,
-              ...(job.chapters === undefined
-                ? {}
-                : {
-                    chapters: job.chapters.map((c) => ({
-                      ...c,
-                      library: shift(c.library),
-                    })),
-                  }),
-              tiles: job.tiles.map((t) =>
-                "state" in t ? { ...t, library: shift(t.library) } : t,
-              ),
-            };
-    return {
-      validate: async (job, libraries) =>
-        (
-          await this.engine<Checked>(
-            "validate",
-            versionsOf(job, libraries),
-            moved(job),
+    const transport: EngineTransport = {
+      call: async (method, versions, job) => {
+        const given =
+          options.versions ??
+          Object.fromEntries(
+            Object.entries(versions).map(([v, c]) => [shift(Number(v)), c]),
+          );
+        return (
+          await this.engine<EngineAnswers[typeof method]>(
+            method,
+            given,
+            offset === 0 ? job : moved(method, job, shift),
             options.fresh,
           )
-        ).out,
-      draw: async (job, libraries) =>
-        (
-          await this.engine<Drawing>(
-            "draw",
-            versionsOf(job, libraries),
-            moved(job),
-            options.fresh,
-          )
-        ).out,
+        ).out;
+      },
     };
+    return new RemoteEngine(transport, { build: "harness" });
   }
+}
+
+/** A call with every version it names renumbered. */
+function moved<M extends keyof EngineCalls>(
+  method: M,
+  job: EngineCalls[M],
+  shift: (v: number) => number,
+): EngineCalls[M] {
+  const j: EngineCalls[keyof EngineCalls] = job;
+  let out: unknown;
+  switch (method) {
+    case "manifest":
+      out = { version: shift((j as EngineCalls["manifest"]).version) };
+      break;
+    case "hooks":
+      out = {
+        calls: (j as EngineCalls["hooks"]).calls.map((c) => ({
+          ...c,
+          version: shift(c.version),
+        })),
+      };
+      break;
+    case "validate": {
+      const v = j as ValidateJob;
+      out = { ...v, library: shift(v.library) };
+      break;
+    }
+    case "warnings": {
+      const w = j as EngineCalls["warnings"];
+      out = {
+        ...w,
+        states: w.states.map((s) => ({ ...s, library: shift(s.library) })),
+      };
+      break;
+    }
+    case "readout": {
+      const r = j as EngineCalls["readout"];
+      out = {
+        ...r,
+        library: { ...r.library, version: shift(r.library.version) },
+      };
+      break;
+    }
+    default: {
+      const d = j as DrawJob;
+      out = {
+        ...d,
+        ...(d.chapters === undefined
+          ? {}
+          : {
+              chapters: d.chapters.map((c) => ({
+                ...c,
+                library: shift(c.library),
+              })),
+            }),
+        tiles: d.tiles.map((t) =>
+          "state" in t ? { ...t, library: shift(t.library) } : t,
+        ),
+      };
+    }
+  }
+  return out as EngineCalls[M];
 }
