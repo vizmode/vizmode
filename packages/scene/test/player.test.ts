@@ -432,6 +432,103 @@ void suite("clocks", () => {
     assert.equal(head.opacity, shaft.opacity, "and shows as fully as the line");
   });
 
+  void test("a curve's end label arrives whole with the curve's drawn end", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          { say: "Her anxiety over one morning draws on across the line." },
+          {
+            add: {
+              id: "plot",
+              use: "Plot",
+              props: {
+                f: [{ f: "x", dash: [0.15, 0.1], label: "day one" }],
+                x: [0, 6],
+                y: [0, 6],
+              },
+            },
+            at: "anxiety",
+            over: "line",
+            style: "draw",
+          },
+        ],
+      },
+    });
+    const change = p.schedule(0).changes[0]!;
+    const at = (share: number) =>
+      p.frame(0, change.start + (change.end - change.start) * share, "alone");
+    const done = at(1);
+    const whole = done.marks.filter((m) => m.key.includes("/f0-label/"));
+    assert.ok(whole.length > 0);
+    // Half drawn, the label is not yet at the end it waits for.
+    const half = at(0.35);
+    assert.ok(mark(half, "plot/f0").path.length > 0, "the curve is drawing");
+    assert.deepEqual(
+      half.marks.filter((m) => m.key.includes("/f0-label/")),
+      [],
+    );
+    // As the curve's drawing reaches its end, the label shows whole
+    // glyphs, never half-traced outlines.
+    const ending = at(0.68);
+    const glyphs = ending.marks.filter((m) => m.key.includes("/f0-label/"));
+    assert.equal(glyphs.length, whole.length);
+    for (const g of glyphs) {
+      const final = whole.find((w) => w.key === g.key)!;
+      assert.equal(g.path, final.path);
+      assert.ok(g.opacity > 0 && g.opacity <= final.opacity);
+    }
+  });
+
+  void test("a text rewritten crossfades; a text edited a little morphs", () => {
+    const mid = (from: string, to: string) => {
+      const p = new Player(shaper);
+      p.push({
+        id: "b1",
+        library: STANDARD_COMPONENTS,
+        beat: {
+          script: [
+            { add: { id: "t", use: "Text", props: { text: from } } },
+            { say: "Then the words change for good." },
+            { set: "t", props: { text: to }, at: "change", over: "good" },
+          ],
+        },
+      });
+      const change = p.schedule(0).changes.at(-1)!;
+      const at = (share: number) =>
+        p.frame(0, change.start + (change.end - change.start) * share, "alone")
+          .marks;
+      return { before: at(0), during: at(0.5), after: at(1) };
+    };
+    const rewrite = mid("two triangles", "every frame redraws");
+    // Every old letter fades where it was, every new one where it will
+    // be: none slides through another's shape on the way.
+    assert.equal(
+      rewrite.during.length,
+      rewrite.before.length + rewrite.after.length,
+    );
+    const shapes = new Set(
+      [...rewrite.before, ...rewrite.after].map((m) => m.path),
+    );
+    assert.ok(rewrite.during.every((m) => shapes.has(m.path)));
+    assert.ok(rewrite.during.every((m) => m.opacity > 0 && m.opacity < 1));
+    // One letter of eleven: the rest stay put, matched letter by
+    // letter, while the 2 gives way to the 3.
+    const edit = mid("2 triangles", "3 triangles");
+    assert.equal(edit.during.length, edit.after.length + 1);
+    const kept = edit.after.filter((m) => m.glyph !== "3");
+    assert.equal(kept.length, 9);
+    for (const m of kept) {
+      const now = edit.during.find((d) => d.key === m.key)!;
+      const [x0, y0] = center(now);
+      const [x1, y1] = center(m);
+      assert.ok(Math.hypot(x1 - x0, y1 - y0) < 0.01, `${m.glyph} stays put`);
+      assert.equal(now.opacity, 1);
+    }
+  });
+
   void test("a snap changes at once, on the word it starts at", () => {
     const p = new Player(shaper);
     p.push({

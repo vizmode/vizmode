@@ -244,6 +244,103 @@ void suite("beats", () => {
     ]);
   });
 
+  void test("removing a layout but not its items says so, unless they are placed again", () => {
+    const fold = (after: Beat["script"]) =>
+      foldBeat(
+        EMPTY_SCENE,
+        {
+          script: [
+            { say: "Sharp plus blur is glow. Here is the rule." },
+            {
+              add: [
+                { id: "pSharp", use: "Box" },
+                { id: "pBlur", use: "Box" },
+                { id: "eq", use: "Text", props: { text: "=" } },
+                {
+                  id: "row",
+                  use: "Row",
+                  props: { items: ["pSharp", "pBlur", "eq"] },
+                },
+              ],
+            },
+            ...after,
+          ],
+        },
+        STANDARD_COMPONENTS,
+      );
+    const left = fold([{ remove: ["row", "eq"], at: "Here" }]);
+    assert.deepEqual(left.issues, []);
+    assert.deepEqual(
+      (left.warnings ?? []).map((w) => w.message),
+      [
+        'step 3 (remove "row", "eq"): removing the layout "row" leaves its items "pSharp", "pBlur" with no place of their own, so they fall where their components draw them, onto one another; remove them too, {"remove": ["row","eq","pSharp","pBlur"]}, or give each a "place"',
+      ],
+    );
+    // An item taken out of its layout and placed on its own, as a
+    // session took one tool out of a kit, is meant: no warning.
+    const kept = fold([
+      { remove: ["row", "pBlur", "eq"], at: "Here" },
+      { set: "pSharp", place: { at: "left" }, at: "rule" },
+    ]);
+    assert.deepEqual(kept.warnings ?? [], []);
+    assert.deepEqual(
+      kept.end.nodes.map((n) => n.id),
+      ["pSharp"],
+    );
+  });
+
+  void test("reports a failed step once, not again in the steps after it", () => {
+    // Too few words for the list: its timing is wrong, but the boxes it
+    // adds are sound, so later steps find them.
+    const timing = foldBeat(EMPTY_SCENE, {
+      script: [
+        { say: "Three registers: A, X and Y." },
+        {
+          add: [
+            { id: "regs1", use: "Box" },
+            { id: "regs2", use: "Box" },
+            { id: "regs3", use: "Box" },
+          ],
+          at: ["A", "X"],
+        },
+        { set: "regs1", props: { label: "A" }, at: "Y" },
+        { pulse: "regs2" },
+      ],
+    });
+    assert.deepEqual(
+      timing.issues.map((i) => i.message),
+      [
+        'step 2 (add "regs1", "regs2", "regs3"): "at" lists 2 words for 3 items ("regs1", "regs2", "regs3"); give one word per item, in the same order, or one word and "stagger": true to spread them evenly.',
+      ],
+    );
+    assert.deepEqual(
+      timing.end.nodes.map((n) => n.id),
+      ["regs1", "regs2", "regs3"],
+    );
+    // A step that cannot add its nodes at all: those named later are
+    // missing only because of it, so that is the one error.
+    assert.deepEqual(
+      messages({
+        script: [
+          { say: "Two boxes." },
+          {
+            add: [
+              { id: "ok", use: "Box" },
+              { id: "not ok", use: "Box" },
+            ],
+          },
+          { set: "ok", props: { label: "A" } },
+          { remove: ["ok"] },
+          { focus: "elsewhere" },
+        ],
+      }),
+      [
+        'step 2 (add "ok", "not ok"): "not ok" is not a valid id; use letters, digits, _ and -, starting with a letter',
+        'step 5 (focus "elsewhere"): there is no node "elsewhere" to focus on',
+      ],
+    );
+  });
+
   void test("staggers a list on a word per item, a layout arriving with the first", () => {
     const beat: Beat = {
       script: [
@@ -310,7 +407,9 @@ void suite("beats", () => {
     assert.deepEqual(m, [
       'step 2 (add "a", "b", "row"): "at" lists 3 words for 2 items ("a", "b"); give one word per item, in the same order, or one word and "stagger": true to spread them evenly. The layout "row" takes no word: it arrives with the first item.',
       `step 3 (animate "x"): there is no param "x"; declare it in the beat's "params" first`,
-      'step 4 (flow "a", "b"): there is no node "a" to send a flow along',
+      // Step 2's boxes are there despite its timing, so step 4's own
+      // fault shows rather than an echo of step 2's.
+      'step 4 (flow "a", "b"): "at" lists words, one per item of a list, but a flow already travels its list in order; give one word, such as "at": "dread", and "over" to set its pace',
     ]);
     const shape = foldBeat(EMPTY_SCENE, {
       params: { x: { value: 0 } },

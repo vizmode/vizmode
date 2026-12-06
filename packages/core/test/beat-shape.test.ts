@@ -47,6 +47,53 @@ void suite("beat shape", () => {
     );
   });
 
+  void test("placement keys beside a node's own say they go under place", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(
+      check([{ add: { id: "o", use: "Organ", origin: [1, -0.5] } }]),
+      [
+        'script[0].add: "origin" is a placement and belongs under "place": write "place": {"origin":[1,-0.5]}',
+      ],
+    );
+    // Joined with the place there is, and on a set too, where "at"
+    // stays the step's own timing word.
+    assert.deepEqual(
+      check([
+        { say: "Then it moves." },
+        {
+          set: "o",
+          place: { beside: "a" },
+          gap: 0.3,
+          side: "left",
+          at: "moves",
+        },
+      ]),
+      [
+        'script[1] (set): "gap", "side" are placements and belong under "place": write "place": {"beside":"a","gap":0.3,"side":"left"}',
+      ],
+    );
+  });
+
+  void test("node keys on an add step say where they go, opacity what to use", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(
+      check([
+        { add: { id: "o", use: "Dot" }, opacity: 0.4 },
+        { add: { id: "p", use: "Dot" }, z: 2 },
+      ]),
+      [
+        'script[0] (add): unknown key "opacity" (a node\'s lasting opacity belongs inside it: {"add": {"id": …, "use": …, "opacity": 0.5}}; to fade it in as it arrives, give the step "style": "fade"; to bring a list in one after another, "stagger": true)',
+        'script[1] (add): unknown key "z" (it belongs inside the node: {"add": {"id": …, "use": …, "z": …}})',
+      ],
+    );
+  });
+
   void test("at is a word, or one word per node of a list", () => {
     const check = (script: unknown[]): string[] => {
       const result = checkBeatShape({ script });

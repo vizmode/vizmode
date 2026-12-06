@@ -49,7 +49,22 @@ export interface Shaped {
   readonly box: Box;
   /** Boxes of the terms TeX keyed with `\cssId`, by id. */
   readonly parts: Readonly<Record<string, Box>>;
+  /** Characters of text that no bundled font draws, left out. */
+  readonly missing?: readonly string[];
 }
+
+/** A shaped glyph, where it goes, and the scale of the face it is from. */
+interface Piece {
+  readonly glyph: fontkit.Glyph;
+  readonly pos: fontkit.GlyphPosition;
+  readonly k: number;
+}
+
+/**
+ * Characters that draw nothing on purpose, which no face needs to
+ * have: controls, joiners, and variation selectors.
+ */
+const INVISIBLE = /^[\p{Cc}\p{Cf}︀-️]$/u;
 
 export interface TextOptions {
   readonly size: number;
@@ -237,29 +252,69 @@ export class Shaper {
 
   #shapeText(text: string, o: TextOptions): Shaped {
     const face = this.#face(o.font, o.weight, o.italic);
+    const mono = this.#face("mono", o.weight, o.italic);
+    // A character the face lacks comes from another bundled face that
+    // has it, rather than drawing as an empty box: Inter has no ⋯ or
+    // ∀, which JetBrains Mono, with the widest coverage, draws.
+    const fallbacks = (["mono", "sans", "serif"] as const)
+      .filter((f) => f !== o.font)
+      .map((f) => this.#face(f, o.weight, o.italic));
+    const missing = new Set<string>();
     // Code shows exactly the characters written, so no ligatures in mono.
-    const features =
-      o.font === "mono" ? { calt: false, liga: false } : undefined;
-    const layout = (s: string) => face.layout(s, features);
+    const features = (f: fontkit.Font) =>
+      f === mono ? { calt: false, liga: false } : undefined;
     const k = o.size / face.unitsPerEm;
-    const space = layout(" ").positions[0]?.xAdvance ?? face.unitsPerEm / 4;
+    const space =
+      face.layout(" ", features(face)).positions[0]?.xAdvance ??
+      face.unitsPerEm / 4;
+    // A word as glyphs, each with the scale of the face it came from.
+    const layout = (word: string): Piece[] => {
+      const segments: { face: fontkit.Font; text: string }[] = [];
+      for (const ch of word) {
+        const cp = ch.codePointAt(0)!;
+        let from = face;
+        if (!face.hasGlyphForCodePoint(cp) && !INVISIBLE.test(ch)) {
+          const other = fallbacks.find((f) => f.hasGlyphForCodePoint(cp));
+          if (other === undefined) {
+            missing.add(ch);
+          } else {
+            from = other;
+          }
+        }
+        const last = segments.at(-1);
+        if (last?.face === from) {
+          last.text += ch;
+        } else {
+          segments.push({ face: from, text: ch });
+        }
+      }
+      return segments.flatMap(({ face: f, text: s }) => {
+        const run = f.layout(s, features(f));
+        const scale = o.size / f.unitsPerEm;
+        return run.glyphs.map((glyph, i) => ({
+          glyph,
+          pos: run.positions[i]!,
+          k: scale,
+        }));
+      });
+    };
     // Lay each paragraph out as words, then wrap greedily at maxWidth.
     const lines: {
-      words: fontkit.GlyphRun[];
+      words: Piece[][];
       starts: number[];
       width: number;
     }[] = [];
     let offset = 0;
     for (const paragraph of text.split("\n")) {
       let line = {
-        words: [] as fontkit.GlyphRun[],
+        words: [] as Piece[][],
         starts: [] as number[],
         width: 0,
       };
       let cursor = 0;
       for (const word of paragraph.split(" ")) {
         const run = layout(word);
-        const width = run.positions.reduce((s, p) => s + p.xAdvance, 0) * k;
+        const width = run.reduce((s, p) => s + p.pos.xAdvance * p.k, 0);
         const gap = line.words.length > 0 ? space * k : 0;
         if (
           o.maxWidth !== undefined &&
@@ -293,23 +348,24 @@ export class Shaper {
         if (w > 0) {
           x += space * k;
         }
-        run.glyphs.forEach((glyph, i) => {
-          const pos = run.positions[i]!;
+        for (const { glyph, pos, k: gk } of run) {
           const chars = String.fromCodePoint(...glyph.codePoints);
-          if (glyph.path.commands.length > 0) {
+          // Glyph 0 is the font's empty box for a character it lacks:
+          // never drawn, and the character is reported as missing.
+          if (glyph.id !== 0 && glyph.path.commands.length > 0) {
             const outline = glyphPath(glyph.path.commands);
             const path = transformPath(outline, [
-              k,
+              gk,
               0,
               0,
-              k,
-              x + pos.xOffset * k,
-              y + pos.yOffset * k,
+              gk,
+              x + pos.xOffset * gk,
+              y + pos.yOffset * gk,
             ]);
             glyphs.push({ key: glyphKey(chars, counts), text: chars, path });
           }
-          x += pos.xAdvance * k;
-        });
+          x += pos.xAdvance * gk;
+        }
       });
     });
     const ascent = (face.ascent / face.unitsPerEm) * o.size;
@@ -320,7 +376,12 @@ export class Shaper {
       x1: widest,
       y1: ascent,
     };
-    return { glyphs, box, parts: {} };
+    return {
+      glyphs,
+      box,
+      parts: {},
+      ...(missing.size === 0 ? {} : { missing: [...missing] }),
+    };
   }
 
   #typeset(tex: string, display: boolean): Shaped | ShapeError {

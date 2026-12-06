@@ -33,6 +33,31 @@ void suite("guides", () => {
     }
   });
 
+  void test("the guides teach what test sessions found missing", () => {
+    const guide = (topic: Parameters<typeof guideText>[0]) =>
+      guideText(topic, STANDARD_COMPONENTS);
+    const components = guide("components");
+    // ellipse sits beside circle wherever circle is taught.
+    assert.match(components, /import \{[^}]*circle, ellipse,/);
+    assert.match(components, /circle\(r\) ellipse\(rx, ry\)/);
+    assert.match(components, /circle\(r\), ellipse\(rx, ry\), blob/);
+    // bounds can follow props, such as a part drawn only sometimes.
+    assert.match(components, /bounds\(p\) \{ return \[[^\]]*p\.whisk \?/);
+    const diagrams = guide("diagrams");
+    assert.match(diagrams, /\[\{"at": "left", "margin": 0\.6\}, \{"at": "top"/);
+    assert.match(diagrams, /"beside" fixes both axes/);
+    assert.match(diagrams, /Removing a layout leaves the nodes it lays out/);
+    assert.match(guide("math"), /use \\text\{'\}/);
+    assert.match(guide("motion"), /give the clock a reading in the "params"/);
+    assert.match(guide("motion"), /scene_frame takes the same "sweep"/);
+    // set's grammar lists every key a set takes, orbit among them.
+    assert.match(guide("3d"), /\{"set": "surf", "orbit": \{/);
+    assert.match(
+      beatPrimer(STANDARD_COMPONENTS),
+      /\{"set": id \| \[ids\], [^\n]*"orbit"\?: \{…\} \| null/,
+    );
+  });
+
   void test("the core indexes every guide and every component", () => {
     const core = beatPrimer(STANDARD_COMPONENTS);
     for (const topic of TOPICS) {

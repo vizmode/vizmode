@@ -41,7 +41,7 @@ import type {
   TextElement,
   UseElement,
 } from "./element.ts";
-import { elementsOf } from "./element.ts";
+import { elementsOf, madeBy } from "./element.ts";
 import type { Value } from "./expr.ts";
 import { evaluate as evalExpr, parse } from "./expr.ts";
 import type { Box as Extent, Vec } from "./geometry.ts";
@@ -56,19 +56,19 @@ type Opts = Style & Placement;
 // ----- Element constructors -------------------------------------------------
 
 export function path(d: Path | string, opts: Opts = {}): PathElement {
-  return { kind: "path", d, ...opts };
+  return madeBy({ kind: "path", d, ...opts }, "path");
 }
 
 export function line(from: Vec, to: Vec, opts: Opts = {}): PathElement {
-  return path(P.polyline([from, to]), opts);
+  return madeBy(path(P.polyline([from, to]), opts), "line");
 }
 
 export function polyline(points: readonly Vec[], opts: Opts = {}): PathElement {
-  return path(P.polyline(points), opts);
+  return madeBy(path(P.polyline(points), opts), "polyline");
 }
 
 export function polygon(points: readonly Vec[], opts: Opts = {}): PathElement {
-  return path(P.polyline(points, true), opts);
+  return madeBy(path(P.polyline(points, true), opts), "polygon");
 }
 
 /** A smooth curve through the points. */
@@ -77,7 +77,7 @@ export function curve(
   opts: Opts & { closed?: boolean } = {},
 ): PathElement {
   const { closed, ...rest } = opts;
-  return path(P.smooth(points, closed ?? false), rest);
+  return madeBy(path(P.smooth(points, closed ?? false), rest), "curve");
 }
 
 /** A rectangle centered on the origin (move it with `at`). */
@@ -87,15 +87,23 @@ export function rect(
   opts: Opts & { radius?: number } = {},
 ): PathElement {
   const { radius, ...rest } = opts;
-  return path(
-    P.rect(-width / 2, -height / 2, width, height, radius ?? 0),
-    rest,
+  return madeBy(
+    path(P.rect(-width / 2, -height / 2, width, height, radius ?? 0), rest),
+    "rect",
   );
 }
 
 /** A circle centered on the origin (move it with `at`). */
 export function circle(r: number, opts: Opts = {}): PathElement {
-  return path(P.circle(0, 0, r), opts);
+  return madeBy(path(P.circle(0, 0, r), opts), "circle");
+}
+
+/**
+ * An ellipse centered on the origin, `rx` across and `ry` up (move it
+ * with `at`, tilt it with `rotate`).
+ */
+export function ellipse(rx: number, ry: number, opts: Opts = {}): PathElement {
+  return madeBy(path(P.ellipse(0, 0, rx, ry), opts), "ellipse");
 }
 
 /** An arc of radius `r` from angle `a0` to `a1`, in degrees. */
@@ -105,7 +113,10 @@ export function arc(
   a1: number,
   opts: Opts = {},
 ): PathElement {
-  return path(P.arc(0, 0, r, (a0 * Math.PI) / 180, (a1 * Math.PI) / 180), opts);
+  return madeBy(
+    path(P.arc(0, 0, r, (a0 * Math.PI) / 180, (a1 * Math.PI) / 180), opts),
+    "arc",
+  );
 }
 
 /**
@@ -125,7 +136,7 @@ export function arrow(
   const length = Math.hypot(dx, dy);
   const children: Element[] = [];
   if (length < 1e-9) {
-    return { kind: "group", ...style, children };
+    return madeBy({ kind: "group", ...style, children }, "arrow");
   }
   const k = bend ?? 0;
   const mid: Vec = [
@@ -157,7 +168,7 @@ export function arrow(
   if (double === true) {
     children.push(arrowHead("tail", tail, [-startDir[0], -startDir[1]], size));
   }
-  return { kind: "group", ...style, children };
+  return madeBy({ kind: "group", ...style, children }, "arrow");
 }
 
 function arrowHead(key: string, tip: Vec, dir: Vec, size: number): PathElement {
@@ -193,20 +204,20 @@ export function text(
   value: string | number,
   opts: Omit<TextElement, "kind" | "text"> = {},
 ): TextElement {
-  return { kind: "text", text: String(value), ...opts };
+  return madeBy({ kind: "text", text: String(value), ...opts }, "text");
 }
 
 export function math(
   tex: string,
   opts: Omit<MathElement, "kind" | "tex"> = {},
 ): MathElement {
-  return { kind: "math", tex, ...opts };
+  return madeBy({ kind: "math", tex, ...opts }, "math");
 }
 
 /**
  * Groups elements under shared paint and placement. `clip` shows only
  * what of the children lies inside a box `[x0, y0, x1, y1]`, a polygon's
- * points or a closed shape (rect, circle, blob), in the group's own
+ * points or a closed shape (rect, circle, ellipse, blob), in the group's own
  * coordinates.
  */
 export function group(
@@ -216,11 +227,14 @@ export function group(
   if (Array.isArray(opts)) {
     return { kind: "group", children: elementsOf(opts as readonly Rendered[]) };
   }
-  return {
-    kind: "group",
-    ...(opts as Opts & { clip?: ClipShape }),
-    children: elementsOf(children ?? []),
-  };
+  return madeBy(
+    {
+      kind: "group",
+      ...(opts as Opts & { clip?: ClipShape }),
+      children: elementsOf(children ?? []),
+    },
+    "group",
+  );
 }
 
 export function use(
@@ -228,7 +242,7 @@ export function use(
   props: Readonly<Record<string, unknown>> = {},
   placement: Placement & { opacity?: number } = {},
 ): UseElement {
-  return { kind: "use", component, props, ...placement };
+  return madeBy({ kind: "use", component, props, ...placement }, "use");
 }
 
 // ----- Helpers --------------------------------------------------------------
@@ -498,7 +512,7 @@ const LineC = component({
     from: vecSchema,
     to: vecSchema,
     color: colorSchema.optional(),
-    width: z.number().positive().default(0.04),
+    width: z.number().nonnegative().default(0.04),
     dash: z.array(z.number().positive()).optional(),
   }),
   render: (p) =>
@@ -539,6 +553,41 @@ function trimEnds(from: Vec, to: Vec, bend: number, gap: number): [Vec, Vec] {
   ];
 }
 
+/**
+ * Whether the curve arrow() draws from `from` to `to` with `bend`,
+ * widened by `half` either side, runs into a box. Sampled finely
+ * enough for a label: 48 points along an arrow on one screen.
+ */
+function crossesQuadratic(
+  from: Vec,
+  to: Vec,
+  bend: number,
+  half: number,
+  box: Extent,
+): boolean {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const control: Vec = [
+    (from[0] + to[0]) / 2 - 2 * dy * bend,
+    (from[1] + to[1]) / 2 + 2 * dx * bend,
+  ];
+  for (let i = 0; i <= 48; i++) {
+    const t = i / 48;
+    const u = 1 - t;
+    const x = u * u * from[0] + 2 * u * t * control[0] + t * t * to[0];
+    const y = u * u * from[1] + 2 * u * t * control[1] + t * t * to[1];
+    if (
+      x + half > box.x0 &&
+      x - half < box.x1 &&
+      y + half > box.y0 &&
+      y - half < box.y1
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 const ArrowC = component({
   describe:
     'An arrow between two points, optionally labeled. It stops gap short of each point, so an arrow from one box\'s edge to another\'s never touches their borders (gap: 0 to touch). bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc. The label sits outside the bend unless labelSide says "left" or "right" of travel.',
@@ -546,7 +595,7 @@ const ArrowC = component({
     from: vecSchema,
     to: vecSchema,
     color: colorSchema.optional(),
-    width: z.number().positive().default(0.045),
+    width: z.number().nonnegative().default(0.045),
     bend: z.number().default(0),
     gap: z.number().nonnegative().default(0.1),
     double: z.boolean().default(false),
@@ -556,16 +605,20 @@ const ArrowC = component({
     /** Which side of travel the label sits on; auto is the outside of the bend. */
     labelSide: z.enum(["auto", "left", "right"]).default("auto"),
   }),
-  render: (p) => {
+  render: (p, ctx) => {
     const [from, to] = trimEnds(p.from, p.to, p.bend, p.gap);
-    const a = arrow(from, to, {
-      key: "arrow",
-      width: p.width,
-      bend: p.bend,
-      double: p.double,
-      ...(p.color === undefined ? {} : { color: p.color }),
-      ...(p.dash === undefined ? {} : { dash: p.dash }),
-    });
+    // Width 0 hides the arrow, its filled heads with its line.
+    const a =
+      p.width > 0
+        ? arrow(from, to, {
+            key: "arrow",
+            width: p.width,
+            bend: p.bend,
+            double: p.double,
+            ...(p.color === undefined ? {} : { color: p.color }),
+            ...(p.dash === undefined ? {} : { dash: p.dash }),
+          })
+        : null;
     if (p.label === undefined) {
       return a;
     }
@@ -582,22 +635,49 @@ const ArrowC = component({
           : p.bend < 0
             ? -1
             : 1;
-    const away = p.labelSize * 0.85;
+    const label = (at: Vec) =>
+      text(p.label!, {
+        key: "label",
+        size: p.labelSize,
+        at,
+        align: "center",
+        valign: "middle",
+        ...(p.color === undefined ? {} : { color: p.color }),
+      });
+    // Far enough out that the label's box clears the shaft: how far the
+    // box reaches toward the shaft depends on which way the arrow runs,
+    // half the label's height beside a level arrow but half its width
+    // beside an upright one, which a fixed step put across the shaft.
+    const box = ctx.measure(label([0, 0]));
+    const reach =
+      Math.abs(left[0]) * ((box.x1 - box.x0) / 2) +
+      Math.abs(left[1]) * ((box.y1 - box.y0) / 2);
+    const away = Math.max(
+      p.labelSize * 0.85,
+      reach + p.width / 2 + p.labelSize * 0.15,
+    );
     const mid: Vec = [
       (p.from[0] + p.to[0]) / 2 - dy * p.bend + left[0] * side * away,
       (p.from[1] + p.to[1]) / 2 + dx * p.bend + left[1] * side * away,
     ];
-    return [
-      a,
-      text(p.label, {
-        key: "label",
-        size: p.labelSize,
-        at: mid,
-        align: "center",
-        valign: "middle",
-        ...(p.color === undefined ? {} : { color: p.color }),
-      }),
-    ];
+    // Beside the middle is clear of it, but a deep bend can bring the
+    // ends of the curve round into a label on its inside.
+    const placed = {
+      x0: box.x0 + mid[0],
+      y0: box.y0 + mid[1],
+      x1: box.x1 + mid[0],
+      y1: box.y1 + mid[1],
+    };
+    if (
+      p.width > 0 &&
+      crossesQuadratic(from, to, p.bend, p.width / 2, placed)
+    ) {
+      ctx.warn(
+        `its label "${p.label}" lies across its own shaft, which bends round into it; ${p.labelSide === "auto" ? "" : 'let labelSide be "auto", which puts the label outside the bend, or '}bend it less or shorten the label`,
+        "label",
+      );
+    }
+    return [a, label(mid)];
   },
   anchors: (p) => ({ from: p.from, to: p.to }),
 });
@@ -658,6 +738,9 @@ const boxProps = z.object({
 /** A caption's size, as a fraction of its label's. */
 const CAPTION = 0.72;
 
+/** The pad above and below a label with a caption, as a fraction of pad. */
+const STACKED_PAD = 0.6;
+
 /**
  * The least room a line of a Box's text keeps from each side before it
  * wraps. Text that fits on one line keeps it even where it reaches into
@@ -702,7 +785,14 @@ function boxLayout(
   const cb = captionLine?.box ?? null;
   const lh = lb === null ? 0 : boxHeight(lb);
   const ch = cb === null ? 0 : boxHeight(cb);
-  const gap = lb !== null && cb !== null ? p.size * 0.3 : 0;
+  // Each line's box already holds room for ascenders and descenders,
+  // so two stacked lines need only a hair between them, and less pad
+  // above and below than one line alone: a captioned box sized as a
+  // label's plus a caption's with a label's full pad stood half again
+  // as tall as its neighbors, when a unit held it.
+  const stacked = lb !== null && cb !== null;
+  const gap = stacked ? p.size * 0.1 : 0;
+  const padY = stacked ? p.pad * STACKED_PAD : p.pad;
   const texts: TextElement[] = [];
   // Alone, the label sits on the middle, as it always has.
   if (label !== null) {
@@ -721,7 +811,7 @@ function boxLayout(
           cb === null ? 0 : boxWidth(cb),
         ) +
         2 * p.pad);
-  const h = p.height ?? (none ? 1 : lh + gap + ch + 2 * p.pad);
+  const h = p.height ?? (none ? 1 : lh + gap + ch + 2 * padY);
   return { w, h, texts };
 }
 
@@ -753,7 +843,7 @@ const Shape = component({
     closed: z.boolean().default(false),
     color: colorSchema.optional(),
     fill: colorSchema.optional(),
-    width: z.number().positive().default(0.04),
+    width: z.number().nonnegative().default(0.04),
     dash: z.array(z.number().positive()).optional(),
   }),
   render: (p) => {
@@ -790,7 +880,7 @@ const plotLine = z.object({
   /** Draws the whole line through both points, across the plot. */
   extend: z.boolean().default(false),
   color: colorSchema.default("yellow"),
-  width: z.number().positive().default(0.035),
+  width: z.number().nonnegative().default(0.035),
   dash: z.array(z.number().positive()).optional(),
 });
 
@@ -873,6 +963,7 @@ const Plot = component({
             }),
           ];
     });
+    struckNumbers(a.el, lines, p.lines, ctx);
     // A point outside the ranges is left out, as a line is clipped: drawn
     // far off the axes, it would also stretch the plot's layout box and
     // pull the axes off where they were placed.
@@ -945,6 +1036,60 @@ const Plot = component({
     return out;
   },
 });
+
+/**
+ * Warns where one of a Plot's own lines runs through one of its tick
+ * numbers, as a dashed line at x = 0.5 strikes through the "0.5" under
+ * the axis it rises from. The lint between nodes cannot see it, since
+ * both are one node's drawing, and a component may mean its own lines
+ * to cross its own text; a Plot never does.
+ */
+function struckNumbers(
+  axesEl: GroupElement,
+  drawn: readonly PathElement[],
+  given: readonly { from: readonly number[]; to: readonly number[] }[],
+  ctx: RenderContext,
+): void {
+  const ticks = axesEl.children.find(
+    (c): c is GroupElement => c.kind === "group" && c.key === "ticks",
+  );
+  const numbers = (ticks?.children ?? []).filter(
+    (c): c is TextElement => c.kind === "text",
+  );
+  if (numbers.length === 0) {
+    return;
+  }
+  // Grazing a number's box is not striking it.
+  const boxes = numbers.map((n) => ({
+    text: n.text,
+    box: grow(ctx.measure(n), -0.03),
+  }));
+  for (const el of drawn) {
+    const d = el.d;
+    if (typeof d === "string") {
+      continue;
+    }
+    const pts = samplePath(d);
+    const half = (el.width ?? 0.035) / 2;
+    const hit = boxes.find(({ box }) =>
+      pts.some(
+        ([x, y]) =>
+          x + half > box.x0 &&
+          x - half < box.x1 &&
+          y + half > box.y0 &&
+          y - half < box.y1,
+      ),
+    );
+    if (hit !== undefined) {
+      const i = Number(String(el.key).slice("line".length));
+      const l = given[i];
+      ctx.warn(
+        `lines[${i}]${l === undefined ? "" : ` from [${l.from.join(", ")}] to [${l.to.join(", ")}]`} runs through the tick number "${hit.text}"; end the line at the axis, or step the ticks so no number sits under it`,
+        "lines",
+      );
+    }
+  }
+}
 
 const CURVE_LABEL_SIZE = 0.3;
 /** How far a curve's label stands off the curve's end. */
@@ -1223,6 +1368,43 @@ const Slider = component({
     const t = Math.min(1, Math.max(0, (v - min) / (max - min)));
     const x = t * p.width;
     const above = SLIDER_THUMB + 0.1;
+    // The label keeps clear of the value, whatever value it shows: it
+    // gets the width the widest value leaves, and past that is cut
+    // with an ellipsis, as the box is fixed and must not grow.
+    const label = p.label ?? def.label ?? p.param;
+    const labelText = (s: string) =>
+      text(s, {
+        key: "label",
+        size: CONTROL_TEXT,
+        color: "gray-light",
+        at: [0, above],
+        align: "left",
+        valign: "bottom",
+      });
+    const widthOf = (s: string) => {
+      const b = ctx.measure(text(s, { size: CONTROL_TEXT }));
+      return b.x1 - b.x0;
+    };
+    const room =
+      p.width -
+      Math.max(...[min, max, v].map((n) => widthOf(formatStep(n, step)))) -
+      CONTROL_TEXT * 0.8;
+    let shown = label;
+    if (widthOf(label) > room) {
+      const chars = Array.from(label);
+      let n = chars.length - 1;
+      while (
+        n > 0 &&
+        widthOf(`${chars.slice(0, n).join("").trimEnd()}…`) > room
+      ) {
+        n--;
+      }
+      shown = n > 0 ? `${chars.slice(0, n).join("").trimEnd()}…` : "";
+      ctx.warn(
+        `its label "${label}" is too long to sit beside the value, so it is cut to "${shown}"; widen the slider ("width": ${Math.ceil((p.width + widthOf(label) - room) * 10) / 10}) or shorten the label`,
+        "label",
+      );
+    }
     return [
       line([0, 0], [p.width, 0], {
         key: "track",
@@ -1242,14 +1424,7 @@ const Slider = component({
         fill: "ink",
         stroke: null,
       }),
-      text(p.label ?? def.label ?? p.param, {
-        key: "label",
-        size: CONTROL_TEXT,
-        color: "gray-light",
-        at: [0, above],
-        align: "left",
-        valign: "bottom",
-      }),
+      shown === "" ? null : labelText(shown),
       text(formatStep(v, step), {
         key: "value",
         size: CONTROL_TEXT,
@@ -1477,7 +1652,7 @@ const Connector = component({
     from: z.string(),
     to: z.string(),
     color: colorSchema.optional(),
-    width: z.number().positive().default(0.045),
+    width: z.number().nonnegative().default(0.045),
     route: z
       .enum(["auto", "straight", "elbow", "above", "below", "left", "right"])
       .default("auto"),
@@ -1532,16 +1707,20 @@ const Connector = component({
         arrowHead("tail", route[0]!, [-startDir[0], -startDir[1]], size),
       );
     }
-    const out: Rendered[] = [
-      {
-        kind: "group",
-        key: "arrow",
-        width: p.width,
-        ...(p.color === undefined ? {} : { color: p.color }),
-        ...(p.dash === undefined ? {} : { dash: p.dash }),
-        children,
-      },
-    ];
+    // Width 0 hides the arrow, its filled heads with its line.
+    const out: Rendered[] =
+      p.width > 0
+        ? [
+            {
+              kind: "group",
+              key: "arrow",
+              width: p.width,
+              ...(p.color === undefined ? {} : { color: p.color }),
+              ...(p.dash === undefined ? {} : { dash: p.dash }),
+              children,
+            },
+          ]
+        : [];
     if (p.label !== undefined) {
       const [m, horizontal] = routeMiddle(route);
       // A route around a side carries its label on the outside of its
@@ -1908,6 +2087,7 @@ export const VIZMODE_MODULE = Object.freeze({
   curve,
   rect,
   circle,
+  ellipse,
   arc,
   arrow,
   text,

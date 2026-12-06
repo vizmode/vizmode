@@ -19,7 +19,8 @@ import type {
   Rendered,
   Style,
 } from "./element.ts";
-import { elementsOf } from "./element.ts";
+import { ARGUMENT_KEYS, ELEMENT_KEYS, elementsOf, makerOf } from "./element.ts";
+import { suggest } from "./suggest.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import {
   EMPTY_BOX,
@@ -179,6 +180,11 @@ export function flatten(
     inherited: Inherited,
     depth: number,
   ): void => {
+    if (env.warn !== undefined) {
+      for (const message of unknownOptions(el)) {
+        env.warn(message);
+      }
+    }
     const m = multiply(parent, placement(el));
     if (el.kind === "use") {
       if (depth >= MAX_DEPTH) {
@@ -226,10 +232,23 @@ export function flatten(
         }
         const current = style.color ?? INK;
         const fill = style.fill === "current" ? current : (style.fill ?? null);
+        // A stroke of no width draws nothing, so a param can hide a line
+        // by its width. With no fill either, there is no mark to draw or
+        // to lint; its geometry still holds its place in the layout, so
+        // hiding a line moves nothing around it.
         const stroke =
-          style.stroke === undefined || style.stroke === "current"
-            ? current
-            : style.stroke;
+          style.width <= 0
+            ? null
+            : style.stroke === undefined || style.stroke === "current"
+              ? current
+              : style.stroke;
+        if (style.width <= 0 && fill === null) {
+          box = union(
+            box,
+            clippedBox(transformBox(m, pathBounds(path)), style.clip),
+          );
+          return;
+        }
         out.marks.push({
           key: keyPath,
           node,
@@ -255,6 +274,18 @@ export function flatten(
       case "text":
       case "math": {
         const shaped = shape(el, env.shaper);
+        if (shaped.missing !== undefined && el.kind === "text") {
+          const chars = shaped.missing
+            .map(
+              (c) =>
+                `"${c}" (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})`,
+            )
+            .join(", ");
+          const text = String(el.text);
+          env.warn?.(
+            `text "${text.length > 40 ? `${text.slice(0, 39)}…` : text}" has ${shaped.missing.length === 1 ? "a character" : "characters"} no bundled font draws, ${chars}, so ${shaped.missing.length === 1 ? "it is" : "they are"} left out; write ${shaped.missing.length === 1 ? "it" : "them"} another way, or as TeX in a Math node`,
+          );
+        }
         const offset = alignOffset(
           shaped.box,
           el.align ?? "left",
@@ -307,6 +338,57 @@ export function flatten(
   };
   walkList(elementsOf(rendered), node, IDENTITY, ROOT_STYLE, 0);
   return { ...out, box };
+}
+
+/**
+ * Options of each constructor that it uses up rather than passing on
+ * to the element it makes, so they are never on the element itself.
+ */
+const MAKER_OPTIONS: Readonly<Record<string, readonly string[]>> = {
+  rect: ["radius"],
+  curve: ["closed"],
+  arrow: ["head", "bend", "double"],
+  blob: ["seed", "wobble", "points"],
+};
+
+/**
+ * What an element was given that nothing reads: `polygon(points,
+ * {smooth: true})` draws a polygon, and without a word the author
+ * believes it smooth. Each message names the constructor, the option,
+ * and the option or constructor probably meant.
+ */
+function unknownOptions(el: Element): string[] {
+  const known = ELEMENT_KEYS[el.kind] as readonly string[] | undefined;
+  if (known === undefined) {
+    return [];
+  }
+  const maker = makerOf(el);
+  const unknown = Object.keys(el).filter(
+    (k) =>
+      !known.includes(k) &&
+      (el as unknown as Record<string, unknown>)[k] !== undefined,
+  );
+  if (unknown.length === 0) {
+    return [];
+  }
+  const name = maker === undefined ? `a ${el.kind} element` : `${maker}()`;
+  const options = [
+    ...known.filter((k) => !ARGUMENT_KEYS.has(k)),
+    ...(maker === undefined ? [] : (MAKER_OPTIONS[maker] ?? [])),
+  ];
+  return unknown.map((key) => {
+    const near = suggest(key, options);
+    const elsewhere = Object.entries(MAKER_OPTIONS)
+      .filter(([m, opts]) => m !== maker && opts.includes(key))
+      .map(([m]) => `${m}()`);
+    const instead =
+      key === "smooth" && el.kind === "path"
+        ? `; for a smooth line through points, use curve(points)${maker === "polygon" ? ", with {closed: true} for an outline" : ""}`
+        : near === "" && elsewhere.length > 0
+          ? `; ${elsewhere.join(" and ")} take${elsewhere.length === 1 ? "s" : ""} "${key}"`
+          : "";
+    return `${name} has no option "${key}"${near}, so it is ignored${instead}; its options are ${options.join(", ")}`;
+  });
 }
 
 /** The layout box an element tree would occupy, for `ctx.measure`. */
@@ -429,7 +511,7 @@ function inherit(parent: Inherited, s: Style): Inherited {
 function clipPath(shape: ClipShape, where: string): Path {
   const fail = (why: string): never => {
     throw new RenderError(
-      `group "${where}": clip ${why}; give [x0, y0, x1, y1], a polygon's points, or a closed shape such as rect(w, h), circle(r) or blob(rx, ry)`,
+      `group "${where}": clip ${why}; give [x0, y0, x1, y1], a polygon's points, or a closed shape such as rect(w, h), circle(r), ellipse(rx, ry) or blob(rx, ry)`,
     );
   };
   let path: Path;

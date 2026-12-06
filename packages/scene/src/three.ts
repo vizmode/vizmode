@@ -356,7 +356,7 @@ const surfaceProps = z.object({
   z: range.optional(),
   colormap: colormapSchema.default("height"),
   color: z.string().default("blue"),
-  width: z.number().positive().default(0.022),
+  width: z.number().nonnegative().default(0.022),
   ...view,
 });
 
@@ -647,7 +647,7 @@ const axesProps = z.object({
     .tuple([z.string(), z.string(), z.string()])
     .default(["red", "green", "blue"]),
   negative: z.boolean().default(false),
-  width: z.number().positive().default(0.035),
+  width: z.number().nonnegative().default(0.035),
   labelSize: z.number().positive().default(0.34),
   ...view,
 });

@@ -94,7 +94,9 @@ export interface Size {
 
 /**
  * What a layout made of its nodes: its own size, each node's center
- * from its own center, and, as given to it, each node's size.
+ * from its own center, and, as given to it, each node's size. While
+ * the layout reflows, the size and centers are where things are along
+ * the way, not where they will end.
  */
 export interface Arrangement {
   readonly width: number;

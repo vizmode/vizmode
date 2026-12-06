@@ -103,6 +103,8 @@ export function solveLayout(
   for (const item of items) {
     const v = vars.get(item.id)!;
     const fixedAxes = { x: false, y: false, s: false };
+    // Whether a "beside" fixed an axis, which the refusal explains.
+    let besideFixed = false;
     const all = item.places.map((place): [Place, Equation[] | string] => {
       try {
         const problem = malformed(place);
@@ -144,10 +146,14 @@ export function solveLayout(
       );
       if (equations.some((e) => fixedAxes[e.axis])) {
         const axes = [...new Set(equations.map((e) => e.axis))].join(" and ");
+        const beside =
+          besideFixed || "beside" in place
+            ? `. "beside" fixes both axes, the one across its side by its own "align" ("start", "center" or "end" of the node it is beside); to line the node up with another node, place it by "align" on each axis instead`
+            : "";
         issues.push({
           severity: "error",
           node: item.id,
-          message: `place ${JSON.stringify(place)} fixes ${axes === "s" ? "the scale" : axes}, which an earlier relation already fixes; give each axis one relation`,
+          message: `place ${JSON.stringify(place)} fixes ${axes === "s" ? "the scale" : axes}, which an earlier relation already fixes; give each axis one relation${beside}`,
         });
         continue;
       }
@@ -166,6 +172,7 @@ export function solveLayout(
         for (const e of equations) {
           fixedAxes[e.axis] = true;
         }
+        besideFixed ||= "beside" in place;
       } catch {
         for (const c of added) {
           solver.removeConstraint(c);

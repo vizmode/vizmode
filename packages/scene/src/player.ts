@@ -63,6 +63,7 @@ import type { Shaper } from "./shape.ts";
 import {
   MorphCache,
   carryHeads,
+  carryLabels,
   ease,
   enterMark,
   exitMark,
@@ -231,6 +232,8 @@ export class Player {
    * The picture at time `t` into chapter `index`. `holds` tells how long
    * a viewer held earlier chapters at their ends, which their clocks
    * counted, so that a clock carries on from what was last shown.
+   * `readings` set clocks to readings of their own, for a still or a
+   * film that asks how things stand at one; nothing a viewer does can.
    */
   frame(
     index: number,
@@ -238,15 +241,16 @@ export class Player {
     mode: PlayMode,
     params?: Readonly<Record<string, number | boolean>>,
     holds: Holds = NO_HOLDS,
+    readings?: Readonly<Record<string, number>>,
   ): PlayFrame {
     let local = t;
     if (mode === "sequence" && this.opens(index)) {
       if (t < SCENE_TRANSITION) {
-        return this.#cut(index, t / SCENE_TRANSITION, params, holds);
+        return this.#cut(index, t / SCENE_TRANSITION, params, holds, readings);
       }
       local = t - SCENE_TRANSITION;
     }
-    return this.#within(index, local, params, holds);
+    return this.#within(index, local, params, holds, readings);
   }
 
   /**
@@ -321,6 +325,7 @@ export class Player {
     t: number,
     overrides: Readonly<Record<string, number | boolean>> | undefined,
     holds: Holds,
+    readings?: Readonly<Record<string, number>>,
   ): PlayFrame {
     const c = this.#chapters[index]!;
     const script = c.folded.script;
@@ -356,8 +361,13 @@ export class Player {
         live.push({ s, p, of: itemProgress(s, t, p) });
       }
     }
-    // A clock comes last: nothing the user does can set one.
-    const params = { ...overrides, ...this.clocks(index, t, holds) };
+    // Nothing the user does sets a clock, so a clock reads as its time,
+    // unless a still or a film asks for a reading of its own.
+    const params = {
+      ...overrides,
+      ...this.clocks(index, t, holds),
+      ...readings,
+    };
     const doneFrame = evaluateScene(done, c.chapter.library, this.#shaper, {
       params,
       lint: false,
@@ -505,7 +515,7 @@ export class Player {
             leaving.push(e);
           }
         });
-        marks.push(...carryHeads(leaving, ms));
+        marks.push(...carryLabels(carryHeads(leaving, ms), ms));
       }
     }
     for (const [id, ms] of targetMarks) {
@@ -520,7 +530,7 @@ export class Player {
             arriving.push(e);
           }
         });
-        marks.push(...carryHeads(arriving, ms));
+        marks.push(...carryLabels(carryHeads(arriving, ms), ms));
       } else if (morphing.has(id)) {
         // A node that both changes shape and travels morphs where it is
         // along the way, not from where it started.
@@ -593,9 +603,10 @@ export class Player {
     u: number,
     params: Readonly<Record<string, number | boolean>> | undefined,
     holds: Holds,
+    readings: Readonly<Record<string, number>> | undefined,
   ): PlayFrame {
     const prev = this.end(index - 1, params, holds);
-    const next = this.#within(index, 0, params, holds);
+    const next = this.#within(index, 0, params, holds, readings);
     const kind =
       this.#chapters[index]!.chapter.beat.scene?.transition ?? "fade";
     const p = ease("smooth", u);

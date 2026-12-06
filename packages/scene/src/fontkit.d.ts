@@ -41,6 +41,7 @@ declare module "fontkit" {
     readonly lineGap: number;
     readonly capHeight: number;
     readonly xHeight: number;
+    hasGlyphForCodePoint(codePoint: number): boolean;
     layout(
       text: string,
       features?: readonly string[] | Record<string, boolean>,

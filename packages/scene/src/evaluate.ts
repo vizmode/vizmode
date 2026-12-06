@@ -67,6 +67,7 @@ import {
   describeNames,
   elementMarks,
   elementNames,
+  groundOf,
   marksBox,
   marksWithin,
   nodeNamesIn,
@@ -81,6 +82,9 @@ import {
 } from "./scene.ts";
 import type { Shaper } from "./shape.ts";
 import { PendingError } from "./shape.ts";
+import { suggest } from "./suggest.ts";
+
+export { suggest };
 
 export interface EvaluateOptions {
   /** Param values that override the scene's, such as a dragged slider. */
@@ -802,12 +806,26 @@ function evaluatePass(
           move?.size === undefined
             ? result.height
             : lerp(move.size.height, result.height, move.t);
+        // Its items are on their way between where they were and where
+        // it puts them, so a layout that draws between its items, as a
+        // Cycle draws arrows round its ring, is told where they are now.
+        const centers = result.centers.map((c, k): Vec => {
+          const item = options.move?.get(members[k]!);
+          if (move === undefined || item === undefined) {
+            return c;
+          }
+          const was: Vec = [
+            (item.from[0] - move.from[0]) / move.scale,
+            (item.from[1] - move.from[1]) / move.scale,
+          ];
+          return [lerp(was[0], c[0], item.t), lerp(was[1], c[1], item.t)];
+        });
         draw(
           lid,
           d,
           {
             ...ctx,
-            arrangement: { width, height, centers: result.centers, sizes },
+            arrangement: { width, height, centers, sizes },
           },
           { x0: -width / 2, y0: -height / 2, x1: width / 2, y1: height / 2 },
         );
@@ -1137,7 +1155,8 @@ function unresolved(
 /**
  * The marks a focus on parts of a node keeps lit: each part's keyed
  * element, or for a declared part such as a line of code, the marks
- * drawn inside its box. A name that is neither is an error, since a
+ * drawn inside its box, and for a part that is a hole, the shape it is
+ * cut from (see groundOf). A name that is neither is an error, since a
  * focus that silently dims a whole node reads as a broken scene.
  */
 function focusLit(
@@ -1157,7 +1176,7 @@ function focusLit(
       issues.push({ severity: "error", message: `focus: ${found}` });
       continue;
     }
-    for (const m of found) {
+    for (const m of [...found, ...groundOf(found, marks)]) {
       lit.add(m);
     }
   }
@@ -1691,47 +1710,4 @@ function exprMessage(src: string, err: unknown): string {
       ? ` at column ${err.column}`
       : "";
   return `expression "${src}"${col}: ${messageOf(err)}`;
-}
-
-/** ` (did you mean "x"?)` when a near match exists. */
-export function suggest(name: string, candidates: readonly string[]): string {
-  let best: string | undefined;
-  let bestDistance = Infinity;
-  for (const c of candidates) {
-    const d = editDistance(name.toLowerCase(), c.toLowerCase());
-    if (d < bestDistance) {
-      bestDistance = d;
-      best = c;
-    }
-  }
-  // Short names are all a letter or two apart, so suggest only a case slip.
-  const allowed =
-    name.length < 3 ? 0 : Math.max(1, Math.floor(name.length / 3));
-  return best !== undefined && bestDistance <= allowed
-    ? ` (did you mean "${best}"?)`
-    : "";
-}
-
-/** Edit distance counting a swap of two neighbors as one edit, as typos go. */
-function editDistance(a: string, b: string): number {
-  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) =>
-    Array.from({ length: b.length + 1 }, (_, j) =>
-      i === 0 ? j : j === 0 ? i : 0,
-    ),
-  );
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let v = Math.min(
-        d[i - 1]![j]! + 1,
-        d[i]![j - 1]! + 1,
-        d[i - 1]![j - 1]! + cost,
-      );
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        v = Math.min(v, d[i - 2]![j - 2]! + 1);
-      }
-      d[i]![j] = v;
-    }
-  }
-  return d[a.length]![b.length]!;
 }

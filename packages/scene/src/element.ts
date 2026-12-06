@@ -92,7 +92,7 @@ export interface MathElement extends Style, Placement {
 /**
  * What a group may clip its children to, in the group's coordinates:
  * a box `[x0, y0, x1, y1]`, a polygon's points, or a closed outline, as
- * a path element (rect, circle, blob, polygon; its own `at`, `rotate`
+ * a path element (rect, circle, ellipse, blob, polygon; its own `at`, `rotate`
  * and `scale` apply), cubic subpaths or SVG path data.
  */
 export type ClipShape =
@@ -125,6 +125,78 @@ export type Element =
 
 /** What `render` may return: one element, a list, or nothing. */
 export type Rendered = Element | null | undefined | false | readonly Rendered[];
+
+/** The keys each kind of element has, its paint and placement included. */
+const STYLE_KEYS = [
+  "color",
+  "fill",
+  "stroke",
+  "width",
+  "dash",
+  "opacity",
+  "cap",
+  "join",
+];
+const PLACEMENT_KEYS = ["key", "at", "rotate", "scale", "depth"];
+export const ELEMENT_KEYS: Readonly<
+  Record<Element["kind"], readonly string[]>
+> = {
+  path: ["kind", "d", ...STYLE_KEYS, ...PLACEMENT_KEYS],
+  text: [
+    "kind",
+    "text",
+    "size",
+    "font",
+    "weight",
+    "italic",
+    "align",
+    "valign",
+    "maxWidth",
+    "leading",
+    ...STYLE_KEYS,
+    ...PLACEMENT_KEYS,
+  ],
+  math: [
+    "kind",
+    "tex",
+    "size",
+    "align",
+    "valign",
+    "display",
+    "colors",
+    ...STYLE_KEYS,
+    ...PLACEMENT_KEYS,
+  ],
+  group: ["kind", "children", "clip", ...STYLE_KEYS, ...PLACEMENT_KEYS],
+  use: ["kind", "component", "props", "opacity", ...PLACEMENT_KEYS],
+};
+
+/** The keys an element's constructor takes as arguments, not options. */
+export const ARGUMENT_KEYS: ReadonlySet<string> = new Set([
+  "kind",
+  "d",
+  "text",
+  "tex",
+  "children",
+  "component",
+  "props",
+]);
+
+/**
+ * Which constructor made an element, such as "polygon", so a message
+ * about it can use the name the author wrote. Kept off the element
+ * itself, which stays plain data.
+ */
+const makers = new WeakMap<object, string>();
+
+export function madeBy<T extends Element>(el: T, maker: string): T {
+  makers.set(el, maker);
+  return el;
+}
+
+export function makerOf(el: Element): string | undefined {
+  return makers.get(el);
+}
 
 /** Flattens a rendered value into elements, dropping empties. */
 export function elementsOf(r: Rendered): Element[] {

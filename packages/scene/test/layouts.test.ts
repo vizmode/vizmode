@@ -5,10 +5,10 @@ import type { Beat, Step } from "../src/beat.ts";
 import { foldBeat } from "../src/beat.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
-import { transformBox } from "../src/geometry.ts";
+import { apply, transformBox } from "../src/geometry.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
-import { pathBounds } from "../src/path.ts";
+import { pathBounds, pointAt } from "../src/path.ts";
 import { Player } from "../src/player.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
 import { EMPTY_SCENE } from "../src/scene.ts";
@@ -499,6 +499,60 @@ void suite("moving nodes", () => {
       },
     },
   ];
+
+  void test("a Cycle's arrows follow its ring as it widens to more items", () => {
+    const five = ["a", "b", "c", "d", "e"];
+    const p = play(
+      [
+        { say: "Two more join, and the ring widens to hold five." },
+        { set: "loop", props: { items: five }, at: "join", over: "widens" },
+      ],
+      [
+        ...five.map((id): Step => ({
+          add: box(id, 1.4, 0.6),
+        })),
+        {
+          add: {
+            id: "loop",
+            use: "Cycle",
+            props: { items: ["a", "b", "c"] },
+            place: { at: "center" },
+          },
+        },
+      ],
+    );
+    const change = p.schedule(1).changes.at(-1)!;
+    const at = (share: number) =>
+      p.frame(1, change.start + (change.end - change.start) * share, "alone");
+    // How far the items are from their ring's center, the mean of
+    // where they are, on average, and how far a to b's arrow is.
+    const radii = (f: Frame) => {
+      const cs = five.map((id) => center(boxOf(f, id)));
+      const c: Vec = [
+        cs.reduce((s, q) => s + q[0], 0) / cs.length,
+        cs.reduce((s, q) => s + q[1], 0) / cs.length,
+      ];
+      const shaft = f.marks.find((m) => m.key === "loop/arc1/shaft")!;
+      const [x, y] = pointAt(shaft.path, 0.5)!;
+      const q = apply(shaft.matrix, x, y);
+      return {
+        items:
+          cs.reduce((s, q) => s + Math.hypot(q[0] - c[0], q[1] - c[1]), 0) /
+          cs.length,
+        arrow: Math.hypot(q[0] - c[0], q[1] - c[1]),
+      };
+    };
+    const end = radii(at(1));
+    const mid = radii(at(0.5));
+    assert.ok(mid.items < end.items - 0.2, "the ring is still widening");
+    // Mid-way, a to b's arrow lies on the ring the items are on now, not
+    // on the wider one they will end on.
+    assert.ok(
+      Math.abs(mid.arrow - mid.items) < 0.15,
+      `arrow at ${mid.arrow}, items at ${mid.items}`,
+    );
+    near(end.arrow, end.items, 0.05);
+  });
 
   void test("a marker set to a new place hops there by an arc, and rests", () => {
     const p = play(

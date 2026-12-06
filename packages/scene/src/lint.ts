@@ -269,11 +269,9 @@ function lintFraming(
       ["bottom", box.y0 - area.y0],
       ["top", area.y1 - box.y1],
     ];
-    const [edge, gap] = gaps.reduce((a, b) => (b[1] < a[1] ? b : a));
     // Captions cover the bottom of the screen: as much of the scene as
     // CAPTION_ROOM of the full frame, whatever the zoom.
     const captions = CAPTION_ROOM * ((area.y1 - area.y0) / FRAME_HEIGHT);
-    const bottom = box.y0 - area.y0;
     // How far the node must move in to clear an edge: one scale for
     // crowding an edge and crossing it, so the worse of two frames wins.
     const room = (side: string) => (side === "bottom" ? captions : EDGE_ROOM);
@@ -291,24 +289,31 @@ function lintFraming(
       } else {
         warn("outside", Infinity, "is entirely outside the camera's view");
       }
-    } else if (gap < -1e-6) {
-      warn(
-        edge,
-        room(edge) - gap,
-        `extends ${round(-gap)} past the ${edge} edge of the camera's view; move it in or make it smaller`,
-      );
-    } else if (bottom < captions) {
-      warn(
-        "bottom",
-        captions - bottom,
-        `sits ${round(bottom)} from the bottom of the view, where the captions cover it; leave at least ${round(captions)}`,
-      );
-    } else if (gap < EDGE_ROOM) {
-      warn(
-        edge,
-        EDGE_ROOM - gap,
-        `sits ${round(gap)} from the ${edge} edge of the view; leave at least ${EDGE_ROOM}`,
-      );
+      continue;
+    }
+    // Each edge on its own: a node in a corner, past the bottom and the
+    // right, must move both ways, and naming only the worse of the two
+    // sends the author back for the other a check later.
+    for (const [edge, gap] of gaps) {
+      if (gap < -1e-6) {
+        warn(
+          edge,
+          room(edge) - gap,
+          `extends ${round(-gap)} past the ${edge} edge of the camera's view; move it in or make it smaller`,
+        );
+      } else if (edge === "bottom" && gap < captions) {
+        warn(
+          "bottom",
+          captions - gap,
+          `sits ${round(gap)} from the bottom of the view, where the captions cover it; leave at least ${round(captions)}`,
+        );
+      } else if (gap < EDGE_ROOM) {
+        warn(
+          edge,
+          EDGE_ROOM - gap,
+          `sits ${round(gap)} from the ${edge} edge of the view; leave at least ${EDGE_ROOM}`,
+        );
+      }
     }
   }
   if (unseen.length > 0) {
