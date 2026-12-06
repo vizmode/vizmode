@@ -1,5 +1,7 @@
 export * from "./compiler.ts";
 export * from "./feedback.ts";
+export * from "./feedback-store.ts";
+export * from "./feedback-triage.ts";
 export * from "./fonts.ts";
 export * from "./host.ts";
 export * from "./loader.ts";

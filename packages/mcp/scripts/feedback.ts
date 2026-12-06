@@ -1,30 +1,38 @@
 /**
- * Lists the feedback Claude filed with scene_feedback on the hosted
- * service, read only, as `vizmode feedback` lists a local install's:
+ * Triage of the feedback Claude filed with scene_feedback on the hosted
+ * service, with the commands `vizmode feedback` runs on a local
+ * install's (feedback-triage.ts in @vizmode/host-local):
  *
- *     pnpm --filter @vizmode/mcp feedback [--since 7d] [--json]
+ *     pnpm --filter @vizmode/mcp feedback [list] [--new] [--since 7d] [--json]
+ *     pnpm --filter @vizmode/mcp feedback ack <id> --yes
+ *     pnpm --filter @vizmode/mcp feedback clear <id> --issue <url> --yes
+ *     pnpm --filter @vizmode/mcp feedback dispositions [--json]
  *
  * Reports are objects under `feedback/` in production's media bucket
- * (src/feedback/). Wrangler can fetch an R2 object but not list a
- * bucket, so this reads both through Cloudflare's REST API, with the
- * token of the maintainer's wrangler login (`wrangler auth token`), and
- * changes nothing. CLOUDFLARE_ACCOUNT_ID picks the account when the
- * login has more than one.
+ * (src/feedback/), and triage's records objects under
+ * `feedback-triage/`. With R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY,
+ * an R2 token's S3 credentials, and CLOUDFLARE_ACCOUNT_ID, it reads and
+ * writes through R2's S3 API (r2-s3.ts), whose create-only writes keep
+ * two runs from both claiming one report. Without them it only reads,
+ * through Cloudflare's REST API with the token of the maintainer's
+ * wrangler login, since wrangler can fetch an R2 object but not list a
+ * bucket; CLOUDFLARE_ACCOUNT_ID picks the account when the login has
+ * more than one.
  */
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
 import type { FeedbackEntry } from "@vizmode/core";
-import {
-  feedbackFrom,
-  feedbackSince,
-  formatFeedback,
-} from "@vizmode/host-local";
+import type { MarkedState, TriageStore } from "@vizmode/host-local";
+import { runFeedback } from "@vizmode/host-local";
 import * as Feedback from "../src/feedback/feedback.ts";
 import { ENV, readConfig } from "./production.ts";
+import { r2Endpoint, s3Bucket } from "./r2-s3.ts";
 
-/** What the lister needs of a bucket: R2's REST API, or a test's binding. */
+/**
+ * What triage needs of a bucket: R2's S3 API, its REST API (which this
+ * script only reads through), or a test's binding.
+ */
 export interface FeedbackBucket {
   /** One page of the keys under `prefix`, and the cursor to the next. */
   list(
@@ -33,44 +41,72 @@ export interface FeedbackBucket {
   ): Promise<{ keys: string[]; cursor?: string }>;
   /** An object's text, or null when it is gone. */
   get(key: string): Promise<string | null>;
+  /** Writes `text` only if `key` is absent, atomically; false if not. */
+  create?(key: string, text: string): Promise<boolean>;
+  delete?(key: string): Promise<void>;
 }
 
-/** How many reports are fetched at once, well inside the API's limit. */
-const FETCHING = 8;
-
-/**
- * Every report in the bucket filed at or after `since`, oldest first.
- * A key carries its report's time, so reports before `since` are never
- * fetched.
- */
-export async function readFeedback(
+/** Every key under `prefix`, page by page. */
+async function keysUnder(
   bucket: FeedbackBucket,
-  since?: number,
-): Promise<FeedbackEntry[]> {
+  prefix: string,
+): Promise<string[]> {
   const keys: string[] = [];
   let cursor: string | undefined;
   do {
-    const page = await bucket.list(Feedback.PREFIX, cursor);
-    for (const key of page.keys) {
-      const at = Feedback.filedAt(key);
-      if (since === undefined || at === undefined || at >= since) {
-        keys.push(key);
-      }
-    }
+    const page = await bucket.list(prefix, cursor);
+    keys.push(...page.keys);
     cursor = page.cursor;
   } while (cursor !== undefined);
-  const entries: FeedbackEntry[] = [];
-  for (let i = 0; i < keys.length; i += FETCHING) {
-    const texts = await Promise.all(
-      keys.slice(i, i + FETCHING).map((k) => bucket.get(k)),
-    );
-    for (const text of texts) {
-      if (text !== null) {
-        entries.push(JSON.parse(text) as FeedbackEntry);
-      }
+  return keys;
+}
+
+/**
+ * The bucket as triage's store: each report one object, each record
+ * another (src/feedback/feedback.ts has the keys). `readOnly` says why
+ * a bucket that cannot write does not.
+ */
+export function bucketStore(
+  bucket: FeedbackBucket,
+  where: string,
+  readOnly?: string,
+): TriageStore {
+  const json = async (key: string): Promise<unknown> => {
+    const text = await bucket.get(key);
+    return text === null ? null : (JSON.parse(text) as unknown);
+  };
+  const writer = <K extends "create" | "delete">(
+    name: K,
+  ): NonNullable<FeedbackBucket[K]> => {
+    const f = bucket[name];
+    if (f === undefined || readOnly !== undefined) {
+      throw new Error(readOnly ?? `the bucket cannot ${name}`);
     }
-  }
-  return feedbackFrom(entries, since);
+    return f.bind(bucket) as NonNullable<FeedbackBucket[K]>;
+  };
+  return {
+    where,
+    ...(readOnly === undefined ? {} : { readOnly }),
+    reportIds: async () =>
+      (await keysUnder(bucket, Feedback.PREFIX))
+        .map(Feedback.reportId)
+        .filter((id) => id !== undefined),
+    report: async (id) =>
+      (await json(Feedback.reportKey(id))) as FeedbackEntry | null,
+    forget: (id) => writer("delete")(Feedback.reportKey(id)),
+    markIds: async (state: MarkedState) => {
+      const prefix = `${Feedback.TRIAGE_PREFIX}${state}/`;
+      return (await keysUnder(bucket, prefix))
+        .map((k) => /^[^/]+\/[^/]+\/([^/]+)\.json$/.exec(k)?.[1])
+        .filter((id) => id !== undefined);
+    },
+    readMark: (state, id) => json(Feedback.triageKey(state, id)),
+    mark: (state, id, record) =>
+      writer("create")(
+        Feedback.triageKey(state, id),
+        `${JSON.stringify(record)}\n`,
+      ),
+  };
 }
 
 const API = "https://api.cloudflare.com/client/v4";
@@ -145,9 +181,14 @@ function wranglerToken(): string {
   return token;
 }
 
-async function accountId(token: string): Promise<string> {
+function givenAccount(): string | undefined {
   const given = process.env["CLOUDFLARE_ACCOUNT_ID"];
-  if (given !== undefined && given !== "") {
+  return given === undefined || given === "" ? undefined : given;
+}
+
+async function accountId(token: string): Promise<string> {
+  const given = givenAccount();
+  if (given !== undefined) {
     return given;
   }
   const r = await fetch(`${API}/accounts`, {
@@ -170,25 +211,36 @@ function fail(message: string): never {
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({
-    options: { since: { type: "string" }, json: { type: "boolean" } },
-  });
-  const since =
-    values.since === undefined ? undefined : feedbackSince(values.since);
-  if (values.since !== undefined && since === undefined) {
-    fail("--since: give a span such as 7d, 12h or 30m, or a date");
-  }
   // The bucket production binds as `media`, by the name its config gives.
-  const bucket = readConfig(here, ENV).r2_buckets.find(
+  const name = readConfig(here, ENV).r2_buckets.find(
     (b) => b.binding === "media",
   )?.bucket_name;
-  if (bucket === undefined) {
+  if (name === undefined) {
     fail("production's config binds no media bucket");
   }
-  const token = wranglerToken();
-  const entries = await readFeedback(
-    restBucket(token, await accountId(token), bucket),
-    since,
-  );
-  process.stdout.write(formatFeedback(entries, values.json));
+  const where = `production's ${name} bucket`;
+  const accessKeyId = process.env["R2_ACCESS_KEY_ID"] ?? "";
+  const secretAccessKey = process.env["R2_SECRET_ACCESS_KEY"] ?? "";
+  let store: TriageStore;
+  if (accessKeyId !== "" && secretAccessKey !== "") {
+    const account = givenAccount();
+    if (account === undefined) {
+      fail("set CLOUDFLARE_ACCOUNT_ID beside the R2 token's credentials");
+    }
+    store = bucketStore(
+      s3Bucket(r2Endpoint(account), name, { accessKeyId, secretAccessKey }),
+      where,
+    );
+  } else {
+    const token = wranglerToken();
+    store = bucketStore(
+      restBucket(token, await accountId(token), name),
+      where,
+      `acknowledging and clearing write through R2's S3 API, whose create-only writes keep two runs from both taking a report: set R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY to an R2 token's credentials with Object Read & Write on ${name}, and CLOUDFLARE_ACCOUNT_ID (README, Feedback)`,
+    );
+  }
+  process.exitCode = await runFeedback(store, process.argv.slice(2), {
+    out: (text) => process.stdout.write(text),
+    err: (text) => process.stderr.write(text),
+  });
 }
