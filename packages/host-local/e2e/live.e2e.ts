@@ -18,6 +18,7 @@ import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import type { Page } from "playwright-core";
 import { chromium, webkit } from "playwright-core";
 import type { Beat } from "@vizmode/scene";
 import { EMPTY_SCENE, foldBeat, notesOf, schedule } from "@vizmode/scene";
@@ -128,6 +129,33 @@ function autoplayPolicy(): void {
       void this.suspend();
     }
   };
+}
+
+/**
+ * Presses a button from the keyboard: a trusted gesture that ends in
+ * the button's click, as a mouse click does, but with no coordinates.
+ * Playwright's WebKit on macOS (build 2388) maps a mouse event's point
+ * through the screen, and in some display setups (seen with the only
+ * display asleep, in a mirror set) the mapping is scaled by 10/9 about
+ * the screen's center: a click lands hundreds of pixels away, on the
+ * page's root, and never reaches the button, though nothing covers
+ * it. That nothing does, which the click's hit test guarded, is
+ * checked in the page instead.
+ */
+async function press(page: Page, selector: string): Promise<void> {
+  const button = page.locator(selector);
+  const covered = await button.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      box.x + box.width / 2,
+      box.y + box.height / 2,
+    );
+    return hit !== null && el.contains(hit)
+      ? null
+      : (hit?.outerHTML.slice(0, 200) ?? "nothing");
+  });
+  assert.equal(covered, null, `${selector} is covered`);
+  await button.press("Enter");
 }
 
 void suite("live loop", () => {
@@ -1200,7 +1228,7 @@ export default component({
         { timeout: 30_000 },
       );
       if ((await page.$(".start")) !== null) {
-        await page.click(".start");
+        await press(page, ".start");
       }
       await live.until("b1 never played", (log) =>
         log.some((e) => e.kind === "play" && e.beat === "b1"),
@@ -1219,7 +1247,7 @@ export default component({
       await page.waitForSelector(".start", { timeout: 5000 });
       await page.waitForSelector('.transport button[aria-label^="Play"]');
       const resumed = new Date().toISOString();
-      await page.click(".start");
+      await press(page, ".start");
       await page.waitForSelector('.transport button[aria-label^="Pause"]', {
         timeout: 5000,
       });
