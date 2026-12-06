@@ -522,3 +522,24 @@ Merged `ba9eb04`:
 - 19 true contrast warnings on the owl's bones over the gizzard, which is the defect the issue reported.
 
 **Results:** I looked at the cutaway with leaders, the pellet exploding into a skeleton, and the bubble clear of the heading. 1148 unit tests passed.
+
+### The sky, science icons, birds and rodents merged (2026-12-06)
+
+Merged `252eec7`:
+- **#91, the sky.**
+  - **Sun:** brightest in the middle with a corona and glow; `shine` dims it to an ember.
+  - **Planet:** a sphere lit from one side, as Earth with real Natural Earth coastlines that spin into night, or as the moon, Mars or plain. `light` is a direction or a node, `elevation` bends the terminator for phases, and `lit` turns it all to night.
+  - **Orbit:** a path of its own that `along` rides. It is named apart from #80's Arc, which brackets between parts of a ring.
+  - **Facing the sun:** a planet must know where it landed, so a new `ctx.placement()` makes the evaluator lay out once and draw again, as `ctx.zoom` does. Scenes that never ask still evaluate once.
+- **#92:** eight icons in the house style. The thermometer has a `level` reading; the factory and reactor take a smoke `level`.
+- **#83:** Bird (songbird, owl, hawk; perch, peck, fly; wings, flap, beak, eyes, head, neck; ten plumages) and Rodent (mouse or rat; stand, sit, run; sniff, tail).
+  - **Owls** always face the viewer.
+  - **Swallowing:** every bird has a keyed `gullet` path, so a rodent riding it is swallowed head first.
+
+**Replay:** identical across 199 beats.
+
+**Known weaknesses:**
+- a black bird nearly disappears on the dark ground, as Dog's black coat does;
+- resvg's blur steps by one to three levels in one channel on a very large globe.
+
+**Verified:** I looked at the Earth facing the sun around its orbit, the birds, and the icons in light. 1190 unit tests passed.

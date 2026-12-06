@@ -699,8 +699,20 @@ PITFALLS
 - Never carry a fact by sound alone: say it, and draw it.`,
   },
   figures: {
-    when: "people, pets, plants and everyday things: a person with a pose and a mood, a dog whose body shows how it feels, roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of objects and signs for how-tos and stories, photographs and pictures",
-    components: ["Person", "Dog", "Stem", "Bubble", "Icon", "Image"],
+    when: "people, pets, plants and everyday things: a person with a pose and a mood, a dog whose body shows how it feels, birds (songbirds, owls, hawks) and mice and rats, roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of objects and signs for how-tos and stories, photographs and pictures; the sky: a sun that shines or goes dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits a planet rides",
+    components: [
+      "Person",
+      "Dog",
+      "Bird",
+      "Rodent",
+      "Stem",
+      "Bubble",
+      "Icon",
+      "Image",
+      "Sun",
+      "Planet",
+      "Orbit",
+    ],
     body: String.raw`PEOPLE
 Person draws a friendly figure. Name its pose and mood, and set them again as the story moves; the limbs swing and the face changes.
   {"add": {"id": "sam", "use": "Person", "props": {"pose": "stand", "mood": "worried", "facing": "right", "skin": "light", "hair": "long", "hairColor": "red", "color": "purple", "label": "Sam"}}}
@@ -715,6 +727,10 @@ Dog shows a feeling with its whole body. "mood" (relaxed, happy, alert, anxious,
   {"params": {"unease": {"value": 0.8, "min": 0, "max": 1, "label": "unease"}}}
   {"add": {"id": "dog", "use": "Dog", "props": {"unease": {"$": "unease"}}}}
 wag and lick count wags and tongue flicks: animate a param from 0 to 3 for three. Its parts carry the names a body-language lesson uses: "dog.ear", "dog.eye", "dog.mouth", "dog.tail", "dog.body".
+Bird is a songbird, an owl or a hawk that perches, pecks or flies, and Rodent a mouse or a rat that stands, sits up or runs. flap and sniff count wingbeats and sniffs as wag does; beak, eyes and neck open, shut and stretch. A bird's "gullet" is a path from prey held before its beak down to its belly, so an owl swallows a mouse head first:
+  {"add": [{"id": "mouse", "use": "Rodent", "props": {"eyes": 0}, "place": [{"along": "owl.gullet", "param": "s", "orient": true}, {"scale": 0.4}], "opacity": {"$": "clamp(3 - 6 * s, 0, 1)"}},
+           {"id": "owl", "use": "Bird", "props": {"kind": "owl", "perch": true, "beak": {"$": "gulp"}, "neck": {"$": "gulp"}}}]}
+Added before the owl, the mouse goes in behind its face, and fades once it is out of sight, so the check does not warn of a node hidden under another. Parts: "owl.beak", "owl.wing", "owl.eye", "owl.tail", "mouse.ear", "mouse.tail", "mouse.whiskers".
 
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:
@@ -733,7 +749,17 @@ THINGS AND SIGNS
 Icon draws an everyday object or sign in the house style. A row of them sets out what a how-to needs, or the steps it takes:
   {"add": [{"id": "s1", "use": "Icon", "props": {"name": "glove", "label": "gloves on"}}, {"id": "s2", "use": "Icon", "props": {"name": "spray", "label": "spray"}},
            {"id": "steps", "use": "Row", "props": {"items": ["s1", "s2"], "gap": 0.8}}]}
-"level" (0 to 1) fills a bowl, pot, cup, bottle, spray or bucket, sizes a burner's or a fire's flames, and is the time gone on a timer: bind it to a param and animate the param. An icon's pieces are keyed ("burner.flameM", "timer.hand") for focus, pulse and Callouts.
+"level" (0 to 1) fills a bowl, pot, cup, bottle, spray or bucket, sizes a burner's or a fire's flames and a factory's or a reactor's smoke, is the time gone on a timer, and is a thermometer's reading: bind it to a param and animate the param. A thermometer beside a falling readout:
+  {"add": {"id": "temp", "use": "Icon", "props": {"name": "thermometer", "level": {"$": "1 - cold"}, "label": "surface"}}}
+An icon's pieces are keyed ("burner.flameM", "timer.hand", "thermometer.column") for focus, pulse and Callouts.
+
+THE SKY
+Sun is a light that glows; Planet is a sphere lit from one side, its day side turned to whatever its "light" names; Orbit is a path round a node that another node rides. A year in three nodes:
+  {"add": [{"id": "sun", "use": "Sun", "props": {"shine": {"$": "1 - dark"}}, "place": {"center": [-3, 0]}},
+           {"id": "orbit", "use": "Orbit", "props": {"r": 3.6, "squash": 0.7, "arrows": 3}, "place": {"origin": "sun"}},
+           {"id": "earth", "use": "Planet", "props": {"light": "sun", "spin": {"$": "365 * t"}}, "place": {"along": "orbit.path", "param": "t"}}]}
+  {"animate": "t", "to": 1, "at": "year", "over": "line", "ease": "linear"}
+As t runs from 0 to 1 the Earth goes once round, its night side always away from the sun, and spin turns its continents into the dark. "shine" from 1 to 0 puts a Sun out to a cold ember that still shows; a Planet's "lit" from 1 to 0 lets night fall on its day side too, as when that light goes out. The moon's phases are a moon lit from beside and behind or in front: {"kind": "moon", "light": 0, "elevation": -50} is a crescent, 50 a gibbous moon, 90 a full one. Orbit's "from" and "to" (degrees) draw part of one; a rider sets off at "from" and goes the way it goes.
 
 PHOTOGRAPHS AND PICTURES
 Image shows a picture the session holds: one the person added from a file (vizmode image dog.jpg), listed by name in the readout's "pictures" line, or an https address of a PNG, JPEG, GIF or WebP, fetched when the beat is checked.
@@ -741,7 +767,7 @@ Image shows a picture the session holds: one the person added from a file (vizmo
 It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask them to add it.
 
 COLORS
-People, dogs and pictures keep their true colors on a light background, where the viewer restates palette colors; Bubbles, Icons and captions follow the theme as Boxes do. In a component of your own, trueColor: true on an element or a group keeps the colors a thing has of its own, such as skin, fur or wood.
+People, animals, suns, planets and pictures keep their true colors on a light background, where the viewer restates palette colors; Bubbles, Icons and captions follow the theme as Boxes do. In a component of your own, trueColor: true on an element or a group keeps the colors a thing has of its own, such as skin, fur or wood.
 
 PITFALLS
 - A Bubble given a "place" is moved off its speaker: leave it out; it finds its own room, and "side" and "offset" adjust it.
@@ -755,7 +781,7 @@ In your own components every element takes glow, blur and blend, and a group pas
   arc(1, 20, 160, { color: "#5fd7ff", width: 0.1, glow: 0.4 })   // a halo of its own light reaching about 0.4
   circle(0.5, { fill: "orange", stroke: null, blur: 0.2 })        // edges softened over about 0.2
   group({ blend: "screen" }, beams)                               // light adds up where they overlap
-blend "screen" adds light as two projectors do, so overlapping glows brighten toward white and never darken; there is no "add", since screen is how added light looks short of white. On a light background both still show, as ink. Each glowing or blended mark is drawn as a layer of its own: a burst of sparks is fine, hundreds of marks are not.
+blend "screen" adds light as two projectors do, so overlapping glows brighten toward white and never darken; there is no "add", since screen is how added light looks short of white. On a light background both still show, as ink. Each glowing or blended mark is drawn as a layer of its own: a burst of sparks is fine, hundreds of marks are not. A sun or a star that glows needs no code: Sun (guide: figures).
 
 GRADIENTS
 fill and stroke take a gradient, in the element's own coordinates:
@@ -909,7 +935,7 @@ Code several components need, a palette, a projection, a helper, goes in a modul
 Edits, pending checks and scene_library work on modules as on components.
 
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode" and your own modules). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
-Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh and Strands, a Belt for pulleys, for people and things Person, Dog, Bubble and Icon (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
+Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh and Strands, a Belt for pulleys, for people and things Person, Dog, Bird, Rodent, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
   },
 };
 
