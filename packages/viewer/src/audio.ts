@@ -164,11 +164,25 @@ export class Narration {
     const limiter = ctx.createWaveShaper();
     limiter.curve = LIMITER_CURVE;
     into.connect(limiter);
-    limiter.connect(ctx.destination);
     this.#voice = ctx.createGain();
     this.#voice.connect(into);
     this.#music = ctx.createGain();
     this.#music.connect(into);
+    // The mix reaches the destination only once the context runs.
+    // WebKit puts a context that has a path to its destination before
+    // the page may sound in "interrupted", the state it gives a lost
+    // audio session too, and the first gesture would then replace a
+    // context that never lost anything.
+    let joined = false;
+    const join = (): void => {
+      if (!joined) {
+        joined = true;
+        limiter.connect(ctx.destination);
+      }
+    };
+    if (ctx.state === "running") {
+      join();
+    }
     let was = ctx.state as string;
     ctx.addEventListener("statechange", () => {
       if (ctx !== this.#ctx) {
@@ -178,6 +192,7 @@ export class Narration {
       const from = was;
       was = state;
       if (state === "running") {
+        join();
         if (this.#interrupted === null) {
           for (const callback of this.#onUnlocked) {
             callback();
