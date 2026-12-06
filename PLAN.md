@@ -246,7 +246,7 @@ Decided on 2026-12-05 with the user, who set the names and the web stack: "The M
 **Domains** (decided by the user, 2026-12-06):
 - **The apex:** `https://vizmode.ai` is both the website and the web app, including every story's player, a person's stories, shares, exports and posters. "Stories should be hosted on the apex domain, not the mcp subdomain."
 - **www:** `www.vizmode.ai` redirects to the apex.
-- **The MCP host:** `https://mcp.vizmode.ai` is the MCP endpoint itself, at the root with no `/mcp`, and only that. A browser that visits it gets a page saying how to add VizMode to Claude, ChatGPT and other clients, and old viewer paths there redirect to the apex. vizmode-auth's routes are paths on the apex, beside the app's. `https://vizmode.ai/privacy` and `https://vizmode.ai/terms` are registered with Google Auth Platform and must exist before the consent screen is published for everyone (#88).
+- **The MCP host:** `https://mcp.vizmode.ai` is the MCP endpoint itself, at the root with no `/mcp`, and serves no pages. A browser that visits it is redirected to `https://vizmode.ai/mcp`, the page about adding VizMode to Claude, ChatGPT and other clients: "all user-visible pages are consolidated on the main site". Old viewer paths there redirect to the apex. vizmode-auth's routes are paths on the apex, beside the app's. `https://vizmode.ai/privacy` and `https://vizmode.ai/terms` are registered with Google Auth Platform and must exist before the consent screen is published for everyone (#88).
 
 **Order, each step verified:**
 1. Measure the engine in a Dynamic Worker under the real limit, and run the parity suite there. This could change the plan.
