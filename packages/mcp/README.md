@@ -1,6 +1,6 @@
 # vizmode-mcp
 
-The hosted VizMode service, run locally: an MCP endpoint that Claude Code and other MCP clients reach over Streamable HTTP, the viewer page, and the Durable Objects that keep explainers. It wraps the same core as the local server: core's `Session` and its tools, unchanged, over a host made of Cloudflare's parts. It is a protected resource of [vizmode-auth](../auth/README.md): every request to `/mcp` carries a token issued for it, and every explainer is the signed-in person's. Nothing here is deployed.
+The hosted VizMode service, run locally: an MCP endpoint that Claude Code and other MCP clients reach over Streamable HTTP, the viewer page, and the Durable Objects that keep explainers. It wraps the same core as the local server: core's `Session` and its tools, unchanged, over a host made of Cloudflare's parts. It is a protected resource of [vizmode-auth](../auth/README.md): every request to `/mcp` carries a token issued for it, and every explainer is the signed-in person's. Nothing is deployed yet; the production configuration and its procedure are ready ([Deploy to production](#deploy-to-production)).
 
 ## Run it
 
@@ -51,9 +51,58 @@ Every tool here takes a `session` argument: the name of the explainer the call i
 
 A call that names none goes to the conversation's explainer when the client has an MCP session (the 2025 protocol, whose `initialize` gets a session id from this Worker), and otherwise starts a new explainer: it is a conversation's first call, and its answer names the explainer for the calls after it. So two Claude Code conversations at once each keep their own. `scene_open` checks a name is the person's, and moves a 2025 conversation to it.
 
+## Deploy to production
+
+Production is two Workers, each from the `env.production` of its `wrangler.jsonc`; the top level of each stays local development's:
+
+- **vizmode-auth** on `https://vizmode.ai`, the issuer, by routes for its own paths only, beside the app (step 6) that will serve the rest of the apex. It also takes all of `www.vizmode.ai`, which it redirects to the apex, path and query kept. [Its README](../auth/README.md#production) lists the routes and says why.
+- **vizmode-mcp** on `https://mcp.vizmode.ai`, a custom domain: the whole host, `/mcp` and the viewer.
+
+Neither has a `workers.dev` address or preview URLs, so each has one origin, the one its vars and its tokens name.
+
+**Before the first deploy,** the maintainer sets up, once:
+
+1. **Workers Paid** on the account: the Worker Loader needs it.
+2. **R2,** enabled in the dashboard (R2 Object Storage). Until it is, no bucket can be made.
+3. **DNS:** proxied `AAAA` records to `100::` for `vizmode.ai` and `www.vizmode.ai`, which vizmode-auth's routes need and do not create. `mcp.vizmode.ai` needs nothing: its custom domain makes its own record and certificate, and must find no record there already. In step 6, the app's custom domain on the apex replaces the apex's placeholder record.
+4. **The Google OAuth client and the GitHub OAuth app,** with the redirect URIs `https://vizmode.ai/signin/google/callback` and `https://vizmode.ai/signin/github/callback` (vizmode-auth's README).
+5. **The secrets,** `pnpm exec wrangler secret put <NAME> --env production`, run in each package's directory:
+   - in `packages/auth`: `VIZMODE_AUTH_KEY` and `VIZMODE_CONSENT_SECRET` (each `openssl rand -base64 32`, new for production), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`;
+   - in `packages/mcp`: `ELEVENLABS_API_KEY`.
+
+   Each Worker's config requires its secrets (`secrets.required`), so a deploy without one fails. A Worker's first `secret put` asks to create it as an empty Worker that answers nothing: say yes.
+
+**Then, from the root:**
+
+```sh
+pnpm --filter @vizmode/mcp deploy:production --dry-run
+pnpm --filter @vizmode/mcp deploy:production
+```
+
+`scripts/deploy.ts` builds everything, checks both production configs (`scripts/production.ts`, which `test/production.test.ts` also runs), and prints what the deploy will create or change. If wrangler is logged in, it also reads the account, and changes nothing there. It reports which secrets are set, whether the KV namespace and R2 bucket exist, whether R2 is enabled, and whether `vizmode.ai` and `www.vizmode.ai` have their DNS records, and lists whatever would make a deploy fail. A dry run then bundles each Worker exactly as it would be uploaded and reports its size. A deploy refuses to start while anything on that list remains, asks before starting (`--yes` does not), deploys vizmode-auth and then vizmode-mcp, whose service binding needs vizmode-auth to exist, and then reads each host's OAuth metadata to see it answer.
+
+Wrangler writes the ids of the resources it creates into the config it deployed from. So the script deploys from `wrangler.deploy.jsonc`, a copy it makes beside each `wrangler.jsonc` and that git ignores, and no id reaches a committed file. None is needed later: a deployed Worker keeps the resources it is bound to, and the bucket is found by name. Deploying without `--keep-vars` removes any var set by hand in the dashboard. Never run `wrangler deploy` by hand in either package. Without `--env production` it would ship local development's config under the production Worker's name.
+
+**The first deploy creates:**
+
+- the Workers `vizmode-auth` and `vizmode-mcp`, or replaces the empty Workers the first `secret put` made;
+- the KV namespace `vizmode-auth-oauth-kv` (`OAUTH_KV`);
+- the R2 bucket `vizmode-media`, unless the account has one by that name;
+- the Durable Object namespaces `PersonDomain`, `StoryDomain` and `StudioDomain`, on SQLite, by each config's migration `v1`;
+- vizmode-auth's seven routes on the `vizmode.ai` zone, six on the apex and one taking all of `www.vizmode.ai`;
+- the custom domain `mcp.vizmode.ai`, with its DNS record and certificate, which can take a few minutes to issue;
+- the rate-limit namespaces `1001`–`1003` (vizmode-auth) and `2001`–`2002` (vizmode-mcp).
+
+**Logs.** Both Workers have Workers Logs on, with invocation logs, and keep every request (`head_sampling_rate: 1`): at a demo's traffic every line is worth keeping. Lower vizmode-mcp's rate once its volume costs something. Query strings are redacted from logged URLs, since sign-in's carry codes and state. Logs are kept for 7 days.
+
+**Until the app exists,** the rest of the apex, `/privacy` and `/terms` among them, answers with a Cloudflare error page, since its placeholder record has no origin behind it.
+
+**Afterwards,** connect Claude Code with `claude mcp add --transport http vizmode https://mcp.vizmode.ai/mcp`.
+
 ## Tests and measurements
 
 - `pnpm test` at the root runs `test/worker.test.ts` and `test/exports.test.ts`, which drive this Worker and vizmode-auth together in workerd through wrangler's test harness (`test/stack.ts`), signing in with the MCP SDK's OAuth support through the stand-in, with a guard that fails any test that reaches the network. The export tests narrate from a recording, so that no voice is asked for. They need `pnpm build` first.
+- It also runs `test/production.test.ts`: the deploy script's checks on both production configs, as committed and with each mistake they exist to catch.
 - `node scripts/exports.ts` exports every story on disk, from copies of `~/.vizmode`, the hosted way and the local way, which must make the same page byte for byte; `--out <dir>` keeps the pages and posters.
 - `node scripts/export-memory.ts` measures what exporting the story with the most narration costs the shared isolate and the story's exporter isolate, under `wrangler dev` on its own ports and state, since the test harness starts no inspector.
 - `pnpm harness` runs `wrangler.harness.jsonc`, the isolates alone over plain HTTP, for the scripts:

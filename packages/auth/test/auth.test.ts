@@ -47,6 +47,8 @@ async function harness(vars: Record<string, string> = {}): Promise<Harness> {
         configPath: config,
         vars: {
           VIZMODE_NO_NETWORK: "1",
+          // The stand-in, opened as `pnpm dev` opens it: no config does.
+          VIZMODE_STANDIN: "1",
           VIZMODE_TEST_FIXTURES: JSON.stringify({ [CIMD]: CIMD_DOCUMENT }),
           ...vars,
         },

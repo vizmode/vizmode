@@ -9,6 +9,7 @@
     "build": "node scripts/build.ts",
     "dev": "pnpm --filter @vizmode/viewer build && node scripts/build.ts && node scripts/dev.ts",
     "harness": "wrangler dev -c wrangler.harness.jsonc",
+    "deploy:production": "node scripts/deploy.ts",
     "parity": "node scripts/parity.ts",
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json"
   },

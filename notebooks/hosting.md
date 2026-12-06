@@ -164,3 +164,27 @@ Merged `7476e75`. Nothing is deployed.
 - **How:** swept daily by a studio alarm, with each story deciding from its own storage.
 
 **Verified:** an exported page opened from disk in Chrome with the network off played with narration. 1028 unit tests passed after the merge, and lint shows no warnings.
+
+## Production configuration (2026-12-06)
+
+Merged `91356ed`. Nothing is deployed yet.
+- **Configs:** each `wrangler.jsonc` gains an `env.production` that keeps the Worker's own name, so service bindings and secrets agree.
+- **vizmode-auth:** path routes on the apex only (`/.well-known/oauth-authorization-server*`, `/authorize*`, `/oauth/*`, `/signin*`, `/signout*`, `/`), and `www.vizmode.ai/*`. The www route answers 301 (308 for other methods) to the apex, keeping path and query.
+- **vizmode-mcp:** the custom domain `mcp.vizmode.ai`.
+- **Bindings:** no IDs. Wrangler provisions the KV namespace and the R2 bucket (`vizmode-media`) on first deploy.
+- **Deploying:** the deploy script deploys from a gitignored generated copy, so the IDs wrangler writes back never reach git.
+- **Origins and logs:** `workers_dev` and preview URLs are off. Logs keep every request, with query strings redacted, since sign-in URLs carry codes.
+- **The stand-in sign-in** is no longer in any committed config. Dev and test pass it on the command line, and a test runs auth under the production env with it forced on: it answers 404 on loopback and on the apex.
+- **Checks before a deploy:** `scripts/production.ts`'s checks refuse stand-in vars, http origins, mismatched origins, missing bindings, IDs, `workers.dev`, and routes that miss queries or reach `/standin`, `/privacy` or `/terms`. Its test spoils a copy of the configs to prove each check catches its mistake.
+
+**The dry run against the real account:** both bundles validate. vizmode-mcp is 22.08 MiB (7.88 MiB gzipped) against a 64 MiB limit, and starts in about 63 ms locally.
+
+**It listed four blockers:**
+- R2 is not enabled (code 10042);
+- no proxied DNS records for `vizmode.ai` and `www.vizmode.ai`, which routes need, and which wrangler's token cannot create;
+- auth's secrets are unset;
+- mcp's ElevenLabs key is unset.
+
+The user chose a GitHub OAuth App over a GitHub App, since sign-in only reads a verified email once.
+
+**Open:** a plain `wrangler deploy` without `--env production` would ship the local config under the production name. Renaming the local Workers would remove that risk. 1074 unit tests passed after the merge.
