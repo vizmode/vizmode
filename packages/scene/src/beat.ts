@@ -12,6 +12,8 @@
 import type { Library } from "./component.ts";
 import { arrangedItems, standardLibrary } from "./component.ts";
 import type {
+  Citation,
+  Confidence,
   OrbitDef,
   DragDef,
   ClickDef,
@@ -30,6 +32,7 @@ import type { PlaySpec } from "./sound.ts";
 import { SoundError, resolvePlay } from "./sound.ts";
 import {
   ID_PATTERN,
+  citationOf,
   clockRate,
   clockRefusal,
   derivedRefusal,
@@ -78,6 +81,9 @@ export interface SayStep {
   readonly say: string;
   /** Names the line, for references from other lines. Defaults to l1, l2, … */
   readonly id?: string;
+  /** The story's sources the line's claim comes from; see `Citation`. */
+  readonly cite?: string | readonly string[];
+  readonly confidence?: Confidence;
 }
 
 export interface AddStep extends Timing {
@@ -127,6 +133,12 @@ export interface SetStep extends Timing {
   readonly space?: string | null;
   /** Draws the node once per version, or with null, once. */
   readonly versions?: readonly Version[] | null;
+  /** The sources the node's claim comes from, or with null, none. */
+  readonly cite?: string | readonly string[] | null;
+  /** How sure the node's claim is, or with null, no longer said. */
+  readonly confidence?: Confidence | null;
+  /** Where the node leads when clicked, or with null, nowhere. */
+  readonly link?: string | null;
   /**
    * How the node travels to its new place: "arc" hops over, and a list
    * of names takes it along them in order, connectors and arrows along
@@ -285,6 +297,8 @@ export interface Line {
   readonly text: string;
   /** The line's words, lower-cased, with their character offsets. */
   readonly words: readonly Word[];
+  /** Where the line's claim comes from, when it says. */
+  readonly cite?: Citation;
 }
 
 export interface Word {
@@ -714,7 +728,13 @@ export function foldBeat(
         });
       }
       lineIds.add(id);
-      lines.push({ id, text: step.say, words: wordsOf(step.say) });
+      const cite = citationOf(step.cite, step.confidence);
+      lines.push({
+        id,
+        text: step.say,
+        words: wordsOf(step.say),
+        ...(cite === undefined ? {} : { cite }),
+      });
     } else if ("add" in step) {
       for (const node of asList(step.add)) {
         if (typeof node === "object" && node !== null) {
@@ -1517,6 +1537,24 @@ function setNode(n: SceneNode, step: SetStep): SceneNode {
     out = rest;
   } else if (step.versions !== undefined) {
     out = { ...out, versions: step.versions };
+  }
+  if (step.cite === null) {
+    const { cite: _, ...rest } = out;
+    out = rest;
+  } else if (step.cite !== undefined) {
+    out = { ...out, cite: step.cite };
+  }
+  if (step.confidence === null) {
+    const { confidence: _, ...rest } = out;
+    out = rest;
+  } else if (step.confidence !== undefined) {
+    out = { ...out, confidence: step.confidence };
+  }
+  if (step.link === null) {
+    const { link: _, ...rest } = out;
+    out = rest;
+  } else if (step.link !== undefined) {
+    out = { ...out, link: step.link };
   }
   return out;
 }

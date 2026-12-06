@@ -9,6 +9,7 @@
 import type { Beat } from "@vizmode/scene/fold";
 import { isExpression, isModuleName } from "@vizmode/scene/fold";
 import { lexiconErrors } from "./pronounce.ts";
+import { citeShapeErrors, isWebAddress, sourcesErrors } from "./sources.ts";
 
 const STEP_KINDS = [
   "say",
@@ -28,7 +29,7 @@ const STEP_KINDS = [
 const TIMING_KEYS = ["at", "over", "ease", "style", "stagger"];
 
 const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
-  say: ["say", "id"],
+  say: ["say", "id", "cite", "confidence"],
   add: ["add", "into", "edges", ...TIMING_KEYS],
   set: [
     "set",
@@ -46,6 +47,9 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "backdrop",
     "space",
     "versions",
+    "cite",
+    "confidence",
+    "link",
     "via",
     ...TIMING_KEYS,
   ],
@@ -76,6 +80,9 @@ const NODE_KEYS = [
   "backdrop",
   "space",
   "versions",
+  "cite",
+  "confidence",
+  "link",
 ];
 
 /** The keys of a placement, which go inside a node's "place". */
@@ -150,6 +157,27 @@ function numbersShape(
             : `${at}.${key}: a number`,
       );
     }
+  }
+}
+
+/**
+ * A node's "link": an http or https address, which the viewer opens
+ * beside the scene when the node is clicked. Nothing else is linked
+ * to, so a scene cannot run script or reach the person's own files.
+ */
+function linkShape(
+  link: unknown,
+  at: string,
+  nullable: boolean,
+  errors: string[],
+): void {
+  if (link === undefined || (nullable && link === null)) {
+    return;
+  }
+  if (typeof link !== "string" || !isWebAddress(link)) {
+    errors.push(
+      `${at}.link: an http or https address the node opens when clicked, such as "https://github.com/org/repo/blob/main/src/app.ts#L40-L52"${nullable ? "; null links nowhere" : ""}`,
+    );
   }
 }
 
@@ -516,14 +544,15 @@ export function checkBeatShape(
           k !== "title" &&
           k !== "description" &&
           k !== "poster" &&
-          k !== "pronounce",
+          k !== "pronounce" &&
+          k !== "sources",
       ) ||
       (s.title !== undefined &&
         (typeof s.title !== "string" || s.title.trim() === "")) ||
       (s.description !== undefined && typeof s.description !== "string")
     ) {
       errors.push(
-        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}}`,
+        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}, "sources"?: {"id": {"title", "by"?, "year"?, "url"?}}}`,
       );
     } else if (
       poster !== undefined &&
@@ -540,6 +569,8 @@ export function checkBeatShape(
       lexiconErrors(s.pronounce).length > 0
     ) {
       errors.push(...lexiconErrors(s.pronounce));
+    } else if (s.sources !== undefined && sourcesErrors(s.sources).length > 0) {
+      errors.push(...sourcesErrors(s.sources));
     } else if (typeof s.title === "string" && s.title.length > STORY_TITLE) {
       errors.push(
         `story.title: at most ${STORY_TITLE} characters, so it fits a page's title; this one has ${s.title.length}`,
@@ -626,6 +657,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       if (typeof step.say !== "string" || step.say.trim() === "") {
         errors.push(`${where}.say: the line to speak, as non-empty text`);
       }
+      errors.push(...citeShapeErrors(step.cite, step.confidence, where, false));
       break;
     case "add": {
       const nodes = Array.isArray(step.add) ? step.add : [step.add];
@@ -681,6 +713,8 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         if (node.versions !== undefined) {
           versionsShape(node.versions, at, errors);
         }
+        errors.push(...citeShapeErrors(node.cite, node.confidence, at, false));
+        linkShape(node.link, at, false, errors);
         numbersShape(node, at, errors);
       });
       break;
@@ -715,6 +749,8 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       if (step.versions !== undefined && step.versions !== null) {
         versionsShape(step.versions, where, errors);
       }
+      errors.push(...citeShapeErrors(step.cite, step.confidence, where, true));
+      linkShape(step.link, where, true, errors);
       if (
         step.via !== undefined &&
         step.via !== "arc" &&

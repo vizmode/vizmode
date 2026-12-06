@@ -20,6 +20,7 @@ import type {
   Stages,
   Step,
 } from "./beat.ts";
+import type { Citation } from "./scene.ts";
 import type { Voice } from "./sound.ts";
 import { NOTE_RELEASE, resolvePlay } from "./sound.ts";
 
@@ -61,6 +62,8 @@ export interface ScheduledLine {
   readonly words: readonly number[];
   /** True when the timing came from real audio, false when estimated. */
   readonly spoken: boolean;
+  /** Where the line's claim comes from, when it says. */
+  readonly cite?: Citation;
 }
 
 export interface ScheduledChange {
@@ -142,6 +145,7 @@ export function schedule(
       end: start + duration,
       words,
       spoken: t !== undefined,
+      ...(line.cite === undefined ? {} : { cite: line.cite }),
     });
     cursor = start + duration + LINE_GAP;
   }

@@ -301,6 +301,11 @@ export interface NodeInfo {
   readonly groups?: Readonly<Record<string, readonly string[]>>;
   /** Present when the user can click the node to change a param. */
   readonly click?: ClickHandle;
+  /**
+   * Where the node leads when clicked: a page, or a file and line in a
+   * repository. Opened beside the scene, never in its place.
+   */
+  readonly link?: string;
 }
 
 /**

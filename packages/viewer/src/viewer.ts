@@ -26,6 +26,8 @@ import { Overlay, PlayerBar } from "./ui/Chrome.tsx";
 import type { UiActions } from "./ui/store.ts";
 import { SceneControls } from "./controls.ts";
 import { UiStore } from "./ui/store.ts";
+import type { StorySources } from "./ui/sources.ts";
+import { captionCite, storySources } from "./ui/sources.ts";
 
 /** A host that can show the player fullscreen, such as Claude Desktop. */
 export interface FullscreenHost {
@@ -59,6 +61,12 @@ export interface ViewerOptions {
   loadMathModule(specifier: string): Promise<unknown>;
   /** Where "Open in a window" goes, when there is a window to open. */
   readonly windowUrl?: string;
+  /**
+   * Opens a page beside the view, for a host that must be asked to, as
+   * an MCP App's host is: a linked node, a source in a caption or in
+   * the sources list. Without it, links open in a new tab.
+   */
+  readonly openLink?: (url: string) => void;
   readonly fullscreen?: FullscreenHost;
   /** Dark when absent: the scene's own palette. */
   readonly theme?: ThemeHost;
@@ -88,6 +96,23 @@ export interface ViewerOptions {
 export function startViewer(o: ViewerOptions): void {
   const { source, pinned } = o;
   const reply = o.reply ?? null;
+  const openLink = o.openLink;
+  if (openLink !== undefined) {
+    // Every link the view makes, a linked node's, a caption's and the
+    // sources list's, goes through the host, which a sandboxed view
+    // cannot get round.
+    document.addEventListener(
+      "click",
+      (e) => {
+        const a = (e.target as Element | null)?.closest?.("a[target=_blank]");
+        if (a instanceof HTMLAnchorElement && /^https?:$/.test(a.protocol)) {
+          e.preventDefault();
+          openLink(a.href);
+        }
+      },
+      true,
+    );
+  }
   /** The replies the session has opened, as of the last state read. */
   let replies: NonNullable<SessionState["replies"]> = [];
   /**
@@ -106,6 +131,8 @@ export function startViewer(o: ViewerOptions): void {
   root.append(frame, strip);
 
   const store = new UiStore();
+  // The story's sources as its turns now carry them, for captions.
+  let sources: StorySources = store.get().sources;
   store.set({
     windowUrl: o.windowUrl ?? null,
     fullscreen:
@@ -366,7 +393,7 @@ export function startViewer(o: ViewerOptions): void {
       caption: showCaption,
       status: (text) => store.set({ status: text }),
       chapter: (index, playing) => {
-        store.set({ current: index, playing, turns: turnsOf(p) });
+        store.set({ current: index, playing, ...turnsOf(p) });
       },
       drawn: (f) => controls.update(f, renderer.size.width),
       position: (t, total, state) => {
@@ -415,7 +442,7 @@ export function startViewer(o: ViewerOptions): void {
     for (const m of queued.splice(0)) {
       onMessage(p, m);
     }
-    store.set({ status: null, turns: turnsOf(p) });
+    store.set({ status: null, ...turnsOf(p) });
     if (o.whole !== undefined) {
       atPoster(p, o.whole.poster, state);
       return;
@@ -752,12 +779,22 @@ export function startViewer(o: ViewerOptions): void {
     return pinned === null ? null : (ownRange(p)?.first ?? null);
   }
 
-  /** The story's turns, every one, since the timeline spans them all. */
-  function turnsOf(p: Playback): { id: string; label: string }[] {
-    return p.entries.map((e, i) => ({
-      id: e.id,
-      label: e.lines[0]?.text ?? `Turn ${i + 1}`,
-    }));
+  /**
+   * The story's turns, every one, since the timeline spans them all,
+   * and the sources they cite, which come and go with them.
+   */
+  function turnsOf(p: Playback): {
+    turns: { id: string; label: string }[];
+    sources: StorySources;
+  } {
+    sources = storySources(p.entries);
+    return {
+      turns: p.entries.map((e, i) => ({
+        id: e.id,
+        label: e.lines[0]?.text ?? `Turn ${i + 1}`,
+      })),
+      sources,
+    };
   }
 
   /**
@@ -837,7 +874,7 @@ export function startViewer(o: ViewerOptions): void {
     o.onStory?.(state);
     adoptPrefs(state.prefs);
     const m = merge(p, state);
-    store.set({ turns: turnsOf(p) });
+    store.set({ ...turnsOf(p) });
     if (reply !== null) {
       followReply(p, m.ownAnew);
     } else if (pinned !== null) {
@@ -866,7 +903,7 @@ export function startViewer(o: ViewerOptions): void {
     } else if (reply !== null && ownRange(p) === null) {
       awaitReply(p);
     }
-    store.set({ turns: turnsOf(p) });
+    store.set({ ...turnsOf(p) });
   }
 
   /** A pinned view showing nothing shows its turn once there is one. */
@@ -997,7 +1034,7 @@ export function startViewer(o: ViewerOptions): void {
         }
         libraries.set(m.library.version, m.library);
         p.add(copy(m.entry), m.library.version === 0 ? undefined : m.library);
-        store.set({ turns: turnsOf(p) });
+        store.set({ ...turnsOf(p) });
         if (reply !== null) {
           const at = p.entries.length - 1;
           followReply(p, ownAnew(p, at) ? at : null);
@@ -1032,7 +1069,7 @@ export function startViewer(o: ViewerOptions): void {
           )
           .map((c) => c.entry.id);
         const r = p.replace(changes);
-        store.set({ turns: turnsOf(p) });
+        store.set({ ...turnsOf(p) });
         if (reply !== null) {
           const first = p.entries.findIndex(
             (e, i) => anew.includes(e.id) && ownAnew(p, i),
@@ -1076,7 +1113,15 @@ export function startViewer(o: ViewerOptions): void {
         store.set({ caption: null });
       }
     } else if (now === null || now.text !== c.text || now.word !== c.word) {
-      store.set({ caption: { text: c.text, word: c.word } });
+      store.set({
+        caption: {
+          text: c.text,
+          word: c.word,
+          ...(c.cite === undefined
+            ? {}
+            : { cite: captionCite(c.cite, sources.table) }),
+        },
+      });
     }
   }
 

@@ -20,6 +20,7 @@ export const TOPICS = [
   "sound",
   "figures",
   "effects",
+  "sources",
   "components",
 ] as const;
 
@@ -311,6 +312,10 @@ Lifetimes, live ranges, scopes, loans in force and registers are bars in columns
     {"label": "_2", "from": 6, "to": 3}, {"label": "L0", "from": 2, "to": {"$": "print ? 6 : 3"}}]}},
    "at": ["live", "loan"], "style": "draw"}
 A bar is drawn from "from" toward "to", so "draw" grows a liveness range back from its last use. Each column's header is its label, and the column is a part named by it ("loans.L0") for focus, pulse and Connectors; a register holding several ranges is one column with "spans": [{"from": 2, "to": 4}, {"from": 6, "to": 9}].
+
+LINKING TO THE FILE
+"file" names the file over the panel, and "repo" the repository: clicking the panel in the viewer, or the exported page, opens the file at the lines shown. A GitHub repository's address is enough; for another host give the base of its file URLs, branch included.
+  {"add": {"id": "code", "use": "Code", "props": {"source": "…", "start": 113, "file": "packages/scene/src/schedule.ts", "repo": "https://github.com/vizmode/vizmode"}}}
 
 POINTING FROM CODE
 A line or identifier is a part: {"use": "Connector", "props": {"from": "code.l124", "to": "stageBox"}} leaves through the panel's side. For Arrows, @code.l124right is the panel's edge at that line and @code.foldBeat an identifier's first use.
@@ -729,6 +734,33 @@ PITFALLS
 - Particles, Pour, Liquid and Trail draw where their points are: give them no place, and points as expressions, {"$": "@node.anchor"}.
 - Add a Liquid after its container, so it sits in it rather than behind it.
 - A burst animated with the default ease starts slowly; animate its t with "ease": "linear".`,
+  },
+  sources: {
+    when: "saying where claims come from and how sure each is: citing books, papers, pages and code, marking what you checked first-hand against what others report and what is contested, and linking a node to a page or to a file and line of code",
+    components: [],
+    body: String.raw`SOURCES
+Declare the story's sources once, by id, in any beat's "story"; they last for the whole story, and null drops one:
+  "story": {"sources": {"festinger": {"title": "When Prophecy Fails", "by": "Festinger, Riecken & Schachter", "year": 1956},
+                        "sched": {"title": "scheduler.ts", "by": "vizmode", "url": "https://github.com/vizmode/vizmode/blob/main/packages/scene/src/schedule.ts#L113", "note": "schedule()"}}}
+
+CITING
+A line or a node cites sources by id, and says how sure its claim is:
+  {"say": "When the flood never came, the most committed members believed harder.", "cite": "festinger", "confidence": "reported"}
+  {"add": {"id": "est", "use": "Text", "props": {"text": "≈ 2.9 words a second"}, "cite": "sched", "confidence": "verified"}}
+  {"set": "claim", "confidence": "contested"}   ← null takes a citation away
+"verified": you checked it first-hand: ran the code, read the source, measured. It may cite nothing.
+"reported": a source says so and you did not check it; the default when a line cites.
+"contested": sources disagree, or the evidence is thin.
+Nothing is spoken, so keep hedges out of the narration: the viewer shows a line's sources after its caption, a cited node wears a small badge at its top right corner (a check for verified, a ring for reported, a question mark for contested), and the player's Sources list, in the exported page too, names every source with its link and the claims citing it.
+
+LINKS
+"link" on any node opens an http or https page beside the scene when the node is clicked in the viewer:
+  {"id": "repo", "use": "Box", "props": {"label": "vizmode on GitHub"}, "link": "https://github.com/vizmode/vizmode"}
+A Code panel links to the file and lines it shows (guide: code).
+
+PITFALLS
+- Cite where the claim is made: the line that says it, or the node that shows it, not every node near it.
+- A cited id must be one of the story's sources; declare new ones in the same beat.`,
   },
   components: {
     when: "drawing something the standard components cannot: writing your own component in TypeScript",

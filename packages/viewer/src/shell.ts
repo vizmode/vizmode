@@ -96,6 +96,7 @@ app.ontoolresult = (result) => {
           )
         : MATH_FONTS[key]!();
     },
+    openLink: (url) => void app.openLink({ url }),
     fullscreen: {
       active: () => app.getHostContext()?.displayMode === "fullscreen",
       toggle: () => {

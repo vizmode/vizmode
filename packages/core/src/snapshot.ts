@@ -17,6 +17,7 @@ import type {
 } from "@vizmode/scene";
 import {
   STANDARD_COMPONENTS,
+  citationOf,
   formatIssue,
   isDerived,
   isExpression,
@@ -206,6 +207,18 @@ function describeNode(node: SceneNode, frame: Frame): string {
   }
   if (node.space !== undefined) {
     flags.push(`space ${node.space}`);
+  }
+  // A node's own link, or the one its component makes, as a Code
+  // panel's to its file.
+  const link = node.link ?? frame.nodes.get(node.id)?.link;
+  if (link !== undefined) {
+    flags.push(`link ${link}`);
+  }
+  const cite = citationOf(node.cite, node.confidence);
+  if (cite !== undefined) {
+    flags.push(
+      `${cite.sources.length === 0 ? "" : `cites ${cite.sources.join(", ")}, `}${cite.confidence}`,
+    );
   }
   if (node.z !== undefined) {
     flags.push(`z ${node.z}`);

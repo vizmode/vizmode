@@ -5,6 +5,7 @@
  */
 
 import type { Timeline } from "../timeline.ts";
+import type { CaptionCite, StorySources } from "./sources.ts";
 
 export interface TurnItem {
   readonly id: string;
@@ -16,7 +17,12 @@ export interface UiState {
   readonly status: string | null;
   /** A standing message, such as a newer VizMode being available. */
   readonly notice: string | null;
-  readonly caption: { readonly text: string; readonly word: number } | null;
+  readonly caption: {
+    readonly text: string;
+    readonly word: number;
+    /** Where the line's claim comes from and how sure it is, when it says. */
+    readonly cite?: CaptionCite;
+  } | null;
   readonly captionsOn: boolean;
   readonly muted: boolean;
   /** Sound is locked until the user clicks; the Play button asks for that click. */
@@ -62,6 +68,8 @@ export interface UiState {
   } | null;
   /** Where the story downloads from, in a browser window the server serves. */
   readonly downloads: { readonly html: string; readonly video: string } | null;
+  /** The story's sources and the claims citing them; empty when it cites none. */
+  readonly sources: StorySources;
 }
 
 export const INITIAL: UiState = {
@@ -85,6 +93,7 @@ export const INITIAL: UiState = {
   windowUrl: null,
   cover: null,
   downloads: null,
+  sources: { items: [], firsthand: [], table: {} },
 };
 
 export class UiStore {

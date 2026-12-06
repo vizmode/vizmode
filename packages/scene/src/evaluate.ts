@@ -65,6 +65,7 @@ import type { Placed } from "./layout.ts";
 import type { LayoutItem } from "./layout.ts";
 import { FILL_MAX_GAP, isSize, sizeScale, solveLayout } from "./layout.ts";
 import { lint } from "./lint.ts";
+import { citeMarks } from "./cite.ts";
 import type {
   Clip,
   Frame,
@@ -682,6 +683,7 @@ function evaluatePass(
   const unblended = new Set<string>();
   const placed = new Map<string, Placed>();
   const nodeMarks = new Map<string, Mark[]>();
+  const badges = new Map<string, Mark[]>();
   const painted = new Map<string, Painted | undefined>();
   const shapeOf = (name: string): Painted | undefined => {
     if (!painted.has(name)) {
@@ -820,6 +822,13 @@ function evaluatePass(
           );
         }
       }
+      // The node's own link wins over one its component makes, as a
+      // Code panel's to the file it shows.
+      let link = node.link;
+      if (link === undefined && comp.link !== undefined) {
+        refillLoopBudget();
+        link = comp.link(props, ctx);
+      }
       let box = layoutBox ?? flat.box;
       if (
         layoutBox === undefined &&
@@ -862,6 +871,7 @@ function evaluatePass(
         anchors,
         ...(control === undefined ? {} : { control }),
         ...(sound === undefined ? {} : { sound }),
+        ...(link === undefined ? {} : { link }),
       });
       if (options.lint !== false) {
         issues.push(...d.warned.values());
@@ -1444,6 +1454,14 @@ function evaluatePass(
           return out;
         }),
       );
+      const badge = citeMarks(
+        node,
+        info.box,
+        opacity * (whole ? 1 : FOCUS_DIM),
+      );
+      if (badge.length > 0) {
+        badges.set(id, badge);
+      }
     }
   }
 
@@ -1475,6 +1493,9 @@ function evaluatePass(
     order.map(({ n }) => n),
     (id) => nodeMarks.get(id) ?? [],
   );
+  // Citation badges draw over their nodes but are not part of them, so
+  // the camera and the lint see the scene without them.
+  const drawn = badges.size === 0 ? marks : withBadges(marks, badges);
   const view = resolveCamera(scene.camera, infos, marks, issues);
   if (options.lint !== false) {
     // Backgrounds by kind, such as Bands, and by the author's word.
@@ -1488,7 +1509,7 @@ function evaluatePass(
     lint(scene, marks, infos, view, arranged, backdrops, issues, dimmed);
   }
   const frame: Frame = {
-    marks,
+    marks: drawn,
     nodes: infos,
     view,
     issues,
@@ -1510,6 +1531,27 @@ function evaluatePass(
       pending.length > 0 ? { ...frame, pending: Promise.all(pending) } : frame,
     zoomed,
   };
+}
+
+/**
+ * The marks in their draw order with each node's citation badge just
+ * after the last of its own, so the badge draws over its node and
+ * under whatever is drawn after it.
+ */
+function withBadges(
+  marks: readonly Mark[],
+  badges: ReadonlyMap<string, readonly Mark[]>,
+): Mark[] {
+  const last = new Map<string, number>();
+  marks.forEach((m, i) => last.set(m.node, i));
+  const out: Mark[] = [];
+  marks.forEach((m, i) => {
+    out.push(m);
+    if (last.get(m.node) === i) {
+      out.push(...(badges.get(m.node) ?? []));
+    }
+  });
+  return out;
 }
 
 /**
@@ -1723,6 +1765,7 @@ interface Drawn {
   readonly anchors: Record<string, Vec>;
   readonly control?: Control;
   readonly sound?: Sound;
+  readonly link?: string;
 }
 
 /** A node ready to draw: a layout waits until its nodes are drawn. */
@@ -2848,6 +2891,7 @@ function place(
     anchors: Record<string, Vec>;
     control?: Control;
     sound?: Sound;
+    link?: string;
   },
   m: Matrix,
   scale: number,
@@ -2874,6 +2918,7 @@ function place(
     fixed: node.fixed === true,
     ...(d.control === undefined ? {} : { control: d.control }),
     ...(d.sound === undefined ? {} : { sound: d.sound }),
+    ...(d.link === undefined ? {} : { link: d.link }),
   };
 }
 

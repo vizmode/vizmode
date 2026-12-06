@@ -48,6 +48,8 @@ import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host } from "./host.ts";
 import { compileLibrary, resolveEdits } from "./library.ts";
 import { captionAlignment, spokenForm, withLexicon } from "./pronounce.ts";
+import type { SourceEntry, Sources } from "./sources.ts";
+import { sourceLabel, unknownSources, withSources } from "./sources.ts";
 import type { ImageEntry } from "./images.ts";
 import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
 import { base64 } from "./story.ts";
@@ -85,6 +87,12 @@ export interface BeatEntry {
    * what its Image nodes show. Absent when it held none.
    */
   readonly images?: ImageTable;
+  /**
+   * The story's sources when this version of the beat was committed,
+   * so a view can name what its lines and nodes cite. Absent when it
+   * had none.
+   */
+  readonly sources?: Sources;
   /**
    * The reply this version of the beat was committed in, counted from
    * 0 in the order `scene_show` opened them (SessionRecord.replies).
@@ -177,6 +185,21 @@ export interface SessionRecord {
    * show the words as written; see pronounce.ts.
    */
   pronounce?: Record<string, string>;
+  /**
+   * Where the story's claims come from, by the id lines and nodes cite
+   * them by, for the whole story; see sources.ts.
+   */
+  sources?: Record<string, SourceEntry>;
+}
+
+/** The changes a beat's "story" makes to the story's sources. */
+function sourceChanges(
+  input: unknown,
+): Readonly<Record<string, SourceEntry | null>> {
+  const sources = (
+    input as { story?: { sources?: Record<string, SourceEntry | null> } }
+  ).story?.sources;
+  return sources ?? {};
 }
 
 /**
@@ -811,6 +834,12 @@ export class Session {
     errors.push(...checked.errors);
     const own = replaced?.id ?? `b${this.record.beats.length + 1}`;
     errors.push(...this.#checkPoster(posterOf(body), own, folded));
+    errors.push(
+      ...unknownSources(
+        beat.script,
+        withSources(this.record.sources, sourceChanges(body)),
+      ),
+    );
     if (errors.length > 0) {
       return { ok: false, errors, warnings: checked.warnings };
     }
@@ -1281,6 +1310,10 @@ export class Session {
     }
     const respeak =
       story.pronounce !== undefined && this.#pronounce(story.pronounce);
+    const sources = sourceChanges(input);
+    if (Object.keys(sources).length > 0) {
+      this.record.sources = withSources(this.record.sources, sources);
+    }
     const poster = posterOf(input);
     if (poster !== undefined) {
       this.record.poster = {
@@ -1444,6 +1477,14 @@ export class Session {
     return imageTable(this.record.images);
   }
 
+  /** The sources a beat committed now carries, when the story has any. */
+  #sourcesNow(): { sources?: Sources } {
+    const sources = this.record.sources;
+    return sources === undefined || Object.keys(sources).length === 0
+      ? {}
+      : { sources: { ...sources } };
+  }
+
   /** The pictures a beat committed now carries, when there are any. */
   #imagesNow(): { images?: ImageTable } {
     const images = this.images();
@@ -1569,6 +1610,7 @@ export class Session {
       committed: new Date().toISOString(),
       lines: plan.folded.lines.map((l) => ({ id: l.id, text: l.text })),
       ...this.#imagesNow(),
+      ...this.#sourcesNow(),
       ...this.#reply(),
     };
     this.record.beats.push(entry);
@@ -1607,6 +1649,7 @@ export class Session {
       committed,
       lines: keepSpeech(old.lines, plan.folded.lines),
       ...this.#imagesNow(),
+      ...this.#sourcesNow(),
       ...this.#reply(),
     };
     beats[plan.index] = entry;
@@ -1899,7 +1942,12 @@ export class Session {
       pictures.length === 0
         ? ""
         : `pictures (Image "src"): ${pictures.map(([name, e]) => `${name} (${e.width}×${e.height})`).join(" · ")}\n`;
-    return `session: ${this.record.id}\n${story}${said}${held}${body}`;
+    const cited = Object.entries(this.record.sources ?? {});
+    const sources =
+      cited.length === 0
+        ? ""
+        : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}\n`;
+    return `session: ${this.record.id}\n${story}${said}${held}${sources}${body}`;
   }
 
   /** The scene evaluated, where the engine runs in this process. */

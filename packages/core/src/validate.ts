@@ -31,6 +31,7 @@ import {
   evaluateScene,
   formatIssue,
   intersects,
+  isCiteMark,
   isEmpty,
   markBox,
   nameBox,
@@ -482,7 +483,7 @@ async function lintTravels(
       const way = `${Math.round(t * 100)}% of the way through its travel in ${describeStep(step, index)}, at ${wordAt(timed, when)}; keep its way in view: give it another "via", or a place that keeps the path in the frame`;
       for (const id of travellers) {
         const box = frame.marks
-          .filter((m) => m.node === id && shows(m))
+          .filter((m) => m.node === id && shows(m) && !isCiteMark(m))
           .reduce((b, m) => union(b, markBox(m)), EMPTY_BOX);
         const area =
           frame.nodes.get(id)?.fixed === true ? FRAME : viewBox(frame.view);
