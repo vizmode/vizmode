@@ -298,6 +298,33 @@ void suite("Narration, saying whether a chapter sounds", () => {
     assert.match(r?.why ?? "", /suspended, waiting for a click/);
   });
 
+  void test("a click that plays a turn and starts its sound is not reported silent", async () => {
+    // The browser starts sound a moment after the click; the turn the
+    // click plays starts at once. Reported before the sound started,
+    // the turn was said to wait for a click it had already had.
+    const { n, ctx } = narration();
+    let start!: () => void;
+    ctx().resume = () =>
+      new Promise<void>((resolve) => {
+        start = () => {
+          ctx().set("running");
+          resolve();
+        };
+      });
+    const clicked = n.unlock();
+    const played = n.play([{ start: 0, end: 1, audio: "a" }], 0);
+    await settle();
+    start();
+    await clicked;
+    assert.deepEqual(await played, { sound: "on" });
+    // A click the browser does not let start sound is still said.
+    const refused = narration();
+    refused.ctx().resume = () => Promise.resolve();
+    void refused.n.unlock();
+    const silent = await refused.n.play([{ start: 0, end: 1, audio: "a" }], 0);
+    assert.match(silent?.why ?? "", /suspended, waiting for a click/);
+  });
+
   void test("without audio for its lines, it says the narration never arrived", async () => {
     const { n } = narration();
     await n.unlock();

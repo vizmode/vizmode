@@ -508,22 +508,36 @@ void suite("live loop", () => {
                 id: "curve",
                 use: "Plot",
                 props: {
-                  f: "x^2",
+                  f: [{ name: "parabola", f: "x^2" }],
                   x: [-2.5, 2.5],
                   y: [-0.5, 5],
-                  points: { pt: { x: { $: "a" }, y: { $: "a^2" } } },
+                  // On the curve by its x alone, the way a point reads
+                  // published figures.
+                  points: { pt: { x: { $: "a" }, on: "parabola" } },
                 },
                 place: { center: [0, 0.6] },
                 drag: { param: "a", anchor: "pt" },
               },
             },
             { say: "Grab the point and slide it along the curve." },
+            // The point is a part, so the line can show which to grab.
+            { pulse: "curve.pt", at: "Grab" },
           ],
         },
       });
       const handle = await page.waitForSelector(".scene-control.handle", {
         timeout: 30_000,
       });
+      // It says it can be dragged: a ring, and a hint the first time.
+      const hint = await handle.$(".drag-hint");
+      assert.ok(hint !== null, "a hint says the point can be dragged");
+      assert.equal(await hint.textContent(), "Drag");
+      assert.notEqual(
+        await handle.evaluate((el) => getComputedStyle(el).boxShadow),
+        "none",
+        "a ring marks the point",
+      );
+      await page.screenshot({ path: path.join(shots, "follow-drag-hint.png") });
       const before = (await handle.boundingBox())!;
       const cx = before.x + before.width / 2;
       const cy = before.y + before.height / 2;
@@ -536,6 +550,10 @@ void suite("live loop", () => {
       assert.ok(value > 1, `dragging right raised a (${value})`);
       const after = (await handle.boundingBox())!;
       assert.ok(after.y < before.y - 40, "the point rode up the parabola");
+      assert.ok(
+        await hint.evaluate((el) => el.classList.contains("gone")),
+        "the hint goes at the first touch",
+      );
       await page.screenshot({ path: path.join(shots, "follow-drag.png") });
 
       // Orbiting a 3D drawing: dragging across it turns its yaw and pitch.
@@ -941,6 +959,98 @@ export default component({
     } finally {
       await browser.close();
       await client.close();
+    }
+  });
+
+  void test("a click on the bar plays with sound, and a play no click allowed asks for one", async (t) => {
+    if (process.env.ELEVENLABS_API_KEY === undefined) {
+      t.skip("needs narration audio: set ELEVENLABS_API_KEY");
+      return;
+    }
+    const live = await liveSession("prompt", true);
+    const browser = await chromium.launch({ channel: "chrome" });
+    const plays = (log: LoggedEvent[], beat: string) =>
+      log.filter((e) => e.kind === "play" && e.beat === beat);
+    // Played before its voice is made, a turn plays without it; the
+    // play is wanted once the voice is on disk. The speech service has
+    // taken over 30 s to answer while other sessions used it.
+    const voiced = async (beat: string) => {
+      const file = path.join(live.home, "sessions", "prompt", "session.json");
+      const deadline = Date.now() + 90_000;
+      for (;;) {
+        const s = JSON.parse(await fs.readFile(file, "utf8")) as {
+          beats: { id: string; lines: { audio?: string }[] }[];
+        };
+        const lines = s.beats.find((b) => b.id === beat)?.lines ?? [];
+        if (lines.length > 0 && lines.every((l) => l.audio !== undefined)) {
+          return;
+        }
+        assert.ok(Date.now() < deadline, `${beat} was never voiced`);
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    };
+    try {
+      // The bar's play button clicked while the overlay asks for sound:
+      // the browser starts sound a moment after the click, and Claude
+      // must hear that the turn sounded, not that it waited for a click.
+      const page = await browser.newPage();
+      await page.addInitScript(autoplayPolicy);
+      await page.goto(live.url);
+      await live.beat({
+        script: [
+          { say: "A dot, and a sentence long enough to hear it play." },
+          { add: { id: "d", use: "Dot" } },
+        ],
+      });
+      await page.waitForSelector(".start", { timeout: 30_000 });
+      await voiced("b1");
+      await page.click('.transport button[aria-label^="Play"]');
+      const heard = await live.until(
+        "b1 never played",
+        (log) => plays(log, "b1").length > 0,
+      );
+      assert.equal(
+        plays(heard, "b1")[0]!.sound,
+        "on",
+        JSON.stringify(plays(heard, "b1")),
+      );
+      await page.close();
+
+      // A play the browser takes for no gesture, as a script's click on
+      // the button: sound cannot start, so rather than play on unheard
+      // the turn pauses and the Play prompt shows.
+      const fresh = await browser.newPage();
+      await fresh.addInitScript(autoplayPolicy);
+      await fresh.goto(live.url);
+      await live.beat({
+        script: [
+          { say: "A second dot, with a sentence as long as the first." },
+          { add: { id: "e", use: "Dot", props: { at: [2, 0] } } },
+        ],
+      });
+      await fresh.waitForSelector(".start", { timeout: 30_000 });
+      await voiced("b2");
+      await fresh.$eval('.transport button[aria-label^="Play"]', (b) =>
+        (b as HTMLElement).click(),
+      );
+      const silent = await live.until(
+        "b2 never played",
+        (log) => plays(log, "b2").length > 0,
+      );
+      assert.equal(plays(silent, "b2")[0]!.sound, "off");
+      await fresh.waitForSelector(".start", { timeout: 5000 });
+      await fresh.waitForSelector('.transport button[aria-label^="Play"]', {
+        timeout: 5000,
+      });
+      // The prompt's own button, a real click, plays it with sound.
+      await fresh.click(".start");
+      const after = await live.until("b2 never played with sound", (log) =>
+        plays(log, "b2").some((e) => e.sound === "on"),
+      );
+      assert.ok(plays(after, "b2").length >= 2);
+    } finally {
+      await browser.close();
+      await live.client.close();
     }
   });
 

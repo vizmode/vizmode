@@ -86,6 +86,13 @@ export interface Sounding {
 const HIDDEN_TOO_LONG = 60_000;
 
 /**
+ * How long a turn starting while sound starts waits to say whether it
+ * sounds, in ms: a browser starts sound within a frame or two of the
+ * click that allows it, and never for a resume asked without one.
+ */
+const RESUME_WAIT = 1000;
+
+/**
  * WebKit, Safari's engine on every Apple device. Chromium and Firefox
  * carry "AppleWebKit" in their user agents too, but name themselves.
  */
@@ -137,7 +144,10 @@ export class Narration {
   #interrupted: string | null = null;
   /** Resumes of ours under way: a suspension meanwhile is not an interruption. */
   #resuming = 0;
+  /** The latest of them, until it settles. */
+  #resumed: Promise<void> | null = null;
   readonly #onUnlocked: (() => void)[] = [];
+  readonly #onWaiting: (() => void)[] = [];
   readonly #onInterrupted: ((why: string) => void)[] = [];
   readonly #onRenewed: ((why: string) => void)[] = [];
 
@@ -282,10 +292,15 @@ export class Narration {
 
   async #resume(): Promise<void> {
     this.#resuming++;
+    const resumed = this.#ctx.resume();
+    this.#resumed = resumed;
     try {
-      await this.#ctx.resume();
+      await resumed;
     } finally {
       this.#resuming--;
+      if (this.#resumed === resumed) {
+        this.#resumed = null;
+      }
     }
   }
 
@@ -319,6 +334,15 @@ export class Narration {
    */
   onUnlocked(callback: () => void): void {
     this.#onUnlocked.push(callback);
+  }
+
+  /**
+   * Calls back when lines start that cannot sound, because the browser
+   * still waits for a click to let the page play sound: playing on in
+   * silence, a turn would be heard by no one.
+   */
+  onWaiting(callback: () => void): void {
+    this.#onWaiting.push(callback);
   }
 
   /** Calls back when the context stops being trusted, with why. */
@@ -490,7 +514,26 @@ export class Narration {
         why: `${this.#interrupted}, so sound waits for a click on the page`,
       };
     }
+    // A click that plays a turn starts its sound too, but the browser
+    // takes a moment to start it, and the turn starts at once: the lines
+    // are scheduled and sound when it does. Said before it settles, a
+    // turn the user hears would be reported to Claude as silent, waiting
+    // for the very click that started it. A resume asked for with no
+    // click may never settle, so the wait is bounded.
+    const resuming = this.#resumed;
+    if (ctx.state !== "running" && resuming !== null) {
+      await Promise.race([
+        resuming.catch(() => undefined),
+        new Promise((r) => setTimeout(r, RESUME_WAIT)),
+      ]);
+      if (this.#sources !== sources) {
+        return null;
+      }
+    }
     if (ctx.state !== "running") {
+      for (const callback of this.#onWaiting) {
+        callback();
+      }
       return {
         sound: "off",
         why: `the browser's audio is ${ctx.state as string}, waiting for a click on the page`,

@@ -207,6 +207,8 @@ export class SceneControls {
   readonly #live = new Map<string, Live>();
   readonly #orbits = new Map<string, Orbit>();
   readonly #links = new Map<string, HTMLAnchorElement>();
+  /** Draggable nodes already introduced with a hint, once a page. */
+  readonly #hinted = new Set<string>();
   /** For each played node, the key that takes Tab. */
   readonly #current = new Map<string, string>();
 
@@ -444,6 +446,28 @@ export class SceneControls {
     this.#aria(live);
   }
 
+  /**
+   * Says a point can be dragged the first time it shows: its ring
+   * pulses and a "Drag" hint stands over it, both gone at the first
+   * touch or after a few seconds. Between times the ring stays, faint,
+   * so a still frame shows what moves, as a slider's thumb does.
+   */
+  #introduce(el: HTMLDivElement): void {
+    const hint = document.createElement("div");
+    hint.className = "drag-hint";
+    hint.textContent = "Drag";
+    hint.setAttribute("aria-hidden", "true");
+    el.appendChild(hint);
+    el.classList.add("fresh");
+    const dismiss = () => {
+      hint.classList.add("gone");
+      el.classList.remove("fresh");
+    };
+    setTimeout(dismiss, 5000);
+    el.addEventListener("pointerdown", dismiss, { once: true });
+    el.addEventListener("keydown", dismiss, { once: true });
+  }
+
   #aria(live: Live): void {
     const c = live.control;
     live.el.setAttribute(
@@ -495,6 +519,10 @@ export class SceneControls {
           : "slider",
     );
     this.#host.appendChild(el);
+    if (control.kind === "drag" && !this.#hinted.has(control.node)) {
+      this.#hinted.add(control.node);
+      this.#introduce(el);
+    }
     const live: Live = {
       el,
       kind: control.kind,
