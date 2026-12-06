@@ -54,12 +54,18 @@ export type Place<E = Expression> =
       readonly margin?: number | E;
       readonly offset?: Vec | E;
     }
-  /** Sets the node next to another, with a gap, aligned along the side. */
+  /**
+   * Sets the node next to another, with a gap, aligned along the side:
+   * with that node, or with another or a part of one named by `with`,
+   * such as the body of a pan and not its handle. Like every name in a
+   * relation, `with` is never an expression.
+   */
   | {
       readonly beside: string;
       readonly side?: "right" | "left" | "above" | "below";
       readonly gap?: number | E;
       readonly align?: "center" | "start" | "end";
+      readonly with?: string;
     }
   /** Lines one edge up with the same edge of another node. */
   | {
@@ -92,6 +98,13 @@ export type Place<E = Expression> =
   | { readonly scale: number | E }
   /** Uses the same scale as another node. */
   | { readonly sameScale: string }
+  /**
+   * Shrinks the node, never grows it, to lie within the frame clear of
+   * its edges and the captions, wherever its other relations put it.
+   * Always `true`, never an expression: it says how the node's other
+   * relations are solved, and has no value to compute.
+   */
+  | { readonly fit: true }
   /**
    * Puts the node's center at an offset from another's center, in that
    * node's units, and scales it with that node, times `scale` (1 by
@@ -322,7 +335,7 @@ export function placeTargets(place: Place): string[] {
     return named(place.origin);
   }
   if ("beside" in place) {
-    return named(place.beside);
+    return [...named(place.beside), ...named(place.with)];
   }
   if ("with" in place) {
     return named(place.with);

@@ -21,6 +21,9 @@ import {
   overlapArea,
   union,
 } from "./geometry.ts";
+import type { Rendered } from "./element.ts";
+import type { Direction } from "./graph.ts";
+import { graphSize } from "./graph.ts";
 import type { Issue, Mark, NodeInfo, View } from "./mark.ts";
 import { markBox } from "./mark.ts";
 import { elementKeys, elementMarks, marksBox, marksWithin } from "./parts.ts";
@@ -1032,10 +1035,20 @@ function lintFraming(
   }
   const unseen: string[] = [];
   const cropped: string[] = [];
+  // A layout too large for the frame is one warning, on the layout,
+  // with its fix, not one on each of its items past an edge.
+  const oversized = framing
+    ? new Set<string>()
+    : lintLayoutSize(scene, infos, visible, arranged, issues);
   for (const node of scene.nodes) {
     const info = infos.get(node.id);
     const box = drawn.get(node.id);
-    if (info === undefined || box === undefined || isEmpty(box)) {
+    if (
+      info === undefined ||
+      box === undefined ||
+      isEmpty(box) ||
+      oversized.has(node.id)
+    ) {
       continue;
     }
     const area = info.fixed ? FRAME : visible;
@@ -1145,6 +1158,120 @@ function lintFraming(
       },
     });
   }
+}
+
+/**
+ * Warns where a layout is larger than the frame holds clear of its
+ * edges and the captions, which no placing of it can mend: its items
+ * cannot move on their own, and moving the layout only pushes them past
+ * the other edge. The fix is a size on the layout, which shrinks what it
+ * holds with it, and for a graph, turning it to run the other way when
+ * that fits better. Returns the layouts warned of and every node they
+ * hold, whose own warnings about the edges this one stands for.
+ */
+function lintLayoutSize(
+  scene: Scene,
+  infos: ReadonlyMap<string, NodeInfo>,
+  area: Box,
+  arranged: ReadonlyMap<string, readonly string[]>,
+  issues: Issue[],
+): Set<string> {
+  const covered = new Set<string>();
+  const held = new Set([...arranged.values()].flat());
+  const roomW = boxWidth(area) - 2 * EDGE_ROOM;
+  const roomH = boxHeight(area) - CAPTION_ROOM - EDGE_ROOM;
+  for (const node of scene.nodes) {
+    const info = infos.get(node.id);
+    if (info === undefined || !arranged.has(node.id) || held.has(node.id)) {
+      continue;
+    }
+    const w = boxWidth(info.box);
+    const h = boxHeight(info.box);
+    const fit = Math.min(roomW / w, roomH / h);
+    if (!(fit < 1 - 1e-6)) {
+      continue;
+    }
+    const turn =
+      info.component === "Graph"
+        ? graphTurn(node, info, infos, arranged)
+        : null;
+    let advice = `add {"fit": true} to its "place", which shrinks it, and what it holds, into the room the frame has for it where it is placed`;
+    if (turn !== null) {
+      const turned = Math.min(roomW / turn.width, roomH / turn.height);
+      if (turned > fit * 1.15) {
+        advice = `lay it out ${JSON.stringify({ direction: turn.direction })}, which makes it ${round(turn.width)} wide and ${round(turn.height)} tall${turned < 1 ? `, and add {"fit": true} to its "place"` : ""}; or ${advice}`;
+      }
+    }
+    issues.push({
+      severity: "warning",
+      node: node.id,
+      message: `is laid out ${round(w)} wide and ${round(h)} tall, more than the frame holds clear of its edges and the captions (${round(roomW)} wide, ${round(roomH)} tall), so what it holds runs off the frame; ${advice}`,
+      measure: { subject: "layout size", excess: 1 / fit - 1 },
+    });
+    covered.add(node.id);
+    const hold = (id: string): void => {
+      for (const m of arranged.get(id) ?? []) {
+        covered.add(m);
+        hold(m);
+      }
+    };
+    hold(node.id);
+  }
+  return covered;
+}
+
+/**
+ * The size a graph would take turned to run the other way, at the
+ * scale it has: down the page if it runs across, across if it runs
+ * down. Its items keep their sizes; edge labels are estimated.
+ */
+function graphTurn(
+  node: SceneNode,
+  info: NodeInfo,
+  infos: ReadonlyMap<string, NodeInfo>,
+  arranged: ReadonlyMap<string, readonly string[]>,
+): { direction: Direction; width: number; height: number } | null {
+  const props = node.props ?? {};
+  const now = typeof props.direction === "string" ? props.direction : "down";
+  const direction: Direction =
+    now === "down" || now === "up" ? "right" : "down";
+  const sizes = (arranged.get(node.id) ?? []).map((m) => {
+    const b = infos.get(m)?.box;
+    return b === undefined
+      ? { width: 0, height: 0 }
+      : { width: boxWidth(b) / info.scale, height: boxHeight(b) / info.scale };
+  });
+  const size = graphSize(
+    { ...props, items: arranged.get(node.id) ?? [] },
+    sizes,
+    direction,
+    estimateText,
+  );
+  return size === null
+    ? null
+    : {
+        direction,
+        width: size.width * info.scale,
+        height: size.height * info.scale,
+      };
+}
+
+/**
+ * A text's box from its length alone, for advice where no shaper is at
+ * hand: an average letter is a little over half as wide as it is tall.
+ */
+function estimateText(r: Rendered): Box {
+  if (
+    r !== null &&
+    typeof r === "object" &&
+    !Array.isArray(r) &&
+    (r as { kind?: unknown }).kind === "text"
+  ) {
+    const t = r as { text: string; size?: number };
+    const size = t.size ?? 0.42;
+    return { x0: 0, y0: 0, x1: 0.55 * size * t.text.length, y1: size };
+  }
+  return EMPTY_BOX;
 }
 
 /**

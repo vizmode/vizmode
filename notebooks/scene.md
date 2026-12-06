@@ -249,3 +249,24 @@ Merged `fd25e15`:
 - **#49, Brace** under a keyed TeX term. The player now moves a node with the morph it reads, so a brace follows its term, and an arrow placed against a rewritten formula no longer jumps.
 
 The replay added three warnings, two of them real defects the agent confirmed in the renders; no picture changed. The check is about 30% slower on a heavy beat. I looked at the map with haloed names and auto-placed towns, and at the brace following its term through a morph. 591 unit tests passed.
+
+### Graph layout and layout gaps merged (2026-12-06)
+
+Merged `b57dbb4`:
+- **#25, Graph.** A layered layout from items and edges, Sugiyama style:
+  - cycles broken, layers by longest path, crossings reduced by barycenter sweeps;
+  - positions by exact weighted least squares; edges as S-curves, labels placed clear;
+  - edges are keyed parts (`cfg.bb1->bb3`), and arrive with their later end.
+  
+  A Code node can be a graph node, so control-flow graphs read like the real thing.
+- **#60:** `"into"` adds to a layout in one step, including a level of a Tiers.
+- **#76:** Grid `row`/`col` parts.
+- **#15:** beside `with` a part.
+- **#48:** `fit`. Spreading items to fill the room is left open.
+- **#70:** a Notes column beside a figure.
+- **#74:** Tiers.
+- **#71:** a scene title carried across cuts.
+
+One decision beyond the issues: a component's `structure` props (a layout's items, a graph's edges) switch at once during a blend, after defaults are filled in. So a reflowing layout draws where its items are, instead of morphing its frame behind them.
+
+The agent rebased twice: once over expressions, where `with` and `fit` take no expressions because names fix the placement order and `fit` has no value, and once onto the WebKit fix. On merge, only guide text conflicted, with check-gaps' new sections; both are kept. 644 unit tests passed.

@@ -33,7 +33,7 @@ interface Guide {
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, flows, trees, labeled figures, maps: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, maps: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -43,10 +43,13 @@ const GUIDES: Record<Topic, Guide> = {
       "Cycle",
       "Quadrant",
       "Staircase",
+      "Graph",
+      "Tiers",
       "Bands",
       "Connector",
       "Callouts",
       "Dots",
+      "Notes",
       "Arrow",
       "Shape",
       "Blob",
@@ -58,7 +61,10 @@ Put the parts in a Row, Column or Grid node and place that one node: equal gaps,
            {"id": "stages", "use": "Row", "props": {"items": ["parse", "check"], "gap": 1}, "place": {"at": "center"}}]}
 A Grid centers each item in its cell; for a table, line the columns up with "align", one per column, such as labels right-aligned against their sentences:
   {"id": "abstract", "use": "Grid", "props": {"items": ["r1", "s1", "r2", "s2"], "columns": 2, "align": ["end", "start"]}}
+A Grid's rows and columns are parts, counted from 1, standing for their cells: {"focus": "abstract.row2"} lights a row, {"pulse": "abstract.col1"} swells a column, and a Connector may end on one.
 A size on the layout, {"scale": 0.5} or {"width": 12}, shrinks or grows everything it holds, items and gaps together. An item may take a size of its own, {"scale": 0.5}, {"width": n} or {"height": n}, and the layout makes room for it at that size; nothing else.
+To fit a tall Column, or a long Row, into the room there is, give it {"fit": true} beside its position: it shrinks, never grows, until it clears the frame's edges and the captions where it is placed, items and gaps together, with no guessing at a size.
+  "place": [{"beside": "title", "side": "below", "gap": 0.4}, {"fit": true}]
 Layouts nest by placing one layout beside another ({"beside": "stages", "side": "below", "gap": 1.2}), or by listing one in another's items. A node outside the layout can sit beside any item.
 Removing a layout leaves the nodes it lays out, with no place of their own: remove them in the same step, {"remove": ["stages", "parse", "check"]}, or give each one you keep a "place" of its own.
 
@@ -66,8 +72,10 @@ COMBINING RELATIONS
 "place" may be a list, one relation per axis. An edge fixes only its own axis when another relation sets the other, so edges combine on one node:
   "place": [{"at": "left", "margin": 0.6}, {"at": "top", "margin": 0.4}]   ← the top-left corner, with a margin of its own on each side
   "place": [{"at": "left", "margin": 0.6}, {"align": "top", "with": "title"}]   ← at the left edge, level with the title's top
-"beside" fixes both axes: its side's, and the other by its own "align" ("start", "center" or "end" of the node it is beside). So beside with any other relation but a size is refused, as fixing an axis twice. To line it up with the node it is beside, use beside's "align"; with another node, place it by "align" on each axis instead:
-  "place": [{"align": "left", "with": "parse"}, {"align": "top", "with": "title"}]
+"beside" fixes both axes: its side's, and the other by its own "align" ("start", "center" or "end" of the node it is beside). So beside with any other relation but a size is refused, as fixing an axis twice. To line it up with something else along that side, a part or another node, name it in beside's "with":
+  {"beside": "pan", "side": "below", "with": "pan.body"}   ← below the whole pan, handle and all, centered under its body
+  {"beside": "chart", "side": "right", "align": "start", "with": "title"}   ← right of the chart, its top level with the title's
+Or place it by "align" on each axis: "place": [{"align": "left", "with": "parse"}, {"align": "top", "with": "title"}]
 
 CONTAINERS
 To draw a box around a set of nodes, wrap them in a Group rather than sizing a Box by hand: it lays its items out in a row (or "direction": "column"), sizes its frame to them, and puts its title in the top-left corner. Groups nest, and a Group is a node like any other: place it, list it in a Column, connect to it.
@@ -78,6 +86,20 @@ SHAPES OF AN EXPLANATION
   Cycle: items around a ring with arrows closing the loop. {"use": "Cycle", "props": {"items": ["dread", "symptoms", "home", "relief"]}}; {"flow": "loop"} runs once round it.
   Quadrant: a two-by-two with labeled axes, items in reading order. {"use": "Quadrant", "props": {"items": ["forcing", "both", "drift", "rescue"], "x": "warmth", "y": "firmness"}}
   Staircase: steps rising left to right, each item on its own tread. {"use": "Staircase", "props": {"items": ["s1", "s2", "s3"]}}; a marker climbing it is in the motion guide.
+  Tiers: named levels top to bottom, each a labeled band holding its items in a row; a level may be empty. {"use": "Tiers", "props": {"tiers": [{"label": "idealized", "name": "ideal", "items": ["partner", "boss"]}, {"label": "devalued", "name": "low", "items": ["ex"]}]}}. To move a node to another level, set "tiers" with it listed there, "over": "line": it slides down while both levels make room. "levels.low" names a level, for focus and pulse, and for an add "into" it.
+
+GRAPHS
+For nodes joined by arrows that branch and meet, a control-flow graph of basic blocks, a proof's dependencies, a build's steps, give a Graph the nodes and the edges and nothing else: it puts them in layers top to bottom, orders each layer to cross as few edges as it can, and draws every edge between the layers, around the nodes in its way. Items may be any nodes, small Code panels included. An edge back up a loop is drawn back up.
+  {"add": [{"id": "bb0", "use": "Code", "props": {"source": "bb0:\n    switchInt(discr(_2))", "lang": "rust", "numbers": false}}, …,
+           {"id": "cfg", "use": "Graph", "props": {"items": ["bb0", "bb1", "bb2", "bb3"],
+             "edges": [{"from": "bb0", "to": "bb1", "label": "Some"}, {"from": "bb0", "to": "bb2", "label": "None"}, "bb1->bb3", "bb2->bb3"]}}],
+   "at": ["entry", "some", "none", "join"]}
+A word per item brings each node in with its edges. Every edge is a part named by its ends: {"focus": ["bb1", "cfg.bb1->bb3"]}, {"pulse": "cfg.bb0->bb1"}, and {"flow": ["cfg.bb0->bb1", "cfg.bb1->bb3"]} runs along them. Arms listed first are drawn left. "direction": "right" lays it out left to right, for a long chain. A graph larger than the frame is warned of; {"fit": true} in its "place" shrinks it into the room there is.
+
+GROWING A LAYOUT
+"into" adds nodes to the end of a Row, Column, Grid, Group or Graph, or of a level of a Tiers ("into": "levels.low"), in the step that adds them; they arrive in their places while the rest make room. For a Graph, "edges" adds edges with them:
+  {"add": {"id": "lemD", "use": "Box", "props": {"label": "Lemma D"}}, "into": "proof", "edges": ["lemD->crit"], "at": "fourth", "over": "line"}
+Growing by set instead takes the add and a set of the whole "items" list with the same "at" and "over".
 
 LAYERED STACKS
 Bands draws full-width regions behind a stack, top to bottom, each spanning the nodes it lists, with an optional dashed boundary along its top. It moves nothing: lay the stack out first (a Column), then add the Bands.
@@ -135,6 +157,13 @@ TEXT OVER LINES
 Where words must sit over lines, as a map's names sit over its rivers and borders, give the text a "halo": a ring of the background's color around each letter, drawn beneath the text, that paints out the lines under it. Text, Dot labels, Callouts and Dots take it ({"halo": true}, or a color to match what the text sits on; Dots have it on by default).
   {"add": {"id": "townName", "use": "Text", "props": {"text": "Riverford", "halo": true}, …}}
 The check accepts haloed text over lines drawn before it, no wider than the halo. A line drawn after the text, or wider, still warns: add it earlier, or give it a lower "z".
+
+NOTES BESIDE A FIGURE
+For sentences rather than names, the job of each line of an abstract or the role of each row of a table, use Notes: one column in one margin, each note level with its part and joined to it by a straight leader, in the order of the parts, wrapping to the column's "width".
+  {"add": {"id": "roles", "use": "Notes", "props": {"beside": "page", "side": "right", "notes": [
+    {"to": "page.l1", "text": "Topic: what the paper is about"}, {"to": "page.l2", "text": "Gap: what earlier work leaves open"}]}},
+   "at": ["topic", "gap"]}
+Each note is keyed by its part's name: {"focus": ["page.l2", "roles.l2"]}.
 
 DRAWINGS AROUND A POINT OF THEIR OWN
 A component drawn around its own 0,0 (an ER curving around where the nucleus is) is placed by that point, not by its box's center:
@@ -388,7 +417,8 @@ CAMERA
 A close-up crops what lies around its subject, and the check names what it crops in one line rather than warning of each. It still warns when the crop cuts through words, and when a node or part the camera focuses on runs past the edge.
 
 SCENES
-"scene": {"name": "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout or Group carries what it holds. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
+"scene": {"name": "…", "title"?: "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout or Group carries what it holds. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
+A story whose scenes share a heading gives each its "title" rather than adding a Text to each: the first puts a node "title" across the top, and each later one carries it over the cut with its words changed, in the place and style it had; {"set": "title", …} restyles it.
 
 CHECKING MOTION
 scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way. Each picture comes with a line naming the moment it shows, "b2 after step 5 of 9 (camera)" or "b2 at "two" (2.31 s of 9.80 s)"; steps count says too, so read it before judging the picture.

@@ -26,7 +26,7 @@ const TIMING_KEYS = ["at", "over", "ease", "style", "stagger"];
 
 const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
   say: ["say", "id"],
-  add: ["add", ...TIMING_KEYS],
+  add: ["add", "into", "edges", ...TIMING_KEYS],
   set: [
     "set",
     "props",
@@ -235,7 +235,7 @@ export function checkBeatShape(
     const s = input.scene;
     if (!isObject(s) || typeof s.name !== "string") {
       errors.push(
-        `scene: {"name": "…", "transition"?: "fade" | "slide" | "zoom" | "cut", "carry"?: ["id", …]}`,
+        `scene: {"name": "…", "title"?: "…", "transition"?: "fade" | "slide" | "zoom" | "cut", "carry"?: ["id", …]}`,
       );
     } else {
       if (s.transition !== undefined && !isOneOf(s.transition, TRANSITIONS)) {
@@ -246,6 +246,11 @@ export function checkBeatShape(
         !(Array.isArray(s.carry) && s.carry.every((c) => typeof c === "string"))
       ) {
         errors.push(`scene.carry: a list of node ids`);
+      }
+      if (s.title !== undefined && typeof s.title !== "string") {
+        errors.push(
+          `scene.title: the text across the top of the new scene, such as "2. The bound"`,
+        );
       }
     }
   }

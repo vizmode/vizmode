@@ -44,7 +44,12 @@ function label(
 }
 
 /** An arrowhead at `tip`, pointing along `dir`, a unit vector. */
-function head(key: string, tip: Vec, dir: Vec, size: number): PathElement {
+export function head(
+  key: string,
+  tip: Vec,
+  dir: Vec,
+  size: number,
+): PathElement {
   const base: Vec = [
     tip[0] - dir[0] * size * 1.1,
     tip[1] - dir[1] * size * 1.1,

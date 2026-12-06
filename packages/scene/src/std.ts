@@ -20,6 +20,9 @@ import { Dots } from "./dots.ts";
 import { Code } from "./code.ts";
 import { Bar, Checklist, Scale, Timeline, Timer } from "./stages.ts";
 import { Bands, Cycle, Group, Quadrant, Staircase, line1d } from "./layouts.ts";
+import { Graph } from "./graph.ts";
+import { Notes } from "./notes.ts";
+import { Tiers } from "./tiers.ts";
 import { Axes3D, Points, Surface, camera3d } from "./three.ts";
 import { Tone } from "./tone.ts";
 import { component, niceStep, z } from "./component.ts";
@@ -2342,70 +2345,123 @@ const Column = component({
 
 const cellAlign = z.enum(["center", "start", "end"]);
 
+const gridProps = z.object({
+  items: z.array(z.string()).min(1),
+  columns: z.number().int().positive(),
+  gap: z.number().nonnegative().default(0.6),
+  rowGap: z.number().nonnegative().optional(),
+  /** Each column's alignment, or one for all; a short list repeats its last. */
+  align: z.union([cellAlign, z.array(cellAlign).min(1)]).default("center"),
+});
+
+/**
+ * A grid's cells: columns as wide as their widest item and rows as
+ * tall as their tallest, each column's left edge and each row's middle
+ * from the grid's center, and where each item's center goes.
+ */
+function gridCells(
+  p: z.infer<typeof gridProps>,
+  sizes: readonly { width: number; height: number }[],
+): {
+  width: number;
+  height: number;
+  colW: number[];
+  rowH: number[];
+  lefts: number[];
+  ys: number[];
+  centers: Vec[];
+} {
+  const cols = Math.min(p.columns, sizes.length);
+  const rows = Math.ceil(sizes.length / cols);
+  const colW = Array.from({ length: cols }, (_, c) =>
+    Math.max(0, ...sizes.filter((_, i) => i % cols === c).map((s) => s.width)),
+  );
+  const rowH = Array.from({ length: rows }, (_, r) =>
+    Math.max(0, ...sizes.slice(r * cols, r * cols + cols).map((s) => s.height)),
+  );
+  const rowGap = p.rowGap ?? p.gap;
+  const width = colW.reduce((a, b) => a + b, 0) + p.gap * (cols - 1);
+  const height = rowH.reduce((a, b) => a + b, 0) + rowGap * (rows - 1);
+  // Each column's left edge; an item sits at its column's start, end
+  // or middle.
+  const lefts: number[] = [];
+  let x = -width / 2;
+  for (const w of colW) {
+    lefts.push(x);
+    x += w + p.gap;
+  }
+  const alignOf = (c: number) =>
+    typeof p.align === "string"
+      ? p.align
+      : (p.align[c] ?? p.align[p.align.length - 1]!);
+  const xOf = (i: number): number => {
+    const c = i % cols;
+    const w = sizes[i]!.width;
+    const a = alignOf(c);
+    return a === "start"
+      ? lefts[c]! + w / 2
+      : a === "end"
+        ? lefts[c]! + colW[c]! - w / 2
+        : lefts[c]! + colW[c]! / 2;
+  };
+  const ys: number[] = [];
+  let y = height / 2;
+  for (const h of rowH) {
+    ys.push(y - h / 2);
+    y -= h + rowGap;
+  }
+  return {
+    width,
+    height,
+    colW,
+    rowH,
+    lefts,
+    ys,
+    centers: sizes.map((_, i): Vec => [xOf(i), ys[Math.floor(i / cols)]!]),
+  };
+}
+
 const Grid = component({
   describe:
-    'Lays out other nodes in a grid, row by row, columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. "align" lines a column up instead: "start" (left), "end" (right) or "center", one for every column or a list with one per column, such as ["end", "start"] for labels right-aligned beside left-aligned text. Place the Grid like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size.',
-  props: z.object({
-    items: z.array(z.string()).min(1),
-    columns: z.number().int().positive(),
-    gap: z.number().nonnegative().default(0.6),
-    rowGap: z.number().nonnegative().optional(),
-    /** Each column's alignment, or one for all; a short list repeats its last. */
-    align: z.union([cellAlign, z.array(cellAlign).min(1)]).default("center"),
-  }),
+    'Lays out other nodes in a grid, row by row, columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. "align" lines a column up instead: "start" (left), "end" (right) or "center", one for every column or a list with one per column, such as ["end", "start"] for labels right-aligned beside left-aligned text. Place the Grid like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size. Its rows and columns are parts, "table.row2" and "table.col3", counted from 1: focus or pulse a whole row, or point a Connector at it.',
+  props: gridProps,
   arranges: "items",
   render: () => [],
-  arrange: (p, sizes) => {
-    const cols = Math.min(p.columns, sizes.length);
-    const rows = Math.ceil(sizes.length / cols);
-    const colW = Array.from({ length: cols }, (_, c) =>
-      Math.max(
-        0,
-        ...sizes.filter((_, i) => i % cols === c).map((s) => s.width),
-      ),
-    );
-    const rowH = Array.from({ length: rows }, (_, r) =>
-      Math.max(
-        0,
-        ...sizes.slice(r * cols, r * cols + cols).map((s) => s.height),
-      ),
-    );
-    const rowGap = p.rowGap ?? p.gap;
-    const width = colW.reduce((a, b) => a + b, 0) + p.gap * (cols - 1);
-    const height = rowH.reduce((a, b) => a + b, 0) + rowGap * (rows - 1);
-    // Each column's left edge; an item sits at its column's start, end
-    // or middle.
-    const lefts: number[] = [];
-    let x = -width / 2;
-    for (const w of colW) {
-      lefts.push(x);
-      x += w + p.gap;
+  arrange: (p, sizes) => gridCells(p, sizes),
+  // A row spans the grid's width and a column its height, each as deep
+  // as its tallest or widest item.
+  parts: (p, ctx) => {
+    const a = ctx.arrangement;
+    if (a === undefined) {
+      return {};
     }
-    const alignOf = (c: number) =>
-      typeof p.align === "string"
-        ? p.align
-        : (p.align[c] ?? p.align[p.align.length - 1]!);
-    const xOf = (i: number): number => {
-      const c = i % cols;
-      const w = sizes[i]!.width;
-      const a = alignOf(c);
-      return a === "start"
-        ? lefts[c]! + w / 2
-        : a === "end"
-          ? lefts[c]! + colW[c]! - w / 2
-          : lefts[c]! + colW[c]! / 2;
-    };
-    const ys: number[] = [];
-    let y = height / 2;
-    for (const h of rowH) {
-      ys.push(y - h / 2);
-      y -= h + rowGap;
+    const g = gridCells(p, a.sizes);
+    const out: Record<string, readonly [number, number, number, number]> = {};
+    g.ys.forEach((y, r) => {
+      const h = g.rowH[r]!;
+      out[`row${r + 1}`] = [-g.width / 2, y - h / 2, g.width / 2, y + h / 2];
+    });
+    g.lefts.forEach((x, c) => {
+      out[`col${c + 1}`] = [x, -g.height / 2, x + g.colW[c]!, g.height / 2];
+    });
+    return out;
+  },
+  itemGroups: (props) => {
+    const p = props as { items?: unknown; columns?: unknown } | undefined;
+    const n = Array.isArray(p?.items) ? p.items.length : 0;
+    const columns = p?.columns;
+    if (n === 0 || typeof columns !== "number" || !(columns >= 1)) {
+      return undefined;
     }
-    return {
-      width,
-      height,
-      centers: sizes.map((_, i): Vec => [xOf(i), ys[Math.floor(i / cols)]!]),
-    };
+    const cols = Math.min(Math.floor(columns), n);
+    const out: Record<string, number[]> = {};
+    for (let i = 0; i < n; i++) {
+      const row = `row${Math.floor(i / cols) + 1}`;
+      const col = `col${(i % cols) + 1}`;
+      (out[row] ??= []).push(i);
+      (out[col] ??= []).push(i);
+    }
+    return out;
   },
 });
 
@@ -2420,6 +2476,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Arrow", ArrowC],
   ["Connector", Connector],
   ["Callouts", Callouts],
+  ["Notes", Notes],
   ["Dot", Dot],
   ["Dots", Dots],
   ["Brace", Brace],
@@ -2436,6 +2493,8 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Cycle", Cycle],
   ["Quadrant", Quadrant],
   ["Staircase", Staircase],
+  ["Graph", Graph],
+  ["Tiers", Tiers],
   ["Bands", Bands],
   ["Checklist", Checklist],
   ["Scale", Scale],
