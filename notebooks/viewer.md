@@ -414,3 +414,12 @@ They are open to the overlay Play being necessary where a browser requires a ges
 - The end of the available beats is an implicit pause point, shown as Play, never Replay, while more may come.
 - The intent and the focus-loss fact carry across a conversation's views as prefs do.
 - Being built with the fix for the stopped view.
+
+**Two more reports from the user, the same day:**
+- "if the player reaches its end, then a new beat loads, hitting play restarts the fucking video instead of resuming it. You need to be extremely deliberate and thoughtful in your play state handling."
+- "The user should never lose their place like that."
+
+So the play state becomes an explicit state machine in one module.
+- **The states:** playing, paused by the user, waiting at the end of what has arrived, finished, blocked on a gesture, and scrubbing.
+- **The button's face:** it always says what pressing does.
+- **The invariant:** no event the user didn't ask for moves the playhead. Only a scrub, a chapter pick, or Replay from finished does.
