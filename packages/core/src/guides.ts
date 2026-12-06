@@ -1,15 +1,17 @@
 /**
  * Guides: what Claude reads on demand, by capability, through
- * scene_guide. The tool description carries a small core and an index of
- * these; each guide carries its components' full signatures, the patterns
- * that work and the pitfalls sessions have hit. Guides come from the
- * running server, so a guide is never staler than the server itself.
+ * scene_guide. The manual, scene_guide with no topic, carries a small
+ * core and an index of these; each guide carries its components' full
+ * signatures, the patterns that work and the pitfalls sessions have
+ * hit. Guides come from the running server, so a guide is never staler
+ * than the server itself.
  */
 
 import type { Library } from "@vizmode/scene/fold";
 import { signature } from "./signature.ts";
 
 export const TOPICS = [
+  "components",
   "diagrams",
   "stages",
   "code",
@@ -21,7 +23,6 @@ export const TOPICS = [
   "figures",
   "effects",
   "sources",
-  "components",
 ] as const;
 
 export type Topic = (typeof TOPICS)[number];
@@ -887,10 +888,10 @@ PITFALLS
 - A cited id must be one of the story's sources; declare new ones in the same beat.`,
   },
   components: {
-    when: "drawing something the standard components cannot: writing your own component in TypeScript",
+    when: "drawing the thing you are explaining as your own component in TypeScript: its shape, parts keyed so the script can label, move and animate them, a mechanism driven by one param, a cutaway into its inside, one drawing carried through stages, an exploded view",
     components: [],
     body: String.raw`YOUR OWN COMPONENTS
-When the standard set cannot say it, write a component and use it like any other. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
+Draw what you are explaining as a component of your own, and use it like any other node. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
 Always draw every keyed part, at opacity 0 while it is absent, rather than leaving it out of the drawing: a part drawn only sometimes is missing whenever it is not drawn, and every label, focus, pulse or relation that names it is then an error, while a part at opacity 0 is still there to name, and fades in where it stands.
   group({ key: "shell", opacity: p.shell > 0 ? 1 : 0 }, [...])   not   if (p.shell > 0) out.push(group({ key: "shell" }, [...]))
   import { component, z, path, line, polyline, polygon, curve, rect, circle, ellipse, arc, arrow, text, math, group, cutaway, use, axes, fn, vec, mix, cycle, window, lerp, triangle, polar, keyframes, blob, scatter } from "vizmode";
@@ -981,7 +982,7 @@ Code several components need, a palette, a projection, a helper, goes in a modul
 Edits, pending checks and scene_library work on modules as on components.
 
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode" and your own modules). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
-Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh and Strands, a Belt for pulleys, for people and things Person, Dog, Bird, Rodent, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
+Use a standard component where one draws what you need, and draw the rest yourself. Ready-made: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh and Strands, a Belt for pulleys, for people and things Person, Dog, Bird, Rodent, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound).`,
   },
 };
 

@@ -1,0 +1,284 @@
+/**
+ * What the model reads, hosted and local: the hosted service, as
+ * claude.ai reaches it, and `vizmode serve`, as Claude Desktop runs it,
+ * must teach Claude in the same words. Each is asked for everything a
+ * model reads of it (the server's instructions, every tool's name,
+ * title, description and input schema, the manual and every guide, the
+ * component list, a readout, a rejection, warnings and scene_show's
+ * answer), and the two must match exactly, but for the `session`
+ * argument the hosted service adds to every tool, the explainer's name
+ * and the viewer's address.
+ *
+ * Needs `pnpm build` (the viewer, then this package's isolates).
+ */
+
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { after, before, suite, test } from "node:test";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { DESCRIPTION_BUDGET } from "@vizmode/core";
+import type { Stack } from "./stack.ts";
+import { BEAT, built, person, refused, stack } from "./stack.ts";
+
+const cli = fileURLToPath(
+  new URL("../../host-local/src/cli.ts", import.meta.url),
+);
+
+/** A client that renders MCP Apps, as claude.ai and Claude Desktop are. */
+const CLAUDE_AI = { name: "claude-ai", version: "0" };
+
+/** A first beat that is wrong in two ways. */
+const BAD = {
+  script: [
+    { say: "A broken beat." },
+    { add: { id: "x", use: "Dott", props: {} } },
+    { add: { id: "y", use: "Dot", props: { colour: "red", at: [1, 0] } } },
+  ],
+};
+
+/** A beat that commits with warnings. */
+const WARN = {
+  script: [
+    { say: "A beat with warnings." },
+    {
+      add: {
+        id: "t",
+        use: "Text",
+        props: {
+          text: "A long line of text that runs well past the edge of the frame",
+          at: [7.5, 4.3],
+          size: 0.1,
+        },
+      },
+    },
+  ],
+};
+
+interface Read {
+  readonly instructions: string | undefined;
+  readonly tools: readonly Record<string, unknown>[];
+  /** Each call's name and its answer, in order. */
+  readonly calls: readonly [string, string][];
+}
+
+/**
+ * Everything a model reads of a server, in the order a conversation
+ * would meet it. `session` passes the explainer's name back, as Claude
+ * does on the hosted service once a readout has named it.
+ */
+async function readAll(client: Client, hosted: boolean): Promise<Read> {
+  const { tools } = await client.listTools();
+  const guide = tools.find((t) => t.name === "scene_guide");
+  const topic = guide?.inputSchema.properties?.["topic"] as
+    | { enum?: string[] }
+    | undefined;
+  assert.ok(topic?.enum !== undefined && topic.enum.length > 0, "the topics");
+  let session: string | undefined;
+  const calls: [string, string][] = [];
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const r = (await client.callTool({
+      name,
+      arguments: hosted && session !== undefined ? { ...args, session } : args,
+    })) as { content: { type: string; text?: string }[]; isError?: boolean };
+    // A hosted call that named no explainer is told, last, which one it
+    // reached (mcp-ops.ts): the session handle, not something to teach.
+    const content =
+      hosted && session === undefined && r.content.length > 1
+        ? r.content.filter(
+            (c, i) =>
+              i < r.content.length - 1 ||
+              !/^session: [\w-]+$/.test(c.text ?? ""),
+          )
+        : r.content;
+    const text = content
+      .map((c) => (c.type === "text" ? c.text : `[${c.type}]`))
+      .join("\n");
+    session ??= /^session: ([\w-]+)$/m.exec(
+      r.content.map((c) => c.text ?? "").join("\n"),
+    )?.[1];
+    calls.push([
+      `${name} ${JSON.stringify(args).slice(0, 40)}`,
+      `${r.isError === true ? "(error) " : ""}${text}`,
+    ]);
+  };
+  await call("scene_guide");
+  for (const t of topic.enum) {
+    await call("scene_guide", { topic: t });
+  }
+  await call("scene_get");
+  await call("scene_check", BAD);
+  await call("scene_beat", BAD);
+  await call("scene_show");
+  await call("scene_beat", BEAT);
+  await call("scene_library");
+  await call("scene_library", { name: "Plot" });
+  await call("scene_check", WARN);
+  await call("scene_beat", WARN);
+  await call("scene_get");
+  return {
+    instructions: client.getInstructions(),
+    tools: tools.map((t) => ({ ...t })),
+    calls: calls.map(([k, v]) => [k, normalized(v, session)]),
+  };
+}
+
+/** An answer without the explainer's name and the viewer's address. */
+function normalized(text: string, session: string | undefined): string {
+  const named =
+    session === undefined ? text : text.replaceAll(session, "<session>");
+  return named.replace(/https?:\/\/(localhost|127\.0\.0\.1):\d+/g, "<origin>");
+}
+
+type Schema = {
+  $schema?: string;
+  properties?: Record<string, { description?: string }>;
+};
+
+/**
+ * A hosted tool as the local server lists it, where it has no `session`
+ * argument of its own: the hosted service adds one to every tool
+ * (mcp-ops.ts), naming the explainer a call is for.
+ */
+function withoutSession(
+  tool: Record<string, unknown>,
+  local: Record<string, unknown>,
+): Record<string, unknown> {
+  const { $schema: _, ...schema } = tool["inputSchema"] as Schema;
+  if ((local["inputSchema"] as Schema).properties?.["session"] !== undefined) {
+    return { ...tool, inputSchema: schema };
+  }
+  const { session, ...properties } = schema.properties ?? {};
+  assert.match(
+    session?.description ?? "",
+    /^The explainer this call is for/,
+    `${String(tool["name"])} takes the explainer it is for`,
+  );
+  return { ...tool, inputSchema: { ...schema, properties } };
+}
+
+/**
+ * A local tool as compared: the JSON Schema dialect a schema names is
+ * the SDK's to add or leave out, and says nothing to the model.
+ */
+function comparable(tool: Record<string, unknown>): Record<string, unknown> {
+  const { $schema: _, ...schema } = tool["inputSchema"] as Schema;
+  return { ...tool, inputSchema: schema };
+}
+
+void suite(
+  "what the model reads, hosted and local",
+  { skip: !built && "run pnpm build first" },
+  () => {
+    let s: Stack;
+    let hosted: Read;
+    let local: Read;
+
+    before(async () => {
+      s = await stack();
+      const { client } = await person(
+        s,
+        "words@example.com",
+        true,
+        CLAUDE_AI.name,
+      );
+      try {
+        hosted = await readAll(client, true);
+      } finally {
+        await client.close();
+      }
+      const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-text-"));
+      const transport = new StdioClientTransport({
+        command: process.execPath,
+        args: [cli, "serve", "--no-open", "--port", "0"],
+        env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+        stderr: "ignore",
+      });
+      const localClient = new Client(CLAUDE_AI, {
+        capabilities: {
+          extensions: {
+            "io.modelcontextprotocol/ui": {
+              mimeTypes: ["text/html;profile=mcp-app"],
+            },
+          },
+        },
+      });
+      await localClient.connect(transport);
+      try {
+        local = await readAll(localClient, false);
+      } finally {
+        await localClient.close();
+      }
+    });
+
+    after(async () => {
+      await s?.server.close();
+    });
+
+    void test("the same instructions", () => {
+      assert.equal(hosted.instructions, local.instructions);
+    });
+
+    void test("the same tools, in the same words, but for the session argument", () => {
+      assert.deepEqual(
+        hosted.tools.map((t) => t["name"]),
+        local.tools.map((t) => t["name"]),
+      );
+      for (const [i, tool] of hosted.tools.entries()) {
+        const mine = comparable(local.tools[i]!);
+        assert.deepEqual(
+          withoutSession(tool, mine),
+          mine,
+          String(tool["name"]),
+        );
+      }
+    });
+
+    void test("the same manual, guides, components, readouts, rejections and warnings", () => {
+      assert.equal(hosted.calls.length, local.calls.length);
+      for (const [i, [what, text]] of hosted.calls.entries()) {
+        assert.equal(text, local.calls[i]![1], what);
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("every hosted text read before a call fits the budget, the session argument's too", () => {
+      const walk = (schema: unknown, at: string): [string, string][] =>
+        schema === null || typeof schema !== "object"
+          ? []
+          : Object.entries(schema).flatMap(([k, v]): [string, string][] =>
+              k === "description" && typeof v === "string"
+                ? [[at, v]]
+                : walk(v, `${at}.${k}`),
+            );
+      const texts: [string, string][] = [
+        ["instructions", hosted.instructions ?? ""],
+        ...hosted.tools.flatMap((t): [string, string][] => [
+          [
+            String(t["name"]),
+            typeof t["description"] === "string" ? t["description"] : "",
+          ],
+          ...walk(t["inputSchema"], String(t["name"])),
+        ]),
+      ];
+      for (const [where, text] of texts) {
+        assert.ok(
+          text.length <= DESCRIPTION_BUDGET,
+          `${where} is ${text.length} characters, over ${DESCRIPTION_BUDGET}`,
+        );
+      }
+    });
+
+    void test("the manual is whole, with the component index and the guides", () => {
+      const manual = hosted.calls[0]![1];
+      assert.match(manual, /^VizMode: explain with a live/);
+      assert.match(manual, /DRAW THE THING/);
+      assert.match(manual, /Mesh: .*\(3d\)/);
+      assert.match(manual, /^ {2}components: drawing the thing/m);
+      assert.match(manual, /^EXAMPLE$/m);
+    });
+  },
+);

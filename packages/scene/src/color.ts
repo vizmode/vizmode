@@ -3,6 +3,8 @@
  * interpolation in a perceptual space.
  */
 
+import { suggest } from "./suggest.ts";
+
 /** Gamma-encoded sRGB components in [0, 1], then alpha. */
 export type RGBA = readonly [number, number, number, number];
 
@@ -110,9 +112,65 @@ function parseAnew(value: string): RGBA {
       return [parts[0]! / 255, parts[1]! / 255, parts[2]! / 255, parts[3] ?? 1];
     }
   }
-  throw new TypeError(
-    `"${value}" is not a color; use a palette name such as "blue" or "teal-light", or "#rrggbb"`,
-  );
+  throw new TypeError(notAColor(value));
+}
+
+/** The palette's hues, as the model is taught them. */
+export const HUES =
+  "ink white gray blue teal green yellow gold orange red pink purple";
+
+/** Color names from outside the palette, and the palette's nearest. */
+const ELSEWHERE: Readonly<Record<string, string>> = {
+  violet: "purple",
+  indigo: "purple-dark",
+  lavender: "purple-light",
+  magenta: "pink",
+  fuchsia: "pink",
+  cyan: "teal",
+  aqua: "teal",
+  turquoise: "teal",
+  lime: "green",
+  olive: "green-dark",
+  navy: "blue-dark",
+  maroon: "red-dark",
+  crimson: "red",
+  scarlet: "red",
+  salmon: "red-light",
+  coral: "orange",
+  brown: "orange-dark",
+  amber: "gold",
+  tan: "gold-light",
+  beige: "gold-light",
+  silver: "gray-light",
+};
+
+/**
+ * Why a value is not a color, listing the palette, with the palette
+ * color nearest it where one is: a slip ("gren"), a color named from
+ * outside the palette ("violet"), or a tone written another way
+ * ("light blue", "darkred").
+ */
+export function notAColor(value: string): string {
+  const v = value.trim().toLowerCase();
+  const tone = /^(light|pale|dark|deep)[\s-]?([a-z]+)$/.exec(v);
+  let toned: string | undefined;
+  if (tone !== null) {
+    const base = (ELSEWHERE[tone[2]!] ?? tone[2]!).replace(
+      /-(light|dark)$/,
+      "",
+    );
+    const shade = tone[1] === "light" || tone[1] === "pale" ? "light" : "dark";
+    toned = `${base}-${shade}`;
+  }
+  const near = ELSEWHERE[v] ?? toned;
+  const hint =
+    near !== undefined && near in PALETTE
+      ? ` (did you mean "${near}"?)`
+      : suggest(
+          value,
+          Object.keys(PALETTE).filter((k) => !k.startsWith("grey")),
+        );
+  return `"${value}" is not a color; use a palette name, ${HUES}, each also -light and -dark ("teal-light"), or "#rrggbb"${hint}`;
 }
 
 export function withAlpha(c: RGBA, alpha: number): RGBA {
