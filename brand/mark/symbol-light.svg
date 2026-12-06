@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 66 24" width="132" height="48">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 65 24" width="130" height="48">
   <title>VizMode</title>
   <!-- The dark symbol restated by the renderer's onLight, as every scene is. -->
-  <rect x="0" y="17" width="24.5" height="7" rx="3.5" fill="#24221d"/>
-  <rect x="28" y="5" width="11" height="19" rx="5.5" fill="#4a6b87"/>
-  <circle cx="54" cy="12" r="12" fill="#2577b6"/>
+  <rect x="0" y="17" width="23.5" height="7" rx="3.5" fill="#24221d"/>
+  <rect x="27" y="5" width="11" height="19" rx="5.5" fill="#4a6b87"/>
+  <circle cx="53" cy="12" r="12" fill="#2577b6"/>
 </svg>

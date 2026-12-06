@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
   <!-- The symbol redrawn on the 16 px grid: every edge on a whole pixel,
-       one clear pixel between the parts. Follows the tab's theme. -->
+       one clear pixel between the parts, the word as wide as the picture.
+       Follows the tab's theme. -->
   <style>
     .ink { fill: #24221d; }
     .mid { fill: #4a6b87; }
@@ -11,7 +12,7 @@
       .cue { fill: #58a6e8; }
     }
   </style>
-  <rect class="ink" x="0" y="10" width="5" height="2" rx="1"/>
-  <rect class="mid" x="6" y="7" width="3" height="5" rx="1.5"/>
+  <rect class="ink" x="0" y="10" width="6" height="2" rx="1"/>
+  <rect class="mid" x="7" y="7" width="2" height="5" rx="1"/>
   <circle class="cue" cx="13" cy="9" r="3"/>
 </svg>
