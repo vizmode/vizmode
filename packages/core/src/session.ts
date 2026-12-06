@@ -317,12 +317,9 @@ export class Session {
         const player = this.player();
         player.push({ id: "check", beat: v.beat, library: v.library });
         const last = player.length - 1;
-        const frame = await settle(
-          v.folded.end,
-          v.library,
-          this.host.shaper,
-          player.clocks(last, player.schedule(last).duration),
-        );
+        const frame = await settle(v.folded.end, v.library, this.host.shaper, {
+          params: player.clocks(last, player.schedule(last).duration),
+        });
         const png = await this.host.rasterizer.png(
           frameToSvg(frame, { width: options.width ?? 1280 }),
         );

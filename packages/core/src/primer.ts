@@ -47,10 +47,10 @@ NODES
 "drag" lets the user drag the node itself to set a param (guide: interaction).
 The frame is 16 wide and 9 tall, origin at the center, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
 Lay out sets of nodes with a Row, Column or Grid node (guide: diagrams). Place everything else with relations, not coordinates:
-  {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5}   ← against the frame
+  {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5, "offset"?: [dx, dy]}   ← against the frame; offset nudges it from there
   {"beside": id, "side"?: "right"|"left"|"above"|"below", "gap"?: 0.4, "align"?: "center"|"start"|"end"}
   {"align": "left"|"right"|"top"|"bottom"|"centerX"|"centerY", "with": id, "offset"?: n}
-  {"inside": id, "at"?: point, "pad"?: 0.3}
+  {"inside": id, "at"?: point, "pad"?: 0.3, "offset"?: [dx, dy]}
   Any id above may name a Math node's keyed term, "eq.lr", to place a label against that term.
   {"width": n} | {"height": n} | {"scale": n} | {"sameScale": id}
   {"center": [x, y]}   ← only when nothing else fits

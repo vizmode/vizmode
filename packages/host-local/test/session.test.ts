@@ -152,6 +152,53 @@ export default component({ props: z.object({}), render: () => circle(Math.random
     assert.equal(s.record.beats.length, 1);
   });
 
+  void test("lints an animated param on the way, and says when a warning happens", async () => {
+    // A corner that swings down as "a" turns and back up: clear of the
+    // captions at 0 and 180, 0.5 from the bottom at 90. Its bounds()
+    // never move, as a 3D component's do not.
+    const swing = `
+import { component, z, circle, polygon } from "vizmode";
+export default component({
+  props: z.object({ a: z.number() }),
+  render: (p) => {
+    const down = 2 + 2 * Math.sin((p.a * Math.PI) / 180);
+    return [
+      circle(0.5, { key: "body", fill: "teal" }),
+      polygon([[-0.2, 0], [0.2, 0], [0, -down]], { key: "corner", fill: "teal" }),
+    ];
+  },
+  bounds: () => [-0.5, -0.5, 0.5, 0.5],
+});`;
+    const { s } = await session();
+    const beat = (to: number, extra: object[] = []) => ({
+      library: { Swing: swing },
+      params: { a: { value: 0 }, b: { value: 0 } },
+      script: [
+        { say: "It turns." },
+        { add: { id: "s", use: "Swing", props: { a: { $: "a" } } } },
+        { animate: "a", to },
+        ...extra,
+      ],
+    });
+    const r = await s.check(beat(180));
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.warnings, [
+      'while a animates to 180 (step 3): node "s": sits 0.5 from the bottom of the view, where the captions cover it; leave at least 1.1',
+    ]);
+    // Seen at the end too, it is reported once, from where it is worst,
+    // and without "while" when the end is as bad as the way there.
+    const end = await s.check(beat(90));
+    assert.deepEqual(end.warnings, [
+      'node "s": sits 0.5 from the bottom of the view, where the captions cover it; leave at least 1.1',
+    ]);
+    // Steps that run together are sampled together, as the viewer
+    // shows them.
+    const both = await s.check(beat(180, [{ animate: "b", to: 1 }]));
+    assert.deepEqual(both.warnings, [
+      'while a animates to 180 and b to 1 (steps 3, 4): node "s": sits 0.5 from the bottom of the view, where the captions cover it; leave at least 1.1',
+    ]);
+  });
+
   void test("speaks each line with its neighbors as context and tells viewers", async () => {
     const calls: { text: string; previous?: string; next?: string }[] = [];
     const fake: TTSProvider = {
@@ -323,6 +370,29 @@ export default component({ props: z.object({}), render: () => circle(Math.random
       errors.join("\n"),
       /after step 1 \(add "s"\): node "s": prop "param": param "t" is a clock: it counts playback seconds by itself, so a Slider cannot set it/,
     );
+  });
+
+  void test("draws a frame with a translucent mark far off the canvas", async () => {
+    // resvg panics on a translucent shape that misses its canvas, and the
+    // panic takes the whole process down, so such marks are left out.
+    const { s } = await session();
+    const r = await s.submit({
+      script: [
+        { say: "Something far below, half faded." },
+        {
+          add: {
+            id: "far",
+            use: "Dot",
+            props: { at: [0, -60], r: 0.3 },
+            opacity: 0.5,
+          },
+        },
+        { add: { id: "near", use: "Dot", props: { r: 0.3 } } },
+      ],
+    });
+    assert.equal(r.ok, true);
+    const png = await s.frame();
+    assert.ok(png.length > 0);
   });
 
   void test("rejects a component whose loop never ends, and names it", async () => {

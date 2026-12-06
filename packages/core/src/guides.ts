@@ -88,9 +88,18 @@ Change a formula with set and keyed terms move into their new places; keep keys 
 
 GRAPHS
 Plot draws axes and functions of x that read params: {"f": "lr * x^2"}. Mark points and lines in the plot's own coordinates, so they sit exactly on the curves:
-  "points": {"a": {"x": {"$": "a"}, "y": {"$": "a^2"}, "label"?: "a"}}   each a named anchor, @plot.a
+  "points": {"a": {"x": {"$": "a"}, "y": {"$": "a^2"}, "label"?: "a"}}   each a named anchor, @plot.a; one outside the x or y range is not drawn
   "lines": [{"from": [1, 1], "to": [2, 4], "extend": true}]   clipped to the plot; extend draws the whole secant or tangent
-Animate a param the plot reads, and everything drawn from it moves with it.`,
+Animate a param the plot reads, and everything drawn from it moves with it.
+
+DRAWING A CURVE OVER TIME
+"to" draws the functions only up to an x, and "from" only from one. Read a param in it and animate the param: the curve draws itself left to right, with nothing ahead of its end.
+  {"params": {"t": {"value": 0, "min": 0, "max": 3}}}
+  {"add": {"id": "chirp", "use": "Plot", "props": {"f": "sin(20 * x^2)", "x": [0, 3], "y": [-1.2, 1.2], "to": {"$": "t"},
+           "points": {"pen": {"x": {"$": "t"}, "y": {"$": "sin(20 * t^2)"}}}}}}
+  {"animate": "t", "to": 3, "over": "line", "ease": "linear"}
+Not "x <= t ? f : 0": that draws a flat line ahead of the curve.
+Curves are clipped to the y range: one that leaves it stops at the edge and comes back where it returns, so choose "y" to fit what matters.`,
   },
   interaction: {
     when: "letting the user change things: sliders, switches, dragging a point along a curve, reacting to what they did",
@@ -144,7 +153,8 @@ Take yaw and pitch (and any zoom) as props, so params can drive them.
 PITFALLS
 - A Surface, Points or Axes3D box holds its drawing at every yaw, at the current pitch. Choose scale so the warnings about the frame's edges and the captions go; then the drawing fits wherever the user turns it.
 - An axis label over a wireframe draws a warning: lengthen that axis so its label clears the surface.
-- bounds() of your own component is fixed, but a turned drawing is not: check the frame at the angles you animate to or the user may orbit to, with scene_frame's "params": {"yaw": 60, "pitch": 10}, and keep it clear of the captions.`,
+- bounds() is fixed, but a turned drawing is not. The checks measure what is drawn, at the angles you animate through as well as where they land: a warning "while yaw animates to 65" means the drawing reaches an edge or the captions on the way. Make it smaller, move it up, or turn it less.
+- Angles the user may orbit to are not checked: look at them with scene_frame's "params": {"yaw": 60, "pitch": 10}.`,
   },
   motion: {
     when: "animation and pacing: animating params, clocks that keep things moving after the narration, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
@@ -196,7 +206,7 @@ Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke,
   group({style}, [children]) use("Component", props)
   text() aligns left by default: pass align: "center" to center a label in a box.
 Helpers:
-  axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, style)}
+  axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges
   fn("formula in x", ctx.params) returns (x) => number
   vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)

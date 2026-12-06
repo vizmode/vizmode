@@ -8,7 +8,7 @@ import { formatIssue } from "../src/mark.ts";
 import type { Frame } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
-import { STANDARD_COMPONENTS, camera3d, circle } from "../src/std.ts";
+import { STANDARD_COMPONENTS, camera3d, circle, polygon } from "../src/std.ts";
 import { apply, boxHeight, transformBox } from "../src/geometry.ts";
 
 const shaper = await testShaper();
@@ -320,8 +320,8 @@ void suite("evaluateScene", () => {
       scene([
         {
           id: "high",
-          use: "Text",
-          props: { text: "high" },
+          use: "Dot",
+          props: { r: 0.3 },
           place: { at: "top", margin: 0.05 },
         },
       ]),
@@ -338,8 +338,8 @@ void suite("evaluateScene", () => {
         scene([
           {
             id: "low",
-            use: "Text",
-            props: { text: "low" },
+            use: "Dot",
+            props: { r: 0.3 },
             place: { at: "bottom", margin },
           },
         ]),
@@ -351,6 +351,226 @@ void suite("evaluateScene", () => {
       /node "low": sits 0\.8 from the bottom of the view, where the captions cover it/,
     );
     assert.doesNotMatch(at(1.2), /captions/);
+  });
+
+  void test("measures text by its glyphs, not its line box", () => {
+    // "low" has no descender, so its glyphs stand above the bottom of
+    // its line box: placed 1.05 up, it is drawn clear of the captions.
+    const f = run(
+      scene([
+        {
+          id: "low",
+          use: "Text",
+          props: { text: "low" },
+          place: { at: "bottom", margin: 1.05 },
+        },
+      ]),
+    );
+    assert.doesNotMatch(f.issues.map(formatIssue).join("\n"), /captions/);
+  });
+
+  void test("measures what a component draws, not its bounds()", () => {
+    // A small layout box, and a drawing that reaches past it: the way a
+    // 3D component's turned corner reaches past its fixed bounds.
+    const Reach = component({
+      props: z.object({ down: z.number(), opacity: z.number().default(1) }),
+      render: (p) => [
+        circle(0.5, { key: "body", fill: "teal" }),
+        polygon(
+          [
+            [-0.2, 0],
+            [0.2, 0],
+            [0, -p.down],
+          ],
+          { key: "corner", fill: "teal", opacity: p.opacity },
+        ),
+      ],
+      bounds: () => [-0.5, -0.5, 0.5, 0.5],
+    });
+    const library = new Map([...STANDARD_COMPONENTS, ["Reach", Reach]]);
+    const warnings = (props: Record<string, unknown>) =>
+      run(scene([{ id: "r", use: "Reach", props }]), library)
+        .issues.map(formatIssue)
+        .join("\n");
+    // The box sits 4 above the bottom; the corner reaches 0.5 from it.
+    assert.match(
+      warnings({ down: 4 }),
+      /node "r": sits 0\.5 from the bottom of the view, where the captions cover it/,
+    );
+    assert.match(
+      warnings({ down: 5 }),
+      /node "r": extends 0\.5 past the bottom edge of the camera's view; move it in or make it smaller/,
+    );
+    // A mark nobody can see is not drawn, so it is not measured.
+    assert.equal(warnings({ down: 5, opacity: 0 }), "");
+    // And the layout box still lays the node out.
+    const f = run(
+      scene([{ id: "r", use: "Reach", props: { down: 5 } }]),
+      library,
+    );
+    assert.deepEqual(f.nodes.get("r")!.box, {
+      x0: -0.5,
+      y0: -0.5,
+      x1: 0.5,
+      y1: 0.5,
+    });
+  });
+
+  void test("places a node at a point of the frame, nudged by an offset", () => {
+    const f = run(
+      scene([
+        {
+          id: "a",
+          use: "Dot",
+          props: { r: 0.5 },
+          place: { at: "right", margin: 0.5, offset: [-1, 2] },
+        },
+        {
+          id: "b",
+          use: "Dot",
+          props: { r: 0.25 },
+          place: { inside: "a", at: "topLeft", pad: 0, offset: [0.25, -0.1] },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const a = f.nodes.get("a")!.box;
+    // The margin insets the right edge from the frame's; the offset
+    // then moves it 1 left, and the center 2 up from the frame's.
+    near(a.x1, 8 - 0.5 - 1);
+    near((a.y0 + a.y1) / 2, 2);
+    const b = f.nodes.get("b")!.box;
+    near(b.x0, a.x0 + 0.25);
+    near(b.y1, a.y1 - 0.1);
+  });
+
+  void test("says what an offset must be, by relation", () => {
+    const f = run(
+      scene([
+        { id: "a", use: "Dot", place: { at: "top", offset: 1 } as never },
+        {
+          id: "b",
+          use: "Dot",
+          place: { align: "left", with: "a", offset: [1, 2] } as never,
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), [
+      'node "a": place {"at":"top","offset":1}: "offset" must be [dx, dy] numbers, the nudge from where "at" puts the node',
+      'node "b": place {"align":"left","with":"a","offset":[1,2]}: "offset" must be a number, the distance from the aligned edge',
+    ]);
+  });
+
+  void test("a Plot draws its curves only from and to the x given, and clips them to y", () => {
+    // x [0, 4] and y [0, 2] on a 7 by 4.5 plot at the origin: x maps to
+    // 7/4 x - 3.5 and y to 2.25 y - 2.25.
+    const curve = (props: Record<string, unknown>, t = 0) => {
+      const f = run(
+        scene(
+          [{ id: "p", use: "Plot", props: { x: [0, 4], y: [0, 2], ...props } }],
+          { params: { t: { value: t } } },
+        ),
+      );
+      assert.deepEqual(errors(f), []);
+      const m = f.marks.find((k) => k.key === "p/f0")!;
+      return { box: transformBox(m.matrix, pathBounds(m.path)), mark: m };
+    };
+    // Revealed up to a param: nothing is drawn past it, not even a flat
+    // line, and the curve starts where "from" says.
+    const revealed = curve({ f: "x / 4", from: 0.5, to: { $: "t" } }, 1);
+    near(revealed.box.x0, 0.5 * 1.75 - 3.5);
+    near(revealed.box.x1, 1 * 1.75 - 3.5);
+    // Nothing at all before the reveal starts.
+    assert.equal(curve({ f: "x / 4", to: { $: "t" } }, 0).mark.path.length, 0);
+    // x^2 leaves the top at x = sqrt(2): the curve stops on the edge
+    // there, and draws nothing above it.
+    const clipped = curve({ f: "x^2" });
+    near(clipped.box.y1, 2 * 2.25 - 2.25, 1e-9);
+    near(clipped.box.x1, Math.SQRT2 * 1.75 - 3.5, 1e-6);
+    // A curve leaving and coming back is two pieces, each ending on an
+    // edge.
+    const wave = curve({ f: "1 + 1.5 * sin(3 * x)" });
+    assert.ok(wave.mark.path.length > 2);
+    near(wave.box.y0, -2.25, 1e-9);
+    near(wave.box.y1, 2.25, 1e-9);
+  });
+
+  void test("a point outside a Plot's ranges is not drawn, and does not move the plot", () => {
+    // A session hid points until their time with "t >= 1 ? 5 : -50".
+    // Drawn at -50, the point stretched the plot's layout box, so "at"
+    // centered the stretched box and threw the axes off the screen.
+    const at = (t: number) =>
+      run(
+        scene(
+          [
+            {
+              id: "track",
+              use: "Plot",
+              props: {
+                x: [0, 4],
+                y: [0, 10],
+                points: {
+                  early: { x: 1, y: 5 },
+                  late: { x: 2, y: { $: "t >= 1 ? 5 : -50" } },
+                },
+                lines: [{ from: [2, 5], to: [{ $: "2 + clamp(t, 0, 1)" }, 5] }],
+              },
+              place: { at: "right", margin: 0.6 },
+            },
+          ],
+          { params: { t: { value: t } } },
+        ),
+      );
+    const hidden = at(0);
+    const shown = at(1);
+    assert.deepEqual(errors(hidden), []);
+    assert.deepEqual(
+      hidden.nodes.get("track")!.box,
+      shown.nodes.get("track")!.box,
+    );
+    const axis = (f: Frame) =>
+      f.marks.find((m) => m.key.startsWith("track/axes/xAxis"))!;
+    assert.deepEqual(axis(hidden).matrix, axis(shown).matrix);
+    const keys = (f: Frame) => f.marks.map((m) => m.key).join("\n");
+    assert.doesNotMatch(keys(hidden), /point-late/);
+    assert.match(keys(shown), /point-late/);
+    // A line whose ends meet draws nothing, not a stray dot.
+    assert.doesNotMatch(keys(hidden), /track\/lines\/line0/);
+    assert.match(keys(shown), /track\/lines\/line0/);
+    assert.deepEqual(
+      hidden.issues.filter((i) => i.severity === "warning").map(formatIssue),
+      [
+        'node "track": prop "points": point "late" lies outside the plot\'s x and y ranges, so it is not drawn; to show a point later, add it to "points" with a set when it should appear',
+      ],
+    );
+  });
+
+  void test("a chirp revealed to its end stays inside its plot", () => {
+    // The gravitational-wave session's chirp, on a y range its last
+    // swings exceed, top and bottom: it reaches each edge and no further.
+    const f = run(
+      scene(
+        [
+          {
+            id: "chirp",
+            use: "Plot",
+            props: {
+              f: "0.55*(3.05-x)^(-0.25)*cos(40*(3.05-x)^0.625)",
+              x: [0, 3],
+              y: [-0.8, 0.8],
+              width: 6.5,
+              height: 3,
+              to: { $: "tt" },
+            },
+          },
+        ],
+        { params: { tt: { value: 2.99 } } },
+      ),
+    );
+    const m = f.marks.find((k) => k.key === "chirp/f0")!;
+    const box = transformBox(m.matrix, pathBounds(m.path));
+    near(box.y1, 1.5, 1e-9);
+    near(box.y0, -1.5, 1e-9);
   });
 
   void test("places a node against a TeX term, and names the terms when one is missing", () => {

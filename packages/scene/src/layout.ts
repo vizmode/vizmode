@@ -9,7 +9,7 @@
  */
 
 import * as kiwi from "@lume/kiwi";
-import type { Box } from "./geometry.ts";
+import type { Box, Vec } from "./geometry.ts";
 import { FRAME, boxHeight, boxWidth } from "./geometry.ts";
 import type { Issue } from "./mark.ts";
 import type { BoxPoint, Edge, Place } from "./scene.ts";
@@ -227,17 +227,34 @@ function malformed(place: Place): string | undefined {
     "gap",
     "margin",
     "pad",
-    "offset",
     "width",
     "height",
     "scale",
   ] as const) {
     const v = (place as Record<string, unknown>)[key];
-    if (v !== undefined && (typeof v !== "number" || !Number.isFinite(v))) {
+    if (v !== undefined && !isNumber(v)) {
       return `${where}: "${key}" must be a number`;
     }
   }
+  if ("offset" in place && place.offset !== undefined) {
+    // An edge moves along one axis; a point may move along both.
+    const point = "at" in place || "inside" in place;
+    const ok = point
+      ? Array.isArray(place.offset) &&
+        place.offset.length === 2 &&
+        place.offset.every(isNumber)
+      : isNumber(place.offset);
+    if (!ok) {
+      return point
+        ? `${where}: "offset" must be [dx, dy] numbers, the nudge from where "at" puts the node`
+        : `${where}: "offset" must be a number, the distance from the aligned edge`;
+    }
+  }
   return undefined;
+}
+
+function isNumber(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v);
 }
 
 /** Turns one relation into equations, or a message saying why it can't. */
@@ -270,6 +287,7 @@ function relation(
       place.at,
       (which) => edgeOf(FRAME, which),
       margin,
+      place.offset ?? [0, 0],
       eq,
       plus,
     );
@@ -284,6 +302,7 @@ function relation(
       place.at ?? "center",
       (which) => theirs(place.inside, which) as Term,
       pad,
+      place.offset ?? [0, 0],
       eq,
       plus,
     );
@@ -388,10 +407,16 @@ function relation(
   return `place ${JSON.stringify(place)} is not a relation this layout knows`;
 }
 
+/**
+ * Pins a point of the node's box to the same point of a target box,
+ * moved inward by `inset` along each axis the point sits on an edge of,
+ * then by `offset`.
+ */
 function pointEquations(
   point: BoxPoint,
   target: (which: Edge) => Term,
   inset: number,
+  offset: Vec,
   eq: (axis: "x" | "y", which: Edge, rhs: Term) => Equation,
   plus: (t: Term, k: number) => Term,
 ): Equation[] {
@@ -408,8 +433,8 @@ function pointEquations(
   const xInset = xEdge === "left" ? inset : xEdge === "right" ? -inset : 0;
   const yInset = yEdge === "bottom" ? inset : yEdge === "top" ? -inset : 0;
   return [
-    eq("x", xEdge, plus(target(xEdge), xInset)),
-    eq("y", yEdge, plus(target(yEdge), yInset)),
+    eq("x", xEdge, plus(target(xEdge), xInset + offset[0])),
+    eq("y", yEdge, plus(target(yEdge), yInset + offset[1])),
   ];
 }
 

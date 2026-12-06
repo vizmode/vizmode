@@ -202,3 +202,11 @@ The user authorized delegating to subagents, with the maintainer staying critica
 - **Checked by eye:** renders in both themes, including a descent path of Points on a loss Surface.
 - **Limit:** depth sorts within a node, not across nodes, so Points on a Surface draw over its near rim. The 3d guide is now about 1,300 tokens.
 - **Merge:** agents A and D both fixed the orbit browser test's early read of the event log. A's version is kept.
+
+**Agent B: the drawn-geometry lint, `at` offsets, Plot reveal and clipping, and the vanishing Plot.**
+- **The lint measures what's drawn.** Edge, off-camera and caption checks use each node's visible marks. For each numeric `animate`, validation lints the state 25%, 50% and 75% of the way, reporting each warning once from its worst frame ("while yaw animates to 65 (step 4): …"). Cost on the heaviest session: 191 to about 460 ms over five beats.
+- **Offsets.** `at` and `inside` take `"offset": [dx, dy]`.
+- **Plot reveal and clipping.** Plot takes `from`/`to`. Curves clip at the range edges by bisection, so a curve leaving the range ends on the edge. A partly drawn curve samples on the full range's grid, so it doesn't shimmer as its end moves.
+- **The vanishing Plot (vizmode-test-4).** Out-of-range points stretched Plot's layout box about 20 units, so `at: right` pushed the axes off screen. Such points are now left out, with a warning through a new `ctx.warn`.
+- **The crash behind it.** resvg panics, aborting the whole process, on a translucent shape wholly off the canvas. `frameToSvg` now leaves out off-picture and non-finite marks, and a test reproduces the panic.
+- **Merge.** `settle` takes evaluate options, so A's clock still passes `{ params }`. The guide keeps D's, B's and C's pitfalls.

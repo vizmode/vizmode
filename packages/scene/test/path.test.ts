@@ -5,6 +5,7 @@ import {
   parseSvgPath,
   pathBounds,
   pathLength,
+  plot,
   pointAt,
   polyline,
   rect,
@@ -91,5 +92,54 @@ void suite("paths", () => {
       near(raw[i * 6]!, x, 1e-9);
       near(raw[i * 6 + 1]!, y, 1e-9);
     });
+  });
+});
+
+void suite("plot", () => {
+  /** The on-curve points of each piece of a graph. */
+  const points = (path: ReturnType<typeof plot>) =>
+    path.map((sub) => {
+      const out: [number, number][] = [];
+      for (let i = 0; i < sub.pts.length; i += 6) {
+        out.push([sub.pts[i]!, sub.pts[i + 1]!]);
+      }
+      return out;
+    });
+
+  void test("samples part of a graph on the whole graph's grid", () => {
+    // Steps of 0.4 across [0, 4]; drawn to 1.3, the samples stay on
+    // that grid and the last is the end itself.
+    const xs = points(plot((x) => x, 0, 1.3, 10, { grid: [0, 4] }))[0]!.map(
+      ([x]) => x,
+    );
+    assert.equal(xs.length, 5);
+    [0, 0.4, 0.8, 1.2, 1.3].forEach((x, i) => near(xs[i]!, x, 1e-9));
+  });
+
+  void test("clips to a y range, ending each piece on the edge it crosses", () => {
+    // y = x leaves through the top at x = 1 and stops there; y = -x,
+    // coming down from above, enters through the top at x = -1.
+    const up = points(plot((x) => x, 0, 2, 7, { y: [-1, 1] }));
+    assert.equal(up.length, 1);
+    const end = up[0]!.at(-1)!;
+    near(end[0], 1, 1e-6);
+    near(end[1], 1, 1e-12);
+    const down = points(plot((x) => -x, -2, 0, 7, { y: [-1, 1] }));
+    const start = down[0]![0]!;
+    near(start[0], -1, 1e-6);
+    near(start[1], 1, 1e-12);
+    // Without a range it draws the whole graph, as before.
+    assert.equal(points(plot((x) => x, 0, 2, 7))[0]!.at(-1)![0], 2);
+  });
+
+  void test("draws nothing over an empty x range", () => {
+    assert.deepEqual(
+      plot((x) => x, 1, 1),
+      [],
+    );
+    assert.deepEqual(
+      plot((x) => x, 2, 1),
+      [],
+    );
   });
 });
