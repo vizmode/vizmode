@@ -90,6 +90,10 @@ const EASES = ["smooth", "linear", "in", "out", "snap"];
 const STYLES = ["fade", "draw", "grow", "write", "none"];
 const TRANSITIONS = ["fade", "slide", "zoom", "cut"];
 
+/** How long a story's title and description may be. */
+const STORY_TITLE = 80;
+const STORY_DESCRIPTION = 400;
+
 /** Component names: an upper-case letter, then letters and digits. */
 export const COMPONENT_NAME = /^[A-Z][A-Za-z0-9]*$/;
 
@@ -112,9 +116,9 @@ export function checkBeatShape(
     };
   }
   for (const key of Object.keys(input)) {
-    if (!["library", "scene", "params", "script"].includes(key)) {
+    if (!["library", "scene", "params", "script", "story"].includes(key)) {
       errors.push(
-        `beat: unknown key "${key}"; a beat has script, and optionally library, params and scene` +
+        `beat: unknown key "${key}"; a beat has script, and optionally library, params, scene and story` +
           (key === "patch" || key === "timeline"
             ? ` (changes and narration both go in "script", in the order they happen)`
             : ""),
@@ -198,7 +202,34 @@ export function checkBeatShape(
   } else {
     input.script.forEach((step, i) => checkStep(step, i, errors));
   }
-  return errors.length > 0 ? { errors } : { beat: input as unknown as Beat };
+  if (input.story !== undefined) {
+    const s = input.story;
+    if (
+      !isObject(s) ||
+      Object.keys(s).some((k) => k !== "title" && k !== "description") ||
+      (s.title !== undefined &&
+        (typeof s.title !== "string" || s.title.trim() === "")) ||
+      (s.description !== undefined && typeof s.description !== "string")
+    ) {
+      errors.push(
+        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains"}`,
+      );
+    } else if (typeof s.title === "string" && s.title.length > STORY_TITLE) {
+      errors.push(
+        `story.title: at most ${STORY_TITLE} characters, so it fits a page's title; this one has ${s.title.length}`,
+      );
+    } else if (
+      typeof s.description === "string" &&
+      s.description.length > STORY_DESCRIPTION
+    ) {
+      errors.push(
+        `story.description: at most ${STORY_DESCRIPTION} characters; this one has ${s.description.length}`,
+      );
+    }
+  }
+  // The story names the session, not the beat: it is kept apart from it.
+  const { story: _, ...beat } = input;
+  return errors.length > 0 ? { errors } : { beat: beat as unknown as Beat };
 }
 
 function checkStep(step: Json, i: number, errors: string[]): void {

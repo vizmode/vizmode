@@ -71,6 +71,10 @@ void suite("live loop", () => {
       const first = await client.callTool({
         name: "scene_beat",
         arguments: {
+          story: {
+            title: "Gradient descent",
+            description: "Why a learning rate too large diverges.",
+          },
           params: {
             lr: {
               value: 0.3,
@@ -166,6 +170,8 @@ void suite("live loop", () => {
           `both lines' narration was fetched; frames: ${frames.join(" || ")}`,
         );
       }
+      // The story's name is the page's title.
+      assert.equal(await page.title(), "Gradient descent");
       // The slider enters on the word "learning", near the end of the turn.
       await page.waitForSelector(".scene-control", { timeout: 15000 });
       const controls = await page.$$eval(".scene-control", (els) =>

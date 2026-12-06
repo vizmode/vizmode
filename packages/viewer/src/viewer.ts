@@ -61,6 +61,8 @@ export interface ViewerOptions {
    * returns true; otherwise the view says so.
    */
   readonly onStale?: (build: string) => boolean;
+  /** The story was named or renamed: a page shows it as its title. */
+  readonly onStory?: (story: { title?: string; description?: string }) => void;
   readonly onError?: (message: string) => void;
 }
 
@@ -247,6 +249,7 @@ export function startViewer(o: ViewerOptions): void {
     );
     const state = await source.state();
     checkBuild(state);
+    o.onStory?.(state);
     p.speech = state.speech;
     merge(p, state);
     ready = true;
@@ -371,6 +374,7 @@ export function startViewer(o: ViewerOptions): void {
     const before = p.entries.length;
     const state = await source.state();
     checkBuild(state);
+    o.onStory?.(state);
     merge(p, state);
     store.set({ turns: turnsOf(p) });
     if (pinned === null && p.entries.length > before) {
@@ -434,6 +438,10 @@ export function startViewer(o: ViewerOptions): void {
 
   function onMessage(p: Playback, m: ViewerMessage): void {
     switch (m.type) {
+      case "story": {
+        o.onStory?.(m);
+        break;
+      }
       case "beat": {
         if (p.entries.some((e) => e.id === m.entry.id)) {
           return;

@@ -36,6 +36,20 @@ startViewer({
     onChange: (callback) =>
       document.addEventListener("fullscreenchange", callback),
   },
+  // The story's name is the page's title.
+  onStory: (story) => {
+    if (story.title !== undefined) {
+      document.title = story.title;
+    }
+    const meta =
+      document.querySelector('meta[name="description"]') ??
+      document.head.appendChild(
+        Object.assign(document.createElement("meta"), { name: "description" }),
+      );
+    if (story.description !== undefined) {
+      meta.setAttribute("content", story.description);
+    }
+  },
   // A newer viewer on disk than this page runs: load it, once per build,
   // so a build that failed half-way can't reload the page forever.
   onStale: (build) => {

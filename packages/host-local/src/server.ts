@@ -227,6 +227,10 @@ export class LocalServer {
           played: playedBeats(await store.readEvents()),
           speech: this.#live.get(m[1]!)?.session.host.tts != null,
           ...(viewerBuild() === undefined ? {} : { build: viewerBuild() }),
+          ...(record.title === undefined ? {} : { title: record.title }),
+          ...(record.description === undefined
+            ? {}
+            : { description: record.description }),
         }),
       );
       return;

@@ -98,6 +98,9 @@ export interface SessionRecord {
   libraries: LibraryVersion[];
   /** How many events of the session's event log Claude has already been shown. */
   eventsSeen: number;
+  /** The story's name, the title of its page, and what it explains. */
+  title?: string;
+  description?: string;
 }
 
 /** When each beat last started and finished playing in any view. */
@@ -145,7 +148,12 @@ export type ViewerMessage =
       readonly audio: string;
       readonly alignment: Alignment;
     }
-  | { readonly type: "reset" };
+  | { readonly type: "reset" }
+  | {
+      readonly type: "story";
+      readonly title?: string;
+      readonly description?: string;
+    };
 
 export type CheckResult =
   | {
@@ -397,7 +405,29 @@ export class Session {
       lines: folded.lines.map((l) => ({ id: l.id, text: l.text })),
     };
     this.record.beats.push(entry);
+    const story = (
+      input as { story?: { title?: string; description?: string } }
+    ).story;
+    if (story !== undefined) {
+      if (story.title !== undefined) {
+        this.record.title = story.title.trim();
+      }
+      if (story.description !== undefined) {
+        this.record.description = story.description.trim();
+      }
+    }
     await this.host.store.save(this.record);
+    if (story !== undefined) {
+      this.host.channel.broadcast({
+        type: "story",
+        ...(this.record.title === undefined
+          ? {}
+          : { title: this.record.title }),
+        ...(this.record.description === undefined
+          ? {}
+          : { description: this.record.description }),
+      });
+    }
     this.host.channel.broadcast({
       type: "beat",
       entry,
@@ -496,7 +526,11 @@ export class Session {
     });
     // Named first, so a conversation resumed against a restarted server
     // can find its session again in its own history.
-    return `session: ${this.record.id}\n${body}`;
+    const story =
+      this.record.title === undefined
+        ? 'story: untitled; name it with "story": {"title", "description"} on a beat\n'
+        : `story: "${this.record.title}"${this.record.description === undefined ? "" : ` · ${this.record.description}`}\n`;
+    return `session: ${this.record.id}\n${story}${body}`;
   }
 
   evaluate(

@@ -339,4 +339,26 @@ export default component({ props: z.object({}), render: () => circle(0.3) });`,
       await after.close();
     }
   });
+
+  void test("a beat's unknown keys are named, not dropped on the way in", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
+    const t = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const c = new Client({ name: "claude-code", version: "0" });
+    await c.connect(t);
+    try {
+      const r = await c.callTool({
+        name: "scene_beat",
+        arguments: { storry: { title: "x" }, script: [{ say: "Hi." }] },
+      });
+      assert.equal(r.isError, true);
+      assert.match(textOf(r), /beat: unknown key "storry"/);
+    } finally {
+      await c.close();
+    }
+  });
 });

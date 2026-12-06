@@ -42,20 +42,33 @@ export interface ToolOptions {
 }
 
 /** A beat as Claude sends it. The shape is checked in full by the session. */
-const BEAT_INPUT = z.object({
-  script: z
-    .array(z.record(z.string(), z.unknown()))
-    .describe("The steps, in the order they happen."),
-  library: z
-    .record(z.string(), z.string())
-    .optional()
-    .describe("New or changed components: name to TypeScript source."),
-  params: z.record(z.string(), z.unknown()).optional(),
-  scene: z
-    .record(z.string(), z.unknown())
-    .optional()
-    .describe("Present only to open a new scene."),
-});
+const BEAT_INPUT = z
+  .object({
+    script: z
+      .array(z.record(z.string(), z.unknown()))
+      .describe("The steps, in the order they happen."),
+    library: z
+      .record(z.string(), z.string())
+      .optional()
+      .describe("New or changed components: name to TypeScript source."),
+    params: z.record(z.string(), z.unknown()).optional(),
+    scene: z
+      .record(z.string(), z.unknown())
+      .optional()
+      .describe("Present only to open a new scene."),
+    story: z
+      .object({
+        title: z.string().optional(),
+        description: z.string().optional(),
+      })
+      .optional()
+      .describe(
+        "The story's name and a sentence on what it explains; the name titles its page.",
+      ),
+  })
+  // Unknown keys go through to the beat's own check, which names them
+  // and says what a beat has. Stripped here, they would vanish silently.
+  .loose();
 
 /** A word anchor, in the grammar a step's "at" uses. Never seconds. */
 const WORD = z.string().min(1);
@@ -490,6 +503,10 @@ export function registerViewTools(
         played: playedBeats(events),
         playback: playbackTimes(events),
         speech: sessions.current.host.tts !== null,
+        ...(record.title === undefined ? {} : { title: record.title }),
+        ...(record.description === undefined
+          ? {}
+          : { description: record.description }),
         ...(build === undefined ? {} : { build }),
       };
       return { content: [text("ok")], structuredContent: state };

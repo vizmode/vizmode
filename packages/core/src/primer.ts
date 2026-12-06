@@ -12,6 +12,7 @@ const BEAT = String.raw`VizMode: explain with a live, narrated, animated scene i
 
 WORKFLOW
 - While a scene is open, start each turn with scene_get: it returns the scene and what the user did in the viewer.
+- Name the story on its first beat with "story" (BEAT below), and rename it if the explainer's subject changes.
 - One beat per turn. Before committing a beat that adds or moves several things, run it through scene_check: it returns the same errors and warnings plus a picture of where the beat ends, and commits nothing. Fix what it shows, then commit with scene_beat.
 - Treat warnings as defects: a line through someone's text, a node crowding the edge, text too small. Each costs the viewer.
 - If a beat is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
@@ -25,6 +26,7 @@ BEAT
 {"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion)} or null to remove it},
  "library"?: {"ComponentName": "TypeScript source"},
  "scene"?: {"name", "transition"?: "fade"|"slide"|"zoom"|"cut", "carry"?: [ids]},   ← opens a new scene with only the carried nodes
+ "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains"},   ← name the story on its first beat; it titles its page
  "script": [steps, in the order they happen]}
 Params last across scenes until removed. To let the user move a param, add a Slider (numbers; needs min and max) or Toggle (true/false) node bound to it: {"use": "Slider", "props": {"param": "lr"}}. It is part of the picture: place it beside what it changes, bring it in with the line that invites the user to try it, and remove it when it no longer matters.
 Steps:

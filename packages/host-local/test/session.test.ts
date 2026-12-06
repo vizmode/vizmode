@@ -442,4 +442,39 @@ export default component({ props: z.object({}), render: () => circle(X0 * scale)
     const committed = await s.submit(beat);
     assert.deepEqual(committed.ok ? [] : committed.errors, []);
   });
+
+  void test("names the story, keeps the name, and shows it in the readout", async () => {
+    const { s } = await session();
+    const first = await s.submit({
+      story: {
+        title: "How a cell works",
+        description: "A tour of the organelles.",
+      },
+      script: [{ say: "A cell." }, { add: { id: "d", use: "Dot" } }],
+    });
+    assert.equal(first.ok, true, first.ok ? "" : first.errors.join("\n"));
+    assert.equal(s.record.title, "How a cell works");
+    assert.equal(s.record.description, "A tour of the organelles.");
+    // The story names the session; the stored beat is only the beat.
+    assert.equal("story" in s.record.beats[0]!.beat, false);
+    await s.submit({ script: [{ say: "More." }] });
+    assert.equal(s.record.title, "How a cell works");
+    assert.match(
+      await s.snapshot(),
+      /^session: .*\nstory: "How a cell works" · A tour of the organelles\./,
+    );
+    const renamed = await s.submit({
+      story: { title: "Inside a cell" },
+      script: [{ say: "Renamed." }],
+    });
+    assert.equal(renamed.ok, true);
+    assert.equal(s.record.title, "Inside a cell");
+    assert.equal(s.record.description, "A tour of the organelles.");
+    const bad = await s.submit({
+      story: { name: "x" },
+      script: [{ say: "x" }],
+    });
+    assert.equal(bad.ok, false);
+    assert.match(bad.ok ? "" : bad.errors.join("\n"), /story: \{"title"\?/);
+  });
 });

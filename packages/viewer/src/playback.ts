@@ -219,6 +219,12 @@ export class Playback {
     // extends it, and a later play supersedes it.
     const starting = { to };
     this.#starting = starting;
+    // While it waits for its voice, the turn rests where it will begin,
+    // so the picture and the scrubber show its start, not its end.
+    this.#held = from;
+    this.#pausedAt = at;
+    this.#pausedMode = "alone";
+    this.#view.chapter(from, false);
     if (at === 0) {
       await this.#awaitNarration(from);
     }
@@ -272,12 +278,19 @@ export class Playback {
 
   /** Resumes a paused chapter, or plays a held one again from its start. */
   resume(): void {
+    // A play waiting for its voice is superseded: the user wants it now,
+    // through every turn it was to play.
+    const pending = this.#starting?.to ?? -1;
+    this.#starting = null;
     if (this.#run !== null || this.#held < 0) {
       return;
     }
     const paused = this.#pausedAt !== null;
     const at = this.#pausedAt ?? 0;
-    const last = paused ? Math.max(this.#held, this.#pausedLast) : this.#held;
+    const last = Math.max(
+      paused ? Math.max(this.#held, this.#pausedLast) : this.#held,
+      pending,
+    );
     this.#pausedAt = null;
     if (!paused) {
       // Played again from its start: the script's values, not the user's.

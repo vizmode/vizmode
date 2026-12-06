@@ -224,3 +224,15 @@ vizmode-test-3 saw "camera3d is not a function": a browser page still running a 
 - **Tested.** A browser test puts an id on disk that no bundle carries and checks for one reload and then the notice.
 
 **Fixed ports in the browser tests.** With several worktrees running them at once, two processes bound the same port and a run hung for over 15 minutes. Agent C found it. The tests now take free ports.
+
+### Stories have names, and a waiting turn rests at its start (2026-12-05)
+
+**Story names.** The user asked that sessions name their stories and describe them briefly, with the name as the standalone page's title.
+- **The beat.** A beat may carry `"story": {"title", "description"}`. The beat check validates it (title up to 80 characters, description up to 400) and keeps it out of the stored beat, since it names the session, not the turn.
+- **The record.** The session record holds the story, and it persists across later beats until renamed. Commits broadcast it to viewers.
+- **The readout** begins with the story, or with "untitled" and how to name it. Both state endpoints report it.
+- **The page** sets `document.title` and its description meta from it, live.
+- **The primer** asks for a story on the first beat.
+- **A silent drop, again.** The first browser test failed because `scene_beat`'s input schema stripped the unknown `story` key before the session saw it. That's the third silent-drop of the day, after props and Arrow's dash. The schema now passes unknown keys through, so the beat check names them, and a test holds that.
+
+**A waiting turn rests at its start.** The user saw that a page loading before the narration was ready showed the play bar at the end of the beat. While waiting, `play()` had left the chapter held at its end. It now rests at its first moment, with the scrubber at 0:00, until the voice arrives. Pressing play during the wait takes over from the pending start and keeps every turn it was to play.

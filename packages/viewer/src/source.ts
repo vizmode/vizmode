@@ -23,6 +23,9 @@ export interface SessionState {
   /** When each beat last started and finished playing in any view. */
   /** The viewer build the server has on disk now. */
   readonly build?: string;
+  /** The story's name and what it explains, when the session has named them. */
+  readonly title?: string;
+  readonly description?: string;
   readonly playback?: Readonly<
     Record<string, { readonly played?: string; readonly ended?: string }>
   >;
