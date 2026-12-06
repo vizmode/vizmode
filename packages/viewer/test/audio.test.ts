@@ -74,8 +74,26 @@ class FakeContext extends EventTarget {
     return node;
   }
 
+  /** The limiter, and what it was connected to. */
+  readonly shapers: { to: unknown }[] = [];
+
+  /**
+   * As WebKit does, a path to the destination made before the context
+   * runs puts it in "interrupted", a moment later.
+   */
   createWaveShaper() {
-    return { curve: null as unknown, connect: () => undefined };
+    const node = {
+      curve: null as unknown,
+      to: null as unknown,
+      connect: (to: unknown) => {
+        node.to = to;
+        if (to === this.destination && this.state !== "running") {
+          queueMicrotask(() => this.set("interrupted"));
+        }
+      },
+    };
+    this.shapers.push(node);
+    return node;
   }
 
   createBuffer(_channels: number, length: number, rate: number) {
@@ -185,6 +203,23 @@ void suite("Narration, when the audio is interrupted", () => {
     assert.deepEqual(fetched, ["a"]);
     assert.equal(fresh.started.length, 1);
     assert.deepEqual(fresh.started[0], { when: 0, offset: 1 });
+  });
+
+  void test("in WebKit, a context waiting for its first click is not taken for an interrupted one", async () => {
+    as(SAFARI);
+    const { n, ctx } = narration();
+    const interrupted: string[] = [];
+    n.onInterrupted((why) => interrupted.push(why));
+    await settle();
+    assert.equal(ctx().state, "suspended");
+    assert.equal(n.describe(), "suspended until a click");
+    await n.unlock();
+    await settle();
+    assert.deepEqual(interrupted, []);
+    assert.equal(FakeContext.made.length, 1, "the same context");
+    assert.equal(ctx().state, "running");
+    // Once it runs, the mix reaches the output.
+    assert.equal(ctx().shapers[0]!.to, ctx().destination);
   });
 
   void test("in Chrome, a suspended context stays, and resumes without a gesture", async () => {

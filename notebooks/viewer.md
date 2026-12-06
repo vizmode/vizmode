@@ -361,3 +361,15 @@ On merge:
 - The e2e script got a per-test timeout (`--test-timeout=300000`), after a full run hung for 50 minutes on a browser launch under five agents' load. The same tests passed alone in 53 s.
 
 Full browser suite: 15 of 16; the failing one is the WebKit test, fixed on its own branch.
+
+### The WebKit audio test, and a false interruption on every Safari load (2026-12-06)
+
+The WebKit e2e ("sound cut off mid-turn…") failed from 2026-12-05 on. Merged the fix (`6ac980f`, `b89c03f`). It had two causes, one in the environment and one a real defect:
+- **The environment.** With the clamshell display asleep, Playwright's WebKit 2388 maps synthetic mouse clicks through screen coordinates with a 10/9 scale, so the click on Play landed on `<html>`. Proven on a blank page: webkit-2359 maps exactly, 2388 doesn't. The test now checks that nothing covers Play (`elementFromPoint`) and presses it with Enter, a trusted gesture with no coordinates. As the agent noted, Playwright's WebKit lets audio resume without any gesture, so this test never proved a gesture was required; Enter is the faithful choice if it ever is.
+- **A real defect from the audio merge.** The procedural-audio mix joined its limiter to `ctx.destination` as soon as the context was made. WebKit puts a context with a path to its destination, before the page may sound, into "interrupted", the same state as a lost audio session. So every Safari load reported a false interruption, and the first click threw away a context that had never played. Shown on a blank page:
+  - a context connected to its destination goes "interrupted" within 2–8 ms;
+  - an unconnected one stays "suspended".
+  
+  The mix now joins the destination when the context first runs. The unit test's fake context reproduces the WebKit behavior, and 6 of 12 audio tests fail against the old code.
+
+On merge, 570 unit tests passed, and the WebKit test passed three times alone.
