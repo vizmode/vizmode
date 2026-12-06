@@ -193,3 +193,12 @@ The user authorized delegating to subagents, with the maintainer staying critica
 - **Merge resolution.** A clock is refused as a frame override too, and a still's clocks read at its moment and win over overrides.
 
 **Seen in agent C's film of vizmode-test-3's b6:** the strain map hides the title "A strain map" for the first 13 s, and no lint flagged it. Queued: warn about text hidden under another node's later, filled shape.
+
+**Agent D: Surface, Points, Axes3D** (`scene/src/three.ts`). All three take yaw, pitch, dist and scale, so orbit drives them.
+- **Surface** is a wireframe z = f(x, y), with the formula in the expression language and params, colored by height through "height", "diverging" or "viridis". A 32×32 grid evaluates in 0.27 ms and a whole frame in 1.6 ms.
+- **Points** places n dots by formulas of i and n, with fog for depth. **Axes3D** is a triad with TeX labels.
+- **Boxes** hold the drawing at every yaw, so turning never moves a neighbor.
+- **Colors** are quantized to 65 steps per map, so an animating surface doesn't grow the renderer's paint cache without limit.
+- **Checked by eye:** renders in both themes, including a descent path of Points on a loss Surface.
+- **Limit:** depth sorts within a node, not across nodes, so Points on a Surface draw over its near rim. The 3d guide is now about 1,300 tokens.
+- **Merge:** agents A and D both fixed the orbit browser test's early read of the event log. A's version is kept.
