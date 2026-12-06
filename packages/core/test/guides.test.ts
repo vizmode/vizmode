@@ -50,6 +50,26 @@ void suite("guides", () => {
     assert.match(guide("math"), /use \\text\{'\}/);
     assert.match(guide("motion"), /give the clock a reading in the "params"/);
     assert.match(guide("motion"), /scene_frame takes the same "sweep"/);
+    // What takes an expression is said plainly, in the core, and each
+    // capability is taught where it is used (vizmode#40, #54, #43, #9, #42).
+    const primer = beatPrimer(STANDARD_COMPONENTS);
+    assert.match(
+      primer,
+      /\{"\$": "…"\} computes a value. It is accepted by: any prop/,
+    );
+    assert.match(primer, /a node's "opacity"/);
+    assert.match(primer, /a derived param, \{"params": \{"g": \{"\$": /);
+    assert.match(primer, /Nothing else takes one/);
+    assert.match(primer, /@mem\[pc\] is item pc of a layout, from 0/);
+    const interaction = guide("interaction");
+    assert.match(interaction, /DERIVED PARAMS/);
+    assert.match(interaction, /"opacity": \{"\$": "rem > 1\.8"\}/);
+    assert.match(interaction, /mix\('gold', 'gray', 1 - supply\)/);
+    assert.match(diagrams, /"place": \{"origin": \{"\$": "@plot\.origin/);
+    assert.match(diagrams, /@mem\[pc\]\.bottom/);
+    assert.match(guide("code"), /"cursor": \{"\$": "pc"\}/);
+    assert.match(guide("code"), /@mir\.line\(pc\)\.y/);
+    assert.match(components, /indexed: \{ cell: "c" \}/);
     // set's grammar lists every key a set takes, orbit among them.
     assert.match(guide("3d"), /\{"set": "surf", "orbit": \{/);
     assert.match(

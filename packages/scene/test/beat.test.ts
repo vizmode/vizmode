@@ -45,7 +45,7 @@ void suite("beats", () => {
     );
     // A param animation spans its line unless told otherwise.
     assert.deepEqual(f.cues[3]!.span, { kind: "line", line: "l2" });
-    assert.equal(f.end.params.step!.value, 6);
+    assert.deepEqual(f.end.params.step, { value: 6 });
     assert.deepEqual(
       f.end.nodes.map((n) => n.id),
       ["title", "bowl", "ball"],
@@ -127,6 +127,16 @@ void suite("beats", () => {
     );
     assert.match(m[0]!, /ordinary param/);
     assert.match(m[0]!, /sin\(3 \* t \+ phase\)/);
+  });
+
+  void test("refuses to animate a derived param, and says what to animate instead", () => {
+    const m = messages({
+      params: { day: { value: 1 }, g: { $: "day * 2" } },
+      script: [{ say: "It grows." }, { animate: "g", to: 5 }],
+    });
+    assert.deepEqual(m, [
+      'step 2 (animate "g"): param "g" is derived, {"$": "day * 2"}: it follows the params it reads, so animate cannot set it. Give animate "day", the param it reads, instead',
+    ]);
   });
 
   void test("merges props on set and removes props set to null", () => {

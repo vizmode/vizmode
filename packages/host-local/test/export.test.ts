@@ -163,6 +163,8 @@ void suite("exporting a story as a web page", () => {
 
   void test("a line whose audio is gone plays silent on its timing", async () => {
     const s = await story("lost");
+    // Speech is made after a beat commits; under load it may not be yet.
+    await s.speech("b1");
     const line = s.record.beats[0]!.lines[0]!;
     await fs.rm(path.join(root, "lost", "assets", line.audio!));
     const data = carried((await exportPage(s)).html);

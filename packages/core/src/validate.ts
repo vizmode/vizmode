@@ -21,6 +21,7 @@ import {
   formatIssue,
   partMarks,
   schedule,
+  paramValue,
   splitPart,
 } from "@vizmode/scene";
 
@@ -215,9 +216,10 @@ function animationsOf(folded: Folded): Animation[] {
     const params: { name: string; from: number; to: number }[] = [];
     for (const cue of group) {
       const name = cue.param!;
-      const before = (folded.states[cue.step - 1] ?? folded.start).params[name]
-        ?.value;
-      const after = folded.states[cue.step]!.params[name]?.value;
+      const before = paramValue(
+        (folded.states[cue.step - 1] ?? folded.start).params[name],
+      );
+      const after = paramValue(folded.states[cue.step]!.params[name]);
       if (
         typeof before === "number" &&
         typeof after === "number" &&

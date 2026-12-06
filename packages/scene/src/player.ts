@@ -55,7 +55,7 @@ import {
 import type { Frame, Mark, NodeInfo, View } from "./mark.ts";
 import { moveMark } from "./mark.ts";
 import type { Scene, SceneNode } from "./scene.ts";
-import { EMPTY_SCENE, isClock, splitPart } from "./scene.ts";
+import { EMPTY_SCENE, isClock, paramValue, splitPart } from "./scene.ts";
 import { elementKeys, elementMarks, marksBox } from "./parts.ts";
 import type { LineTiming, Schedule, ScheduledChange } from "./schedule.ts";
 import { schedule } from "./schedule.ts";
@@ -315,8 +315,9 @@ export class Player {
     const out: Record<string, number> = {};
     const params = this.#chapters[index]!.folded.start.params;
     for (const [name, def] of Object.entries(params)) {
-      if (isClock(def) && typeof def.value === "number") {
-        out[name] = def.value + this.#counted(index, name, holds) + t;
+      const start = paramValue(def);
+      if (isClock(def) && typeof start === "number") {
+        out[name] = start + this.#counted(index, name, holds) + t;
       }
     }
     return out;
@@ -368,7 +369,7 @@ export class Player {
       const p = ease(s.cue.ease, raw);
       if ("animate" in step && typeof step.to === "number" && raw < 1) {
         // A param caught mid-way takes its in-between value in both scenes.
-        const from = target.params[step.animate]?.value;
+        const from = paramValue(target.params[step.animate]);
         const value =
           typeof from === "number" ? lerp(from, step.to, p) : step.to;
         const partial = { ...step, to: value };
@@ -467,7 +468,7 @@ export class Player {
         }
         if (
           before.use !== after.use ||
-          before.opacity !== after.opacity ||
+          JSON.stringify(before.opacity) !== JSON.stringify(after.opacity) ||
           before.z !== after.z
         ) {
           structural.add(id);

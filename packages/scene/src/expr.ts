@@ -6,15 +6,34 @@
  * a fixed set of maths functions is available. Arithmetic works
  * elementwise on arrays, so points add and scale as vectors.
  *
+ * Lists `[…]` and objects `{key: …}` are literals too, so an expression
+ * can compute any JSON value a prop takes, such as a whole list of
+ * emphasis marks that depends on a toggle. `@id[k]` reads the item at
+ * index `k` of a layout, and `@id.line(k)` a numbered name a component
+ * declares. A fractional index reads between two neighbors, so a
+ * pointer driven by an animated param glides from one to the next.
+ *
  * Expressions are parsed once and checked statically. A reference to an
  * unknown param or node is an error before anything is evaluated.
  */
 
-export type Value = number | string | boolean | readonly Value[];
+import { formatColor, lerpColor, parseColor } from "./color.ts";
+
+export type Value =
+  | number
+  | string
+  | boolean
+  | readonly Value[]
+  | { readonly [key: string]: Value };
 
 /** Narrows a value to a list, keeping its element type. */
 export function isList(v: Value): v is readonly Value[] {
   return Array.isArray(v);
+}
+
+/** Narrows a value to what an object literal gives. */
+export function isRecord(v: Value): v is { readonly [key: string]: Value } {
+  return typeof v === "object" && !Array.isArray(v);
 }
 
 export type Expr =
@@ -25,9 +44,17 @@ export type Expr =
   | {
       readonly kind: "ref";
       readonly node: string;
+      /** `@mem[pc]`: the layout's item at this index. */
+      readonly item?: Expr;
+      /** `@code.line(pt)`: a numbered name, by its number. */
+      readonly call?: { readonly name: string; readonly arg: Expr };
       readonly path: readonly string[];
     }
   | { readonly kind: "list"; readonly items: readonly Expr[] }
+  | {
+      readonly kind: "object";
+      readonly entries: readonly (readonly [string, Expr])[];
+    }
   | { readonly kind: "unary"; readonly op: string; readonly arg: Expr }
   | {
       readonly kind: "binary";
@@ -143,9 +170,60 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
     const aa = num(a, "polar");
     return [rr * Math.cos(aa), rr * Math.sin(aa)];
   },
-  str: (v) => (typeof v === "number" ? formatNumber(v) : String(v)),
+  str: (v) => textOf(v),
   fixed: (v, d) => num(v, "fixed").toFixed(num(d, "fixed")),
+  // Mixed in Oklab, as a set between two colors blends, so a mix
+  // through the middle keeps its lightness rather than going muddy. The
+  // amount is clamped, because a param driving it often runs past the
+  // range the author had in mind.
+  mix: (a, b, t) => {
+    const color = (v: Value, which: string) => {
+      if (typeof v !== "string") {
+        throw new ExprError(
+          `mix(a, b, t) takes two colors and a number from 0 to 1; its ${which} is ${describe(v)}, not a color`,
+        );
+      }
+      try {
+        return parseColor(v);
+      } catch (err) {
+        throw new ExprError(
+          `mix(): ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    };
+    const amount = Math.min(1, Math.max(0, num(t, "mix")));
+    return formatColor(
+      lerpColor(color(a, "first"), color(b, "second"), amount),
+    );
+  },
 };
+
+/**
+ * Reads between two neighbors of a numbered sequence, as `@mem[2.5]`
+ * reads halfway between items 2 and 3: numbers and points interpolate,
+ * and a whole index reads its own without any arithmetic, so it stays
+ * exact.
+ */
+export function between(
+  index: number,
+  read: (k: number) => Value,
+  what: string,
+): Value {
+  const lo = Math.floor(index + 1e-9);
+  const t = index - lo;
+  if (t < 1e-9) {
+    return read(lo);
+  }
+  const a = read(lo);
+  const b = read(lo + 1);
+  try {
+    return combine(a, b, (p, q) => p + (q - p) * t, what);
+  } catch {
+    throw new ExprError(
+      `${what} reads between ${describe(a)} and ${describe(b)}, which do not blend; give it a whole number`,
+    );
+  }
+}
 
 /**
  * Formats a number for display,
@@ -155,9 +233,35 @@ export function formatNumber(v: number): string {
   return String(Number(v.toPrecision(6)));
 }
 
-function describe(v: Value): string {
+/**
+ * A value as text joined into a label: numbers without float noise, a
+ * list's items joined by commas as JavaScript joins them, an object
+ * written out.
+ */
+function textOf(v: Value): string {
+  if (typeof v === "number") {
+    return formatNumber(v);
+  }
+  if (typeof v === "string") {
+    return v;
+  }
+  if (isList(v)) {
+    return v.map(textOf).join(",");
+  }
+  if (isRecord(v)) {
+    return describe(v);
+  }
+  return String(v);
+}
+
+export function describe(v: Value): string {
   if (isList(v)) {
     return `[${v.map(describe).join(", ")}]`;
+  }
+  if (isRecord(v)) {
+    return `{${Object.entries(v)
+      .map(([k, x]) => `${k}: ${describe(x)}`)
+      .join(", ")}}`;
   }
   return typeof v === "string" ? JSON.stringify(v) : String(v);
 }
@@ -214,7 +318,7 @@ interface Token {
 function tokenize(src: string): Token[] {
   const tokens: Token[] = [];
   const re =
-    /\s*(?:(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(@[A-Za-z_][\w-]*)|([A-Za-z_]\w*)|(<=|>=|==|!=|&&|\|\||[-+*/%^()[\],.?:<>!]))/y;
+    /\s*(?:(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(@[A-Za-z_][\w-]*)|([A-Za-z_]\w*)|(<=|>=|==|!=|&&|\|\||[-+*/%^()[\]{},.?:<>!]))/y;
   let pos = 0;
   while (pos < src.length) {
     if (/^\s*$/.test(src.slice(pos))) {
@@ -321,6 +425,38 @@ export function parse(src: string): Expr {
     return items;
   };
 
+  // {lines: 5, style: "squiggle"}: keys are names, or quoted strings for
+  // any other key, as in JavaScript.
+  const object = (): Expr => {
+    const entries: [string, Expr][] = [];
+    // At the end, "}" is what is missing, which expect says below.
+    while (!isOp("}") && peek().type !== "end") {
+      if (entries.length > 0) {
+        expect(",");
+      }
+      const key = next();
+      if (key.type !== "name" && key.type !== "str") {
+        throw new ExprError(
+          key.type === "end"
+            ? `expected a key before the end`
+            : `expected a key, such as {lines: 5}, found "${key.text}"`,
+          key.col,
+        );
+      }
+      const name =
+        key.type === "str"
+          ? key.text.slice(1, -1).replace(/\\(.)/g, "$1")
+          : key.text;
+      if (entries.some(([k]) => k === name)) {
+        throw new ExprError(`the key "${name}" is given twice`, key.col);
+      }
+      expect(":");
+      entries.push([name, ternary()]);
+    }
+    expect("}");
+    return { kind: "object", entries };
+  };
+
   const postfix = (): Expr => {
     let e = primary();
     for (;;) {
@@ -353,12 +489,46 @@ export function parse(src: string): Expr {
           value: t.text.slice(1, -1).replace(/\\(.)/g, "$1"),
         };
       case "ref": {
+        // `[` straight after the id indexes a layout's items; one after
+        // a name, as in @a.top[0], indexes the point read, as before.
+        let item: Expr | undefined;
+        if (isOp("[")) {
+          next();
+          item = ternary();
+          expect("]");
+        }
+        let call: { name: string; arg: Expr } | undefined;
         const path: string[] = [];
         while (isOp(".") && tokens[i + 1]?.type === "name") {
           next();
-          path.push(next().text);
+          const name = next();
+          if (isOp("(")) {
+            if (call !== undefined || path.length > 0) {
+              throw new ExprError(
+                `only the first name after @${t.text} may take a number, as in @${t.text}.${name.text}(k)`,
+                name.col,
+              );
+            }
+            next();
+            const args = list(")");
+            if (args.length !== 1) {
+              throw new ExprError(
+                `@${t.text}.${name.text}(…) takes one number, the one to read, as in @${t.text}.${name.text}(3)`,
+                name.col,
+              );
+            }
+            call = { name: name.text, arg: args[0]! };
+          } else {
+            path.push(name.text);
+          }
         }
-        return { kind: "ref", node: t.text, path };
+        return {
+          kind: "ref",
+          node: t.text,
+          ...(item === undefined ? {} : { item }),
+          ...(call === undefined ? {} : { call }),
+          path,
+        };
       }
       case "name": {
         if (isOp("(")) {
@@ -388,6 +558,9 @@ export function parse(src: string): Expr {
         if (t.text === "[") {
           return { kind: "list", items: list("]") };
         }
+        if (t.text === "{") {
+          return object();
+        }
         throw new ExprError(`unexpected "${t.text}"`, t.col);
       case "end":
         throw new ExprError("expression ends too early", t.col);
@@ -410,12 +583,19 @@ export interface Dependencies {
    * and @nucleus.pore.top alike.
    */
   readonly names: ReadonlySet<string>;
+  /**
+   * The names it reads inside a layout's items, whichever item an index
+   * picks: "mem.label" for @mem[pc].label. Only the evaluator knows the
+   * items, so it resolves these.
+   */
+  readonly itemNames: ReadonlySet<string>;
 }
 
 export function dependencies(e: Expr): Dependencies {
   const params = new Set<string>();
   const nodes = new Set<string>();
   const names = new Set<string>();
+  const itemNames = new Set<string>();
   const walk = (x: Expr): void => {
     switch (x.kind) {
       case "param":
@@ -423,12 +603,24 @@ export function dependencies(e: Expr): Dependencies {
         break;
       case "ref":
         nodes.add(x.node);
-        if (x.path.length > 0) {
-          names.add(`${x.node}.${x.path[0]!}`);
+        if (x.item !== undefined) {
+          walk(x.item);
+        }
+        if (x.call !== undefined) {
+          // A numbered name is found when it is read; it names nothing
+          // that must be measured beforehand.
+          walk(x.call.arg);
+        } else if (x.path.length > 0) {
+          (x.item === undefined ? names : itemNames).add(
+            `${x.node}.${x.path[0]!}`,
+          );
         }
         break;
       case "list":
         x.items.forEach(walk);
+        break;
+      case "object":
+        x.entries.forEach(([, v]) => walk(v));
         break;
       case "unary":
         walk(x.arg);
@@ -459,16 +651,28 @@ export function dependencies(e: Expr): Dependencies {
     }
   };
   walk(e);
-  return { params, nodes, names };
+  return { params, nodes, names, itemNames };
 }
 
 // ----- Evaluation -----------------------------------------------------------
 
+/** Where a reference points before its path: an item, a numbered name. */
+export interface RefIndex {
+  /** `@mem[pc]`: the index, which may fall between two items. */
+  readonly item?: number;
+  /** `@code.line(pt)`: the name and its number, which may fall between. */
+  readonly call?: { readonly name: string; readonly arg: number };
+}
+
 export interface Env {
   /** A param's current value, or undefined when no such param exists. */
   param(name: string): Value | undefined;
-  /** Reads `@node.path`. Throws an {@link ExprError} naming what is missing. */
-  ref(node: string, path: readonly string[]): Value;
+  /**
+   * Reads `@node.path`, or with `at`, `@node[k].path` or
+   * `@node.name(k).path`. Throws an {@link ExprError} naming what is
+   * missing.
+   */
+  ref(node: string, path: readonly string[], at?: RefIndex): Value;
 }
 
 const truthy = (v: Value): boolean =>
@@ -478,7 +682,18 @@ const truthy = (v: Value): boolean =>
       ? v !== 0
       : isList(v)
         ? v.length > 0
-        : v !== "";
+        : isRecord(v)
+          ? true
+          : v !== "";
+
+/** An index an expression gives, which must be a finite number. */
+function indexOf(e: Expr, env: Env, what: string): number {
+  const v = evaluate(e, env);
+  if (typeof v !== "number" || !Number.isFinite(v)) {
+    throw new ExprError(`${what} must be a number, got ${describe(v)}`);
+  }
+  return v;
+}
 
 export function evaluate(e: Expr, env: Env): Value {
   switch (e.kind) {
@@ -493,10 +708,37 @@ export function evaluate(e: Expr, env: Env): Value {
       }
       return v;
     }
-    case "ref":
-      return env.ref(e.node, e.path);
+    case "ref": {
+      if (e.item === undefined && e.call === undefined) {
+        return env.ref(e.node, e.path);
+      }
+      const at: RefIndex = {
+        ...(e.item === undefined
+          ? {}
+          : { item: indexOf(e.item, env, `the index in @${e.node}[…]`) }),
+        ...(e.call === undefined
+          ? {}
+          : {
+              call: {
+                name: e.call.name,
+                arg: indexOf(
+                  e.call.arg,
+                  env,
+                  `the number in @${e.node}.${e.call.name}(…)`,
+                ),
+              },
+            }),
+      };
+      return env.ref(e.node, e.path, at);
+    }
     case "list":
       return e.items.map((x) => evaluate(x, env));
+    case "object":
+      // Defined rather than assigned, so a key such as "__proto__" is a
+      // key like any other.
+      return Object.fromEntries(
+        e.entries.map(([k, x]) => [k, evaluate(x, env)]),
+      ) as Record<string, Value>;
     case "unary": {
       const v = evaluate(e.arg, env);
       return e.op === "!" ? !truthy(v) : mapNumeric(v, (n) => -n, "-");
@@ -515,7 +757,7 @@ export function evaluate(e: Expr, env: Env): Value {
       switch (e.op) {
         case "+":
           if (typeof l === "string" || typeof r === "string") {
-            return `${typeof l === "number" ? formatNumber(l) : String(l)}${typeof r === "number" ? formatNumber(r) : String(r)}`;
+            return `${textOf(l)}${textOf(r)}`;
           }
           return combine(l, r, (p, q) => p + q, "+");
         case "-":
@@ -553,6 +795,9 @@ export function evaluate(e: Expr, env: Env): Value {
       return FUNCTIONS[e.fn]!(...e.args.map((a) => evaluate(a, env)));
     case "member": {
       const o = evaluate(e.object, env);
+      if (isRecord(o) && Object.hasOwn(o, e.name)) {
+        return o[e.name]!;
+      }
       if (isList(o)) {
         const at =
           e.name === "x"

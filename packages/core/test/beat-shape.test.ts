@@ -22,6 +22,46 @@ void suite("beat shape", () => {
     ]);
   });
 
+  void test("a derived param is its expression alone", () => {
+    assert.deepEqual(
+      errors({ day: { value: 1 }, g: { $: "max(0, day * 2)" } }),
+      [],
+    );
+    assert.deepEqual(errors({ g: { $: "day * 2", min: 0, label: "g" } }), [
+      'params.g: a derived param is only {"$": "expression"}, computed from other params; it takes no "min" or "label", since its value follows the params it reads',
+    ]);
+    assert.deepEqual(errors({ g: { $: 3 } }), [
+      'params.g.$: the expression the param is derived by, as a string, such as {"$": "max(0, day * (temp - 50))"}',
+    ]);
+    assert.deepEqual(errors({ g: "day * 2" }), [
+      'params.g: {"value": a number or a boolean, …}, or {"$": "expression"} for a param derived from others',
+    ]);
+  });
+
+  void test("a node's opacity is a number or an expression; z and rotate are numbers", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(
+      check([
+        { add: { id: "o", use: "Dot", opacity: { $: "x > 1" } } },
+        { set: "o", opacity: { $: "x > 2 ? 1 : 0.2" } },
+      ]),
+      [],
+    );
+    assert.deepEqual(
+      check([
+        { add: { id: "o", use: "Dot", opacity: "half" } },
+        { add: { id: "p", use: "Dot", z: { $: "k" } } },
+      ]),
+      [
+        'script[0].add.opacity: a number from 0 (hidden) to 1, or an expression such as {"$": "depth >= 3 ? 1 : 0.2"}',
+        "script[1].add.z: a number",
+      ],
+    );
+  });
+
   void test("within names a node: a string on add, a string or null on set", () => {
     const check = (script: unknown[]): string[] => {
       const result = checkBeatShape({ script });

@@ -156,6 +156,12 @@ export interface ComponentSpec<P> {
     props: P,
     ctx: RenderContext,
   ): Readonly<Record<string, readonly [number, number, number, number]>>;
+  /**
+   * Numbered names an expression may read by their number, each the
+   * prefix the numbers follow: `{line: "l"}` lets `@code.line(pt)` read
+   * `l12` when `pt` is 12, and between `l12` and `l13` when it is 12.5.
+   */
+  readonly indexed?: Readonly<Record<string, string>>;
   /** Named points in the component's own coordinates, for arrows and layout. */
   anchors?(props: P, ctx: RenderContext): Readonly<Record<string, Vec>>;
   /** Makes the node a control the user can move in the viewer. */

@@ -7,8 +7,8 @@ import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
 import type { Component, RenderContext } from "./component.ts";
 import { suggest } from "./evaluate.ts";
 import { RenderError } from "./flatten.ts";
-import type { ParamDef } from "./scene.ts";
-import { clockRefusal, isClock } from "./scene.ts";
+import type { ValueParam } from "./scene.ts";
+import { clockRefusal, derivedRefusal, isClock, isDerived } from "./scene.ts";
 import { Callouts } from "./callouts.ts";
 import { Code } from "./code.ts";
 import { Bands, Cycle, Group, Quadrant, Staircase, line1d } from "./layouts.ts";
@@ -1369,19 +1369,20 @@ function controlParam(
   ctx: RenderContext,
   name: string,
   kind: "slider" | "toggle",
-): { def: ParamDef; value: Value } {
+): { def: ValueParam; value: Value } {
   const def = ctx.paramDef(name);
+  const what = kind === "slider" ? "a Slider" : "a Toggle";
   if (def === undefined) {
     throw new RenderError(
       `no param "${name}": declare it in the beat's "params"${kind === "slider" ? ', with "min" and "max"' : ""}`,
       "param",
     );
   }
+  if (isDerived(def)) {
+    throw new RenderError(derivedRefusal(name, def, what), "param");
+  }
   if (isClock(def)) {
-    throw new RenderError(
-      clockRefusal(name, kind === "slider" ? "a Slider" : "a Toggle"),
-      "param",
-    );
+    throw new RenderError(clockRefusal(name, what), "param");
   }
   if (
     kind === "slider" &&

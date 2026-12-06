@@ -7,6 +7,7 @@
  */
 
 import type { Beat } from "@vizmode/scene";
+import { isExpression } from "@vizmode/scene";
 
 const STEP_KINDS = [
   "say",
@@ -112,11 +113,18 @@ function numbersShape(
 ): void {
   for (const key of ["z", "opacity", "rotate"]) {
     const v = node[key];
+    // Opacity alone may follow params: a label shown once a slider
+    // crosses a threshold. The others order and turn the drawing.
+    if (key === "opacity" && isExpression(v)) {
+      continue;
+    }
     if (v !== undefined && !(typeof v === "number" && Number.isFinite(v))) {
       errors.push(
         key === "rotate"
           ? `${at}.rotate: degrees to tilt the node, counter-clockwise, as a number`
-          : `${at}.${key}: a number`,
+          : key === "opacity"
+            ? `${at}.opacity: a number from 0 (hidden) to 1, or an expression such as {"$": "depth >= 3 ? 1 : 0.2"}`
+            : `${at}.${key}: a number`,
       );
     }
   }
@@ -242,18 +250,35 @@ export function checkBeatShape(
   if (input.params !== undefined) {
     if (!isObject(input.params)) {
       errors.push(
-        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "label"?, "clock"?}`,
+        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "label"?, "clock"?}, or to {"$": "expression"} for a param derived from others`,
       );
     } else {
       for (const [name, def] of Object.entries(input.params)) {
         if (def === null) {
           continue;
         }
+        // A derived param is its expression alone: its value, range and
+        // label all follow from the params it reads.
+        if (isObject(def) && "$" in def) {
+          const extra = Object.keys(def).filter((k) => k !== "$");
+          if (typeof def.$ !== "string") {
+            errors.push(
+              `params.${name}.$: the expression the param is derived by, as a string, such as {"$": "max(0, day * (temp - 50))"}`,
+            );
+          } else if (extra.length > 0) {
+            errors.push(
+              `params.${name}: a derived param is only {"$": "expression"}, computed from other params; it takes no ${extra.map((k) => `"${k}"`).join(" or ")}, since its value follows the params it reads`,
+            );
+          }
+          continue;
+        }
         if (
           !isObject(def) ||
           (typeof def.value !== "number" && typeof def.value !== "boolean")
         ) {
-          errors.push(`params.${name}: {"value": a number or a boolean, …}`);
+          errors.push(
+            `params.${name}: {"value": a number or a boolean, …}, or {"$": "expression"} for a param derived from others`,
+          );
           continue;
         }
         if (def.control !== undefined) {

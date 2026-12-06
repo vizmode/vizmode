@@ -25,7 +25,7 @@ WORKFLOW
 - The scene and its narration are the answer. After a beat, write at most one short sentence in chat, or nothing. Never recap what the scene showed, report the checks you ran, say where to find the viewer, or list what you could do next.
 
 BEAT
-{"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion)} or null to remove it},
+{"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion)}, {"$": "expression"} derived from others, or null to remove it},
  "library"?: {"ComponentName": "TypeScript source" | {"edits": [{"old", "new"}]}},   ← edits change a committed component in place (guide: components)
  "scene"?: {"name", "transition"?: "fade"|"slide"|"zoom"|"cut", "carry"?: [ids]},   ← opens a new scene with only the carried nodes
  "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains", "poster"?: {"beat": "b4", "at": "word"}},   ← name the story on its first beat; it titles its page. The poster is the moment that shows the story best (no "beat": this one; no "at": its end); until one is chosen, it is the latest beat's end
@@ -64,12 +64,13 @@ Lay out sets of nodes with a Row, Column or Grid node, frame them with a Group, 
   Any id above may name a part of a node: a Math node's keyed term, "eq.lr", or an anchor or keyed element of any drawing, "nucleus.pore".
   {"width": n} | {"height": n} | {"scale": n} | {"sameScale": id}
   {"center": [x, y]}   ← only when nothing else fits
-  {"origin": [x, y] | id | "id.part", "offset"?: [dx, dy]}   ← puts the component's own 0,0 there, for a drawing made around a point (guide: diagrams)
+  {"origin": [x, y] | id | "id.part" | {"$": "…"}, "offset"?: [dx, dy]}   ← puts the component's own 0,0 there, for a drawing made around a point or a label that follows one (guide: diagrams)
 One relation per axis. A node with no relation stays where its component draws it, which for most is centered on 0,0.
 
 EXPRESSIONS
-Any prop may be {"$": "…"}: params by name ("lr * 10"), points of other nodes ("@bowl.top", "@eq.lr.bottom + [0, -0.1]"), [x, y] vector maths, sin cos tan sqrt abs exp log min max clamp lerp len dist norm polar round str fixed, PI, comparisons, a ? b : c, and "text " + value.
-Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its center, @eq.lr.top its top). Append .x or .y for one coordinate. A node may not read itself. Relations take ids and numbers only; to follow a point, compute a prop from it.
+{"$": "…"} computes a value. It is accepted by: any prop, at any depth (a point, a color, one entry of a list, or a whole list or object); a node's "opacity" (0 to 1; a comparison gives 1 or 0); a relation's numbers and points (origin, center, offset, gap, margin, pad, width, height, scale), so a label can follow a point; and a derived param, {"params": {"g": {"$": "max(0, day * (temp - 50))"}}}, which every expression then reads by name and nothing sets (guide: interaction). Nothing else takes one: ids (of a node, in a step or in a relation), "use", "z", "rotate" and step keys are written out.
+It reads params by name ("lr * 10") and points of other nodes ("@bowl.top", "@eq.lr.bottom + [0, -0.1]"), with [x, y] vector maths, sin cos tan sqrt abs exp log min max clamp lerp len dist norm polar round str fixed, mix(color, color, t), PI, comparisons, a ? b : c, "text " + value, 'single-quoted strings', and lists and objects: "print ? [{lines: 5, style: 'squiggle'}] : []".
+Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its center, @eq.lr.top its top). Append .x or .y for one coordinate. @mem[pc] is item pc of a layout, from 0, and @code.line(pt) line pt of a Code node; between two whole numbers they read between the two. A node may not read itself.
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 
 COMPONENTS

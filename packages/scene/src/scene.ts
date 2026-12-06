@@ -4,6 +4,7 @@
  * nodes, never pixel coordinates unless the author insists.
  */
 
+import { dependencies, parse } from "./expr.ts";
 import type { Vec } from "./geometry.ts";
 
 /**
@@ -26,26 +27,46 @@ export type BoxPoint =
 
 export type Edge = "left" | "right" | "top" | "bottom" | "centerX" | "centerY";
 
+/** A value written as an expression: `{"$": "…"}`. */
+export interface Expression {
+  readonly $: string;
+}
+
 /**
  * One placement relation. A node may have several, one per axis that
  * each one fixes. An axis no relation fixes stays where the component
  * drew it.
+ *
+ * As a beat writes it, a relation's numbers and points may be
+ * expressions (`E`), so a label can follow a point computed from params
+ * and anchors. The nodes it names may not: which nodes a node is placed
+ * against decides the order nodes are placed in, which is fixed before
+ * anything is evaluated. The evaluator resolves the expressions before
+ * the layout solves, which sees `Place<never>`, a {@link SolvedPlace}.
  */
-export type Place =
+export type Place<E = Expression> =
   /**
    * Pins a point of the node's box to the same point of the frame,
    * inset by the margin and then moved by the offset, `[dx, dy]`.
    */
-  | { readonly at: BoxPoint; readonly margin?: number; readonly offset?: Vec }
+  | {
+      readonly at: BoxPoint;
+      readonly margin?: number | E;
+      readonly offset?: Vec | E;
+    }
   /** Sets the node next to another, with a gap, aligned along the side. */
   | {
       readonly beside: string;
       readonly side?: "right" | "left" | "above" | "below";
-      readonly gap?: number;
+      readonly gap?: number | E;
       readonly align?: "center" | "start" | "end";
     }
   /** Lines one edge up with the same edge of another node. */
-  | { readonly align: Edge; readonly with: string; readonly offset?: number }
+  | {
+      readonly align: Edge;
+      readonly with: string;
+      readonly offset?: number | E;
+    }
   /**
    * Pins a point of the node's box to the same point inside another's,
    * inset by the pad and then moved by the offset, `[dx, dy]`.
@@ -53,22 +74,22 @@ export type Place =
   | {
       readonly inside: string;
       readonly at?: BoxPoint;
-      readonly pad?: number;
-      readonly offset?: Vec;
+      readonly pad?: number | E;
+      readonly offset?: Vec | E;
     }
   /** Puts the box's center at a point. The only explicit coordinate. */
-  | { readonly center: Vec }
+  | { readonly center: Vec | E }
   /**
    * Puts the component's own origin, the 0,0 it draws around, at a
-   * point: `[x, y]`, another node's center ("nucleus"), or the center
-   * of a part or an anchor of one ("nucleus.pore"), then moves it by
-   * the offset.
+   * point: `[x, y]` or one computed, another node's center ("nucleus"),
+   * or the center of a part or an anchor of one ("nucleus.pore"), then
+   * moves it by the offset.
    */
-  | { readonly origin: Vec | string; readonly offset?: Vec }
+  | { readonly origin: Vec | string | E; readonly offset?: Vec | E }
   /** Scales the node to a width or a height, keeping its proportions. */
-  | { readonly width: number }
-  | { readonly height: number }
-  | { readonly scale: number }
+  | { readonly width: number | E }
+  | { readonly height: number | E }
+  | { readonly scale: number | E }
   /** Uses the same scale as another node. */
   | { readonly sameScale: string }
   /**
@@ -83,6 +104,22 @@ export type Place =
       readonly dy: number;
       readonly scale?: number;
     };
+
+/** A relation with every expression in it resolved, as layout takes it. */
+export type SolvedPlace = Place<never>;
+
+/** The relation keys whose values an expression may compute. */
+export const COMPUTED_PLACE_KEYS: readonly string[] = [
+  "origin",
+  "center",
+  "offset",
+  "gap",
+  "margin",
+  "pad",
+  "width",
+  "height",
+  "scale",
+];
 
 export interface SceneNode {
   readonly id: string;
@@ -102,7 +139,11 @@ export interface SceneNode {
    * given a higher z, stays on top and legible.
    */
   readonly backdrop?: boolean;
-  readonly opacity?: number;
+  /**
+   * From 0, hidden, to 1. An expression may compute it, so a node can
+   * fade in as a slider crosses a threshold.
+   */
+  readonly opacity?: number | Expression;
   /**
    * Tilts the node about the center of its box, in degrees
    * counter-clockwise. Its anchors and parts turn with it, and layout
@@ -144,7 +185,60 @@ export interface DragDef {
   readonly anchor?: string;
 }
 
-export interface ParamDef {
+/**
+ * A param: one the beat sets, which controls, drags and animations may
+ * move, or one derived from others by an expression.
+ */
+export type ParamDef = ValueParam | DerivedParam;
+
+/**
+ * A param computed from other params, `{"$": "max(0, day * (temp -
+ * 50))"}`, so a model written once drives everything that reads it.
+ * Nothing sets it: it follows the params it reads, whoever moves them.
+ * It reads params only, not nodes, because params are known before any
+ * node is drawn.
+ */
+export interface DerivedParam {
+  readonly $: string;
+}
+
+/** Whether a param is derived from others rather than set. */
+export function isDerived(def: ParamDef | undefined): def is DerivedParam {
+  return def !== undefined && "$" in def;
+}
+
+/** The value a param is set to, or undefined when it is derived or absent. */
+export function paramValue(
+  def: ParamDef | undefined,
+): number | boolean | undefined {
+  return def === undefined || isDerived(def) ? undefined : def.value;
+}
+
+/**
+ * Why a derived param cannot be set, and what to do instead, for the
+ * errors that refuse to set one.
+ */
+export function derivedRefusal(
+  name: string,
+  def: DerivedParam,
+  what: string,
+): string {
+  let reads: string[] = [];
+  try {
+    reads = [...dependencies(parse(def.$)).params];
+  } catch {
+    // Its own error says what is wrong with it; this one need not.
+  }
+  const which =
+    reads.length === 0
+      ? "one of the params it reads"
+      : reads.length === 1
+        ? `"${reads[0]!}", the param it reads,`
+        : `one of the params it reads (${reads.map((r) => `"${r}"`).join(", ")})`;
+  return `param "${name}" is derived, {"$": ${JSON.stringify(def.$)}}: it follows the params it reads, so ${what} cannot set it. Give ${what} ${which} instead`;
+}
+
+export interface ValueParam {
   readonly value: number | boolean;
   readonly min?: number;
   readonly max?: number;
@@ -166,7 +260,7 @@ export interface ParamDef {
 
 /** Whether a param counts playback time by itself. */
 export function isClock(def: ParamDef | undefined): boolean {
-  return def?.clock === true;
+  return def !== undefined && !isDerived(def) && def.clock === true;
 }
 
 /**
@@ -222,23 +316,25 @@ function isPlaceList(p: Place | readonly Place[]): p is readonly Place[] {
  * a node, "nucleus.pore", at a part, an anchor or a keyed element.
  */
 export function placeTargets(place: Place): string[] {
+  // A beat is JSON, so a name may not be a string; layout says so.
+  const named = (v: unknown): string[] => (typeof v === "string" ? [v] : []);
   if ("origin" in place) {
-    return typeof place.origin === "string" ? [place.origin] : [];
+    return named(place.origin);
   }
   if ("beside" in place) {
-    return [place.beside];
+    return named(place.beside);
   }
   if ("with" in place) {
-    return [place.with];
+    return named(place.with);
   }
   if ("inside" in place) {
-    return [place.inside];
+    return named(place.inside);
   }
   if ("sameScale" in place) {
-    return [place.sameScale];
+    return named(place.sameScale);
   }
   if ("within" in place) {
-    return [place.within];
+    return named(place.within);
   }
   return [];
 }

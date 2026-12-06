@@ -378,7 +378,7 @@ const emphasisSchema = z
 
 export const Code = component({
   describe:
-    'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh c cpp rust go lean text); common indentation is removed. Lines are numbered from "start". "show": [a, b] shows only lines a to b of a longer source; set it to scroll. "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style. Styles carry meaning: band, box, marker and underline point at code (this part, here); focus dims the rest; squiggle says the code is wrong (red an error, yellow a warning), so never squiggle correct code; strike says it is removed or obsolete. A squiggle, underline or strike on lines runs under the text of each line. Change emphasis with set, at a word, and it animates. Anchors: l12 (the end of the text of line 12), l12start, l12left and l12right (the edges of the panel at line 12), and each identifier by name (its first use). Parts, for Connectors and placement ("code.l12", "code.submit"): each line across the panel, and the first use of each identifier.',
+    'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh c cpp rust go lean text); common indentation is removed. Lines are numbered from "start". "show": [a, b] shows only lines a to b of a longer source; set it to scroll. "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style. Styles carry meaning: band, box, marker and underline point at code (this part, here); focus dims the rest; squiggle says the code is wrong (red an error, yellow a warning), so never squiggle correct code; strike says it is removed or obsolete. A squiggle, underline or strike on lines runs under the text of each line. Change emphasis with set, at a word, and it animates. "cursor": a line number draws a debugger\'s current-line arrow in the gutter; give it {"$": "pc"} and it follows the param, gliding between lines as the param animates. Anchors: l12 (the end of the text of line 12), l12start, l12left and l12right (the edges of the panel at line 12), and each identifier by name (its first use); an expression reads a line by a number it computes, @code.line(pt) (@code.line(pt).y, @code.line(pt).right). Parts, for Connectors and placement ("code.l12", "code.submit"): each line across the panel, and the first use of each identifier.',
   props: z.object({
     source: z.string(),
     lang: z.enum(LANGS).default("ts"),
@@ -388,7 +388,9 @@ export const Code = component({
     panel: z.boolean().default(true),
     show: z.tuple([z.number().int(), z.number().int()]).optional(),
     emphasis: z.array(emphasisSchema).default([]),
+    cursor: z.number().optional(),
   }),
+  indexed: { line: "l" },
   render: (p, ctx) => {
     const g = geometry(p, ctx);
     const out: Rendered[] = [];
@@ -402,6 +404,9 @@ export const Code = component({
         stroke: "gray-dark",
         width: 0.02,
       });
+    }
+    if (p.cursor !== undefined) {
+      out.push(cursor(p.cursor, p, g, ctx));
     }
     // Emphasis drawn behind the code: bands, then markers.
     const focus = p.emphasis
@@ -582,6 +587,47 @@ export const Code = component({
     return out;
   },
 });
+
+/**
+ * The current-line arrow in the gutter, as a debugger draws it, at line
+ * `at`. Between two lines it sits between them, so a cursor driven by an
+ * animated param glides down the code rather than jumping. It is one
+ * mark with one key wherever it is, so a set that moves it slides it.
+ * Off the shown lines it is drawn but hidden, at its row, so a scroll
+ * brings it in with its line.
+ */
+function cursor(
+  at: number,
+  p: { numbers: boolean },
+  g: Geometry,
+  ctx: { warn(message: string, prop?: string): void },
+): Rendered {
+  if (at < g.start - 0.5 || at > g.last + 0.5) {
+    ctx.warn(
+      `cursor ${formatLine(at)} is outside the code, whose lines run from ${g.start} to ${g.last}`,
+      "cursor",
+    );
+  }
+  const row = at - g.first;
+  const y = -row * g.lh;
+  // Just inside the panel's left edge, clear of the line numbers.
+  const x0 = panel(p, g).x0 + 0.07;
+  const h = Math.min(0.2, g.lh * 0.6);
+  const w = h * 0.85;
+  const shown = row > -0.5 && row < g.widths.length - 0.5;
+  return {
+    kind: "path",
+    key: "cursor",
+    d: `M${x0} ${y + h / 2} L${x0 + w} ${y} L${x0} ${y - h / 2} Z`,
+    fill: "yellow",
+    stroke: null,
+    ...(shown ? {} : { opacity: 0 }),
+  };
+}
+
+function formatLine(n: number): string {
+  return String(Number(n.toFixed(3)));
+}
 
 /** Names box anchors already take. */
 const RESERVED = new Set([
