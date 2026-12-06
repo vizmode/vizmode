@@ -900,8 +900,18 @@ function lint(
         ["bottom", info.box.y0 - area.y0],
         ["top", area.y1 - info.box.y1],
       ];
+      // Captions cover the bottom of the screen: as much of the scene as
+      // CAPTION_ROOM of the full frame, whatever the zoom.
+      const captions = CAPTION_ROOM * ((area.y1 - area.y0) / FRAME_HEIGHT);
+      const bottom = info.box.y0 - area.y0;
       const [edge, gap] = gaps.reduce((a, b) => (b[1] < a[1] ? b : a));
-      if (gap < EDGE_ROOM) {
+      if (bottom < captions) {
+        issues.push({
+          severity: "warning",
+          node: node.id,
+          message: `sits ${round(bottom)} from the bottom of the view, where the captions cover it; leave at least ${round(captions)}`,
+        });
+      } else if (gap < EDGE_ROOM) {
         issues.push({
           severity: "warning",
           node: node.id,
@@ -915,6 +925,9 @@ function lint(
 
 /** Space a node should keep from the edge of the view. */
 export const EDGE_ROOM = 0.25;
+
+/** The band at the bottom of the frame that two lines of captions cover. */
+export const CAPTION_ROOM = 1.1;
 
 /**
  * Warns where a line or curve runs through another node's text: arrows

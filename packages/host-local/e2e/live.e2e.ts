@@ -169,4 +169,183 @@ void suite("live loop", () => {
       await client.close();
     }
   });
+
+  void test("a turn committed while one plays follows it, without cutting it off", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", "follow", "--port", "4792"],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const client = new Client({ name: "e2e", version: "0" });
+    await client.connect(transport);
+    const browser = await chromium.launch({
+      channel: "chrome",
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const events = async () =>
+      (
+        await fs
+          .readFile(
+            path.join(home, "sessions", "follow", "events.jsonl"),
+            "utf8",
+          )
+          .catch(() => "")
+      )
+        .split("\n")
+        .filter((l) => l.trim() !== "")
+        .map(
+          (l) => JSON.parse(l) as { kind: string; beat: string; at: string },
+        );
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 720 },
+      });
+      await page.goto("http://127.0.0.1:4792/s/follow");
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [
+            {
+              say: "Here is the first idea, said slowly enough to take a while to play.",
+            },
+            {
+              add: {
+                id: "a",
+                use: "Dot",
+                props: { at: [-2, 0], label: "first" },
+              },
+            },
+            {
+              say: "And it goes on a little longer, so the second turn arrives mid-sentence.",
+            },
+          ],
+        },
+      });
+      await page.waitForFunction(
+        () => document.querySelectorAll("svg.stage path").length > 0,
+      );
+      await page.waitForTimeout(1500);
+      // Claude adds the next turn while the viewer is still playing the first.
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [
+            { say: "Then the second." },
+            {
+              add: {
+                id: "b",
+                use: "Dot",
+                props: { at: [2, 0], label: "second" },
+              },
+            },
+          ],
+        },
+      });
+      const deadline = Date.now() + 30_000;
+      while (
+        !(await events()).some((e) => e.kind === "play" && e.beat === "b2")
+      ) {
+        assert.ok(
+          Date.now() < deadline,
+          `b2 never played: ${JSON.stringify(await events())}`,
+        );
+        await page.waitForTimeout(250);
+      }
+      const log = await events();
+      const order = log
+        .filter((e) => e.kind === "play" || e.kind === "ended")
+        .map((e) => `${e.kind} ${e.beat}`);
+      assert.deepEqual(
+        order.slice(0, 3),
+        ["play b1", "ended b1", "play b2"],
+        log.map((e) => `${e.at.slice(17, 23)} ${e.kind} ${e.beat}`).join(", "),
+      );
+      const played = Date.parse(
+        log.find((e) => e.kind === "play" && e.beat === "b1")!.at,
+      );
+      const ended = Date.parse(
+        log.find((e) => e.kind === "ended" && e.beat === "b1")!.at,
+      );
+      assert.ok(
+        ended - played > 5000,
+        `b1 played in full, ${ended - played} ms`,
+      );
+
+      // A slider in the scene, dragged while its turn plays: playback goes on.
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          params: { k: { value: 1, min: 0, max: 4, label: "size" } },
+          script: [
+            {
+              add: {
+                id: "k",
+                use: "Slider",
+                props: { param: "k" },
+                place: { at: "bottom", margin: 1.3 },
+              },
+            },
+            {
+              say: "Drag the size while this sentence keeps playing, and it keeps on playing to the end.",
+            },
+            {
+              add: {
+                id: "c",
+                use: "Dot",
+                props: { at: [0, 1.5], r: { $: "0.1 * k" }, color: "teal" },
+              },
+            },
+          ],
+        },
+      });
+      const slider = await page.waitForSelector(
+        '.scene-control[role="slider"]',
+        { timeout: 20_000 },
+      );
+      await page.waitForFunction(
+        () =>
+          document.querySelector('.transport button[aria-label^="Pause"]') !==
+          null,
+        null,
+        { timeout: 20_000 },
+      );
+      const box = (await slider.boundingBox())!;
+      await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.85, box.y + box.height / 2, {
+        steps: 5,
+      });
+      await page.mouse.up();
+      assert.ok(
+        (await page.$('.transport button[aria-label^="Pause"]')) !== null,
+        "still playing after the drag",
+      );
+      assert.notEqual(await slider.getAttribute("aria-valuenow"), "1");
+
+      // The chapters menu marks the chapter on screen.
+      await page.click('.transport button[aria-label="Chapters"]');
+      const current = await page.$$eval(
+        '.menu [role=menuitem][aria-current="true"]',
+        (els) => els.map((e) => e.textContent ?? ""),
+      );
+      assert.equal(current.length, 1);
+      assert.match(current[0]!, /Drag the size/);
+      const shots = process.env.VIZMODE_E2E_OUT ?? home;
+      await page.screenshot({ path: path.join(shots, "follow-menu.png") });
+      await page.keyboard.press("Escape");
+
+      // Light mode follows the system's color scheme.
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.waitForFunction(
+        () => document.documentElement.dataset.theme === "light",
+      );
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: path.join(shots, "follow-light.png") });
+    } finally {
+      await browser.close();
+      await client.close();
+    }
+  });
 });

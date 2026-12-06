@@ -845,7 +845,10 @@ function controlParam(
   return { def, value: ctx.params[name] ?? def.value };
 }
 
-/** A step that gives about a hundred stops across a range: 1, 2 or 5 times a power of ten. */
+/**
+ * A step that gives about a hundred stops across a range: 1, 2 or 5
+ * times a power of ten.
+ */
 function niceStep(span: number): number {
   const raw = span / 100;
   const p = 10 ** Math.floor(Math.log10(raw));

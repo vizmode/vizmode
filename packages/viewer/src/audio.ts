@@ -21,6 +21,8 @@ export class Narration {
     this.#fetch = fetch;
   }
   readonly #buffers = new Map<string, Promise<AudioBuffer | null>>();
+  /** Keys whose fetch has finished, decoded or not. */
+  readonly #settled = new Set<string>();
   #sources: AudioBufferSourceNode[] = [];
   #muted = false;
 
@@ -55,10 +57,19 @@ export class Narration {
     if (p === undefined) {
       p = this.#fetch(key)
         .then((bytes) => this.#ctx.decodeAudioData(bytes))
-        .catch(() => null);
+        .catch(() => null)
+        .finally(() => this.#settled.add(key));
       this.#buffers.set(key, p);
     }
     return p;
+  }
+
+  /** Whether these lines' audio is in hand (or failed for good), now. */
+  settled(keys: readonly string[]): boolean {
+    for (const k of keys) {
+      void this.load(k);
+    }
+    return keys.every((k) => this.#settled.has(k));
   }
 
   /** Whether a line's audio has finished decoding. */

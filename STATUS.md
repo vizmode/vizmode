@@ -2,31 +2,39 @@
 
 **Phase: building.** The user approved the plan on 2026-12-05.
 
-- **Done and committed: steps 1 to 6.** The local loop works end to end:
-  - `vizmode serve` is the stdio MCP server, with six tools, beside a local HTTP and WebSocket server;
-  - the viewer plays each committed beat live, with real narration on the audio clock and captions;
-  - the authoring probe (step 4) passed, and its findings are fixed.
-- **Notebooks:** `scene.md`, `core.md`, `authoring.md`, `viewer.md`.
-- **Step 7 (MCP App) is built.** It is verified against the SDK's host bridge in Chrome. Waiting on the user's test in Claude Desktop, which decides whether the framed localhost viewer works there (`notebooks/viewer.md`).
-- **Next:** step 9 (`host-cf`) while Desktop is tested. Step 8 (closing the loop) is largely in place: events in `scene_get`, `updateModelContext` from the shell, freeze-on-error.
-- **Also worth doing soon:**
-  - a second authoring probe through real MCP in a fresh Claude Code session.
+- **Done:** steps 1 to 7, and most of step 8.
+  - **Claude Code:** the local loop works end to end. `vizmode serve` is the stdio MCP server. A browser window follows the session and plays every turn as one continuous video, so a turn arriving mid-play follows on instead of cutting in.
+  - **Claude Desktop:** works. Each committed turn renders as an MCP App carrying the whole viewer, with no network. Turns from one reply play in order across their views, keyed on the views' own open, play and ended events.
+  - **The player:**
+    - a bar below the scene: one play/pause/replay button, a scrubber, captions, mute, fullscreen, and a chapters menu that marks the current chapter;
+    - light and dark themes, following Claude's theme or the system's.
+  - **Controls are scene nodes** (`Slider`, `Toggle`), placed and scripted like any other node. Moving one doesn't pause playback.
+  - **Sessions survive restarts.** Every scene readout names its session, and `scene_open` reopens one by name.
+  - **Feedback:** `scene_feedback` writes a Claude session's report to the server log.
+- **The record:** the user's sessions in Desktop and Claude Code have acted as authoring probes, and the feedback they produced is fixed (`notebooks/viewer.md`, `notebooks/scene.md`).
+- **Next:**
+  - **Direct manipulation:** a node can declare that an anchor follows a param, so the user drags the thing itself (the point on the curve) rather than a widget. Slider and Toggle would then become conveniences built on it.
+  - **Step 9:** `host-cf`. The spike in `packages/host-cf/` is uncommitted and has not been deployed. The user wants to see it work from any client, including the iPhone app. Don't deploy without asking.
+  - **Step 10:** demo polish.
 
 ## Established
 
-The evidence for each point is in `notebooks/foundations.md`.
+The evidence for each point is in `notebooks/foundations.md` and `notebooks/viewer.md`.
 
 - **Voice.** The default is Elise (`EST9Ui6982FZPSi7gCHi`) on `eleven_v4_turbo`, the user's choice.
-- **Narration.** ElevenLabs `stream/with-timestamps` returns a whole 6–7 s line, with absolute character timings, in 0.46 s (Flash v2.5) to 1.0 s (v4 Turbo). The voice's pace is about 2.9 words a second.
-- **Math.** MathJax 4 in Node renders TeX to pure SVG paths with keyed terms in 2–9 ms, and resvg rasterizes the result. The evaluator can therefore be isomorphic and needs no headless browser.
-- **Cloudflare.** Its Worker Loader (Dynamic Workers) runs component code loaded at runtime.
-- **MCP Apps.** Claude creates a new view per tool call and offers only inline and fullscreen. Its sandbox CSP has no `unsafe-eval`. Claude Code does not render MCP Apps.
+- **Narration.** ElevenLabs `stream/with-timestamps` returns a whole line with character timings in 0.46–1.0 s. The voice's pace is about 2.9 words a second.
+- **Math.** MathJax 4 renders TeX to SVG paths with keyed terms in 2–9 ms, and resvg rasterizes the result, so the evaluator is isomorphic.
+- **MCP Apps in Desktop.** The host:
+  - makes a view per tool call, often only after the whole reply has finished;
+  - runs two server processes (claude-ai and local-agent-mode);
+  - allows no `unsafe-eval` and no network from the view, so components run under sval there;
+  - reports `theme` and `displayMode` in the host context.
+- **Claude Code** does not render MCP Apps. Its browser window is the viewer.
+- **Desktop caches the viewer** from when its server started. A rebuilt viewer shows only after quitting Desktop (⌘Q) and reopening it.
 
 ## Open
 
-
-- **Claude Desktop.** Unknown whether a framed `http://localhost` and `ws://localhost` are allowed (plan step 7).
-- **Authoring.** Unknown whether Claude can write good beats in the substrate (plan step 4, the gate).
+- **iOS.** Unknown whether the Claude iOS app renders MCP App views. A local server can't serve it in any case.
 
 ## In flight
 
@@ -34,4 +42,5 @@ Nothing.
 
 ## Tree
 
-The record is committed on `main`, as the repository's root commit. The repository has no remote yet.
+- **Committed** on `main`, with no remote.
+- **Uncommitted:** `packages/host-cf/`, the Cloudflare spike, kept out of commits on purpose.

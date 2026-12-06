@@ -40,7 +40,10 @@ export interface CompileDiagnostic {
   readonly message: string;
 }
 
-/** Turns a component's TypeScript into CommonJS that requires only "vizmode". */
+/**
+ * Turns a component's TypeScript into CommonJS
+ * that requires only "vizmode".
+ */
 export interface Compiler {
   compile(
     name: string,

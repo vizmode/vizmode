@@ -179,7 +179,10 @@ export interface Folded {
   readonly issues: readonly BeatIssue[];
 }
 
-/** Splits a line into words for anchoring: letters and digits, with ' and - inside. */
+/**
+ * Splits a line into words for anchoring:
+ * letters and digits, with ' and - inside.
+ */
 export function wordsOf(text: string): Word[] {
   const out: Word[] = [];
   for (const m of text.matchAll(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)) {
@@ -226,7 +229,10 @@ function asList<T>(v: T | readonly T[]): readonly T[] {
   return Array.isArray(v) ? (v as readonly T[]) : [v as T];
 }
 
-/** Applies a beat's opening: a new scene keeps only carried nodes and the params. */
+/**
+ * Applies a beat's opening:
+ * a new scene keeps only carried nodes and the params.
+ */
 export function openScene(
   prev: Scene,
   opening: SceneOpening | undefined,

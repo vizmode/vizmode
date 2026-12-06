@@ -147,7 +147,10 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
   fixed: (v, d) => num(v, "fixed").toFixed(num(d, "fixed")),
 };
 
-/** Formats a number for display without float noise such as 0.30000000000000004. */
+/**
+ * Formats a number for display,
+ * without float noise such as 0.30000000000000004.
+ */
 export function formatNumber(v: number): string {
   return String(Number(v.toPrecision(6)));
 }
@@ -242,7 +245,10 @@ function tokenize(src: string): Token[] {
   return tokens;
 }
 
-/** Parses an expression. Throws {@link ExprError} with a column on bad input. */
+/**
+ * Parses an expression.
+ * Throws {@link ExprError} with a column on bad input.
+ */
 export function parse(src: string): Expr {
   const tokens = tokenize(src);
   let i = 0;

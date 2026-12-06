@@ -3,9 +3,10 @@
  * accessibility and Lucide icons. Over the scene there are only the
  * captions, a status line, and the Play button when sound must be
  * unlocked. Everything else lives in a player bar below the scene, so
- * nothing ever covers the picture or its captions: play, replay, a
- * scrubber, captions, mute, fullscreen and the chapters. A scene's own
- * controls are nodes of the scene, drawn with it (see controls.ts).
+ * nothing ever covers the picture or its captions: one play button
+ * (pause, resume, or replay at a turn's end), a scrubber, captions,
+ * mute, fullscreen and the chapters. A scene's own controls are nodes
+ * of the scene, drawn with it (see controls.ts).
  */
 
 import {
@@ -60,7 +61,10 @@ export function Overlay({
   );
 }
 
-/** The bar below the scene: playback only. The turn's controls are part of the scene. */
+/**
+ * The bar below the scene: playback only. The turn's controls are part
+ * of the scene.
+ */
 export function PlayerBar({
   store,
   actions,
@@ -87,11 +91,6 @@ export function PlayerBar({
           >
             {s.playing ? <Pause /> : ended ? <RotateCcw /> : <Play />}
           </IconButton>
-          {ended ? null : (
-            <IconButton label="Replay from the start" onClick={actions.replay}>
-              <RotateCcw />
-            </IconButton>
-          )}
           <Slider.Root
             className="scrubber"
             min={0}
@@ -187,9 +186,12 @@ function TurnsMenu({
             <DropdownMenu.Item
               key={t.id}
               className={i === current ? "menu-item current" : "menu-item"}
+              aria-current={i === current ? "true" : undefined}
               onSelect={() => actions.playFrom(i)}
             >
-              <span className="menu-number">{i + 1}</span>
+              <span className="menu-number">
+                {i === current ? <Play aria-label="Now showing" /> : i + 1}
+              </span>
               <span className="menu-text">{t.label}</span>
             </DropdownMenu.Item>
           ))}

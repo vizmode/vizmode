@@ -18,6 +18,7 @@ import { Narration } from "./audio.ts";
 import { executionMode } from "./library.ts";
 import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
+import type { Theme } from "./renderer.ts";
 import type { SessionState, Source } from "./source.ts";
 import { Overlay, PlayerBar } from "./ui/Chrome.tsx";
 import type { UiActions } from "./ui/store.ts";
@@ -29,6 +30,12 @@ export interface FullscreenHost {
   active(): boolean;
   toggle(): void;
   /** Calls back when the host's display mode changes. */
+  onChange(callback: () => void): void;
+}
+
+/** The color scheme the viewer sits in, and its changes. */
+export interface ThemeHost {
+  current(): Theme;
   onChange(callback: () => void): void;
 }
 
@@ -45,6 +52,8 @@ export interface ViewerOptions {
   /** Where "Open in a window" goes, when there is a window to open. */
   readonly windowUrl?: string;
   readonly fullscreen?: FullscreenHost;
+  /** Dark when absent: the scene's own palette. */
+  readonly theme?: ThemeHost;
   readonly onReady?: () => void;
   readonly onError?: (message: string) => void;
 }
@@ -72,6 +81,13 @@ export function startViewer(o: ViewerOptions): void {
   );
 
   const renderer = new Renderer(stageHost);
+  const applyTheme = () => {
+    const theme = o.theme?.current() ?? "dark";
+    renderer.theme = theme;
+    document.documentElement.dataset.theme = theme;
+  };
+  applyTheme();
+  o.theme?.onChange(applyTheme);
   const narration = new Narration((key) => source.audio(key));
   let playback: Playback | undefined;
   const libraries = new Map<number, LibraryVersion>();
@@ -93,18 +109,14 @@ export function startViewer(o: ViewerOptions): void {
       if (p === undefined) {
         return;
       }
+      void narration.unlock();
       if (p.playing) {
         p.pause();
-      } else {
-        void narration.unlock();
+      } else if (p.paused) {
         p.resume();
-      }
-    },
-    replay: () => {
-      const p = playback;
-      if (p !== undefined && p.current >= 0) {
+      } else if (p.current >= 0) {
+        // At the end of a turn the same button replays it.
         source.send({ kind: "replay", beat: p.entries[p.current]!.id });
-        void narration.unlock();
         void p.play(p.current, p.current);
       }
     },
@@ -351,23 +363,49 @@ export function startViewer(o: ViewerOptions): void {
     merge(p, await source.state());
     store.set({ turns: turnsOf(p) });
     if (pinned === null && p.entries.length > before) {
-      void begin(p, p.entries.length - 1);
+      follow(p, p.entries.length - 1, before);
     }
   }
 
   /** Plays a turn, asking for the click that unlocks sound when needed. */
+  /** While waiting for the click that unlocks sound: the turn to play up to. */
+  let pendingTo: number | null = null;
+
   async function begin(
     p: Playback,
     index: number,
     from = index,
   ): Promise<void> {
     if (narration.locked && !narration.muted) {
+      if (pendingTo !== null) {
+        pendingTo = Math.max(pendingTo, index);
+        return;
+      }
+      pendingTo = index;
       store.set({ needsStart: true });
       await new Promise<void>((resolve) => {
         unlock = resolve;
       });
+      index = Math.max(index, pendingTo);
+      pendingTo = null;
     }
     await p.play(from, index);
+  }
+
+  /**
+   * A new turn, in a view that follows the session: it plays after what
+   * is playing or paused, never cutting it off, so a viewer watching an
+   * earlier turn sees the new one follow on.
+   */
+  function follow(p: Playback, index: number, from = index): void {
+    if (p.extend(index)) {
+      return;
+    }
+    if (pendingTo !== null) {
+      pendingTo = Math.max(pendingTo, index);
+      return;
+    }
+    void begin(p, index, from);
   }
 
   function onMessage(p: Playback, m: ViewerMessage): void {
@@ -385,7 +423,7 @@ export function startViewer(o: ViewerOptions): void {
         store.set({ turns: turnsOf(p) });
         if (pinned === null) {
           store.set({ status: null });
-          void begin(p, p.entries.length - 1);
+          follow(p, p.entries.length - 1);
         }
         break;
       }

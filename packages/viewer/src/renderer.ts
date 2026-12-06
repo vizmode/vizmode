@@ -9,11 +9,14 @@ import {
   FRAME_WIDTH,
   formatColor,
   multiply,
+  onLight,
   paths,
   screenMatrix,
 } from "@vizmode/scene";
 
 const SVG = "http://www.w3.org/2000/svg";
+
+export type Theme = "light" | "dark";
 
 export class Renderer {
   readonly svg: SVGSVGElement;
@@ -23,6 +26,34 @@ export class Renderer {
   #order: string[] = [];
   #width = 0;
   #height = 0;
+  #theme: Theme = "dark";
+  /** Paint strings by color, for the current theme. */
+  readonly #paints = new Map<string, string>();
+
+  /**
+   * Scenes are authored against the dark background. On a light one every
+   * color is restated (see onLight); the next frame drawn shows it.
+   */
+  set theme(theme: Theme) {
+    if (theme !== this.#theme) {
+      this.#theme = theme;
+      this.#paints.clear();
+    }
+  }
+
+  #paint(c: readonly [number, number, number, number]): string {
+    const key = c.join(",");
+    let paint = this.#paints.get(key);
+    if (paint === undefined) {
+      paint = formatColor(
+        this.#theme === "light"
+          ? onLight([c[0], c[1], c[2], c[3]])
+          : [c[0], c[1], c[2], c[3]],
+      );
+      this.#paints.set(key, paint);
+    }
+    return paint;
+  }
 
   constructor(host: HTMLElement) {
     this.svg = document.createElementNS(SVG, "svg");
@@ -77,10 +108,10 @@ export class Renderer {
       this.#set(
         el,
         "fill",
-        mark.fill === null ? "none" : formatColor(mark.fill),
+        mark.fill === null ? "none" : this.#paint(mark.fill),
       );
       if (mark.stroke !== null && mark.width > 0) {
-        this.#set(el, "stroke", formatColor(mark.stroke));
+        this.#set(el, "stroke", this.#paint(mark.stroke));
         this.#set(el, "stroke-width", (mark.width * px * zoom).toFixed(2));
         this.#set(el, "stroke-linecap", mark.cap);
         this.#set(el, "stroke-linejoin", mark.join);

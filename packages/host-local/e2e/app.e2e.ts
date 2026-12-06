@@ -154,7 +154,7 @@ void suite("MCP App", () => {
                 id: "lrSlider",
                 use: "Slider",
                 props: { param: "lr" },
-                place: { at: "bottomRight", margin: 0.8 },
+                place: { at: "bottomRight", margin: 1.3 },
               },
             },
           ],

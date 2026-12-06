@@ -157,6 +157,43 @@ function fromOklab(lab: [number, number, number]): [number, number, number] {
   ];
 }
 
+/**
+ * A color of a scene authored for the dark background, restated for a
+ * light one, in Oklab, keeping hue and chroma. Near-neutral colors (the
+ * background, ink, grays, tinted fills) flip: the dark background becomes
+ * white and ink near-black. Saturated colors do not flip, which would turn
+ * yellow brown; they move into the middle band light themes use for
+ * accents, keeping their order, so yellow stays the lightest. Colors in
+ * between mix the two by their chroma. Every color goes through it, named
+ * or not, so a whole scene changes theme at once and blends stay smooth.
+ */
+export function onLight(c: RGBA): RGBA {
+  const [l, a, b] = toOklab(c);
+  const flipped = LIGHT_A - LIGHT_B * l;
+  const band = 0.55 + 0.45 * (l - 0.7);
+  const chroma = Math.hypot(a, b);
+  const w = Math.min(1, Math.max(0, (chroma - 0.03) / 0.05));
+  const lightness = Math.max(
+    0,
+    Math.min(1, flipped + (band - flipped) * w * w * (3 - 2 * w)),
+  );
+  const rgb = fromOklab([lightness, a, b]);
+  return [rgb[0], rgb[1], rgb[2], c[3]];
+}
+
+/**
+ * The flip, L' = A - B·L, through (background → white) and
+ * (ink → #222222).
+ */
+const [LIGHT_A, LIGHT_B] = (() => {
+  const bg = toOklab(parseColor(BACKGROUND))[0];
+  const ink = toOklab(parseColor(PALETTE.ink!))[0];
+  const white = 1;
+  const dark = toOklab(parseColor("#222222"))[0];
+  const slope = (white - dark) / (ink - bg);
+  return [white + slope * bg, slope];
+})();
+
 /** WCAG relative luminance, for the contrast lint. */
 export function luminance(c: RGBA): number {
   return (

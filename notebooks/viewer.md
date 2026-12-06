@@ -179,3 +179,25 @@ The user objected that controls were "bolted on": a row of sliders below the pla
 - **The row below the player bar is gone.** A param's `control` flag is now an error that names the replacement node. Beats stored before the change still read, but their params no longer show a control.
 - **Tested.** The in-chat browser test drives the scene's slider with the keyboard (End gives 1.2) and with a mouse drag past the track's start (gives 0), and checks that Claude's context records both.
 - **Also fixed:** `{"align": <node>, …}` without `"with"` used to produce `unknown node "undefined"`. It now names the correct form.
+
+### Light mode, endless follow, and controls that don't pause (same session)
+
+**Light mode.** The view follows Claude's theme: the MCP host's context gives `theme`, and the browser window falls back to `prefers-color-scheme`. Scenes are still authored in the dark palette. The renderer restates every color through `onLight` (in `scene/src/color.ts`, working in Oklab), so hex colors and colors mid-blend are covered too.
+- **Near-neutral colors flip.** The `#191919` background becomes `#ffffff`, which is Claude's light background as measured from the user's screenshot. Ink becomes near-black, and tinted box fills become pale tints.
+- **Saturated colors don't flip.** A first version flipped everything and turned yellow `#f2d360` into a brown `#4d3100`. Saturated colors now move into a mid-lightness band that keeps their order: blue becomes `#2577b6`, yellow `#a38500`, red `#ba3934`. Colors in between mix the two by chroma.
+- **The chrome** has a light set of CSS variables.
+
+**An endless video in the browser window.** A turn arriving while another plays used to call `begin` and cut the first one off.
+- **Runs can be extended.** `Playback.extend` lets a run carry on through a new turn whether it is playing, paused, or still starting (waiting for its first narration). A paused run resumes through the new turn.
+- **Boundaries wait for narration.** If a turn's voice is still being generated, playback holds the last frame for up to 4 s rather than play it silent.
+- **Each chapter keeps its play mode,** so pausing and resuming doesn't shift a scene cut.
+- **The browser test** commits b2 while b1 plays and checks b1 ends (after more than 5 s) before b2 starts.
+
+That test failed about one run in four. The timestamps were in the right order (b1 ended at 21.080, b2 started at 21.081), but the file had them swapped. `FileStore.appendEvent` is two awaits, so a later event could overtake an earlier one. Appends are now queued per session directory, which also covers the separate store objects the view tools create. A unit test with 200 concurrent appends fails without the queue.
+
+**Controls.**
+- Dragging a scene control no longer pauses playback. The user's value holds over the script's until the next chapter starts, or until the turn is replayed from its start.
+- The chapters menu marks the chapter on screen with ▶, accent text, a tinted row and `aria-current`.
+- The separate replay button is gone. The one play button pauses, resumes, and, once a turn has ended, replays it (reported to Claude as a replay).
+
+**The caption band.** A screenshot from the test showed captions covering a slider placed at the bottom of the frame. The lint now warns about any node within 1.1 of the bottom of the view (scaled by zoom), where two lines of captions sit, and the primer asks Claude to keep that band clear.

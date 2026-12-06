@@ -2,10 +2,12 @@
  * Playback: which chapter is playing, from when, until where.
  *
  * A view pinned to a turn plays that turn, then holds its end. A view
- * following the session plays each new turn as it arrives. Either can
- * play straight through from any earlier turn, with scene cuts between
- * chapters, up to where it stops. Playback can pause, resume, and seek
- * to any moment of the chapter on screen.
+ * following the session plays each new turn as it arrives, after what is
+ * already playing: a run can be extended while it plays, so as long as
+ * turns keep coming the video keeps going. Either can play straight
+ * through from any earlier turn, with scene cuts between chapters, up to
+ * where it stops. Playback can pause, resume, and seek to any moment of
+ * the chapter on screen.
  */
 
 import type { BeatEntry, LibraryVersion } from "@vizmode/core";
@@ -31,11 +33,17 @@ export interface PlaybackView {
 
 interface Run {
   index: number;
-  /** The chapter the run stops after. */
+  /** The chapter the run stops after; extended as new turns arrive. */
   last: number;
-  mode: PlayMode;
+  /** The chapter the run started on, and how that one plays. */
+  first: number;
+  firstMode: PlayMode;
   /** Audio-clock time at which the current chapter's t = 0. */
   origin: number;
+  /** Whether "ended" was sent for the current chapter. */
+  ended: boolean;
+  /** When the run began waiting at a boundary for the next chapter's voice. */
+  waitingSince: number | null;
 }
 
 export class Playback {
@@ -51,6 +59,10 @@ export class Playback {
   #pausedAt: number | null = null;
   /** The chapter a paused run would have stopped after, to resume to it. */
   #pausedLast = -1;
+  /** A play waiting for its first chapter's voice, and where it will stop. */
+  #starting: { to: number } | null = null;
+  /** How the paused chapter was playing, so it resumes the same way. */
+  #pausedMode: PlayMode = "alone";
   #overrides: Record<string, number | boolean> = {};
   readonly #lastGood = new Map<string, PlayFrame["marks"]>();
   readonly #reported = new Set<string>();
@@ -78,6 +90,31 @@ export class Playback {
 
   get playing(): boolean {
     return this.#run !== null;
+  }
+
+  /** Stopped part-way through a chapter, to resume. */
+  get paused(): boolean {
+    return this.#run === null && this.#held >= 0 && this.#pausedAt !== null;
+  }
+
+  /**
+   * Lets the run playing (or paused) carry on through chapter `to`, after
+   * the chapters it would have played. False when nothing is under way.
+   */
+  extend(to: number): boolean {
+    if (this.#starting !== null) {
+      this.#starting.to = Math.max(this.#starting.to, to);
+      return true;
+    }
+    if (this.#run !== null) {
+      this.#run.last = Math.max(this.#run.last, to);
+      return true;
+    }
+    if (this.paused) {
+      this.#pausedLast = Math.max(this.#pausedLast, this.#held, to);
+      return true;
+    }
+    return false;
   }
 
   /** The chapter on screen: playing, or held. */
@@ -131,19 +168,34 @@ export class Playback {
     this.#stop();
     this.#overrides = {};
     this.#pausedAt = null;
+    // Under way while it waits for its voice: a turn arriving meanwhile
+    // extends it, and a later play supersedes it.
+    const starting = { to };
+    this.#starting = starting;
     if (at === 0) {
       await this.#awaitNarration(from);
     }
-    this.#begin(from, to, at);
+    if (this.#starting !== starting) {
+      return;
+    }
+    this.#starting = null;
+    this.#begin(from, starting.to, at);
   }
 
-  #begin(from: number, to: number, at: number): void {
-    const mode: PlayMode = from === to ? "alone" : "sequence";
+  #begin(
+    from: number,
+    to: number,
+    at: number,
+    firstMode: PlayMode = from === to ? "alone" : "sequence",
+  ): void {
     this.#run = {
       index: from,
       last: to,
-      mode,
+      first: from,
+      firstMode,
       origin: this.#narration.now() - at,
+      ended: false,
+      waitingSince: null,
     };
     this.#startChapter();
   }
@@ -153,6 +205,7 @@ export class Playback {
     if (run !== null) {
       this.#pausedAt = this.#narration.now() - run.origin;
       this.#pausedLast = run.last;
+      this.#pausedMode = this.#modeOf(run.index);
       this.#stop();
       this.#held = run.index;
       this.#view.chapter(run.index, false);
@@ -168,22 +221,24 @@ export class Playback {
     if (this.#run !== null || this.#held < 0) {
       return;
     }
+    const paused = this.#pausedAt !== null;
     const at = this.#pausedAt ?? 0;
-    const last =
-      this.#pausedAt === null
-        ? this.#held
-        : Math.max(this.#held, this.#pausedLast);
+    const last = paused ? Math.max(this.#held, this.#pausedLast) : this.#held;
     this.#pausedAt = null;
-    this.#overrides = {};
-    this.#begin(this.#held, last, at);
+    if (!paused) {
+      // Played again from its start: the script's values, not the user's.
+      this.#overrides = {};
+    }
+    this.#begin(this.#held, last, at, paused ? this.#pausedMode : "alone");
   }
 
   /** Moves to `t` seconds into the chapter on screen, playing or not. */
   seek(t: number): void {
     const run = this.#run;
     if (run !== null) {
+      const mode = this.#modeOf(run.index);
       this.#stop();
-      this.#begin(run.index, run.last, Math.max(0, t));
+      this.#begin(run.index, run.last, Math.max(0, t), mode);
     } else if (this.#held >= 0) {
       this.#pausedAt = Math.max(0, t);
       this.#pausedLast = Math.max(this.#pausedLast, this.#held);
@@ -195,19 +250,44 @@ export class Playback {
     return index < 0 ? 0 : this.player.duration(index, this.#modeOf(index));
   }
 
-  /** A param moved by the user. Playback pauses; the scene answers at once. */
+  /**
+   * A param moved by the user. The scene answers at once and playback goes
+   * on: the user's value holds over the script's until the next chapter
+   * starts, whose script takes over again.
+   */
   setParam(name: string, value: number | boolean): void {
-    if (this.#run !== null) {
-      this.pause();
-    }
     this.#overrides = { ...this.#overrides, [name]: value };
   }
 
+  /**
+   * How a chapter plays: within a run, every chapter after the first plays
+   * in sequence, opening with the cut from the one before; the first plays
+   * as the run began it. Anything else, alone.
+   */
   #modeOf(index: number): PlayMode {
     const run = this.#run;
-    return run?.index === index && run.mode === "sequence" && index > 0
-      ? "sequence"
-      : "alone";
+    if (run?.index !== index || index === 0) {
+      return run === null && this.paused && index === this.#held
+        ? this.#pausedMode
+        : "alone";
+    }
+    return index === run.first ? run.firstMode : "sequence";
+  }
+
+  /** Whether a chapter's narration is in hand, or is not coming. */
+  #voiced(index: number): boolean {
+    const entry = this.entries[index]!;
+    if (entry.lines.length === 0 || this.#narration.muted || !this.speech) {
+      return true;
+    }
+    // Only a turn committed moments ago can still be waiting for its voice.
+    if (Date.now() - Date.parse(entry.committed) > 30_000) {
+      return true;
+    }
+    const keys = entry.lines.flatMap((l) =>
+      l.audio === undefined ? [] : [l.audio],
+    );
+    return keys.length === entry.lines.length && this.#narration.settled(keys);
   }
 
   #startChapter(): void {
@@ -263,6 +343,7 @@ export class Playback {
   }
 
   #stop(): void {
+    this.#starting = null;
     this.#narration.stop();
     if (this.#run !== null) {
       this.#held = this.#run.index;
@@ -278,13 +359,39 @@ export class Playback {
       const t = this.#narration.now() - run.origin;
       const duration = this.player.duration(run.index, mode);
       if (t >= duration) {
-        this.#connection.send({
-          kind: "ended",
-          beat: this.entries[run.index]!.id,
-        });
+        if (!run.ended) {
+          run.ended = true;
+          this.#connection.send({
+            kind: "ended",
+            beat: this.entries[run.index]!.id,
+          });
+        }
         if (run.index < run.last) {
+          // A turn that just arrived may still be getting its voice: hold
+          // the last frame a moment rather than play it silent.
+          const now = performance.now();
+          if (
+            !this.#voiced(run.index + 1) &&
+            (run.waitingSince === null ||
+              now - run.waitingSince < NARRATION_WAIT)
+          ) {
+            run.waitingSince ??= now;
+            this.#view.status("narration is on its way…");
+            const held = this.player.frame(run.index, duration, mode);
+            this.#renderer.draw(this.#guard(held), held.view);
+            this.#view.drawn?.(held);
+            return;
+          }
+          const waited = run.waitingSince !== null;
+          if (waited) {
+            this.#view.status(null);
+          }
           run.index++;
-          run.origin += duration;
+          // The next chapter's script takes the params back from the user.
+          this.#overrides = {};
+          run.origin = waited ? this.#narration.now() : run.origin + duration;
+          run.ended = false;
+          run.waitingSince = null;
           this.#startChapter();
           return;
         }
@@ -292,7 +399,12 @@ export class Playback {
         this.#view.position(duration, duration, false);
         return;
       }
-      frame = this.player.frame(run.index, t, mode);
+      frame = this.player.frame(
+        run.index,
+        t,
+        mode,
+        Object.keys(this.#overrides).length > 0 ? this.#overrides : undefined,
+      );
       this.#view.caption(frame);
       this.#view.position(t, duration, true);
     } else if (this.#held >= 0) {
@@ -302,7 +414,12 @@ export class Playback {
       frame =
         at === null
           ? this.player.end(this.#held, overrides)
-          : this.player.frame(this.#held, at, "alone", overrides);
+          : this.player.frame(
+              this.#held,
+              at,
+              this.#modeOf(this.#held),
+              overrides,
+            );
       const duration = this.duration(this.#held);
       this.#view.position(at ?? duration, duration, false);
       if (at !== null) {

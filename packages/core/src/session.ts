@@ -42,7 +42,10 @@ export interface BeatEntry {
   readonly lines: LineEntry[];
 }
 
-/** An immutable library version: every session component's source and compiled code. */
+/**
+ * An immutable library version: every session component's source and
+ * compiled code.
+ */
 export interface LibraryVersion {
   readonly version: number;
   readonly sources: Readonly<Record<string, string>>;
@@ -101,7 +104,10 @@ export function playbackTimes(
   return out;
 }
 
-/** Beats a viewer has played, so a reload never plays their narration again by itself. */
+/**
+ * Beats a viewer has played, so a reload never plays their narration
+ * again by itself.
+ */
 export function playedBeats(events: readonly ViewerEvent[]): string[] {
   return [
     ...new Set(events.filter((e) => e.kind === "play").map((e) => e.beat)),

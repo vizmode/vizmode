@@ -28,7 +28,10 @@ const FONTS = import.meta.glob<string>("./fonts-subset/*", {
   eager: true,
 });
 
-/** MathJax's glyph files for the common alphabets and symbols; rarer ones are left out. */
+/**
+ * MathJax's glyph files for the common alphabets and symbols; rarer ones
+ * are left out.
+ */
 const MATH_FONTS = import.meta.glob(
   "../node_modules/@mathjax/mathjax-newcm-font/mjs/svg/dynamic/{double-struck,calligraphic,fraktur,script,arrows,marrows,symbols,shapes,mshapes,accents,variants,math,latin}.js",
 );
@@ -39,6 +42,14 @@ const app = new App(
   { availableDisplayModes: ["inline", "fullscreen"] },
   { autoResize: true },
 );
+
+// The host has one context-change handler; fullscreen and theme share it.
+const contextChanged: (() => void)[] = [];
+app.onhostcontextchanged = () => {
+  for (const f of contextChanged) {
+    f();
+  }
+};
 let started = false;
 
 app.ontoolresult = (result) => {
@@ -86,8 +97,17 @@ app.ontoolresult = (result) => {
             : "fullscreen";
         void app.requestDisplayMode({ mode });
       },
+      onChange: (callback) => contextChanged.push(callback),
+    },
+    // Claude's own theme, from the host; the system's when it gives none.
+    theme: {
+      current: () => app.getHostContext()?.theme ?? systemTheme(),
       onChange: (callback) => {
-        app.onhostcontextchanged = () => callback();
+        contextChanged.push(callback);
+        matchMedia("(prefers-color-scheme: light)").addEventListener(
+          "change",
+          callback,
+        );
       },
     },
     onReady: () => {
@@ -164,3 +184,7 @@ function withModelContext(source: Source): Source {
 }
 
 await app.connect(new PostMessageTransport(window.parent, window.parent));
+
+function systemTheme(): "light" | "dark" {
+  return matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}

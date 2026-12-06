@@ -48,7 +48,10 @@ export interface Chapter {
   readonly library: Library;
 }
 
-/** Alone: a chapter by itself. In sequence: after the one before, with any scene cut. */
+/**
+ * Alone: a chapter by itself.
+ * In sequence: after the one before, with any scene cut.
+ */
 export type PlayMode = "alone" | "sequence";
 
 /** What to draw at a moment, and what is being said. */

@@ -80,9 +80,8 @@ export class UiStore {
 export interface UiActions {
   /** Unlocks sound, or stops waiting for the turn above, and plays. */
   start(): void;
+  /** Pauses, resumes, or at the end of a turn replays it. */
   togglePlay(): void;
-  /** Plays the turn on screen again from its start. */
-  replay(): void;
   seek(t: number): void;
   playFrom(index: number): void;
   setCaptions(on: boolean): void;

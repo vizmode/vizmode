@@ -14,6 +14,9 @@ export function sessionsDir(): string {
     : path.join(os.homedir(), ".vizmode", "sessions");
 }
 
+/** The last pending event append, by session directory. */
+const APPENDS = new Map<string, Promise<void>>();
+
 export class FileStore implements SessionStore {
   readonly dir: string;
 
@@ -73,12 +76,23 @@ export class FileStore implements SessionStore {
   }
 
   /** Events go to events.jsonl, one per line: appends from several processes do not collide. */
-  async appendEvent(event: ViewerEvent): Promise<void> {
-    await fs.mkdir(this.dir, { recursive: true });
-    await fs.appendFile(
-      path.join(this.dir, "events.jsonl"),
-      `${JSON.stringify(event)}\n`,
+  /**
+   * Appends in the order events arrive. Each append is two steps, so
+   * without a queue a second event could overtake the first; the queue is
+   * per session directory, since several stores may name one session.
+   */
+  appendEvent(event: ViewerEvent): Promise<void> {
+    const line = `${JSON.stringify(event)}\n`;
+    const write = async () => {
+      await fs.mkdir(this.dir, { recursive: true });
+      await fs.appendFile(path.join(this.dir, "events.jsonl"), line);
+    };
+    const next = (APPENDS.get(this.dir) ?? Promise.resolve()).then(
+      write,
+      write,
     );
+    APPENDS.set(this.dir, next);
+    return next;
   }
 
   async readEvents(): Promise<ViewerEvent[]> {

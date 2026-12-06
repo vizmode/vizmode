@@ -26,6 +26,16 @@ const connection = new Connection(
 startViewer({
   mount: document.body,
   source: connection,
+  // In a browser window, the system's color scheme.
+  theme: {
+    current: () =>
+      matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark",
+    onChange: (callback) =>
+      matchMedia("(prefers-color-scheme: light)").addEventListener(
+        "change",
+        callback,
+      ),
+  },
   pinned,
   ...(pinned === null ? {} : { windowUrl: `${connection.base}/s/${session}` }),
   fonts: async () =>

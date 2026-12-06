@@ -319,17 +319,38 @@ void suite("evaluateScene", () => {
     const f = run(
       scene([
         {
-          id: "low",
+          id: "high",
           use: "Text",
-          props: { text: "low" },
-          place: { at: "bottom", margin: 0.05 },
+          props: { text: "high" },
+          place: { at: "top", margin: 0.05 },
         },
       ]),
     );
     assert.match(
       f.issues.map(formatIssue).join("\n"),
-      /node "low": sits 0\.05 from the bottom edge/,
+      /node "high": sits 0\.05 from the top edge/,
     );
+  });
+
+  void test("warns when a node sits where the captions cover it", () => {
+    const at = (margin: number) =>
+      run(
+        scene([
+          {
+            id: "low",
+            use: "Text",
+            props: { text: "low" },
+            place: { at: "bottom", margin },
+          },
+        ]),
+      )
+        .issues.map(formatIssue)
+        .join("\n");
+    assert.match(
+      at(0.8),
+      /node "low": sits 0\.8 from the bottom of the view, where the captions cover it/,
+    );
+    assert.doesNotMatch(at(1.2), /captions/);
   });
 
   void test("places a node against a TeX term, and names the terms when one is missing", () => {
