@@ -37,6 +37,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "drag",
     "orbit",
     "within",
+    "via",
     ...TIMING_KEYS,
   ],
   remove: ["remove", ...TIMING_KEYS],
@@ -44,7 +45,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
   camera: ["camera", ...TIMING_KEYS],
   focus: ["focus", ...TIMING_KEYS],
   pulse: ["pulse", ...TIMING_KEYS],
-  flow: ["flow", "color", ...TIMING_KEYS],
+  flow: ["flow", "color", "shape", ...TIMING_KEYS],
 };
 
 const NODE_KEYS = [
@@ -381,6 +382,19 @@ function checkStep(step: Json, i: number, errors: string[]): void {
           `${where}.within: the id of the node whose shape it sits inside, or null for none`,
         );
       }
+      if (
+        step.via !== undefined &&
+        step.via !== "arc" &&
+        !(
+          Array.isArray(step.via) &&
+          step.via.length > 0 &&
+          step.via.every((v) => typeof v === "string")
+        )
+      ) {
+        errors.push(
+          `${where}.via: how the node travels to its new place: "arc" to hop over, or a list of connectors, arrows, nodes or parts ("golgi.trans") to travel along, in order`,
+        );
+      }
       numbersShape(step, where, errors);
       break;
     case "remove":
@@ -422,11 +436,16 @@ function checkStep(step: Json, i: number, errors: string[]): void {
     case "flow":
       if (!isIdList(step.flow)) {
         errors.push(
-          `${where}.flow: the connectors or arrows to travel, in order`,
+          `${where}.flow: the connectors or arrows to travel, in order, or nodes and parts ("golgi.trans") to pass through`,
         );
       }
       if (step.color !== undefined && typeof step.color !== "string") {
         errors.push(`${where}.color: a color name or "#rrggbb"`);
+      }
+      if (step.shape !== undefined && typeof step.shape !== "string") {
+        errors.push(
+          `${where}.shape: the id of a node whose drawing travels in place of the packet`,
+        );
       }
       break;
   }

@@ -424,7 +424,7 @@ void suite("focus and pulse on parts", () => {
     );
   });
 
-  void test("a focus or pulse step names parts of nodes that exist; a flow names whole ones", () => {
+  void test("focus, pulse and flow steps name parts of nodes that exist", () => {
     const fold = (step: object) =>
       foldBeat({ ...EMPTY_SCENE, nodes: [organ] }, {
         script: [{ say: "Look." }, step],
@@ -435,9 +435,11 @@ void suite("focus and pulse on parts", () => {
       fold({ pulse: "organs.core" }).join(),
       /there is no node "organs" to pulse \(did you mean "organ"\?\)/,
     );
+    // A flow passes through a part, as through a node with no shaft.
+    assert.deepEqual(fold({ flow: ["organ.core", "organ.tip"] }), []);
     assert.match(
-      fold({ flow: "organ.core" }).join(),
-      /"organ.core" names a part of "organ"; send a flow along takes whole nodes/,
+      fold({ flow: "organs.core" }).join(),
+      /there is no node "organs" to send a flow along \(did you mean "organ"\?\)/,
     );
   });
 

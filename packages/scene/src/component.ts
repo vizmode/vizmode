@@ -78,6 +78,29 @@ export interface RenderContext {
    * author as a warning on this node, one per prop.
    */
   warn(message: string, prop?: string): void;
+  /**
+   * For a layout, once the nodes it arranges are drawn: their sizes and
+   * where it put them, so it can draw around them, as a Group draws its
+   * frame. Absent for every other node.
+   */
+  readonly arrangement?: Arrangement;
+}
+
+/** The size of a node a layout arranges. */
+export interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * What a layout made of its nodes: its own size, each node's center
+ * from its own center, and, as given to it, each node's size.
+ */
+export interface Arrangement {
+  readonly width: number;
+  readonly height: number;
+  readonly centers: readonly Vec[];
+  readonly sizes: readonly Size[];
 }
 
 export interface ComponentSpec<P> {
@@ -91,7 +114,9 @@ export interface ComponentSpec<P> {
   readonly nodeProps?: readonly string[];
   /**
    * Makes the component a layout: the prop that lists the nodes it
-   * arranges. Those nodes take no "place" of their own.
+   * arranges. Those nodes take no "place" of their own. A layout draws
+   * after its nodes are arranged, with `ctx.arrangement` set, and its
+   * drawing goes behind every node that is not a layout.
    */
   readonly arranges?: string;
   /**
@@ -100,12 +125,18 @@ export interface ComponentSpec<P> {
    */
   arrange?(
     props: P,
-    sizes: readonly { readonly width: number; readonly height: number }[],
+    sizes: readonly Size[],
+    ctx: RenderContext,
   ): {
     readonly width: number;
     readonly height: number;
     readonly centers: readonly Vec[];
   };
+  /**
+   * Draws the node behind every other node of its z, wherever it was
+   * added: a background, such as bands across a layered stack.
+   */
+  readonly backdrop?: boolean;
   render(props: P, ctx: RenderContext): Rendered;
   /**
    * Named boxes in the component's own coordinates, such as a line of

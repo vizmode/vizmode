@@ -29,13 +29,13 @@
  * there.
  */
 
-import type { Beat, ChangeStep, FlowStep, Folded } from "./beat.ts";
+import type { Beat, ChangeStep, FlowStep, Folded, SetStep } from "./beat.ts";
 import { applyChange, foldBeat, isSay } from "./beat.ts";
 import type { Library } from "./component.ts";
-import type { Blend } from "./evaluate.ts";
+import type { Blend, Move } from "./evaluate.ts";
 import { evaluateScene, partMarks } from "./evaluate.ts";
 import { parseColor } from "./color.ts";
-import type { Vec } from "./geometry.ts";
+import type { Box, Vec } from "./geometry.ts";
 import {
   IDENTITY,
   lerp,
@@ -49,13 +49,14 @@ import {
   circle as circlePath,
   pathLength,
   pointAt,
+  smooth,
   transformPath,
 } from "./path.ts";
 import type { Frame, Mark, NodeInfo, View } from "./mark.ts";
 import { moveMark } from "./mark.ts";
 import type { Scene, SceneNode } from "./scene.ts";
 import { EMPTY_SCENE, isClock, splitPart } from "./scene.ts";
-import { marksBox } from "./parts.ts";
+import { elementMarks, marksBox } from "./parts.ts";
 import type { LineTiming, Schedule, ScheduledChange } from "./schedule.ts";
 import { schedule } from "./schedule.ts";
 import type { Shaper } from "./shape.ts";
@@ -362,9 +363,42 @@ export class Player {
       lint: false,
     });
     // Nodes that a live change sets are blended between their props
-    // before and after it.
+    // before and after it. Nodes it sends to a new place travel there,
+    // and so do the items of a layout it changes, so the layout reflows
+    // over the same span instead of snapping.
     const blend = new Map<string, Blend>();
     const structural = new Set<string>();
+    const move = new Map<string, Move>();
+    const library = c.chapter.library;
+    const travel = (
+      id: string,
+      p: number,
+      via?: SetStep["via"],
+      layout?: boolean,
+    ) => {
+      const was = doneFrame.nodes.get(id);
+      if (was === undefined || move.has(id)) {
+        return;
+      }
+      const from = boxCenter(was.box);
+      move.set(id, {
+        from,
+        scale: was.scale,
+        t: p,
+        ...(layout === true
+          ? {
+              size: {
+                width: (was.box.x1 - was.box.x0) / was.scale,
+                height: (was.box.y1 - was.box.y0) / was.scale,
+              },
+            }
+          : {}),
+        ...(via === undefined
+          ? {}
+          : { at: (to: Vec) => travelPoint(via, from, to, p, doneFrame) }),
+      });
+    };
+    const reflows: { id: string; p: number }[] = [];
     for (const { s, of } of live) {
       const step = script[s.cue.step] as ChangeStep;
       if ("focus" in step) {
@@ -385,11 +419,16 @@ export class Player {
         }
         if (
           before.use !== after.use ||
-          JSON.stringify(before.place) !== JSON.stringify(after.place) ||
           before.opacity !== after.opacity ||
           before.z !== after.z
         ) {
           structural.add(id);
+        }
+        if (JSON.stringify(before.place) !== JSON.stringify(after.place)) {
+          travel(id, of(id), step.via);
+        }
+        if (library.get(after.use)?.arranges !== undefined) {
+          reflows.push({ id, p: of(id) });
         }
         // A turn is blended too, so the node swings round rather than
         // morphing straight across to where it ends.
@@ -402,10 +441,25 @@ export class Player {
         });
       }
     }
+    // A layout that changes reflows: it grows or shrinks, and its items,
+    // those it held and those it holds now, slide to their new places.
+    for (const { id, p } of reflows) {
+      const prop = library.get(findNode(target, id)!.use)!.arranges!;
+      travel(id, p, undefined, true);
+      for (const scene of [done, target]) {
+        const items = findNode(scene, id)?.props?.[prop];
+        for (const item of Array.isArray(items) ? items : []) {
+          if (typeof item === "string") {
+            travel(item, p);
+          }
+        }
+      }
+    }
     const targetFrame = evaluateScene(target, c.chapter.library, this.#shaper, {
       params,
       lint: false,
       blend,
+      move,
     });
     const progress = new Map<
       string,
@@ -468,14 +522,16 @@ export class Player {
         });
         marks.push(...carryHeads(arriving, ms));
       } else if (morphing.has(id)) {
+        // A node that both changes shape and travels morphs where it is
+        // along the way, not from where it started.
+        const m = move.get(id);
+        const now = targetFrame.nodes.get(id);
+        const from =
+          m === undefined || now === undefined
+            ? doneMarks.get(id)!
+            : shifted(doneMarks.get(id)!, m.from, boxCenter(now.box));
         marks.push(
-          ...tweenMarks(
-            doneMarks.get(id)!,
-            ms,
-            pr.p,
-            pr.style ?? "auto",
-            this.#morphs,
-          ),
+          ...tweenMarks(from, ms, pr.p, pr.style ?? "auto", this.#morphs),
         );
       } else {
         // Props blended: what both sides draw moves with the blend, and
@@ -622,6 +678,145 @@ function itemProgress(
   return (name) => byName.get(name) ?? p;
 }
 
+function boxCenter(b: Box): Vec {
+  return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+}
+
+/** Marks moved by the offset from one point to another. */
+function shifted(marks: readonly Mark[], from: Vec, to: Vec): Mark[] {
+  const m = translate(to[0] - from[0], to[1] - from[1]);
+  return marks.map((mark) => ({ ...mark, matrix: multiply(m, mark.matrix) }));
+}
+
+/**
+ * Where a travelling node's center is at progress `t`, on its way from
+ * `from` to `to`. "arc" hops over, bowing up and to the side, as a
+ * marker climbing a step would. A list of names is a route: the node
+ * passes through each in order, along connectors and arrows by their
+ * shafts, as they stood when it set out.
+ */
+function travelPoint(
+  via: "arc" | readonly string[],
+  from: Vec,
+  to: Vec,
+  t: number,
+  frame: Frame,
+): Vec {
+  if (via === "arc") {
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const length = Math.hypot(dx, dy);
+    if (length < 1e-9) {
+      return to;
+    }
+    // The normal on the upper side; straight up or down, the left.
+    let nx = -dy / length;
+    let ny = dx / length;
+    if (ny < -1e-9) {
+      nx = -nx;
+      ny = -ny;
+    }
+    // A quadratic peaks at half its control point's offset.
+    const bow = 0.6 * length;
+    const c: Vec = [
+      (from[0] + to[0]) / 2 + nx * bow,
+      (from[1] + to[1]) / 2 + ny * bow,
+    ];
+    const u = 1 - t;
+    return [
+      u * u * from[0] + 2 * u * t * c[0] + t * t * to[0],
+      u * u * from[1] + 2 * u * t * c[1] + t * t * to[1],
+    ];
+  }
+  const points: Vec[] = [from];
+  for (const name of via) {
+    const w = waypoint(name, frame);
+    if (w === null) {
+      continue;
+    }
+    if ("shafts" in w) {
+      for (const shaft of w.shafts) {
+        const last = points.at(-1)!;
+        const samples = sampled(shaft);
+        const a = samples[0]!;
+        const b = samples.at(-1)!;
+        // Travelled from whichever end is nearer.
+        if (distance(last, b) < distance(last, a)) {
+          samples.reverse();
+        }
+        points.push(...samples);
+      }
+    } else {
+      points.push(w.at);
+    }
+  }
+  points.push(to);
+  return pointAt(smooth(points), t) ?? to;
+}
+
+/** A path as points along it, evenly by arc length. */
+function sampled(path: Path, n = 16): Vec[] {
+  const out: Vec[] = [];
+  for (let i = 0; i <= n; i++) {
+    const q = pointAt(path, i / n);
+    if (q !== null) {
+      out.push(q);
+    }
+  }
+  return out;
+}
+
+function distance(a: Vec, b: Vec): number {
+  return Math.hypot(b[0] - a[0], b[1] - a[1]);
+}
+
+/**
+ * What a name in a flow or a travel path stands for in a frame: the
+ * shafts of a connector, an arrow or a Cycle, in order, or a point, the
+ * center of a node with none, or of a part, or an anchor. A node's
+ * shafts are its marks keyed "shaft"; failing those, its longest
+ * stroked open path, the curve of a Line or a Plot.
+ */
+function waypoint(
+  name: string,
+  frame: Frame,
+): { shafts: Path[] } | { at: Vec } | null {
+  const { node, part } = splitPart(name);
+  const info = frame.nodes.get(node);
+  if (info === undefined) {
+    return null;
+  }
+  if (part !== undefined) {
+    const box = info.parts[part];
+    if (box !== undefined) {
+      return { at: boxCenter(box) };
+    }
+    const anchor = info.anchors[part];
+    if (anchor !== undefined) {
+      return { at: anchor };
+    }
+    const drawn = marksBox(elementMarks(frame.marks, node, part));
+    return drawn === undefined ? null : { at: boxCenter(drawn) };
+  }
+  const open = frame.marks.filter(
+    (m) => m.node === node && m.stroke !== null && m.fill === null && !m.fixed,
+  );
+  const keyed = open.filter((m) => m.key.endsWith("/shaft"));
+  const paths = (keyed.length > 0 ? keyed : open)
+    .map((m) => transformPath(m.path, m.matrix))
+    .filter((path) => pathLength(path) > 0);
+  if (paths.length === 0) {
+    return { at: boxCenter(info.box) };
+  }
+  return keyed.length > 0
+    ? { shafts: paths }
+    : {
+        shafts: [
+          paths.reduce((a, b) => (pathLength(b) > pathLength(a) ? b : a)),
+        ],
+      };
+}
+
 function findNode(scene: Scene, id: string): SceneNode | undefined {
   return scene.nodes.find((n) => n.id === id);
 }
@@ -709,9 +904,11 @@ function pulseOf(
 }
 
 /**
- * The packet of a flow at progress `p`: a dot with a halo, travelling the
- * shafts of the listed connectors or arrows in order, by arc length. A
- * node's shaft is its longest stroked open path.
+ * The packet of a flow at progress `p`: a dot with a halo, or the
+ * drawing of the flow's shape, travelling its route by arc length. The
+ * route runs along each connector's or arrow's shafts in order, jumping
+ * the nodes between them as a request passes through, and through each
+ * point (a node with no shaft, a part, an anchor) on a smooth curve.
  */
 function flowPacket(
   step: FlowStep,
@@ -720,31 +917,54 @@ function flowPacket(
   p: number,
 ): Mark[] {
   const ids = typeof step.flow === "string" ? [step.flow] : step.flow;
-  const paths: { path: Path; length: number }[] = [];
-  for (const id of ids) {
-    let best: { path: Path; length: number } | null = null;
-    for (const m of frame.marks) {
-      if (m.node !== id || m.stroke === null || m.fill !== null || m.fixed) {
-        continue;
-      }
-      const path = transformPath(m.path, m.matrix);
-      const length = pathLength(path);
-      if (best === null || length > best.length) {
-        best = { path, length };
-      }
+  const legs: { path: Path; length: number }[] = [];
+  let run: Vec[] = [];
+  const leg = (path: Path) => {
+    const length = pathLength(path);
+    if (length > 0) {
+      legs.push({ path, length });
     }
-    if (best !== null && best.length > 0) {
-      paths.push(best);
+  };
+  for (const name of ids) {
+    const w = waypoint(name, frame);
+    if (w === null) {
+      continue;
+    }
+    if ("at" in w) {
+      const last = legs.at(-1);
+      if (run.length === 0 && last !== undefined) {
+        // From the end of the shaft before.
+        const end = pointAt(last.path, 1);
+        if (end !== null) {
+          run.push(end);
+        }
+      }
+      run.push(w.at);
+      continue;
+    }
+    for (const shaft of w.shafts) {
+      if (run.length > 0) {
+        const start = pointAt(shaft, 0);
+        if (start !== null) {
+          run.push(start);
+        }
+        leg(smooth(run));
+        run = [];
+      }
+      leg(shaft);
     }
   }
-  const total = paths.reduce((t, x) => t + x.length, 0);
+  if (run.length > 1) {
+    leg(smooth(run));
+  }
+  const total = legs.reduce((t, x) => t + x.length, 0);
   if (total === 0) {
     return [];
   }
   let at = p * total;
   let point: Vec | null = null;
-  for (const x of paths) {
-    if (at <= x.length || x === paths.at(-1)) {
+  for (const x of legs) {
+    if (at <= x.length || x === legs.at(-1)) {
       point = pointAt(x.path, Math.min(1, at / x.length));
       break;
     }
@@ -753,11 +973,29 @@ function flowPacket(
   if (point === null) {
     return [];
   }
-  const color = parseColor(step.color ?? "yellow");
   const fade = Math.min(1, p * 10, (1 - p) * 10);
+  const owner = splitPart(ids[0]!).node;
+  if (step.shape !== undefined) {
+    const shape = frame.nodes.get(step.shape);
+    if (shape === undefined) {
+      return [];
+    }
+    const c = boxCenter(shape.box);
+    const m = translate(point[0] - c[0], point[1] - c[1]);
+    return frame.marks
+      .filter((mark) => mark.node === step.shape && !mark.fixed)
+      .map((mark) => ({
+        ...mark,
+        key: `${owner}/flow${index}/${mark.key}`,
+        node: owner,
+        matrix: multiply(m, mark.matrix),
+        opacity: mark.opacity * fade,
+      }));
+  }
+  const color = parseColor(step.color ?? "yellow");
   const dot = (key: string, r: number, opacity: number): Mark => ({
-    key: `${ids[0]}/flow${index}/${key}`,
-    node: ids[0]!,
+    key: `${owner}/flow${index}/${key}`,
+    node: owner,
     path: circlePath(point[0], point[1], r),
     matrix: IDENTITY,
     fill: color,

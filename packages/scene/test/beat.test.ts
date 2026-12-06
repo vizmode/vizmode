@@ -278,11 +278,13 @@ void suite("beats", () => {
       [0, 3, 5, 7],
     );
     assert.deepEqual(cue.start, { kind: "word", line: "l1", word: 0 });
-    // Without its library nothing is a layout, so the Grid wants a word.
-    assert.match(
-      messages(beat).join("\n"),
-      /"at" lists 4 words for 5 items \("dread", "body", "home", "relief", "loop"\)/,
-    );
+    // The standard layouts are known even when no library is given.
+    assert.deepEqual(foldBeat(EMPTY_SCENE, beat).cues[0]!.stagger?.items, [
+      ["loop", "dread"],
+      ["body"],
+      ["home"],
+      ["relief"],
+    ]);
   });
 
   void test("says how many words a staggered list needs, and which take none", () => {

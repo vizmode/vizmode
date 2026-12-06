@@ -130,3 +130,25 @@ On merge:
 270 unit tests and 7 e2e passed, and the renderer-panic test still passes.
 
 J also reported that the cell session `20261205-180131-6152` read as having 0 beats in its copy, while the CLI refused a beat because a "nucleus" node already existed. To investigate.
+
+### Agent I merged: layouts and motion (2026-12-05)
+
+Merged `5cdea2d` from agent I. What it adds:
+- Group containers; Cycle, Quadrant and Staircase; Bands.
+- Recursive carry of layout items.
+- Connector routes ("route", "around").
+- Travel on `set` with `via` ("arc" or a route of names).
+- Flow through nodes, parts and anchors, carrying a copy of a node's drawing.
+- Reflow, by pinning a moving node partway along its path and solving its layer again.
+- Draw order: backdrops, then layouts outer before inner, then the rest.
+- The text-overlap lint compares per element.
+
+Conflicts on merge:
+- player.ts: H's per-item stagger progress against I's travel and reflow, in the same loop over live changes. I kept both, and travel and reflow read the per-item progress (`of(id)`), so a staggered set that moves a node moves it on its own item's clock.
+- foldBeat: H made the library optional, I defaulted it to the standard components. I took the default, which is better for H's word counting too: Row, Column and Grid are always known as layouts. H's test asserting the opposite was rewritten.
+- lint.ts: H's clipped `markBox` bounds together with I's per-element text boxes.
+- beat-shape tests: both kept.
+
+290 unit tests and 7 e2e passed. Backlog from it:
+- automatic L-routes cut through boxes in the same row (visible in its move film: VFS → drivers crosses "network");
+- `check` without `-o` writes check.png to the working directory.

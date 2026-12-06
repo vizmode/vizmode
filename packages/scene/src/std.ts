@@ -11,6 +11,7 @@ import type { ParamDef } from "./scene.ts";
 import { clockRefusal, isClock } from "./scene.ts";
 import { Callouts } from "./callouts.ts";
 import { Code } from "./code.ts";
+import { Bands, Cycle, Group, Quadrant, Staircase, line1d } from "./layouts.ts";
 import { Axes3D, Points, Surface, camera3d } from "./three.ts";
 import { component, niceStep, z } from "./component.ts";
 import {
@@ -1471,27 +1472,30 @@ function roundedRoute(points: readonly Vec[], radius: number): P.PathBuilder {
 
 const Connector = component({
   describe:
-    'An arrow from one node to another, named by id ("code.l12" for a part of a node, such as a line of code): it leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn ("route": "elbow" for a Z through the middle, "straight" for the diagonal). It follows both nodes wherever they are placed. Anchors: from, to, mid.',
+    'An arrow from one node to another, named by id ("code.l12" for a part of a node, such as a line of code): it leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn ("route": "elbow" for a Z through the middle, "straight" for the diagonal). "route": "above", "below", "left" or "right" goes out of that side of both ends and around, clear of both and of any nodes listed in "around", such as the row between them. It follows both nodes wherever they are placed. Anchors: from, to, mid.',
   props: z.object({
     from: z.string(),
     to: z.string(),
     color: colorSchema.optional(),
     width: z.number().positive().default(0.045),
-    route: z.enum(["auto", "straight", "elbow"]).default("auto"),
+    route: z
+      .enum(["auto", "straight", "elbow", "above", "below", "left", "right"])
+      .default("auto"),
+    around: z.array(z.string()).optional(),
     gap: z.number().nonnegative().default(0.1),
     double: z.boolean().default(false),
     dash: z.array(z.number().positive()).optional(),
     label: z.string().optional(),
     labelSize: z.number().positive().default(0.3),
   }),
-  nodeProps: ["from", "to"],
+  nodeProps: ["from", "to", "around"],
   render: (p, ctx) => {
     const a = endBox(p.from, "from", ctx);
     const b = endBox(p.to, "to", ctx);
     if (a === undefined || b === undefined) {
       return [];
     }
-    const route = trimRoute(routeBetween(p, a, b), p.gap);
+    const route = trimRoute(routeBetween(p, a, b, ctx), p.gap);
     const size = 0.22;
     const n = route.length;
     const endDir = unit([
@@ -1540,15 +1544,19 @@ const Connector = component({
     ];
     if (p.label !== undefined) {
       const [m, horizontal] = routeMiddle(route);
+      // A route around a side carries its label on the outside of its
+      // run, away from the nodes it goes around.
+      const below = p.route === "below";
+      const left = p.route === "left";
       out.push(
         text(p.label, {
           key: "label",
           size: p.labelSize,
           at: horizontal
-            ? [m[0], m[1] + p.labelSize * 0.35]
-            : [m[0] + p.labelSize * 0.45, m[1]],
-          align: horizontal ? "center" : "left",
-          valign: horizontal ? "bottom" : "middle",
+            ? [m[0], m[1] + p.labelSize * (below ? -0.35 : 0.35)]
+            : [m[0] + p.labelSize * (left ? -0.45 : 0.45), m[1]],
+          align: horizontal ? "center" : left ? "right" : "left",
+          valign: horizontal ? (below ? "top" : "bottom") : "middle",
           ...(p.color === undefined ? {} : { color: p.color }),
         }),
       );
@@ -1561,7 +1569,7 @@ const Connector = component({
     if (a === undefined || b === undefined) {
       return {};
     }
-    const route = routeBetween(p, a, b);
+    const route = routeBetween(p, a, b, ctx);
     return { from: route[0]!, to: route.at(-1)!, mid: routeMiddle(route)[0] };
   },
 });
@@ -1572,9 +1580,15 @@ const Connector = component({
  * edge, rather than through the rest of the node.
  */
 function routeBetween(
-  p: { from: string; to: string; route: "auto" | "straight" | "elbow" },
+  p: {
+    from: string;
+    to: string;
+    route: ConnectorRoute;
+    around?: readonly string[] | undefined;
+  },
   a: Extent,
   b: Extent,
+  ctx: RenderContext,
 ): Vec[] {
   if (p.route === "auto" && p.from.includes(".")) {
     return sideways(a, b);
@@ -1582,7 +1596,118 @@ function routeBetween(
   if (p.route === "auto" && p.to.includes(".")) {
     return sideways(b, a).reverse();
   }
+  if (
+    p.route === "above" ||
+    p.route === "below" ||
+    p.route === "left" ||
+    p.route === "right"
+  ) {
+    const clear = (p.around ?? []).flatMap((name, i) => {
+      const box = endBox(name, `around[${i}]`, ctx);
+      return box === undefined ? [] : [box];
+    });
+    const route = aroundSide(a, b, clear, p.route);
+    // Leaving one end through a side the other end lies beyond runs
+    // through it: one node stacked over the other, routed below.
+    const n = route.length;
+    if (
+      crosses(route[0]!, route[1]!, b) ||
+      crosses(route[n - 2]!, route[n - 1]!, a)
+    ) {
+      ctx.warn(
+        `route "${p.route}" leaves one end through the other, which lies ${p.route} it; route ${p.route === "above" || p.route === "below" ? '"left" or "right"' : '"above" or "below"'} instead`,
+        "route",
+      );
+    }
+    return route;
+  }
+  if (p.around !== undefined) {
+    ctx.warn(
+      `"around" lists nodes for a route to go around, but route "${p.route}" goes straight between its ends; give "route": "above", "below", "left" or "right"`,
+      "around",
+    );
+  }
   return connectorRoute(a, b, p.route);
+}
+
+type ConnectorRoute =
+  | "auto"
+  | "straight"
+  | "elbow"
+  | "above"
+  | "below"
+  | "left"
+  | "right";
+
+/** Whether an axis-aligned segment passes through a box's inside. */
+function crosses(p: Vec, q: Vec, box: Extent): boolean {
+  const x0 = Math.min(p[0], q[0]);
+  const x1 = Math.max(p[0], q[0]);
+  const y0 = Math.min(p[1], q[1]);
+  const y1 = Math.max(p[1], q[1]);
+  const e = 1e-6;
+  return (
+    x1 > box.x0 + e && x0 < box.x1 - e && y1 > box.y0 + e && y0 < box.y1 - e
+  );
+}
+
+/** How far a route around a side stands off what it goes around. */
+const AROUND = 0.45;
+
+/**
+ * Out of one side of each end, along past everything in the way, and
+ * back in: a return path drawn under a row, or a bypass over it. The
+ * run clears both ends and every box in `clear`.
+ */
+function aroundSide(
+  a: Extent,
+  b: Extent,
+  clear: readonly Extent[],
+  side: "above" | "below" | "left" | "right",
+): Vec[] {
+  const all = [a, b, ...clear];
+  const ax = (a.x0 + a.x1) / 2;
+  const bx = (b.x0 + b.x1) / 2;
+  const ay = (a.y0 + a.y1) / 2;
+  const by = (b.y0 + b.y1) / 2;
+  switch (side) {
+    case "below": {
+      const y = Math.min(...all.map((e) => e.y0)) - AROUND;
+      return [
+        [ax, a.y0],
+        [ax, y],
+        [bx, y],
+        [bx, b.y0],
+      ];
+    }
+    case "above": {
+      const y = Math.max(...all.map((e) => e.y1)) + AROUND;
+      return [
+        [ax, a.y1],
+        [ax, y],
+        [bx, y],
+        [bx, b.y1],
+      ];
+    }
+    case "left": {
+      const x = Math.min(...all.map((e) => e.x0)) - AROUND;
+      return [
+        [a.x0, ay],
+        [x, ay],
+        [x, by],
+        [b.x0, by],
+      ];
+    }
+    case "right": {
+      const x = Math.max(...all.map((e) => e.x1)) + AROUND;
+      return [
+        [a.x1, ay],
+        [x, ay],
+        [x, by],
+        [b.x1, by],
+      ];
+    }
+  }
 }
 
 /**
@@ -1659,44 +1784,6 @@ function routeMiddle(route: readonly Vec[]): [Vec, boolean] {
     [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
     Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]),
   ];
-}
-
-/**
- * Lays sizes out along one axis with equal gaps, centered on the origin.
- * `align` places each item across the axis: centered, or flush with the
- * start (top of a row, left of a column) or the end.
- */
-function line1d(
-  sizes: readonly { readonly width: number; readonly height: number }[],
-  gap: number,
-  across: "x" | "y",
-  align: "center" | "start" | "end",
-): { width: number; height: number; centers: Vec[] } {
-  const along = (s: { width: number; height: number }) =>
-    across === "x" ? s.width : s.height;
-  const cross = (s: { width: number; height: number }) =>
-    across === "x" ? s.height : s.width;
-  const total =
-    sizes.reduce((t, s) => t + along(s), 0) +
-    gap * Math.max(0, sizes.length - 1);
-  const thick = Math.max(0, ...sizes.map(cross));
-  let cursor = -total / 2;
-  const centers = sizes.map((s): Vec => {
-    const mid = cursor + along(s) / 2;
-    cursor += along(s) + gap;
-    const slack = (thick - cross(s)) / 2;
-    // Start is the top of a row (y up) and the left of a column.
-    const off =
-      align === "center"
-        ? 0
-        : (align === "start") === (across === "x")
-          ? slack
-          : -slack;
-    return across === "x" ? [mid, off] : [off, -mid];
-  });
-  return across === "x"
-    ? { width: total, height: thick, centers }
-    : { width: thick, height: total, centers };
 }
 
 const layoutProps = z.object({
@@ -1796,6 +1883,11 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Row", Row],
   ["Column", Column],
   ["Grid", Grid],
+  ["Group", Group],
+  ["Cycle", Cycle],
+  ["Quadrant", Quadrant],
+  ["Staircase", Staircase],
+  ["Bands", Bands],
   ["Surface", Surface],
   ["Points", Points],
   ["Axes3D", Axes3D],
