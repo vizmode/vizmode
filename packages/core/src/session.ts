@@ -126,6 +126,8 @@ export interface SessionRecord {
   /** The story's name, the title of its page, and what it explains. */
   title?: string;
   description?: string;
+  /** The moment that stands for the story, as in a gallery. */
+  poster?: { readonly beat: string; readonly at?: string };
   /** Beats replaced or removed, oldest first; absent in older records. */
   edits?: EditEntry[];
 }
@@ -582,6 +584,8 @@ export class Session {
     const errors = folded.issues.map((i) => i.message);
     const checked = await validateStates(folded, library, this.host.shaper);
     errors.push(...checked.errors);
+    const own = replaced?.id ?? `b${this.record.beats.length + 1}`;
+    errors.push(...this.#checkPoster(posterOf(body), own, folded));
     if (errors.length > 0) {
       return { ok: false, errors, warnings: checked.warnings };
     }
@@ -746,7 +750,7 @@ export class Session {
         ? await this.#append(plan)
         : await this.#replace(plan, plan.replaced);
     if (result.ok) {
-      await this.#name(input);
+      await this.#name(input, result.beat);
     }
     if (this.host.channel.viewers() === 0) {
       void this.host.openViewer?.();
@@ -758,12 +762,19 @@ export class Session {
    * Takes the story's name and description from a committed beat, which
    * may carry them on any commit, appended or replacing.
    */
-  async #name(input: unknown): Promise<void> {
+  async #name(input: unknown, committed: string): Promise<void> {
     const story = (
       input as { story?: { title?: string; description?: string } }
     ).story;
     if (story === undefined) {
       return;
+    }
+    const poster = posterOf(input);
+    if (poster !== undefined) {
+      this.record.poster = {
+        beat: poster.beat ?? committed,
+        ...(poster.at === undefined ? {} : { at: poster.at }),
+      };
     }
     if (story.title !== undefined) {
       this.record.title = story.title.trim();
@@ -778,6 +789,97 @@ export class Session {
       ...(this.record.description === undefined
         ? {}
         : { description: this.record.description }),
+    });
+  }
+
+  /**
+   * Checks a story's poster as a beat names it: a committed beat, or the
+   * one being committed (`own`, folded as `folded`), and a word of its
+   * narration, as scene_frame's "at" takes one.
+   */
+  #checkPoster(
+    poster: Poster | undefined,
+    own: string,
+    folded: Folded,
+  ): string[] {
+    if (poster === undefined) {
+      return [];
+    }
+    const beat = poster.beat ?? own;
+    let lines = folded.lines;
+    if (beat !== own) {
+      const index = this.record.beats.findIndex((b) => b.id === beat);
+      if (index < 0) {
+        return [
+          `story.poster.beat: there is no beat "${beat}"; name a committed beat (${this.record.beats.map((b) => b.id).join(", ") || "none yet"}) or leave "beat" out for this one`,
+        ];
+      }
+      lines = this.#fold(index).lines;
+    }
+    const at = poster.at;
+    if (at === undefined || at === "start" || at === "end") {
+      return [];
+    }
+    if (lines.length === 0) {
+      return [
+        `story.poster.at: ${beat} says nothing, so it has no word "${at}"; leave "at" out for its end`,
+      ];
+    }
+    try {
+      findBeatWord(at, lines);
+      return [];
+    } catch (err) {
+      if (err instanceof BeatError) {
+        return [`story.poster.at: ${err.message}`];
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * The moment that stands for the story: the poster a beat named, while
+   * its beat and word still exist, else the end of the latest beat. A
+   * poster whose beat was taken back, or whose word a replacement no
+   * longer says, falls back rather than fails.
+   */
+  poster():
+    | { readonly beat: string; readonly at: string; readonly chosen: boolean }
+    | undefined {
+    const latest = this.record.beats.at(-1);
+    if (latest === undefined) {
+      return undefined;
+    }
+    const p = this.record.poster;
+    const index =
+      p === undefined
+        ? -1
+        : this.record.beats.findIndex((b) => b.id === p.beat);
+    if (p === undefined || index < 0) {
+      return { beat: latest.id, at: "end", chosen: false };
+    }
+    const at = p.at ?? "end";
+    if (at !== "start" && at !== "end") {
+      try {
+        findBeatWord(at, this.#fold(index).lines);
+      } catch {
+        return { beat: p.beat, at: "end", chosen: true };
+      }
+    }
+    return { beat: p.beat, at, chosen: true };
+  }
+
+  /** The story's poster, drawn. */
+  async posterFrame(width?: number): Promise<Still> {
+    const p = this.poster();
+    if (p === undefined) {
+      throw new Error("the story has no beats yet, so it has no poster");
+    }
+    // A beat's end is its frame with no moment named, which is labeled
+    // as its end rather than as a word.
+    return this.frame({
+      beat: p.beat,
+      ...(p.at === "end" ? {} : { at: p.at }),
+      ...(width === undefined ? {} : { width }),
     });
   }
 
@@ -1026,8 +1128,8 @@ export class Session {
     // can find its session again in its own history.
     const story =
       this.record.title === undefined
-        ? 'story: untitled; name it with "story": {"title", "description"} on a beat\n'
-        : `story: "${this.record.title}"${this.record.description === undefined ? "" : ` · ${this.record.description}`}\n`;
+        ? 'story: untitled; name it with "story": {"title", "description", "poster"} on a beat\n'
+        : `story: "${this.record.title}"${this.record.description === undefined ? "" : ` · ${this.record.description}`}\n${posterLine(this.poster())}`;
     return `session: ${this.record.id}\n${story}${body}`;
   }
 
@@ -1677,4 +1779,33 @@ async function digest(text: string): Promise<string> {
     .slice(0, 16)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+}
+
+/** A story's poster as a beat names it, and as the record keeps it. */
+export interface Poster {
+  /** The beat; a beat that names none means itself. */
+  readonly beat?: string;
+  /** A word of its narration, "start" or "end"; none means its end. */
+  readonly at?: string;
+}
+
+/** The poster a beat's input names, if any. */
+function posterOf(input: unknown): Poster | undefined {
+  const story = (input as { story?: { poster?: Poster } } | null)?.story;
+  return story?.poster;
+}
+
+/** The readout's line for the poster, after the story's name. */
+function posterLine(
+  p:
+    | { readonly beat: string; readonly at: string; readonly chosen: boolean }
+    | undefined,
+): string {
+  if (p === undefined) {
+    return "";
+  }
+  const moment = p.at === "end" ? `${p.beat}'s end` : `${p.beat} at "${p.at}"`;
+  return p.chosen
+    ? `poster: ${moment}\n`
+    : `poster: ${moment}, the latest beat's; choose one with "story": {"poster": {"beat", "at"}} when one moment shows the story best\n`;
 }

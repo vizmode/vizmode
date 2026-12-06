@@ -15,6 +15,8 @@
  *     vizmode remove <b3> [-s session]   take back the latest beat
  *     vizmode frame [-o out.png] [--beat b2] [--step 3 | --at word]
  *                   [--param name=value ...] [-s session]
+ *     vizmode poster [-o poster.png] [-s session]
+ *         the moment that stands for the story, as a gallery would show it
  *     vizmode snapshot [-s session]
  *     vizmode library [name] [-s session]
  *     vizmode reset [-s session]
@@ -190,6 +192,18 @@ switch (command) {
     const out = values.out ?? "frame.png";
     await fs.writeFile(out, still.png);
     console.log(`${out}: ${still.label}`);
+    break;
+  }
+  case "poster": {
+    const session = await open();
+    const still = await orFail(
+      session.posterFrame(
+        values.width === undefined ? undefined : Number(values.width),
+      ),
+    );
+    const out = values.out ?? "poster.png";
+    await fs.writeFile(out, still.png);
+    console.log(`${out}: poster, ${still.label}`);
     break;
   }
   case "snapshot": {

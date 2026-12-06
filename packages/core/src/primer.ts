@@ -27,7 +27,7 @@ BEAT
 {"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion)} or null to remove it},
  "library"?: {"ComponentName": "TypeScript source" | {"edits": [{"old", "new"}]}},   ← edits change a committed component in place (guide: components)
  "scene"?: {"name", "transition"?: "fade"|"slide"|"zoom"|"cut", "carry"?: [ids]},   ← opens a new scene with only the carried nodes
- "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains"},   ← name the story on its first beat; it titles its page
+ "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains", "poster"?: {"beat": "b4", "at": "word"}},   ← name the story on its first beat; it titles its page. The poster is the moment that shows the story best (no "beat": this one; no "at": its end); until one is chosen, it is the latest beat's end
  "script": [steps, in the order they happen],
  "replace"?: "b6"}   ← in place of committed beat b6 rather than after the latest; components it leaves out are kept from b6
 Params last across scenes until removed. To let the user move a param, add a Slider (numbers; needs min and max) or Toggle (true/false) node bound to it: {"use": "Slider", "props": {"param": "lr"}}. It is part of the picture: place it beside what it changes, bring it in with the line that invites the user to try it, and remove it when it no longer matters.

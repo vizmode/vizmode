@@ -519,6 +519,62 @@ export default component({ props: z.object({}), render: () => circle(X0 * scale)
     assert.equal(bad.ok, false);
     assert.match(bad.ok ? "" : bad.errors.join("\n"), /story: \{"title"\?/);
   });
+
+  void test("a story's poster is a moment it names, and falls back when edits take it away", async () => {
+    const { s } = await session();
+    await s.submit({
+      story: { title: "A dot" },
+      script: [{ say: "A dot appears." }, { add: { id: "d", use: "Dot" } }],
+    });
+    // Until a beat chooses one, the poster is the latest beat's end.
+    assert.deepEqual(s.poster(), { beat: "b1", at: "end", chosen: false });
+    assert.match(
+      await s.snapshot(),
+      /\nposter: b1's end, the latest beat's; choose one/,
+    );
+
+    // A poster without a beat is the beat that names it.
+    const named = await s.submit({
+      story: { poster: { at: "glows" } },
+      script: [
+        { say: "Now it glows, and grows." },
+        { set: "d", props: { r: 0.6 }, at: "glows" },
+      ],
+    });
+    assert.equal(named.ok, true, named.ok ? "" : named.errors.join("\n"));
+    assert.deepEqual(s.record.poster, { beat: "b2", at: "glows" });
+    assert.deepEqual(s.poster(), { beat: "b2", at: "glows", chosen: true });
+    assert.match(await s.snapshot(), /\nposter: b2 at "glows"\n/);
+    const still = await s.posterFrame(320);
+    assert.match(still.label, /b2 at "glows"/);
+
+    // A beat or word that isn't there is refused before anything commits.
+    for (const [poster, error] of [
+      [
+        { beat: "b9" },
+        /story\.poster\.beat: there is no beat "b9"; name a committed beat \(b1, b2\)/,
+      ],
+      [
+        { beat: "b1", at: "glows" },
+        /story\.poster\.at: "glows" is not a word of the beat's narration/,
+      ],
+    ] as const) {
+      const r = await s.check({
+        story: { poster },
+        script: [{ say: "More." }],
+      });
+      assert.equal(r.ok, false);
+      assert.match(r.ok ? "" : r.errors.join("\n"), error);
+    }
+    assert.deepEqual(s.record.poster, { beat: "b2", at: "glows" });
+
+    // A replacement that no longer says the word keeps the beat, at its end.
+    await s.submit({ replace: "b2", script: [{ say: "Now it grows." }] });
+    assert.deepEqual(s.poster(), { beat: "b2", at: "end", chosen: true });
+    // A poster whose beat is taken back is the latest beat's end again.
+    await s.remove("b2");
+    assert.deepEqual(s.poster(), { beat: "b1", at: "end", chosen: false });
+  });
 });
 
 /** A dot, then a beat that colors it, then a beat that sets a label beside it. */

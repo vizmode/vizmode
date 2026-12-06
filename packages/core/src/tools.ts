@@ -71,10 +71,15 @@ const BEAT_INPUT = z
       .object({
         title: z.string().optional(),
         description: z.string().optional(),
+        poster: z
+          .object({ beat: z.string().optional(), at: z.string().optional() })
+          .loose()
+          .optional(),
       })
+      .loose()
       .optional()
       .describe(
-        "The story's name and a sentence on what it explains; the name titles its page.",
+        "The story's name, a sentence on what it explains, and its poster: the one moment that shows it best. The name titles its page.",
       ),
     replace: z
       .string()

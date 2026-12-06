@@ -254,3 +254,26 @@ vizmod-test-5's `scene_film` on b4 of the cell session (camera zoomed on a mitoc
 - **The guarantee.** resvg now runs in a child process (`rasterizer-child.ts`). A panic rejects only the pending pictures, with an error that names the panic and says nothing was lost, and the next picture forks a fresh child.
 - **A mistake of mine, caught.** My first version hung the CLI: a parent stays alive through the child, its IPC channel and its stderr pipe, and I had released only the child. Now all three are held only while work is pending.
 - **Tests.** One feeds the panicking SVG (a fixture) and checks for the error and that the next picture renders. Another checks that pictures never write element opacity.
+
+### A story's poster (2026-12-05)
+
+The user asked for a poster frame in a story's metadata, beside its title and description, for a gallery view later.
+
+**The design.**
+- **Shape.** `"story": {"poster": {"beat": "b4", "at": "word"}}`. A poster names a moment the way the rest of VizMode does, a beat and a word of its narration, never seconds. Without "beat", it means the beat being committed. Without "at", the beat's end.
+- **Checked like the rest of the beat.** In `#plan`, before anything commits, so `scene_check` reports a bad poster too. The beat must exist or be this one. The word goes through `findBeatWord`, the same lookup `scene_frame`'s "at" uses, so the error lists the beat's words.
+- **Stored resolved,** as `record.poster = {beat, at?}`. A poster with no beat is stored with the beat it was committed with, because "this beat" means nothing later.
+- **Edits never break it.** `Session.poster()` falls back:
+  - to the latest beat's end, if the poster's beat was taken back;
+  - to the beat's end, if a replacement no longer says the word.
+  
+  Until a beat names one, the poster is the latest beat's end, so a gallery always has a picture.
+- **Shown and drawn.**
+  - The readout gives a `poster:` line under the story, which nudges toward choosing one while it's still the default.
+  - `/api/sessions/<id>` carries the poster.
+  - `Session.posterFrame()` and the CLI's `vizmode poster` draw it.
+- **Not built:** an HTTP route for the poster image. It would need a session opened just to render, which a gallery on the hosted service will do its own way.
+
+Tests:
+- the life cycle: the default, choosing, refusing a missing beat or word, drawing, and both fallbacks;
+- a commit through the real `scene_beat` tool, to confirm the poster survives the tool's schema (as `story` once didn't).

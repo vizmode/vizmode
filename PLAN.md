@@ -196,6 +196,7 @@ The user set these down on 2026-12-05 for the cloud work, not before it. In the 
 
 - **Share.** An explainer has a link that plays it for anyone with the link.
 - **Fork.** Pasting an explainer's id or link into a new session continues from it. A fork copies the record (beats, component library versions, narration assets) into a new session, and the original never changes. The session record is already self-contained, and narration assets are keyed by content, so a fork is a copy plus shared assets.
+- **Each story shows as its poster** in the gallery, with its title and description. The poster is a moment the story names (`"story": {"poster": {"beat", "at"}}`), or its last beat's end until it names one. This is in place already.
 - **Publish to a public gallery,** searchable and filterable by topic. Topics can come from the narration, on-screen text and component names, reviewed by the author on publishing.
 - **Moderation before the gallery.** A moderation agent checks every published explainer for appropriateness before it appears in any public gallery. It reads the narration and on-screen text, and looks at rendered frames (`scene_film` makes a contact sheet of each beat for exactly this). Nothing reaches the gallery without passing.
 

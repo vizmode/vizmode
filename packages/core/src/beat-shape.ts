@@ -231,15 +231,28 @@ export function checkBeatShape(
   }
   if (input.story !== undefined) {
     const s = input.story;
+    const poster = isObject(s) ? s.poster : undefined;
     if (
       !isObject(s) ||
-      Object.keys(s).some((k) => k !== "title" && k !== "description") ||
+      Object.keys(s).some(
+        (k) => k !== "title" && k !== "description" && k !== "poster",
+      ) ||
       (s.title !== undefined &&
         (typeof s.title !== "string" || s.title.trim() === "")) ||
       (s.description !== undefined && typeof s.description !== "string")
     ) {
       errors.push(
-        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains"}`,
+        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}}`,
+      );
+    } else if (
+      poster !== undefined &&
+      (!isObject(poster) ||
+        Object.keys(poster).some((k) => k !== "beat" && k !== "at") ||
+        (poster.beat !== undefined && typeof poster.beat !== "string") ||
+        (poster.at !== undefined && typeof poster.at !== "string"))
+    ) {
+      errors.push(
+        `story.poster: the moment that stands for the story, {"beat"?: "b3", "at"?: "a word of its narration"}; without "beat" it is this beat, without "at" the beat's end`,
       );
     } else if (typeof s.title === "string" && s.title.length > STORY_TITLE) {
       errors.push(

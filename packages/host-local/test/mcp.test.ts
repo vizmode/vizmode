@@ -81,13 +81,21 @@ void suite("vizmode serve over MCP", () => {
         /empty session/,
       );
 
+      // The story's keys pass through the tool's schema to the session.
       const committed = await client.callTool({
         name: "scene_beat",
-        arguments: beat,
+        arguments: {
+          ...beat,
+          story: { title: "A dot", poster: { at: "dot" } },
+        },
       });
       assert.match(
         textOf(committed),
         /^ok: committed b1\. The user is watching it play now/,
+      );
+      assert.match(
+        textOf(await client.callTool({ name: "scene_get", arguments: {} })),
+        /\nstory: "A dot"\nposter: b1 at "dot"\n/,
       );
       assert.match(
         (committed.structuredContent as { viewer: string }).viewer,
