@@ -14,6 +14,8 @@ import type {
   Control,
   DragHandle,
   NodeInfo,
+  OrbitHandle,
+  ParamHandle,
   PlayFrame,
   Vec,
   View,
@@ -77,6 +79,7 @@ export class SceneControls {
   readonly #svg: SVGSVGElement;
   readonly #actions: ControlActions;
   readonly #live = new Map<string, Live>();
+  readonly #orbits = new Map<string, Orbit>();
 
   constructor(host: HTMLElement, svg: SVGSVGElement, actions: ControlActions) {
     this.#host = host;
@@ -124,6 +127,35 @@ export class SceneControls {
       if (!seen.has(id) && !live.dragging) {
         live.el.remove();
         this.#live.delete(id);
+      }
+    }
+    const orbiting = new Set<string>();
+    for (const [id, info] of frame.nodes) {
+      if (info.orbit === undefined || !visible.has(id)) {
+        continue;
+      }
+      orbiting.add(id);
+      let o = this.#orbits.get(id);
+      if (o === undefined) {
+        o = new Orbit(this.#actions);
+        // Beneath every other control: a slider inside the drawing still slides.
+        this.#host.prepend(o.el);
+        this.#orbits.set(id, o);
+      }
+      o.handle = info.orbit;
+      const m = screenMatrix(frame.view, width, info.fixed);
+      const b = info.box;
+      const corners = [apply(m, b.x0, b.y0), apply(m, b.x1, b.y1)];
+      const style = o.el.style;
+      style.left = `${svg.left - host.left + Math.min(corners[0]![0], corners[1]![0])}px`;
+      style.top = `${svg.top - host.top + Math.min(corners[0]![1], corners[1]![1])}px`;
+      style.width = `${Math.abs(corners[1]![0] - corners[0]![0])}px`;
+      style.height = `${Math.abs(corners[1]![1] - corners[0]![1])}px`;
+    }
+    for (const [id, o] of this.#orbits) {
+      if (!orbiting.has(id) && !o.active) {
+        o.el.remove();
+        this.#orbits.delete(id);
       }
     }
   }
@@ -368,4 +400,176 @@ function nearestOnPath(
 function snap(v: number, min: number, max: number, step: number): number {
   const stepped = min + Math.round((v - min) / step) * step;
   return Number(Math.min(max, Math.max(min, stepped)).toPrecision(12));
+}
+
+/** Degrees of turn per pixel dragged. */
+const TURN = 0.35;
+
+/**
+ * A node the user turns by dragging across it: one pointer turns yaw and
+ * pitch, two pinch the zoom, as does the wheel. Keys: arrows turn, + and
+ * - zoom. Values stay within the params' declared ranges; pitch, when its
+ * range is not declared, stops short of turning over.
+ */
+class Orbit {
+  readonly el: HTMLDivElement;
+  handle: OrbitHandle | null = null;
+  readonly #actions: ControlActions;
+  readonly #pointers = new Map<number, Vec>();
+  /** Values while the gesture runs, ahead of the frames that show them. */
+  #now: { yaw: number; pitch: number; zoom: number } | null = null;
+  #spread = 0;
+
+  constructor(actions: ControlActions) {
+    this.#actions = actions;
+    const el = document.createElement("div");
+    el.className = "scene-control orbit";
+    el.tabIndex = 0;
+    el.setAttribute("role", "group");
+    el.setAttribute(
+      "aria-label",
+      "3D view: drag to turn, pinch or scroll to zoom",
+    );
+    this.el = el;
+    el.addEventListener("click", (e) => e.stopPropagation());
+    el.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      el.focus();
+      el.setPointerCapture(e.pointerId);
+      this.#pointers.set(e.pointerId, [e.clientX, e.clientY]);
+      this.#begin();
+      this.#spread = this.#distance();
+    });
+    el.addEventListener("pointermove", (e) => {
+      const last = this.#pointers.get(e.pointerId);
+      if (last === undefined || this.#now === null) {
+        return;
+      }
+      const next: Vec = [e.clientX, e.clientY];
+      this.#pointers.set(e.pointerId, next);
+      if (this.#pointers.size === 1) {
+        this.#turn((next[0] - last[0]) * TURN, (next[1] - last[1]) * TURN);
+      } else {
+        const spread = this.#distance();
+        if (this.#spread > 0 && spread > 0) {
+          this.#zoom(spread / this.#spread);
+        }
+        this.#spread = spread;
+      }
+    });
+    const end = (e: PointerEvent) => {
+      this.#pointers.delete(e.pointerId);
+      this.#spread = this.#distance();
+      if (this.#pointers.size === 0) {
+        this.#commit();
+      }
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener(
+      "wheel",
+      (e) => {
+        if (this.handle?.zoom === undefined) {
+          return;
+        }
+        e.preventDefault();
+        this.#begin();
+        this.#zoom(Math.exp(-e.deltaY * 0.0015));
+        this.#commit();
+      },
+      { passive: false },
+    );
+    el.addEventListener("keydown", (e) => {
+      const turn: Record<string, Vec> = {
+        ArrowLeft: [-5, 0],
+        ArrowRight: [5, 0],
+        ArrowUp: [0, -5],
+        ArrowDown: [0, 5],
+      };
+      const t = turn[e.key];
+      if (t === undefined && e.key !== "+" && e.key !== "=" && e.key !== "-") {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      this.#begin();
+      if (t !== undefined) {
+        this.#turn(t[0], t[1]);
+      } else {
+        this.#zoom(e.key === "-" ? 1 / 1.1 : 1.1);
+      }
+      this.#commit();
+    });
+  }
+
+  get active(): boolean {
+    return this.#pointers.size > 0;
+  }
+
+  #begin(): void {
+    const h = this.handle;
+    if (h !== null && this.#now === null) {
+      this.#now = {
+        yaw: h.yaw.value,
+        pitch: h.pitch?.value ?? 0,
+        zoom: h.zoom?.value ?? 1,
+      };
+    }
+  }
+
+  #turn(dyaw: number, dpitch: number): void {
+    const h = this.handle;
+    const now = this.#now;
+    if (h === null || now === null) {
+      return;
+    }
+    now.yaw = within(h.yaw, now.yaw + dyaw, -Infinity, Infinity);
+    this.#actions.set(h.yaw.param, round(now.yaw));
+    if (h.pitch !== undefined) {
+      now.pitch = within(h.pitch, now.pitch + dpitch, -89, 89);
+      this.#actions.set(h.pitch.param, round(now.pitch));
+    }
+  }
+
+  #zoom(factor: number): void {
+    const h = this.handle;
+    const now = this.#now;
+    if (h?.zoom === undefined || now === null) {
+      return;
+    }
+    now.zoom = within(h.zoom, now.zoom * factor, 0.1, 10);
+    this.#actions.set(h.zoom.param, round(now.zoom));
+  }
+
+  #commit(): void {
+    const h = this.handle;
+    const now = this.#now;
+    this.#now = null;
+    if (h === null || now === null) {
+      return;
+    }
+    this.#actions.commit(h.yaw.param, round(now.yaw));
+    if (h.pitch !== undefined) {
+      this.#actions.commit(h.pitch.param, round(now.pitch));
+    }
+    if (h.zoom !== undefined) {
+      this.#actions.commit(h.zoom.param, round(now.zoom));
+    }
+  }
+
+  #distance(): number {
+    const [a, b] = [...this.#pointers.values()];
+    return a === undefined || b === undefined
+      ? 0
+      : Math.hypot(a[0] - b[0], a[1] - b[1]);
+  }
+}
+
+function within(h: ParamHandle, v: number, lo: number, hi: number): number {
+  return Math.min(h.max ?? hi, Math.max(h.min ?? lo, v));
+}
+
+function round(v: number): number {
+  return Math.round(v * 1000) / 1000;
 }

@@ -14,6 +14,7 @@ export const TOPICS = [
   "code",
   "math",
   "interaction",
+  "3d",
   "motion",
   "components",
 ] as const;
@@ -94,7 +95,10 @@ Animate a param the plot reads, and everything drawn from it moves with it.`,
   interaction: {
     when: "letting the user change things: sliders, switches, dragging a point along a curve, reacting to what they did",
     components: ["Slider", "Toggle"],
-    body: String.raw`PARAMS
+    body: String.raw`WHEN
+Make something interactive only where moving it teaches: the user tries a learning rate and sees it diverge. Most of a scene should just play. And prefer the thing itself to a widget beside it: drag the point on the curve, orbit the 3D drawing; a Slider is for a quantity with nothing on screen to grab.
+
+PARAMS
 Declare params in the beat with a range: {"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "label": "learning rate"}}}. Anything may read them through {"$": "…"}.
 
 CONTROLS ARE NODES
@@ -107,6 +111,27 @@ Prefer this to a Slider when the thing to move is on screen. "drag" on a node le
 
 WHAT THE USER DID
 scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1"). Answer it: explain what they found.`,
+  },
+  "3d": {
+    when: "anything three-dimensional: surfaces, solids, fields, orbits; projecting it, ordering what is in front, letting the user turn it",
+    components: [],
+    body: String.raw`DRAWING IN 3D
+Write a component (guide: components) that projects its 3D points with camera3d, from "vizmode":
+  const cam = camera3d({ yaw: p.yaw, pitch: p.pitch, dist: 20, scale: 1 });   // degrees; x right, y away, z up
+  const [x, y, depth] = cam.project([wx, wy, wz]);   // cam.point(p) gives just [x, y]
+Give each element its depth (the average of its points' depths): siblings with depth draw farthest first, so near faces cover far ones.
+  polyline(points2d, { key: "face3", depth, fill: "#123", color: "teal" })
+Take yaw and pitch (and any zoom) as props, so params can drive them.
+
+TURNING IT
+Let the user orbit the drawing itself, rather than adding sliders for the camera: params for the angles, props that read them, and "orbit" on the node.
+  {"params": {"yaw": {"value": 30}, "pitch": {"value": 25, "min": 0, "max": 85}}}
+  {"add": {"id": "sheet", "use": "Spacetime", "props": {"yaw": {"$": "yaw"}, "pitch": {"$": "pitch"}}, "orbit": {"yaw": "yaw", "pitch": "pitch"}}}
+Dragging across it turns yaw and pitch; "zoom": "<param>" adds the wheel and a pinch. Animate the same params to move the camera in the narration.
+
+PITFALLS
+- bounds() is fixed, but a turned drawing is not: check the frame at the angles you animate to, and keep it clear of the captions.
+- Several components needing the same projection: each calls camera3d; there is no need to copy a projector.`,
   },
   motion: {
     when: "animation and pacing: animating params, entrances and exits, the camera, opening a new scene and carrying nodes into it",
@@ -152,6 +177,7 @@ Helpers:
   axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, style)}
   fn("formula in x", ctx.params) returns (x) => number
   vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
+  camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element (guide: 3d)
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode"). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
 Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector cover most of what sessions have built by hand.`,
   },

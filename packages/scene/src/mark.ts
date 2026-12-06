@@ -50,6 +50,22 @@ export interface NodeInfo {
   readonly control?: Control;
   /** Present when the user can drag the node itself to set a param. */
   readonly drag?: DragHandle;
+  /** Present when the user can orbit the node's 3D drawing. */
+  readonly orbit?: OrbitHandle;
+}
+
+/** A param an orbit turns: its value now, and its range if declared. */
+export interface ParamHandle {
+  readonly param: string;
+  readonly value: number;
+  readonly min?: number;
+  readonly max?: number;
+}
+
+export interface OrbitHandle {
+  readonly yaw: ParamHandle;
+  readonly pitch?: ParamHandle;
+  readonly zoom?: ParamHandle;
 }
 
 /** A draggable node's param, resolved: its value now, range and step. */

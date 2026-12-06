@@ -112,6 +112,11 @@ function describeNode(node: SceneNode, frame: Frame): string {
     parts.push(`· ${places.join(", ")}`);
   }
   const flags: string[] = [];
+  if (node.orbit !== undefined) {
+    flags.push(
+      `orbit ${[node.orbit.yaw, node.orbit.pitch, node.orbit.zoom].filter((x) => x !== undefined).join("/")}`,
+    );
+  }
   if (node.drag !== undefined) {
     flags.push(
       `drag ${node.drag.param}${node.drag.anchor === undefined ? "" : ` by ${node.drag.anchor}`}`,

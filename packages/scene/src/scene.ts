@@ -72,6 +72,19 @@ export interface SceneNode {
   readonly opacity?: number;
   /** Lets the user drag the node itself to set a param. */
   readonly drag?: DragDef;
+  /** Lets the user turn a 3D drawing by dragging across it. */
+  readonly orbit?: OrbitDef;
+}
+
+/**
+ * A node the user can orbit: dragging across it turns the yaw param
+ * (degrees, left and right) and the pitch param (up and down); the wheel
+ * or a pinch scales the zoom param. The node's props read them.
+ */
+export interface OrbitDef {
+  readonly yaw: string;
+  readonly pitch?: string;
+  readonly zoom?: string;
 }
 
 /**

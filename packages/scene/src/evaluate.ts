@@ -42,7 +42,14 @@ import { refillLoopBudget } from "./guard.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
 import type { Placed, Transform } from "./layout.ts";
 import { solveLayout } from "./layout.ts";
-import type { Frame, Issue, Mark, NodeInfo, View } from "./mark.ts";
+import type {
+  Frame,
+  Issue,
+  Mark,
+  NodeInfo,
+  ParamHandle,
+  View,
+} from "./mark.ts";
 import { pathBounds } from "./path.ts";
 import type { CameraDef, ParamDef, Place, Scene, SceneNode } from "./scene.ts";
 import { placeTargets, placesOf } from "./scene.ts";
@@ -542,9 +549,9 @@ export function evaluateScene(
         continue;
       }
       const node = byId.get(id)!;
-      const info = withDrag(
+      const info = withOrbit(
         node,
-        place(node, d, t),
+        withDrag(node, place(node, d, t), scene.params, tracked, issues),
         scene.params,
         tracked,
         issues,
@@ -906,6 +913,58 @@ function place(
     scale: t.s,
     fixed: node.fixed === true,
     ...(d.control === undefined ? {} : { control: d.control }),
+  };
+}
+
+/** Resolves a node's orbit against its params. */
+function withOrbit(
+  node: SceneNode,
+  info: NodeInfo,
+  defs: Readonly<Record<string, ParamDef>>,
+  params: Readonly<Record<string, Value>>,
+  issues: Issue[],
+): NodeInfo {
+  const orbit = node.orbit;
+  if (orbit === undefined) {
+    return info;
+  }
+  const handle = (
+    role: string,
+    name: string | undefined,
+  ): ParamHandle | undefined | null => {
+    if (name === undefined) {
+      return undefined;
+    }
+    const def = defs[name];
+    if (def === undefined || typeof def.value !== "number") {
+      issues.push({
+        severity: "error",
+        node: node.id,
+        message: `orbit: ${role} "${name}" must be a number param declared in the beat's "params"`,
+      });
+      return null;
+    }
+    const value = params[name];
+    return {
+      param: name,
+      value: typeof value === "number" ? value : def.value,
+      ...(def.min === undefined ? {} : { min: def.min }),
+      ...(def.max === undefined ? {} : { max: def.max }),
+    };
+  };
+  const yaw = handle("yaw", orbit.yaw);
+  const pitch = handle("pitch", orbit.pitch);
+  const zoom = handle("zoom", orbit.zoom);
+  if (yaw == null || pitch === null || zoom === null) {
+    return info;
+  }
+  return {
+    ...info,
+    orbit: {
+      yaw,
+      ...(pitch === undefined ? {} : { pitch }),
+      ...(zoom === undefined ? {} : { zoom }),
+    },
   };
 }
 

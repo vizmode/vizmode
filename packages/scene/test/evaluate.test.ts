@@ -8,7 +8,7 @@ import { formatIssue } from "../src/mark.ts";
 import type { Frame } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
-import { STANDARD_COMPONENTS, circle } from "../src/std.ts";
+import { STANDARD_COMPONENTS, camera3d, circle } from "../src/std.ts";
 import { apply, boxHeight, transformBox } from "../src/geometry.ts";
 
 const shaper = await testShaper();
@@ -910,6 +910,54 @@ void suite("evaluateScene", () => {
     assert.match(
       f.issues.map(formatIssue).join("\n"),
       /node "t": text is 0\.15 units tall on screen/,
+    );
+  });
+
+  void test("elements with depth draw farthest first, keeping their keys", () => {
+    const lib = new Map(STANDARD_COMPONENTS);
+    lib.set(
+      "Stack",
+      component({
+        props: z.object({}),
+        render: () => [
+          circle(0.5, { key: "near", depth: 1, fill: "red" }),
+          circle(0.5, { key: "far", depth: 5, fill: "blue" }),
+          circle(0.5, { key: "flat", fill: "green" }),
+        ],
+      }),
+    );
+    const f = run(scene([{ id: "s", use: "Stack" }]), lib);
+    assert.deepEqual(
+      f.marks.map((m) => m.key),
+      ["s/far", "s/near", "s/flat"],
+    );
+  });
+
+  void test("camera3d projects with perspective: nearer is larger, and turns with yaw", () => {
+    const cam = camera3d({ yaw: 0, pitch: 0, dist: 10 });
+    const close = cam.project([1, -2, 0]);
+    const away = cam.project([1, 2, 0]);
+    assert.ok(close[2] < away[2], "depth grows away from the viewer");
+    assert.ok(Math.abs(close[0]) > Math.abs(away[0]), "nearer is drawn larger");
+    const turned = camera3d({ yaw: 90, pitch: 0, dist: 10 }).point([1, 0, 0]);
+    near(turned[0], 0, 1e-9);
+  });
+
+  void test("an orbit names number params, and reports their values", () => {
+    const f = run(
+      scene([{ id: "d", use: "Dot", orbit: { yaw: "yaw", pitch: "pitch" } }], {
+        params: { yaw: { value: 30, min: -90, max: 90 }, pitch: { value: 20 } },
+      }),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(f.nodes.get("d")!.orbit, {
+      yaw: { param: "yaw", value: 30, min: -90, max: 90 },
+      pitch: { param: "pitch", value: 20 },
+    });
+    const bad = run(scene([{ id: "d", use: "Dot", orbit: { yaw: "nope" } }]));
+    assert.match(
+      errors(bad).join("\n"),
+      /orbit: yaw "nope" must be a number param/,
     );
   });
 });

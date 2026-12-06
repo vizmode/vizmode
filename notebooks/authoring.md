@@ -145,3 +145,23 @@ The user plans to have many sessions explain subjects of every kind and report w
 - **Logging.** Guide fetches go to the server log, so test rounds can see whether a session read the guide it needed.
 - **Now:** all tools about 4,200 tokens; guides 230 to 1,000 tokens each.
 - **Enforced by a test:** every standard component is either in the core or in a guide.
+
+## 3D and orbiting (2026-12-05)
+
+vizmode-test-3 built a gravitational-wave explainer (session `20261205-173052-8049`) entirely from hand-rolled 3D components. It wrote the same yaw/pitch projector twice, since a component can import only "vizmode", painter-sorted by hand, and turned the camera with a slider. The user asked for orbiting a 3D scene with the mouse or touch. The user also said to prefer direct interactivity to separate widgets, and not to make things interactive by default.
+- **`camera3d({yaw, pitch, dist, scale})`** in the component API projects to screen x, y and a depth.
+- **Element `depth`.** Siblings with one draw farthest first. Keys still come from the returned order, so morphs keep matching.
+- **`orbit` on any node** names a yaw param, optionally a pitch and a zoom: `{"yaw": "yaw", "pitch": "pitch", "zoom"?: "zoom"}`. In the viewer, the node's box takes one-pointer drags (turn), two-pointer pinches and the wheel (zoom), and the arrow and +/− keys. Values stay within declared ranges, and an undeclared pitch is held within ±89°. The orbit area sits beneath other controls, so a slider or drag handle inside the drawing still works. Playback continues.
+- **Opt in, node by node.** Nothing is interactive unless the beat says so. The interaction guide now opens with when to make something interactive, and prefers the thing itself to a widget.
+- **A "3d" guide** gives the recipe: project with camera3d, give depths, take yaw and pitch as props, orbit instead of camera sliders.
+- **Tested.** A browser test orbits a session-written cube by dragging and reads the yaw change in the event log.
+- **Still open from its report:**
+  - a Surface or mesh component, with colormaps;
+  - a clock param that keeps time running after a turn ends;
+  - the lint measuring drawn geometry across animations, not declared bounds;
+  - `at` with an offset;
+  - a Plot that reveals up to a param;
+  - frames at a word and a film contact sheet through MCP;
+  - a point-cloud primitive;
+  - an axis triad;
+  - shared modules between session components.

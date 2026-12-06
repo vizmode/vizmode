@@ -113,6 +113,7 @@ export function flatten(
   ): void => {
     const seen = new Set<string>();
     const kinds = new Map<string, number>();
+    const keyed: { el: Element; key: string; i: number }[] = [];
     for (const el of elements) {
       if (
         typeof el !== "object" ||
@@ -131,6 +132,17 @@ export function flatten(
         throw new RenderError(`two sibling elements share the key "${key}"`);
       }
       seen.add(key);
+      keyed.push({ el, key, i: keyed.length });
+    }
+    // Keys come from the order returned; depth changes only the drawing
+    // order: farthest first, ties and undepthed elements as returned.
+    if (keyed.some((k) => typeof k.el.depth === "number")) {
+      keyed.sort(
+        (a, b) =>
+          (b.el.depth ?? -Infinity) - (a.el.depth ?? -Infinity) || a.i - b.i,
+      );
+    }
+    for (const { el, key } of keyed) {
       walk(el, `${prefix}/${key}`, m, style, depth);
     }
   };

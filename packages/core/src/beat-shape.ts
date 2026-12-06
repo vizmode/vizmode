@@ -34,6 +34,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "opacity",
     "fixed",
     "drag",
+    "orbit",
     ...TIMING_KEYS,
   ],
   remove: ["remove", ...TIMING_KEYS],
@@ -53,7 +54,23 @@ const NODE_KEYS = [
   "z",
   "opacity",
   "drag",
+  "orbit",
 ];
+
+/** An orbit's shape: {"yaw": param, "pitch"?: param, "zoom"?: param}. */
+function orbitShape(orbit: unknown, at: string, errors: string[]): void {
+  if (
+    !isObject(orbit) ||
+    typeof orbit.yaw !== "string" ||
+    (orbit.pitch !== undefined && typeof orbit.pitch !== "string") ||
+    (orbit.zoom !== undefined && typeof orbit.zoom !== "string") ||
+    Object.keys(orbit).some((k) => !["yaw", "pitch", "zoom"].includes(k))
+  ) {
+    errors.push(
+      `${at}.orbit: {"yaw": "<param>", "pitch"?: "<param>", "zoom"?: "<param>"}, each a number param in degrees (zoom a factor)`,
+    );
+  }
+}
 
 /** A drag's shape: {"param": "a", "anchor"?: "center"}; null on set removes it. */
 function dragShape(drag: unknown, at: string, errors: string[]): void {
@@ -248,6 +265,9 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         if (node.drag !== undefined) {
           dragShape(node.drag, at, errors);
         }
+        if (node.orbit !== undefined) {
+          orbitShape(node.orbit, at, errors);
+        }
       });
       break;
     }
@@ -260,6 +280,9 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       }
       if (step.drag !== undefined && step.drag !== null) {
         dragShape(step.drag, where, errors);
+      }
+      if (step.orbit !== undefined && step.orbit !== null) {
+        orbitShape(step.orbit, where, errors);
       }
       break;
     case "remove":

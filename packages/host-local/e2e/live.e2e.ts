@@ -385,6 +385,67 @@ void suite("live loop", () => {
       const after = (await handle.boundingBox())!;
       assert.ok(after.y < before.y - 40, "the point rode up the parabola");
       await page.screenshot({ path: path.join(shots, "follow-drag.png") });
+
+      // Orbiting a 3D drawing: dragging across it turns its yaw and pitch.
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          params: {
+            yaw: { value: 30, min: -180, max: 180 },
+            pitch: { value: 25 },
+          },
+          library: {
+            Cube: `import { component, z, polyline, camera3d } from "vizmode";
+export default component({
+  props: z.object({ yaw: z.number(), pitch: z.number() }),
+  render(p) {
+    const cam = camera3d({ yaw: p.yaw, pitch: p.pitch, scale: 1.6 });
+    const c = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+    const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[0,3,7,4]];
+    return faces.map((f, i) => {
+      const pts = f.map((k) => cam.project(c[k]));
+      const depth = pts.reduce((t, q) => t + q[2], 0) / 4;
+      return polyline(pts.map((q) => [q[0], q[1]]), { key: "f" + i, depth, color: "teal", fill: "#123", width: 0.04 });
+    });
+  },
+});`,
+          },
+          scene: { name: "cube", transition: "cut" },
+          script: [
+            {
+              add: {
+                id: "cube",
+                use: "Cube",
+                props: { yaw: { $: "yaw" }, pitch: { $: "pitch" } },
+                place: { center: [0, 0.8] },
+                orbit: { yaw: "yaw", pitch: "pitch" },
+              },
+            },
+            { say: "Turn the cube to see it from any side." },
+          ],
+        },
+      });
+      const orbit = await page.waitForSelector(".scene-control.orbit", {
+        timeout: 30_000,
+      });
+      const ob = (await orbit.boundingBox())!;
+      await page.mouse.move(ob.x + ob.width / 2, ob.y + ob.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(
+        ob.x + ob.width / 2 + 120,
+        ob.y + ob.height / 2 + 40,
+        { steps: 6 },
+      );
+      await page.mouse.up();
+      const turned = (await events()).filter((e) => e.kind === "param");
+      const yaw = turned
+        .filter((e) => (e as { param?: string }).param === "yaw")
+        .at(-1) as { value?: number } | undefined;
+      assert.ok(
+        yaw !== undefined && (yaw.value ?? 0) > 60,
+        `yaw turned: ${JSON.stringify(yaw)}`,
+      );
+      await page.screenshot({ path: path.join(shots, "follow-orbit.png") });
     } finally {
       await browser.close();
       await client.close();

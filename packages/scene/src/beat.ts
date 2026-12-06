@@ -10,6 +10,7 @@
  */
 
 import type {
+  OrbitDef,
   DragDef,
   CameraDef,
   ParamDef,
@@ -72,6 +73,8 @@ export interface SetStep extends Timing {
   readonly opacity?: number;
   /** Makes the node draggable, or with null, no longer. */
   readonly drag?: DragDef | null;
+  /** Makes the node orbitable, or with null, no longer. */
+  readonly orbit?: OrbitDef | null;
   readonly fixed?: boolean;
 }
 
@@ -561,6 +564,12 @@ function setNode(n: SceneNode, step: SetStep): SceneNode {
   }
   if (step.fixed !== undefined) {
     out = { ...out, fixed: step.fixed };
+  }
+  if (step.orbit === null) {
+    const { orbit: _, ...rest } = out;
+    out = rest;
+  } else if (step.orbit !== undefined) {
+    out = { ...out, orbit: step.orbit };
   }
   if (step.drag === null) {
     const { drag: _, ...rest } = out;

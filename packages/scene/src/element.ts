@@ -39,6 +39,11 @@ export interface Placement {
   /** Degrees, counter-clockwise. */
   readonly rotate?: number;
   readonly scale?: number | Vec;
+  /**
+   * Distance from the viewer, for 3D drawings: siblings that have one
+   * are drawn farthest first, so nearer things cover farther ones.
+   */
+  readonly depth?: number;
 }
 
 export type HAlign = "left" | "center" | "right";
