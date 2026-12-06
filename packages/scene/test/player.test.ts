@@ -730,3 +730,75 @@ void suite("clocks", () => {
     );
   });
 });
+
+void suite("params that relax", () => {
+  const relax = { to: 0, rate: 0.2 };
+  const tank = {
+    add: { id: "tank", use: "Dot", props: { at: { $: "[a, 0]" } } },
+  } as const;
+  const close = (a: number, b: number) =>
+    assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+
+  void test("drains from its value at its rate, and stops at its resting value", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        params: { a: { value: 1, min: 0, max: 1, relax } },
+        script: [{ say: "Admiration leaks away, steadily." }, tank],
+      },
+    });
+    close(p.levels(0, 0).a!, 1);
+    close(p.levels(0, 2).a!, 0.6);
+    // A frame draws it where it has drained to.
+    const settled = p.schedule(0).changes[0]!.end;
+    close(
+      center(mark(p.frame(0, settled + 1, "alone"), "tank/dot"))[0],
+      0.8 - 0.2 * settled,
+    );
+    // Drained dry, it rests at 0.
+    close(p.levels(0, 30).a!, 0);
+    // A still draws it as it stands then, with the clocks.
+    close(p.timed(0, 3).a!, 0.4);
+    // The user's value holds over it, as over any scripted value.
+    close(center(mark(p.frame(0, 3, "alone", { a: 0.9 }), "tank/dot"))[0], 0.9);
+  });
+
+  void test("carries on across chapters, is lifted by an animate, and restarts when declared again", () => {
+    const p = new Player(shaper);
+    const chapter = (id: string, beat: Beat) =>
+      p.push({ id, library: STANDARD_COMPONENTS, beat });
+    chapter("b1", {
+      params: { a: { value: 1, min: 0, max: 2, relax } },
+      script: [{ say: "It leaks." }, tank],
+    });
+    chapter("b2", {
+      script: [
+        { say: "Then a compliment tops it up, all at once." },
+        { animate: "a", to: 1.5, at: "compliment", over: "once" },
+      ],
+    });
+    chapter("b3", {
+      params: { a: { value: 2, min: 0, max: 2, relax } },
+      script: [{ say: "Declared again, it starts over." }],
+    });
+    const d0 = p.schedule(0).duration;
+    // b2 takes it up where b1 left it, a held end included.
+    close(p.levels(1, 0).a!, Math.max(0, 1 - 0.2 * d0));
+    close(
+      p.levels(1, 0, new Map([[0, 1]])).a!,
+      Math.max(0, 1 - 0.2 * (d0 + 1)),
+    );
+    // The animate lifts it from where it has drained to, and it drains
+    // again from where the animate leaves it.
+    const lift = p.schedule(1).changes[0]!;
+    const before = p.levels(1, lift.start).a!;
+    const mid = p.levels(1, (lift.start + lift.end) / 2).a!;
+    assert.ok(mid > before && mid < 1.5, `${before} < ${mid} < 1.5`);
+    close(p.levels(1, lift.end).a!, 1.5);
+    close(p.levels(1, lift.end + 1).a!, 1.3);
+    // A new declaration starts it from its new value.
+    close(p.levels(2, 0).a!, 2);
+  });
+});

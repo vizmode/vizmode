@@ -327,7 +327,14 @@ void suite("MCP App", () => {
         },
         script: [
           { say: "A loss curve, and the steps of descent." },
-          { add: { id: "steps", use: "Steps", props: { lr: { $: "lr" } } } },
+          {
+            add: {
+              id: "steps",
+              use: "Steps",
+              props: { lr: { $: "lr" } },
+              click: { param: "lr", set: 0.6 },
+            },
+          },
           {
             add: {
               id: "lrSlider",
@@ -410,6 +417,27 @@ void suite("MCP App", () => {
         { timeout: 5000 },
       );
       await page.screenshot({ path: app.shot("app-slider.png") });
+
+      // Clicking the steps themselves sets the rate, in the sandboxed
+      // view as in the window, and reaches the model's context.
+      await view.click('.scene-control.press[aria-label^="steps"]');
+      await page.waitForFunction(
+        () =>
+          JSON.stringify(
+            (window as unknown as { contexts: unknown[] }).contexts,
+          ).includes("clicked steps (on b1)"),
+        null,
+        { timeout: 5000 },
+      );
+      // The press is heard before the next frame draws its value.
+      await view.waitForFunction(
+        () =>
+          document
+            .querySelector('.scene-control[role="slider"]')
+            ?.getAttribute("aria-valuenow") === "0.6",
+        null,
+        { timeout: 5000 },
+      );
 
       // Claude replaces the turn in the same reply: the reply's view,
       // which has no socket, finds the edit and shows the new version.

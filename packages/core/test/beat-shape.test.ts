@@ -82,6 +82,56 @@ void suite("beat shape", () => {
     );
   });
 
+  void test("a param relaxes toward a value at a rate, as a number param", () => {
+    const relax = { to: 0, rate: 0.2 };
+    assert.deepEqual(errors({ a: { value: 1, min: 0, max: 1, relax } }), []);
+    const usage =
+      'params.a.relax: {"to": <the value it drains toward>, "rate": <units a second, above 0>}, such as {"to": 0, "rate": 0.2}';
+    for (const bad of [{ to: 0 }, { to: 0, rate: 0 }, { to: "0", rate: 1 }]) {
+      assert.deepEqual(errors({ a: { value: 1, relax: bad } }), [usage]);
+    }
+    assert.deepEqual(errors({ a: { value: true, relax } }), [
+      'params.a: only a number param relaxes; "a" is true/false',
+    ]);
+    assert.deepEqual(errors({ a: { value: 1, clock: true, relax } }), [
+      "params.a: a clock counts time by itself, so it cannot relax as well; give the drain a param of its own",
+    ]);
+    assert.deepEqual(errors({ a: { value: 1, min: 0.5, max: 1, relax } }), [
+      "params.a.relax.to: 0 is outside its range, 0.5 to 1",
+    ]);
+  });
+
+  void test("click says what a click does: add, set or toggle, or the param alone", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(
+      check([
+        { add: { id: "p", use: "Dot", click: { param: "a", add: 0.3 } } },
+        { set: "p", click: { param: "on", toggle: true, label: "lamp" } },
+        { set: "p", click: { param: "swing" } },
+        { set: "p", click: null },
+      ]),
+      [],
+    );
+    const errs = check([
+      { add: { id: "p", use: "Dot", click: { param: "a", add: "lots" } } },
+      { set: "p", click: { param: "a", add: 1, set: 2 } },
+      { set: "p", click: "a" },
+    ]);
+    assert.equal(errs.length, 3);
+    assert.match(
+      errs[0]!,
+      /^script\[0\]\.add\.click: \{"param": "<param>", "add": <amount>\}/,
+    );
+    assert.equal(
+      errs[1],
+      'script[1].click: one of "add" and "set", as a click does one thing',
+    );
+    assert.match(errs[2]!, /^script\[2\]\.click: /);
+  });
+
   void test("within names a node: a string on add, a string or null on set", () => {
     const check = (script: unknown[]): string[] => {
       const result = checkBeatShape({ script });

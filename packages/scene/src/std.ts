@@ -4,11 +4,12 @@
  */
 
 import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
-import type { Component, RenderContext } from "./component.ts";
+import type { Component, RenderContext, SliderStop } from "./component.ts";
 import { suggest } from "./evaluate.ts";
 import { RenderError } from "./flatten.ts";
 import type { ValueParam } from "./scene.ts";
 import {
+  buttonRefusal,
   clockRefusal,
   derivedRefusal,
   isClock,
@@ -1579,15 +1580,47 @@ const SLIDER_TRACK = 0.06;
 const SLIDER_THUMB = 0.13;
 const CONTROL_TEXT = 0.26;
 
+/** The size of a Slider stop's label, and how far below the track it hangs. */
+const STOP_TEXT = 0.22;
+const STOP_DROP = SLIDER_THUMB + 0.08;
+
+const sliderStop = z.union([
+  z.number(),
+  z.object({ value: z.number(), label: z.string().optional() }),
+]);
+
+/** A Slider's stops, each as a value and maybe a label, checked against its range. */
+function sliderStops(
+  stops: readonly z.infer<typeof sliderStop>[] | undefined,
+  def: ValueParam,
+  name: string,
+): SliderStop[] {
+  const out = (stops ?? []).map((s): SliderStop =>
+    typeof s === "number" || s.label === undefined
+      ? { value: typeof s === "number" ? s : s.value }
+      : { value: s.value, label: s.label },
+  );
+  for (const s of out) {
+    if (s.value < def.min! || s.value > def.max!) {
+      throw new RenderError(
+        `stop ${s.value} is outside "${name}"'s range, ${def.min} to ${def.max}`,
+        "stops",
+      );
+    }
+  }
+  return out;
+}
+
 const Slider = component({
   describe:
-    'A slider the user drags to set a number param, drawn and placed like any node; it appears and leaves with the script, and its thumb moves when the param animates. The range, step and label come from the param\'s declaration ("min", "max" required). Anchors: start and end of the track, and thumb.',
+    'A slider the user drags to set a number param, drawn and placed like any node; it appears and leaves with the script, and its thumb moves when the param animates. The range, step and label come from the param\'s declaration ("min", "max" required). "stops" marks values on the track as ticks, named ones labeled beneath it, and the thumb snaps to a stop dragged near it: [{"value": 0.3, "label": "square base"}, 0.5]. Anchors: start and end of the track, and thumb.',
   props: z.object({
     param: z.string(),
     /** Overrides the param's own label. */
     label: z.string().optional(),
     width: z.number().positive().default(3),
     color: colorSchema.default("blue"),
+    stops: z.array(sliderStop).optional(),
   }),
   render: (p, ctx) => {
     const { def, value } = controlParam(ctx, p.param, "slider");
@@ -1598,6 +1631,14 @@ const Slider = component({
     const t = Math.min(1, Math.max(0, (v - min) / (max - min)));
     const x = t * p.width;
     const above = SLIDER_THUMB + 0.1;
+    const stops = stopMarks(
+      sliderStops(p.stops, def, p.param),
+      v,
+      step,
+      (s) => ((s - min) / (max - min)) * p.width,
+      p.width,
+      ctx,
+    );
     // The label keeps clear of the value, whatever value it shows: it
     // gets the width the widest value leaves, and past that is cut
     // with an ellipsis, as the box is fixed and must not grow.
@@ -1642,6 +1683,7 @@ const Slider = component({
         width: SLIDER_TRACK,
         cap: "round",
       }),
+      ...stops.ticks,
       line([0, 0], [Math.max(x, 1e-3), 0], {
         key: "range",
         color: p.color,
@@ -1663,12 +1705,16 @@ const Slider = component({
         align: "right",
         valign: "bottom",
       }),
+      ...stops.labels,
     ];
   },
-  // A fixed box, so the value's changing width never moves a neighbor.
+  // A fixed box, so the value's changing width never moves a neighbor;
+  // named stops hang their labels below it.
   bounds: (p) => [
     -SLIDER_THUMB,
-    -SLIDER_THUMB,
+    (p.stops ?? []).some((s) => typeof s !== "number" && s.label !== undefined)
+      ? -(STOP_DROP + STOP_TEXT * 1.25)
+      : -SLIDER_THUMB,
     p.width + SLIDER_THUMB,
     SLIDER_THUMB + 0.1 + CONTROL_TEXT * 1.25,
   ],
@@ -1680,6 +1726,7 @@ const Slider = component({
   },
   control: (p, ctx) => {
     const { def, value } = controlParam(ctx, p.param, "slider");
+    const stops = sliderStops(p.stops, def, p.param);
     return {
       kind: "slider",
       param: p.param,
@@ -1688,9 +1735,79 @@ const Slider = component({
       max: def.max!,
       step: def.step ?? niceStep(def.max! - def.min!),
       label: p.label ?? def.label ?? p.param,
+      ...(stops.length === 0 ? {} : { stops }),
     };
   },
 });
+
+/**
+ * A Slider's stops, drawn: a tick across the track at each, and each
+ * name centered under its tick, kept within the Slider's ends. The
+ * name of the stop the thumb rests on is lit, so the user sees which
+ * landmark they reached. Names too close to share the track are warned
+ * about, as the box is fixed and they would overlap.
+ */
+function stopMarks(
+  stops: readonly SliderStop[],
+  value: number,
+  step: number,
+  xOf: (v: number) => number,
+  width: number,
+  ctx: RenderContext,
+): { ticks: Element[]; labels: Element[] } {
+  const ticks: Element[] = [];
+  const labels: Element[] = [];
+  const placed: { label: string; x0: number; x1: number; at: number }[] = [];
+  stops.forEach((s, i) => {
+    const x = xOf(s.value);
+    ticks.push(
+      line([x, -0.11], [x, 0.11], {
+        key: `tick${i + 1}`,
+        color: "gray",
+        width: 0.03,
+      }),
+    );
+    if (s.label === undefined) {
+      return;
+    }
+    const b = ctx.measure(text(s.label, { size: STOP_TEXT }));
+    const w = b.x1 - b.x0;
+    // Centered under its tick, unless that runs past an end of the slider.
+    const lo = -SLIDER_THUMB + w / 2;
+    const hi = width + SLIDER_THUMB - w / 2;
+    const at = lo <= hi ? Math.min(hi, Math.max(lo, x)) : width / 2;
+    const reached = Math.abs(value - s.value) <= step / 2;
+    labels.push(
+      text(s.label, {
+        key: `stop${i + 1}`,
+        size: STOP_TEXT,
+        color: reached ? "ink" : "gray",
+        at: [at, -STOP_DROP],
+        align: "center",
+        valign: "top",
+      }),
+    );
+    placed.push({ label: s.label, x0: at - w / 2, x1: at + w / 2, at: x });
+  });
+  placed.sort((a, b) => a.x0 - b.x0);
+  for (let i = 0; i + 1 < placed.length; i++) {
+    const a = placed[i]!;
+    const b = placed[i + 1]!;
+    const gap = 0.15;
+    if (a.x1 + gap > b.x0) {
+      // The width at which the two names' ticks lie far enough apart.
+      const apart = b.at - a.at;
+      const need = (a.x1 - a.x0) / 2 + (b.x1 - b.x0) / 2 + gap;
+      const wider =
+        apart > 0 ? Math.ceil(((width * need) / apart) * 10) / 10 : null;
+      ctx.warn(
+        `stops "${a.label}" and "${b.label}" are too close for their names to fit under the track; ${wider === null ? "give them different values" : `widen the slider ("width": ${wider})`} or shorten the names`,
+        "stops",
+      );
+    }
+  }
+  return { ticks, labels };
+}
 
 const TOGGLE_W = 0.56;
 const TOGGLE_H = 0.3;
@@ -1737,6 +1854,110 @@ const Toggle = component({
       kind: "toggle",
       param: p.param,
       value: value === true,
+      label: p.label ?? def.label ?? p.param,
+    };
+  },
+});
+
+const BUTTON_H = 0.56;
+const BUTTON_TEXT = 0.28;
+/** How far the face sinks into its base when pressed. */
+const BUTTON_DEPTH = 0.07;
+
+/** A Button's param: a clock, which the press restarts. */
+function buttonParam(
+  ctx: RenderContext,
+  name: string,
+): { def: ValueParam; since: number } {
+  const def = ctx.paramDef(name);
+  if (def === undefined || isDerived(def) || !isClock(def)) {
+    throw new RenderError(
+      def === undefined
+        ? `no param "${name}": ${buttonRefusal(name)}`
+        : buttonRefusal(name),
+      "param",
+    );
+  }
+  const value = ctx.params[name];
+  return { def, since: typeof value === "number" ? value : Infinity };
+}
+
+/** A Button's size, from its label. */
+function buttonWidth(label: string, ctx: RenderContext): number {
+  const b = ctx.measure(text(label, { size: BUTTON_TEXT }));
+  return Math.max(1.2, b.x1 - b.x0 + 0.7);
+}
+
+const Button = component({
+  describe:
+    'A button the user presses to set off a moment, such as "Swing!". Its param is a clock the press restarts, so it reads the seconds since the last press, and whatever reads it plays the moment once per press: a bat that swings through its first 0.4 s, a flash that fades. Declare the param {"value": 99, "clock": true}, where 99 reads as long ago, so nothing plays before the first press. The button dips when pressed.',
+  props: z.object({
+    param: z.string(),
+    /** The words on the button; the param's label, or its name, if none. */
+    label: z.string().optional(),
+    color: colorSchema.default("blue"),
+  }),
+  render: (p, ctx) => {
+    const { def, since } = buttonParam(ctx, p.param);
+    const label = p.label ?? def.label ?? p.param;
+    const w = buttonWidth(label, ctx);
+    // The face sinks at once and rises back over a quarter second, so a
+    // press is felt even when what it sets off is elsewhere.
+    const dip =
+      since < 0
+        ? 0
+        : since < 0.04
+          ? 1
+          : 1 - ease("smooth", Math.min(1, (since - 0.04) / 0.25));
+    const y = -BUTTON_DEPTH * dip;
+    const ring = since >= 0 && since < 0.45 ? since / 0.45 : null;
+    return [
+      rect(w, BUTTON_H, {
+        key: "base",
+        at: [0, -BUTTON_DEPTH],
+        radius: BUTTON_H / 2,
+        fill: mix(p.color, PALETTE.black!, 0.45),
+        stroke: null,
+      }),
+      rect(w, BUTTON_H, {
+        key: "face",
+        at: [0, y],
+        radius: BUTTON_H / 2,
+        fill: p.color,
+        stroke: null,
+      }),
+      text(label, {
+        key: "label",
+        size: BUTTON_TEXT,
+        color: "background",
+        at: [0, y],
+        align: "center",
+        valign: "middle",
+      }),
+      ring === null
+        ? null
+        : rect(w + 0.3 * ring, BUTTON_H + 0.3 * ring, {
+            key: "ring",
+            at: [0, y],
+            radius: (BUTTON_H + 0.3 * ring) / 2,
+            color: p.color,
+            width: 0.04,
+            fill: null,
+            opacity: 1 - ring,
+          }),
+    ];
+  },
+  // The resting button, so the ring a press sends out moves nothing.
+  bounds: (p, ctx) => {
+    const { def } = buttonParam(ctx, p.param);
+    const w = buttonWidth(p.label ?? def.label ?? p.param, ctx);
+    return [-w / 2, -BUTTON_H / 2 - BUTTON_DEPTH, w / 2, BUTTON_H / 2];
+  },
+  control: (p, ctx) => {
+    const { def } = buttonParam(ctx, p.param);
+    return {
+      kind: "button",
+      param: p.param,
       label: p.label ?? def.label ?? p.param,
     };
   },
@@ -2519,6 +2740,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Icon", Icon],
   ["Dimension", Dimension],
   ["Image", Image],
+  ["Button", Button],
 ]);
 
 /** The module component code imports as "vizmode". */

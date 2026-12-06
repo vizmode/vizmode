@@ -309,3 +309,16 @@ The check validates the values a swing turns at, every keyframe value, and the p
 On the final rebase the agent integrated with halos (a halo now rolls with its letter, with a test) and with the check-gaps lints (resting states, travel samples, the `passing()` filter). The replay was identical and all 151 end pictures matched. The re-filmed example matched its earlier rounds, with one new warning, a real one: a ball passing behind an anvil. I looked at the slow-motion, keyframe and composition films. 739 unit tests passed.
 
 Not built: #8's `then` sugar, a marker that draws its trail, automatic emphasis on every changed label.
+
+### Interaction merged (2026-12-06)
+
+Merged `df96572`:
+- **#73:** a param can `relax` toward a value at a rate. The player drains it on playback time, as it counts clocks, so a film or video shows the leak with no one clicking.
+  - A user's value drains from when it was set and stops while paused.
+  - Any node can take a `click` that adds to, sets, toggles or restarts a param. A click acts on pointer-down and never reaches play/pause, and the readout collapses runs of clicks.
+- **#36:** a `Button` restarts a clock, for a moment that plays once per press, and draws its own press.
+- **#53:** Slider `stops`, with ticks and names, snapping, Page Up/Down, and the stop's name in `aria-valuetext`.
+
+Merging with motion: a clock now has both a `rate` and the user's restart, and `Player.timed()` combines drained levels with rate-summed clocks.
+
+**The failing browser test.** One in-chat test failed after the merge and passed on either branch alone: it read the slider's value right after the click's message reached the host, before the next frame drew it. I timed `Player.frame` over three real stories with and without motion (2.5/2.9, 7.0/7.0, 2.2/1.9 ms per frame, load around 60). There was no slowdown, so the test was racy; it now waits for the value. 749 unit tests passed.

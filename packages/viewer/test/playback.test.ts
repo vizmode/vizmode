@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { BeatEntry, ViewerEvent } from "@vizmode/core";
-import type { Beat } from "@vizmode/scene";
-import { Player } from "@vizmode/scene";
+import type { Beat, Mark } from "@vizmode/scene";
+import { Player, markBox } from "@vizmode/scene";
 import { testShaper } from "../../scene/test/fixtures.ts";
 import type { Narration, Sounding } from "../src/audio.ts";
 import type { PlayState } from "../src/playback.ts";
@@ -425,5 +425,88 @@ void suite("Playback, at a story's poster", () => {
     tick();
     assert.deepEqual(shown.at(-1), p.player.frame(0, 0.4, "sequence").marks);
     assert.equal(positions.at(-1), 0.4);
+  });
+});
+
+void suite("Playback, with what the user clicked", () => {
+  const TANK = entry("b1", {
+    params: {
+      a: { value: 0.4, min: 0, max: 1, relax: { to: 0, rate: 0.2 } },
+      swing: { value: 99, clock: true },
+    },
+    script: [
+      { say: "Admiration leaks away, unless praise keeps topping it up." },
+      {
+        add: [
+          { id: "tank", use: "Dot", props: { at: { $: "[a, 0]" } } },
+          { id: "bat", use: "Dot", props: { at: { $: "[min(swing, 9), 2]" } } },
+        ],
+      },
+    ],
+  });
+  /** Where the last frame drew a node's dot. */
+  const at = (
+    shown: readonly (readonly unknown[])[],
+    node: string,
+  ): number[] => {
+    const m = (shown.at(-1) as readonly Mark[]).find(
+      (x) => x.key === `${node}/dot`,
+    )!;
+    const b = markBox(m);
+    return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+  };
+  const close = (a: number, b: number) =>
+    assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
+
+  void test("a value the user sets on a param that relaxes drains from then, and waits while paused", async () => {
+    const { p, clock, shown, tick } = harness();
+    p.add(TANK, undefined);
+    await p.play(0);
+    clock.now = 1;
+    tick();
+    // The script's level, drained for a second.
+    close(at(shown, "tank")[0]!, 0.2);
+    p.setParam("a", 0.9);
+    clock.now = 2;
+    tick();
+    close(at(shown, "tank")[0]!, 0.7);
+    p.pause();
+    clock.now = 4;
+    tick();
+    close(at(shown, "tank")[0]!, 0.7);
+    p.resume();
+    clock.now = 5;
+    tick();
+    close(at(shown, "tank")[0]!, 0.5);
+    // At rest at the turn's end it drains on, into empty.
+    clock.now = 30;
+    tick();
+    tick();
+    close(at(shown, "tank")[0]!, 0);
+  });
+
+  void test("a clock the user restarts reads the seconds since, at rest too", async () => {
+    const { p, clock, shown, tick } = harness();
+    p.add(TANK, undefined);
+    await p.play(0);
+    clock.now = 1;
+    tick();
+    close(at(shown, "bat")[0]!, 9);
+    p.setParam("swing", 0);
+    clock.now = 1.5;
+    tick();
+    close(at(shown, "bat")[0]!, 0.5);
+    // Past the end, resting there, the moment plays on without a jump:
+    // the rest counts on from where the run left off.
+    const end = p.duration(0);
+    clock.now = end + 0.1;
+    tick();
+    tick();
+    assert.equal(p.playing, false);
+    const resting = at(shown, "bat")[0]!;
+    assert.ok(
+      Math.abs(resting - (end + 0.1 - 1)) < 0.05,
+      `the moment carries on into the rest: ${resting}, from ${end + 0.1 - 1}`,
+    );
   });
 });

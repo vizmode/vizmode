@@ -104,6 +104,7 @@ import type {
 } from "./scene.ts";
 import {
   COMPUTED_PLACE_KEYS,
+  buttonRefusal,
   clockRefusal,
   derivedRefusal,
   isClock,
@@ -787,12 +788,23 @@ function evaluatePass(
           );
         }
         // Slider and Toggle refuse a clock themselves, before their
-        // other checks; this catches a session's own control too.
-        if (control !== undefined && isClock(scene.params[control.param])) {
+        // other checks; this catches a session's own control too. A
+        // button only restarts its clock, which is what a clock allows.
+        if (
+          control !== undefined &&
+          control.kind !== "button" &&
+          isClock(scene.params[control.param])
+        ) {
           throw new RenderError(
             clockRefusal(control.param, `a ${node.use}`),
             "param",
           );
+        }
+        if (
+          control?.kind === "button" &&
+          !isClock(scene.params[control.param])
+        ) {
+          throw new RenderError(buttonRefusal(control.param), "param");
         }
       }
       let sound: Sound | undefined;
@@ -1233,6 +1245,7 @@ function evaluatePass(
         tracked,
         issues,
       );
+      info = withClick(node, info, scene.params, tracked, issues);
       infos.set(id, info);
       placed.set(id, { box: info.box, scale: t.s });
       // Anchors are places to put things too, as boxes of no size.
@@ -2641,6 +2654,139 @@ function withDrag(
       max: def.max,
       step: def.step ?? niceStep(def.max - def.min),
       label: def.label ?? drag.param,
+    },
+  };
+}
+
+/**
+ * Resolves a node's click against its param: what a click does, the
+ * value it does it to, and the range it keeps within.
+ */
+function withClick(
+  node: SceneNode,
+  info: NodeInfo,
+  defs: Readonly<Record<string, ParamDef>>,
+  params: Readonly<Record<string, Value>>,
+  issues: Issue[],
+): NodeInfo {
+  const click = node.click;
+  if (click === undefined) {
+    return info;
+  }
+  const fail = (message: string): NodeInfo => {
+    issues.push({ severity: "error", node: node.id, message });
+    return info;
+  };
+  const name = click.param;
+  const def = defs[name];
+  if (def === undefined) {
+    return fail(
+      `click: there is no param "${name}"; declare it in the beat's "params"`,
+    );
+  }
+  if (isDerived(def)) {
+    return fail(`click: ${derivedRefusal(name, def, "a click")}`);
+  }
+  const current = params[name];
+  const value =
+    typeof current === typeof def.value
+      ? (current as number | boolean)
+      : def.value;
+  const shown = def.label ?? name;
+  const said = (does: string): string => click.label ?? `${node.id}: ${does}`;
+  const verbs = (["add", "set", "toggle"] as const).filter(
+    (k) => click[k] !== undefined,
+  );
+  if (isClock(def)) {
+    if (verbs.length > 0) {
+      return fail(
+        `click: param "${name}" is a clock, which a click can only restart, so it reads the seconds since: write {"param": "${name}"} without "${verbs[0]}"`,
+      );
+    }
+    return {
+      ...info,
+      click: {
+        param: name,
+        does: "restart",
+        value,
+        label: said(`restarts ${shown}`),
+      },
+    };
+  }
+  if (verbs.length !== 1) {
+    return fail(
+      `click: say what a click does to "${name}", with one of "add": an amount (a number param), "set": a value, or "toggle": true (a true/false param)`,
+    );
+  }
+  const range = {
+    ...(def.min === undefined ? {} : { min: def.min }),
+    ...(def.max === undefined ? {} : { max: def.max }),
+  };
+  if (click.toggle !== undefined) {
+    if (typeof def.value !== "boolean") {
+      return fail(
+        `click: "toggle" flips a true/false param, and "${name}" is a number; use "add" or "set"`,
+      );
+    }
+    return {
+      ...info,
+      click: {
+        param: name,
+        does: "toggle",
+        value,
+        label: said(`turns ${shown} on or off`),
+      },
+    };
+  }
+  if (click.add !== undefined) {
+    if (typeof def.value !== "number") {
+      return fail(
+        `click: "add" takes a number param, and "${name}" is true/false; use "toggle" or "set"`,
+      );
+    }
+    if (def.min === undefined || def.max === undefined) {
+      return fail(
+        `click: "add" keeps "${name}" within its range, so declare its "min" and "max"`,
+      );
+    }
+    return {
+      ...info,
+      click: {
+        param: name,
+        does: "add",
+        amount: click.add,
+        value,
+        ...range,
+        label: said(
+          `${click.add < 0 ? "takes" : "adds"} ${Math.abs(click.add)} ${click.add < 0 ? "from" : "to"} ${shown}`,
+        ),
+      },
+    };
+  }
+  const to = click.set!;
+  if (typeof to !== typeof def.value) {
+    return fail(
+      `click: "${name}" is a ${typeof def.value === "boolean" ? "true/false" : "number"} param, so "set" cannot be ${JSON.stringify(to)}`,
+    );
+  }
+  if (
+    typeof to === "number" &&
+    ((def.min !== undefined && to < def.min) ||
+      (def.max !== undefined && to > def.max))
+  ) {
+    return fail(
+      `click: "set" ${to} is outside "${name}"'s range, ${def.min ?? "-∞"} to ${def.max ?? "∞"}`,
+    );
+  }
+  return {
+    ...info,
+    click: {
+      param: name,
+      does: "set",
+      to,
+      value,
+      ...range,
+      label: said(`sets ${shown} to ${String(to)}`),
     },
   };
 }

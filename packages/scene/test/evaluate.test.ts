@@ -1104,6 +1104,190 @@ void suite("evaluateScene", () => {
     );
   });
 
+  void test("a node can be clicked to add to, set, flip or restart a param", () => {
+    const params = {
+      a: { value: 0.5, min: 0, max: 1, label: "admiration" },
+      on: { value: false },
+      free: { value: 1 },
+      swing: { value: 99, clock: true as const },
+    };
+    const clicked = (click: Record<string, unknown>) =>
+      run(
+        scene([{ id: "praise", use: "Dot", click: click as never }], {
+          params,
+        }),
+        STANDARD_COMPONENTS,
+        { a: 0.2 },
+      );
+    const add = clicked({ param: "a", add: 0.3 });
+    assert.deepEqual(errors(add), []);
+    assert.deepEqual(add.nodes.get("praise")!.click, {
+      param: "a",
+      does: "add",
+      amount: 0.3,
+      value: 0.2,
+      min: 0,
+      max: 1,
+      label: "praise: adds 0.3 to admiration",
+    });
+    assert.equal(
+      clicked({ param: "on", toggle: true }).nodes.get("praise")!.click!.does,
+      "toggle",
+    );
+    assert.deepEqual(
+      clicked({ param: "a", set: 1, label: "max it out" }).nodes.get("praise")!
+        .click,
+      {
+        param: "a",
+        does: "set",
+        to: 1,
+        value: 0.2,
+        min: 0,
+        max: 1,
+        label: "max it out",
+      },
+    );
+    // A clock takes no verb: a click can only restart it.
+    assert.equal(
+      clicked({ param: "swing" }).nodes.get("praise")!.click!.does,
+      "restart",
+    );
+    const refused = (click: Record<string, unknown>, why: RegExp) => {
+      const f = clicked(click);
+      assert.equal(f.nodes.get("praise")!.click, undefined);
+      assert.match(errors(f).join("\n"), why);
+    };
+    refused({ param: "nope", add: 1 }, /click: there is no param "nope"/);
+    refused({ param: "a" }, /click: say what a click does to "a"/);
+    refused({ param: "on", add: 1 }, /"add" takes a number param/);
+    refused({ param: "a", toggle: true }, /"toggle" flips a true\/false/);
+    refused({ param: "free", add: 1 }, /declare its "min" and "max"/);
+    refused({ param: "a", set: 2 }, /"set" 2 is outside "a"'s range/);
+    refused({ param: "a", set: true }, /so "set" cannot be true/);
+    refused(
+      { param: "swing", add: 1 },
+      /"swing" is a clock, which a click can only restart/,
+    );
+  });
+
+  void test("a Button restarts a clock, and dips as it is pressed", () => {
+    const button = (params: Scene["params"], swing?: number) =>
+      run(
+        scene(
+          [
+            {
+              id: "go",
+              use: "Button",
+              props: { param: "swing", label: "Swing!" },
+            },
+          ],
+          { params },
+        ),
+        STANDARD_COMPONENTS,
+        swing === undefined ? {} : { swing },
+      );
+    const params = { swing: { value: 99, clock: true as const } };
+    const rest = button(params);
+    assert.deepEqual(errors(rest), []);
+    assert.deepEqual(rest.nodes.get("go")!.control, {
+      kind: "button",
+      param: "swing",
+      label: "Swing!",
+    });
+    const face = (f: Frame) =>
+      transformBox(
+        f.marks.find((m) => m.key === "go/face")!.matrix,
+        pathBounds(f.marks.find((m) => m.key === "go/face")!.path),
+      );
+    // Just pressed, the face sits lower and a ring goes out; a moment
+    // later it is back where it rests, and its box never moves.
+    const pressed = button(params, 0.02);
+    assert.ok(face(pressed).y0 < face(rest).y0 - 0.05);
+    assert.ok(pressed.marks.some((m) => m.key === "go/ring"));
+    assert.ok(!rest.marks.some((m) => m.key === "go/ring"));
+    near(face(button(params, 1)).y0, face(rest).y0);
+    assert.deepEqual(pressed.nodes.get("go")!.box, rest.nodes.get("go")!.box);
+    // Any other param is refused, with how to declare one.
+    assert.match(
+      errors(button({ swing: { value: 0, min: 0, max: 1 } })).join("\n"),
+      /a press restarts a clock, which then reads the seconds since: declare "swing" as \{"value": 99, "clock": true\}/,
+    );
+  });
+
+  void test("a Slider marks its stops, names the named ones, and lights the one reached", () => {
+    const slider = (stops: unknown[], fold = 0.4, width = 4) =>
+      run(
+        scene(
+          [
+            {
+              id: "s",
+              use: "Slider",
+              props: { param: "fold", stops, width },
+            },
+          ],
+          { params: { fold: { value: 0, min: 0, max: 1 } } },
+        ),
+        STANDARD_COMPONENTS,
+        { fold: fold },
+      );
+    const named = [
+      0,
+      { value: 0.4, label: "square base" },
+      { value: 1, label: "bird base" },
+    ];
+    const f = slider(named);
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(f.issues.map(formatIssue), []);
+    assert.deepEqual(f.nodes.get("s")!.control, {
+      kind: "slider",
+      param: "fold",
+      value: 0.4,
+      min: 0,
+      max: 1,
+      step: 0.01,
+      label: "fold",
+      stops: [
+        { value: 0 },
+        { value: 0.4, label: "square base" },
+        { value: 1, label: "bird base" },
+      ],
+    });
+    const keys = new Set(f.marks.map((m) => m.key.split("/")[1]));
+    for (const k of ["tick1", "tick2", "tick3", "stop2", "stop3"]) {
+      assert.ok(keys.has(k), `has ${k}`);
+    }
+    assert.ok(!keys.has("stop1"), "an unnamed stop has only its tick");
+    // The stop the thumb rests on is lit; the others are not.
+    const color = (frame: Frame, key: string) =>
+      frame.marks.find((m) => m.key.startsWith(`s/${key}/`))!.fill;
+    assert.notDeepEqual(color(f, "stop2"), color(f, "stop3"));
+    assert.deepEqual(color(slider(named, 1), "stop2"), color(f, "stop3"));
+    // The names hang below the track, inside the Slider's box, and the
+    // name at the end is kept within it.
+    const box = f.nodes.get("s")!.box;
+    for (const m of f.marks.filter((x) => /^s\/stop/.test(x.key))) {
+      const b = transformBox(m.matrix, pathBounds(m.path));
+      assert.ok(b.y0 >= box.y0 - 1e-6 && b.x1 <= box.x1 + 1e-6, m.key);
+    }
+    // Names too close to share the track are warned about.
+    const crowded = slider(
+      [
+        { value: 0.4, label: "square base" },
+        { value: 0.5, label: "bird base" },
+      ],
+      0.4,
+      3,
+    );
+    assert.match(
+      crowded.issues.map(formatIssue).join("\n"),
+      /stops "square base" and "bird base" are too close for their names to fit under the track; widen the slider \("width": [\d.]+\)/,
+    );
+    assert.match(
+      errors(slider([1.5])).join("\n"),
+      /stop 1.5 is outside "fold"'s range, 0 to 1/,
+    );
+  });
+
   void test("warns when text runs past the shape it sits in", () => {
     const box = (label: string) =>
       run(
@@ -1610,6 +1794,13 @@ void suite("evaluateScene", () => {
     refused({ id: "s", use: "Slider", props: { param: "t" } }, "a Slider");
     refused({ id: "d", use: "Dot", drag: { param: "t" } }, "drag");
     refused({ id: "d", use: "Dot", orbit: { yaw: "t" } }, "orbit");
+    // A Button may only restart it, and a click too.
+    for (const node of [
+      { id: "b", use: "Button", props: { param: "t" } },
+      { id: "d", use: "Dot", click: { param: "t" } },
+    ]) {
+      assert.deepEqual(errors(run(scene([node], { params }))), []);
+    }
     // A session's own control is refused too, not only Slider.
     const Knob = component({
       describe: "A knob.",

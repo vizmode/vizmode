@@ -19,7 +19,7 @@ import type {
   Player,
   Vec,
 } from "@vizmode/scene";
-import { timingFromAlignment } from "@vizmode/scene";
+import { isClock, relaxOf, relaxed, timingFromAlignment } from "@vizmode/scene";
 import type { Narration, Sounding } from "./audio.ts";
 import type { Source } from "./source.ts";
 import { libraryFor } from "./library.ts";
@@ -83,6 +83,14 @@ export class Playback {
   /** How the paused chapter was playing, so it resumes the same way. */
   #pausedMode: PlayMode = "alone";
   #overrides: Record<string, number | boolean> = {};
+  /**
+   * When the user set each of their values, in seconds into the
+   * chapter on screen (see `#local`). A value on a param that relaxes
+   * drains from then, and a clock the user restarted counts from then.
+   * Only the values in `#overrides` are read, so an entry left behind
+   * when those are cleared is never used.
+   */
+  readonly #setAt = new Map<string, number>();
   /**
    * How long the chapters before the one on screen were held at their
    * ends, which their clocks counted, so that a clock carries on from
@@ -590,18 +598,24 @@ export class Playback {
   ): (Vec | null)[] {
     const poster = this.#poster;
     if (poster !== null) {
+      const user = this.#user(poster.index, poster.t);
       return values.map(
         (v) =>
           this.player
-            .frame(poster.index, poster.t, "alone", {
-              ...this.#overrides,
-              [param]: v,
-            })
+            .frame(
+              poster.index,
+              poster.t,
+              "alone",
+              { ...user.params, [param]: v },
+              undefined,
+              user.readings,
+            )
             .nodes.get(node)?.anchors[anchor] ?? null,
       );
     }
     const index = this.current;
-    if (index < 0) {
+    const local = this.#local();
+    if (index < 0 || local === null) {
       return values.map(() => null);
     }
     const run = this.#run;
@@ -609,12 +623,13 @@ export class Playback {
     const t =
       run !== null ? this.#narration.now() - run.origin : this.#pausedAt;
     const holds = this.#holdsNow();
+    const user = this.#user(index, local);
     return values.map((v) => {
-      const params = { ...this.#overrides, [param]: v };
+      const params = { ...user.params, [param]: v };
       const f =
         t === null
-          ? this.player.end(index, params, holds)
-          : this.player.frame(index, t, mode, params, holds);
+          ? this.player.end(index, params, holds, user.readings)
+          : this.player.frame(index, t, mode, params, holds, user.readings);
       return f.nodes.get(node)?.anchors[anchor] ?? null;
     });
   }
@@ -631,6 +646,79 @@ export class Playback {
    */
   setParam(name: string, value: number | boolean): void {
     this.#overrides = { ...this.#overrides, [name]: value };
+    this.#setAt.set(name, this.#local() ?? 0);
+  }
+
+  /**
+   * Seconds into the chapter on screen, counted as the player counts a
+   * chapter played alone: past any scene cut, and on past its end for
+   * as long as it has rested there. So the time runs on unbroken from
+   * a run into the rest it ends in, and stands still while paused.
+   */
+  #local(): number | null {
+    if (this.#poster !== null) {
+      return this.#poster.t;
+    }
+    const index = this.current;
+    if (index < 0) {
+      return null;
+    }
+    const run = this.#run;
+    if (run !== null) {
+      return this.#narration.now() - run.origin - this.#cutOf(index);
+    }
+    if (this.#pausedAt !== null) {
+      return this.#pausedAt - this.#cutOf(index);
+    }
+    return this.player.schedule(index).duration + this.#rested();
+  }
+
+  /** How long the scene cut before a chapter runs, as it plays now. */
+  #cutOf(index: number): number {
+    return (
+      this.player.duration(index, this.#modeOf(index)) -
+      this.player.duration(index, "alone")
+    );
+  }
+
+  /**
+   * The user's values as the player takes them, at `local` seconds into
+   * chapter `index` (as `#local` counts). A value on a param that
+   * relaxes has drained since the user set it, and a clock the user
+   * restarted reads the seconds since, as a reading, since nothing
+   * else the user sets holds a clock.
+   */
+  #user(
+    index: number,
+    local: number,
+  ): {
+    params: Record<string, number | boolean> | undefined;
+    readings: Record<string, number> | undefined;
+  } {
+    const names = Object.keys(this.#overrides);
+    if (names.length === 0) {
+      return { params: undefined, readings: undefined };
+    }
+    const defs = this.player.params(index);
+    const params: Record<string, number | boolean> = {};
+    const readings: Record<string, number> = {};
+    for (const name of names) {
+      const value = this.#overrides[name]!;
+      const def = defs[name];
+      const since = local - (this.#setAt.get(name) ?? local);
+      const relax = relaxOf(def);
+      if (isClock(def)) {
+        readings[name] = (typeof value === "number" ? value : 0) + since;
+      } else if (relax !== undefined && typeof value === "number") {
+        params[name] = relaxed(value, relax, since);
+      } else {
+        params[name] = value;
+      }
+    }
+    return {
+      params: Object.keys(params).length > 0 ? params : undefined,
+      readings: Object.keys(readings).length > 0 ? readings : undefined,
+    };
   }
 
   /**
@@ -770,12 +858,11 @@ export class Playback {
     }
     const run = this.#run;
     let frame: PlayFrame | null = null;
-    const overrides =
-      Object.keys(this.#overrides).length > 0 ? this.#overrides : undefined;
     if (run !== null) {
       const mode = this.#modeOf(run.index);
       const t = this.#narration.now() - run.origin;
       const duration = this.player.duration(run.index, mode);
+      const user = this.#user(run.index, t - this.#cutOf(run.index));
       if (t >= duration) {
         if (!run.ended) {
           run.ended = true;
@@ -804,8 +891,9 @@ export class Playback {
               run.index,
               t,
               mode,
-              overrides,
+              user.params,
               this.#holds,
+              user.readings,
             );
             this.#renderer.draw(this.#guard(held), held.view);
             this.#tones = held.tones ?? [];
@@ -835,7 +923,14 @@ export class Playback {
         this.#view.position(tl.spans[run.index]!.end, tl.total, "ended");
         return;
       }
-      frame = this.player.frame(run.index, t, mode, overrides, this.#holds);
+      frame = this.player.frame(
+        run.index,
+        t,
+        mode,
+        user.params,
+        this.#holds,
+        user.readings,
+      );
       this.#view.caption(frame);
       this.#view.position(
         storyTime(tl, run.index, t, mode),
@@ -845,17 +940,31 @@ export class Playback {
     } else if (this.#held >= 0) {
       const at = this.#pausedAt;
       const poster = this.#poster;
+      const user = this.#user(poster?.index ?? this.#held, this.#local() ?? 0);
       frame =
         poster !== null
-          ? this.player.frame(poster.index, poster.t, "alone", overrides)
+          ? this.player.frame(
+              poster.index,
+              poster.t,
+              "alone",
+              user.params,
+              undefined,
+              user.readings,
+            )
           : at === null
-            ? this.player.end(this.#held, overrides, this.#holdsNow())
+            ? this.player.end(
+                this.#held,
+                user.params,
+                this.#holdsNow(),
+                user.readings,
+              )
             : this.player.frame(
                 this.#held,
                 at,
                 this.#modeOf(this.#held),
-                overrides,
+                user.params,
                 this.#holds,
+                user.readings,
               );
       this.#view.position(
         at === null

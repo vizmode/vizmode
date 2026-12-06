@@ -412,6 +412,9 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* Its own stacking context, so the order of its controls below stays
+     among them and never lifts one over the captions. */
+  z-index: 0;
 }
 .scene-control {
   position: absolute;
@@ -420,6 +423,8 @@ body {
   cursor: pointer;
   touch-action: none;
   outline: none;
+  /* Above the areas that take clicks and orbits (below). */
+  z-index: 2;
 }
 .scene-control[role="slider"] {
   cursor: ew-resize;
@@ -435,6 +440,7 @@ body {
 .scene-control.orbit {
   cursor: grab;
   border-radius: 10px;
+  z-index: 0;
 }
 .scene-control.orbit:active {
   cursor: grabbing;
@@ -468,6 +474,30 @@ body {
 }
 .scene-control.handle.dragging {
   cursor: grabbing;
+}
+
+/* A node the user clicks: it takes the click over all it draws, beneath
+   any slider, button or drag handle drawn within it, and above an orbit.
+   A ring on hover says it can be pressed, and each press sends one out. */
+.scene-control.press:not(.button) {
+  z-index: 1;
+  border-radius: 10px;
+}
+.scene-control.press:not(.button):hover {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+/* A Button draws its own face, dip and ring; it needs no hover ring. */
+.scene-control.press.button {
+  border-radius: 999px;
+}
+/* The ring a press sends out, animated from the script (controls.ts). */
+.scene-control.press::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
 }
 
 /* The menu and tooltips, rendered in portals over everything. */

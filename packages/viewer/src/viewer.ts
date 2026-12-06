@@ -311,18 +311,35 @@ export function startViewer(o: ViewerOptions): void {
   const controls = new SceneControls(controlsHost, renderer.svg, {
     set: (name, value) => actions.setParam(name, value),
     commit: (name, value) => actions.commitParam(name, value),
+    press: (node, param, value) => {
+      const p = playback;
+      if (p === undefined || p.current < 0) {
+        return;
+      }
+      // A restarted clock is set to 0, from which it counts the time
+      // since; Claude hears of the press, not of a value.
+      p.setParam(param, value ?? 0);
+      source.send({
+        kind: "click",
+        beat: p.entries[p.current]!.id,
+        node,
+        param,
+        ...(value === null ? {} : { value }),
+      });
+    },
     trace: (node, anchor, param, values) =>
       playback?.trace(node, anchor, param, values) ?? values.map(() => null),
   });
   createRoot(overlay).render(createElement(Overlay, { store, actions }));
   createRoot(strip).render(createElement(PlayerBar, { store, actions }));
 
-  // Space toggles playback, unless a control has the keyboard.
+  // Space toggles playback, unless a control has the keyboard: a
+  // scene's button or clickable node takes Space as a press.
   window.addEventListener("keydown", (e) => {
     const target = e.target as HTMLElement | null;
     const typing =
       target?.closest(
-        "input, textarea, [role=slider], [role=switch], [role=menu]",
+        "input, textarea, [role=slider], [role=switch], [role=menu], .scene-control[role=button]",
       ) != null;
     if (e.key === " " && !typing) {
       e.preventDefault();

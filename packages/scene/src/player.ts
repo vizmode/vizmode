@@ -29,6 +29,11 @@
  * there. A clock counts at its rate, 1 unless a beat animates it, so
  * what each chapter counts is its rate summed over its time, and a
  * frame is still a pure function of chapter and time.
+ *
+ * A relaxing param drains on the same time: from its declared value,
+ * across the chapters after it, held ends included, and from wherever
+ * an animate leaves it. The user's values hold over it, and the viewer
+ * drains those itself from when the user set them.
  */
 
 import type {
@@ -78,6 +83,8 @@ import {
   clockRate,
   isClock,
   paramValue,
+  relaxOf,
+  relaxed,
   splitPart,
 } from "./scene.ts";
 import { elementKeys, elementMarks, marksBox } from "./parts.ts";
@@ -327,8 +334,10 @@ export class Player {
    * The picture at time `t` into chapter `index`. `holds` tells how long
    * a viewer held earlier chapters at their ends, which their clocks
    * counted, so that a clock carries on from what was last shown.
-   * `readings` set clocks to readings of their own, for a still or a
-   * film that asks how things stand at one; nothing a viewer does can.
+   * `params` are the user's values, which hold over the script's, and
+   * over where a relaxing param has drained to. `readings` set clocks
+   * to readings of their own: for a still or a film that asks how
+   * things stand at one, and for a clock the user restarted.
    */
   frame(
     index: number,
@@ -357,10 +366,11 @@ export class Player {
     index: number,
     params?: Readonly<Record<string, number | boolean>>,
     holds: Holds = NO_HOLDS,
+    readings?: Readonly<Record<string, number>>,
   ): PlayFrame {
     const c = this.#chapters[index]!;
     const t = c.schedule.duration + (holds.get(index) ?? 0);
-    return this.#within(index, t, params, holds);
+    return this.#within(index, t, params, holds, readings);
   }
 
   /**
@@ -377,6 +387,90 @@ export class Player {
     const says = c.folded.script.slice(0, step + 1).filter(isSay).length;
     const line = c.folded.lines[says - 1];
     return c.schedule.lines.find((l) => l.id === line?.id)?.start ?? 0;
+  }
+
+  /**
+   * What playback time sets by itself at time `t` into chapter
+   * `index`: its clocks, and where its relaxing params have drained to.
+   * A still draws its moment with these.
+   */
+  timed(
+    index: number,
+    t: number,
+    holds: Holds = NO_HOLDS,
+  ): Record<string, number> {
+    return { ...this.levels(index, t, holds), ...this.clocks(index, t, holds) };
+  }
+
+  /**
+   * Where the relaxing params of chapter `index` stand at time `t` into
+   * it when no one touches them. Each drains from its declared value as
+   * if the session had played straight through from the chapter that
+   * declared it, held where `holds` says, as a clock counts. An animate
+   * takes it from where it has drained to, and it drains again from
+   * where the animate leaves it. So a film or a video, where no one
+   * clicks, shows the leak the scene is about, and any moment of it is
+   * drawn the same however it was reached.
+   */
+  levels(
+    index: number,
+    t: number,
+    holds: Holds = NO_HOLDS,
+  ): Record<string, number> {
+    const out: Record<string, number> = {};
+    const params = this.#chapters[index]!.folded.start.params;
+    for (const [name, def] of Object.entries(params)) {
+      if (relaxOf(def) !== undefined) {
+        out[name] = this.#level(index, name, t, holds);
+      }
+    }
+    return out;
+  }
+
+  #level(index: number, name: string, t: number, holds: Holds): number {
+    const c = this.#chapters[index]!;
+    const def = c.folded.start.params[name]!;
+    const relax = relaxOf(def)!;
+    // Where the chapter takes it up: declared here, or as the chapter
+    // before left it, which drained it too.
+    const before = this.#chapters[index - 1];
+    let value =
+      before !== undefined &&
+      c.chapter.beat.params?.[name] === undefined &&
+      relaxOf(before.folded.end.params[name]) !== undefined
+        ? this.#level(
+            index - 1,
+            name,
+            before.schedule.duration + (holds.get(index - 1) ?? 0),
+            holds,
+          )
+        : (paramValue(def) as number);
+    let since = 0;
+    const animates = c.schedule.changes
+      .filter((s) => {
+        const step = c.folded.script[s.cue.step];
+        return (
+          step !== undefined &&
+          "animate" in step &&
+          step.animate === name &&
+          typeof step.to === "number"
+        );
+      })
+      .sort((a, b) => a.start - b.start);
+    for (const s of animates) {
+      if (s.start > t) {
+        break;
+      }
+      const to = (c.folded.script[s.cue.step] as AnimateStep).to as number;
+      value = relaxed(value, relax, s.start - since);
+      if (t < s.end) {
+        const raw = (t - s.start) / Math.max(1e-6, s.end - s.start);
+        return lerp(value, to, ease(s.cue.ease, raw));
+      }
+      value = to;
+      since = s.end;
+    }
+    return relaxed(value, relax, t - since);
   }
 
   /** The clock params of chapter `index` at time `t` into it. */
@@ -487,9 +581,12 @@ export class Player {
         live.push({ s, p, of: itemProgress(s, t, p) });
       }
     }
-    // Nothing the user does sets a clock, so a clock reads as its time,
-    // unless a still or a film asks for a reading of its own.
+    // A relaxing param stands where it has drained to, unless the user
+    // set it. Nothing the user sets holds a clock, so a clock reads as
+    // its time, unless it has a reading of its own: a still's, or the
+    // time since the user restarted it.
     const params = {
+      ...this.levels(index, t, holds),
       ...overrides,
       ...this.clocks(index, t, holds),
       ...readings,
