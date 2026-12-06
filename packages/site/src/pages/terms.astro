@@ -1,0 +1,168 @@
+---
+// The terms of service, registered with Google's OAuth consent screen
+// (#88). Prerendered. The operator's name and the governing law are the
+// facts only the operator can supply, shown in brackets until they are.
+import Layout from "../layouts/Layout.astro";
+import { GITHUB_URL } from "../install/clients.ts";
+
+export const prerender = true;
+
+/** Who runs the hosted service: a person's or a company's legal name. */
+const OPERATOR = "[Operator's legal name]";
+/** Where questions and requests go. */
+const CONTACT_EMAIL = "vizmodeai@gmail.com";
+/** The law that governs these terms, and where disputes are heard. */
+const JURISDICTION = "[governing jurisdiction]";
+const UPDATED = "December 6, 2026";
+---
+
+<Layout
+  title="Terms"
+  description="The terms of using VizMode's hosted service at vizmode.ai and mcp.vizmode.ai."
+>
+  <article class="prose">
+    <h1 class="h2">Terms of service</h1>
+    <p><strong>Last updated {UPDATED}.</strong></p>
+
+    <p>
+      These terms cover VizMode's hosted service: vizmode.ai, the MCP endpoint
+      at mcp.vizmode.ai, and the stories made through them. It is run by{" "}
+      <strong>{OPERATOR}</strong> ("we"). By signing in or using the service,
+      you agree to these terms and to our <a href="/privacy">privacy policy</a>.
+      VizMode's source code is separate: it is open source under{" "}
+      <a href={`${GITHUB_URL}/blob/main/LICENSE`}>the MIT license</a>, and you
+      can run it yourself under that license instead.
+    </p>
+
+    <h2>The service</h2>
+    <p>
+      VizMode lets an AI assistant explain things with narrated, animated
+      scenes. It is new, and it will change: features may be added, changed or
+      removed, and the service may be down or lose data. Keep a copy of
+      anything you can't lose; any story can be downloaded as one web page.
+    </p>
+
+    <h2>Who can use it</h2>
+    <p>
+      You must be 13 or older, or 16 where local law requires it, as in much of
+      the European Union. Adults are welcome to make stories for children. You
+      sign in with a Google or GitHub account, and you are responsible for what
+      is done with your account here. Tell us if you think someone else is
+      using it.
+    </p>
+
+    <h2>Your stories</h2>
+    <p>
+      What you and your assistant make is yours, as far as it is anyone's. You
+      are responsible for your stories and for what you share or publish,
+      including having the right to any pictures, words or sources you add.
+    </p>
+    <p>
+      You give us permission to store, process and show your stories only as
+      needed to run the service: to show them back to you, to send their
+      narration to our voice provider, and to show them to others in the ways
+      you choose. If you share a story, anyone with its link can play it, and
+      it can be embedded in other web pages. If you publish one, we may show it
+      in the public gallery and in previews of it, with its title, description,
+      pictures and narration. That permission ends when you stop sharing,
+      unpublish, or delete the story, except for copies others already
+      downloaded.
+    </p>
+
+    <h2>Explanations can be wrong</h2>
+    <p>
+      Stories are written by AI assistants, and they can be wrong, out of date,
+      or incomplete, however confident they sound. Check anything important
+      against a reliable source, and don't rely on a story for medical, legal,
+      financial or safety decisions.
+    </p>
+
+    <h2>Voiced narration</h2>
+    <p>
+      Narration is spoken by a synthetic voice from our voice provider. Use it
+      as part of your stories, including when you share, publish, embed or
+      download them. Don't use the service to make narration in bulk for use
+      elsewhere, to imitate a real person's voice, or to mislead people about
+      who is speaking.
+    </p>
+
+    <h2>What you may not do</h2>
+    <ul>
+      <li>make, share or publish anything illegal, or that infringes someone else's rights;</li>
+      <li>harass, threaten or demean people, or make content that sexualizes minors;</li>
+      <li>publish private information about another person;</li>
+      <li>spread content meant to deceive people in ways that could harm them;</li>
+      <li>
+        attack the service: try to reach other people's stories or accounts,
+        get around its limits or security, overload it, or use it to spread
+        malicious code.
+      </li>
+    </ul>
+    <p>
+      Published stories are reviewed before they appear in the gallery. We may
+      decline or remove a story, turn off its link, or suspend or close an
+      account that breaks these terms. If you think we got it wrong, write to
+      us.
+    </p>
+
+    <h2>Other services</h2>
+    <p>
+      VizMode works through services that have their own terms: the assistant
+      you use, Google or GitHub for sign-in, ElevenLabs for narration,
+      Cloudflare, which hosts the service, and Stripe for payment if you
+      subscribe to a paid plan, should we offer one. Our{" "}
+      <a href="/privacy">privacy policy</a> says what each of them receives.
+    </p>
+
+    <h2>Paid plans</h2>
+    <p>
+      VizMode is free for now. If we offer a paid plan, we will describe what
+      it costs and what it includes before you are asked to pay, and these
+      terms will say how billing and cancellation work.
+    </p>
+
+    <h2>Ending</h2>
+    <p>
+      You can stop using the service at any time, and ask us to delete your
+      account and stories (the <a href="/privacy">privacy policy</a> says how).
+      We may suspend or end your access if you break these terms, and we may
+      end the service itself; where we can, we will give notice and time to
+      download your stories.
+    </p>
+
+    <h2>No warranty</h2>
+    <p>
+      The service is provided "as is" and "as available," without warranties of
+      any kind, express or implied, including any warranty of fitness for a
+      particular purpose, accuracy, or uninterrupted service, to the fullest
+      extent the law allows.
+    </p>
+
+    <h2>Limits on our liability</h2>
+    <p>
+      To the fullest extent the law allows, we are not liable for indirect,
+      incidental, special or consequential losses, or for lost data, profits or
+      goodwill, from using the service or being unable to. Our total liability
+      for any claim about the service is limited to the greater of what you
+      paid us in the twelve months before the claim, or US$50. Some places
+      don't allow these limits, so they may not all apply to you, and nothing
+      here limits rights you have that the law says can't be limited.
+    </p>
+
+    <h2>Governing law</h2>
+    <p>
+      These terms are governed by the laws of <strong>{JURISDICTION}</strong>,
+      and disputes are heard in its courts, unless the law where you live
+      gives you the right to bring them there.
+    </p>
+
+    <h2>Changes and contact</h2>
+    <p>
+      When these terms change, this page changes, with its date. If a change
+      matters, we will say so on the site before it takes effect, and using
+      the service afterward means you accept it. The history is in{" "}
+      <a href={`${GITHUB_URL}/commits/main/packages/site/src/pages/terms.astro`}>the public repository</a>.
+      Questions go to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+    </p>
+  </article>
+</Layout>

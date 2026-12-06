@@ -85,6 +85,11 @@ export interface ViewerOptions {
    * returns true; otherwise the view says so.
    */
   readonly onStale?: (build: string) => boolean;
+  /**
+   * What the view says when its build is stale and it could not reload:
+   * by default, in Claude, to reopen it.
+   */
+  readonly staleNotice?: string;
   /** The story was named or renamed: a page shows it as its title. */
   readonly onStory?: (story: { title?: string; description?: string }) => void;
   readonly onError?: (message: string) => void;
@@ -1129,6 +1134,7 @@ export function startViewer(o: ViewerOptions): void {
     if (o.onStale?.(state.build) !== true) {
       store.set({
         notice:
+          o.staleNotice ??
           "VizMode was updated since this view opened; reopen Claude to see the scene as it is now",
       });
     }

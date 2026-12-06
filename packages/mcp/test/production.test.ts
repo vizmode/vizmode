@@ -11,6 +11,7 @@ import { suite, test } from "node:test";
 import type { Pair } from "../scripts/production.ts";
 import {
   AUTH_PATHS,
+  astroKeyProblem,
   mcpResource,
   problems,
   readAll,
@@ -29,10 +30,61 @@ void suite("production config", () => {
     assert.deepEqual(problems(configs()), []);
   });
 
-  void test("keeps both Workers' names, which the service binding and secrets use", () => {
+  void test("keeps every Worker's name, which the service bindings and secrets use", () => {
     const all = configs();
     assert.equal(all["vizmode-auth"]!.production.name, "vizmode-auth");
     assert.equal(all["vizmode-mcp"]!.production.name, "vizmode-mcp");
+    assert.equal(all["vizmode"]!.production.name, "vizmode");
+  });
+
+  void test("gives the site the apex beneath vizmode-auth's routes, the root included", () => {
+    const all = configs();
+    const routes = all["vizmode-auth"]!.production.routes ?? [];
+    all["vizmode-auth"]!.production.routes = [
+      ...routes,
+      { pattern: "vizmode.ai/", zone_name: "vizmode.ai" },
+    ];
+    assert.ok(
+      problems(all).some((p) => p.includes("a route reaches /,")),
+      "the root is the site's home page now",
+    );
+    const noDomain = configs();
+    noDomain["vizmode"]!.production.routes = [
+      { pattern: "vizmode.ai/*", zone_name: "vizmode.ai" },
+    ];
+    assert.ok(
+      problems(noDomain).some((p) =>
+        p.includes("vizmode: its one route must be a custom domain"),
+      ),
+    );
+  });
+
+  void test("refuses a site the other Workers don't name, or one serving fixtures", () => {
+    const elsewhere = configs();
+    (elsewhere["vizmode"]!.production.vars as Record<string, string>)[
+      "VIZMODE_ORIGIN"
+    ] = "https://app.vizmode.ai";
+    const found = problems(elsewhere);
+    assert.ok(found.some((p) => p.includes("must be the issuer's")));
+    assert.ok(found.some((p) => p.includes("VIZMODE_APP_ORIGIN")));
+    assert.ok(found.some((p) => p.includes("VIZMODE_SITE_ORIGIN")));
+    const fixtures = configs();
+    (fixtures["vizmode"]!.production.vars as Record<string, string>)[
+      "VIZMODE_STORIES"
+    ] = "fixtures";
+    assert.ok(problems(fixtures).some((p) => p.includes("never the fixtures")));
+  });
+
+  void test("refuses a site binding that does not name the site as its caller", () => {
+    const all = configs();
+    all["vizmode"]!.production.services = (
+      all["vizmode"]!.production.services ?? []
+    ).map((s) => (s.binding === "VIEWER" ? { ...s, props: {} } : s));
+    assert.ok(
+      problems(all).some((p) =>
+        p.includes("VIEWER must bind vizmode-mcp#ViewerRpc"),
+      ),
+    );
   });
 
   void test("cannot set VIZMODE_STANDIN, as a var or a required secret", () => {
@@ -167,6 +219,15 @@ void suite("production config", () => {
       all["vizmode-auth"]!.production.routes ?? []
     ).filter((r) => typeof r === "string" || !r.pattern.startsWith("www."));
     assert.ok(problems(all).some((p) => p.includes("www.vizmode.ai")));
+  });
+});
+
+void suite("the site's server-island key", () => {
+  void test("is required, and must be one astro create-key makes", () => {
+    assert.match(astroKeyProblem(undefined) ?? "", /not set/);
+    assert.match(astroKeyProblem("") ?? "", /not set/);
+    assert.match(astroKeyProblem("short") ?? "", /32 bytes/);
+    assert.equal(astroKeyProblem(Buffer.alloc(32, 7).toString("base64")), null);
   });
 });
 

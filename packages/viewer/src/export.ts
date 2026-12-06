@@ -48,11 +48,49 @@ if (story === null) {
     }
   }
   const light = matchMedia("(prefers-color-scheme: light)");
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const asked = hash.get("turn");
+  // "#theme=dark" keeps the scene's own dark ground whatever the system
+  // says, as a page framing it beside a dark poster of it asks.
+  const fixed = hash.get("theme") === "dark" ? "dark" : null;
+  const turn =
+    asked !== null && story.beats.some((b) => b.id === asked) ? asked : null;
   startViewer({
     mount: document.body,
-    source: new StaticSource(story),
-    pinned: null,
-    whole: story.poster === undefined ? {} : { poster: story.poster },
+    // A turn shown in a conversation was played when its reply was
+    // written: it rests on its end, and Play replays it, never by itself.
+    source: new StaticSource(
+      story,
+      turn === null ? [] : story.beats.map((b) => b.id),
+    ),
+    // "#turn=b2" shows one turn of the story, as a reply's view in a
+    // conversation does, playing from where the turn before it ended.
+    // Without it the page plays the story whole.
+    pinned: turn,
+    // A page framed by another, as the site frames a story, says once
+    // when it has drawn, so the frame can show it in place of its poster:
+    // only then, since a frame out of sight may not draw for a while.
+    onReady: () => {
+      if (parent !== window) {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            parent.postMessage({ vizmode: "painted" }, "*"),
+          ),
+        );
+      }
+    },
+    // A sandboxed page may open no window: framed, it asks the page
+    // around it, which decides (the site's StoryPlayer); opened alone,
+    // a link takes its place, as any link would.
+    ...(parent === window
+      ? {}
+      : {
+          openLink: (url: string) =>
+            parent.postMessage({ vizmode: "open", url }, "*"),
+        }),
+    ...(turn !== null
+      ? {}
+      : { whole: story.poster === undefined ? {} : { poster: story.poster } }),
     fonts: () => Promise.resolve(fonts),
     loadMathModule: (specifier) => {
       const name = specifier.split("/").pop()!;
@@ -73,8 +111,9 @@ if (story === null) {
         document.addEventListener("fullscreenchange", callback),
     },
     theme: {
-      current: () => (light.matches ? "light" : "dark"),
-      onChange: (callback) => light.addEventListener("change", callback),
+      current: () => fixed ?? (light.matches ? "light" : "dark"),
+      onChange: (callback) =>
+        fixed === null ? light.addEventListener("change", callback) : undefined,
     },
   });
 }

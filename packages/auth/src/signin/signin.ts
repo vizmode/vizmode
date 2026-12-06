@@ -44,11 +44,14 @@ interface TokenResponse {
 
 /**
  * Where sign-in goes once it is done: the authorization request that
- * sent the browser here, on this origin, or a viewer's origin, which
- * gets a code for the browser holding the verifier of `challenge`.
+ * sent the browser here, on this origin; a page of the site's, whose
+ * origin shares this one's cookies (in production it is this origin);
+ * or a viewer's origin, which gets a code for the browser holding the
+ * verifier of `challenge`.
  */
 type Return =
   | { readonly kind: "authorize"; readonly url: string }
+  | { readonly kind: "site"; readonly url: string }
   | {
       readonly kind: "viewer";
       readonly url: string;

@@ -1,0 +1,136 @@
+/* VizMode's design tokens: the one place a color, a size, a space, a
+   radius, a shadow or a motion is decided. Everything VizMode draws
+   outside a scene takes its values from here: the site, its share sheet,
+   and the sign-in pages, which have no script and take this file and
+   components.css as they are.
+
+   The colors restate brand/tokens.css (a test holds the two together,
+   test/tokens.test.ts) and add the few the interface needs that the
+   brand does not name. Each is stated once for both themes with
+   light-dark(), so a page follows its color-scheme: the system's by
+   default, or the one a page sets with data-theme="light" or "dark". */
+
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root {
+  /* Grounds and surfaces, back to front. The grounds are Claude's own
+     conversation backgrounds, so nothing of VizMode's has a seam there. */
+  --vm-ground: light-dark(#ffffff, #191919);
+  --vm-raised: light-dark(#f7f7f6, #1f1f1f);
+  --vm-panel: light-dark(#ffffff, #262626);
+  /* A control's resting fill, and the same under the pointer. */
+  --vm-fill: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.05));
+  --vm-fill-strong: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.09));
+  /* Hairlines: between things, and around a control. */
+  --vm-line: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.1));
+  --vm-line-strong: light-dark(rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.18));
+  /* What sits behind a sheet. */
+  --vm-scrim: light-dark(rgba(25, 25, 25, 0.32), rgba(0, 0, 0, 0.55));
+
+  /* Text */
+  --vm-ink: light-dark(#24221d, #f1efe8);
+  --vm-dim: light-dark(#777673, #9f9e99);
+
+  /* The symbol's three colors: the word, the in-between, the picture.
+     The cue is the viewer's accent: the playhead, the current chapter,
+     focus, a control that is on. */
+  --vm-word: var(--vm-ink);
+  --vm-between: light-dark(#4a6b87, #a7cbea);
+  --vm-cue: light-dark(#2577b6, #58a6e8);
+  --vm-cue-soft: color-mix(in oklab, var(--vm-cue) 14%, transparent);
+
+  /* States. Attention is the scene's orange; success its green, in the
+     tone that reads as text on each ground. */
+  --vm-attention: light-dark(#b16200, #ee9a4d);
+  --vm-success: light-dark(#3d7d2c, #7cc46a);
+
+  /* Type: Inter for text, Inter Display for headings, JetBrains Mono
+     for anything to copy. The host page loads the faces. */
+  --vm-display: "Inter Display", "Inter", system-ui, sans-serif;
+  --vm-text: "Inter", system-ui, sans-serif;
+  --vm-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* The type scale, in steps a reader can tell apart: notes, controls,
+     reading, the lede, and three heading sizes. */
+  --vm-size-xs: 13px;
+  --vm-size-sm: 14px;
+  --vm-size-ui: 15px;
+  --vm-size-body: 17px;
+  --vm-size-lede: 19px;
+  --vm-size-h3: 24px;
+  --vm-size-h2: 32px;
+  --vm-size-h1: 56px;
+  --vm-size-code: 13.5px;
+  /* A field's text: never under 16px, or a phone zooms in on focus. */
+  --vm-size-input: 16px;
+  --vm-leading-tight: 1.1;
+  --vm-leading-snug: 1.35;
+  --vm-leading-body: 1.55;
+
+  /* Space, on a 4px grid. */
+  --vm-space-1: 4px;
+  --vm-space-2: 8px;
+  --vm-space-3: 12px;
+  --vm-space-4: 16px;
+  --vm-space-5: 20px;
+  --vm-space-6: 24px;
+  --vm-space-7: 32px;
+  --vm-space-8: 40px;
+  --vm-space-9: 56px;
+  --vm-space-10: 72px;
+  --vm-space-11: 112px;
+
+  /* Controls: one height for each size, so buttons, fields and chips
+     on a row line up. */
+  --vm-control-sm: 32px;
+  --vm-control-md: 40px;
+
+  /* Radii: small parts, controls and fields, cards and sheets. */
+  --vm-radius-sm: 6px;
+  --vm-radius-md: 8px;
+  --vm-radius-lg: 12px;
+  --vm-radius-xl: 16px;
+  --vm-radius-pill: 999px;
+
+  /* Elevation: a hairline for things on the page, a lift for things
+     over it (menus, popovers, sheets). */
+  --vm-shadow-hairline: 0 0 0 1px var(--vm-line);
+  --vm-shadow-overlay:
+    0 0 0 1px var(--vm-line),
+    0 12px 32px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.45)),
+    0 2px 6px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.25));
+
+  /* Motion: quick, eased out, and none at all when the reader asks. */
+  --vm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --vm-fast: 120ms;
+  --vm-base: 200ms;
+  --vm-slow: 350ms;
+
+  /* Layers. */
+  --vm-layer-overlay: 50;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --vm-size-h1: 38px;
+    --vm-size-h2: 26px;
+    --vm-size-h3: 21px;
+    --vm-size-lede: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --vm-fast: 0ms;
+    --vm-base: 0ms;
+    --vm-slow: 0ms;
+  }
+}

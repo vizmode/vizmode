@@ -11,9 +11,15 @@ import type { SessionState, Source } from "./source.ts";
 
 export class StaticSource implements Source {
   readonly #story: StoryBundle;
+  readonly #played: readonly string[];
 
-  constructor(story: StoryBundle) {
+  /**
+   * `played` names turns to treat as played already, so a view of one
+   * of them rests on it rather than starting it by itself.
+   */
+  constructor(story: StoryBundle, played: readonly string[] = []) {
     this.#story = story;
+    this.#played = played;
   }
 
   state(): Promise<SessionState> {
@@ -22,7 +28,7 @@ export class StaticSource implements Source {
       id: "story",
       beats: s.beats,
       libraries: s.libraries,
-      played: [],
+      played: [...this.#played],
       speech: Object.keys(s.audio).length > 0,
       ...(s.title === undefined ? {} : { title: s.title }),
       ...(s.description === undefined ? {} : { description: s.description }),

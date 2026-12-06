@@ -1,0 +1,74 @@
+---
+// Running VizMode on your own computer, from the repository: on the
+// home page and on /mcp.
+import { GITHUB_URL, RUN_LOCALLY } from "../install/clients.ts";
+import CopyText from "../islands/CopyText.tsx";
+import GitHubMark from "./GitHubMark.astro";
+---
+
+<div class="local">
+  <div>
+    <p class="lede">
+      VizMode is open source. The local version is complete and free: it runs
+      beside Claude Code in a browser window, or inside Claude Desktop, with
+      your own ElevenLabs key for the voice, or silently with captions.
+    </p>
+    <p class="row">
+      <a class="vm-button" data-variant="primary" href={GITHUB_URL}>
+        <GitHubMark /> Star on GitHub
+      </a>
+      <a class="vm-link" href={`${GITHUB_URL}#quick-start`}>Read the quick start</a>
+    </p>
+  </div>
+  <ol>
+    {
+      RUN_LOCALLY.map((s) => (
+        <li>
+          <span>{s.text}</span>
+          {s.code !== undefined && (
+            <CopyText client:visible text={s.code} label="the commands" />
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<style>
+  .local {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--vm-space-9);
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .local {
+      grid-template-columns: 1fr;
+      gap: var(--vm-space-7);
+    }
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--vm-space-5);
+    margin: var(--vm-space-6) 0 0;
+  }
+  .row :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+  ol {
+    margin: 0;
+    padding-left: 1.25em;
+    display: grid;
+    gap: var(--vm-space-5);
+    font-size: var(--vm-size-ui);
+  }
+  ol :global(.copy) {
+    margin-top: var(--vm-space-2);
+  }
+  li::marker {
+    color: var(--vm-dim);
+  }
+</style>

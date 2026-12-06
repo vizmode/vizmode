@@ -1,0 +1,267 @@
+---
+// The privacy policy, registered with Google's OAuth consent screen
+// (#88). Prerendered. Every claim about what the service keeps is drawn
+// from the code (packages/auth, packages/mcp, packages/core); README.md
+// lists each claim's source. The operator's name is the one fact only
+// the operator can supply, shown in brackets until it is.
+import Layout from "../layouts/Layout.astro";
+import { GITHUB_URL } from "../install/clients.ts";
+
+export const prerender = true;
+
+/** Who runs the hosted service: a person's or a company's legal name. */
+const OPERATOR = "[Operator's legal name]";
+/** Where privacy requests go. */
+const PRIVACY_EMAIL = "vizmodeai@gmail.com";
+const UPDATED = "December 6, 2026";
+---
+
+<Layout
+  title="Privacy"
+  description="What VizMode's hosted service keeps about you and your stories, who else handles it, and how to see, export or delete it."
+>
+  <article class="prose">
+    <h1 class="h2">Privacy</h1>
+    <p><strong>Last updated {UPDATED}.</strong></p>
+
+    <p>
+      <strong>The short version:</strong> we don't sell or share your data. No
+      ads, ever. We keep what VizMode needs to sign you in and to keep your
+      stories, and nothing more. You can see, export or delete it whenever you
+      like.
+    </p>
+
+    <h2>Who we are</h2>
+    <p>
+      This policy covers VizMode's hosted service: vizmode.ai, the MCP endpoint
+      at mcp.vizmode.ai, and the stories made through them. It is run by{" "}
+      <strong>{OPERATOR}</strong> ("we"). VizMode run on your own computer from{" "}
+      <a href={GITHUB_URL}>its source code</a> keeps everything on that computer
+      and sends nothing to us.
+    </p>
+
+    <h2>What we keep about you</h2>
+    <p>You sign in with Google or GitHub. We never see your password. From them we keep:</p>
+    <ul>
+      <li>which of the two you used, and your account's id there;</li>
+      <li>your email address, which must be one the provider has verified;</li>
+      <li>your name, if the provider gives one;</li>
+      <li>when you first signed in, and when you last did.</li>
+    </ul>
+    <p>
+      We ask Google only for your basic profile and email, and GitHub only for
+      your profile and email addresses. We use them to know it is you, and to
+      answer you if you write to us. Signing in with Google and with GitHub
+      makes two separate accounts, even with the same email.
+    </p>
+    <p>We also keep:</p>
+    <ul>
+      <li>
+        your signed-in browsers, each stored only as a one-way digest of its
+        cookie, never the cookie itself;
+      </li>
+      <li>
+        the assistants you connected (the app's name and address) and their
+        access, stored as digests of their tokens;
+      </li>
+      <li>
+        your player settings (whether captions are on and sound is muted), and
+        which story each of your assistant's conversations is working on.
+      </li>
+    </ul>
+
+    <h2>What we keep about your stories</h2>
+    <p>
+      A story is what your assistant made through VizMode, kept under your
+      account. It holds:
+    </p>
+    <ul>
+      <li>
+        every beat: the narration's words, the changes to the scene, and any
+        code the assistant wrote for it, with the history of beats replaced or
+        removed;
+      </li>
+      <li>its title, description, sources, audience and poster;</li>
+      <li>pictures your assistant added to it;</li>
+      <li>the narration's audio, and pictures of the story;</li>
+      <li>
+        what you did in the player (playing, pausing, seeking, moving its
+        controls) and any errors, so your assistant can see it on its next
+        turn.
+      </li>
+    </ul>
+    <p>
+      A story stays private to you unless you share it or publish it. Audio and
+      pictures are stored by their content, so two stories with exactly the
+      same narration line use one stored copy of its audio; each story can
+      reach only the copies its own record names.
+    </p>
+
+    <h2>Sharing, embedding and publishing</h2>
+    <p>These are separate choices, and none is made for you.</p>
+    <ul>
+      <li>
+        <strong>Sharing</strong> makes a link. Anyone who has it can play the
+        story, and you can embed it in other web pages. The link isn't listed
+        anywhere, and when you stop sharing, the link and every embed of it
+        stop working at once.
+      </li>
+      <li>
+        <strong>Publishing</strong> puts the story in the public gallery, where
+        anyone can find it, after a review of its words and pictures. That
+        review may use an AI model, Claude from Anthropic, which then receives
+        the story's words and pictures. You can take a story out of the gallery
+        at any time.
+      </li>
+    </ul>
+    <p>
+      A shared or published story is shown with its title, description,
+      narration, pictures and sources. Your name and email are never shown with
+      it.
+    </p>
+
+    <h2>Feedback your assistant files</h2>
+    <p>
+      When Claude reports a problem with VizMode through its feedback tool, we
+      keep the report, which may quote or describe your story, together with
+      your account's internal ID (not your email address), the name of the app
+      you used, and the story's title, so that VizMode's developers can read
+      and fix what went wrong. Reports are kept until they are reviewed and
+      cleared, and clearing a report deletes its content.
+    </p>
+
+    <h2>Who else handles it</h2>
+    <p>We use a few services to run VizMode. Each gets only what its job needs.</p>
+    <ul>
+      <li>
+        <strong>Cloudflare</strong> hosts the whole service: the site, the
+        endpoint, the accounts, the stories and their files run and are stored
+        on Cloudflare's network. Cloudflare sees your IP address with each
+        request, and we use it to limit how often one address can call sign-in
+        and the endpoint.
+      </li>
+      <li>
+        <strong>ElevenLabs</strong> turns narration into speech. The words of
+        each narration line are sent to ElevenLabs and its audio comes back.
+        Nothing else about you or the story is sent.
+      </li>
+      <li><strong>Google and GitHub</strong> sign you in, as described above.</li>
+      <li>
+        <strong>The assistant you use</strong> (Claude, ChatGPT or another)
+        sends VizMode what it writes in your conversation and receives what
+        VizMode answers. Its own provider's policy covers your conversation.
+      </li>
+      <li>
+        <strong>Anthropic</strong> receives a published story's words and
+        pictures if its review uses Claude, as described above.
+      </li>
+      <li>
+        <strong>Stripe</strong> will handle payment if you subscribe to a paid
+        plan, should we offer one. Stripe would receive your payment details
+        directly; we would keep only that you subscribed, to what, and until
+        when, never your card number.
+      </li>
+    </ul>
+    <p>
+      We don't sell your data, rent it, or share it for advertising. We give it
+      to someone else only when the law requires it, or to protect people or
+      the service from harm, and we will tell you when we lawfully can.
+    </p>
+
+    <h2>Visit statistics</h2>
+    <p>
+      To see how many people visit and where they come from, vizmode.ai's
+      public pages use Cloudflare Web Analytics. It sets no cookies, stores
+      nothing on your device, and doesn't fingerprint your browser. We see only
+      totals: page views, visits, the sites that linked to us, countries,
+      device types and how fast pages load. Nothing in it identifies you, so
+      there is nothing to consent to and no banner to click. It never runs:
+    </p>
+    <ul>
+      <li>on the sign-in and consent pages;</li>
+      <li>on your own stories' pages, or in the player, where stories play;</li>
+      <li>in stories embedded in other sites.</li>
+    </ul>
+
+    <h2>Cookies and storage</h2>
+    <ul>
+      <li>a sign-in cookie on vizmode.ai, for up to 30 days, ended when you sign out;</li>
+      <li>short-lived cookies that tie a sign-in, while it happens, to your browser;</li>
+      <li>a cookie that remembers which assistants you allowed;</li>
+      <li>your captions and sound settings, in your browser's own storage;</li>
+    </ul>
+    <p>None of them follow you across other sites.</p>
+
+    <h2>How long we keep it</h2>
+    <ul>
+      <li>your account and your stories: until you delete them;</li>
+      <li>a signed-in browser: up to 30 days, or until you sign out;</li>
+      <li>
+        an assistant's access: an hour per token; a connection unused for 30
+        days lapses, and none lasts past a year;
+      </li>
+      <li>a story with nothing in it, untouched for 7 days: deleted automatically;</li>
+      <li>
+        the service's request logs, kept without query strings for finding
+        faults and abuse: 7 days;
+      </li>
+      <li>feedback reports: until they are reviewed and cleared.</li>
+    </ul>
+    <p>
+      When you delete something, it is removed from the service at once, and
+      any copy in our host's recovery history ages out within 30 days.
+    </p>
+
+    <h2>Your rights</h2>
+    <p>Wherever you live, you can:</p>
+    <ul>
+      <li><strong>see</strong> what we keep about you;</li>
+      <li>
+        <strong>export</strong> it: any story can be downloaded as one web page
+        that plays with its voice, and we will send you your account's data on
+        request;
+      </li>
+      <li><strong>correct</strong> it, or have it <strong>deleted</strong>, account and stories together;</li>
+      <li><strong>object</strong> to a use of it, or withdraw a consent you gave.</li>
+    </ul>
+    <p>
+      To ask, write to <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a> from the email you sign
+      in with, so we know the account is yours. We answer within 30 days. You
+      can also sign out to end a browser's session, and disconnect an assistant
+      by removing VizMode from it. If you are unhappy with our answer, you can
+      complain to your local data protection authority.
+    </p>
+
+    <h2>Keeping it safe</h2>
+    <p>
+      Everything travels over HTTPS. We never see your Google or GitHub
+      password. Sign-in cookies and assistants' tokens are stored only as
+      one-way digests, so a copy of our storage would not let anyone sign in
+      as you. Stories play in a sealed frame that cannot read your sign-in or
+      reach the rest of the site. No system is perfectly secure, but if a
+      breach puts your data at risk, we will tell you promptly.
+    </p>
+
+    <h2>Children</h2>
+    <p>
+      You must be 13 or older to have an account, or 16 where local law
+      requires it, as in much of the European Union. Adults are welcome to make
+      stories for children. If you believe a child under that age has an
+      account, write to us and we will delete it.
+    </p>
+
+    <h2>Changes</h2>
+    <p>
+      When this policy changes, this page changes, with its date. If a change
+      matters to how your data is used, we will say so on the site before it
+      takes effect. The history of every change is in{" "}
+      <a href={`${GITHUB_URL}/commits/main/packages/site/src/pages/privacy.astro`}>VizMode's public repository</a>.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      Questions about privacy go to <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>. The
+      service is run by <strong>{OPERATOR}</strong>.
+    </p>
+  </article>
+</Layout>

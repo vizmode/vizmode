@@ -1,0 +1,126 @@
+---
+// A story's page body: the player, then its name, what it explains,
+// its particulars and its sources, then the link to it. Shared by the
+// gallery's story pages and share links.
+import type { Source } from "../contract/contract.ts";
+import CopyText from "../islands/CopyText.tsx";
+import StoryPlayer from "../islands/StoryPlayer.tsx";
+
+interface Props {
+  readonly title: string;
+  readonly description: string | null;
+  /** The site's own paths for its player page and poster. */
+  readonly play: string;
+  readonly poster: string;
+  /** Short particulars: its shelf, its length, its audience. */
+  readonly meta: readonly { readonly text: string; readonly href?: string }[];
+  readonly sources: readonly Source[];
+  /** The page's own address, to copy. */
+  readonly link: string;
+}
+
+const { title, description, play, poster, meta, sources, link } = Astro.props;
+---
+
+<article class="story">
+  <StoryPlayer client:visible src={play} poster={poster} title={title} />
+  <div class="about">
+    <div>
+      <h1 class="h2">{title}</h1>
+      {description !== null && <p class="lede">{description}</p>}
+      <p class="meta">
+        {
+          meta.map((m) =>
+            m.href === undefined ? (
+              <span>{m.text}</span>
+            ) : (
+              <a href={m.href}>{m.text}</a>
+            ),
+          )
+        }
+      </p>
+      <slot />
+    </div>
+    <aside>
+      {
+        sources.length > 0 && (
+          <div class="sources">
+            <h2 class="h3">Sources</h2>
+            <ul>
+              {sources.map((s) => (
+                <li>
+                  {s.url === undefined ? (
+                    <span>{s.title}</span>
+                  ) : (
+                    <a class="vm-link" href={s.url} rel="noopener noreferrer">
+                      {s.title}
+                    </a>
+                  )}
+                  {(s.by !== undefined || s.year !== undefined) && (
+                    <span class="dim">
+                      {" "}
+                      {[s.by, s.year].filter((x) => x !== undefined).join(", ")}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+      <div class="share">
+        <h2 class="h3">Link to this story</h2>
+        <CopyText client:visible text={link} label="the link" />
+      </div>
+    </aside>
+  </div>
+</article>
+
+<style>
+  .story {
+    padding-top: var(--vm-space-6);
+  }
+  .about {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+    gap: var(--vm-space-9);
+    margin-top: var(--vm-space-8);
+  }
+  @media (max-width: 900px) {
+    .about {
+      grid-template-columns: 1fr;
+      gap: var(--vm-space-8);
+    }
+  }
+  h1 {
+    margin-bottom: var(--vm-space-4);
+  }
+  .lede {
+    margin-bottom: var(--vm-space-4);
+  }
+  .meta a {
+    color: var(--vm-dim);
+  }
+  .meta a:hover {
+    color: var(--vm-ink);
+  }
+  aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--vm-space-7);
+    align-content: start;
+    min-width: 0;
+  }
+  aside h2 {
+    margin-bottom: var(--vm-space-3);
+  }
+  .sources ul {
+    margin: 0;
+    padding-left: 1.1em;
+    font-size: var(--vm-size-ui);
+  }
+  .sources li + li {
+    margin-top: var(--vm-space-2);
+  }
+
+</style>

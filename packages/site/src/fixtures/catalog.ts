@@ -1,0 +1,131 @@
+/**
+ * The fixtures' stories: which sessions they come from, and what only
+ * a person could say of them (the category an author would choose, and
+ * where each stands in the fixture person's own list). What the
+ * sessions themselves say (title, narration, length) is read by
+ * scripts/fixtures.ts into stories.json.
+ *
+ * Only these six: their frames are already public, in the README and
+ * the brand's mocks. Other stories on the computer stay out, some of
+ * them deliberately (brand/README.md's rule for public material).
+ */
+
+import type { CategoryId } from "../contract/categories.ts";
+import type {
+  Audience,
+  PublicationState,
+  Source,
+} from "../contract/contract.ts";
+
+/** Where a fixture stands in the fixture person's own list. */
+export interface FixtureState {
+  /** The share link's id, if it is shared. */
+  readonly shareId?: string;
+  readonly publication?: {
+    readonly state: PublicationState;
+    readonly reason?: string;
+  };
+}
+
+export interface FixtureStory {
+  /** Its local session's name, under ~/.vizmode/sessions. */
+  readonly session: string;
+  /** Its gallery id and the name of its files. */
+  readonly slug: string;
+  readonly category: CategoryId;
+  /** Said where the session predates `story.audience`. */
+  readonly audience?: Audience;
+  /** Its poster, under public/stories/. */
+  readonly poster: string;
+  /** Whether scripts/fixtures.ts draws the poster; otherwise it is the README's frame. */
+  readonly renderPoster?: boolean;
+  readonly createdAt: string;
+  readonly publishedAt: string;
+  /** How the fixture person's list shows it. */
+  readonly mine: FixtureState;
+}
+
+/** What scripts/fixtures.ts reads from a session (stories.json). */
+export interface FixtureRecord {
+  readonly slug: string;
+  readonly title: string;
+  readonly description: string;
+  readonly audience: Audience;
+  readonly sources: readonly Source[];
+  readonly narration: readonly string[];
+  readonly beats: number;
+  readonly durationSeconds: number;
+  readonly voiced: boolean;
+}
+
+/**
+ * The fixture person made all six. Five are in the gallery, two of
+ * them shared by link too; the eggs are shared and waiting for review,
+ * so the gallery holds five. A seventh, an untitled story with no
+ * voice, private, is made in service.ts. Sharing and publishing in
+ * `pnpm dev` change these in memory, until the server restarts.
+ */
+export const FIXTURE_STORIES: readonly FixtureStory[] = [
+  {
+    session: "20261205-180131-6152",
+    slug: "anatomy-of-a-cell",
+    category: "science",
+    poster: "cell.png",
+    createdAt: "2026-12-05T18:01:31Z",
+    publishedAt: "2026-12-05T18:40:00Z",
+    mine: {
+      shareId: "Qd3vK8mTz1",
+      publication: { state: "published" },
+    },
+  },
+  {
+    session: "20261205-183157-d62d",
+    slug: "how-a-sewing-machine-works",
+    category: "how-things-work",
+    poster: "sewing-machine.png",
+    createdAt: "2026-12-05T18:31:57Z",
+    publishedAt: "2026-12-05T19:05:00Z",
+    mine: { publication: { state: "published" } },
+  },
+  {
+    session: "20261205-193755-69db",
+    slug: "how-the-6502-works",
+    category: "computing",
+    poster: "6502.png",
+    createdAt: "2026-12-05T19:37:55Z",
+    publishedAt: "2026-12-05T20:10:00Z",
+    mine: { shareId: "Lp7wX2cR9e", publication: { state: "published" } },
+  },
+  {
+    session: "20261205-195855-bd62",
+    slug: "how-games-make-a-sword-slash",
+    category: "computing",
+    audience: "child",
+    poster: "bloom.png",
+    createdAt: "2026-12-05T19:58:55Z",
+    publishedAt: "2026-12-05T20:30:00Z",
+    mine: { publication: { state: "published" } },
+  },
+  {
+    session: "20261205-191729-2de4",
+    slug: "soft-scrambled-eggs",
+    category: "food-home-and-craft",
+    poster: "scrambled-eggs.png",
+    createdAt: "2026-12-05T19:17:29Z",
+    publishedAt: "2026-12-05T19:50:00Z",
+    mine: {
+      shareId: "Hs4nB6yJ0a",
+      publication: { state: "in-review" },
+    },
+  },
+  {
+    session: "20261205-202501-04ae",
+    slug: "paper-crane",
+    category: "food-home-and-craft",
+    poster: "paper-crane.png",
+    renderPoster: true,
+    createdAt: "2026-12-05T20:25:01Z",
+    publishedAt: "2026-12-05T21:00:00Z",
+    mine: { publication: { state: "published" } },
+  },
+];

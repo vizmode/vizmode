@@ -1,0 +1,119 @@
+/**
+ * The headers that keep the apex safe to sign in on.
+ *
+ * vizmode.ai is where people sign in, approve clients, and see their
+ * stories, and it also plays stories that carry code Claude wrote,
+ * possibly for someone else. That code must never run as vizmode.ai,
+ * where it could act with the visitor's session. So the site embeds a
+ * story as Claude embeds an MCP App view, with the same strict policy:
+ *
+ * - The frame is `sandbox="allow-scripts"` and nothing else: an opaque
+ *   origin of its own, never `allow-same-origin` (which with scripts
+ *   could lift the sandbox), and no forms, popups, modals or top-level
+ *   navigation. A link the story offers opens through the page around
+ *   it, by postMessage (packages/viewer's relay.ts).
+ * - The frame's document carries the same sandbox as a CSP, so its
+ *   address opened in a tab of its own is sandboxed too, and a CSP that
+ *   lets it reach nothing: no network at all (`connect-src 'none'`, and
+ *   images, fonts and media only as data or blob), so code in a story
+ *   can send nothing anywhere. Everything it shows arrives in the page
+ *   or by postMessage from the trusted page around it.
+ *
+ * This mirrors the MCP App resource (core's APP_URI), which declares no
+ * `_meta.ui.csp`, so hosts give it the specification's default: no
+ * network connections and no network resources, its own inline code
+ * only. Where the two differ: the site also states the sandbox in the
+ * CSP, which a host applies only as the frame's attribute; it refuses
+ * `eval` (the viewer runs components in its interpreter, as it does
+ * where a host refuses it); and it lets any page frame a story, since
+ * the story pages are what the embed page (/embed/…) nests inside
+ * other sites, while the site's own pages may be framed only by itself.
+ */
+import {
+  BEACON_REPORTS,
+  BEACON_SCRIPT,
+  analyticsAllowed,
+} from "./analytics.ts";
+
+/** The only sandbox token a story's frame has. */
+export const STORY_SANDBOX = "allow-scripts";
+
+/** A story's document's CSP: sandboxed, and reaching nothing. */
+export const STORY_CSP = [
+  `sandbox ${STORY_SANDBOX}`,
+  "default-src 'none'",
+  "script-src 'unsafe-inline'",
+  "style-src 'unsafe-inline'",
+  "img-src data: blob:",
+  "font-src data: blob:",
+  "media-src data: blob:",
+  "connect-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors *",
+].join("; ");
+
+/**
+ * Every page of the site's own. Its scripts are its own, and it talks
+ * only to itself; a page that may carry the analytics beacon
+ * (analytics.ts) may also load it from Cloudflare and report to it.
+ * Forms post to the site, or to sign-out on the issuer, which is the
+ * site's own origin in production and another port in development.
+ */
+export function pageHeaders(
+  issuer?: string,
+  analytics = false,
+): Readonly<Record<string, string>> {
+  const forms = issuer === undefined ? "'self'" : `'self' ${issuer}`;
+  const scripts = analytics
+    ? `'self' 'unsafe-inline' ${BEACON_SCRIPT}`
+    : "'self' 'unsafe-inline'";
+  const connect = analytics ? `'self' ${BEACON_REPORTS}` : "'self'";
+  return {
+    "content-security-policy": `frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action ${forms}; script-src ${scripts}; connect-src ${connect}`,
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  };
+}
+
+/** The embed page's: any site may frame it, and it posts no form. */
+export const EMBED_CSP =
+  "frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'none'";
+
+/**
+ * The headers a page the Worker renders leaves with: the site's own,
+ * except that the embed page (/embed/<shareId>) may be framed by any
+ * site. No other path may be.
+ */
+export function headersFor(
+  pathname: string,
+  issuer?: string,
+): Readonly<Record<string, string>> {
+  const headers = pageHeaders(issuer, analyticsAllowed(pathname));
+  return /^\/embed\/[^/]+\/?$/.test(pathname)
+    ? { ...headers, "content-security-policy": EMBED_CSP }
+    : headers;
+}
+
+/**
+ * The same for the static files, which Workers static assets serve with
+ * public/_headers: every page of the site's own, and the story pages
+ * among them, the home page's conversation (/stories/*.html) and the
+ * viewer's frame (/viewer/frame.html), whose page-wide CSP is removed
+ * (`! content-security-policy`) for the story's own.
+ */
+export function headersFile(): string {
+  // The static pages are the public ones: home, /mcp, /privacy, /terms.
+  const lines = Object.entries(pageHeaders(undefined, true)).map(
+    ([k, v]) => `  ${k}: ${v}`,
+  );
+  const story = `  ! content-security-policy\n  content-security-policy: ${STORY_CSP}`;
+  return [
+    `/*\n${lines.join("\n")}`,
+    `/stories/*.html\n${story}`,
+    `/viewer/frame.html\n${story}`,
+  ]
+    .join("\n\n")
+    .concat("\n");
+}

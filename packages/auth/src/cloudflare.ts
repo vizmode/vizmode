@@ -19,6 +19,12 @@ export interface Env {
   readonly VIZMODE_ISSUER: string;
   /** vizmode-mcp's origin: the resource itself, whose viewer signs in here. */
   readonly VIZMODE_MCP_ORIGIN: string;
+  /**
+   * The site's origin (the `vizmode` Worker): sign-in may return to its
+   * pages, and it reads the session cookie of this origin's host. In
+   * production it is the issuer itself, the apex.
+   */
+  readonly VIZMODE_SITE_ORIGIN: string;
   /** "1" offers the stand-in provider, in local development only (standin/). */
   readonly VIZMODE_STANDIN?: string;
 
