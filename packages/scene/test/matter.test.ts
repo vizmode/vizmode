@@ -358,3 +358,142 @@ void suite("pouring, liquids and heaps", () => {
     assert.ok(top(half) < top(full));
   });
 });
+
+void suite("liquid streams and particle piles", () => {
+  const liquid = (props: Record<string, unknown>) =>
+    scene([{ id: "s", use: "Liquid", props }]);
+  const streamOf = (f: Frame) =>
+    own(f, "s").find((m) => m.key === "s/liquid/stream");
+
+  void test("a Liquid given from and to falls as Pour did, and Pour is that stream", () => {
+    const props = { from: [-2, 2], to: [1, -2], t: 0.5, splash: false };
+    const f = liquid(props);
+    assert.equal(errors(f), "");
+    const b = markBox(streamOf(f)!);
+    assert.ok(Math.abs(b.y1 - 2) < 0.15 && Math.abs(b.y0 - -2) < 0.15);
+    // The retired Pour draws the very same stream.
+    const pour = scene([{ id: "s", use: "Pour", props }]);
+    const old = own(pour, "s").find((m) => m.key === "s/stream")!;
+    assert.deepEqual(markBox(old), b);
+    assert.equal(streamOf(liquid({ ...props, t: 0 })), undefined);
+    assert.equal(streamOf(liquid({ ...props, t: 1 })), undefined);
+  });
+
+  void test("a stream along a path follows it evenly, without thinning", () => {
+    const path = [
+      [-3, 0],
+      [0, 0],
+      [0, -2],
+    ];
+    const at = (t: number) =>
+      markBox(streamOf(liquid({ path, t, splash: false, width: 0.2 }))!);
+    // The route is 5 long and the head covers it by 0.2, evenly: by
+    // 0.1 it is halfway, by 0.12 at the corner, 3 along.
+    assert.ok(Math.abs(at(0.1).x1 - -0.4) < 0.15, `${at(0.1).x1}`);
+    assert.ok(Math.abs(at(0.12).x1 - 0.1) < 0.15, `${at(0.12).x1}`);
+    assert.ok(at(0.12).y0 > -0.2);
+    assert.ok(Math.abs(at(0.5).y0 - -2) < 0.05);
+    // As wide at its end as at its start.
+    const full = at(0.5);
+    assert.ok(Math.abs(full.x0 - -3) < 0.05);
+    assert.ok(Math.abs(full.x1 - full.x0 - 3.1) < 0.12, `${full.x1 - full.x0}`);
+  });
+
+  void test("a Liquid is a stream or a body, and says so when given both", () => {
+    assert.match(
+      errors(
+        liquid({
+          from: [0, 1],
+          to: [1, 0],
+          outline: [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+          ],
+        }),
+      ),
+      /a stream \("from" and "to", or "path"\) and a body filling a container \("inside" or "outline"\) are two Liquids/,
+    );
+    assert.match(
+      errors(liquid({ from: [0, 1] })),
+      /a falling stream needs both "from", where it leaves, and "to", where it lands/,
+    );
+    assert.match(
+      errors(
+        liquid({
+          from: [0, 1],
+          to: [1, 0],
+          path: [
+            [0, 0],
+            [1, 1],
+          ],
+        }),
+      ),
+      /a stream either falls from "from" onto "to" or runs along "path"/,
+    );
+  });
+
+  const pile = (props: Record<string, unknown>) =>
+    scene([
+      {
+        id: "p",
+        use: "Particles",
+        props: { pile: { width: 2.4, height: 1 }, count: 30, ...props },
+      },
+    ]);
+
+  void test("a pile settles its pieces on from, bottom up as t lands them", () => {
+    assert.equal(own(pile({ t: 0 }), "p").length, 0);
+    const full = own(pile({ t: 1, from: [2, -1] }), "p");
+    assert.ok(full.length >= 24, `${full.length} pieces`);
+    assert.ok(full.every((m) => m.key.startsWith("p/particles/piece")));
+    for (const m of full) {
+      const [x, y] = center(m);
+      assert.ok(Math.abs(x - 2) < 1.25 && y > -1.05 && y < 0.2, `${x} ${y}`);
+    }
+    const half = own(pile({ t: 0.5, from: [2, -1] }), "p");
+    const top = (ms: Mark[]) => Math.max(...ms.map((m) => center(m)[1]));
+    assert.ok(half.length < full.length && top(half) < top(full));
+    // Its box is the mound's, not a point at its base.
+    const box = pile({ t: 1, from: [2, -1] }).nodes.get("p")!.box;
+    assert.deepEqual(box, { x0: 0.8, y0: -1, x1: 3.2, y1: 0.2 });
+  });
+
+  void test("a pile takes any solid piece, and Heap is a pile", () => {
+    for (const shape of ["pebble", "grain", "cube", "coin", "dot"]) {
+      const f = pile({ t: 1, shape });
+      assert.equal(errors(f), "", shape);
+    }
+    assert.match(
+      errors(pile({ t: 1, shape: "puff" })),
+      /a pile is made of "dot", "pebble", "grain", "cube", "coin" pieces; got shape "puff"/,
+    );
+    // The retired Heap draws the same pieces as a pile of its size.
+    const heap = own(scene([{ id: "p", use: "Heap", props: { n: 30 } }]), "p");
+    const same = own(
+      scene([
+        {
+          id: "p",
+          use: "Particles",
+          props: { pile: { width: 2.4, height: 1 }, count: 30, t: 1 },
+        },
+      ]),
+      "p",
+    );
+    assert.equal(heap.length, same.length);
+  });
+
+  void test("solid pieces tumble as they fly", () => {
+    for (const shape of ["pebble", "grain", "cube", "coin"]) {
+      const f = scene([
+        {
+          id: "p",
+          use: "Particles",
+          props: { kind: "confetti", shape, t: 0.3, outline: "#00000055" },
+        },
+      ]);
+      assert.equal(errors(f), "", shape);
+      assert.ok(own(f, "p").length > 10, shape);
+    }
+  });
+});

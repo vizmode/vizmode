@@ -22,6 +22,7 @@ import {
   isDerived,
   isExpression,
   isModuleName,
+  offered,
   placesOf,
 } from "@vizmode/scene";
 import type { EditEntry, LibraryVersion, ViewerEvent } from "./session.ts";
@@ -72,7 +73,7 @@ export function snapshot(s: SnapshotInput): string {
   const own = Object.keys(s.library.sources).filter((n) => !isModuleName(n));
   const shared = Object.keys(s.library.sources).filter(isModuleName);
   out.push(
-    `library v${s.library.version}: ${own.length > 0 ? own.join(", ") : "none of its own"}${shared.length > 0 ? ` · modules: ${shared.join(", ")}` : ""} · standard: ${[...STANDARD_COMPONENTS.keys()].join(", ")}`,
+    `library v${s.library.version}: ${own.length > 0 ? own.join(", ") : "none of its own"}${shared.length > 0 ? ` · modules: ${shared.join(", ")}` : ""} · standard: ${offered(STANDARD_COMPONENTS).join(", ")}`,
   );
   // Named here too, so a conversation holding an older tool description
   // still learns what a newer server offers.

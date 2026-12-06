@@ -116,7 +116,7 @@ export function beatPrimer(library: Library): string {
     .map((n) => `  ${signature(n, library.get(n)!)}`)
     .join("\n");
   const index = [...library]
-    .filter(([n]) => !CORE.includes(n))
+    .filter(([n, c]) => !CORE.includes(n) && c.aliasOf === undefined)
     .map(([n, c]) => {
       const first = (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
       const topic = guideFor(n);

@@ -590,3 +590,19 @@ Merged `c580a17`, after one round of review.
 - The long leader exposed a layout defect: Callouts kept labels off a labeling neighbor's whole box, which spans everything it labels. Now they keep off its words, leaders and elements separately.
 
 **Results:** the replay is identical. I looked at the fixed beat, where every label is clear. 1253 unit tests passed.
+
+### Animal rigs replace Dog, Bird and Rodent; Pour and Heap become modes (2026-12-06)
+
+Merged `80a3f9f` and `e0bf830`, after one round of review, under PLAN.md's "What belongs in the standard library".
+- **Quadruped:** builds any four-legged animal from choices (legs, head, ears, tail, feet, mane, horns, markings, proportions including jaw, muzzle, neck width, boxy, hock, and an udder) and keeps Dog's moods, counts and poses.
+- **Avian:** builds any bird (beak, tail, face front or side, tufts, iris, talons, markings, plumage), and every bird keeps the gullet path.
+- **No species presets:** a cat, horse, cow, lion, mouse or crow is a set of parameters, taught in the figures guide.
+- **The old names:** Dog, Bird, Rodent, Pour and Heap are hidden aliases reproducing their old drawings, verified by golden hashes and by a replay where 396 of 400 files are byte-identical. The 4 that differ are dark animals, which now show on the dark ground.
+- **Modes:** Pour became Liquid's stream mode, and Heap Particles' pile mode.
+- **Not changed:** Stem, Belt and Sheet stay, by the user's word.
+
+**Sent back once.** Every animal had its tongue out (a stale render, the agent found; a test now covers every build and pose), and the horse and cow read as dogs. New general shape parameters fixed both.
+
+**Next:** the generic Rig (#108) will rebuild these as layers.
+
+**Flagged as possibly too specific:** Timer (overlaps Dial) and Icon's recipe-leaning catalog. 1279 unit tests passed.

@@ -743,12 +743,11 @@ PITFALLS
 - Never carry a fact by sound alone: say it, and draw it.`,
   },
   figures: {
-    when: "people, pets, plants and everyday things: a person with a pose and a mood, a dog whose body shows how it feels, birds (songbirds, owls, hawks) and mice and rats, roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of objects and signs for how-tos and stories, photographs and pictures; the sky: a sun that shines or goes dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits a planet rides",
+    when: "people, animals, plants and everyday things: a person with a pose and a mood, any four-legged animal or bird composed from its build (a dog, a cat, a horse, a mouse, a crow, an owl) whose body shows how it feels, roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of objects and signs for how-tos and stories, photographs and pictures; the sky: a sun that shines or goes dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits a planet rides",
     components: [
       "Person",
-      "Dog",
-      "Bird",
-      "Rodent",
+      "Quadruped",
+      "Avian",
       "Stem",
       "Bubble",
       "Icon",
@@ -767,13 +766,17 @@ For a change that follows a param, drive numbers: "amount" (0 to 1) carries the 
 A person's anchors (mouth, head, handR, …) and keyed parts (torso, armL, legR, …) can be labeled with Callouts, pointed at by a Connector or a Bubble, focused and pulsed.
 
 ANIMALS
-Dog shows a feeling with its whole body. "mood" (relaxed, happy, alert, anxious, afraid) names a mix of three numbers, unease, alert and pant; give one to drive it, and it wins over the mood's. Bind unease to a param and let the user move it:
+Quadruped draws any four-legged animal and Avian any bird. Neither knows species: compose one from its build, the parts it has and the proportions it needs, each scaled from 1. With nothing given a Quadruped is a dog. A cat and a horse:
+  {"add": [{"id": "cat", "use": "Quadruped", "props": {"ears": "pointy", "whiskers": true, "color": "black", "proportions": {"snout": 0.45, "tail": 1.3, "tailWidth": 0.5, "limbs": 0.75}, "joints": {"tail": 60}}},
+           {"id": "horse", "use": "Quadruped", "props": {"ears": "pointy", "tail": "hair", "feet": "hooves", "mane": "crest", "color": "chestnut", "proportions": {"height": 1.5, "neck": 1.6, "neckWidth": 1.6, "snout": 2, "jaw": 1.7, "muzzle": 0.85, "length": 1.2, "limbs": 0.75, "ears": 0.8, "hock": 0.8}}}]}
+"jaw" deepens the head into one long shape, "muzzle" deepens or narrows its end, "neckWidth" thickens the neck (joints.head tips it up or down), "hock" gives a hind leg a hock and a long cannon, and "boxy" squares the body toward a barrel with a straight back. A cow: "boxy": 0.75, "girth": 1.35, "jaw": 1.5, "muzzle": 1.6, a "muzzleColor", short horns, "udder": true, spots ("accent" colors them) and a tuft. A lion is a "mane": "ruff" and a tuft; a mouse "legs": "short" (tucked under a low body), "head": "pointed", "ears": "round", "tail": "thin" and whiskers.
+Its body says how it feels. "mood" (calm, relaxed, happy, alert, anxious, afraid) names a mix of three numbers, unease, alert and pant; give one to drive it, and it wins over the mood's. Bind unease to a param and let the user move it:
   {"params": {"unease": {"value": 0.8, "min": 0, "max": 1, "label": "unease"}}}
-  {"add": {"id": "dog", "use": "Dog", "props": {"unease": {"$": "unease"}}}}
-wag and lick count wags and tongue flicks: animate a param from 0 to 3 for three. Its parts carry the names a body-language lesson uses: "dog.ear", "dog.eye", "dog.mouth", "dog.tail", "dog.body".
-Bird is a songbird, an owl or a hawk that perches, pecks or flies, and Rodent a mouse or a rat that stands, sits up or runs. flap and sniff count wingbeats and sniffs as wag does; beak, eyes and neck open, shut and stretch. A bird's "gullet" is a path from prey held before its beak down to its belly, so an owl swallows a mouse head first:
-  {"add": [{"id": "mouse", "use": "Rodent", "props": {"eyes": 0}, "place": [{"along": "owl.gullet", "param": "s", "orient": true}, {"scale": 0.4}], "opacity": {"$": "clamp(3 - 6 * s, 0, 1)"}},
-           {"id": "owl", "use": "Bird", "props": {"kind": "owl", "perch": true, "beak": {"$": "gulp"}, "neck": {"$": "gulp"}}}]}
+  {"add": {"id": "dog", "use": "Quadruped", "props": {"mood": "relaxed", "unease": {"$": "unease"}}}}
+wag, lick and sniff count wags, tongue flicks and sniffs: animate a param from 0 to 3 for three. Its parts carry the names a body-language lesson uses: "dog.ear", "dog.eye", "dog.mouth", "dog.tail", "dog.body".
+Avian is built the same way: a crow is dark all over ("color" and every "plumage" color near black), a square tail and a longer beak; a hawk a hooked beak, brow, talons and "posture": 58; a duck "beak": "flat"; a heron "beak": "long" and a tall "height". "face": "front" turns the face to you, as an owl's. flap counts wingbeats as wag does; mouth, eyes and neck open the beak, shut the eyes and stretch the neck. Every bird has a "gullet", a path from prey held before its beak down to its belly, so an owl swallows a mouse head first:
+  {"add": [{"id": "mouse", "use": "Quadruped", "props": {"legs": "short", "head": "pointed", "ears": "round", "tail": "thin", "whiskers": true, "color": "gray", "eyes": 0}, "place": [{"along": "owl.gullet", "param": "s", "orient": true}, {"scale": 0.4}], "opacity": {"$": "clamp(3 - 6 * s, 0, 1)"}},
+           {"id": "owl", "use": "Avian", "props": {"face": "front", "tufts": true, "iris": "#f2b52a", "beak": "hook", "talons": true, "markings": "bars", "posture": 82, "tail": "square", "color": "#a5764a", "plumage": {"breast": "#e3cfa6", "face": "#efe2c6"}, "proportions": {"length": 1.3, "girth": 1.35, "head": 1.6, "beak": 0.6, "wing": 1.25, "tail": 0.4}, "perch": true, "mouth": {"$": "gulp"}, "neck": {"$": "gulp"}}}]}
 Added before the owl, the mouse goes in behind its face, and fades once it is out of sight, so the check does not warn of a node hidden under another. Parts: "owl.beak", "owl.wing", "owl.eye", "owl.tail", "mouse.ear", "mouse.tail", "mouse.whiskers".
 
 GROWING THINGS
@@ -818,8 +821,8 @@ PITFALLS
 - Long speech wraps at "maxWidth" (3.4): keep a bubble to a sentence; say the rest.`,
   },
   effects: {
-    when: "light and matter: glow, blur and light that adds up, gradients and a ribbon fading along its length, motion trails and afterimages, particles (sparks, smoke, fire, rain, snow, confetti, bubbles), pouring, sprinkling and spraying from one thing onto another, a liquid filling a container, a heap of pieces",
-    components: ["Particles", "Pour", "Liquid", "Heap", "Trail"],
+    when: "light and matter: glow, blur and light that adds up, gradients and a ribbon fading along its length, motion trails and afterimages, particles (sparks, smoke, fire, rain, snow, confetti, bubbles), pouring, sprinkling and spraying from one thing onto another, a liquid filling a container or flowing as a stream, a pile of pieces building up",
+    components: ["Particles", "Liquid", "Trail"],
     body: String.raw`LIGHT
 In your own components every element takes glow, blur and blend, and a group passes them to what it holds:
   arc(1, 20, 160, { color: "#5fd7ff", width: 0.1, glow: 0.4 })   // a halo of its own light reaching about 0.4
@@ -848,14 +851,19 @@ A burst fires on a word. Give it a param and animate it from 0 to 1, linearly, o
 Speeds are distances per unit of t and lives spans of it, so a shorter span plays the same burst faster. A burst's particles all die by t = 1, so it is gone when its animation ends. Sparks, confetti and dust burst; smoke, fire, rain, snow, bubbles, magic, sprinkle, spray, drip, swirl and splash keep coming while "emit" runs: give them a clock, "t": {"$": "t"}, to keep smoke rising after the narration ends. "to" aims each particle to land there, falling on the way: {"kind": "sprinkle", "from": {"$": "@mill.tip"}, "to": {"$": "@pan.floor"}}. "path" runs drops along a route; "swirl" turns specks round "from". In code, particles({ kind, t, from, ... }) takes the same options.
 
 POURING AND FILLING
-Pour draws a stream falling from a lip onto a target; a Liquid fills a container to a level. Drive both with one param, so the level rises as it pours:
+A Liquid either fills a container to a level or flows as a stream. Two Liquids driven by one param pour batter into a pan as its level rises:
   {"id": "batter", "use": "Liquid", "props": {"inside": "pan.inside", "level": {"$": "0.7 * flow"}, "color": "#e8d9a0"}}
-  {"id": "stream", "use": "Pour", "props": {"from": {"$": "@bowl.lip"}, "to": {"$": "@pan.floor"}, "t": {"$": "flow"}, "color": "#e8d9a0"}}
+  {"id": "stream", "use": "Liquid", "props": {"from": {"$": "@bowl.lip"}, "to": {"$": "@pan.floor"}, "t": {"$": "flow"}, "color": "#e8d9a0"}}
   {"animate": "flow", "to": 1, "at": "pour", "over": "line", "ease": "linear"}
-Liquid fills a node or a keyed closed shape of one, such as a pan drawn with its inside as its own closed path keyed "inside"; or give "outline" points. "wave" and "phase" lap its surface, "bubbles" and "foam" froth it. A Heap's "fill" animated from 0 to 1 piles it up as something lands on it.
+A body fills a node or a keyed closed shape of one, such as a pan drawn with its inside as its own closed path keyed "inside"; or give "outline" points. "wave" and "phase" lap its surface, "bubbles" and "foam" froth it. A stream falls from "from" onto "to" in an arc, thinning, with a splash; "path" runs one along points instead, for a gutter or a pipe.
+
+PILES
+"pile" settles Particles into a mound on "from" instead of flying them, and t is how much has landed, so one param pours grain and piles it up:
+  {"id": "grain", "use": "Particles", "props": {"pile": {"width": 2.4, "height": 1}, "shape": "grain", "count": 80, "t": {"$": "flow"}, "from": {"$": "@pan.floor"}}}
+Pieces are pebbles, grains, cubes, coins or dots; size is each one's radius, [least, most].
 
 PITFALLS
-- Particles, Pour, Liquid and Trail draw where their points are: give them no place, and points as expressions, {"$": "@node.anchor"}.
+- Particles, a streaming Liquid and Trail draw where their points are: give them no place, and points as expressions, {"$": "@node.anchor"}.
 - Add a Liquid after its container, so it sits in it rather than behind it.
 - A burst animated with the default ease starts slowly; animate its t with "ease": "linear".`,
   },
@@ -981,7 +989,7 @@ Code several components need, a palette, a projection, a helper, goes in a modul
 Edits, pending checks and scene_library work on modules as on components.
 
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode" and your own modules). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
-Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh and Strands, a Belt for pulleys, for people and things Person, Dog, Bird, Rodent, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
+Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh and Strands, a Belt for pulleys, for people, animals and things Person, Quadruped, Avian, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
   },
 };
 
