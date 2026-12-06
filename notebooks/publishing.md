@@ -25,3 +25,20 @@ They also set the terms:
 **Then:**
 - the README, the MIT license, and `license` in each package;
 - 39 issues, from the backlog in STATUS.md and the test reports since, labeled component, motion, lint, layout, hosting and bug.
+
+## The brand identity (2026-12-06)
+
+The user asked for a brand identity, and merged the proposal in `brand/` (board `brand/index.html`, guide `brand/README.md`).
+- **The mark:** "word to picture". A word bar, an in-between pill and a disc on one baseline: the last frame of its own motion, a picture arriving on its word without leaving the sentence.
+- **The user's verdict:** "I love the brand concept. I love the way the bug can be animated."
+- **Their two changes:**
+  - the word bar was "just a bit too wide", so it went from 28 to 24.5 units (12.5%), with the gap from 4 to 3.5;
+  - the favicons ran the bar in from the edge so the parts could be larger, which they judged "reads like a mistake", so every icon now holds the whole symbol inside.
+
+**The system:**
+- **Color:** Claude's own backgrounds, the viewer's blue, and the light theme derived through the renderer's own conversion.
+- **Type:** Inter with Inter Display, JetBrains Mono, and New Computer Modern for math.
+- **Motion:** timed on VizMode's own changes.
+- **Voice:** a short guide.
+
+Nearly all of it survives a rename. Nothing in the product uses it yet.

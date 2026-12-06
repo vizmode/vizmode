@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+  <title>VizMode</title>
+  <!-- The whole-symbol tile on Claude's light ground, colors restated by onLight. -->
+  <rect width="64" height="64" rx="14" fill="#ffffff"/>
+  <g transform="translate(5 22.18) scale(0.8182)">
+    <rect x="0" y="17" width="24.5" height="7" rx="3.5" fill="#24221d"/>
+    <rect x="28" y="5" width="11" height="19" rx="5.5" fill="#4a6b87"/>
+    <circle cx="54" cy="12" r="12" fill="#2577b6"/>
+  </g>
+</svg>

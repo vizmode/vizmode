@@ -188,3 +188,32 @@ Merged `91356ed`. Nothing is deployed yet.
 The user chose a GitHub OAuth App over a GitHub App, since sign-in only reads a verified email once.
 
 **Open:** a plain `wrangler deploy` without `--env production` would ship the local config under the production name. Renaming the local Workers would remove that risk. 1074 unit tests passed after the merge.
+
+## First production deploy (2026-12-06)
+
+Deployed with `pnpm --filter @vizmode/mcp deploy:production`, under the user's standing authorization for public deploys.
+
+**What the user set up:**
+- Workers Paid;
+- R2;
+- proxied AAAA `100::` records for `vizmode.ai` and `www`;
+- Google and GitHub OAuth apps (dev and prod);
+- a VizMode ElevenLabs account with a scoped "VizMode Prod" key, holding a copy of Elise;
+- all secrets, set with `set-production-secrets.sh` from `~/.config/vizmode/secrets/`, a folder outside the repo whose README says what each file is.
+
+**What the deploy created:**
+- the Workers `vizmode-auth` and `vizmode-mcp`;
+- KV `vizmode-auth-oauth-kv` and R2 `vizmode-media`, both provisioned on first deploy;
+- the PersonDomain, StoryDomain and StudioDomain classes;
+- auth's seven routes and the custom domain `mcp.vizmode.ai`.
+
+**Verified live:**
+- `vizmode.ai/.well-known/oauth-authorization-server` answers 200 with issuer `https://vizmode.ai`.
+- `www.vizmode.ai/signin?from=deploy` answers 301 to the apex, keeping the path and query.
+- `mcp.vizmode.ai`'s protected-resource metadata names the issuer.
+- `/mcp` without a token answers 401 with `resource_metadata`.
+- The viewer root redirects to sign-in.
+
+The custom domain's certificate took a few minutes. This machine's resolver had cached the name as missing, so the checks went to Cloudflare's address directly.
+
+**Not yet verified:** a real sign-in with Google or GitHub, and a story made through the hosted endpoint. Those need the user's own accounts.

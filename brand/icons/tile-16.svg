@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+  <!-- The whole-symbol tile on the 16 px grid: whole pixels, one clear pixel between the parts. -->
+  <rect width="16" height="16" rx="3" fill="#191919"/>
+  <rect x="1" y="9" width="4" height="2" rx="1" fill="#f1efe8"/>
+  <rect x="6" y="6" width="2" height="5" rx="1" fill="#a7cbea"/>
+  <circle cx="12" cy="8" r="3" fill="#58a6e8"/>
+</svg>
