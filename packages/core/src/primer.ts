@@ -15,6 +15,7 @@ WORKFLOW
 - Treat warnings as defects: a line through someone's text, a node crowding the edge, text too small. Each costs the viewer.
 - If a beat is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
 - scene_frame shows any committed state, including the state after a given step.
+- If the scene comes back empty in a conversation that already used VizMode, the server was restarted: reopen the earlier session with scene_open rather than rebuilding it.
 - If VizMode cannot express what you need, or behaves wrongly, say so with scene_feedback, briefly and specifically.
 - The scene and its narration are the answer. After a beat, write at most one short sentence in chat, or nothing. Never recap what the scene showed, report the checks you ran, say where to find the viewer, or list what you could do next.
 

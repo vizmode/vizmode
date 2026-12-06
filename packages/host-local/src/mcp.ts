@@ -17,6 +17,7 @@ import {
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { Session, registerTools, registerViewTools } from "@vizmode/core";
+import type { Sessions } from "@vizmode/core";
 import { loadShaper } from "./fonts.ts";
 import { localHost, ttsFromEnv } from "./host.ts";
 import { LocalServer, VIEWER_DIST, log as logLine } from "./server.ts";
@@ -46,23 +47,51 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
     ...(options.port === undefined ? {} : { port: options.port }),
   });
   const url = await server.start();
-  const viewer = (beat?: string) =>
-    `${url}/s/${id}${beat === undefined ? "" : `?beat=${beat}`}`;
+  const viewer = (sid: string, beat?: string) =>
+    `${url}/s/${sid}${beat === undefined ? "" : `?beat=${beat}`}`;
   const tts = ttsFromEnv();
-  const host = localHost({
-    session: id,
-    shaper: await loadShaper(),
-    channel: server.channel(id),
-    tts,
-    log: logLine,
-    ...(options.open === false
-      ? {}
-      : { openViewer: () => openBrowser(viewer()) }),
-  });
-  const session = await Session.open(id, host);
+  const shaper = await loadShaper();
+  const hostFor = (sid: string) =>
+    localHost({
+      session: sid,
+      shaper,
+      channel: server.channel(sid),
+      tts,
+      log: logLine,
+      ...(options.open === false
+        ? {}
+        : { openViewer: () => openBrowser(viewer(sid)) }),
+    });
+  let session = await Session.open(id, hostFor(id));
   server.attach(session);
+  // Each server process starts a fresh session. A conversation resumed
+  // after a restart reopens the one it was using, by the name every scene
+  // readout carries.
+  const sessions: Sessions = {
+    get current() {
+      return session;
+    },
+    async open(other) {
+      if (other === session.record.id) {
+        return session;
+      }
+      if (!/^[\w-]+$/.test(other)) {
+        return null;
+      }
+      const host = hostFor(other);
+      if ((await host.store.load()) === null) {
+        return null;
+      }
+      session = await Session.open(other, host);
+      server.attach(session);
+      logLine(
+        `reopened session ${other} (${session.record.beats.length} turns)`,
+      );
+      return session;
+    },
+  };
   log(
-    `session ${id}, viewer at ${viewer()}${tts === null ? " (no speech: captions only)" : ""}`,
+    `session ${id}, viewer at ${viewer(id)}${tts === null ? " (no speech: captions only)" : ""}`,
   );
   // The first request for a voice after a while is slow; pay that now.
   if (tts !== null) {
@@ -99,7 +128,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       ],
     }),
   );
-  registerTools(mcp, session, { viewerUrl: viewer, appResource: APP_URI });
+  registerTools(mcp, sessions, { viewerUrl: viewer, appResource: APP_URI });
   // The view's hidden tools only make sense to a client that renders MCP
   // Apps. Claude Code does not, and would show them to the model as
   // ordinary tools, so they are left out there.
@@ -111,7 +140,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       `client ${client?.name ?? "?"} ${client?.version ?? ""} ${apps ? "renders MCP Apps" : "does not say it renders MCP Apps"}`,
     );
     if (apps || !/claude-code/i.test(client?.name ?? "")) {
-      registerViewTools(mcp, session, (other) => new FileStore(other));
+      registerViewTools(mcp, sessions, (other) => new FileStore(other));
     }
   };
   await mcp.connect(new StdioServerTransport());

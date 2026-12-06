@@ -43,7 +43,7 @@ pnpm check && pnpm lint && pnpm test
 pnpm e2e                   # the live loop in a real Chrome; speaks if ELEVENLABS_API_KEY is set
 ```
 
-- `.mcp.json` registers `vizmode serve` for Claude Code in this repo. Each server process starts a new session under `~/.vizmode/sessions/`. The first committed beat opens a browser window.
+- `.mcp.json` registers `vizmode serve` for Claude Code in this repo. Each server process starts a new session under `~/.vizmode/sessions/`; `scene_open` reopens an earlier one by name (every scene readout begins `session: <name>`), so a conversation resumed after a restart continues its scene. The first committed beat opens a browser window.
 - To drive a session by hand, use `node packages/host-local/src/cli.ts`:
   - `beat`, `check`, `frame`, `film` (a contact sheet of a turn over time), `snapshot`, `library`, `reset`;
   - `view`, which serves sessions on disk without MCP.

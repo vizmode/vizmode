@@ -20,9 +20,20 @@ import type { Session, ViewerEvent } from "./session.ts";
 import { playbackTimes, playedBeats } from "./session.ts";
 import { signature } from "./signature.ts";
 
+/**
+ * The session the tools work on, and a way to reopen an earlier one: a
+ * restarted server starts a fresh session, and a resumed conversation
+ * reopens the one it was using.
+ */
+export interface Sessions {
+  readonly current: Session;
+  /** Makes an existing session current; null when there is none by that name. */
+  open(id: string): Promise<Session | null>;
+}
+
 export interface ToolOptions {
   /** The address of the viewer for a session, pinned to a turn if given. */
-  viewerUrl(beat?: string): string;
+  viewerUrl(session: string, beat?: string): string;
   /** The MCP App resource `scene_beat` renders as, when the host has one. */
   appResource?: string;
 }
@@ -57,7 +68,7 @@ function image(png: Uint8Array): Content {
 
 export function registerTools(
   server: McpServer,
-  session: Session,
+  sessions: Sessions,
   options: ToolOptions,
 ): void {
   server.registerTool(
@@ -71,7 +82,7 @@ export function registerTools(
         : { _meta: { ui: { resourceUri: options.appResource } } }),
     },
     async (beat) => {
-      const r = await session.submit(beat);
+      const r = await sessions.current.submit(beat);
       if (!r.ok) {
         return {
           isError: true,
@@ -87,7 +98,7 @@ export function registerTools(
           structuredContent: { ok: false, errors: [...r.errors] },
         };
       }
-      const url = options.viewerUrl(r.beat);
+      const url = options.viewerUrl(sessions.current.record.id, r.beat);
       return {
         content: [
           text(
@@ -102,7 +113,7 @@ export function registerTools(
         structuredContent: {
           ok: true,
           beat: r.beat,
-          session: session.record.id,
+          session: sessions.current.record.id,
           viewer: url,
         },
       };
@@ -118,7 +129,7 @@ export function registerTools(
       annotations: { readOnlyHint: true },
     },
     async (beat) => {
-      const r = await session.check(beat, { width: 1024 });
+      const r = await sessions.current.check(beat, { width: 1024 });
       if (!r.ok) {
         return {
           isError: true,
@@ -157,7 +168,45 @@ export function registerTools(
       description: GET_PRIMER,
       annotations: { readOnlyHint: true },
     },
-    async () => ({ content: [text(await session.snapshot())] }),
+    async () => {
+      const s = sessions.current;
+      const out = await s.snapshot();
+      return {
+        content: [
+          text(s.record.beats.length === 0 ? `${out}\n\n${EMPTY_HINT}` : out),
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "scene_open",
+    {
+      title: "VizMode: reopen an earlier session",
+      description:
+        'Reopen a VizMode session by name, with its turns and components, so this conversation continues its scene. A restarted server starts empty; if this conversation used VizMode before, its earlier results name the session ("session: ..." heads every scene readout; older results show it in a viewer link, /s/<name>). Reopen that one instead of starting over.',
+      inputSchema: z.object({ session: z.string().min(1) }),
+    },
+    async ({ session: id }) => {
+      const s = await sessions.open(id);
+      if (s === null) {
+        return {
+          isError: true,
+          content: [
+            text(
+              `no session named "${id}": use the exact name from a "session: ..." line of an earlier result in this conversation`,
+            ),
+          ],
+        };
+      }
+      return {
+        content: [
+          text(
+            `reopened: ${s.record.beats.length} turns. New turns continue this scene.\n\n${await s.snapshot()}`,
+          ),
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -181,7 +230,7 @@ export function registerTools(
     },
     async ({ beat, step }) => {
       try {
-        const png = await session.frame({
+        const png = await sessions.current.frame({
           width: 1024,
           ...(beat === undefined ? {} : { beat }),
           ...(step === undefined ? {} : { step }),
@@ -205,7 +254,7 @@ export function registerTools(
       annotations: { readOnlyHint: true },
     },
     ({ name }) => {
-      const own = session.record.libraries.at(-1)?.sources ?? {};
+      const own = sessions.current.record.libraries.at(-1)?.sources ?? {};
       if (name !== undefined) {
         const src = own[name];
         if (src !== undefined) {
@@ -223,7 +272,7 @@ export function registerTools(
           ],
         };
       }
-      const lib = session.library();
+      const lib = sessions.current.library();
       const lines = [...lib].map(
         ([n, c]) => `${n in own ? "own" : "standard"}  ${signature(n, c)}`,
       );
@@ -240,14 +289,14 @@ export function registerTools(
       inputSchema: z.object({ message: z.string().min(1) }),
     },
     async ({ message }) => {
-      await session.host.store.appendEvent({
+      await sessions.current.host.store.appendEvent({
         kind: "feedback",
-        beat: session.record.beats.at(-1)?.id ?? "",
+        beat: sessions.current.record.beats.at(-1)?.id ?? "",
         message,
         at: new Date().toISOString(),
       });
-      session.host.log?.(
-        `feedback ${session.record.id}: ${message.replace(/\s+/g, " ")}`,
+      sessions.current.host.log?.(
+        `feedback ${sessions.current.record.id}: ${message.replace(/\s+/g, " ")}`,
       );
       return {
         content: [text("thank you: it has been passed on to the developers")],
@@ -263,7 +312,7 @@ export function registerTools(
       annotations: { destructiveHint: true },
     },
     async () => {
-      await session.reset();
+      await sessions.current.reset();
       return {
         content: [
           text(
@@ -274,6 +323,9 @@ export function registerTools(
     },
   );
 }
+
+const EMPTY_HINT =
+  'The scene is empty. If this conversation used VizMode earlier (the server restarts empty when the app does), reopen that session with scene_open, named in the "session: ..." line of an earlier result (or the /s/<name> part of an earlier viewer link), instead of rebuilding it.';
 
 /** The largest piece of an asset one view call returns, in bytes. */
 const ASSET_CHUNK = 96 * 1024;
@@ -290,12 +342,14 @@ const ASSET_CHUNK = 96 * 1024;
  */
 export function registerViewTools(
   server: McpServer,
-  session: Session,
+  sessions: Sessions,
   storeFor: (id: string) => SessionStore,
 ): void {
   const hidden = { ui: { visibility: ["app"] } };
   const storeOf = (id: string): SessionStore =>
-    id === session.record.id ? session.host.store : storeFor(id);
+    id === sessions.current.record.id
+      ? sessions.current.host.store
+      : storeFor(id);
   server.registerTool(
     "scene_view_state",
     {
@@ -309,7 +363,9 @@ export function registerViewTools(
     async ({ session: id }) => {
       const store = storeOf(id);
       const record =
-        id === session.record.id ? session.record : await store.load();
+        id === sessions.current.record.id
+          ? sessions.current.record
+          : await store.load();
       if (record === null) {
         return { isError: true, content: [text(`no session ${id}`)] };
       }
@@ -320,7 +376,7 @@ export function registerViewTools(
         libraries: record.libraries,
         played: playedBeats(events),
         playback: playbackTimes(events),
-        speech: session.host.tts !== null,
+        speech: sessions.current.host.tts !== null,
       };
       return { content: [text("ok")], structuredContent: state };
     },
@@ -403,7 +459,9 @@ export function registerViewTools(
       _meta: hidden,
     },
     ({ session: id, message }) => {
-      session.host.log?.(`view${id === undefined ? "" : ` ${id}`}: ${message}`);
+      sessions.current.host.log?.(
+        `view${id === undefined ? "" : ` ${id}`}: ${message}`,
+      );
       return { content: [text("ok")] };
     },
   );

@@ -391,7 +391,7 @@ export class Session {
       this.record.eventsSeen = log.length;
       await this.host.store.save(this.record);
     }
-    return snapshot({
+    const body = snapshot({
       scene,
       frame,
       beat: this.record.beats.at(-1)?.id ?? null,
@@ -399,6 +399,9 @@ export class Session {
       library: this.record.libraries.at(-1) ?? EMPTY_LIBRARY,
       events,
     });
+    // Named first, so a conversation resumed against a restarted server
+    // can find its session again in its own history.
+    return `session: ${this.record.id}\n${body}`;
   }
 
   evaluate(

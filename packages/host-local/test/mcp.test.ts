@@ -39,6 +39,7 @@ void suite("vizmode serve over MCP", () => {
         "scene_frame",
         "scene_get",
         "scene_library",
+        "scene_open",
         "scene_reset",
       ]);
       const beatTool = tools.find((t) => t.name === "scene_beat")!;
@@ -171,6 +172,76 @@ void suite("vizmode serve over MCP", () => {
     } finally {
       await a.close();
       await b.close();
+    }
+  });
+
+  void test("a restarted server reopens the session a conversation was using", async () => {
+    const start = async () => {
+      const t = new StdioClientTransport({
+        command: process.execPath,
+        args: [cli, "serve", "--no-open", "--port", "0"],
+        env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+        stderr: "pipe",
+      });
+      const c = new Client({ name: "claude-code", version: "0" });
+      await c.connect(t);
+      return c;
+    };
+    const before = await start();
+    const first = await before.callTool({
+      name: "scene_beat",
+      arguments: {
+        library: {
+          Mark: `import { component, z, circle } from "vizmode";
+export default component({ props: z.object({}), render: () => circle(0.3) });`,
+        },
+        script: [{ say: "A mark." }, { add: { id: "m", use: "Mark" } }],
+      },
+    });
+    const name = /^session: ([\w-]+)$/m.exec(textOf(first))?.[1];
+    assert.ok(name !== undefined, "the commit's readout names the session");
+    await before.close();
+
+    // The app restarts: a new process, a new, empty session.
+    const after = await start();
+    try {
+      const empty = textOf(
+        await after.callTool({ name: "scene_get", arguments: {} }),
+      );
+      assert.doesNotMatch(empty, new RegExp(name));
+      assert.match(empty, /reopen that session with scene_open/);
+
+      const missing = await after.callTool({
+        name: "scene_open",
+        arguments: { session: "../elsewhere" },
+      });
+      assert.equal(missing.isError, true);
+
+      const reopened = await after.callTool({
+        name: "scene_open",
+        arguments: { session: name },
+      });
+      assert.match(textOf(reopened), /reopened: 1 turns/);
+      const next = await after.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [
+            { say: "Another mark." },
+            { add: { id: "n", use: "Mark", place: { at: [2, 0] } } },
+          ],
+        },
+      });
+      assert.equal(next.isError ?? false, false, textOf(next));
+      assert.equal(
+        (next.structuredContent as { beat: string; session: string }).beat,
+        "b2",
+      );
+      assert.equal(
+        (next.structuredContent as { session: string }).session,
+        name,
+      );
+    } finally {
+      await after.close();
     }
   });
 });

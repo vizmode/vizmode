@@ -149,3 +149,11 @@ That session could not message this one; the user pasted its report. It made fou
 4. **Parts of a component pop in.** When a change interpolates a component's props, pieces that appear or vanish now arrive and leave with the change's entrance animation.
 
 **A direct channel.** A `scene_feedback` tool now lets a Claude session report problems straight to the server log, and the primer asks for it.
+
+### A resumed conversation lost its scene (same session)
+
+The user restarted Claude Code and resumed a conversation that had used VizMode. Claude found the scene empty and rebuilt from scratch, and it took this to mean the session had been wiped on restart.
+- **Nothing was wiped.** The earlier work is intact on disk in `20261205-155819-ceca`: three turns and `SecantPlot`. Each `vizmode serve` process opens a fresh session, though, and MCP gives no way to tell a process which conversation it serves. So the restarted server could not know which session to load.
+- **The fix.** The conversation itself carries the name. Every scene readout (the results of `scene_beat`, `scene_check`, `scene_get` and `scene_open`) now begins with `session: <name>`. A new `scene_open` tool reopens a session by that name, refusing names that are not on disk or are not plain names. An empty `scene_get` tells Claude to reopen the earlier session instead of rebuilding, and so does the primer. Results from before this change carry the name in the viewer link (`/s/<name>`), and the hint says so.
+- **New conversations still start fresh.** That is right: a new conversation should not inherit another one's scene.
+- **Not done.** If Claude never reads the hint, nothing reopens on its own. A server cannot see the conversation, so this cannot be automatic.
