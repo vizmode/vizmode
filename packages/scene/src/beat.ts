@@ -21,12 +21,14 @@ import type {
   Scene,
   SceneNode,
 } from "./scene.ts";
+import { parseColor } from "./color.ts";
 import { suggest } from "./evaluate.ts";
 import type { PlaySpec } from "./sound.ts";
 import { SoundError, resolvePlay } from "./sound.ts";
 import { STANDARD_COMPONENTS } from "./std.ts";
 import {
   ID_PATTERN,
+  clockRate,
   clockRefusal,
   derivedRefusal,
   isClock,
@@ -38,8 +40,12 @@ import {
 /** How a change eases in and out. */
 export type Ease = "smooth" | "linear" | "in" | "out" | "snap";
 
-/** How an added node appears, or a removed one leaves. */
-export type Entrance = "fade" | "draw" | "grow" | "write" | "none";
+/**
+ * How an added node appears, or a removed one leaves. "roll" slides
+ * text up into place as an odometer's digits do, and on a set it rolls
+ * only the characters that change, so a new value draws the eye.
+ */
+export type Entrance = "fade" | "draw" | "grow" | "write" | "roll" | "none";
 
 /** When a change starts and how long it runs, without seconds. */
 export interface Timing {
@@ -73,7 +79,11 @@ export interface SayStep {
 }
 
 export interface AddStep extends Timing {
-  readonly add: SceneNode | readonly SceneNode[];
+  /**
+   * Nodes to add. A name, "toilet.brush", brings back a keyed part of a
+   * node that a remove took away.
+   */
+  readonly add: AddItem | readonly AddItem[];
   /**
    * A layout to append the added nodes to, in the order given: a Row,
    * Column, Group or Graph grows by them in the same step, making room
@@ -83,6 +93,9 @@ export interface AddStep extends Timing {
   /** For a Graph named by `into`: edges to add with the nodes. */
   readonly edges?: readonly PropValue[];
 }
+
+/** A node to add, or the name of a removed part to bring back. */
+export type AddItem = SceneNode | string;
 
 export interface SetStep extends Timing {
   /** The node, or nodes, to change. */
@@ -116,13 +129,29 @@ export interface SetStep extends Timing {
 }
 
 export interface RemoveStep extends Timing {
+  /**
+   * Nodes to remove. A name, "toilet.brush", removes only that keyed
+   * part of the node's drawing; the node stays.
+   */
   readonly remove: string | readonly string[];
 }
 
 export interface AnimateStep extends Timing {
-  /** A param to move. Everything that reads it moves with it. */
+  /**
+   * A param to move. Everything that reads it moves with it. A clock's
+   * rate is named "t.rate": 0.1 is slow motion, 0 freezes it.
+   */
   readonly animate: string;
-  readonly to: number | boolean;
+  /**
+   * Where it goes. A list of numbers goes through each in turn, one
+   * stage per value: on the words of an "at" list, one word each, or
+   * spread evenly over the step's span.
+   */
+  readonly to: number | boolean | readonly number[];
+  /** Goes to "to" and comes back to where it was: a flick, a nod. */
+  readonly back?: boolean;
+  /** How many times it goes there and back; implies "back". */
+  readonly times?: number;
 }
 
 export interface CameraStep extends Timing {
@@ -157,6 +186,29 @@ export interface FlowStep extends Timing {
   readonly color?: string;
   /** A node whose drawing travels in place of the packet. */
   readonly shape?: string;
+  /** A value that travels in place of the packet, on a small tag: "A9". */
+  readonly label?: string;
+}
+
+/**
+ * Shakes nodes, or parts of them, about where they are, or with true
+ * the whole picture: a jolt that dies away, or with "over" a rattle
+ * that lasts its span. Changes nothing.
+ */
+export interface ShakeStep extends Timing {
+  readonly shake: true | string | readonly string[];
+  /** How far it shakes, in scene units. */
+  readonly amount?: number;
+}
+
+/**
+ * Flashes nodes, or parts of them, in a color that fades back, or with
+ * true the whole picture: an impact, or "this just changed". Changes
+ * nothing.
+ */
+export interface FlashStep extends Timing {
+  readonly flash: true | string | readonly string[];
+  readonly color?: string;
 }
 
 /**
@@ -177,7 +229,9 @@ export type ChangeStep =
   | FocusStep
   | PulseStep
   | FlowStep
-  | PlayStep;
+  | PlayStep
+  | ShakeStep
+  | FlashStep;
 export type Step = SayStep | ChangeStep;
 
 /** How a beat that opens a new scene gets there. */
@@ -250,6 +304,20 @@ export interface Cue {
   readonly camera?: boolean;
   /** A play step: its items are notes, which sound until the next begins. */
   readonly play?: boolean;
+  /** For an animate that goes there and back: how many times. */
+  readonly times?: number;
+  /** For an animate through several values: one stage for each. */
+  readonly stages?: Stages;
+}
+
+/**
+ * The stages of an animate through several values. Each runs from its
+ * start to the next one's, and the last to the end of the change.
+ */
+export interface Stages {
+  readonly count: number;
+  /** Where each stage starts, when "at" gives a word per value. */
+  readonly starts?: readonly Anchor[];
 }
 
 /**
@@ -322,7 +390,7 @@ export function describeStep(step: Step, index: number): string {
     return `${n} (say)`;
   }
   if ("add" in step) {
-    const ids = asList(step.add).map((node) => `"${node.id}"`);
+    const ids = asList(step.add).map((node) => `"${addedName(node)}"`);
     return `${n} (add ${ids.join(", ")})`;
   }
   if ("set" in step) {
@@ -364,11 +432,34 @@ export function describeStep(step: Step, index: number): string {
       .map((x) => (Array.isArray(x) ? x.join("+") : String(x)))
       .join(", ")})`;
   }
+  if ("shake" in step || "flash" in step) {
+    const [verb, what] =
+      "shake" in step ? ["shake", step.shake] : ["flash", step.flash];
+    return `${n} (${verb}${
+      what === true
+        ? ""
+        : ` ${asList(what)
+            .map((id) => `"${id}"`)
+            .join(", ")}`
+    })`;
+  }
   return `${n} (camera)`;
 }
 
 function asList<T>(v: T | readonly T[]): readonly T[] {
   return Array.isArray(v) ? (v as readonly T[]) : [v as T];
+}
+
+/** The id an add brings in: a new node's, or a part's name. */
+export function addedName(item: AddItem): string {
+  return typeof item === "string" ? item : item?.id;
+}
+
+/** The values an animate goes to, in order: one, or each of several. */
+export function animateTargets(
+  step: AnimateStep,
+): readonly (number | boolean)[] {
+  return typeof step.to === "object" ? step.to : [step.to];
 }
 
 /**
@@ -587,6 +678,7 @@ export function foldBeat(
       if ("add" in step) {
         for (const node of asList(step.add)) {
           if (
+            typeof node === "object" &&
             typeof node?.id === "string" &&
             !scene.nodes.some((n) => n.id === node.id)
           ) {
@@ -728,6 +820,10 @@ export function applyChange(
     const added = asList(step.add);
     let nodes = [...scene.nodes];
     for (const node of added) {
+      if (typeof node === "string") {
+        nodes = restorePart(nodes, ids, node);
+        continue;
+      }
       if (
         typeof node !== "object" ||
         node === null ||
@@ -755,13 +851,17 @@ export function applyChange(
       ids.add(node.id);
       nodes.push(node);
     }
-    const names = added.map((n) => n.id);
+    // Parts brought back are not nodes, so only new nodes join a layout.
+    const names = added.flatMap((n) => (typeof n === "string" ? [] : [n.id]));
+    const touched = [
+      ...new Set(added.map((n) => splitPart(addedName(n)).node)),
+    ];
     if (step.into !== undefined || step.edges !== undefined) {
       const layout = addInto(scene, step, names, library);
       nodes = nodes.map((n) => (n.id === layout.id ? layout : n));
-      return { scene: { ...scene, nodes }, nodes: [...names, layout.id] };
+      return { scene: { ...scene, nodes }, nodes: [...touched, layout.id] };
     }
-    return { scene: { ...scene, nodes }, nodes: names };
+    return { scene: { ...scene, nodes }, nodes: touched };
   }
   if ("set" in step) {
     const targets = asList(step.set);
@@ -782,8 +882,9 @@ export function applyChange(
     return { scene: { ...scene, nodes }, nodes: [...targets] };
   }
   if ("remove" in step) {
-    const targets = asList(step.remove);
-    for (const id of targets) {
+    const named = asList(step.remove);
+    for (const name of named) {
+      const { node: id } = splitPart(name);
       if (!ids.has(id)) {
         throw new BeatError(
           `there is no node "${id}" to remove${suggest(id, [...ids])}`,
@@ -791,39 +892,25 @@ export function applyChange(
         );
       }
     }
+    // A part goes from its node's drawing, and the node stays, unless
+    // the same step removes the whole node.
+    const whole = named.filter((name) => splitPart(name).part === undefined);
+    const parts = named.filter((name) => splitPart(name).part !== undefined);
+    const nodes = scene.nodes
+      .filter((n) => !whole.includes(n.id))
+      .map((n) => {
+        const gone = parts
+          .filter((name) => splitPart(name).node === n.id)
+          .map((name) => splitPart(name).part!);
+        return gone.length === 0 ? n : hideParts(n, gone);
+      });
     return {
-      scene: {
-        ...scene,
-        nodes: scene.nodes.filter((n) => !targets.includes(n.id)),
-      },
-      nodes: [...targets],
+      scene: { ...scene, nodes },
+      nodes: [...new Set(named.map((name) => splitPart(name).node))],
     };
   }
   if ("animate" in step) {
-    const def = scene.params[step.animate];
-    if (def === undefined) {
-      throw new BeatError(
-        `there is no param "${step.animate}"; declare it in the beat's "params" first`,
-      );
-    }
-    if (isDerived(def)) {
-      throw new BeatError(derivedRefusal(step.animate, def, "animate"));
-    }
-    if (isClock(def)) {
-      throw new BeatError(clockRefusal(step.animate, "animate"));
-    }
-    if (typeof def.value !== typeof step.to) {
-      throw new BeatError(
-        `param "${step.animate}" is a ${typeof def.value}, but "to" is ${JSON.stringify(step.to)}`,
-      );
-    }
-    return {
-      scene: {
-        ...scene,
-        params: { ...scene.params, [step.animate]: { ...def, value: step.to } },
-      },
-      nodes: [],
-    };
+    return { scene: animateParam(scene, step), nodes: [] };
   }
   if ("camera" in step) {
     return { scene: { ...scene, camera: step.camera }, nodes: [] };
@@ -881,6 +968,7 @@ export function applyChange(
         );
       }
     }
+    checkColor(step.color);
     return { scene, nodes: [] };
   }
   if ("play" in step) {
@@ -892,8 +980,24 @@ export function applyChange(
       nodes: [...new Set(names.map((name) => splitPart(name).node))],
     };
   }
+  if ("shake" in step || "flash" in step) {
+    const [verb, what] =
+      "shake" in step ? ["shake", step.shake] : ["flash", step.flash];
+    if ("flash" in step) {
+      checkColor(step.color);
+    }
+    if (what === true) {
+      return { scene, nodes: [] };
+    }
+    const list = asList(what);
+    known(list, verb, true);
+    return {
+      scene,
+      nodes: [...new Set(list.map((name) => splitPart(name).node))],
+    };
+  }
   throw new BeatError(
-    `is not a step this format knows; use say, add, set, remove, animate, camera, focus, pulse, flow or play`,
+    `is not a step this format knows; use say, add, set, remove, animate, camera, focus, pulse, flow, play, shake or flash`,
   );
 }
 
@@ -1023,6 +1127,152 @@ function addInto(
 }
 
 /**
+ * A step's own color, which the player paints with while the step
+ * runs: a wrong one is refused here, since nothing evaluates it before
+ * the viewer would paint it.
+ */
+function checkColor(color: string | undefined): void {
+  if (color === undefined) {
+    return;
+  }
+  try {
+    parseColor(color);
+  } catch (err) {
+    throw new BeatError(
+      `"color": ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+}
+
+/**
+ * Takes keyed parts out of a node's drawing. The node keeps them in
+ * "hidden", by name, so an add can bring them back and a later set
+ * that changes its props does not bring them back unasked.
+ */
+function hideParts(n: SceneNode, parts: readonly string[]): SceneNode {
+  const hidden = n.hidden ?? [];
+  for (const part of parts) {
+    if (hidden.includes(part)) {
+      throw new BeatError(
+        `"${n.id}.${part}" is removed already; {"add": "${n.id}.${part}"} brings it back`,
+      );
+    }
+  }
+  return { ...n, hidden: [...hidden, ...parts] };
+}
+
+/** Brings back a part a remove took out of its node's drawing. */
+function restorePart(
+  nodes: readonly SceneNode[],
+  ids: ReadonlySet<string>,
+  name: string,
+): SceneNode[] {
+  const { node: id, part } = splitPart(name);
+  if (part === undefined) {
+    throw new BeatError(
+      `add takes nodes like {"id": "ball", "use": "Dot", "props": {…}}; a name, as "${name}" is, brings back a part a remove took away, written "node.part"`,
+    );
+  }
+  if (!ids.has(id)) {
+    throw new BeatError(
+      `there is no node "${id}" to bring "${name}" back into${suggest(id, [...ids])}`,
+      id,
+    );
+  }
+  return nodes.map((n) => {
+    if (n.id !== id) {
+      return n;
+    }
+    const hidden = n.hidden ?? [];
+    if (!hidden.includes(part)) {
+      throw new BeatError(
+        hidden.length === 0
+          ? `"${name}" was not removed, so there is nothing to bring back; an add of a name brings back a part a remove took away`
+          : `"${name}" was not removed; the parts of "${id}" removed are ${hidden.map((h) => `"${id}.${h}"`).join(", ")}`,
+      );
+    }
+    const rest = hidden.filter((h) => h !== part);
+    if (rest.length > 0) {
+      return { ...n, hidden: rest };
+    }
+    const { hidden: _, ...out } = n;
+    return out;
+  });
+}
+
+/**
+ * The scene after an animate: the param at its last value, or where
+ * it was for one that goes there and back; for "t.rate", the clock t
+ * at its new rate.
+ */
+function animateParam(scene: Scene, step: AnimateStep): Scene {
+  const rate = step.animate.endsWith(".rate");
+  const name = rate ? step.animate.slice(0, -".rate".length) : step.animate;
+  const def = scene.params[name];
+  if (def === undefined) {
+    throw new BeatError(
+      `there is no param "${name}"; declare it in the beat's "params" first`,
+    );
+  }
+  if (isDerived(def)) {
+    throw new BeatError(derivedRefusal(name, def, "animate"));
+  }
+  const values = animateTargets(step);
+  const back = step.back === true || step.times !== undefined;
+  if (typeof step.to === "object") {
+    if (
+      values.length === 0 ||
+      !values.every((v) => typeof v === "number" && Number.isFinite(v))
+    ) {
+      throw new BeatError(
+        `"to" as a list goes through numbers in turn, such as [3, 4, 5]`,
+      );
+    }
+    if (back) {
+      throw new BeatError(
+        `"to" lists values to go through in turn, so it cannot also go there and back; to return, end the list where it started, [3, 4, 3]`,
+      );
+    }
+  }
+  if (rate) {
+    if (!isClock(def)) {
+      throw new BeatError(
+        `"${step.animate}" is the rate of a clock, but param "${name}" is not a clock; animate "${name}" itself, or declare it {"value": 0, "clock": true}`,
+      );
+    }
+    if (!values.every((v) => typeof v === "number")) {
+      throw new BeatError(
+        `a clock's rate is a number: 1 is real time, 0.1 slow motion, 0 a freeze`,
+      );
+    }
+    const last = values.at(-1) as number;
+    const rateNow = back ? (clockRate(def) ?? 1) : last;
+    return {
+      ...scene,
+      params: { ...scene.params, [name]: { ...def, rate: rateNow } },
+    };
+  }
+  if (isClock(def)) {
+    throw new BeatError(clockRefusal(name, "animate"));
+  }
+  if (!values.every((v) => typeof v === typeof def.value)) {
+    throw new BeatError(
+      `param "${name}" is a ${typeof def.value}, but "to" is ${JSON.stringify(step.to)}`,
+    );
+  }
+  if (back && typeof def.value !== "number") {
+    throw new BeatError(
+      `param "${name}" is a ${typeof def.value}; only a number goes there and back`,
+    );
+  }
+  const value = back ? def.value : values.at(-1)!;
+  return {
+    ...scene,
+    params: { ...scene.params, [name]: { ...def, value } },
+  };
+}
+
+/**
  * A travel path says how a node gets to a new place, so it goes with
  * one: "arc", or names of nodes and parts that are in the scene.
  */
@@ -1143,6 +1393,9 @@ function cueFor(
   const words: readonly string[] | undefined = Array.isArray(step.at)
     ? (step.at as readonly string[])
     : undefined;
+  if ("animate" in step) {
+    return animateCue(step, index, words, current, previousChange, lines);
+  }
   const flow = "flow" in step;
   let stagger =
     words !== undefined || step.stagger === true
@@ -1185,9 +1438,92 @@ function cueFor(
     ease: step.ease ?? "smooth",
     style: step.style,
     stagger,
-    ...("animate" in step ? { param: step.animate } : {}),
     ...("camera" in step ? { camera: true } : {}),
     ...("play" in step ? { play: true } : {}),
+  };
+}
+
+/**
+ * The cue of an animate. One through several values has a stage for
+ * each: on its own word when "at" lists one per value, which must come
+ * in the order they are said, or spread evenly over the span. One that
+ * goes there and back runs its swings over its span, or, with no
+ * "over", for as long as that many natural swings take.
+ */
+function animateCue(
+  step: AnimateStep,
+  index: number,
+  words: readonly string[] | undefined,
+  current: Line | null,
+  previousChange: number | null,
+  lines: ReadonlyMap<string, Line>,
+): Omit<Cue, "nodes"> {
+  const count = typeof step.to === "object" ? step.to.length : undefined;
+  let start: Anchor;
+  let starts: Anchor[] | undefined;
+  if (words === undefined) {
+    start = resolveStart(
+      step.at as string | undefined,
+      current,
+      previousChange,
+      lines,
+    );
+  } else {
+    if (count === undefined) {
+      throw new BeatError(
+        `"at" lists words, one per value, but "to" is one value; give "to" a list of values to go through, one per word, such as "to": [3, 4, 5], or give "at" one word`,
+      );
+    }
+    if (words.length !== count) {
+      throw new BeatError(
+        `"at" lists ${words.length} word${words.length === 1 ? "" : "s"} for ${count} value${count === 1 ? "" : "s"} of "to"; give one word per value, in the same order, or one word and "over" to spread them evenly`,
+      );
+    }
+    if (words.includes("after")) {
+      throw new BeatError(
+        `"at" lists the words each value is reached from, so each must be a word of the narration, "start" or "end"; "after" names no word`,
+      );
+    }
+    starts = walkWords(words, current, previousChange, lines);
+    const order = [...lines.keys()];
+    const position = (a: Anchor): number => {
+      switch (a.kind) {
+        case "beat-start":
+          return -1;
+        case "line-start":
+          return order.indexOf(a.line) * 1e4;
+        case "line-end":
+          return order.indexOf(a.line) * 1e4 + 9999;
+        case "word":
+          return order.indexOf(a.line) * 1e4 + 1 + a.word;
+        case "after":
+          return -1;
+      }
+    };
+    for (let k = 1; k < starts.length; k++) {
+      if (position(starts[k]!) < position(starts[k - 1]!)) {
+        throw new BeatError(
+          `"at" names "${words[k]}" for value ${k + 1}, but it is said before "${words[k - 1]}", the word for value ${k}; the values are reached in the order their words are said`,
+        );
+      }
+    }
+    start = starts[0]!;
+  }
+  const times =
+    step.times ?? (step.back === true && count === undefined ? 1 : undefined);
+  return {
+    step: index,
+    line: current === null ? null : current.id,
+    start,
+    span: resolveSpan(step, current, lines),
+    ease: step.ease ?? "smooth",
+    style: step.style,
+    stagger: null,
+    param: step.animate,
+    ...(times === undefined ? {} : { times }),
+    ...(count === undefined
+      ? {}
+      : { stages: { count, ...(starts === undefined ? {} : { starts }) } }),
   };
 }
 
@@ -1262,7 +1598,7 @@ function staggerOf(
   }
   const names =
     "add" in step
-      ? asList(step.add).map((n) => n.id)
+      ? asList(step.add).map(addedName)
       : "set" in step
         ? asList(step.set)
         : "remove" in step
@@ -1336,7 +1672,7 @@ function arrivalsOf(
 ): string[] | undefined {
   const ids =
     "add" in step
-      ? asList(step.add).map((n) => n.id)
+      ? asList(step.add).map(addedName)
       : "set" in step
         ? asList(step.set)
         : [];
@@ -1464,7 +1800,12 @@ function resolveSpan(
   current: Line | null,
   lines: ReadonlyMap<string, Line>,
 ): Span {
-  const over = step.over ?? ("animate" in step ? "line" : undefined);
+  // An animate runs over its line unless told otherwise, but a gesture
+  // there and back, a flick or a nod, has a natural pace of its own.
+  const gesture =
+    "animate" in step && (step.back === true || step.times !== undefined);
+  const over =
+    step.over ?? ("animate" in step && !gesture ? "line" : undefined);
   if (over === undefined) {
     return { kind: "default" };
   }

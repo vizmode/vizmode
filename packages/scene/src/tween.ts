@@ -16,19 +16,29 @@ import type { Matrix } from "./geometry.ts";
 import type { Vec } from "./geometry.ts";
 import {
   apply,
+  invert,
   lerp,
   lerpMatrix,
+  meanScale,
   multiply,
   rotate,
   scale,
+  transformBox,
   translate,
 } from "./geometry.ts";
 import type { Clip, Mark } from "./mark.ts";
-import { haloOf } from "./mark.ts";
+import { HALO_SUFFIX, haloOf, moveMark } from "./mark.ts";
+import { HALO_WIDTH } from "./flatten.ts";
 import type { Aligned } from "./morph.ts";
 import { alignPaths, lerpAligned } from "./morph.ts";
 import type { Path } from "./path.ts";
-import { pathBounds, pathLength, pointAt, trimPath } from "./path.ts";
+import {
+  pathBounds,
+  pathLength,
+  pointAt,
+  rect as rectPath,
+  trimPath,
+} from "./path.ts";
 import { editDistance } from "./suggest.ts";
 
 /** Maps linear progress to eased progress. */
@@ -200,6 +210,9 @@ export function enterMark(
     }
     case "draw":
       return drawOn(m, t);
+    case "roll":
+      // Up from below into place, as an odometer's digit turns in.
+      return rolled(m, -(1 - t), t);
     case "write": {
       // Each mark starts a little after the one before and draws over
       // the larger part of the change, so the whole reads left to right.
@@ -222,10 +235,62 @@ export function exitMark(
   index = 0,
   count = 1,
 ): Mark | null {
+  if (style === "roll") {
+    // On up and out of sight, as the digit before a new one does.
+    if (t >= 1) {
+      return null;
+    }
+    return rolled(m, Math.max(0, t), 1 - Math.max(0, t));
+  }
   // Leaving is quieter than arriving: what was written or drawn fades.
   const s = style === "auto" ? "fade" : style === "write" ? "draw" : style;
   return enterMark(m, 1 - t, s, count - 1 - index, count);
 }
+
+/**
+ * A mark rolled up by `by` of a line, from -1 below its place to 1
+ * above it, at a share `shown` of its opacity. A letter rolls behind
+ * a window the height of its line, as an odometer's digits do, so it
+ * never crosses the lines above and below it; anything else rolls its
+ * own height, unclipped.
+ */
+function rolled(m: Mark, by: number, shown: number): Mark {
+  const b = pathBounds(m.path);
+  const own = transformBox(m.matrix, b);
+  // A halo rolls with its letter, by the letter's size, which its
+  // stroke's width gives.
+  const size =
+    m.textSize ?? (m.halo === true ? m.width / HALO_WIDTH : undefined);
+  const distance =
+    size === undefined ? Math.max(0.05, own.y1 - own.y0) : ROLL * size;
+  const out = {
+    ...m,
+    matrix: multiply(translate(0, distance * by), m.matrix),
+    opacity: m.opacity * shown,
+  };
+  if (size === undefined) {
+    return out;
+  }
+  // The window, in the letter's own coordinates where it rests: as wide
+  // as the letter and a little over, as tall as a line, about its middle.
+  // A halo shares its letter's window.
+  const unit = size / Math.max(1e-9, meanScale(m.matrix));
+  const cy = (b.y0 + b.y1) / 2;
+  const window: Clip = {
+    key: `${m.halo === true ? haloOf(m.key) : m.key}/roll`,
+    path: rectPath(
+      b.x0 - 0.1 * unit,
+      cy - (ROLL / 2) * unit,
+      b.x1 - b.x0 + 0.2 * unit,
+      ROLL * unit,
+    ),
+    matrix: m.matrix,
+  };
+  return { ...out, clip: [...(m.clip ?? []), window] };
+}
+
+/** How far a letter rolls, and how tall its window is, in ems. */
+const ROLL = 1.1;
 
 /**
  * Draws a mark on: its outline traced by a stroke over the first part
@@ -341,25 +406,44 @@ export function tweenMarks(
   cache: MorphCache,
   arrival?: Arrival,
 ): Mark[] {
+  // Rolled text pairs its letters by place, not by key, so a digit
+  // that changes rolls where it stands; the rest morph by key.
+  const rolled =
+    style === "roll" ? rolledTexts(from, to) : new Map<Mark, Mark>();
+  const rolling = new Set(
+    style === "roll" ? changedTexts(from, to) : new Set<string>(),
+  );
+  const inRoll = (m: Mark) =>
+    (m.glyph !== undefined || m.halo === true) && rolling.has(textOf(m.key));
   const rewritten = rewrittenTexts(from, to);
   // A rewritten text's halos fade with its letters.
   const crossfades = (m: Mark) =>
-    (m.glyph !== undefined || m.halo === true) && rewritten.has(textOf(m.key));
+    style !== "roll" &&
+    (m.glyph !== undefined || m.halo === true) &&
+    rewritten.has(textOf(m.key));
   const fromByKey = new Map(
-    from.filter((m) => !crossfades(m)).map((m) => [m.key, m]),
+    from.filter((m) => !crossfades(m) && !inRoll(m)).map((m) => [m.key, m]),
   );
-  const toKeys = new Set(to.filter((m) => !crossfades(m)).map((m) => m.key));
+  const toKeys = new Set(
+    to.filter((m) => !crossfades(m) && !inRoll(m)).map((m) => m.key),
+  );
+  const pairedFrom = new Set(rolled.values());
   const arriving = entries(
-    to.filter((m) => !fromByKey.has(m.key)),
+    to.filter((m) => !fromByKey.has(m.key) && !rolled.has(m)),
     t,
     arrival,
   );
-  const leaving = from.filter((m) => !toKeys.has(m.key));
+  const leaving = from.filter((m) =>
+    inRoll(m) ? !pairedFrom.has(m) : !toKeys.has(m.key),
+  );
   const out: Mark[] = [];
+  const now = new Map<Mark, Mark>();
   for (const m of to) {
-    const prev = fromByKey.get(m.key);
+    const prev = rolled.get(m) ?? fromByKey.get(m.key);
     if (prev !== undefined) {
-      out.push(morphMark(prev, m, t, cache));
+      const morphed = morphMark(prev, m, t, cache);
+      now.set(prev, morphed);
+      out.push(morphed);
     } else {
       const entry = arriving.get(m)!;
       const e = enterMark(
@@ -374,10 +458,11 @@ export function tweenMarks(
       }
     }
   }
+  const follow = follower(now);
   const order = writeOrder(leaving);
   for (const m of leaving) {
     const e = exitMark(
-      m,
+      follow(m),
       t,
       crossfades(m) ? "fade" : style,
       order.index(m),
@@ -388,6 +473,134 @@ export function tweenMarks(
     }
   }
   return out;
+}
+
+/**
+ * The text elements, by key, drawn on both sides with strings that
+ * differ: those whose letters roll.
+ */
+function changedTexts(from: readonly Mark[], to: readonly Mark[]): Set<string> {
+  const before = textStrings(from);
+  const after = textStrings(to);
+  const out = new Set<string>();
+  for (const [k, was] of before) {
+    const now = after.get(k);
+    if (now !== undefined && now !== was) {
+      out.add(k);
+    }
+  }
+  return out;
+}
+
+/**
+ * For text that changes and rolls, its new letters paired with the old
+ * letters in the same places that are the same letter, which stay and
+ * morph to where they now sit: "$05" to "$08" keeps "$" and "0" and
+ * rolls the last digit. A letter with no such partner rolls in, and one
+ * left without rolls out.
+ */
+function rolledTexts(
+  from: readonly Mark[],
+  to: readonly Mark[],
+): Map<Mark, Mark> {
+  const changed = changedTexts(from, to);
+  const letters = (marks: readonly Mark[]) => {
+    const out = new Map<string, Mark[]>();
+    for (const m of marks) {
+      if (m.glyph !== undefined && changed.has(textOf(m.key))) {
+        const k = textOf(m.key);
+        out.set(k, [...(out.get(k) ?? []), m]);
+      }
+    }
+    return out;
+  };
+  const before = letters(from);
+  const pairs = new Map<Mark, Mark>();
+  for (const [k, now] of letters(to)) {
+    const was = before.get(k) ?? [];
+    now.forEach((m, i) => {
+      const old = was[i];
+      if (old !== undefined && old.glyph === m.glyph) {
+        pairs.set(m, old);
+      }
+    });
+  }
+  // A letter's halo goes with it: paired when the letter is.
+  const halos = (marks: readonly Mark[]) =>
+    new Map(marks.filter((m) => m.halo === true).map((m) => [m.key, m]));
+  const halosBefore = halos(from);
+  const halosAfter = halos(to);
+  for (const [m, old] of [...pairs]) {
+    const now = halosAfter.get(`${m.key}${HALO_SUFFIX}`);
+    const was = halosBefore.get(`${old.key}${HALO_SUFFIX}`);
+    if (now !== undefined && was !== undefined) {
+      pairs.set(now, was);
+    }
+  }
+  return pairs;
+}
+
+/** Each text element's string, by key, as its glyph marks spell it. */
+function textStrings(marks: readonly Mark[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const m of marks) {
+    if (m.glyph !== undefined) {
+      const k = textOf(m.key);
+      out.set(k, (out.get(k) ?? "") + m.glyph);
+    }
+  }
+  return out;
+}
+
+/**
+ * Moves a leaving mark with its node as the node moves on. A part that
+ * leaves while its node turns or travels, such as the water in a bowl
+ * tipped as the water goes, would otherwise fade where it was while
+ * the rest of the drawing moved away from it. It takes the motion of
+ * the staying mark nearest it in the drawing, the one whose key shares
+ * the longest start with its own, so it follows its own group's turn.
+ * `now` maps each staying mark, as it was, to where it is.
+ */
+function follower(now: ReadonlyMap<Mark, Mark>): (m: Mark) => Mark {
+  if (now.size === 0) {
+    return (m) => m;
+  }
+  const staying = [...now.keys()];
+  return (m) => {
+    let best: Mark | undefined;
+    let shared = -1;
+    for (const s of staying) {
+      const n = commonSegments(s.key, m.key);
+      if (n > shared) {
+        best = s;
+        shared = n;
+      }
+    }
+    const moved = best === undefined ? undefined : now.get(best);
+    if (best === undefined || moved === undefined || moved === best) {
+      return m;
+    }
+    if (sameMatrix(best.matrix, moved.matrix)) {
+      return m;
+    }
+    const det =
+      best.matrix[0] * best.matrix[3] - best.matrix[1] * best.matrix[2];
+    if (Math.abs(det) < 1e-12) {
+      return m;
+    }
+    return moveMark(m, multiply(moved.matrix, invert(best.matrix)));
+  };
+}
+
+/** How many leading "/" segments two keys share. */
+function commonSegments(a: string, b: string): number {
+  const x = a.split("/");
+  const y = b.split("/");
+  let n = 0;
+  while (n < x.length && n < y.length && x[n] === y[n]) {
+    n++;
+  }
+  return n;
 }
 
 /**
@@ -412,18 +625,8 @@ function rewrittenTexts(
   from: readonly Mark[],
   to: readonly Mark[],
 ): Set<string> {
-  const strings = (marks: readonly Mark[]) => {
-    const out = new Map<string, string>();
-    for (const m of marks) {
-      if (m.glyph !== undefined) {
-        const k = textOf(m.key);
-        out.set(k, (out.get(k) ?? "") + m.glyph);
-      }
-    }
-    return out;
-  };
-  const before = strings(from);
-  const after = strings(to);
+  const before = textStrings(from);
+  const after = textStrings(to);
   const out = new Set<string>();
   for (const [k, was] of before) {
     const now = after.get(k);
@@ -470,9 +673,20 @@ export function tweenMembership(
       }
     }
   }
+  const toByKey = new Map(to.map((m) => [m.key, m]));
+  const now = new Map<Mark, Mark>();
+  if (leaving.length > 0) {
+    for (const m of from) {
+      const moved = toByKey.get(m.key);
+      if (moved !== undefined) {
+        now.set(m, moved);
+      }
+    }
+  }
+  const follow = follower(now);
   const order = writeOrder(leaving);
   for (const m of leaving) {
-    const e = exitMark(m, t, style, order.index(m), order.count);
+    const e = exitMark(follow(m), t, style, order.index(m), order.count);
     if (e !== null) {
       out.push(e);
     }

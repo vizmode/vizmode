@@ -73,12 +73,20 @@ import type {
 } from "./mark.ts";
 import { exactMarkBox, markBox, moveMark } from "./mark.ts";
 import type { Painted } from "./organic.ts";
-import { rect as rectPath } from "./path.ts";
+import type { Path } from "./path.ts";
+import {
+  pathLength,
+  pointAt,
+  polyline as polylinePath,
+  rect as rectPath,
+  transformPath,
+} from "./path.ts";
 import type { Region } from "./region.ts";
 import { markLines, pathRegion, regionOf } from "./region.ts";
 import { edgeToward, middleOf, outlineMarks } from "./outline.ts";
 import {
   describeNames,
+  elementKeys,
   elementMarks,
   elementNames,
   groundOf,
@@ -455,11 +463,14 @@ function evaluatePass(
             message: `is placed relative to "${t}", which is part of the node itself`,
           });
           broken.add(node.id);
-        } else if (base !== t) {
+        } else if (base !== t || "along" in place) {
           // A part's box is known only once its node is placed, so a
-          // node placed against a part comes in a later layer.
+          // node placed against a part comes in a later layer, as does
+          // one that rides a path, which is known only once drawn.
           r.add(base);
-          want(node.id, { name: t, how: "place" });
+          if (base !== t) {
+            want(node.id, { name: t, how: "place" });
+          }
         } else {
           p.add(t);
         }
@@ -697,6 +708,8 @@ function evaluatePass(
     const items: { id: string; box: Box; origin: Vec }[] = [];
     // How each node of the layer turns, about the center of its box.
     const turns = new Map<string, Matrix>();
+    // Where nodes riding a path of another node are on it.
+    const alongs = new Map<string, Along>();
     // Layouts of this layer. Each draws once the nodes it arranges are
     // drawn and arranged, since it may draw around them, as a Group
     // draws its frame.
@@ -740,6 +753,15 @@ function evaluatePass(
         );
       }
       const flat = flatten(id, rendered, d.env);
+      // Parts a remove took away are not drawn, but the box keeps them,
+      // so nothing placed against the node moves when one goes.
+      const hidden = node.hidden ?? [];
+      const marks =
+        hidden.length === 0
+          ? flat.marks
+          : flat.marks.filter(
+              (m) => !elementKeys(m).some((k) => hidden.includes(k)),
+            );
       let anchors: Record<string, Vec> = {};
       if (comp.anchors !== undefined) {
         try {
@@ -819,7 +841,7 @@ function evaluatePass(
         }
       }
       drawn.set(id, {
-        marks: flat.marks,
+        marks,
         box,
         parts,
         anchors,
@@ -847,11 +869,18 @@ function evaluatePass(
         });
       }
       // A turned node is laid out by the box around its turned box,
-      // and its origin moves as the box turns about its center.
+      // and its origin moves as the box turns about its center. One
+      // riding a path and facing along it turns about its origin, the
+      // point on the path, so it stays there as it turns.
+      const facing = alongs.get(id)?.angle;
       const turn =
-        angle === 0 || layoutBox !== undefined
+        layoutBox !== undefined
           ? IDENTITY
-          : turnAbout(own, angle);
+          : facing !== undefined
+            ? rotateMatrix(((angle + facing) * Math.PI) / 180)
+            : angle === 0
+              ? IDENTITY
+              : turnAbout(own, angle);
       turns.set(id, turn);
       items.push({
         id,
@@ -882,6 +911,18 @@ function evaluatePass(
       if (missing !== undefined) {
         issues.push({ severity: "error", node: id, ...missing });
         continue;
+      }
+      const riding = placesOf(node).filter((p) => "along" in p);
+      if (riding.length > 0) {
+        const at =
+          riding.length > 1
+            ? `a node rides one path; it has ${riding.length} "along" relations`
+            : resolveAlong(riding[0]!, tracked, infos, nodeMarks);
+        if (typeof at === "string") {
+          issues.push({ severity: "error", node: id, message: at });
+          continue;
+        }
+        alongs.set(id, at);
       }
       try {
         let props = resolveProps(node.props, exprEnv);
@@ -1097,12 +1138,16 @@ function evaluatePass(
       }
     }
     // An arranged item's own size is in its "within", which sizes it
-    // with its layout.
+    // with its layout. A node riding a path has its origin put at its
+    // point on the path.
     const entries = items.map((it) => ({
       id: it.id,
       box: it.box,
       origin: it.origin,
-      places: within.get(it.id) ?? solved.get(it.id) ?? [],
+      places: (within.get(it.id) ?? solved.get(it.id) ?? []).map(
+        (p): SolvedPlace =>
+          "along" in p ? { origin: alongs.get(it.id)!.point } : p,
+      ),
     }));
     let transforms = solveLayout(entries, placed, issues);
     // Nodes caught mid-move are pinned where they are along the way,
@@ -1668,6 +1713,32 @@ export function partMarks(
   }
   const names = [...Object.keys(info.parts), ...elementNames(marks, id)];
   return `"${id}" has no part or keyed element "${part}"${suggest(part, names)}; ${describeNames(info, marks)}`;
+}
+
+/**
+ * Why a remove cannot take a part out of a node's drawing, or undefined
+ * when it can. Only a keyed element of the drawing goes: a declared
+ * part is a box laid over the drawing, and an anchor a point, so
+ * neither has marks of its own to take away.
+ */
+export function unremovable(
+  id: string,
+  part: string,
+  info: NodeInfo,
+  marks: readonly Mark[],
+): string | undefined {
+  if (elementMarks(marks, id, part).length > 0) {
+    return undefined;
+  }
+  const kind =
+    info.parts[part] !== undefined
+      ? "a part, a box laid over the drawing rather than a piece of it"
+      : info.anchors[part] !== undefined
+        ? "an anchor, a point with no drawing of its own"
+        : undefined;
+  return kind !== undefined
+    ? `"${id}.${part}" is ${kind}; a remove takes away a keyed element of the drawing; ${describeNames(info, marks)}`
+    : `"${id}" draws no keyed element "${part}"${suggest(part, elementNames(marks, id))}; ${describeNames(info, marks)}`;
 }
 
 /**
@@ -2248,6 +2319,150 @@ function readAnchor(
  * Turns a box about its center by `degrees`, counter-clockwise: how a
  * node with "rotate" turns before it is scaled and placed.
  */
+/**
+ * Where a node riding a path is on it: the point, and with "orient" the
+ * direction the path runs there, in degrees counter-clockwise.
+ */
+interface Along {
+  readonly point: Vec;
+  readonly angle?: number;
+}
+
+/**
+ * Resolves an "along" relation against the frame drawn so far: the path
+ * it names, as the other node draws it now, and the point the param
+ * puts the rider at, or why it cannot be found, for the author.
+ */
+function resolveAlong(
+  place: Extract<SolvedPlace, { along: unknown }>,
+  params: Readonly<Record<string, Value>>,
+  infos: ReadonlyMap<string, NodeInfo>,
+  nodeMarks: ReadonlyMap<string, readonly Mark[]>,
+): Along | string {
+  const example = `{"along": "track.groove", "param": "s", "orient"?: true}`;
+  const names = typeof place.along === "string" ? [place.along] : place.along;
+  if (
+    !Array.isArray(names) ||
+    names.length === 0 ||
+    !names.every((n) => typeof n === "string")
+  ) {
+    return `place "along" names a path to ride, a keyed element of another node ("track.groove") or a list of its points ("track.a", "track.b", …): ${example}`;
+  }
+  if (typeof place.param !== "string") {
+    return `place "along" needs "param", a number param saying how far along: 0 at the path's start, 1 at its end: ${example}`;
+  }
+  if (place.orient !== undefined && typeof place.orient !== "boolean") {
+    return `place "along": "orient" is true, to turn the node to face along the path, or false`;
+  }
+  if (!(place.param in params)) {
+    return `place "along" reads unknown param "${place.param}"${suggest(place.param, Object.keys(params))}`;
+  }
+  const s = params[place.param];
+  if (typeof s !== "number" || !Number.isFinite(s)) {
+    return `place "along" reads param "${place.param}", which is ${JSON.stringify(s)}; it needs a number, 0 at the path's start and 1 at its end`;
+  }
+  let path: Path;
+  if (names.length === 1) {
+    const found = drawnPath(names[0]!, infos, nodeMarks);
+    if (typeof found === "string") {
+      return found;
+    }
+    path = found;
+  } else {
+    const points: Vec[] = [];
+    for (const name of names) {
+      const at = pointOf(name, infos, nodeMarks);
+      if (at === undefined) {
+        return `place "along" lists "${name}", which is no point of the drawing: name anchors, parts or keyed elements, whose centers it joins`;
+      }
+      points.push(at);
+    }
+    path = polylinePath(points);
+  }
+  // A closed path goes round again past 1; an open one stops at its ends.
+  const closed = path.every((sub) => sub.closed);
+  const f = closed ? s - Math.floor(s) : Math.max(0, Math.min(1, s));
+  const point = pointAt(path, f);
+  if (point === null) {
+    return `place "along": "${names.join('", "')}" has no length to ride`;
+  }
+  if (place.orient !== true) {
+    return { point };
+  }
+  const h = 1e-3;
+  const a = pointAt(
+    path,
+    closed ? f - h - Math.floor(f - h) : Math.max(0, f - h),
+  );
+  const b = pointAt(path, closed ? (f + h) % 1 : Math.min(1, f + h));
+  if (a === null || b === null || (a[0] === b[0] && a[1] === b[1])) {
+    return { point, angle: 0 };
+  }
+  return {
+    point,
+    angle: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
+  };
+}
+
+/**
+ * The path a name stands for, in scene space: the longest path a keyed
+ * element draws ("track.groove"), or a whole node's longest. Drawn or
+ * not, so a guide path drawn at opacity 0 serves.
+ */
+function drawnPath(
+  name: string,
+  infos: ReadonlyMap<string, NodeInfo>,
+  nodeMarks: ReadonlyMap<string, readonly Mark[]>,
+): Path | string {
+  const { node, part } = splitPart(name);
+  const info = infos.get(node);
+  const own = nodeMarks.get(node) ?? [];
+  if (info === undefined) {
+    return `place "along" names "${name}", but "${node}" is not drawn`;
+  }
+  const chosen = (part === undefined ? own : elementMarks(own, node, part))
+    .filter((m) => m.glyph === undefined)
+    .map((m) => transformPath(m.path, m.matrix))
+    .filter((p) => pathLength(p) > 0);
+  if (chosen.length > 0) {
+    return chosen.reduce((a, b) => (pathLength(b) > pathLength(a) ? b : a));
+  }
+  const what =
+    part === undefined
+      ? `"${node}" draws no path`
+      : info.anchors[part] !== undefined
+        ? `"${name}" is an anchor, a single point`
+        : info.parts[part] !== undefined
+          ? `"${name}" is a part, a box with no path of its own`
+          : `"${name}" draws no path`;
+  return `place "along" follows a drawn path, but ${what}; name a keyed element that draws the path, as a line or curve keyed "groove", or a list of points to join, such as ["${node}.a", "${node}.b"]`;
+}
+
+/** A name's point: an anchor, or the center of a part, element or node. */
+function pointOf(
+  name: string,
+  infos: ReadonlyMap<string, NodeInfo>,
+  nodeMarks: ReadonlyMap<string, readonly Mark[]>,
+): Vec | undefined {
+  const { node, part } = splitPart(name);
+  const info = infos.get(node);
+  if (info === undefined) {
+    return undefined;
+  }
+  const center = (b: Box): Vec => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+  if (part === undefined) {
+    return center(info.box);
+  }
+  const anchor = info.anchors[part];
+  if (anchor !== undefined) {
+    return anchor;
+  }
+  const box =
+    info.parts[part] ??
+    marksBox(elementMarks(nodeMarks.get(node) ?? [], node, part));
+  return box === undefined ? undefined : center(box);
+}
+
 function turnAbout(box: Box, degrees: number): Matrix {
   const cx = (box.x0 + box.x1) / 2;
   const cy = (box.y0 + box.y1) / 2;

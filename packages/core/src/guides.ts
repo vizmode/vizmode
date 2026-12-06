@@ -381,16 +381,26 @@ PITFALLS
 - Angles the user may orbit to are not checked: look at them with scene_frame's "params": {"yaw": 60, "pitch": 10}, or several at once with its "sweep": {"yaw": [0, 90, 180, 270]}.`,
   },
   motion: {
-    when: "animation and pacing: animating params, clocks that keep things moving after the narration, moving a node somewhere new and what it travels along, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
+    when: "animation and pacing: animating params, through several values or there and back, clocks that keep things moving and their speed, moving a node somewhere new and what it travels along, a node riding another's path, parts that come and go, a value carried from one place to another, shake and flash, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
     components: [],
     body: String.raw`ANIMATING
 {"animate": "lr", "to": 1.1, "over": "line"} moves a param; everything that reads it moves with it. A set that changes props or placement morphs the node; keyed parts of it (TeX terms, Code tokens) move to their new places.
+Through several values, each reached on its own word and eased on its own, in the order they are said:
+  {"animate": "k", "to": [3, 4, 5], "at": ["turn", "edge", "other"]}
+Each runs from its word to the next one's, the last to the end of the line. With one word, or none, the values share the span evenly.
+There and back, for a gesture that ends where it began: a flick, a nod, a scrub. "back": true goes once; "times": 3 three times. It takes as long as that many quick swings unless "over" stretches them across a span, and stops when the span ends:
+  {"animate": "lick", "to": 1, "times": 3, "at": "flick"}
+  {"animate": "scrub", "to": 0.6, "times": 6, "at": "scrub", "over": "line"}
 
 CLOCKS
 For motion that should keep going once the narration ends, such as a binary that keeps orbiting or a wave that keeps rippling, declare a clock param. It counts seconds of playback from its value by itself:
   {"params": {"t": {"value": 0, "clock": true}}}
   {"add": {"id": "moon", "use": "Dot", "props": {"at": {"$": "[2 * cos(2 * t), 2 * sin(2 * t)]"}}}}
 Set speeds in the expression: 2 * t turns 2 radians a second. The clock runs on while a turn's end is on screen and into later turns, so the picture stays alive while the user looks or orbits it, and it stops while the user pauses. It is ambient motion, not timing: tie events to words, never to t. A clock cannot be animated or given to a Slider, drag or orbit. Give those an ordinary param and add the two: "yaw": {"$": "yaw + 10 * t"} drifts the view while "orbit" still turns "yaw".
+To slow time down, animate the clock's rate, "t.rate": 1 is real time, 0.1 slow motion, 0 a freeze, and the motion slows continuously over the step's span. The rate lasts into later turns until changed; "back": true slows it for the span only:
+  {"animate": "t.rate", "to": 0.1, "at": "slow", "over": "down"}
+  {"animate": "t.rate", "to": 0, "at": "freeze", "ease": "snap"}
+A clock may also start at a rate: {"t": {"value": 0, "clock": true, "rate": 0.5}}.
 To see where a clock's motion has got to, give the clock a reading in the "params" of scene_frame or scene_film, {"params": {"t": 12}}, or several in a check's "sweep": {"t": [0, 4, 8]}.
 
 MOVING A NODE
@@ -398,6 +408,23 @@ A set that gives a node a new "place" sends it there over the step's span, and w
   {"add": {"id": "her", "use": "Dot", "props": {"color": "yellow", "label": "her"}, "place": {"beside": "s1", "side": "above"}}}
   {"set": "her", "place": {"beside": "s2", "side": "above"}, "via": "arc", "at": "counselor"}
 "via": "arc" hops over; a list travels along connectors and arrows and through nodes and parts, in order: "via": ["c4"], or ["er.outer", "golgi.cis"]. Straight across without it. The check follows the way and warns where it leaves the frame, as a high arc near the top does.
+
+RIDING ANOTHER NODE'S PATH
+"place": {"along": "toilet.scrubPath", "param": "s", "orient"?: true} puts a node's own 0,0 on a path another node draws, s of the way along it, 0 at its start and 1 at its end; animate s and it travels. The path is read as drawn each moment, so the rider stays on it while the other node moves, turns or morphs. "orient" turns the rider to face along the path. The path is a keyed element of the other node: draw it in your component with opacity 0 if it should not show, line(a, b, {key: "scrubPath", opacity: 0}). A whole node rides its longest path ("along": "track"), a list of anchors or parts is joined by straight lines (["pan.a", "pan.b", "pan.c"]), and a closed path goes round again past 1. With "times", a brush scrubs back and forth along it:
+  {"add": {"id": "brush", "use": "Brush", "place": {"along": "toilet.scrubPath", "param": "s", "orient": true}}}   ← Brush, a component of your own, drawn with its head at 0,0
+  {"animate": "s", "to": 1, "times": 4, "at": "scrub", "over": "line"}
+
+PARTS THAT COME AND GO
+A keyed part of a drawing can leave and come back on its own, faded with the step's "style", while the node stays: {"remove": "toilet.brush", "at": "done"} and later {"add": "toilet.brush"}. The node keeps its size, so nothing placed against it moves. Use this, not a prop that hides the part, which tweens the part through in-between values before it goes. A part that leaves while its node moves or turns goes with it as it fades.
+
+CARRYING A VALUE
+A flow with "label" carries a copy of a value on a small tag along its route, leaving the source as it was: a byte read from memory to a register. Each connector is travelled from whichever end the route reaches first, so one double-headed bus carries reads one way and writes the other. Let the target take the value as the tag arrives, rolling its digits so the change is seen:
+  {"flow": ["m0", "dbus", "regA"], "label": "A9", "at": "loads", "over": "line"}
+  {"set": "regA", "props": {"label": "A9"}, "at": "after", "style": "roll"}
+
+SHAKE AND FLASH
+{"shake": "lid", "at": "rattles"} shakes a node, or a part of one, about where it is; {"shake": true, "at": "hit"} shakes the whole picture. On a word alone it is a jolt that dies away; with "over" it rattles for the whole span. "amount" sets how far, in scene units (0.08 for a node, 0.15 for the picture).
+{"flash": "regA", "at": "changes"} flashes a node or part toward a color and back ("color", yellow by default); {"flash": true, "color": "white", "at": "boom"} flashes the whole picture. Neither changes anything, and both end with their span.
 
 MOVING BETWEEN LAYOUTS
 Change both layouts' "items" in steps with the same "at" and "over". The node flies to its new layout while the one it left closes the gap and the one it joins makes room, all over that span:
@@ -410,7 +437,8 @@ A flow with "shape" sends a copy of that node's drawing along the route instead 
 For one object that travels and stays, use set with "via" instead.
 
 ENTRANCES AND EXITS
-"style" on add and remove: "fade", "draw" (strokes draw on), "grow", "write" (text writes on), "none". "ease": "smooth" | "linear" | "in" | "out" | "snap" ("snap" changes at once, on the "at" word).
+"style" on add and remove: "fade", "draw" (strokes draw on), "grow", "write" (text writes on), "roll" (rises into place), "none". "ease": "smooth" | "linear" | "in" | "out" | "snap" ("snap" changes at once, on the "at" word).
+On a set that changes a label, "style": "roll" rolls only the characters that change, up into place as an odometer's digits do: a register going from $05 to $08 rolls its last digit and draws the eye to it.
 
 ONE BY ONE
 An add, set, remove or pulse of a list can go through its items in turn. "stagger": true spreads them evenly; with "over": "line" they share the line. Or give each the word that names it, one word per item, in order:

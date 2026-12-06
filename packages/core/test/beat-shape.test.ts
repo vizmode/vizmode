@@ -241,3 +241,105 @@ void suite("beat shape", () => {
     );
   });
 });
+
+void suite("beat shape of motion", () => {
+  const shape = (script: unknown[]): string[] => {
+    const result = checkBeatShape({ script });
+    return "errors" in result ? result.errors : [];
+  };
+
+  void test("an animate goes to a value, through several, or there and back", () => {
+    assert.deepEqual(
+      shape([
+        { say: "Go." },
+        { animate: "k", to: [3, 4, 5], at: ["go", "go", "go"] },
+        { animate: "lick", to: 1, times: 3 },
+        { animate: "lick", to: 1, back: true },
+        { animate: "t.rate", to: 0.1 },
+      ]),
+      [],
+    );
+    assert.deepEqual(shape([{ animate: "k", to: ["a"] }]), [
+      "script[0].to: the param's new value, a number or a boolean, or a list of numbers to go through in turn, such as [3, 4, 5]",
+    ]);
+    assert.deepEqual(shape([{ animate: "k", to: 1, times: 1.5 }]), [
+      "script[0].times: how many times it goes there and back, a whole number from 1",
+    ]);
+    assert.deepEqual(shape([{ animate: "k", to: 1, times: 2, back: false }]), [
+      'script[0]: "times" counts trips there and back, so it cannot have "back": false; leave "back" out',
+    ]);
+  });
+
+  void test("a clock's rate is a number, and only a clock has one", () => {
+    assert.deepEqual(errors({ t: { value: 0, clock: true, rate: 0.5 } }), []);
+    assert.deepEqual(errors({ t: { value: 0, rate: 0.5 } }), [
+      'params.t.rate: only a clock has a rate; add "clock": true, or leave "rate" out',
+    ]);
+    assert.deepEqual(errors({ t: { value: 0, clock: true, rate: "slow" } }), [
+      "params.t.rate: how fast the clock counts, as a number: 1 is real time, 0.1 slow motion, 0 a freeze",
+    ]);
+  });
+
+  void test("shake and flash name nodes or take true; shake's amount is bounded", () => {
+    assert.deepEqual(
+      shape([
+        { shake: true, amount: 0.2 },
+        { shake: ["lid", "pot.handle"] },
+        { flash: true, color: "white" },
+        { flash: "reg" },
+      ]),
+      [],
+    );
+    assert.deepEqual(shape([{ shake: 0.2 }]), [
+      'script[0].shake: names what shakes, so true shakes the whole picture and "amount" says how far: {"shake": true, "amount": 0.2}',
+    ]);
+    assert.deepEqual(shape([{ shake: "lid", amount: 3 }]), [
+      "script[0].amount: how far it shakes, in scene units, above 0 and at most 1; a node shakes 0.08 and the whole picture 0.15 unless told otherwise",
+    ]);
+    assert.deepEqual(shape([{ flash: false }]), [
+      'script[0].flash: a node id or a part of one ("reg.value"), a list of them, or true to flash the whole picture',
+    ]);
+  });
+
+  void test("a part comes back with an add of its name; a flow carries a label", () => {
+    assert.deepEqual(
+      shape([
+        { remove: "toilet.brush" },
+        { add: "toilet.brush" },
+        { flow: ["m0", "bus", "reg"], label: "A9" },
+      ]),
+      [],
+    );
+    assert.deepEqual(shape([{ flow: ["bus"], label: "" }]), [
+      'script[0].label: the value that travels, as text on a tag, such as "A9"',
+    ]);
+    assert.deepEqual(shape([{ flow: ["bus"], label: "A9", shape: "chip" }]), [
+      'script[0]: a flow carries a "label" or a "shape", not both; give one',
+    ]);
+  });
+
+  void test("a path to ride written beside a node's keys goes under place", () => {
+    assert.deepEqual(
+      shape([
+        {
+          add: { id: "brush", use: "Brush", along: "toilet.path", param: "s" },
+        },
+      ]),
+      [
+        'script[0].add: "along", "param" are placements and belong under "place": write "place": {"along":"toilet.path","param":"s"}',
+      ],
+    );
+    // A drag's param stays inside the drag, and is not taken for one.
+    assert.deepEqual(
+      shape([{ add: { id: "k", use: "Dot", drag: { param: "x" } } }]),
+      [],
+    );
+  });
+
+  void test("roll is a style", () => {
+    assert.deepEqual(
+      shape([{ set: "reg", props: { label: "$08" }, style: "roll" }]),
+      [],
+    );
+  });
+});

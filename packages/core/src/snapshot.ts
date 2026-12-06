@@ -51,7 +51,7 @@ export function snapshot(s: SnapshotInput): string {
   // Named here too, so a conversation holding an older tool description
   // still learns what a newer server offers.
   out.push(
-    "steps: say, add, set, remove, animate, camera, focus, pulse, flow, play (scene_library lists every component's props)",
+    "steps: say, add, set, remove, animate, camera, focus, pulse, flow, play, shake, flash (scene_library lists every component's props)",
   );
   const params = Object.entries(s.scene.params);
   if (params.length > 0) {
@@ -66,7 +66,11 @@ export function snapshot(s: SnapshotInput): string {
           const extra: string[] = [];
           if (p.clock === true) {
             // Its value is where it starts: the player counts on from it.
-            extra.push("clock");
+            extra.push(
+              p.rate === undefined || p.rate === 1
+                ? "clock"
+                : `clock at rate ${num(p.rate)}`,
+            );
           }
           if (p.min !== undefined || p.max !== undefined) {
             extra.push(
@@ -159,6 +163,11 @@ function describeNode(node: SceneNode, frame: Frame): string {
   if (node.rotate !== undefined && node.rotate !== 0) {
     flags.push(`rotate ${num(node.rotate)}`);
   }
+  if (node.hidden !== undefined && node.hidden.length > 0) {
+    flags.push(
+      `removed ${node.hidden.map((part) => `${node.id}.${part}`).join(", ")}`,
+    );
+  }
   if (flags.length > 0) {
     parts.push(`· ${flags.join(", ")}`);
   }
@@ -221,6 +230,10 @@ function describePlace(p: Place): string {
   }
   if ("fit" in p) {
     return "fit to the frame";
+  }
+  if ("along" in p) {
+    const path = typeof p.along === "string" ? p.along : p.along.join(" → ");
+    return `along ${path} by ${p.param}${p.orient === true ? ", facing along" : ""}`;
   }
   return `same scale as ${p.sameScale}`;
 }

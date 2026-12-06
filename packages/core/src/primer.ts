@@ -36,18 +36,19 @@ Steps:
   {"say": "one or two sentences, spoken aloud"}
   {"add": node | [nodes]}
   {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "backdrop"?, "drag"?: {…} | null, "orbit"?: {…} | null, "within"?: id | null}   ← a new place moves the node there; "via" says how (guide: motion)
-  {"remove": id | [ids]}
-  {"animate": "param", "to": value}   ← everything that reads the param moves with it
+  {"remove": id | [ids]}   ← "toilet.brush" removes only that keyed part; {"add": "toilet.brush"} brings it back (guide: motion)
+  {"animate": "param", "to": value}   ← everything that reads the param moves with it; "to": [3, 4, 5] goes through several, "times": 3 goes there and back, "t.rate" slows a clock (guide: motion)
   {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}
   {"focus": id | [ids] | null}   ← dims everything else until the focus changes, but a "fixed": true node such as the title; null shows all again
   {"pulse": id | [ids]}   ← the node swells and settles: "this one", without changing it
   Focus and pulse also take a part of a node, "nucleus.nucleolus" (guide: diagrams).
-  {"flow": [connector or arrow ids], "color"?, "shape"?}   ← a packet travels them in order: a request walking the diagram; give it "over" to set its pace
+  {"flow": [connector or arrow ids], "color"?, "shape"?, "label"?}   ← a packet travels them in order: a request walking the diagram; give it "over" to set its pace. "label": "A9" carries a value instead
   {"play": {"notes": ["C4", "G4"], "wave"?, "pulse"?}}   ← sounds the notes together; with a word per note, or "stagger", one after another (guide: sound)
+  {"shake": id | [ids] | true}   {"flash": id | [ids] | true, "color"?}   ← a jolt, or a flash, of nodes or with true the whole picture (guide: motion)
 Timing has no seconds. A change happens during the most recent say before it, starting with that line; changes before the first say happen at the start.
   "at": a word of the line ("gap", "gap#2" for its second occurrence, "l3:gap" for another line), "start", "end", or "after" (when the previous change ends)
   "over": "line" (run to the line's end) or a word (end with that word). animate runs over its line unless told otherwise.
-  "style" for add and remove: "fade"|"draw"|"grow"|"write"|"none". "ease": "smooth"|"linear"|"in"|"out"|"snap".
+  "style" for add and remove: "fade"|"draw"|"grow"|"write"|"roll"|"none"; on a set, "roll" rolls a label's changed characters. "ease": "smooth"|"linear"|"in"|"out"|"snap".
   A list of nodes may come one by one: "stagger": true spreads them evenly, or "at": ["dread", "body", "home"] gives each its own word, in order; a layout in the list takes no word (guide: motion).
   A step can name only nodes already added: focus, pulse, set or remove a node after the step that adds it.
 
@@ -66,6 +67,7 @@ Lay out sets of nodes with a Row, Column or Grid node, frame them with a Group, 
   {"width": n} | {"height": n} | {"scale": n} | {"sameScale": id} | {"fit": true}   ← fit shrinks it, never grows it, to the room the frame has, clear of the captions
   {"center": [x, y]}   ← only when nothing else fits
   {"origin": [x, y] | id | "id.part" | {"$": "…"}, "offset"?: [dx, dy]}   ← puts the component's own 0,0 there, for a drawing made around a point or a label that follows one (guide: diagrams)
+  {"along": "id.path", "param": "s", "orient"?: true}   ← rides a path another node draws, s from 0 to 1, staying on it as that node moves (guide: motion)
 One relation per axis. A node with no relation stays where its component draws it, which for most is centered on 0,0.
 
 EXPRESSIONS

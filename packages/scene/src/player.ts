@@ -26,10 +26,13 @@
  * one chapter and the start of the next, which read the same time. A
  * viewer that holds a chapter's end keeps its clocks running, and says
  * for how long through `Holds`, so the next chapter carries on from
- * there.
+ * there. A clock counts at its rate, 1 unless a beat animates it, so
+ * what each chapter counts is its rate summed over its time, and a
+ * frame is still a pure function of chapter and time.
  */
 
 import type {
+  AnimateStep,
   Beat,
   ChangeStep,
   FlowStep,
@@ -42,9 +45,12 @@ import type { ImageTable, Library } from "./component.ts";
 import { arrangedItems } from "./component.ts";
 import type { Blend, Move } from "./evaluate.ts";
 import { evaluateScene, partMarks } from "./evaluate.ts";
-import { parseColor } from "./color.ts";
+import type { RGBA } from "./color.ts";
+import { lerpColor, parseColor } from "./color.ts";
 import type { Box, Vec } from "./geometry.ts";
 import {
+  FRAME_HEIGHT,
+  FRAME_WIDTH,
   IDENTITY,
   lerp,
   lerpAngle,
@@ -52,18 +58,28 @@ import {
   scale,
   translate,
 } from "./geometry.ts";
+import { animateValue, clockElapsed, envelope, shakeOffset } from "./motion.ts";
 import type { Path } from "./path.ts";
 import {
   circle as circlePath,
   pathLength,
   pointAt,
+  rect as rectPath,
+  reversePath,
   smooth,
   transformPath,
 } from "./path.ts";
+import { STANDARD_COMPONENTS } from "./std.ts";
 import type { Frame, Mark, NodeInfo, View } from "./mark.ts";
 import { moveMark } from "./mark.ts";
 import type { Scene, SceneNode } from "./scene.ts";
-import { EMPTY_SCENE, isClock, paramValue, splitPart } from "./scene.ts";
+import {
+  EMPTY_SCENE,
+  clockRate,
+  isClock,
+  paramValue,
+  splitPart,
+} from "./scene.ts";
 import { elementKeys, elementMarks, marksBox } from "./parts.ts";
 import type {
   LineTiming,
@@ -145,6 +161,8 @@ export class Player {
   readonly #shaper: Shaper;
   readonly #chapters: Loaded[] = [];
   readonly #morphs = new MorphCache();
+  /** The tags flows carry their values on, drawn once each. */
+  readonly #tags = new Map<string, readonly Mark[]>();
 
   constructor(shaper: Shaper) {
     this.#shaper = shaper;
@@ -156,6 +174,29 @@ export class Player {
    * an earlier chapter shows.
    */
   images: ImageTable = {};
+
+  /**
+   * The drawing of a value a flow carries: a small Box around its 0,0
+   * with the value as its label, drawn once and kept. A tag that cannot
+   * be drawn yet, waiting on a font, is drawn when asked again.
+   */
+  #tag(label: string, color: string): readonly Mark[] {
+    const key = `${color}\u0000${label}`;
+    const kept = this.#tags.get(key);
+    if (kept !== undefined) {
+      return kept;
+    }
+    const frame = evaluateScene(
+      flowTagScene(label, color),
+      STANDARD_COMPONENTS,
+      this.#shaper,
+      { lint: false },
+    );
+    if (frame.pending === undefined) {
+      this.#tags.set(key, frame.marks);
+    }
+    return frame.marks;
+  }
 
   get length(): number {
     return this.#chapters.length;
@@ -349,16 +390,39 @@ export class Player {
     for (const [name, def] of Object.entries(params)) {
       const start = paramValue(def);
       if (isClock(def) && typeof start === "number") {
-        out[name] = start + this.#counted(index, name, holds) + t;
+        out[name] =
+          start +
+          this.#counted(index, name, holds) +
+          this.#elapsed(index, name, t);
       }
     }
     return out;
   }
 
   /**
-   * The seconds a clock counted before chapter `index`: the lengths of
-   * the chapters back to the one that declared it, and any time they
-   * were held at their ends.
+   * The seconds a clock counts over the first `t` seconds of chapter
+   * `index`: `t` itself at its usual rate of 1, and otherwise its rate
+   * summed over the chapter, as the chapter's animates of "t.rate" move
+   * it, and held past its end at the rate the chapter leaves it at.
+   */
+  #elapsed(index: number, name: string, t: number): number {
+    const c = this.#chapters[index]!;
+    const rate = clockRate(c.folded.start.params[name]) ?? 1;
+    const changes = c.schedule.changes.flatMap((s) => {
+      const step = c.folded.script[s.cue.step] as ChangeStep;
+      return "animate" in step && step.animate === `${name}.rate`
+        ? [{ step, s }]
+        : [];
+    });
+    return changes.length === 0 && rate === 1
+      ? t
+      : clockElapsed(rate, changes, t);
+  }
+
+  /**
+   * The seconds a clock counted before chapter `index`: what each of
+   * the chapters back to the one that declared it counted, and any time
+   * they were held at their ends, at the rate they ended at.
    */
   #counted(index: number, name: string, holds: Holds): number {
     let total = 0;
@@ -370,7 +434,11 @@ export class Player {
       ) {
         break;
       }
-      total += before.schedule.duration + (holds.get(i - 1) ?? 0);
+      total += this.#elapsed(
+        i - 1,
+        name,
+        before.schedule.duration + (holds.get(i - 1) ?? 0),
+      );
     }
     return total;
   }
@@ -399,12 +467,15 @@ export class Player {
         continue;
       }
       const p = ease(s.cue.ease, raw);
-      if ("animate" in step && typeof step.to === "number" && raw < 1) {
-        // A param caught mid-way takes its in-between value in both scenes.
-        const from = paramValue(target.params[step.animate]);
-        const value =
-          typeof from === "number" ? lerp(from, step.to, p) : step.to;
-        const partial = { ...step, to: value };
+      if ("animate" in step && typeof step.to !== "boolean" && raw < 1) {
+        // A param caught mid-way takes its in-between value in both
+        // scenes, as a plain animate to that value, which a step going
+        // there and back, or through several values, is not.
+        const from = animatedFrom(target, step.animate);
+        const partial: AnimateStep =
+          from === undefined
+            ? step
+            : { animate: step.animate, to: animateValue(step, s, from, t) };
         done = safeApply(done, partial, c.chapter.library);
         target = safeApply(target, partial, c.chapter.library);
         continue;
@@ -592,7 +663,12 @@ export class Player {
     // change is bringing in or taking out: a pulse or a flow sets no
     // progress, and a focus only where nothing else is under way.
     const emphasis = (step: ChangeStep) =>
-      "pulse" in step || "flow" in step || "focus" in step || "play" in step;
+      "pulse" in step ||
+      "flow" in step ||
+      "focus" in step ||
+      "play" in step ||
+      "shake" in step ||
+      "flash" in step;
     for (const { s, of } of live) {
       if (!emphasis(script[s.cue.step] as ChangeStep)) {
         for (const id of s.cue.nodes) {
@@ -773,15 +849,95 @@ export class Player {
           swellAt(name, of(name));
         }
       } else if ("flow" in step) {
-        marks.push(...flowPacket(step, s.cue.step, targetFrame, p));
+        marks.push(
+          ...flowPacket(step, s.cue.step, targetFrame, p, (label, color) =>
+            this.#tag(label, color),
+          ),
+        );
       } else if ("play" in step) {
         notes.push(...playing(step, s, t, swellAt));
       }
     }
+    // Shakes and flashes, after the pulses, so a node can swell and
+    // shake at once. A shake of the whole picture moves the view.
+    let jolt: Vec = [0, 0];
+    const screen: Mark[] = [];
+    for (const { s } of live) {
+      const step = script[s.cue.step] as ChangeStep;
+      if (!("shake" in step || "flash" in step)) {
+        continue;
+      }
+      const local = t - s.start;
+      const k = envelope(local, s.end - s.start, s.cue.span.kind !== "default");
+      if (k <= 0) {
+        continue;
+      }
+      if ("shake" in step) {
+        if (step.shake === true) {
+          const [dx, dy] = shakeOffset(local);
+          const a = k * (step.amount ?? SHAKE_VIEW);
+          jolt = [jolt[0] + dx * a, jolt[1] + dy * a];
+          continue;
+        }
+        const names =
+          typeof step.shake === "string" ? [step.shake] : step.shake;
+        names.forEach((name, n) => {
+          // Each node shakes on its own phase, so two never move as one.
+          const [dx, dy] = shakeOffset(local + 0.37 * n);
+          const a = k * (step.amount ?? SHAKE_NODE);
+          const which = emphasized(name, targetFrame);
+          if (which !== null) {
+            const by = translate(dx * a, dy * a);
+            for (let i = 0; i < marks.length; i++) {
+              if (which(marks[i]!)) {
+                marks[i] = moveMark(marks[i]!, by);
+              }
+            }
+          }
+        });
+        continue;
+      }
+      const color = parseColor(
+        step.color ?? (step.flash === true ? "white" : "yellow"),
+      );
+      if (step.flash === true) {
+        screen.push(screenFlash(s.cue.step, color, k));
+        continue;
+      }
+      const names = typeof step.flash === "string" ? [step.flash] : step.flash;
+      names.forEach((name, n) => {
+        const which = emphasized(name, targetFrame);
+        if (which === null) {
+          return;
+        }
+        const lit: Mark[] = [];
+        for (let i = 0; i < marks.length; i++) {
+          if (which(marks[i]!)) {
+            marks[i] = tint(marks[i]!, color, k);
+            lit.push(marks[i]!);
+          }
+        }
+        const ring = flashRing(lit, color, k, `flash${s.cue.step}/${n}`);
+        if (ring !== null) {
+          screen.push(ring);
+        }
+      });
+    }
+    marks.push(...screen);
     let view = targetFrame.view;
     const camera = live.find(({ s }) => s.cue.camera === true);
     if (camera !== undefined) {
       view = lerpView(doneFrame.view, targetFrame.view, camera.p);
+    }
+    if (jolt[0] !== 0 || jolt[1] !== 0) {
+      // In the view's own units, so a close-up shakes no harder.
+      view = {
+        ...view,
+        center: [
+          view.center[0] + jolt[0] / view.zoom,
+          view.center[1] + jolt[1] / view.zoom,
+        ],
+      };
     }
     const caption = captionAt(c.schedule, t);
     const pending = targetFrame.pending ?? doneFrame.pending;
@@ -1287,17 +1443,166 @@ function pulseOf(
 }
 
 /**
- * The packet of a flow at progress `p`: a dot with a halo, or the
- * drawing of the flow's shape, travelling its route by arc length. The
- * route runs along each connector's or arrow's shafts in order, jumping
- * the nodes between them as a request passes through, and through each
- * point (a node with no shaft, a part, an anchor) on a smooth curve.
+ * Which marks a shake or a flash of a name takes: a whole node's, or a
+ * part's, as a pulse finds them. Null when the frame has no such name.
+ */
+function emphasized(name: string, frame: Frame): ((m: Mark) => boolean) | null {
+  const found = pulseOf(name, frame);
+  return found === null
+    ? null
+    : (m) => m.node === found.node && found.swells(m);
+}
+
+/** How far a shake moves a node at its height, in scene units. */
+const SHAKE_NODE = 0.08;
+
+/** How far a shake of the whole picture moves it, in scene units. */
+const SHAKE_VIEW = 0.15;
+
+/** How far a flash takes lines and letters toward its color, at its height. */
+const FLASH = 0.85;
+
+/** The highest a flash of the whole picture covers it. */
+const SCREEN_FLASH = 0.85;
+
+/**
+ * A mark lit by a flash at strength `k`: its lines and letters taken
+ * most of the way toward the flash's color, and the fills behind them
+ * only a little, so a flashed label stays legible on its box.
+ */
+function tint(m: Mark, color: RGBA, k: number): Mark {
+  const toward = (paint: RGBA | null, by: number): RGBA | null =>
+    paint === null
+      ? null
+      : lerpColor(paint, [color[0], color[1], color[2], paint[3]], by);
+  const fill = m.glyph === undefined ? FLASH_FILL : FLASH;
+  return {
+    ...m,
+    fill: toward(m.fill, fill * k),
+    stroke: toward(m.stroke, FLASH * k),
+  };
+}
+
+/** How far a flash takes the fills of shapes toward its color. */
+const FLASH_FILL = 0.3;
+
+/** How far outside what it flashes a flash's ring runs. */
+const RING_PAD = 0.12;
+
+/**
+ * The ring a flash draws round what it lights, at strength `k`: a
+ * rounded outline in the flash's color just outside the marks' box.
+ */
+function flashRing(
+  lit: readonly Mark[],
+  color: RGBA,
+  k: number,
+  key: string,
+): Mark | null {
+  const box = marksBox(lit);
+  if (box === undefined) {
+    return null;
+  }
+  const node = lit[0]!.node;
+  return {
+    key: `${node}/${key}`,
+    node,
+    path: rectPath(
+      box.x0 - RING_PAD,
+      box.y0 - RING_PAD,
+      box.x1 - box.x0 + 2 * RING_PAD,
+      box.y1 - box.y0 + 2 * RING_PAD,
+      RING_PAD * 1.5,
+    ),
+    matrix: IDENTITY,
+    fill: null,
+    stroke: color,
+    width: 0.05,
+    dash: null,
+    opacity: k,
+    cap: "round",
+    join: "round",
+    fixed: lit[0]!.fixed,
+  };
+}
+
+/**
+ * A flash of the whole picture: a sheet of color over the frame, in
+ * screen space so the camera does not move it, at strength `k`.
+ */
+function screenFlash(index: number, color: RGBA, k: number): Mark {
+  return {
+    key: `${FLASH_NODE}/flash${index}`,
+    node: FLASH_NODE,
+    // Twice the frame, so a view of any shape is covered.
+    path: rectPath(
+      -FRAME_WIDTH,
+      -FRAME_HEIGHT,
+      2 * FRAME_WIDTH,
+      2 * FRAME_HEIGHT,
+    ),
+    matrix: IDENTITY,
+    fill: color,
+    stroke: null,
+    width: 0,
+    dash: null,
+    opacity: SCREEN_FLASH * k,
+    cap: "round",
+    join: "round",
+    fixed: true,
+  };
+}
+
+/**
+ * The node a flash of the whole picture is drawn as. It names no node
+ * of the scene, so nothing an author writes can collide with it.
+ */
+const FLASH_NODE = "$flash";
+
+/** The scene a flow's tag is drawn from: one small Box at 0,0. */
+export function flowTagScene(label: string, color: string): Scene {
+  return {
+    name: "tag",
+    nodes: [
+      {
+        id: "tag",
+        use: "Box",
+        props: { label, color, size: 0.3, pad: 0.12, radius: 0.08 },
+      },
+    ],
+    params: {},
+    camera: {},
+  };
+}
+
+/**
+ * Where an animate starts from in a scene: a param's value, or for
+ * "t.rate" the clock's rate. Undefined for one that is not a number.
+ */
+function animatedFrom(scene: Scene, name: string): number | undefined {
+  if (name.endsWith(".rate")) {
+    return clockRate(scene.params[name.slice(0, -".rate".length)]);
+  }
+  const value = paramValue(scene.params[name]);
+  return typeof value === "number" ? value : undefined;
+}
+
+/**
+ * The packet of a flow at progress `p`: a dot with a halo, a value on
+ * a tag, or the drawing of the flow's shape, travelling its route by
+ * arc length. The route runs along each connector's or arrow's shafts
+ * in order, jumping the nodes between them as a request passes through,
+ * and through each point (a node with no shaft, a part, an anchor) on
+ * a smooth curve. A shaft is travelled from whichever end is nearer
+ * where the route has got to, so a value read along a double-headed
+ * bus and one written along it go opposite ways.
  */
 function flowPacket(
   step: FlowStep,
   index: number,
   frame: Frame,
   p: number,
+  tag: (label: string, color: string) => readonly Mark[],
 ): Mark[] {
   const ids = typeof step.flow === "string" ? [step.flow] : step.flow;
   const legs: { path: Path; length: number }[] = [];
@@ -1325,7 +1630,21 @@ function flowPacket(
       run.push(w.at);
       continue;
     }
-    for (const shaft of w.shafts) {
+    for (const drawn of w.shafts) {
+      // Where the route has got to: the last point passed through, or
+      // the end of the shaft before.
+      const last = legs.at(-1);
+      const here =
+        run.at(-1) ?? (last === undefined ? null : pointAt(last.path, 1));
+      const a = pointAt(drawn, 0);
+      const b = pointAt(drawn, 1);
+      const shaft =
+        here !== null &&
+        a !== null &&
+        b !== null &&
+        distance(here, b) < distance(here, a)
+          ? reversePath(drawn)
+          : drawn;
       if (run.length > 0) {
         const start = pointAt(shaft, 0);
         if (start !== null) {
@@ -1358,6 +1677,16 @@ function flowPacket(
   }
   const fade = Math.min(1, p * 10, (1 - p) * 10);
   const owner = splitPart(ids[0]!).node;
+  if (step.label !== undefined) {
+    const m = translate(point[0], point[1]);
+    return tag(step.label, step.color ?? "yellow").map((mark) => ({
+      ...mark,
+      key: `${owner}/flow${index}/${mark.key}`,
+      node: owner,
+      matrix: multiply(m, mark.matrix),
+      opacity: mark.opacity * fade,
+    }));
+  }
   if (step.shape !== undefined) {
     const shape = frame.nodes.get(step.shape);
     if (shape === undefined) {
