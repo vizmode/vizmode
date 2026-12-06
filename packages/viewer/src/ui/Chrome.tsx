@@ -1,12 +1,12 @@
 /**
  * The player's chrome, drawn by React with Radix primitives for
  * accessibility and Lucide icons. Over the scene there are only the
- * captions, a status line, and the Play button when sound must be
- * unlocked. Everything else lives in a player bar below the scene, so
- * nothing ever covers the picture or its captions: one play button
- * (pause, resume, or replay at a turn's end), mute, a scrubber over the
- * whole story, captions, the chapters, downloads in a browser window,
- * and fullscreen. A scene's own controls are nodes of the scene, drawn
+ * captions, a status line, and a Play button when a play waits for the
+ * user (transport.ts's prompt). Everything else lives in a player bar
+ * below the scene, so nothing ever covers the picture or its captions:
+ * one play button (pause, play on, or replay the finished story), mute,
+ * a scrubber over the whole story, captions, the chapters, downloads in
+ * a browser window, and fullscreen. A scene's own controls are nodes of the scene, drawn
  * with it (see controls.ts).
  */
 
@@ -107,9 +107,9 @@ export function Overlay({
           </span>
         </div>
       )}
-      {s.cover === null && ((s.needsStart && !s.playing) || s.waiting) ? (
+      {s.cover === null && s.prompt !== null ? (
         <div className="start-box">
-          {s.waiting ? (
+          {s.prompt === "above" ? (
             <div className="start-note">Plays after the turn above</div>
           ) : null}
           <button
@@ -118,7 +118,7 @@ export function Overlay({
             onClick={() => actions.start()}
           >
             <Play aria-hidden />
-            <span>{s.waiting ? "Play now" : "Play"}</span>
+            <span>{s.prompt === "above" ? "Play now" : "Play"}</span>
           </button>
         </div>
       ) : null}
@@ -149,26 +149,32 @@ export function PlayerBar({
   actions: UiActions;
 }): ReactNode {
   const s = useSyncExternalStore(store.subscribe, store.get);
-  const ended = !s.playing && s.ended;
   return (
     <Tooltip.Provider delayDuration={500}>
       <div className="bar">
         <div className="transport" role="toolbar" aria-label="Playback">
           {/* As video players order them: play and volume, the timeline,
               then captions, chapters, downloading, and fullscreen at the
-              far edge. The play button pauses, resumes, and replays at a
-              turn's end. */}
+              far edge. The play button says what pressing it does: Pause,
+              Play (which goes on from where the story is), or Replay,
+              once the story is finished (transport.ts). */}
           <IconButton
             label={
-              s.playing
+              s.face === "pause"
                 ? "Pause (space)"
-                : ended
+                : s.face === "replay"
                   ? "Replay (space)"
                   : "Play (space)"
             }
             onClick={() => actions.togglePlay()}
           >
-            {s.playing ? <Pause /> : ended ? <RotateCcw /> : <Play />}
+            {s.face === "pause" ? (
+              <Pause />
+            ) : s.face === "replay" ? (
+              <RotateCcw />
+            ) : (
+              <Play />
+            )}
           </IconButton>
           <IconButton
             label={s.muted ? "Unmute" : "Mute"}

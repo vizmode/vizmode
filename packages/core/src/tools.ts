@@ -29,6 +29,7 @@ import {
   playedBeats,
   replyViews,
   savePrefs,
+  sharedTransport,
 } from "./session.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
@@ -998,6 +999,7 @@ export function registerViewTools(
       }
       const events = await store.readEvents();
       const build = sessions.current.host.viewerBuild?.();
+      const transport = sharedTransport(events, record.beats);
       const state = {
         id: record.id,
         beats: record.beats,
@@ -1005,6 +1007,7 @@ export function registerViewTools(
         played: playedBeats(events, record.beats),
         playback: playbackTimes(events, record.beats),
         replies: replyViews(events, record.replies),
+        ...(transport === undefined ? {} : { transport }),
         speech: sessions.current.host.tts !== null,
         ...(record.title === undefined ? {} : { title: record.title }),
         ...(record.description === undefined
@@ -1067,6 +1070,7 @@ export function registerViewTools(
           "replay",
           "error",
           "prefs",
+          "transport",
         ]),
         beat: z.string(),
         param: z.string().optional(),
@@ -1078,6 +1082,10 @@ export function registerViewTools(
         captionsOn: z.boolean().optional(),
         muted: z.boolean().optional(),
         reply: z.number().int().nonnegative().optional(),
+        t: z.number().nonnegative().optional(),
+        end: z.boolean().optional(),
+        intent: z.enum(["play", "pause"]).optional(),
+        view: z.string().optional(),
       }),
       _meta: hidden,
     },

@@ -6,6 +6,7 @@
 
 import type { Audience } from "@vizmode/scene";
 import type { Timeline } from "../timeline.ts";
+import type { Face, Prompt } from "../transport.ts";
 import type { CaptionCite, StorySources } from "./sources.ts";
 
 export interface TurnItem {
@@ -26,10 +27,14 @@ export interface UiState {
   } | null;
   readonly captionsOn: boolean;
   readonly muted: boolean;
-  /** Sound is locked until the user clicks; the Play button asks for that click. */
-  readonly needsStart: boolean;
-  /** Waiting for the turn above to finish playing before this one starts. */
-  readonly waiting: boolean;
+  /** What the play button does, and so shows (transport.ts). */
+  readonly face: Face;
+  /**
+   * The Play over the scene, when one shows: for the click sound waits
+   * for, to skip waiting for the turn above ("Play now"), or for a turn
+   * that arrived while the user's intent was to pause.
+   */
+  readonly prompt: Prompt;
   /**
    * A reply's view with no turns of its own: while they are "coming",
    * or once a later reply has begun, because the reply added "none" or
@@ -40,8 +45,6 @@ export interface UiState {
     readonly over: boolean;
   } | null;
   readonly playing: boolean;
-  /** At rest at the end of the turn on screen: the play button replays it. */
-  readonly ended: boolean;
   /** Seconds into the story, and its length. */
   readonly position: number;
   readonly total: number;
@@ -81,11 +84,10 @@ export const INITIAL: UiState = {
   caption: null,
   captionsOn: true,
   muted: false,
-  needsStart: false,
-  waiting: false,
+  face: "play",
+  prompt: null,
   replyEmpty: null,
   playing: false,
-  ended: false,
   position: 0,
   total: 0,
   timeline: { spans: [], total: 0 },
@@ -132,11 +134,11 @@ export class UiStore {
 /** What the chrome can ask the player to do. */
 export interface UiActions {
   /**
-   * Unlocks sound, or stops waiting for the turn above, and plays; over
-   * a story's poster, plays it from the start.
+   * The Play over the scene: unlocks sound, or stops waiting for the
+   * turn above, and plays on; over a story's poster, plays it.
    */
   start(): void;
-  /** Pauses, resumes, or at the end of a turn replays it. */
+  /** The play button, Space, or a click on the scene: what its face says. */
   togglePlay(): void;
   /** Moves to a moment of the story, in seconds from its start. */
   seek(t: number): void;

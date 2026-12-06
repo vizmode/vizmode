@@ -142,7 +142,8 @@ export interface ViewerEvent {
     | "seek"
     | "replay"
     | "error"
-    | "prefs";
+    | "prefs"
+    | "transport";
   /** The beat the viewer was showing. */
   readonly beat: string;
   readonly at: string;
@@ -163,6 +164,53 @@ export interface ViewerEvent {
   readonly muted?: boolean;
   /** On "open": the reply whose view opened, for a view of a reply. */
   readonly reply?: number;
+  /**
+   * On "transport": where the user is, `t` seconds into `beat` or at
+   * its `end` ("" before the first beat), what they last asked for, and
+   * the view that said so, so the conversation's next view opens there.
+   */
+  readonly t?: number;
+  readonly end?: boolean;
+  readonly intent?: "play" | "pause";
+  readonly view?: string;
+}
+
+/** The user's place and intent, as a view last shared them (ViewerEvent "transport"). */
+export interface SharedTransport {
+  readonly beat: string;
+  readonly t: number;
+  readonly end: boolean;
+  readonly intent: "play" | "pause";
+  readonly view: string;
+  readonly at: string;
+}
+
+/**
+ * The latest place and intent a view shared, while its beat still
+ * exists, for a view that opens to start where the user was.
+ */
+export function sharedTransport(
+  events: readonly ViewerEvent[],
+  beats: readonly BeatEntry[],
+): SharedTransport | undefined {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (e.kind !== "transport" || e.intent === undefined) {
+      continue;
+    }
+    if (e.beat !== "" && !beats.some((b) => b.id === e.beat)) {
+      return undefined;
+    }
+    return {
+      beat: e.beat,
+      t: e.t ?? 0,
+      end: e.end ?? true,
+      intent: e.intent,
+      view: e.view ?? "",
+      at: e.at,
+    };
+  }
+  return undefined;
 }
 
 export interface SessionRecord {
