@@ -71,16 +71,34 @@ const BUILDS: Record<string, unknown>[] = [
     tail: "hair",
     feet: "hooves",
     mane: "crest",
-    proportions: { height: 1.45, neck: 1.5, snout: 2.1, limbs: 0.8 },
+    proportions: {
+      height: 1.5,
+      neck: 1.6,
+      neckWidth: 1.6,
+      snout: 2,
+      jaw: 1.7,
+      muzzle: 0.85,
+      limbs: 0.75,
+      hock: 0.8,
+    },
   },
   {
     tail: "tuft",
     feet: "hooves",
     horns: "short",
+    udder: true,
     color: "white",
     markings: "spots",
+    muzzleColor: "#e9b8b0",
     belly: true,
-    proportions: { girth: 1.25, length: 1.3 },
+    proportions: {
+      girth: 1.35,
+      boxy: 0.75,
+      length: 1.3,
+      jaw: 1.5,
+      muzzle: 1.6,
+      hock: 0.6,
+    },
   },
   { ears: "round", tail: "stub", mane: "ruff", horns: "curved" },
   {
@@ -130,6 +148,76 @@ void suite("Quadruped", () => {
     assert.ok(!has({ feet: "hooves" }, "legFrontPaw"));
     assert.ok(has({ tail: "tuft" }, "tuft"));
     assert.ok(has({ legs: "short" }, "belly"));
+    assert.ok(has({ udder: true }, "udder"));
+    assert.ok(!has({}, "udder"));
+    assert.ok(has({ proportions: { jaw: 1.5 } }, "jaw"));
+    assert.ok(!has({}, "jaw"));
+  });
+
+  void test("shape parameters make a horse's and a cow's silhouettes", () => {
+    const box = (props: Record<string, unknown>, part: string) =>
+      boxOf(marksOf(run([animal(props)]), "a", part));
+    // A deep jaw makes the head deeper below the eye.
+    const head = (jaw: number) =>
+      box({ proportions: { jaw, snout: 2 } }, "jaw");
+    assert.ok(head(2.2).y0 < head(1.2).y0 - 0.08);
+    // A boxy body fills its corners: its box is the oval's, but it has
+    // more ink, its back straight.
+    const area = (boxy: number) => {
+      const m = marksOf(
+        run([animal({ proportions: { boxy } })]),
+        "a",
+        "body",
+      )[0]!;
+      return m.path.reduce((n, s) => n + s.pts.length, 0);
+    };
+    assert.ok(area(0.8) > area(0));
+    // A hock adds a joint: the hind leg runs hip, stifle, hock, hoof.
+    const leg = (hock: number) =>
+      marksOf(
+        run([animal({ feet: "hooves", proportions: { hock } })]),
+        "a",
+        "legBackFill",
+      )[0]!.path.reduce((n, s) => n + s.pts.length, 0);
+    assert.ok(leg(0.8) > leg(0));
+    // And a thick neck is broader than a dog's.
+    const neck = (neckWidth: number) => {
+      const b = box({ proportions: { neckWidth } }, "neck");
+      return b.x1 - b.x0;
+    };
+    assert.ok(neck(1.6) > neck(1) + 0.15);
+  });
+
+  void test("no build pants unless its mood or pant says so", () => {
+    for (const build of BUILDS) {
+      for (const pose of QUADRUPED_POSES) {
+        const f = run([animal({ ...build, pose })]);
+        assert.equal(
+          marksOf(f, "a", "tongue").length +
+            marksOf(f, "a", "mouthOpen").length,
+          0,
+          `${JSON.stringify(build)} ${pose}`,
+        );
+      }
+    }
+  });
+
+  void test("hooves stand on the ground, hock or none", () => {
+    for (const hock of [0, 0.8]) {
+      for (const pose of ["stand", "sit", "run"]) {
+        const f = run([
+          animal({ pose, feet: "hooves", proportions: { hock, height: 1.4 } }),
+        ]);
+        const ground = f.nodes.get("a")!.box.y0;
+        for (const leg of ["legFront", "legBack"]) {
+          const hoof = boxOf(marksOf(f, "a", `${leg}Hoof`));
+          assert.ok(
+            Math.abs(hoof.y0 - ground) < 0.05,
+            `${hock} ${pose} ${leg}: ${hoof.y0} vs ${ground}`,
+          );
+        }
+      }
+    }
   });
 
   void test("long legs stand on the ground in every pose, however long", () => {
