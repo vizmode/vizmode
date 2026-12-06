@@ -18,15 +18,21 @@ import {
   boxHeight,
   boxWidth,
   intersects,
+  invert,
   isEmpty,
+  multiply,
   overlapArea,
+  rotate,
+  scale,
+  transformBox,
+  translate,
   union,
 } from "./geometry.ts";
 import type { Rendered } from "./element.ts";
 import type { Direction } from "./graph.ts";
 import { graphSize } from "./graph.ts";
-import type { Issue, Mark, NodeInfo, View } from "./mark.ts";
-import { markBox } from "./mark.ts";
+import type { Clip, Issue, Mark, NodeInfo, View } from "./mark.ts";
+import { markBox, moveMark } from "./mark.ts";
 import { elementKeys, elementMarks, marksBox, marksWithin } from "./parts.ts";
 import { pathBounds } from "./path.ts";
 import {
@@ -97,29 +103,30 @@ export function viewBox(view: View): Box {
  */
 export function lint(
   scene: Scene,
-  frame: readonly Mark[],
-  infos: ReadonlyMap<string, NodeInfo>,
+  given: readonly Mark[],
+  drawnInfos: ReadonlyMap<string, NodeInfo>,
   view: View,
   arranged: ReadonlyMap<string, readonly string[]>,
   backdrops: ReadonlySet<string>,
   issues: Issue[],
-  dimmed: ReadonlyMap<Mark, number> = new Map(),
+  drawnDimmed: ReadonlyMap<Mark, number> = new Map(),
   minText: number = MIN_TEXT_SIZE,
 ): void {
-  // A halo is part of its text, the color of what lies beneath, not a
-  // shape or a line of its own: the checks below only need to know
-  // which texts have one, and how wide.
-  const halos = new Map<string, number>();
-  for (const m of frame) {
-    if (m.halo === true && m.opacity > 0.05) {
-      const run = m.key.slice(0, m.key.lastIndexOf("/"));
-      halos.set(run, Math.max(halos.get(run) ?? 0, m.width));
-    }
-  }
-  const marks = frame.filter((m) => m.halo !== true);
-  // Every check below measures marks in scene space; measure them once.
-  // Clipped marks are measured by what of them shows.
-  const bounds = marks.map(markBox);
+  // A node is held to the frame as it is drawn, a fixed one in screen
+  // units against the frame and the rest in scene units against what
+  // the camera shows. Every other check compares one node's drawing
+  // with another's, so it needs both in one space: once the camera has
+  // moved, a fixed node, such as the title, is taken into the scene to
+  // where it shows, so a title over labels a zoom has brought under it
+  // is seen to be over them.
+  const drawn = measure(given);
+  const into = still(view)
+    ? null
+    : intoScene(given, drawnInfos, drawnDimmed, view);
+  const shown = into === null ? drawn : measure(into.marks);
+  const infos = into?.infos ?? drawnInfos;
+  const dimmed = into?.dimmed ?? drawnDimmed;
+  const { marks, bounds, halos } = shown;
   // Text is boxed per element, not per node: one node's labels may sit
   // far apart, as bands' labels down a stack do, with others' between.
   const textBoxes = new Map<string, { node: string; box: Box }>();
@@ -128,8 +135,9 @@ export function lint(
     if (mark.textSize === undefined || mark.opacity === 0) {
       return;
     }
-    const zoom = mark.fixed ? 1 : view.zoom;
-    const size = mark.textSize * zoom;
+    // In scene units, a fixed text's too: with the camera still they
+    // are screen units, and moved, it was taken into the scene.
+    const size = mark.textSize * view.zoom;
     smallest.set(
       mark.node,
       Math.min(smallest.get(mark.node) ?? Infinity, size),
@@ -166,19 +174,19 @@ export function lint(
   lintTextOverlap(bounds, textBoxes, runs, infos, issues);
   lintFraming(
     scene,
-    marks,
-    bounds,
-    infos,
+    drawn.marks,
+    drawn.bounds,
+    drawnInfos,
     viewBox(view),
-    runs,
+    shown === drawn ? runs : textRuns(drawn.marks, drawn.bounds, drawn.halos),
     arranged,
     backdrops,
     issues,
   );
   const opaque = new Opaque(marks, bounds, regions, dimmed);
-  const covered = lintCovered(marks, bounds, runs, opaque, view, issues);
+  const covered = lintCovered(marks, bounds, runs, opaque, issues);
   lintCrossings(marks, bounds, runs, opaque, covered, backdrops, issues);
-  lintHidden(marks, bounds, opaque, covered, arranged, backdrops, view, issues);
+  lintHidden(marks, bounds, opaque, covered, arranged, backdrops, issues);
   lintOutlines(marks, bounds, runs, regions, opaque, backdrops, issues);
   lintWrappedBoxes(scene, runs, infos, arranged, issues);
   lintWithin(scene, marks, bounds, regions, infos, issues);
@@ -196,6 +204,115 @@ export function lint(
     (i, x, y) => opaque.hides(i, x, y),
     issues,
   );
+}
+
+/** A frame's marks as the checks measure them. */
+interface Measured {
+  /** The marks, less halos. */
+  readonly marks: readonly Mark[];
+  /** Each mark's box, as much of it as its clips let show. */
+  readonly bounds: readonly Box[];
+  /**
+   * The texts with a halo, by element, and its width: a halo is part
+   * of its text, the color of what lies beneath, not a shape or a line
+   * of its own, so the checks only need to know which have one.
+   */
+  readonly halos: ReadonlyMap<string, number>;
+}
+
+function measure(frame: readonly Mark[]): Measured {
+  const halos = new Map<string, number>();
+  for (const m of frame) {
+    if (m.halo === true && m.opacity > 0.05) {
+      const run = m.key.slice(0, m.key.lastIndexOf("/"));
+      halos.set(run, Math.max(halos.get(run) ?? 0, m.width));
+    }
+  }
+  const marks = frame.filter((m) => m.halo !== true);
+  return { marks, bounds: marks.map(markBox), halos };
+}
+
+/** Whether the camera shows the scene as laid out, unmoved. */
+function still(view: View): boolean {
+  return (
+    view.zoom === 1 &&
+    view.rotate === 0 &&
+    view.center[0] === 0 &&
+    view.center[1] === 0
+  );
+}
+
+/**
+ * A frame with its fixed nodes taken from screen units into the scene,
+ * to where the camera shows them: their marks, their strokes' widths,
+ * their text's size, their boxes and points, and the dimming a focus
+ * gives their marks, which is keyed by mark.
+ */
+function intoScene(
+  frame: readonly Mark[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  dimmed: ReadonlyMap<Mark, number>,
+  view: View,
+): {
+  marks: Mark[];
+  infos: ReadonlyMap<string, NodeInfo>;
+  dimmed: ReadonlyMap<Mark, number>;
+} {
+  const back = invert(
+    multiply(
+      multiply(scale(view.zoom), rotate((-view.rotate * Math.PI) / 180)),
+      translate(-view.center[0], -view.center[1]),
+    ),
+  );
+  const k = 1 / view.zoom;
+  const clips = new Map<Clip, Clip>();
+  const out = new Map<Mark, number>();
+  const marks = frame.map((m) => {
+    if (!m.fixed) {
+      return m;
+    }
+    const moved = moveMark(m, back, clips);
+    const taken: Mark = {
+      ...moved,
+      width: m.width * k,
+      ...(m.dash === null ? {} : { dash: m.dash.map((d) => d * k) }),
+      ...(m.textSize === undefined ? {} : { textSize: m.textSize * k }),
+    };
+    const share = dimmed.get(m);
+    if (share !== undefined) {
+      out.set(taken, share);
+    }
+    return taken;
+  });
+  for (const [m, share] of dimmed) {
+    if (!m.fixed) {
+      out.set(m, share);
+    }
+  }
+  const points = (r: Readonly<Record<string, Vec>>) =>
+    Object.fromEntries(
+      Object.entries(r).map(([name, p]) => [name, apply(back, p[0], p[1])]),
+    );
+  const boxes = (r: Readonly<Record<string, Box>>) =>
+    Object.fromEntries(
+      Object.entries(r).map(([name, b]) => [name, transformBox(back, b)]),
+    );
+  const nodes = new Map<string, NodeInfo>();
+  for (const [id, info] of infos) {
+    nodes.set(
+      id,
+      info.fixed
+        ? {
+            ...info,
+            box: transformBox(back, info.box),
+            anchors: points(info.anchors),
+            parts: boxes(info.parts),
+            scale: info.scale * k,
+          }
+        : info,
+    );
+  }
+  return { marks, infos: nodes, dimmed: out };
 }
 
 /**
@@ -399,6 +516,14 @@ function lintTextOverlap(
           gap = -up;
           near = STACKED * em;
           how = "one above the other";
+        } else if (up > 0) {
+          // Beside each other but offset, sharing some of their height,
+          // as a plot's axis label ending a hair short of a readout set
+          // a little higher: still one smudge at the corner they nearly
+          // share.
+          gap = -across;
+          near = RUN_ON * em;
+          how = "side by side";
         } else {
           continue;
         }
@@ -1803,7 +1928,7 @@ function lintCrossings(
   // a share of a long line's width would excuse its first letters.
   // Boxing a wrapped element whole and shrinking that would excuse
   // half its first and last lines, a share of several lines' height.
-  const boxes = runs.flatMap((run) =>
+  const boxes = runs.flatMap((run, r) =>
     run.rows.map((box) => {
       const { node, glyphs, halo } = run;
       const iy = (box.y1 - box.y0) * 0.18;
@@ -1811,6 +1936,7 @@ function lintCrossings(
       return {
         node,
         halo,
+        run: r,
         text: quote(run),
         // Where the text comes in the draw order.
         first: glyphs[0]!,
@@ -1843,7 +1969,43 @@ function lintCrossings(
       ? [[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]]
       : strokeSamples(m).filter(([x, y]) => visible(m, x, y));
     const backdrop = backdrops.has(m.node);
-    for (const { node, box, first, halo, text } of boxes) {
+    // The margin each line's box forgives is a share of its height, and
+    // a line run along a title's foot through the bottoms of all its
+    // letters, as a Connector routed "above" was, stays inside it. So
+    // a line also crosses text where it enters the ink of two of its
+    // letters: touching one is an arrow meeting the label it points at,
+    // and running on through a second is a line through the words.
+    const struck = new Map<number, boolean>();
+    const strikes = (r: number): boolean => {
+      let hit = struck.get(r);
+      if (hit === undefined) {
+        hit = false;
+        const run = runs[r]!;
+        if (intersects(grown(b, pad), run.box)) {
+          let letters = 0;
+          for (const g of run.glyphs) {
+            const ink = grown(bounds[g]!, pad - TOUCH);
+            if (
+              pts.some(
+                ([x, y]) =>
+                  x > ink.x0 &&
+                  x < ink.x1 &&
+                  y > ink.y0 &&
+                  y < ink.y1 &&
+                  !opaque.hides(i, x, y),
+              ) &&
+              ++letters >= 2
+            ) {
+              hit = true;
+              break;
+            }
+          }
+        }
+        struck.set(r, hit);
+      }
+      return hit;
+    };
+    for (const { node, box, first, halo, text, run } of boxes) {
       // Texture drawn beneath text is the ground the text stands on.
       // Drawn over it, it is in the way like anything else.
       const beneath = i < first;
@@ -1869,7 +2031,8 @@ function lintCrossings(
             y > box.y0 - pad &&
             y < box.y1 + pad &&
             !opaque.hides(i, x, y),
-        )
+        ) ||
+        (!dot && strikes(run))
       ) {
         reported.add(`${m.node}>${node}`);
         const lower = `give it a lower "z" than "${node}"`;
@@ -2130,7 +2293,6 @@ function lintCovered(
   bounds: readonly Box[],
   runs: readonly TextRun[],
   opaque: Opaque,
-  view: View,
   issues: Issue[],
 ): Set<string> {
   const pairs = new Set<string>();
@@ -2139,23 +2301,14 @@ function lintCovered(
   if (fills.length === 0) {
     return pairs;
   }
-  // Fixed marks are in screen space, the rest in scene space; the two
-  // agree only while the camera has not moved.
-  const still =
-    view.zoom === 1 &&
-    view.rotate === 0 &&
-    view.center[0] === 0 &&
-    view.center[1] === 0;
   for (const run of runs) {
     const last = run.glyphs.at(-1)!;
-    const fixed = marks[last]!.fixed;
     const over = new Map<string, number[]>();
     for (const i of fills) {
       const m = marks[i]!;
       if (
         i > last &&
         m.node !== run.node &&
-        (still || m.fixed === fixed) &&
         intersects(bounds[i]!, run.box) &&
         regions.of(i) !== null
       ) {
@@ -2235,20 +2388,12 @@ function lintHidden(
   covered: ReadonlySet<string>,
   arranged: ReadonlyMap<string, readonly string[]>,
   backdrops: ReadonlySet<string>,
-  view: View,
   issues: Issue[],
 ): void {
   const fills = opaque.indices;
   if (fills.length === 0) {
     return;
   }
-  // Fixed marks are in screen space, the rest in scene space; the two
-  // agree only while the camera has not moved.
-  const still =
-    view.zoom === 1 &&
-    view.rotate === 0 &&
-    view.center[0] === 0 &&
-    view.center[1] === 0;
   const shapes = new Map<string, number[]>();
   marks.forEach((m, i) => {
     if (
@@ -2271,7 +2416,6 @@ function lintHidden(
       continue;
     }
     const box = own.reduce((b, i) => union(b, bounds[i]!), EMPTY_BOX);
-    const fixed = marks[own[0]!]!.fixed;
     const held = new Set(members(node));
     const covers = fills.filter((j) => {
       const m = marks[j]!;
@@ -2281,7 +2425,6 @@ function lintHidden(
         m.node !== node &&
         !held.has(m.node) &&
         (boxWidth(b) > SPOT || boxHeight(b) > SPOT) &&
-        (still || m.fixed === fixed) &&
         intersects(b, box)
       );
     });

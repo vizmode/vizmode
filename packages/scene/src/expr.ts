@@ -18,6 +18,8 @@
  */
 
 import { formatColor, lerpColor, parseColor } from "./color.ts";
+import type { SeriesOptions } from "./interp.ts";
+import { readSeries, seriesProblem } from "./interp.ts";
 import {
   NumberError,
   chebyshevPsi,
@@ -36,6 +38,7 @@ import {
   signatureOf,
   transposeName,
 } from "./theory.ts";
+import { UnitError, convertUnits, dualUnits } from "./units.ts";
 
 export type Value =
   | number
@@ -155,6 +158,106 @@ const optionalMode = (v: Value | undefined, fn: string): string => {
   }
   return v;
 };
+
+/** A unit function, with its refusals as expression errors. */
+const units = <T extends Value>(fn: string, f: () => T): T => {
+  try {
+    return f();
+  } catch (err) {
+    throw err instanceof UnitError
+      ? new ExprError(`${fn}(): ${err.message}`)
+      : err;
+  }
+};
+
+/** A unit's name, in quotes. */
+const unitName = (v: Value, fn: string): string => {
+  if (typeof v !== "string") {
+    throw new ExprError(
+      `${fn}() takes units in quotes, such as 'F' and 'C', got ${describe(v)}`,
+    );
+  }
+  return v;
+};
+
+const INTERP_USAGE =
+  "interp(points, x) takes a list of [x, y] points and an x, such as interp([[0, 59], [7, 0], [365, -100]], d); interp(x, xs, ys) takes an x, a list of xs and a list of ys, as numpy's does; either may end with {xLog: true} to read the series as a log x axis draws it";
+
+/**
+ * interp(points, x) or interp(x, xs, ys), the second as numpy writes
+ * it, with options {xLog, yLog} last to read the series as a Plot on
+ * those axes draws it. Past either end it holds the end's value.
+ */
+function interp(args: readonly Value[]): number {
+  const pair = (v: Value): readonly [number, number] => {
+    if (
+      !isList(v) ||
+      v.length !== 2 ||
+      typeof v[0] !== "number" ||
+      typeof v[1] !== "number"
+    ) {
+      throw new ExprError(`${INTERP_USAGE}; a point is ${describe(v)}`);
+    }
+    return [v[0], v[1]];
+  };
+  const numbers = (v: Value | undefined, which: string): readonly number[] => {
+    if (
+      v === undefined ||
+      !isList(v) ||
+      !v.every((n) => typeof n === "number")
+    ) {
+      throw new ExprError(
+        `${INTERP_USAGE}; its ${which} is ${v === undefined ? "missing" : describe(v)}`,
+      );
+    }
+    return v;
+  };
+  let points: (readonly [number, number])[];
+  let x: Value | undefined;
+  let rest: readonly Value[];
+  if (args[0] !== undefined && isList(args[0])) {
+    points = args[0].map(pair);
+    x = args[1];
+    rest = args.slice(2);
+  } else {
+    x = args[0];
+    const xs = numbers(args[1], "list of xs");
+    const ys = numbers(args[2], "list of ys");
+    if (xs.length !== ys.length) {
+      throw new ExprError(
+        `interp(x, xs, ys) has ${xs.length} xs and ${ys.length} ys; give one y for each x`,
+      );
+    }
+    points = xs.map((v, i) => [v, ys[i]!]);
+    rest = args.slice(3);
+  }
+  if (typeof x !== "number") {
+    throw new ExprError(
+      `${INTERP_USAGE}; its x is ${x === undefined ? "missing" : describe(x)}`,
+    );
+  }
+  const given = rest[0];
+  if (rest.length > 1 || (given !== undefined && !isRecord(given))) {
+    throw new ExprError(
+      `${INTERP_USAGE}; the last may only be options such as {xLog: true}, not ${describe(rest.at(-1)!)}`,
+    );
+  }
+  const options: SeriesOptions = {
+    xLog: given?.xLog === true,
+    yLog: given?.yLog === true,
+    beyond: "hold",
+  };
+  const problem = seriesProblem(points, options);
+  if (problem !== null) {
+    throw new ExprError(`interp(): ${problem}`);
+  }
+  if (options.xLog === true && x <= 0) {
+    throw new ExprError(
+      `interp(): on a log x axis x must be above 0, and it is ${formatNumber(x)}`,
+    );
+  }
+  return readSeries(points, x, options);
+}
 
 /** A theory function, with its refusals as expression errors. */
 const theory = <T extends Value>(fn: string, f: () => T): T => {
@@ -279,6 +382,24 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
       signatureOf(str(tonic, "signature"), optionalMode(mode, "signature")),
     ),
   str: (v) => textOf(v),
+  interp: (...args) => interp(args),
+  convert: (v, from, to) =>
+    units("convert", () =>
+      convertUnits(
+        num(v, "convert"),
+        unitName(from, "convert"),
+        unitName(to, "convert"),
+      ),
+    ),
+  dual: (v, from, to, digits) =>
+    units("dual", () =>
+      dualUnits(
+        num(v, "dual"),
+        unitName(from, "dual"),
+        unitName(to, "dual"),
+        digits === undefined ? undefined : num(digits, "dual"),
+      ),
+    ),
   // A value that rounds to zero reads "0", never "-0": -0.3 to no
   // places is nothing, not a negative nothing.
   fixed: (v, d) => {

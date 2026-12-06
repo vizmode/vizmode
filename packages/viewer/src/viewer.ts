@@ -193,21 +193,31 @@ export function startViewer(o: ViewerOptions): void {
     unlock = null;
   };
   narration.onUnlocked(released);
-  // A context that lost its sound mid-turn would play on in silence:
-  // pause, as players do when their audio is taken, and ask for the
-  // click that brings sound back, which plays on from there.
-  narration.onInterrupted((why) => {
-    source.report(`audio interrupted: ${why}; ${narration.describe()}`);
+  // A turn that would play on in silence pauses, as players do when
+  // their audio is taken, and asks for the click that brings sound,
+  // which plays on from there.
+  const askForSound = () => {
     const p = playback;
     if (narration.muted) {
       return;
     }
-    if (p?.playing === true && unlock === null) {
+    // A turn held for sound already waits on the click; it resumes what
+    // is paused here when it comes (see `begin`).
+    if (p?.playing === true) {
       p.pause(false);
-      unlock = () => p.resume();
+      unlock ??= () => p.resume();
     }
     store.set({ needsStart: true });
+  };
+  // A context that lost its sound mid-turn.
+  narration.onInterrupted((why) => {
+    source.report(`audio interrupted: ${why}; ${narration.describe()}`);
+    askForSound();
   });
+  // A turn set playing with no click to let sound start, as by a play
+  // the browser did not take for a gesture: the Play prompt shows, as
+  // it does for a turn that waits for sound before it starts.
+  narration.onWaiting(askForSound);
   narration.onRenewed((why) =>
     source.report(
       `audio: a fresh context replaced one that was interrupted (${why}); ${narration.describe()}`,

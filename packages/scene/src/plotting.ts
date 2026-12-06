@@ -10,15 +10,17 @@
  * matrix takes the result to the scene.
  */
 
+import { PALETTE } from "./color.ts";
 import type { RenderContext } from "./component.ts";
 import { z } from "./component.ts";
-import { circle, group, path, polygon, text } from "./draw.ts";
+import { circle, group, line, mix, path, polygon, text } from "./draw.ts";
 import type { Element, GroupElement, PathElement } from "./element.ts";
 import type { Value } from "./expr.ts";
 import { ExprError, describe, evaluate, parse } from "./expr.ts";
 import { RenderError } from "./flatten.ts";
 import type { Matrix, Vec } from "./geometry.ts";
 import { apply } from "./geometry.ts";
+import { readSeries } from "./interp.ts";
 import type { Path } from "./path.ts";
 import * as P from "./path.ts";
 
@@ -694,6 +696,8 @@ const pointSchema = z.tuple([z.number(), z.number()]);
  * ("x" and "y", or "xy", in t over "t"), or a series of points ("data").
  */
 export const plotCurve = z.object({
+  /** What a point names to sit on it: "on": "cooling". */
+  name: z.string().optional(),
   f: z.string().optional(),
   x: z.string().optional(),
   y: z.string().optional(),
@@ -1011,4 +1015,313 @@ export function drawRegions(
     out.push(group({ key: name }, children));
   }
   return group({ key: "regions" }, out);
+}
+
+// ----- Reading a curve at x -------------------------------------------------
+
+/**
+ * Where the curve named `name` is at x, as drawn: a formula's value,
+ * or a series read straight between its points along the plot's axes,
+ * which on a log axis is straight in the log, as the line is drawn.
+ * NaN where the curve is not drawn at x, as past a series' ends; a
+ * string, for the author, where it cannot be read at all.
+ */
+export function curveAt(
+  entries: readonly PlotCurve[],
+  name: string,
+  x: number,
+  space: PlotSpace,
+  params: Readonly<Record<string, Value>>,
+): number | string {
+  const index = entries.findIndex((c) => c.name === name);
+  const c = entries[index];
+  if (c === undefined) {
+    const names = entries.flatMap((e) =>
+      e.name === undefined ? [] : [`"${e.name}"`],
+    );
+    return names.length === 0
+      ? `no curve is named "${name}"; give the curve a "name", such as {"name": "${name}", "data": […]}`
+      : `no curve is named "${name}"; the curves named are ${names.join(", ")}`;
+  }
+  const where = entries.length > 1 ? `f[${index}]` : "f";
+  if (c.data !== undefined) {
+    return readSeries(c.data, x, {
+      xLog: space.xs.log,
+      yLog: space.ys.log,
+      beyond: "none",
+      ...(c.steps === true ? { steps: true } : {}),
+    });
+  }
+  if (c.f !== undefined) {
+    return numeric(formula(c.f, "x", params, `${where}.f`))(x);
+  }
+  return `curve "${name}" is a curve in t, which may pass one x many times; a point sits on a curve in x, a formula "f" or a series "data"`;
+}
+
+// ----- Asymptotes -----------------------------------------------------------
+
+/** A line a curve approaches, at a value of x or of y. */
+export const plotAsymptote = z.object({
+  x: z.number().optional(),
+  y: z.number().optional(),
+  label: z.string().optional(),
+  color: z.string().default("gray-light"),
+  dash: z.array(z.number().positive()).default([0.14, 0.1]),
+  width: z.number().positive().default(0.035),
+  name: z.string().optional(),
+});
+
+export type PlotAsymptote = z.infer<typeof plotAsymptote>;
+
+/**
+ * How far past the plot's edge an asymptote off its range is drawn:
+ * clear of a bottom axis's numbers, with room for the break between.
+ */
+export const BEYOND = 0.8;
+
+/** The size of an asymptote's or a bar's label. */
+const LABEL_SIZE = 0.28;
+
+/** What a Plot passes to draw what it lays over its axes. */
+export interface OverContext {
+  readonly space: PlotSpace;
+  readonly width: number;
+  readonly height: number;
+  /** Where the axes cross, in the plot's own x and y. */
+  readonly ax: number;
+  readonly ay: number;
+  readonly numbers: boolean;
+  readonly ctx: RenderContext;
+}
+
+/**
+ * A Plot's asymptotes, each a group keyed by its name or a0, a1, …: a
+ * dashed line across the plot at its value, labeled at its end. One
+ * off the range, as a floor far below a curve that falls toward it, is
+ * drawn just past the plot's edge, with the axis carried out to it
+ * across a break, so the reader sees that it lies beyond the scale.
+ */
+export function drawAsymptotes(
+  list: readonly PlotAsymptote[],
+  o: OverContext,
+): GroupElement {
+  const { space, ctx } = o;
+  const out: Element[] = [];
+  list.forEach((a, i) => {
+    const where = `asymptotes[${i}]`;
+    if ((a.x === undefined) === (a.y === undefined)) {
+      throw new RenderError(
+        `${where} gives ${a.x === undefined ? "neither" : "both"} "x" and "y"; give "y": -400 for a level a curve falls toward, or "x": 0 for a value it rises without bound at`,
+        "asymptotes",
+      );
+    }
+    const vertical = a.x !== undefined;
+    const value = (a.x ?? a.y)!;
+    const scale = vertical ? space.xs : space.ys;
+    const [lo, hi] = vertical ? space.u : space.v;
+    const t = scale.to(value);
+    if (Number.isNaN(t)) {
+      ctx.warn(
+        `${where} at ${vertical ? "x" : "y"} = ${value} has no place on a log axis, which holds only values above 0, so it is not drawn`,
+        "asymptotes",
+      );
+      return;
+    }
+    // Where it falls, in scene units from the plot's middle along the
+    // axis it crosses: within the edges when in range, else just past
+    // the nearer one.
+    const extent = vertical ? o.width : o.height;
+    const length = vertical ? o.height : o.width;
+    const share = (t - lo) / (hi - lo);
+    const inside = share >= -1e-9 && share <= 1 + 1e-9;
+    const along = inside
+      ? share * extent - extent / 2
+      : share < 0
+        ? -extent / 2 - BEYOND
+        : extent / 2 + BEYOND;
+    const pt = (s: number): Vec => (vertical ? [along, s] : [s, along]);
+    const children: Element[] = [
+      line(pt(-length / 2), pt(length / 2), {
+        key: "line",
+        color: a.color,
+        width: a.width,
+        dash: a.dash,
+      }),
+    ];
+    if (!inside) {
+      children.push(breakTo(along, vertical, o, value));
+    }
+    if (a.label !== undefined) {
+      children.push(
+        text(a.label, {
+          key: "label",
+          at: pt(length / 2 + 0.12),
+          size: LABEL_SIZE,
+          color: a.color,
+          align: vertical ? "center" : "left",
+          valign: vertical ? "bottom" : "middle",
+        }),
+      );
+    }
+    out.push(group({ key: a.name ?? `a${i}` }, children));
+  });
+  return group({ key: "asymptotes" }, out);
+}
+
+/**
+ * The axis carried past the plot's edge to an asymptote off its range,
+ * at `along`: a line broken halfway, two strokes across the break, and
+ * a tick at the asymptote with its number.
+ */
+function breakTo(
+  along: number,
+  vertical: boolean,
+  o: OverContext,
+  value: number,
+): GroupElement {
+  const { space } = o;
+  // The axis carried out: the x axis, at its height, for an asymptote
+  // in x; the y axis, where it crosses, for one in y.
+  const across = vertical
+    ? space.map(space.x[0], o.ay)[1]
+    : space.map(o.ax, space.y[0])[0];
+  const side = Math.sign(along);
+  const edge = (side * (vertical ? o.width : o.height)) / 2;
+  const mid = (edge + along) / 2;
+  const gap = 0.07;
+  const pt = (s: number, u: number): Vec => (vertical ? [s, u] : [u, s]);
+  const slash = (s: number, key: string): PathElement =>
+    line(pt(s - 0.06, across - 0.12), pt(s + 0.06, across + 0.12), {
+      key,
+      width: 0.03,
+    });
+  const children: Element[] = [
+    line(pt(edge, across), pt(mid - side * gap, across), {
+      key: "rest",
+      width: 0.03,
+    }),
+    line(pt(mid + side * gap, across), pt(along, across), {
+      key: "on",
+      width: 0.03,
+    }),
+    group({ key: "break" }, [slash(mid - gap, "s0"), slash(mid + gap, "s1")]),
+    line(pt(along, across - 0.08), pt(along, across + 0.08), {
+      key: "tick",
+      width: 0.025,
+    }),
+  ];
+  if (o.numbers) {
+    const scale = vertical ? space.xs : space.ys;
+    children.push(
+      text(scale.log ? logLabel(value) : String(Number(value.toPrecision(6))), {
+        key: "number",
+        size: 0.26,
+        at: vertical ? [along, across - 0.16] : [across - 0.16, along],
+        align: vertical ? "center" : "right",
+        valign: vertical ? "top" : "middle",
+      }),
+    );
+  }
+  return group({ key: "axis", color: "gray-light" }, children);
+}
+
+// ----- Bars -----------------------------------------------------------------
+
+/**
+ * A bar on a Plot's axes: across from the y axis at a "y", or up from
+ * the x axis at an "x", "to" a value, from "from" or else the axis.
+ */
+export const plotBar = z.object({
+  x: z.number().optional(),
+  y: z.number().optional(),
+  to: z.number(),
+  from: z.number().optional(),
+  /** How thick it is, in scene units. */
+  width: z.number().positive().default(0.4),
+  color: z.string().default("blue"),
+  label: z.string().optional(),
+  name: z.string().optional(),
+});
+
+export type PlotBar = z.infer<typeof plotBar>;
+
+/**
+ * A Plot's bars, each a group keyed by its name or b0, b1, …, holding
+ * its "bar" and its "label". A bar starts at the axis it rises from,
+ * which on a log axis is the low end of the range, since 0 has no
+ * place there: a duration ladder of weeks, years and billions of years
+ * is bars from the left end of a log axis of time. A bar past the
+ * range is cut at the edge, and says so.
+ */
+export function drawBars(
+  bars: readonly PlotBar[],
+  o: OverContext,
+): GroupElement {
+  const { space, ctx } = o;
+  const out: Element[] = [];
+  bars.forEach((b, i) => {
+    const where = `bars[${i}]`;
+    if ((b.x === undefined) === (b.y === undefined)) {
+      throw new RenderError(
+        `${where} gives ${b.x === undefined ? "neither" : "both"} "x" and "y"; give "y": 2 for a bar across at that height, running along x to "to", or "x": 2 for one rising there along y to "to"`,
+        "bars",
+      );
+    }
+    const across = b.y !== undefined;
+    const scale = across ? space.xs : space.ys;
+    const range = across ? space.x : space.y;
+    const lo = Math.min(...range);
+    const hi = Math.max(...range);
+    const base = b.from ?? (scale.log ? lo : lo <= 0 && 0 <= hi ? 0 : lo);
+    const clip = (v: number) => Math.min(hi, Math.max(lo, v));
+    const slack = 1e-9 * (hi - lo);
+    if (b.to > hi + slack || b.to < lo - slack) {
+      ctx.warn(
+        `${where}${b.label === undefined ? "" : ` "${b.label}"`} runs to ${b.to}, past the plot's ${across ? "x" : "y"} range of ${range[0]} to ${range[1]}, so it is cut at the edge; widen "${across ? "x" : "y"}" to hold it`,
+        "bars",
+      );
+    }
+    const at = (b.y ?? b.x)!;
+    const p0 = across ? space.map(clip(base), at) : space.map(at, clip(base));
+    const p1 = across ? space.map(clip(b.to), at) : space.map(at, clip(b.to));
+    const half = b.width / 2;
+    const corners: Vec[] = across
+      ? [
+          [p0[0], p0[1] - half],
+          [p1[0], p1[1] - half],
+          [p1[0], p1[1] + half],
+          [p0[0], p0[1] + half],
+        ]
+      : [
+          [p0[0] - half, p0[1]],
+          [p1[0] - half, p1[1]],
+          [p1[0] + half, p1[1]],
+          [p0[0] + half, p0[1]],
+        ];
+    const children: Element[] = [
+      polygon(corners, {
+        key: "bar",
+        // A tint, as Bar fills its bars, so a label over it reads.
+        fill: mix(b.color, PALETTE.background!, 0.7),
+        color: b.color,
+        width: 0.025,
+      }),
+    ];
+    if (b.label !== undefined) {
+      const sign = Math.sign(across ? p1[0] - p0[0] : p1[1] - p0[1]) || 1;
+      children.push(
+        text(b.label, {
+          key: "label",
+          size: LABEL_SIZE,
+          at: across
+            ? [p1[0] + 0.12 * sign, p1[1]]
+            : [p1[0], p1[1] + 0.1 * sign],
+          align: across ? (sign > 0 ? "left" : "right") : "center",
+          valign: across ? "middle" : sign > 0 ? "bottom" : "top",
+        }),
+      );
+    }
+    out.push(group({ key: b.name ?? `b${i}` }, children));
+  });
+  return group({ key: "bars" }, out);
 }

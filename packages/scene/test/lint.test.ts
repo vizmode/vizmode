@@ -893,6 +893,121 @@ void suite("text against text, outlines, and boxes", () => {
   });
 });
 
+void suite("lines through letters, texts at a corner, a moved camera", () => {
+  /** A title, and a line across it at a height above its letters' feet. */
+  const across = (above: number) => {
+    const words: SceneNode = {
+      id: "title",
+      use: "Text",
+      props: { text: "The food runs out", size: 0.5, weight: "semibold" },
+      place: { center: [0, 2] },
+    };
+    const feet = Math.min(
+      ...glyphBoxes(run(scene([words])), "title").map((b) => b.y0),
+    );
+    return warnings(
+      run(
+        scene([
+          words,
+          {
+            id: "loop",
+            use: "Line",
+            props: { from: [-4, feet + above], to: [4, feet + above] },
+          },
+        ]),
+      ),
+    );
+  };
+
+  void test("a line running along the feet of a title's letters crosses it", () => {
+    // As a Connector routed "above" ran under a title, through the
+    // bottoms of its letters: inside the margin the line box forgives,
+    // yet through every letter it passes.
+    assert.match(
+      across(0.04),
+      /node "loop": a line of it runs through the text of "title"/,
+    );
+    // Clear of the letters, it is not.
+    assert.equal(across(-0.05), "");
+  });
+
+  void test("texts that nearly meet at a corner read as one", () => {
+    // An axis label ending a hair short of a readout beside the plot,
+    // the readout a little higher, so the two share only some height.
+    const pair = (gap: number) => {
+      const label: SceneNode = {
+        id: "plot",
+        use: "Text",
+        props: { text: "days without sunlight", size: 0.32 },
+        place: { center: [0, 0] },
+      };
+      const right = Math.max(
+        ...glyphBoxes(run(scene([label])), "plot").map((b) => b.x1),
+      );
+      const readout: SceneNode = {
+        id: "readD",
+        use: "Text",
+        props: { text: "10 years in", size: 0.36 },
+        place: { center: [10, 0.22] },
+      };
+      const width = (() => {
+        const bs = glyphBoxes(run(scene([readout])), "readD");
+        return (
+          Math.max(...bs.map((b) => b.x1)) - Math.min(...bs.map((b) => b.x0))
+        );
+      })();
+      return warnings(
+        run(
+          scene([
+            label,
+            {
+              ...readout,
+              place: { center: [right + gap + width / 2, 0.22] },
+            },
+          ]),
+        ),
+      );
+    };
+    assert.match(
+      pair(0.03),
+      /node "plot": its text "days without sunlight" comes within 0\.0\d of the text of "readD" side by side, so the two read as one/,
+    );
+    assert.equal(pair(0.4), "");
+  });
+
+  void test("a fixed title is checked where it shows under a moved camera", () => {
+    // The camera looks at [5, 2] at twice the size, so a label at
+    // [5, 3.8] in the scene shows at [0, 3.6] on screen, under a fixed
+    // title placed there in screen units.
+    const nodes = (labelAt: [number, number]): SceneNode[] => [
+      {
+        id: "title",
+        use: "Text",
+        props: { text: "The yolk and the white", size: 0.5 },
+        place: { center: [0, 3.6] },
+        fixed: true,
+      },
+      {
+        id: "label",
+        use: "Text",
+        props: { text: "chalaza holds the yolk", size: 0.25 },
+        place: { center: labelAt },
+      },
+    ];
+    const camera = { zoom: 2, center: [5, 2] as [number, number] };
+    assert.match(
+      warnings(run(scene(nodes([5, 3.8]), camera))),
+      /overlaps the text "chalaza holds the yolk" of "label"|"label": its text "chalaza holds the yolk" overlaps/,
+    );
+    // Where the two lie in the scene's own units is not where they
+    // show: there they overlap, on screen they do not.
+    assert.doesNotMatch(
+      warnings(run(scene(nodes([0, 3.6]), camera))),
+      /overlaps/,
+    );
+  });
+});
+
 function union(bs: readonly Box[]): Box {
   return {
     x0: Math.min(...bs.map((b) => b.x0)),

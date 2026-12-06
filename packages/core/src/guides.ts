@@ -331,7 +331,7 @@ PITFALLS
 - Keep text at 0.25 or more on screen: scroll with "show" rather than shrinking a long excerpt with "height" or "scale".`,
   },
   math: {
-    when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them, curves in a parameter, data you computed, step functions, shaded regions, log axes, zeta and the primes, bars against a floor for an inequality, fields and heat maps colored cell by cell with a colorbar",
+    when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them, curves in a parameter, data you computed, published figures read at any x (interp), unit readouts, step functions, shaded regions, log axes, ticks labeled in words, axes at the bottom, asymptotes off the range, bars on a log axis (a duration ladder), zeta and the primes, bars against a floor for an inequality, fields and heat maps colored cell by cell with a colorbar",
     components: [
       "Math",
       "Brace",
@@ -380,6 +380,20 @@ An entry of "f" may be a curve in t, whose "from" and "to" are values of t, or a
   {"data": [[2, 0.69], [3, 1.79], [4, 1.79]], "dots"?: true, "steps"?: true}
 "steps": true draws a count as stairs with exact jumps: {"f": "primepi(x)", "steps": true}. Expressions have zeta(s) (s a number, or a complex [re, im], giving [re, im]), primepi, psi (Chebyshev's), mangoldt, isprime and li. Past what they compute, pass data.
 "xLog" or "yLog": true makes an axis logarithmic, for a range above 0.
+
+READING PUBLISHED FIGURES AT ANY x
+Give the figures once, as a derived param, draw them as a named series, and read them anywhere with interp rather than fitting a formula by hand:
+  "params": {"d": {"value": 0.1, "min": 0.1, "max": 365}, "cooling": {"$": "[[0.1, 59], [7, 0], [365, -100]]"}, "T": {"$": "interp(cooling, d, {xLog: true})"}}
+  "f": [{"name": "cooling", "data": {"$": "cooling"}}], "points": {"now": {"x": {"$": "d"}, "on": "cooling"}}
+A point "on" a named curve sits on it at its x, a formula's value or the series as drawn. interp(points, x) reads straight between points and holds the end values past them; interp(x, xs, ys), numpy's order, takes the xs and ys as two lists. On a log axis add {xLog: true} (or yLog), so the readout says what the line under the point says. For the readout, dual(T, 'F', 'C', 0) writes "-100 °F (-73 °C)", and convert(v, 'mi', 'km') converts length, mass, time, speed, energy, power, pressure, volume and area.
+
+AXES, TICKS AND ASYMPTOTES
+"xAxisAt": "bottom" keeps the x axis under data that runs below zero, rather than through it ("top", or a y; "yAxisAt": "left", "right" or an x).
+"xTicks": [1, {"value": 7, "label": "1 week"}, {"value": 365, "label": "1 year"}] puts ticks at chosen values, labeled in words, in place of the step or the powers of ten.
+"asymptotes": [{"y": -400, "label": "−400 °F floor", "name": "floor"}] draws a dashed level a curve approaches; one off the range sits past the plot's edge, across a break in the axis, so a floor far below the curve still shows.
+
+BARS ON A PLOT'S AXES
+"bars": [{"y": 4, "to": 90, "label": "weeks to months", "name": "most"}] runs a bar across from the y axis to "to" ({"x": 2, "to": 5} rises from the x axis), from the low end of a log axis, where 0 has no place. With "yTicks" naming the rows and a log x of time, it is a duration ladder from weeks to billions of years. Each bar, asymptote and point is a part by its name: {"focus": "ladder.most"}.
 
 SHADING
 "regions" shade by name, in the plot's x and y; limits given together all hold:
@@ -438,6 +452,7 @@ A Slider (numbers) or Toggle (true/false) is placed and timed like any node: bri
 DRAGGING THE THING ITSELF
 Prefer this to a Slider when the thing to move is on screen. "drag" on a node lets the user grab one of its anchors; the anchor follows the pointer along whatever path the node's props trace as the param moves.
   a point on a curve: a Plot with "points": {"p": {"x": {"$": "a"}, "y": {"$": "a^2"}}} and "drag": {"param": "a", "anchor": "p"}
+The viewer rings the point and says "Drag" the first time it shows. The point is a part as well as an anchor, so the line that invites the drag can show which: {"pulse": "plot.p", "at": "drag"}.
 
 NAMED STOPS
 "stops" marks landmarks on a Slider's track, named ones labeled under it; the thumb snaps to a stop dragged near it, and Page Up and Page Down step between them:

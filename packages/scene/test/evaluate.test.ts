@@ -802,8 +802,8 @@ void suite("evaluateScene", () => {
       f.marks.find((m) => m.key.startsWith("track/axes/xAxis"))!;
     assert.deepEqual(axis(hidden).matrix, axis(shown).matrix);
     const keys = (f: Frame) => f.marks.map((m) => m.key).join("\n");
-    assert.doesNotMatch(keys(hidden), /point-late/);
-    assert.match(keys(shown), /point-late/);
+    assert.doesNotMatch(keys(hidden), /points\/late\//);
+    assert.match(keys(shown), /points\/late\//);
     // A line whose ends meet draws nothing, not a stray dot.
     assert.doesNotMatch(keys(hidden), /track\/lines\/line0/);
     assert.match(keys(shown), /track\/lines\/line0/);
