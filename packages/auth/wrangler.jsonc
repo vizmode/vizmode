@@ -22,6 +22,10 @@
     // place sign-in hands a viewer back to. In production,
     // https://mcp.vizmode.ai.
     "VIZMODE_MCP_ORIGIN": "http://localhost:8787",
+    // The site's origin (packages/site): sign-in returns to its pages,
+    // and it reads the session cookie this Worker sets, since cookies
+    // ignore the port. In production it is the issuer, the apex.
+    "VIZMODE_SITE_ORIGIN": "http://localhost:4321",
     // VIZMODE_STANDIN, which offers the stand-in sign-in provider, is
     // set by `pnpm dev` and the tests on their command lines, never
     // here, so that no config wrangler could deploy carries it. The
@@ -77,6 +81,7 @@
         // hand in the dashboard.
         "VIZMODE_ISSUER": "https://vizmode.ai",
         "VIZMODE_MCP_ORIGIN": "https://mcp.vizmode.ai",
+        "VIZMODE_SITE_ORIGIN": "https://vizmode.ai",
       },
       // Deploying fails while any of these is unset (README.md).
       "secrets": {
@@ -89,17 +94,15 @@
           "GITHUB_CLIENT_SECRET",
         ],
       },
-      // Routes rather than a custom domain: the app (step 6) will take
-      // the apex as its custom domain, and a route outranks a custom
-      // domain on the same hostname, so these paths stay this Worker's.
-      // A route's pattern matches the whole URL, query included, so
-      // each path that takes a query ends in "*". The root is this
-      // Worker's own page (who is signed in, and a way out) until the
-      // app exists; step 6 drops that route. Every other path on the
-      // apex, /privacy and /terms among them, reaches the placeholder
-      // DNS record's empty origin and fails until the app serves it.
-      // /standin/ is never routed. All of www.vizmode.ai comes here
-      // too, only to be sent to the apex (src/service.ts).
+      // Routes rather than a custom domain: the site (packages/site)
+      // takes the apex as its custom domain, and a route outranks a
+      // custom domain on the same hostname, so these paths stay this
+      // Worker's and every other path on the apex is the site's. A
+      // route's pattern matches the whole URL, query included, so each
+      // path that takes a query ends in "*". The root is the site's
+      // home page, so it has no route here. /standin/ is never routed.
+      // All of www.vizmode.ai comes here too, only to be sent to the
+      // apex (src/service.ts).
       "routes": [
         { "pattern": "www.vizmode.ai/*", "zone_name": "vizmode.ai" },
         {
@@ -110,7 +113,6 @@
         { "pattern": "vizmode.ai/oauth/*", "zone_name": "vizmode.ai" },
         { "pattern": "vizmode.ai/signin*", "zone_name": "vizmode.ai" },
         { "pattern": "vizmode.ai/signout*", "zone_name": "vizmode.ai" },
-        { "pattern": "vizmode.ai/", "zone_name": "vizmode.ai" },
       ],
       // One origin only: the issuer's. A workers.dev address would be
       // a second origin for sign-in's cookies, with the wrong issuer.

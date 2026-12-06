@@ -1,13 +1,13 @@
 /**
- * The production configuration of both Workers, as wrangler resolves
- * each one's `env.production`, and the checks it must pass before
+ * The production configuration of the three Workers, as wrangler
+ * resolves each one's `env.production`, and the checks it must pass before
  * scripts/deploy.ts deploys it. test/production.test.ts runs the same
  * checks, so a change that breaks one fails the tests first.
  *
  * The checks are what review alone would miss: a binding added at the
  * top level for local development and forgotten in production (which
- * wrangler does not inherit), the two Workers disagreeing about each
- * other's origins, an id or a workers.dev address slipping in, static
+ * wrangler does not inherit), the Workers disagreeing about each
+ * other's origins, the site and vizmode-auth dividing the apex wrongly, an id or a workers.dev address slipping in, static
  * assets answering where the MCP endpoint should, and anything that
  * could open the stand-in sign-in.
  */
@@ -26,15 +26,29 @@ export interface Worker {
   readonly name: string;
   /** Its package's directory, where its wrangler.jsonc is. */
   readonly dir: string;
+  /**
+   * An Astro app, which wrangler deploys from the config Astro's build
+   * writes (dist/server/wrangler.json, its env already chosen by
+   * CLOUDFLARE_ENV), not from wrangler.jsonc itself.
+   */
+  readonly astro?: boolean;
 }
 
-/** vizmode-auth before vizmode-mcp, whose service binding names it. */
+/**
+ * vizmode-auth before vizmode-mcp, whose service binding names it, and
+ * the site last, whose bindings name both.
+ */
 export const WORKERS: readonly Worker[] = [
   {
     name: "vizmode-auth",
     dir: fileURLToPath(new URL("../../auth/", import.meta.url)),
   },
   { name: "vizmode-mcp", dir: fileURLToPath(new URL("../", import.meta.url)) },
+  {
+    name: "vizmode",
+    dir: fileURLToPath(new URL("../../site/", import.meta.url)),
+    astro: true,
+  },
 ];
 
 /** A Worker's config, as `wrangler --env <env>` would read it. */
@@ -49,7 +63,7 @@ export function readConfig(
   );
 }
 
-/** Both Workers' local and production configs. */
+/** Every Worker's local and production configs. */
 export function readAll(file?: string): Record<string, Pair> {
   return Object.fromEntries(
     WORKERS.map((w) => [
@@ -115,21 +129,32 @@ export const AUTH_PATHS = [
   "/signin/google/callback?code=x&state=y",
   "/signin/github/callback?code=x&state=y",
   "/signout",
-  "/",
 ];
 
 /**
  * Paths on the issuer's host vizmode-auth must never take: the
- * stand-in's, and the pages the app will serve there (#88 registers
- * /privacy and /terms with Google).
+ * stand-in's, and the site's, which its custom domain on the apex
+ * answers (#88 registers /privacy and /terms with Google; a browser
+ * that opens mcp.vizmode.ai is sent to /mcp; the viewer moved to /s/
+ * and /api/; mcp.vizmode.ai's old /auth/* redirect here).
  */
 export const NOT_AUTH_PATHS = [
   "/standin/authorize?client_id=x",
   "/standin/token",
+  "/",
+  "/?ref=x",
   "/privacy",
   "/terms",
+  "/mcp",
+  "/gallery",
+  "/gallery/x",
+  "/shared/x",
+  "/mine",
   "/s/x",
-  "/?ref=x",
+  "/api/explainers",
+  "/api/sessions/x/live",
+  "/viewer/assets/x.js",
+  "/auth/callback?code=x",
 ];
 
 /** Whether a Cloudflare pattern, whose `*` is any run, matches whole. */
@@ -209,6 +234,25 @@ export function runsWorkerFirst(c: Config, path: string): boolean {
   );
 }
 
+/**
+ * What is wrong with the key the site's build encrypts its server
+ * islands' props with, `ASTRO_KEY`, or null when it is fine. Astro makes
+ * a new key for every build unless given one, and a page built by one
+ * deploy, cached in a browser, would then ask the next deploy for its
+ * islands with props it cannot read: the header's account link would
+ * fail until a reload. One fixed key, made once with `astro create-key`,
+ * keeps every deploy able to read every page's. It is 32 bytes, base64.
+ */
+export function astroKeyProblem(key: string | undefined): string | null {
+  if (key === undefined || key === "") {
+    return "ASTRO_KEY is not set: make one once with `pnpm --filter @vizmode/site exec astro create-key`, keep it in ~/.config/vizmode/secrets/astro-key (or the ASTRO_KEY environment variable), and use it for every deploy";
+  }
+  if (!/^[A-Za-z0-9+/]{43}=$/.test(key)) {
+    return "ASTRO_KEY is not a key `astro create-key` makes (32 bytes, base64)";
+  }
+  return null;
+}
+
 /** A var's value, if it is a string. */
 export function varOf(c: Config, name: string): string | undefined {
   const v = c.vars[name];
@@ -242,8 +286,9 @@ export function problems(
   const out: string[] = [];
   const auth = all["vizmode-auth"];
   const mcp = all["vizmode-mcp"];
-  if (auth === undefined || mcp === undefined) {
-    return ["both vizmode-auth and vizmode-mcp must be read"];
+  const site = all["vizmode"];
+  if (auth === undefined || mcp === undefined || site === undefined) {
+    return ["vizmode-auth, vizmode-mcp and vizmode must all be read"];
   }
 
   for (const [name, { local, production }] of Object.entries(all)) {
@@ -395,6 +440,74 @@ export function problems(
   const binding = (m.services ?? []).find((s) => s.binding === "AUTH");
   if (binding?.service !== a.name) {
     out.push(`vizmode-mcp: AUTH must bind ${a.name}, the Worker deployed`);
+  }
+  out.push(...siteProblems(site.production, a, m));
+  return out;
+}
+
+/**
+ * The site's own checks: it is the whole apex, the issuer's host, as a
+ * custom domain beneath vizmode-auth's routes; the other Workers name
+ * it as the app; and its bindings name it as their caller, which each
+ * refuses a binding without.
+ */
+function siteProblems(s: Config, a: Config, m: Config): string[] {
+  const out: string[] = [];
+  const origin = httpsOrigin(varOf(s, "VIZMODE_ORIGIN"));
+  if (origin === undefined) {
+    out.push("vizmode: VIZMODE_ORIGIN must be an https origin");
+  } else {
+    if (origin.origin !== varOf(a, "VIZMODE_ISSUER")) {
+      out.push(
+        "vizmode: VIZMODE_ORIGIN must be the issuer's, the apex, so it receives sign-in's cookie",
+      );
+    }
+    const domains = routesOf(s);
+    if (
+      domains.length !== 1 ||
+      !domains[0]!.customDomain ||
+      domains[0]!.pattern !== origin.host
+    ) {
+      out.push(
+        "vizmode: its one route must be a custom domain on VIZMODE_ORIGIN's host",
+      );
+    }
+  }
+  if (varOf(s, "VIZMODE_ISSUER") !== varOf(a, "VIZMODE_ISSUER")) {
+    out.push("vizmode's VIZMODE_ISSUER and vizmode-auth's differ");
+  }
+  if (varOf(a, "VIZMODE_SITE_ORIGIN") !== varOf(s, "VIZMODE_ORIGIN")) {
+    out.push(
+      "vizmode-auth's VIZMODE_SITE_ORIGIN and vizmode's VIZMODE_ORIGIN differ",
+    );
+  }
+  if (varOf(m, "VIZMODE_APP_ORIGIN") !== varOf(s, "VIZMODE_ORIGIN")) {
+    out.push(
+      "vizmode-mcp's VIZMODE_APP_ORIGIN and vizmode's VIZMODE_ORIGIN differ",
+    );
+  }
+  const stories = varOf(s, "VIZMODE_STORIES");
+  if (stories !== "viewer" && stories !== "service") {
+    out.push(
+      `vizmode: VIZMODE_STORIES is "${stories ?? ""}"; production serves real stories, never the fixtures`,
+    );
+  }
+  for (const [binding, service, entrypoint] of [
+    ["AUTH", a.name, "AuthRpc"],
+    ["VIEWER", m.name, "ViewerRpc"],
+  ] as const) {
+    const b = (s.services ?? []).find((x) => x.binding === binding);
+    const props = b?.props as { caller?: unknown } | undefined;
+    if (
+      b === undefined ||
+      b.service !== service ||
+      b.entrypoint !== entrypoint ||
+      props?.caller !== "vizmode"
+    ) {
+      out.push(
+        `vizmode: ${binding} must bind ${service}#${entrypoint} with props { caller: "vizmode" }`,
+      );
+    }
   }
   return out;
 }

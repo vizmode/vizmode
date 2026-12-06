@@ -1,0 +1,157 @@
+---
+// A reconstruction of a chat with an assistant that has VizMode: the
+// person's questions on the right, and each reply a view playing a real
+// turn of a VizMode story, then a sentence. Built in HTML rather than
+// shown as a screenshot, and in no assistant's own look: what makes it
+// read as a chat is the shape of one (bubbles, a reply under them, a
+// box to write the next question in), so it holds for any MCP client.
+import type { Exchange } from "../conversation.ts";
+import { CONVERSATION_PAGE, turnPoster } from "../conversation.ts";
+import StoryPlayer from "../islands/StoryPlayer.tsx";
+
+interface Props {
+  readonly exchanges: readonly Exchange[];
+  /** The words in the box to write in, a question not asked yet. */
+  readonly next?: string | undefined;
+  /** Whether it continues a conversation shown above it. */
+  readonly continues?: boolean;
+  readonly label: string;
+}
+
+const { exchanges, next, continues = false, label } = Astro.props;
+---
+
+<figure class={`chat${continues ? " continues" : ""}`} aria-label={label}>
+  <ol>
+    {
+      exchanges.map((x) => (
+        <li class="exchange">
+          <p class="ask">
+            <span class="visually-hidden">You asked: </span>
+            {x.ask}
+          </p>
+          <div class="reply">
+            <p class="tool">Used VizMode</p>
+            <div class="view">
+              <p class="view-head" aria-hidden="true">
+                <svg viewBox="0 0 65 24" width="27" height="10">
+                  <rect x="0" y="17" width="23.5" height="7" rx="3.5" style="fill: var(--vm-ink)" />
+                  <rect x="27" y="5" width="11" height="19" rx="5.5" style="fill: var(--vm-between)" />
+                  <circle cx="53" cy="12" r="12" style="fill: var(--vm-cue)" />
+                </svg>
+                VizMode
+              </p>
+              <StoryPlayer
+                client:visible
+                src={`${CONVERSATION_PAGE}#turn=${x.turn}`}
+                poster={turnPoster(x.turn)}
+                title={x.ask}
+              />
+            </div>
+            <p class="after">
+              <span class="visually-hidden">The assistant: </span>
+              {x.after}
+            </p>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  {
+    next !== undefined && (
+      <div class="composer" aria-hidden="true">
+        <span>{next}</span>
+        <svg viewBox="0 0 20 20" width="18" height="18">
+          <path d="M10 15V5M5.5 9.5 10 5l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+    )
+  }
+</figure>
+
+<style>
+  /* Measured against a chat app's own layout: a column about 736 px
+     wide, the person's words in a softly filled bubble on the right,
+     the reply's view the column's full width, its prose in a serif. */
+  .chat {
+    margin: 0;
+    padding: var(--vm-space-7) var(--vm-space-7) var(--vm-space-6);
+    border-radius: var(--vm-radius-xl);
+    background: light-dark(var(--vm-raised), var(--vm-ground));
+    box-shadow: var(--vm-shadow-overlay);
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--vm-space-8);
+  }
+  .ask {
+    margin: 0 0 var(--vm-space-6) auto;
+    width: fit-content;
+    max-width: 80%;
+    padding: var(--vm-space-3) var(--vm-space-4);
+    border-radius: var(--vm-radius-lg);
+    background: color-mix(in oklab, var(--vm-ink) 7%, transparent);
+    font-size: var(--vm-size-ui);
+    line-height: 1.45;
+  }
+  .tool {
+    margin: 0 0 var(--vm-space-3);
+    font-size: var(--vm-size-xs);
+    color: var(--vm-dim);
+  }
+  .tool::after {
+    content: " ›";
+  }
+  .view-head {
+    display: flex;
+    align-items: center;
+    gap: var(--vm-space-2);
+    margin: 0 0 var(--vm-space-2);
+    font-size: var(--vm-size-xs);
+    color: var(--vm-dim);
+  }
+  .view :global(.player) {
+    border-radius: var(--vm-radius-md);
+  }
+  .after {
+    margin: var(--vm-space-4) 0 0;
+    font: 400 var(--vm-size-body) / 1.6 var(--chat-serif);
+    color: var(--vm-ink);
+  }
+  .composer {
+    display: flex;
+    align-items: center;
+    gap: var(--vm-space-3);
+    margin-top: var(--vm-space-7);
+    padding: var(--vm-space-3) var(--vm-space-4) var(--vm-space-3) var(--vm-space-5);
+    border-radius: var(--vm-radius-lg);
+    box-shadow: 0 0 0 1px var(--vm-line-strong);
+    background: color-mix(in oklab, var(--vm-ink) 3%, transparent);
+    color: var(--vm-dim);
+    font-size: var(--vm-size-ui);
+  }
+  .composer span {
+    flex: 1;
+  }
+  .composer svg {
+    flex: none;
+    padding: var(--vm-space-1);
+    width: 28px;
+    height: 28px;
+    border-radius: var(--vm-radius-md);
+    background: var(--vm-ink);
+    color: var(--vm-ground);
+  }
+  @media (max-width: 760px) {
+    .chat {
+      padding: var(--vm-space-5) var(--vm-space-4) var(--vm-space-4);
+      border-radius: var(--vm-radius-lg);
+    }
+    .ask {
+      max-width: 90%;
+    }
+  }
+</style>

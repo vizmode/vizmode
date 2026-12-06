@@ -1,0 +1,48 @@
+/**
+ * Before any page renders: the viewer's API is answered here
+ * (viewer.ts), and every page the Worker renders leaves with the site's
+ * headers (security.ts). Prerendered pages get the same headers from
+ * public/_headers, since they never reach the Worker.
+ */
+
+import { defineMiddleware } from "astro:middleware";
+import { siteEnv } from "./env.ts";
+import { headersFor } from "./security.ts";
+import { isViewerApi } from "./routes.ts";
+import { serveViewerApi } from "./viewer.ts";
+
+async function responseParts(
+  next: () => Promise<Response>,
+): Promise<[BodyInit | null, ResponseInit]> {
+  const r = await next();
+  return [
+    r.body,
+    {
+      status: r.status,
+      statusText: r.statusText,
+      headers: new Headers(r.headers),
+    },
+  ];
+}
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const env = siteEnv();
+  if (isViewerApi(context.url.pathname)) {
+    return serveViewerApi(env, context.request);
+  }
+  // A copy, since a redirect's headers can't be changed in place.
+  const response = new Response(...(await responseParts(next)));
+  const issuer = new URL(env.VIZMODE_ISSUER).origin;
+  const site = new URL(env.VIZMODE_ORIGIN).origin;
+  const headers = headersFor(
+    context.url.pathname,
+    issuer === site ? undefined : issuer,
+  );
+  for (const [k, v] of Object.entries(headers)) {
+    // A story's player page carries its own sandbox CSP (media.ts).
+    if (!response.headers.has(k)) {
+      response.headers.set(k, v);
+    }
+  }
+  return response;
+});

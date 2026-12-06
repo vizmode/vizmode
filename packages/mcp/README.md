@@ -78,24 +78,27 @@ A call that names none goes to the conversation's explainer when the client has 
 
 ## Deploy to production
 
-Production is two Workers, each from the `env.production` of its `wrangler.jsonc`; the top level of each stays local development's:
+Production is three Workers, each from the `env.production` of its `wrangler.jsonc`; the top level of each stays local development's:
 
-- **vizmode-auth** on `https://vizmode.ai`, the issuer, by routes for its own paths only, beside the app (step 6) that will serve the rest of the apex. It also takes all of `www.vizmode.ai`, which it redirects to the apex, path and query kept. [Its README](../auth/README.md#production) lists the routes and says why.
-- **vizmode-mcp** on `https://mcp.vizmode.ai`, a custom domain: the whole host, MCP at its root, with `VIZMODE_APP_ORIGIN=https://vizmode.ai`, where the viewer lives. Until the web app serves the viewer there, the viewer's links and old paths lead to a page that does not exist yet.
+- **vizmode-auth** on `https://vizmode.ai`, the issuer, by routes for its own paths only, beside the site, which serves the rest of the apex. It also takes all of `www.vizmode.ai`, which it redirects to the apex, path and query kept. [Its README](../auth/README.md#production) lists the routes and says why.
+- **vizmode-mcp** on `https://mcp.vizmode.ai`, a custom domain: the whole host, MCP at its root, with `VIZMODE_APP_ORIGIN=https://vizmode.ai`, where the viewer lives.
+- **vizmode**, the site ([`packages/site`](../site/README.md)), on `https://vizmode.ai`, a custom domain: every path of the apex that vizmode-auth's routes do not take, the viewer included. It is an Astro app, so the deploy builds it with `CLOUDFLARE_ENV=production` and wrangler deploys it from the config Astro's build writes. It is deployed last, since its bindings name the other two.
 
-Neither has a `workers.dev` address or preview URLs, so each has one origin, the one its vars and its tokens name.
+None has a `workers.dev` address or preview URLs, so each has one origin, the one its vars and its tokens name.
 
 **Before the first deploy,** the maintainer sets up, once:
 
 1. **Workers Paid** on the account: the Worker Loader needs it.
 2. **R2,** enabled in the dashboard (R2 Object Storage). Until it is, no bucket can be made.
-3. **DNS:** proxied `AAAA` records to `100::` for `vizmode.ai` and `www.vizmode.ai`, which vizmode-auth's routes need and do not create. `mcp.vizmode.ai` needs nothing: its custom domain makes its own record and certificate, and must find no record there already. In step 6, the app's custom domain on the apex replaces the apex's placeholder record.
+3. **DNS:** proxied `AAAA` records to `100::` for `vizmode.ai` and `www.vizmode.ai`, which vizmode-auth's routes need and do not create. `mcp.vizmode.ai` needs nothing: its custom domain makes its own record and certificate, and must find no record there already. The site's custom domain on the apex replaces the apex's placeholder record when it is first deployed; wrangler asks before it does.
 4. **The Google OAuth client and the GitHub OAuth app,** with the redirect URIs `https://vizmode.ai/signin/google/callback` and `https://vizmode.ai/signin/github/callback` (vizmode-auth's README).
 5. **The secrets,** `pnpm exec wrangler secret put <NAME> --env production`, run in each package's directory:
    - in `packages/auth`: `VIZMODE_AUTH_KEY` and `VIZMODE_CONSENT_SECRET` (each `openssl rand -base64 32`, new for production), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`;
    - in `packages/mcp`: `ELEVENLABS_API_KEY`.
 
    Each Worker's config requires its secrets (`secrets.required`), so a deploy without one fails. A Worker's first `secret put` asks to create it as an empty Worker that answers nothing: say yes.
+
+6. **The site's server-island key,** made once with `pnpm --filter @vizmode/site exec astro create-key` and kept in `~/.config/vizmode/secrets/astro-key` (or the `ASTRO_KEY` environment variable). It is a build secret, not a Worker's: the deploy script builds the site with it, so a page built by one deploy can still load its header's account link after the next, and it refuses to deploy without one.
 
 **Then, from the root:**
 

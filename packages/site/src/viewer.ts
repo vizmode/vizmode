@@ -1,0 +1,54 @@
+/**
+ * A person's own stories in the viewer, on the apex. The viewer runs
+ * the code Claude wrote for a story, so it never runs as vizmode.ai,
+ * and the site embeds it as Claude embeds the in-chat view
+ * (security.ts):
+ *
+ * - /s/<id> is the site's own page (pages/s/[id].astro): it signs the
+ *   person in, holds the session's source (packages/viewer's
+ *   Connection: the viewer API over HTTP and its live socket), and
+ *   frames the viewer with `sandbox="allow-scripts"`, answering its
+ *   calls by postMessage (packages/viewer's relay.ts).
+ * - /viewer/frame.html is the viewer itself: the in-chat view's build,
+ *   one self-contained file, static, served under STORY_CSP, which lets
+ *   it reach nothing. It holds nothing private and needs no sign-in.
+ * - /api/... is the viewer API, which this passes to vizmode-mcp's
+ *   ViewerRpc with the signed-in person in PERSON_HEADER. A
+ *   PERSON_HEADER from a browser is always dropped.
+ */
+
+import type { Env } from "./env.ts";
+import { PERSON_HEADER } from "./person.ts";
+import { visitorOf } from "./session.ts";
+
+/** The viewer API, for whoever is signed in, through vizmode-mcp. */
+export async function serveViewerApi(
+  env: Env,
+  request: Request,
+): Promise<Response> {
+  const visitor = await visitorOf(env, request);
+  if (visitor === undefined) {
+    return Response.json(
+      { error: "sign in to see this story" },
+      { status: 401 },
+    );
+  }
+  const inner = new Request(request);
+  inner.headers.delete(PERSON_HEADER);
+  inner.headers.set(PERSON_HEADER, visitor.personId);
+  try {
+    return await env.VIEWER.fetch(inner);
+  } catch (error) {
+    console.error("vizmode: ViewerRpc did not answer", error);
+    return new Response(
+      "The player is not available right now: VizMode's story service did not answer. Try again in a minute.",
+      {
+        status: 503,
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "cache-control": "no-store",
+        },
+      },
+    );
+  }
+}

@@ -101,16 +101,17 @@ Otherwise its routes answer 404 and sign-in does not offer it. No committed conf
 
 `env.production` in `wrangler.jsonc` is what runs on `https://vizmode.ai`. It is deployed with vizmode-mcp, by vizmode-mcp's deploy script, never alone; [its README](../mcp/README.md#deploy-to-production) has the procedure and the whole checklist. What this Worker needs is below.
 
-**Routes on the apex, `vizmode.ai`,** never the whole hostname, which the app (step 6) will take as its custom domain. A route outranks a custom domain on the same hostname, so these stay this Worker's beside the app:
+**Routes on the apex, `vizmode.ai`,** never the whole hostname, which the site (`packages/site`, the `vizmode` Worker) takes as its custom domain. A route outranks a custom domain on the same hostname, so these stay this Worker's beside the site:
 
 - `vizmode.ai/.well-known/oauth-authorization-server*`
 - `vizmode.ai/authorize*`
 - `vizmode.ai/oauth/*`
 - `vizmode.ai/signin*`
 - `vizmode.ai/signout*`
-- `vizmode.ai/`, this Worker's own page (who is signed in, and a way out) until the app exists. Step 6 drops this route.
 
-A route's pattern is matched against the query too, so each path that takes one ends in `*`. Every other path on the apex, `/privacy` and `/terms` among them, is the app's: until the app exists, those requests reach the empty origin of the apex's placeholder DNS record and get a Cloudflare error page. `/privacy` and `/terms` are registered with Google's consent screen (#88), so they must be served before Google reviews it.
+A route's pattern is matched against the query too, so each path that takes one ends in `*`. Every other path on the apex is the site's: `/` (once this Worker's own page, until the site existed), `/mcp`, `/gallery`, `/privacy` and `/terms` among them. Until the site is deployed, those requests reach the empty origin of the apex's placeholder DNS record and get a Cloudflare error page. `/privacy` and `/terms` are registered with Google's consent screen (#88), so they must be served before Google reviews it.
+
+**The site's sign-in** is this Worker's session. The site is served on the issuer's host, so it receives the `__Host-vizmode-session` cookie sign-in sets, and asks `AuthRpc.siteVisitor` (a binding whose props name the caller `vizmode`) whose it is. `/signin?return_to=` may name any page of `VIZMODE_SITE_ORIGIN` other than this Worker's own paths, and `POST /signout` with such a `return_to` goes back there signed out.
 
 **`www.vizmode.ai/*`** is routed here too, and this Worker answers it before anything else with a redirect to the same path and query on the apex: 301, or 308 for a method other than GET and HEAD. A route rather than a Redirect Rule keeps the redirect in this config, deployed and tested with the rest (`test/production.test.ts`), with nothing set by hand in the dashboard. Step 6 may move it to the app or to a Redirect Rule.
 

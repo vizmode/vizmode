@@ -1,0 +1,484 @@
+/* VizMode's components, as CSS a page can use with no script: buttons,
+   links, fields, cards, chips, badges, notes, a field to copy from, and
+   the surfaces that float over a page (popover, sheet, tooltip). Every
+   value comes from tokens.css, which must be loaded first.
+
+   The React components in src/react build on Radix and carry these same
+   classes, so a control looks the same whether a script drew it or the
+   server did. State is read from the attributes Radix and plain HTML
+   both set (aria-pressed, aria-current, data-state, disabled), never
+   from a class of its own. */
+
+/* Buttons. One shape, the viewer's Play button at a page's scale: an
+   outline by default, ink-filled for the one thing a view is for, and
+   quiet for what sits inside a surface. */
+.vm-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vm-space-2);
+  height: var(--vm-control-md);
+  padding: 0 18px;
+  border: 1px solid var(--vm-line-strong);
+  border-radius: var(--vm-radius-pill);
+  background: transparent;
+  color: var(--vm-ink);
+  font: 600 var(--vm-size-ui) / 1 var(--vm-text);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--vm-fast) var(--vm-ease),
+    border-color var(--vm-fast) var(--vm-ease),
+    opacity var(--vm-fast) var(--vm-ease);
+}
+.vm-button:hover {
+  border-color: var(--vm-dim);
+  background: var(--vm-fill);
+}
+.vm-button[data-variant="primary"] {
+  border-color: var(--vm-ink);
+  background: var(--vm-ink);
+  color: var(--vm-ground);
+}
+.vm-button[data-variant="primary"]:hover {
+  opacity: 0.88;
+}
+.vm-button[data-variant="quiet"] {
+  border-color: transparent;
+  background: var(--vm-fill);
+}
+.vm-button[data-variant="quiet"]:hover {
+  background: var(--vm-fill-strong);
+}
+.vm-button[data-size="sm"] {
+  height: var(--vm-control-sm);
+  padding: 0 14px;
+  font-size: var(--vm-size-sm);
+}
+.vm-button:disabled,
+.vm-button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+.vm-button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* A link in running text: underlined in a hairline, inked on hover. */
+.vm-link {
+  color: var(--vm-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--vm-line-strong);
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--vm-fast) var(--vm-ease);
+}
+.vm-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Fields: a label over its control, with a hint beneath if it needs one. */
+.vm-field {
+  display: grid;
+  gap: 6px;
+  font: 600 var(--vm-size-xs) / var(--vm-leading-snug) var(--vm-text);
+  color: var(--vm-dim);
+}
+.vm-input,
+.vm-select {
+  height: var(--vm-control-md);
+  width: 100%;
+  padding: 0 var(--vm-space-3);
+  border: 1px solid var(--vm-line-strong);
+  border-radius: var(--vm-radius-md);
+  background: var(--vm-ground);
+  color: var(--vm-ink);
+  font: 400 var(--vm-size-input) / 1 var(--vm-text);
+  transition: border-color var(--vm-fast) var(--vm-ease);
+}
+.vm-input:hover,
+.vm-select:hover {
+  border-color: var(--vm-dim);
+}
+.vm-input::placeholder {
+  color: var(--vm-dim);
+}
+.vm-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vm-space-2);
+  text-align: left;
+  cursor: pointer;
+}
+/* Its value on one line, cut short rather than wrapped. */
+.vm-select > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.vm-select svg {
+  width: 16px;
+  height: 16px;
+  color: var(--vm-dim);
+  flex: none;
+}
+.vm-hint {
+  margin: 0;
+  font: 400 var(--vm-size-xs) / var(--vm-leading-snug) var(--vm-text);
+  color: var(--vm-dim);
+}
+
+/* A card: a surface on the page, raised by a shade and a hairline. */
+.vm-card {
+  padding: var(--vm-space-6);
+  border-radius: var(--vm-radius-lg);
+  background: var(--vm-raised);
+  box-shadow: var(--vm-shadow-hairline);
+}
+
+/* Chips: a choice among a few, such as the gallery's categories. On is
+   the ink; a count beside a label is dim. */
+.vm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vm-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--vm-control-sm);
+  padding: 0 14px;
+  border: 1px solid var(--vm-line-strong);
+  border-radius: var(--vm-radius-pill);
+  background: transparent;
+  color: var(--vm-ink);
+  font: 600 var(--vm-size-sm) / 1 var(--vm-text);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--vm-fast) var(--vm-ease),
+    border-color var(--vm-fast) var(--vm-ease);
+}
+.vm-chip:hover {
+  border-color: var(--vm-dim);
+}
+.vm-chip[aria-pressed="true"],
+.vm-chip[aria-current="page"],
+.vm-chip[data-active],
+.vm-chip[data-state="on"] {
+  border-color: var(--vm-ink);
+  background: var(--vm-ink);
+  color: var(--vm-ground);
+}
+.vm-chip .vm-count {
+  font-weight: 400;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Badges: a state, said in a word. */
+.vm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--vm-line-strong);
+  border-radius: var(--vm-radius-pill);
+  font: 600 var(--vm-size-xs) / 1 var(--vm-text);
+  color: var(--vm-dim);
+  white-space: nowrap;
+}
+.vm-badge[data-tone="cue"] {
+  color: var(--vm-cue);
+  border-color: color-mix(in oklab, var(--vm-cue) 45%, transparent);
+}
+.vm-badge[data-tone="attention"] {
+  color: var(--vm-attention);
+  border-color: color-mix(in oklab, var(--vm-attention) 45%, transparent);
+}
+.vm-badge[data-tone="success"] {
+  color: var(--vm-success);
+  border-color: color-mix(in oklab, var(--vm-success) 45%, transparent);
+}
+
+/* Notes: something to know before going on. */
+.vm-note {
+  padding: 14px 18px;
+  border-radius: var(--vm-radius-md);
+  background: var(--vm-raised);
+  box-shadow: var(--vm-shadow-hairline);
+  font-size: var(--vm-size-ui);
+  line-height: var(--vm-leading-body);
+}
+.vm-note[data-tone="attention"] {
+  box-shadow: 0 0 0 1px
+    color-mix(in oklab, var(--vm-attention) 50%, transparent);
+}
+.vm-note > :first-child {
+  margin-top: 0;
+}
+.vm-note > :last-child {
+  margin-bottom: 0;
+}
+
+/* Something to copy: its text, whole, and a button that copies it. */
+.vm-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vm-space-2);
+  padding: 5px 5px 5px 14px;
+  border-radius: var(--vm-radius-md);
+  background: var(--vm-ground);
+  box-shadow: 0 0 0 1px var(--vm-line-strong);
+}
+.vm-copy-text {
+  flex: 1;
+  min-width: 0;
+  /* Margins, not padding, so a clamped text ends on a whole line. */
+  margin: 6px 0;
+  padding: 0;
+  font: 400 var(--vm-size-code) / 1.5 var(--vm-mono);
+  font-variant-ligatures: none;
+  color: var(--vm-ink);
+  /* A command wraps rather than hiding its end; copying takes it whole. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.vm-copy-text[data-lines="1"] {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vm-copy-text[data-lines="3"] {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.vm-copy .vm-button {
+  flex: none;
+}
+
+/* A switch: on is the cue. */
+.vm-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-line-strong);
+  cursor: pointer;
+  transition: background-color var(--vm-base) var(--vm-ease);
+}
+.vm-switch[data-state="checked"] {
+  background: var(--vm-cue);
+}
+.vm-switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.vm-switch-thumb {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transform: translateX(2px);
+  transition: transform var(--vm-base) var(--vm-ease);
+}
+.vm-switch[data-state="checked"] .vm-switch-thumb {
+  transform: translateX(16px);
+}
+
+/* What floats over the page: a popover beside its button, a sheet from
+   the bottom of a phone's screen, a tooltip. */
+.vm-popover,
+.vm-sheet {
+  z-index: var(--vm-layer-overlay);
+  background: var(--vm-panel);
+  color: var(--vm-ink);
+  box-shadow: var(--vm-shadow-overlay);
+  font: 400 var(--vm-size-ui) / var(--vm-leading-body) var(--vm-text);
+  outline: none;
+}
+.vm-popover {
+  width: min(400px, calc(100vw - 2 * var(--vm-space-4)));
+  max-height: var(--radix-popover-content-available-height, 80vh);
+  overflow: auto;
+  border-radius: var(--vm-radius-xl);
+  transform-origin: var(--radix-popover-content-transform-origin);
+  animation: vm-pop-in var(--vm-base) var(--vm-ease);
+}
+.vm-popover[data-state="closed"] {
+  animation: vm-pop-out var(--vm-fast) var(--vm-ease);
+}
+.vm-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--vm-layer-overlay);
+  background: var(--vm-scrim);
+  animation: vm-fade-in var(--vm-base) var(--vm-ease);
+}
+.vm-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 88dvh;
+  overflow: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: var(--vm-radius-xl) var(--vm-radius-xl) 0 0;
+  animation: vm-sheet-in var(--vm-slow) var(--vm-ease);
+}
+.vm-sheet[data-state="closed"] {
+  animation: vm-sheet-out var(--vm-base) var(--vm-ease);
+}
+/* A surface's heading, and its sections, divided by a hairline. */
+.vm-surface-title {
+  margin: 0;
+  padding: var(--vm-space-5) var(--vm-space-5) 0;
+  font: 600 var(--vm-size-body) / var(--vm-leading-snug) var(--vm-text);
+}
+.vm-surface-section {
+  display: grid;
+  /* A column as wide as the surface, never as wide as its longest line. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--vm-space-3);
+  padding: var(--vm-space-4) var(--vm-space-5);
+}
+.vm-surface-section + .vm-surface-section {
+  border-top: 1px solid var(--vm-line);
+}
+.vm-surface-section:last-child {
+  padding-bottom: var(--vm-space-5);
+}
+.vm-section-label {
+  margin: 0;
+  font: 600 var(--vm-size-xs) / 1 var(--vm-text);
+  letter-spacing: 0.02em;
+  color: var(--vm-dim);
+}
+.vm-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vm-space-4);
+}
+.vm-switch-label {
+  display: grid;
+  gap: 2px;
+  font: 600 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
+  cursor: pointer;
+}
+.vm-switch-label .vm-hint {
+  font-weight: 400;
+}
+
+/* The sheet's handle: a sign it can be dismissed downward. */
+.vm-sheet-handle {
+  width: 36px;
+  height: 4px;
+  margin: var(--vm-space-2) auto 0;
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-line-strong);
+}
+.vm-tooltip {
+  z-index: calc(var(--vm-layer-overlay) + 1);
+  padding: 5px 9px;
+  border-radius: var(--vm-radius-sm);
+  background: var(--vm-ink);
+  color: var(--vm-ground);
+  font: 600 var(--vm-size-xs) / 1.2 var(--vm-text);
+  animation: vm-fade-in var(--vm-fast) var(--vm-ease);
+}
+
+@keyframes vm-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vm-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes vm-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes vm-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes vm-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+/* Focus, the same everywhere: a cue ring, only for the keyboard. */
+.vm-button:focus-visible,
+.vm-chip:focus-visible,
+.vm-switch:focus-visible,
+.vm-link:focus-visible,
+.vm-input:focus-visible,
+.vm-select:focus-visible {
+  outline: 2px solid var(--vm-cue);
+  outline-offset: 2px;
+}
+
+/* A list to choose from, such as a Select's options. */
+.vm-menu {
+  z-index: var(--vm-layer-overlay);
+  min-width: var(--radix-select-trigger-width, 200px);
+  max-height: var(--radix-select-content-available-height, 60vh);
+  overflow: auto;
+  padding: var(--vm-space-1);
+  border-radius: var(--vm-radius-md);
+  background: var(--vm-panel);
+  color: var(--vm-ink);
+  box-shadow: var(--vm-shadow-overlay);
+  font: 400 var(--vm-size-ui) / 1.2 var(--vm-text);
+  animation: vm-fade-in var(--vm-fast) var(--vm-ease);
+}
+.vm-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vm-space-3);
+  padding: var(--vm-space-2) 10px;
+  border-radius: var(--vm-radius-sm);
+  outline: none;
+  cursor: default;
+  user-select: none;
+}
+.vm-menu-item[data-highlighted] {
+  background: var(--vm-fill-strong);
+}
+.vm-menu-item[data-state="checked"] {
+  color: var(--vm-cue);
+  font-weight: 600;
+}
+.vm-menu-item svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}

@@ -1,0 +1,53 @@
+/**
+ * A story's poster and player page, served on the site's own paths
+ * from what the story service answers. A player page always leaves
+ * with the sandbox CSP (security.ts), whatever the service sent.
+ */
+
+import type { MediaOf, MediaPart } from "./contract/contract.ts";
+import type { Env } from "./env.ts";
+import { STORY_CSP } from "./security.ts";
+import { ServiceUnavailable, storiesOf } from "./stories.ts";
+
+function text(status: number, body: string): Response {
+  return new Response(body, {
+    status,
+    headers: { "content-type": "text/plain; charset=utf-8" },
+  });
+}
+
+export async function serveMedia(
+  env: Env,
+  of: MediaOf,
+  part: MediaPart,
+): Promise<Response> {
+  let found: Response | null;
+  try {
+    found = await storiesOf(env).media(of, part);
+  } catch (error) {
+    if (error instanceof ServiceUnavailable) {
+      return text(
+        503,
+        "VizMode's story service did not answer. Try again in a minute.",
+      );
+    }
+    throw error;
+  }
+  if (found === null) {
+    return text(404, "There is no such story here.");
+  }
+  const headers = new Headers(found.headers);
+  if (part === "play") {
+    headers.set("content-security-policy", STORY_CSP);
+    headers.set("x-content-type-options", "nosniff");
+  }
+  if ("personId" in of) {
+    // One person's own: never kept by a shared cache.
+    headers.set("cache-control", "private, no-cache");
+  }
+  return new Response(found.body, {
+    status: found.status,
+    statusText: found.statusText,
+    headers,
+  });
+}

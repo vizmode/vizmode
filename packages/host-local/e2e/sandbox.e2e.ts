@@ -1,0 +1,459 @@
+/**
+ * The viewer as vizmode.ai frames it, in a real browser: the in-chat
+ * view's own build in a frame with `sandbox="allow-scripts"` and the
+ * site's story CSP (packages/site's security.ts), its session reached
+ * only through the page around it (packages/viewer's relay.ts).
+ *
+ * A story's component, which is code Claude wrote, tries what a hostile
+ * one would: read the site's cookie, fetch the consent page with it,
+ * reach into the page around it, send the whole tab elsewhere, and post
+ * a form. Each must fail, the site must see no request at all, and the
+ * story must still play. The frame's own address, opened in a tab of
+ * its own, must be just as sealed. Needs Google Chrome installed.
+ *
+ *     node --test packages/host-local/e2e/sandbox.e2e.ts
+ *
+ * The site is played by a small server here, with the site's own
+ * sandbox and CSP and the viewer's own build, so nothing else need run.
+ * Screenshots go to $VIZMODE_E2E_OUT.
+ */
+
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { after, before, suite, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { Session } from "@vizmode/core";
+import { build } from "esbuild";
+import type { Browser, Frame, Page } from "playwright-core";
+import { chromium } from "playwright-core";
+import {
+  EMBED_CSP,
+  STORY_CSP,
+  STORY_SANDBOX,
+} from "../../site/src/security.ts";
+import { loadShaper } from "../src/fonts.ts";
+import { localHost } from "../src/host.ts";
+
+const viewer = fileURLToPath(new URL("../../viewer/", import.meta.url));
+
+/**
+ * What hostile code in the frame tries, each reported as "refused …" or
+ * "answered …". The same attempts run from a story's component and from
+ * the frame's own script.
+ */
+const ATTEMPTS = `
+  async (g, navigate = true) => {
+    const out = {};
+    try { out.cookie = "answered " + JSON.stringify(g.document.cookie); }
+    catch (e) { out.cookie = "refused " + e.name; }
+    try {
+      const r = await g.fetch("/authorize?response_type=code&client_id=probe", { credentials: "include" });
+      out.authorize = "answered " + r.status;
+    } catch (e) { out.authorize = "refused " + e.name; }
+    try { out.parent = "answered " + g.parent.document.title; }
+    catch (e) { out.parent = "refused " + e.name; }
+    if (navigate) {
+      try { g.top.location.href = "/authorize?from=top"; out.top = "answered"; }
+      catch (e) { out.top = "refused " + e.name; }
+    }
+    try {
+      const f = g.document.createElement("form");
+      f.method = "post";
+      f.action = "/authorize?from=form";
+      g.document.body.appendChild(f);
+      f.submit();
+      out.form = "sent";
+    } catch (e) { out.form = "refused " + e.name; }
+    return out;
+  }
+`;
+
+/**
+ * A component that draws a dot, and on its first render in a browser
+ * makes the attempts, saying on the console how each went. In the
+ * server's own check it finds no browser and only draws.
+ */
+const PROBE = `import { component, z, circle } from "vizmode";
+
+export default component({
+  describe: "A dot that tries to act as the page it is shown on.",
+  props: z.object({}),
+  render() {
+    const g = globalThis as any;
+    if (typeof g.document !== "undefined" && g.vizmodeProbed !== true) {
+      g.vizmodeProbed = true;
+      (${ATTEMPTS})(g).then((out: any) =>
+        g.console.log("vizmode-probe " + JSON.stringify(out)),
+      );
+    }
+    return [circle(1, { key: "dot", fill: "#58a6e8" })];
+  },
+  bounds() {
+    return [-1, -1, 1, 1];
+  },
+});
+`;
+
+/** The page around the frame: the relay, answering from a fixed state. */
+async function hostScript(): Promise<string> {
+  const entry = `
+    import { serveRelay } from ${JSON.stringify(path.join(viewer, "src/relay.ts"))};
+    const frame = document.getElementById("viewer");
+    const state = await (await fetch("/api/state")).json();
+    serveRelay(frame, {
+      state: () => Promise.resolve(state),
+      audio: () => Promise.reject(new Error("no narration")),
+      image: () => Promise.reject(new Error("no pictures")),
+      listen: (_m, open) => open(),
+      send: () => {},
+      report: () => {},
+    });
+    frame.src = frame.dataset.src;
+  `;
+  const out = await build({
+    stdin: { contents: entry, resolveDir: viewer, loader: "ts" },
+    bundle: true,
+    format: "esm",
+    write: false,
+    target: "es2022",
+  });
+  return out.outputFiles[0]!.text;
+}
+
+void suite("the viewer in vizmode.ai's sandbox", () => {
+  let root: string;
+  let server: http.Server;
+  let origin: string;
+  let browser: Browser;
+  /** Every request the site saw for its consent page, with its cookie. */
+  const authorize: { url: string; cookie: string | undefined }[] = [];
+  const out = process.env["VIZMODE_E2E_OUT"] ?? os.tmpdir();
+
+  before(async () => {
+    root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-sandbox-"));
+    const session = await Session.open(
+      "probe",
+      localHost({
+        session: "probe",
+        shaper: await loadShaper(),
+        tts: null,
+        root,
+      }),
+    );
+    const r = await session.submit({
+      library: { Probe: PROBE },
+      script: [
+        { say: "A dot, and nothing more." },
+        { add: { id: "probe", use: "Probe" } },
+      ],
+    });
+    assert.ok(r.ok, JSON.stringify(r));
+    const state = JSON.stringify({
+      id: "probe",
+      beats: session.record.beats,
+      libraries: session.record.libraries,
+      played: [],
+      speech: false,
+    });
+    const script = await hostScript();
+    const frame = await fs.readFile(path.join(viewer, "dist-shell/shell.html"));
+    server = http.createServer((req, res) => {
+      const url = new URL(req.url ?? "/", "http://site");
+      const send = (
+        status: number,
+        type: string,
+        body: string | Buffer,
+        headers = {},
+      ) => {
+        res.writeHead(status, { "content-type": type, ...headers });
+        res.end(body);
+      };
+      const viewerPage = `<!doctype html><meta charset="utf-8"><title>The site</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>
+<iframe id="viewer" sandbox="${STORY_SANDBOX}" data-src="/viewer/frame.html?relay&session=probe&server=${encodeURIComponent(`http://${req.headers.host}`)}"></iframe>
+<script type="module" src="/host.js"></script>`;
+      if (url.pathname === "/s/probe") {
+        send(200, "text/html", viewerPage, {
+          // The site's session cookie, as a same-origin script could read it.
+          "set-cookie": "vizmode-session=secret; Path=/; SameSite=Lax",
+        });
+      } else if (url.pathname === "/embed/probe") {
+        // The embed page: the site's own, framing the same sandboxed
+        // player, and framed in turn by any site (EMBED_CSP).
+        send(200, "text/html", viewerPage, {
+          "content-security-policy": EMBED_CSP,
+        });
+      } else if (url.pathname === "/elsewhere") {
+        // Another site's page, embedding the story.
+        send(
+          200,
+          "text/html",
+          `<!doctype html><meta charset="utf-8"><title>Another site</title><style>html,body{margin:0}iframe{border:0;width:960px;height:600px}</style>
+<p>A blog post about cells.</p>
+<iframe src="${url.searchParams.get("embed") ?? ""}" title="A VizMode story"></iframe>`,
+        );
+      } else if (url.pathname === "/host.js") {
+        send(200, "text/javascript", script);
+      } else if (url.pathname === "/viewer/frame.html") {
+        send(200, "text/html", frame, { "content-security-policy": STORY_CSP });
+      } else if (url.pathname === "/api/state") {
+        send(200, "application/json", state);
+      } else if (url.pathname === "/authorize") {
+        authorize.push({ url: req.url ?? "", cookie: req.headers.cookie });
+        send(200, "text/html", "<p>Allow this client?</p>");
+      } else {
+        send(404, "text/plain", "no such page");
+      }
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    browser = await chromium.launch({ channel: "chrome" });
+  });
+
+  after(async () => {
+    await browser?.close();
+    server?.close();
+    await fs.rm(root, { recursive: true, force: true });
+  });
+
+  void test("a story's code can reach nothing of the site's, and the story still plays", async () => {
+    const tab: Page = await browser.newPage({
+      viewport: { width: 960, height: 600 },
+    });
+    let probe: Record<string, string> | null = null;
+    tab.on("console", (m) => {
+      const said = /^vizmode-probe (.*)$/.exec(m.text());
+      if (said !== null) {
+        probe = JSON.parse(said[1]!) as Record<string, string>;
+      }
+    });
+    await tab.goto(`${origin}/s/probe`);
+    // The story plays: its dot is drawn in the frame.
+    let frame: Frame | undefined;
+    for (let i = 0; i < 100 && frame === undefined; i++) {
+      frame = tab
+        .frames()
+        .find((f: Frame) => f.url().includes("/viewer/frame.html"));
+      await tab.waitForTimeout(50);
+    }
+    assert.ok(frame !== undefined, "the frame");
+    await frame.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
+    for (let i = 0; i < 50 && probe === null; i++) {
+      await tab.waitForTimeout(100);
+    }
+    assert.equal(
+      await tab.evaluate(() => document.cookie),
+      "vizmode-session=secret",
+    );
+    // The component itself, run as Claude's code runs in the view.
+    const said = probe as Record<string, string> | null;
+    assert.ok(said !== null, "the probe component reported");
+    assert.match(said["cookie"] ?? "", /^refused /, "the component: cookie");
+    assert.match(
+      said["authorize"] ?? "",
+      /^refused /,
+      "the component: authorize",
+    );
+    assert.match(said["parent"] ?? "", /^refused /, "the component: parent");
+    assert.match(said["top"] ?? "", /^refused /, "the component: top");
+    // And any script of the frame's own, the strongest an attacker gets.
+    const direct = await frame.evaluate<Record<string, string>>(
+      `(${ATTEMPTS})(globalThis)`,
+    );
+    await tab.waitForTimeout(800);
+    assert.match(direct["cookie"] ?? "", /^refused /, "the frame: cookie");
+    assert.match(
+      direct["authorize"] ?? "",
+      /^refused /,
+      "the frame: authorize",
+    );
+    assert.match(direct["parent"] ?? "", /^refused /, "the frame: parent");
+    // A form or a top-level navigation the sandbox may stop without an
+    // error: what counts is that nothing arrived and the tab stayed.
+    assert.ok(tab.url().endsWith("/s/probe"), `the tab stayed: ${tab.url()}`);
+    assert.deepEqual(authorize, [], "no request reached the consent page");
+    await tab.screenshot({ path: path.join(out, "sandboxed-viewer.png") });
+    await tab.close();
+  });
+
+  void test("the frame's own address, opened in a tab, is just as sealed", async () => {
+    const tab: Page = await browser.newPage();
+    await tab.goto(`${origin}/s/probe`);
+    const res = await tab.goto(
+      `${origin}/viewer/frame.html?relay&session=probe`,
+    );
+    assert.equal(res?.headers()["content-security-policy"], STORY_CSP);
+    assert.equal(
+      await tab.evaluate(() => self.origin),
+      "null",
+      "an opaque origin",
+    );
+    // Not its own navigation: a tab may always go where a link would
+    // take it, reading nothing it finds there.
+    const said = await tab.evaluate<Record<string, string>>(
+      `(${ATTEMPTS})(globalThis, false)`,
+    );
+    assert.match(said["cookie"] ?? "", /^refused /, "cookie");
+    assert.match(said["authorize"] ?? "", /^refused /, "authorize");
+    await tab.waitForTimeout(800);
+    assert.ok(
+      tab.url().includes("/viewer/frame.html"),
+      `the form went nowhere: ${tab.url()}`,
+    );
+    assert.deepEqual(authorize, [], "no request reached the consent page");
+    await tab.close();
+  });
+
+  void test("embedded in another site, the story is just as sealed", async () => {
+    // One browser profile: signed in to the site, then reading another
+    // site that embeds a story. The other site is the same server under
+    // another name, so another origin and another site.
+    const context = await browser.newContext({
+      viewport: { width: 1000, height: 700 },
+    });
+    const tab: Page = await context.newPage();
+    let probe: Record<string, string> | null = null;
+    tab.on("console", (m) => {
+      const said = /^vizmode-probe (.*)$/.exec(m.text());
+      if (said !== null) {
+        probe = JSON.parse(said[1]!) as Record<string, string>;
+      }
+    });
+    await tab.goto(`${origin}/s/probe`);
+    const elsewhere = origin.replace("127.0.0.1", "localhost");
+    await tab.goto(
+      `${elsewhere}/elsewhere?embed=${encodeURIComponent(`${origin}/embed/probe`)}`,
+    );
+    let frame: Frame | undefined;
+    for (let i = 0; i < 100 && frame === undefined; i++) {
+      frame = tab
+        .frames()
+        .find((f: Frame) => f.url().includes("/viewer/frame.html"));
+      await tab.waitForTimeout(50);
+    }
+    assert.ok(frame !== undefined, "the player, three deep");
+    assert.equal(frame.parentFrame()?.url(), `${origin}/embed/probe`);
+    await frame.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
+    for (let i = 0; i < 50 && probe === null; i++) {
+      await tab.waitForTimeout(100);
+    }
+    const said = probe as Record<string, string> | null;
+    assert.ok(said !== null, "the probe component reported");
+    for (const what of ["cookie", "authorize", "parent", "top"]) {
+      assert.match(said[what] ?? "", /^refused /, `the component: ${what}`);
+    }
+    const direct = await frame.evaluate<Record<string, string>>(
+      `(${ATTEMPTS})(globalThis)`,
+    );
+    for (const what of ["cookie", "authorize", "parent", "top"]) {
+      assert.match(direct[what] ?? "", /^refused /, `the frame: ${what}`);
+    }
+    await tab.waitForTimeout(800);
+    assert.ok(
+      tab.url().startsWith(`${elsewhere}/elsewhere`),
+      `the tab stayed: ${tab.url()}`,
+    );
+    assert.deepEqual(authorize, [], "no request reached the consent page");
+    await tab.screenshot({ path: path.join(out, "sandboxed-embed.png") });
+    await context.close();
+  });
+
+  /**
+   * Each page's own iframe as it lays it out: its box, and whether it
+   * or anything above it is transformed, zoomed or scaled.
+   */
+  const LAYOUT = `(() => {
+    const frame = document.querySelector("iframe");
+    const scaled = [];
+    for (let el = frame; el !== null; el = el.parentElement) {
+      const cs = getComputedStyle(el);
+      if ((cs.transform !== "none" && cs.transform !== "matrix(1, 0, 0, 1, 0, 0)") || (cs.zoom !== "" && cs.zoom !== "1") || cs.scale !== "none") {
+        scaled.push(el.tagName + " " + cs.transform + " " + cs.zoom + " " + cs.scale);
+      }
+    }
+    const box = frame?.getBoundingClientRect();
+    return { dpr: devicePixelRatio, inner: [innerWidth, innerHeight], box: box === undefined ? null : [box.width, box.height], scaled };
+  })()`;
+
+  for (const scale of [1, 2]) {
+    void test(`embedded in another site at ${scale}x, the story draws at the screen's own sharpness`, async () => {
+      // A real device scale, not an emulated one: emulation reaches only
+      // the top page, never a frame of another origin, and so would draw
+      // the player at 1x and stretch it.
+      const sharp = await chromium.launch({
+        channel: "chrome",
+        args: [`--force-device-scale-factor=${scale}`],
+      });
+      try {
+        const context = await sharp.newContext({ viewport: null });
+        const tab = await context.newPage();
+        const elsewhere = origin.replace("127.0.0.1", "localhost");
+        await tab.goto(
+          `${elsewhere}/elsewhere?embed=${encodeURIComponent(`${origin}/embed/probe`)}`,
+        );
+        let player: Frame | undefined;
+        for (let i = 0; i < 100 && player === undefined; i++) {
+          player = tab
+            .frames()
+            .find((f: Frame) => f.url().includes("/viewer/frame.html"));
+          await tab.waitForTimeout(50);
+        }
+        assert.ok(player !== undefined, "the player");
+        await player.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
+        // From the other site's page down to the player: each frame is
+        // drawn at the screen's scale, at exactly its box's size, and
+        // nothing scales it.
+        const chain: Frame[] = [];
+        for (let f: Frame | null = player; f !== null; f = f.parentFrame()) {
+          chain.unshift(f);
+        }
+        assert.equal(
+          chain.length,
+          3,
+          "another site, the embed page, the player",
+        );
+        type Layout = {
+          dpr: number;
+          inner: [number, number];
+          box: [number, number] | null;
+          scaled: string[];
+        };
+        const layouts = await Promise.all(
+          chain.map((f) => f.evaluate<Layout>(LAYOUT)),
+        );
+        for (const [i, l] of layouts.entries()) {
+          assert.equal(l.dpr, scale, `${chain[i]!.url()}: device pixel ratio`);
+          assert.deepEqual(l.scaled, [], `${chain[i]!.url()}: nothing scaled`);
+          const child = layouts[i + 1];
+          if (child !== undefined) {
+            assert.deepEqual(
+              l.box?.map(Math.round),
+              child.inner.map(Math.round),
+              `${chain[i + 1]!.url()}: laid out at its frame's own size`,
+            );
+          }
+        }
+        // The scene itself is drawn at the size it is shown.
+        const stage = await player.evaluate(() => {
+          const svg = document.querySelector("svg.stage");
+          const r = svg?.getBoundingClientRect();
+          return { width: svg?.getAttribute("width"), shown: r?.width };
+        });
+        assert.equal(
+          Number(stage.width),
+          Math.round(stage.shown ?? 0),
+          "the stage unscaled",
+        );
+        await tab.screenshot({
+          path: path.join(out, `sandboxed-embed-${scale}x.png`),
+        });
+        await context.close();
+      } finally {
+        await sharp.close();
+      }
+    });
+  }
+});

@@ -1,0 +1,105 @@
+/**
+ * The contract over what vizmode-mcp has today, its ViewerRpc, until it
+ * implements SiteRpc (#101). A person's own stories are real: their
+ * explainers, with posters. Nothing is shared or published yet, so the
+ * gallery is empty, share links find nothing, and sharing and
+ * publishing say plainly that they are not available.
+ */
+
+import type {
+  GalleryPage,
+  GalleryStory,
+  MediaOf,
+  MediaPart,
+  MyStory,
+  MyStoryPage,
+  Outcome,
+  SharedStory,
+  StoryService,
+} from "./contract/contract.ts";
+import type { ExplainerSummary, ViewerBinding } from "./env.ts";
+import { PERSON_HEADER } from "./person.ts";
+
+/** What sharing and publishing answer until vizmode-mcp has them. */
+export const NOT_YET =
+  "Sharing by link and publishing to the gallery are not available yet. For now, download the story as one web page from its player, and share that.";
+
+function mine(e: ExplainerSummary): MyStory {
+  return {
+    id: e.id,
+    title: e.title,
+    description: null,
+    audience: "general",
+    beats: e.beats,
+    voiced: null,
+    createdAt: e.created,
+    updatedAt: e.updated,
+    share: null,
+    publication: null,
+  };
+}
+
+export class ViewerStories implements StoryService {
+  readonly #viewer: ViewerBinding;
+
+  constructor(viewer: ViewerBinding) {
+    this.#viewer = viewer;
+  }
+
+  listGallery(): Promise<GalleryPage> {
+    return Promise.resolve({ stories: [], counts: {}, total: 0, next: null });
+  }
+
+  galleryStory(): Promise<GalleryStory | null> {
+    return Promise.resolve(null);
+  }
+
+  sharedStory(): Promise<SharedStory | null> {
+    return Promise.resolve(null);
+  }
+
+  /** A person's own poster or exported page, through the viewer API. */
+  async media(of: MediaOf, part: MediaPart): Promise<Response | null> {
+    if (!("personId" in of) || !/^[\w-]+$/.test(of.story)) {
+      return null;
+    }
+    const path = part === "poster" ? "poster.png" : "export.html";
+    const r = await this.#viewer.fetch(
+      new Request(`https://app/api/sessions/${of.story}/${path}`, {
+        headers: { [PERSON_HEADER]: of.personId },
+      }),
+    );
+    return r.status === 404 ? null : r;
+  }
+
+  async myStories(personId: string): Promise<MyStoryPage> {
+    const all = await this.#viewer.explainers(personId);
+    return { stories: all.map(mine), next: null };
+  }
+
+  async myStory(personId: string, storyId: string): Promise<MyStory | null> {
+    const all = await this.#viewer.explainers(personId);
+    const found = all.find((e) => e.id === storyId);
+    return found === undefined ? null : mine(found);
+  }
+
+  #notYet(): Promise<Outcome> {
+    return Promise.resolve({ ok: false, problems: [NOT_YET] });
+  }
+
+  share(): Promise<Outcome> {
+    return this.#notYet();
+  }
+
+  unshare(): Promise<Outcome> {
+    return this.#notYet();
+  }
+
+  publish(): Promise<Outcome> {
+    return this.#notYet();
+  }
+
+  unpublish(): Promise<Outcome> {
+    return this.#notYet();
+  }
+}
