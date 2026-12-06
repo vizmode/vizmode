@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import { parseColor } from "../src/color.ts";
-import { evaluateScene } from "../src/evaluate.ts";
+import { evaluateScene, partMarks } from "../src/evaluate.ts";
 import type { Value } from "../src/expr.ts";
 import { ExprError, evaluate, parse } from "../src/expr.ts";
 import type { Box, Vec } from "../src/geometry.ts";
@@ -404,7 +404,7 @@ void suite("Plot beyond y = f(x)", () => {
     ]);
     assert.deepEqual(errors(f), []);
     // 100 is halfway along 1..10^4 and 10 halfway up 1..100.
-    const dot = box(mark(f, "p/points/point-a/dot"));
+    const dot = box(mark(f, "p/points/a/dot"));
     near((dot.x0 + dot.x1) / 2, 0, 1e-9);
     near((dot.y0 + dot.y1) / 2, 0, 1e-9);
     // y = x is a straight line on log-log axes, ending where it leaves.
@@ -450,5 +450,357 @@ void suite("Plot beyond y = f(x)", () => {
       warnings(stepped).join("\n"),
       /yStep is ignored on a log axis/,
     );
+  });
+});
+
+/** An expression's value, with params and no anchors. */
+function ev(src: string, params: Record<string, Value> = {}): Value {
+  return evaluate(parse(src), {
+    param: (n) => params[n],
+    ref: () => {
+      throw new ExprError("no refs");
+    },
+  });
+}
+
+/** The middle of a mark's box. */
+function middle(m: Mark): Vec {
+  const b = box(m);
+  return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+}
+
+/** What a text element reads, from its glyph marks in order. */
+function reads(f: Frame, key: string): string {
+  return f.marks
+    .filter((m) => m.key.startsWith(`${key}/`) && m.glyph !== undefined)
+    .map((m) => m.glyph)
+    .join("");
+}
+
+void suite("Plot readings, axes, asymptotes and bars", () => {
+  void test("interp reads figures between them, in either form", () => {
+    const figures = "[[0, 59], [7, 0], [365, -100]]";
+    near(ev(`interp(${figures}, 3.5)`) as number, 29.5);
+    // numpy's order, x then the xs then the ys, as a session wrote it.
+    near(
+      ev("interp(s, [0, 1, 2, 3, 4, 5], [0, 0.25, 3.25, 4.5, 24.5, 25])", {
+        s: 2.5,
+      }) as number,
+      3.875,
+    );
+    // Unsorted points read the same; past either end, the end holds.
+    near(ev("interp([[7, 0], [0, 59]], 3.5)") as number, 29.5);
+    assert.equal(ev(`interp(${figures}, -1)`), 59);
+    assert.equal(ev(`interp(${figures}, 400)`), -100);
+    // Read as a log axis draws it: 10 is halfway from 1 to 100.
+    near(ev("interp([[1, 0], [100, 10]], 10, {xLog: true})") as number, 5);
+    near(ev("interp([[1, 0], [100, 10]], 10)") as number, 10 * (9 / 99));
+    near(ev("interp([[0, 1], [2, 100]], 1, {yLog: true})") as number, 10);
+    assert.throws(
+      () => ev("interp(1, [0, 1, 2], [3, 4])"),
+      /interp\(x, xs, ys\) has 3 xs and 2 ys; give one y for each x/,
+    );
+    assert.throws(
+      () => ev("interp([[0, 1], [10, 2]], 5, {xLog: true})"),
+      /on a log x axis every x must be above 0, and the series has x = 0/,
+    );
+    assert.throws(
+      () => ev("interp([[0, 1], [10]], 5)"),
+      /interp\(points, x\) takes a list of \[x, y\] points.*a point is \[10\]/,
+    );
+    assert.throws(
+      () => ev("interp([[0, 1], [10, 2]], 5, 3)"),
+      /the last may only be options such as \{xLog: true\}, not 3/,
+    );
+  });
+
+  void test("converts units for a readout, Fahrenheit with Celsius beside it", () => {
+    near(ev("convert(212, 'F', 'C')") as number, 100, 1e-9);
+    near(ev("convert(-40, '°F', 'degC')") as number, -40, 1e-9);
+    near(ev("convert(0, 'C', 'K')") as number, 273.15, 1e-9);
+    near(ev("convert(1, 'mi', 'km')") as number, 1.609344, 1e-12);
+    assert.equal(ev("dual(-160, 'F', 'C', 0)"), "-160 °F (-107 °C)");
+    // A value that rounds to nothing is "0", never "-0".
+    assert.equal(ev("dual(31.6, 'F', 'C', 0)"), "32 °F (0 °C)");
+    // Without places, three significant figures.
+    assert.equal(ev("dual(12.34, 'F', 'C')"), "12.3 °F (-10.9 °C)");
+    assert.throws(
+      () => ev("convert(1, 'F', 'km')"),
+      /convert\(\): cannot convert "F", a temperature, to "km", a length/,
+    );
+    assert.throws(
+      () => ev("convert(1, 'KG', 'lb')"),
+      /no unit "KG"; did you mean "kg"\?/,
+    );
+  });
+
+  void test("puts a point on a curve by its x, on the line as drawn", () => {
+    const series = [
+      [1, 0],
+      [10, 40],
+      [1000, 100],
+    ];
+    const f = run([
+      {
+        id: "p",
+        use: "Plot",
+        props: {
+          x: [1, 1000],
+          y: [0, 100],
+          xLog: true,
+          f: [{ name: "s", data: series }],
+          points: { now: { x: 100, on: "s" } },
+        },
+      },
+    ]);
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f), []);
+    // 100 is halfway from 10 to 1000 on a log axis, so the line drawn
+    // straight between them there is halfway from 40 to 100: 70.
+    const where: Vec = [(2 / 3) * 7 - 3.5, 0.7 * 4.5 - 2.25];
+    const dot = middle(mark(f, "p/points/now/dot"));
+    near(dot[0], where[0], 1e-9);
+    near(dot[1], where[1], 1e-9);
+    const anchor = f.nodes.get("p")!.anchors.now!;
+    near(anchor[0], where[0], 1e-9);
+    near(anchor[1], where[1], 1e-9);
+    // interp with the plot's axes reads what the point shows.
+    near(
+      ev("interp(s, 100, {xLog: true})", { s: series }) as number,
+      70,
+      1e-12,
+    );
+    // On a formula, its value.
+    const g = plot({
+      f: [{ name: "sq", f: "x^2 / 2" }],
+      points: { a: { x: 1.5, on: "sq" } },
+    });
+    const a = middle(mark(g, "p/points/a/dot"));
+    near(a[0], at(1.5, 1.125)[0], 1e-9);
+    near(a[1], at(1.5, 1.125)[1], 1e-9);
+  });
+
+  void test("says why a point cannot sit on a curve", () => {
+    const curves = [
+      {
+        name: "s",
+        data: [
+          [0, 0],
+          [2, 1],
+        ],
+      },
+      { name: "loop", xy: "[cos(t), sin(t)]", t: [0, 6.283] },
+    ];
+    const at = (point: Record<string, unknown>) =>
+      plot({ f: curves, points: { now: point } });
+    assert.match(
+      errors(at({ x: 1, on: "nope" })).join("\n"),
+      /point "now": no curve is named "nope"; the curves named are "s", "loop"/,
+    );
+    assert.match(
+      errors(at({ x: 1, on: "loop" })).join("\n"),
+      /curve "loop" is a curve in t, which may pass one x many times/,
+    );
+    assert.match(
+      errors(at({ x: 1 })).join("\n"),
+      /point "now": give its "y", or "on": the name of a curve/,
+    );
+    const past = at({ x: 3, on: "s" });
+    assert.deepEqual(errors(past), []);
+    assert.match(
+      warnings(past).join("\n"),
+      /point "now" is at x = 3, where curve "s" is not drawn \(its data runs from x = 0 to 2\), so it is not drawn/,
+    );
+    assert.equal(
+      past.marks.filter((m) => m.key.startsWith("p/points/now/")).length,
+      0,
+    );
+    assert.match(
+      warnings(at({ x: 1, y: 2, on: "s" })).join("\n"),
+      /point "now" sits "on" curve "s", which gives its y, so its "y" is ignored/,
+    );
+  });
+
+  void test("places an axis at the bottom, the top or a value", () => {
+    const shaft = (f: Frame) => box(mark(f, "p/axes/xAxis/shaft"));
+    const y = { y: [-2, 2] };
+    near(shaft(plot({ ...y })).y0, 0, 0.05);
+    const bottom = plot({ ...y, xAxisAt: "bottom" });
+    near(shaft(bottom).y0, -2.25, 0.05);
+    const origin = bottom.nodes.get("p")!.anchors.origin!;
+    near(origin[1], -2.25, 1e-9);
+    // At the top, the numbers go above the axis, outside the plot.
+    const top = plot({ ...y, xAxisAt: "top", xStep: 1, numbers: true });
+    near(shaft(top).y1, 2.25, 0.05);
+    const number = box(mark(top, "p/axes/ticks/x1n/1"));
+    assert.ok(number.y0 > 2.25, `the number sits at ${number.y0}`);
+    const beyond = plot({ ...y, xAxisAt: 5, yAxisAt: "left" });
+    assert.match(
+      warnings(beyond).join("\n"),
+      /xAxisAt is 5, outside the y range \[-2, 2\], so the axis is drawn at its high end/,
+    );
+    near(box(mark(beyond, "p/axes/yAxis/shaft")).x0, -3.5, 0.05);
+  });
+
+  void test("ticks at chosen values, labeled in words", () => {
+    const f = run([
+      {
+        id: "p",
+        use: "Plot",
+        props: {
+          x: [0.1, 3650],
+          y: [0, 1],
+          xLog: true,
+          xLabel: "without sunlight",
+          xTicks: [
+            { value: 7, label: "1 week" },
+            { value: 365, label: "1 year" },
+            3650,
+            5000,
+          ],
+        },
+      },
+    ]);
+    assert.deepEqual(errors(f), []);
+    assert.equal(reads(f, "p/axes/ticks/xt7n"), "1week");
+    assert.equal(reads(f, "p/axes/ticks/xt365n"), "1year");
+    // A tick given as a number is labeled with it.
+    assert.equal(reads(f, "p/axes/ticks/xt3650n"), "3650");
+    // Chosen ticks replace the powers of ten.
+    assert.equal(
+      f.marks.filter((m) => m.key.startsWith("p/axes/ticks/xL")).length,
+      0,
+    );
+    assert.match(
+      warnings(f).join("\n"),
+      /xTicks at 5000 lies outside the x range \[0.1, 3650\], so it is not drawn/,
+    );
+    // The axis's label moves clear of the number at the axis's end.
+    const end = f.marks
+      .filter((m) => m.key.startsWith("p/axes/ticks/xt3650n/"))
+      .map(box);
+    const label = f.marks
+      .filter((m) => m.key.startsWith("p/axes/xLabel/"))
+      .map(box);
+    assert.ok(
+      Math.min(...label.map((b) => b.x0)) > Math.max(...end.map((b) => b.x1)),
+      "the x label clears the last tick's number",
+    );
+    const crowded = run([
+      {
+        id: "p",
+        use: "Plot",
+        props: {
+          x: [1, 100],
+          y: [0, 1],
+          xLog: true,
+          width: 3,
+          xStep: 5,
+          xTicks: [
+            { value: 2, label: "two days" },
+            { value: 3, label: "three days" },
+          ],
+        },
+      },
+    ]);
+    const said = warnings(crowded).join("\n");
+    assert.match(said, /xTicks "two days" and "three days" overlap/);
+    assert.match(said, /xStep is ignored beside xTicks/);
+  });
+
+  void test("draws an asymptote across the plot, or past its edge across a break", () => {
+    const inside = plot({ asymptotes: [{ y: 1.5, label: "cap" }] });
+    assert.deepEqual(errors(inside), []);
+    const level = vertices(mark(inside, "p/asymptotes/a0/line"));
+    assert.deepEqual(
+      level.map(([x, y]) => [+x.toFixed(9), +y.toFixed(9)]),
+      [at(0, 1.5), at(4, 1.5)].map(([x, y]) => [+x.toFixed(9), +y.toFixed(9)]),
+    );
+    assert.equal(reads(inside, "p/asymptotes/a0/label"), "cap");
+    // Below the range: past the bottom edge, the axis carried out to
+    // it across a break, its number at a tick there.
+    const floor = plot({
+      numbers: true,
+      asymptotes: [{ y: -400, label: "floor", name: "floor" }],
+    });
+    assert.deepEqual(errors(floor), []);
+    const line = box(mark(floor, "p/asymptotes/floor/line"));
+    near(line.y0, -2.25 - 0.8, 1e-9);
+    for (const part of ["rest", "on", "break/s0", "break/s1", "tick"]) {
+      mark(floor, `p/asymptotes/floor/axis/${part}`);
+    }
+    assert.equal(reads(floor, "p/asymptotes/floor/axis/number"), "-400");
+    // A name makes it a part.
+    const parts = partMarks("p", "floor", floor.nodes.get("p")!, floor.marks);
+    assert.ok(Array.isArray(parts) && parts.length > 0);
+    const log = run([
+      {
+        id: "p",
+        use: "Plot",
+        props: { x: [1, 10], y: [1, 10], yLog: true, asymptotes: [{ y: 0 }] },
+      },
+    ]);
+    assert.match(
+      warnings(log).join("\n"),
+      /asymptotes\[0\] at y = 0 has no place on a log axis/,
+    );
+    assert.match(
+      errors(plot({ asymptotes: [{ x: 1, y: 1 }] })).join("\n"),
+      /asymptotes\[0\] gives both "x" and "y"/,
+    );
+  });
+
+  void test("draws bars from the axis, from the low end of a log axis", () => {
+    const f = run([
+      {
+        id: "p",
+        use: "Plot",
+        props: {
+          x: [1, 1e4],
+          y: [0, 3],
+          xLog: true,
+          bars: [{ y: 1, to: 100, label: "a hundred", name: "h" }],
+        },
+      },
+    ]);
+    assert.deepEqual(errors(f), []);
+    // From the left end, 1, to 100, halfway along four decades.
+    const bar = box(mark(f, "p/bars/h/bar"));
+    near(bar.x0, -3.5, 1e-9);
+    near(bar.x1, 0, 1e-9);
+    near((bar.y0 + bar.y1) / 2, -0.75, 1e-9);
+    near(bar.y1 - bar.y0, 0.4, 1e-9);
+    assert.equal(reads(f, "p/bars/h/label"), "ahundred");
+    const lit = partMarks("p", "h", f.nodes.get("p")!, f.marks);
+    assert.ok(Array.isArray(lit) && lit.length > 1, "the bar and its label");
+    // Up from y = 0 on a linear axis, cut at the edge past the range.
+    const up = plot({
+      bars: [
+        { x: 2, to: 1.5 },
+        { x: 3, to: 5 },
+      ],
+    });
+    const rising = box(mark(up, "p/bars/b0/bar"));
+    near(rising.y0, -2.25, 1e-9);
+    near(rising.y1, at(2, 1.5)[1], 1e-9);
+    near((rising.x0 + rising.x1) / 2, at(2, 0)[0], 1e-9);
+    near(box(mark(up, "p/bars/b1/bar")).y1, 2.25, 1e-9);
+    assert.match(
+      warnings(up).join("\n"),
+      /bars\[1\] runs to 5, past the plot's y range of 0 to 2, so it is cut at the edge/,
+    );
+    assert.match(
+      errors(plot({ bars: [{ to: 1 }] })).join("\n"),
+      /bars\[0\] gives neither "x" and "y"/,
+    );
+  });
+
+  void test("a point's drawing is a part, so a line can pulse it", () => {
+    const f = plot({ points: { now: { x: 1, y: 1, label: "now" } } });
+    const lit = partMarks("p", "now", f.nodes.get("p")!, f.marks);
+    assert.ok(Array.isArray(lit), typeof lit === "string" ? lit : "");
+    assert.ok(lit.some((m) => m.key === "p/points/now/dot"));
+    // Its anchor is still the point itself.
+    assert.deepEqual(f.nodes.get("p")!.anchors.now, at(1, 1));
   });
 });

@@ -97,19 +97,24 @@ import type {
 } from "./element.ts";
 import { elementsOf, madeBy } from "./element.ts";
 import type { Value } from "./expr.ts";
-import { evaluate as evalExpr, parse } from "./expr.ts";
+import { evaluate as evalExpr, formatNumber, parse } from "./expr.ts";
 import type { Box as Extent, Vec } from "./geometry.ts";
 import { boxHeight, boxWidth, intersects } from "./geometry.ts";
 import type { Path } from "./path.ts";
 import * as P from "./path.ts";
-import type { PlotCurve } from "./plotting.ts";
+import type { OverContext, PlotCurve, PlotSpace } from "./plotting.ts";
 import {
+  curveAt,
+  drawAsymptotes,
+  drawBars,
   drawCurve,
   drawRegions,
   isPlainFormula,
   logLabel,
   logRange,
   logTicks,
+  plotAsymptote,
+  plotBar,
   plotCurve,
   plotRegion,
   plotSpace,
@@ -437,6 +442,72 @@ export interface AxesOptions {
    */
   readonly xLog?: boolean;
   readonly yLog?: boolean;
+  /**
+   * Where the x axis crosses the y range: "bottom" or "top" of it, or
+   * a value of y. By default at y = 0 where the range holds 0, else at
+   * the bottom.
+   */
+  readonly xAxisAt?: AxisAt;
+  /** Where the y axis crosses the x range: "left", "right" or an x. */
+  readonly yAxisAt?: AxisAt;
+  /**
+   * Ticks at chosen values, each labeled with its own text or else its
+   * number, in place of the step's or the log axis's.
+   */
+  readonly xTicks?: readonly TickSpec[];
+  readonly yTicks?: readonly TickSpec[];
+}
+
+/** Where an axis crosses the other's range. */
+export type AxisAt = "bottom" | "top" | "left" | "right" | number;
+
+/** A tick at a chosen value: the value alone, or with its label. */
+export type TickSpec =
+  | number
+  | { readonly value: number; readonly label?: string | undefined };
+
+/**
+ * The value of one axis at which the other crosses it, from its range
+ * and what the author asked for: the low end of the range for "bottom"
+ * or "left" (the end drawn there, whichever way the range runs), the
+ * high end for "top" or "right", a value given held within the range,
+ * and otherwise 0 where the range holds it, else the low end, as axes
+ * have always crossed.
+ */
+export function crossingOf(
+  range: readonly [number, number],
+  at: AxisAt | undefined,
+): number {
+  const [a, b] = range;
+  if (at === "bottom" || at === "left") {
+    return a;
+  }
+  if (at === "top" || at === "right") {
+    return b;
+  }
+  if (typeof at === "number") {
+    return Math.min(Math.max(a, b), Math.max(Math.min(a, b), at));
+  }
+  return a <= 0 && 0 <= b ? 0 : a;
+}
+
+/** A tick spec as a value and its label, if it gave one. */
+function tickOf(t: TickSpec): { value: number; label: string | undefined } {
+  return typeof t === "number"
+    ? { value: t, label: undefined }
+    : { value: t.value, label: t.label };
+}
+
+/**
+ * A key for a tick at a chosen value, from the value, so a tick keeps
+ * its identity when the list around it changes: "xt7", "xt0p5", "ytm1".
+ */
+function tickKey(axis: "x" | "y", value: number): string {
+  const digits = String(Number(value.toPrecision(10)))
+    .replace("-", "m")
+    .replace(".", "p")
+    .replace("+", "");
+  return `${axis}t${digits}`;
 }
 
 /**
@@ -464,9 +535,14 @@ export function axes(o: AxesOptions): {
   const { map } = space;
   const [x0, x1] = o.x;
   const [y0, y1] = o.y;
-  // The axes cross at zero when zero is in range, else at the low edge.
-  const ax = x0 <= 0 && 0 <= x1 ? 0 : x0;
-  const ay = y0 <= 0 && 0 <= y1 ? 0 : y0;
+  // The axes cross at zero when zero is in range, else at the low edge,
+  // unless the author placed them.
+  const ax = crossingOf(o.x, o.yAxisAt);
+  const ay = crossingOf(o.y, o.xAxisAt);
+  // Numbers go on the outside of an axis placed at the far end of the
+  // other's range, so they do not fall inside the plot.
+  const xOut = ay === y1 && ay !== y0 && o.xAxisAt !== undefined ? 1 : -1;
+  const yOut = ax === x1 && ax !== x0 && o.yAxisAt !== undefined ? 1 : -1;
   const color = o.color ?? "gray-light";
   const children: Element[] = [
     arrow(map(x0, ay), map(x1, ay), { key: "xAxis", head: 0.16, width: 0.03 }),
@@ -488,19 +564,62 @@ export function axes(o: AxesOptions): {
         ),
       );
       if (o.numbers === true && major) {
-        ticks.push(
-          text(logLabel(value), {
-            key: `${key}n`,
-            size: 0.26,
-            align: axis === "x" ? "center" : "right",
-            valign: axis === "x" ? "top" : "middle",
-            at: axis === "x" ? [p[0], p[1] - 0.16] : [p[0] - 0.16, p[1]],
-          }),
-        );
+        ticks.push(number(axis, logLabel(value), `${key}n`, p));
+      }
+    }
+  };
+  // A tick's number, outside its axis.
+  const number = (
+    axis: "x" | "y",
+    value: string,
+    key: string,
+    p: Vec,
+  ): TextElement =>
+    text(value, {
+      key,
+      size: 0.26,
+      align: axis === "x" ? "center" : yOut > 0 ? "left" : "right",
+      valign: axis === "x" ? (xOut > 0 ? "bottom" : "top") : "middle",
+      at:
+        axis === "x" ? [p[0], p[1] + 0.16 * xOut] : [p[0] + 0.16 * yOut, p[1]],
+    });
+  const addChosenTicks = (axis: "x" | "y", list: readonly TickSpec[]) => {
+    const [lo, hi] = axis === "x" ? o.x : o.y;
+    const log = o[`${axis}Log`] === true;
+    for (const spec of list) {
+      const { value, label } = tickOf(spec);
+      // One outside the range, or at or below zero on a log axis, has
+      // no place on the axis; the Plot says so.
+      if (
+        value < Math.min(lo, hi) - 1e-9 * Math.abs(hi - lo) ||
+        value > Math.max(lo, hi) + 1e-9 * Math.abs(hi - lo) ||
+        (log && value <= 0)
+      ) {
+        continue;
+      }
+      const key = tickKey(axis, value);
+      const p = axis === "x" ? map(value, ay) : map(ax, value);
+      const t = 0.08;
+      ticks.push(
+        line(
+          axis === "x" ? [p[0], p[1] - t] : [p[0] - t, p[1]],
+          axis === "x" ? [p[0], p[1] + t] : [p[0] + t, p[1]],
+          { key, width: 0.025 },
+        ),
+      );
+      const words =
+        label ?? (log ? logLabel(value) : String(Number(value.toPrecision(6))));
+      if (words !== "") {
+        ticks.push(number(axis, words, `${key}n`, p));
       }
     }
   };
   const addTicks = (axis: "x" | "y", step: number | undefined) => {
+    const chosen = o[`${axis}Ticks`];
+    if (chosen !== undefined) {
+      addChosenTicks(axis, chosen);
+      return;
+    }
     if (o[`${axis}Log`] === true) {
       addLogTicks(axis);
       return;
@@ -526,13 +645,7 @@ export function axes(o: AxesOptions): {
       );
       if (o.numbers === true) {
         ticks.push(
-          text(String(Number(value.toPrecision(6))), {
-            key: `${axis}${i}n`,
-            size: 0.26,
-            align: axis === "x" ? "center" : "right",
-            valign: axis === "x" ? "top" : "middle",
-            at: axis === "x" ? [p[0], p[1] - 0.16] : [p[0] - 0.16, p[1]],
-          }),
+          number(axis, String(Number(value.toPrecision(6))), `${axis}${i}n`, p),
         );
       }
     }
@@ -1446,7 +1559,10 @@ const Shape = component({
 
 const plotPoint = z.object({
   x: z.number(),
-  y: z.number(),
+  /** Its y, unless it sits "on" a curve, which gives the y at its x. */
+  y: z.number().optional(),
+  /** The name of a curve to sit on at its x. */
+  on: z.string().optional(),
   color: colorSchema.default("yellow"),
   r: z.number().positive().default(0.09),
   label: z.string().optional(),
@@ -1465,32 +1581,46 @@ const plotLine = z.object({
 
 const plotEntry = z.union([z.string(), plotCurve]);
 
+/** A tick at a chosen value: 7, or {"value": 7, "label": "1 week"}. */
+const tickSchema = z.union([
+  z.number(),
+  z.object({ value: z.number(), label: z.string().optional() }),
+]);
+
+const plotProps = z.object({
+  f: z.union([plotEntry, z.array(plotEntry)]).optional(),
+  /** Draws every function only from this x on. */
+  from: z.number().optional(),
+  /** Draws every function only up to this x. */
+  to: z.number().optional(),
+  x: z.tuple([z.number(), z.number()]).default([-3, 3]),
+  y: z.tuple([z.number(), z.number()]).default([-1, 9]),
+  width: z.number().positive().default(7),
+  height: z.number().positive().default(4.5),
+  xStep: z.number().positive().optional(),
+  yStep: z.number().positive().optional(),
+  xLog: z.boolean().optional(),
+  yLog: z.boolean().optional(),
+  xLabel: z.string().optional(),
+  yLabel: z.string().optional(),
+  numbers: z.boolean().default(false),
+  color: colorSchema.default("blue"),
+  colors: z.array(colorSchema).optional(),
+  points: z.record(z.string(), plotPoint).default({}),
+  lines: z.array(plotLine).default([]),
+  regions: z.record(z.string(), plotRegion).optional(),
+  xAxisAt: z.union([z.enum(["bottom", "top"]), z.number()]).optional(),
+  yAxisAt: z.union([z.enum(["left", "right"]), z.number()]).optional(),
+  xTicks: z.array(tickSchema).optional(),
+  yTicks: z.array(tickSchema).optional(),
+  asymptotes: z.array(plotAsymptote).optional(),
+  bars: z.array(plotBar).optional(),
+});
+
 const Plot = component({
   describe:
-    'Axes with curves plotted on them, centered on 0,0. f is a formula in x and the scene\'s params, such as "lr * x^2", or a list of them. Curves are clipped to the x and y ranges, and from and to draw them only over part of x: to: {"$": "t"} reveals them as t animates. An entry of f may be {"f", "color"?, "from"?, "to"?, "dash"?, "width"?, "label"?} to give one curve its own color, reveal, dashes and a label at its visible end; "steps": true draws a step function such as "primepi(x)" with its jumps exact. Instead of "f", an entry may be a curve in t, {"x": "cos(t)", "y": "sin(t)", "t": [0, 6.283]} or {"xy": "zeta([0.5, t])", "t": [0, 40]}, whose from and to are values of t; or a series of points computed elsewhere, {"data": [[1, 0.5], [2, 1.2], …], "steps"?, "dots"?: true or a radius, "line"?: false}. regions (by name) shade the plot in its own x and y: {"x": [0, 1]} a strip, {"y": [a, b]} a band, {"above": 3} or {"below": "x^2"} one side of a value, formula or series, {"between": ["sin(x)", 0]} the area between two; limits given together all hold; "color", "opacity" (0.25), "label", "labelAt" [x, y]. xLog or yLog: true make an axis logarithmic, with ticks at powers of ten. xLabel and yLabel are plain text; wrap TeX in dollars for math: "$\\\\theta$". points (by name) and lines are given in the plot\'s own x/y, so they sit exactly on its curves; lines are clipped to the plot, points outside it are not drawn, and extend: true draws the whole line through two points (a secant or tangent). Anchors: origin, and each point by name (@plot.a).',
-  props: z.object({
-    f: z.union([plotEntry, z.array(plotEntry)]).optional(),
-    /** Draws every function only from this x on. */
-    from: z.number().optional(),
-    /** Draws every function only up to this x. */
-    to: z.number().optional(),
-    x: z.tuple([z.number(), z.number()]).default([-3, 3]),
-    y: z.tuple([z.number(), z.number()]).default([-1, 9]),
-    width: z.number().positive().default(7),
-    height: z.number().positive().default(4.5),
-    xStep: z.number().positive().optional(),
-    yStep: z.number().positive().optional(),
-    xLog: z.boolean().optional(),
-    yLog: z.boolean().optional(),
-    xLabel: z.string().optional(),
-    yLabel: z.string().optional(),
-    numbers: z.boolean().default(false),
-    color: colorSchema.default("blue"),
-    colors: z.array(colorSchema).optional(),
-    points: z.record(z.string(), plotPoint).default({}),
-    lines: z.array(plotLine).default([]),
-    regions: z.record(z.string(), plotRegion).optional(),
-  }),
+    'Axes with curves plotted on them, centered on 0,0. f is a formula in x and the scene\'s params, such as "lr * x^2", or a list of them. Curves are clipped to the x and y ranges, and from and to draw them only over part of x: to: {"$": "t"} reveals them as t animates. An entry of f may be {"f", "name"?, "color"?, "from"?, "to"?, "dash"?, "width"?, "label"?} to give one curve its own color, reveal, dashes and a label at its visible end; "steps": true draws a step function such as "primepi(x)" with its jumps exact. Instead of "f", an entry may be a curve in t, {"x": "cos(t)", "y": "sin(t)", "t": [0, 6.283]} or {"xy": "zeta([0.5, t])", "t": [0, 40]}, whose from and to are values of t; or a series of points computed elsewhere, {"data": [[1, 0.5], [2, 1.2], …], "steps"?, "dots"?: true or a radius, "line"?: false}. regions (by name) shade the plot in its own x and y: {"x": [0, 1]} a strip, {"y": [a, b]} a band, {"above": 3} or {"below": "x^2"} one side of a value, formula or series, {"between": ["sin(x)", 0]} the area between two; limits given together all hold; "color", "opacity" (0.25), "label", "labelAt" [x, y]. xLog or yLog: true make an axis logarithmic, with ticks at powers of ten. xTicks and yTicks place ticks at chosen values, [7, {"value": 365, "label": "1 year"}]. xAxisAt ("bottom", "top" or a y) and yAxisAt ("left", "right" or an x) move an axis off 0. xLabel and yLabel are plain text; wrap TeX in dollars for math: "$\\\\theta$". points (by name) and lines are given in the plot\'s own x/y, so they sit exactly on its curves; a point with "on": a curve\'s name and an "x" sits on that curve, its y read as the curve is drawn; lines are clipped to the plot, points outside it are not drawn, and extend: true draws the whole line through two points (a secant or tangent). asymptotes: [{"y": -400, "label"?}] are dashed lines, and one off the range is drawn past the edge across a break in the axis. bars: [{"y": 2, "to": 90, "label"?, "from"?, "name"?}] run across from the y axis (or {"x", "to"} up from the x axis), from the low end of a log axis. Parts: each point, bar and asymptote by name. Anchors: origin, and each point by name (@plot.a).',
+  props: plotProps,
   render: (p, ctx) => {
     for (const axis of ["x", "y"] as const) {
       const log = p[`${axis}Log`] === true;
@@ -1498,30 +1628,37 @@ const Plot = component({
       if (bad !== null) {
         throw new RenderError(bad, axis);
       }
-      if (log && p[`${axis}Step`] !== undefined) {
+      const chosen = p[`${axis}Ticks`];
+      if (p[`${axis}Step`] !== undefined && (log || chosen !== undefined)) {
         ctx.warn(
-          `${axis}Step is ignored on a log axis, whose ticks fall at each power of ten; leave it out`,
+          chosen !== undefined
+            ? `${axis}Step is ignored beside ${axis}Ticks, which place the ticks; leave it out`
+            : `${axis}Step is ignored on a log axis, whose ticks fall at each power of ten; leave it out`,
           `${axis}Step`,
+        );
+      }
+      const [lo, hi] = [Math.min(...p[axis]), Math.max(...p[axis])];
+      const stray = (chosen ?? [])
+        .map((t) => (typeof t === "number" ? t : t.value))
+        .filter((v) => v < lo || v > hi || (log && v <= 0));
+      if (stray.length > 0) {
+        ctx.warn(
+          `${axis}Ticks at ${stray.join(", ")} ${stray.length === 1 ? "lies" : "lie"} outside the ${axis} range [${p[axis].join(", ")}], so ${stray.length === 1 ? "it is" : "they are"} not drawn; widen "${axis}" or drop ${stray.length === 1 ? "it" : "them"}`,
+          `${axis}Ticks`,
+        );
+      }
+      const at = p[axis === "x" ? "yAxisAt" : "xAxisAt"];
+      if (typeof at === "number" && (at < lo || at > hi)) {
+        ctx.warn(
+          `${axis === "x" ? "yAxisAt" : "xAxisAt"} is ${at}, outside the ${axis} range [${p[axis].join(", ")}], so the axis is drawn at its ${at < lo ? "low" : "high"} end; give a value within the range, or "${axis === "x" ? (at < lo ? "left" : "right") : at < lo ? "bottom" : "top"}"`,
+          axis === "x" ? "yAxisAt" : "xAxisAt",
         );
       }
     }
     const space = plotSpace(p);
-    const a = axes({
-      x: p.x,
-      y: p.y,
-      width: p.width,
-      height: p.height,
-      numbers: p.numbers,
-      ...(p.xLog === true ? { xLog: true } : {}),
-      ...(p.yLog === true ? { yLog: true } : {}),
-      ...(p.xStep === undefined ? {} : { xStep: p.xStep }),
-      ...(p.yStep === undefined ? {} : { yStep: p.yStep }),
-      ...(p.xLabel === undefined ? {} : { xLabel: p.xLabel }),
-      ...(p.yLabel === undefined ? {} : { yLabel: p.yLabel }),
-    });
-    const entries: PlotCurve[] = (
-      p.f === undefined ? [] : Array.isArray(p.f) ? p.f : [p.f]
-    ).map((c) => (typeof c === "string" ? { f: c } : c));
+    const made = axes(axesOptions(p));
+    const a = { ...made, el: tidyAxes(made.el, p, ctx) };
+    const entries = curvesOf(p);
     for (const [prop, label] of [
       ["xLabel", p.xLabel],
       ["yLabel", p.yLabel],
@@ -1561,10 +1698,38 @@ const Plot = component({
     // A point outside the ranges is left out, as a line is clipped: drawn
     // far off the axes, it would also stretch the plot's layout box and
     // pull the axes off where they were placed.
+    const placed = placePoints(p, entries, space, ctx.params);
     const inside = (v: number, [lo, hi]: readonly [number, number]) =>
       v >= Math.min(lo, hi) - 1e-9 && v <= Math.max(lo, hi) + 1e-9;
-    const outside = Object.entries(p.points)
-      .filter(([, pt]) => !inside(pt.x, p.x) || !inside(pt.y, p.y))
+    const off: string[] = [];
+    for (const [name, pt] of placed) {
+      if (typeof pt === "string") {
+        throw new RenderError(`point "${name}": ${pt}`, "points");
+      }
+      const spec = p.points[name]!;
+      if (spec.on !== undefined && spec.y !== undefined) {
+        ctx.warn(
+          `point "${name}" sits "on" curve "${spec.on}", which gives its y, so its "y" is ignored; leave it out`,
+          "points",
+        );
+      }
+      if (Number.isNaN(pt.y)) {
+        const curve = entries.find((c) => c.name === spec.on);
+        const xs = (curve?.data ?? []).map(([x]) => x);
+        ctx.warn(
+          `point "${name}" is at x = ${formatNumber(pt.x)}, where curve "${spec.on}" is not drawn${xs.length > 0 ? ` (its data runs from x = ${formatNumber(Math.min(...xs))} to ${formatNumber(Math.max(...xs))})` : ""}, so it is not drawn; keep its x within the curve, as a param's min and max can`,
+          "points",
+        );
+        off.push(name);
+      }
+    }
+    const outside = [...placed]
+      .filter(
+        ([name, pt]) =>
+          !off.includes(name) &&
+          typeof pt !== "string" &&
+          (!inside(pt.x, p.x) || !inside(pt.y, p.y)),
+      )
       .map(([name]) => name);
     if (outside.length > 0) {
       const named = outside
@@ -1577,21 +1742,33 @@ const Plot = component({
         "points",
       );
     }
+    // Each point's drawing is keyed by its name, as its anchor is, so
+    // "plot.now" is a part to focus and pulse, not only a place.
     const points = Object.entries(p.points)
-      .filter(([name]) => !outside.includes(name))
-      .map(([name, pt]) =>
-        use(
+      .filter(([name]) => !outside.includes(name) && !off.includes(name))
+      .map(([name, pt]) => {
+        const at = placed.get(name) as { x: number; y: number };
+        return use(
           "Dot",
           {
-            at: a.map(pt.x, pt.y),
+            at: a.map(at.x, at.y),
             r: pt.r,
             color: pt.color,
             labelSide: pt.labelSide,
             ...(pt.label === undefined ? {} : { label: pt.label }),
           },
-          { key: `point-${name}` },
-        ),
-      );
+          { key: name },
+        );
+      });
+    const over: OverContext = {
+      space,
+      width: p.width,
+      height: p.height,
+      ax: crossingOf(p.x, p.yAxisAt),
+      ay: crossingOf(p.y, p.xAxisAt),
+      numbers: p.numbers,
+      ctx,
+    };
     const dots: Element[] = [];
     const curves = entries.map((c, i) => {
       const from = c.from ?? p.from;
@@ -1623,27 +1800,173 @@ const Plot = component({
         color,
       });
     });
+    // Asymptotes and bars only when given, so a plot without them
+    // draws as it always has.
+    const asymptotes =
+      p.asymptotes === undefined ? [] : [drawAsymptotes(p.asymptotes, over)];
+    const bars = p.bars === undefined ? [] : [drawBars(p.bars, over)];
     return [
       ...(p.regions === undefined ? [] : [drawRegions(p.regions, space, ctx)]),
+      ...bars,
       a.el,
+      ...asymptotes,
       ...curves,
       ...dots,
       group({ key: "lines" }, lines),
       group({ key: "points" }, points),
-      ...curveLabels(entries, curves, [a.el, ...points], lines, ctx),
+      ...curveLabels(
+        entries,
+        curves,
+        [a.el, ...asymptotes, ...bars, ...points],
+        lines,
+        ctx,
+      ),
     ];
   },
-  anchors: (p) => {
-    const { map } = plotSpace(p);
-    const ox = p.x[0] <= 0 && 0 <= p.x[1] ? 0 : p.x[0];
-    const oy = p.y[0] <= 0 && 0 <= p.y[1] ? 0 : p.y[0];
-    const out: Record<string, Vec> = { origin: map(ox, oy) };
-    for (const [name, pt] of Object.entries(p.points)) {
-      out[name] = map(pt.x, pt.y);
+  anchors: (p, ctx) => {
+    const space = plotSpace(p);
+    const out: Record<string, Vec> = {
+      origin: space.map(crossingOf(p.x, p.yAxisAt), crossingOf(p.y, p.xAxisAt)),
+    };
+    // A point that cannot be placed has no anchor; the drawing says why.
+    for (const [name, pt] of placePoints(p, curvesOf(p), space, ctx.params)) {
+      if (typeof pt !== "string" && !Number.isNaN(pt.y)) {
+        out[name] = space.map(pt.x, pt.y);
+      }
     }
     return out;
   },
 });
+
+type PlotProps = z.infer<typeof plotProps>;
+
+/** A Plot's curves, each as an object, from its "f". */
+function curvesOf(p: PlotProps): PlotCurve[] {
+  return (p.f === undefined ? [] : Array.isArray(p.f) ? p.f : [p.f]).map((c) =>
+    typeof c === "string" ? { f: c } : c,
+  );
+}
+
+/** What a Plot asks of its axes. */
+function axesOptions(p: PlotProps): AxesOptions {
+  return {
+    x: p.x,
+    y: p.y,
+    width: p.width,
+    height: p.height,
+    numbers: p.numbers,
+    ...(p.xLog === true ? { xLog: true } : {}),
+    ...(p.yLog === true ? { yLog: true } : {}),
+    ...(p.xStep === undefined ? {} : { xStep: p.xStep }),
+    ...(p.yStep === undefined ? {} : { yStep: p.yStep }),
+    ...(p.xLabel === undefined ? {} : { xLabel: p.xLabel }),
+    ...(p.yLabel === undefined ? {} : { yLabel: p.yLabel }),
+    ...(p.xAxisAt === undefined ? {} : { xAxisAt: p.xAxisAt }),
+    ...(p.yAxisAt === undefined ? {} : { yAxisAt: p.yAxisAt }),
+    ...(p.xTicks === undefined ? {} : { xTicks: p.xTicks }),
+    ...(p.yTicks === undefined ? {} : { yTicks: p.yTicks }),
+  };
+}
+
+/**
+ * Where each of a Plot's points is, in its own x and y: as given, or,
+ * for one "on" a curve, at the curve's y at its x; NaN where the curve
+ * is not drawn there. A string says why a point cannot be placed.
+ */
+function placePoints(
+  p: PlotProps,
+  entries: readonly PlotCurve[],
+  space: PlotSpace,
+  params: Readonly<Record<string, Value>>,
+): Map<string, { x: number; y: number } | string> {
+  const out = new Map<string, { x: number; y: number } | string>();
+  for (const [name, pt] of Object.entries(p.points)) {
+    if (pt.on !== undefined) {
+      const y = curveAt(entries, pt.on, pt.x, space, params);
+      out.set(name, typeof y === "string" ? y : { x: pt.x, y });
+    } else if (pt.y === undefined) {
+      out.set(
+        name,
+        `give its "y", or "on": the name of a curve to sit on at its x, such as {"x": {"$": "d"}, "on": "cooling"}`,
+      );
+    } else {
+      out.set(name, { x: pt.x, y: pt.y });
+    }
+  }
+  return out;
+}
+
+/**
+ * A Plot's axes with their own words in order: ticks labeled in words
+ * that run into each other are warned of, and the x axis's label is
+ * moved clear of a tick's number at the axis's end.
+ */
+function tidyAxes(
+  el: GroupElement,
+  p: PlotProps,
+  ctx: RenderContext,
+): GroupElement {
+  const ticks = el.children.find(
+    (c): c is GroupElement => c.kind === "group" && c.key === "ticks",
+  );
+  const numbers = (ticks?.children ?? []).filter(
+    (c): c is TextElement => c.kind === "text",
+  );
+  // Chosen labels are words, as "1 week" and "1 month", and on a log
+  // axis two a decade apart can run into each other; the lint does not
+  // hold one node's texts to crowding, so the Plot says so itself.
+  for (const axis of ["x", "y"] as const) {
+    if (p[`${axis}Ticks`] === undefined) {
+      continue;
+    }
+    const own = numbers
+      .filter((n) => String(n.key).startsWith(`${axis}t`))
+      .map((n) => ({ text: n.text, box: ctx.measure(n) }))
+      .sort((m, n) =>
+        axis === "x" ? m.box.x0 - n.box.x0 : m.box.y0 - n.box.y0,
+      );
+    for (let i = 1; i < own.length; i++) {
+      const a = own[i - 1]!;
+      const b = own[i]!;
+      const gap = axis === "x" ? b.box.x0 - a.box.x1 : b.box.y0 - a.box.y1;
+      if (gap < TICK_GAP) {
+        ctx.warn(
+          `${axis}Ticks "${a.text}" and "${b.text}" ${gap < 0 ? "overlap" : `are only ${Math.round(gap * 100) / 100} apart`}, so they read as one; drop one, shorten them, or make the plot ${axis === "x" ? "wider" : "taller"}`,
+          `${axis}Ticks`,
+        );
+      }
+    }
+  }
+  // The x axis's label sits past its arrow, where the number of a tick
+  // at the axis's end can reach: "10 years" under the end of a bottom
+  // axis runs into the label beside it. Moved past that number, the
+  // label stays beside its axis.
+  const label = el.children.find(
+    (c): c is TextElement | MathElement =>
+      (c.kind === "text" || c.kind === "math") && c.key === "xLabel",
+  );
+  if (label === undefined) {
+    return el;
+  }
+  const box = ctx.measure(label);
+  const blocking = numbers
+    .map((n) => ctx.measure(n))
+    .filter((b) => b.y1 > box.y0 && b.y0 < box.y1 && b.x1 > box.x0 - TICK_GAP);
+  if (blocking.length === 0) {
+    return el;
+  }
+  const shift = Math.max(...blocking.map((b) => b.x1)) + TICK_GAP - box.x0;
+  const at = label.at ?? [0, 0];
+  return {
+    ...el,
+    children: el.children.map((c) =>
+      c === label ? { ...label, at: [at[0] + shift, at[1]] } : c,
+    ),
+  };
+}
+
+/** The least room between two tick labels, and before an axis label. */
+const TICK_GAP = 0.12;
 
 /**
  * Warns where one of a Plot's own lines runs through one of its tick
