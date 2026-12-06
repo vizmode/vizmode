@@ -431,4 +431,30 @@ void suite("clocks", () => {
     );
     assert.equal(head.opacity, shaft.opacity, "and shows as fully as the line");
   });
+
+  void test("a snap changes at once, on the word it starts at", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        params: { k: { value: 0 } },
+        script: [
+          { add: { id: "d", use: "Dot", props: { at: [{ $: "k" }, 0] } } },
+          { say: "Now it jumps, and stays there for the rest of the line." },
+          { animate: "k", to: 3, at: "jumps", ease: "snap" },
+        ],
+      },
+    });
+    const change = p.schedule(0).changes.at(-1)!;
+    const just = p.frame(0, change.start + 0.05, "alone");
+    const box = transformBox(
+      just.marks[0]!.matrix,
+      pathBounds(just.marks[0]!.path),
+    );
+    assert.ok(
+      Math.abs((box.x0 + box.x1) / 2 - 3) < 1e-6,
+      "already at 3 just after its word",
+    );
+  });
 });

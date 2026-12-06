@@ -142,4 +142,10 @@ void suite("plot", () => {
       [],
     );
   });
+
+  void test("reads numbers with exponents, as JavaScript writes them near zero", () => {
+    const p = parseSvgPath(`M ${-2.220446049250313e-16} 1e-7 L 2 3`);
+    assert.equal(p.length, 1);
+    assert.ok(Math.abs(p[0]!.pts[0]!) < 1e-15);
+  });
 });

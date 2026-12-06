@@ -496,7 +496,8 @@ export function parseSvgPath(d: string, flipY = false): Path {
   let lastCmd = "";
   const num = (): number => {
     const t = tokens[i++];
-    if (t === undefined || /[a-zA-Z]/.test(t)) {
+    // A command is one letter; "2.2e-16" is a number with an exponent.
+    if (t === undefined || /^[a-zA-Z]$/.test(t)) {
       throw new SyntaxError(`path data: expected a number near "${t}"`);
     }
     return Number(t);
@@ -504,7 +505,7 @@ export function parseSvgPath(d: string, flipY = false): Path {
   const Y = (v: number) => (flipY ? -v : v);
   while (i < tokens.length) {
     const t = tokens[i]!;
-    if (/[a-zA-Z]/.test(t)) {
+    if (/^[a-zA-Z]$/.test(t)) {
       cmd = t;
       i++;
     } else if (cmd === "") {

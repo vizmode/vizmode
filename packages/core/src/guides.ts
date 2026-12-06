@@ -206,7 +206,7 @@ For motion that should keep going once the narration ends, such as a binary that
 Set speeds in the expression: 2 * t turns 2 radians a second. The clock runs on while a turn's end is on screen and into later turns, so the picture stays alive while the user looks or orbits it, and it stops while the user pauses. It is ambient motion, not timing: tie events to words, never to t. A clock cannot be animated or given to a Slider, drag or orbit. Give those an ordinary param and add the two: "yaw": {"$": "yaw + 10 * t"} drifts the view while "orbit" still turns "yaw".
 
 ENTRANCES AND EXITS
-"style" on add and remove: "fade", "draw" (strokes draw on), "grow", "write" (text writes on), "none". "stagger": true brings a list in one after another. "ease": "smooth" | "linear" | "in" | "out" | "snap".
+"style" on add and remove: "fade", "draw" (strokes draw on), "grow", "write" (text writes on), "none". "stagger": true brings a list in one after another. "ease": "smooth" | "linear" | "in" | "out" | "snap" ("snap" changes at once, on the "at" word).
 
 CAMERA
 {"camera": {"focus": ["eq", "plot"], "zoom"?: 1.5, "pad"?: 0.4}} frames nodes; {"camera": {}} returns to the whole frame. Use it to look closer at something already on screen, not to show new things.

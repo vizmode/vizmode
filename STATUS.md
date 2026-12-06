@@ -67,6 +67,17 @@
     - scene_check over several param values (t6);
     - over/under crossings and belts (t6);
     - a cycle dial (t6).
+  - **From vizmode-test-9 (cooking):**
+    - pour, stream and sprinkle motion between two objects;
+    - everyday props (bowl, pan, burner, cup, board) and "stuff" primitives (a heap of pieces, a liquid fill, bubbles);
+    - an `ellipse` element;
+    - a staged Scale with a marker driven by a param;
+    - side-by-side counterfactuals of one component;
+    - warnings on unknown element options;
+    - leaving elements following their node's motion;
+    - lints at the moments transient nodes exist;
+    - Callouts avoiding all neighbors;
+    - `beside` with cross-axis alignment to a part.
   - **Larger:**
     - the raster mark for per-pixel shading, plus a Colorbar (t3; supported, not a priority, per the user);
     - drill-down, zooming a box into its inner diagram (t2, t7);

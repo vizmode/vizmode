@@ -40,7 +40,8 @@ export function ease(kind: Ease, t: number): number {
     case "out":
       return 1 - (1 - x) ** 3;
     case "snap":
-      return x < 1 ? 0 : 1;
+      // At once, on the word the change starts at, not when its span ends.
+      return x > 0 ? 1 : 0;
     case "smooth":
       // Smootherstep: zero velocity and acceleration at both ends.
       return x * x * x * (x * (x * 6 - 15) + 10);
