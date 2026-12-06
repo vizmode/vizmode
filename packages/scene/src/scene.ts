@@ -116,6 +116,8 @@ export interface Scene {
   readonly nodes: readonly SceneNode[];
   readonly params: Readonly<Record<string, ParamDef>>;
   readonly camera: CameraDef;
+  /** The nodes in focus; every other node is dimmed. None: all shown. */
+  readonly focus?: readonly string[];
 }
 
 export const EMPTY_SCENE: Scene = {

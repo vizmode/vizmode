@@ -15,6 +15,9 @@ const STEP_KINDS = [
   "remove",
   "animate",
   "camera",
+  "focus",
+  "pulse",
+  "flow",
 ] as const;
 
 const TIMING_KEYS = ["at", "over", "ease", "style", "stagger"];
@@ -36,6 +39,9 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
   remove: ["remove", ...TIMING_KEYS],
   animate: ["animate", "to", ...TIMING_KEYS],
   camera: ["camera", ...TIMING_KEYS],
+  focus: ["focus", ...TIMING_KEYS],
+  pulse: ["pulse", ...TIMING_KEYS],
+  flow: ["flow", "color", ...TIMING_KEYS],
 };
 
 const NODE_KEYS = [
@@ -276,6 +282,28 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         errors.push(
           `${where}.camera: {"focus"?: id or ids, "zoom"?, "center"?: [x, y], "rotate"?}`,
         );
+      }
+      break;
+    case "focus":
+      if (step.focus !== null && !isIdList(step.focus)) {
+        errors.push(
+          `${where}.focus: a node id, a list of them, or null to show all`,
+        );
+      }
+      break;
+    case "pulse":
+      if (!isIdList(step.pulse)) {
+        errors.push(`${where}.pulse: a node id, or a list of them`);
+      }
+      break;
+    case "flow":
+      if (!isIdList(step.flow)) {
+        errors.push(
+          `${where}.flow: the connectors or arrows to travel, in order`,
+        );
+      }
+      if (step.color !== undefined && typeof step.color !== "string") {
+        errors.push(`${where}.color: a color name or "#rrggbb"`);
       }
       break;
   }

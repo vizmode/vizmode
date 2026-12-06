@@ -301,6 +301,11 @@ export function evaluateScene(
       return target[key as string];
     },
   });
+  // A focus dims everything else; a layout in focus brings its items.
+  const focused =
+    scene.focus === undefined
+      ? null
+      : new Set(scene.focus.flatMap((id) => [id, ...(arranged.get(id) ?? [])]));
   const infos = new Map<string, NodeInfo>();
   const env: FlattenEnv & { fixed: boolean } = {
     library,
@@ -538,7 +543,9 @@ export function evaluateScene(
         placed.set(`${id}.${term}`, { box, scale: t.s });
       }
       const m = multiply(translate(t.tx, t.ty), scaleMatrix(t.s));
-      const opacity = node.opacity ?? 1;
+      const opacity =
+        (node.opacity ?? 1) *
+        (focused === null || focused.has(id) ? 1 : FOCUS_DIM);
       nodeMarks.set(
         id,
         d.marks.map((mark) => ({
@@ -1176,6 +1183,9 @@ function lintOverflow(marks: readonly Mark[], issues: Issue[]): void {
     }
   }
 }
+
+/** How bright a node out of focus stays. */
+export const FOCUS_DIM = 0.22;
 
 /** Space a node should keep from the edge of the view. */
 export const EDGE_ROOM = 0.25;

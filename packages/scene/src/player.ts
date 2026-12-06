@@ -17,12 +17,28 @@
  *  - added nodes arrive, removed nodes leave.
  */
 
-import type { Beat, ChangeStep, Folded } from "./beat.ts";
+import type { Beat, ChangeStep, FlowStep, Folded } from "./beat.ts";
 import { applyChange, foldBeat } from "./beat.ts";
 import type { Library } from "./component.ts";
 import type { Blend } from "./evaluate.ts";
 import { evaluateScene } from "./evaluate.ts";
-import { lerp, lerpAngle, multiply, scale, translate } from "./geometry.ts";
+import { parseColor } from "./color.ts";
+import type { Vec } from "./geometry.ts";
+import {
+  IDENTITY,
+  lerp,
+  lerpAngle,
+  multiply,
+  scale,
+  translate,
+} from "./geometry.ts";
+import type { Path } from "./path.ts";
+import {
+  circle as circlePath,
+  pathLength,
+  pointAt,
+  transformPath,
+} from "./path.ts";
 import type { Frame, Mark, NodeInfo, View } from "./mark.ts";
 import type { Scene, SceneNode } from "./scene.ts";
 import { EMPTY_SCENE } from "./scene.ts";
@@ -217,6 +233,13 @@ export class Player {
     const structural = new Set<string>();
     for (const { s, p } of live) {
       const step = script[s.cue.step] as ChangeStep;
+      if ("focus" in step) {
+        // A focus fades every node between how bright it was and will be.
+        for (const id of s.cue.nodes) {
+          structural.add(id);
+        }
+        continue;
+      }
       if (!("set" in step)) {
         continue;
       }
@@ -298,6 +321,33 @@ export class Player {
         marks.push(
           ...tweenMembership(doneMarks.get(id)!, ms, pr.p, pr.style ?? "auto"),
         );
+      }
+    }
+    // Emphasis that changes nothing: drawn only while its step runs.
+    for (const { s, p } of live) {
+      const step = script[s.cue.step] as ChangeStep;
+      if ("pulse" in step) {
+        const k = 1 + PULSE * Math.sin(Math.PI * p);
+        for (const id of s.cue.nodes) {
+          const box = targetFrame.nodes.get(id)?.box;
+          if (box === undefined) {
+            continue;
+          }
+          const cx = (box.x0 + box.x1) / 2;
+          const cy = (box.y0 + box.y1) / 2;
+          const around = multiply(
+            translate(cx, cy),
+            multiply(scale(k), translate(-cx, -cy)),
+          );
+          for (let i = 0; i < marks.length; i++) {
+            const m = marks[i]!;
+            if (m.node === id && !m.fixed) {
+              marks[i] = { ...m, matrix: multiply(around, m.matrix) };
+            }
+          }
+        }
+      } else if ("flow" in step) {
+        marks.push(...flowPacket(step, s.cue.step, targetFrame, p));
       }
     }
     let view = targetFrame.view;
@@ -430,4 +480,71 @@ function captionAt(s: Schedule, t: number): PlayFrame["caption"] {
     }
   }
   return null;
+}
+
+/** How much a pulse swells a node at its height. */
+const PULSE = 0.12;
+
+/**
+ * The packet of a flow at progress `p`: a dot with a halo, travelling the
+ * shafts of the listed connectors or arrows in order, by arc length. A
+ * node's shaft is its longest stroked open path.
+ */
+function flowPacket(
+  step: FlowStep,
+  index: number,
+  frame: Frame,
+  p: number,
+): Mark[] {
+  const ids = typeof step.flow === "string" ? [step.flow] : step.flow;
+  const paths: { path: Path; length: number }[] = [];
+  for (const id of ids) {
+    let best: { path: Path; length: number } | null = null;
+    for (const m of frame.marks) {
+      if (m.node !== id || m.stroke === null || m.fill !== null || m.fixed) {
+        continue;
+      }
+      const path = transformPath(m.path, m.matrix);
+      const length = pathLength(path);
+      if (best === null || length > best.length) {
+        best = { path, length };
+      }
+    }
+    if (best !== null && best.length > 0) {
+      paths.push(best);
+    }
+  }
+  const total = paths.reduce((t, x) => t + x.length, 0);
+  if (total === 0) {
+    return [];
+  }
+  let at = p * total;
+  let point: Vec | null = null;
+  for (const x of paths) {
+    if (at <= x.length || x === paths.at(-1)) {
+      point = pointAt(x.path, Math.min(1, at / x.length));
+      break;
+    }
+    at -= x.length;
+  }
+  if (point === null) {
+    return [];
+  }
+  const color = parseColor(step.color ?? "yellow");
+  const fade = Math.min(1, p * 10, (1 - p) * 10);
+  const dot = (key: string, r: number, opacity: number): Mark => ({
+    key: `${ids[0]}/flow${index}/${key}`,
+    node: ids[0]!,
+    path: circlePath(point[0], point[1], r),
+    matrix: IDENTITY,
+    fill: color,
+    stroke: null,
+    width: 0,
+    dash: null,
+    opacity: opacity * fade,
+    cap: "round",
+    join: "round",
+    fixed: false,
+  });
+  return [dot("halo", 0.22, 0.3), dot("core", 0.1, 1)];
 }

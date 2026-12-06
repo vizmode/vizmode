@@ -89,12 +89,34 @@ export interface CameraStep extends Timing {
   readonly camera: CameraDef;
 }
 
+/** Dims every node but these, until the focus changes; null shows all. */
+export interface FocusStep extends Timing {
+  readonly focus: string | readonly string[] | null;
+}
+
+/** Swells the nodes and lets them settle: "this one". Changes nothing. */
+export interface PulseStep extends Timing {
+  readonly pulse: string | readonly string[];
+}
+
+/**
+ * Sends a packet along connectors or arrows, in order: a request walking
+ * through a diagram. Changes nothing.
+ */
+export interface FlowStep extends Timing {
+  readonly flow: string | readonly string[];
+  readonly color?: string;
+}
+
 export type ChangeStep =
   | AddStep
   | SetStep
   | RemoveStep
   | AnimateStep
-  | CameraStep;
+  | CameraStep
+  | FocusStep
+  | PulseStep
+  | FlowStep;
 export type Step = SayStep | ChangeStep;
 
 /** How a beat that opens a new scene gets there. */
@@ -225,6 +247,25 @@ export function describeStep(step: Step, index: number): string {
   }
   if ("animate" in step) {
     return `${n} (animate "${step.animate}")`;
+  }
+  if ("focus" in step) {
+    return `${n} (focus${
+      step.focus === null
+        ? ""
+        : ` ${asList(step.focus)
+            .map((id) => `"${id}"`)
+            .join(", ")}`
+    })`;
+  }
+  if ("pulse" in step) {
+    return `${n} (pulse ${asList(step.pulse)
+      .map((id) => `"${id}"`)
+      .join(", ")})`;
+  }
+  if ("flow" in step) {
+    return `${n} (flow ${asList(step.flow)
+      .map((id) => `"${id}"`)
+      .join(", ")})`;
   }
   return `${n} (camera)`;
 }
@@ -451,8 +492,38 @@ export function applyChange(
   if ("camera" in step) {
     return { scene: { ...scene, camera: step.camera }, nodes: [] };
   }
+  const known = (list: readonly string[], verb: string) => {
+    for (const id of list) {
+      if (!ids.has(id)) {
+        throw new BeatError(
+          `there is no node "${id}" to ${verb}${suggest(id, [...ids])}`,
+        );
+      }
+    }
+  };
+  if ("focus" in step) {
+    // Every node may change how it is shown, so all of them take the cue.
+    const all = scene.nodes.map((n) => n.id);
+    if (step.focus === null) {
+      const { focus: _, ...rest } = scene;
+      return { scene: rest, nodes: all };
+    }
+    const list = asList(step.focus);
+    known(list, "focus on");
+    return { scene: { ...scene, focus: list }, nodes: all };
+  }
+  if ("pulse" in step) {
+    const list = asList(step.pulse);
+    known(list, "pulse");
+    return { scene, nodes: [...list] };
+  }
+  if ("flow" in step) {
+    const list = asList(step.flow);
+    known(list, "send a flow along");
+    return { scene, nodes: [] };
+  }
   throw new BeatError(
-    `is not a step this format knows; use say, add, set, remove, animate or camera`,
+    `is not a step this format knows; use say, add, set, remove, animate, camera, focus, pulse or flow`,
   );
 }
 

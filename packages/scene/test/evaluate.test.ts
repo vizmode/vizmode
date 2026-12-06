@@ -749,4 +749,24 @@ void suite("evaluateScene", () => {
     );
     assert.match(text, /arranges "bee", but there is no such node/);
   });
+
+  void test("a focus dims every node but those named, and a layout's items with it", () => {
+    const f = run(
+      scene(
+        [
+          { id: "a", use: "Box", props: { label: "a" } },
+          { id: "b", use: "Box", props: { label: "b" } },
+          { id: "r", use: "Row", props: { items: ["a", "b"] } },
+          { id: "c", use: "Box", props: { label: "c" }, place: { at: "top" } },
+        ],
+        { focus: ["r"] },
+      ),
+    );
+    assert.deepEqual(errors(f), []);
+    const opacity = (id: string) =>
+      Math.max(...f.marks.filter((m) => m.node === id).map((m) => m.opacity));
+    assert.equal(opacity("a"), 1);
+    assert.equal(opacity("b"), 1);
+    assert.ok(opacity("c") < 0.3);
+  });
 });

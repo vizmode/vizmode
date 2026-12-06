@@ -107,3 +107,11 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
 - **The arrangements.** Row and Column space items with equal gaps and align them across the axis (`start` is a row's top and a column's left). Grid sizes columns to their widest cell and rows to their tallest.
 - **Checked.** A pipeline drawn from the user's earlier screenshot, as a Row plus Connectors, renders cleanly with no coordinates.
 - **Not done:** layered auto-layout (dagre-style) for a whole node-and-edge set.
+
+**Emphasis (4), the third batch.** Three new steps, timed like any other:
+- `{"focus": ids | null}` is scene state. The evaluator dims every node outside the focus to 0.22, and a focused layout brings its items. A focus step cues every node, and the player morphs each one's opacity, so the dimming fades in and out.
+- `{"pulse": ids}` changes nothing. While it runs, the player scales the node about its center by up to 12% on a sine.
+- `{"flow": [ids], "color"?}` changes nothing. While it runs, the player draws a packet, a dot with a halo, along the listed connectors' or arrows' shafts in order, by arc length. A shaft is the node's longest stroked open path.
+- **Checked.** A filmed contact sheet of the pipeline (`film --fps 1`) shows each effect on its word: the packet crossing c1, c2 and c3, focus fading in on "interesting", the pulse on "checks", and everything back on "everything". Unit tests cover each.
+
+**Still open from the report:** a Code component, with emphasis on lines, tokens and ranges (and squiggles, which the user asked for); Table and Module components; drill-down; links to code; dagre-style auto-layout.

@@ -32,6 +32,9 @@ Steps:
   {"remove": id | [ids]}
   {"animate": "param", "to": value}   ← everything that reads the param moves with it
   {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}
+  {"focus": id | [ids] | null}   ← dims everything else until the focus changes; null shows all again
+  {"pulse": id | [ids]}   ← the node swells and settles: "this one", without changing it
+  {"flow": [connector or arrow ids], "color"?}   ← a packet travels them in order: a request walking the diagram; give it "over" to set its pace
 Timing has no seconds. A change happens during the most recent say before it, starting with that line; changes before the first say happen at the start.
   "at": a word of the line ("gap", "gap#2" for its second occurrence, "l3:gap" for another line), "start", "end", or "after" (when the previous change ends)
   "over": "line" (run to the line's end) or a word (end with that word). animate runs over its line unless told otherwise.

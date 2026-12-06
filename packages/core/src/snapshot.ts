@@ -68,6 +68,9 @@ export function snapshot(s: SnapshotInput): string {
       `camera: ${cam.focus !== undefined ? `focus ${[cam.focus].flat().join(", ")} · ` : ""}center ${num(v.center[0])},${num(v.center[1])} · zoom ${num(v.zoom)}`,
     );
   }
+  if (s.scene.focus !== undefined) {
+    out.push(`focus: ${s.scene.focus.join(", ")} (everything else dimmed)`);
+  }
   if (s.scene.nodes.length > 0) {
     out.push(
       "nodes (in draw order; boxes are x0,y0..x1,y1 in a 16×9 frame centered on 0,0):",

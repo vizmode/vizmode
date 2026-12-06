@@ -181,4 +181,60 @@ void suite("player", () => {
       `and is still arriving (opacity ${dot.opacity})`,
     );
   });
+
+  void test("a pulse swells a node while it runs, and a flow sends a packet along connectors", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          {
+            add: {
+              id: "a",
+              use: "Box",
+              props: { label: "a" },
+              place: { center: [-3, 0] },
+            },
+          },
+          {
+            add: {
+              id: "b",
+              use: "Box",
+              props: { label: "b" },
+              place: { center: [3, 0] },
+            },
+          },
+          {
+            add: { id: "ab", use: "Connector", props: { from: "a", to: "b" } },
+          },
+          { say: "A request goes from a to b, and b is the one that matters." },
+          { flow: "ab", at: "request", over: "b" },
+          { pulse: "b", at: "matters" },
+        ],
+      },
+    });
+    const [flow, pulse] = p.schedule(0).changes.slice(-2);
+    const mid = (c: { start: number; end: number }) => (c.start + c.end) / 2;
+    const during = p.frame(0, mid(flow!), "alone");
+    const packet = during.marks.find((m) => m.key.includes("/flow"));
+    assert.ok(packet !== undefined, "the packet is drawn mid-flow");
+    const box = (f: typeof during, id: string) => {
+      const bs = f.marks
+        .filter((m) => m.node === id)
+        .map((m) => transformBox(m.matrix, pathBounds(m.path)));
+      return (
+        Math.max(...bs.map((x) => x.x1)) - Math.min(...bs.map((x) => x.x0))
+      );
+    };
+    const after = p.end(0);
+    assert.ok(
+      !after.marks.some((m) => m.key.includes("/flow")),
+      "and gone after",
+    );
+    assert.ok(
+      box(p.frame(0, mid(pulse!), "alone"), "b") > box(after, "b") * 1.05,
+      "b swells mid-pulse",
+    );
+  });
 });
