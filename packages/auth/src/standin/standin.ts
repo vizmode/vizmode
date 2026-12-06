@@ -23,6 +23,7 @@
  */
 
 import type { Env } from "../cloudflare.ts";
+import { notConfigured, standinRefused } from "../page/problems.ts";
 import { STANDIN_CLIENT_ID } from "../signin/signin-providers.ts";
 import {
   digest,
@@ -32,7 +33,8 @@ import {
   timingSafeEqual,
   unseal,
 } from "../util/crypto.ts";
-import { HttpError, escapeHtml, json, page, redirect } from "../util/http.ts";
+import { HttpError, json, redirect } from "../util/http.ts";
+import { standinPage } from "./standin-page.ts";
 
 function isLoopback(hostname: string): boolean {
   return (
@@ -65,7 +67,7 @@ export async function standinSecret(env: Env): Promise<string> {
 
 function key(env: Env): string {
   if (env.VIZMODE_AUTH_KEY === undefined || env.VIZMODE_AUTH_KEY === "") {
-    throw new HttpError(500, "VIZMODE_AUTH_KEY is not set (.dev.vars)");
+    throw new HttpError(500, notConfigured("VIZMODE_AUTH_KEY"));
   }
   return env.VIZMODE_AUTH_KEY;
 }
@@ -122,19 +124,22 @@ function clientRequest(env: Env, params: URLSearchParams | FormData) {
     return typeof v === "string" ? v : "";
   };
   if (get("client_id") !== STANDIN_CLIENT_ID) {
-    throw new HttpError(400, "The stand-in knows no such client.");
+    throw new HttpError(400, standinRefused("It knows no such client."));
   }
   if (get("redirect_uri") !== registeredRedirect(env)) {
-    throw new HttpError(400, "That redirect URI is not registered.");
+    throw new HttpError(
+      400,
+      standinRefused("That redirect URI is not registered."),
+    );
   }
   if (get("response_type") !== "code") {
-    throw new HttpError(400, "The stand-in issues codes only.");
+    throw new HttpError(400, standinRefused("It issues codes only."));
   }
   if (
     get("code_challenge_method") !== "S256" ||
     !/^[A-Za-z0-9_-]{43}$/.test(get("code_challenge"))
   ) {
-    throw new HttpError(400, "The stand-in requires PKCE with S256.");
+    throw new HttpError(400, standinRefused("It requires PKCE with S256."));
   }
   return {
     redirectUri: get("redirect_uri"),
@@ -146,35 +151,7 @@ function clientRequest(env: Env, params: URLSearchParams | FormData) {
 function authorizePage(env: Env, url: URL): Response {
   // Refused here as it would be on the post, before any form is shown.
   clientRequest(env, url.searchParams);
-  const carried = [
-    "client_id",
-    "redirect_uri",
-    "response_type",
-    "state",
-    "code_challenge",
-    "code_challenge_method",
-  ]
-    .map(
-      (name) =>
-        `<input type="hidden" name="${name}" value="${escapeHtml(url.searchParams.get(name) ?? "")}">`,
-    )
-    .join("\n");
-  return page(
-    "Stand-in sign-in",
-    `<p class="warn">This provider exists only on this computer, for testing VizMode without a Google or GitHub account. It signs in as whoever you type.</p>
-<form method="post">
-${carried}
-<label for="email">Email</label>
-<input id="email" type="email" name="email" required value="ada@example.com">
-<label for="name">Name</label>
-<input id="name" type="text" name="name" value="Ada">
-<label><input type="checkbox" name="verified" value="1" checked> The email is verified</label>
-<p class="row-buttons">
-<button class="primary" name="decision" value="allow">Sign in</button>
-<button name="decision" value="deny">Cancel</button>
-</p>
-</form>`,
-  );
+  return standinPage(url.searchParams, env.VIZMODE_MCP_ORIGIN);
 }
 
 async function authorize(env: Env, form: FormData): Promise<Response> {
@@ -193,7 +170,10 @@ async function authorize(env: Env, form: FormData): Promise<Response> {
   };
   const email = field("email").toLowerCase();
   if (!/^[^\s@]+@[^\s@]+$/.test(email)) {
-    throw new HttpError(400, "Give an email address to sign in as.");
+    throw new HttpError(
+      400,
+      standinRefused("It needs an email address to sign in as."),
+    );
   }
   const code: Code = {
     sub: await digest(`standin\u0000${email}`),

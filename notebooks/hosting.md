@@ -255,3 +255,25 @@ Merged `8c71941`. The user asked where feedback goes on claude.ai.
 - a retention period, or an R2 lifecycle rule on `feedback/`;
 - the privacy page's sentence (drafted, for the site);
 - a rare misattribution of the client name when two clients write one story at once.
+
+## Sign-in and consent pages, finished (2026-12-06)
+
+Merged `491e418`. The user: "the OAuth consent screens should of course be absolutely gorgeous, impeccable, and as expected too."
+
+**A real defect, found and fixed.** The consent page's CSP `form-action 'self'` stopped both Chrome and WebKit from following Allow's (and Deny's) redirect to the client, so consent could never finish in a browser. Only the consent page now adds the one redirect origin the library has already validated. The stand-in's form adds the viewer's origin. Every other page keeps `'self'`. An IPv6 loopback redirect still can't be named in CSP.
+
+**The design:**
+- **Every page and state** redesigned in the brand, 35 states in all: the lockup over one card.
+- **Sign-in** names the app and what VizMode reads.
+- **Consent** shows the two parties, the verified publisher or "Unverified app", the signed-in account with Switch, the grants in plain words, what the app won't get, a loopback warning, and where you go back to.
+- **Every error** says what happened and what to do.
+
+**Following the providers:**
+- **Google:** the button follows Google's current guidelines exactly: their "G", Google Sans Medium (OFL since December 2025) served locally, and their colors.
+- **GitHub:** the Invertocat is GitHub's own path.
+
+**Constraints and the design system:**
+- **No script and no external loads.** Escaping, the one-time handle, cookies and headers are unchanged.
+- **One design system** in `src/page/page-style.ts`: tokens on a 4 px scale, the site's buttons, badges and notes, and native elements where the site uses Radix. A test audits that every value is on-system.
+
+**Checks:** axe found zero violations on all 35 states, in Chrome and WebKit, dark and light, desktop and phone, and nothing scrolls sideways at 400% zoom. 1343 unit tests passed after the merge.
