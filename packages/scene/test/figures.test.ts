@@ -5,7 +5,7 @@ import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
 import type { Frame, Mark } from "../src/mark.ts";
-import { reach } from "../src/dog.ts";
+import { reach } from "../src/anatomy.ts";
 import { personRig } from "../src/person.ts";
 import { speechOutline } from "../src/bubble.ts";
 import { pathBounds } from "../src/path.ts";
@@ -212,7 +212,9 @@ const dog = (props: Record<string, unknown> = {}): SceneNode => ({
   props,
 });
 
-void suite("Dog", () => {
+// Dog is a retired name, an alias of Quadruped (aliases.ts): these
+// check it still behaves as it always did.
+void suite("Dog, kept as an alias", () => {
   void test("unease sinks it, pins its ears, tucks its tail and shows its eyes' whites", () => {
     const calm = run([dog({ unease: 0 })]);
     const afraid = run([dog({ unease: 1 })]);

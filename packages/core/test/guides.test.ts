@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { STANDARD_COMPONENTS } from "@vizmode/scene";
+import { STANDARD_COMPONENTS, offered } from "@vizmode/scene";
 import { TOPICS, guideFor, guideText } from "../src/guides.ts";
 import { CORE, beatPrimer } from "../src/primer.ts";
 
 void suite("guides", () => {
   void test("every standard component is taught: in the core, or in a guide", () => {
-    for (const name of STANDARD_COMPONENTS.keys()) {
+    for (const name of offered(STANDARD_COMPONENTS)) {
       assert.ok(
         CORE.includes(name) || guideFor(name) !== undefined,
         `${name} is in neither the core nor a guide`,
@@ -161,8 +161,35 @@ void suite("guides", () => {
     for (const topic of TOPICS) {
       assert.match(core, new RegExp(`  ${topic}: `));
     }
-    for (const name of STANDARD_COMPONENTS.keys()) {
+    for (const name of offered(STANDARD_COMPONENTS)) {
       assert.match(core, new RegExp(`  ${name}[(:]`));
     }
+  });
+
+  void test("retired names are taught and listed nowhere", () => {
+    const retired = [...STANDARD_COMPONENTS]
+      .filter(([, c]) => c.aliasOf !== undefined)
+      .map(([n]) => n);
+    assert.deepEqual(retired, ["Dog", "Rodent", "Bird", "Pour", "Heap"]);
+    const texts = [
+      beatPrimer(STANDARD_COMPONENTS),
+      ...TOPICS.map((t) => guideText(t, STANDARD_COMPONENTS)),
+    ];
+    for (const name of retired) {
+      assert.equal(guideFor(name), undefined, name);
+      for (const text of texts) {
+        assert.doesNotMatch(
+          text,
+          new RegExp(`"use": "${name}"|\\b${name}\\(`),
+          name,
+        );
+      }
+    }
+    const figures = guideText("figures", STANDARD_COMPONENTS);
+    assert.match(figures, /"use": "Quadruped"/);
+    assert.match(figures, /"use": "Avian"/);
+    const effects = guideText("effects", STANDARD_COMPONENTS);
+    assert.match(effects, /"use": "Liquid", "props": \{"from"/);
+    assert.match(effects, /"pile": \{"width"/);
   });
 });

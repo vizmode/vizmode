@@ -1,5 +1,6 @@
 /**
- * Matter: particles, pouring, liquids and heaps.
+ * Matter: particles and piles of them, and liquids standing in a
+ * container or flowing as a stream.
  *
  * Every particle is a pure function of its emitter's time `t`: where it
  * was born, how fast and which way it left, and how long it lives come
@@ -35,7 +36,34 @@ import * as P from "./path.ts";
 
 // ----- Particles --------------------------------------------------------------
 
-export type ParticleShape = "dot" | "streak" | "flake" | "puff" | "ring";
+export type ParticleShape =
+  | "dot"
+  | "streak"
+  | "flake"
+  | "puff"
+  | "ring"
+  | "pebble"
+  | "grain"
+  | "cube"
+  | "coin";
+
+export const PARTICLE_SHAPES: readonly ParticleShape[] = [
+  "dot",
+  "streak",
+  "flake",
+  "puff",
+  "ring",
+  "pebble",
+  "grain",
+  "cube",
+  "coin",
+];
+
+/** A pile's mound: as wide and as high as this, its base on `from`. */
+export interface PileSize {
+  readonly width: number;
+  readonly height: number;
+}
 
 /** What a particle system does, as its presets and options say it. */
 export interface ParticleOptions extends Placement {
@@ -92,6 +120,14 @@ export interface ParticleOptions extends Placement {
   readonly glow?: number;
   readonly blend?: BlendMode;
   readonly opacity?: number;
+  /**
+   * Settles `count` pieces into a mound on `from` instead of flying:
+   * gravel, grain, sugar cubes, coins, a crowd's heads. `t` from 0 to 1
+   * is how much has landed, bottom up.
+   */
+  readonly pile?: PileSize;
+  /** The edge of each piece of a pile or a tumbling solid piece. */
+  readonly outline?: string;
 }
 
 type Resolved = Required<
@@ -106,11 +142,21 @@ type Resolved = Required<
     | "glow"
     | "blend"
     | "opacity"
+    | "pile"
+    | "outline"
   >
 > &
   Pick<
     ParticleOptions,
-    "to" | "count" | "rate" | "path" | "swirl" | "glow" | "blend" | "opacity"
+    | "to"
+    | "count"
+    | "rate"
+    | "path"
+    | "swirl"
+    | "glow"
+    | "blend"
+    | "opacity"
+    | "outline"
   >;
 
 export const PARTICLE_KINDS = [
@@ -355,6 +401,9 @@ const MAX_ALIVE = 600;
 export function particles(
   options: ParticleOptions & { readonly kind?: ParticleKind },
 ): GroupElement {
+  if (options.pile !== undefined) {
+    return pileOf(options);
+  }
   const { kind, key, at, rotate, scale, pivot, depth, ...given } = options;
   const preset = kind === undefined ? {} : PRESETS[kind];
   if (preset === undefined) {
@@ -397,6 +446,58 @@ export function particles(
     "particles",
   );
 }
+
+/** What a pile is made of when told nothing: pale stones. */
+const PILE_COLORS = ["#c9b89a", "#b5a283", "#d8cbb0"];
+
+/**
+ * A pile: `count` pieces settled into a mound with its base centered
+ * on `from`, `t` the share of them that has landed. A kind's preset
+ * flies; it does not pile, so only the pieces' own options apply.
+ */
+function pileOf(o: ParticleOptions): GroupElement {
+  const pile = o.pile!;
+  const shape = o.shape ?? "pebble";
+  if (!(PILE_SHAPES as readonly string[]).includes(shape)) {
+    throw new RenderError(
+      `particles: a pile is made of ${PILE_SHAPES.map((s) => `"${s}"`).join(", ")} pieces; got shape "${shape}"`,
+    );
+  }
+  if (!(pile.width > 0 && pile.height > 0)) {
+    throw new RenderError(
+      `particles: a pile's width and height are above 0; got ${JSON.stringify(pile)}`,
+    );
+  }
+  const count = o.count ?? 40;
+  if (!(count >= 0 && count <= MAX_PILE)) {
+    throw new RenderError(
+      `particles: a pile's count is how many pieces, 0 to ${MAX_PILE}; got ${count}`,
+    );
+  }
+  return madeBy(
+    {
+      kind: "group",
+      ...(o.key === undefined ? {} : { key: o.key }),
+      ...(o.opacity === undefined ? {} : { opacity: o.opacity }),
+      children: pilePieces({
+        count,
+        size: o.size ?? [0.06, 0.1],
+        width: pile.width,
+        height: pile.height,
+        shape: shape as PileShape,
+        colors: o.colors ?? PILE_COLORS,
+        outline: o.outline ?? "#00000055",
+        fill: o.t,
+        seed: o.seed ?? 1,
+        at: o.from ?? [0, 0],
+      }),
+    },
+    "particles",
+  );
+}
+
+/** The most pieces a pile settles: each looks at every one before it. */
+const MAX_PILE = 400;
 
 function check(o: Resolved, emit: readonly [number, number]): void {
   const fail = (message: string): never => {
@@ -586,6 +687,55 @@ function particle(o: Resolved, k: number, born: number): Element | null {
         stroke: null,
         opacity: opacity * 0.85,
       };
+    case "pebble":
+    case "grain":
+    case "cube":
+    case "coin": {
+      // A solid piece tumbling as it flies, drawn as a pile draws it.
+      const turn = spin * age;
+      const edge =
+        o.outline === undefined
+          ? { stroke: null }
+          : { stroke: o.outline, width: 0.012 };
+      const d =
+        o.shape === "pebble"
+          ? P.smooth(
+              Array.from({ length: 7 }, (_, j): Vec => {
+                const a = (2 * Math.PI * j) / 7;
+                const w = 1 + 0.18 * Math.sin(3 * a + sway * 3);
+                return [
+                  Math.cos(a) * radius * w,
+                  Math.sin(a) * radius * 0.8 * w,
+                ];
+              }),
+              true,
+            )
+          : o.shape === "grain"
+            ? P.ellipse(0, 0, radius, radius * 0.45)
+            : o.shape === "cube"
+              ? P.rect(
+                  -radius * 0.85,
+                  -radius * 0.85,
+                  radius * 1.7,
+                  radius * 1.7,
+                  radius * 0.2,
+                )
+              : P.circle(0, 0, radius);
+      return {
+        kind: "path",
+        key,
+        d,
+        at: p,
+        rotate: turn,
+        // A coin flips through its face as it turns.
+        ...(o.shape === "coin"
+          ? { scale: [1, Math.cos((turn / 180) * Math.PI) || 0.05] as Vec }
+          : {}),
+        fill: color,
+        ...edge,
+        opacity,
+      };
+    }
     case "ring":
       return {
         kind: "group",
@@ -749,7 +899,7 @@ const range = z.tuple([z.number(), z.number()]);
 
 export const Particles: Component = component({
   describe:
-    'Sparks, smoke, fire, rain, snow, confetti, bubbles, magic, dust, a splash, a sprinkle of pepper, a spray of mist, drips and stirred specks, each a "kind" whose defaults any prop overrides. t is its time: a param animated from 0 to 1 from the word it fires on, {"animate": "hit", "to": 1, "at": "slash", "over": "line", "ease": "linear"}, or a clock for one that keeps going. Speeds are distances per unit of t and lives spans of it, so the span the beat gives sets the pace. A burst (count) is born at once; a stream (rate per unit of t) keeps coming while "emit" runs. "from" is where they are born and "to", if given, where each lands, falling on the way: pepper from the mill onto the pan. Points take expressions, {"$": "@sword.tip"}. It draws where its points are: give it no place. Each particle is keyed, "sparks.p3".',
+    'Sparks, smoke, fire, rain, snow, confetti, bubbles, magic, dust, a splash, a sprinkle of pepper, a spray of mist, drips and stirred specks, each a "kind" whose defaults any prop overrides. t is its time: a param animated from 0 to 1 from the word it fires on, {"animate": "hit", "to": 1, "at": "slash", "over": "line", "ease": "linear"}, or a clock for one that keeps going. Speeds are distances per unit of t and lives spans of it, so the span the beat gives sets the pace. A burst (count) is born at once; a stream (rate per unit of t) keeps coming while "emit" runs. "from" is where they are born and "to", if given, where each lands, falling on the way: pepper from the mill onto the pan. Points take expressions, {"$": "@sword.tip"}. It draws where its points are: give it no place. Each particle is keyed, "sparks.p3". shape: dot, streak, flake, puff, ring, or a solid piece, pebble, grain, cube or coin, which tumbles as it flies. "pile": {"width", "height"} settles count pieces into a mound with its base on "from" instead of flying them: gravel, grain, sugar cubes, a stack of coins; t (0 to 1) is how much has landed, bottom up, so animating it builds the pile as something pours on. shape (pebble), size (each piece\'s radius, [least, most]), colors, outline and seed shape a pile, and its box is the mound\'s.',
   props: z.object({
     kind: z.enum(PARTICLE_KINDS).default("sparks"),
     t: z.number(),
@@ -770,7 +920,7 @@ export const Particles: Component = component({
     color: z.string().optional(),
     over: z.enum(["life", "pick"]).optional(),
     fade: z.enum(["out", "inout", "none"]).optional(),
-    shape: z.enum(["dot", "streak", "flake", "puff", "ring"]).optional(),
+    shape: z.enum(PARTICLE_SHAPES).optional(),
     spawn: z.union([z.number().min(0), vec]).optional(),
     wobble: z.number().min(0).optional(),
     swirl: z.number().optional(),
@@ -778,6 +928,10 @@ export const Particles: Component = component({
     seed: z.number().int().default(1),
     glow: z.number().min(0).optional(),
     blend: z.enum(["normal", "screen"]).optional(),
+    pile: z
+      .object({ width: z.number().positive(), height: z.number().positive() })
+      .optional(),
+    outline: z.string().optional(),
   }),
   render: (p) => {
     const { color, ...rest } = p;
@@ -792,14 +946,23 @@ export const Particles: Component = component({
     });
   },
   // Its box is where the particles come from, not wherever they have
-  // flown, so placing against it never chases them.
+  // flown, so placing against it never chases them; a pile's is its
+  // mound's.
   bounds: (p) => {
+    if (p.pile !== undefined) {
+      return pileBounds(
+        p.pile.width,
+        p.pile.height,
+        2 * (p.size?.[1] ?? 0.1),
+        p.from,
+      );
+    }
     const [x, y] = p.from;
     return [x - 0.05, y - 0.05, x + 0.05, y + 0.05];
   },
 });
 
-// ----- Pouring ----------------------------------------------------------------
+// ----- Streams ----------------------------------------------------------------
 
 /**
  * The arc a poured stream falls along, from the lip to where it lands:
@@ -813,100 +976,174 @@ function pourArc(from: Vec, to: Vec): (s: number) => Vec {
   ];
 }
 
-export const Pour: Component = component({
-  describe:
-    'Liquid poured from one place to another: a stream falling from "from" (a lip, a spout, a tap) in an arc onto "to", with a splash where it lands. t runs it: from 0 the stream leaves the lip and reaches "to" by 0.2, flows, and from 0.8 its tail falls away, gone by 1; animate a param from 0 to 1 over the words it pours on. To show the target filling, animate a Liquid\'s level with the same param. Points take expressions, {"$": "@bowl.lip"}. It draws where its points are: give it no place.',
-  props: z.object({
-    from: vec,
-    to: vec,
-    t: z.number(),
-    color: z.string().default("#e8d9a0"),
-    width: z.number().positive().default(0.16),
-    splash: z.boolean().default(true),
-    seed: z.number().int().default(1),
-  }),
-  render: (p) => {
-    const at = pourArc(p.from, p.to);
-    const t = Math.max(0, Math.min(1, p.t));
-    // The head falls faster as it goes, as anything dropped does, so it
-    // covers the arc by its parameter's square root of the time.
-    const head = Math.min(1, Math.sqrt(Math.min(1, t / 0.2)));
-    const tail = t <= 0.8 ? 0 : Math.min(1, Math.sqrt((t - 0.8) / 0.2));
-    const out: Element[] = [];
-    if (t > 0 && t < 1 && head - tail > 1e-6) {
-      const n = 24;
-      const left: Vec[] = [];
-      const right: Vec[] = [];
-      for (let i = 0; i <= n; i++) {
-        const s = tail + ((head - tail) * i) / n;
-        const q = at(s);
-        const q2 = at(Math.min(1, s + 0.01));
-        const q1 = at(Math.max(0, s - 0.01));
-        const dx = q2[0] - q1[0];
-        const dy = q2[1] - q1[1];
-        const l = Math.hypot(dx, dy) || 1;
-        // The stream thins as it falls and speeds up, as poured honey
-        // narrows toward the pan.
-        const w =
-          (p.width / 2) *
-          (1 - 0.45 * s) *
-          (1 + 0.06 * Math.sin(17 * s + p.seed));
-        left.push([q[0] - (dy / l) * w, q[1] + (dx / l) * w]);
-        right.push([q[0] + (dy / l) * w, q[1] - (dx / l) * w]);
-      }
-      out.push({
-        kind: "path",
-        key: "stream",
-        d: P.smooth([...left, ...right.reverse()], true),
-        fill: p.color,
-        stroke: null,
-        opacity: 0.95,
-      });
-      out.push({
-        kind: "path",
-        key: "shine",
-        d: P.smooth(
-          Array.from({ length: 9 }, (_, i) => {
-            const s = tail + (head - tail) * (0.1 + 0.8 * (i / 8));
-            const q = at(s);
-            return [q[0] - p.width * 0.18 * (1 - 0.45 * s), q[1]] as Vec;
-          }),
-        ),
-        fill: null,
-        stroke: "white",
-        width: p.width * 0.12,
-        opacity: 0.35,
-      });
+/** How a stream runs, from wherever its route comes from. */
+export interface StreamOptions {
+  /** The point a share `s` of the way along the route. */
+  readonly route: (s: number) => Vec;
+  /** Where it lands, for the splash. */
+  readonly end: Vec;
+  readonly t: number;
+  readonly color: string;
+  readonly width: number;
+  readonly splash: boolean;
+  readonly seed: number;
+  /**
+   * True for a stream falling under gravity: its head and tail speed
+   * up as they fall, and the shine sits on its left. A stream along a
+   * route moves evenly, its shine along its side.
+   */
+  readonly falling: boolean;
+  /** How much narrower it is at the end than at the start, 0 to 1. */
+  readonly taper: number;
+}
+
+/**
+ * A stream of liquid along a route: from 0 its head leaves the start
+ * and reaches the end by 0.2, it flows, and from 0.8 its tail follows,
+ * gone by 1, with a splash where it lands while it lands.
+ */
+export function stream(o: StreamOptions): Element[] {
+  const at = o.route;
+  const t = Math.max(0, Math.min(1, o.t));
+  // Falling, the head speeds up as anything dropped does, so it covers
+  // the arc by its parameter's square root of the time.
+  const head = o.falling
+    ? Math.min(1, Math.sqrt(Math.min(1, t / 0.2)))
+    : Math.min(1, t / 0.2);
+  const tail =
+    t <= 0.8
+      ? 0
+      : o.falling
+        ? Math.min(1, Math.sqrt((t - 0.8) / 0.2))
+        : Math.min(1, (t - 0.8) / 0.2);
+  const out: Element[] = [];
+  if (t > 0 && t < 1 && head - tail > 1e-6) {
+    const n = 24;
+    const left: Vec[] = [];
+    const right: Vec[] = [];
+    for (let i = 0; i <= n; i++) {
+      const s = tail + ((head - tail) * i) / n;
+      const q = at(s);
+      const q2 = at(Math.min(1, s + 0.01));
+      const q1 = at(Math.max(0, s - 0.01));
+      const dx = q2[0] - q1[0];
+      const dy = q2[1] - q1[1];
+      const l = Math.hypot(dx, dy) || 1;
+      // A falling stream thins as it speeds up, as poured honey
+      // narrows toward the pan.
+      const w =
+        (o.width / 2) *
+        (1 - o.taper * s) *
+        (1 + 0.06 * Math.sin(17 * s + o.seed));
+      left.push([q[0] - (dy / l) * w, q[1] + (dx / l) * w]);
+      right.push([q[0] + (dy / l) * w, q[1] - (dx / l) * w]);
     }
-    if (p.splash) {
-      // Drops thrown up where the stream lands, while it lands.
-      out.push(
-        particles({
-          key: "splash",
-          kind: "splash",
-          t,
-          from: p.to,
-          emit: [0.2, 0.85],
-          rate: 160,
-          life: [0.04, 0.08],
-          speed: [4, 9],
-          gravity: 220,
-          size: [p.width * 0.15, p.width * 0.25],
-          colors: [p.color],
-          seed: p.seed,
+    out.push({
+      kind: "path",
+      key: "stream",
+      d: P.smooth([...left, ...right.reverse()], true),
+      fill: o.color,
+      stroke: null,
+      opacity: 0.95,
+    });
+    out.push({
+      kind: "path",
+      key: "shine",
+      d: P.smooth(
+        Array.from({ length: 9 }, (_, i) => {
+          const s = tail + (head - tail) * (0.1 + 0.8 * (i / 8));
+          const q = at(s);
+          const off = o.width * 0.18 * (1 - o.taper * s);
+          if (o.falling) {
+            return [q[0] - off, q[1]] as Vec;
+          }
+          const q2 = at(Math.min(1, s + 0.01));
+          const q1 = at(Math.max(0, s - 0.01));
+          const l = Math.hypot(q2[0] - q1[0], q2[1] - q1[1]) || 1;
+          return [
+            q[0] - ((q2[1] - q1[1]) / l) * off,
+            q[1] + ((q2[0] - q1[0]) / l) * off,
+          ] as Vec;
         }),
-      );
-    }
-    return out;
-  },
-  bounds: (p) => {
-    const x0 = Math.min(p.from[0], p.to[0]);
-    const x1 = Math.max(p.from[0], p.to[0]);
-    const y0 = Math.min(p.from[1], p.to[1]);
-    const y1 = Math.max(p.from[1], p.to[1]);
-    return [x0, y0, x1, y1];
-  },
-});
+      ),
+      fill: null,
+      stroke: "white",
+      width: o.width * 0.12,
+      opacity: 0.35,
+    });
+  }
+  if (o.splash) {
+    // Drops thrown up where the stream lands, while it lands.
+    out.push(
+      particles({
+        key: "splash",
+        kind: "splash",
+        t,
+        from: o.end,
+        emit: [0.2, 0.85],
+        rate: 160,
+        life: [0.04, 0.08],
+        speed: [4, 9],
+        gravity: 220,
+        size: [o.width * 0.15, o.width * 0.25],
+        colors: [o.color],
+        seed: o.seed,
+      }),
+    );
+  }
+  return out;
+}
+
+/** The point a share `s` of the way along a route, by length. */
+function routeAlong(points: readonly Vec[]): (s: number) => Vec {
+  return (s) => along(points, s);
+}
+
+/** The box of some points. */
+function boxOf(points: readonly Vec[]): [number, number, number, number] {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const [x, y] of points) {
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x);
+    y1 = Math.max(y1, y);
+  }
+  return [x0, y0, x1, y1];
+}
+
+/** A poured stream from a lip to a target, as Liquid draws it. */
+export function pour(p: {
+  readonly from: Vec;
+  readonly to: Vec;
+  readonly t: number;
+  readonly color: string;
+  readonly width: number;
+  readonly splash: boolean;
+  readonly seed: number;
+}): Element[] {
+  return stream({
+    route: pourArc(p.from, p.to),
+    end: p.to,
+    t: p.t,
+    color: p.color,
+    width: p.width,
+    splash: p.splash,
+    seed: p.seed,
+    falling: true,
+    taper: 0.45,
+  });
+}
+
+/** The box a poured stream is placed by: from its lip to its target. */
+export function pourBounds(
+  from: Vec,
+  to: Vec,
+): [number, number, number, number] {
+  return boxOf([from, to]);
+}
 
 // ----- Liquid -----------------------------------------------------------------
 
@@ -927,24 +1164,93 @@ function ringsOf(area: Painted): Vec[][] {
   return out;
 }
 
+const liquidProps = z.object({
+  inside: z.string().optional(),
+  outline: z.array(vec).min(3).optional(),
+  level: z.number().min(0).max(1).default(0.5),
+  /** A stream falling from here onto `to`. */
+  from: vec.optional(),
+  to: vec.optional(),
+  /** Or a stream along this route. */
+  path: z.array(vec).min(2).optional(),
+  /** The stream's time: it arrives by 0.2, flows, and is gone by 1. */
+  t: z.number().optional(),
+  width: z.number().positive().optional(),
+  taper: z.number().min(0).max(1).optional(),
+  splash: z.boolean().default(true),
+  color: z.string().default("blue"),
+  opacity: z.number().min(0).max(1).default(0.8),
+  wave: z.number().min(0).default(0.04),
+  phase: z.number().default(0),
+  tilt: z.number().min(-60).max(60).default(0),
+  bubbles: z.number().int().min(0).max(80).default(0),
+  foam: z.number().min(0).default(0),
+  seed: z.number().int().default(1),
+});
+
+type LiquidProps = z.infer<typeof liquidProps>;
+
+/** The route a streaming Liquid runs along, or undefined for a body. */
+function streamRoute(p: LiquidProps): Vec[] | undefined {
+  const falls = p.from !== undefined || p.to !== undefined;
+  if (falls && p.path !== undefined) {
+    throw new RenderError(
+      'Liquid: a stream either falls from "from" onto "to" or runs along "path"; give one or the other',
+      "path",
+    );
+  }
+  if (falls) {
+    if (p.from === undefined || p.to === undefined) {
+      throw new RenderError(
+        'Liquid: a falling stream needs both "from", where it leaves, and "to", where it lands',
+        p.from === undefined ? "from" : "to",
+      );
+    }
+    return [p.from, p.to];
+  }
+  return p.path === undefined ? undefined : [...p.path];
+}
+
+function streamOfLiquid(p: LiquidProps, route: readonly Vec[]): Element[] {
+  if (p.inside !== undefined || p.outline !== undefined) {
+    throw new RenderError(
+      'Liquid: a stream ("from" and "to", or "path") and a body filling a container ("inside" or "outline") are two Liquids; give one of them',
+      p.inside !== undefined ? "inside" : "outline",
+    );
+  }
+  const falls = p.path === undefined;
+  return [
+    madeBy(
+      {
+        kind: "group",
+        key: "liquid",
+        children: stream({
+          route: falls ? pourArc(route[0]!, route[1]!) : routeAlong(route),
+          end: route[route.length - 1]!,
+          t: p.t ?? 0.5,
+          color: p.color,
+          width: p.width ?? 0.16,
+          splash: p.splash,
+          seed: p.seed,
+          falling: falls,
+          taper: p.taper ?? (falls ? 0.45 : 0),
+        }),
+      },
+      "group",
+    ),
+  ];
+}
+
 export const Liquid: Component = component({
   describe:
-    'Liquid standing in a container, filled to a level: water in a glass, batter in a bowl, oil in a pan. "inside" names the node or part whose shape holds it, such as "glass" or "pan.inside", which must enclose an area (a filled or closed shape); or give "outline", the container\'s inside as points in the scene, for a cup drawn as an open line. "level" is how full, 0 to 1 of the container\'s height: animate it to fill or empty. "wave" ripples the surface and "phase" moves the ripple (a clock param keeps it lapping); "bubbles" rise through it on "phase" too; "foam" froths the surface. It draws where the container is: give it no place, and add it after the container, or give it a higher z, so it sits in it rather than behind it.',
-  props: z.object({
-    inside: z.string().optional(),
-    outline: z.array(vec).min(3).optional(),
-    level: z.number().min(0).max(1).default(0.5),
-    color: z.string().default("blue"),
-    opacity: z.number().min(0).max(1).default(0.8),
-    wave: z.number().min(0).default(0.04),
-    phase: z.number().default(0),
-    tilt: z.number().min(-60).max(60).default(0),
-    bubbles: z.number().int().min(0).max(80).default(0),
-    foam: z.number().min(0).default(0),
-    seed: z.number().int().default(1),
-  }),
+    'Liquid, standing in a container or flowing as a stream. Standing, filled to a level: water in a glass, batter in a bowl, oil in a pan. "inside" names the node or part whose shape holds it, such as "glass" or "pan.inside", which must enclose an area (a filled or closed shape); or give "outline", the container\'s inside as points in the scene, for a cup drawn as an open line. "level" is how full, 0 to 1 of the container\'s height: animate it to fill or empty. "wave" ripples the surface and "phase" moves the ripple (a clock param keeps it lapping); "bubbles" rise through it on "phase" too; "foam" froths the surface. Flowing, as a stream: give "from" (a lip, a spout, a tap) and "to", and it falls from one onto the other in an arc, thinning as it falls, with a splash where it lands; or give "path", points it runs along, for a gutter, a channel or a pipe. t runs a stream: from 0 it leaves, reaching its end by 0.2, flows, and from 0.8 its tail follows, gone by 1; animate a param from 0 to 1 over the words it pours on. width (0.16), taper (how much narrower it ends, 0 to 1) and splash (true) shape it. Points take expressions, {"$": "@bowl.lip"}. It draws where the container or its points are: give it no place, and add a body after its container, or give it a higher z, so it sits in it rather than behind it.',
+  props: liquidProps,
   nodeProps: ["inside"],
   render: (p, ctx) => {
+    const route = streamRoute(p);
+    if (route !== undefined) {
+      return streamOfLiquid(p, route);
+    }
     let rings: Vec[][];
     if (p.outline !== undefined) {
       rings = [p.outline];
@@ -959,7 +1265,7 @@ export const Liquid: Component = component({
       }
     } else {
       throw new RenderError(
-        'Liquid: give "inside", the node or part that holds it, or "outline", the container\'s inside as points',
+        'Liquid: give "inside", the node or part that holds it, or "outline", the container\'s inside as points; or "from" and "to", or "path", for a stream',
         "inside",
       );
     }
@@ -1074,115 +1380,144 @@ export const Liquid: Component = component({
   },
 });
 
-// ----- Heap -------------------------------------------------------------------
+// ----- Piles ------------------------------------------------------------------
 
-export const Heap: Component = component({
-  describe:
-    'A heap of pieces piled into a mound on 0,0, its base on the ground there: pebbles, curds, grains, chopped onion, coins. n is how many, size their size, width and height the mound\'s; "shape" is "pebble", "grain", "cube" or "coin". "fill" from 0 to 1 shows the first share of them, bottom up, so animating it builds the heap as something is poured on. The same seed gives the same heap.',
-  props: z.object({
-    n: z.number().int().min(1).max(400).default(40),
-    size: z.number().positive().default(0.16),
-    width: z.number().positive().default(2.4),
-    height: z.number().positive().default(1),
-    shape: z.enum(["pebble", "grain", "cube", "coin"]).default("pebble"),
-    colors: z
-      .array(z.string())
-      .min(1)
-      .default(["#c9b89a", "#b5a283", "#d8cbb0"]),
-    outline: z.string().default("#00000055"),
-    fill: z.number().min(0).max(1).default(1),
-    seed: z.number().int().default(1),
-  }),
-  render: (p) => {
-    const rng = random(p.seed);
-    // Pieces drop into the mound's outline from the bottom up: each goes
-    // to the lowest free place under a parabolic mound, so the heap
-    // fills like a pile does.
-    const half = p.width / 2;
-    const placed: { x: number; y: number; r: number }[] = [];
-    const roof = (x: number) => p.height * Math.max(0, 1 - (x / half) ** 2);
-    const tries = 24;
-    for (let i = 0; i < p.n; i++) {
-      const r = p.size * (0.75 + 0.5 * rng()) * 0.5;
-      let best: { x: number; y: number } | null = null;
-      for (let j = 0; j < tries; j++) {
-        const x = (rng() * 2 - 1) * (half - r);
-        // Rest on the ground or on the highest piece beneath.
-        let y = r;
-        for (const q of placed) {
-          const dx = x - q.x;
-          const reach = r + q.r;
-          if (Math.abs(dx) < reach) {
-            y = Math.max(y, q.y + Math.sqrt(reach * reach - dx * dx) * 0.92);
-          }
-        }
-        if (y + r * 0.5 > roof(x) + r && placed.length > 0) {
-          continue;
-        }
-        if (best === null || y < best.y) {
-          best = { x, y };
+export type PileShape = "dot" | "pebble" | "grain" | "cube" | "coin";
+
+export const PILE_SHAPES: readonly PileShape[] = [
+  "dot",
+  "pebble",
+  "grain",
+  "cube",
+  "coin",
+];
+
+/** A pile's pieces, settled into a mound whose base is centered on 0,0. */
+export interface PileOptions {
+  readonly count: number;
+  /**
+   * Each piece's radius, between these two; or, as a single number,
+   * the pieces' size across, each a quarter bigger or smaller.
+   */
+  readonly size: number | readonly [number, number];
+  readonly width: number;
+  readonly height: number;
+  readonly shape: PileShape;
+  readonly colors: readonly string[];
+  readonly outline: string;
+  /** How much has landed, 0 to 1: the first share of pieces, bottom up. */
+  readonly fill: number;
+  readonly seed: number;
+  /** Where the mound's base is centered. */
+  readonly at?: Vec;
+}
+
+/**
+ * A pile of pieces: pebbles, curds, grains, chopped onion, coins.
+ * Pieces drop into the mound's outline from the bottom up: each goes
+ * to the lowest free place under a parabolic mound, so it fills as a
+ * pile does, and `fill` shows the first share of them.
+ */
+export function pilePieces(o: PileOptions): PathElement[] {
+  const rng = random(o.seed);
+  const half = o.width / 2;
+  const placed: { x: number; y: number; r: number }[] = [];
+  const roof = (x: number) => o.height * Math.max(0, 1 - (x / half) ** 2);
+  const tries = 24;
+  const size = o.size;
+  const radius =
+    typeof size === "number"
+      ? () => size * (0.75 + 0.5 * rng()) * 0.5
+      : () => lerp(size[0], size[1], rng());
+  for (let i = 0; i < o.count; i++) {
+    const r = radius();
+    let best: { x: number; y: number } | null = null;
+    for (let j = 0; j < tries; j++) {
+      const x = (rng() * 2 - 1) * (half - r);
+      // Rest on the ground or on the highest piece beneath.
+      let y = r;
+      for (const q of placed) {
+        const dx = x - q.x;
+        const reach = r + q.r;
+        if (Math.abs(dx) < reach) {
+          y = Math.max(y, q.y + Math.sqrt(reach * reach - dx * dx) * 0.92);
         }
       }
-      if (best === null) {
+      if (y + r * 0.5 > roof(x) + r && placed.length > 0) {
         continue;
       }
-      placed.push({ ...best, r });
-    }
-    placed.sort((a, b) => a.y - b.y);
-    const shown = Math.round(placed.length * p.fill);
-    const out: PathElement[] = [];
-    placed.slice(0, shown).forEach((q, i) => {
-      const prng = random(p.seed * 31 + i);
-      const color = p.colors[Math.floor(prng() * p.colors.length)]!;
-      const turn = prng() * 180;
-      const common = {
-        kind: "path" as const,
-        key: `piece${i}`,
-        at: [q.x, q.y] as Vec,
-        rotate: turn,
-        fill: color,
-        stroke: p.outline,
-        width: 0.012,
-      };
-      switch (p.shape) {
-        case "pebble":
-          out.push({
-            ...common,
-            d: P.smooth(
-              Array.from({ length: 7 }, (_, k): Vec => {
-                const a = (2 * Math.PI * k) / 7;
-                const w = 1 + 0.18 * Math.sin(3 * a + prng() * 6);
-                return [Math.cos(a) * q.r * w, Math.sin(a) * q.r * 0.8 * w];
-              }),
-              true,
-            ),
-          });
-          break;
-        case "grain":
-          out.push({ ...common, d: P.ellipse(0, 0, q.r, q.r * 0.45) });
-          break;
-        case "cube":
-          out.push({
-            ...common,
-            d: P.rect(
-              -q.r * 0.85,
-              -q.r * 0.85,
-              q.r * 1.7,
-              q.r * 1.7,
-              q.r * 0.2,
-            ),
-          });
-          break;
-        case "coin":
-          out.push({
-            ...common,
-            rotate: (turn - 90) * 0.15,
-            d: P.ellipse(0, 0, q.r, q.r * 0.35),
-          });
-          break;
+      if (best === null || y < best.y) {
+        best = { x, y };
       }
-    });
-    return out;
-  },
-  bounds: (p) => [-p.width / 2, 0, p.width / 2, p.height + p.size],
-});
+    }
+    if (best === null) {
+      continue;
+    }
+    placed.push({ ...best, r });
+  }
+  placed.sort((a, b) => a.y - b.y);
+  const shown = Math.round(placed.length * Math.max(0, Math.min(1, o.fill)));
+  const out: PathElement[] = [];
+  const base = o.at;
+  placed.slice(0, shown).forEach((q, i) => {
+    const prng = random(o.seed * 31 + i);
+    const color = o.colors[Math.floor(prng() * o.colors.length)]!;
+    const turn = prng() * 180;
+    const common = {
+      kind: "path" as const,
+      key: `piece${i}`,
+      at: (base === undefined
+        ? [q.x, q.y]
+        : [base[0] + q.x, base[1] + q.y]) as Vec,
+      rotate: turn,
+      fill: color,
+      stroke: o.outline,
+      width: 0.012,
+    };
+    switch (o.shape) {
+      case "pebble":
+        out.push({
+          ...common,
+          d: P.smooth(
+            Array.from({ length: 7 }, (_, k): Vec => {
+              const a = (2 * Math.PI * k) / 7;
+              const w = 1 + 0.18 * Math.sin(3 * a + prng() * 6);
+              return [Math.cos(a) * q.r * w, Math.sin(a) * q.r * 0.8 * w];
+            }),
+            true,
+          ),
+        });
+        break;
+      case "grain":
+        out.push({ ...common, d: P.ellipse(0, 0, q.r, q.r * 0.45) });
+        break;
+      case "cube":
+        out.push({
+          ...common,
+          d: P.rect(-q.r * 0.85, -q.r * 0.85, q.r * 1.7, q.r * 1.7, q.r * 0.2),
+        });
+        break;
+      case "coin":
+        out.push({
+          ...common,
+          rotate: (turn - 90) * 0.15,
+          d: P.ellipse(0, 0, q.r, q.r * 0.35),
+        });
+        break;
+      case "dot":
+        out.push({ ...common, d: P.circle(0, 0, q.r) });
+        break;
+    }
+  });
+  return out;
+}
+
+/** The box a pile is placed by: its mound's, from the ground up. */
+export function pileBounds(
+  width: number,
+  height: number,
+  size: number,
+  at: Vec = [0, 0],
+): [number, number, number, number] {
+  return [at[0] - width / 2, at[1], at[0] + width / 2, at[1] + height + size];
+}

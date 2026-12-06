@@ -27,6 +27,7 @@ import {
   arrangedProp,
   describeIssues,
   niceStep,
+  offered,
   z,
 } from "./component.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
@@ -761,7 +762,7 @@ function evaluatePass(
       issues.push({
         severity: "error",
         node: node.id,
-        message: `uses unknown component "${node.use}"${suggest(node.use, [...library.keys()])}`,
+        message: `uses unknown component "${node.use}"${suggest(node.use, offered(library))}`,
       });
       broken.add(node.id);
     }
