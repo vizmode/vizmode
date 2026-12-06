@@ -78,6 +78,16 @@
     - lints at the moments transient nodes exist;
     - Callouts avoiding all neighbors;
     - `beside` with cross-axis alignment to a part.
+  - **From vizmode-test-10 (a how-to):**
+    - a node following a path in another node's frame (`{"along": "toilet.scrubPath", "param": "s"}`);
+    - motion that oscillates only for a span (shake, scrub, stir);
+    - adding and removing a keyed part of a component (`{"remove": "toilet.brush"}`);
+    - particle effects (spray cone, drip along a path, swirl), with test-9's pour and stream;
+    - a prop and icon vocabulary for how-tos, with test-9's everyday props;
+    - a Checklist with a current step and check marks;
+    - a timer visual for "let it sit";
+    - Callouts: a lint for crossing leaders and leaders through filled parts, and side choice that avoids both;
+    - edge warnings naming every edge exceeded.
   - **Larger:**
     - the raster mark for per-pixel shading, plus a Colorbar (t3; supported, not a priority, per the user);
     - drill-down, zooming a box into its inner diagram (t2, t7);
