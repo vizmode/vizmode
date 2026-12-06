@@ -8,6 +8,7 @@ import type {
 } from "@vizmode/core";
 import { DEFAULT_MODEL, DEFAULT_VOICE, ElevenLabs } from "@vizmode/core";
 import type { Shaper } from "@vizmode/scene";
+import { viewerBuild } from "./build.ts";
 import { EsbuildCompiler } from "./compiler.ts";
 import { VmLoader } from "./loader.ts";
 import { ResvgRasterizer } from "./rasterizer.ts";
@@ -60,5 +61,6 @@ export function localHost(o: LocalHostOptions): Host {
     tts: o.tts === undefined ? ttsFromEnv() : o.tts,
     ...(o.openViewer === undefined ? {} : { openViewer: o.openViewer }),
     ...(o.log === undefined ? {} : { log: o.log }),
+    viewerBuild,
   };
 }

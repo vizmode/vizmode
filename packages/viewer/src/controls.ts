@@ -600,7 +600,7 @@ function round(v: number): number {
  */
 function focusByPointer(el: HTMLElement): void {
   el.classList.add("by-pointer");
-  el.focus({ focusVisible: false } as FocusOptions);
+  el.focus({ focusVisible: false });
   if (el.dataset.keys === undefined) {
     el.dataset.keys = "watched";
     el.addEventListener("keydown", () => el.classList.remove("by-pointer"));

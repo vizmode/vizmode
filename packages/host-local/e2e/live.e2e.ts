@@ -11,6 +11,7 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
@@ -21,15 +22,28 @@ import { chromium } from "playwright-core";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
+/**
+ * A port nothing is listening on. Fixed ports collided when several
+ * checkouts ran these tests at once, and the runs hung.
+ */
+async function freePort(): Promise<number> {
+  const server = net.createServer();
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const { port } = server.address() as net.AddressInfo;
+  await new Promise((r) => server.close(r));
+  return port;
+}
+
 void suite("live loop", () => {
   void test("a beat committed over MCP plays in an open viewer", async () => {
     const home =
       process.env.VIZMODE_E2E_HOME ??
       (await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-")));
     const out = process.env.VIZMODE_E2E_OUT ?? home;
+    const port1 = await freePort();
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [cli, "serve", "--no-open", "-s", "e2e", "--port", "4791"],
+      args: [cli, "serve", "--no-open", "-s", "e2e", "--port", String(port1)],
       env: { ...process.env, VIZMODE_HOME: home },
       stderr: "pipe",
     });
@@ -51,7 +65,7 @@ void suite("live loop", () => {
           frames.push(String(f.payload).slice(0, 60)),
         );
       });
-      await page.goto("http://127.0.0.1:4791/s/e2e");
+      await page.goto(`http://127.0.0.1:${port1}/s/e2e`);
       await page.waitForSelector(".status:not([hidden])");
 
       const first = await client.callTool({
@@ -172,9 +186,18 @@ void suite("live loop", () => {
 
   void test("a turn committed while one plays follows it, without cutting it off", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const port2 = await freePort();
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [cli, "serve", "--no-open", "-s", "follow", "--port", "4792"],
+      args: [
+        cli,
+        "serve",
+        "--no-open",
+        "-s",
+        "follow",
+        "--port",
+        String(port2),
+      ],
       env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
       stderr: "pipe",
     });
@@ -202,7 +225,7 @@ void suite("live loop", () => {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 720 },
       });
-      await page.goto("http://127.0.0.1:4792/s/follow");
+      await page.goto(`http://127.0.0.1:${port2}/s/follow`);
       await client.callTool({
         name: "scene_beat",
         arguments: {
@@ -455,6 +478,57 @@ export default component({
       );
       await page.screenshot({ path: path.join(shots, "follow-orbit.png") });
     } finally {
+      await browser.close();
+      await client.close();
+    }
+  });
+
+  void test("a page running an older viewer build reloads once, then says so", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const stamp = fileURLToPath(
+      new URL("../../viewer/.build-id", import.meta.url),
+    );
+    const real = await fs.readFile(stamp, "utf8");
+    // A build on disk that no bundle carries: as if the bundles failed to build.
+    await fs.writeFile(stamp, "a-newer-build\n");
+    const port3 = await freePort();
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", "stale", "--port", String(port3)],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const client = new Client({ name: "e2e", version: "0" });
+    await client.connect(transport);
+    const browser = await chromium.launch({ channel: "chrome" });
+    try {
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [{ say: "One dot." }, { add: { id: "d", use: "Dot" } }],
+        },
+      });
+      const page = await browser.newPage();
+      let loads = 0;
+      // Count navigations, not loads: the reload can come before the first
+      // page has finished loading.
+      page.on("framenavigated", (f) => {
+        if (f === page.mainFrame()) {
+          loads++;
+        }
+      });
+      await page.goto(`http://127.0.0.1:${port3}/s/stale`);
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector(".notice")
+            ?.textContent?.includes("VizMode was updated") === true,
+        null,
+        { timeout: 15_000 },
+      );
+      assert.equal(loads, 2, "reloaded once for the newer build, and no more");
+    } finally {
+      await fs.writeFile(stamp, real);
       await browser.close();
       await client.close();
     }

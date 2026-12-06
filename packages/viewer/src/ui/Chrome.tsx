@@ -38,6 +38,11 @@ export function Overlay({
   const s = useSyncExternalStore(store.subscribe, store.get);
   return (
     <div className="overlay">
+      {s.notice === null ? null : (
+        <div className="notice" role="status">
+          {s.notice}
+        </div>
+      )}
       {s.status === null ? null : (
         <div className="status" aria-live="polite">
           {s.status}

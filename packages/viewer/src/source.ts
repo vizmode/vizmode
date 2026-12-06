@@ -21,6 +21,8 @@ export interface SessionState {
   /** Whether the session speaks; without it there is no narration to wait for. */
   readonly speech: boolean;
   /** When each beat last started and finished playing in any view. */
+  /** The viewer build the server has on disk now. */
+  readonly build?: string;
   readonly playback?: Readonly<
     Record<string, { readonly played?: string; readonly ended?: string }>
   >;

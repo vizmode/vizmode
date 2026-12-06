@@ -36,6 +36,16 @@ startViewer({
     onChange: (callback) =>
       document.addEventListener("fullscreenchange", callback),
   },
+  // A newer viewer on disk than this page runs: load it, once per build,
+  // so a build that failed half-way can't reload the page forever.
+  onStale: (build) => {
+    if (sessionStorage.getItem("vizmode-reloaded-for") === build) {
+      return false;
+    }
+    sessionStorage.setItem("vizmode-reloaded-for", build);
+    location.reload();
+    return true;
+  },
   // In a browser window, the system's color scheme.
   theme: {
     current: () =>

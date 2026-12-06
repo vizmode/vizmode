@@ -214,3 +214,13 @@ That test failed about one run in four. The timestamps were in the right order (
 **The bar's order.** The user found the transport's order unintuitive (captions, mute, fullscreen, chapters). It now follows video players: play, mute, the scrubber and time, then captions, chapters, and fullscreen at the far right. The browser window now has a fullscreen button too, through the standard Fullscreen API. Before, only the Claude view had one.
 
 One full browser run had the in-chat test fail in 15 s, against a normal 11–12 s. The details were lost to a filtered log, and it then passed 12 times alone and 3 times in the full suite. The likely cause is in the test, not the product. After Escape closes the chapters menu, Radix moves focus back to its button asynchronously, and the test focused the slider immediately, so the late focus move could take the End key. The extra time matches the 5 s wait timing out. The test now waits for the menu to be gone and focus to be back on Chapters. This is a reading, not a confirmed cause.
+
+### A viewer older than the server (2026-12-05)
+
+vizmode-test-3 saw "camera3d is not a function": a browser page still running a bundle from before the 3D work, against a server that already had it. A reload fixed it, but a component error was the first sign of a version mismatch.
+- **One build id.** Every build is stamped with an id (`viewer/scripts/build-id.ts`, written to `packages/viewer/.build-id`, which is gitignored). The id is compiled into both bundles.
+- **The server reports the id on disk**, read fresh on each state request, so a rebuild under a running server counts too.
+- **The viewer compares** at startup and on every reconnect. A browser window that finds a newer build reloads, at most once per build id, so a half-failed build can't loop it. The in-chat view can't reload its own code, so it shows a standing notice in its own overlay line, which status messages can't overwrite. A first version put the message in the status line, and startup cleared it.
+- **Tested.** A browser test puts an id on disk that no bundle carries and checks for one reload and then the notice.
+
+**Fixed ports in the browser tests.** With several worktrees running them at once, two processes bound the same port and a run hung for over 15 minutes. Agent C found it. The tests now take free ports.

@@ -406,6 +406,7 @@ export function registerViewTools(
         return { isError: true, content: [text(`no session ${id}`)] };
       }
       const events = await store.readEvents();
+      const build = sessions.current.host.viewerBuild?.();
       const state = {
         id: record.id,
         beats: record.beats,
@@ -413,6 +414,7 @@ export function registerViewTools(
         played: playedBeats(events),
         playback: playbackTimes(events),
         speech: sessions.current.host.tts !== null,
+        ...(build === undefined ? {} : { build }),
       };
       return { content: [text("ok")], structuredContent: state };
     },

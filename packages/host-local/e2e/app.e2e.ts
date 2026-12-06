@@ -11,6 +11,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import http from "node:http";
+import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
@@ -121,7 +122,7 @@ void suite("MCP App", () => {
       }
     });
     await new Promise<void>((r) =>
-      hostServer.listen(4795, "127.0.0.1", () => r()),
+      hostServer.listen(0, "127.0.0.1", () => r()),
     );
     const browser = await chromium.launch({ channel: "chrome" });
     try {
@@ -183,7 +184,9 @@ void suite("MCP App", () => {
         (params: { name: string; arguments?: Record<string, unknown> }) =>
           client.callTool(params),
       );
-      await page.goto("http://127.0.0.1:4795/");
+      await page.goto(
+        `http://127.0.0.1:${(hostServer.address() as AddressInfo).port}/`,
+      );
       await page.waitForFunction(
         () => typeof (window as { mount?: unknown }).mount === "function",
       );

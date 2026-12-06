@@ -5,7 +5,7 @@
   "description": "The VizMode viewer: a page that plays a session, in a browser window or inside Claude",
   "type": "module",
   "scripts": {
-    "build": "node scripts/subset-fonts.ts && vite build && vite build -c vite.shell.config.ts",
+    "build": "node scripts/subset-fonts.ts && node scripts/build-id.ts && vite build && vite build -c vite.shell.config.ts",
     "dev": "vite build --watch",
     "check": "tsc --noEmit -p tsconfig.json"
   },

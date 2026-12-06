@@ -21,6 +21,7 @@ import type {
 import { playedBeats } from "@vizmode/core";
 import { WebSocketServer } from "ws";
 import type { WebSocket } from "ws";
+import { viewerBuild } from "./build.ts";
 import { FONT_DIR } from "./fonts.ts";
 import { FileStore } from "./store.ts";
 
@@ -225,6 +226,7 @@ export class LocalServer {
           libraries: record.libraries,
           played: playedBeats(await store.readEvents()),
           speech: this.#live.get(m[1]!)?.session.host.tts != null,
+          ...(viewerBuild() === undefined ? {} : { build: viewerBuild() }),
         }),
       );
       return;

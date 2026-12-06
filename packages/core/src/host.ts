@@ -101,4 +101,6 @@ export interface Host {
   openViewer?(): Promise<void>;
   /** Records a diagnostic line, such as what a viewer could not do. */
   log?(line: string): void;
+  /** The id of the viewer build on disk now, for viewers to compare. */
+  viewerBuild?(): string | undefined;
 }

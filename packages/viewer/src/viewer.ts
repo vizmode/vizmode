@@ -55,6 +55,12 @@ export interface ViewerOptions {
   /** Dark when absent: the scene's own palette. */
   readonly theme?: ThemeHost;
   readonly onReady?: () => void;
+  /**
+   * The server has a newer viewer build than this page runs: a scene may
+   * need what this bundle lacks. A page that can reload does, and
+   * returns true; otherwise the view says so.
+   */
+  readonly onStale?: (build: string) => boolean;
   readonly onError?: (message: string) => void;
 }
 
@@ -240,6 +246,7 @@ export function startViewer(o: ViewerOptions): void {
       () => void (ready ? catchUp(p) : undefined),
     );
     const state = await source.state();
+    checkBuild(state);
     p.speech = state.speech;
     merge(p, state);
     ready = true;
@@ -362,17 +369,32 @@ export function startViewer(o: ViewerOptions): void {
 
   async function catchUp(p: Playback): Promise<void> {
     const before = p.entries.length;
-    merge(p, await source.state());
+    const state = await source.state();
+    checkBuild(state);
+    merge(p, state);
     store.set({ turns: turnsOf(p) });
     if (pinned === null && p.entries.length > before) {
       follow(p, p.entries.length - 1, before);
     }
   }
 
-  /** Plays a turn, asking for the click that unlocks sound when needed. */
+  /** Notices a newer viewer build on the server than this page runs. */
+  function checkBuild(state: SessionState): void {
+    if (state.build === undefined || state.build === __VIZMODE_BUILD__) {
+      return;
+    }
+    if (o.onStale?.(state.build) !== true) {
+      store.set({
+        notice:
+          "VizMode was updated since this view opened; reopen Claude to see the scene as it is now",
+      });
+    }
+  }
+
   /** While waiting for the click that unlocks sound: the turn to play up to. */
   let pendingTo: number | null = null;
 
+  /** Plays a turn, asking for the click that unlocks sound when needed. */
   async function begin(
     p: Playback,
     index: number,

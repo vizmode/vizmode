@@ -111,6 +111,18 @@ body {
   color: var(--dim);
   font-size: 12px;
 }
+.notice {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  max-width: 60%;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--scrim);
+  color: var(--ink);
+  font-size: 12px;
+  pointer-events: none;
+}
 .caption {
   position: absolute;
   left: 50%;

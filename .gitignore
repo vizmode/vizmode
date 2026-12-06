@@ -4,6 +4,7 @@ dist/
 .DS_Store
 .vizmode/
 dist-shell/
+packages/viewer/.build-id
 packages/viewer/src/fonts-subset/
 
 # Agents' git worktrees: their own branches, never part of this tree.

@@ -12,6 +12,8 @@ export interface TurnItem {
 
 export interface UiState {
   readonly status: string | null;
+  /** A standing message, such as a newer VizMode being available. */
+  readonly notice: string | null;
   readonly caption: { readonly text: string; readonly word: number } | null;
   readonly captionsOn: boolean;
   readonly muted: boolean;
@@ -33,6 +35,7 @@ export interface UiState {
 
 export const INITIAL: UiState = {
   status: null,
+  notice: null,
   caption: null,
   captionsOn: true,
   muted: false,
