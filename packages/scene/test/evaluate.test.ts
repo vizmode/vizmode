@@ -675,4 +675,78 @@ void suite("evaluateScene", () => {
       `below the downward bow (${labelY(-0.3)})`,
     );
   });
+
+  void test("a Row lays its nodes out with equal gaps, and is placed as one", () => {
+    const f = run(
+      scene([
+        { id: "a", use: "Box", props: { label: "a", width: 1, height: 1 } },
+        { id: "b", use: "Box", props: { label: "b", width: 2, height: 0.6 } },
+        { id: "c", use: "Box", props: { label: "c", width: 1, height: 1 } },
+        {
+          id: "r",
+          use: "Row",
+          props: { items: ["a", "b", "c"], gap: 0.5, align: "start" },
+          place: { at: "top", margin: 1 },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const box = (id: string) => f.nodes.get(id)!.box;
+    near(box("b").x0 - box("a").x1, 0.5, 1e-6);
+    near(box("c").x0 - box("b").x1, 0.5, 1e-6);
+    // Centered as a whole, its top a margin below the frame's top.
+    near((box("a").x0 + box("c").x1) / 2, 0, 1e-6);
+    near(box("r").y1, 4.5 - 1, 1e-6);
+    // "start" aligns the row's tops.
+    near(box("b").y1, box("a").y1, 1e-6);
+  });
+
+  void test("a Grid fills rows, sizing columns and rows to their largest cells", () => {
+    const cell = (id: string, w: number) => ({
+      id,
+      use: "Box",
+      props: { label: id, width: w, height: 1 },
+    });
+    const f = run(
+      scene([
+        cell("a", 1),
+        cell("b", 3),
+        cell("c", 2),
+        cell("d", 1),
+        {
+          id: "g",
+          use: "Grid",
+          props: { items: ["a", "b", "c", "d"], columns: 2, gap: 0.5 },
+          place: { center: [0, 0] },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const c = (id: string): [number, number] => {
+      const b = f.nodes.get(id)!.box;
+      return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+    };
+    // Column widths 2 and 3, gap 0.5, 5.5 in all: centers at -1.75 and 1.25.
+    near(c("a")[0], -1.75, 1e-6);
+    near(c("c")[0], -1.75, 1e-6);
+    near(c("b")[0], 1.25, 1e-6);
+    near(c("a")[1], 0.75, 1e-6);
+    near(c("d")[1], -0.75, 1e-6);
+  });
+
+  void test("a layout's nodes take no place of their own, and must exist", () => {
+    const f = run(
+      scene([
+        { id: "a", use: "Box", props: { label: "a" }, place: { at: "left" } },
+        { id: "r", use: "Row", props: { items: ["a", "bee"] } },
+        { id: "b", use: "Box", props: { label: "b" } },
+      ]),
+    );
+    const text = errors(f).join("\n");
+    assert.match(
+      text,
+      /node "a": is arranged by "r", so it takes no "place" of its own/,
+    );
+    assert.match(text, /arranges "bee", but there is no such node/);
+  });
 });

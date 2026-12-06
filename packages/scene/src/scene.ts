@@ -52,7 +52,12 @@ export type Place =
   | { readonly height: number }
   | { readonly scale: number }
   /** Uses the same scale as another node. */
-  | { readonly sameScale: string };
+  | { readonly sameScale: string }
+  /**
+   * Puts the node's center at an offset from another's center. A layout
+   * node (Row, Column, Grid) sets it for each node it arranges.
+   */
+  | { readonly within: string; readonly dx: number; readonly dy: number };
 
 export interface SceneNode {
   readonly id: string;
@@ -145,6 +150,9 @@ export function placeTargets(place: Place): string[] {
   }
   if ("sameScale" in place) {
     return [place.sameScale];
+  }
+  if ("within" in place) {
+    return [place.within];
   }
   return [];
 }

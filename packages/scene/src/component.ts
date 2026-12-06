@@ -65,6 +65,23 @@ export interface ComponentSpec<P> {
    * named nodes are placed first, and `ctx.nodeInfo` gives their boxes.
    */
   readonly nodeProps?: readonly string[];
+  /**
+   * Makes the component a layout: the prop that lists the nodes it
+   * arranges. Those nodes take no "place" of their own.
+   */
+  readonly arranges?: string;
+  /**
+   * Given the arranged nodes' sizes, in order: this node's own size, and
+   * where each node's center goes, from this node's center.
+   */
+  arrange?(
+    props: P,
+    sizes: readonly { readonly width: number; readonly height: number }[],
+  ): {
+    readonly width: number;
+    readonly height: number;
+    readonly centers: readonly Vec[];
+  };
   render(props: P, ctx: RenderContext): Rendered;
   /** Named points in the component's own coordinates, for arrows and layout. */
   anchors?(props: P, ctx: RenderContext): Readonly<Record<string, Vec>>;

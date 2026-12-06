@@ -1245,6 +1245,120 @@ function routeMiddle(route: readonly Vec[]): [Vec, boolean] {
   ];
 }
 
+/**
+ * Lays sizes out along one axis with equal gaps, centered on the origin.
+ * `align` places each item across the axis: centered, or flush with the
+ * start (top of a row, left of a column) or the end.
+ */
+function line1d(
+  sizes: readonly { readonly width: number; readonly height: number }[],
+  gap: number,
+  across: "x" | "y",
+  align: "center" | "start" | "end",
+): { width: number; height: number; centers: Vec[] } {
+  const along = (s: { width: number; height: number }) =>
+    across === "x" ? s.width : s.height;
+  const cross = (s: { width: number; height: number }) =>
+    across === "x" ? s.height : s.width;
+  const total =
+    sizes.reduce((t, s) => t + along(s), 0) +
+    gap * Math.max(0, sizes.length - 1);
+  const thick = Math.max(0, ...sizes.map(cross));
+  let cursor = -total / 2;
+  const centers = sizes.map((s): Vec => {
+    const mid = cursor + along(s) / 2;
+    cursor += along(s) + gap;
+    const slack = (thick - cross(s)) / 2;
+    // Start is the top of a row (y up) and the left of a column.
+    const off =
+      align === "center"
+        ? 0
+        : (align === "start") === (across === "x")
+          ? slack
+          : -slack;
+    return across === "x" ? [mid, off] : [off, -mid];
+  });
+  return across === "x"
+    ? { width: total, height: thick, centers }
+    : { width: thick, height: total, centers };
+}
+
+const layoutProps = z.object({
+  items: z.array(z.string()).min(1),
+  gap: z.number().nonnegative().default(0.6),
+  align: z.enum(["center", "start", "end"]).default("center"),
+});
+
+const Row = component({
+  describe:
+    'Lays out other nodes left to right with equal gaps, aligned across ("start" is the top). Place the Row like any node; its items take no place of their own, and Connectors and anchors still reach each one. Anchors: the box of the whole row.',
+  props: layoutProps,
+  arranges: "items",
+  render: () => [],
+  arrange: (p, sizes) => line1d(sizes, p.gap, "x", p.align),
+});
+
+const Column = component({
+  describe:
+    'Lays out other nodes top to bottom with equal gaps, aligned across ("start" is the left). Place the Column like any node; its items take no place of their own.',
+  props: layoutProps,
+  arranges: "items",
+  render: () => [],
+  arrange: (p, sizes) => line1d(sizes, p.gap, "y", p.align),
+});
+
+const Grid = component({
+  describe:
+    "Lays out other nodes in a grid, row by row, columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. Place the Grid like any node; its items take no place of their own.",
+  props: z.object({
+    items: z.array(z.string()).min(1),
+    columns: z.number().int().positive(),
+    gap: z.number().nonnegative().default(0.6),
+    rowGap: z.number().nonnegative().optional(),
+  }),
+  arranges: "items",
+  render: () => [],
+  arrange: (p, sizes) => {
+    const cols = Math.min(p.columns, sizes.length);
+    const rows = Math.ceil(sizes.length / cols);
+    const colW = Array.from({ length: cols }, (_, c) =>
+      Math.max(
+        0,
+        ...sizes.filter((_, i) => i % cols === c).map((s) => s.width),
+      ),
+    );
+    const rowH = Array.from({ length: rows }, (_, r) =>
+      Math.max(
+        0,
+        ...sizes.slice(r * cols, r * cols + cols).map((s) => s.height),
+      ),
+    );
+    const rowGap = p.rowGap ?? p.gap;
+    const width = colW.reduce((a, b) => a + b, 0) + p.gap * (cols - 1);
+    const height = rowH.reduce((a, b) => a + b, 0) + rowGap * (rows - 1);
+    const xs: number[] = [];
+    let x = -width / 2;
+    for (const w of colW) {
+      xs.push(x + w / 2);
+      x += w + p.gap;
+    }
+    const ys: number[] = [];
+    let y = height / 2;
+    for (const h of rowH) {
+      ys.push(y - h / 2);
+      y -= h + rowGap;
+    }
+    return {
+      width,
+      height,
+      centers: sizes.map((_, i): Vec => [
+        xs[i % cols]!,
+        ys[Math.floor(i / cols)]!,
+      ]),
+    };
+  },
+});
+
 /** The components every scene can use by name. */
 export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   string,
@@ -1259,6 +1373,9 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Box", Box],
   ["Shape", Shape],
   ["Plot", Plot],
+  ["Row", Row],
+  ["Column", Column],
+  ["Grid", Grid],
   ["Slider", Slider],
   ["Toggle", Toggle],
 ]);

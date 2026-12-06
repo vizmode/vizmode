@@ -100,3 +100,10 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
 - **Arrow labels.** They sat at half the bow, inside the curve, and always on the travel direction's left. Now they sit on the curve's midpoint, outside the bend, and `labelSide` can choose.
 - **Connector (2).** `{"from": id, "to": id}` leaves the side facing the other node and enters the facing side, straight when the two share a band. Diagonal pairs get an L with one rounded turn rather than a Z through the middle, because the first Z routed straight through a box in between. `route: "elbow" | "straight"` overrides. It sits on a generic mechanism: a component lists `nodeProps`, the evaluator validates those names, places those nodes first, and gives their boxes through `ctx.nodeInfo`. Session components can use it too.
 - **Not done:** routing around arbitrary obstacles. The lint flags any line through text.
+
+**Layout (1), the second batch.** Row, Column and Grid are layout nodes. They list the nodes they arrange in `items` and are placed like any node. Their box is the arrangement's extent, so other nodes can sit beside them and Connectors can reach the row or any item in it.
+- **The mechanism is generic.** A component declares `arranges` (the prop listing items) and `arrange(props, sizes)` (its own size and each item's center).
+- **One layer.** The evaluator validates the items: they exist, aren't the layout itself, aren't in two layouts, and have no `place` of their own. It then makes each item and its layout place each other, so they share a solving layer. Once the layer is drawn, it asks for the arrangement and gives the solver an internal `within` relation per item.
+- **The arrangements.** Row and Column space items with equal gaps and align them across the axis (`start` is a row's top and a column's left). Grid sizes columns to their widest cell and rows to their tallest.
+- **Checked.** A pipeline drawn from the user's earlier screenshot, as a Row plus Connectors, renders cleanly with no coordinates.
+- **Not done:** layered auto-layout (dagre-style) for a whole node-and-edge set.

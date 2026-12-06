@@ -163,6 +163,9 @@ function describePlace(p: Place): string {
   if ("scale" in p) {
     return `scale ${num(p.scale)}`;
   }
+  if ("within" in p) {
+    return `in ${p.within}`;
+  }
   return `same scale as ${p.sameScale}`;
 }
 

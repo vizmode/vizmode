@@ -9,7 +9,7 @@
  */
 
 import { formatColor, lerpColor, parseColor } from "./color.ts";
-import type { Control, Library } from "./component.ts";
+import type { Component, Control, Library } from "./component.ts";
 import { describeIssues, niceStep } from "./component.ts";
 import type { Box, Vec } from "./geometry.ts";
 import {
@@ -44,7 +44,7 @@ import type { Placed, Transform } from "./layout.ts";
 import { solveLayout } from "./layout.ts";
 import type { Frame, Issue, Mark, NodeInfo, View } from "./mark.ts";
 import { pathBounds } from "./path.ts";
-import type { CameraDef, ParamDef, Scene, SceneNode } from "./scene.ts";
+import type { CameraDef, ParamDef, Place, Scene, SceneNode } from "./scene.ts";
 import { placeTargets, placesOf } from "./scene.ts";
 import type { Shaper } from "./shape.ts";
 import { PendingError } from "./shape.ts";
@@ -237,6 +237,57 @@ export function evaluateScene(
     }
   }
 
+  // Layouts (Row, Column, Grid) and the nodes they arrange are placed
+  // together: each is placed by the other, so they share a layer.
+  const arranged = new Map<string, string[]>();
+  const arrangedBy = new Map<string, string>();
+  for (const node of scene.nodes) {
+    const prop = library.get(node.use)?.arranges;
+    if (prop === undefined) {
+      continue;
+    }
+    const list = node.props?.[prop];
+    if (!Array.isArray(list)) {
+      continue;
+    }
+    const ok: string[] = [];
+    for (const item of list) {
+      if (typeof item !== "string") {
+        continue;
+      }
+      const target = byId.get(item);
+      const message =
+        target === undefined
+          ? `arranges "${item}", but there is no such node${suggest(item, [...byId.keys()])}`
+          : item === node.id
+            ? "arranges itself"
+            : arrangedBy.has(item)
+              ? `arranges "${item}", which "${arrangedBy.get(item)}" already arranges; a node belongs to one layout`
+              : ok.includes(item)
+                ? `lists "${item}" twice`
+                : undefined;
+      if (message !== undefined) {
+        issues.push({ severity: "error", node: node.id, prop, message });
+        broken.add(node.id);
+        continue;
+      }
+      if (placesOf(target!).length > 0) {
+        issues.push({
+          severity: "error",
+          node: item,
+          message: `is arranged by "${node.id}", so it takes no "place" of its own; place "${node.id}" instead, or take "${item}" out of its ${prop}`,
+        });
+        broken.add(item);
+        continue;
+      }
+      ok.push(item);
+      arrangedBy.set(item, node.id);
+      placedBy.get(item)!.add(node.id);
+      placedBy.get(node.id)!.add(item);
+    }
+    arranged.set(node.id, ok);
+  }
+
   const layers = layer(scene.nodes, reads, placedBy, issues, broken);
 
   // Params are read through a proxy that records which ones were read,
@@ -265,6 +316,9 @@ export function evaluateScene(
 
   for (const ids of layers) {
     const items: { id: string; box: Box }[] = [];
+    // Layouts drawn in this layer, arranged once their nodes are drawn.
+    const layouts = new Map<string, { comp: Component; props: unknown }>();
+    const within = new Map<string, Place[]>();
     const drawn = new Map<
       string,
       {
@@ -331,6 +385,9 @@ export function evaluateScene(
         try {
           refillLoopBudget();
           rendered = comp.render(parsed.data, ctx);
+          if (comp.arrange !== undefined && arranged.has(id)) {
+            layouts.set(id, { comp, props: parsed.data });
+          }
         } catch (err) {
           if (err instanceof PendingError || err instanceof RenderError) {
             throw err;
@@ -414,11 +471,49 @@ export function evaluateScene(
         });
       }
     }
+    for (const [lid, { comp, props }] of layouts) {
+      const members = arranged.get(lid)!;
+      const sizes = members.map((m) => {
+        const b = drawn.get(m)?.box;
+        return b === undefined || isEmpty(b)
+          ? { width: 0, height: 0 }
+          : { width: boxWidth(b), height: boxHeight(b) };
+      });
+      let result;
+      try {
+        refillLoopBudget();
+        result = comp.arrange!(props, sizes);
+      } catch (err) {
+        issues.push({
+          severity: "error",
+          node: lid,
+          message: `${byId.get(lid)!.use} threw arranging its nodes: ${messageOf(err)}`,
+        });
+        continue;
+      }
+      const box = {
+        x0: -result.width / 2,
+        y0: -result.height / 2,
+        x1: result.width / 2,
+        y1: result.height / 2,
+      };
+      drawn.set(lid, { ...drawn.get(lid)!, box });
+      const at = items.findIndex((it) => it.id === lid);
+      if (at >= 0) {
+        items[at] = { id: lid, box };
+      }
+      members.forEach((m, k) => {
+        const c = result.centers[k];
+        if (drawn.has(m) && c !== undefined) {
+          within.set(m, [{ within: lid, dx: c[0], dy: c[1] }]);
+        }
+      });
+    }
     const transforms = solveLayout(
       items.map((it) => ({
         id: it.id,
         box: it.box,
-        places: placesOf(byId.get(it.id)!),
+        places: [...placesOf(byId.get(it.id)!), ...(within.get(it.id) ?? [])],
       })),
       placed,
       issues,

@@ -333,6 +333,20 @@ function relation(
         : "y";
     return [eq(axis, place.align, plus(t, place.offset ?? 0))];
   }
+  if ("within" in place) {
+    const x = theirs(place.within, "centerX");
+    const y = theirs(place.within, "centerY");
+    if (typeof x === "string") {
+      return x;
+    }
+    if (typeof y === "string") {
+      return y;
+    }
+    return [
+      eq("x", "centerX", plus(x, place.dx)),
+      eq("y", "centerY", plus(y, place.dy)),
+    ];
+  }
   if ("center" in place) {
     const [x, y] = place.center;
     return [eq("x", "centerX", x), eq("y", "centerY", y)];
