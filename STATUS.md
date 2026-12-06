@@ -73,29 +73,30 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 
 At most five agents in worktrees; each merges after review. Issues being worked carry the "in progress" label; merged ones close from their merge commits.
 
-**Merged on 2026-12-06:**
+**Merged on 2026-12-06** (each recorded in `notebooks/scene.md` or `notebooks/hosting.md`):
 - procedural audio (a synthesizer, `play` steps, Tone nodes, ElevenLabs queueing);
-- hosted step 1: the engine seam and the workerd measurements (notebooks/hosting.md);
+- hosted step 1: the engine seam and the workerd measurements;
 - staged structures (#5, #4, #66, #46, #6);
 - expressions (#40, #54, #43, #9, #42);
-- outlines (#65, #56, #17, #18).
-
-**Rebasing onto main** (each hit many conflicts after the merges above):
+- outlines (#65, #56, #17, #18);
+- the WebKit fix: the limiter joins the output only once the audio context runs;
+- check gaps and text placement (#16, #63, #64, #49);
+- graph layout and layout gaps (#25, #60, #76, #15, #70, #74, #71, and part of #48);
+- people and things (#58, #59, #2, #61, #57);
 - motion (#13, #52, #12, #35, #14, #8, #11, #37);
-- graph layout and layout gaps (#25, #60, #76, #15, #48, #70, #74, #71);
-- the WebKit e2e fix. The cause is an asleep clamshell display making WebKit build 2388 misplace synthetic clicks; with audio merged, the test now sees an extra context closed, being diagnosed.
+- interaction (#73, #36, #53);
+- effects (#31, #32, #33, #34, #1, #3).
+
+On main at `b1d433f`, 782 unit tests and 19 browser tests pass. Browser runs under a load average above about 100 have failed on timing alone; a run at load 155 passed whole.
 
 **Building:**
-- check gaps and text (#16, #63, #64, #49);
-- people and things (#58, #59, #2, #61, #57);
-- effects (#31, #32, #33, #34, #1, #3);
-- interaction (#73, #36, #53).
+- hosted step 2: `vizmode-mcp` serving a real MCP endpoint under `wrangler dev`, the seam widened so a StoryDomain never evaluates (#29). Nothing is deployed.
+- plots, maps and music (#45, #44, #62, #75);
+- documents and code (#41, #68, #69, #23);
+- authoring ergonomics (#39, #67, #72, #27, #10);
+- depth and 3D (#50, #26, #19).
 
-**Next, in order**, each group to one agent as a slot frees:
-1. **Subject kits:** #75 music, #62 maps, #41 spans beside code, #68 Page, #69 Funnel, #23 Table and Module, #44 and #45 Plot.
-2. **Then the rest:** #7, #10, #19, #20, #21, #22, #24, #26, #27, #38, #39, #47, #50, #51, #67, #72, and #28 (Safari, needs a person).
-
-Hosted steps 2–6 continue as their own line after step 1's verdict.
+**Next**, each group to one agent as a slot frees: #7, #20, #21, #22, #24, #38, #47, #48 (the rest), #51, #55, and #28 (Safari, which needs a person). Then hosted steps 3–6.
 
 ## Tree
 
