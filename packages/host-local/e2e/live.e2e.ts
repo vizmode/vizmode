@@ -755,7 +755,7 @@ export default component({
       // resumes only once the page has had a real user gesture. Chrome
       // under automation lets audio run from the start, whatever the
       // flags, so the page gets the policy from this script instead.
-      await page.addInitScript(() => {
+      const policy = () => {
         // Pages under automation report a user activation from the start,
         // so count gestures here.
         let gestured = false;
@@ -773,7 +773,8 @@ export default component({
             void this.suspend();
           }
         };
-      });
+      };
+      await page.addInitScript(policy);
       await page.goto(`http://127.0.0.1:${port}/s/overlay`);
       await client.callTool({
         name: "scene_beat",
@@ -799,6 +800,44 @@ export default component({
       await page.waitForSelector('.transport button[aria-label^="Pause"]', {
         timeout: 5000,
       });
+      // And the overlay's own button: one click must unlock sound and
+      // play the turn, not leave it resting at its start.
+      const fresh = await browser.newPage();
+      await fresh.addInitScript(policy);
+      await fresh.goto(`http://127.0.0.1:${port}/s/overlay`);
+      await fresh.waitForSelector(".transport");
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [
+            { say: "A second dot, with a sentence long enough to watch." },
+            { add: { id: "e", use: "Dot", props: { at: [2, 0] } } },
+          ],
+        },
+      });
+      await fresh.click(".start", { timeout: 15_000 });
+      await fresh.waitForSelector(".start", {
+        state: "detached",
+        timeout: 5000,
+      });
+      await fresh.waitForSelector('.transport button[aria-label^="Pause"]', {
+        timeout: 5000,
+      });
+      // A click on the scene with the chapters open closes the menu and
+      // nothing else: the turn plays on.
+      await fresh.click('.transport button[aria-label="Chapters"]');
+      // Radix listens for an outside click from a timer it sets as the
+      // menu opens, so the click that opened it cannot close it. Input
+      // goes before timers, so wait out that timer as a person would.
+      await fresh.waitForSelector(".menu");
+      await fresh.evaluate(() => new Promise((r) => setTimeout(r, 0)));
+      await fresh.mouse.click(200, 200);
+      await fresh.waitForSelector(".menu", { state: "detached" });
+      await fresh.waitForTimeout(300);
+      assert.ok(
+        await fresh.$('.transport button[aria-label^="Pause"]'),
+        "still playing after the click that closed the menu",
+      );
     } finally {
       await browser.close();
       await client.close();

@@ -492,8 +492,13 @@ export function startViewer(o: ViewerOptions): void {
       index = Math.max(index, pendingTo);
       pendingTo = null;
       // Playback may have started another way meanwhile (the play button):
-      // join it rather than restart.
+      // join it rather than restart. Otherwise the turn is still resting
+      // where it was cued, paused at its start, and the click that
+      // unlocked sound was a click on Play: it plays from there.
       if (p.extend(index)) {
+        if (p.paused) {
+          p.resume();
+        }
         return;
       }
     }

@@ -165,7 +165,7 @@ function TurnsMenu({
   actions: UiActions;
 }): ReactNode {
   return (
-    <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Root>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
           <DropdownMenu.Trigger className="icon-button" aria-label="Chapters">
