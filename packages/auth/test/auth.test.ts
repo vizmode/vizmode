@@ -339,22 +339,34 @@ void suite("vizmode-auth in workerd", () => {
   void test("a client known by its metadata document shows its domain, and gets tokens", async () => {
     const browser = new Browser(h.fetch);
     const { verifier, challenge } = pkce();
+    // Sign-in names the app it is for, as consent will.
+    const chooser = await browser.request(
+      `${AUTH}/signin?return_to=${encodeURIComponent(authorizeUrl(CIMD, challenge).toString())}`,
+    );
+    const choose = await chooser.text();
+    assert.match(choose, /to connect Example Client/);
+    assert.match(choose, /published by <b>client\.example<\/b>/);
     // Signed in first, to see the consent page itself.
     await signedIn(browser);
     const consent = await browser.follow(authorizeUrl(CIMD, challenge));
     const html = await consent.response.text();
     assert.match(html, /Allow Example Client to use VizMode\?/);
-    assert.match(html, /Published by <strong>client\.example<\/strong>/);
+    assert.match(html, /Published by <b>client\.example<\/b>/);
     assert.match(
       html,
-      /a program on your computer/,
+      /a program on this computer/,
       "loopback redirect warned",
     );
-    assert.match(html, /Signed in as ada@example\.com/);
+    assert.match(html, /Signed in as <\/span>[\s\S]*ada@<wbr>example\.com/);
     assert.equal(
       consent.response.headers.get("x-frame-options"),
       "DENY",
       "never framed",
+    );
+    // The form may be answered with the client's redirect, and only it.
+    assert.match(
+      consent.response.headers.get("content-security-policy")!,
+      /form-action 'self' http:\/\/127\.0\.0\.1:33418;/,
     );
     const form = formOf(html);
     const approved = await browser.submit(
@@ -401,6 +413,8 @@ void suite("vizmode-auth in workerd", () => {
     });
     assert.notEqual(forged.response.status, 302);
     assert.equal(forged.stopped, undefined);
+    // Mallory is signed in nowhere here.
+    assert.match(await forged.response.text(), /You were signed out/);
     const denied = await ada.submit(
       consent.url,
       form.action,
@@ -409,6 +423,16 @@ void suite("vizmode-auth in workerd", () => {
     );
     assert.equal(denied.stopped?.searchParams.get("error"), "access_denied");
     assert.equal(denied.stopped?.searchParams.get("code"), null);
+    // The page, sent again once it was answered, is stale.
+    const again = await ada.submit(consent.url, form.action, {
+      ...form.fields,
+      decision: "approve",
+    });
+    assert.equal(again.response.status, 400);
+    assert.match(
+      await again.response.text(),
+      /This approval page no longer works/,
+    );
   });
 
   void test("sign-in needs a verified email, its own browser, and a VizMode page to return to", async () => {
@@ -422,7 +446,34 @@ void suite("vizmode-auth in workerd", () => {
       { verified: false },
     );
     assert.equal(unverified.response.status, 403);
-    assert.match(await unverified.response.text(), /no verified email/);
+    const refusal = await unverified.response.text();
+    assert.match(refusal, /no verified email/);
+    // ...and offers to start again, for the same request.
+    assert.ok(
+      refusal.includes(
+        `<a class="button primary" href="/signin?return_to=${encodeURIComponent(back)}">Start again</a>`,
+      ),
+      "start again",
+    );
+
+    // Canceled at the provider: said so, with a way to start again.
+    const quitter = new Browser(h.fetch);
+    const chooser = await quitter.request(start);
+    const standin = /href="(\/signin\/standin\?[^"]+)"/.exec(
+      await chooser.text(),
+    )![1]!;
+    const form = await quitter.follow(
+      new URL(standin.replace(/&#38;/g, "&"), AUTH),
+    );
+    const fields = formOf(await form.response.text());
+    const canceled = await quitter.submit(form.url, fields.action, {
+      ...fields.fields,
+      decision: "deny",
+    });
+    assert.equal(canceled.response.status, 403);
+    const said = await canceled.response.text();
+    assert.match(said, /Sign-in canceled/);
+    assert.match(said, />Start again<\/a>/);
 
     // The provider's callback, opened in another browser.
     const ada = new Browser(h.fetch);
@@ -454,7 +505,9 @@ void suite("vizmode-auth in workerd", () => {
       "state",
       `${tampered.searchParams.get("state")!.slice(0, -2)}AA`,
     );
-    assert.equal((await ada.request(tampered)).status, 400);
+    const opened = await ada.request(tampered);
+    assert.equal(opened.status, 400);
+    assert.match(await opened.text(), /This sign-in link does not work/);
 
     for (const to of [
       "https://evil.example/authorize",
@@ -467,16 +520,59 @@ void suite("vizmode-auth in workerd", () => {
         `${AUTH}/signin?return_to=${encodeURIComponent(to)}`,
       );
       assert.equal(r.status, 400, to);
+      assert.match(
+        await r.text(),
+        /This link leads outside VizMode|This sign-in link is incomplete/,
+        to,
+      );
     }
     // Signed out, the session is gone for good, not just its cookie.
     const token = ada.cookie(AUTH, "__Host-vizmode-session")!;
-    await ada.submit(new URL(`${AUTH}/`), "/signout", {});
+    assert.match(
+      await (await ada.request(`${AUTH}/`)).text(),
+      /You are signed in/,
+    );
+    const out = await ada.submit(new URL(`${AUTH}/`), "/signout", {});
+    assert.match(await out.response.text(), /You are signed out/);
     assert.equal(ada.cookie(AUTH, "__Host-vizmode-session"), undefined);
     const replayed = new Browser(h.fetch);
     replayed.setCookie(AUTH, "__Host-vizmode-session", token);
     const home = await replayed.request(`${AUTH}/`);
     assert.match(await home.text(), /You are not signed in/);
     assert.deepEqual(refused(h.server), []);
+  });
+
+  void test("the pages' fonts and drawings are this Worker's own", async () => {
+    for (const [file, type] of [
+      ["inter-400.woff2", "font/woff2"],
+      ["inter-600.woff2", "font/woff2"],
+      ["inter-display-600.woff2", "font/woff2"],
+      ["google-sans-500.woff2", "font/woff2"],
+      ["google-g.svg", "image/svg+xml"],
+      ["favicon.svg", "image/svg+xml"],
+    ] as const) {
+      const r = await h.fetch(`${AUTH}/signin/assets/${file}`);
+      assert.equal(r.status, 200, file);
+      assert.equal(r.headers.get("content-type"), type, file);
+      assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+      const body = new Uint8Array(await r.arrayBuffer());
+      assert.ok(body.byteLength > 500, file);
+      if (type === "font/woff2") {
+        assert.equal(new TextDecoder().decode(body.slice(0, 4)), "wOF2", file);
+      }
+    }
+    assert.equal((await h.fetch(`${AUTH}/signin/assets/x.js`)).status, 404);
+    assert.equal(
+      (
+        await h.fetch(`${AUTH}/signin/assets/inter-400.woff2`, {
+          method: "POST",
+        })
+      ).status,
+      405,
+    );
+    const nowhere = await h.fetch(`${AUTH}/signin/x/y`);
+    assert.equal(nowhere.status, 404);
+    assert.match(await nowhere.text(), /There is no page here/);
   });
 
   void test("the RPC refuses a Worker its binding does not name", async () => {
@@ -492,7 +588,9 @@ void suite("vizmode-auth in workerd", () => {
       authorizeUrl("https://unknown.example/client.json", pkce().challenge),
     );
     assert.equal(r.status, 400);
-    assert.match(await r.text(), /could not be verified/);
+    const html = await r.text();
+    assert.match(html, /VizMode could not verify this app/);
+    assert.match(html, /the one at unknown\.example did not load/);
     assert.ok(refused(h.server).length > 0, "the guard refused the fetch");
     h.server.clearLogs();
   });

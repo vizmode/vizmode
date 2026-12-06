@@ -5,6 +5,7 @@
  * guessing and flooding slow, not to meter anyone exactly.
  */
 
+import { rateLimited } from "../page/problems.ts";
 import { HttpError } from "./http.ts";
 
 /** The address a request came from, as Cloudflare saw it. */
@@ -19,10 +20,7 @@ export async function limited(
 ): Promise<void> {
   const { success } = await limiter.limit({ key });
   if (!success) {
-    throw new HttpError(
-      429,
-      "Too many attempts. Wait a minute, then try again.",
-    );
+    throw new HttpError(429, rateLimited());
   }
 }
 

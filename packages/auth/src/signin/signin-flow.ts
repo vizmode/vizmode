@@ -23,6 +23,18 @@ import {
   timingSafeEqual,
   unseal,
 } from "../util/crypto.ts";
+import {
+  badReturn,
+  canceled,
+  expired,
+  noReturn,
+  notConfigured,
+  otherBrowser,
+  providerDown,
+  providerRefused,
+  signedOutBeforeReturning,
+  stateUnreadable,
+} from "../page/problems.ts";
 import { HttpError, redirect } from "../util/http.ts";
 import type { FlowState, Provider, Return } from "./signin.ts";
 import { exchange, github, google, standin } from "./signin-providers.ts";
@@ -55,13 +67,10 @@ export function parseReturn(
   try {
     url = new URL(returnTo ?? "");
   } catch {
-    throw new HttpError(
-      400,
-      "Sign-in was opened without saying where to return.",
-    );
+    throw new HttpError(400, noReturn());
   }
   if (url.username !== "" || url.password !== "" || url.hash !== "") {
-    throw new HttpError(400, "Sign-in can only return to VizMode.");
+    throw new HttpError(400, badReturn());
   }
   if (url.origin === env.VIZMODE_ISSUER && url.pathname === "/authorize") {
     return { kind: "authorize", url: url.toString() };
@@ -74,7 +83,7 @@ export function parseReturn(
   ) {
     return { kind: "viewer", url: url.toString(), challenge };
   }
-  throw new HttpError(400, "Sign-in can only return to VizMode.");
+  throw new HttpError(400, badReturn());
 }
 
 /** The query that carries a Return through sign-in's own pages. */
@@ -114,10 +123,7 @@ export async function providers(env: Env, url: URL): Promise<Provider[]> {
 
 function authKey(env: Env): string {
   if (env.VIZMODE_AUTH_KEY === undefined || env.VIZMODE_AUTH_KEY === "") {
-    throw new HttpError(
-      500,
-      "Sign-in is not configured: VIZMODE_AUTH_KEY is unset.",
-    );
+    throw new HttpError(500, notConfigured("VIZMODE_AUTH_KEY"));
   }
   return env.VIZMODE_AUTH_KEY;
 }
@@ -187,10 +193,7 @@ export async function finish(
     url.searchParams.get("state") ?? "",
   );
   if (state === undefined || state.provider !== provider.name) {
-    throw new HttpError(
-      400,
-      "This sign-in link is not valid. Start again from VizMode.",
-    );
+    throw new HttpError(400, stateUnreadable());
   }
   const headers = new Headers();
   headers.append("set-cookie", clearCookie(flowCookie(state.flow)));
@@ -199,16 +202,9 @@ export async function finish(
     binding === undefined ||
     !(await timingSafeEqual(await digest(binding), state.binding))
   ) {
-    throw new HttpError(
-      400,
-      "This sign-in was started in another browser, or its cookie was lost. Start again from VizMode.",
-    );
-  }
-  if (Date.now() - state.began > FLOW_TTL_MS) {
-    throw new HttpError(
-      400,
-      "This sign-in took too long. Start again from VizMode.",
-    );
+    // No way to start again from here: the page that would offer it is
+    // in a browser that did not begin this sign-in.
+    throw new HttpError(400, otherBrowser());
   }
   // Checked again on the way out, though it was checked on the way in
   // and sealed since: the configuration may have changed between.
@@ -217,26 +213,44 @@ export async function finish(
     state.back.url,
     state.back.kind === "viewer" ? state.back.challenge : null,
   );
-  const error = url.searchParams.get("error");
-  if (error !== null) {
-    throw new HttpError(
-      403,
-      error === "access_denied"
-        ? "Sign-in was cancelled."
-        : `${provider.label} did not sign you in.`,
+  if (Date.now() - state.began > FLOW_TTL_MS) {
+    throw new HttpError(400, expired()).withAction({
+      href: `/signin?${returnQuery(back)}`,
+      label: "Start again",
+    });
+  }
+  // From here on, every page that stops this sign-in offers to start it
+  // again, for the same place: `back` has just been checked.
+  const again = { href: `/signin?${returnQuery(back)}`, label: "Start again" };
+  try {
+    const error = url.searchParams.get("error");
+    if (error !== null) {
+      throw new HttpError(
+        403,
+        error === "access_denied"
+          ? canceled(provider.label)
+          : providerRefused(provider.label),
+      );
+    }
+    const code = url.searchParams.get("code");
+    if (code === null || code === "") {
+      throw new HttpError(400, providerRefused(provider.label));
+    }
+    const tokens = await exchange(
+      provider,
+      code,
+      callbackOf(env, provider),
+      state.verifier,
     );
+    return { profile: await provider.profile(tokens), back, headers };
+  } catch (e) {
+    if (e instanceof HttpError) {
+      throw e.withAction(again);
+    }
+    // The provider was not reached, or timed out.
+    console.error(`vizmode-auth: ${provider.name}: ${String(e)}`);
+    throw new HttpError(502, providerDown(provider.label)).withAction(again);
   }
-  const code = url.searchParams.get("code");
-  if (code === null || code === "") {
-    throw new HttpError(400, `${provider.label} sent no code.`);
-  }
-  const tokens = await exchange(
-    provider,
-    code,
-    callbackOf(env, provider),
-    state.verifier,
-  );
-  return { profile: await provider.profile(tokens), back, headers };
 }
 
 /** Signs the person in here: their object, and this browser's cookie. */
@@ -300,7 +314,7 @@ export async function continueTo(
           back.challenge,
         );
   if (code === null) {
-    throw new HttpError(400, "You are signed out. Start again from VizMode.");
+    throw new HttpError(400, signedOutBeforeReturning());
   }
   const to = new URL(back.url);
   to.searchParams.set("code", code);

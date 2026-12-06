@@ -25,6 +25,12 @@ import type { Env } from "../cloudflare.ts";
 import { SCOPE, SCOPES, authorizationServer } from "../oauth/oauth.ts";
 import type * as Person from "../person/person.ts";
 import { returnQuery, signedIn } from "../signin/signin-flow.ts";
+import {
+  badClientRequest,
+  clientUnverifiable,
+  consentStale,
+  signedOutBeforeChoosing,
+} from "../page/problems.ts";
 import { HttpError, redirect } from "../util/http.ts";
 import { consentPage } from "./consent.ts";
 
@@ -60,16 +66,13 @@ export async function handleAuthorize(
       return redirect(error.redirectTo);
     }
     if (error instanceof AuthorizationError) {
-      throw new HttpError(400, error.description);
+      throw new HttpError(400, badClientRequest(error.description));
     }
     if (error instanceof CimdFetchError) {
       console.warn(
         `vizmode-auth: CIMD: ${error.reason}: ${error.detail ?? ""}`,
       );
-      throw new HttpError(
-        400,
-        "This app could not be verified: its metadata document did not load.",
-      );
+      throw new HttpError(400, clientUnverifiable(clientHost(request)));
     }
     throw error;
   }
@@ -134,19 +137,45 @@ async function decide(
   const handle = typeof given === "string" ? given : "";
   const me = await signedIn(env, request);
   if (me === undefined) {
-    throw new HttpError(400, "You were signed out. Start again from your app.");
+    throw new HttpError(400, signedOutBeforeChoosing());
   }
-  if (form.get("decision") !== "approve") {
-    const denied = await oauth.denyConsent(request, handle);
-    return redirect(denied.redirectTo, denied.headers);
+  try {
+    if (form.get("decision") !== "approve") {
+      const denied = await oauth.denyConsent(request, handle);
+      return redirect(denied.redirectTo, denied.headers);
+    }
+    const kept = remember(env, me.person);
+    const approved = await oauth.approveConsent(
+      request,
+      handle,
+      kept === undefined ? {} : { remember: kept },
+    );
+    return await complete(oauth, approved.request, me.person, approved.headers);
+  } catch (error) {
+    // A handle that was used, ran out, or is another browser's: the
+    // page was stale, which is no fault of the client's.
+    if (
+      error instanceof AuthorizationError &&
+      (error.redirectTo === undefined || error.redirectTo === "")
+    ) {
+      throw new HttpError(400, consentStale());
+    }
+    throw error;
   }
-  const kept = remember(env, me.person);
-  const approved = await oauth.approveConsent(
-    request,
-    handle,
-    kept === undefined ? {} : { remember: kept },
-  );
-  return complete(oauth, approved.request, me.person, approved.headers);
+}
+
+/**
+ * The host of a metadata-document client's id, the URL whose document
+ * did not load, to name it on the page; nothing for any other client.
+ */
+function clientHost(request: Request): string | undefined {
+  const id = new URL(request.url).searchParams.get("client_id");
+  try {
+    const url = new URL(id ?? "");
+    return url.protocol === "https:" ? url.hostname : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Issues the grant, its code sent back to the client's redirect URI. */
