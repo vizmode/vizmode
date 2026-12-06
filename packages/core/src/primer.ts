@@ -38,7 +38,7 @@ Steps:
   {"remove": id | [ids]}
   {"animate": "param", "to": value}   ← everything that reads the param moves with it
   {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}
-  {"focus": id | [ids] | null}   ← dims everything else until the focus changes; null shows all again
+  {"focus": id | [ids] | null}   ← dims everything else until the focus changes, but a "fixed": true node such as the title; null shows all again
   {"pulse": id | [ids]}   ← the node swells and settles: "this one", without changing it
   Focus and pulse also take a part of a node, "nucleus.nucleolus" (guide: diagrams).
   {"flow": [connector or arrow ids], "color"?, "shape"?}   ← a packet travels them in order: a request walking the diagram; give it "over" to set its pace

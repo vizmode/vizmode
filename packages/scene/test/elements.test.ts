@@ -246,7 +246,12 @@ void suite("a stroke of width 0", () => {
       hidden.issues.filter((i) => i.severity === "error").map(formatIssue),
       [],
     );
-    assert.deepEqual(warnings(hidden), []);
+    // Nothing about lines; the Arrow's label, which stays, still sits
+    // close over the text, and the crowding lint says so.
+    assert.deepEqual(
+      warnings(hidden).filter((w) => !w.includes("comes within")),
+      [],
+    );
     assert.deepEqual(
       hidden.marks.filter((m) => ["l", "c"].includes(m.node)),
       [],

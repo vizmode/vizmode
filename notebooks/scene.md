@@ -168,3 +168,23 @@ Merged `fa6af66` and `6650d9b`, which add:
 **Verified beyond the agent's replay.** Its replay compared errors and warnings across 24 sessions. The layout change could also move pictures, so I rendered all 124 committed beats with the old and new code and diffed them. 116 were identical; the other 8 differ by under one pixel (at most 4×10⁻⁶ of the image), float rounding from the solver. Nothing visible moved.
 
 The WebKit audio e2e failed once in the full suite while two export agents ran browser tests at the same time, then passed twice alone. It's the same contention its author saw.
+
+### The third small-fixes batch merged (2026-12-05)
+
+Merged `1e2dbb0`: 21 items from the history, academic-paper, cults and narcissism reports. The full list is in its commit. What matters most:
+- **Overlaps.** Text overlap had required 15% of the smaller box's area, so a label touching a date by a sliver passed. It's now judged letter by letter, catching text over text, Callouts against everything, and crowding between texts of different nodes.
+- **Edges.** The shape a text sits in was chosen by bounding box, which made the "edge of 'gaul'" false positive. It's now chosen by outline, and messages name the element.
+- **Short arrows.** Arrowheads shrink to fit short arrows.
+- **Travel along a Shape.** It jumped when the route was still drawing in the same line; it now follows.
+- **Arrival with their items.** Cycle arcs and Staircase treads arrive with their items, through a new `itemParts` hook.
+- **Box labels.** They're measured by ink, not advance, so they stop wrapping early.
+- **Small features:** Grid per-column `align`; Text `strike`; Dot label `size`.
+- **Word lists** walk forward across lines.
+- **Fixed nodes** stay lit under focus.
+- **A blend whose values the props refuse** now morphs rather than failing to draw: the Scatter `n` case.
+
+Three items didn't reproduce: the scaled layout's centering, text over a connector, and the cut caption. A test pins the first. The second fires both warnings at HEAD and before.
+
+**One lint removed on merge.** It warned when a Box's text fit but came near the border, and it fired on every memory cell of the 6502 story ("$0600" with 0.07 to spare), pictures that read fine. A warning on a good picture teaches an author to ignore warnings. A label that wraps, and a box taller than its siblings, still warn.
+
+Replay of 155 beats in 29 sessions: no beat changed validity. Warnings changed in 22 beats, the false positives and short-arrow warnings gone. 12 pictures changed, each for the better: labels no longer wrapping, Callouts labels spaced, smaller arrowheads. The rest by under two pixels.

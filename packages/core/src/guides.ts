@@ -53,6 +53,8 @@ const GUIDES: Record<Topic, Guide> = {
 Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
   {"add": [{"id": "parse", "use": "Box", "props": {"label": "parse"}}, {"id": "check", "use": "Box", "props": {"label": "check"}},
            {"id": "stages", "use": "Row", "props": {"items": ["parse", "check"], "gap": 1}, "place": {"at": "center"}}]}
+A Grid centers each item in its cell; for a table, line the columns up with "align", one per column, such as labels right-aligned against their sentences:
+  {"id": "abstract", "use": "Grid", "props": {"items": ["r1", "s1", "r2", "s2"], "columns": 2, "align": ["end", "start"]}}
 A size on the layout, {"scale": 0.5} or {"width": 12}, shrinks or grows everything it holds, items and gaps together. An item may take a size of its own, {"scale": 0.5}, {"width": n} or {"height": n}, and the layout makes room for it at that size; nothing else.
 Layouts nest by placing one layout beside another ({"beside": "stages", "side": "below", "gap": 1.2}), or by listing one in another's items. A node outside the layout can sit beside any item.
 Removing a layout leaves the nodes it lays out, with no place of their own: remove them in the same step, {"remove": ["stages", "parse", "check"]}, or give each one you keep a "place" of its own.

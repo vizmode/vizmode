@@ -43,8 +43,15 @@ function labelKey(label: Label): string {
   return label.key ?? part ?? node;
 }
 
-/** Room kept between two labels. */
+/** Room kept between two labels, one above the other. */
 const PAD = 0.08;
+
+/**
+ * Room kept between two labels side by side on one line, as a share of
+ * their size: an em, four word spaces, so two labels never read as one
+ * phrase ("…faces in Outer wall: …"), as they did a word space apart.
+ */
+const APART = 1;
 
 /** The leader's last stretch, level with its label, so it reads as joined. */
 const TAIL = 0.2;
@@ -136,13 +143,14 @@ export const Callouts = component({
     for (const l of placed) {
       groups.set(l.group, [...(groups.get(l.group) ?? []), l]);
     }
+    const apart = APART * p.size;
     for (const group of groups.values()) {
-      spread(group);
+      spread(group, apart);
     }
     // Labels around different figures may still meet; each gives way
     // to the ones listed before it.
     placed.forEach((l, i) => {
-      l.box = giveWay(l, placed.slice(0, i));
+      l.box = giveWay(l, placed.slice(0, i), apart);
     });
     return placed.map((l): Element => ({
       kind: "group",
@@ -298,7 +306,7 @@ function box(x0: number, y0: number, w: number, h: number): Box {
  * the figure and parts near its edge lie level, the two labels trade
  * places, until no leaders cross or every trade has been tried.
  */
-function spread(group: Placed[]): void {
+function spread(group: Placed[], apart: number): void {
   const vertical = group[0]!.side === "left" || group[0]!.side === "right";
   const order = [...group].sort(
     (a, b) =>
@@ -307,7 +315,7 @@ function spread(group: Placed[]): void {
         : a.end.point[0] - b.end.point[0]) ||
       group.indexOf(a) - group.indexOf(b),
   );
-  stack(order, vertical);
+  stack(order, vertical, apart);
   for (let tries = 0; tries < order.length * order.length; tries++) {
     const pair = crossing(order);
     if (pair === undefined) {
@@ -315,7 +323,7 @@ function spread(group: Placed[]): void {
     }
     const [i, j] = pair;
     [order[i], order[j]] = [order[j]!, order[i]!];
-    stack(order, vertical);
+    stack(order, vertical, apart);
   }
 }
 
@@ -326,8 +334,15 @@ function spread(group: Placed[]): void {
  * decrease down the order; the nearest such offsets to the wanted ones
  * are a least-squares isotonic fit, which pooling adjacent violators
  * finds exactly in one pass. The stack then moves as one into the frame.
+ * Labels stacked down a side keep PAD apart, a line's spacing; labels
+ * along the top or bottom keep `apart`, since they share a line.
  */
-function stack(order: readonly Placed[], vertical: boolean): void {
+function stack(
+  order: readonly Placed[],
+  vertical: boolean,
+  apart: number,
+): void {
+  const pad = vertical ? PAD : Math.max(PAD, apart);
   // Along the side: down the left and right, rightward above and below.
   const along = (b: Box) => (vertical ? -(b.y0 + b.y1) / 2 : (b.x0 + b.x1) / 2);
   const size = (b: Box) => (vertical ? b.y1 - b.y0 : b.x1 - b.x0);
@@ -335,7 +350,7 @@ function stack(order: readonly Placed[], vertical: boolean): void {
   const shift: number[] = [];
   order.forEach((l, i) => {
     if (i > 0) {
-      packed += (size(order[i - 1]!.want) + size(l.want)) / 2 + PAD;
+      packed += (size(order[i - 1]!.want) + size(l.want)) / 2 + pad;
     }
     shift.push(packed);
   });
@@ -421,14 +436,16 @@ function leaderPoints(side: Side, b: Box): { touch: Vec; knee: Vec } {
 /**
  * Slides a label along its side, past every earlier label it meets,
  * in one direction: toward where its part lies from the first one it
- * meets, so it never shuttles back and forth between two.
+ * meets, so it never shuttles back and forth between two. Two labels
+ * level with each other keep `apart` between them, as on one side.
  */
-function giveWay(l: Placed, earlier: readonly Placed[]): Box {
+function giveWay(l: Placed, earlier: readonly Placed[], apart: number): Box {
+  const padX = Math.max(PAD, apart);
   const vertical = l.side === "left" || l.side === "right";
   let out = l.box;
   let direction = 0;
   for (let tries = 0; tries <= earlier.length; tries++) {
-    const hit = earlier.find((e) => overlaps(out, e.box));
+    const hit = earlier.find((e) => overlaps(out, e.box, padX));
     if (hit === undefined) {
       break;
     }
@@ -445,17 +462,18 @@ function giveWay(l: Placed, earlier: readonly Placed[]): Box {
       out = { ...out, y0: out.y0 + dy, y1: out.y1 + dy };
     } else {
       const dx =
-        direction > 0 ? hit.box.x1 + PAD - out.x0 : hit.box.x0 - PAD - out.x1;
+        direction > 0 ? hit.box.x1 + padX - out.x0 : hit.box.x0 - padX - out.x1;
       out = { ...out, x0: out.x0 + dx, x1: out.x1 + dx };
     }
   }
   return out;
 }
 
-function overlaps(a: Box, b: Box): boolean {
+/** Whether two labels come closer than PAD up and down, `padX` across. */
+function overlaps(a: Box, b: Box, padX: number): boolean {
   return (
-    a.x0 < b.x1 + PAD - 1e-9 &&
-    b.x0 < a.x1 + PAD - 1e-9 &&
+    a.x0 < b.x1 + padX - 1e-9 &&
+    b.x0 < a.x1 + padX - 1e-9 &&
     a.y0 < b.y1 + PAD - 1e-9 &&
     b.y0 < a.y1 + PAD - 1e-9
   );

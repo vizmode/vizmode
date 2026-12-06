@@ -464,3 +464,65 @@ void suite("beats", () => {
     );
   });
 });
+
+void suite("a list of words across lines", () => {
+  void test("walks forward from word to word, into later lines unprefixed", () => {
+    const add = (at: string[]) => ({
+      add: ["a", "b", "c"].map((id) => ({
+        id,
+        use: "Text",
+        props: { text: id },
+      })),
+      at,
+    });
+    const starts = (at: string[]) =>
+      foldBeat(
+        EMPTY_SCENE,
+        {
+          script: [
+            { say: "The draft comes first." },
+            add(at),
+            { say: "Then read it cold, and cut." },
+          ],
+        },
+        STANDARD_COMPONENTS,
+      ).cues[0]!.stagger?.starts?.map((a) =>
+        a.kind === "word" ? `${a.line}:${a.word}` : a.kind,
+      );
+    assert.deepEqual(starts(["draft", "cold", "cut"]), [
+      "l1:1",
+      "l2:3",
+      "l2:5",
+    ]);
+    // Prefixes still name their line.
+    assert.deepEqual(starts(["draft", "l2:cold", "l2:cut"]), [
+      "l1:1",
+      "l2:3",
+      "l2:5",
+    ]);
+  });
+
+  void test("a repeated word goes to its next occurrence, not back to the first", () => {
+    const f = foldBeat(
+      EMPTY_SCENE,
+      {
+        script: [
+          { say: "one and one and one" },
+          {
+            add: ["a", "b", "c"].map((id) => ({
+              id,
+              use: "Text",
+              props: { text: id },
+            })),
+            at: ["one", "and", "one"],
+          },
+        ],
+      },
+      STANDARD_COMPONENTS,
+    );
+    assert.deepEqual(
+      f.cues[0]!.stagger?.starts?.map((a) => (a.kind === "word" ? a.word : -1)),
+      [0, 1, 2],
+    );
+  });
+});

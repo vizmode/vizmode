@@ -229,8 +229,14 @@ export interface Cue {
  * arrive on their own.
  */
 export interface Stagger {
-  /** The step's names in the order they go, a layout with the first. */
+  /**
+   * The step's names in the order they go, each group ending with the
+   * item that takes a word: a layout comes with the first, and a layout's
+   * own drawing for an item, or a connector, with the item it reaches.
+   */
   readonly items: readonly (readonly string[])[];
+  /** The names that take no word, for messages. */
+  readonly riders?: readonly string[];
   /** Where each item starts, when "at" gives a word per item. */
   readonly starts?: readonly Anchor[];
 }
@@ -448,7 +454,6 @@ export function foldBeat(
     }
   });
   const lineById = new Map(lines.map((l) => [l.id, l]));
-  const isLayout = (use: string) => library?.get(use)?.arranges !== undefined;
 
   const states: Scene[] = [];
   const cues: Cue[] = [];
@@ -503,13 +508,10 @@ export function foldBeat(
       states.push(scene);
       return;
     }
-    // A node's component, from the scene before the step or, for a
-    // node it adds, after.
-    const use = (id: string) =>
-      (
-        scene.nodes.find((n) => n.id === id) ??
-        next.scene.nodes.find((n) => n.id === id)
-      )?.use;
+    // A node as the step leaves it, or, for one it removes, as it was.
+    const nodeOf = (id: string) =>
+      next.scene.nodes.find((n) => n.id === id) ??
+      scene.nodes.find((n) => n.id === id);
     try {
       const cue = cueFor(
         step,
@@ -517,10 +519,7 @@ export function foldBeat(
         current,
         previousChange,
         lineById,
-        (id) => {
-          const u = use(id);
-          return u !== undefined && isLayout(u);
-        },
+        (id) => memberOf(nodeOf(id), library),
         () => arrivalsOf(step, scene, next.scene, library),
       );
       cues.push({ ...cue, nodes: next.nodes });
@@ -900,7 +899,7 @@ function cueFor(
   current: Line | null,
   previousChange: number | null,
   lines: ReadonlyMap<string, Line>,
-  isLayout: (id: string) => boolean,
+  member: (id: string) => Member,
   arrivals: () => readonly string[] | undefined,
 ): Omit<Cue, "nodes"> {
   const words: readonly string[] | undefined = Array.isArray(step.at)
@@ -909,7 +908,7 @@ function cueFor(
   const flow = "flow" in step;
   let stagger =
     words !== undefined || step.stagger === true
-      ? staggerOf(step, isLayout, arrivals)
+      ? staggerOf(step, member, arrivals, words?.length)
       : null;
   let start: Anchor;
   if (words === undefined) {
@@ -935,9 +934,7 @@ function cueFor(
     if (words.length !== stagger.items.length) {
       throw new BeatError(wordCountMessage(words, stagger));
     }
-    const starts = words.map((w) =>
-      resolveStart(w, current, previousChange, lines),
-    );
+    const starts = walkWords(words, current, previousChange, lines);
     start = starts[0]!;
     stagger = { ...stagger, starts };
   }
@@ -955,14 +952,64 @@ function cueFor(
   };
 }
 
+/** What a stagger needs to know of a node a step names. */
+interface Member {
+  /** A layout: it takes no word, and comes with the first item. */
+  readonly layout: boolean;
+  /**
+   * A layout's own drawing for each item it holds, by element key, that
+   * comes in with that item: a Cycle's arrow into it, a Staircase's step.
+   */
+  readonly withItems?: ReadonlyMap<string, readonly string[]>;
+  /** A Connector's ends, as node ids. */
+  readonly ends?: readonly string[];
+}
+
+function memberOf(node: SceneNode | undefined, library: Library): Member {
+  const comp = node === undefined ? undefined : library.get(node.use);
+  if (node === undefined || comp === undefined) {
+    return { layout: false };
+  }
+  if (comp.arranges !== undefined) {
+    const items = node.props?.[comp.arranges];
+    const keys = comp.itemParts?.(node.props);
+    const withItems = new Map<string, readonly string[]>();
+    if (Array.isArray(items) && keys !== undefined) {
+      items.forEach((item, k) => {
+        if (typeof item === "string" && (keys[k]?.length ?? 0) > 0) {
+          withItems.set(item, keys[k]!);
+        }
+      });
+    }
+    return { layout: true, withItems };
+  }
+  if (node.use === "Connector") {
+    const ends = [node.props?.from, node.props?.to]
+      .filter((e): e is string => typeof e === "string")
+      .map((e) => splitPart(e).node);
+    return { layout: false, ends };
+  }
+  return { layout: false };
+}
+
 /**
  * The items a change goes through one by one: the nodes it adds, sets
  * or removes, or the names it pulses. Null for a change with no list.
+ *
+ * Some names in an add take no word of their own. A layout comes with
+ * the first item, and the drawing a layout makes for each item, such
+ * as a Cycle's arrow into it or a Staircase's step under it, comes with
+ * that item, not all of it with the first. A Connector between two of
+ * the nodes added comes with the later of them, so a list of words can
+ * time boxes and their connectors together, one word a box; this holds
+ * when the words count the list without its connectors, and a list that
+ * gives connectors words of their own times them as before.
  */
 function staggerOf(
   step: ChangeStep,
-  isLayout: (id: string) => boolean,
+  member: (id: string) => Member,
   arrivals: () => readonly string[] | undefined,
+  words?: number,
 ): Stagger | null {
   // One node whose parts arrive one by one, as a Callouts node's new
   // labels: they are the list.
@@ -983,15 +1030,53 @@ function staggerOf(
   if (names === null) {
     return null;
   }
-  const layouts = names.filter(
-    (n) => splitPart(n).part === undefined && isLayout(n),
-  );
-  const items = names.filter((n) => !layouts.includes(n)).map((n) => [n]);
+  const whole = (n: string) => splitPart(n).part === undefined;
+  const layouts = names.filter((n) => whole(n) && member(n).layout);
+  let rest = names.filter((n) => !layouts.includes(n));
+  // Connectors that ride with an end the step also adds.
+  const riders = new Map<string, string>();
+  if ("add" in step && words !== undefined) {
+    for (const n of rest) {
+      const ends = member(n).ends ?? [];
+      const later = rest
+        .filter((m) => ends.includes(m) && member(m).ends === undefined)
+        .at(-1);
+      if (later !== undefined) {
+        riders.set(n, later);
+      }
+    }
+    if (riders.size > 0 && words === rest.length - riders.size) {
+      rest = rest.filter((n) => !riders.has(n));
+    } else {
+      riders.clear();
+    }
+  }
+  const items = rest.map((n) => [n]);
   if (items.length === 0) {
     return { items: [layouts] };
   }
   items[0] = [...layouts, ...items[0]!];
-  return { items };
+  const before = (item: string, extra: readonly string[]) => {
+    const group = items.find((g) => g.at(-1) === item);
+    if (group !== undefined) {
+      group.unshift(...extra);
+    }
+  };
+  for (const [rider, end] of riders) {
+    before(end, [rider]);
+  }
+  const drawn: string[] = [];
+  if ("add" in step) {
+    for (const layout of layouts) {
+      for (const [item, keys] of member(layout).withItems ?? []) {
+        const named = keys.map((k) => `${layout}.${k}`);
+        before(item, named);
+        drawn.push(...named);
+      }
+    }
+  }
+  const riding = [...layouts, ...riders.keys(), ...drawn];
+  return riding.length === 0 ? { items } : { items, riders: riding };
 }
 
 /**
@@ -1033,7 +1118,9 @@ function arrivalsOf(
 /** Why a list of words does not fit the items it times. */
 function wordCountMessage(words: readonly string[], stagger: Stagger): string {
   const items = stagger.items.map((group) => group.at(-1)!);
-  const layouts = stagger.items[0]!.slice(0, -1);
+  const layouts = (stagger.riders ?? []).filter(
+    (n) => !n.includes(".") && stagger.items[0]!.includes(n),
+  );
   const plural = (n: number, word: string) =>
     `${n} ${word}${n === 1 ? "" : "s"}`;
   const quoted = (list: readonly string[]) =>
@@ -1072,6 +1159,54 @@ function resolveStart(
   }
   const { line, word } = findWord(at, current, lines);
   return { kind: "word", line: line.id, word };
+}
+
+/**
+ * Resolves a list of words, one per item, walking forward: each plain
+ * word is the first of its kind at or after the word before it, in the
+ * current line or, past its end, in the lines after it, so a list can
+ * follow the narration across lines without "l3:" on each later word.
+ * The first word, and any given a line ("l3:cut"), an occurrence
+ * ("the#2") or a keyword, resolve as one word alone does. A plain word
+ * found nowhere ahead resolves as alone too, in the current line, so a
+ * list that steps back keeps the times it always had.
+ */
+function walkWords(
+  words: readonly string[],
+  current: Line | null,
+  previousChange: number | null,
+  lines: ReadonlyMap<string, Line>,
+): Anchor[] {
+  const order = [...lines.values()];
+  const out: Anchor[] = [];
+  let at: { line: number; word: number } | null = null;
+  for (const w of words) {
+    const plain =
+      !["start", "after", "end"].includes(w) &&
+      !w.includes(":") &&
+      !w.includes("#");
+    let anchor: Anchor | undefined;
+    if (plain && at !== null) {
+      const target = w.toLowerCase();
+      for (let l = at.line; l < order.length && anchor === undefined; l++) {
+        const line = order[l]!;
+        const from = l === at.line ? at.word : 0;
+        for (let i = from; i < line.words.length; i++) {
+          if (line.words[i]!.text === target) {
+            anchor = { kind: "word", line: line.id, word: i };
+            break;
+          }
+        }
+      }
+    }
+    anchor ??= resolveStart(w, current, previousChange, lines);
+    if (anchor.kind === "word") {
+      const id = anchor.line;
+      at = { line: order.findIndex((l) => l.id === id), word: anchor.word };
+    }
+    out.push(anchor);
+  }
+  return out;
 }
 
 function resolveSpan(

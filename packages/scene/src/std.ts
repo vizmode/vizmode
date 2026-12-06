@@ -130,10 +130,10 @@ export function arrow(
   opts: Opts & { head?: number; bend?: number; double?: boolean } = {},
 ): GroupElement {
   const { head, bend, double, ...style } = opts;
-  const size = head ?? 0.22;
   const dx = to[0] - from[0];
   const dy = to[1] - from[1];
   const length = Math.hypot(dx, dy);
+  const size = head ?? headFor(length, double === true);
   const children: Element[] = [];
   if (length < 1e-9) {
     return madeBy({ kind: "group", ...style, children }, "arrow");
@@ -169,6 +169,25 @@ export function arrow(
     children.push(arrowHead("tail", tail, [-startDir[0], -startDir[1]], size));
   }
   return madeBy({ kind: "group", ...style, children }, "arrow");
+}
+
+/** An arrowhead's size, from its tip back, when not given. */
+const HEAD = 0.22;
+
+/** The smallest an arrowhead shrinks to, so it still reads as a head. */
+const MIN_HEAD = 0.12;
+
+/**
+ * The head an arrow `length` long takes when not given one: the usual
+ * size, or smaller on a short arrow, down to MIN_HEAD, so a shaft as
+ * long as each head still shows. A head is drawn 1.1 of its size deep.
+ * Shorter still, the shaft hides behind the smallest head, and the
+ * layout lint says so.
+ */
+function headFor(length: number, double: boolean): number {
+  const heads = double ? 2 : 1;
+  const fits = length / (1.1 * (heads + 1));
+  return Math.max(MIN_HEAD, Math.min(HEAD, fits));
 }
 
 function arrowHead(key: string, tip: Vec, dir: Vec, size: number): PathElement {
@@ -461,7 +480,7 @@ const colorSchema = z.string();
 
 const Text = component({
   describe:
-    "A line or paragraph of text, drawn centered on 0,0; place it with relations.",
+    'A line or paragraph of text, drawn centered on 0,0; place it with relations. "strike": true crosses it out, as a myth to be refuted, with a line that is part of the text.',
   props: z.object({
     text: z.union([z.string(), z.number()]),
     size: z.number().positive().default(0.42),
@@ -471,6 +490,8 @@ const Text = component({
     color: colorSchema.optional(),
     align: z.enum(["left", "center", "right"]).default("center"),
     maxWidth: z.number().positive().optional(),
+    /** Crossed out, as a myth or a wrong answer is, by a line of its own. */
+    strike: z.boolean().default(false),
   }),
   render: (p) =>
     text(p.text, {
@@ -483,6 +504,7 @@ const Text = component({
       valign: "middle",
       ...(p.color === undefined ? {} : { color: p.color }),
       ...(p.maxWidth === undefined ? {} : { maxWidth: p.maxWidth }),
+      ...(p.strike ? { strike: true } : {}),
     }),
 });
 
@@ -683,13 +705,16 @@ const ArrowC = component({
 });
 
 const Dot = component({
-  describe: "A filled dot at a point, with an optional label beside it.",
+  describe:
+    "A filled dot at a point, with an optional label beside it; size is the label's text size, as a Box's is.",
   props: z.object({
     at: vecSchema.default([0, 0]),
     r: z.number().positive().default(0.08),
     color: colorSchema.default("ink"),
     label: z.string().optional(),
     labelSide: z.enum(["right", "left", "above", "below"]).default("right"),
+    /** The label's text size, named as Box and Text name theirs. */
+    size: z.number().positive().default(0.32),
   }),
   render: (p) => {
     const dot = circle(p.r, {
@@ -701,13 +726,14 @@ const Dot = component({
     if (p.label === undefined) {
       return dot;
     }
-    const off = p.r + 0.12;
+    // The gap grows with the label, as it would beside larger type.
+    const off = p.r + 0.12 * (p.size / 0.32);
     const side = p.labelSide;
     return [
       dot,
       text(p.label, {
         key: "label",
-        size: 0.32,
+        size: p.size,
         color: p.color,
         at: [
           p.at[0] + (side === "right" ? off : side === "left" ? -off : 0),
@@ -743,10 +769,29 @@ const STACKED_PAD = 0.6;
 
 /**
  * The least room a line of a Box's text keeps from each side before it
- * wraps. Text that fits on one line keeps it even where it reaches into
- * the padding, as boxes sized by hand were made to hold it.
+ * wraps, measured from its letters' ink: the stroke's inner half and a
+ * hair. Text that fits on one line keeps it even where it reaches into
+ * the padding, as boxes sized by hand were made to hold it. Measured
+ * from the letters' advances, as it once was, "Outsider reads" wrapped
+ * in a box 2.7 wide that its ink clears by 0.05 a side.
  */
-const WRAP_MARGIN = 0.1;
+const WRAP_MARGIN = 0.05;
+
+/**
+ * The room a line of a Box's text keeps from each side, from its ink,
+ * that a suggested width leaves it. A line that fits is never warned
+ * of, however near the border: a row of narrow memory cells with
+ * captions just inside them reads fine, and a warning there would
+ * teach an author to ignore warnings.
+ */
+const ROOM = 0.12;
+
+/**
+ * How much wider than its box a line of a Box's text may need to be
+ * for its wrapping to be warned of: one that nearly fits reads as
+ * broken, while a sentence wrapped in a narrow box was meant to wrap.
+ */
+const NEAR_FIT = 1.25;
 
 /**
  * A Box's size and its text, the label over the caption, centered
@@ -757,9 +802,11 @@ const WRAP_MARGIN = 0.1;
 function boxLayout(
   p: z.infer<typeof boxProps>,
   ctx: RenderContext,
+  warn = false,
 ): { w: number; h: number; texts: TextElement[] } {
   const line = (
     value: string | undefined,
+    prop: "label" | "caption",
     opts: Omit<TextElement, "kind" | "text">,
   ): { el: TextElement; box: Extent } | null => {
     if (value === undefined) {
@@ -767,14 +814,34 @@ function boxLayout(
     }
     const el = text(value, { align: "center", valign: "middle", ...opts });
     const box = ctx.measure(el);
-    if (p.width === undefined || boxWidth(box) <= p.width - 2 * WRAP_MARGIN) {
+    const inked = boxWidth(ctx.ink(el));
+    const need = inked + 2 * WRAP_MARGIN;
+    // The width to suggest: one that holds the line with room to spare.
+    const roomy = Math.ceil((inked + 2 * ROOM) * 20) / 20;
+    if (p.width === undefined || need <= p.width) {
       return { el, box };
     }
     const wrapped = { ...el, maxWidth: Math.max(p.size, p.width - 2 * p.pad) };
-    return { el: wrapped, box: ctx.measure(wrapped) };
+    const out = ctx.measure(wrapped);
+    // Lines the wrap adds to those the text breaks itself.
+    const added = Math.round(
+      (boxHeight(out) - boxHeight(box)) / (opts.size! * 1.3),
+    );
+    const lines = value.split("\n").length + added;
+    if (warn && added > 0 && need <= p.width * NEAR_FIT) {
+      ctx.warn(
+        `its ${prop} "${value}" wraps to ${lines} lines in a width of ${p.width}; a width of ${roomy} keeps it from wrapping`,
+        prop,
+      );
+    }
+    return { el: wrapped, box: out };
   };
-  const labelLine = line(p.label, { key: "label", size: p.size, color: "ink" });
-  const captionLine = line(p.caption, {
+  const labelLine = line(p.label, "label", {
+    key: "label",
+    size: p.size,
+    color: "ink",
+  });
+  const captionLine = line(p.caption, "caption", {
     key: "caption",
     size: p.size * CAPTION,
     color: "gray-light",
@@ -820,7 +887,7 @@ const Box = component({
     "A rounded box, sized to its label unless width and height are given. With a width, a long label wraps to fit it, and the box grows taller unless height is given. caption adds a smaller second line under the label, such as a source path under a module's name. Anchors: in (left middle) and out (right middle).",
   props: boxProps,
   render: (p, ctx) => {
-    const { w, h, texts } = boxLayout(p, ctx);
+    const { w, h, texts } = boxLayout(p, ctx, true);
     const fill = p.fill ?? mix(p.color, PALETTE.background!, 0.82);
     return [
       rect(w, h, { key: "box", radius: p.radius, color: p.color, fill }),
@@ -1671,8 +1738,15 @@ const Connector = component({
       return [];
     }
     const route = trimRoute(routeBetween(p, a, b, ctx), p.gap);
-    const size = 0.22;
     const n = route.length;
+    let length = 0;
+    for (let i = 1; i < n; i++) {
+      length += Math.hypot(
+        route[i]![0] - route[i - 1]![0],
+        route[i]![1] - route[i - 1]![1],
+      );
+    }
+    const size = headFor(length, p.double);
     const endDir = unit([
       route[n - 1]![0] - route[n - 2]![0],
       route[n - 1]![1] - route[n - 2]![1],
@@ -1989,14 +2063,18 @@ const Column = component({
   arrange: (p, sizes) => line1d(sizes, p.gap, "y", p.align),
 });
 
+const cellAlign = z.enum(["center", "start", "end"]);
+
 const Grid = component({
   describe:
-    'Lays out other nodes in a grid, row by row, columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. Place the Grid like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size.',
+    'Lays out other nodes in a grid, row by row, columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. "align" lines a column up instead: "start" (left), "end" (right) or "center", one for every column or a list with one per column, such as ["end", "start"] for labels right-aligned beside left-aligned text. Place the Grid like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size.',
   props: z.object({
     items: z.array(z.string()).min(1),
     columns: z.number().int().positive(),
     gap: z.number().nonnegative().default(0.6),
     rowGap: z.number().nonnegative().optional(),
+    /** Each column's alignment, or one for all; a short list repeats its last. */
+    align: z.union([cellAlign, z.array(cellAlign).min(1)]).default("center"),
   }),
   arranges: "items",
   render: () => [],
@@ -2018,12 +2096,28 @@ const Grid = component({
     const rowGap = p.rowGap ?? p.gap;
     const width = colW.reduce((a, b) => a + b, 0) + p.gap * (cols - 1);
     const height = rowH.reduce((a, b) => a + b, 0) + rowGap * (rows - 1);
-    const xs: number[] = [];
+    // Each column's left edge; an item sits at its column's start, end
+    // or middle.
+    const lefts: number[] = [];
     let x = -width / 2;
     for (const w of colW) {
-      xs.push(x + w / 2);
+      lefts.push(x);
       x += w + p.gap;
     }
+    const alignOf = (c: number) =>
+      typeof p.align === "string"
+        ? p.align
+        : (p.align[c] ?? p.align[p.align.length - 1]!);
+    const xOf = (i: number): number => {
+      const c = i % cols;
+      const w = sizes[i]!.width;
+      const a = alignOf(c);
+      return a === "start"
+        ? lefts[c]! + w / 2
+        : a === "end"
+          ? lefts[c]! + colW[c]! - w / 2
+          : lefts[c]! + colW[c]! / 2;
+    };
     const ys: number[] = [];
     let y = height / 2;
     for (const h of rowH) {
@@ -2033,10 +2127,7 @@ const Grid = component({
     return {
       width,
       height,
-      centers: sizes.map((_, i): Vec => [
-        xs[i % cols]!,
-        ys[Math.floor(i / cols)]!,
-      ]),
+      centers: sizes.map((_, i): Vec => [xOf(i), ys[Math.floor(i / cols)]!]),
     };
   },
 });

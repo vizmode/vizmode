@@ -709,7 +709,19 @@ function evaluatePass(
           }
         }
         const comp = library.get(node.use)!;
-        const parsed = comp.props.safeParse(props);
+        let parsed = comp.props.safeParse(props);
+        // A blend can make a value no end of it has, such as 19.5 dots
+        // between 26 and 12 where the count must be whole. The node then
+        // morphs to its new props instead, as one that cannot blend does,
+        // rather than failing to draw partway through.
+        if (!parsed.success && blend !== undefined) {
+          const unmixed = resolveProps(node.props, tracked, infos);
+          const plain = comp.props.safeParse(unmixed);
+          if (plain.success) {
+            parsed = plain;
+            unblended.add(id);
+          }
+        }
         if (!parsed.success) {
           for (const line of describeIssues(parsed.error)) {
             issues.push({
@@ -968,7 +980,9 @@ function evaluatePass(
         placed.set(`${id}.${name}`, { box, scale: t.s });
       }
       const opacity = node.opacity ?? 1;
-      const whole = focused === null || focused.has(id);
+      // A fixed node is the frame's own, a title or a header, not a part of
+      // what the focus picks among, so it stays lit.
+      const whole = focused === null || focused.has(id) || node.fixed === true;
       const lit = whole
         ? null
         : focusLit(id, focusedParts.get(id), info, placedMarks, issues);

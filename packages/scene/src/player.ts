@@ -402,6 +402,22 @@ export class Player {
     const structural = new Set<string>();
     const move = new Map<string, Move>();
     const library = c.chapter.library;
+    // A route is read as it stands when the traveller sets out. One
+    // still being drawn, as a route drawn over the same line a marker
+    // travels it in, is not yet in the frame of finished changes, and
+    // the marker went straight past it: read it then from the scene the
+    // live changes make, drawn once, without their motion.
+    let made: Frame | undefined;
+    const routes = (name: string): Waypoint | null =>
+      waypoint(name, doneFrame, true) ??
+      waypoint(
+        name,
+        (made ??= evaluateScene(target, c.chapter.library, this.#shaper, {
+          params,
+          lint: false,
+        })),
+        true,
+      );
     const travel = (
       id: string,
       p: number,
@@ -427,7 +443,7 @@ export class Player {
           : {}),
         ...(via === undefined
           ? {}
-          : { at: (to: Vec) => travelPoint(via, from, to, p, doneFrame) }),
+          : { at: (to: Vec) => travelPoint(via, from, to, p, routes) }),
       });
     };
     const reflows: { id: string; p: number }[] = [];
@@ -775,7 +791,7 @@ function travelPoint(
   from: Vec,
   to: Vec,
   t: number,
-  frame: Frame,
+  waypointOf: (name: string) => Waypoint | null,
 ): Vec {
   if (via === "arc") {
     const dx = to[0] - from[0];
@@ -805,19 +821,29 @@ function travelPoint(
   }
   const points: Vec[] = [from];
   for (const name of via) {
-    const w = waypoint(name, frame);
+    const w = waypointOf(name);
     if (w === null) {
       continue;
     }
     if ("shafts" in w) {
       for (const shaft of w.shafts) {
         const last = points.at(-1)!;
-        const samples = sampled(shaft);
-        const a = samples[0]!;
-        const b = samples.at(-1)!;
-        // Travelled from whichever end is nearer.
-        if (distance(last, b) < distance(last, a)) {
-          samples.reverse();
+        let samples = sampled(shaft);
+        if (shaft.some((sub) => sub.closed)) {
+          // Round a loop once, from the point of it nearest, back to it.
+          const near = samples.reduce(
+            (best, q, k) =>
+              distance(last, q) < distance(last, samples[best]!) ? k : best,
+            0,
+          );
+          samples = [...samples.slice(near, -1), ...samples.slice(0, near + 1)];
+        } else {
+          const a = samples[0]!;
+          const b = samples.at(-1)!;
+          // Travelled from whichever end is nearer.
+          if (distance(last, b) < distance(last, a)) {
+            samples.reverse();
+          }
         }
         points.push(...samples);
       }
@@ -830,7 +856,7 @@ function travelPoint(
 }
 
 /** A path as points along it, evenly by arc length. */
-function sampled(path: Path, n = 16): Vec[] {
+function sampled(path: Path, n = 32): Vec[] {
   const out: Vec[] = [];
   for (let i = 0; i <= n; i++) {
     const q = pointAt(path, i / n);
@@ -845,17 +871,28 @@ function distance(a: Vec, b: Vec): number {
   return Math.hypot(b[0] - a[0], b[1] - a[1]);
 }
 
+/** What a name in a flow or a travel path stands for: paths, or a point. */
+type Waypoint = { shafts: Path[] } | { at: Vec };
+
 /**
  * What a name in a flow or a travel path stands for in a frame: the
  * shafts of a connector, an arrow or a Cycle, in order, or a point, the
  * center of a node with none, or of a part, or an anchor. A node's
  * shafts are its marks keyed "shaft"; failing those, its longest
  * stroked open path, the curve of a Line or a Plot.
+ *
+ * A route a node travels may also be an outline: with `outlines`, a
+ * node that draws paths and no text stands for its longest path, open
+ * or closed, stroked or filled, as a closed Shape or a Blob traced as
+ * a route. A labeled shape, such as a Box, still stands for its center,
+ * since a route through a box goes through it, not round it; and a
+ * flow, which carries a copy through boxes, keeps to centers too.
  */
 function waypoint(
   name: string,
   frame: Frame,
-): { shafts: Path[] } | { at: Vec } | null {
+  outlines = false,
+): Waypoint | null {
   const { node, part } = splitPart(name);
   const info = frame.nodes.get(node);
   if (info === undefined) {
@@ -873,11 +910,16 @@ function waypoint(
     const drawn = marksBox(elementMarks(frame.marks, node, part));
     return drawn === undefined ? null : { at: boxCenter(drawn) };
   }
-  const open = frame.marks.filter(
-    (m) => m.node === node && m.stroke !== null && m.fill === null && !m.fixed,
+  const own = frame.marks.filter((m) => m.node === node && !m.fixed);
+  const shape =
+    outlines && own.length > 0 && own.every((m) => m.glyph === undefined);
+  const drawn = own.filter((m) =>
+    shape
+      ? m.stroke !== null || m.fill !== null
+      : m.stroke !== null && m.fill === null,
   );
-  const keyed = open.filter((m) => m.key.endsWith("/shaft"));
-  const paths = (keyed.length > 0 ? keyed : open)
+  const keyed = drawn.filter((m) => m.key.endsWith("/shaft"));
+  const paths = (keyed.length > 0 ? keyed : drawn)
     .map((m) => transformPath(m.path, m.matrix))
     .filter((path) => pathLength(path) > 0);
   if (paths.length === 0) {

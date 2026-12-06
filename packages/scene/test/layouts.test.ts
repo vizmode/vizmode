@@ -957,3 +957,264 @@ void suite("sizes in layouts", () => {
     );
   });
 });
+
+void suite("routes, arrivals and columns", () => {
+  function play(steps: Step[], start: Beat["script"] = []): Player {
+    const p = new Player(shaper);
+    p.push({ id: "b1", library: STANDARD_COMPONENTS, beat: { script: start } });
+    p.push({ id: "b2", library: STANDARD_COMPONENTS, beat: { script: steps } });
+    return p;
+  }
+
+  /** Whether any mark under a key shows at all in a frame. */
+  function shows(f: Frame, key: string): boolean {
+    return f.marks.some((m) => m.key.startsWith(key) && m.opacity > 0.05);
+  }
+
+  void test("a node travels a route still being drawn, not straight past it", () => {
+    // The route bows far up, drawn through the line the node travels
+    // it in, so the frame of finished changes does not hold it yet.
+    const p = play(
+      [
+        { say: "Caesar raced north along the river, and on to his legions." },
+        {
+          add: {
+            id: "route",
+            use: "Shape",
+            props: {
+              points: [
+                [-4, 0],
+                [0, 3],
+                [4, 0],
+              ],
+              smooth: true,
+            },
+          },
+          at: "Caesar",
+          over: "line",
+          style: "draw",
+        },
+        {
+          set: "tok",
+          place: { center: [4, 0] },
+          via: ["route"],
+          at: "raced",
+          over: "legions",
+        },
+      ],
+      [
+        {
+          add: { id: "tok", use: "Dot", props: {}, place: { center: [-4, 0] } },
+        },
+      ],
+    );
+    const move = p.schedule(1).changes.at(-1)!;
+    const mid = center(
+      p.frame(1, (move.start + move.end) / 2, "alone").nodes.get("tok")!.box,
+    );
+    assert.ok(mid[1] > 1.5, `it rides up the route (${mid[1]})`);
+  });
+
+  void test("a node travels a closed Shape's outline, not to its center", () => {
+    const ring: Vec[] = [
+      [0, 2],
+      [2, 0],
+      [0, -2],
+      [-2, 0],
+    ];
+    const p = play(
+      [
+        { say: "It circles the walls and comes back." },
+        {
+          set: "tok",
+          place: { center: [0, 2.6] },
+          via: ["walls"],
+          at: "circles",
+          over: "back",
+        },
+      ],
+      [
+        {
+          add: {
+            id: "walls",
+            use: "Shape",
+            props: { points: ring, smooth: true, closed: true, fill: "teal" },
+          },
+        },
+        {
+          add: { id: "tok", use: "Dot", props: {}, place: { center: [0, 3] } },
+        },
+      ],
+    );
+    const move = p.schedule(1).changes.at(-1)!;
+    // Every moment of the trip stays out on the ring, never its middle.
+    for (const share of [0.3, 0.5, 0.7]) {
+      const c = center(
+        p
+          .frame(1, move.start + (move.end - move.start) * share, "alone")
+          .nodes.get("tok")!.box,
+      );
+      assert.ok(Math.hypot(c[0], c[1]) > 1.2, `at ${share}: ${c.join(", ")}`);
+    }
+  });
+
+  void test("a Cycle's arrows arrive with the items they point at", () => {
+    const items = ["a", "b", "c"];
+    const p = play([
+      { say: "First a, then b, then c closes the loop." },
+      {
+        add: [
+          ...items.map((id) => box(id, 1.4, 0.6)),
+          { id: "loop", use: "Cycle", props: { items } },
+        ],
+        at: ["a", "b", "c"],
+      },
+    ]);
+    const add = p.schedule(1).changes[0]!;
+    const [, b, c] = add.items!;
+    const before = (t: number) => p.frame(1, t - 0.01, "alone");
+    // Before b, no arrow; with b, the one into b; with c, the rest.
+    assert.ok(!shows(before(b!.start), "loop/arc"), "no arrow with a alone");
+    const withB = before(c!.start);
+    assert.ok(shows(withB, "loop/arc1/"), "the arrow into b came with b");
+    assert.ok(!shows(withB, "loop/arc2/"), "not the arrow into c");
+    assert.ok(!shows(withB, "loop/arc3/"), "nor the one back to a");
+    const end = p.frame(1, add.end, "alone");
+    for (const k of [1, 2, 3]) {
+      assert.ok(shows(end, `loop/arc${k}/`), `arc${k} at the end`);
+    }
+  });
+
+  void test("a Staircase's steps arrive with their items", () => {
+    const items = ["s1", "s2", "s3"];
+    const p = play([
+      { say: "One step, a second, a third." },
+      {
+        add: [
+          ...items.map((id) => box(id, 1.2, 0.5)),
+          { id: "st", use: "Staircase", props: { items } },
+        ],
+        at: ["One", "second", "third"],
+      },
+    ]);
+    const add = p.schedule(1).changes[0]!;
+    const withFirst = p.frame(1, add.items![1]!.start - 0.01, "alone");
+    assert.ok(shows(withFirst, "st/step1/"));
+    assert.ok(!shows(withFirst, "st/step2/"));
+    assert.ok(!shows(withFirst, "st/step3/"));
+    assert.ok(shows(p.frame(1, add.end, "alone"), "st/step3/"));
+  });
+
+  void test("a Connector in a list of words takes none, and arrives with its later end", () => {
+    const p = play([
+      { say: "The parser feeds the checker." },
+      {
+        add: [
+          box("parse"),
+          box("check"),
+          { id: "c", use: "Connector", props: { from: "parse", to: "check" } },
+          { id: "col", use: "Column", props: { items: ["parse", "check"] } },
+        ],
+        at: ["parser", "checker"],
+      },
+    ]);
+    const add = p.schedule(1).changes[0]!;
+    assert.deepEqual(
+      add.items!.map((i) => i.names),
+      [
+        ["col", "parse"],
+        ["c", "check"],
+      ],
+    );
+    // A list that gives the connector a word of its own still times it.
+    const own = play([
+      { say: "The parser feeds the checker." },
+      {
+        add: [
+          box("parse"),
+          box("check"),
+          { id: "c", use: "Connector", props: { from: "parse", to: "check" } },
+        ],
+        at: ["parser", "feeds", "checker"],
+      },
+    ]);
+    assert.equal(own.schedule(1).changes[0]!.items!.length, 3);
+  });
+
+  void test("a Grid lines each column up by its own alignment", () => {
+    const f = run(
+      scene([
+        { id: "r1", use: "Text", props: { text: "Context" } },
+        { id: "s1", use: "Text", props: { text: "A longer sentence" } },
+        { id: "r2", use: "Text", props: { text: "Gap" } },
+        { id: "s2", use: "Text", props: { text: "Short" } },
+        {
+          id: "g",
+          use: "Grid",
+          props: {
+            items: ["r1", "s1", "r2", "s2"],
+            columns: 2,
+            align: ["end", "start"],
+          },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    near(boxOf(f, "r1").x1, boxOf(f, "r2").x1);
+    near(boxOf(f, "s1").x0, boxOf(f, "s2").x0);
+    // One alignment for every column.
+    const one = run(
+      scene([
+        box("a", 1),
+        box("b", 2),
+        box("c", 2),
+        box("d", 1),
+        {
+          id: "g",
+          use: "Grid",
+          props: { items: ["a", "b", "c", "d"], columns: 2, align: "start" },
+        },
+      ]),
+    );
+    near(boxOf(one, "a").x0, boxOf(one, "c").x0);
+  });
+
+  void test("a Cycle given too small a radius says its items touch", () => {
+    const items = ["a", "b", "c", "d", "e"];
+    const ring = (radius: number) =>
+      warnings(
+        run(
+          scene([
+            ...items.map((id) => box(id, 2, 0.8)),
+            { id: "loop", use: "Cycle", props: { items, radius } },
+          ]),
+        ),
+      ).join("\n");
+    assert.match(
+      ring(1),
+      /node "loop": prop "radius": on a ring of radius 1, .*touch.*; give a larger "radius", or leave "radius" out to size the ring to fit/,
+    );
+    assert.doesNotMatch(ring(4), /radius/);
+  });
+
+  void test("a scaled node centers on an edge by its scaled box", () => {
+    // The paper session's Column rode high at {"scale": 0.8} under the
+    // code it ran then; an edge centers the box the scale leaves.
+    const f = run(
+      scene([
+        ...["a", "b", "c"].map((id) => box(id, 3, 1)),
+        {
+          id: "col",
+          use: "Column",
+          props: { items: ["a", "b", "c"] },
+          place: [{ at: "left", margin: 0.8 }, { scale: 0.8 }],
+        },
+      ]),
+    );
+    const top = boxOf(f, "a");
+    const bottom = boxOf(f, "c");
+    near((top.y1 + bottom.y0) / 2, 0);
+    near(top.x0, -8 + 0.8);
+    near(top.y1 - top.y0, 0.8);
+  });
+});

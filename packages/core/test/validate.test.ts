@@ -87,3 +87,21 @@ void suite("node shape", () => {
     ]);
   });
 });
+
+void suite("validating timing", () => {
+  void test("a change whose span runs in a blink is warned of", async () => {
+    const blink = await check([
+      { say: "Watch the value climb all the way to the top." },
+      { pulse: "code", at: "top", over: "line" },
+    ]);
+    assert.match(
+      blink.warnings.join("\n"),
+      /step 2 .*runs 0\.\d s over "line", too quick to follow; start it at an earlier word, or let it run over a later one/,
+    );
+    const slow = await check([
+      { say: "Watch the value climb all the way to the top." },
+      { pulse: "code", at: "Watch", over: "line" },
+    ]);
+    assert.doesNotMatch(slow.warnings.join("\n"), /too quick/);
+  });
+});
