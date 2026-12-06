@@ -256,6 +256,12 @@ void suite("MCP App", () => {
         path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app-menu.png"),
       });
       await page.keyboard.press("Escape");
+      // Closing the menu hands focus back to its button, a moment later;
+      // wait for that, or it could take the focus from the slider below.
+      await view.waitForSelector(".menu", { state: "detached" });
+      await view.waitForFunction(
+        () => document.activeElement?.getAttribute("aria-label") === "Chapters",
+      );
 
       // Dragging the slider reaches the model's context and the server.
       // The learning-rate slider, driven from the keyboard: End sets its maximum.

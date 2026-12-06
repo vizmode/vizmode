@@ -8,12 +8,11 @@
   - **The player:**
     - a bar below the scene: one play/pause/replay button, a scrubber, captions, mute, fullscreen, and a chapters menu that marks the current chapter;
     - light and dark themes, following Claude's theme or the system's.
-  - **Controls are scene nodes** (`Slider`, `Toggle`), placed and scripted like any other node. Moving one doesn't pause playback.
+  - **Controls are scene nodes** (`Slider`, `Toggle`), placed and scripted like any other node. Any node can also be dragged directly (`"drag"`), following the path its props trace, such as a point along a curve. Moving any of them doesn't pause playback.
   - **Sessions survive restarts.** Every scene readout names its session, and `scene_open` reopens one by name.
   - **Feedback:** `scene_feedback` writes a Claude session's report to the server log.
 - **The record:** the user's sessions in Desktop and Claude Code have acted as authoring probes, and the feedback they produced is fixed (`notebooks/viewer.md`, `notebooks/scene.md`).
 - **Next:**
-  - **Direct manipulation:** a node can declare that an anchor follows a param, so the user drags the thing itself (the point on the curve) rather than a widget. Slider and Toggle would then become conveniences built on it.
   - **Step 9:** `host-cf`. The spike in `packages/host-cf/` is uncommitted and has not been deployed. The user wants to see it work from any client, including the iPhone app. Don't deploy without asking.
   - **Step 10:** demo polish.
 

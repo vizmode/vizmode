@@ -65,6 +65,20 @@ export interface SceneNode {
   /** Draw order. Higher draws later. Ties keep the order nodes were added. */
   readonly z?: number;
   readonly opacity?: number;
+  /** Lets the user drag the node itself to set a param. */
+  readonly drag?: DragDef;
+}
+
+/**
+ * A node the user can drag. Dragging moves the param along its range, and
+ * the node goes wherever its props put it for each value: along a curve,
+ * a line, an arc. The viewer traces that path and follows the pointer.
+ */
+export interface DragDef {
+  /** A number param, with "min" and "max". */
+  readonly param: string;
+  /** The point of the node that follows the pointer. Default: center. */
+  readonly anchor?: string;
 }
 
 export interface ParamDef {

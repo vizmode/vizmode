@@ -170,6 +170,8 @@ export function startViewer(o: ViewerOptions): void {
   const controls = new SceneControls(controlsHost, renderer.svg, {
     set: (name, value) => actions.setParam(name, value),
     commit: (name, value) => actions.commitParam(name, value),
+    trace: (node, anchor, param, values) =>
+      playback?.trace(node, anchor, param, values) ?? values.map(() => null),
   });
   createRoot(overlay).render(createElement(Overlay, { store, actions }));
   createRoot(strip).render(createElement(PlayerBar, { store, actions }));

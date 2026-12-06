@@ -528,4 +528,58 @@ void suite("evaluateScene", () => {
       /a Toggle needs a true\/false param/,
     );
   });
+
+  void test("a node can be dragged by one of its anchors, to set a param", () => {
+    const plot = (
+      drag: Record<string, unknown>,
+      params: Record<string, unknown>,
+    ) =>
+      run(
+        scene(
+          [
+            {
+              id: "p",
+              use: "Plot",
+              props: {
+                f: "x^2",
+                points: { pt: { x: { $: "a" }, y: { $: "a^2" } } },
+              },
+              drag: drag as never,
+            },
+          ],
+          { params: params as never },
+        ),
+        STANDARD_COMPONENTS,
+        { a: 1.5 },
+      );
+    const f = plot(
+      { param: "a", anchor: "pt" },
+      { a: { value: 1, min: -2, max: 2, label: "a" } },
+    );
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(f.nodes.get("p")!.drag, {
+      param: "a",
+      anchor: "pt",
+      value: 1.5,
+      min: -2,
+      max: 2,
+      step: 0.05,
+      label: "a",
+    });
+    assert.match(
+      errors(plot({ param: "a", anchor: "pt" }, { a: { value: 1 } })).join(
+        "\n",
+      ),
+      /drag: "a" must be a number param with "min" and "max"/,
+    );
+    assert.match(
+      errors(
+        plot(
+          { param: "a", anchor: "nope" },
+          { a: { value: 1, min: 0, max: 2 } },
+        ),
+      ).join("\n"),
+      /drag: no anchor "nope"; it has .*pt/,
+    );
+  });
 });

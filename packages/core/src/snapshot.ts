@@ -104,6 +104,11 @@ function describeNode(node: SceneNode, frame: Frame): string {
     parts.push(`· ${places.join(", ")}`);
   }
   const flags: string[] = [];
+  if (node.drag !== undefined) {
+    flags.push(
+      `drag ${node.drag.param}${node.drag.anchor === undefined ? "" : ` by ${node.drag.anchor}`}`,
+    );
+  }
   if (node.fixed === true) {
     flags.push("fixed");
   }

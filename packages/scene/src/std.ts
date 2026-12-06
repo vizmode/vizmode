@@ -7,7 +7,7 @@ import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
 import type { Component, RenderContext } from "./component.ts";
 import { RenderError } from "./flatten.ts";
 import type { ParamDef } from "./scene.ts";
-import { component, z } from "./component.ts";
+import { component, niceStep, z } from "./component.ts";
 import { loopTick } from "./guard.ts";
 import type {
   Element,
@@ -843,17 +843,6 @@ function controlParam(
     );
   }
   return { def, value: ctx.params[name] ?? def.value };
-}
-
-/**
- * A step that gives about a hundred stops across a range: 1, 2 or 5
- * times a power of ten.
- */
-function niceStep(span: number): number {
-  const raw = span / 100;
-  const p = 10 ** Math.floor(Math.log10(raw));
-  const m = raw / p;
-  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
 }
 
 /** A value shown to the precision its step allows. */

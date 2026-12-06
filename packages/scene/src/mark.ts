@@ -48,6 +48,20 @@ export interface NodeInfo {
   readonly fixed: boolean;
   /** Present when the node is a control the user can move. */
   readonly control?: Control;
+  /** Present when the user can drag the node itself to set a param. */
+  readonly drag?: DragHandle;
+}
+
+/** A draggable node's param, resolved: its value now, range and step. */
+export interface DragHandle {
+  readonly param: string;
+  /** The anchor that follows the pointer. */
+  readonly anchor: string;
+  readonly value: number;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly label: string;
 }
 
 /** The camera, resolved to a center, a zoom and a rotation. */

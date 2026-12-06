@@ -68,6 +68,17 @@ export interface ComponentSpec<P> {
   ): readonly [number, number, number, number];
 }
 
+/**
+ * A step that gives about a hundred stops across a range: 1, 2 or 5
+ * times a power of ten.
+ */
+export function niceStep(span: number): number {
+  const raw = span / 100;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const m = raw / p;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
+}
+
 const BRAND = Symbol.for("vizmode.component");
 
 export interface Component<P = unknown> extends ComponentSpec<P> {

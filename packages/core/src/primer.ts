@@ -28,7 +28,7 @@ Params last across scenes until removed. To let the user move a param, add a Sli
 Steps:
   {"say": "one or two sentences, spoken aloud"}
   {"add": node | [nodes]}
-  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "use"?, "opacity"?, "z"?}
+  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "use"?, "opacity"?, "z"?, "drag"?: {…} | null}
   {"remove": id | [ids]}
   {"animate": "param", "to": value}   ← everything that reads the param moves with it
   {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}
@@ -38,7 +38,8 @@ Timing has no seconds. A change happens during the most recent say before it, st
   "style" for add and remove: "fade"|"draw"|"grow"|"write"|"none". "ease": "smooth"|"linear"|"in"|"out"|"snap". "stagger": true.
 
 NODES
-{"id": "ball", "use": "Dot", "props": {…}, "place"?: relation | [relations], "fixed"?: true, "z"?: n, "opacity"?: n}
+{"id": "ball", "use": "Dot", "props": {…}, "place"?: relation | [relations], "fixed"?: true, "z"?: n, "opacity"?: n, "drag"?: {"param": "a", "anchor"?: "center"}}
+"drag" lets the user grab a point of the node to set a number param (with min and max); the point follows the pointer along whatever path the node's props trace as the param moves. To let the user slide a point along a Plot's curve: give the Plot "points": {"p": {"x": {"$": "a"}, "y": {"$": "a^2"}}} and "drag": {"param": "a", "anchor": "p"}. Prefer it to a Slider when the thing to move is on screen.
 The frame is 16 wide and 9 tall, origin at the center, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
 Place nodes with relations, not coordinates:
   {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5}   ← against the frame

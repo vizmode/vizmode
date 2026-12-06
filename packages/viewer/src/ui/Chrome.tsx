@@ -4,8 +4,8 @@
  * captions, a status line, and the Play button when sound must be
  * unlocked. Everything else lives in a player bar below the scene, so
  * nothing ever covers the picture or its captions: one play button
- * (pause, resume, or replay at a turn's end), a scrubber, captions,
- * mute, fullscreen and the chapters. A scene's own controls are nodes
+ * (pause, resume, or replay at a turn's end), mute, a scrubber,
+ * captions, the chapters, and fullscreen. A scene's own controls are nodes
  * of the scene, drawn with it (see controls.ts).
  */
 
@@ -78,7 +78,9 @@ export function PlayerBar({
     <Tooltip.Provider delayDuration={500}>
       <div className="bar">
         <div className="transport" role="toolbar" aria-label="Playback">
-          {/* One button: pause while playing, resume while paused, replay at the end. */}
+          {/* As video players order them: play and volume, the timeline,
+              then captions, chapters, and fullscreen at the far edge. The
+              play button pauses, resumes, and replays at a turn's end. */}
           <IconButton
             label={
               s.playing
@@ -90,6 +92,13 @@ export function PlayerBar({
             onClick={actions.togglePlay}
           >
             {s.playing ? <Pause /> : ended ? <RotateCcw /> : <Play />}
+          </IconButton>
+          <IconButton
+            label={s.muted ? "Unmute" : "Mute"}
+            pressed={s.muted}
+            onClick={() => actions.setMuted(!s.muted)}
+          >
+            {s.muted ? <VolumeX /> : <Volume2 />}
           </IconButton>
           <Slider.Root
             className="scrubber"
@@ -119,13 +128,12 @@ export function PlayerBar({
           >
             {s.captionsOn ? <Captions /> : <CaptionsOff />}
           </IconButton>
-          <IconButton
-            label={s.muted ? "Unmute" : "Mute"}
-            pressed={s.muted}
-            onClick={() => actions.setMuted(!s.muted)}
-          >
-            {s.muted ? <VolumeX /> : <Volume2 />}
-          </IconButton>
+          <TurnsMenu
+            turns={s.turns}
+            current={s.current}
+            windowUrl={s.windowUrl}
+            actions={actions}
+          />
           {s.fullscreen === null ? null : (
             <IconButton
               label={s.fullscreen.active ? "Exit fullscreen" : "Fullscreen"}
@@ -134,12 +142,6 @@ export function PlayerBar({
               {s.fullscreen.active ? <Minimize2 /> : <Maximize2 />}
             </IconButton>
           )}
-          <TurnsMenu
-            turns={s.turns}
-            current={s.current}
-            windowUrl={s.windowUrl}
-            actions={actions}
-          />
         </div>
       </div>
     </Tooltip.Provider>

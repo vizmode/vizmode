@@ -201,3 +201,16 @@ That test failed about one run in four. The timestamps were in the right order (
 - The separate replay button is gone. The one play button pauses, resumes, and, once a turn has ended, replays it (reported to Claude as a replay).
 
 **The caption band.** A screenshot from the test showed captions covering a slider placed at the bottom of the frame. The lint now warns about any node within 1.1 of the bottom of the view (scaled by zoom), where two lines of captions sit, and the primer asks Claude to keep that band clear.
+
+### Direct manipulation, and the bar's order (same session)
+
+**Dragging the thing itself.** Any node can take `"drag": {"param": "a", "anchor"?: "center"}`, which lets the user grab that anchor to set a number param with a min and max. `set` can add or remove a drag (`null` removes it).
+- **The evaluator** checks the param's range and the anchor's existence, then puts a `DragHandle` on the node's info: param, anchor, current value, range, step and label.
+- **The viewer** lays a 36 px handle over the anchor. It covers the anchor only, not the node's box, because the node may be a whole Plot. On pointerdown, `Playback.trace` evaluates the moment on screen at 49 values across the range, keeping the user's other values, and records where the anchor lands for each. The drag then projects the pointer, offset by where it grabbed, onto that path and interpolates the value.
+- **The case it was built for:** a Plot point at `{"x": {"$": "a"}, "y": {"$": "a^2"}}` with `"drag": {"param": "a", "anchor": "pt"}` slides along the parabola, whatever expression places it. A slider is the special case where the path is straight.
+- **Tested.** The browser test drags such a point 160 px right. `a` rises above 1, the handle moves up the curve, and playback keeps going.
+- **Cost.** Tracing costs one evaluation per sample, about 50, once per drag, at pointerdown.
+
+**The bar's order.** The user found the transport's order unintuitive (captions, mute, fullscreen, chapters). It now follows video players: play, mute, the scrubber and time, then captions, chapters, and fullscreen at the far right. The browser window now has a fullscreen button too, through the standard Fullscreen API. Before, only the Claude view had one.
+
+One full browser run had the in-chat test fail in 15 s, against a normal 11–12 s. The details were lost to a filtered log, and it then passed 12 times alone and 3 times in the full suite. The likely cause is in the test, not the product. After Escape closes the chapters menu, Radix moves focus back to its button asynchronously, and the test focused the slider immediately, so the late focus move could take the End key. The extra time matches the 5 s wait timing out. The test now waits for the menu to be gone and focus to be back on Chapters. This is a reading, not a confirmed cause.

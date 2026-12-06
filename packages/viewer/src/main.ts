@@ -26,6 +26,16 @@ const connection = new Connection(
 startViewer({
   mount: document.body,
   source: connection,
+  // The browser's own fullscreen, of the whole player.
+  fullscreen: {
+    active: () => document.fullscreenElement !== null,
+    toggle: () =>
+      void (document.fullscreenElement === null
+        ? document.documentElement.requestFullscreen()
+        : document.exitFullscreen()),
+    onChange: (callback) =>
+      document.addEventListener("fullscreenchange", callback),
+  },
   // In a browser window, the system's color scheme.
   theme: {
     current: () =>

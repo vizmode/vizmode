@@ -343,6 +343,48 @@ void suite("live loop", () => {
       );
       await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(shots, "follow-light.png") });
+
+      // Direct manipulation: the point on the curve is the control.
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          params: { a: { value: 0.5, min: -2, max: 2, label: "a" } },
+          scene: { name: "drag", transition: "cut" },
+          script: [
+            {
+              add: {
+                id: "curve",
+                use: "Plot",
+                props: {
+                  f: "x^2",
+                  x: [-2.5, 2.5],
+                  y: [-0.5, 5],
+                  points: { pt: { x: { $: "a" }, y: { $: "a^2" } } },
+                },
+                place: { center: [0, 0.6] },
+                drag: { param: "a", anchor: "pt" },
+              },
+            },
+            { say: "Grab the point and slide it along the curve." },
+          ],
+        },
+      });
+      const handle = await page.waitForSelector(".scene-control.handle", {
+        timeout: 30_000,
+      });
+      const before = (await handle.boundingBox())!;
+      const cx = before.x + before.width / 2;
+      const cy = before.y + before.height / 2;
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      await page.mouse.move(cx + 160, cy - 200, { steps: 8 });
+      await page.mouse.up();
+      await page.waitForTimeout(150);
+      const value = Number(await handle.getAttribute("aria-valuenow"));
+      assert.ok(value > 1, `dragging right raised a (${value})`);
+      const after = (await handle.boundingBox())!;
+      assert.ok(after.y < before.y - 40, "the point rode up the parabola");
+      await page.screenshot({ path: path.join(shots, "follow-drag.png") });
     } finally {
       await browser.close();
       await client.close();

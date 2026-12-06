@@ -11,7 +11,7 @@
  */
 
 import type { BeatEntry, LibraryVersion } from "@vizmode/core";
-import type { PlayFrame, PlayMode, Player } from "@vizmode/scene";
+import type { PlayFrame, PlayMode, Player, Vec } from "@vizmode/scene";
 import { timingFromAlignment } from "@vizmode/scene";
 import type { Narration } from "./audio.ts";
 import type { Source } from "./source.ts";
@@ -243,6 +243,35 @@ export class Playback {
       this.#pausedAt = Math.max(0, t);
       this.#pausedLast = Math.max(this.#pausedLast, this.#held);
     }
+  }
+
+  /**
+   * Where a node's anchor would be, in scene space, at the moment on
+   * screen, for each value of a param, the user's other values kept: the
+   * path a dragged node follows.
+   */
+  trace(
+    node: string,
+    anchor: string,
+    param: string,
+    values: readonly number[],
+  ): (Vec | null)[] {
+    const index = this.current;
+    if (index < 0) {
+      return values.map(() => null);
+    }
+    const run = this.#run;
+    const mode = this.#modeOf(index);
+    const t =
+      run !== null ? this.#narration.now() - run.origin : this.#pausedAt;
+    return values.map((v) => {
+      const params = { ...this.#overrides, [param]: v };
+      const f =
+        t === null
+          ? this.player.end(index, params)
+          : this.player.frame(index, t, mode, params);
+      return f.nodes.get(node)?.anchors[anchor] ?? null;
+    });
   }
 
   /** The length of the chapter on screen, in the mode it plays in. */

@@ -10,7 +10,7 @@
 
 import { formatColor, lerpColor, parseColor } from "./color.ts";
 import type { Control, Library } from "./component.ts";
-import { describeIssues } from "./component.ts";
+import { describeIssues, niceStep } from "./component.ts";
 import type { Box, Vec } from "./geometry.ts";
 import {
   EMPTY_BOX,
@@ -44,7 +44,7 @@ import type { Placed, Transform } from "./layout.ts";
 import { solveLayout } from "./layout.ts";
 import type { Frame, Issue, Mark, NodeInfo, View } from "./mark.ts";
 import { pathBounds } from "./path.ts";
-import type { CameraDef, Scene, SceneNode } from "./scene.ts";
+import type { CameraDef, ParamDef, Scene, SceneNode } from "./scene.ts";
 import { placeTargets, placesOf } from "./scene.ts";
 import type { Shaper } from "./shape.ts";
 import { PendingError } from "./shape.ts";
@@ -403,7 +403,13 @@ export function evaluateScene(
         continue;
       }
       const node = byId.get(id)!;
-      const info = place(node, d, t);
+      const info = withDrag(
+        node,
+        place(node, d, t),
+        scene.params,
+        tracked,
+        issues,
+      );
       infos.set(id, info);
       placed.set(id, { box: info.box, scale: t.s });
       for (const [term, box] of Object.entries(info.parts)) {
@@ -755,6 +761,57 @@ function place(
     scale: t.s,
     fixed: node.fixed === true,
     ...(d.control === undefined ? {} : { control: d.control }),
+  };
+}
+
+/** Resolves a node's drag against its param and its anchors. */
+function withDrag(
+  node: SceneNode,
+  info: NodeInfo,
+  defs: Readonly<Record<string, ParamDef>>,
+  params: Readonly<Record<string, Value>>,
+  issues: Issue[],
+): NodeInfo {
+  const drag = node.drag;
+  if (drag === undefined) {
+    return info;
+  }
+  const def = defs[drag.param];
+  if (
+    def === undefined ||
+    typeof def.value !== "number" ||
+    typeof def.min !== "number" ||
+    typeof def.max !== "number" ||
+    !(def.max > def.min)
+  ) {
+    issues.push({
+      severity: "error",
+      node: node.id,
+      message: `drag: "${drag.param}" must be a number param with "min" and "max" (min < max)`,
+    });
+    return info;
+  }
+  const anchor = drag.anchor ?? "center";
+  if (info.anchors[anchor] === undefined) {
+    issues.push({
+      severity: "error",
+      node: node.id,
+      message: `drag: no anchor "${anchor}"; it has ${Object.keys(info.anchors).join(", ")}`,
+    });
+    return info;
+  }
+  const value = params[drag.param];
+  return {
+    ...info,
+    drag: {
+      param: drag.param,
+      anchor,
+      value: typeof value === "number" ? value : def.value,
+      min: def.min,
+      max: def.max,
+      step: def.step ?? niceStep(def.max - def.min),
+      label: def.label ?? drag.param,
+    },
   };
 }
 

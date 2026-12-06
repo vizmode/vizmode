@@ -30,6 +30,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "z",
     "opacity",
     "fixed",
+    "drag",
     ...TIMING_KEYS,
   ],
   remove: ["remove", ...TIMING_KEYS],
@@ -37,7 +38,30 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
   camera: ["camera", ...TIMING_KEYS],
 };
 
-const NODE_KEYS = ["id", "use", "props", "place", "fixed", "z", "opacity"];
+const NODE_KEYS = [
+  "id",
+  "use",
+  "props",
+  "place",
+  "fixed",
+  "z",
+  "opacity",
+  "drag",
+];
+
+/** A drag's shape: {"param": "a", "anchor"?: "center"}; null on set removes it. */
+function dragShape(drag: unknown, at: string, errors: string[]): void {
+  if (
+    !isObject(drag) ||
+    typeof drag.param !== "string" ||
+    (drag.anchor !== undefined && typeof drag.anchor !== "string") ||
+    Object.keys(drag).some((k) => k !== "param" && k !== "anchor")
+  ) {
+    errors.push(
+      `${at}.drag: {"param": "<number param>", "anchor"?: "<anchor, default center>"}`,
+    );
+  }
+}
 
 const EASES = ["smooth", "linear", "in", "out", "snap"];
 const STYLES = ["fade", "draw", "grow", "write", "none"];
@@ -215,6 +239,9 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         if (node.props !== undefined && !isObject(node.props)) {
           errors.push(`${at}.props: an object of the component's props`);
         }
+        if (node.drag !== undefined) {
+          dragShape(node.drag, at, errors);
+        }
       });
       break;
     }
@@ -224,6 +251,9 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       }
       if (step.props !== undefined && !isObject(step.props)) {
         errors.push(`${where}.props: an object of props to change`);
+      }
+      if (step.drag !== undefined && step.drag !== null) {
+        dragShape(step.drag, where, errors);
       }
       break;
     case "remove":

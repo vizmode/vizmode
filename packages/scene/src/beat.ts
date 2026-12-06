@@ -10,6 +10,7 @@
  */
 
 import type {
+  DragDef,
   CameraDef,
   ParamDef,
   Place,
@@ -69,6 +70,8 @@ export interface SetStep extends Timing {
   readonly use?: string;
   readonly z?: number;
   readonly opacity?: number;
+  /** Makes the node draggable, or with null, no longer. */
+  readonly drag?: DragDef | null;
   readonly fixed?: boolean;
 }
 
@@ -486,6 +489,12 @@ function setNode(n: SceneNode, step: SetStep): SceneNode {
   }
   if (step.fixed !== undefined) {
     out = { ...out, fixed: step.fixed };
+  }
+  if (step.drag === null) {
+    const { drag: _, ...rest } = out;
+    out = rest;
+  } else if (step.drag !== undefined) {
+    out = { ...out, drag: step.drag };
   }
   return out;
 }
