@@ -18,9 +18,16 @@
  *                   [-s session]
  *     vizmode poster [-o poster.png] [-s session]
  *         the moment that stands for the story, as a gallery would show it
- *     vizmode feedback [--since 7d] [--json]
- *         every report Claude filed with scene_feedback, newest last;
- *         --since takes a span (7d, 12h, 30m) or a date
+ *     vizmode feedback [list] [--new] [--acknowledged] [--escalated]
+ *                      [--since 7d] [--json]
+ *         the reports Claude filed with scene_feedback and not yet
+ *         cleared, with their ids, oldest first; --since takes a span
+ *         (7d, 12h, 30m) or a date
+ *     vizmode feedback ack <id> --yes
+ *     vizmode feedback clear <id> (--issue <url> | --dismissed <why> |
+ *                                  --escalated <why>) [--resolve] --yes
+ *     vizmode feedback dispositions [--since 7d] [--json]
+ *         triage, as feedback-triage.ts describes it
  *     vizmode snapshot [-s session]
  *     vizmode library [name] [-s session]
  *     vizmode image <file> [--name dog] [-s session]
@@ -47,19 +54,21 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import type { CaptionMode, FeedbackEntry, VideoProgress } from "@vizmode/core";
+import type { CaptionMode, VideoProgress } from "@vizmode/core";
 import { Session, imageName } from "@vizmode/core";
 import { writePage } from "./export.ts";
-import { feedbackFrom, feedbackSince, formatFeedback } from "./feedback.ts";
+import { FileTriage } from "./feedback-store.ts";
+import { runFeedback } from "./feedback-triage.ts";
 import { loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
 import { serve } from "./mcp.ts";
 import { LocalServer } from "./server.ts";
-import { FileFeedback, FileStore, sessionsDir } from "./store.ts";
 import { writeVideo } from "./video.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
+  // `feedback` parses its own options (feedback-triage.ts).
+  args: process.argv[2] === "feedback" ? ["feedback"] : process.argv.slice(2),
   options: {
     session: { type: "string", short: "s" },
     out: { type: "string", short: "o" },
@@ -81,8 +90,6 @@ const { values, positionals } = parseArgs({
     "no-open": { type: "boolean" },
     captions: { type: "string" },
     name: { type: "string" },
-    since: { type: "string" },
-    json: { type: "boolean" },
   },
 });
 
@@ -236,13 +243,13 @@ switch (command) {
     break;
   }
   case "feedback": {
-    const since =
-      values.since === undefined ? undefined : feedbackSince(values.since);
-    if (values.since !== undefined && since === undefined) {
-      fail(`--since: give a span such as 7d, 12h or 30m, or a date`);
-    }
-    process.stdout.write(
-      formatFeedback(feedbackFrom(await allFeedback(), since), values.json),
+    process.exitCode = await runFeedback(
+      new FileTriage(),
+      process.argv.slice(3),
+      {
+        out: (text) => process.stdout.write(text),
+        err: (text) => process.stderr.write(text),
+      },
     );
     break;
   }
@@ -472,29 +479,4 @@ async function orFail<T>(request: Promise<T>): Promise<T> {
 function fail(message: string): never {
   console.error(message);
   process.exit(2);
-}
-
-/**
- * Feedback from the shared file, and from each session's events, where
- * reports were kept before the file existed; each report once.
- */
-async function allFeedback(): Promise<FeedbackEntry[]> {
-  const seen = new Map<string, FeedbackEntry>();
-  for (const f of await new FileFeedback().read()) {
-    seen.set(`${f.at} ${f.message}`, f);
-  }
-  const root = sessionsDir();
-  for (const id of await fs.readdir(root).catch(() => [] as string[])) {
-    for (const e of await new FileStore(id).readEvents().catch(() => [])) {
-      if (e.kind === "feedback" && e.message !== undefined) {
-        seen.set(`${e.at} ${e.message}`, {
-          session: id,
-          beat: e.beat,
-          message: e.message,
-          at: e.at,
-        });
-      }
-    }
-  }
-  return [...seen.values()];
 }

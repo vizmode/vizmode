@@ -2,9 +2,11 @@
  * Feedback on the hosted service, end to end in workerd: a report Claude
  * files is kept in R2 for VizMode's developers, with whose it was by
  * opaque id and never by email, which client sent it, and the story it
- * was about; the tool says so truthfully; and the maintainer's lister
+ * was about; the tool says so truthfully; the maintainer's command
  * (scripts/feedback.ts) reads it back, printed as `vizmode feedback`
- * prints a local report.
+ * prints a local report; and triage takes reports through acknowledging
+ * and clearing over R2's S3 API, as the local store does, here against
+ * the harness's bucket served over S3.
  *
  * Needs `pnpm build` (the viewer, then this package's isolates).
  */
@@ -12,9 +14,12 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import type { FeedbackEntry } from "@vizmode/core";
-import { formatFeedback } from "@vizmode/host-local";
+import type { TriagedReport } from "@vizmode/host-local";
+import { formatFeedback, listReports } from "@vizmode/host-local";
+import { run, triageContract } from "../../host-local/test/triage-contract.ts";
 import type { FeedbackBucket } from "../scripts/feedback.ts";
-import { readFeedback } from "../scripts/feedback.ts";
+import { bucketStore } from "../scripts/feedback.ts";
+import { s3Bucket } from "../scripts/r2-s3.ts";
 import type { Stack } from "./stack.ts";
 import {
   BEAT,
@@ -34,6 +39,7 @@ interface Bucket {
     cursor?: string;
   }>;
   get(key: string): Promise<{ text(): Promise<string> } | null>;
+  head(key: string): Promise<object | null>;
 }
 
 /** The lister's view of the harness's bucket, in place of the REST API. */
@@ -54,6 +60,24 @@ function harnessBucket(media: Bucket): FeedbackBucket {
     get: async (key) => (await media.get(key))?.text() ?? null,
   };
 }
+
+/** The reports the lister reads back, without what triage adds. */
+async function readBack(
+  media: Bucket,
+  since?: number,
+): Promise<FeedbackEntry[]> {
+  const reports = await listReports(
+    bucketStore(harnessBucket(media), "the harness's bucket"),
+    since === undefined ? {} : { since },
+  );
+  return reports.map(({ id: _, state: __, ...entry }: TriagedReport) => entry);
+}
+
+/** The keys wrangler.jsonc gives the local bucket's S3 endpoint. */
+const LOCAL_S3 = {
+  accessKeyId: "vizmode-local",
+  secretAccessKey: "vizmode-local-secret",
+};
 
 const KEPT =
   /^thank you: it is kept for VizMode's developers, who read every report/;
@@ -127,7 +151,7 @@ void suite(
 
         // The lister reads it back, printed as a local report is, with
         // what only a hosted report knows after its heading.
-        const entries = await readFeedback(harnessBucket(media));
+        const entries = await readBack(media);
         assert.deepEqual(entries, [report]);
         assert.equal(
           formatFeedback(entries),
@@ -136,7 +160,7 @@ void suite(
         );
         assert.equal(formatFeedback(entries, true), `${raw}\n`);
         const later = Date.parse(report.at) + 1;
-        assert.deepEqual(await readFeedback(harnessBucket(media), later), []);
+        assert.deepEqual(await readBack(media, later), []);
       } finally {
         await client.close();
       }
@@ -151,7 +175,7 @@ void suite(
         });
         assert.equal(answer.isError, false, answer.text);
         assert.match(answer.text, KEPT);
-        const reports = (await readFeedback(harnessBucket(media))).filter((r) =>
+        const reports = (await readBack(media)).filter((r) =>
           r.message.includes("torus"),
         );
         assert.equal(reports.length, 1);
@@ -164,6 +188,71 @@ void suite(
       } finally {
         await client.close();
       }
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("triage acknowledges and clears reports through R2's S3 API, and two runs never both take one", async () => {
+      const { client } = await person(s, "ada@example.com", true);
+      const messages = ["Triage one.", "Triage two.", "Triage three."];
+      try {
+        for (const message of messages) {
+          const answer = await call(client, "scene_feedback", { message });
+          assert.equal(answer.isError, false, answer.text);
+        }
+      } finally {
+        await client.close();
+      }
+      const before = await readBack(media);
+      const store = bucketStore(
+        s3Bucket(
+          new URL("/cdn-cgi/local/r2/s3", s.url).href,
+          "vizmode-media",
+          LOCAL_S3,
+        ),
+        "the harness's bucket",
+      );
+      const ids = (await listReports(store, { states: new Set(["new"]) }))
+        .filter((r) => messages.includes(r.message))
+        .map((r) => r.id);
+      assert.equal(ids.length, 3);
+      for (const id of ids) {
+        assert.notEqual(await media.head(`feedback/${id}.json`), null);
+      }
+
+      await triageContract(store, [ids[0]!, ids[1]!, ids[2]!]);
+
+      // In the bucket: each report's object is gone, its record kept,
+      // and no record holds any of a message.
+      for (const id of ids) {
+        assert.equal(await media.head(`feedback/${id}.json`), null);
+        const raw = await (await media.get(
+          `feedback-triage/cleared/${id}.json`,
+        ))!.text();
+        for (const m of messages) {
+          assert.ok(!raw.includes(m), `${m} in ${raw}`);
+        }
+      }
+      // The other tests' reports are untouched and still new.
+      const others = (await listReports(store)).filter(
+        (r) => !ids.includes(r.id),
+      );
+      assert.deepEqual(
+        others.map(({ id: _, state: __, ...entry }) => entry),
+        before.filter((r) => !messages.includes(r.message)),
+      );
+      assert.ok(others.every((r) => r.state === "new"));
+
+      // Without the S3 API's credentials, the command only reads.
+      const readOnly = bucketStore(
+        harnessBucket(media),
+        "the harness's bucket",
+        "writes need the S3 API's credentials",
+      );
+      assert.equal((await run(readOnly, "list", "--new")).code, 0);
+      const write = await run(readOnly, "ack", others[0]!.id, "--yes");
+      assert.equal(write.code, 2);
+      assert.match(write.err, /writes need the S3 API's credentials/);
+      assert.equal((await listReports(store))[0]?.state, "new");
       assert.deepEqual(refused(s.server), []);
     });
   },
