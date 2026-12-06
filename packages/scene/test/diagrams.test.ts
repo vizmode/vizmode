@@ -194,6 +194,62 @@ void suite("relations against parts, anchors and keyed elements", () => {
   });
 });
 
+void suite("anchors on an inline Shape", () => {
+  // An ALU drawn inline, as the 6502 session drew one, moved right.
+  const alu: SceneNode = {
+    id: "alu",
+    use: "Shape",
+    props: {
+      points: [
+        [-1, 0.8],
+        [-0.25, 0.8],
+        [0, 0.5],
+        [0.25, 0.8],
+        [1, 0.8],
+        [0.5, -0.8],
+        [-0.5, -0.8],
+      ],
+      closed: true,
+      anchors: { inA: [-0.6, 0.8], out: [0, -0.8] },
+    },
+    place: { origin: [2, 0] },
+  };
+
+  void test("expressions, Connectors and placement reach its named points", () => {
+    const f = run(
+      scene([
+        alu,
+        {
+          id: "reg",
+          use: "Box",
+          props: { label: "A" },
+          place: { center: [-4, 3] },
+        },
+        { id: "p", use: "Dot", props: { at: { $: "@alu.inA" } } },
+        { id: "w", use: "Connector", props: { from: "reg", to: "alu.inA" } },
+        {
+          id: "res",
+          use: "Text",
+          props: { text: "result" },
+          place: { beside: "alu.out", side: "below", gap: 0.2 },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const dot = boxOf(marksOf(f, "p"));
+    near((dot.x0 + dot.x1) / 2, 2 - 0.6, 1e-3);
+    near((dot.y0 + dot.y1) / 2, 0.8, 1e-3);
+    // The wire ends at the input, short of it by the Connector's gap,
+    // not at the shape's box.
+    const wire = boxOf(marksOf(f, "w"));
+    near(wire.x1, 2 - 0.6, 0.15);
+    near(wire.y0, 0.8, 0.15);
+    const res = f.nodes.get("res")!.box;
+    near((res.x0 + res.x1) / 2, 2, 1e-3);
+    near(res.y1, -0.8 - 0.2, 1e-3);
+  });
+});
+
 void suite("an edge of the frame fixes one axis", () => {
   const box = (place: SceneNode["place"]): SceneNode => ({
     id: "b",

@@ -26,7 +26,8 @@ export const LIBS_MODULE = "libs.js";
  * Each component as a CommonJS module whose export is a function the
  * engine calls with the module scope a component gets locally (see
  * host-local's VmLoader): its own `module` and `exports`, a `require`
- * that knows only "vizmode", and no clock or unseeded randomness. The
+ * that knows only "vizmode" and the session's own modules (scene's
+ * linkLibrary), and no clock or unseeded randomness. The
  * function is left in sloppy mode, as node:vm runs it, since an ES
  * module would make the component's code strict.
  */

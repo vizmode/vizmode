@@ -10,6 +10,7 @@ export * from "./gradient.ts";
 export * from "./geometry.ts";
 export * from "./guard.ts";
 export * from "./layout.ts";
+export * from "./link.ts";
 export * from "./lint.ts";
 export * from "./mark.ts";
 export * from "./morph.ts";

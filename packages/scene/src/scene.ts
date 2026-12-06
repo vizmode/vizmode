@@ -404,6 +404,18 @@ export interface Scene {
   readonly camera: CameraDef;
   /** The nodes in focus; every other node is dimmed. None: all shown. */
   readonly focus?: readonly string[];
+  /**
+   * The scenes before this one, oldest first, each as it ended, so a
+   * new scene can carry back a node no longer on screen. Absent before
+   * the first scene change.
+   */
+  readonly past?: readonly PastScene[];
+}
+
+/** A scene that has ended, as it ended. */
+export interface PastScene {
+  readonly name: string;
+  readonly nodes: readonly SceneNode[];
 }
 
 export const EMPTY_SCENE: Scene = {

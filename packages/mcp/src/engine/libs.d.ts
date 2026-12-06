@@ -1,7 +1,7 @@
 /**
  * The library versions an engine isolate was loaded with, made by
- * modules.ts: each version's components as functions that run a
- * compiled module in the scope they are given.
+ * modules.ts: each version's components and shared modules as
+ * functions that run a compiled module in the scope they are given.
  */
 
 type ComponentModule = (

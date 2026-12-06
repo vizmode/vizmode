@@ -290,3 +290,24 @@ A Desktop session wrote "why the major scale is special" and filed a report with
 **Replay.** Of 170 committed beats in all saved sessions, the play-order check finds about eight distinct beats with such a state. Their own viewers had reported exactly those errors while playing: "butter", "kit", "oldbuf", "events", "trs". So the check finds real shipped breakage, not noise.
 
 **Old beats.** Re-checking later beats after an edit reports their play-order problems as warnings, so an old problem doesn't block an edit that didn't cause it. A beat being committed gets them as errors.
+
+## Authoring ergonomics merged (2026-12-06)
+
+Merged `c4beef2`:
+- **#39, components stay pending from a check until a commit.** A later check can send only edits to them. A commit that leaves them out takes them, and says so ("It took Gear as last checked"); every check and rejection lists what is pending, and `"Gear": null` drops one.
+  - Pending lives in the server process, so a check still stores nothing. Hosted, it must move into the story's storage, since an object can be evicted between a check and a commit (PLAN.md).
+- **#67, a story lexicon:** `"story": {"pronounce": {"Vercingetorix": "Ver-sin-JET-or-ix"}}`.
+  - **What reaches the voice:** the respelling goes to the voice only and the caption never shows it. ElevenLabs' timing is mapped back onto the caption's characters, so word anchors still fire on the word.
+  - **Why plain respellings:** phoneme tags work only on some models, and dictionaries live on the account.
+  - **Changing the lexicon:** only the lines whose spoken form changes are spoken again. The agent confirmed it with two short real calls and two transcriptions.
+- **#72, recall from an earlier scene:** `carry` also finds a node from any scene before the one just left, keeping its id, so later changes morph.
+  - **One behavior change:** nodes new to a scene now fade in during the second half of a cut instead of appearing at once. That changes mid-cut film frames only; no end picture changed.
+- **#27, shared modules:** a camelCase library entry is a module that components import as `"./palette"`, linked by one linker (`scene/src/link.ts`) locally, in the viewer and in the hosted engine. Editing a module warns of the components it changes. The viewer's interpreted path (used in Desktop) is covered by the linker's unit tests only.
+- **#10:** an inline Shape takes `anchors`.
+
+**Merging onto hosted step 2** took integration, not just conflict picking:
+- Core now imports from the MathJax-free `@vizmode/scene/fold`, but the authoring branch imported the module-name helpers from `link.ts`, which imports the standard library. I moved `isModuleName`, `MODULE_NAME` and `moduleImports` into `scene/src/modules.ts`, which loads nothing, and export them from the fold entry and from `link.ts`.
+- The hosted engine entry keeps hosted's job dispatch and `withStandard`, and links with authoring's `linkLibrary`.
+- The change warning stays an engine-answered fold (`#folding`), now module-aware.
+
+The `@vizmode/core/hosted` bundle is 0.80 MB minified, still with no MathJax. 847 unit tests passed.

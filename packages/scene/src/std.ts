@@ -1073,7 +1073,7 @@ const Box = component({
 
 const Shape = component({
   describe:
-    "A path through points (smooth if asked) or from SVG path data in scene units, y up.",
+    'A path through points (smooth if asked) or from SVG path data in scene units, y up. anchors names points in the same coordinates, {"inA": [-0.65, 0.6], "out": [0, -0.6]}, read as @alu.inA by expressions and as "alu.inA" by Connectors and placement, and moving with the shape.',
   props: z.object({
     points: z.array(vecSchema).optional(),
     d: z.string().optional(),
@@ -1083,6 +1083,7 @@ const Shape = component({
     fill: colorSchema.optional(),
     width: z.number().nonnegative().default(0.04),
     dash: z.array(z.number().positive()).optional(),
+    anchors: z.record(z.string(), vecSchema).default({}),
   }),
   render: (p) => {
     const style = {
@@ -1101,6 +1102,9 @@ const Shape = component({
       style,
     );
   },
+  // Named points of a drawing made inline, so wiring to an ALU's inputs
+  // needs no component written just to declare them.
+  anchors: (p) => p.anchors,
 });
 
 const plotPoint = z.object({

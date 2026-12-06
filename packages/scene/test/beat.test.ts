@@ -211,7 +211,82 @@ void suite("beats", () => {
     assert.deepEqual(f.start.camera, {});
     assert.deepEqual(
       f.issues.map((i) => i.message),
-      ['scene: carry names "ghost", which is not in the scene being left'],
+      [
+        'scene: carry names "ghost", which is neither in the scene being left nor in an earlier scene',
+      ],
+    );
+  });
+
+  void test("carries back a node from a scene before the one being left", () => {
+    const one = foldBeat(EMPTY_SCENE, {
+      scene: { name: "one" },
+      script: [
+        { add: { id: "glass", use: "Box", props: { label: "hourglass" } } },
+        {
+          add: {
+            id: "note",
+            use: "Text",
+            props: { text: "n" },
+            place: { beside: "glass" },
+          },
+        },
+        {
+          add: {
+            id: "tag",
+            use: "Text",
+            props: { text: "t" },
+            place: { beside: "glass", side: "below" },
+          },
+        },
+        { add: { id: "row", use: "Row", props: { items: ["a", "b"] } } },
+        {
+          add: [
+            { id: "a", use: "Dot" },
+            { id: "b", use: "Dot" },
+          ],
+        },
+      ],
+    }).end;
+    const two = foldBeat(one, {
+      scene: { name: "two", carry: ["note"] },
+      script: [
+        { add: { id: "abs", use: "Text", props: { text: "abstract" } } },
+      ],
+    }).end;
+    assert.deepEqual(
+      two.past?.map((p) => p.name),
+      ["one"],
+    );
+    const three = foldBeat(two, {
+      scene: {
+        name: "three",
+        carry: ["abs", "glass", "tag", "note", "row", "glss"],
+      },
+      script: [],
+    });
+    // The abstract crosses from the scene being left; the hourglass,
+    // its tag and the row with its items come back from "one", the tag
+    // placed against the hourglass again since both came. "note" is
+    // taken as "two" left it, where it had lost its place.
+    assert.deepEqual(
+      three.start.nodes.map((n) => n.id),
+      ["abs", "glass", "tag", "note", "row", "a", "b"],
+    );
+    assert.deepEqual(three.start.nodes[1], one.nodes[0]);
+    assert.deepEqual(three.start.nodes[2]!.place, {
+      beside: "glass",
+      side: "below",
+    });
+    assert.equal(three.start.nodes[3]!.place, undefined);
+    assert.deepEqual(
+      three.start.past?.map((p) => p.name),
+      ["one", "two"],
+    );
+    assert.deepEqual(
+      three.issues.map((i) => i.message),
+      [
+        'scene: carry names "glss", which is neither in the scene being left nor in an earlier scene (did you mean "glass"?)',
+      ],
     );
   });
 
