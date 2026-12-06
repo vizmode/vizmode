@@ -456,7 +456,7 @@ scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1", "clicke
   },
   "3d": {
     when: "anything three-dimensional: surfaces, point clouds, curves in space, solids, folded paper, rings and knots, fields; projecting it, ordering what is in front across nodes, strands that cross over and under, letting the user turn it",
-    components: ["Surface", "Points", "Axes3D", "Mesh", "Strands"],
+    components: ["Surface", "Points", "Axes3D", "Mesh", "Sheet", "Strands"],
     body: String.raw`STANDARD 3D FIRST
 Most 3D needs no component of your own. Use these before writing one: Surface for z = f(x, y), Points for anything made of points (rings, spirals, spheres, clouds, a path of steps), Axes3D to show which way is which, Mesh for solids and sheets, Strands for lines that cross over and under. Write your own only for what they cannot draw, such as vector fields, or to compute a Mesh's faces (below).
   {"add": {"id": "surf", "use": "Surface", "props": {"f": "amp * sin(x) * cos(y)", "x": [-3, 3], "y": [-3, 3], "grid": 32, "colormap": "diverging", "scale": 0.8}}}
@@ -478,9 +478,23 @@ Faces are flat polygons, lit by a light that turns with the view, two-sided ("co
 A curved surface by formulas in u and v, smooth-shaded; "surfaces": [{"key": "gold", "x", "y", "z", "u", "v", "grid", "color"}, …] puts several in one Mesh, as two linked rings must be:
   "props": {"x": "(2 + 0.5 * cos(v)) * cos(u)", "y": "(2 + 0.5 * cos(v)) * sin(u)", "z": "0.5 * sin(v)", "u": [0, 6.2832], "v": [0, 6.2832], "grid": [32, 10], "shading": "smooth"}
 Close a surface's ranges exactly (6.2832 for a full turn), or its seam shows. A face keyed "front" is a part, "box.front", for focus, pulse and Callouts. "lines": [{"points": [[x, y, z], …], "color"}] are creases or edges drawn in front of the faces they lie on.
-For something that folds or moves, a component of yours computes the faces from a param and returns the Mesh, with yaw and pitch passed through; give it fixed bounds:
-  render(p) { const faces = flaps(p.fold); return [use("Mesh", { faces, back: "#e9e4d8", yaw: p.yaw, pitch: p.pitch }, { key: "paper" })]; }
-Layers of paper lying flat on each other: lift each by a hair (0.01), and they cover each other as they should from either side. A few hundred faces turn smoothly; thousands do not.
+For something else that moves, a lid or a hinge, a component of yours computes the faces from a param and returns the Mesh, with yaw and pitch passed through; give it fixed bounds:
+  render(p) { const faces = lid(p.open); return [use("Mesh", { faces, yaw: p.yaw, pitch: p.pitch }, { key: "box" })]; }
+Faces lying flat on each other: lift each by a hair (0.01), and they cover each other as they should from either side. A few hundred faces turn smoothly; thousands do not.
+
+FOLDING PAPER: Sheet
+Folded paper is a Sheet, not faces of your own. Write the folds as a diagram gives them, each on the model as it lies after the ones before, and one param counting the steps plays them all, each fold easing in and out on its own:
+  {"params": {"k": {"value": 0, "min": 0, "max": 4}}}
+  {"add": {"id": "paper", "use": "Sheet", "props": {"size": 4, "step": {"$": "k"}, "diagram": true, "yaw": 20, "pitch": 15, "folds": [
+    {"bring": ["c0", "c2"], "unfold": true},
+    {"line": [[-2, 0], [2, 0]], "side": [0, 1]},
+    {"turn": "over"},
+    {"line": [[0, 0], [0, -2]], "side": [-1, -1], "layers": "flap"}]}}}
+  {"animate": "k", "to": 2, "over": "line", "ease": "linear"}
+Points are [x, y] where they lie now, x right and y up as the diagram faces you, or names: the corners c0, c1, … (a square's from its lower left, counter-clockwise), "center", and any you give in "points" on the flat paper, each found wherever the folds have taken it, and each an anchor (@paper.c2).
+"side" is a point on the part that moves. "layers" says which paper there: "all" (the default), "flap" (the fewest front layers that come away without tearing), "back" (the same from behind), a count from the front, a list ([2], or [-1] counting from the back), or "stack" (every layer at side). "kind": "valley" folds toward you, "mountain" away, "reverse" is an inside reverse fold (the flap's front layers fold back, its back layers forward); "angle" folds partway (95 for a crane's wings).
+Folds made together, a collapse or a petal fold, are one step {"folds": [...]}, each turning its own flap: a flap that rides on another, as a petal's sides ride on the petal, is listed before it, and "during": [0, 0.5] gives a fold part of its step. The paper bends between their start and end, and at the end of every step it must be whole: a fold that would tear it is refused, naming the fold. Fold more layers.
+diagram draws the fold under way, or the next when the model rests between folds, as diagrams do: its line dashed for a valley and dash-dotted for a mountain, and an arrow from the flap to where it lands, riding on the flap as it moves. Resting on a step (k = 3) shows the next fold's instruction.
 
 OVER AND UNDER: Strands
 Strands draws lines that cross, cutting a gap in the one beneath at each crossing: threads, ropes, wires, knot diagrams. Heights, the third number of each point, say which is on top; with none, the later strand is. Given "yaw" or "pitch", the points are 3D and the nearer strand passes over, so the user can turn a knot and watch its crossings change.
@@ -501,6 +515,7 @@ For solids and sheets, return a Mesh (above) rather than ordering faces yourself
   const [x, y, depth] = cam.project([wx, wy, wz]);   // cam.point(p) gives just [x, y]; cam.scaleAt(depth) the size of a world unit there
 Give each element its depth (the average of its points' depths): siblings with depth draw farthest first, so near faces cover far ones.
   polyline(points2d, { key: "face3", depth, fill: "#123", color: "teal" })
+For faces you fold yourself: clip(points, a, b) keeps a polygon's part left of the line from a to b, reflect(p, a, b) mirrors a point in that line, and rotateAbout(p, a, b, degrees) turns a 3D point about the axis through a and b.
 Take yaw and pitch (and any zoom) as props, so params can drive them.
 
 PITFALLS
@@ -508,6 +523,7 @@ PITFALLS
 - An axis label over a wireframe draws a warning: lengthen that axis so its label clears the surface.
 - bounds() is fixed, but a turned drawing is not. The checks measure what is drawn, at the angles you animate through as well as where they land: a warning "while yaw animates to 65" means the drawing reaches an edge or the captions on the way. Make it smaller, move it up, or turn it less.
 - Faces given to a Mesh in their own plane (two layers at exactly the same height) cover each other in the order given, later on top seen from the side the first faces; lift one a hair to say which is above.
+- A Sheet faces you flat (yaw and pitch 0), as a diagram does, so a fold toward you is seen edge on: tilt it a little (yaw 20, pitch 15) while it folds, or let the user orbit it.
 - Angles the user may orbit to are not checked: look at them with scene_frame's "params": {"yaw": 60, "pitch": 10}, or several at once with its "sweep": {"yaw": [0, 90, 180, 270]}.`,
   },
   motion: {
@@ -652,8 +668,8 @@ PITFALLS
 - Never carry a fact by sound alone: say it, and draw it.`,
   },
   figures: {
-    when: "people, pets and everyday things: a person with a pose and a mood, a dog whose body shows how it feels, speech and thought bubbles, icons of objects and signs for how-tos and stories, photographs and pictures",
-    components: ["Person", "Dog", "Bubble", "Icon", "Image"],
+    when: "people, pets, plants and everyday things: a person with a pose and a mood, a dog whose body shows how it feels, roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of objects and signs for how-tos and stories, photographs and pictures",
+    components: ["Person", "Dog", "Stem", "Bubble", "Icon", "Image"],
     body: String.raw`PEOPLE
 Person draws a friendly figure. Name its pose and mood, and set them again as the story moves; the limbs swing and the face changes.
   {"add": {"id": "sam", "use": "Person", "props": {"pose": "stand", "mood": "worried", "facing": "right", "skin": "light", "hair": "long", "hairColor": "red", "color": "purple", "label": "Sam"}}}
@@ -668,6 +684,13 @@ Dog shows a feeling with its whole body. "mood" (relaxed, happy, alert, anxious,
   {"params": {"unease": {"value": 0.8, "min": 0, "max": 1, "label": "unease"}}}
   {"add": {"id": "dog", "use": "Dog", "props": {"unease": {"$": "unease"}}}}
 wag and lick count wags and tongue flicks: animate a param from 0 to 3 for three. Its parts carry the names a body-language lesson uses: "dog.ear", "dog.eye", "dog.mouth", "dog.tail", "dog.body".
+
+GROWING THINGS
+Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:
+  {"add": [{"id": "root", "use": "Stem", "props": {"from": [0, 0], "heading": -90, "turn": -15, "wave": 6, "length": 3, "grow": {"$": "g"}, "width": 0.09, "tip": 0.03, "color": "#efe6cf", "hairs": {"every": 0.07, "length": 0.2, "bare": 0.4}}},
+           {"id": "shoot", "use": "Stem", "props": {"from": [0, 0.1], "heading": 95, "turn": {"$": "150 * (1 - g)"}, "curl": 2, "growth": "whole", "length": 2.5, "grow": {"$": "g"}, "color": "green-light"}},
+           {"id": "leaf", "use": "Stem", "props": {"from": {"$": "@shoot.tip"}, "heading": 70, "turn": -50, "length": 1.5, "grow": {"$": "clamp(3 * g - 2, 0, 1)"}, "width": 0.35, "profile": [0, 1, 0.7, 0], "color": "green"}}]}
+heading is degrees (90 up, -90 down) and turn the degrees it bends by its tip; curl saves the bend for the tip, wave sways it. Anchors: base, tip, and @root.at(5) halfway along. Give it no place: it draws where "from" is.
 
 SPEECH AND THOUGHT
 Bubble puts words in someone's mouth. Its tail points at the node or part in "to" and stops short of them, and it takes no place: it sits beside its speaker and follows them as they move.
@@ -802,6 +825,7 @@ Helpers:
   vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
   raster(rows of values, {width, height?, colormap?, range?, smooth?}) draws values as colored cells, rows from the top (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
+  bend(from, a0, a1, length, {n, curl, wave, waves}) a centerline setting off at a0 degrees and turning to a1 by its end; ribbon(points, width) the outline of a stroke whose width runs along it (a number, [0.1, 0] tapering to a point, or (t) => w), for polygon(); hairs(points, {every, length, side, lean, from, to, offset, jitter, seed}) short lines along it, each {index, side, from, to, t}, numbered from its start so they keep their keys as it grows. The standard Stem puts them together (guide: figures).
 
 MECHANISMS
 Drive the whole machine from one param that counts cycles, and give each part its window of the cycle:
