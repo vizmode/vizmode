@@ -73,6 +73,12 @@ export function snapshot(s: SnapshotInput): string {
               `${p.min === undefined ? "" : num(p.min)}..${p.max === undefined ? "" : num(p.max)}`,
             );
           }
+          if (p.relax !== undefined) {
+            // Its value is where it was last left: it drains from there.
+            extra.push(
+              `relaxes to ${num(p.relax.to)} at ${num(p.relax.rate)}/s`,
+            );
+          }
           if (p.label !== undefined) {
             extra.push(JSON.stringify(p.label));
           }
@@ -139,6 +145,12 @@ function describeNode(node: SceneNode, frame: Frame): string {
   if (node.drag !== undefined) {
     flags.push(
       `drag ${node.drag.param}${node.drag.anchor === undefined ? "" : ` by ${node.drag.anchor}`}`,
+    );
+  }
+  if (node.click !== undefined) {
+    const c = node.click;
+    flags.push(
+      `click ${c.param}${c.add !== undefined ? ` ${c.add < 0 ? "-" : "+"}${num(Math.abs(c.add))}` : c.set !== undefined ? ` = ${String(c.set)}` : c.toggle === true ? " toggles" : " restarts"}`,
     );
   }
   if (node.fixed === true) {
@@ -305,6 +317,29 @@ export function describeEvents(
         .find((x) => x.param === e.param)?.value;
       out.push(
         `set ${e.param} ${from !== undefined ? `${String(from)} → ` : ""}${String(last.value)} ${on(first, j > i ? `, ${j - i + 1} moves` : "")}`,
+      );
+      i = j + 1;
+      continue;
+    }
+    if (e.kind === "click" && e.node !== undefined && e.param !== undefined) {
+      // A run of clicks on one node, as a treadmill is worked, reads as
+      // one line: how many, and where the last one left its param. A
+      // click with no value restarted a clock, as a Button press does.
+      let j = i;
+      while (
+        j + 1 < events.length &&
+        events[j + 1]!.kind === "click" &&
+        events[j + 1]!.node === e.node &&
+        since(events[j + 1]!) === since(e)
+      ) {
+        j++;
+      }
+      const last = events[j]!;
+      const times = j > i ? ` ${j - i + 1} times` : "";
+      out.push(
+        last.value === undefined
+          ? `pressed ${e.node}${times}, restarting ${e.param} ${on(e)}`
+          : `clicked ${e.node}${times}, leaving ${e.param} at ${typeof last.value === "number" ? num(last.value) : String(last.value)} ${on(e)}`,
       );
       i = j + 1;
       continue;

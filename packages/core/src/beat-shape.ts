@@ -38,6 +38,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "fixed",
     "drag",
     "orbit",
+    "click",
     "within",
     "backdrop",
     "via",
@@ -63,6 +64,7 @@ const NODE_KEYS = [
   "rotate",
   "drag",
   "orbit",
+  "click",
   "within",
   "backdrop",
 ];
@@ -170,6 +172,78 @@ function dragShape(drag: unknown, at: string, errors: string[]): void {
   }
 }
 
+/**
+ * A click's shape: {"param": "a", "add": 0.3}, or "set" or "toggle" in
+ * place of "add", or the param alone for a clock, which a click
+ * restarts; null on set removes it. Whether the verb suits the param
+ * is the evaluator's to say, as only it knows the param.
+ */
+function clickShape(click: unknown, at: string, errors: string[]): void {
+  const usage = `${at}.click: {"param": "<param>", "add": <amount>} to add to a number param, "set": <value> in place of "add" to set it, "toggle": true to flip a true/false one, or the param alone for a clock, which a click restarts; "label"?: what a click does, for screen readers`;
+  if (
+    !isObject(click) ||
+    typeof click.param !== "string" ||
+    Object.keys(click).some(
+      (k) => !["param", "add", "set", "toggle", "label"].includes(k),
+    ) ||
+    (click.add !== undefined &&
+      !(typeof click.add === "number" && Number.isFinite(click.add))) ||
+    (click.set !== undefined &&
+      typeof click.set !== "number" &&
+      typeof click.set !== "boolean") ||
+    (click.toggle !== undefined && click.toggle !== true) ||
+    (click.label !== undefined && typeof click.label !== "string")
+  ) {
+    errors.push(usage);
+    return;
+  }
+  const verbs = ["add", "set", "toggle"].filter((k) => click[k] !== undefined);
+  if (verbs.length > 1) {
+    errors.push(
+      `${at}.click: one of ${verbs.map((v) => `"${v}"`).join(" and ")}, as a click does one thing`,
+    );
+  }
+}
+
+/** A relaxing param's "relax": {"to": n, "rate": n > 0}, with a number value. */
+function relaxShape(
+  name: string,
+  def: Record<string, Json>,
+  errors: string[],
+): void {
+  const relax = def.relax;
+  if (
+    !isObject(relax) ||
+    typeof relax.to !== "number" ||
+    !Number.isFinite(relax.to) ||
+    typeof relax.rate !== "number" ||
+    !(relax.rate > 0) ||
+    !Number.isFinite(relax.rate) ||
+    Object.keys(relax).some((k) => k !== "to" && k !== "rate")
+  ) {
+    errors.push(
+      `params.${name}.relax: {"to": <the value it drains toward>, "rate": <units a second, above 0>}, such as {"to": 0, "rate": 0.2}`,
+    );
+    return;
+  }
+  if (typeof def.value !== "number") {
+    errors.push(
+      `params.${name}: only a number param relaxes; "${name}" is true/false`,
+    );
+  } else if (def.clock === true) {
+    errors.push(
+      `params.${name}: a clock counts time by itself, so it cannot relax as well; give the drain a param of its own`,
+    );
+  } else if (
+    (typeof def.min === "number" && relax.to < def.min) ||
+    (typeof def.max === "number" && relax.to > def.max)
+  ) {
+    errors.push(
+      `params.${name}.relax.to: ${relax.to} is outside its range, ${typeof def.min === "number" ? def.min : "-∞"} to ${typeof def.max === "number" ? def.max : "∞"}`,
+    );
+  }
+}
+
 const EASES = ["smooth", "linear", "in", "out", "snap"];
 const STYLES = ["fade", "draw", "grow", "write", "none"];
 const TRANSITIONS = ["fade", "slide", "zoom", "cut"];
@@ -257,7 +331,7 @@ export function checkBeatShape(
   if (input.params !== undefined) {
     if (!isObject(input.params)) {
       errors.push(
-        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "label"?, "clock"?}, or to {"$": "expression"} for a param derived from others`,
+        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "label"?, "clock"?, "relax"?}, or to {"$": "expression"} for a param derived from others`,
       );
     } else {
       for (const [name, def] of Object.entries(input.params)) {
@@ -301,6 +375,9 @@ export function checkBeatShape(
           errors.push(
             `params.${name}: a clock counts seconds, so its "value" is the number it starts from, such as {"value": 0, "clock": true}`,
           );
+        }
+        if (def.relax !== undefined) {
+          relaxShape(name, def, errors);
         }
       }
     }
@@ -460,6 +537,9 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         if (node.orbit !== undefined) {
           orbitShape(node.orbit, at, errors);
         }
+        if (node.click !== undefined) {
+          clickShape(node.click, at, errors);
+        }
         if (node.within !== undefined && typeof node.within !== "string") {
           errors.push(
             `${at}.within: the id of the node whose shape this one sits inside`,
@@ -482,6 +562,9 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       }
       if (step.orbit !== undefined && step.orbit !== null) {
         orbitShape(step.orbit, where, errors);
+      }
+      if (step.click !== undefined && step.click !== null) {
+        clickShape(step.click, where, errors);
       }
       if (
         step.within !== undefined &&

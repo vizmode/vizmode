@@ -27,11 +27,19 @@ export type Control =
       readonly max: number;
       readonly step: number;
       readonly label: string;
+      /** Named values the thumb snaps to when dragged near them. */
+      readonly stops?: readonly SliderStop[];
     }
   | {
       readonly kind: "toggle";
       readonly param: string;
       readonly value: boolean;
+      readonly label: string;
+    }
+  | {
+      /** Restarts a clock param, which then reads the time since. */
+      readonly kind: "button";
+      readonly param: string;
       readonly label: string;
     };
 
@@ -43,6 +51,12 @@ export interface Sound {
   readonly partials: readonly number[];
   /** From 0 to 1. */
   readonly gain: number;
+}
+
+/** A value marked on a Slider's track, with its name if it has one. */
+export interface SliderStop {
+  readonly value: number;
+  readonly label?: string;
 }
 
 export interface RenderContext {

@@ -356,6 +356,63 @@ export default component({
     assert.doesNotMatch(await s.snapshot(), /since you last looked/);
   });
 
+  void test("reads out a param that drains, and the clicks and presses on it", async () => {
+    const { s } = await session();
+    const r = await s.submit({
+      params: {
+        a: { value: 1, min: 0, max: 1, relax: { to: 0, rate: 0.2 } },
+        swing: { value: 99, clock: true },
+      },
+      script: [
+        { say: "Admiration leaks away, until praise tops it up." },
+        {
+          add: [
+            {
+              id: "praise",
+              use: "Box",
+              props: { label: "praise" },
+              click: { param: "a", add: 0.3 },
+            },
+            {
+              id: "go",
+              use: "Button",
+              props: { param: "swing", label: "Swing!" },
+              place: { at: "top", margin: 1 },
+            },
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    const read = await s.snapshot();
+    assert.match(read, /params: a=1 \(0\.\.1, relaxes to 0 at 0\.2\/s\)/);
+    assert.match(read, /\n {2}praise +Box label:"praise" · click a \+0\.3/);
+    // The Button's label sits within its face, as the lint sees it.
+    assert.doesNotMatch(read, /issues:/);
+    const at = () => new Date().toISOString();
+    for (const value of [0.5, 0.8, 0.9]) {
+      await s.receive({
+        kind: "click",
+        beat: "b1",
+        node: "praise",
+        param: "a",
+        value,
+        at: at(),
+      });
+    }
+    await s.receive({
+      kind: "click",
+      beat: "b1",
+      node: "go",
+      param: "swing",
+      at: at(),
+    });
+    assert.match(
+      await s.snapshot(),
+      /the viewer, since you last looked:\n {2}clicked praise 3 times, leaving a at 0\.9 \(on b1\)\n {2}pressed go, restarting swing \(on b1\)$/,
+    );
+  });
+
   void test("tells Claude when a turn played without sound, and why", async () => {
     const { s } = await session();
     await s.submit({

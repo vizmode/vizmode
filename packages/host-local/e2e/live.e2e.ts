@@ -1403,6 +1403,254 @@ export default component({
     }
   });
 
+  void test("clicking a node tops up a param that drains, a Button sets off a moment, and a Slider snaps to its stops", async () => {
+    const live = await liveSession("interact");
+    const browser = await chromium.launch({
+      channel: "chrome",
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 720 },
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      // Every oscillator the page makes, and the gain it plays through,
+      // to hear the note a clicked key plays.
+      await page.addInitScript(() => {
+        const w = window as unknown as {
+          oscs: { osc: OscillatorNode; gain: GainNode | null }[];
+        };
+        w.oscs = [];
+        const Base = window.AudioContext;
+        window.AudioContext = class extends Base {
+          override createOscillator(): OscillatorNode {
+            const osc = super.createOscillator();
+            const entry = { osc, gain: null as GainNode | null };
+            w.oscs.push(entry);
+            const connect = osc.connect.bind(osc) as (
+              d: AudioNode,
+            ) => AudioNode;
+            osc.connect = ((destination: AudioNode) => {
+              entry.gain = destination as GainNode;
+              return connect(destination);
+            }) as typeof osc.connect;
+            return osc;
+          }
+        };
+      });
+      const sounding = () =>
+        page.evaluate(() =>
+          (
+            window as unknown as {
+              oscs: { osc: OscillatorNode; gain: GainNode | null }[];
+            }
+          ).oscs
+            .filter(({ gain }) => (gain?.gain.value ?? 0) > 0.03)
+            .map(({ osc }) => Math.round(osc.frequency.value)),
+        );
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto(live.url);
+      await live.beat({
+        params: {
+          admiration: {
+            value: 0.9,
+            min: 0,
+            max: 1,
+            relax: { to: 0, rate: 0.1 },
+            label: "admiration",
+          },
+          swing: { value: 99, clock: true },
+          hitC: { value: 99, clock: true },
+          fold: { value: 0, min: 0, max: 1, label: "fold" },
+        },
+        script: [
+          {
+            say: "Admiration leaks away by itself, so click praise to top it up, press swing, play the key, and slide the fold from stage to stage while this goes on.",
+          },
+          {
+            add: [
+              {
+                id: "level",
+                use: "Slider",
+                props: { param: "admiration" },
+                place: { center: [-4, 2] },
+              },
+              {
+                id: "praise",
+                use: "Box",
+                props: { label: "praise", color: "teal" },
+                click: { param: "admiration", add: 0.3 },
+                place: { center: [-4, 0] },
+              },
+              {
+                id: "go",
+                use: "Button",
+                props: { param: "swing", label: "Swing!" },
+                place: { center: [0, 0] },
+              },
+              {
+                id: "keyC",
+                use: "Box",
+                props: { label: "C" },
+                click: { param: "hitC" },
+                place: { center: [0, 2] },
+              },
+              {
+                id: "noteC",
+                use: "Tone",
+                props: {
+                  freq: 262,
+                  wave: "sine",
+                  gain: { $: "hitC < 1 ? 0.3 * (1 - hitC) : 0" },
+                },
+              },
+              {
+                id: "foldSlider",
+                use: "Slider",
+                props: {
+                  param: "fold",
+                  width: 4,
+                  stops: [
+                    { value: 0.4, label: "square base" },
+                    { value: 1, label: "bird base" },
+                  ],
+                },
+                place: { center: [4.5, 0] },
+              },
+            ],
+          },
+        ],
+      });
+      const level = page.locator(
+        '.scene-control[role="slider"][aria-label="admiration"]',
+      );
+      await level.waitFor({ timeout: 20_000 });
+      await page.waitForFunction(
+        () =>
+          document.querySelector('.transport button[aria-label^="Pause"]') !==
+          null,
+        null,
+        { timeout: 20_000 },
+      );
+      const admiration = async () =>
+        Number(await level.getAttribute("aria-valuenow"));
+      const playing = async () =>
+        (await page.$('.transport button[aria-label^="Pause"]')) !== null;
+
+      // It drains by itself while the turn plays.
+      const first = await admiration();
+      await page.waitForTimeout(1000);
+      const drained = await admiration();
+      assert.ok(
+        drained < first - 0.05,
+        `admiration drained: ${first} → ${drained}`,
+      );
+
+      // A click on praise tops it up, and playback goes on.
+      const praise = page.locator('.scene-control.press[aria-label^="praise"]');
+      assert.equal(
+        await praise.getAttribute("aria-label"),
+        "praise: adds 0.3 to admiration",
+      );
+      const before = await admiration();
+      await praise.click();
+      await page.waitForTimeout(100);
+      const after = await admiration();
+      assert.ok(
+        after > before + 0.2,
+        `praise topped it up: ${before} → ${after}`,
+      );
+      assert.ok(await playing(), "still playing after the click");
+      await live.until("the click never reached the log", (log) =>
+        log.some(
+          (e) =>
+            e.kind === "click" && (e as { node?: string }).node === "praise",
+        ),
+      );
+      await page.waitForTimeout(800);
+      assert.ok(
+        (await admiration()) < after - 0.04,
+        "and it drains again from there",
+      );
+
+      // The Button, pressed with the pointer and then with the keyboard,
+      // restarts its clock each time; neither pauses playback.
+      const go = page.locator('.scene-control.press.button[role="button"]');
+      await go.click();
+      assert.ok(await playing(), "still playing after the press");
+      await go.focus();
+      await page.keyboard.press("Space");
+      assert.ok(await playing(), "Space on the Button pressed it");
+      await live.until(
+        "the presses never reached the log",
+        (log) =>
+          log.filter(
+            (e) => e.kind === "click" && (e as { node?: string }).node === "go",
+          ).length === 2,
+      );
+
+      // The fold slider snaps to a stop dragged near it, says its name,
+      // and Page Up goes on to the next.
+      const fold = page.locator(
+        '.scene-control[role="slider"][aria-label="fold"]',
+      );
+      const box = (await fold.boundingBox())!;
+      // The control covers the Slider's box, 4 units of track and a
+      // thumb's radius (0.13) past each end, padded by 6 px. 0.4 of the
+      // way along, missed by 5 px, still lands on the stop.
+      const px = (box.width - 12) / (4 + 2 * 0.13);
+      const x0 = box.x + 6 + 0.13 * px;
+      const near = x0 + 0.4 * 4 * px + 5;
+      const y = box.y + 6 + (0.13 + 0.1 + 0.26 * 1.25) * px;
+      await page.mouse.move(x0 + 10, y);
+      await page.mouse.down();
+      await page.mouse.move(near, y, { steps: 4 });
+      await page.mouse.up();
+      await page.waitForTimeout(100);
+      assert.equal(await fold.getAttribute("aria-valuenow"), "0.4");
+      assert.equal(
+        await fold.getAttribute("aria-valuetext"),
+        "0.4, square base",
+      );
+      await page.keyboard.press("PageUp");
+      await page.waitForTimeout(100);
+      assert.equal(await fold.getAttribute("aria-valuenow"), "1");
+      assert.ok(await playing(), "still playing after the slide");
+      const shots = process.env.VIZMODE_E2E_OUT ?? live.home;
+      await page.screenshot({ path: path.join(shots, "interact-dark.png") });
+
+      // At rest once the turn has ended, a click on the key plays its
+      // note: the Tone's gain falls over the clock the click restarted.
+      await live.until("b1 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b1"),
+      );
+      await page.waitForTimeout(1500);
+      assert.deepEqual(await sounding(), [], "quiet at rest");
+      await page.locator('.scene-control.press[aria-label^="keyC"]').click();
+      let heard: number[] = [];
+      for (let i = 0; i < 20 && heard.length === 0; i++) {
+        await page.waitForTimeout(50);
+        heard = await sounding();
+      }
+      assert.deepEqual(heard, [262], "the key's note sounds");
+      // And the scene is still at rest: a click never starts it either.
+      assert.ok(!(await playing()), "a click does not replay the turn");
+
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.waitForFunction(
+        () => document.documentElement.dataset.theme === "light",
+      );
+      await praise.hover();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(shots, "interact-light.png") });
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
   void test("a Tone sounds while its turn plays, and at rest follows its slider as the user moves it", async () => {
     const live = await liveSession("tone");
     const browser = await chromium.launch({

@@ -171,6 +171,28 @@ export interface NodeInfo {
    * the nodes each stands for, with what layouts among them hold.
    */
   readonly groups?: Readonly<Record<string, readonly string[]>>;
+  /** Present when the user can click the node to change a param. */
+  readonly click?: ClickHandle;
+}
+
+/**
+ * A clickable node's param, resolved: what a click does to it, its
+ * value now, and its range.
+ */
+export interface ClickHandle {
+  readonly param: string;
+  /**
+   * "add" adds `amount` within the range, "set" sets `to`, "toggle"
+   * flips a true/false param, and "restart" sets a clock back to 0.
+   */
+  readonly does: "add" | "set" | "toggle" | "restart";
+  readonly amount?: number;
+  readonly to?: number | boolean;
+  readonly value: number | boolean;
+  readonly min?: number;
+  readonly max?: number;
+  /** What a click does, in a few words. */
+  readonly label: string;
 }
 
 /** A param an orbit turns: its value now, and its range if declared. */

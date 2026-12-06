@@ -14,6 +14,7 @@ import { arrangedItems } from "./component.ts";
 import type {
   OrbitDef,
   DragDef,
+  ClickDef,
   CameraDef,
   ParamDef,
   Place,
@@ -101,6 +102,8 @@ export interface SetStep extends Timing {
   readonly drag?: DragDef | null;
   /** Makes the node orbitable, or with null, no longer. */
   readonly orbit?: OrbitDef | null;
+  /** Makes the node clickable, or with null, no longer. */
+  readonly click?: ClickDef | null;
   readonly fixed?: boolean;
   /** Declares the node it is drawn inside, or with null, none. */
   readonly within?: string | null;
@@ -1110,6 +1113,12 @@ function setNode(n: SceneNode, step: SetStep): SceneNode {
     out = rest;
   } else if (step.drag !== undefined) {
     out = { ...out, drag: step.drag };
+  }
+  if (step.click === null) {
+    const { click: _, ...rest } = out;
+    out = rest;
+  } else if (step.click !== undefined) {
+    out = { ...out, click: step.click };
   }
   if (step.within === null) {
     const { within: _, ...rest } = out;

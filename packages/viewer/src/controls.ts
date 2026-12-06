@@ -1,17 +1,22 @@
 /**
- * The scene's controls, made interactive. A Slider or Toggle is drawn by
- * the scene like any node, and any node can be made draggable; here each
- * visible one gets an invisible, focusable element that takes the
- * pointer, the keyboard and assistive technology, and sets its param.
+ * The scene's controls, made interactive. A Slider, Toggle or Button is
+ * drawn by the scene like any node, and any node can be made draggable
+ * or clickable; here each visible one gets an invisible, focusable
+ * element that takes the pointer, the keyboard and assistive
+ * technology, and sets its param.
  *
- * A slider's pointer is projected onto its track. A dragged node's is
- * projected onto the path its handle traces as the param sweeps its
- * range, sampled when the drag starts, so a point dragged along a curve
- * stays on the curve whatever expression puts it there.
+ * A slider's pointer is projected onto its track, and snaps to a named
+ * stop it comes near. A dragged node's is projected onto the path its
+ * handle traces as the param sweeps its range, sampled when the drag
+ * starts, so a point dragged along a curve stays on the curve whatever
+ * expression puts it there. A clickable node takes the pointer over
+ * all it draws, and acts on the press, not the release, so a treadmill
+ * worked by clicking answers at once.
  */
 
 import type {
   Box,
+  ClickHandle,
   Control,
   DragHandle,
   NodeInfo,
@@ -29,6 +34,11 @@ export interface ControlActions {
   /** The param settled: the end of a drag, a key press, a flip. */
   commit(name: string, value: number | boolean): void;
   /**
+   * A node was clicked, or a Button pressed, setting its param to
+   * `value`; a restarted clock has none, as it reads the time since.
+   */
+  press(node: string, param: string, value: number | boolean | null): void;
+  /**
    * Where a node's anchor would be, in scene space, for each value of a
    * param, at the moment on screen; null where it would not be drawn.
    */
@@ -40,13 +50,22 @@ export interface ControlActions {
   ): (Vec | null)[];
 }
 
-/** A slider, a toggle, or a draggable node, as one kind of control. */
+/**
+ * A slider, a toggle, a draggable node, or something pressed (a Button,
+ * or a clickable node), as one kind of control.
+ */
 type Handle =
-  | Control
+  | Exclude<Control, { kind: "button" }>
   | (DragHandle & {
       readonly kind: "drag";
       readonly node: string;
       readonly fixed: boolean;
+    })
+  | (ClickHandle & {
+      readonly kind: "press";
+      readonly node: string;
+      /** A Button, which draws its own press, or a node clicked. */
+      readonly button: boolean;
     });
 
 interface Live {
@@ -64,6 +83,11 @@ interface Live {
   end: Vec;
   dragging: boolean;
   last: number | boolean;
+  /**
+   * For a press: the value it set, until a frame shows it, so that two
+   * presses between frames both count.
+   */
+  pending: number | boolean | null;
 }
 
 /** How far outside a control's box it still takes the pointer, in px. */
@@ -74,6 +98,44 @@ const HANDLE = 36;
 
 /** Samples of a dragged node's path, across its param's range. */
 const SAMPLES = 48;
+
+/** How near a slider's stop the pointer must come to snap to it, in px. */
+const SNAP = 10;
+
+/**
+ * What a node lets the user do with it, if anything, keyed apart so a
+ * node may be both dragged and clicked: the drag handle sits on its
+ * anchor, over the area that takes clicks.
+ */
+function handlesOf(id: string, info: NodeInfo): [string, Handle][] {
+  const out: [string, Handle][] = [];
+  const c = info.control;
+  if (c?.kind === "button") {
+    out.push([
+      id,
+      {
+        kind: "press",
+        node: id,
+        button: true,
+        param: c.param,
+        does: "restart",
+        value: 0,
+        label: c.label,
+      },
+    ]);
+  } else if (c !== undefined) {
+    out.push([id, c]);
+  } else if (info.drag !== undefined) {
+    out.push([id, { ...info.drag, kind: "drag", node: id, fixed: info.fixed }]);
+  }
+  if (info.click !== undefined) {
+    out.push([
+      `${id}#click`,
+      { ...info.click, kind: "press", node: id, button: false },
+    ]);
+  }
+  return out;
+}
 
 export class SceneControls {
   readonly #host: HTMLElement;
@@ -100,29 +162,28 @@ export class SceneControls {
     const svg = this.#svg.getBoundingClientRect();
     const seen = new Set<string>();
     for (const [id, info] of frame.nodes) {
-      const control: Handle | undefined =
-        info.control ??
-        (info.drag === undefined
-          ? undefined
-          : { ...info.drag, kind: "drag", node: id, fixed: info.fixed });
-      if (control === undefined || !visible.has(id)) {
+      if (!visible.has(id)) {
         continue;
       }
-      seen.add(id);
-      let live = this.#live.get(id);
-      if (live !== undefined && live.kind !== control.kind) {
-        live.el.remove();
-        this.#live.delete(id);
-        live = undefined;
+      for (const [key, control] of handlesOf(id, info)) {
+        seen.add(key);
+        let live = this.#live.get(key);
+        if (live !== undefined && live.kind !== control.kind) {
+          live.el.remove();
+          this.#live.delete(key);
+          live = undefined;
+        }
+        if (live === undefined) {
+          live = this.#create(control);
+          this.#live.set(key, live);
+        }
+        live.control = control;
+        live.view = frame.view;
+        live.width = width;
+        // This frame shows what the last press set.
+        live.pending = null;
+        this.#place(live, info, frame, width, svg, host);
       }
-      if (live === undefined) {
-        live = this.#create(control);
-        this.#live.set(id, live);
-      }
-      live.control = control;
-      live.view = frame.view;
-      live.width = width;
-      this.#place(live, info, frame.view, width, svg, host);
     }
     for (const [id, live] of this.#live) {
       if (!seen.has(id) && !live.dragging) {
@@ -166,12 +227,12 @@ export class SceneControls {
   #place(
     live: Live,
     info: NodeInfo,
-    view: View,
+    frame: PlayFrame,
     width: number,
     svg: DOMRect,
     host: DOMRect,
   ): void {
-    const m = screenMatrix(view, width, info.fixed);
+    const m = screenMatrix(frame.view, width, info.fixed);
     const c = live.control;
     const style = live.el.style;
     if (c.kind === "drag") {
@@ -185,7 +246,13 @@ export class SceneControls {
       this.#aria(live);
       return;
     }
-    const b = info.box;
+    // A clicked node takes the click over all it draws, not only its
+    // declared box: the word "praise" is the thing to press, wherever
+    // its drawing spills.
+    const b =
+      c.kind === "press" && !c.button
+        ? (drawnBox(frame, info.id) ?? info.box)
+        : info.box;
     const corners = [
       apply(m, b.x0, b.y0),
       apply(m, b.x1, b.y0),
@@ -218,7 +285,21 @@ export class SceneControls {
       live.el.setAttribute("aria-valuemin", String(c.min));
       live.el.setAttribute("aria-valuemax", String(c.max));
       live.el.setAttribute("aria-valuenow", String(c.value));
-    } else {
+      // At a named stop, a screen reader says its name with the value.
+      const stop =
+        c.kind === "slider"
+          ? c.stops?.find(
+              (s) =>
+                s.label !== undefined &&
+                Math.abs(s.value - c.value) <= c.step / 2,
+            )
+          : undefined;
+      if (stop?.label !== undefined) {
+        live.el.setAttribute("aria-valuetext", `${c.value}, ${stop.label}`);
+      } else {
+        live.el.removeAttribute("aria-valuetext");
+      }
+    } else if (c.kind === "toggle") {
       live.el.setAttribute("aria-checked", String(c.value));
     }
   }
@@ -226,9 +307,20 @@ export class SceneControls {
   #create(control: Handle): Live {
     const el = document.createElement("div");
     el.className =
-      control.kind === "drag" ? "scene-control handle" : "scene-control";
+      control.kind === "drag"
+        ? "scene-control handle"
+        : control.kind === "press"
+          ? `scene-control press${control.button ? " button" : ""}`
+          : "scene-control";
     el.tabIndex = 0;
-    el.setAttribute("role", control.kind === "toggle" ? "switch" : "slider");
+    el.setAttribute(
+      "role",
+      control.kind === "toggle"
+        ? "switch"
+        : control.kind === "press"
+          ? "button"
+          : "slider",
+    );
     this.#host.appendChild(el);
     const live: Live = {
       el,
@@ -242,12 +334,36 @@ export class SceneControls {
       end: [0, 0],
       dragging: false,
       last: control.value,
+      pending: null,
     };
     const send = (value: number | boolean, commit: boolean) => {
       live.last = value;
       this.#actions.set(live.control.param, value);
       if (commit) {
         this.#actions.commit(live.control.param, value);
+      }
+    };
+    const press = () => {
+      const c = live.control;
+      if (c.kind !== "press") {
+        return;
+      }
+      const next = pressed(c, live.pending ?? c.value);
+      live.pending = next;
+      this.#actions.press(c.node, c.param, c.does === "restart" ? null : next);
+      // A ring goes out from a clicked node at each press, started over
+      // by the next; a Button draws its own dip and ring in the scene.
+      if (
+        !c.button &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        el.animate(
+          [
+            { opacity: 0.9, boxShadow: "0 0 0 0 var(--accent)" },
+            { opacity: 0, boxShadow: "0 0 0 12px var(--accent)" },
+          ],
+          { duration: 450, easing: "ease-out", pseudoElement: "::after" },
+        );
       }
     };
     // Clicks on a control are the control's, never the scene's.
@@ -260,6 +376,16 @@ export class SceneControls {
     el.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
       if (live.control.kind === "toggle") {
+        return;
+      }
+      if (live.control.kind === "press") {
+        // On the press, not the release: a moment set off by a button,
+        // or a top-up, should answer the finger as it lands.
+        e.preventDefault();
+        focusByPointer(el);
+        if (e.button === 0) {
+          press();
+        }
         return;
       }
       e.preventDefault();
@@ -299,16 +425,38 @@ export class SceneControls {
         }
         return;
       }
+      if (c.kind === "press") {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          if (!e.repeat) {
+            press();
+          }
+        }
+        return;
+      }
+      // Page keys go from one named stop to the next, where there are
+      // stops, and otherwise by a tenth of the range.
+      const stops =
+        c.kind === "slider"
+          ? [...(c.stops ?? [])].sort((a, b) => a.value - b.value)
+          : [];
       const big = Math.max(c.step, (c.max - c.min) / 10);
+      const near = c.step / 2;
+      const up = stops.find((s) => s.value > c.value + near)?.value;
+      const down = stops.findLast((s) => s.value < c.value - near)?.value;
       const next =
         e.key === "ArrowRight" || e.key === "ArrowUp"
           ? c.value + c.step
           : e.key === "ArrowLeft" || e.key === "ArrowDown"
             ? c.value - c.step
             : e.key === "PageUp"
-              ? c.value + big
+              ? stops.length > 0
+                ? (up ?? c.max)
+                : c.value + big
               : e.key === "PageDown"
-                ? c.value - big
+                ? stops.length > 0
+                  ? (down ?? c.min)
+                  : c.value - big
                 : e.key === "Home"
                   ? c.min
                   : e.key === "End"
@@ -316,7 +464,8 @@ export class SceneControls {
                     : null;
       if (next !== null) {
         e.preventDefault();
-        send(snap(next, c.min, c.max, c.step), true);
+        const isStop = stops.some((s) => s.value === next);
+        send(isStop ? next : snap(next, c.min, c.max, c.step), true);
       }
     });
     return live;
@@ -347,7 +496,10 @@ export class SceneControls {
     return points.length > 1 ? { points, values: kept } : null;
   }
 
-  /** The value under a point: its projection onto the track, snapped to the step. */
+  /**
+   * The value under a point: its projection onto the track, snapped to
+   * a stop within a few pixels of it, or else to the step.
+   */
   #valueAt(live: Live, x: number, y: number): number {
     const c = live.control;
     if (c.kind === "drag") {
@@ -366,7 +518,36 @@ export class SceneControls {
     const dy = live.end[1] - sy;
     const len2 = dx * dx + dy * dy;
     const t = len2 === 0 ? 0 : ((x - sx) * dx + (y - sy) * dy) / len2;
-    return snap(c.min + t * (c.max - c.min), c.min, c.max, c.step);
+    // The track's length on screen turns a stop's pull into pixels, so
+    // it pulls as hard on a short slider as on a long one.
+    const length = Math.sqrt(len2);
+    let near: { value: number; d: number } | null = null;
+    for (const s of c.stops ?? []) {
+      const d = Math.abs(t - (s.value - c.min) / (c.max - c.min)) * length;
+      if (d <= SNAP && (near === null || d < near.d)) {
+        near = { value: s.value, d };
+      }
+    }
+    return near !== null
+      ? near.value
+      : snap(c.min + t * (c.max - c.min), c.min, c.max, c.step);
+  }
+}
+
+/** What a press sets its param to, from the value it has now. */
+function pressed(c: ClickHandle, value: number | boolean): number | boolean {
+  switch (c.does) {
+    case "add": {
+      const v = (typeof value === "number" ? value : 0) + (c.amount ?? 0);
+      const kept = Math.min(c.max ?? Infinity, Math.max(c.min ?? -Infinity, v));
+      return Number(kept.toPrecision(12));
+    }
+    case "set":
+      return c.to ?? value;
+    case "toggle":
+      return value !== true;
+    case "restart":
+      return 0;
   }
 }
 

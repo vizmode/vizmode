@@ -311,8 +311,8 @@ Bar draws bars on a scale from "min" to "max", for an inequality: a side that ca
 Give "max" room for every value the param takes: the scale holds still, and a bar past it is cut off. "bars.b1" is a bar and "bars.b1_2" its second piece; @bars.b1Top is its top.`,
   },
   interaction: {
-    when: "letting the user change things: sliders, switches, dragging a point along a curve, reacting to what they did",
-    components: ["Slider", "Toggle"],
+    when: "letting the user change things: sliders and their named stops, switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, reacting to what they did",
+    components: ["Slider", "Toggle", "Button"],
     body: String.raw`WHEN
 Make something interactive only where moving it teaches: the user tries a learning rate and sees it diverge. Most of a scene should just play. And prefer the thing itself to a widget beside it: drag the point on the curve, orbit the 3D drawing; a Slider is for a quantity with nothing on screen to grab.
 
@@ -341,8 +341,27 @@ DRAGGING THE THING ITSELF
 Prefer this to a Slider when the thing to move is on screen. "drag" on a node lets the user grab one of its anchors; the anchor follows the pointer along whatever path the node's props trace as the param moves.
   a point on a curve: a Plot with "points": {"p": {"x": {"$": "a"}, "y": {"$": "a^2"}}} and "drag": {"param": "a", "anchor": "p"}
 
+NAMED STOPS
+"stops" marks landmarks on a Slider's track, named ones labeled under it; the thumb snaps to a stop dragged near it, and Page Up and Page Down step between them:
+  {"use": "Slider", "props": {"param": "fold", "stops": [{"value": 0.4, "label": "square base"}, {"value": 1, "label": "bird base"}]}}
+
+CLICKING, AND PARAMS THAT DRAIN
+"click" on any node lets the user click it to change a param: "add" an amount (the param needs min and max), "set" a value, or "toggle" a true/false param. Paired with a param that relaxes, it lets the user feel a treadmill instead of setting a value:
+  {"params": {"admiration": {"value": 1, "min": 0, "max": 1, "relax": {"to": 0, "rate": 0.15}}}}
+  {"add": {"id": "praise", "use": "Box", "props": {"label": "praise"}, "click": {"param": "admiration", "add": 0.3}}, "at": "click"}
+A relaxing param moves toward "to" at "rate" units a second, from its declared value, from where an animate leaves it, or from where the user left it, and waits while playback is paused. A frame, a film or a video has no one clicking, so it drains there as the script leaves it; to show a top-up, animate it up at a word.
+
+A BUTTON FOR A MOMENT
+A Button sets off a moment rather than setting a value: its param is a clock the press restarts, so it reads the seconds since. Declared at 99, it reads as long ago until the first press. Write the moment over it, such as a swing through its first 0.4 s:
+  {"params": {"swing": {"value": 99, "clock": true}}}
+  {"add": {"id": "go", "use": "Button", "props": {"param": "swing", "label": "Swing!"}}}
+  a prop of the bat: {"$": "swing < 0.4 ? sin(PI * swing / 0.4) : 0"}
+Clicking the thing itself restarts a clock too: "click": {"param": "swing"}. So a key the user clicks to hear its note is a clock per key and a Tone whose gain falls over it (guide: sound):
+  {"params": {"hitC": {"value": 99, "clock": true}}}
+  {"add": [{"id": "keyC", "use": "Box", "props": {"label": "C"}, "click": {"param": "hitC"}}, {"id": "noteC", "use": "Tone", "props": {"freq": 262, "gain": {"$": "hitC < 1 ? 0.3 * (1 - hitC) : 0"}}}]}
+
 WHAT THE USER DID
-scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1"). Answer it: explain what they found.`,
+scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1", "clicked praise 6 times, leaving admiration at 0.9"). Answer it: explain what they found.`,
   },
   "3d": {
     when: "anything three-dimensional: surfaces, point clouds, curves in space, solids, fields; projecting it, ordering what is in front, letting the user turn it",
@@ -390,7 +409,7 @@ CLOCKS
 For motion that should keep going once the narration ends, such as a binary that keeps orbiting or a wave that keeps rippling, declare a clock param. It counts seconds of playback from its value by itself:
   {"params": {"t": {"value": 0, "clock": true}}}
   {"add": {"id": "moon", "use": "Dot", "props": {"at": {"$": "[2 * cos(2 * t), 2 * sin(2 * t)]"}}}}
-Set speeds in the expression: 2 * t turns 2 radians a second. The clock runs on while a turn's end is on screen and into later turns, so the picture stays alive while the user looks or orbits it, and it stops while the user pauses. It is ambient motion, not timing: tie events to words, never to t. A clock cannot be animated or given to a Slider, drag or orbit. Give those an ordinary param and add the two: "yaw": {"$": "yaw + 10 * t"} drifts the view while "orbit" still turns "yaw".
+Set speeds in the expression: 2 * t turns 2 radians a second. The clock runs on while a turn's end is on screen and into later turns, so the picture stays alive while the user looks or orbits it, and it stops while the user pauses. It is ambient motion, not timing: tie events to words, never to t. A clock cannot be animated or given to a Slider, drag or orbit. Give those an ordinary param and add the two: "yaw": {"$": "yaw + 10 * t"} drifts the view while "orbit" still turns "yaw". The user can only restart a clock, with a Button or a click, for a moment that plays from the press (guide: interaction).
 To see where a clock's motion has got to, give the clock a reading in the "params" of scene_frame or scene_film, {"params": {"t": 12}}, or several in a check's "sweep": {"t": [0, 4, 8]}.
 
 MOVING A NODE

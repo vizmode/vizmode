@@ -530,11 +530,12 @@ export class Session {
         if (!v.ok) {
           return v;
         }
-        // Its clocks read as at the beat's end, on estimated timing.
+        // Its clocks, and its relaxing params, read as at the beat's
+        // end, on estimated timing.
         const player = this.player(v.index);
         player.push({ id: "check", beat: v.beat, library: v.library });
         const last = player.length - 1;
-        const clocks = player.clocks(last, player.schedule(last).duration);
+        const clocks = player.timed(last, player.schedule(last).duration);
         const end = (
           params: Readonly<Record<string, number | boolean>>,
           label?: string,
@@ -1653,12 +1654,13 @@ export class Session {
       index >= 0 ? this.record.beats[index]!.id : "the empty scene",
     );
     const library = index >= 0 ? this.record.beats[index]!.library : 0;
-    // Clocks read as at the moment the still shows: the step done, or
-    // the beat's end, unless the params give a clock its reading.
+    // Clocks and relaxing params read as at the moment the still shows:
+    // the step done, or the beat's end, unless the params give one a
+    // value of its own.
     let clocks: Record<string, number> = {};
     if (index >= 0) {
       const player = this.player();
-      clocks = player.clocks(
+      clocks = player.timed(
         index,
         options.step === undefined
           ? player.schedule(index).duration

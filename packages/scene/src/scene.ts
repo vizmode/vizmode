@@ -167,6 +167,8 @@ export interface SceneNode {
   readonly drag?: DragDef;
   /** Lets the user turn a 3D drawing by dragging across it. */
   readonly orbit?: OrbitDef;
+  /** Lets the user click the node to change a param. */
+  readonly click?: ClickDef;
   /**
    * The id of the node whose shape this one is drawn inside, such as an
    * organelle's cell. It places nothing; the lint warns when the node's
@@ -251,6 +253,35 @@ export function derivedRefusal(
   return `param "${name}" is derived, {"$": ${JSON.stringify(def.$)}}: it follows the params it reads, so ${what} cannot set it. Give ${what} ${which} instead`;
 }
 
+/**
+ * A node the user clicks to change a param: "praise" tops up
+ * admiration. Exactly one of `add`, `set` and `toggle` says what a
+ * click does to an ordinary param. A clock takes none of them: a click
+ * restarts it, so it reads the seconds since the click.
+ */
+export interface ClickDef {
+  readonly param: string;
+  /** Added to a number param, kept within its range. */
+  readonly add?: number;
+  /** The value a click sets, of the param's type. */
+  readonly set?: number | boolean;
+  /** Flips a true/false param. */
+  readonly toggle?: true;
+  /** What a click does, in a few words, for assistive technology. */
+  readonly label?: string;
+}
+
+/**
+ * How a number param relaxes by itself: toward `to`, at `rate` units a
+ * second of playback, stopping there. Admiration leaks away until the
+ * user tops it up.
+ */
+export interface Relax {
+  readonly to: number;
+  /** Units a second, above 0. */
+  readonly rate: number;
+}
+
 export interface ValueParam {
   readonly value: number | boolean;
   readonly min?: number;
@@ -266,14 +297,41 @@ export interface ValueParam {
    * Counts playback time by itself, in seconds from `value`, for ambient
    * motion that outlasts the narration: an orbit that keeps turning, a
    * ring that keeps breathing. The player sets it, so nothing else can:
-   * no animate, no control, no drag, no orbit.
+   * no animate, no Slider, no drag, no orbit. The user may only restart
+   * it, with a Button or a click, so that it reads the time since.
    */
   readonly clock?: true;
+  /**
+   * Drains by itself toward a value, from wherever its declaration, an
+   * animate or the user last left it.
+   */
+  readonly relax?: Relax;
 }
 
 /** Whether a param counts playback time by itself. */
 export function isClock(def: ParamDef | undefined): boolean {
   return def !== undefined && !isDerived(def) && def.clock === true;
+}
+
+/** How a param relaxes, when it is a number param that does. */
+export function relaxOf(def: ParamDef | undefined): Relax | undefined {
+  return def !== undefined &&
+    !isDerived(def) &&
+    def.relax !== undefined &&
+    typeof def.value === "number"
+    ? def.relax
+    : undefined;
+}
+
+/**
+ * Where a relaxing param stands `seconds` after it was left at `value`:
+ * moved toward its resting value at its rate, and stopped there.
+ */
+export function relaxed(value: number, relax: Relax, seconds: number): number {
+  const moved = relax.rate * Math.max(0, seconds);
+  return value > relax.to
+    ? Math.max(relax.to, value - moved)
+    : Math.min(relax.to, value + moved);
 }
 
 /**
@@ -282,6 +340,14 @@ export function isClock(def: ParamDef | undefined): boolean {
  */
 export function clockRefusal(name: string, what: string): string {
   return `param "${name}" is a clock: it counts playback seconds by itself, so ${what} cannot set it. Give ${what} an ordinary param of its own and combine the two in the expression, such as {"$": "sin(3 * ${name} + phase)"}, where the 3 sets the speed`;
+}
+
+/**
+ * Why a param that is not a clock cannot be a Button's or a restarting
+ * click's, and how to declare one.
+ */
+export function buttonRefusal(name: string): string {
+  return `a press restarts a clock, which then reads the seconds since: declare "${name}" as {"value": 99, "clock": true}, where 99 reads as long ago, so nothing plays before the first press`;
 }
 
 export interface CameraDef {
