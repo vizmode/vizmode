@@ -30,6 +30,7 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { useId, useMemo, useRef, useSyncExternalStore } from "react";
 import { DropdownMenu, Slider, Tooltip } from "radix-ui";
 import { snap, step, ticks } from "../timeline.ts";
+import { captionPieces } from "./caption.ts";
 import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
 
 /** How far Shift and an arrow key move the scrubber, in seconds. */
@@ -444,21 +445,20 @@ function IconButton({
   );
 }
 
+/** A line's caption, its words lit as they are said. */
 function Caption({ text, word }: { text: string; word: number }): ReactNode {
-  let w = -1;
+  const pieces = useMemo(() => captionPieces(text), [text]);
   return (
     <div className="caption">
-      {text.split(/(\s+)/).map((part, i) => {
-        if (/^\s+$/.test(part)) {
-          return part;
-        }
-        w++;
-        return (
-          <span key={i} className={w <= word ? "said" : undefined}>
-            {part}
+      {pieces.map((p, i) =>
+        p.space ? (
+          p.text
+        ) : (
+          <span key={i} className={p.word <= word ? "said" : undefined}>
+            {p.text}
           </span>
-        );
-      })}
+        ),
+      )}
     </div>
   );
 }
