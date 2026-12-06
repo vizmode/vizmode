@@ -265,6 +265,31 @@ The user set these down on 2026-12-05 for the cloud work, not before it. In the 
 - **Publish to a public gallery,** searchable and filterable by topic. Topics can come from the narration, on-screen text and component names, reviewed by the author on publishing.
 - **Moderation before the gallery.** A moderation agent checks every published explainer for appropriateness before it appears in any public gallery. It reads the narration and on-screen text, and looks at rendered frames (`scene_film` makes a contact sheet of each beat for exactly this). Nothing reaches the gallery without passing.
 
+## The site, sharing, the gallery and paying for voices
+
+Decided with the user on 2026-12-06. What they asked for, in their words where it matters:
+
+**vizmode.ai, the site** (the Astro app at the apex, step 6), "simple and clean", in the approved brand (`brand/`):
+- **What VizMode is,** and how to add it to Claude, Claude Code, ChatGPT and other MCP clients (install links where a client has them).
+- **A GitHub link** "in the appropriate place so people can easily star it or run it locally. This is meant to be open and available."
+- **"a categorized, searchable gallery"** of published stories.
+- **The person's own stories,** with a sign-in page and the privacy and terms pages (#88).
+
+**Sharing and publishing are two operations:** "Users should be able to share their stories and publish them to the gallery (not the same operation)."
+- **Sharing** makes a link anyone with it can play.
+- **Publishing** submits a story to the gallery. Published stories must always be voiced.
+- **Review:** published stories are "reviewed by a simple Claude agent running in Cloudflare". It is planned, not built yet: it reads the story's text and pictures and approves, rejects, or holds for a person, and the gallery shows only approved stories.
+
+**Forking:** "fork a story into a new session by simply pasting a link into a session". A teacher takes an existing story and changes or adds a beat or two.
+- **The MCP side:** a pasted share link is enough for Claude to start a new story from a copy of it (beats, libraries, sources, poster, story metadata; audio carried over, not re-voiced).
+- **Locally,** a fork reads a shared story's public form; hosted, the copy is made server-side into the person's studio.
+- **Credit:** a fork records where it came from, so the gallery can credit the original.
+
+**Paying for voices:** "Any paid version will simply be to cover the costs." Voiceover is what costs money.
+- **Free accounts:** a per-account limit on free voiced lines or characters. Unvoiced stories are free and unlimited.
+- **Paid:** ideally a fixed monthly amount with unlimited voicing; "$5/month might be enough".
+- **Modeling first:** the ElevenLabs cost per story, the share of stories voiced, and Cloudflare's per-story costs, before a price is set. Stripe comes then.
+
 ## What this will not build (for now)
 
 - video export;
