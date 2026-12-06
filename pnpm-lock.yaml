@@ -194,6 +194,15 @@ importers:
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
+      axe-core:
+        specifier: ^4.14.1
+        version: 4.14.1
+      playwright-core:
+        specifier: ^1.65.2
+        version: 1.65.2
+      subset-font:
+        specifier: ^2.10.0
+        version: 2.10.0
       wrangler:
         specifier: ^4.171.0
         version: 4.171.0(@cloudflare/workers-types@5.20261203.1)(@types/node@26.6.11)
@@ -2203,6 +2212,10 @@ packages:
 
   asynckit@0.4.0:
     resolution: {integrity: sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==}
+
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
+    engines: {node: '>=4'}
 
   balanced-match@4.0.4:
     resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
@@ -4367,6 +4380,8 @@ snapshots:
   argparse@2.0.1: {}
 
   asynckit@0.4.0: {}
+
+  axe-core@4.14.1: {}
 
   balanced-match@4.0.4: {}
 

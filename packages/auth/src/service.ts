@@ -22,12 +22,9 @@ import { signedIn } from "./signin/signin-flow.ts";
 import { handleSignin } from "./signin/signin-routes.ts";
 import { personOf } from "./session/session.ts";
 import { handleStandin } from "./standin/standin.ts";
-import {
-  HttpError,
-  escapeHtml,
-  page,
-  toHttpErrorResponse,
-} from "./util/http.ts";
+import { toHttpErrorResponse } from "./page/problem-page.ts";
+import { homePage } from "./signin/signin-pages.ts";
+import { HttpError } from "./util/http.ts";
 import { limited, limitedOAuth } from "./util/limits.ts";
 import { guardNetwork } from "./util/net.ts";
 
@@ -108,13 +105,7 @@ export class AuthService extends WorkerEntrypoint<Env> {
   /** Who is signed in here, and a way out. */
   async #home(request: Request): Promise<Response> {
     const me = await signedIn(this.env, request);
-    return page(
-      "VizMode",
-      me === undefined
-        ? "<p>You are not signed in. Connect VizMode from Claude to sign in.</p>"
-        : `<p>Signed in as ${escapeHtml(me.person.email)}.</p>
-<form method="post" action="/signout"><button>Sign out</button></form>`,
-    );
+    return homePage(me?.person);
   }
 }
 

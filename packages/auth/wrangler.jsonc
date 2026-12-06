@@ -54,7 +54,12 @@
       "simple": { "limit": 10, "period": 60 },
     },
   ],
-  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": false }],
+  // Migrations as text; the pages' fonts and drawings, which this Worker
+  // serves itself (src/page/page-assets.ts), as bytes and text.
+  "rules": [
+    { "type": "Text", "globs": ["**/*.sql", "**/*.svg"], "fallthrough": false },
+    { "type": "Data", "globs": ["**/*.woff2"], "fallthrough": false },
+  ],
   "env": {
     // Production, on vizmode.ai. Bindings and vars are not inherited
     // from the top level, so each is named again here; the tests check

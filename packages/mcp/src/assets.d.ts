@@ -47,6 +47,21 @@ declare module "*.html" {
   export default text;
 }
 
+/**
+ * vizmode-auth's sign-in pages' drawings and fonts, which its own
+ * bundle supplies (auth/src/page/page-assets.ts), declared here since
+ * this Worker's check reads auth's source through its service's types.
+ */
+declare module "*.svg" {
+  const text: string;
+  export default text;
+}
+
+declare module "*.woff2" {
+  const bytes: ArrayBuffer;
+  export default bytes;
+}
+
 /** MathJax's on-demand font modules, bundled; see scripts/build.ts. */
 declare module "vizmode:math-fonts" {
   export const MATH_FONTS: Readonly<Record<string, () => Promise<unknown>>>;
