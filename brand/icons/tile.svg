@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+  <title>VizMode</title>
+  <!-- The app tile with the whole symbol inside: Claude's dark ground, and the
+       word, the in-between and the picture centered, 5 units from each side. -->
+  <rect width="64" height="64" rx="14" fill="#191919"/>
+  <g transform="translate(5 22.18) scale(0.8182)">
+    <rect x="0" y="17" width="24.5" height="7" rx="3.5" fill="#f1efe8"/>
+    <rect x="28" y="5" width="11" height="19" rx="5.5" fill="#a7cbea"/>
+    <circle cx="54" cy="12" r="12" fill="#58a6e8"/>
+  </g>
+</svg>

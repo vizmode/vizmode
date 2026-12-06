@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>VizMode player, with the mark</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <style>
+      @font-face {
+        font-family: "Inter";
+        src: url("../../packages/scene/fonts/Inter-Regular.ttf");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Inter";
+        src: url("../../packages/scene/fonts/Inter-SemiBold.ttf");
+        font-weight: 600;
+      }
+      html,
+      body {
+        margin: 0;
+        background: #0f0f0f;
+        font-family: var(--vm-text);
+      }
+      .sheet {
+        display: grid;
+        grid-template-columns: repeat(2, 640px);
+        gap: 24px;
+        padding: 24px;
+        width: max-content;
+      }
+      .label {
+        margin: 0 0 8px;
+        color: #9f9e99;
+        font-size: 13px;
+      }
+      /* Each panel is a real capture of the player at 1280 x 720, shown at half size. */
+      .panel {
+        width: 640px;
+        height: 360px;
+        overflow: hidden;
+        border-radius: 6px;
+      }
+      .shot {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        transform: scale(0.5);
+        transform-origin: 0 0;
+        background-size: cover;
+        color: var(--vm-ink);
+      }
+      /* Before the first turn: the looping mark in the middle of the empty
+         stage, where only a status line was. */
+      .hide-status {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 600px;
+        height: 36px;
+        background: var(--vm-ground);
+      }
+      .waiting {
+        position: absolute;
+        left: 50%;
+        top: 46%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        color: var(--vm-dim);
+        font-size: 15px;
+      }
+      .waiting img {
+        width: 96px;
+        display: block;
+      }
+      /* On an exported story's cover, and only there: a quiet credit. It
+         goes with the cover when the story starts. */
+      .credit {
+        position: absolute;
+        left: 20px;
+        bottom: 64px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--vm-dim);
+        font-size: 13px;
+      }
+      .credit img {
+        height: 10px;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <div>
+        <p class="label">Waiting for the first turn · window, dark</p>
+        <div class="panel">
+          <div class="shot" style="background-image: url(captures/empty-dark.png)">
+            <div class="hide-status"></div>
+            <div class="waiting">
+              <img src="../mark/motion-loop-dark.svg" alt="" />
+              Waiting for Claude's first turn
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-theme="light">
+        <p class="label">Waiting for the first turn · window, light</p>
+        <div class="panel">
+          <div class="shot" style="background-image: url(captures/empty-light.png)">
+            <div class="hide-status"></div>
+            <div class="waiting">
+              <img src="../mark/motion-loop-light.svg" alt="" />
+              Waiting for Claude's first turn
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <p class="label">An exported story's cover · dark</p>
+        <div class="panel">
+          <div class="shot" style="background-image: url(captures/crane-cover-dark.png)">
+            <div class="credit"><img src="../mark/symbol-dark.svg" alt="" />Made with VizMode</div>
+          </div>
+        </div>
+      </div>
+      <div data-theme="light">
+        <p class="label">An exported story's cover · light</p>
+        <div class="panel">
+          <div class="shot" style="background-image: url(captures/crane-cover-light.png)">
+            <div class="credit"><img src="../mark/symbol-light.svg" alt="" />Made with VizMode</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
