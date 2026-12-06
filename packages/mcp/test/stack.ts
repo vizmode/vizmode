@@ -26,7 +26,8 @@ export const built = fs.existsSync(
 /** The origins the configs name, as local development has them. */
 export const MCP = "http://localhost:8787";
 export const AUTH = "http://localhost:8788";
-export const MCP_URL = new URL("/mcp", MCP);
+/** MCP's endpoint: the origin's root. */
+export const MCP_URL = new URL("/", MCP);
 
 export interface Content {
   readonly type: string;

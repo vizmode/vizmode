@@ -11,6 +11,7 @@
 
 import { OAuthAuthorizationServer } from "@cloudflare/workers-oauth-provider";
 import type { Env } from "../cloudflare.ts";
+import { mcpResource } from "./oauth-resource.ts";
 
 /**
  * Everything this server grants. One scope covers all of VizMode's
@@ -19,11 +20,6 @@ import type { Env } from "../cloudflare.ts";
  */
 export const SCOPE = "explainers";
 export const SCOPES = [SCOPE, "offline_access"];
-
-/** The one resource tokens are issued for: vizmode-mcp's endpoint. */
-export function mcpResource(env: Env): string {
-  return `${env.VIZMODE_MCP_ORIGIN}/mcp`;
-}
 
 /** Where the library's cookies go: consent handles, remembered approvals. */
 export const COOKIE_PREFIX = "__Host-vizmode-oauth-";

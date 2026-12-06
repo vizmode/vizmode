@@ -248,7 +248,7 @@ try {
     fetch: (input: string | URL, init?: RequestInit) => fetch(input, init),
   };
   const provider = new TestOAuthProvider(signIn);
-  let { client } = await connectSignedIn(new URL("/mcp", MCP), {
+  let { client } = await connectSignedIn(new URL("/", MCP), {
     ...signIn,
     provider,
     modern: true,
@@ -278,7 +278,7 @@ try {
   await proxy.dispose();
 
   child = await start();
-  ({ client } = await connectSignedIn(new URL("/mcp", MCP), {
+  ({ client } = await connectSignedIn(new URL("/", MCP), {
     ...signIn,
     provider,
     modern: true,

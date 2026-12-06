@@ -17,9 +17,10 @@
     // The issuer, whose origin serves every route here. In production
     // it is https://vizmode.ai.
     "VIZMODE_ISSUER": "http://localhost:8788",
-    // vizmode-mcp's origin: its /mcp is the one resource tokens are
-    // issued for, and its /auth/callback the one place sign-in hands a
-    // viewer back to. In production, https://mcp.vizmode.ai.
+    // vizmode-mcp's origin: the one resource tokens are issued for,
+    // since MCP is served at its root, and its /auth/callback the one
+    // place sign-in hands a viewer back to. In production,
+    // https://mcp.vizmode.ai.
     "VIZMODE_MCP_ORIGIN": "http://localhost:8787",
     // VIZMODE_STANDIN, which offers the stand-in sign-in provider, is
     // set by `pnpm dev` and the tests on their command lines, never

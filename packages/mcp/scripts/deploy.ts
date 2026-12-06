@@ -42,6 +42,7 @@ import {
   problems,
   readAll,
   readConfig,
+  resourceMetadataUrl,
   routesOf,
   varOf,
 } from "./production.ts";
@@ -450,7 +451,7 @@ const origin = varOf(copies["vizmode-mcp"]!.production, "VIZMODE_ORIGIN");
 console.log("\nChecking the endpoints:");
 for (const url of [
   `${issuer ?? ""}/.well-known/oauth-authorization-server`,
-  `${origin ?? ""}/.well-known/oauth-protected-resource/mcp`,
+  ...(origin === undefined ? [] : [resourceMetadataUrl(origin)]),
 ]) {
   console.log(`  ${url}: ${await probe(url, 12)}`);
 }

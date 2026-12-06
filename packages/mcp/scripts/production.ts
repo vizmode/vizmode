@@ -7,8 +7,9 @@
  * The checks are what review alone would miss: a binding added at the
  * top level for local development and forgotten in production (which
  * wrangler does not inherit), the two Workers disagreeing about each
- * other's origins, an id or a workers.dev address slipping in, and
- * anything that could open the stand-in sign-in.
+ * other's origins, an id or a workers.dev address slipping in, static
+ * assets answering where the MCP endpoint should, and anything that
+ * could open the stand-in sign-in.
  */
 
 import { fileURLToPath } from "node:url";
@@ -131,6 +132,15 @@ export const NOT_AUTH_PATHS = [
   "/?ref=x",
 ];
 
+/** Whether a Cloudflare pattern, whose `*` is any run, matches whole. */
+function globMatches(pattern: string, value: string): boolean {
+  const glob = pattern
+    .split("*")
+    .map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^${glob}$`).test(value);
+}
+
 /**
  * Whether a route takes a request, by Cloudflare's rules: the pattern
  * is matched against the host, path and query, and `*` matches any
@@ -143,11 +153,56 @@ export function routeMatches(
   if (route.customDomain) {
     return hostPathQuery.split("/")[0] === route.pattern;
   }
-  const glob = route.pattern
-    .split("*")
-    .map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
-    .join(".*");
-  return new RegExp(`^${glob}$`).test(hostPathQuery);
+  return globMatches(route.pattern, hostPathQuery);
+}
+
+/**
+ * The protected resource MCP is served as: vizmode-mcp's origin, whose
+ * root is the endpoint. vizmode-auth binds every token to this value
+ * (its src/oauth/oauth-resource.ts), and vizmode-mcp's 401 points at
+ * its metadata.
+ */
+export function mcpResource(origin: string): string {
+  return new URL(origin).origin;
+}
+
+/**
+ * Where the resource's RFC 9728 metadata is: the well-known path with
+ * no suffix, since the resource has no path.
+ */
+export function resourceMetadataUrl(origin: string): string {
+  return `${mcpResource(origin)}/.well-known/oauth-protected-resource`;
+}
+
+/**
+ * Paths on vizmode-mcp's host that its Worker must answer before the
+ * static assets are looked in, each matched as a request would be:
+ * MCP's endpoint (also the viewer's root), the resource's metadata,
+ * and the old endpoint, which redirects to the new one.
+ */
+export const MCP_WORKER_PATHS = [
+  "/",
+  "/.well-known/oauth-protected-resource",
+  "/mcp",
+];
+
+/**
+ * Whether an assets config's `run_worker_first` sends a path to the
+ * Worker: true, or a pattern in its list that matches the path and
+ * none of its exclusions (a leading `!`) that do.
+ */
+export function runsWorkerFirst(c: Config, path: string): boolean {
+  const first = c.assets?.run_worker_first;
+  if (first === true) {
+    return true;
+  }
+  if (!Array.isArray(first)) {
+    return false;
+  }
+  return (
+    first.some((p) => !p.startsWith("!") && globMatches(p, path)) &&
+    !first.some((p) => p.startsWith("!") && globMatches(p.slice(1), path))
+  );
 }
 
 /** A var's value, if it is a string. */
@@ -303,6 +358,16 @@ export function problems(all: Record<string, Pair>): string[] {
     out.push(
       "vizmode-mcp: its one route must be a custom domain on VIZMODE_ORIGIN's host",
     );
+  }
+  // MCP is served at the root of vizmode-mcp's origin, where static
+  // assets must never answer first, nor at the metadata or the old
+  // endpoint's redirect.
+  for (const path of MCP_WORKER_PATHS) {
+    if (!runsWorkerFirst(m, path)) {
+      out.push(
+        `vizmode-mcp: assets.run_worker_first does not take ${path}, which the Worker must answer`,
+      );
+    }
   }
   const binding = (m.services ?? []).find((s) => s.binding === "AUTH");
   if (binding?.service !== a.name) {
