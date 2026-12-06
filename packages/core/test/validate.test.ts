@@ -107,7 +107,7 @@ void suite("validating parts", () => {
 });
 
 void suite("node shape", () => {
-  void test("rotate is a number of degrees, on a node or a set", () => {
+  void test("rotate is a number of degrees or an expression, on a node or a set", () => {
     const shape = (script: unknown[]) => {
       const r = checkBeatShape({ script });
       return "errors" in r ? r.errors : [];
@@ -116,14 +116,15 @@ void suite("node shape", () => {
       shape([
         { add: { id: "a", use: "Box", rotate: 30 } },
         { set: "a", rotate: -15 },
+        { set: "a", rotate: { $: "s * 360" } },
       ]),
       [],
     );
     assert.deepEqual(shape([{ add: { id: "a", use: "Box", rotate: "30" } }]), [
-      "script[0].add.rotate: degrees to tilt the node, counter-clockwise, as a number",
+      'script[0].add.rotate: degrees to tilt the node, counter-clockwise: a number, or an expression such as {"$": "s * 360"}',
     ]);
     assert.deepEqual(shape([{ set: "a", rotate: null }]), [
-      "script[0].rotate: degrees to tilt the node, counter-clockwise, as a number",
+      'script[0].rotate: degrees to tilt the node, counter-clockwise: a number, or an expression such as {"$": "s * 360"}',
     ]);
   });
 });

@@ -60,6 +60,9 @@ import {
 import { Bubble } from "./bubble.ts";
 import { Dimension } from "./dimension.ts";
 import { Bird } from "./bird.ts";
+import { Duct } from "./duct.ts";
+import { Layers } from "./layers.ts";
+import { Magnifier } from "./magnifier.ts";
 import { Dog } from "./dog.ts";
 import { Orbit } from "./orbit.ts";
 import { Planet } from "./planet.ts";
@@ -3506,6 +3509,9 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Arrow", ArrowC],
   ["Connector", Connector],
   ["Callouts", Callouts],
+  ["Duct", Duct],
+  ["Layers", Layers],
+  ["Magnifier", Magnifier],
   ["Notes", Notes],
   ["Dot", Dot],
   ["Dots", Dots],

@@ -588,3 +588,130 @@ void suite("reading by index", () => {
     );
   });
 });
+
+void suite("names of nodes are never computed", () => {
+  const boxes: SceneNode[] = [
+    { id: "a", use: "Box", props: { label: "a" }, place: { at: "left" } },
+    { id: "b", use: "Box", props: { label: "b" }, place: { at: "right" } },
+  ];
+  const params = { x: { value: 0, min: 0, max: 2 } };
+
+  void test("a computed name is refused on every branch, not only the one taken", () => {
+    const f = run(
+      scene(
+        [
+          ...boxes,
+          {
+            id: "c",
+            use: "Connector",
+            props: { from: "a", to: { $: "x > 1 ? 'b' : 'a'" } },
+          },
+        ],
+        params,
+      ),
+    );
+    assert.deepEqual(errors(f), [
+      'node "c": prop "to": is computed and may give the name of a node, but Connector reads the nodes it names before anything is computed, to place them first and measure their parts, so a computed name would draw nothing. Write it out; to change it, set it at a word',
+    ]);
+  });
+
+  void test("a derived param that may give a name is refused, whatever it gives now", () => {
+    const f = run(
+      scene(
+        [
+          ...boxes,
+          { id: "d", use: "Dots", props: { dots: [{ at: { $: "pick" } }] } },
+        ],
+        { ...params, pick: { $: "x > 1 ? 'a.center' : [0, 0]" } },
+      ),
+    );
+    assert.match(
+      errors(f).join("\n"),
+      /node "d": prop "dots\[0\].at": is computed and may give the name of a node/,
+    );
+  });
+
+  void test("a layout's items computed are refused", () => {
+    const f = run(
+      scene([
+        ...boxes.map(({ place: _, ...n }) => n),
+        { id: "r", use: "Row", props: { items: { $: "['a', 'b']" } } },
+      ]),
+    );
+    assert.match(
+      errors(f).join("\n"),
+      /node "r": prop "items": is computed and may give the name of a node, but Row reads/,
+    );
+  });
+
+  void test("computed points where a name could go are fine, as a list too", () => {
+    const f = run(
+      scene(
+        [
+          ...boxes,
+          {
+            id: "d",
+            use: "Dots",
+            props: {
+              dots: {
+                $: "[{at: [x, 0], label: 'p'}, {at: @a.center, label: 'q'}]",
+              },
+            },
+          },
+        ],
+        params,
+      ),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.ok(marksOf(f, "d").length > 0);
+  });
+});
+
+void suite("a node's rotate, computed", () => {
+  const bar = (rotate: unknown, extra: Partial<SceneNode> = {}): Scene =>
+    scene(
+      [
+        {
+          id: "bar",
+          use: "Box",
+          props: { label: "", width: 4, height: 1 },
+          rotate,
+          ...extra,
+        } as SceneNode,
+      ],
+      { s: { value: 0, min: 0, max: 1 } },
+    );
+
+  void test("turns the node as its param moves", () => {
+    const flat = run(bar({ $: "s * 90" }));
+    assert.deepEqual(errors(flat), []);
+    const box = flat.nodes.get("bar")!.box;
+    assert.ok(box.x1 - box.x0 > box.y1 - box.y0, "flat at s = 0");
+    const up = run(bar({ $: "s * 90" }), { s: 1 }).nodes.get("bar")!.box;
+    assert.ok(up.y1 - up.y0 > up.x1 - up.x0, "upright at s = 1");
+    assert.ok(flat.paramsRead.has("s"));
+  });
+
+  void test("swings from a computed turn to a written one", () => {
+    const s = bar(0);
+    const half = evaluateScene(s, STANDARD_COMPONENTS, shaper, {
+      params: { s: 1 },
+      blend: new Map([
+        ["bar", { from: s.nodes[0]!.props, rotate: { $: "s * 90" }, t: 0.5 }],
+      ]),
+    });
+    assert.deepEqual(errors(half), []);
+    // Halfway from the computed 90 to the written 0, it stands at 45,
+    // its turned box as wide as it is tall.
+    const box = half.nodes.get("bar")!.box;
+    near(box.x1 - box.x0, box.y1 - box.y0);
+  });
+
+  void test("says what it gave when it is not a number of degrees", () => {
+    const f = run(bar({ $: "'up'" }));
+    assert.match(
+      errors(f).join("\n"),
+      /node "bar": prop "rotate": expression "'up'": gives "up", but rotate is a number of degrees, counter-clockwise/,
+    );
+  });
+});

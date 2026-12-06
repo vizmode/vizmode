@@ -34,6 +34,7 @@ import {
   SKIM_RUN,
   crossings,
   edgeHit,
+  encloses,
   inside,
   isSolid,
   isSpeck,
@@ -53,12 +54,38 @@ const labelSchema = z.object({
   key: z.string().optional(),
   side: z.enum(["auto", "left", "right", "above", "below"]).default("auto"),
   color: z.string().optional(),
+  /**
+   * Whether the label shows: true or false, or how much, from 0 to 1,
+   * usually computed from a param, {"$": "s >= 3.3"}, so labels come
+   * and go with what they name as a slider moves.
+   */
+  show: z.union([z.boolean(), z.number()]).optional(),
 });
 
 type Label = z.infer<typeof labelSchema>;
 
+/**
+ * What of a label as written gives its key, for the words that bring
+ * labels in: its other fields may still be expressions, as "show" is.
+ */
+const keyedSchema = z.object({ to: z.string(), key: z.string().optional() });
+
+/** How much a label shows, from 0, hidden, to 1. */
+function shown(label: Label): number {
+  const s = label.show;
+  return s === undefined
+    ? 1
+    : typeof s === "boolean"
+      ? s
+        ? 1
+        : 0
+      : Number.isFinite(s)
+        ? Math.min(1, Math.max(0, s))
+        : 0;
+}
+
 /** A label's key: its own, or the name of the part it labels. */
-function labelKey(label: Label): string {
+function labelKey(label: Pick<Label, "to" | "key">): string {
   const { node, part } = splitPart(label.to);
   return label.key ?? part ?? node;
 }
@@ -84,9 +111,9 @@ const CLEAR = 0.08;
 
 export const Callouts = component({
   describe:
-    'Labels for parts of a drawing, as in an anatomy figure: each label sits outside the drawing, beside the part it names, with a leader line to it, and labels never overlap. open: nodes or parts the leaders may cross, such as a cutaway they point into ("owl.inside"). labels: [{"to": "nucleus.nucleolus", "text": "nucleolus"}], where "to" names a part, anchor or keyed element of a node, or a whole node. around: the node or nodes whose drawing the labels stay outside (default: each label\'s own node); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below" to choose, otherwise the side the part is nearest. Each label is keyed by its part\'s name (or its "key"), so "focus": "labels.nucleolus" lights one. Labels keep off other nodes near the figure, and each leader leaves its part where it runs clear of the rest of the drawing and of other leaders, choosing the side too when side is "auto". Takes no place: it draws where its parts are.',
+    'Labels for parts of a drawing, as in an anatomy figure: each label sits outside the drawing, beside the part it names, with a leader line to it, and labels never overlap. open: nodes or parts the leaders may cross, such as a cutaway they point into ("owl.inside"). labels: [{"to": "nucleus.nucleolus", "text": "nucleolus"}], where "to" names a part, anchor or keyed element of a node, or a whole node. around: the node or nodes whose drawing the labels stay outside (default: each label\'s own node); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below" to choose, otherwise the side the part is nearest. Each label is keyed by its part\'s name (or its "key"), so "focus": "labels.nucleolus" lights one. A label given "show": {"$": "s >= 3.3"} appears only while that holds (or fades by a number from 0 to 1), and the labels showing are laid out together, so labels come and go with a slider without overlapping. Labels keep off other nodes near the figure, and each leader leaves its part where it runs clear of the rest of the drawing and of other leaders, choosing the side too when side is "auto". Takes no place: it draws where its parts are.',
   props: z.object({
-    labels: z.array(labelSchema).min(1),
+    labels: z.array(labelSchema),
     around: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
     size: z.number().positive().default(0.3),
     /** The color of the text. */
@@ -117,7 +144,7 @@ export const Callouts = component({
     }
     const keys: string[] = [];
     for (const l of labels as unknown[]) {
-      const parsed = labelSchema.safeParse(l);
+      const parsed = keyedSchema.safeParse(l);
       if (!parsed.success) {
         return undefined;
       }
@@ -130,6 +157,10 @@ export const Callouts = component({
     const drawing = new Drawing(ctx, p.width, p.open);
     const keys = new Set<string>();
     const placed: Placed[] = [];
+    // A hidden label keeps its key, drawn clear, so focus and pulse can
+    // name it and it fades in where it will stand rather than appear
+    // from nowhere; it takes no room from the labels that show.
+    const hidden: Placed[] = [];
     p.labels.forEach((label, i) => {
       const { node, part } = splitPart(label.to);
       const info = ctx.nodeInfo(node);
@@ -158,7 +189,7 @@ export const Callouts = component({
           ? chooseSide(end, figure, w, h, p.gap, drawing)
           : label.side;
       const want = start(side, end.point, figure, w, h, p.gap);
-      placed.push({
+      (shown(label) > 0 ? placed : hidden).push({
         label,
         key,
         end,
@@ -200,11 +231,23 @@ export const Callouts = component({
       l.leader = clearLeader(l, drawing, leaders);
       leaders.push(l.leader);
     }
-    return placed.map((l): Element => ({
-      kind: "group",
-      key: l.key,
-      children: draw(l.label, p, l.side, l.box, l.leader),
-    }));
+    for (const l of hidden) {
+      l.leader = defaultLeader(l.end, l.side, l.box);
+    }
+    // In the order written, so a label keeps its place among its
+    // siblings as others come and go.
+    const order = new Map(p.labels.map((l, i) => [l, i]));
+    return [...placed, ...hidden]
+      .sort((a, b) => order.get(a.label)! - order.get(b.label)!)
+      .map((l): Element => {
+        const opacity = shown(l.label);
+        return {
+          kind: "group",
+          key: l.key,
+          ...(opacity < 1 ? { opacity } : {}),
+          children: draw(l.label, p, l.side, l.box, l.leader),
+        };
+      });
   },
 });
 
@@ -840,9 +883,19 @@ class Drawing {
     if (out === undefined) {
       out = [];
       for (const node of this.#ctx.neighbors()) {
-        const box = this.#ctx.inkOf(node)?.box;
-        if (box !== undefined && !intersects(box, figure)) {
-          out.push({ box, point: middle(box) });
+        const ink = this.#ctx.inkOf(node);
+        if (ink === undefined) {
+          continue;
+        }
+        const labels = labelsOf(ink.marks);
+        if (labels.length > 0) {
+          for (const box of labels) {
+            if (!intersects(box, figure)) {
+              out.push({ box, point: middle(box) });
+            }
+          }
+        } else if (!intersects(ink.box, figure)) {
+          out.push({ box: ink.box, point: middle(ink.box) });
         }
       }
       this.#obstacles.set(key, out);
@@ -895,7 +948,7 @@ class Drawing {
       ) {
         continue;
       }
-      const holds = mark.area && inside(mark, start![0], start![1]);
+      const holds = mark.area && encloses(mark, start![0], start![1]);
       if (isSolid(mark) && !holds) {
         let through = false;
         for (let i = 1; i < points.length && !through; i++) {
@@ -912,6 +965,45 @@ class Drawing {
     }
     return out;
   }
+}
+
+/**
+ * What labels must keep off of a node that labels another drawing,
+ * as Notes do, or a Scale's moved names: each keyed element that draws
+ * a leader is a label, whose words and leader are kept off apart, as
+ * is each other keyed element of the node. Its box reaches across what it
+ * labels and out to every label, so labels kept off the whole of it
+ * were pushed far from their parts, across other nodes. None for a
+ * node with no leaders, which is kept off whole.
+ */
+function labelsOf(marks: readonly InkMark[]): Box[] {
+  const led = new Set(
+    marks
+      .filter((m) => m.key.split("/").at(-1) === "leader")
+      .map((m) => m.key.split("/")[0]!),
+  );
+  if (led.size === 0) {
+    return [];
+  }
+  // Each label's words and its leader, apart, and each other keyed
+  // element whole: a Scale's stages, its marker and its reading.
+  const pieces = new Map<string, Box>();
+  for (const m of marks) {
+    const [first, second] = m.key.split("/") as [string, string?];
+    // A leader's dot sits on the part it points at, in the figure.
+    if (led.has(first) && isSpeck(m)) {
+      continue;
+    }
+    const k = !led.has(first)
+      ? first
+      : m.text
+        ? `${first}/words`
+        : second === "leader"
+          ? `${first}/leader`
+          : `${first}/rest`;
+    pieces.set(k, union(pieces.get(k) ?? EMPTY_BOX, m.box));
+  }
+  return [...pieces.values()];
 }
 
 /**

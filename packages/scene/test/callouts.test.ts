@@ -41,11 +41,36 @@ const Pair = component({
   anchors: () => ({ p: [0, 0.5], q: [1, -0.5] }),
 });
 
+/**
+ * A leader another component draws, as a Scale draws one to a stage too
+ * narrow for its name: an upright line keyed "leader".
+ */
+const Stub = component({
+  props: z.object({}),
+  render: () => [
+    {
+      kind: "group",
+      key: "s1",
+      children: [
+        {
+          kind: "path",
+          key: "leader",
+          d: "M -1.9 -1 L -1.9 1",
+          color: "gray",
+          width: 0.02,
+          fill: null,
+        },
+      ],
+    },
+  ],
+});
+
 const LIBRARY = new Map<string, Component>([
   ...STANDARD_COMPONENTS,
   ["Organ", Organ],
   ["Wide", Wide],
   ["Pair", Pair],
+  ["Stub", Stub],
 ]);
 
 function scene(nodes: SceneNode[]): Scene {
@@ -180,6 +205,45 @@ void suite("Callouts stand off what is drawn", () => {
     assert.deepEqual(warnings(f, "labels"), []);
   });
 
+  void test("a label keeps off another node's words and leaders, not the whole span of them", () => {
+    // A Scale moves the names of its two narrow stages down a row at its
+    // left end, so its box reaches that row's depth all along the bar.
+    // A pin right of the bar, level with that row, keeps its label level
+    // with it, in the open under the bar's right end, not pushed below
+    // the whole box.
+    const scale: SceneNode = {
+      id: "scale",
+      use: "Scale",
+      props: {
+        stages: [
+          { label: "germination", to: 1 },
+          { label: "first roots", to: 2 },
+          { label: "shoot", to: 12 },
+        ],
+        width: 6,
+      },
+      place: { origin: [0, 0] },
+    };
+    const f = run(
+      scene([
+        scale,
+        { id: "pin", use: "Dot", props: { at: [3.6, -1], r: 0.05 } },
+        callouts([{ to: "pin", text: "pin", side: "left" }]),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.ok(
+      f.nodes.get("scale")!.box.y0 < -1.2,
+      "the box reaches below the pin",
+    );
+    const label = boxOf(marksOf(f, "labels/pin/text"));
+    assert.ok(
+      Math.abs((label.y0 + label.y1) / 2 + 1) < 0.05,
+      "level with its pin",
+    );
+    assert.deepEqual(warnings(f, "labels"), []);
+  });
+
   void test("two sets of Callouts in one scene both draw", () => {
     const f = run(
       scene([
@@ -282,6 +346,21 @@ void suite("Callouts' leaders find a clear way out", () => {
     assert.deepEqual(warnings(f, "labels"), []);
   });
 
+  void test("a leader crossing another component's leader is warned of", () => {
+    // The core's label goes right, level with it, and its leader crosses
+    // the upright leader the stub draws between the organ and the label.
+    const f = run(
+      scene([
+        organ,
+        { id: "stub", use: "Stub" },
+        callouts([{ to: "organ.core", text: "core", side: "right" }]),
+      ]),
+    );
+    assert.deepEqual(warnings(f, "labels"), [
+      'the leader of its label "core" crosses the leader of "s1" of "stub", so the eye can follow either to the wrong text; give the label another "side", or move "stub" clear of it',
+    ]);
+  });
+
   void test("crossing leaders are warned of", () => {
     // From p, level with it, out to the right; from q, straight up past
     // the level leader to a label above.
@@ -296,6 +375,83 @@ void suite("Callouts' leaders find a clear way out", () => {
     );
     assert.deepEqual(warnings(f, "labels"), [
       'the leaders of its labels "p" and "q" cross, so the eye can follow either to the wrong label; give each the side its part lies toward, or let them choose ("side": "auto")',
+    ]);
+  });
+});
+
+void suite("Callouts that follow a param", () => {
+  // The core and the tip lie level, so their labels on the right must
+  // stack apart when both show.
+  const both = (show: unknown) =>
+    callouts([
+      { to: "organ.core", text: "core", side: "right" },
+      { to: "organ.tip", text: "tip", side: "right", show },
+    ]);
+  const middleY = (f: Frame, key: string) => {
+    const b = boxOf(marksOf(f, `labels/${key}/text`));
+    return (b.y0 + b.y1) / 2;
+  };
+
+  void test("a hidden label is drawn clear, keyed, and takes no room", () => {
+    const alone = run(
+      scene([
+        organ,
+        callouts([{ to: "organ.core", text: "core", side: "right" }]),
+      ]),
+    );
+    const shown = run(scene([organ, both(true)]));
+    const hidden = run(scene([organ, both(false)]));
+    assert.deepEqual(errors(hidden), []);
+    // Both showing, the core's label moves off its place to make room.
+    const level = middleY(alone, "core");
+    assert.ok(Math.abs(middleY(shown, "core") - level) > 0.1);
+    // The tip hidden, the core's label stands where it would alone.
+    assert.ok(Math.abs(middleY(hidden, "core") - level) < 1e-9);
+    const tip = marksOf(hidden, "labels/tip");
+    assert.ok(tip.length >= 2, "the hidden label keeps its marks");
+    assert.ok(tip.every((m) => m.opacity === 0));
+    assert.deepEqual(warnings(hidden, "labels"), []);
+  });
+
+  void test("show computed from a param brings a label in, laid out with the rest", () => {
+    const s: Scene = {
+      ...scene([organ, both({ $: "k >= 1" })]),
+      params: { k: { value: 0, min: 0, max: 2 } },
+    };
+    const before = evaluateScene(s, LIBRARY, shaper, { params: { k: 0 } });
+    const after = evaluateScene(s, LIBRARY, shaper, { params: { k: 2 } });
+    assert.deepEqual(errors(before), []);
+    assert.ok(marksOf(before, "labels/tip").every((m) => m.opacity === 0));
+    assert.ok(marksOf(after, "labels/tip").every((m) => m.opacity === 1));
+    const a = boxOf(marksOf(after, "labels/core/text"));
+    const b = boxOf(marksOf(after, "labels/tip/text"));
+    assert.equal(overlapArea(a, b), 0, "the two labels showing do not overlap");
+  });
+
+  void test("a number shows a label partly", () => {
+    const f = run(scene([organ, both(0.4)]));
+    assert.ok(marksOf(f, "labels/tip/text").every((m) => m.opacity === 0.4));
+  });
+
+  void test("an empty list of labels draws nothing and is no error", () => {
+    const f = run(scene([organ, callouts([])]));
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(marksOf(f, "labels"), []);
+  });
+
+  void test("labels computed whole are refused, naming the prop and what to do", () => {
+    const f = run(
+      scene([
+        organ,
+        {
+          id: "labels",
+          use: "Callouts",
+          props: { labels: { $: "[{to: 'organ.core', text: 'core'}]" } },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), [
+      'node "labels": prop "labels": is computed, but it holds names of nodes (its items\' "to"), which Callouts reads before anything is computed, to place those nodes first and measure their parts, so the names in a computed one would draw nothing. Write it out as a list; what in it names no node may still be computed, and an item given "show": {"$": "…"} appears only while that holds, laid out with the rest',
     ]);
   });
 });

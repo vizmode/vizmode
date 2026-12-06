@@ -399,7 +399,8 @@ export class Player extends Timeline {
         // morphing straight across to where it ends.
         blend.set(id, {
           from: before.props,
-          ...((before.rotate ?? 0) === (after.rotate ?? 0)
+          ...(JSON.stringify(before.rotate ?? 0) ===
+          JSON.stringify(after.rotate ?? 0)
             ? {}
             : { rotate: before.rotate ?? 0 }),
           t: of(id),

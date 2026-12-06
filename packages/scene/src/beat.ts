@@ -18,6 +18,7 @@ import type {
   DragDef,
   ClickDef,
   CameraDef,
+  Expression,
   ParamDef,
   PastScene,
   Place,
@@ -121,7 +122,7 @@ export interface SetStep extends Timing {
   readonly z?: number;
   readonly opacity?: number;
   /** Tilts the node, in degrees; the change turns it there. */
-  readonly rotate?: number;
+  readonly rotate?: number | Expression;
   /** Makes the node draggable, or with null, no longer. */
   readonly drag?: DragDef | null;
   /** Makes the node orbitable, or with null, no longer. */
@@ -1477,11 +1478,109 @@ function checkVia(step: SetStep, ids: ReadonlySet<string>): void {
   }
 }
 
+/**
+ * A set's change to a list of labels or notes, item by item rather
+ * than the list sent again whole: {"add": [...], "drop": ["albumen"]}.
+ * Only an object with nothing but those two keys is one, so no prop
+ * that takes an object is mistaken for it.
+ */
+interface ListEdit {
+  readonly add?: readonly PropValue[];
+  readonly drop?: readonly string[];
+}
+
+function isListEdit(v: PropValue): v is ListEdit {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) {
+    return false;
+  }
+  const keys = Object.keys(v);
+  return keys.length > 0 && keys.every((k) => k === "add" || k === "drop");
+}
+
+/**
+ * An item's key in a keyed list, as Callouts and Notes key theirs: its
+ * own "key", or the name of the part its "to" names, or that node.
+ */
+function itemKey(item: unknown): string | undefined {
+  if (typeof item !== "object" || item === null || Array.isArray(item)) {
+    return undefined;
+  }
+  const { key, to } = item as { key?: unknown; to?: unknown };
+  if (typeof key === "string") {
+    return key;
+  }
+  if (typeof to !== "string") {
+    return undefined;
+  }
+  const { node, part } = splitPart(to);
+  return part ?? node;
+}
+
+/**
+ * Applies a list edit: drops the items keyed as "drop" lists, then
+ * adds each item of "add", in place of the item with its key if there
+ * is one, so a label's text can change where it stands, and at the end
+ * otherwise.
+ */
+function editList(
+  n: SceneNode,
+  prop: string,
+  current: PropValue | undefined,
+  edit: ListEdit,
+): PropValue {
+  const where = `node "${n.id}": prop "${prop}"`;
+  if (current !== undefined && !Array.isArray(current)) {
+    throw new BeatError(
+      `${where}: "add" and "drop" change a list of labels or notes item by item, but "${prop}" is not a list here; set it whole`,
+    );
+  }
+  // As written, before it is trusted to hold what a list edit does.
+  const { add, drop } = edit as { add?: unknown; drop?: unknown };
+  if (
+    (add !== undefined && !Array.isArray(add)) ||
+    (drop !== undefined &&
+      (!Array.isArray(drop) || drop.some((d) => typeof d !== "string")))
+  ) {
+    throw new BeatError(
+      `${where}: a list edit is {"add": [items…], "drop": ["key", …]}: items to add, and the keys of items to take away`,
+    );
+  }
+  let items = [...((current ?? []) as readonly PropValue[])];
+  const keys = () => items.map(itemKey);
+  for (const name of edit.drop ?? []) {
+    const at = keys().indexOf(name);
+    if (at < 0) {
+      const have = keys().filter((k): k is string => k !== undefined);
+      throw new BeatError(
+        `${where}: "drop" names "${name}", but no item of "${prop}" is keyed so${suggest(name, have)}; ${have.length === 0 ? "it is empty" : `its keys are ${have.map((k) => `"${k}"`).join(", ")}`}`,
+      );
+    }
+    items = items.filter((_, i) => i !== at);
+  }
+  for (const item of edit.add ?? []) {
+    const key = itemKey(item);
+    if (key === undefined) {
+      throw new BeatError(
+        `${where}: an item to add needs "to", the part it names, or a "key", so it can be found again; got ${JSON.stringify(item)}`,
+      );
+    }
+    const at = keys().indexOf(key);
+    if (at < 0) {
+      items.push(item);
+    } else {
+      items[at] = item;
+    }
+  }
+  return items;
+}
+
 function setNode(n: SceneNode, step: SetStep): SceneNode {
   let props: Record<string, PropValue> = { ...(n.props ?? {}) };
   for (const [k, v] of Object.entries(step.props ?? {})) {
     if (v === null) {
       delete props[k];
+    } else if (isListEdit(v)) {
+      props[k] = editList(n, k, props[k], v);
     } else {
       props[k] = v;
     }

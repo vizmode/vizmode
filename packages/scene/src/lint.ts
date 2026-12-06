@@ -39,6 +39,7 @@ import {
   SKIM,
   SKIM_RUN,
   crossings,
+  encloses,
   inside,
   isSolid,
   isSpeck,
@@ -764,6 +765,44 @@ function lintLeaders(
       });
     }
   }
+  // Leaders other components draw, a Scale's to a stage too narrow for
+  // its name, Notes' to their parts, mislead the same way when a label's
+  // leader crosses one: the eye follows either to the wrong text.
+  for (const [i, m] of marks.entries()) {
+    if (
+      !m.key.endsWith("/leader") ||
+      !shows(m) ||
+      infos.get(m.node)?.component === "Callouts"
+    ) {
+      continue;
+    }
+    const line = markLines(m)[0];
+    if (line === undefined || line.length < 4) {
+      continue;
+    }
+    const points: [number, number][] = [];
+    for (let k = 0; k + 1 < line.length; k += 2) {
+      points.push([line[k]!, line[k + 1]!]);
+    }
+    const whose = m.key.split("/").at(-2) ?? m.node;
+    for (const l of leaders) {
+      if (
+        !intersects(bounds[i]!, pointsBox(l.points)) ||
+        !polylinesCross(l.points, points)
+      ) {
+        continue;
+      }
+      issues.push({
+        severity: "warning",
+        node: l.node,
+        message: `the leader of its label "${l.label}" crosses the leader of "${whose}" of "${m.node}", so the eye can follow either to the wrong text; give the label another "side", or move "${m.node}" clear of it`,
+        measure: {
+          subject: `leaders ${m.node}.${whose} ${l.label}`,
+          excess: 1,
+        },
+      });
+    }
+  }
   // Parts a leader runs through or along: the marks that read as parts,
   // of nodes that are not Callouts or backdrops.
   const ink = new Map<number, InkMark>();
@@ -874,7 +913,7 @@ function lintLeaders(
           return [];
         }
         const ink = inkAt(j);
-        return ink.area && inside(ink, start[0], start[1]) ? [ink] : [];
+        return ink.area && encloses(ink, start[0], start[1]) ? [ink] : [];
       });
       return holders.some((h) => liningOf(piece, h));
     };
@@ -898,7 +937,7 @@ function lintLeaders(
       if (isSpeck(piece) || lines(piece)) {
         continue;
       }
-      const holds = piece.area && inside(piece, start[0], start[1]);
+      const holds = piece.area && encloses(piece, start[0], start[1]);
       const beneath = i < (cutInto.get(m.node) ?? -1);
       const runs = beneath ? outside.get(m.node)! : [l.points];
       if (isSolid(piece) && !holds && !through.has(named)) {
@@ -1163,6 +1202,14 @@ function partName(
   return first === undefined || (keys.get(m.node)?.size ?? 0) < 2
     ? m.node
     : `${m.node}.${first}`;
+}
+
+/** The box around a run of points. */
+function pointsBox(points: readonly (readonly [number, number])[]): Box {
+  return points.reduce<Box>(
+    (b, [x, y]) => union(b, { x0: x, y0: y, x1: x, y1: y }),
+    EMPTY_BOX,
+  );
 }
 
 /** Whether two polylines cross at a point inside a segment of each. */

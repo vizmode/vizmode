@@ -36,7 +36,7 @@ interface Guide {
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, maps: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -64,6 +64,8 @@ const GUIDES: Record<Topic, Guide> = {
       "Scatter",
       "Dimension",
       "Arc",
+      "Layers",
+      "Magnifier",
     ],
     body: String.raw`LAYOUT
 Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
@@ -173,8 +175,26 @@ LABELING PARTS
 Label the parts of a drawing with one Callouts node, not a Text and an Arrow per label. Each label sits outside the drawing, level with its part where it can, with a leader to it, and labels keep clear of each other.
   {"add": {"id": "labels", "use": "Callouts", "props": {"around": "cell", "labels": [
     {"to": "nucleus.nucleolus", "text": "nucleolus"}, {"to": "nucleus.pore", "text": "nuclear pore"}, {"to": "mito1", "text": "mitochondrion"}]}}}
-"around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. Labels clear what the figure draws, not its declared bounds, and keep off other nodes beside it, such as a slider. Each leader leaves its part where it runs clear of the rest of the drawing and of the other leaders, and a label with no "side" also takes the side from which it runs clear. The check warns of a leader that still crosses another, runs through another part, or runs along another part's edge; give that label another side. To bring labels in as the narration names them, give the step that adds the Callouts a word per label, in order: "at": ["ears", "eyes", "mouth", "tail"]; each label arrives on its word, already in its place. A set that adds labels takes a word per new label the same way. Or set "labels" again with one more; the labels on that side slide to make room. Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
+"around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. Labels clear what the figure draws, not its declared bounds, and keep off other nodes beside it, such as a slider. Each leader leaves its part where it runs clear of the rest of the drawing and of the other leaders, and a label with no "side" also takes the side from which it runs clear. The check warns of a leader that still crosses another, runs through another part, or runs along another part's edge; give that label another side. To bring labels in as the narration names them, give the step that adds the Callouts a word per label, in order: "at": ["ears", "eyes", "mouth", "tail"]; each label arrives on its word, already in its place. A set that adds labels takes a word per new label the same way; the labels on that side slide to make room. Change the list by key rather than sending it again: "add" puts labels in (one with the key of a label already there replaces it where it stands, to change its text), "drop" takes labels out by key, and an empty list leaves none:
+  {"set": "labels", "props": {"labels": {"add": [{"to": "egg.shell", "text": "shell"}], "drop": ["albumen"]}}, "at": "shell"}
+Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
+Labels that follow a param: give a label "show", computed, and it appears only while that holds, laid out with the labels showing, so labels come and go as a slider moves without overlapping; a number from 0 to 1 fades it. "to" names a node and is written out, so the list is too; compute "show" and "text" inside it:
+  {"to": "egg.shell", "text": "shell", "show": {"$": "s >= 3.3"}}
+Notes take "show", "add" and "drop" the same way.
 A leader may cross the outline of the shape that holds its part, and a line drawn along that outline, open or closed: a membrane lining a shell, a crack along it. Leaders into a cutaway (guide: components) cross its window and what it is cut into without a warning. Where a leader must cross other parts by design, as one into a crowded cutaway crosses the parts beside its own, name them in "open", nodes or parts, and the leaders may cross them: {"use": "Callouts", "props": {"around": "owl", "open": ["owl.inside"], "labels": […]}}.
+
+CROSS-SECTIONS IN LAYERS
+Something built in concentric layers, an egg, the Earth, an onion, a cell wall, tree rings, is Layers: from the core outward, each layer as thick as it is now, so layers can form one by one as a param grows. A layer of no thickness is drawn clear but keeps its name, so a label may name it before it forms; "size" holds the box still meanwhile.
+  {"add": {"id": "egg", "use": "Layers", "props": {"shape": "egg", "size": 1.2, "layers": [
+    {"name": "yolk", "thickness": 0.56, "color": "gold"},
+    {"name": "white", "thickness": {"$": "0.44 * white"}, "color": "gray-light", "opacity": 0.4},
+    {"name": "shell", "thickness": {"$": "0.09 * shell"}, "color": {"$": "mix('#f2ead8', '#b06a35', tint)"}}]}}}
+Each layer is a part, "egg.shell", and a Callouts leader to it ends on its band.
+
+A CLOSE-UP OF A SMALL PART
+To show something small at a size that can be read, a moving egg, a chip on a board, use a Magnifier rather than drawing a second copy: it shows what is drawn under a small ring, enlarged in a lens, live, so as the thing moves or changes, the lens does too.
+  {"add": {"id": "zoom", "use": "Magnifier", "props": {"of": "egg", "at": [4.2, 1.3], "zoom": 7, "radius": 1.6}, "z": 3}}
+"at" is the lens's middle in scene space (it may be computed); "nodes": ["egg"] shows only those nodes. It shows shapes and lines, not text. What it shows are its parts, so labels go on the lens: Callouts with "around": "zoom.rim" and labels to "zoom.yolk", given a higher "z" than the lens.
 
 LABELED POINTS
 Towns on a map, points on a chart: one Dots node draws the dots and picks each label's side (right, left, above, below or a corner) to keep it clear of the other labels and dots and of the lines and words of the figure named in "around", inside that figure, with no leaders.
@@ -267,7 +287,7 @@ Scale lays stages along one bar, each as long as the values it spans, with a mar
   {"params": {"cook": {"value": 0, "min": 0, "max": 10}}}
   {"add": {"id": "doneness", "use": "Scale", "props": {"stages": [{"label": "runny", "to": 3}, {"label": "glossy", "to": 5.5}, {"label": "just set", "to": 7}, {"label": "dry", "to": 10}], "value": {"$": "cook"}, "label": "your eggs"}}}
   {"animate": "cook", "to": 6.4, "at": "set", "over": "line"}
-A tracker that lights each stage once reached (seed, root, shoot, leaf) is the same with "lit": "reached". Give each stage a "color" for a ramp, such as yellow to red; "numbers": true writes the edge values, with "unit".
+A tracker that lights each stage once reached (seed, root, shoot, leaf) is the same with "lit": "reached". A stage too narrow for its label, an hour among a day, has its label moved down a row on a leader, so give every stage its label. Give each stage a "color" for a ramp, such as yellow to red; "numbers": true writes the edge values, with "unit".
 
 A HISTORY, ONE DATE AT A TIME
 Timeline puts dated events on an axis to scale, labels alternating above and below. With "current", the events up to it show, earlier ones dimmed, and one set a beat advances it:
@@ -437,7 +457,8 @@ A node's "opacity" takes an expression, from 0 (hidden) to 1; a comparison gives
   {"add": {"id": "warn", "use": "Text", "props": {"text": "impossible"}, "opacity": {"$": "rem > 1.8"}}}
   "opacity": {"$": "depth >= 3 ? 1 : 0.2"}   dims a layer until the slider reaches it
 Colors follow a param with a ternary, "color": {"$": "rem > 1.8 ? 'red' : 'blue'"}, or blend with mix(a, b, t): "color": {"$": "mix('gold', 'gray', 1 - supply)"} dulls as supply falls (t is clamped to 0..1).
-A prop that is a whole list or object can be chosen too, such as marks on code that a Toggle switches: "emphasis": {"$": "print ? [{lines: 5, style: 'squiggle'}] : []"}.
+A prop that is a whole list or object can be chosen too, such as marks on code that a Toggle switches: "emphasis": {"$": "print ? [{lines: 5, style: 'squiggle'}] : []"}. Not one that names nodes, a Callouts' labels or a Row's items: those are written out, and a label takes "show" instead (guide: diagrams).
+A node's "rotate" takes one too, so it turns as a param moves it: "rotate": {"$": "s * 360"} spins an egg once for each section it travels.
 
 SIDE BY SIDE: COUNTERFACTUALS
 To compare one thing under two settings, low heat against high, a small learning rate against a large one, give the node "versions" rather than building two copies. It draws once per version, side by side and labeled, each reading the params its version sets; every other param, animated or dragged, moves all of them in step.
@@ -552,7 +573,7 @@ PITFALLS
   },
   motion: {
     when: "animation and pacing: animating params, through several values or there and back, clocks that keep things moving and their speed, moving a node somewhere new and what it travels along, a node riding another's path, parts that come and go, a value carried from one place to another, belts and pulleys, shake and flash, entrances and exits, the camera, opening a new scene and carrying nodes into it, drilling into a box to the diagram inside it and back out, and checking motion with scene_film",
-    components: ["Belt"],
+    components: ["Belt", "Duct"],
     body: String.raw`ANIMATING
 {"animate": "lr", "to": 1.1, "over": "line"} moves a param; everything that reads it moves with it. A set that changes props or placement morphs the node; keyed parts of it (TeX terms, Code tokens) move to their new places.
 Through several values, each reached on its own word and eased on its own, in the order they are said:
@@ -561,6 +582,14 @@ Each runs from its word to the next one's, the last to the end of the line. With
 There and back, for a gesture that ends where it began: a flick, a nod, a scrub. "back": true goes once; "times": 3 three times. It takes as long as that many quick swings unless "over" stretches them across a span, and stops when the span ends:
   {"animate": "lick", "to": 1, "times": 3, "at": "flick"}
   {"animate": "scrub", "to": 0.6, "times": 6, "at": "scrub", "over": "line"}
+
+A JOURNEY DOWN A TUBE
+For something carried down a tube in stages, an egg down an oviduct, food through a gut, a part along a production line, draw a Duct: named sections, each with its own points, width and color, as one smooth curve. @duct.at(s) is the point s sections along, by length, so one param walks a node down it and its value says which section it is in: 2.5 is halfway along the third.
+  {"add": [{"id": "tract", "use": "Duct", "props": {"sections": [
+             {"name": "magnum", "points": [[-3, 1.8], [0, 1.9], [2.6, 1.4]], "width": 0.36, "color": "blue"},
+             {"name": "isthmus", "points": [[2.5, 0.6], [1, 0.45]], "width": 0.26, "color": "teal"}]}},
+           {"id": "egg", "use": "Dot", "props": {"r": 0.12}, "place": {"origin": {"$": "@tract.at(s)"}}, "rotate": {"$": "s * 360"}}]}
+Each section is a part by its name, "tract.magnum", for Callouts, focus and pulse. Below 0 and past the last section it holds at the ends.
 
 CLOCKS
 For motion that should keep going once the narration ends, such as a binary that keeps orbiting or a wave that keeps rippling, declare a clock param. It counts seconds of playback from its value by itself:
@@ -862,6 +891,8 @@ PITFALLS
     components: [],
     body: String.raw`YOUR OWN COMPONENTS
 When the standard set cannot say it, write a component and use it like any other. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
+Always draw every keyed part, at opacity 0 while it is absent, rather than leaving it out of the drawing: a part drawn only sometimes is missing whenever it is not drawn, and every label, focus, pulse or relation that names it is then an error, while a part at opacity 0 is still there to name, and fades in where it stands.
+  group({ key: "shell", opacity: p.shell > 0 ? 1 : 0 }, [...])   not   if (p.shell > 0) out.push(group({ key: "shell" }, [...]))
   import { component, z, path, line, polyline, polygon, curve, rect, circle, ellipse, arc, arrow, text, math, group, cutaway, use, axes, fn, vec, mix, cycle, window, lerp, triangle, polar, keyframes, blob, scatter } from "vizmode";
   export default component({
     describe: "A loss curve with a ball at x.",
