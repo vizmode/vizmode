@@ -106,18 +106,7 @@ export class ShapeError extends Error {
  */
 export type FontFiles = Readonly<Record<string, Uint8Array>>;
 
-/** The face file names in `packages/scene/fonts`, by face. */
-export const FONT_FILES: Readonly<Record<string, string>> = {
-  "sans-regular": "Inter-Regular.ttf",
-  "sans-italic": "Inter-Italic.ttf",
-  "sans-semibold": "Inter-SemiBold.ttf",
-  "sans-bold": "Inter-Bold.ttf",
-  "serif-regular": "NewCM10-Book.otf",
-  "serif-italic": "NewCM10-BookItalic.otf",
-  "serif-bold": "NewCM10-Bold.otf",
-  "mono-regular": "JetBrainsMono-Regular.ttf",
-  "mono-bold": "JetBrainsMono-Bold.ttf",
-};
+export { FONT_FILES } from "./font-files.ts";
 
 export interface ShaperOptions {
   readonly fonts: FontFiles;

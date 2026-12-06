@@ -13,6 +13,7 @@ import type {
 } from "@vizmode/core/hosted";
 import migration0001 from "../../migrations/story/0001-initial.sql";
 import migration0002 from "../../migrations/story/0002-pending.sql";
+import migration0003 from "../../migrations/story/0003-lifetime.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import type * as Story from "./story.ts";
@@ -20,6 +21,7 @@ import type * as Story from "./story.ts";
 const storyMigrations: readonly Migration[] = [
   { aspect: "story", version: 1, name: "initial", sql: migration0001 },
   { aspect: "story", version: 2, name: "pending", sql: migration0002 },
+  { aspect: "story", version: 3, name: "lifetime", sql: migration0003 },
 ];
 
 interface StoryRow {
@@ -147,12 +149,14 @@ function saveRecord(
   storage.transactionSync(() => {
     sql.exec(
       "UPDATE Story SET title = ?, description = ?, poster = ?, " +
-        "eventsSeen = ?, replies = ? WHERE storyId = ?",
+        "eventsSeen = ?, replies = ?, " +
+        "everCommitted = MAX(everCommitted, ?) WHERE storyId = ?",
       record.title ?? null,
       record.description ?? null,
       record.poster === undefined ? null : JSON.stringify(record.poster),
       record.eventsSeen,
       record.replies === undefined ? null : JSON.stringify(record.replies),
+      record.beats.length > 0 ? 1 : 0,
       id,
     );
     sql.exec("DELETE FROM Beat WHERE storyId = ?", id);
@@ -269,8 +273,46 @@ function replacePending(
   });
 }
 
+/** Notes that a client or a viewer reached the explainer just now. */
+function touch(sql: SqlStorage, ref: Story.Ref, now: number): void {
+  sql.exec("UPDATE Story SET touched = ? WHERE storyId = ?", now, ref.storyId);
+}
+
+/**
+ * What says whether an explainer holds anything a person made, for the
+ * clean-up of empty ones (story-ops.ts), and when it was last reached.
+ */
+interface Contents {
+  readonly created: string;
+  readonly touched: number | null;
+  readonly everCommitted: number;
+  readonly named: number;
+  readonly beats: number;
+  readonly libraries: number;
+  readonly images: number;
+  readonly pending: number;
+}
+
+function selectContents(sql: SqlStorage, ref: Story.Ref): Contents {
+  return one<Contents>(
+    sql,
+    "SELECT created, touched, everCommitted, " +
+      "(title IS NOT NULL OR description IS NOT NULL OR poster IS NOT NULL) AS named, " +
+      "(SELECT COUNT(*) FROM Beat WHERE storyId = ?) AS beats, " +
+      "(SELECT COUNT(*) FROM Library WHERE storyId = ?) AS libraries, " +
+      "(SELECT COUNT(*) FROM Image WHERE storyId = ?) AS images, " +
+      "(SELECT COUNT(*) FROM Pending WHERE storyId = ?) AS pending " +
+      "FROM Story WHERE storyId = ?",
+    ...Array<string>(5).fill(ref.storyId),
+  );
+}
+
+export type { Contents };
+
 export {
   storyMigrations as migrations,
+  touch,
+  selectContents,
   selectPending,
   replacePending,
   selectStory as select,

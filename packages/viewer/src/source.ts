@@ -22,6 +22,11 @@ export interface SessionState {
   readonly speech: boolean;
   /** The viewer build the server has on disk now. */
   readonly build?: string;
+  /**
+   * False when the server cannot make the story's video, as the hosted
+   * service cannot yet; the download menu then offers the page alone.
+   */
+  readonly video?: boolean;
   /** The story's name and what it explains, when the session has named them. */
   readonly title?: string;
   readonly description?: string;

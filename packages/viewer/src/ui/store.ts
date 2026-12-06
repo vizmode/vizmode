@@ -68,7 +68,7 @@ export interface UiState {
     readonly description?: string;
   } | null;
   /** Where the story downloads from, in a browser window the server serves. */
-  readonly downloads: { readonly html: string; readonly video: string } | null;
+  readonly downloads: { readonly html: string; readonly video?: string } | null;
   /** The story's sources and the claims citing them; empty when it cites none. */
   readonly sources: StorySources;
   /** Who the story is told to, when not a general audience: captions grow for a child. */

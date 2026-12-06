@@ -1,0 +1,237 @@
+/**
+ * What the integration tests share: the hosted stack in workerd under
+ * wrangler's test harness (vizmode-mcp and vizmode-auth, joined by their
+ * real service binding, at the origins their configs name), people
+ * signed in on Claude's side and the viewer's, and the network guard's
+ * log. See worker.test.ts for why the harness and not vitest-pool-workers.
+ */
+
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import type { Client } from "@modelcontextprotocol/client";
+import type { TestHarness } from "wrangler";
+import { createTestHarness } from "wrangler";
+import { NETWORK_REFUSED } from "../src/util/net.ts";
+import { Browser, signInThroughStandin } from "../../auth/test/browser.ts";
+import type { Fetch } from "../../auth/test/browser.ts";
+import { connectSignedIn } from "./oauth-client.ts";
+
+export const mcpConfig = new URL("../wrangler.jsonc", import.meta.url);
+export const authConfig = new URL("../../auth/wrangler.jsonc", import.meta.url);
+export const built = fs.existsSync(
+  new URL("../dist/builds.txt", import.meta.url),
+);
+
+/** The origins the configs name, as local development has them. */
+export const MCP = "http://localhost:8787";
+export const AUTH = "http://localhost:8788";
+export const MCP_URL = new URL("/mcp", MCP);
+
+export interface Content {
+  readonly type: string;
+  readonly text?: string;
+  readonly data?: string;
+}
+
+export interface Stack {
+  readonly server: TestHarness;
+  /** Reaches each Worker at its own origin. */
+  readonly fetch: Fetch;
+  /** The harness's own address, for real WebSockets. */
+  readonly url: URL;
+}
+
+export async function stack(
+  o: {
+    readonly mcpVars?: Record<string, string>;
+    readonly authVars?: Record<string, string>;
+    /** An ElevenLabs key; the network guard refuses any use of it. */
+    readonly speechKey?: string;
+  } = {},
+): Promise<Stack> {
+  const server = createTestHarness({
+    workers: [
+      {
+        configPath: mcpConfig,
+        vars: { VIZMODE_NO_NETWORK: "1", VIZMODE_TTS: "off", ...o.mcpVars },
+        // Over whatever .dev.vars holds: no key, no speech.
+        secrets: { ELEVENLABS_API_KEY: o.speechKey ?? "" },
+      },
+      {
+        configPath: authConfig,
+        vars: { VIZMODE_NO_NETWORK: "1", ...o.authVars },
+        // Fresh keys, and no Google or GitHub, whatever .dev.vars holds.
+        secrets: {
+          VIZMODE_AUTH_KEY: randomBytes(32).toString("base64"),
+          VIZMODE_CONSENT_SECRET: randomBytes(32).toString("base64"),
+          GOOGLE_CLIENT_ID: "",
+          GOOGLE_CLIENT_SECRET: "",
+          GITHUB_CLIENT_ID: "",
+          GITHUB_CLIENT_SECRET: "",
+        },
+      },
+    ],
+  });
+  const { url } = await server.listen();
+  const mcp = server.getWorker("vizmode-mcp");
+  const auth = server.getWorker("vizmode-auth");
+  const fetch: Fetch = (input, init) => {
+    const u = new URL(input);
+    // The harness's fetch is undici's, typed as Workers' own; the same
+    // requests and responses either way.
+    if (u.origin === AUTH) {
+      return auth.fetch(u, init as never) as unknown as Promise<Response>;
+    }
+    if (u.origin === MCP) {
+      return mcp.fetch(u, init as never) as unknown as Promise<Response>;
+    }
+    throw new Error(`a test reached for ${u.origin}`);
+  };
+  return { server, fetch, url };
+}
+
+/** Lines the network guard logged: a test that reached for the network. */
+export function refused(server: TestHarness): string[] {
+  return server
+    .getLogs()
+    .map((l) => JSON.stringify(l))
+    .filter((l) => l.includes(NETWORK_REFUSED));
+}
+
+/** Someone signed in to Claude's side and to the viewer's, in one browser. */
+export async function person(
+  s: Stack,
+  email: string,
+  modern = false,
+  /** The client's name; one other than Claude Code's is shown views. */
+  name?: string,
+): Promise<{ client: Client; browser: Browser }> {
+  const browser = new Browser(s.fetch);
+  const { client } = await connectSignedIn(MCP_URL, {
+    browser,
+    email,
+    fetch: s.fetch,
+    modern,
+    ...(name === undefined ? {} : { name }),
+  });
+  return { client, browser };
+}
+
+export async function call(
+  client: Client,
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<{
+  text: string;
+  content: Content[];
+  isError: boolean;
+  structured: Record<string, unknown> | undefined;
+}> {
+  const r = (await client.callTool({ name, arguments: args })) as {
+    content: Content[];
+    isError?: boolean;
+    structuredContent?: Record<string, unknown>;
+  };
+  return {
+    structured: r.structuredContent,
+    text: r.content
+      .filter((c) => c.type === "text")
+      .map((c) => c.text)
+      .join("\n"),
+    content: r.content,
+    isError: r.isError === true,
+  };
+}
+
+export function sessionOf(readout: string): string {
+  const m = /^session: ([\w-]+)$/m.exec(readout);
+  assert.ok(m !== null, `no session line in ${readout.slice(0, 200)}`);
+  return m[1]!;
+}
+
+export function pngOf(content: Content[]): Buffer {
+  const image = content.find((c) => c.type === "image");
+  assert.ok(image?.data !== undefined, "no picture");
+  const png = Buffer.from(image.data, "base64");
+  assert.deepEqual([...png.subarray(1, 4)], [0x50, 0x4e, 0x47], "a PNG");
+  return png;
+}
+
+/** Signs the browser in to the viewer, from the page it asks for. */
+export async function viewPage(
+  browser: Browser,
+  path: string,
+): Promise<Response> {
+  const done = await signInThroughStandin(
+    browser,
+    new URL(path, MCP),
+    "unused@example.com",
+  );
+  return done.response;
+}
+
+/** A viewer's live socket, with the browser's cookie, and its messages. */
+export async function viewer(
+  s: Stack,
+  browser: Browser,
+  id: string,
+  origin: string | null = MCP,
+): Promise<{ socket: WebSocket; messages: { type: string }[] }> {
+  const live = new URL(`/api/sessions/${id}/live`, s.url);
+  live.protocol = "ws:";
+  const cookie = [...browser.cookies(MCP)]
+    .map(([k, v]) => `${k}=${v}`)
+    .join("; ");
+  const headers: Record<string, string> = { cookie };
+  if (origin !== null) {
+    headers["origin"] = origin;
+  }
+  // Node's WebSocket is undici's, which takes headers as a browser
+  // sends its cookie and origin.
+  const socket = new WebSocket(live, {
+    headers,
+  } as unknown as string[]);
+  const messages: { type: string }[] = [];
+  socket.addEventListener("message", (e: MessageEvent) => {
+    messages.push(JSON.parse(String(e.data)) as { type: string });
+  });
+  await new Promise<void>((resolve, reject) => {
+    socket.addEventListener("open", () => resolve());
+    socket.addEventListener("error", () => reject(new Error("no socket")));
+  });
+  return { socket, messages };
+}
+
+export async function until(done: () => boolean, what: string): Promise<void> {
+  for (let i = 0; i < 100 && !done(); i++) {
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  assert.ok(done(), `waited for ${what}`);
+}
+
+export const BEAT = {
+  story: { title: "Two dots", description: "A test of the hosted loop." },
+  script: [
+    { say: "One dot, and then a second beside it." },
+    { add: { id: "a", use: "Dot", props: { at: [-1, 0] } } },
+    {
+      add: {
+        id: "b",
+        use: "Dot",
+        props: {},
+        place: { beside: "a", side: "right", gap: 1 },
+      },
+      at: "second",
+    },
+  ],
+};
+
+export const RING = `
+import { component, z, circle, group } from "vizmode";
+export default component({
+  props: z.object({ names: z.array(z.string()) }),
+  arrivals: (p) => (Array.isArray(p?.names) ? p.names : undefined),
+  render: (p) => group(p.names.map((n, i) =>
+    circle(0.3, { key: n, at: [i - (p.names.length - 1) / 2, 0] }))),
+});`;

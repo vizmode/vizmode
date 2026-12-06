@@ -26,6 +26,8 @@ import {
   registerViewTools,
 } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
+import { VIDEO_UNAVAILABLE } from "../export/export-ops.ts";
+import type { StoredPage } from "../export/export-r2.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import type * as Story from "../story/story.ts";
 import * as StoryClient from "../story/story-client.ts";
@@ -36,6 +38,10 @@ export interface McpStory {
   readonly env: Env;
   readonly caller: Story.Caller;
   session(): Promise<Session>;
+  /** Whether this story may serve the asset by this key (#77). */
+  holdsAsset(key: string): boolean;
+  /** The story's page in R2, made now if it changed (export-ops.ts). */
+  exportPage(): Promise<StoredPage>;
 }
 
 /** The MCP handler of one story, made once per object in memory. */
@@ -66,10 +72,35 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         },
       );
       namingExplainers(server, session.record.id);
+      guardingAssets(server, session.record.id, (id, key) =>
+        id === session.record.id
+          ? Promise.resolve(s.holdsAsset(key))
+          : StoryClient.holdsAsset(s.env, { storyId: id }, s.caller, key).catch(
+              () => false,
+            ),
+      );
       registerTools(server, sessions, {
         viewerUrl: (id, beat) =>
           `${origin}/s/${id}${beat === undefined ? "" : `?beat=${beat}`}`,
         viewsRender: () => views,
+        // The user reaches this service only through a browser, so the
+        // page goes to R2 and the answer is a link that downloads it,
+        // for the person signed in; there is no file on their computer.
+        exportStory: async (exported, format, path) => {
+          if (format === "video") {
+            throw new Error(VIDEO_UNAVAILABLE);
+          }
+          if (path !== undefined) {
+            throw new Error(
+              `path: the hosted VizMode service cannot write to the user's computer; leave "path" out, and the answer gives a link the user downloads the page from`,
+            );
+          }
+          const page = await s.exportPage();
+          return {
+            bytes: page.bytes,
+            url: `${origin}/api/sessions/${exported.record.id}/export.html`,
+          };
+        },
       });
       // The view, scene_show and its hidden tools, for a client that
       // shows scenes in the conversation, as host-local decides it.
@@ -190,6 +221,45 @@ function namingExplainers(server: McpServer, storyId: string): void {
         return given === storyId ? handler(rest, extra) : elsewhere(given);
       },
     );
+  };
+  server.registerTool = patched as unknown as typeof server.registerTool;
+}
+
+/**
+ * Makes the view's asset tool serve only what the explainer it names
+ * holds (#77), as the Worker's asset route does. The view asks for an
+ * asset by the key its story names, so a key the explainer does not
+ * hold is one no view of it asks for; R2 is keyed by content across
+ * everyone's explainers, and without this a person could read another's
+ * asset through an explainer of their own by its key. Registered before
+ * the view's tools, so it wraps them as they register.
+ */
+function guardingAssets(
+  server: McpServer,
+  storyId: string,
+  holds: (session: string, key: string) => Promise<boolean>,
+): void {
+  type Handler = (args: unknown, extra: unknown) => unknown;
+  const register = server.registerTool.bind(server) as unknown as (
+    name: string,
+    config: unknown,
+    handler: Handler,
+  ) => unknown;
+  const patched = (name: string, config: unknown, handler: Handler) => {
+    if (name !== "scene_view_asset") {
+      return register(name, config, handler);
+    }
+    return register(name, config, async (args: unknown, extra: unknown) => {
+      const { session, key } = args as { session?: unknown; key?: unknown };
+      const id = typeof session === "string" ? session : storyId;
+      if (typeof key !== "string" || !(await holds(id, key))) {
+        return {
+          isError: true,
+          content: [{ type: "text" as const, text: `no asset ${String(key)}` }],
+        };
+      }
+      return handler(args, extra);
+    });
   };
   server.registerTool = patched as unknown as typeof server.registerTool;
 }

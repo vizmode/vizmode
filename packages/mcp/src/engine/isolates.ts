@@ -1,8 +1,8 @@
 /**
  * The Dynamic Workers the service runs untrusted or heavy work in: the
- * engine (one per session's set of library versions), the rasterizer
- * and the compiler. Each is loaded through the Worker Loader with no
- * network and no bindings.
+ * engine (one per session's set of library versions), the rasterizer,
+ * the compiler, and the exporter of standalone pages. Each is loaded
+ * through the Worker Loader with no network and no bindings.
  *
  * Their code comes from Data modules, not Text modules. A Text module
  * is a JavaScript string the loading Worker holds for as long as it
@@ -16,6 +16,7 @@
 
 import type {
   CompileDiagnostic,
+  StoryBundle,
   Compiler,
   EngineAnswers,
   EngineCalls,
@@ -26,6 +27,8 @@ import type {
 import compilerCode from "../../dist/compiler.isolate.js";
 import engineCode from "../../dist/engine.isolate.js";
 import builds from "../../dist/builds.txt";
+import exporterCode from "../../dist/exporter.isolate.js";
+import harfbuzzWasm from "../../dist/harfbuzz.wasm.bin";
 import rasterCode from "../../dist/raster.isolate.js";
 import resvgWasm from "../../dist/resvg.wasm.bin";
 import interBold from "../../../scene/fonts/Inter-Bold.ttf";
@@ -46,6 +49,7 @@ export const BUILDS: {
   readonly engine: string;
   readonly raster: string;
   readonly compiler: string;
+  readonly exporter: string;
   readonly viewer?: string;
 } = JSON.parse(builds) as typeof BUILDS;
 
@@ -74,11 +78,22 @@ interface RasterRpc {
   png(svg: string): Promise<Uint8Array>;
   memory(): Promise<number>;
 }
+interface ExporterRpc {
+  page(template: ArrayBuffer, bundle: StoryBundle): Promise<Uint8Array>;
+  memory(): Promise<number>;
+}
 interface CompilerRpc {
   compile(
     name: string,
     source: string,
   ): Promise<{ code: string } | { errors: readonly CompileDiagnostic[] }>;
+}
+
+/** The fonts as the engine and exporter isolates take them, as modules. */
+function fontModules(): Record<string, { data: ArrayBuffer }> {
+  return Object.fromEntries(
+    Object.entries(FONTS).map(([file, data]) => [`fonts/${file}`, { data }]),
+  );
 }
 
 function text(data: ArrayBuffer): string {
@@ -103,12 +118,7 @@ export async function engine(
     modules: {
       "engine.js": text(engineCode),
       ...libraryModules(versions),
-      ...Object.fromEntries(
-        Object.entries(FONTS).map(([file, data]) => [
-          `fonts/${file}`,
-          { data },
-        ]),
-      ),
+      ...fontModules(),
     },
     globalOutbound: null,
   }));
@@ -200,5 +210,53 @@ export class IsolateCompiler implements Compiler {
     }));
     const rpc = worker.getEntrypoint() as unknown as CompilerRpc;
     return rpc.compile(name, source);
+  }
+}
+
+/**
+ * Makes a story's standalone page in its exporter isolate: core's page
+ * assembly with the fonts cut to the characters it draws, as the local
+ * export makes it (exporter/entry.ts). One isolate per story, as the
+ * engine is: making a page holds several strings of its size at once,
+ * and two stories exporting together in one isolate would add theirs.
+ * HarfBuzz's memory only grows, as resvg's does, so a story's isolate
+ * is replaced past the rasterizer's bound.
+ */
+export class IsolateExporter {
+  readonly #loader: WorkerLoader;
+  readonly #name: string;
+  /** Counts the isolates made, to name each new one. */
+  generation = 0;
+
+  constructor(loader: WorkerLoader, storyId: string) {
+    this.#loader = loader;
+    this.#name = `exporter-${BUILDS.exporter}-${storyId}`;
+  }
+
+  #rpc(): ExporterRpc {
+    const worker = this.#loader.get(
+      this.generation === 0 ? this.#name : `${this.#name}-${this.generation}`,
+      () => ({
+        compatibilityDate: COMPATIBILITY_DATE,
+        mainModule: "exporter.js",
+        modules: {
+          "exporter.js": text(exporterCode),
+          "harfbuzz.wasm": { wasm: harfbuzzWasm },
+          ...fontModules(),
+        },
+        globalOutbound: null,
+      }),
+    );
+    return worker.getEntrypoint() as unknown as ExporterRpc;
+  }
+
+  /** The page as UTF-8, from the template's bytes and the story's bundle. */
+  async page(template: ArrayBuffer, bundle: StoryBundle): Promise<Uint8Array> {
+    const rpc = this.#rpc();
+    const page = await rpc.page(template, bundle);
+    if ((await rpc.memory()) > RASTER_RECYCLE_BYTES) {
+      this.generation++;
+    }
+    return page;
   }
 }

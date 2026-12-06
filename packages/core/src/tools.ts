@@ -76,9 +76,10 @@ export interface ToolOptions {
   /**
    * Writes the story as a file the user can keep and share, when the
    * host can: a standalone web page or a video, at `path` or a place of
-   * the host's choosing. A video takes `video`'s options, and reports
-   * its progress there. Rejects with a message for the model when it
-   * cannot.
+   * the host's choosing, or, on a host with no file system the user
+   * reaches, as a download. A video takes `video`'s options, and
+   * reports its progress there. Rejects with a message for the model
+   * when it cannot.
    */
   exportStory?(
     session: Session,
@@ -88,11 +89,18 @@ export interface ToolOptions {
   ): Promise<ExportedStory>;
 }
 
-/** A story scene_export wrote out. */
+/**
+ * A story scene_export wrote out: to a file, or, on a host the user
+ * reaches only through a browser, to a download alone.
+ */
 export interface ExportedStory {
-  readonly file: string;
+  /** The file on the user's computer; absent when there is only `url`. */
+  readonly file?: string;
   readonly bytes: number;
-  /** Where the user can also download it, while the host serves it. */
+  /**
+   * Where the user downloads it: while the host serves it, beside the
+   * file, or the only place without one.
+   */
   readonly url?: string;
   /** For a video, what is in it. */
   readonly video?: VideoFile;
@@ -653,6 +661,21 @@ export function registerTools(
           s.record.title === undefined
             ? "the story, untitled,"
             : `"${s.record.title}"`;
+        if (out.file === undefined) {
+          // A host the user reaches only through a browser: the link is
+          // the only way to the file, so it is what Claude passes on.
+          const what =
+            out.video === undefined
+              ? `as a standalone web page of ${megabytes(out.bytes)}`
+              : `as a video: ${describeVideo(out.video)}`;
+          return {
+            content: [
+              text(
+                `ok: made ${name} ${what}. Give the user this link to download it, which works for them while signed in to VizMode: ${out.url ?? "(none)"}${out.video === undefined ? ". The page plays with no server: they can open it from disk or put it on any static host." : ""}`,
+              ),
+            ],
+          };
+        }
         const also =
           out.url === undefined
             ? ""

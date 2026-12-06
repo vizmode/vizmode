@@ -286,6 +286,9 @@ importers:
       '@vizmode/scene':
         specifier: workspace:*
         version: link:../scene
+      harfbuzzjs:
+        specifier: ^1.6.1
+        version: 1.6.4
       sucrase:
         specifier: ^3.35.1
         version: 3.35.1

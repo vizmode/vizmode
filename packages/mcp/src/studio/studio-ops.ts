@@ -140,7 +140,80 @@ async function newExplainer(access: StudioContextAccess): Promise<string> {
   const storyId = explainerName();
   await StoryClient.create(context.env, { storyId, studioId });
   StudioSql.insertExplainer(context.sql, { studioId, storyId });
+  await scheduleSweep(access);
   return storyId;
+}
+
+/**
+ * How long an explainer that nothing was made in is kept after anything
+ * last reached it: a week. A conversation's first call makes one (a
+ * call naming no explainer starts one, service.ts), and so does a
+ * client that only connects, so many stay empty: the conversation
+ * looked something up and moved on, or its first beat was refused and
+ * its retry named nothing. Kept a week, one resumed days later still
+ * finds its explainer; past that, a call naming it is told to leave the
+ * name out, and starts anew, which loses nothing, since it held nothing.
+ */
+export const EMPTY_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** How often the clean-up looks again while any explainer is empty. */
+const SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
+
+/** The idle time, which only the tests shorten (cloudflare.ts). */
+function emptyIdleMs(env: Studio.Context["env"]): number {
+  const given = Number(env.VIZMODE_EMPTY_IDLE_MS);
+  return Number.isFinite(given) && given > 0 ? given : EMPTY_IDLE_MS;
+}
+
+/** Sets the clean-up's alarm for when a new explainer could first go. */
+async function scheduleSweep(access: StudioContextAccess): Promise<void> {
+  const { storage, env } = access.context;
+  if ((await storage.getAlarm()) === null) {
+    await storage.setAlarm(Date.now() + emptyIdleMs(env));
+  }
+}
+
+/**
+ * Discards the person's explainers that nothing was made in and that
+ * lay idle (EMPTY_IDLE_MS), on the studio's alarm. The listing only
+ * nominates: each explainer decides for itself, from its own storage,
+ * and keeps anything holding a beat ever committed, a component, a
+ * pending check, a picture, narration or a name (story-ops.ts). Then
+ * the alarm is set again while any explainer is still empty.
+ */
+export async function sweep(access: StudioContextAccess): Promise<void> {
+  const { context } = access;
+  const studioId = context.entity.studioId;
+  const idle = emptyIdleMs(context.env);
+  for (const e of StudioSql.listIdleEmpty(
+    context.sql,
+    context.entity,
+    Date.now() - idle,
+  )) {
+    try {
+      const verdict = await StoryClient.discardIfEmpty(
+        context.env,
+        e,
+        { studioId },
+        idle,
+      );
+      if (verdict === "discarded") {
+        StudioSql.deleteExplainer(context.storage, e);
+        console.log(`vizmode studio ${studioId}: discarded ${e.storyId}`);
+      }
+    } catch (err) {
+      // An explainer whose storage went before its listing did (the
+      // clean-up stopped between the two) is listed no longer.
+      if (String(err).includes("no such explainer")) {
+        StudioSql.deleteExplainer(context.storage, e);
+      } else {
+        console.error(err);
+      }
+    }
+  }
+  if (StudioSql.hasEmpty(context.sql, context.entity)) {
+    await context.storage.setAlarm(Date.now() + Math.min(idle, SWEEP_EVERY_MS));
+  }
 }
 
 function explainerName(): string {

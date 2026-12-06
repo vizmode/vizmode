@@ -430,6 +430,9 @@ export function startViewer(o: ViewerOptions): void {
     );
     const state = await source.state();
     checkBuild(state);
+    if (state.video === false && o.downloads !== undefined) {
+      store.set({ downloads: { html: o.downloads.html } });
+    }
     o.onStory?.(state);
     adoptPrefs(state.prefs);
     p.speech = state.speech;
