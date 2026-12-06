@@ -35,6 +35,7 @@ function harness() {
     ready: () => Promise.resolve(),
     settled: () => true,
     muted: false,
+    tones: () => undefined,
   };
   const drawn: number[] = [];
   const shown: (readonly unknown[])[] = [];

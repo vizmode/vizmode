@@ -6,7 +6,14 @@ import type {
   ViewerChannel,
   ViewerMessage,
 } from "@vizmode/core";
-import { DEFAULT_MODEL, DEFAULT_VOICE, ElevenLabs } from "@vizmode/core";
+import {
+  DEFAULT_MODEL,
+  DEFAULT_VOICE,
+  ElevenLabs,
+  SPEECH_CONCURRENCY,
+  SpeechQueue,
+  queuedSpeech,
+} from "@vizmode/core";
 import type { Shaper } from "@vizmode/scene";
 import { viewerBuild } from "./build.ts";
 import { EsbuildCompiler } from "./compiler.ts";
@@ -25,7 +32,35 @@ export class NullChannel implements ViewerChannel {
   }
 }
 
-/** ElevenLabs when a key is configured, else no speech (captions only). */
+/**
+ * The process's speech requests, however many sessions it serves: the
+ * service limits an account's requests at once, not a session's.
+ */
+let speechQueue: SpeechQueue | null = null;
+
+/** The concurrency `VIZMODE_TTS_CONCURRENCY` asks for, or the default. */
+export function speechConcurrency(
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const given = env.VIZMODE_TTS_CONCURRENCY;
+  if (given === undefined || given.trim() === "") {
+    return SPEECH_CONCURRENCY;
+  }
+  const n = Number(given);
+  if (!Number.isInteger(n) || n < 1) {
+    throw new Error(
+      `VIZMODE_TTS_CONCURRENCY is "${given}"; give a whole number of speech requests at once, 1 or more (default ${SPEECH_CONCURRENCY})`,
+    );
+  }
+  return n;
+}
+
+/**
+ * ElevenLabs when a key is configured, else no speech (captions only).
+ * Its requests queue in the process's one queue, at most
+ * `VIZMODE_TTS_CONCURRENCY` at once, and are retried when refused for
+ * being too many.
+ */
 export function ttsFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): TTSProvider | null {
@@ -33,11 +68,15 @@ export function ttsFromEnv(
   if (apiKey === undefined || apiKey === "" || env.VIZMODE_TTS === "off") {
     return null;
   }
-  return new ElevenLabs({
-    apiKey,
-    voice: env.VIZMODE_VOICE ?? DEFAULT_VOICE,
-    model: env.VIZMODE_MODEL ?? DEFAULT_MODEL,
-  });
+  speechQueue ??= new SpeechQueue(speechConcurrency(env));
+  return queuedSpeech(
+    new ElevenLabs({
+      apiKey,
+      voice: env.VIZMODE_VOICE ?? DEFAULT_VOICE,
+      model: env.VIZMODE_MODEL ?? DEFAULT_MODEL,
+    }),
+    speechQueue,
+  );
 }
 
 export interface LocalHostOptions {

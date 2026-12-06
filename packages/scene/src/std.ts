@@ -13,6 +13,7 @@ import { Callouts } from "./callouts.ts";
 import { Code } from "./code.ts";
 import { Bands, Cycle, Group, Quadrant, Staircase, line1d } from "./layouts.ts";
 import { Axes3D, Points, Surface, camera3d } from "./three.ts";
+import { Tone } from "./tone.ts";
 import { component, niceStep, z } from "./component.ts";
 import {
   clamp,
@@ -2163,6 +2164,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Axes3D", Axes3D],
   ["Slider", Slider],
   ["Toggle", Toggle],
+  ["Tone", Tone],
 ]);
 
 /** The module component code imports as "vizmode". */

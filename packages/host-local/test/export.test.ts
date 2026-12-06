@@ -71,6 +71,10 @@ async function story(id: string): Promise<Session> {
     ],
   });
   assert.ok(second.ok, JSON.stringify(second));
+  // Narration is made in the background: wait for it, so a test that
+  // takes a line's audio away finds it there to take.
+  await s.speech("b1");
+  await s.speech("b2");
   return s;
 }
 

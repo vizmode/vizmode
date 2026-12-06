@@ -15,12 +15,46 @@
  * gesture replaces it with a fresh one, decoding the lines again from
  * the bytes kept for that. The clock carries on across the swap, so the
  * picture never jumps.
+ *
+ * The same context plays the scene's own sounds: notes a turn plays,
+ * scheduled with its lines from samples the shared synthesizer writes,
+ * and Tones, which follow the picture frame by frame (tones.ts). The
+ * voice goes through a bus of its own, so it can dip while notes sound
+ * and the notes are heard; muting silences all of it.
  */
+
+import type { ScheduledNote, ToneState } from "@vizmode/scene";
+import {
+  LIMIT_RANGE,
+  duckPoints,
+  levelAt,
+  limit,
+  releaseOf,
+  renderNote,
+} from "@vizmode/scene";
+import { Tones } from "./tones.ts";
+
+/**
+ * The limiter as a wave shaper's curve: input from -1 to 1 standing for
+ * twice that, finely enough sampled that speech passes as it was.
+ */
+const LIMITER_CURVE = Float32Array.from({ length: 8193 }, (_, i) =>
+  limit((i / 4096 - 1) * LIMIT_RANGE),
+);
+
+/** How quickly a stopped note fades, as a Web Audio time constant. */
+const NOTE_FADE = 0.008;
 
 export interface ScheduledLine {
   readonly start: number;
   readonly audio: string | undefined;
 }
+
+/** A note to play: where it starts and is let go, and how it sounds. */
+export type PlayedNote = Pick<
+  ScheduledNote,
+  "start" | "end" | "freq" | "voice"
+>;
 
 /** Whether narration started sounding when a chapter began, and if not, why. */
 export interface Sounding {
@@ -50,6 +84,13 @@ function isWebKit(): boolean {
 
 export class Narration {
   #ctx: AudioContext;
+  /** Where narration plays: the bus that dips under played notes. */
+  #voice!: GainNode;
+  /** Where notes and Tones play. */
+  #music!: GainNode;
+  /** Notes rendered in the current context, by what they are. */
+  #notes = new Map<string, AudioBuffer>();
+  readonly #tones = new Tones();
   /** Added to the context's clock, so that a fresh context carries on the time. */
   #base = 0;
   readonly #fetch: (key: string) => Promise<ArrayBuffer>;
@@ -61,8 +102,14 @@ export class Narration {
   /** Keys whose fetch has finished, decoded or not. */
   readonly #settled = new Set<string>();
   #sources: AudioBufferSourceNode[] = [];
+  /** The notes scheduled, each with the level that fades it if stopped. */
+  #ringing: { src: AudioBufferSourceNode; level: GainNode }[] = [];
   /** What is playing, to play it again in a fresh context. */
-  #playing: { lines: readonly ScheduledLine[]; origin: number } | null = null;
+  #playing: {
+    lines: readonly ScheduledLine[];
+    origin: number;
+    notes: readonly PlayedNote[];
+  } | null = null;
   #muted = false;
   /** Why the context is no longer trusted; null while it is. */
   #interrupted: string | null = null;
@@ -109,6 +156,19 @@ export class Narration {
 
   #open(): AudioContext {
     const ctx = new AudioContext();
+    // Voice and music meet in the limiter a video's mix uses too. A
+    // wave shaper reads its input from -1 to 1, so the sum is halved on
+    // the way in and the curve takes it from twice that range.
+    const into = ctx.createGain();
+    into.gain.value = 1 / LIMIT_RANGE;
+    const limiter = ctx.createWaveShaper();
+    limiter.curve = LIMITER_CURVE;
+    into.connect(limiter);
+    limiter.connect(ctx.destination);
+    this.#voice = ctx.createGain();
+    this.#voice.connect(into);
+    this.#music = ctx.createGain();
+    this.#music.connect(into);
     let was = ctx.state as string;
     ctx.addEventListener("statechange", () => {
       if (ctx !== this.#ctx) {
@@ -202,6 +262,8 @@ export class Narration {
     this.#ctx = this.#open();
     this.#base = now - this.#ctx.currentTime;
     this.#buffers = new Map();
+    this.#notes = new Map();
+    this.#tones.reset();
     this.#interrupted = null;
     void old.close().catch(() => undefined);
     for (const callback of this.#onRenewed) {
@@ -209,7 +271,7 @@ export class Narration {
     }
     if (playing !== null) {
       // What was playing goes on, now with its sound.
-      void this.play(playing.lines, playing.origin);
+      void this.play(playing.lines, playing.origin, playing.notes);
     }
   }
 
@@ -240,6 +302,7 @@ export class Narration {
     this.#muted = value;
     if (value) {
       this.stop();
+      this.#tones.silence();
     }
   }
 
@@ -313,6 +376,7 @@ export class Narration {
   async play(
     lines: readonly ScheduledLine[],
     origin: number,
+    notes: readonly PlayedNote[] = [],
   ): Promise<Sounding | null> {
     this.stop();
     if (this.#muted) {
@@ -322,8 +386,11 @@ export class Narration {
     }
     const sources: AudioBufferSourceNode[] = [];
     this.#sources = sources;
-    this.#playing = { lines, origin };
+    this.#playing = { lines, origin, notes };
     const ctx = this.#ctx;
+    // Notes need no fetching: they are written here, and start first,
+    // so a line still decoding below cannot hold them back.
+    this.#playNotes(notes, origin);
     let missing = 0;
     let failed = 0;
     let due = 0;
@@ -349,7 +416,7 @@ export class Narration {
       due++;
       const src = ctx.createBufferSource();
       src.buffer = buffer;
-      src.connect(ctx.destination);
+      src.connect(this.#voice);
       src.start(Math.max(now, at) - this.#base, offset);
       sources.push(src);
     }
@@ -388,7 +455,99 @@ export class Narration {
         // Already stopped.
       }
     }
+    // A note cut off mid-wave clicks, so each still sounding fades out
+    // over a few milliseconds instead, as when the user pauses.
+    const at = this.#ctx.currentTime;
+    for (const { src, level } of this.#ringing) {
+      level.gain.setTargetAtTime(0, at, NOTE_FADE);
+      try {
+        src.stop(at + 6 * NOTE_FADE);
+      } catch {
+        // Already stopped.
+      }
+    }
+    this.#ringing = [];
     this.#sources = [];
     this.#playing = null;
+    const level = this.#voice.gain;
+    level.cancelScheduledValues(0);
+    level.setValueAtTime(1, at);
+  }
+
+  /**
+   * Schedules a chapter's notes from audio time `origin`, as its lines
+   * are, a note under way starting part-way through, and dips the voice
+   * under them. The samples come from the shared synthesizer, so they
+   * are the ones a video of the story mixes in.
+   */
+  #playNotes(notes: readonly PlayedNote[], origin: number): void {
+    const ctx = this.#ctx;
+    const now = this.now();
+    for (const note of notes) {
+      const at = origin + note.start;
+      const buffer = this.#note(note);
+      const offset = Math.max(0, now - at);
+      if (offset >= buffer.duration) {
+        continue;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      // Each note through a level of its own, to fade it if stopped.
+      const level = ctx.createGain();
+      src.connect(level);
+      level.connect(this.#music);
+      src.start(Math.max(now, at) - this.#base, offset);
+      this.#ringing.push({ src, level });
+    }
+    const points = duckPoints(
+      notes.map((n) => ({
+        start: origin + n.start,
+        end: origin + n.end + releaseOf(n.voice),
+      })),
+    );
+    if (points.length === 0) {
+      return;
+    }
+    // The dip as a line through time: where it stands now, then each
+    // point still to come.
+    const level = this.#voice.gain;
+    level.cancelScheduledValues(0);
+    level.setValueAtTime(levelAt(points, now), ctx.currentTime);
+    for (const [t, v] of points) {
+      if (t > now) {
+        level.linearRampToValueAtTime(v, t - this.#base);
+      }
+    }
+  }
+
+  /** A note's samples as a buffer of this context, made once. */
+  #note(note: PlayedNote): AudioBuffer {
+    const held = note.end - note.start;
+    const key = JSON.stringify([note.freq, note.voice, held]);
+    let buffer = this.#notes.get(key);
+    if (buffer === undefined) {
+      const rate = this.#ctx.sampleRate;
+      const samples = renderNote(
+        { freq: note.freq, voice: note.voice, held },
+        rate,
+      );
+      buffer = this.#ctx.createBuffer(1, samples.length, rate);
+      buffer.copyToChannel(samples, 0);
+      this.#notes.set(key, buffer);
+    }
+    return buffer;
+  }
+
+  /**
+   * Sounds the Tones of the picture just drawn: `live` while the story
+   * plays; at rest, a Tone sounds only while the user moves what it
+   * follows (tones.ts).
+   */
+  tones(states: readonly ToneState[], live: boolean): void {
+    if (this.#muted) {
+      this.#tones.silence();
+      return;
+    }
+    this.#tones.update(this.#ctx, this.#music, states, live);
   }
 }

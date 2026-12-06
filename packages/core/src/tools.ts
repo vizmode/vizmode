@@ -734,6 +734,10 @@ function guideHints(errors: readonly string[]): string[] {
         topics.add(topic);
       }
     }
+    // A play step's errors name the step, not a component.
+    if (/\(play\b/.test(e)) {
+      topics.add("sound");
+    }
   }
   return [...topics].map((t) => `guide: scene_guide("${t}") covers this`);
 }

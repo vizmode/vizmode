@@ -19,6 +19,8 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { chromium, webkit } from "playwright-core";
+import type { Beat } from "@vizmode/scene";
+import { EMPTY_SCENE, foldBeat, notesOf, schedule } from "@vizmode/scene";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
@@ -1254,6 +1256,245 @@ export default component({
         /view webkit: audio interrupted: the audio output was suspended/,
       );
       assert.match(report, /view webkit: audio: a fresh context replaced one/);
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
+  void test("played notes start on their words once a click lets sound in", async () => {
+    const live = await liveSession("notes");
+    const browser = await chromium.launch({ channel: "chrome" });
+    try {
+      const page = await browser.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.addInitScript(autoplayPolicy);
+      // Every source the page starts: when it is due, the context's
+      // time then, and the start of its samples, to tell its pitch.
+      await page.addInitScript(() => {
+        const w = window as unknown as {
+          started: {
+            when: number;
+            now: number;
+            rate: number;
+            samples: number[];
+          }[];
+        };
+        w.started = [];
+        // Over the autoplay policy's context, which this one extends.
+        const Base = window.AudioContext;
+        window.AudioContext = class extends Base {
+          override createBufferSource(): AudioBufferSourceNode {
+            const src = super.createBufferSource();
+            const start = src.start.bind(src);
+            src.start = (when?: number, offset?: number) => {
+              const b = src.buffer;
+              w.started.push({
+                when: when ?? 0,
+                now: this.currentTime,
+                rate: b?.sampleRate ?? 0,
+                samples: Array.from(
+                  b?.getChannelData(0).subarray(0, 8192) ?? [],
+                ),
+              });
+              start(when, offset);
+            };
+            return src;
+          }
+        };
+      });
+      await page.goto(live.url);
+      const beat = {
+        script: [
+          { say: "Listen to the low note, and then to the high one." },
+          { play: { notes: ["C4"], wave: "sine" }, at: "low" },
+          { play: { notes: ["G5"], wave: "sine" }, at: "high" },
+        ],
+      };
+      await live.beat(beat);
+      // Nothing sounds until the page has had a click.
+      await page.waitForSelector(".start", { timeout: 15_000 });
+      await page.waitForTimeout(500);
+      const started = () =>
+        page.evaluate(
+          () =>
+            (
+              window as unknown as {
+                started: {
+                  when: number;
+                  now: number;
+                  rate: number;
+                  samples: number[];
+                }[];
+              }
+            ).started,
+        );
+      assert.deepEqual(await started(), [], "no sound before the click");
+      await page.click(".start");
+      await live.until("b1 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b1"),
+      );
+      const sources = await started();
+      assert.equal(
+        sources.length,
+        2,
+        JSON.stringify(sources.map((s) => s.when)),
+      );
+      // Due on their words: with no voice, on the estimated timing the
+      // page plays by, which the schedule gives here too.
+      const folded = foldBeat(EMPTY_SCENE, beat as Beat);
+      const [low, high] = notesOf(folded.script, schedule(folded, new Map()));
+      const [a, b] = sources as [(typeof sources)[0], (typeof sources)[0]];
+      assert.ok(
+        Math.abs(a.when - a.now - low!.start) < 0.1,
+        `C4 due ${(a.when - a.now).toFixed(3)} s into the turn, planned ${low!.start.toFixed(3)}`,
+      );
+      assert.ok(
+        Math.abs(b.when - a.when - (high!.start - low!.start)) < 0.005,
+        `G5 ${(b.when - a.when).toFixed(3)} s after C4, planned ${(high!.start - low!.start).toFixed(3)}`,
+      );
+      // And each is its note: the synthesizer's samples cross zero at
+      // twice its frequency.
+      const pitch = (s: (typeof sources)[0]) => {
+        let crossings = 0;
+        for (let i = 1; i < s.samples.length; i++) {
+          if (s.samples[i - 1]! < 0 !== s.samples[i]! < 0) {
+            crossings++;
+          }
+        }
+        return (crossings / 2) * (s.rate / s.samples.length);
+      };
+      assert.ok(Math.abs(pitch(a) - 261.6) < 12, `C4 at ${pitch(a)} Hz`);
+      assert.ok(Math.abs(pitch(b) - 784) < 12, `G5 at ${pitch(b)} Hz`);
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
+  void test("a Tone sounds while its turn plays, and at rest follows its slider as the user moves it", async () => {
+    const live = await liveSession("tone");
+    const browser = await chromium.launch({
+      channel: "chrome",
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 720 },
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      // Every oscillator the page makes, and the gain it plays through.
+      await page.addInitScript(() => {
+        const w = window as unknown as {
+          oscs: { osc: OscillatorNode; gain: GainNode | null }[];
+        };
+        w.oscs = [];
+        const Base = window.AudioContext;
+        window.AudioContext = class extends Base {
+          override createOscillator(): OscillatorNode {
+            const osc = super.createOscillator();
+            const entry = { osc, gain: null as GainNode | null };
+            w.oscs.push(entry);
+            const connect = osc.connect.bind(osc) as (
+              d: AudioNode,
+            ) => AudioNode;
+            osc.connect = ((destination: AudioNode) => {
+              entry.gain = destination as GainNode;
+              return connect(destination);
+            }) as typeof osc.connect;
+            return osc;
+          }
+        };
+      });
+      /** Each oscillator's pitch and level now, newest last. */
+      const tones = () =>
+        page.evaluate(() =>
+          (
+            window as unknown as {
+              oscs: { osc: OscillatorNode; gain: GainNode | null }[];
+            }
+          ).oscs.map(({ osc, gain }) => ({
+            freq: osc.frequency.value,
+            level: gain?.gain.value ?? 0,
+          })),
+        );
+      await page.goto(live.url);
+      await live.beat({
+        params: {
+          ratio: { value: 1.5, min: 1, max: 2, step: 0.01, label: "ratio" },
+        },
+        script: [
+          {
+            say: "Here the upper tone sits a fifth above the lower, and stays there for a while.",
+          },
+          {
+            add: [
+              { id: "low", use: "Tone", props: { freq: 264, wave: "sine" } },
+              {
+                id: "high",
+                use: "Tone",
+                props: { freq: { $: "264 * ratio" }, wave: "sine" },
+              },
+              {
+                id: "knob",
+                use: "Slider",
+                props: { param: "ratio" },
+                place: { at: "center" },
+              },
+            ],
+            at: "upper",
+          },
+        ],
+      });
+      await live.until("b1 never played", (log) =>
+        log.some((e) => e.kind === "play" && e.beat === "b1"),
+      );
+      // While the turn plays, both tones sound.
+      let now: Awaited<ReturnType<typeof tones>> = [];
+      for (let i = 0; i < 50; i++) {
+        now = await tones();
+        if (now.filter((x) => x.level > 0.06).length === 2) {
+          break;
+        }
+        await page.waitForTimeout(100);
+      }
+      const freqs = now
+        .filter((x) => x.level > 0.06)
+        .map((x) => Math.round(x.freq))
+        .sort((x, y) => x - y);
+      assert.deepEqual(freqs, [264, 396], JSON.stringify(now));
+      await live.until("b1 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b1"),
+      );
+      // At rest, a drone would wear on the listener: they fall quiet.
+      await page.waitForTimeout(1800);
+      assert.ok(
+        (await tones()).every((x) => x.level < 0.01),
+        JSON.stringify(await tones()),
+      );
+      // The user moves the slider: the upper tone sounds, at its pitch.
+      await page.focus('[role="slider"]');
+      // A key at a time, as a person presses them: the control reads
+      // its value from the frame drawn since the last.
+      for (let i = 0; i < 5; i++) {
+        await page.keyboard.press("ArrowRight");
+        await page.waitForTimeout(80);
+      }
+      await page.waitForTimeout(400);
+      const moved = await tones();
+      const sounding = moved.filter((x) => x.level > 0.06);
+      assert.equal(sounding.length, 1, JSON.stringify(moved));
+      assert.ok(
+        Math.abs(sounding[0]!.freq - 264 * 1.55) < 0.5,
+        `the upper tone at ${sounding[0]!.freq} Hz, for a ratio of 1.55`,
+      );
+      // And lets go a moment after the user does.
+      await page.waitForTimeout(1800);
+      assert.ok((await tones()).every((x) => x.level < 0.01));
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();

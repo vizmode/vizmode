@@ -11,6 +11,7 @@ import type {
   Frame,
   Issue,
   Library,
+  PlayStep,
   Scene,
   Shaper,
 } from "@vizmode/scene";
@@ -20,6 +21,7 @@ import {
   evaluateScene,
   formatIssue,
   partMarks,
+  playOf,
   schedule,
   splitPart,
 } from "@vizmode/scene";
@@ -93,23 +95,28 @@ export async function validateStates(
       }
     }
     // A pulse changes nothing, so no state shows it: check the parts it
-    // names against the scene it swells them in.
-    if ("pulse" in step) {
-      const names = typeof step.pulse === "string" ? [step.pulse] : step.pulse;
-      for (const name of names) {
-        const { node, part } = splitPart(name);
-        if (part === undefined) {
-          continue;
-        }
-        latest ??= await settle(state, library, shaper);
-        const info = latest.nodes.get(node);
-        const found =
-          info === undefined
-            ? undefined
-            : partMarks(node, part, info, latest.marks);
-        if (typeof found === "string") {
-          errors.push(`${describeStep(step, i)}: pulse: ${found}`);
-        }
+    // names against the scene it swells them in. Notes pulse too.
+    const pulsed =
+      "pulse" in step
+        ? typeof step.pulse === "string"
+          ? [step.pulse]
+          : step.pulse
+        : "play" in step
+          ? pulsesOf(step)
+          : [];
+    for (const name of pulsed) {
+      const { node, part } = splitPart(name);
+      if (part === undefined) {
+        continue;
+      }
+      latest ??= await settle(state, library, shaper);
+      const info = latest.nodes.get(node);
+      const found =
+        info === undefined
+          ? undefined
+          : partMarks(node, part, info, latest.marks);
+      if (typeof found === "string") {
+        errors.push(`${describeStep(step, i)}: pulse: ${found}`);
       }
     }
   }
@@ -244,6 +251,16 @@ function animationsOf(folded: Folded): Animation[] {
   return out;
 }
 
+/** The names a play step pulses with its notes; none if it is wrong. */
+function pulsesOf(step: PlayStep): string[] {
+  try {
+    return [...new Set(playOf(step).pulses.flat())];
+  } catch {
+    // The fold already reported what is wrong with it.
+    return [];
+  }
+}
+
 /**
  * Changes whose span the author set, with "over", that run shorter than
  * BRIEF at the narration's estimated pace: an animate starting on a
@@ -262,9 +279,11 @@ function briefChanges(folded: Folded): string[] {
   }
   for (const c of timed.changes) {
     const step = folded.script[c.cue.step];
-    // A snap is a jump by intent: its span is only when it happens.
+    // A snap is a jump by intent: its span is only when it happens. A
+    // short note is a note, not motion too quick to follow.
     if (
       step === undefined ||
+      "play" in step ||
       c.cue.span.kind === "default" ||
       c.cue.ease === "snap" ||
       c.end - c.start >= BRIEF

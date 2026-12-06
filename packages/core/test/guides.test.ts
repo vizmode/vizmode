@@ -33,6 +33,19 @@ void suite("guides", () => {
     }
   });
 
+  void test("sound is taught in its own guide, indexed in the primer", () => {
+    const sound = guideText("sound", STANDARD_COMPONENTS);
+    assert.match(sound, /Tone\(freq\?: number/);
+    assert.match(sound, /"at": \["do", "re", "mi"\]/);
+    assert.match(sound, /"tuning": "just", "root": "C4"/);
+    assert.match(sound, /scene_film labels each frame with the notes/);
+    assert.equal(guideFor("Tone"), "sound");
+    const primer = beatPrimer(STANDARD_COMPONENTS);
+    assert.match(primer, /\{"play": \{"notes": \["C4", "G4"\]/);
+    assert.match(primer, /^ {2}sound: making the scene sound/m);
+    assert.match(primer, /^ {2}Tone: A sustained tone .* \(sound\)$/m);
+  });
+
   void test("the guides teach what test sessions found missing", () => {
     const guide = (topic: Parameters<typeof guideText>[0]) =>
       guideText(topic, STANDARD_COMPONENTS);

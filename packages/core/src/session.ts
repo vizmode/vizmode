@@ -30,11 +30,10 @@ import {
   formatIssue,
   frameToSvg,
   suggest,
-  wordsOf,
 } from "@vizmode/scene";
 import { checkBeatShape } from "./beat-shape.ts";
 import type { Tile } from "./film.ts";
-import { contactSheet, sheetColumns } from "./film.ts";
+import { contactSheet, sheetColumns, tileLabel } from "./film.ts";
 import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host } from "./host.ts";
 import { snapshot } from "./snapshot.ts";
@@ -1513,7 +1512,7 @@ export class Session {
       const frame = await drawn(() =>
         player.frame(index, t, mode, params, undefined, readings),
       );
-      tiles.push({ frame, label: tileLabel(t, frame.caption) });
+      tiles.push({ frame, label: tileLabel(t, frame) });
     }
     const columns = options.columns ?? sheetColumns(times.length);
     const svg = contactSheet(
@@ -1862,23 +1861,6 @@ export async function drawn<F extends { readonly pending?: Promise<unknown> }>(
     frame = draw();
   }
   return frame;
-}
-
-/** A film tile's label: its time, and the line and word being spoken. */
-function tileLabel(
-  t: number,
-  caption: { line: string; text: string; word: number } | null,
-): string {
-  const time = `${t.toFixed(2)} s`;
-  if (caption === null) {
-    return time;
-  }
-  // The caption counts words as anchors do, so find the word the same
-  // way rather than splitting on spaces, which counts a dash as a word.
-  const w = wordsOf(caption.text)[caption.word];
-  return w === undefined
-    ? time
-    : `${time} · ${caption.line} · ${caption.text.slice(w.start, w.end)}`;
 }
 
 /** A library version made while planning a commit, not yet stored. */

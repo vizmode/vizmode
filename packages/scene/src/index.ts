@@ -18,6 +18,7 @@ export * from "./player.ts";
 export * from "./scene.ts";
 export * from "./schedule.ts";
 export * from "./shape.ts";
+export * from "./sound.ts";
 export * from "./std.ts";
 export * from "./svg.ts";
 export * from "./tween.ts";

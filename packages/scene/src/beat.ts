@@ -21,6 +21,8 @@ import type {
   SceneNode,
 } from "./scene.ts";
 import { suggest } from "./evaluate.ts";
+import type { PlaySpec } from "./sound.ts";
+import { SoundError, resolvePlay } from "./sound.ts";
 import { STANDARD_COMPONENTS } from "./std.ts";
 import {
   ID_PATTERN,
@@ -146,6 +148,15 @@ export interface FlowStep extends Timing {
   readonly shape?: string;
 }
 
+/**
+ * Plays notes: a chord at once, or, given a word per note or "stagger",
+ * a sequence, each note on its word. Each note may pulse a node as it
+ * sounds. Changes nothing in the picture.
+ */
+export interface PlayStep extends Timing {
+  readonly play: PlaySpec;
+}
+
 export type ChangeStep =
   | AddStep
   | SetStep
@@ -154,7 +165,8 @@ export type ChangeStep =
   | CameraStep
   | FocusStep
   | PulseStep
-  | FlowStep;
+  | FlowStep
+  | PlayStep;
 export type Step = SayStep | ChangeStep;
 
 /** How a beat that opens a new scene gets there. */
@@ -220,6 +232,8 @@ export interface Cue {
   readonly nodes: readonly string[];
   readonly param?: string;
   readonly camera?: boolean;
+  /** A play step: its items are notes, which sound until the next begins. */
+  readonly play?: boolean;
 }
 
 /**
@@ -325,6 +339,13 @@ export function describeStep(step: Step, index: number): string {
   if ("flow" in step) {
     return `${n} (flow ${asList(step.flow)
       .map((id) => `"${id}"`)
+      .join(", ")})`;
+  }
+  if ("play" in step) {
+    const notes = (step.play as { notes?: unknown } | null)?.notes;
+    const list = Array.isArray(notes) ? notes : [notes];
+    return `${n} (play ${list
+      .map((x) => (Array.isArray(x) ? x.join("+") : String(x)))
       .join(", ")})`;
   }
   return `${n} (camera)`;
@@ -779,9 +800,30 @@ export function applyChange(
     }
     return { scene, nodes: [] };
   }
+  if ("play" in step) {
+    const play = playOf(step);
+    const names = [...new Set(play.pulses.flat())];
+    known(names, "pulse", true);
+    return {
+      scene,
+      nodes: [...new Set(names.map((name) => splitPart(name).node))],
+    };
+  }
   throw new BeatError(
-    `is not a step this format knows; use say, add, set, remove, animate, camera, focus, pulse or flow`,
+    `is not a step this format knows; use say, add, set, remove, animate, camera, focus, pulse, flow or play`,
   );
+}
+
+/** A play step's notes resolved, or a BeatError saying what is wrong. */
+export function playOf(step: PlayStep): ReturnType<typeof resolvePlay> {
+  try {
+    return resolvePlay(step.play);
+  } catch (err) {
+    if (err instanceof SoundError) {
+      throw new BeatError(`play: ${err.message}`);
+    }
+    throw err;
+  }
 }
 
 /**
@@ -932,7 +974,7 @@ function cueFor(
       );
     }
     if (words.length !== stagger.items.length) {
-      throw new BeatError(wordCountMessage(words, stagger));
+      throw new BeatError(wordCountMessage(words, stagger, "play" in step));
     }
     const starts = walkWords(words, current, previousChange, lines);
     start = starts[0]!;
@@ -949,6 +991,7 @@ function cueFor(
     stagger,
     ...("animate" in step ? { param: step.animate } : {}),
     ...("camera" in step ? { camera: true } : {}),
+    ...("play" in step ? { play: true } : {}),
   };
 }
 
@@ -1011,6 +1054,10 @@ function staggerOf(
   arrivals: () => readonly string[] | undefined,
   words?: number,
 ): Stagger | null {
+  // A play step goes through its notes, a chord counting as one.
+  if ("play" in step) {
+    return { items: playOf(step).entries.map((e) => [e.label]) };
+  }
   // One node whose parts arrive one by one, as a Callouts node's new
   // labels: they are the list.
   const parts = "add" in step || "set" in step ? arrivals() : undefined;
@@ -1116,7 +1163,11 @@ function arrivalsOf(
 }
 
 /** Why a list of words does not fit the items it times. */
-function wordCountMessage(words: readonly string[], stagger: Stagger): string {
+function wordCountMessage(
+  words: readonly string[],
+  stagger: Stagger,
+  play = false,
+): string {
   const items = stagger.items.map((group) => group.at(-1)!);
   const layouts = (stagger.riders ?? []).filter(
     (n) => !n.includes(".") && stagger.items[0]!.includes(n),
@@ -1129,6 +1180,9 @@ function wordCountMessage(words: readonly string[], stagger: Stagger): string {
     layouts.length === 0
       ? ""
       : ` The layout${layouts.length === 1 ? "" : "s"} ${quoted(layouts)} take${layouts.length === 1 ? "s" : ""} no word: ${layouts.length === 1 ? "it arrives" : "they arrive"} with the first item.`;
+  if (play) {
+    return `"at" lists ${plural(words.length, "word")} for ${items.length} ${items.length === 1 ? "entry" : "entries"} of "notes" (${quoted(items)}); give one word per note, a chord ["C4", "E4"] counting as one, in the same order, or one word and "stagger": true to spread them evenly`;
+  }
   return `"at" lists ${plural(words.length, "word")} for ${plural(items.length, "item")} (${quoted(items)}); give one word per item, in the same order, or one word and "stagger": true to spread them evenly.${besides}`;
 }
 

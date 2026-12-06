@@ -344,3 +344,20 @@ The rule now:
 - "The reply above" uses the same ranges.
 
 The test reproduces the session: it fails on the old code, replaying b1 and b2, and passes on the new.
+
+### Procedural audio (2026-12-06)
+
+The user decided audio comes before the hosted version. Merged `e86dea3`:
+- **One synthesizer**, in `scene/src/sound.ts` rather than core, because the fold checks notes and core depends on scene. It covers notes (C4, G#3, ratios to a root), equal or just tuning, and voices (sine, harmonic, pluck). It's deterministic, and shared by the viewer, the MP4 export and the HTML page.
+- **A `play` step** timed by words: chords on one word, sequences one note per word, an optional pulse per note.
+- **A `Tone` node** whose pitch follows params, which draws nothing. Decision: at rest it sounds only while the user moves what it follows, so a finished turn doesn't drone.
+- **Mixing:** narration dips to about −8 dB under notes; a soft limiter on the mix is shared by viewer and export; the video export mixes notes and Tones offline.
+- **ElevenLabs:** one request queue per process (3 at a time, `VIZMODE_TTS_CONCURRENCY`), and 429s and 503s retried with backoff. This fixes lines being dropped at the "max 5 concurrent" limit.
+
+Its example, the fifth against the tritone, was verified without listening: energy at each note's frequency in the MP4, Tone pitches following the slider in the exported page.
+
+On merge:
+- I fixed the export test's race: its helper now awaits narration before a test takes audio away.
+- The e2e script got a per-test timeout (`--test-timeout=300000`), after a full run hung for 50 minutes on a browser launch under five agents' load. The same tests passed alone in 53 s.
+
+Full browser suite: 15 of 16; the failing one is the WebKit test, fixed on its own branch.

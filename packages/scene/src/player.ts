@@ -29,8 +29,15 @@
  * there.
  */
 
-import type { Beat, ChangeStep, FlowStep, Folded, SetStep } from "./beat.ts";
-import { applyChange, findBeatWord, foldBeat, isSay } from "./beat.ts";
+import type {
+  Beat,
+  ChangeStep,
+  FlowStep,
+  Folded,
+  PlayStep,
+  SetStep,
+} from "./beat.ts";
+import { applyChange, findBeatWord, foldBeat, isSay, playOf } from "./beat.ts";
 import type { Library } from "./component.ts";
 import type { Blend, Move } from "./evaluate.ts";
 import { evaluateScene, partMarks } from "./evaluate.ts";
@@ -57,8 +64,14 @@ import { moveMark } from "./mark.ts";
 import type { Scene, SceneNode } from "./scene.ts";
 import { EMPTY_SCENE, isClock, splitPart } from "./scene.ts";
 import { elementKeys, elementMarks, marksBox } from "./parts.ts";
-import type { LineTiming, Schedule, ScheduledChange } from "./schedule.ts";
-import { schedule } from "./schedule.ts";
+import type {
+  LineTiming,
+  Schedule,
+  ScheduledChange,
+  ScheduledNote,
+} from "./schedule.ts";
+import { notesOf, schedule } from "./schedule.ts";
+import type { ToneState } from "./sound.ts";
 import type { Shaper } from "./shape.ts";
 import type { Arrival } from "./tween.ts";
 import {
@@ -112,6 +125,10 @@ export interface PlayFrame {
   /** The params the picture reads, for showing only the controls that matter. */
   readonly paramsRead: ReadonlySet<string>;
   readonly pending?: Promise<unknown>;
+  /** The notes play steps are sounding, by their labels, when any are. */
+  readonly notes?: readonly string[];
+  /** What each Tone in the scene sounds now, when there are any. */
+  readonly tones?: readonly ToneState[];
 }
 
 interface Loaded {
@@ -209,6 +226,12 @@ export class Player {
 
   schedule(index: number): Schedule {
     return this.#chapters[index]!.schedule;
+  }
+
+  /** The notes chapter `index` plays, in seconds into it played alone. */
+  notes(index: number): ScheduledNote[] {
+    const c = this.#chapters[index]!;
+    return notesOf(c.folded.script, c.schedule);
   }
 
   /** The params as they stand at the end of a chapter. */
@@ -523,7 +546,7 @@ export class Player {
     // change is bringing in or taking out: a pulse or a flow sets no
     // progress, and a focus only where nothing else is under way.
     const emphasis = (step: ChangeStep) =>
-      "pulse" in step || "flow" in step || "focus" in step;
+      "pulse" in step || "flow" in step || "focus" in step || "play" in step;
     for (const { s, of } of live) {
       if (!emphasis(script[s.cue.step] as ChangeStep)) {
         for (const id of s.cue.nodes) {
@@ -632,31 +655,37 @@ export class Player {
       }
     }
     // Emphasis that changes nothing: drawn only while its step runs.
+    const swellAt = (name: string, q: number) => {
+      const k = 1 + PULSE * Math.sin(Math.PI * q);
+      const swell = pulseOf(name, targetFrame);
+      if (swell === null) {
+        return;
+      }
+      const [cx, cy] = swell.center;
+      const around = multiply(
+        translate(cx, cy),
+        multiply(scale(k), translate(-cx, -cy)),
+      );
+      for (let i = 0; i < marks.length; i++) {
+        const m = marks[i]!;
+        if (m.node === swell.node && !m.fixed && swell.swells(m)) {
+          marks[i] = moveMark(m, around);
+        }
+      }
+    };
+    const notes: string[] = [];
     for (const { s, p, of } of live) {
       const step = script[s.cue.step] as ChangeStep;
       if ("pulse" in step) {
         const names =
           typeof step.pulse === "string" ? [step.pulse] : step.pulse;
         for (const name of names) {
-          const k = 1 + PULSE * Math.sin(Math.PI * of(name));
-          const swell = pulseOf(name, targetFrame);
-          if (swell === null) {
-            continue;
-          }
-          const [cx, cy] = swell.center;
-          const around = multiply(
-            translate(cx, cy),
-            multiply(scale(k), translate(-cx, -cy)),
-          );
-          for (let i = 0; i < marks.length; i++) {
-            const m = marks[i]!;
-            if (m.node === swell.node && !m.fixed && swell.swells(m)) {
-              marks[i] = moveMark(m, around);
-            }
-          }
+          swellAt(name, of(name));
         }
       } else if ("flow" in step) {
         marks.push(...flowPacket(step, s.cue.step, targetFrame, p));
+      } else if ("play" in step) {
+        notes.push(...playing(step, s, t, swellAt));
       }
     }
     let view = targetFrame.view;
@@ -666,6 +695,29 @@ export class Player {
     }
     const caption = captionAt(c.schedule, t);
     const pending = targetFrame.pending ?? doneFrame.pending;
+    // A Tone fades in as it is added and out as it is removed, over the
+    // step that does it, as a drawn node would.
+    const tones: ToneState[] = [];
+    const sounding = (id: string, info: NodeInfo, level: number) => {
+      if (info.sound !== undefined && level > 0) {
+        tones.push({
+          node: id,
+          freq: info.sound.freq,
+          partials: info.sound.partials,
+          gain: info.sound.gain * level,
+        });
+      }
+    };
+    for (const [id, info] of targetFrame.nodes) {
+      const pr = progress.get(id);
+      const arriving = pr !== undefined && findNode(done, id) === undefined;
+      sounding(id, info, arriving ? pr.p : 1);
+    }
+    for (const [id, info] of doneFrame.nodes) {
+      if (!targetFrame.nodes.has(id)) {
+        sounding(id, info, 1 - (progress.get(id)?.p ?? 1));
+      }
+    }
     return {
       marks,
       view,
@@ -674,6 +726,8 @@ export class Player {
       issues: targetFrame.issues,
       paramsRead: targetFrame.paramsRead,
       ...(pending === undefined ? {} : { pending }),
+      ...(notes.length === 0 ? {} : { notes: [...new Set(notes)] }),
+      ...(tones.length === 0 ? {} : { tones }),
     };
   }
 
@@ -724,6 +778,20 @@ export class Player {
           : tweenMarks(old, ms, p, "fade", this.#morphs)),
       );
     }
+    // A Tone carried across goes on; the rest fade out and in with
+    // their scenes.
+    const nextTones = new Set((next.tones ?? []).map((tone) => tone.node));
+    const tones: ToneState[] = [
+      ...(prev.tones ?? [])
+        .filter((tone) => !nextTones.has(tone.node))
+        .map((tone) => ({ ...tone, gain: tone.gain * (1 - p) })),
+      ...(next.tones ?? []).map((tone) =>
+        carried.has(tone.node) ||
+        prev.tones?.some((x) => x.node === tone.node) === true
+          ? tone
+          : { ...tone, gain: tone.gain * p },
+      ),
+    ].filter((tone) => tone.gain > 0);
     return {
       marks: out,
       view: lerpView(prev.view, next.view, p),
@@ -731,8 +799,41 @@ export class Player {
       caption: null,
       issues: next.issues,
       paramsRead: next.paramsRead,
+      ...(tones.length === 0 ? {} : { tones }),
     };
   }
+}
+
+/**
+ * The notes of a play step sounding at `t`, by their labels, swelling
+ * the nodes each pulses while it sounds: a chord's all at once, a
+ * sequence's each over its own note.
+ */
+function playing(
+  step: PlayStep,
+  s: ScheduledChange,
+  t: number,
+  swell: (name: string, q: number) => void,
+): string[] {
+  let play: ReturnType<typeof playOf>;
+  try {
+    play = playOf(step);
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  play.entries.forEach((entry, i) => {
+    const item = s.items?.[i] ?? s;
+    if (t < item.start || t >= item.end) {
+      return;
+    }
+    out.push(...entry.label.split("+"));
+    const q = ease(s.cue.ease, (t - item.start) / (item.end - item.start));
+    for (const name of play.pulses[i] ?? []) {
+      swell(name, q);
+    }
+  });
+  return out;
 }
 
 function safeApply(scene: Scene, step: ChangeStep): Scene {

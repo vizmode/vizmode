@@ -18,6 +18,7 @@ const STEP_KINDS = [
   "focus",
   "pulse",
   "flow",
+  "play",
 ] as const;
 
 const TIMING_KEYS = ["at", "over", "ease", "style", "stagger"];
@@ -47,6 +48,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
   focus: ["focus", ...TIMING_KEYS],
   pulse: ["pulse", ...TIMING_KEYS],
   flow: ["flow", "color", "shape", ...TIMING_KEYS],
+  play: ["play", ...TIMING_KEYS],
 };
 
 const NODE_KEYS = [
@@ -524,6 +526,15 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       if (step.shape !== undefined && typeof step.shape !== "string") {
         errors.push(
           `${where}.shape: the id of a node whose drawing travels in place of the packet`,
+        );
+      }
+      break;
+    case "play":
+      // The notes themselves are checked as the beat folds, where a
+      // problem can name the note.
+      if (!isObject(step.play)) {
+        errors.push(
+          `${where}.play: {"notes": ["C4", "G4"], "wave"?: "sine" | "harmonic" | "pluck", "pulse"?: id or ids}; a list inside "notes" is a chord (guide: sound)`,
         );
       }
       break;

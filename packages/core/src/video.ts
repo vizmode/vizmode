@@ -10,12 +10,24 @@
  * ffmpeg locally.
  */
 
-import type { PlayFrame, Player, Shaper } from "@vizmode/scene";
+import type {
+  PlayFrame,
+  Player,
+  Shaper,
+  ToneState,
+  Voice,
+} from "@vizmode/scene";
 import {
   FRAME_HEIGHT,
   FRAME_WIDTH,
+  ToneRenderer,
+  duckPoints,
   frameToSvg,
+  levelAt,
+  noteSamples,
   paths,
+  releaseOf,
+  renderNote,
   wordsOf,
 } from "@vizmode/scene";
 import type { BeatEntry, Session } from "./session.ts";
@@ -83,6 +95,18 @@ export interface Narration {
   readonly at: number;
 }
 
+/** A note a play step sounds, and where in the story. */
+export interface StoryNote {
+  readonly beat: string;
+  readonly label: string;
+  readonly freq: number;
+  readonly voice: Voice;
+  /** Seconds from the start of the story. */
+  readonly start: number;
+  /** When it is let go; it rings for its release after. */
+  readonly end: number;
+}
+
 /** A caption: a line's words, on screen while the line is spoken. */
 export interface CaptionCue {
   readonly beat: string;
@@ -106,6 +130,8 @@ export interface VideoPlan {
     readonly line: string;
   }[];
   readonly cues: readonly CaptionCue[];
+  /** The notes play steps sound, in story time. */
+  readonly notes: readonly StoryNote[];
 }
 
 /**
@@ -125,11 +151,22 @@ export function planVideo(
   const narration: Narration[] = [];
   const unvoiced: { beat: string; line: string }[] = [];
   const cues: CaptionCue[] = [];
+  const notes: StoryNote[] = [];
   tl.spans.forEach((span, i) => {
     const entry = beats[i]!;
     // A turn's own clock starts after its scene cut, as the viewer
-    // schedules its lines.
+    // schedules its lines and notes.
     const zero = span.start + span.cut;
+    for (const n of player.notes(i)) {
+      notes.push({
+        beat: entry.id,
+        label: n.label,
+        freq: n.freq,
+        voice: n.voice,
+        start: zero + n.start,
+        end: zero + n.end,
+      });
+    }
     for (const line of player.schedule(i).lines) {
       const audio = entry.lines.find((l) => l.id === line.id)?.audio;
       if (audio === undefined) {
@@ -159,6 +196,7 @@ export function planVideo(
     narration,
     unvoiced,
     cues,
+    notes,
   };
 }
 
@@ -222,6 +260,30 @@ export interface StoryVideo {
   frame(k: number): Promise<string>;
   /** Where frame `k` is, in words, for an error about it. */
   describe(k: number): string;
+  /**
+   * The story's own sound, its notes and Tones, at `rate` samples a
+   * second, to mix under the narration: null when it has none. Best
+   * asked for once every frame is drawn, since drawing a frame notes
+   * its Tones; any frame not drawn is evaluated for them.
+   */
+  sound(rate: number): StorySound | null;
+}
+
+/**
+ * A story's notes and Tones, rendered offline by the synthesizer the
+ * viewer uses, and how far the narration dips under the notes.
+ */
+export interface StorySound {
+  /**
+   * Adds the sound's samples, mono, into `out` from sample `from`. Call
+   * in order, block after block: a Tone keeps its phase across them.
+   */
+  render(out: Float32Array, from: number): void;
+  /**
+   * Writes the narration's level into `out` from sample `from`, each
+   * sample's gain: 1, and less under the notes.
+   */
+  levels(out: Float32Array, from: number): void;
 }
 
 /**
@@ -248,6 +310,21 @@ export async function storyVideo(
       ? new CaptionPainter(session.host.shaper, o.width)
       : null;
   const record = session.record;
+  // The Tones each frame sounds, noted as it is drawn, so the sound
+  // follows the picture without evaluating it twice.
+  const tones = new Map<number, readonly ToneState[]>();
+  const tonesAt = (k: number): readonly ToneState[] => {
+    if (k < 0 || k >= plan.frames) {
+      return [];
+    }
+    let found = tones.get(k);
+    if (found === undefined) {
+      const { index, t } = frameMoment(plan, k);
+      found = player.frame(index, t, "sequence").tones ?? [];
+      tones.set(k, found);
+    }
+    return found;
+  };
   return {
     plan,
     width: o.width,
@@ -264,6 +341,7 @@ export async function storyVideo(
       // chapter in sequence, its clocks running from the story's start,
       // and nobody touching a control.
       const frame = await drawn(() => player.frame(index, t, "sequence"));
+      tones.set(k, frame.tones ?? []);
       const svg = frameToSvg(frame, { width: o.width });
       const caption = painter?.draw(frame.caption) ?? "";
       return caption === "" ? svg : svg.replace(/<\/svg>$/, `${caption}</svg>`);
@@ -272,6 +350,87 @@ export async function storyVideo(
       const { index, t } = frameMoment(plan, k);
       const at = k / plan.fps;
       return `frame ${k} at ${clock(at)}, ${beats[index]!.id} at ${t.toFixed(2)} s`;
+    },
+    sound(rate) {
+      const toned = Array.from({ length: plan.frames }, (_, k) => k).some(
+        (k) => tonesAt(k).length > 0,
+      );
+      if (plan.notes.length === 0 && !toned) {
+        return null;
+      }
+      return storySound(plan, rate, toned ? tonesAt : null);
+    },
+  };
+}
+
+/**
+ * The story's notes and Tones as one source of samples. Notes are
+ * rendered as their blocks reach them and let go once past, so a long
+ * story never holds them all. Tones are sampled once a frame, as the
+ * picture is, and glide between frames.
+ */
+function storySound(
+  plan: VideoPlan,
+  rate: number,
+  tones: ((k: number) => readonly ToneState[]) | null,
+): StorySound {
+  const notes = [...plan.notes].sort((a, b) => a.start - b.start);
+  const rendered = new Map<StoryNote, { at: number; samples: Float32Array }>();
+  const toneRenderer =
+    tones === null ? null : new ToneRenderer(rate, plan.fps, tones);
+  const points = duckPoints(
+    notes.map((n) => ({ start: n.start, end: n.end + releaseOf(n.voice) })),
+  );
+  return {
+    render(out, from) {
+      const to = from + out.length;
+      for (const n of notes) {
+        const at = Math.round(n.start * rate);
+        if (at >= to) {
+          break;
+        }
+        let r = rendered.get(n);
+        if (r === undefined) {
+          if (at + noteSamples({ ...n, held: n.end - n.start }, rate) <= from) {
+            continue;
+          }
+          r = {
+            at,
+            samples: renderNote(
+              { freq: n.freq, voice: n.voice, held: n.end - n.start },
+              rate,
+            ),
+          };
+          rendered.set(n, r);
+        }
+        const start = Math.max(from, r.at);
+        const end = Math.min(to, r.at + r.samples.length);
+        for (let i = start; i < end; i++) {
+          out[i - from]! += r.samples[i - r.at]!;
+        }
+        if (r.at + r.samples.length <= to) {
+          rendered.delete(n);
+        }
+      }
+      toneRenderer?.render(out, from);
+    },
+    levels(out, from) {
+      // The points are few and time only moves on, so they are walked
+      // once a block rather than searched for every sample.
+      let p = 0;
+      for (let i = 0; i < out.length; i++) {
+        const t = (from + i) / rate;
+        while (p < points.length && points[p]![0] < t) {
+          p++;
+        }
+        if (p === 0 || p === points.length) {
+          out[i] = levelAt(points, t);
+        } else {
+          const [t0, v0] = points[p - 1]!;
+          const [t1, v1] = points[p]!;
+          out[i] = t1 === t0 ? v1 : v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
+        }
+      }
     },
   };
 }
