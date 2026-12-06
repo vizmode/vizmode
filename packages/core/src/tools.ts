@@ -184,26 +184,39 @@ export function registerTools(
               ].join("\n"),
             ),
           ],
-          structuredContent: { ok: false, errors: [...r.errors] },
+          // Some clients show a model only the structured result, so it
+          // carries everything the text does.
+          structuredContent: {
+            ok: false,
+            errors: [...r.errors],
+            hints: guideHints(r.errors),
+            warnings: [...r.warnings],
+          },
         };
       }
       const url = options.viewerUrl(sessions.current.record.id, r.beat);
+      const note = `${committedWhat(r.beat, r.replaced)} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`;
       return {
         content: [
           text(
             [
-              `ok: ${committedWhat(r.beat, r.replaced)} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`,
+              `ok: ${note}`,
               ...r.warnings.map((w) => `warning: ${w}`),
               "",
               r.snapshot,
             ].join("\n"),
           ),
         ],
+        // Some clients show a model only this, not the text above, so it
+        // carries the warnings, the note and the readout too.
         structuredContent: {
           ok: true,
           beat: r.beat,
           session: sessions.current.record.id,
           viewer: url,
+          note,
+          warnings: [...r.warnings],
+          scene: r.snapshot,
         },
       };
     },

@@ -98,6 +98,41 @@ void suite("vizmode serve over MCP", () => {
         textOf(await client.callTool({ name: "scene_get", arguments: {} })),
         /\nstory: "A dot"\nposter: b1 at "dot"\n/,
       );
+      // Some clients show a model only the structured result, so it
+      // carries the warnings, the note and the readout too.
+      const warned = await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [
+            { say: "A box past the edge." },
+            {
+              add: {
+                id: "wide",
+                use: "Box",
+                props: { label: "wide", width: 20 },
+                place: { at: "right" },
+              },
+            },
+          ],
+        },
+      });
+      const sc = warned.structuredContent as {
+        ok: boolean;
+        warnings: string[];
+        note: string;
+        scene: string;
+      };
+      assert.equal(sc.ok, true);
+      assert.match(
+        sc.warnings.join("\n"),
+        /node "wide": extends .* past the left edge/,
+      );
+      assert.match(sc.note, /^committed b2\. The user is watching it play now/);
+      assert.match(sc.scene, /^session: mcp\n/);
+      await client.callTool({
+        name: "scene_remove_beat",
+        arguments: { beat: "b2" },
+      });
       assert.match(
         (committed.structuredContent as { viewer: string }).viewer,
         /^http:\/\/127\.0\.0\.1:\d+\/s\/mcp/,
