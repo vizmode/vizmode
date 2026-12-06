@@ -9,3 +9,6 @@ packages/viewer/src/fonts-subset/
 
 # Agents' git worktrees: their own branches, never part of this tree.
 .claude/worktrees/
+
+# The Cloudflare spike stays local until step 9 commits it on purpose.
+packages/host-cf/
