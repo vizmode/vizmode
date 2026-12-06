@@ -169,3 +169,13 @@ The rule from the player rebuild did not work in Desktop. The log of `20261205-1
 - **Tested.** The tests include this exact timeline.
 - **The menu** is now named Chapters and uses Lucide's `ListVideo` icon.
 - **Bundle size.** Importing through `@vizmode/core`'s index pulled 120 KB into the in-chat bundle. The viewer now imports `@vizmode/core/order` directly.
+
+### Controls are nodes of the scene (same session)
+
+The user objected that controls were "bolted on": a row of sliders below the player bar, separate from the picture. They should be ordinary visual elements, and the beat should decide when they show.
+- **`Slider` and `Toggle` are standard components.** They are drawn from ordinary marks (track, fill, thumb, label, value), placed with the same relations as everything else, and enter and leave with the script. A slider's thumb moves when its param animates. Each one binds to a param by name. The param's declaration still holds the range, step and label, so there is one source of truth.
+- **The hook is generic.** A component may define `control(props, ctx)`, which puts the control on its node's info. The viewer finds controls that way, not by component name, so a session's own component can be a control too. Components can now read param declarations through `ctx.paramDef`.
+- **The viewer makes them interactive.** `viewer/src/controls.ts` lays an invisible, focusable element over each visible control's box, with `role=slider` or `role=switch`. It takes the pointer (projected onto the track between its `start` and `end` anchors, so it still works with the camera zoomed or rotated), the keyboard, and screen readers.
+- **The row below the player bar is gone.** A param's `control` flag is now an error that names the replacement node. Beats stored before the change still read, but their params no longer show a control.
+- **Tested.** The in-chat browser test drives the scene's slider with the keyboard (End gives 1.2) and with a mouse drag past the track's start (gives 0), and checks that Claude's context records both.
+- **Also fixed:** `{"align": <node>, …}` without `"with"` used to produce `unknown node "undefined"`. It now names the correct form.

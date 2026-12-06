@@ -3,9 +3,9 @@
  * accessibility and Lucide icons. Over the scene there are only the
  * captions, a status line, and the Play button when sound must be
  * unlocked. Everything else lives in a player bar below the scene, so
- * nothing ever covers the picture or its captions: a transport row
- * (play, replay, a scrubber, captions, mute, fullscreen, turns) and a row
- * of controls for the params the turn's picture reads.
+ * nothing ever covers the picture or its captions: play, replay, a
+ * scrubber, captions, mute, fullscreen and the chapters. A scene's own
+ * controls are nodes of the scene, drawn with it (see controls.ts).
  */
 
 import {
@@ -23,8 +23,8 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
-import { DropdownMenu, Slider, Switch, Tooltip } from "radix-ui";
-import type { ControlItem, TurnItem, UiActions, UiStore } from "./store.ts";
+import { DropdownMenu, Slider, Tooltip } from "radix-ui";
+import type { TurnItem, UiActions, UiStore } from "./store.ts";
 
 /** What is drawn over the scene. */
 export function Overlay({
@@ -60,7 +60,7 @@ export function Overlay({
   );
 }
 
-/** The bar below the scene: transport, then the turn's controls. */
+/** The bar below the scene: playback only. The turn's controls are part of the scene. */
 export function PlayerBar({
   store,
   actions,
@@ -142,77 +142,8 @@ export function PlayerBar({
             actions={actions}
           />
         </div>
-        {s.controls.length === 0 ? null : (
-          <div className="controls">
-            {s.controls.map((c) => (
-              <Control key={c.name} control={c} actions={actions} />
-            ))}
-          </div>
-        )}
       </div>
     </Tooltip.Provider>
-  );
-}
-
-function Control({
-  control: c,
-  actions,
-}: {
-  control: ControlItem;
-  actions: UiActions;
-}): ReactNode {
-  const id = `control-${c.name}`;
-  if (c.kind === "toggle") {
-    return (
-      <div className="control">
-        <label htmlFor={id} className="control-label">
-          {c.label}
-        </label>
-        <Switch.Root
-          id={id}
-          className="switch"
-          checked={c.value === true}
-          onCheckedChange={(v) => {
-            actions.setParam(c.name, v);
-            actions.commitParam(c.name, v);
-          }}
-        >
-          <Switch.Thumb className="switch-thumb" />
-        </Switch.Root>
-      </div>
-    );
-  }
-  const value = typeof c.value === "number" ? c.value : 0;
-  return (
-    <div className="control">
-      <span id={id} className="control-label">
-        {c.label}
-      </span>
-      <Slider.Root
-        className="param-slider"
-        min={c.min}
-        max={c.max}
-        step={c.step}
-        value={[value]}
-        aria-labelledby={id}
-        onValueChange={([v]) => {
-          if (v !== undefined) {
-            actions.setParam(c.name, v);
-          }
-        }}
-        onValueCommit={([v]) => {
-          if (v !== undefined) {
-            actions.commitParam(c.name, v);
-          }
-        }}
-      >
-        <Slider.Track className="slider-track">
-          <Slider.Range className="slider-range" />
-        </Slider.Track>
-        <Slider.Thumb className="slider-thumb" aria-label={c.label} />
-      </Slider.Root>
-      <span className="control-value">{format(value)}</span>
-    </div>
   );
 }
 
@@ -334,8 +265,4 @@ function Caption({ text, word }: { text: string; word: number }): ReactNode {
 function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
-function format(v: number): string {
-  return String(Number(v.toPrecision(3)));
 }

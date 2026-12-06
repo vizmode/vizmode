@@ -143,13 +143,20 @@ void suite("MCP App", () => {
               value: 0.3,
               min: 0,
               max: 1.2,
-              control: "slider",
               label: "learning rate",
             },
           },
           script: [
             { say: "A loss curve, and the steps of descent." },
             { add: { id: "steps", use: "Steps", props: { lr: { $: "lr" } } } },
+            {
+              add: {
+                id: "lrSlider",
+                use: "Slider",
+                props: { param: "lr" },
+                place: { at: "bottomRight", margin: 0.8 },
+              },
+            },
           ],
         },
       });
@@ -252,7 +259,7 @@ void suite("MCP App", () => {
 
       // Dragging the slider reaches the model's context and the server.
       // The learning-rate slider, driven from the keyboard: End sets its maximum.
-      await view.focus(".param-slider [role=slider]");
+      await view.focus('.scene-control[role="slider"]');
       await page.keyboard.press("End");
       await page.waitForFunction(
         () =>
@@ -271,6 +278,26 @@ void suite("MCP App", () => {
         arguments: {},
       });
       assert.match(JSON.stringify(snapshot.content), /set lr .*1\.2/);
+
+      // Dragged with the mouse, past the start of its track: the minimum.
+      const hit = (await (await view.$(
+        '.scene-control[role="slider"]',
+      ))!.boundingBox())!;
+      await page.mouse.move(hit.x + hit.width - 12, hit.y + hit.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(hit.x - 40, hit.y + hit.height / 2, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForFunction(
+        () =>
+          JSON.stringify(
+            (window as unknown as { contexts: unknown[] }).contexts,
+          ).includes("set lr to 0 "),
+        null,
+        { timeout: 5000 },
+      );
+      await page.screenshot({
+        path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app-slider.png"),
+      });
 
       // The view reported how it ran, to the server's log.
       const log = await fs.readFile(

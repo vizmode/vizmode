@@ -10,12 +10,37 @@ import { z } from "zod";
 import type { Box, Vec } from "./geometry.ts";
 import type { Rendered } from "./element.ts";
 import type { Value } from "./expr.ts";
+import type { ParamDef } from "./scene.ts";
+
+/**
+ * What makes a node a control the viewer lets the user move: which param
+ * it sets, and how. A slider's node also has `start` and `end` anchors,
+ * the ends of its track, which the viewer maps the pointer along.
+ */
+export type Control =
+  | {
+      readonly kind: "slider";
+      readonly param: string;
+      readonly value: number;
+      readonly min: number;
+      readonly max: number;
+      readonly step: number;
+      readonly label: string;
+    }
+  | {
+      readonly kind: "toggle";
+      readonly param: string;
+      readonly value: boolean;
+      readonly label: string;
+    };
 
 export interface RenderContext {
   /** The id of the scene node being rendered. */
   readonly node: string;
   /** Current param values, for components that read params directly. */
   readonly params: Readonly<Record<string, Value>>;
+  /** A param's declaration: its range, step and label. */
+  paramDef(name: string): ParamDef | undefined;
   /** The layout box an element tree would occupy, before placement. */
   measure(r: Rendered): Box;
   /** A seeded random generator. The same seed gives the same sequence. */
@@ -29,6 +54,8 @@ export interface ComponentSpec<P> {
   render(props: P, ctx: RenderContext): Rendered;
   /** Named points in the component's own coordinates, for arrows and layout. */
   anchors?(props: P, ctx: RenderContext): Readonly<Record<string, Vec>>;
+  /** Makes the node a control the user can move in the viewer. */
+  control?(props: P, ctx: RenderContext): Control;
   /**
    * A fixed layout box `[x0, y0, x1, y1]` in the component's own
    * coordinates. Placement uses it instead of what was drawn, so a

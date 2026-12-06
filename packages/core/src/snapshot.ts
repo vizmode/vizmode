@@ -44,11 +44,9 @@ export function snapshot(s: SnapshotInput): string {
       `params: ${params
         .map(([name, p]) => {
           const extra: string[] = [];
-          if (p.control !== undefined) {
+          if (p.min !== undefined || p.max !== undefined) {
             extra.push(
-              p.control === "slider"
-                ? `slider ${num(p.min ?? 0)}..${num(p.max ?? 1)}`
-                : "toggle",
+              `${p.min === undefined ? "" : num(p.min)}..${p.max === undefined ? "" : num(p.max)}`,
             );
           }
           if (p.label !== undefined) {

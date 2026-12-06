@@ -193,7 +193,7 @@ export default component({ props: z.object({}), render: () => circle(Math.random
   void test("shows Claude what the viewer did, once", async () => {
     const { s } = await session();
     await s.submit({
-      params: { lr: { value: 0.1, min: 0, max: 2, control: "slider" } },
+      params: { lr: { value: 0.1, min: 0, max: 2 } },
       script: [
         { add: { id: "t", use: "Text", props: { text: { $: '"lr " + lr' } } } },
       ],

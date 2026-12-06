@@ -72,7 +72,10 @@ export interface ParamDef {
   readonly min?: number;
   readonly max?: number;
   readonly step?: number;
-  /** Shows a control the viewer can use. */
+  /**
+   * No longer shows anything: controls are scene nodes (Slider, Toggle).
+   * Kept so beats committed before that still read.
+   */
   readonly control?: "slider" | "toggle";
   readonly label?: string;
 }

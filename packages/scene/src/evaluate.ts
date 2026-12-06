@@ -9,7 +9,7 @@
  */
 
 import { formatColor, lerpColor, parseColor } from "./color.ts";
-import type { Library } from "./component.ts";
+import type { Control, Library } from "./component.ts";
 import { describeIssues } from "./component.ts";
 import type { Box, Vec } from "./geometry.ts";
 import {
@@ -228,6 +228,7 @@ export function evaluateScene(
     library,
     shaper,
     params: tracked,
+    paramDefs: scene.params,
     fixed: false,
   };
   const infos = new Map<string, NodeInfo>();
@@ -244,6 +245,7 @@ export function evaluateScene(
         box: Box;
         parts: Record<string, Box>;
         anchors: Record<string, Vec>;
+        control?: Control;
       }
     >();
     for (const id of ids) {
@@ -322,6 +324,20 @@ export function evaluateScene(
             );
           }
         }
+        let control: Control | undefined;
+        if (comp.control !== undefined) {
+          try {
+            refillLoopBudget();
+            control = comp.control(parsed.data, ctx);
+          } catch (err) {
+            if (err instanceof RenderError) {
+              throw err;
+            }
+            throw new RenderError(
+              `${node.use} threw describing its control: ${messageOf(err)}`,
+            );
+          }
+        }
         let box = flat.box;
         if (comp.bounds !== undefined) {
           let b: readonly number[];
@@ -350,6 +366,7 @@ export function evaluateScene(
           box,
           parts: flat.parts,
           anchors,
+          ...(control === undefined ? {} : { control }),
         });
         items.push({
           id,
@@ -708,7 +725,12 @@ function readAnchor(
 
 function place(
   node: SceneNode,
-  d: { box: Box; parts: Record<string, Box>; anchors: Record<string, Vec> },
+  d: {
+    box: Box;
+    parts: Record<string, Box>;
+    anchors: Record<string, Vec>;
+    control?: Control;
+  },
   t: Transform,
 ): NodeInfo {
   const m = multiply(translate(t.tx, t.ty), scaleMatrix(t.s));
@@ -732,6 +754,7 @@ function place(
     parts,
     scale: t.s,
     fixed: node.fixed === true,
+    ...(d.control === undefined ? {} : { control: d.control }),
   };
 }
 

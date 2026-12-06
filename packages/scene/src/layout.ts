@@ -213,6 +213,16 @@ function malformed(place: Place): string | undefined {
   ) {
     return `${where}: "center" must be [x, y] numbers`;
   }
+  if ("align" in place && !("beside" in place)) {
+    const edges = ["left", "right", "top", "bottom", "centerX", "centerY"];
+    if (
+      !("with" in place) ||
+      typeof place.with !== "string" ||
+      !edges.includes(String(place.align))
+    ) {
+      return `${where}: "align" lines one edge up with the same edge of another node: {"align": "left" | "right" | "top" | "bottom" | "centerX" | "centerY", "with": "<node id>"}`;
+    }
+  }
   for (const key of [
     "gap",
     "margin",

@@ -113,7 +113,7 @@ export function checkBeatShape(
   if (input.params !== undefined) {
     if (!isObject(input.params)) {
       errors.push(
-        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "control"?: "slider" | "toggle", "label"?}`,
+        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "label"?}`,
       );
     } else {
       for (const [name, def] of Object.entries(input.params)) {
@@ -127,18 +127,10 @@ export function checkBeatShape(
           errors.push(`params.${name}: {"value": a number or a boolean, …}`);
           continue;
         }
-        if (
-          def.control !== undefined &&
-          def.control !== "slider" &&
-          def.control !== "toggle"
-        ) {
-          errors.push(`params.${name}.control: "slider" or "toggle"`);
-        }
-        if (
-          def.control === "slider" &&
-          (typeof def.min !== "number" || typeof def.max !== "number")
-        ) {
-          errors.push(`params.${name}: a slider needs "min" and "max"`);
+        if (def.control !== undefined) {
+          errors.push(
+            `params.${name}.control: controls are nodes of the scene now. Remove "control" and add {"add": {"id": "${name}Control", "use": "${typeof def.value === "boolean" ? "Toggle" : "Slider"}", "props": {"param": "${name}"}, "place": …}} where it should appear`,
+          );
         }
       }
     }

@@ -8,6 +8,7 @@ import type { RGBA } from "./color.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import type { LineCap, LineJoin } from "./element.ts";
 import type { Path } from "./path.ts";
+import type { Control } from "./component.ts";
 
 export interface Mark {
   /** Unique in the frame: the node id, then element keys, joined by "/". */
@@ -45,6 +46,8 @@ export interface NodeInfo {
   readonly parts: Readonly<Record<string, Box>>;
   readonly scale: number;
   readonly fixed: boolean;
+  /** Present when the node is a control the user can move. */
+  readonly control?: Control;
 }
 
 /** The camera, resolved to a center, a zoom and a rotation. */

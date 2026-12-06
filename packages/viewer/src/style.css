@@ -202,39 +202,6 @@ body {
   outline-offset: 1px;
 }
 
-/* The turn's controls: a grid that wraps cleanly at any width. */
-.controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 10px 24px;
-  padding: 10px 16px 12px;
-  border-top: 1px solid var(--line);
-}
-.control {
-  display: grid;
-  grid-template-columns: minmax(60px, auto) 1fr 3.2em;
-  align-items: center;
-  gap: 12px;
-}
-.control-label {
-  color: var(--dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.control-value {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.param-slider {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 24px;
-  touch-action: none;
-  user-select: none;
-  cursor: pointer;
-}
 .slider-track {
   position: relative;
   flex: 1;
@@ -261,31 +228,26 @@ body {
   outline-offset: 2px;
 }
 
-.switch {
-  position: relative;
-  justify-self: start;
-  width: 34px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.16);
+/* Over each visible Slider and Toggle the scene draws: invisible, it takes
+   the pointer and the keyboard. Only its focus ring shows. */
+.controls-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene-control {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 8px;
   cursor: pointer;
+  touch-action: none;
+  outline: none;
 }
-.switch[data-state="checked"] {
-  background: var(--accent);
+.scene-control[role="slider"] {
+  cursor: ew-resize;
 }
-.switch-thumb {
-  display: block;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--ink);
-  transform: translateX(2px);
-  transition: transform 120ms ease;
-}
-.switch-thumb[data-state="checked"] {
-  transform: translateX(16px);
+.scene-control:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 /* The menu and tooltips, rendered in portals over everything. */

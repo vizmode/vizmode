@@ -25,6 +25,8 @@ export interface PlaybackView {
   chapter(index: number, playing: boolean): void;
   /** Where playback is in the chapter on screen, every frame. */
   position(t: number, duration: number, playing: boolean): void;
+  /** A frame was drawn. */
+  drawn?(frame: PlayFrame): void;
 }
 
 interface Run {
@@ -309,6 +311,7 @@ export class Playback {
     }
     if (frame !== null) {
       this.#renderer.draw(this.#guard(frame), frame.view);
+      this.#view.drawn?.(frame);
     }
   }
 

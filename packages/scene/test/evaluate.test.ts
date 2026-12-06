@@ -444,4 +444,67 @@ void suite("evaluateScene", () => {
     near(b.x1, info.anchors.origin![0] + 3 * (7 / 6), 1e-6);
     near(b.y0, info.anchors.origin![1] - 1 * 0.45, 1e-6);
   });
+
+  void test("a Slider is a node that says which param it sets, and where its track runs", () => {
+    const f = run(
+      scene(
+        [
+          {
+            id: "s",
+            use: "Slider",
+            props: { param: "lr", width: 4 },
+            place: { center: [1, -2] },
+          },
+        ],
+        {
+          params: {
+            lr: { value: 0.3, min: 0, max: 1.2, label: "learning rate" },
+          },
+        },
+      ),
+      STANDARD_COMPONENTS,
+      { lr: 0.9 },
+    );
+    assert.deepEqual(errors(f), []);
+    const info = f.nodes.get("s")!;
+    assert.deepEqual(info.control, {
+      kind: "slider",
+      param: "lr",
+      value: 0.9,
+      min: 0,
+      max: 1.2,
+      step: 0.01,
+      label: "learning rate",
+    });
+    const start = info.anchors.start!;
+    const end = info.anchors.end!;
+    near(end[0] - start[0], 4);
+    near(start[1], end[1]);
+    // The thumb sits three quarters along, at 0.9 of 0..1.2.
+    near(info.anchors.thumb![0], start[0] + 3);
+    // The value's text is a mark like any other.
+    assert.ok(f.marks.some((m) => m.key.startsWith("s/value")));
+  });
+
+  void test("a control names what its param lacks", () => {
+    const missing = run(
+      scene([{ id: "s", use: "Slider", props: { param: "lr" } }]),
+    );
+    assert.match(errors(missing).join("\n"), /no param "lr": declare it/);
+    const noRange = run(
+      scene([{ id: "s", use: "Slider", props: { param: "lr" } }], {
+        params: { lr: { value: 0.3 } },
+      }),
+    );
+    assert.match(errors(noRange).join("\n"), /needs "min" and "max"/);
+    const toggle = run(
+      scene([{ id: "t", use: "Toggle", props: { param: "lr" } }], {
+        params: { lr: { value: 0.3 } },
+      }),
+    );
+    assert.match(
+      errors(toggle).join("\n"),
+      /a Toggle needs a true\/false param/,
+    );
+  });
 });

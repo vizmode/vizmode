@@ -4,7 +4,9 @@
  */
 
 import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
-import type { Component } from "./component.ts";
+import type { Component, RenderContext } from "./component.ts";
+import { RenderError } from "./flatten.ts";
+import type { ParamDef } from "./scene.ts";
 import { component, z } from "./component.ts";
 import { loopTick } from "./guard.ts";
 import type {
@@ -779,6 +781,193 @@ function clipLine(
   ];
 }
 
+/** A param's declaration, checked for what a control needs. */
+function controlParam(
+  ctx: RenderContext,
+  name: string,
+  kind: "slider" | "toggle",
+): { def: ParamDef; value: Value } {
+  const def = ctx.paramDef(name);
+  if (def === undefined) {
+    throw new RenderError(
+      `no param "${name}": declare it in the beat's "params"${kind === "slider" ? ', with "min" and "max"' : ""}`,
+      "param",
+    );
+  }
+  if (
+    kind === "slider" &&
+    (typeof def.min !== "number" ||
+      typeof def.max !== "number" ||
+      !(def.max > def.min))
+  ) {
+    throw new RenderError(
+      `param "${name}" needs "min" and "max" (min < max) for a Slider`,
+      "param",
+    );
+  }
+  if (kind === "toggle" && typeof def.value !== "boolean") {
+    throw new RenderError(
+      `param "${name}" is a number; a Toggle needs a true/false param`,
+      "param",
+    );
+  }
+  return { def, value: ctx.params[name] ?? def.value };
+}
+
+/** A step that gives about a hundred stops across a range: 1, 2 or 5 times a power of ten. */
+function niceStep(span: number): number {
+  const raw = span / 100;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const m = raw / p;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
+}
+
+/** A value shown to the precision its step allows. */
+function formatStep(v: number, step: number): string {
+  const decimals = Math.min(
+    4,
+    Math.max(0, -Math.floor(Math.log10(step) + 1e-9)),
+  );
+  return v.toFixed(decimals);
+}
+
+const SLIDER_TRACK = 0.06;
+const SLIDER_THUMB = 0.13;
+const CONTROL_TEXT = 0.26;
+
+const Slider = component({
+  describe:
+    'A slider the user drags to set a number param, drawn and placed like any node; it appears and leaves with the script, and its thumb moves when the param animates. The range, step and label come from the param\'s declaration ("min", "max" required). Anchors: start and end of the track, and thumb.',
+  props: z.object({
+    param: z.string(),
+    /** Overrides the param's own label. */
+    label: z.string().optional(),
+    width: z.number().positive().default(3),
+    color: colorSchema.default("blue"),
+  }),
+  render: (p, ctx) => {
+    const { def, value } = controlParam(ctx, p.param, "slider");
+    const min = def.min!;
+    const max = def.max!;
+    const step = def.step ?? niceStep(max - min);
+    const v = typeof value === "number" ? value : min;
+    const t = Math.min(1, Math.max(0, (v - min) / (max - min)));
+    const x = t * p.width;
+    const above = SLIDER_THUMB + 0.1;
+    return [
+      line([0, 0], [p.width, 0], {
+        key: "track",
+        color: "gray-dark",
+        width: SLIDER_TRACK,
+        cap: "round",
+      }),
+      line([0, 0], [Math.max(x, 1e-3), 0], {
+        key: "range",
+        color: p.color,
+        width: SLIDER_TRACK,
+        cap: "round",
+      }),
+      circle(SLIDER_THUMB, {
+        key: "thumb",
+        at: [x, 0],
+        fill: "ink",
+        stroke: null,
+      }),
+      text(p.label ?? def.label ?? p.param, {
+        key: "label",
+        size: CONTROL_TEXT,
+        color: "gray-light",
+        at: [0, above],
+        align: "left",
+        valign: "bottom",
+      }),
+      text(formatStep(v, step), {
+        key: "value",
+        size: CONTROL_TEXT,
+        color: "ink",
+        at: [p.width, above],
+        align: "right",
+        valign: "bottom",
+      }),
+    ];
+  },
+  // A fixed box, so the value's changing width never moves a neighbor.
+  bounds: (p) => [
+    -SLIDER_THUMB,
+    -SLIDER_THUMB,
+    p.width + SLIDER_THUMB,
+    SLIDER_THUMB + 0.1 + CONTROL_TEXT * 1.25,
+  ],
+  anchors: (p, ctx) => {
+    const { def, value } = controlParam(ctx, p.param, "slider");
+    const v = typeof value === "number" ? value : def.min!;
+    const t = Math.min(1, Math.max(0, (v - def.min!) / (def.max! - def.min!)));
+    return { start: [0, 0], end: [p.width, 0], thumb: [t * p.width, 0] };
+  },
+  control: (p, ctx) => {
+    const { def, value } = controlParam(ctx, p.param, "slider");
+    return {
+      kind: "slider",
+      param: p.param,
+      value: typeof value === "number" ? value : def.min!,
+      min: def.min!,
+      max: def.max!,
+      step: def.step ?? niceStep(def.max! - def.min!),
+      label: p.label ?? def.label ?? p.param,
+    };
+  },
+});
+
+const TOGGLE_W = 0.56;
+const TOGGLE_H = 0.3;
+
+const Toggle = component({
+  describe:
+    "A switch the user clicks to flip a true/false param, with its label beside it; drawn and placed like any node. The label comes from the param's declaration unless given.",
+  props: z.object({
+    param: z.string(),
+    label: z.string().optional(),
+    color: colorSchema.default("blue"),
+  }),
+  render: (p, ctx) => {
+    const { def, value } = controlParam(ctx, p.param, "toggle");
+    const on = value === true;
+    const r = TOGGLE_H / 2;
+    return [
+      rect(TOGGLE_W, TOGGLE_H, {
+        key: "track",
+        at: [TOGGLE_W / 2, 0],
+        radius: r,
+        fill: on ? p.color : "gray-dark",
+        stroke: null,
+      }),
+      circle(r - 0.04, {
+        key: "knob",
+        at: [on ? TOGGLE_W - r : r, 0],
+        fill: "ink",
+        stroke: null,
+      }),
+      text(p.label ?? def.label ?? p.param, {
+        key: "label",
+        size: CONTROL_TEXT + 0.02,
+        color: "gray-light",
+        at: [TOGGLE_W + 0.2, 0],
+        align: "left",
+        valign: "middle",
+      }),
+    ];
+  },
+  control: (p, ctx) => {
+    const { def, value } = controlParam(ctx, p.param, "toggle");
+    return {
+      kind: "toggle",
+      param: p.param,
+      value: value === true,
+      label: p.label ?? def.label ?? p.param,
+    };
+  },
+});
+
 /** The components every scene can use by name. */
 export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   string,
@@ -792,6 +981,8 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Box", Box],
   ["Shape", Shape],
   ["Plot", Plot],
+  ["Slider", Slider],
+  ["Toggle", Toggle],
 ]);
 
 /** The module component code imports as "vizmode". */

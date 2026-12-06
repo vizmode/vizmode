@@ -10,16 +10,6 @@ export interface TurnItem {
   readonly label: string;
 }
 
-export interface ControlItem {
-  readonly name: string;
-  readonly label: string;
-  readonly kind: "slider" | "toggle";
-  readonly min: number;
-  readonly max: number;
-  readonly step: number;
-  readonly value: number | boolean;
-}
-
 export interface UiState {
   readonly status: string | null;
   readonly caption: { readonly text: string; readonly word: number } | null;
@@ -36,7 +26,6 @@ export interface UiState {
   readonly turns: readonly TurnItem[];
   /** The turn on screen. */
   readonly current: number;
-  readonly controls: readonly ControlItem[];
   /** Present when the host can show the player fullscreen. */
   readonly fullscreen: { readonly active: boolean } | null;
   readonly windowUrl: string | null;
@@ -54,7 +43,6 @@ export const INITIAL: UiState = {
   duration: 0,
   turns: [],
   current: -1,
-  controls: [],
   fullscreen: null,
   windowUrl: null,
 };
@@ -100,7 +88,7 @@ export interface UiActions {
   setCaptions(on: boolean): void;
   setMuted(muted: boolean): void;
   setParam(name: string, value: number | boolean): void;
-  /** A param settled: the end of a drag, or a toggle. */
+  /** A param settled: the end of a drag, a key press, or a flip. */
   commitParam(name: string, value: number | boolean): void;
   toggleFullscreen(): void;
 }

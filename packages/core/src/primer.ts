@@ -20,11 +20,11 @@ WORKFLOW
 - The scene and its narration are the answer. After a beat, write at most one short sentence in chat, or nothing. Never recap what the scene showed, report the checks you ran, say where to find the viewer, or list what you could do next.
 
 BEAT
-{"params"?: {name: {"value", "min"?, "max"?, "step"?, "control"?: "slider"|"toggle", "label"?} or null to remove it},
+{"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?} or null to remove it},
  "library"?: {"ComponentName": "TypeScript source"},
  "scene"?: {"name", "transition"?: "fade"|"slide"|"zoom"|"cut", "carry"?: [ids]},   ← opens a new scene with only the carried nodes
  "script": [steps, in the order they happen]}
-Params last across scenes until removed.
+Params last across scenes until removed. To let the user move a param, add a Slider (numbers; needs min and max) or Toggle (true/false) node bound to it: {"use": "Slider", "props": {"param": "lr"}}. It is part of the picture: place it beside what it changes, bring it in with the line that invites the user to try it, and remove it when it no longer matters.
 Steps:
   {"say": "one or two sentences, spoken aloud"}
   {"add": node | [nodes]}
@@ -91,14 +91,15 @@ STYLE
 One idea per beat, in three to six lines. Say what the picture shows as it appears: tie each change to the word that names it. Prefer motion and labels to sentences on screen. Move and reuse what is there rather than clearing the scene; open a new scene only for a new subject.
 
 EXAMPLE
-{"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "control": "slider", "label": "learning rate"}},
+{"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "label": "learning rate"}},
  "script": [
   {"say": "Here is a loss curve: a bowl, lowest in the middle."},
   {"add": {"id": "loss", "use": "Plot", "props": {"f": "x^2", "x": [-3, 3], "y": [-0.5, 9]}, "place": {"at": "left", "margin": 0.8}}, "at": "bowl"},
   {"say": "Gradient descent steps downhill, each step the learning rate times the slope."},
   {"add": {"id": "rule", "use": "Math", "props": {"tex": "\\theta \\leftarrow \\theta - \\cssId{lr}{\\eta}\\,\\nabla L"}, "place": {"beside": "loss", "gap": 1}}, "at": "steps"},
-  {"add": {"id": "lrNote", "use": "Text", "props": {"text": {"$": "\"η = \" + lr"}, "color": "yellow", "size": 0.34}, "place": {"beside": "rule", "side": "below", "gap": 0.8}}, "at": "learning"},
-  {"add": {"id": "ptr", "use": "Arrow", "props": {"from": {"$": "@lrNote.top"}, "to": {"$": "@rule.lr.bottom"}, "color": "yellow"}}, "at": "after"}
+  {"add": {"id": "lrSlider", "use": "Slider", "props": {"param": "lr", "color": "yellow"}, "place": {"beside": "rule", "side": "below", "gap": 0.8}}, "at": "learning"},
+  {"add": {"id": "ptr", "use": "Arrow", "props": {"from": {"$": "@lrSlider.top"}, "to": {"$": "@rule.lr.bottom"}, "color": "yellow"}}, "at": "after"},
+  {"say": "Drag it, and watch the steps."}
  ]}`;
 
 /** The `scene_beat` description, with the library's signatures filled in. */

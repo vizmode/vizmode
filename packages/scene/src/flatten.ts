@@ -26,6 +26,7 @@ import {
 } from "./geometry.ts";
 import type { Value } from "./expr.ts";
 import type { Mark } from "./mark.ts";
+import type { ParamDef } from "./scene.ts";
 import { isFinitePath, parseSvgPath, pathBounds } from "./path.ts";
 import type { Shaped, Shaper } from "./shape.ts";
 import { PendingError, ShapeError } from "./shape.ts";
@@ -89,6 +90,7 @@ export interface FlattenEnv {
   readonly library: Library;
   readonly shaper: Shaper;
   readonly params: Readonly<Record<string, Value>>;
+  readonly paramDefs: Readonly<Record<string, ParamDef>>;
   readonly fixed: boolean;
 }
 
@@ -284,6 +286,7 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
   return {
     node,
     params: env.params,
+    paramDef: (name: string) => env.paramDefs[name],
     measure: (r: Rendered) => measure(node, r, env),
     random,
   };

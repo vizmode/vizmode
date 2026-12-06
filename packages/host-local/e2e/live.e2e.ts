@@ -62,7 +62,6 @@ void suite("live loop", () => {
               value: 0.3,
               min: 0,
               max: 1.2,
-              control: "slider",
               label: "learning rate",
             },
           },
@@ -94,14 +93,10 @@ void suite("live loop", () => {
             },
             {
               add: {
-                id: "note",
-                use: "Text",
-                props: {
-                  text: { $: '"η = " + lr' },
-                  color: "yellow",
-                  size: 0.34,
-                },
-                place: { beside: "rule.lr", side: "below", gap: 0.5 },
+                id: "lrSlider",
+                use: "Slider",
+                props: { param: "lr", color: "yellow" },
+                place: { beside: "rule", side: "below", gap: 0.8 },
               },
               at: "learning",
             },
@@ -157,10 +152,16 @@ void suite("live loop", () => {
           `both lines' narration was fetched; frames: ${frames.join(" || ")}`,
         );
       }
-      const controls = await page.$$eval(".control", (els) =>
-        els.map((e) => e.textContent),
+      // The slider enters on the word "learning", near the end of the turn.
+      await page.waitForSelector(".scene-control", { timeout: 15000 });
+      const controls = await page.$$eval(".scene-control", (els) =>
+        els.map((e) => e.getAttribute("aria-label")),
       );
-      assert.equal(controls.length, 1, "the learning-rate slider shows");
+      assert.deepEqual(
+        controls,
+        ["learning rate"],
+        "the scene's slider takes input",
+      );
       assert.deepEqual(errors, []);
       console.log(shots.join("\n"));
     } finally {

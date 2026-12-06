@@ -20,7 +20,8 @@ import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
 import type { SessionState, Source } from "./source.ts";
 import { Overlay, PlayerBar } from "./ui/Chrome.tsx";
-import type { ControlItem, UiActions } from "./ui/store.ts";
+import type { UiActions } from "./ui/store.ts";
+import { SceneControls } from "./controls.ts";
 import { UiStore } from "./ui/store.ts";
 
 /** A host that can show the player fullscreen, such as Claude Desktop. */
@@ -54,9 +55,10 @@ export function startViewer(o: ViewerOptions): void {
   o.mount.appendChild(root);
   const frame = el("div", "frame");
   const stageHost = el("div", "stage-host");
+  const controlsHost = el("div", "controls-host");
   const overlay = el("div", "overlay-host");
   const strip = el("div", "strip-host");
-  frame.append(stageHost, overlay);
+  frame.append(stageHost, controlsHost, overlay);
   root.append(frame, strip);
 
   const store = new UiStore();
@@ -121,11 +123,6 @@ export function startViewer(o: ViewerOptions): void {
     },
     setParam: (name, value) => {
       playback?.setParam(name, value);
-      store.set({
-        controls: store
-          .get()
-          .controls.map((c) => (c.name === name ? { ...c, value } : c)),
-      });
       throttledSend(name, value);
     },
     commitParam: (name, value) => {
@@ -157,6 +154,11 @@ export function startViewer(o: ViewerOptions): void {
     }
   }
 
+  // The scene's own Sliders and Toggles take the pointer and keyboard here.
+  const controls = new SceneControls(controlsHost, renderer.svg, {
+    set: (name, value) => actions.setParam(name, value),
+    commit: (name, value) => actions.commitParam(name, value),
+  });
   createRoot(overlay).render(createElement(Overlay, { store, actions }));
   createRoot(strip).render(createElement(PlayerBar, { store, actions }));
 
@@ -195,11 +197,11 @@ export function startViewer(o: ViewerOptions): void {
         store.set({
           current: index,
           playing,
-          controls: controlsFor(p, index),
           turns: turnsOf(p),
           duration: p.duration(index),
         });
       },
+      drawn: (f) => controls.update(f, renderer.size.width),
       position: (t, duration, playing) => {
         // The scrubber does not need every frame; ten updates a second read as smooth.
         const now = performance.now();
@@ -313,29 +315,6 @@ export function startViewer(o: ViewerOptions): void {
   }
 
   /** Controls for the params this turn's picture reads; leftovers from earlier scenes move nothing. */
-  function controlsFor(p: Playback, index: number): ControlItem[] {
-    const params = p.player.params(index);
-    const used = p.player.end(index).paramsRead;
-    const out: ControlItem[] = [];
-    for (const [name, def] of Object.entries(params)) {
-      if (def.control === undefined || !used.has(name)) {
-        continue;
-      }
-      const min = def.min ?? 0;
-      const max = def.max ?? 1;
-      out.push({
-        name,
-        label: def.label ?? name,
-        kind: def.control,
-        min,
-        max,
-        step: def.step ?? niceStep(max - min),
-        value: def.value,
-      });
-    }
-    return out;
-  }
-
   /** Takes in beats and line audio from the session's state that this viewer lacks. */
   function merge(p: Playback, state: SessionState): void {
     for (const v of state.libraries) {
@@ -446,12 +425,4 @@ function el(tag: string, className: string): HTMLElement {
   const e = document.createElement(tag);
   e.className = className;
   return e;
-}
-
-/** A round slider step, about a two-hundredth of the range: 1, 2 or 5 times a power of ten. */
-function niceStep(range: number): number {
-  const raw = range / 200;
-  const p = 10 ** Math.floor(Math.log10(raw));
-  const m = raw / p;
-  return (m < 1.5 ? 1 : m < 3.5 ? 2 : 5) * p;
 }
