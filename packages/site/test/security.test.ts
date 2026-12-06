@@ -18,6 +18,7 @@ import {
   headersFile,
   headersFor,
   pageHeaders,
+  withoutEdgeInjection,
 } from "../src/security.ts";
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
@@ -95,7 +96,7 @@ void suite("the story sandbox", () => {
     for (const route of ["/stories/*", "/viewer/frame*"]) {
       assert.ok(
         file.includes(
-          `${route}\n  ! content-security-policy\n  content-security-policy: ${STORY_CSP}\n`,
+          `${route}\n  ! content-security-policy\n  content-security-policy: ${STORY_CSP}\n  cache-control: no-transform\n`,
         ),
         route,
       );
@@ -162,5 +163,29 @@ void suite("framing by route", () => {
   void test("the middleware sets the headers by route", () => {
     const middleware = fs.readFileSync(path.join(src, "middleware.ts"), "utf8");
     assert.match(middleware, /headersFor\(\s*context\.url\.pathname,/);
+  });
+});
+
+void suite("the edge's analytics beacon", () => {
+  void test("a page it may not go on carries no-transform, which Cloudflare's edge never injects into", () => {
+    assert.equal(withoutEdgeInjection(null), "no-transform");
+    assert.equal(withoutEdgeInjection(""), "no-transform");
+    assert.equal(
+      withoutEdgeInjection("private, no-store"),
+      "private, no-store, no-transform",
+    );
+    assert.equal(
+      withoutEdgeInjection("no-store, No-Transform"),
+      "no-store, No-Transform",
+    );
+    const middleware = fs.readFileSync(path.join(src, "middleware.ts"), "utf8");
+    assert.match(
+      middleware,
+      /if \(!analyticsAllowed\(context\.url\.pathname\)\)/,
+    );
+    assert.match(
+      middleware,
+      /withoutEdgeInjection\(response\.headers\.get\("cache-control"\)\)/,
+    );
   });
 });
