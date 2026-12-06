@@ -8,6 +8,7 @@ import { formatIssue } from "../src/mark.ts";
 import type { Frame } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
+import { frameToSvg } from "../src/svg.ts";
 import { STANDARD_COMPONENTS, camera3d, circle, polygon } from "../src/std.ts";
 import { apply, boxHeight, transformBox } from "../src/geometry.ts";
 
@@ -1245,5 +1246,14 @@ void suite("evaluateScene", () => {
       new Map([...STANDARD_COMPONENTS, ["Knob", Knob as Component]]),
     );
     assert.match(errors(f).join("\n"), /so a Knob cannot set it/);
+  });
+
+  void test("pictures write translucency on the paint, never as an element's opacity", () => {
+    const f = run(
+      scene([{ id: "d", use: "Dot", props: { r: 0.5 }, opacity: 0.3 }]),
+    );
+    const svg = frameToSvg(f);
+    assert.match(svg, /fill-opacity="0\.3"/);
+    assert.doesNotMatch(svg, / opacity="/);
   });
 });

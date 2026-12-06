@@ -96,8 +96,19 @@ export function markToSvg(
       );
     }
   }
+  // Translucency is written on the paint, not as the element's opacity:
+  // resvg composites an element's opacity in a layer of its own, and
+  // some combinations of those layers in a nested picture (a film's
+  // tiles) panic it, which aborts the process. For a mark with only a
+  // fill or only a stroke the result is the same.
   if (mark.opacity < 1) {
-    attrs.push(`opacity="${round(Math.max(0, mark.opacity))}"`);
+    const o = round(Math.max(0, mark.opacity));
+    if (mark.fill !== null) {
+      attrs.push(`fill-opacity="${o}"`);
+    }
+    if (mark.stroke !== null && mark.width > 0) {
+      attrs.push(`stroke-opacity="${o}"`);
+    }
   }
   return `<path ${attrs.join(" ")}/>`;
 }

@@ -246,3 +246,11 @@ vizmode-test-3 saw "camera3d is not a function": a browser page still running a 
   - the overlay never shows while playing;
   - a turn waiting for sound rests at its start (`Playback.cue`), so the bar offers Play, not Replay.
 - **The browser test, and three tries to make it fair.** Chrome under Playwright starts audio running whatever the flags. It also reports a user activation before any click, and that defeated the first emulation. The test now injects the real policy: contexts start suspended and resume only after a counted pointer or key press. Then it clicks the bar's play button and expects the overlay gone and playback running.
+
+### A film that killed the server (2026-12-05)
+
+vizmod-test-5's `scene_film` on b4 of the cell session (camera zoomed on a mitochondrion) took the MCP server down twice, the second time after a restart. It was the same resvg panic agent B had met (`geom.rs:27`), on a different input. Agent B's guard, leaving out marks wholly off the canvas, didn't cover it.
+- **Bisected, one process per try,** since a panic aborts whatever runs it. The trigger needs two marks inside a film tile: a translucent filled circle and a long stroked curve, both written with element `opacity`. The same two at top level render. A `<g>` with a clip path in place of the nested `<svg>` still panics. Writing translucency as `fill-opacity`/`stroke-opacity`, which needs no compositing layer, renders the whole sheet. It's the same picture for VizMode's marks, which are fill-only or stroke-only.
+- **The guarantee.** resvg now runs in a child process (`rasterizer-child.ts`). A panic rejects only the pending pictures, with an error that names the panic and says nothing was lost, and the next picture forks a fresh child.
+- **A mistake of mine, caught.** My first version hung the CLI: a parent stays alive through the child, its IPC channel and its stderr pipe, and I had released only the child. Now all three are held only while work is pending.
+- **Tests.** One feeds the panicking SVG (a fixture) and checks for the error and that the next picture renders. Another checks that pictures never write element opacity.
