@@ -116,7 +116,7 @@ LABELING PARTS
 Label the parts of a drawing with one Callouts node, not a Text and an Arrow per label. Each label sits outside the drawing, level with its part where it can, with a leader to it, and labels keep clear of each other.
   {"add": {"id": "labels", "use": "Callouts", "props": {"around": "cell", "labels": [
     {"to": "nucleus.nucleolus", "text": "nucleolus"}, {"to": "nucleus.pore", "text": "nuclear pore"}, {"to": "mito1", "text": "mitochondrion"}]}}}
-"around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. To add labels as the narration names them, set "labels" again with one more; the labels on that side slide to make room. Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
+"around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. To bring labels in as the narration names them, give the step that adds the Callouts a word per label, in order: "at": ["ears", "eyes", "mouth", "tail"]; each label arrives on its word, already in its place. A set that adds labels takes a word per new label the same way. Or set "labels" again with one more; the labels on that side slide to make room. Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
 
 DRAWINGS AROUND A POINT OF THEIR OWN
 A component drawn around its own 0,0 (an ER curving around where the nucleus is) is placed by that point, not by its box's center:
@@ -322,7 +322,10 @@ When the standard set cannot say it, write a component and use it like any other
   });
 bounds, like anchors, takes the props, so the box can follow a part that is there only sometimes, and stays fixed while a param moves things:
   bounds(p) { return [-1.2, -0.8, p.whisk ? 2.4 : 1.2, 0.8]; }   // a bowl, wider on the right when its optional whisk is drawn
-Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke, width, dash, opacity, and are drawn in the order returned:
+Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color, fill, stroke, width, dash, opacity, cap and join, and are drawn in the order returned.
+  pivot is the point rotate and scale turn about, in the element's own coordinates, so a joint swings about itself: group({ key: "leg", pivot: [-1.4, -1.9], rotate: angle }, [thigh, shin]) turns the leg about its hip.
+  cap ends open strokes "round" (the default), "butt" or "square"; join turns their corners "round" (the default), "miter" or "bevel". A thick line(hip, foot, { width: 0.33 }) ends round, as a limb does.
+The elements:
   path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points, {closed}) rect(w, h, {radius}) circle(r) ellipse(rx, ry) arc(r, a0, a1)
   arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
   group({style, clip?}, [children]) use("Component", props)

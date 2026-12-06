@@ -493,6 +493,38 @@ void suite("lint", () => {
     assert.doesNotMatch(at(2.4, [0, 0.6]), /placed inside/);
   });
 
+  void test("a callout pointing at a part that cannot be seen is warned of", () => {
+    const disc = (extra: Partial<SceneNode> = {}): SceneNode => ({
+      id: "d",
+      use: "Disc",
+      props: { at: [0, 0], r: 0.4 },
+      ...extra,
+    });
+    const labels: SceneNode = {
+      id: "labels",
+      use: "Callouts",
+      props: { labels: [{ to: "d.disc", text: "the disc" }] },
+    };
+    const said = (nodes: SceneNode[]) =>
+      warnings(run(scene(nodes), library))
+        .split("\n")
+        .filter((w) => w.startsWith('node "labels"'));
+    assert.deepEqual(said([disc(), labels]), []);
+    assert.deepEqual(said([disc({ opacity: 0 }), labels]), [
+      'node "labels": its label "disc" points at "d.disc", which cannot be seen: it is drawn transparent at this moment; leave the label out until it shows, or point it at what does',
+    ]);
+    const lid: SceneNode = {
+      id: "lid",
+      use: "Box",
+      props: { width: 2, height: 2, fill: "#333333" },
+    };
+    assert.deepEqual(said([disc(), lid, labels]), [
+      'node "labels": its label "disc" points at "d.disc", which cannot be seen: it is hidden under "lid", which is drawn after it; leave the label out until it shows, or point it at what does',
+    ]);
+    // Drawn first, the box is only the disc's ground.
+    assert.deepEqual(said([lid, disc(), labels]), []);
+  });
+
   void test("an arrow too short to show its shaft is warned about, naming its ends", () => {
     const pair = (gap: number, arrow: SceneNode) =>
       warnings(

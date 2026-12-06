@@ -40,6 +40,11 @@ export interface Placement {
   readonly rotate?: number;
   readonly scale?: number | Vec;
   /**
+   * The point that `rotate` and `scale` turn and size the element about,
+   * in its own coordinates: a leg's hip, an ear's root. 0,0 by default.
+   */
+  readonly pivot?: Vec;
+  /**
    * Distance from the viewer, for 3D drawings: siblings that have one
    * are drawn farthest first, so nearer things cover farther ones.
    */
@@ -137,7 +142,7 @@ const STYLE_KEYS = [
   "cap",
   "join",
 ];
-const PLACEMENT_KEYS = ["key", "at", "rotate", "scale", "depth"];
+const PLACEMENT_KEYS = ["key", "at", "rotate", "scale", "pivot", "depth"];
 export const ELEMENT_KEYS: Readonly<
   Record<Element["kind"], readonly string[]>
 > = {

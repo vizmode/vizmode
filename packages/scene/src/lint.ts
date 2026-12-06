@@ -22,7 +22,7 @@ import {
 } from "./geometry.ts";
 import type { Issue, Mark, NodeInfo, View } from "./mark.ts";
 import { markBox } from "./mark.ts";
-import { elementMarks, marksBox } from "./parts.ts";
+import { elementMarks, marksBox, marksWithin } from "./parts.ts";
 import { pathBounds } from "./path.ts";
 import { Regions, contains, outlinePoints, visible } from "./region.ts";
 import type { Scene, SceneNode } from "./scene.ts";
@@ -156,6 +156,116 @@ export function lint(
   lintWithin(scene, marks, bounds, regions, infos, issues);
   lintInside(scene, marks, bounds, infos, arranged, overflowed, issues);
   lintArrows(scene, marks, bounds, issues);
+  lintCalloutTargets(scene, marks, bounds, infos, opaque, issues);
+}
+
+/**
+ * Warns where a Callouts label points at a part that cannot be seen at
+ * this moment: drawn transparent, at no size, or hidden under a fill
+ * drawn after it, as a tongue drawn at zero opacity until it flicks
+ * out. A leader to nothing reads as a mistake in the figure. Labels
+ * are read from the node's props as the beat writes them; one given by
+ * an expression is not checked.
+ */
+function lintCalloutTargets(
+  scene: Scene,
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  opaque: Opaque,
+  issues: Issue[],
+): void {
+  const index = new Map(marks.map((m, i) => [m, i]));
+  for (const node of scene.nodes) {
+    if (infos.get(node.id)?.component !== "Callouts") {
+      continue;
+    }
+    const labels = node.props?.labels;
+    for (const label of Array.isArray(labels) ? (labels as unknown[]) : []) {
+      if (typeof label !== "object" || label === null) {
+        continue;
+      }
+      const { to, key } = label as { to?: unknown; key?: unknown };
+      if (typeof to !== "string") {
+        continue;
+      }
+      const { node: target, part } = splitPart(to);
+      const name = typeof key === "string" ? key : (part ?? target);
+      // A label that does not show points at nothing either.
+      if (!elementMarks(marks, node.id, name).some(shows)) {
+        continue;
+      }
+      const why = unseen(target, part, marks, bounds, infos, index, opaque);
+      if (why !== undefined) {
+        issues.push({
+          severity: "warning",
+          node: node.id,
+          message: `its label "${name}" points at "${to}", which cannot be seen: ${why}; leave the label out until it shows, or point it at what does`,
+          measure: { subject: `unseen ${to}`, excess: 1 },
+        });
+      }
+    }
+  }
+}
+
+/**
+ * Why a node, or a part of one, cannot be seen, or undefined when some
+ * of it shows. An anchor is a point with no drawing of its own, so it is
+ * seen when its node is.
+ */
+function unseen(
+  node: string,
+  part: string | undefined,
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  index: ReadonlyMap<Mark, number>,
+  opaque: Opaque,
+): string | undefined {
+  const info = infos.get(node);
+  if (info === undefined) {
+    return undefined;
+  }
+  const own = marks.filter((m) => m.node === node);
+  let drawn = own;
+  if (part !== undefined && info.anchors[part] === undefined) {
+    drawn = elementMarks(marks, node, part);
+    const box = info.parts[part];
+    if (drawn.length === 0 && box !== undefined) {
+      drawn = marksWithin(marks, node, box);
+    }
+  }
+  if (drawn.length === 0) {
+    return "nothing is drawn there";
+  }
+  const painted = drawn.filter(shows);
+  if (painted.length === 0) {
+    return "it is drawn transparent at this moment";
+  }
+  const sized = painted.filter((m) => {
+    const b = bounds[index.get(m)!]!;
+    return boxWidth(b) > 1e-3 || boxHeight(b) > 1e-3;
+  });
+  if (sized.length === 0) {
+    return "it is drawn at no size at this moment";
+  }
+  let cover: string | undefined;
+  for (const m of sized) {
+    const i = index.get(m)!;
+    const points =
+      m.glyph === undefined ? outlinePoints(m, 48) : glyphSamples(bounds[i]!);
+    if (points.length === 0) {
+      return undefined;
+    }
+    for (const [x, y] of points) {
+      const over = opaque.over(i, x, y);
+      if (over === undefined) {
+        return undefined;
+      }
+      cover ??= marks[over]!.node;
+    }
+  }
+  return `it is hidden under "${cover}", which is drawn after it`;
 }
 
 /**
@@ -576,6 +686,11 @@ class Opaque {
 
   /** Whether a fill drawn after mark `i` covers the point. */
   hides(i: number, x: number, y: number): boolean {
+    return this.over(i, x, y) !== undefined;
+  }
+
+  /** The first fill drawn after mark `i` that covers the point. */
+  over(i: number, x: number, y: number): number | undefined {
     for (const j of this.indices) {
       if (j <= i) {
         continue;
@@ -586,10 +701,10 @@ class Opaque {
       }
       const region = this.regions.of(j);
       if (region !== null && contains(region, x, y)) {
-        return true;
+        return j;
       }
     }
-    return false;
+    return undefined;
   }
 }
 

@@ -56,16 +56,18 @@ import type { Frame, Mark, NodeInfo, View } from "./mark.ts";
 import { moveMark } from "./mark.ts";
 import type { Scene, SceneNode } from "./scene.ts";
 import { EMPTY_SCENE, isClock, splitPart } from "./scene.ts";
-import { elementMarks, marksBox } from "./parts.ts";
+import { elementKeys, elementMarks, marksBox } from "./parts.ts";
 import type { LineTiming, Schedule, ScheduledChange } from "./schedule.ts";
 import { schedule } from "./schedule.ts";
 import type { Shaper } from "./shape.ts";
+import type { Arrival } from "./tween.ts";
 import {
   MorphCache,
   carryHeads,
   carryLabels,
   ease,
   enterMark,
+  entries,
   exitMark,
   tweenMarks,
   tweenMembership,
@@ -502,6 +504,27 @@ export class Player {
         }
       }
     }
+    // Parts of a node that arrive one by one, as a Callouts node's
+    // labels each on its own word: how far each has got.
+    const parts = new Map<string, Map<string, number>>();
+    for (const { s, of } of live) {
+      if (emphasis(script[s.cue.step] as ChangeStep)) {
+        continue;
+      }
+      for (const name of (s.items ?? []).flatMap((item) => item.names)) {
+        const { node, part } = splitPart(name);
+        if (part !== undefined) {
+          const own = parts.get(node) ?? new Map<string, number>();
+          own.set(part, of(name));
+          parts.set(node, own);
+        }
+      }
+    }
+    const arrival: Arrival = (m) => {
+      const own = parts.get(m.node);
+      const part = elementKeys(m).find((k) => own?.has(k) === true);
+      return part === undefined ? undefined : { part, t: own!.get(part)! };
+    };
     const morphing = new Set<string>([
       ...structural,
       ...(targetFrame.unblended ?? []),
@@ -530,12 +553,14 @@ export class Player {
         marks.push(...ms);
       } else if (!doneMarks.has(id)) {
         const arriving: Mark[] = [];
-        ms.forEach((m, i) => {
-          const e = enterMark(m, pr.p, pr.style ?? "auto", i, ms.length);
+        const entering = entries(ms, pr.p, arrival);
+        for (const m of ms) {
+          const { t: q, index, count } = entering.get(m)!;
+          const e = enterMark(m, q, pr.style ?? "auto", index, count);
           if (e !== null) {
             arriving.push(e);
           }
-        });
+        }
         marks.push(...carryLabels(carryHeads(arriving, ms), ms));
       } else if (morphing.has(id)) {
         // A node that both changes shape and travels morphs where it is
@@ -547,13 +572,26 @@ export class Player {
             ? doneMarks.get(id)!
             : shifted(doneMarks.get(id)!, m.from, boxCenter(now.box));
         marks.push(
-          ...tweenMarks(from, ms, pr.p, pr.style ?? "auto", this.#morphs),
+          ...tweenMarks(
+            from,
+            ms,
+            pr.p,
+            pr.style ?? "auto",
+            this.#morphs,
+            arrival,
+          ),
         );
       } else {
         // Props blended: what both sides draw moves with the blend, and
         // pieces that appear or vanish arrive and leave instead of popping.
         marks.push(
-          ...tweenMembership(doneMarks.get(id)!, ms, pr.p, pr.style ?? "auto"),
+          ...tweenMembership(
+            doneMarks.get(id)!,
+            ms,
+            pr.p,
+            pr.style ?? "auto",
+            arrival,
+          ),
         );
       }
     }

@@ -164,6 +164,13 @@ export interface ComponentSpec<P> {
     props: P,
     ctx: RenderContext,
   ): readonly [number, number, number, number];
+  /**
+   * The keys of the elements that can arrive one by one, in order, such
+   * as a Callouts node's labels: a step that adds the node, or sets it
+   * with more of them, may give each its own word. Given the props as
+   * the beat writes them, before any expression in them is resolved.
+   */
+  arrivals?(props: unknown): readonly string[] | undefined;
 }
 
 /**

@@ -259,6 +259,46 @@ function drawOn(m: Mark, t: number): Mark | null {
 }
 
 /**
+ * Which part of its node a mark arrives with, and how far that part has
+ * got, when the parts of one node arrive one by one: a Callouts node's
+ * labels, each on its own word. Undefined for a mark that arrives with
+ * the change as a whole.
+ */
+export type Arrival = (
+  m: Mark,
+) => { readonly part: string; readonly t: number } | undefined;
+
+/**
+ * How each arriving mark enters: at its part's progress, or the change's
+ * `t`, and in order among the marks it arrives with, so a label written
+ * on its own word writes its own letters from the first.
+ */
+export function entries(
+  arriving: readonly Mark[],
+  t: number,
+  arrival: Arrival | undefined,
+): Map<Mark, { t: number; index: number; count: number }> {
+  const groups = new Map<string, { t: number; marks: Mark[] }>();
+  for (const m of arriving) {
+    const a = arrival?.(m);
+    const name = a === undefined ? "" : `/${a.part}`;
+    const group = groups.get(name);
+    if (group === undefined) {
+      groups.set(name, { t: a?.t ?? t, marks: [m] });
+    } else {
+      group.marks.push(m);
+    }
+  }
+  const out = new Map<Mark, { t: number; index: number; count: number }>();
+  for (const group of groups.values()) {
+    group.marks.forEach((m, index) =>
+      out.set(m, { t: group.t, index, count: group.marks.length }),
+    );
+  }
+  return out;
+}
+
+/**
  * Blends two frames' marks for the nodes in `nodes` at progress `t`.
  * Marks are matched by key; unmatched ones arrive or leave with
  * `style`. Order follows the target frame, with leaving marks kept
@@ -270,6 +310,7 @@ export function tweenMarks(
   t: number,
   style: Entrance | "auto",
   cache: MorphCache,
+  arrival?: Arrival,
 ): Mark[] {
   const rewritten = rewrittenTexts(from, to);
   const crossfades = (m: Mark) =>
@@ -278,21 +319,25 @@ export function tweenMarks(
     from.filter((m) => !crossfades(m)).map((m) => [m.key, m]),
   );
   const toKeys = new Set(to.filter((m) => !crossfades(m)).map((m) => m.key));
-  const arriving = to.filter((m) => !fromByKey.has(m.key));
+  const arriving = entries(
+    to.filter((m) => !fromByKey.has(m.key)),
+    t,
+    arrival,
+  );
   const leaving = from.filter((m) => !toKeys.has(m.key));
   const out: Mark[] = [];
-  let a = 0;
   for (const m of to) {
     const prev = fromByKey.get(m.key);
     if (prev !== undefined) {
       out.push(morphMark(prev, m, t, cache));
     } else {
+      const entry = arriving.get(m)!;
       const e = enterMark(
         m,
-        t,
+        entry.t,
         crossfades(m) ? "fade" : style,
-        a++,
-        arriving.length,
+        entry.index,
+        entry.count,
       );
       if (e !== null) {
         out.push(e);
@@ -366,18 +411,23 @@ export function tweenMembership(
   to: readonly Mark[],
   t: number,
   style: Entrance | "auto",
+  arrival?: Arrival,
 ): Mark[] {
   const fromKeys = new Set(from.map((m) => m.key));
   const toKeys = new Set(to.map((m) => m.key));
-  const arriving = to.filter((m) => !fromKeys.has(m.key));
+  const arriving = entries(
+    to.filter((m) => !fromKeys.has(m.key)),
+    t,
+    arrival,
+  );
   const leaving = from.filter((m) => !toKeys.has(m.key));
   const out: Mark[] = [];
-  let a = 0;
   for (const m of to) {
     if (fromKeys.has(m.key)) {
       out.push(m);
     } else {
-      const e = enterMark(m, t, style, a++, arriving.length);
+      const entry = arriving.get(m)!;
+      const e = enterMark(m, entry.t, style, entry.index, entry.count);
       if (e !== null) {
         out.push(e);
       }
