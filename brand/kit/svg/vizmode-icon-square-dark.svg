@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+  <title>VizMode</title>
+  <!-- Full bleed, for platforms that round the corners themselves: the GitHub
+       avatar, apple-touch-icon, web app icons. The whole symbol sits inside,
+       as on the tile, 5 units from each side. For a circular mask, use
+       maskable.svg. -->
+  <rect width="64" height="64" fill="#191919"/>
+  <g transform="translate(5 22.03) scale(0.8308)">
+    <rect x="0" y="17" width="23.5" height="7" rx="3.5" fill="#f1efe8"/>
+    <rect x="27" y="5" width="11" height="19" rx="5.5" fill="#a7cbea"/>
+    <circle cx="53" cy="12" r="12" fill="#58a6e8"/>
+  </g>
+</svg>
