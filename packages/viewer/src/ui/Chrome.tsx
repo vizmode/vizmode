@@ -70,6 +70,9 @@ export function Overlay({
   );
 }
 
+/** How near a turn boundary, in pixels, a scrub must come to snap to it. */
+const SNAP_PIXELS = 8;
+
 /**
  * The bar below the scene: playback only. The turn's controls are part
  * of the scene.
@@ -157,6 +160,7 @@ function Scrubber({
   const tl = s.timeline;
   const marks = useMemo(() => ticks(tl), [tl]);
   const shift = useRef(false);
+  const root = useRef<HTMLSpanElement>(null);
   // Where the last key sent it, ahead of the store: keys pressed faster
   // than playback reports its position each step from the one before.
   // A position reported since takes over.
@@ -202,6 +206,7 @@ function Scrubber({
   };
   return (
     <Slider.Root
+      ref={root}
       className="scrubber"
       min={0}
       max={total}
@@ -212,7 +217,11 @@ function Scrubber({
       onKeyDown={onKeyDown}
       onValueChange={([t]) => {
         if (t !== undefined) {
-          actions.seek(shift.current ? t : snap(tl, t));
+          // A boundary pulls within a few pixels of the pointer, at any
+          // width of the bar; Shift lets go of it altogether.
+          const width = root.current?.getBoundingClientRect().width ?? 0;
+          const radius = width > 0 ? (SNAP_PIXELS / width) * tl.total : 0;
+          actions.seek(shift.current ? t : snap(tl, t, radius));
         }
       }}
       onValueCommit={() => actions.seeked()}

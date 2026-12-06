@@ -1004,20 +1004,32 @@ export default component({
       assert.match(await text(), /turn 3 of 3$/);
       const [b2, b3] = ticks.map((t) => t.at * total) as [number, number];
 
-      // A drag lands on the nearest turn's start; with Shift, anywhere.
+      // A drag near a turn's start lands on it; away from one, or with
+      // Shift held, it goes where the pointer is.
       const box = (await page.locator(".scrubber").boundingBox())!;
       const x = (t: number) => box.x + (box.width * t) / total;
       const y = box.y + box.height / 2;
+      const perPixel = total / box.width;
       await page.mouse.move(x(total * 0.02), y);
       await page.mouse.down();
-      await page.mouse.move(x(b2) + 12, y, { steps: 4 });
+      await page.mouse.move(x(b2) + 5, y, { steps: 4 });
       await page.waitForTimeout(150);
       assert.ok(Math.abs((await value()) - b2) < 0.02, "snapped to b2");
-      await page.keyboard.down("Shift");
       await page.mouse.move(x(b2) + 40, y, { steps: 2 });
       await page.waitForTimeout(150);
+      const away = await value();
+      assert.ok(
+        Math.abs(away - (b2 + 40 * perPixel)) < 3 * perPixel,
+        `away from a boundary it does not snap (${away})`,
+      );
+      await page.keyboard.down("Shift");
+      await page.mouse.move(x(b2) + 5, y, { steps: 2 });
+      await page.waitForTimeout(150);
       const free = await value();
-      assert.ok(free > b2 + 0.2, `with Shift it scrubs freely (${free})`);
+      assert.ok(
+        Math.abs(free - (b2 + 5 * perPixel)) < 2 * perPixel,
+        `with Shift it scrubs freely (${free})`,
+      );
       await page.keyboard.up("Shift");
       await page.mouse.up();
       assert.match(await text(), /turn 2 of 3$/);

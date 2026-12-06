@@ -64,14 +64,17 @@ void suite("the story's timeline", () => {
     }
   });
 
-  void test("snaps to the nearest turn boundary or the story's ends", () => {
+  void test("snaps only near a turn boundary or the story's ends", () => {
     assert.deepEqual(boundaries(STORY), [0, 4, 11, 13]);
-    assert.equal(snap(STORY, 1.9), 0);
-    assert.equal(snap(STORY, 2.1), 4);
-    assert.equal(snap(STORY, 7), 4);
-    assert.equal(snap(STORY, 8), 11);
-    assert.equal(snap(STORY, 12.5), 13);
-    assert.equal(snap(STORY, 50), 13);
+    // Near a boundary, the nearest one pulls.
+    assert.equal(snap(STORY, 0.3, 0.5), 0);
+    assert.equal(snap(STORY, 3.6, 0.5), 4);
+    assert.equal(snap(STORY, 11.4, 0.5), 11);
+    assert.equal(snap(STORY, 12.7, 0.5), 13);
+    // Anywhere else, the scrub goes where the pointer is.
+    assert.equal(snap(STORY, 2.1, 0.5), 2.1);
+    assert.equal(snap(STORY, 7, 0.5), 7);
+    assert.equal(snap(STORY, 50, 0.5), 13);
   });
 
   void test("steps by turns, and by scenes", () => {

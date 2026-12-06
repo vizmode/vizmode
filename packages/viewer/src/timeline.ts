@@ -106,15 +106,21 @@ export function boundaries(tl: Timeline): number[] {
   return out;
 }
 
-/** The boundary nearest to `t`: where a scrub lands unless Shift is held. */
-export function snap(tl: Timeline, t: number): number {
-  let best = 0;
+/**
+ * Where a scrub at `t` lands: on the nearest boundary when it is within
+ * `radius`, otherwise at `t` itself. A boundary pulls only a pointer
+ * already close to it, as snapping does in any editor.
+ */
+export function snap(tl: Timeline, t: number, radius: number): number {
+  let best = t;
+  let gap = radius;
   for (const b of boundaries(tl)) {
-    if (Math.abs(b - t) < Math.abs(best - t)) {
+    if (Math.abs(b - t) <= gap) {
       best = b;
+      gap = Math.abs(b - t);
     }
   }
-  return best;
+  return Math.min(Math.max(0, best), tl.total);
 }
 
 /**
