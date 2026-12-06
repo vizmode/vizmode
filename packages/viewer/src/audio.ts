@@ -19,8 +19,9 @@
  * The same context plays the scene's own sounds: notes a turn plays,
  * scheduled with its lines from samples the shared synthesizer writes,
  * and Tones, which follow the picture frame by frame (tones.ts). The
- * voice goes through a bus of its own, so it can dip while notes sound
- * and the notes are heard; muting silences all of it.
+ * voice is never turned down: it keeps one level throughout, and the
+ * music bus beneath it, notes and Tones, dips while a line is spoken.
+ * Muting silences all of it.
  */
 
 import type { ScheduledNote, ToneState } from "@vizmode/scene";
@@ -29,7 +30,6 @@ import {
   duckPoints,
   levelAt,
   limit,
-  releaseOf,
   renderNote,
 } from "@vizmode/scene";
 import { Tones } from "./tones.ts";
@@ -47,6 +47,8 @@ const NOTE_FADE = 0.008;
 
 export interface ScheduledLine {
   readonly start: number;
+  /** When the voice finishes the line, on the same clock. */
+  readonly end: number;
   readonly audio: string | undefined;
 }
 
@@ -406,6 +408,7 @@ export class Narration {
     // Notes need no fetching: they are written here, and start first,
     // so a line still decoding below cannot hold them back.
     this.#playNotes(notes, origin);
+    this.#duck(lines, origin);
     let missing = 0;
     let failed = 0;
     let due = 0;
@@ -484,16 +487,16 @@ export class Narration {
     this.#ringing = [];
     this.#sources = [];
     this.#playing = null;
-    const level = this.#voice.gain;
+    const level = this.#music.gain;
     level.cancelScheduledValues(0);
     level.setValueAtTime(1, at);
   }
 
   /**
    * Schedules a chapter's notes from audio time `origin`, as its lines
-   * are, a note under way starting part-way through, and dips the voice
-   * under them. The samples come from the shared synthesizer, so they
-   * are the ones a video of the story mixes in.
+   * are, a note under way starting part-way through. The samples come
+   * from the shared synthesizer, so they are the ones a video of the
+   * story mixes in.
    */
   #playNotes(notes: readonly PlayedNote[], origin: number): void {
     const ctx = this.#ctx;
@@ -514,18 +517,30 @@ export class Narration {
       src.start(Math.max(now, at) - this.#base, offset);
       this.#ringing.push({ src, level });
     }
+  }
+
+  /**
+   * Dips the music, the notes and Tones, under each line that speaks
+   * from audio time `origin`. The voice is never turned down: it is a
+   * constant level, and what sounds beneath it makes room.
+   */
+  #duck(lines: readonly ScheduledLine[], origin: number): void {
+    const ctx = this.#ctx;
+    const now = this.now();
     const points = duckPoints(
-      notes.map((n) => ({
-        start: origin + n.start,
-        end: origin + n.end + releaseOf(n.voice),
-      })),
+      lines
+        .filter((line) => line.audio !== undefined)
+        .map((line) => ({
+          start: origin + line.start,
+          end: origin + line.end,
+        })),
     );
     if (points.length === 0) {
       return;
     }
     // The dip as a line through time: where it stands now, then each
     // point still to come.
-    const level = this.#voice.gain;
+    const level = this.#music.gain;
     level.cancelScheduledValues(0);
     level.setValueAtTime(levelAt(points, now), ctx.currentTime);
     for (const [t, v] of points) {

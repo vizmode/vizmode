@@ -229,7 +229,7 @@ void suite("exporting a story as video", { skip }, () => {
     );
   });
 
-  void test("sounds the story's notes and Tones where the viewer plays them, the voice dipping under the notes", async () => {
+  void test("sounds the story's notes and Tones where the viewer plays them, dipped under the voice, which keeps its level", async () => {
     const id = `v${++counter}`;
     const s = await Session.open(
       id,
@@ -240,7 +240,9 @@ void suite("exporting a story as video", { skip }, () => {
         { say: "Listen to this note, and then to this other one." },
         { play: { notes: ["C5"], wave: "sine" }, at: "note" },
         { play: { notes: ["E5"], wave: "sine" }, at: "other" },
-        { say: "Now a steady tone." },
+        {
+          say: "Now a steady tone, which keeps on sounding under these words.",
+        },
         {
           add: { id: "hum", use: "Tone", props: { freq: 300, wave: "sine" } },
           at: "steady",
@@ -299,20 +301,27 @@ void suite("exporting a story as video", { skip }, () => {
         `${note.label} at ${note.start.toFixed(2)} s: ${before} before, ${during} during`,
       );
     }
-    // The narration, a 440 Hz tone here, dips while a note sounds.
+    // The narration, a 440 Hz tone here, keeps its level while a note
+    // sounds beneath it.
     const voice = level(440, c5!.start - 0.3, c5!.start - 0.1);
-    const ducked = level(440, c5!.start + 0.1, c5!.start + 0.3);
+    const under = level(440, c5!.start + 0.1, c5!.start + 0.3);
     assert.ok(
-      Math.abs(ducked / voice - DUCK) < 0.1,
-      `the voice at ${(ducked / voice).toFixed(2)} of itself under the note`,
+      Math.abs(under / voice - 1) < 0.1,
+      `the voice at ${(under / voice).toFixed(2)} of itself while the note sounds`,
     );
     // The Tone sounds from its add on, to the story's end.
     const add = s.player().schedule(0).changes.at(-1)!;
     const zero = plan.timeline.spans[0]!.start;
     assert.ok(level(300, 0, zero + add.start - 0.05) < 0.002);
+    // Once added it sounds, dipped while the second line speaks and
+    // back up after.
+    const second = plan.narration[1]!;
+    const spoken = level(300, zero + add.end + 0.05, second.end - 0.05);
+    const after = level(300, second.end + 0.3, plan.duration - 0.05);
+    assert.ok(spoken > 0.01 && after > 0.05, "the Tone sounds once added");
     assert.ok(
-      level(300, zero + add.end + 0.05, plan.duration - 0.1) > 0.05,
-      "the Tone sounds once added",
+      Math.abs(spoken / after - DUCK) < 0.1,
+      `the Tone at ${(spoken / after).toFixed(2)} of itself under the line (${(plan.duration - second.end).toFixed(2)} s after it)`,
     );
   });
 

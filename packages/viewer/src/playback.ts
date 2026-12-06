@@ -775,6 +775,7 @@ export class Playback {
       .play(
         sched.lines.map((l) => ({
           start: l.start + cut,
+          end: l.end + cut,
           audio: entry.lines.find((x) => x.id === l.id)?.audio,
         })),
         run.origin,

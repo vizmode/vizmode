@@ -296,8 +296,8 @@ function muxArgs(
 }
 
 /**
- * Writes the sound track: the narration, dipped under the story's
- * notes, with its notes and Tones added, through the limiter the
+ * Writes the sound track: the narration at its own level, with the
+ * story's notes and Tones added beneath it, dipped while it speaks, through the limiter the
  * viewer plays through, as raw stereo samples, a second at a time so a
  * long story never sits in memory whole.
  */
@@ -335,8 +335,8 @@ async function mixSound(
       for (let i = 0; i < n; i++) {
         const m = music[i]!;
         const g = levels[i]!;
-        stereo[2 * i] = limit(stereo[2 * i]! * g + m);
-        stereo[2 * i + 1] = limit(stereo[2 * i + 1]! * g + m);
+        stereo[2 * i] = limit(stereo[2 * i]! + m * g);
+        stereo[2 * i + 1] = limit(stereo[2 * i + 1]! + m * g);
       }
       await output.write(new Uint8Array(stereo.buffer, 0, 8 * n));
     }

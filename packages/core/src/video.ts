@@ -26,7 +26,6 @@ import {
   levelAt,
   noteSamples,
   paths,
-  releaseOf,
   renderNote,
   wordsOf,
 } from "@vizmode/scene";
@@ -93,6 +92,8 @@ export interface Narration {
   readonly audio: string;
   /** Seconds from the start of the story. */
   readonly at: number;
+  /** When the voice finishes the line, in the same seconds. */
+  readonly end: number;
 }
 
 /** A note a play step sounds, and where in the story. */
@@ -177,6 +178,7 @@ export function planVideo(
           line: line.id,
           audio,
           at: zero + line.start,
+          end: zero + line.end,
         });
       }
       cues.push({
@@ -271,7 +273,7 @@ export interface StoryVideo {
 
 /**
  * A story's notes and Tones, rendered offline by the synthesizer the
- * viewer uses, and how far the narration dips under the notes.
+ * viewer uses, and how far they dip under the narration.
  */
 export interface StorySound {
   /**
@@ -280,8 +282,9 @@ export interface StorySound {
    */
   render(out: Float32Array, from: number): void;
   /**
-   * Writes the narration's level into `out` from sample `from`, each
-   * sample's gain: 1, and less under the notes.
+   * Writes the level of the notes and Tones into `out` from sample
+   * `from`, each sample's gain: 1, and less while a line is spoken. The
+   * narration itself is never turned down.
    */
   levels(out: Float32Array, from: number): void;
 }
@@ -386,7 +389,7 @@ function storySound(
   const toneRenderer =
     tones === null ? null : new ToneRenderer(rate, plan.fps, tones);
   const points = duckPoints(
-    notes.map((n) => ({ start: n.start, end: n.end + releaseOf(n.voice) })),
+    plan.narration.map((line) => ({ start: line.at, end: line.end })),
   );
   return {
     render(out, from) {

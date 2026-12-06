@@ -214,7 +214,7 @@ void suite("the synthesizer", () => {
 });
 
 void suite("ducking", () => {
-  void test("narration dips under notes and comes back once they ring out", () => {
+  void test("the sound beneath dips for a spoken line and comes back once it ends", () => {
     const points = duckPoints([{ start: 2, end: 3 }]);
     assert.equal(levelAt(points, 0), 1);
     assert.equal(levelAt(points, 2), DUCK);
@@ -223,7 +223,7 @@ void suite("ducking", () => {
     assert.equal(levelAt(points, 5), 1);
   });
 
-  void test("notes close together are one dip, not a bob between them", () => {
+  void test("lines close together are one dip, not a bob between them", () => {
     const points = duckPoints([
       { start: 1, end: 1.4 },
       { start: 1.5, end: 2 },

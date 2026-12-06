@@ -170,7 +170,7 @@ void suite("Narration, when the audio is interrupted", () => {
     const first = ctx();
     first.currentTime = 5;
     assert.equal(n.locked, false);
-    const played = await n.play([{ start: 4, audio: "a" }], 0);
+    const played = await n.play([{ start: 4, end: 5, audio: "a" }], 0);
     assert.deepEqual(played, { sound: "on" });
     assert.equal(first.started.length, 1);
 
@@ -276,7 +276,7 @@ void suite("Narration, saying whether a chapter sounds", () => {
   void test("muted, it says so", async () => {
     const { n } = narration();
     n.muted = true;
-    assert.deepEqual(await n.play([{ start: 0, audio: "a" }], 0), {
+    assert.deepEqual(await n.play([{ start: 0, end: 1, audio: "a" }], 0), {
       sound: "off",
       why: "the player is muted",
     });
@@ -284,7 +284,7 @@ void suite("Narration, saying whether a chapter sounds", () => {
 
   void test("waiting for a click, it says the browser's audio is suspended", async () => {
     const { n } = narration();
-    const r = await n.play([{ start: 0, audio: "a" }], 0);
+    const r = await n.play([{ start: 0, end: 1, audio: "a" }], 0);
     assert.equal(r?.sound, "off");
     assert.match(r?.why ?? "", /suspended, waiting for a click/);
   });
@@ -292,17 +292,20 @@ void suite("Narration, saying whether a chapter sounds", () => {
   void test("without audio for its lines, it says the narration never arrived", async () => {
     const { n } = narration();
     await n.unlock();
-    assert.deepEqual(await n.play([{ start: 0, audio: undefined }], 0), {
-      sound: "off",
-      why: "its narration audio never arrived",
-    });
+    assert.deepEqual(
+      await n.play([{ start: 0, end: 1, audio: undefined }], 0),
+      {
+        sound: "off",
+        why: "its narration audio never arrived",
+      },
+    );
   });
 
   void test("past every line, it has nothing to say", async () => {
     const { n, ctx } = narration();
     await n.unlock();
     ctx().currentTime = 10;
-    assert.equal(await n.play([{ start: 0, audio: "a" }], 0), null);
+    assert.equal(await n.play([{ start: 0, end: 1, audio: "a" }], 0), null);
   });
 
   void test("describes its state for the ready report", () => {
@@ -319,14 +322,14 @@ void suite("Narration, playing a turn's notes", () => {
 
   const voice = voiceOf("sine", undefined, 0.3);
 
-  void test("starts each note at its time, on the music bus, and dips the voice under them", async () => {
+  void test("starts each note at its time, on the music bus, and dips the music, never the voice, while a line speaks", async () => {
     const { n, ctx } = narration();
     await n.unlock();
     const c = ctx();
     c.currentTime = 1;
     // The limiter's input first, then the voice's bus and the music's.
     const [, voiceBus, musicBus] = c.gains;
-    await n.play([{ start: 0.5, audio: "a" }], 1, [
+    await n.play([{ start: 0.5, end: 1.5, audio: "a" }], 1, [
       { start: 2, end: 2.5, freq: 440, voice },
       // Under way already: it starts part-way through.
       { start: -0.2, end: 0.4, freq: 330, voice },
@@ -349,21 +352,35 @@ void suite("Narration, playing a turn's notes", () => {
     assert.equal(first!.to, musicBus);
     assert.equal(second!.to, musicBus);
     assert.equal(line, voiceBus);
-    // Down to the dip before each stretch of notes, back up after.
-    assert.deepEqual(voiceBus!.gain.events, [
-      "set 0.40 at 1.00",
-      "ramp 0.40 at 1.70",
-      "ramp 1.00 at 1.95",
-      "ramp 1.00 at 2.94",
-      "ramp 0.40 at 3.00",
-      "ramp 0.40 at 3.80",
-      "ramp 1.00 at 4.05",
+    // The music goes down to the dip just before the line, from 1.5 to
+    // 2.5 on the audio clock, and back up after it.
+    assert.deepEqual(musicBus!.gain.events, [
+      "set 1.00 at 1.00",
+      "ramp 1.00 at 1.44",
+      "ramp 0.40 at 1.50",
+      "ramp 0.40 at 2.50",
+      "ramp 1.00 at 2.75",
     ]);
-    // Stopped, the voice is whole again, and each note fades rather
+    // The voice is never turned down.
+    assert.deepEqual(voiceBus!.gain.events, []);
+    // Stopped, the music is whole again, and each note fades rather
     // than cut off mid-wave.
     n.stop();
-    assert.deepEqual(voiceBus!.gain.events, ["set 1.00 at 1.00"]);
+    assert.deepEqual(musicBus!.gain.events, ["set 1.00 at 1.00"]);
+    assert.deepEqual(voiceBus!.gain.events, []);
     assert.deepEqual(first!.gain!.events, ["fade to 0.00 at 1.00"]);
+  });
+
+  void test("a line with no audio dips nothing", async () => {
+    const { n, ctx } = narration();
+    await n.unlock();
+    const c = ctx();
+    const [, , musicBus] = c.gains;
+    await n.play([{ start: 0, end: 2, audio: undefined }], 0, [
+      { start: 0.5, end: 1, freq: 440, voice },
+    ]);
+    // Only play's own reset to full level: nothing goes down.
+    assert.deepEqual(musicBus!.gain.events, ["set 1.00 at 0.00"]);
   });
 
   void test("muted, it plays no notes", async () => {

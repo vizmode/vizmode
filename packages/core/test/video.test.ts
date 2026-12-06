@@ -152,12 +152,19 @@ void suite("a video's plan", () => {
     const first = player.schedule(0).lines[0]!;
     const opening = player.schedule(2).lines[0]!;
     assert.deepEqual(plan.narration, [
-      { beat: "b1", line: "l1", audio: "audio/one", at: first.start },
+      {
+        beat: "b1",
+        line: "l1",
+        audio: "audio/one",
+        at: first.start,
+        end: first.end,
+      },
       {
         beat: "b3",
         line: "l1",
         audio: "audio/three",
         at: tl.spans[2]!.start + SCENE_TRANSITION + opening.start,
+        end: tl.spans[2]!.start + SCENE_TRANSITION + opening.end,
       },
     ]);
     assert.deepEqual(plan.unvoiced, [

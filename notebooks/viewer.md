@@ -383,3 +383,21 @@ The depth agent found that `SceneControls.update` read `getBoundingClientRect` o
 **Not done:** I did not re-measure the time saved.
 
 **A known gap:** the drawing moving without resizing, with no scroll and no resize, would leave the cache stale. Nothing in the viewer does that now: the bar and overlays are positioned over the stage.
+
+### The voice never ducks; the music ducks under it (2026-12-06)
+
+The user: "The voiceover should never duck. The voice should always be a constant volume. Audio played beneath the voice is what should duck."
+
+**What it was.** The procedural-audio merge had it backwards: the narration dipped to 0.4 while notes sounded, so the notes would be heard.
+
+**What it is now.**
+- **Viewer:** the music bus (notes and Tones) dips to `DUCK` (0.4, about 8 dB) while a line with audio is spoken, falling 0.06 s before it and rising over 0.25 s after it. Lines closer together than that are one dip. The voice bus has no gain automation at all.
+- **Video:** the mix adds the voice untouched and multiplies the music by the same levels, computed from the narration's spans (`Narration` gained `end`).
+- **Not affected:** a line without audio dips nothing, since there is no voice to make room for.
+- **The sound guide** now says notes and Tones dip under speech, and that a note meant to be heard in full belongs between lines.
+
+**Tests:**
+- The viewer test asserts no events on the voice bus and the dip on the music bus around the line.
+- The video test decodes the MP4: the voice keeps its level within 10% while a note sounds, and a Tone under the second line sounds at the dip level against its level after the line.
+
+1029 unit tests and 21 browser tests passed.

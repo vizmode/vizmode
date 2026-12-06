@@ -45,12 +45,13 @@ export const HARMONIC_PARTIALS = 6;
 export const PLUCK_PARTIALS = 10;
 
 /**
- * How far narration drops while a played note sounds: about 8 dB, so
- * the note is heard clearly and the voice can still be followed.
+ * How far a scene's notes and Tones drop while the narration speaks:
+ * about 8 dB, so every word is heard over them. The voice itself is
+ * never turned down; it is what the listener follows.
  */
 export const DUCK = 0.4;
 
-/** How long narration takes to drop before a note, and to come back after. */
+/** How long the sound under a line takes to drop before it, and to come back after. */
 export const DUCK_FALL = 0.06;
 export const DUCK_RISE = 0.25;
 
@@ -537,20 +538,21 @@ export function envelope(
   return level(held) * (1 - x * x * (3 - 2 * x));
 }
 
-/** A stretch of time with notes sounding, for ducking the narration. */
-export interface NoteSpan {
+/** A stretch of time the narration speaks, under which other sound dips. */
+export interface VoiceSpan {
   readonly start: number;
   readonly end: number;
 }
 
 /**
- * Where narration's level changes around played notes, as points of a
- * line through time: down to DUCK as each stretch of notes begins, back
- * up once it has rung out. Stretches closer than it takes to come back
- * up and down again are one, so the voice does not bob between notes.
- * Before the first point and after the last the level is 1.
+ * Where the level of the sound beneath the narration changes around
+ * its lines, as points of a line through time: down to DUCK as each
+ * spoken line begins, back up once it ends. Lines closer than it takes
+ * to come back up and down again are one stretch, so the notes do not
+ * bob between sentences. Before the first point and after the last the
+ * level is 1.
  */
-export function duckPoints(spans: readonly NoteSpan[]): [number, number][] {
+export function duckPoints(spans: readonly VoiceSpan[]): [number, number][] {
   const sorted = [...spans].sort((a, b) => a.start - b.start);
   const merged: { start: number; end: number }[] = [];
   for (const s of sorted) {
@@ -569,7 +571,7 @@ export function duckPoints(spans: readonly NoteSpan[]): [number, number][] {
   ]);
 }
 
-/** The narration's level at `t` on a line of duck points. */
+/** The level of the sound under the narration at `t`, on a line of duck points. */
 export function levelAt(
   points: readonly [number, number][],
   t: number,

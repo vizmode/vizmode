@@ -624,7 +624,7 @@ Voice: "wave": "harmonic" (the default, with overtones, which make consonance an
 Tuning is equal temperament from A4 = 440. "tuning": "just" with a "root" tunes each name by a small whole-number ratio to the root (E4 5/4 and G4 3/2 above C4, F#4 45/32). To hear the difference, play one and then the other:
   {"play": {"notes": ["C4", "E4"]}, "at": "tempered"}
   {"play": {"notes": ["C4", "E4"], "tuning": "just", "root": "C4"}, "at": "just"}
-The narration dips while notes sound, so give them room: play on a line's last word and let the next line follow, or write a short line for the note to sound under ("Listen.").
+Notes and Tones dip while the narration speaks, so every word is heard; the voice is never turned down. A note meant to be heard in full sounds best between lines: play it on a line's last word and let it ring before the next, or give it a short line of its own ("Listen.").
 
 A TONE THAT FOLLOWS A PARAM
 A Tone node sounds while it is in the scene and draws nothing. Bind its "freq" (or "gain") to a param and it follows, as the narration animates the param or the user drags a Slider bound to it:
