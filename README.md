@@ -1,10 +1,25 @@
 # VizMode
 
-VizMode lets Claude explain things the way a good teacher at a whiteboard would: with a live, narrated, animated scene that it builds turn by turn while you talk. You ask how gradient descent diverges. A loss curve appears, a ball rolls down it as a voice explains, and a learning-rate slider shows up in the picture. Drag it past the cliff, and on its next turn Claude talks about what you just did.
+VizMode is an MCP server that gives Claude a visual medium. Instead of answering in text, Claude explains with a live, narrated, animated scene, and edits it turn by turn as the conversation goes on.
 
-The scene is not a video. Claude edits it over [MCP](https://modelcontextprotocol.io): every turn adds a *beat* (narration plus the changes it drives), and the viewer plays each beat in step with its spoken narration. Scenes are interactive where that helps you learn, and the whole story stays scrubbable on one timeline.
+Each turn Claude adds a *beat*: lines of narration, and the changes to the scene that each line drives. VizMode voices the narration and plays the changes in step with it, word by word. You can pause, scrub and replay the whole story on one timeline, and interact with the scene where Claude makes it interactive. Claude sees what you did on its next turn.
 
-It runs locally beside Claude Code in a browser window, and inside Claude Desktop as an MCP App.
+It runs locally, beside Claude Code in a browser window, or inside Claude Desktop as an MCP App.
+
+![The player, paused partway through an explainer of an animal cell: a labeled cell, a caption, and the story's timeline](docs/images/player.png)
+
+## Examples
+
+Each of these is a frame from a story a Claude session built with VizMode when asked to explain the subject.
+
+| | |
+|---|---|
+| ![An animal cell with its organelles labeled](docs/images/cell.png) | ![A sewing machine's needle, bobbin, hook and take-up lever, with a dial showing the phase of one stitch](docs/images/sewing-machine.png) |
+| **Anatomy of a cell.** The organelles appear one at a time, each labeled as the narration reaches it. | **How a sewing machine works.** One turn of the handwheel makes one stitch; a dial tracks where in the cycle each part is. |
+| ![The 6502 CPU's registers, buses and ALU, with memory above](docs/images/6502.png) | ![The 6502's 64K address space, with the reset vector jumping to the program](docs/images/address-space.png) |
+| **How the 6502 works.** Bytes move from memory over the data bus into the registers and the ALU as each instruction runs. | **The 6502's memory map.** The reset vector points the CPU at the program; the stack grows down from $01FF. |
+| ![Bloom drawn as a sharp line plus a blurred one making a glow](docs/images/bloom.png) | ![A pan of soft scrambled eggs over a low flame, with a heat slider](docs/images/scrambled-eggs.png) |
+| **How games make a sword slash** (for a nine-year-old). The trail, the ribbon, then bloom: sharp plus blur makes glow. | **Soft scrambled eggs.** Drag the heat slider and the curds, the flame and the label change together. |
 
 ## Quick start
 
