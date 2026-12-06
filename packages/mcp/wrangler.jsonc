@@ -12,9 +12,14 @@
   "compatibility_date": "2026-11-20",
   "dev": { "port": 8787 },
   "vars": {
-    // This Worker's origin, whose /mcp is the protected resource. In
-    // production, https://mcp.vizmode.ai.
+    // This Worker's origin, the protected resource, whose root is the
+    // MCP endpoint. In production, https://mcp.vizmode.ai.
     "VIZMODE_ORIGIN": "http://localhost:8787",
+    // The web app's origin, where people see their stories and every
+    // viewer, share and export link points. In production,
+    // https://vizmode.ai. Locally this Worker's own until the app serves
+    // the viewer, so this Worker serves it (src/service.ts).
+    "VIZMODE_APP_ORIGIN": "http://localhost:8787",
     // vizmode-auth's issuer. In production, https://vizmode.ai.
     "VIZMODE_ISSUER": "http://localhost:8788",
   },
@@ -59,7 +64,6 @@
     "run_worker_first": [
       "/",
       "/mcp",
-      "/mcp/*",
       "/s/*",
       "/api/*",
       "/auth/*",
@@ -90,6 +94,7 @@
       "name": "vizmode-mcp",
       "vars": {
         "VIZMODE_ORIGIN": "https://mcp.vizmode.ai",
+        "VIZMODE_APP_ORIGIN": "https://vizmode.ai",
         "VIZMODE_ISSUER": "https://vizmode.ai",
       },
       // Deploying fails while it is unset: hosted scenes speak.
@@ -97,7 +102,7 @@
       // The whole hostname, so a custom domain: the first deploy makes
       // its DNS record and certificate.
       "routes": [{ "pattern": "mcp.vizmode.ai", "custom_domain": true }],
-      // One origin only, the resource's: /mcp's metadata names it, and
+      // One origin only, the resource's: its metadata names it, and
       // the viewer's socket and sign-in check it.
       "workers_dev": false,
       "preview_urls": false,

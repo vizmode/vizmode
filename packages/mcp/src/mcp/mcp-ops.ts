@@ -119,7 +119,7 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
               {
                 uri: APP_URI,
                 mimeType: RESOURCE_MIME_TYPE,
-                text: await shell(s.env, origin),
+                text: await shell(s.env),
               },
             ],
           }),
@@ -265,9 +265,10 @@ function guardingAssets(
 }
 
 /** The MCP App's page, a static asset (scripts/build.ts). */
-async function shell(env: Env, origin: string): Promise<string> {
+async function shell(env: Env): Promise<string> {
+  // A static asset of this Worker's, whatever origin links point at.
   const res = await env.ASSETS.fetch(
-    new URL("/viewer/shell.html", origin).toString(),
+    new URL("/viewer/shell.html", env.VIZMODE_ORIGIN).toString(),
   );
   if (!res.ok) {
     throw new Error(`the viewer's shell is not built (${res.status})`);

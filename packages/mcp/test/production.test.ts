@@ -11,9 +11,12 @@ import { suite, test } from "node:test";
 import type { Pair } from "../scripts/production.ts";
 import {
   AUTH_PATHS,
+  mcpResource,
   problems,
   readAll,
+  resourceMetadataUrl,
   routeMatches,
+  runsWorkerFirst,
 } from "../scripts/production.ts";
 
 /** Both configs, a fresh copy each time, for a test to spoil. */
@@ -59,6 +62,19 @@ void suite("production config", () => {
     );
   });
 
+  void test("sends viewers to the web app, never to vizmode-mcp's own origin", () => {
+    const own = configs();
+    const vars = own["vizmode-mcp"]!.production.vars as Record<string, string>;
+    assert.equal(vars["VIZMODE_APP_ORIGIN"], "https://vizmode.ai");
+    vars["VIZMODE_APP_ORIGIN"] = vars["VIZMODE_ORIGIN"]!;
+    assert.ok(problems(own).some((p) => p.includes("the web app's")));
+    const http = configs();
+    (http["vizmode-mcp"]!.production.vars as Record<string, string>)[
+      "VIZMODE_APP_ORIGIN"
+    ] = "http://localhost:8787";
+    assert.ok(problems(http).some((p) => p.includes("VIZMODE_APP_ORIGIN")));
+  });
+
   void test("refuses an issuer or origin that is not https, or that the Workers disagree on", () => {
     const http = configs();
     (http["vizmode-auth"]!.production.vars as Record<string, string>)[
@@ -91,6 +107,10 @@ void suite("production config", () => {
     const found = problems(all);
     assert.ok(found.some((p) => p.includes("names an id")));
     assert.ok(found.some((p) => p.includes("workers_dev")));
+    // The deploy's own copy names the namespace an earlier deploy made.
+    const copy = problems(all, { deployCopy: true });
+    assert.ok(!copy.some((p) => p.includes("names an id")));
+    assert.ok(copy.some((p) => p.includes("workers_dev")));
   });
 
   void test("refuses auth routes that miss a path, or reach the stand-in", () => {
@@ -112,6 +132,33 @@ void suite("production config", () => {
       found.some((p) => p.includes("reaches /privacy")),
       "the whole apex takes the app's pages",
     );
+  });
+
+  void test("serves MCP at the origin's root, its metadata beside it", () => {
+    const m = configs()["vizmode-mcp"]!.production;
+    const origin = m.vars["VIZMODE_ORIGIN"] as string;
+    assert.equal(mcpResource(origin), "https://mcp.vizmode.ai");
+    assert.equal(
+      resourceMetadataUrl(origin),
+      "https://mcp.vizmode.ai/.well-known/oauth-protected-resource",
+    );
+  });
+
+  void test("refuses assets that would answer the endpoint, its metadata or the old paths", () => {
+    for (const path of ["/", "/.well-known/*", "/mcp", "/s/*", "/api/*"]) {
+      const all = configs();
+      const assets = all["vizmode-mcp"]!.production.assets!;
+      assets.run_worker_first = (assets.run_worker_first as string[]).filter(
+        (p) => p !== path,
+      );
+      assert.ok(
+        problems(all).some((p) => p.includes("run_worker_first")),
+        path,
+      );
+    }
+    const m = configs()["vizmode-mcp"]!.production;
+    assert.ok(runsWorkerFirst(m, "/"));
+    assert.ok(!runsWorkerFirst(m, "/viewer/app.js"), "the viewer's code");
   });
 
   void test("requires www to reach vizmode-auth, which sends it to the apex", () => {
