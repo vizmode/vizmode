@@ -42,3 +42,9 @@ The user asked for a brand identity, and merged the proposal in `brand/` (board 
 - **Voice:** a short guide.
 
 Nearly all of it survives a rename. Nothing in the product uses it yet.
+
+**The bar's final width (2026-12-06).** The user found the 24.5 bar read "slightly wider" than the disc: "Humans are very attuned to that kind of asymmetry."
+- At 24, measured equal, it still read wide, because a disc is full width only across its middle.
+- At 23.5 it reads equal in both themes, in a test stacking each bar against the disc.
+
+The user confirmed 23.5 ("I'm good with 23.5"). The symbol is a word bar of 23.5 × 7, an in-between of 11 × 19 and a disc of 24, with gaps of 3.5 and 3: 65 units wide.
