@@ -113,25 +113,38 @@ WHAT THE USER DID
 scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1"). Answer it: explain what they found.`,
   },
   "3d": {
-    when: "anything three-dimensional: surfaces, solids, fields, orbits; projecting it, ordering what is in front, letting the user turn it",
-    components: [],
-    body: String.raw`DRAWING IN 3D
+    when: "anything three-dimensional: surfaces, point clouds, curves in space, solids, fields; projecting it, ordering what is in front, letting the user turn it",
+    components: ["Surface", "Points", "Axes3D"],
+    body: String.raw`STANDARD 3D FIRST
+Most 3D needs no component of your own. Use these before writing one: Surface for z = f(x, y), Points for anything made of points (rings, spirals, spheres, clouds, a path of steps), Axes3D to show which way is which. Write your own only for what they cannot draw, such as solids, vector fields or labeled parts.
+  {"add": {"id": "surf", "use": "Surface", "props": {"f": "amp * sin(x) * cos(y)", "x": [-3, 3], "y": [-3, 3], "grid": 32, "colormap": "diverging", "scale": 0.8}}}
+  {"add": {"id": "ring", "use": "Points", "props": {"n": 24, "x": "cos(2 * PI * i / n) * (1 + h)", "y": "sin(2 * PI * i / n) * (1 - h)", "z": "0"}}}
+  {"add": {"id": "axes", "use": "Axes3D", "props": {"length": [3.5, 3.5, 1.5], "labels": ["x", "y", "\\theta"]}}}
+Formulas are strings, in x and y for a Surface, in i and n for Points, and in the beat's params: animate a param a formula reads and the drawing moves with it. Colormaps: "diverging" for signed values (blue below zero, red above), "viridis" for a magnitude, "height" for one color.
+
+ONE PICTURE FROM SEVERAL NODES
+Surface, Points and Axes3D draw in one world, x right, y away, z up. Give them the same yaw, pitch, dist and scale and the same place, and they make one picture, such as a descent path on a loss surface, with its axes.
+  on each: "props": {…, "yaw": {"$": "yaw"}, "pitch": {"$": "pitch"}, "scale": 0.8}, "place": {"center": [0, -0.3]}
+The view turns about the world origin, which sits at each node's center: center what you draw on it (shift f by a constant) so it turns in place. Depth orders what is inside one node; across nodes, a later node draws over an earlier one, so add Points after the Surface they sit on.
+
+TURNING IT
+Let the user orbit the drawing itself, rather than adding sliders for the camera: params for the angles, props that read them, and "orbit" on the node (on one node of a picture, the largest).
+  {"params": {"yaw": {"value": 30}, "pitch": {"value": 25, "min": 0, "max": 85}}}
+  {"add": {"id": "surf", "use": "Surface", "props": {"f": "…", "yaw": {"$": "yaw"}, "pitch": {"$": "pitch"}}, "orbit": {"yaw": "yaw", "pitch": "pitch"}}}
+Dragging across it turns yaw and pitch; "zoom": "<param>" adds the wheel and a pinch. Animate the same params to move the camera in the narration.
+
+YOUR OWN 3D COMPONENT
 Write a component (guide: components) that projects its 3D points with camera3d, from "vizmode":
   const cam = camera3d({ yaw: p.yaw, pitch: p.pitch, dist: 20, scale: 1 });   // degrees; x right, y away, z up
-  const [x, y, depth] = cam.project([wx, wy, wz]);   // cam.point(p) gives just [x, y]
+  const [x, y, depth] = cam.project([wx, wy, wz]);   // cam.point(p) gives just [x, y]; cam.scaleAt(depth) the size of a world unit there
 Give each element its depth (the average of its points' depths): siblings with depth draw farthest first, so near faces cover far ones.
   polyline(points2d, { key: "face3", depth, fill: "#123", color: "teal" })
 Take yaw and pitch (and any zoom) as props, so params can drive them.
 
-TURNING IT
-Let the user orbit the drawing itself, rather than adding sliders for the camera: params for the angles, props that read them, and "orbit" on the node.
-  {"params": {"yaw": {"value": 30}, "pitch": {"value": 25, "min": 0, "max": 85}}}
-  {"add": {"id": "sheet", "use": "Spacetime", "props": {"yaw": {"$": "yaw"}, "pitch": {"$": "pitch"}}, "orbit": {"yaw": "yaw", "pitch": "pitch"}}}
-Dragging across it turns yaw and pitch; "zoom": "<param>" adds the wheel and a pinch. Animate the same params to move the camera in the narration.
-
 PITFALLS
-- bounds() is fixed, but a turned drawing is not: check the frame at the angles you animate to, and keep it clear of the captions.
-- Several components needing the same projection: each calls camera3d; there is no need to copy a projector.`,
+- A Surface, Points or Axes3D box holds its drawing at every yaw, at the current pitch. Choose scale so the warnings about the frame's edges and the captions go; then the drawing fits wherever the user turns it.
+- An axis label over a wireframe draws a warning: lengthen that axis so its label clears the surface.
+- bounds() of your own component is fixed, but a turned drawing is not: check the frame at the angles you animate to, and keep it clear of the captions.`,
   },
   motion: {
     when: "animation and pacing: animating params, entrances and exits, the camera, opening a new scene and carrying nodes into it",
@@ -177,9 +190,9 @@ Helpers:
   axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, style)}
   fn("formula in x", ctx.params) returns (x) => number
   vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
-  camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element (guide: 3d)
+  camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode"). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
-Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector cover most of what sessions have built by hand.`,
+Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, and in 3D Surface, Points and Axes3D, cover most of what sessions have built by hand.`,
   },
 };
 

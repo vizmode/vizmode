@@ -437,10 +437,21 @@ export default component({
         { steps: 6 },
       );
       await page.mouse.up();
-      const turned = (await events()).filter((e) => e.kind === "param");
-      const yaw = turned
-        .filter((e) => (e as { param?: string }).param === "yaw")
-        .at(-1) as { value?: number } | undefined;
+      // The viewer reports the gesture's final value when it ends, over
+      // the network, so the log can still hold an earlier value for a
+      // moment: wait for the last one to settle.
+      const lastYaw = async () =>
+        (await events())
+          .filter(
+            (e) =>
+              e.kind === "param" && (e as { param?: string }).param === "yaw",
+          )
+          .at(-1) as { value?: number } | undefined;
+      let yaw = await lastYaw();
+      for (let k = 0; k < 40 && (yaw?.value ?? 0) <= 60; k++) {
+        await page.waitForTimeout(100);
+        yaw = await lastYaw();
+      }
       assert.ok(
         yaw !== undefined && (yaw.value ?? 0) > 60,
         `yaw turned: ${JSON.stringify(yaw)}`,

@@ -23,6 +23,14 @@ void suite("guides", () => {
       guideText("code", STANDARD_COMPONENTS),
       /Code\(source: string/,
     );
+    const threeD = guideText("3d", STANDARD_COMPONENTS);
+    for (const name of [
+      "Surface(f: string",
+      "Points(n=24",
+      "Axes3D(length=2",
+    ]) {
+      assert.ok(threeD.includes(name), `the 3d guide carries ${name}`);
+    }
   });
 
   void test("the core indexes every guide and every component", () => {

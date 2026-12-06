@@ -9,6 +9,7 @@ import { suggest } from "./evaluate.ts";
 import { RenderError } from "./flatten.ts";
 import type { ParamDef } from "./scene.ts";
 import { Code } from "./code.ts";
+import { Axes3D, Points, Surface, camera3d } from "./three.ts";
 import { component, niceStep, z } from "./component.ts";
 import { loopTick } from "./guard.ts";
 import type {
@@ -29,6 +30,8 @@ import type { Box as Extent, Vec } from "./geometry.ts";
 import { boxHeight, boxWidth } from "./geometry.ts";
 import type { Path } from "./path.ts";
 import * as P from "./path.ts";
+
+export { camera3d };
 
 type Opts = Style & Placement;
 
@@ -1463,52 +1466,14 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Row", Row],
   ["Column", Column],
   ["Grid", Grid],
+  ["Surface", Surface],
+  ["Points", Points],
+  ["Axes3D", Axes3D],
   ["Slider", Slider],
   ["Toggle", Toggle],
 ]);
 
 /** The module component code imports as "vizmode". */
-/**
- * A perspective camera for drawing 3D in a component: world x to the
- * right, y away from the viewer, z up. yaw turns around z and pitch tilts
- * down onto the scene, both in degrees; dist sets the perspective (the
- * camera's distance in world units) and scale the size on screen.
- * project gives screen x, y and a depth for the element's depth, so that
- * nearer things cover farther ones.
- */
-export function camera3d(
-  o: { yaw?: number; pitch?: number; dist?: number; scale?: number } = {},
-): {
-  project(p: readonly [number, number, number]): [number, number, number];
-  point(p: readonly [number, number, number]): Vec;
-} {
-  const a = ((o.yaw ?? 30) * Math.PI) / 180;
-  const e = ((o.pitch ?? 25) * Math.PI) / 180;
-  const dist = o.dist ?? 20;
-  const scale = o.scale ?? 1;
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
-  const ce = Math.cos(e);
-  const se = Math.sin(e);
-  const project = (
-    p: readonly [number, number, number],
-  ): [number, number, number] => {
-    const xr = p[0] * ca - p[1] * sa;
-    const yr = p[0] * sa + p[1] * ca;
-    const depth = yr * ce - p[2] * se;
-    const up = yr * se + p[2] * ce;
-    const s = (dist / Math.max(0.05, dist + depth)) * scale;
-    return [xr * s, up * s, depth];
-  };
-  return {
-    project,
-    point: (p) => {
-      const q = project(p);
-      return [q[0], q[1]];
-    },
-  };
-}
-
 export const VIZMODE_MODULE = Object.freeze({
   /** Inserted into compiled loops; see guard.ts. Not for authors. */
   __loop: loopTick,
