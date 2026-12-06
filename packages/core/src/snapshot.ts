@@ -187,7 +187,7 @@ function describeNode(node: SceneNode, frame: Frame): string {
 function describePlace(p: Place): string {
   if ("beside" in p) {
     const side = p.side ?? "right";
-    return `${side === "above" || side === "below" ? side : `${side} of`} ${p.beside}${p.gap !== undefined ? ` gap ${value(p.gap)}` : ""}${p.align !== undefined && p.align !== "center" ? ` align ${p.align}` : ""}`;
+    return `${side === "above" || side === "below" ? side : `${side} of`} ${p.beside}${p.gap !== undefined ? ` gap ${value(p.gap)}` : ""}${p.align !== undefined && p.align !== "center" ? ` align ${p.align}` : ""}${p.with !== undefined ? ` with ${p.with}` : ""}`;
   }
   if ("with" in p) {
     return `${p.align} aligned with ${p.with}${p.offset !== undefined ? ` +${value(p.offset)}` : ""}`;
@@ -218,6 +218,9 @@ function describePlace(p: Place): string {
   }
   if ("within" in p) {
     return `in ${p.within}`;
+  }
+  if ("fit" in p) {
+    return "fit to the frame";
   }
   return `same scale as ${p.sameScale}`;
 }

@@ -39,6 +39,7 @@ import type {
 } from "./beat.ts";
 import { applyChange, findBeatWord, foldBeat, isSay, playOf } from "./beat.ts";
 import type { Library } from "./component.ts";
+import { arrangedItems } from "./component.ts";
 import type { Blend, Move } from "./evaluate.ts";
 import { evaluateScene, partMarks } from "./evaluate.ts";
 import { parseColor } from "./color.ts";
@@ -396,13 +397,13 @@ export class Player {
         const value =
           typeof from === "number" ? lerp(from, step.to, p) : step.to;
         const partial = { ...step, to: value };
-        done = safeApply(done, partial);
-        target = safeApply(target, partial);
+        done = safeApply(done, partial, c.chapter.library);
+        target = safeApply(target, partial, c.chapter.library);
         continue;
       }
-      target = safeApply(target, step);
+      target = safeApply(target, step, c.chapter.library);
       if (raw >= 1) {
-        done = safeApply(done, step);
+        done = safeApply(done, step, c.chapter.library);
       } else {
         live.push({ s, p, of: itemProgress(s, t, p) });
       }
@@ -480,6 +481,19 @@ export class Player {
         }
         continue;
       }
+      if ("add" in step && step.into !== undefined) {
+        // The layout grown makes room with its first new item, so every
+        // item it gains arrives in its place, as in a staggered add of a
+        // layout and its items.
+        const first = (Array.isArray(step.add) ? step.add[0] : step.add) as
+          | SceneNode
+          | undefined;
+        const layout = splitPart(step.into).node;
+        if (findNode(done, layout) !== undefined && first !== undefined) {
+          reflows.push({ id: layout, p: of(first.id) });
+        }
+        continue;
+      }
       if (!("set" in step)) {
         continue;
       }
@@ -522,13 +536,33 @@ export class Player {
     // A layout that changes reflows: it grows or shrinks, and its items,
     // those it held and those it holds now, slide to their new places.
     for (const { id, p } of reflows) {
-      const prop = library.get(findNode(target, id)!.use)!.arranges!;
+      const comp = library.get(findNode(target, id)!.use);
       travel(id, p, undefined, true);
       for (const scene of [done, target]) {
-        const items = findNode(scene, id)?.props?.[prop];
-        for (const item of Array.isArray(items) ? items : []) {
-          if (typeof item === "string") {
-            travel(item, p);
+        const node = findNode(scene, id);
+        for (const item of arrangedItems(comp, node?.props) ?? []) {
+          if (typeof item !== "string") {
+            continue;
+          }
+          travel(item, p);
+          // An item new to the layout arrives where it will end, not
+          // where its place in the layout lies while the layout is still
+          // on its way, which for a column growing down from a title
+          // would be over the item above it.
+          if (!move.has(item) && doneFrame.nodes.get(item) === undefined) {
+            made ??= evaluateScene(target, c.chapter.library, this.#shaper, {
+              params,
+              lint: false,
+            });
+            const end = made.nodes.get(item);
+            if (end !== undefined) {
+              // Pinned where it ends: no way to go, so no progress along it.
+              move.set(item, {
+                from: boxCenter(end.box),
+                scale: end.scale,
+                t: 0,
+              });
+            }
           }
         }
       }
@@ -669,7 +703,7 @@ export class Player {
       );
       for (let i = 0; i < marks.length; i++) {
         const m = marks[i]!;
-        if (m.node === swell.node && !m.fixed && swell.swells(m)) {
+        if (!m.fixed && swell.swells(m)) {
           marks[i] = moveMark(m, around);
         }
       }
@@ -837,9 +871,9 @@ function playing(
   return out;
 }
 
-function safeApply(scene: Scene, step: ChangeStep): Scene {
+function safeApply(scene: Scene, step: ChangeStep, library: Library): Scene {
   try {
-    return applyChange(scene, step).scene;
+    return applyChange(scene, step, library).scene;
   } catch {
     // Committed beats were validated; a step that no longer applies is skipped.
     return scene;
@@ -1009,7 +1043,17 @@ function waypoint(
     if (anchor !== undefined) {
       return { at: anchor };
     }
-    const drawn = marksBox(elementMarks(frame.marks, node, part));
+    const marks = elementMarks(frame.marks, node, part);
+    // A part that is an arrow of its own, as a graph's edge or a
+    // cycle's arc is, is traveled along its shaft like a connector.
+    const shafts = marks
+      .filter((m) => m.key.endsWith("/shaft"))
+      .map((m) => transformPath(m.path, m.matrix))
+      .filter((path) => pathLength(path) > 0);
+    if (shafts.length > 0) {
+      return { shafts };
+    }
+    const drawn = marksBox(marks);
     return drawn === undefined ? null : { at: boxCenter(drawn) };
   }
   const own = frame.marks.filter((m) => m.node === node && !m.fixed);
@@ -1047,9 +1091,8 @@ function layoutOf(
   library: Library,
 ): string | undefined {
   return scene.nodes.find((n) => {
-    const prop = library.get(n.use)?.arranges;
-    const items = prop === undefined ? undefined : n.props?.[prop];
-    return Array.isArray(items) && items.includes(id);
+    const items = arrangedItems(library.get(n.use), n.props);
+    return items?.includes(id) === true;
   })?.id;
 }
 
@@ -1119,7 +1162,24 @@ function pulseOf(
     return {
       node,
       center: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2],
-      swells: () => true,
+      swells: (m) => m.node === node,
+    };
+  }
+  // A set of a layout's items, as a grid's row, swells together about
+  // the middle of the set.
+  const group = info.groups?.[part];
+  if (group !== undefined) {
+    const members = new Set(group);
+    const b =
+      info.parts[part] ??
+      marksBox(frame.marks.filter((m) => members.has(m.node)));
+    if (b === undefined) {
+      return null;
+    }
+    return {
+      node,
+      center: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2],
+      swells: (m) => members.has(m.node),
     };
   }
   const found = partMarks(node, part, info, frame.marks);
@@ -1131,7 +1191,7 @@ function pulseOf(
   return {
     node,
     center: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2],
-    swells: (m) => keys.has(m.key),
+    swells: (m) => m.node === node && keys.has(m.key),
   };
 }
 

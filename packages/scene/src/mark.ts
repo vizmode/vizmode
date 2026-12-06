@@ -143,6 +143,11 @@ export interface NodeInfo {
   readonly drag?: DragHandle;
   /** Present when the user can orbit the node's 3D drawing. */
   readonly orbit?: OrbitHandle;
+  /**
+   * For a layout with named sets of its items, such as a grid's rows:
+   * the nodes each stands for, with what layouts among them hold.
+   */
+  readonly groups?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** A param an orbit turns: its value now, and its range if declared. */

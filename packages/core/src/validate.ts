@@ -112,8 +112,9 @@ export async function validateStates(
       }
       latest ??= await settle(state, library, shaper);
       const info = latest.nodes.get(node);
+      // A set of a layout's items, as a grid's row, swells its items.
       const found =
-        info === undefined
+        info === undefined || info.groups?.[part] !== undefined
           ? undefined
           : partMarks(node, part, info, latest.marks);
       if (typeof found === "string") {
@@ -398,7 +399,7 @@ async function playOrderErrors(
         ? ""
         : `; it plays before ${later.map((o) => describeStep(folded.script[o]!, o)).join(" and ")}, written ahead of it. Time it later, or move what it needs earlier`;
     try {
-      scene = applyChange(scene, step).scene;
+      scene = applyChange(scene, step, library).scene;
     } catch (err) {
       errors.push(
         `as played, ${describeStep(step, index)}: ${err instanceof Error ? err.message : String(err)}${when}`,

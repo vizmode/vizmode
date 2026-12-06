@@ -42,6 +42,21 @@ void suite("validating parts", () => {
     assert.deepEqual(errors, []);
   });
 
+  void test("a pulse on a grid's row passes, though the grid draws nothing of its own there", async () => {
+    const { errors } = await check([
+      {
+        add: [
+          { id: "x", use: "Text", props: { text: "x" } },
+          { id: "y", use: "Text", props: { text: "y" } },
+          { id: "t", use: "Grid", props: { items: ["x", "y"], columns: 1 } },
+        ],
+      },
+      { say: "This row." },
+      { pulse: "t.row2", at: "row" },
+    ]);
+    assert.deepEqual(errors, []);
+  });
+
   void test("a pulse on a part that does not exist is rejected, saying what there is", async () => {
     const { errors } = await check([
       { say: "Here is c." },

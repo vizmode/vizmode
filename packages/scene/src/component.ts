@@ -189,6 +189,15 @@ export interface ComponentSpec<P> {
    */
   readonly arranges?: string;
   /**
+   * For a layout: props besides `arranges` that say how its items are
+   * arranged rather than how it looks, such as a graph's edges. A
+   * change to them, like one to its items, reflows the layout: caught
+   * mid-change they take their new value at once, so the layout draws
+   * where its items are on their way rather than morphing its drawing
+   * from where they were.
+   */
+  readonly structure?: readonly string[];
+  /**
    * Given the arranged nodes' sizes, in order: this node's own size, and
    * where each node's center goes, from this node's center.
    */
@@ -256,6 +265,79 @@ export interface ComponentSpec<P> {
    * of them with the first. Given the props as the beat writes them.
    */
   itemParts?(props: unknown): readonly (readonly string[])[] | undefined;
+  /**
+   * For a layout: named sets of its items, by their places in its list,
+   * such as a grid's rows and columns. Each name is a part of the
+   * layout that stands for those items, so a focus on it lights them
+   * and a pulse swells them together. Given the props as the beat
+   * writes them.
+   */
+  itemGroups?(
+    props: unknown,
+  ): Readonly<Record<string, readonly number[]>> | undefined;
+  /**
+   * For a layout that lists its items in parts, as Tiers does by level:
+   * its props with nodes added to the end of the part named, for an
+   * add "into": "levels.low", or why they cannot be. Given the props as
+   * the beat writes them.
+   */
+  addTo?(
+    props: Readonly<Record<string, unknown>>,
+    part: string,
+    ids: readonly string[],
+  ): Record<string, unknown> | string;
+}
+
+/**
+ * What a layout's props list as the nodes it arranges, in order: the
+ * prop its `arranges` names, or for a path through lists, such as
+ * "tiers.*.items", every list the path reaches, one after another.
+ * Undefined for a node that is not a layout, or whose props hold no
+ * such list.
+ */
+export function arrangedItems(
+  comp: ComponentSpec<unknown> | undefined,
+  props: Readonly<Record<string, unknown>> | undefined,
+): unknown[] | undefined {
+  const path = comp?.arranges?.split(".");
+  if (path === undefined || props === undefined) {
+    return undefined;
+  }
+  let at: unknown[] = [props];
+  for (const step of path) {
+    const next: unknown[] = [];
+    for (const v of at) {
+      if (step === "*") {
+        if (!Array.isArray(v)) {
+          return undefined;
+        }
+        next.push(...(v as unknown[]));
+      } else if (typeof v === "object" && v !== null && !Array.isArray(v)) {
+        next.push((v as Record<string, unknown>)[step]);
+      } else {
+        return undefined;
+      }
+    }
+    at = next;
+  }
+  if (path.length === 1) {
+    return Array.isArray(at[0]) ? at[0] : undefined;
+  }
+  // Every list the path reaches, flattened; a missing one holds none.
+  const out: unknown[] = [];
+  for (const v of at) {
+    if (Array.isArray(v)) {
+      out.push(...(v as unknown[]));
+    } else if (v !== undefined) {
+      return undefined;
+    }
+  }
+  return out;
+}
+
+/** The prop at the head of a layout's `arranges`, which a set replaces. */
+export function arrangedProp(comp: ComponentSpec<unknown>): string | undefined {
+  return comp.arranges?.split(".")[0];
 }
 
 /**

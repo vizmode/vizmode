@@ -19,7 +19,13 @@ import type {
   Size,
   Sound,
 } from "./component.ts";
-import { describeIssues, niceStep, z } from "./component.ts";
+import {
+  arrangedItems,
+  arrangedProp,
+  describeIssues,
+  niceStep,
+  z,
+} from "./component.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import {
   EMPTY_BOX,
@@ -483,12 +489,10 @@ function evaluatePass(
   const arranged = new Map<string, string[]>();
   const arrangedBy = new Map<string, string>();
   for (const node of scene.nodes) {
-    const prop = library.get(node.use)?.arranges;
-    if (prop === undefined) {
-      continue;
-    }
-    const list = node.props?.[prop];
-    if (!Array.isArray(list)) {
+    const comp = library.get(node.use);
+    const prop = comp === undefined ? undefined : arrangedProp(comp);
+    const list = arrangedItems(comp, node.props);
+    if (prop === undefined || list === undefined) {
       continue;
     }
     const ok: string[] = [];
@@ -502,10 +506,10 @@ function evaluatePass(
           ? `arranges "${item}", but there is no such node${suggest(item, [...byId.keys()])}`
           : item === node.id
             ? "arranges itself"
-            : arrangedBy.has(item)
-              ? `arranges "${item}", which "${arrangedBy.get(item)}" already arranges; a node belongs to one layout`
-              : ok.includes(item)
-                ? `lists "${item}" twice`
+            : ok.includes(item)
+              ? `lists "${item}" twice`
+              : arrangedBy.has(item)
+                ? `arranges "${item}", which "${arrangedBy.get(item)}" already arranges; a node belongs to one layout`
                 : undefined;
       if (message !== undefined) {
         issues.push({ severity: "error", node: node.id, prop, message });
@@ -586,17 +590,46 @@ function evaluatePass(
       return target[key as string];
     },
   });
+  // Named sets of a layout's items, such as a grid's rows: each is a
+  // part of the layout that stands for those nodes.
+  const groups = new Map<string, Record<string, string[]>>();
+  for (const [id, members] of arranged) {
+    const node = byId.get(id)!;
+    const comp = library.get(node.use)!;
+    const named = comp.itemGroups?.(node.props);
+    const listed = arrangedItems(comp, node.props);
+    if (named === undefined || !Array.isArray(listed)) {
+      continue;
+    }
+    const own: Record<string, string[]> = {};
+    for (const [name, indices] of Object.entries(named)) {
+      own[name] = indices
+        .map((i) => listed[i])
+        .filter(
+          (m): m is string => typeof m === "string" && members.includes(m),
+        )
+        .flatMap((m) => [m, ...membersOf(m, arranged)]);
+    }
+    groups.set(id, own);
+  }
   // A focus dims everything else; a layout in focus brings its items,
-  // and the items of layouts among them, and a part in focus
-  // ("nucleus.nucleolus") keeps only its own marks of its node lit.
+  // and the items of layouts among them, and so does a set of them it
+  // names ("table.row2"); a part in focus ("nucleus.nucleolus") keeps
+  // only its own marks of its node lit.
   const focused =
     scene.focus === undefined
       ? null
       : new Set(
-          scene.focus
-            .filter((name) => splitPart(name).part === undefined)
-            .flatMap((id) => [id, ...membersOf(id, arranged)]),
+          scene.focus.flatMap((name) => {
+            const { node, part } = splitPart(name);
+            if (part === undefined) {
+              return [node, ...membersOf(node, arranged)];
+            }
+            return groups.get(node)?.[part] ?? [];
+          }),
         );
+  // A set of items a layout names lights what the layout draws for it
+  // too, as a tier's band, where it draws anything.
   const focusedParts = new Map<string, string[]>();
   for (const name of scene.focus ?? []) {
     const { node, part } = splitPart(name);
@@ -604,6 +637,8 @@ function evaluatePass(
       focusedParts.set(node, [...(focusedParts.get(node) ?? []), part]);
     }
   }
+  const optional = (id: string, part: string): boolean =>
+    groups.get(id)?.[part] !== undefined;
   const infos = new Map<string, NodeInfo>();
   const env: FlattenEnv & { fixed: boolean } = {
     library,
@@ -856,10 +891,15 @@ function evaluatePass(
           // default rather than morphing between two drawings.
           const a = comp.props.safeParse(from);
           const b = comp.props.safeParse(props);
-          const mixed =
-            a.success && b.success
-              ? lerpValue(a.data, b.data, blend.t)
-              : lerpValue(from, props, blend.t);
+          const [was, now] =
+            a.success && b.success ? [a.data, b.data] : [from, props];
+          // What a layout holds, and how, changes at once: the layout
+          // reflows, and draws where its items are on their way.
+          const structure = [
+            ...(comp.arranges === undefined ? [] : [arrangedProp(comp)!]),
+            ...(comp.structure ?? []),
+          ];
+          const mixed = lerpValue(settled(was, now, structure), now, blend.t);
           if (mixed.ok) {
             props = mixed.value;
           } else {
@@ -1106,6 +1146,10 @@ function evaluatePass(
           : { ...at, textSize: mark.textSize * t.s };
       });
       let info = place(node, d, m, t.s);
+      const own = groups.get(id);
+      if (own !== undefined) {
+        info = { ...info, groups: own };
+      }
       // Keyed elements that other nodes name become parts, boxed as
       // drawn, unless a declared part or an anchor has the name.
       const elements: Record<string, Box> = {};
@@ -1151,7 +1195,14 @@ function evaluatePass(
       const whole = focused === null || focused.has(id) || node.fixed === true;
       const lit = whole
         ? null
-        : focusLit(id, focusedParts.get(id), info, placedMarks, issues);
+        : focusLit(
+            id,
+            focusedParts.get(id),
+            info,
+            placedMarks,
+            issues,
+            (part) => optional(id, part),
+          );
       nodeMarks.set(
         id,
         placedMarks.map((mark) => ({
@@ -1552,6 +1603,7 @@ function focusLit(
   info: NodeInfo,
   marks: readonly Mark[],
   issues: Issue[],
+  optional: (part: string) => boolean = () => false,
 ): Set<Mark> | null {
   if (parts === undefined) {
     return null;
@@ -1560,7 +1612,11 @@ function focusLit(
   for (const part of parts) {
     const found = partMarks(id, part, info, marks);
     if (typeof found === "string") {
-      issues.push({ severity: "error", message: `focus: ${found}` });
+      // A set of a layout's items lights the items, whether or not
+      // the layout draws anything of its own for it.
+      if (!optional(part)) {
+        issues.push({ severity: "error", message: `focus: ${found}` });
+      }
       continue;
     }
     for (const m of [...found, ...groundOf(found, marks)]) {
@@ -1978,6 +2034,33 @@ function readRef(
     );
   }
   return readAnchor(id, path, infos);
+}
+
+/**
+ * A blend's starting props with the given keys already at their end:
+ * what a layout holds, and how, which change at once rather than
+ * interpolating, so the rest of its props still blend.
+ */
+function settled(from: unknown, to: unknown, keys: readonly string[]): unknown {
+  if (
+    keys.length === 0 ||
+    typeof from !== "object" ||
+    from === null ||
+    typeof to !== "object" ||
+    to === null
+  ) {
+    return from;
+  }
+  const now = to as Record<string, unknown>;
+  const was: Record<string, unknown> = { ...from };
+  for (const key of keys) {
+    if (key in now) {
+      was[key] = now[key];
+    } else {
+      delete was[key];
+    }
+  }
+  return was;
 }
 
 /**

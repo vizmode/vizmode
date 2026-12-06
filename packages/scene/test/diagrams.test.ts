@@ -422,7 +422,7 @@ void suite("relations combined, as the diagrams guide teaches them", () => {
       ]),
     );
     assert.deepEqual(errors(f), [
-      'node "side": place {"align":"top","with":"title"} fixes y, which an earlier relation already fixes; give each axis one relation. "beside" fixes both axes, the one across its side by its own "align" ("start", "center" or "end" of the node it is beside); to line the node up with another node, place it by "align" on each axis instead',
+      'node "side": place {"align":"top","with":"title"} fixes y, which an earlier relation already fixes; give each axis one relation. "beside" fixes both axes, the one across its side by its own "align" ("start", "center" or "end" of the node it is beside); to line the node up with another node or a part of one, give beside "with": {"beside": "pan", "side": "below", "with": "pan.body"}',
     ]);
     const both = f.nodes.get("both")!.box;
     near(both.x0, f.nodes.get("parse")!.box.x0, 1e-6);

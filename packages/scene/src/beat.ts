@@ -10,6 +10,7 @@
  */
 
 import type { Library } from "./component.ts";
+import { arrangedItems } from "./component.ts";
 import type {
   OrbitDef,
   DragDef,
@@ -73,6 +74,14 @@ export interface SayStep {
 
 export interface AddStep extends Timing {
   readonly add: SceneNode | readonly SceneNode[];
+  /**
+   * A layout to append the added nodes to, in the order given: a Row,
+   * Column, Group or Graph grows by them in the same step, making room
+   * as they arrive.
+   */
+  readonly into?: string;
+  /** For a Graph named by `into`: edges to add with the nodes. */
+  readonly edges?: readonly PropValue[];
 }
 
 export interface SetStep extends Timing {
@@ -176,6 +185,11 @@ export interface SceneOpening {
   readonly name: string;
   /** How the previous scene gives way, when playing straight through. */
   readonly transition?: "fade" | "slide" | "zoom" | "cut";
+  /**
+   * Text across the top of the new scene: the title node of the scene
+   * being left, carried with its text changed, or a new one.
+   */
+  readonly title?: string;
   /** Nodes that cross into the new scene, keeping their identity. */
   readonly carry?: readonly string[];
 }
@@ -381,9 +395,8 @@ export function openScene(
     }
     seen.add(node.id);
     carried.push(node);
-    const prop = library.get(node.use)?.arranges;
-    const items = prop === undefined ? undefined : node.props?.[prop];
-    for (const item of Array.isArray(items) ? items : []) {
+    const items = arrangedItems(library.get(node.use), node.props);
+    for (const item of items ?? []) {
       const found = prev.nodes.find((n) => n.id === item);
       if (found !== undefined) {
         carry(found);
@@ -400,6 +413,17 @@ export function openScene(
       carry(node);
     }
   }
+  if (opening.title !== undefined) {
+    const title = sceneTitle(prev, opening.title, issues);
+    if (title !== null) {
+      const at = carried.findIndex((n) => n.id === title.id);
+      if (at >= 0) {
+        carried[at] = title;
+      } else {
+        carried.push(title);
+      }
+    }
+  }
   // A carried node keeps its placement only if what it is placed against crossed too.
   const kept = new Set(carried.map((n) => n.id));
   const nodes = carried.map((n) => {
@@ -410,6 +434,48 @@ export function openScene(
     return ok ? n : withoutPlace(n);
   });
   return { name: opening.name, nodes, params: prev.params, camera: {} };
+}
+
+/** The id of the node a scene's "title" opens it with. */
+export const TITLE = "title";
+
+/**
+ * The node a scene's "title" opens it with: the title of the scene
+ * being left, carried across the cut with its text changed, so it stays
+ * where it was, in the style it was given, and its words morph; or, in
+ * the first scene to have one, a title across the top. It is fixed, so
+ * a camera move leaves it in place, and drawn over the scene's other
+ * nodes.
+ */
+function sceneTitle(
+  prev: Scene,
+  text: unknown,
+  issues: BeatIssue[],
+): SceneNode | null {
+  if (typeof text !== "string") {
+    issues.push({
+      message: `scene: "title" is the text across the top of the new scene, such as "title": "2. The bound"`,
+    });
+    return null;
+  }
+  const had = prev.nodes.find((n) => n.id === TITLE);
+  if (had === undefined) {
+    return {
+      id: TITLE,
+      use: "Text",
+      props: { text, size: 0.5, weight: "semibold" },
+      place: { at: "top", margin: 0.35 },
+      fixed: true,
+      z: 1,
+    };
+  }
+  if (had.use !== "Text") {
+    issues.push({
+      message: `scene: "title" opens the scene with a Text node "${TITLE}", but the scene being left has a ${had.use} by that id; rename that node, or leave "title" out and carry it`,
+    });
+    return null;
+  }
+  return { ...had, props: { ...had.props, text } };
 }
 
 function withoutPlace(n: SceneNode): SceneNode {
@@ -515,7 +581,7 @@ export function foldBeat(
     };
     let next: ReturnType<typeof applyChange>;
     try {
-      next = applyChange(scene, step);
+      next = applyChange(scene, step, library);
     } catch (err) {
       report(err);
       if ("add" in step) {
@@ -581,11 +647,11 @@ export function foldBeat(
 /** The ids a layout node lists as its items, or none for other nodes. */
 function itemsOf(scene: Scene, id: string, library: Library): string[] {
   const node = scene.nodes.find((n) => n.id === id);
-  const prop = node === undefined ? undefined : library.get(node.use)?.arranges;
-  const items = prop === undefined ? undefined : node?.props?.[prop];
-  return Array.isArray(items)
-    ? items.filter((x): x is string => typeof x === "string")
-    : [];
+  const items =
+    node === undefined
+      ? undefined
+      : arrangedItems(library.get(node.use), node.props);
+  return (items ?? []).filter((x): x is string => typeof x === "string");
 }
 
 /**
@@ -647,14 +713,20 @@ export class BeatError extends Error {
   }
 }
 
+/**
+ * A step applied to a scene: the scene it makes, and the nodes it
+ * touches. `library` says which nodes are layouts, for an add "into"
+ * one.
+ */
 export function applyChange(
   scene: Scene,
   step: ChangeStep,
+  library: Library = STANDARD_COMPONENTS,
 ): { scene: Scene; nodes: string[] } {
   const ids = new Set(scene.nodes.map((n) => n.id));
   if ("add" in step) {
     const added = asList(step.add);
-    const nodes = [...scene.nodes];
+    let nodes = [...scene.nodes];
     for (const node of added) {
       if (
         typeof node !== "object" ||
@@ -683,7 +755,13 @@ export function applyChange(
       ids.add(node.id);
       nodes.push(node);
     }
-    return { scene: { ...scene, nodes }, nodes: added.map((n) => n.id) };
+    const names = added.map((n) => n.id);
+    if (step.into !== undefined || step.edges !== undefined) {
+      const layout = addInto(scene, step, names, library);
+      nodes = nodes.map((n) => (n.id === layout.id ? layout : n));
+      return { scene: { ...scene, nodes }, nodes: [...names, layout.id] };
+    }
+    return { scene: { ...scene, nodes }, nodes: names };
   }
   if ("set" in step) {
     const targets = asList(step.set);
@@ -829,6 +907,119 @@ export function playOf(step: PlayStep): ReturnType<typeof resolvePlay> {
     }
     throw err;
   }
+}
+
+/**
+ * The layout an add names with "into", with the added nodes appended
+ * to its items, and for a Graph, the step's edges to its edges. Growing
+ * a layout by one item a line otherwise takes an add and a set of the
+ * whole list each time, the two timed alike, or the new node arrives
+ * at no place and flies in from there.
+ */
+function addInto(
+  scene: Scene,
+  step: AddStep,
+  added: readonly string[],
+  library: Library,
+): SceneNode {
+  const into = step.into;
+  if (into === undefined) {
+    throw new BeatError(
+      `"edges" adds edges to the Graph the nodes go into; name it with "into": {"add": …, "into": "cfg", "edges": ["bb2->bb4"]}`,
+    );
+  }
+  if (typeof into !== "string") {
+    throw new BeatError(
+      `"into" names the layout to add the nodes to, by id, such as "into": "steps"`,
+    );
+  }
+  // "levels.low" names a part of a layout that lists its items in
+  // parts, as Tiers lists them by level.
+  const { node: id, part } = splitPart(into);
+  if (added.includes(id)) {
+    throw new BeatError(
+      `"into" names "${id}", which this step adds; list the nodes it holds in its own props instead`,
+    );
+  }
+  const layout = scene.nodes.find((n) => n.id === id);
+  if (layout === undefined) {
+    throw new BeatError(
+      `"into" names "${id}", but there is no such node${suggest(
+        id,
+        scene.nodes.map((n) => n.id),
+      )}`,
+      id,
+    );
+  }
+  const comp = library.get(layout.use);
+  const prop = comp?.arranges;
+  const layouts = [...library]
+    .filter(([, c]) => c.arranges !== undefined)
+    .map(([name]) => name);
+  if (prop === undefined) {
+    throw new BeatError(
+      `"into" names "${id}", a ${layout.use}, which lays nothing out; name a layout to grow: ${layouts.join(", ")}`,
+    );
+  }
+  const parts = Object.keys(comp?.itemGroups?.(layout.props) ?? {});
+  if (prop.includes(".") || part !== undefined) {
+    if (comp?.addTo === undefined) {
+      throw new BeatError(
+        `"into" names "${into}", but a ${layout.use} keeps its items in one list; name the layout alone, "into": "${id}"`,
+      );
+    }
+    if (part === undefined) {
+      throw new BeatError(
+        `a ${layout.use} lists its items in parts; name the one to add to, such as "into": "${id}.${parts[0] ?? "…"}"`,
+      );
+    }
+    const grown = comp.addTo(layout.props ?? {}, part, added);
+    if (typeof grown === "string") {
+      throw new BeatError(`"into" names "${into}": ${grown}`);
+    }
+    if (step.edges !== undefined) {
+      throw new BeatError(
+        `"edges" adds edges to a Graph, but "${id}" is a ${layout.use}; leave "edges" out`,
+      );
+    }
+    return { ...layout, props: grown };
+  }
+  const items = layout.props?.[prop];
+  if (items !== undefined && !Array.isArray(items)) {
+    throw new BeatError(
+      `"into" adds to the "${prop}" of "${into}", which is not a list of node ids`,
+    );
+  }
+  let props: Record<string, PropValue> = {
+    ...layout.props,
+    [prop]: [...((items ?? []) as readonly PropValue[]), ...added],
+  };
+  if (step.edges !== undefined) {
+    const edges = layout.props?.edges;
+    if (comp?.structure?.includes("edges") !== true) {
+      throw new BeatError(
+        `"edges" adds edges to a Graph, but "${into}" is a ${layout.use}; leave "edges" out`,
+      );
+    }
+    if (!Array.isArray(step.edges)) {
+      throw new BeatError(
+        `"edges" is a list of edges, such as ["bb2->bb4", {"from": "bb2", "to": "bb5", "label": "Err"}]`,
+      );
+    }
+    if (edges !== undefined && !Array.isArray(edges)) {
+      throw new BeatError(
+        `"edges" adds to the edges of "${into}", which are not a list`,
+      );
+    }
+    props = {
+      ...props,
+      edges: [
+        ...((edges ?? []) as readonly PropValue[]),
+        ...(step.edges as readonly PropValue[]),
+      ],
+    };
+  }
+  return { ...layout, props };
 }
 
 /**
@@ -1019,7 +1210,7 @@ function memberOf(node: SceneNode | undefined, library: Library): Member {
     return { layout: false };
   }
   if (comp.arranges !== undefined) {
-    const items = node.props?.[comp.arranges];
+    const items = arrangedItems(comp, node.props);
     const keys = comp.itemParts?.(node.props);
     const withItems = new Map<string, readonly string[]>();
     if (Array.isArray(items) && keys !== undefined) {

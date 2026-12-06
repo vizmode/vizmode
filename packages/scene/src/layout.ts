@@ -12,6 +12,7 @@ import * as kiwi from "@lume/kiwi";
 import type { Box, Vec } from "./geometry.ts";
 import { FRAME, boxHeight, boxWidth } from "./geometry.ts";
 import type { Issue } from "./mark.ts";
+import { CAPTION_ROOM, EDGE_ROOM } from "./lint.ts";
 import type {
   BoxPoint,
   Edge,
@@ -111,7 +112,10 @@ export function solveLayout(
     const fixedAxes = { x: false, y: false, s: false };
     // Whether a "beside" fixed an axis, which the refusal explains.
     let besideFixed = false;
-    const all = item.places.map((place): [Place, Equation[] | string] => {
+    // A fit is no equation: it bounds the node, after the rest.
+    const fit = item.places.find(isFit);
+    const places = item.places.filter((place) => !isFit(place));
+    const all = places.map((place): [Place, Equation[] | string] => {
       try {
         const problem = malformed(place);
         return [
@@ -154,7 +158,7 @@ export function solveLayout(
         const axes = [...new Set(equations.map((e) => e.axis))].join(" and ");
         const beside =
           besideFixed || "beside" in place
-            ? `. "beside" fixes both axes, the one across its side by its own "align" ("start", "center" or "end" of the node it is beside); to line the node up with another node, place it by "align" on each axis instead`
+            ? `. "beside" fixes both axes, the one across its side by its own "align" ("start", "center" or "end" of the node it is beside); to line the node up with another node or a part of one, give beside "with": {"beside": "pan", "side": "below", "with": "pan.body"}`
             : "";
         issues.push({
           severity: "error",
@@ -188,6 +192,24 @@ export function solveLayout(
           node: item.id,
           message: `place ${JSON.stringify(place)} contradicts the relations of the nodes it refers to; they cannot all hold at once`,
         });
+      }
+    }
+    if (fit !== undefined) {
+      if ((fit.fit as unknown) !== true) {
+        issues.push({
+          severity: "error",
+          node: item.id,
+          message: `place ${JSON.stringify(fit)}: "fit" is true, to shrink the node to the room the frame has for it`,
+        });
+      } else if (fixedAxes.s) {
+        issues.push({
+          severity: "error",
+          node: item.id,
+          message: `place {"fit": true} sizes the node to the room the frame has for it, but another of its relations already gives it a size; keep one`,
+        });
+      } else {
+        fitToFrame(solver, v);
+        fixedAxes.s = true;
       }
     }
     // An axis no relation fixes stays where the component drew it.
@@ -224,6 +246,43 @@ export function solveLayout(
     out.set(id, { tx: v.tx.value(), ty: v.ty.value(), s });
   }
   return out;
+}
+
+/** A relation that shrinks a node to the room the frame has for it. */
+function isFit(place: Place): place is { readonly fit: true } {
+  return typeof place === "object" && place !== null && "fit" in place;
+}
+
+/** The smallest a fit shrinks a node to: smaller reads as broken. */
+const MIN_FIT = 0.2;
+
+/**
+ * Shrinks a node, never grows it, until its box lies within the frame
+ * clear of the edges and the captions, wherever its other relations put
+ * it: a Column placed under a title loses what would run under the
+ * captions, gaps and items together. The room is held strongly and the
+ * node's own size only as a preference, so the solver gives up size
+ * first.
+ */
+function fitToFrame(solver: kiwi.Solver, v: Vars): void {
+  const b = v.box;
+  const at = (variable: kiwi.Variable, k: number) =>
+    new kiwi.Expression(variable, [k, v.s]);
+  const add = (
+    lhs: kiwi.Expression | kiwi.Variable,
+    op: kiwi.Operator,
+    rhs: number,
+    strength: number,
+  ) => solver.addConstraint(new kiwi.Constraint(lhs, op, rhs, strength));
+  const { Le, Ge, Eq } = kiwi.Operator;
+  const strong = kiwi.Strength.strong;
+  add(v.s, Le, 1, kiwi.Strength.required);
+  add(v.s, Ge, MIN_FIT, kiwi.Strength.required);
+  add(at(v.tx, b.x0), Ge, FRAME.x0 + EDGE_ROOM, strong);
+  add(at(v.tx, b.x1), Le, FRAME.x1 - EDGE_ROOM, strong);
+  add(at(v.ty, b.y0), Ge, FRAME.y0 + CAPTION_ROOM, strong);
+  add(at(v.ty, b.y1), Le, FRAME.y1 - EDGE_ROOM, strong);
+  add(v.s, Eq, 1, kiwi.Strength.medium);
 }
 
 interface Equation {
@@ -275,6 +334,9 @@ function malformed(place: Place): string | undefined {
     )
   ) {
     return `${where}: "origin" puts the component's own 0,0 at a point: [x, y] numbers, a node id for its center, or "node.anchor" for one of its anchors or the center of one of its parts`;
+  }
+  if ("beside" in place && "with" in place && typeof place.with !== "string") {
+    return `${where}: "with" names the node or part, such as "pan.body", that the node lines up with along the side it is beside`;
   }
   if ("align" in place && !("beside" in place)) {
     const edges = ["left", "right", "top", "bottom", "centerX", "centerY"];
@@ -380,7 +442,16 @@ function relation(
     if (typeof probe === "string") {
       return probe;
     }
+    // Along the side, it lines up with what "with" names, if anything:
+    // beside the whole pan, so clear of its handle, but centered under
+    // its body.
+    const by = place.with ?? other;
+    const lined = theirs(by, "left");
+    if (typeof lined === "string") {
+      return lined;
+    }
     const t = (which: Edge) => theirs(other, which) as Term;
+    const u = (which: Edge) => theirs(by, which) as Term;
     const horizontal = side === "right" || side === "left";
     const main: Equation =
       side === "right"
@@ -401,7 +472,7 @@ function relation(
         : align === "start"
           ? "left"
           : "right";
-    return [main, eq(horizontal ? "y" : "x", crossEdge, t(crossEdge))];
+    return [main, eq(horizontal ? "y" : "x", crossEdge, u(crossEdge))];
   }
   if ("align" in place) {
     const t = theirs(place.with, place.align);
