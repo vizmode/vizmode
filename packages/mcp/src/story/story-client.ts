@@ -108,3 +108,5 @@ export const CALLER_HEADER = "x-vizmode-studio";
 /** The app's origin, which viewer and export links in answers point at. */
 export const ORIGIN_HEADER = "x-vizmode-origin";
 export const VIEWS_HEADER = "x-vizmode-views";
+/** The MCP client's name, when the request or its conversation says it. */
+export const CLIENT_HEADER = "x-vizmode-client";

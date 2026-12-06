@@ -41,6 +41,7 @@ import { clientViews } from "@vizmode/core/hosted";
 import type { Env } from "./cloudflare.ts";
 import {
   CALLER_HEADER,
+  CLIENT_HEADER,
   ORIGIN_HEADER,
   VIEWS_HEADER,
   story,
@@ -347,7 +348,13 @@ async function mcp(
   // The client says what it renders when it initializes (2025), or on
   // every request (2026); a request that does not say leaves it.
   const said = viewsSaid(message);
-  const views = said === undefined ? {} : { views: said };
+  // Its name likewise, kept with a 2025 conversation for the feedback
+  // its explainer files later (feedback-ops.ts).
+  let client = clientSaid(message);
+  const asked = {
+    ...(said === undefined ? {} : { views: said }),
+    ...(client === undefined ? {} : { client }),
+  };
   const named = namedExplainer(message);
   let conversationId: string | undefined;
   let storyId: string;
@@ -361,22 +368,25 @@ async function mcp(
     }
     storyId = named;
     if (given !== null) {
-      await s.switchTo({ conversationId: given, storyId, ...views });
-      rendersViews =
-        said ??
-        (await s.conversation({ conversationId: given, ...views })).views;
+      await s.switchTo({ conversationId: given, storyId, ...asked });
+      if (said === undefined || client === undefined) {
+        const c = await s.conversation({ conversationId: given, ...asked });
+        rendersViews = said ?? c.views;
+        client ??= c.client ?? undefined;
+      }
     }
   } else if (given !== null || initializing) {
     conversationId = given ?? crypto.randomUUID();
-    const c = await s.conversation({ conversationId, ...views });
+    const c = await s.conversation({ conversationId, ...asked });
     storyId = c.storyId;
     rendersViews = c.views;
+    client ??= c.client ?? undefined;
   } else if (message?.method === "tools/call") {
     storyId = await s.start();
   } else {
     const c = await s.conversation({
       conversationId: DEFAULT_CONVERSATION,
-      ...views,
+      ...asked,
     });
     storyId = c.storyId;
     rendersViews = said ?? c.views;
@@ -391,6 +401,11 @@ async function mcp(
   // Viewer and export links in its answers point at the app.
   inner.headers.set(ORIGIN_HEADER, env.VIZMODE_APP_ORIGIN);
   inner.headers.set(VIEWS_HEADER, rendersViews ? "1" : "0");
+  // Only this Worker names the client to a story, never the request.
+  inner.headers.delete(CLIENT_HEADER);
+  if (client !== undefined) {
+    inner.headers.set(CLIENT_HEADER, client);
+  }
   const answer = await story(env, { storyId }).fetch(inner);
   if (!initializing || conversationId === undefined || !answer.ok) {
     return answer;
@@ -483,6 +498,31 @@ function viewsSaid(message: RpcMessage | undefined): boolean | undefined {
     info as { name?: string } | undefined,
     getUiCapability(caps ?? {}) !== undefined,
   );
+}
+
+/**
+ * The client's name, if this message says it: in `initialize` (2025),
+ * or in every request's metadata (2026). Printable ASCII and short, as
+ * it travels on in a header and into feedback.
+ */
+function clientSaid(message: RpcMessage | undefined): string | undefined {
+  const params = message?.params as
+    | { clientInfo?: { name?: unknown }; _meta?: Record<string, unknown> }
+    | undefined;
+  const info =
+    message?.method === "initialize"
+      ? params?.clientInfo
+      : (params?._meta?.["io.modelcontextprotocol/clientInfo"] as
+          | { name?: unknown }
+          | undefined);
+  const name =
+    typeof info?.name === "string"
+      ? info.name
+          .replace(/[^\x20-\x7e]/g, "")
+          .trim()
+          .slice(0, 100)
+      : "";
+  return name === "" ? undefined : name;
 }
 
 function addressOf(request: Request): string {
