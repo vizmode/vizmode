@@ -17,6 +17,9 @@ export function sessionsDir(): string {
 /** The last pending event append, by session directory. */
 const APPENDS = new Map<string, Promise<void>>();
 
+/** The last pending save of the record, by session directory. */
+const SAVES = new Map<string, Promise<void>>();
+
 export class FileStore implements SessionStore {
   readonly dir: string;
 
@@ -42,12 +45,24 @@ export class FileStore implements SessionStore {
     }
   }
 
-  async save(record: SessionRecord): Promise<void> {
-    await fs.mkdir(this.dir, { recursive: true });
-    const file = path.join(this.dir, "session.json");
-    const tmp = `${file}.${process.pid}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(record, null, 1));
-    await fs.rename(tmp, file);
+  /**
+   * Writes the record whole, through a temporary file, so a reader never
+   * sees half of one. Saves within a process take turns: two at once
+   * shared the temporary file, and one's rename could take the other's
+   * file away and fail. A commit's save and the save after its narration
+   * do overlap, and the failure surfaced in the narration, unawaited.
+   */
+  save(record: SessionRecord): Promise<void> {
+    const write = async () => {
+      await fs.mkdir(this.dir, { recursive: true });
+      const file = path.join(this.dir, "session.json");
+      const tmp = `${file}.${process.pid}.tmp`;
+      await fs.writeFile(tmp, JSON.stringify(record, null, 1));
+      await fs.rename(tmp, file);
+    };
+    const next = (SAVES.get(this.dir) ?? Promise.resolve()).then(write, write);
+    SAVES.set(this.dir, next);
+    return next;
   }
 
   async putAsset(key: string, bytes: Uint8Array, type: string): Promise<void> {
@@ -75,9 +90,9 @@ export class FileStore implements SessionStore {
     }
   }
 
-  /** Events go to events.jsonl, one per line: appends from several processes do not collide. */
   /**
-   * Appends in the order events arrive. Each append is two steps, so
+   * Events go to events.jsonl, one per line, so appends from several
+   * processes do not collide. Appends in the order events arrive. Each append is two steps, so
    * without a queue a second event could overtake the first; the queue is
    * per session directory, since several stores may name one session.
    */

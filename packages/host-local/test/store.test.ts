@@ -21,4 +21,25 @@ void suite("FileStore", () => {
       sent.map((e) => e.beat),
     );
   });
+
+  void test("saves the record whole when saves overlap, the last one winning", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-store-"));
+    const a = new FileStore("s", root);
+    const b = new FileStore("s", root);
+    const record = (n: number) => ({
+      id: "s",
+      created: new Date(0).toISOString(),
+      beats: [],
+      libraries: [],
+      eventsSeen: n,
+    });
+    // Before the saves took turns, overlapping ones shared a temporary
+    // file and failed to rename it.
+    await Promise.all(
+      Array.from({ length: 50 }, (_, i) =>
+        (i % 2 === 0 ? a : b).save(record(i)),
+      ),
+    );
+    assert.equal((await a.load())?.eventsSeen, 49);
+  });
 });

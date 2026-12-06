@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import type { Speech, TTSProvider } from "@vizmode/core";
-import { Session } from "@vizmode/core";
+import { Session, playedBeats } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
 
@@ -476,5 +476,406 @@ export default component({ props: z.object({}), render: () => circle(X0 * scale)
     });
     assert.equal(bad.ok, false);
     assert.match(bad.ok ? "" : bad.errors.join("\n"), /story: \{"title"\?/);
+  });
+});
+
+/** A dot, then a beat that colors it, then a beat that sets a label beside it. */
+async function threeBeats(tts: TTSProvider | null = null) {
+  const made = await session(tts);
+  const { s } = made;
+  for (const beat of [
+    {
+      script: [
+        { say: "One dot." },
+        { add: { id: "a", use: "Dot", props: { at: [0, 0] } } },
+      ],
+    },
+    {
+      script: [{ say: "It turns red." }, { set: "a", props: { color: "red" } }],
+    },
+    {
+      script: [
+        { say: "And it gets a name." },
+        {
+          add: {
+            id: "name",
+            use: "Text",
+            props: { text: "a" },
+            place: { beside: "a" },
+          },
+        },
+      ],
+    },
+  ]) {
+    const r = await s.submit(beat);
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+  }
+  return made;
+}
+
+/** A speech service that records what it is asked to say. */
+function recordingTts() {
+  const calls: { text: string; previous?: string; next?: string }[] = [];
+  const tts: TTSProvider = {
+    voiceKey: "fake",
+    speak: (text, context): Promise<Speech> => {
+      calls.push({ text, ...context });
+      const n = text.length;
+      return Promise.resolve({
+        audio: new TextEncoder().encode(text),
+        type: "audio/mpeg",
+        alignment: {
+          chars: Array.from({ length: n }, (_, i) => text.charAt(i)),
+          starts: Array.from({ length: n }, (_, i) => i / 10),
+          ends: Array.from({ length: n }, (_, i) => (i + 1) / 10),
+        },
+      });
+    },
+  };
+  return { tts, calls };
+}
+
+void suite("Editing committed beats", () => {
+  void test("replaces a beat in place, keeping its id, and checks the beats after it again", async () => {
+    const { s, channel } = await threeBeats();
+    const was = s.record.beats[0]!;
+    const sent = channel.sent.length;
+    const r = await s.submit({
+      replace: "b1",
+      script: [
+        { say: "One dot, up and to the left." },
+        { add: { id: "a", use: "Dot", props: { at: [-3, 2] } } },
+      ],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    assert.ok(r.ok);
+    assert.equal(r.beat, "b1");
+    assert.deepEqual(r.replaced, { later: ["b2", "b3"], carried: false });
+    assert.deepEqual(
+      s.record.beats.map((b) => b.id),
+      ["b1", "b2", "b3"],
+    );
+    const now = s.record.beats[0]!;
+    assert.notEqual(now.committed, was.committed);
+    assert.equal(now.lines[0]!.text, "One dot, up and to the left.");
+    assert.deepEqual(s.record.edits, [
+      { beat: "b1", kind: "replace", at: now.committed },
+    ]);
+    // The later beats build on the new one: the name still sits beside
+    // the dot, wherever it went.
+    assert.match(r.snapshot, /a +Dot at:\[-3,2\] color:"red"/);
+    assert.match(r.snapshot, /name +Text .* right of a/);
+    // Viewers get the new version in place; nothing about b2 or b3
+    // changed but where they start.
+    const message = channel.sent[sent];
+    assert.equal(message?.type, "replace");
+    assert.deepEqual(
+      message?.type === "replace" ? message.entries.map((e) => e.id) : [],
+      ["b1"],
+    );
+    // It is stored.
+    const reopened = await Session.open(s.record.id, s.host);
+    assert.equal(
+      reopened.record.beats[0]!.lines[0]!.text,
+      "One dot, up and to the left.",
+    );
+  });
+
+  void test("rejects an edit a later beat cannot follow, names that beat, and changes nothing", async () => {
+    const { s, channel } = await threeBeats();
+    const before = JSON.stringify(s.record);
+    const sent = channel.sent.length;
+    const beat = {
+      replace: "b1",
+      script: [
+        { say: "A square instead." },
+        { add: { id: "sq", use: "Box", props: { width: 1, height: 1 } } },
+      ],
+    };
+    const errors = errorsOf(await s.submit(beat));
+    assert.match(
+      errors[0]!,
+      /^b2, as committed: step 2 \(set "a"\): there is no node "a"/,
+    );
+    assert.ok(
+      errors.some((e) => /^b3, as committed: .*"a"/.test(e)),
+      errors.join("\n"),
+    );
+    assert.match(
+      errors.at(-1)!,
+      /^the beats after b1 stay as they were committed and must still work after it\. Keep in b1 what they use .* remove them from the latest back with scene_remove_beat, replace b1, and commit them again$/,
+    );
+    // A check says the same, and draws nothing.
+    const checked = await s.check(beat);
+    assert.deepEqual(checked.ok ? [] : checked.errors, errors);
+    assert.equal(JSON.stringify(s.record), before);
+    assert.equal(channel.sent.length, sent);
+    const stored = await Session.open(s.record.id, s.host);
+    assert.equal(JSON.stringify(stored.record), before);
+
+    assert.deepEqual(errorsOf(await s.submit({ replace: "b9", script: [] })), [
+      'replace: there is no beat "b9"; the beats are b1 to b3',
+    ]);
+    assert.match(
+      errorsOf(await s.submit({ replace: 6, script: [] }))[0]!,
+      /^replace: give the id of a committed beat, such as "b6"/,
+    );
+  });
+
+  void test("checks a replacement in place, with a picture of where it would end", async () => {
+    const { s } = await threeBeats();
+    const r = await s.check({
+      replace: "b2",
+      script: [
+        { say: "It turns teal." },
+        { set: "a", props: { color: "teal" } },
+      ],
+    });
+    assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
+    assert.deepEqual(r.ok ? [...r.png.subarray(1, 4)] : [], [
+      ...Buffer.from("PNG"),
+    ]);
+    assert.equal(s.record.beats[1]!.lines[0]!.text, "It turns red.");
+  });
+
+  void test("keeps the narration of lines whose text did not change", async () => {
+    const { tts, calls } = recordingTts();
+    const { s, channel } = await session(tts);
+    await s.submit({ script: [{ say: "One." }, { say: "Two." }] });
+    await s.submit({ script: [{ say: "Three." }] });
+    await s.speech("b1");
+    await s.speech("b2");
+    const audio = (beat: number) =>
+      s.record.beats[beat]!.lines.map((l) => l.audio);
+    const [one, two] = audio(0);
+    const [three] = audio(1);
+    calls.length = 0;
+    const lines = channel.sent.filter((m) => m.type === "line").length;
+    const r = await s.submit({
+      replace: "b1",
+      script: [{ say: "Zero." }, { say: "One." }, { say: "Two, again." }],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    await s.speech("b1");
+    // Only the new lines are spoken. The last speaks into b2's first,
+    // which is now known.
+    assert.deepEqual(
+      calls.sort((x, y) => x.text.localeCompare(y.text)),
+      [
+        { text: "Two, again.", previous: "One.", next: "Three." },
+        { text: "Zero.", next: "One." },
+      ],
+    );
+    // "One." moved from l1 to l2 and keeps its audio, though its
+    // neighbors changed; "Two." is gone, and b2 is spoken as it was.
+    const [zero, oneAgain, twoAgain] = audio(0);
+    assert.equal(oneAgain, one);
+    assert.ok(zero !== undefined && twoAgain !== undefined);
+    assert.ok(![one, two].includes(zero) && ![one, two].includes(twoAgain));
+    assert.deepEqual(audio(1), [three]);
+    assert.equal(
+      channel.sent.filter((m) => m.type === "line").length - lines,
+      2,
+    );
+  });
+
+  void test("carries a replaced beat's component changes on into later beats, in new versions", async () => {
+    const { s, channel } = await session();
+    const disc = (fill: string) => COMPONENT.replace('"teal"', `"${fill}"`);
+    const ring = `import { component, z, circle } from "vizmode";
+export default component({ props: z.object({}), render: () => circle(0.4, { key: "r", stroke: "white" }) });`;
+    for (const beat of [
+      {
+        library: { Disc: disc("teal") },
+        script: [{ add: { id: "d1", use: "Disc", props: { r: 0.5 } } }],
+      },
+      {
+        library: { Ring: ring },
+        script: [{ add: { id: "r1", use: "Ring", place: { at: "left" } } }],
+      },
+      {
+        script: [
+          {
+            add: {
+              id: "d2",
+              use: "Disc",
+              props: { r: 0.2 },
+              place: { at: "right" },
+            },
+          },
+        ],
+      },
+    ]) {
+      const r = await s.submit(beat);
+      assert.deepEqual(r.ok ? [] : r.errors, []);
+    }
+    assert.deepEqual(
+      s.record.beats.map((b) => b.library),
+      [1, 2, 2],
+    );
+    const versions = JSON.stringify(s.record.libraries);
+
+    // Fixing only the script keeps the beat's components and versions.
+    const scriptOnly = await s.submit({
+      replace: "b1",
+      script: [
+        { say: "A disc." },
+        { add: { id: "d1", use: "Disc", props: { r: 0.6 } } },
+      ],
+    });
+    assert.deepEqual(scriptOnly.ok ? scriptOnly.replaced : null, {
+      later: ["b2", "b3"],
+      carried: false,
+    });
+    assert.deepEqual(s.record.beats[0]!.beat.library, { Disc: disc("teal") });
+    assert.deepEqual(
+      s.record.beats.map((b) => b.library),
+      [1, 2, 2],
+    );
+
+    // Changing Disc in b1 holds from b1 on, as if committed that way:
+    // b2's version is its Ring over the new Disc, and b3 shares it.
+    const r = await s.submit({
+      replace: "b1",
+      library: { Disc: disc("orange") },
+      script: [{ add: { id: "d1", use: "Disc", props: { r: 0.6 } } }],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    assert.deepEqual(r.ok ? r.replaced : null, {
+      later: ["b2", "b3"],
+      carried: true,
+    });
+    assert.deepEqual(
+      s.record.beats.map((b) => b.library),
+      [3, 4, 4],
+    );
+    // Versions are appended, never altered.
+    assert.equal(JSON.stringify(s.record.libraries.slice(0, 2)), versions);
+    const v4 = s.record.libraries[3]!;
+    assert.equal(v4.sources.Disc, disc("orange"));
+    assert.equal(v4.sources.Ring, ring);
+    const message = channel.sent.at(-1);
+    assert.equal(message?.type, "replace");
+    if (message?.type === "replace") {
+      assert.deepEqual(
+        message.entries.map((e) => `${e.id}@${e.library}`),
+        ["b1@3", "b2@4", "b3@4"],
+      );
+      assert.deepEqual(
+        message.libraries.map((v) => v.version),
+        [3, 4],
+      );
+    }
+    assert.match(await s.snapshot(), /library v4: Disc, Ring/);
+  });
+
+  void test("removes only the latest beat, and the next beat takes its id", async () => {
+    const { s, channel } = await threeBeats();
+    assert.deepEqual(await s.remove("b2"), {
+      ok: false,
+      errors: [
+        'b2 is not the latest beat, and only the latest can be removed: b3 builds on it. To fix b2, replace it: scene_beat with "replace": "b2" and the whole beat. To take beats back, remove them one at a time from the latest, b3.',
+      ],
+    });
+    const first = await s.remove("b1");
+    assert.match(first.ok ? "" : first.errors[0]!, /: b2 to b3 build on it\./);
+    const missing = await s.remove("b7");
+    assert.deepEqual(missing.ok ? [] : missing.errors, [
+      'there is no beat "b7"; the latest is b3, and only the latest can be removed',
+    ]);
+    const r = await s.remove("b3");
+    assert.ok(r.ok);
+    assert.deepEqual(channel.sent.at(-1), { type: "remove", beat: "b3" });
+    assert.deepEqual(
+      s.record.beats.map((b) => b.id),
+      ["b1", "b2"],
+    );
+    assert.doesNotMatch(r.snapshot, /name +Text/);
+    const next = await s.submit({
+      script: [{ add: { id: "b", use: "Dot", props: { at: [1, 0] } } }],
+    });
+    assert.equal(next.ok ? next.beat : null, "b3");
+  });
+
+  void test("a removed beat's components are left behind, and the next beat builds on the latest", async () => {
+    const { s } = await session();
+    await s.submit({
+      library: { Disc: COMPONENT },
+      script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
+    });
+    await s.submit({
+      library: { Disc: COMPONENT.replace('"teal"', '"red"') },
+      script: [{ say: "Red now." }],
+    });
+    assert.equal(s.libraryVersion, 2);
+    assert.ok((await s.remove("b2")).ok);
+    assert.equal(s.libraryVersion, 1);
+    const r = await s.submit({
+      library: { Ring: COMPONENT },
+      script: [{ add: { id: "r", use: "Ring", props: { r: 0.2 } } }],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    // Version 2 stays, unused; the new one builds on version 1.
+    assert.equal(s.record.beats[1]!.library, 3);
+    assert.equal(
+      s.record.libraries[2]!.sources.Disc,
+      COMPONENT,
+      "the removed beat's Disc is not in it",
+    );
+    const empty = await session();
+    assert.deepEqual(await empty.s.remove("b1"), {
+      ok: false,
+      errors: ["nothing has been committed yet, so there is no beat to remove"],
+    });
+  });
+
+  void test("keeps what the user did on a replaced beat, and says it came before the edit", async () => {
+    const { s } = await session();
+    await s.submit({
+      params: { lr: { value: 0.1, min: 0, max: 2 } },
+      script: [
+        { say: "A rate." },
+        { add: { id: "t", use: "Text", props: { text: { $: '"lr " + lr' } } } },
+      ],
+    });
+    const at = () => new Date().toISOString();
+    await s.receive({ kind: "play", beat: "b1", at: at() });
+    await s.receive({
+      kind: "param",
+      beat: "b1",
+      param: "lr",
+      value: 0.4,
+      at: at(),
+    });
+    await s.receive({ kind: "replay", beat: "b1", at: at() });
+    await new Promise((r) => setTimeout(r, 5));
+    const r = await s.submit({
+      replace: "b1",
+      params: { lr: { value: 0.2, min: 0, max: 2 } },
+      script: [
+        { say: "A rate, again." },
+        { add: { id: "t", use: "Text", props: { text: { $: '"lr " + lr' } } } },
+      ],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    await new Promise((r) => setTimeout(r, 5));
+    await s.receive({
+      kind: "param",
+      beat: "b1",
+      param: "lr",
+      value: 0.9,
+      at: at(),
+    });
+    const readout = r.ok ? r.snapshot : "";
+    assert.match(
+      readout,
+      /the viewer, since you last looked:\n {2}set lr 0\.4 \(on b1, before b1 was replaced\)\n {2}replayed b1 \(before b1 was replaced\)$/,
+    );
+    assert.match(await s.snapshot(), /\n {2}set lr 0\.9 \(on b1\)$/);
+    // A play of the old version is not a play of the new one, so a view
+    // opened now plays it.
+    const events = await s.host.store.readEvents();
+    assert.equal(events.length, 4);
+    assert.deepEqual(playedBeats(events, s.record.beats), []);
   });
 });

@@ -42,6 +42,7 @@ void suite("vizmode serve over MCP", () => {
         "scene_guide",
         "scene_library",
         "scene_open",
+        "scene_remove_beat",
         "scene_reset",
       ]);
       const beatTool = tools.find((t) => t.name === "scene_beat")!;
@@ -214,6 +215,111 @@ void suite("vizmode serve over MCP", () => {
     }
   });
 
+  void test("replaces a committed beat, checked first, and takes back the latest", async () => {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", "edit", "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const client = new Client({ name: "claude-code", version: "0" });
+    await client.connect(transport);
+    try {
+      const { tools } = await client.listTools();
+      // The core teaches when to edit, and the beat's shape shows how.
+      assert.match(
+        tools.find((t) => t.name === "scene_beat")!.description ?? "",
+        /Append to continue; replace to fix a beat that is wrong\.[\s\S]*"replace"\?: "b6"/,
+      );
+      const beat = (say: string, x: number) => ({
+        script: [
+          { say },
+          { add: { id: `d${x}`, use: "Dot", props: { at: [x, 0] } } },
+        ],
+      });
+      for (const [say, x] of [
+        ["A dot.", 0],
+        ["Another.", 2],
+        ["A third.", -2],
+      ] as const) {
+        const r = await client.callTool({
+          name: "scene_beat",
+          arguments: beat(say, x),
+        });
+        assert.equal(r.isError ?? false, false, textOf(r));
+      }
+      // b2 placed against b1's dot cannot survive an edit that drops it.
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [
+            { say: "A label." },
+            {
+              add: {
+                id: "label",
+                use: "Text",
+                props: { text: "zero" },
+                place: { beside: "d0", side: "above" },
+              },
+            },
+          ],
+        },
+      });
+      const fix = {
+        replace: "b2",
+        script: [
+          { say: "Another, further right." },
+          { add: { id: "d2", use: "Dot", props: { at: [4, 0] } } },
+        ],
+      };
+      const check = await client.callTool({
+        name: "scene_check",
+        arguments: fix,
+      });
+      assert.match(
+        textOf(check),
+        /^ok: the beat would replace b2 with no warnings, and the beats after it still work with it\. Its end:/,
+      );
+      const replaced = await client.callTool({
+        name: "scene_beat",
+        arguments: fix,
+      });
+      assert.match(
+        textOf(replaced),
+        /^ok: replaced b2, which keeps its id\. b3 to b4 were checked again after it and still work\. The user is watching it play now/,
+      );
+      assert.equal((replaced.structuredContent as { beat: string }).beat, "b2");
+      assert.match(textOf(replaced), /d2 +Dot at:\[4,0\]/);
+
+      const broken = await client.callTool({
+        name: "scene_beat",
+        arguments: { replace: "b1", ...beat("No dot here.", 9) },
+      });
+      assert.equal(broken.isError, true);
+      assert.match(
+        textOf(broken),
+        /^rejected; nothing was committed\. Fix these and resubmit:\nerror: b4, as committed: after step 2 \(add "label"\): node "label": is placed relative to "d0", but there is no such node\nerror: the beats after b1 stay as they were committed/,
+      );
+
+      const early = await client.callTool({
+        name: "scene_remove_beat",
+        arguments: { beat: "b3" },
+      });
+      assert.equal(early.isError, true);
+      assert.match(textOf(early), /To fix b3, replace it/);
+      const removed = await client.callTool({
+        name: "scene_remove_beat",
+        arguments: { beat: "b4" },
+      });
+      assert.match(
+        textOf(removed),
+        /^ok: removed b4; the viewer no longer shows it, and the next beat you commit becomes b4\.\n\nsession: edit\nstory: untitled[^\n]*\nscene "main" after b3 \(3 beats\)/,
+      );
+    } finally {
+      await client.close();
+    }
+  });
+
   void test("serves a session's view from another process than the one that committed it", async () => {
     // Claude Desktop starts more than one server process and may send the
     // view's calls to a different one than the call that made the turn.
@@ -256,6 +362,14 @@ void suite("vizmode serve over MCP", () => {
         ),
         ["b1"],
       );
+      // A view watching for edits sends the stamp it has, and while
+      // nothing changed gets only that back.
+      const stamp = (state.structuredContent as { stamp: string }).stamp;
+      const same = await b.callTool({
+        name: "scene_view_state",
+        arguments: { session, known: stamp },
+      });
+      assert.deepEqual(same.structuredContent, { stamp, same: true });
       await b.callTool({
         name: "scene_view_event",
         arguments: { session, kind: "param", beat: "b1", param: "x", value: 2 },

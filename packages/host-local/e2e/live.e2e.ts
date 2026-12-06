@@ -538,6 +538,146 @@ export default component({
     }
   });
 
+  void test("an open viewer plays a replaced beat in place, and drops a removed one", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const port = await freePort();
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", "edit", "--port", String(port)],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const client = new Client({ name: "e2e", version: "0" });
+    await client.connect(transport);
+    const browser = await chromium.launch({
+      channel: "chrome",
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const events = async () =>
+      (
+        await fs
+          .readFile(path.join(home, "sessions", "edit", "events.jsonl"), "utf8")
+          .catch(() => "")
+      )
+        .split("\n")
+        .filter((l) => l.trim() !== "")
+        .map(
+          (l) => JSON.parse(l) as { kind: string; beat: string; at: string },
+        );
+    const until = async (what: string, done: () => Promise<boolean>) => {
+      const deadline = Date.now() + 30_000;
+      while (!(await done())) {
+        assert.ok(
+          Date.now() < deadline,
+          `${what}: ${JSON.stringify(await events())}`,
+        );
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    };
+    const plays = async (beat: string) =>
+      (await events()).filter((e) => e.kind === "play" && e.beat === beat);
+    const ended = async (beat: string, after = "") =>
+      (await events()).some(
+        (e) => e.kind === "ended" && e.beat === beat && e.at > after,
+      );
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 720 },
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`http://127.0.0.1:${port}/s/edit`);
+      const drawing = () =>
+        page.$$eval("svg.stage path", (els) =>
+          els.map((el) => el.getAttribute("d")).join(" "),
+        );
+      const chapters = async () => {
+        await page.click('.transport button[aria-label="Chapters"]');
+        const items = await page.$$eval(".menu [role=menuitem]", (els) =>
+          els.map((e) => e.textContent ?? ""),
+        );
+        await page.keyboard.press("Escape");
+        await page.waitForSelector(".menu", { state: "detached" });
+        return items;
+      };
+      const dot = (say: string, x: number) => ({
+        script: [
+          { say },
+          { add: { id: "a", use: "Dot", props: { at: [x, 0], r: 0.4 } } },
+        ],
+      });
+      await client.callTool({
+        name: "scene_beat",
+        arguments: dot("The first version of this turn.", -4),
+      });
+      await until("b1 never ended", () => ended("b1"));
+      const first = await drawing();
+      assert.match((await chapters())[0]!, /The first version/);
+
+      // Claude fixes the turn the user just watched: the window, at
+      // rest, plays the new version in place of the old.
+      const replaced = await client.callTool({
+        name: "scene_beat",
+        arguments: { replace: "b1", ...dot("The fixed version.", 4) },
+      });
+      assert.equal(
+        replaced.isError ?? false,
+        false,
+        JSON.stringify(replaced.content),
+      );
+      await until("the new b1 never played", async () => {
+        return (await plays("b1")).length >= 2;
+      });
+      const replay = (await plays("b1"))[1]!.at;
+      await until("the new b1 never ended", () => ended("b1", replay));
+      const fixed = await drawing();
+      assert.notEqual(fixed, first, "the dot moved");
+      const items = await chapters();
+      assert.equal(items.length, 1);
+      assert.match(items[0]!, /The fixed version/);
+
+      // A second turn, then taken back: the window drops it and shows
+      // the end of the turn before.
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [
+            { say: "A second dot." },
+            { add: { id: "b", use: "Dot", props: { at: [0, 2] } } },
+          ],
+        },
+      });
+      await until(
+        "b2 never played",
+        async () => (await plays("b2")).length > 0,
+      );
+      const removed = await client.callTool({
+        name: "scene_remove_beat",
+        arguments: { beat: "b2" },
+      });
+      assert.equal(
+        removed.isError ?? false,
+        false,
+        JSON.stringify(removed.content),
+      );
+      await page.waitForFunction(
+        () =>
+          document.querySelector('.transport button[aria-label^="Pause"]') ===
+          null,
+      );
+      assert.equal((await chapters()).length, 1);
+      await page.waitForTimeout(300);
+      assert.equal(await drawing(), fixed, "back at the end of b1");
+      assert.deepEqual(errors, []);
+      await page.screenshot({
+        path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "edit.png"),
+      });
+    } finally {
+      await browser.close();
+      await client.close();
+    }
+  });
+
   void test("a page running an older viewer build reloads once, then says so", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
     const stamp = fileURLToPath(

@@ -219,6 +219,16 @@ class Warnings {
   }
 }
 
+/** The warnings a state draws with, as a beat's end shows them. */
+export async function warningsAt(
+  scene: Scene,
+  library: Library,
+  shaper: Shaper,
+): Promise<string[]> {
+  const frame = await settle(scene, library, shaper);
+  return frame.issues.filter((i) => i.severity === "warning").map(formatIssue);
+}
+
 /**
  * Evaluates a state, waiting for any font it needs. `params` sets
  * values over the declared ones, such as the clocks at a moment.

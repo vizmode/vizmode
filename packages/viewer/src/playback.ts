@@ -11,7 +11,14 @@
  */
 
 import type { BeatEntry, LibraryVersion } from "@vizmode/core";
-import type { Holds, PlayFrame, PlayMode, Player, Vec } from "@vizmode/scene";
+import type {
+  Chapter,
+  Holds,
+  PlayFrame,
+  PlayMode,
+  Player,
+  Vec,
+} from "@vizmode/scene";
 import { timingFromAlignment } from "@vizmode/scene";
 import type { Narration } from "./audio.ts";
 import type { Source } from "./source.ts";
@@ -59,8 +66,8 @@ export class Playback {
   #pausedAt: number | null = null;
   /** The chapter a paused run would have stopped after, to resume to it. */
   #pausedLast = -1;
-  /** A play waiting for its first chapter's voice, and where it will stop. */
-  #starting: { to: number } | null = null;
+  /** A play waiting for its first chapter's voice: where it starts and stops. */
+  #starting: { from: number; to: number } | null = null;
   /** How the paused chapter was playing, so it resumes the same way. */
   #pausedMode: PlayMode = "alone";
   #overrides: Record<string, number | boolean> = {};
@@ -177,6 +184,127 @@ export class Playback {
     this.#view.caption(null);
   }
 
+  /**
+   * Puts new versions of turns in place: a turn Claude replaced, and
+   * any later turn whose components changed with it. The player folds
+   * every chapter after the earliest of them again, so a chapter that
+   * follows an edit starts from what the edit leaves.
+   *
+   * On screen, a replaced chapter that is playing starts over in its
+   * new version, since what was playing no longer exists. One paused
+   * stays paused, at the start of its new version, and one resting at
+   * its end shows its new end. Anything else carries on as it was.
+   *
+   * Returns the earliest turn whose content changed, and whether the
+   * view was resting at some chapter's end, so that a view following
+   * the session can play the edit as it would play a new turn.
+   */
+  replace(
+    changes: readonly {
+      entry: BeatEntry;
+      library: LibraryVersion | undefined;
+    }[],
+  ): { edited: number | null; idle: boolean } {
+    let edited: number | null = null;
+    const chapters: Chapter[] = [];
+    for (const { entry, library } of changes) {
+      const i = this.entries.findIndex((e) => e.id === entry.id);
+      if (i < 0) {
+        continue;
+      }
+      if (this.entries[i]!.committed !== entry.committed) {
+        edited = Math.min(edited ?? i, i);
+      }
+      this.entries[i] = entry;
+      chapters.push({
+        id: entry.id,
+        beat: entry.beat,
+        library: libraryFor(library),
+      });
+    }
+    if (chapters.length > 0) {
+      this.player.replace(chapters);
+      for (const { entry } of changes) {
+        for (const line of entry.lines) {
+          this.timing(entry.id, line.id);
+        }
+      }
+    }
+    // A play still waiting for its voice reads the new version when it
+    // begins, so it needs nothing here.
+    if (edited === null || this.#starting !== null) {
+      return { edited, idle: false };
+    }
+    const run = this.#run;
+    if (run !== null) {
+      if (run.index === edited) {
+        void this.play(edited, run.last);
+      }
+      return { edited, idle: false };
+    }
+    if (this.#held === edited) {
+      // The user's values were set on the old version; the new one
+      // shows as its script says, as a chapter does when it starts.
+      this.#overrides = {};
+    }
+    if (this.paused) {
+      if (this.#held === edited) {
+        this.#pausedAt = 0;
+      }
+      return { edited, idle: false };
+    }
+    return { edited, idle: this.#held >= 0 };
+  }
+
+  /**
+   * Takes away the last turn. A view showing it shows the end of the
+   * turn before it instead, or nothing if there is none, and a run that
+   * would have played on into it stops before it.
+   */
+  removeLast(id: string): void {
+    const index = this.entries.length - 1;
+    if (index < 0 || this.entries[index]!.id !== id) {
+      return;
+    }
+    const starting = this.#starting;
+    let onScreen = this.current === index;
+    if (starting !== null) {
+      if (starting.from >= index) {
+        // Superseded: the play sees this when its wait ends, and stops.
+        this.#starting = null;
+        onScreen = true;
+      } else {
+        starting.to = Math.min(starting.to, index - 1);
+      }
+    }
+    if (this.#run !== null) {
+      this.#run.last = Math.min(this.#run.last, index - 1);
+    }
+    this.#pausedLast = Math.min(this.#pausedLast, index - 1);
+    this.entries.pop();
+    this.player.pop();
+    if (onScreen) {
+      if (index > 0) {
+        this.#rest(index - 1);
+      } else {
+        this.blank();
+      }
+    }
+  }
+
+  /** Shows nothing, as before the first turn. */
+  blank(): void {
+    this.#stop();
+    this.#held = -1;
+    this.#pausedAt = null;
+    this.#restedAt = null;
+    this.#overrides = {};
+    this.#holds = new Map();
+    this.#renderer.draw([], { center: [0, 0], zoom: 1, rotate: 0 });
+    this.#view.caption(null);
+    this.#view.chapter(-1, false);
+  }
+
   /** Shows a chapter's end, with only its clocks moving. */
   hold(index: number): void {
     this.#overrides = {};
@@ -232,7 +360,7 @@ export class Playback {
     this.#pausedAt = null;
     // Under way while it waits for its voice: a turn arriving meanwhile
     // extends it, and a later play supersedes it.
-    const starting = { to };
+    const starting = { from, to };
     this.#starting = starting;
     // While it waits for its voice, the turn rests where it will begin,
     // so the picture and the scrubber show its start, not its end.
@@ -426,6 +554,8 @@ export class Playback {
   }
 
   async #awaitNarration(index: number): Promise<void> {
+    // Read afresh each time: the turn may be replaced while it waits.
+    const lines = () => this.entries[index]?.lines ?? [];
     const entry = this.entries[index]!;
     // Only a turn committed moments ago can still be waiting for its voice.
     const fresh = Date.now() - Date.parse(entry.committed) < 30_000;
@@ -441,12 +571,12 @@ export class Playback {
     const deadline = Date.now() + NARRATION_WAIT;
     while (
       Date.now() < deadline &&
-      entry.lines.some((l) => l.audio === undefined)
+      lines().some((l) => l.audio === undefined)
     ) {
       this.#view.status("narration is on its way…");
       await new Promise((r) => setTimeout(r, 100));
     }
-    const keys = entry.lines.flatMap((l) =>
+    const keys = lines().flatMap((l) =>
       l.audio === undefined ? [] : [l.audio],
     );
     await Promise.race([

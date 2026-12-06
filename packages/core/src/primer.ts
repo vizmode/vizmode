@@ -16,6 +16,7 @@ WORKFLOW
 - One beat per turn. Before committing a beat that adds or moves several things, run it through scene_check: it returns the same errors and warnings plus a picture of where the beat ends, and commits nothing. Fix what it shows, then commit with scene_beat.
 - Treat warnings as defects: a line through someone's text, a node crowding the edge, text too small. Each costs the viewer.
 - If a beat is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
+- Append to continue; replace to fix a beat that is wrong. If a committed beat came out broken, or the user asks for a change to it, send the whole corrected beat with "replace": "b6": it takes b6's place and id, and the beats after it must still work with it. Don't append a beat that redoes a wrong one, which leaves the wrong one in the story, and don't reset to fix one. scene_remove_beat takes back the latest beat.
 - scene_frame shows any committed state: after a given step, or at a word of the narration. scene_film shows a beat's motion as a contact sheet over time.
 - If the scene comes back empty in a conversation that already used VizMode, the server was restarted: reopen the earlier session with scene_open rather than rebuilding it.
 - Before using a capability for the first time in a conversation, read its guide with scene_guide (GUIDES below): each is short, and carries the full props, the patterns that work and the pitfalls.
@@ -27,7 +28,8 @@ BEAT
  "library"?: {"ComponentName": "TypeScript source"},
  "scene"?: {"name", "transition"?: "fade"|"slide"|"zoom"|"cut", "carry"?: [ids]},   ← opens a new scene with only the carried nodes
  "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains"},   ← name the story on its first beat; it titles its page
- "script": [steps, in the order they happen]}
+ "script": [steps, in the order they happen],
+ "replace"?: "b6"}   ← in place of committed beat b6 rather than after the latest; components it leaves out are kept from b6
 Params last across scenes until removed. To let the user move a param, add a Slider (numbers; needs min and max) or Toggle (true/false) node bound to it: {"use": "Slider", "props": {"param": "lr"}}. It is part of the picture: place it beside what it changes, bring it in with the line that invites the user to try it, and remove it when it no longer matters.
 Steps:
   {"say": "one or two sentences, spoken aloud"}
@@ -127,10 +129,13 @@ export const FILM_PRIMER =
   'Film a committed beat: one PNG contact sheet of frames spread evenly over it (8 by default, "frames" for 2 to 24), each labeled with its time, line and the word being spoken. Use it to check motion that one frame cannot show: a curve drawing on, a spiral turning, a packet crossing a diagram, things arriving on their words. "from" and "to" narrow it to a stretch between two words ("from": "chirp", "to": "l4:proton"), to look closely at a short change. "params" films with other param values, as scene_frame does: "params": {"yaw": 60}.';
 
 export const CHECK_PRIMER =
-  "Check a beat without committing it: the same input as scene_beat, the same errors and warnings, and a PNG of the scene where the beat would end. Nothing is stored and the viewer does not change. Use it before scene_beat whenever a beat adds or moves several things, and fix what it shows first.";
+  'Check a beat without committing it: the same input as scene_beat, the same errors and warnings, and a PNG of the scene where the beat would end. Nothing is stored and the viewer does not change. Use it before scene_beat whenever a beat adds or moves several things, and fix what it shows first. With "replace": "b6" it checks the beat in place of b6, and every beat after it against it.';
+
+export const REMOVE_PRIMER =
+  'Take back the latest beat, as if it had never been committed: the scene returns to where the beat before it ended, the viewer drops it, and the next beat committed takes its id. Name it, such as "b7"; only the latest can be removed, since every beat builds on the ones before it. To fix an earlier beat, replace it instead: scene_beat with "replace": "b4" and the whole beat.';
 
 export const LIBRARY_PRIMER =
   "List the components this session can use, standard and its own, with their props. Give a name to read that component's TypeScript source.";
 
 export const RESET_PRIMER =
-  "Start the VizMode session over: an empty scene and no components of its own. Only when the user asks for a fresh start.";
+  'Start the VizMode session over: an empty scene and no components of its own, and the record of what the user did in the viewer is gone. Only when the user asks for a fresh start; to fix a beat, replace it (scene_beat with "replace").';

@@ -210,3 +210,13 @@ The user authorized delegating to subagents, with the maintainer staying critica
 - **The vanishing Plot (vizmode-test-4).** Out-of-range points stretched Plot's layout box about 20 units, so `at: right` pushed the axes off screen. Such points are now left out, with a warning through a new `ctx.warn`.
 - **The crash behind it.** resvg panics, aborting the whole process, on a translucent shape wholly off the canvas. `frameToSvg` now leaves out off-picture and non-finite marks, and a test reproduces the panic.
 - **Merge.** `settle` takes evaluate options, so A's clock still passes `{ params }`. The guide keeps D's, B's and C's pitfalls.
+
+**Agent E: editing committed beats.** The user said: "it must be possible to edit a beat."
+- **Replace.** `scene_beat` and `scene_check` take `"replace": "b6"`. The beat keeps its id. It is checked over what the beats before it leave, then every later beat is re-checked over what the new b6 leaves. Any failure rejects the edit whole, with errors naming the later beat, step and node.
+- **Remove the latest.** `scene_remove_beat {"beat"}` removes only the latest beat and names what to do instead for an earlier one.
+- **Narration.** Lines whose text didn't change keep their audio, matched by text.
+- **Components carry forward** from an edited beat. This departs from my brief, for good reasons: otherwise a fixed component reverts at the next beat, and one newly added could never carry on. Library versions are append-only and never removed.
+- **Viewers.** Open viewers get `replace` and `remove` messages. In-chat views now look for changes with a cheap stamp, since they have no socket.
+- **Events** from before an edit are marked as such in the readout. Plays of an old version don't count for the new one.
+- **Its find:** `FileStore.save` shared one temp file per process, so two overlapping saves could fail a rename inside an unawaited narration task and crash the server, about one run in twelve. Saves now take turns.
+- **Merge.** The story moved out of `#append` into `#submit`, so a replace can carry a story too. The readout's new story line updated one of its tests.

@@ -146,6 +146,47 @@ export class Player {
     });
   }
 
+  /**
+   * Puts new versions of chapters in place, matched by id, and folds
+   * every chapter from the earliest of them on again, since each one
+   * starts where the one before it ends. A replaced chapter loses its
+   * narration timing, which belonged to the lines it had; the caller
+   * sets the timing its new lines have.
+   */
+  replace(chapters: readonly Chapter[]): void {
+    let from = this.#chapters.length;
+    const replaced = new Map<number, Chapter>();
+    for (const chapter of chapters) {
+      const i = this.index(chapter.id);
+      if (i < 0) {
+        throw new Error(`there is no chapter ${chapter.id} to replace`);
+      }
+      replaced.set(i, chapter);
+      from = Math.min(from, i);
+    }
+    for (let i = from; i < this.#chapters.length; i++) {
+      const old = this.#chapters[i]!;
+      const chapter = replaced.get(i) ?? old.chapter;
+      const timing = replaced.has(i)
+        ? new Map<string, LineTiming>()
+        : old.timing;
+      const before = this.#chapters[i - 1]?.folded.end ?? EMPTY_SCENE;
+      const folded = foldBeat(before, chapter.beat);
+      this.#chapters[i] = {
+        chapter,
+        before,
+        folded,
+        timing,
+        schedule: schedule(folded, timing),
+      };
+    }
+  }
+
+  /** Takes the last chapter away. */
+  pop(): void {
+    this.#chapters.pop();
+  }
+
   /** Records a line's real timing and reschedules its chapter. */
   setTiming(id: string, line: string, timing: LineTiming): void {
     const c = this.#chapters.find((x) => x.chapter.id === id);
