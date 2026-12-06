@@ -268,6 +268,19 @@ The user set these down on 2026-12-05 for the cloud work, not before it. In the 
 - **Publish to a public gallery,** searchable and filterable by topic. Topics can come from the narration, on-screen text and component names, reviewed by the author on publishing.
 - **Moderation before the gallery.** A moderation agent checks every published explainer for appropriateness before it appears in any public gallery. It reads the narration and on-screen text, and looks at rendered frames (`scene_film` makes a contact sheet of each beat for exactly this). Nothing reaches the gallery without passing.
 
+## What belongs in the standard library
+
+The user, 2026-12-06: the standard components must be "appropriately generalized... not adding dedicated components for arbitrarily specific explainers... Obviously things like a piano are fine, but that's probably about as specific as it should get."
+
+The rule, applied in every brief and every review:
+- **Forms, not subjects.** A standard component is a visual form or primitive (a plot, a layout, a path with sections, a cross-section, a rig), never a subject (a freezing curve, a hen's oviduct).
+- **Breadth.** It must serve at least three unrelated subjects, and the brief and the merge name them.
+- **Extend first.** Prefer a prop on an existing component, then a helper in `"vizmode"`, then a new component. The test report's specific request becomes the guide's example, not the component's name.
+- **Subjects stay in the story.** A drawing for one subject belongs in that story's own components, which the library and modules already support.
+- **Domain level is the ceiling.** A piano keyboard, a map or a planet serves a whole field; that is as specific as the standard set gets.
+
+**An audit on 2026-12-06** found the animals (Dog, Bird, Rodent) and Pour and Heap more specific than this. They are to be consolidated into general rigs and modes, with aliases so committed stories keep working (#106).
+
 ## The site, sharing, the gallery and paying for voices
 
 Decided with the user on 2026-12-06. What they asked for, in their words where it matters:
