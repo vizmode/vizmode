@@ -1,0 +1,132 @@
+---
+// How to add VizMode to each client, from install/clients.ts: the same
+// words on the home page and on /mcp.
+import { MCP_ENDPOINT, clients } from "../install/clients.ts";
+import CopyText from "../islands/CopyText.tsx";
+
+const all = clients(MCP_ENDPOINT);
+---
+
+<div class="install">
+  <div class="endpoint">
+    <p class="eyebrow">The endpoint, for every client</p>
+    <CopyText client:visible text={MCP_ENDPOINT} label="the endpoint" />
+    <p class="dim small">
+      MCP over Streamable HTTP. You sign in with Google or GitHub the first
+      time a client connects.
+    </p>
+  </div>
+  <ul class="clients">
+    {
+      all.map((c) => (
+        <li class="client" id={c.id}>
+          <div class="client-head">
+            <h3>{c.name}</h3>
+            {c.link !== undefined && (
+              <a class="vm-button" data-size="sm" data-variant="primary" href={c.link.href}>
+                {c.link.label}
+              </a>
+            )}
+          </div>
+          <p class="dim small">{c.note}</p>
+          <ol>
+            {c.steps.map((s) => (
+              <li>
+                <span>{s.text}</span>
+                {s.code === MCP_ENDPOINT ? (
+                  <>
+                    {" "}
+                    <code class="inline">{s.code}</code>
+                  </>
+                ) : (
+                  s.code !== undefined && (
+                    <CopyText client:visible text={s.code} label={`the ${c.name} setup`} />
+                  )
+                )}
+              </li>
+            ))}
+          </ol>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="dim small">
+    The one-click links for Claude, Cursor and VS Code are untested so far. If
+    one doesn't open its app, the steps beneath it do the same.
+  </p>
+</div>
+
+<style>
+  .install {
+    display: grid;
+    gap: var(--vm-space-7);
+  }
+  .endpoint {
+    max-width: 560px;
+  }
+  .endpoint :global(.copy) {
+    margin-bottom: var(--vm-space-3);
+  }
+  .endpoint :global(pre) {
+    font-size: var(--vm-size-ui);
+  }
+  .clients {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: var(--vm-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (max-width: 760px) {
+    .clients {
+      grid-template-columns: 1fr;
+    }
+  }
+  .client {
+    padding: var(--vm-space-5) var(--vm-space-6) var(--vm-space-6);
+    border-radius: var(--vm-radius-lg);
+    background: var(--vm-raised);
+    box-shadow: var(--vm-shadow-hairline);
+    scroll-margin-top: 24px;
+  }
+  .client-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--vm-space-3);
+    min-height: var(--vm-control-sm);
+  }
+  .client > p {
+    margin: var(--vm-space-1) 0 var(--vm-space-4);
+  }
+  ol {
+    margin: 0;
+    padding-left: 1.25em;
+    display: grid;
+    gap: var(--vm-space-3);
+    font-size: var(--vm-size-ui);
+  }
+  ol :global(.copy) {
+    margin-top: var(--vm-space-2);
+    background: var(--vm-ground);
+  }
+  /* A long command scrolls inside its box rather than widening the card. */
+  ol,
+  ol > li {
+    min-width: 0;
+  }
+  ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  li::marker {
+    color: var(--vm-dim);
+  }
+  .inline {
+    padding: 1px var(--vm-space-2);
+    border-radius: var(--vm-radius-sm);
+    background: var(--vm-ground);
+    box-shadow: var(--vm-shadow-hairline);
+    white-space: nowrap;
+  }
+</style>

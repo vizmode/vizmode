@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    ".astro/types.d.ts",
+    "src/**/*",
+    "test/**/*.ts",
+    "scripts/**/*.ts",
+    "astro.config.ts"
+  ],
+  "exclude": ["dist"],
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": ["node"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "jsx": "react-jsx"
+  }
+}

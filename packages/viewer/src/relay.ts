@@ -1,0 +1,337 @@
+/**
+ * A viewer in a sandboxed frame, and the page around it that reaches the
+ * session for it. A story carries code Claude wrote, and the viewer runs
+ * it, so on a site where people sign in (vizmode.ai) the viewer runs in
+ * a frame with an opaque origin of its own (`sandbox="allow-scripts"`,
+ * no `allow-same-origin`): it can read no cookie and send none, and so
+ * it cannot act as the person. The page around it is the site's own
+ * code. It holds the session's real source, its HTTP and its socket
+ * (Connection), and carries each call across by postMessage, as an MCP
+ * host carries the in-chat view's calls to its server.
+ *
+ * The frame side is a Source like any other (RelaySource). The page
+ * side (serveRelay) answers only the frame it made, and only the few
+ * calls a viewer makes of its own session: the state, an asset by its
+ * key, the live messages, and the viewer's events and reports.
+ */
+
+import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
+import type { SessionState, Source } from "./source.ts";
+
+const CALL = "vizmode-relay";
+const LIVE = "vizmode-relay-live";
+
+type Op =
+  | "state"
+  | "audio"
+  | "image"
+  | "listen"
+  | "send"
+  | "report"
+  | "expect"
+  | "story"
+  | "open"
+  | "stale";
+
+interface Call {
+  readonly kind: typeof CALL;
+  readonly id: number;
+  readonly op: Op;
+  readonly args: readonly unknown[];
+}
+
+type Answer =
+  | {
+      readonly kind: typeof CALL;
+      readonly id: number;
+      readonly ok: true;
+      readonly value: unknown;
+    }
+  | {
+      readonly kind: typeof CALL;
+      readonly id: number;
+      readonly ok: false;
+      readonly error: string;
+    };
+
+type Live =
+  | {
+      readonly kind: typeof LIVE;
+      readonly event: "message";
+      readonly message: ViewerMessage;
+    }
+  | { readonly kind: typeof LIVE; readonly event: "open" };
+
+/** The story's name, for the page around the frame to title itself. */
+export interface StoryName {
+  readonly title?: string;
+  readonly description?: string;
+}
+
+/** The viewer's side: a Source whose every call the page around it answers. */
+export class RelaySource implements Source {
+  readonly #host: Window;
+  #next = 1;
+  readonly #waiting = new Map<
+    number,
+    { resolve: (v: unknown) => void; reject: (e: Error) => void }
+  >();
+  #onMessage: ((m: ViewerMessage) => void) | null = null;
+  #onOpen: (() => void) | null = null;
+
+  constructor(host: Window = parent) {
+    this.#host = host;
+    addEventListener("message", (e: MessageEvent) => {
+      if (e.source !== this.#host) {
+        return;
+      }
+      const data = e.data as Answer | Live | null;
+      if (data?.kind === CALL) {
+        const waiting = this.#waiting.get(data.id);
+        this.#waiting.delete(data.id);
+        if (data.ok) {
+          waiting?.resolve(data.value);
+        } else {
+          waiting?.reject(new Error(data.error));
+        }
+      } else if (data?.kind === LIVE) {
+        if (data.event === "open") {
+          this.#onOpen?.();
+        } else {
+          this.#onMessage?.(data.message);
+        }
+      }
+    });
+  }
+
+  #call<T>(op: Op, ...args: unknown[]): Promise<T> {
+    const id = this.#next++;
+    return new Promise<T>((resolve, reject) => {
+      this.#waiting.set(id, {
+        resolve: resolve as (v: unknown) => void,
+        reject,
+      });
+      this.#tell(op, args, id);
+    });
+  }
+
+  #tell(op: Op, args: readonly unknown[], id = 0): void {
+    const call: Call = { kind: CALL, id, op, args };
+    // The page around the frame is the only one it answers to; the frame
+    // cannot name its origin, so it is addressed by the window itself.
+    this.#host.postMessage(call, "*");
+  }
+
+  state(): Promise<SessionState> {
+    return this.#call<SessionState>("state");
+  }
+
+  audio(key: string): Promise<ArrayBuffer> {
+    return this.#call<ArrayBuffer>("audio", key);
+  }
+
+  /** A data: URL: the frame can fetch nothing of the session's itself. */
+  image(key: string): Promise<string> {
+    return this.#call<string>("image", key);
+  }
+
+  listen(onMessage: (m: ViewerMessage) => void, onOpen: () => void): void {
+    this.#onMessage = onMessage;
+    this.#onOpen = onOpen;
+    this.#tell("listen", []);
+  }
+
+  send(event: Omit<ViewerEvent, "at">): void {
+    this.#tell("send", [event]);
+  }
+
+  report(message: string): void {
+    console.warn(`vizmode: ${message}`);
+    this.#tell("report", [message]);
+  }
+
+  expect(on: boolean): void {
+    this.#tell("expect", [on]);
+  }
+
+  /**
+   * Asks the page around the frame to open a link: a story's source, or
+   * a download. The frame may navigate nowhere itself.
+   */
+  open(url: string): void {
+    this.#tell("open", [url]);
+  }
+
+  /**
+   * Tells the page around the frame that this viewer's build is older
+   * than the session's, so the page can load the newer one.
+   */
+  stale(build: string): void {
+    this.#tell("stale", [build]);
+  }
+
+  /** Names the story to the page around the frame. */
+  story(name: StoryName): void {
+    this.#tell("story", [{ title: name.title, description: name.description }]);
+  }
+}
+
+/** An asset's key as a session names them: no path that climbs out. */
+function assetKey(value: unknown): string {
+  if (
+    typeof value !== "string" ||
+    !/^[\w-]+(?:\/[\w.-]+)*$/.test(value) ||
+    value.split("/").includes("..") ||
+    value.length > 300
+  ) {
+    throw new Error("not an asset key");
+  }
+  return value;
+}
+
+async function dataUrl(url: string): Promise<string> {
+  if (url.startsWith("data:")) {
+    return url;
+  }
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`picture: ${res.status}`);
+  }
+  const blob = await res.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      typeof reader.result === "string"
+        ? resolve(reader.result)
+        : reject(new Error("picture could not be read"));
+    reader.onerror = () => reject(new Error("picture could not be read"));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * The page's side: answers the viewer in `frame` from `source`, the
+ * session's real one. Messages from any other window, or from a frame
+ * whose origin is not opaque, as a sandboxed one's is, are ignored.
+ * Returns a function that stops answering.
+ */
+export function serveRelay(
+  frame: HTMLIFrameElement,
+  source: Source,
+  o: {
+    readonly onStory?: (name: StoryName) => void;
+    /**
+     * Opens a link the view asks for, an http or https address; the page
+     * decides which it will open, and how. Without it, none opens.
+     */
+    readonly openLink?: (url: URL) => void;
+    /** The frame's viewer is older than the session's build. */
+    readonly onStale?: (build: string) => void;
+  } = {},
+): () => void {
+  let listening = false;
+  const post = (m: Answer | Live, transfer: Transferable[] = []) =>
+    frame.contentWindow?.postMessage(m, "*", transfer);
+  const answer = async (call: Call): Promise<void> => {
+    try {
+      switch (call.op) {
+        case "state":
+          post({
+            kind: CALL,
+            id: call.id,
+            ok: true,
+            value: await source.state(),
+          });
+          return;
+        case "audio": {
+          const bytes = await source.audio(assetKey(call.args[0]));
+          post({ kind: CALL, id: call.id, ok: true, value: bytes }, [bytes]);
+          return;
+        }
+        case "image":
+          post({
+            kind: CALL,
+            id: call.id,
+            ok: true,
+            value: await dataUrl(await source.image(assetKey(call.args[0]))),
+          });
+          return;
+        case "listen":
+          if (!listening) {
+            listening = true;
+            source.listen(
+              (message) => post({ kind: LIVE, event: "message", message }),
+              () => post({ kind: LIVE, event: "open" }),
+            );
+          }
+          return;
+        case "send": {
+          const event = call.args[0] as Omit<ViewerEvent, "at"> | null;
+          if (
+            typeof event === "object" &&
+            event !== null &&
+            typeof event.kind === "string"
+          ) {
+            source.send(event);
+          }
+          return;
+        }
+        case "report":
+          source.report(String(call.args[0]).slice(0, 2000));
+          return;
+        case "expect":
+          source.expect?.(call.args[0] === true);
+          return;
+        case "stale": {
+          const build = call.args[0];
+          if (typeof build === "string" && /^[\w.-]{1,64}$/.test(build)) {
+            o.onStale?.(build);
+          }
+          return;
+        }
+        case "open": {
+          const href = call.args[0];
+          if (typeof href === "string" && href.length <= 2000) {
+            const url = new URL(href);
+            if (url.protocol === "https:" || url.protocol === "http:") {
+              o.openLink?.(url);
+            }
+          }
+          return;
+        }
+        case "story": {
+          const name = call.args[0] as StoryName | null;
+          o.onStory?.({
+            ...(typeof name?.title === "string" ? { title: name.title } : {}),
+            ...(typeof name?.description === "string"
+              ? { description: name.description }
+              : {}),
+          });
+          return;
+        }
+      }
+    } catch (error) {
+      if (call.id !== 0) {
+        post({
+          kind: CALL,
+          id: call.id,
+          ok: false,
+          error: String((error as Error).message ?? error),
+        });
+      }
+    }
+  };
+  const onMessage = (e: MessageEvent) => {
+    const call = e.data as Call | null;
+    if (
+      e.source !== frame.contentWindow ||
+      e.origin !== "null" ||
+      call?.kind !== CALL
+    ) {
+      return;
+    }
+    void answer(call);
+  };
+  addEventListener("message", onMessage);
+  return () => removeEventListener("message", onMessage);
+}

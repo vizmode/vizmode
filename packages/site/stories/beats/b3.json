@@ -1,0 +1,105 @@
+{
+  "story": {
+    "poster": {
+      "beat": "b3",
+      "at": "end"
+    }
+  },
+  "script": [
+    {
+      "say": "Change a single letter in the gene, and one word of the copy changes: G A G becomes G U G."
+    },
+    {
+      "set": "c6",
+      "props": {
+        "label": "GUG",
+        "color": "red"
+      },
+      "style": "roll",
+      "at": "becomes"
+    },
+    {
+      "flash": "c6",
+      "color": "red",
+      "at": "becomes"
+    },
+    {
+      "say": "So the ribosome brings valine where glutamate belonged."
+    },
+    {
+      "set": "a6",
+      "props": {
+        "label": "Val",
+        "color": "green"
+      },
+      "at": "valine"
+    },
+    {
+      "pulse": "a6",
+      "at": "valine"
+    },
+    {
+      "say": "In hemoglobin, that one swap makes the proteins clump, and bends red blood cells into sickles."
+    },
+    {
+      "add": [
+        {
+          "id": "round",
+          "use": "Blob",
+          "props": {
+            "rx": 0.6,
+            "ry": 0.6,
+            "wobble": 0.03,
+            "seed": 5,
+            "color": "red",
+            "fill": "#5a2422"
+          }
+        },
+        {
+          "id": "sickle",
+          "use": "Shape",
+          "props": {
+            "d": "M -0.95 -0.1 C -0.6 0.75 0.6 0.75 0.95 -0.1 C 0.55 0.3 -0.55 0.3 -0.95 -0.1 Z",
+            "color": "red",
+            "fill": "#5a2422",
+            "width": 0.05
+          }
+        },
+        {
+          "id": "arrow",
+          "use": "Arrow",
+          "props": {
+            "from": [-0.5, 0],
+            "to": [0.5, 0],
+            "color": "gray"
+          }
+        },
+        {
+          "id": "cells",
+          "use": "Row",
+          "props": {
+            "items": ["round", "arrow", "sickle"],
+            "gap": 0.35
+          },
+          "place": {
+            "center": [0, 2.6]
+          }
+        }
+      ],
+      "at": "bends",
+      "stagger": true
+    },
+    {
+      "set": "protein",
+      "props": {
+        "text": "sickle cell hemoglobin"
+      },
+      "style": "roll",
+      "at": "sickles",
+      "place": {
+        "at": "top",
+        "margin": 0.4
+      }
+    }
+  ]
+}

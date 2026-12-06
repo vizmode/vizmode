@@ -64,6 +64,8 @@ export class Renderer {
   #order: string[] = [];
   #width = 0;
   #height = 0;
+  /** What was drawn last, to draw again at a new size. */
+  #last: { marks: readonly Mark[]; view: View } | null = null;
   #theme: Theme = "dark";
   /** Paint strings by color, for the current theme. */
   readonly #paints = new Map<string, string>();
@@ -151,9 +153,17 @@ export class Renderer {
     this.svg.setAttribute("width", String(this.#width));
     this.svg.setAttribute("height", String(this.#height));
     this.svg.setAttribute("viewBox", `0 0 ${this.#width} ${this.#height}`);
+    // Drawn again at once, at the new size: the next animation frame may
+    // be long coming, as it is for a view scrolled out of sight, and
+    // until then the picture would sit small in a corner of a larger
+    // frame, or spill out of a smaller one.
+    if (this.#last !== null) {
+      this.draw(this.#last.marks, this.#last.view);
+    }
   }
 
   draw(marks: readonly Mark[], view: View): void {
+    this.#last = { marks, view };
     const width = this.#width;
     const scene = screenMatrix(view, width, false);
     const fixed = screenMatrix(view, width, true);

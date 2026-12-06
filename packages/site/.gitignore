@@ -1,0 +1,6 @@
+# Gathered by scripts/assets.ts from brand/ and docs/ before every build.
+public/
+# Each story's exported page, megabytes apiece (scripts/fixtures.ts).
+fixtures/play/
+# Astro's generated types.
+.astro/

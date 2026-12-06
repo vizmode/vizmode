@@ -1,0 +1,311 @@
+{
+  "scene": {
+    "name": "reading",
+    "transition": "fade"
+  },
+  "params": {
+    "pos": {
+      "value": 0,
+      "min": 0,
+      "max": 5
+    }
+  },
+  "script": [
+    {
+      "say": "Out in the cell, a ribosome clamps onto the copy and reads it, three letters at a time."
+    },
+    {
+      "add": [
+        {
+          "id": "c1",
+          "use": "Box",
+          "props": {
+            "label": "GUG",
+            "color": "orange",
+            "size": 0.42,
+            "width": 1.25
+          }
+        },
+        {
+          "id": "c2",
+          "use": "Box",
+          "props": {
+            "label": "CAC",
+            "color": "orange",
+            "size": 0.42,
+            "width": 1.25
+          }
+        },
+        {
+          "id": "c3",
+          "use": "Box",
+          "props": {
+            "label": "CUG",
+            "color": "orange",
+            "size": 0.42,
+            "width": 1.25
+          }
+        },
+        {
+          "id": "c4",
+          "use": "Box",
+          "props": {
+            "label": "ACU",
+            "color": "orange",
+            "size": 0.42,
+            "width": 1.25
+          }
+        },
+        {
+          "id": "c5",
+          "use": "Box",
+          "props": {
+            "label": "CCU",
+            "color": "orange",
+            "size": 0.42,
+            "width": 1.25
+          }
+        },
+        {
+          "id": "c6",
+          "use": "Box",
+          "props": {
+            "label": "GAG",
+            "color": "orange",
+            "size": 0.42,
+            "width": 1.25
+          }
+        },
+        {
+          "id": "codons",
+          "use": "Row",
+          "props": {
+            "items": ["c1", "c2", "c3", "c4", "c5", "c6"],
+            "gap": 0.35
+          },
+          "place": {
+            "center": [0, -1.4]
+          }
+        },
+        {
+          "id": "mlabel",
+          "use": "Text",
+          "props": {
+            "text": "mRNA",
+            "size": 0.32,
+            "color": "orange"
+          },
+          "place": {
+            "beside": "codons",
+            "side": "left",
+            "gap": 0.45
+          }
+        }
+      ],
+      "at": "cell"
+    },
+    {
+      "add": {
+        "id": "ribosome",
+        "use": "Blob",
+        "props": {
+          "rx": 1.05,
+          "ry": 0.85,
+          "wobble": 0.08,
+          "seed": 4,
+          "color": "blue",
+          "fill": "#1d2c3d"
+        },
+        "place": {
+          "center": {
+            "$": "[lerp(@c1.center.x, @c6.center.x, pos / 5), @c1.center.y]"
+          }
+        },
+        "z": -1
+      },
+      "at": "clamps"
+    },
+    {
+      "add": {
+        "id": "rlabel",
+        "use": "Text",
+        "props": {
+          "text": "ribosome",
+          "size": 0.32,
+          "color": "blue-light"
+        },
+        "place": {
+          "center": {
+            "$": "[lerp(@c1.center.x, @c6.center.x, pos / 5), @c1.center.y - 1.15]"
+          }
+        }
+      },
+      "at": "clamps"
+    },
+    {
+      "say": "Each three-letter word calls for one amino acid, and the ribosome adds it to the last."
+    },
+    {
+      "add": {
+        "id": "a1",
+        "use": "Dot",
+        "props": {
+          "at": {
+            "$": "[@c1.center.x, 0.9]"
+          },
+          "r": 0.3,
+          "color": "green",
+          "label": "Val",
+          "labelSide": "above",
+          "size": 0.34
+        },
+        "opacity": {
+          "$": "pos >= 0"
+        }
+      },
+      "at": "amino"
+    },
+    {
+      "add": {
+        "id": "a2",
+        "use": "Dot",
+        "props": {
+          "at": {
+            "$": "[@c2.center.x, 0.9]"
+          },
+          "r": 0.3,
+          "color": "pink",
+          "label": "His",
+          "labelSide": "above",
+          "size": 0.34
+        },
+        "opacity": {
+          "$": "pos >= 0.9"
+        }
+      },
+      "at": "amino"
+    },
+    {
+      "add": {
+        "id": "a3",
+        "use": "Dot",
+        "props": {
+          "at": {
+            "$": "[@c3.center.x, 0.9]"
+          },
+          "r": 0.3,
+          "color": "yellow",
+          "label": "Leu",
+          "labelSide": "above",
+          "size": 0.34
+        },
+        "opacity": {
+          "$": "pos >= 1.9"
+        }
+      },
+      "at": "amino"
+    },
+    {
+      "add": {
+        "id": "a4",
+        "use": "Dot",
+        "props": {
+          "at": {
+            "$": "[@c4.center.x, 0.9]"
+          },
+          "r": 0.3,
+          "color": "purple",
+          "label": "Thr",
+          "labelSide": "above",
+          "size": 0.34
+        },
+        "opacity": {
+          "$": "pos >= 2.9"
+        }
+      },
+      "at": "amino"
+    },
+    {
+      "add": {
+        "id": "a5",
+        "use": "Dot",
+        "props": {
+          "at": {
+            "$": "[@c5.center.x, 0.9]"
+          },
+          "r": 0.3,
+          "color": "teal",
+          "label": "Pro",
+          "labelSide": "above",
+          "size": 0.34
+        },
+        "opacity": {
+          "$": "pos >= 3.9"
+        }
+      },
+      "at": "amino"
+    },
+    {
+      "add": {
+        "id": "a6",
+        "use": "Dot",
+        "props": {
+          "at": {
+            "$": "[@c6.center.x, 0.9]"
+          },
+          "r": 0.3,
+          "color": "red",
+          "label": "Glu",
+          "labelSide": "above",
+          "size": 0.34
+        },
+        "opacity": {
+          "$": "pos >= 4.9"
+        }
+      },
+      "at": "amino"
+    },
+    {
+      "animate": "pos",
+      "to": 5,
+      "at": "calls",
+      "over": "line",
+      "ease": "linear"
+    },
+    {
+      "say": "Linked in order, they make a chain, which folds into a working protein: here, a piece of hemoglobin, which carries oxygen in your blood."
+    },
+    {
+      "add": {
+        "id": "chain",
+        "use": "Shape",
+        "props": {
+          "points": {
+            "$": "[[@c1.center.x, 0.9], [@c2.center.x, 0.9], [@c3.center.x, 0.9], [@c4.center.x, 0.9], [@c5.center.x, 0.9], [@c6.center.x, 0.9]]"
+          },
+          "color": "gray",
+          "width": 0.07
+        },
+        "z": -1
+      },
+      "at": "chain",
+      "style": "draw"
+    },
+    {
+      "add": {
+        "id": "protein",
+        "use": "Text",
+        "props": {
+          "text": "the start of hemoglobin",
+          "size": 0.42,
+          "color": "ink"
+        },
+        "place": {
+          "at": "top",
+          "margin": 0.7
+        }
+      },
+      "at": "hemoglobin"
+    }
+  ]
+}

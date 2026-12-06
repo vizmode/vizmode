@@ -1,0 +1,84 @@
+---
+// The gallery: rendered on demand, since it changes as stories are
+// published and depends on the query. Its search is an island.
+import { siteEnv } from "../../env.ts";
+import { askedOf, galleryPage } from "../../gallery.ts";
+import GallerySearch from "../../islands/GallerySearch.tsx";
+import Layout from "../../layouts/Layout.astro";
+
+export const prerender = false;
+
+const asked = askedOf(Astro.url);
+const { page, unavailable } = await galleryPage(siteEnv(), asked);
+if (unavailable) {
+  Astro.response.status = 503;
+}
+Astro.response.headers.set(
+  "cache-control",
+  "public, max-age=60, stale-while-revalidate=600",
+);
+---
+
+<Layout
+  title="Gallery"
+  description="Stories people made with VizMode and published for anyone to watch: science, machines, computing, math, music, history and more."
+  noindex={asked.q !== "" || asked.cursor !== null}
+>
+  <header class="intro">
+    <h1>Gallery</h1>
+    <p class="lede dim">
+      Stories people made with VizMode and chose to publish. Each plays whole,
+      voiced, with its captions and the controls the assistant put in it.
+    </p>
+  </header>
+  <GallerySearch
+    client:load
+    page={page}
+    q={asked.q}
+    category={asked.category}
+    unavailable={unavailable}
+  />
+</Layout>
+
+<style>
+  .intro {
+    padding: var(--vm-space-8) 0 var(--vm-space-8);
+    display: grid;
+    gap: var(--vm-space-4);
+  }
+  /* The search: the design system's field, larger and round, as the
+     one thing the page asks for. */
+  :global(.search) {
+    position: relative;
+    max-width: 560px;
+  }
+  :global(.search .vm-input) {
+    height: 48px;
+    padding: 0 var(--vm-space-4) 0 44px;
+    border-radius: var(--vm-radius-pill);
+    background: var(--vm-raised);
+  }
+  :global(.search-icon) {
+    position: absolute;
+    left: var(--vm-space-4);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: var(--vm-dim);
+  }
+  :global(.shelves) {
+    margin: var(--vm-space-5) 0 0;
+  }
+  :global(.found) {
+    margin: var(--vm-space-7) 0 var(--vm-space-5);
+  }
+  :global(.gallery[aria-busy="true"] .cards) {
+    opacity: 0.6;
+    transition: opacity var(--vm-base) var(--vm-ease);
+  }
+  :global(.more) {
+    margin: var(--vm-space-8) 0 0;
+    text-align: center;
+  }
+</style>

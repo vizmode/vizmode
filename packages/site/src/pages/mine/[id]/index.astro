@@ -1,0 +1,139 @@
+---
+// One of the person's stories, with its Share sheet: rendered on demand,
+// never cached. The sheet's changes post here and are answered as JSON;
+// a post without script redirects back to this page.
+import OwnPoster from "../../../components/OwnPoster.astro";
+import { isCategoryId } from "../../../contract/categories.ts";
+import type { MyStory, Outcome } from "../../../contract/contract.ts";
+import { siteEnv } from "../../../env.ts";
+import ShareSheet from "../../../islands/ShareSheet.tsx";
+import Layout from "../../../layouts/Layout.astro";
+import { beats, day, titleOf } from "../../../present.ts";
+import { signInUrl, visitorOf } from "../../../session.ts";
+import { ServiceUnavailable, canShare, storiesOf } from "../../../stories.ts";
+
+export const prerender = false;
+
+const env = siteEnv();
+const id = Astro.params.id ?? "";
+const here = `/mine/${id}`;
+const validId = /^[\w-]{1,64}$/.test(id);
+Astro.response.headers.set("cache-control", "private, no-store");
+const visitor = await visitorOf(env, Astro.request);
+if (visitor === undefined) {
+  return Astro.redirect(signInUrl(env, here));
+}
+const stories = storiesOf(env);
+const unavailableProblem = "VizMode's story service did not answer. Try again in a minute.";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const action = form.get("action");
+  const category = form.get("category");
+  let outcome: Outcome;
+  try {
+    outcome = !validId
+      ? { ok: false, problems: ["There is no such story among yours."] }
+      : action === "share"
+        ? await stories.share(visitor.personId, id)
+        : action === "unshare"
+          ? await stories.unshare(visitor.personId, id)
+          : action === "unpublish"
+            ? await stories.unpublish(visitor.personId, id)
+            : action === "publish"
+              ? isCategoryId(category)
+                ? await stories.publish(visitor.personId, id, { category })
+                : { ok: false, problems: ["Choose a category for the gallery."] }
+              : { ok: false, problems: ["That is not something this page can do."] };
+  } catch (error) {
+    if (!(error instanceof ServiceUnavailable)) {
+      throw error;
+    }
+    outcome = { ok: false, problems: [unavailableProblem] };
+  }
+  if ((Astro.request.headers.get("accept") ?? "").includes("application/json")) {
+    return Response.json(outcome, { headers: { "cache-control": "no-store" } });
+  }
+  return Astro.redirect(here, 303);
+}
+
+let story: MyStory | null = null;
+let unavailable = false;
+try {
+  story = validId ? await stories.myStory(visitor.personId, id) : null;
+} catch (error) {
+  if (!(error instanceof ServiceUnavailable)) {
+    throw error;
+  }
+  unavailable = true;
+}
+if (story === null) {
+  Astro.response.status = unavailable ? 503 : 404;
+}
+---
+
+<Layout title={story === null ? "Story not found" : titleOf(story)} description="One of your VizMode stories." noindex>
+  <p class="back small"><a class="vm-link" href="/mine">Your stories</a></p>
+  {
+    story === null ? (
+      <div class="empty-state">
+        <p>{unavailable ? unavailableProblem : "There is no such story among yours."}</p>
+      </div>
+    ) : (
+      <div class="detail">
+        <a class="poster-link" href={`/s/${story.id}`} aria-label="Open in the player">
+          <OwnPoster id={story.id} beats={story.beats} width={960} height={540} eager />
+        </a>
+        <div class="about">
+          <h1 class="h2">{titleOf(story)}</h1>
+          {story.description !== null && <p class="lede">{story.description}</p>}
+          <p class="meta">
+            <span>{beats(story.beats)}</span>
+            {story.voiced !== null && <span>{story.voiced ? "Voiced" : "Not voiced"}</span>}
+            <span>Made {day(story.createdAt)}</span>
+          </p>
+        </div>
+        <div class="actions">
+          <a class="vm-button" data-variant="primary" href={`/s/${story.id}`}>
+            Open in the player
+          </a>
+          <ShareSheet
+            client:load
+            story={story}
+            origin={new URL(env.VIZMODE_ORIGIN).origin}
+            sharing={canShare(env)}
+            video={false}
+          />
+        </div>
+      </div>
+    )
+  }
+</Layout>
+
+<style>
+  .back {
+    margin: var(--vm-space-6) 0 0;
+  }
+  .detail {
+    display: grid;
+    gap: var(--vm-space-6);
+    max-width: 880px;
+    margin-top: var(--vm-space-6);
+  }
+  .about {
+    display: grid;
+    gap: var(--vm-space-3);
+  }
+  .about p {
+    margin: 0;
+  }
+  .poster-link {
+    display: block;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--vm-space-3);
+  }
+</style>

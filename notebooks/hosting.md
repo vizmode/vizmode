@@ -300,3 +300,43 @@ Merged `2dea4ef`. The user: "Keep reports until they're acknowledged and cleared
 - **The scheduled triage task itself,** to plan with the user: where it runs, and its R2 and GitHub credentials.
 
 1400 unit tests passed, and the production dry run is clean.
+
+## The vizmode.ai site (2026-12-06)
+
+Merged `580187b` (`packages/site`, Astro 7.4 on Workers; `packages/ui`, the shared design system), after two rounds of review. Not yet deployed.
+
+**Pages:**
+- **Prerendered:** home (a reconstructed conversation of three real story turns, "How a cell makes a protein"), `/mcp` (adding VizMode to any assistant), `/privacy` and `/terms`.
+- **Server-rendered:**
+  - the gallery (nine categories, weighted search over title, description, category, sources and narration);
+  - a person's stories (`/mine`);
+  - shared stories (`/shared/<id>`) and embeds (`/embed/<id>`, with oEmbed);
+  - the owner's player (`/s/<id>`);
+  - the API through vizmode-mcp's ViewerRpc.
+- **Islands:** React on Radix.
+
+**What review caught:**
+- **A security blocker.** The owner's player would have run Claude-written component code on the apex, the origin of sign-in and consent. Every story frame is now `sandbox="allow-scripts"` alone, its document carries `STORY_CSP` (sandbox in the header too, no network, no eval), and the page around it relays a fixed set of calls.
+- **A probe test** tries cookies, `/authorize`, `parent`, `top` and a form post, inside the site, in an embed on another site, and opened alone. All fail.
+- **The home hero:** it drew its scene small in a corner, and the follow-ups were empty frames. Both were fixed.
+- **An apparent embed blur** proved to be the screenshots: Playwright's emulated device scale doesn't reach cross-origin frames. At a true 2× every player is sharp, and a test now holds that nothing scales a frame.
+
+**The user's directions, built:**
+- **One Share sheet:** link, embed code, downloads, and publishing set apart. A popover on desktop, a sheet on phones.
+- **Radix and one deliberate design system:** tokens and components in `packages/ui`, with values shared by the sign-in pages.
+- **Cookieless Cloudflare Web Analytics, with no consent banner:** on public pages only, gated on a token.
+- **Finished privacy and terms,** with vizmodeai@gmail.com as the contact.
+
+**Decided:**
+- the viewer's chrome stays matched to Claude's palette;
+- stories stay dark everywhere on the site.
+
+**Owed:**
+- the operator's legal name and the governing jurisdiction (the user's);
+- a lawyer's look at the liability cap, EU and UK disclaimers and response-time promises;
+- the analytics token;
+- the backend for sharing, publishing and the gallery (#101), until which they run on fixtures in development and say "coming soon" in production.
+
+**Deploying** needs `ASTRO_KEY`, generated into the secrets folder, set with `set-production-secrets.sh`. The site's custom domain replaces the apex's `AAAA 100::` placeholder, and auth's `/` route is dropped.
+
+1465 unit tests and 44 browser tests passed.

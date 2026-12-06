@@ -12,6 +12,9 @@
  * `scene_beat`; a host that shows those again gets a beat's result,
  * and the view is pinned to that turn, as it was then. A rejected beat
  * of that time renders nothing.
+ *
+ * VizMode's own site frames the same view, under the same sandbox, and
+ * hosts it itself through relay.ts (`?relay`, startRelayed below).
  */
 
 import {
@@ -21,6 +24,7 @@ import {
 import type { ViewerEvent } from "@vizmode/core";
 import { FONT_FILES } from "@vizmode/scene";
 import { McpSource } from "./mcp-source.ts";
+import { RelaySource } from "./relay.ts";
 import type { Source } from "./source.ts";
 import { startViewer } from "./viewer.ts";
 import "./style.css";
@@ -196,7 +200,82 @@ function withModelContext(source: Source): Source {
   };
 }
 
-await app.connect(new PostMessageTransport(window.parent, window.parent));
+const query = new URLSearchParams(location.search);
+if (query.has("relay")) {
+  startRelayed(query);
+} else {
+  await app.connect(new PostMessageTransport(window.parent, window.parent));
+}
+
+/**
+ * The same view inside a page of VizMode's own site, which frames it as
+ * Claude does, sandboxed with an opaque origin and a CSP that lets it
+ * reach nothing (packages/site's security.ts). The page around it is
+ * the host: it answers the view's calls by postMessage (relay.ts), opens
+ * the links the view asks it to, and names the session and its own
+ * origin in the frame's address (`?relay&session=…&server=…`).
+ */
+function startRelayed(q: URLSearchParams): void {
+  const relay = new RelaySource();
+  const session = q.get("session") ?? "";
+  const server = q.get("server") ?? "";
+  document.body.dataset.state = "relayed";
+  startViewer({
+    mount: root,
+    source: relay,
+    pinned: null,
+    fonts: () => Promise.resolve(fonts()),
+    loadMathModule: (specifier) => {
+      const name = specifier.split("/").pop()!;
+      const key = Object.keys(MATH_FONTS).find((k) => k.endsWith(`/${name}`));
+      return key === undefined
+        ? Promise.reject(
+            new Error(`the view does not carry the glyphs in ${name}`),
+          )
+        : MATH_FONTS[key]!();
+    },
+    // The view may open nothing itself; the page around it decides.
+    openLink: (url) => relay.open(url),
+    fullscreen: {
+      active: () => document.fullscreenElement !== null,
+      toggle: () =>
+        void (document.fullscreenElement === null
+          ? document.documentElement.requestFullscreen()
+          : document.exitFullscreen()),
+      onChange: (callback) =>
+        document.addEventListener("fullscreenchange", callback),
+    },
+    theme: {
+      current: systemTheme,
+      onChange: (callback) =>
+        matchMedia("(prefers-color-scheme: light)").addEventListener(
+          "change",
+          callback,
+        ),
+    },
+    onStory: (story) => relay.story(story),
+    // A newer viewer than this one: the page loads it, once per build
+    // (it says so with `reloaded`), and after that the view says so.
+    onStale: (build) => {
+      if (q.get("reloaded") === build) {
+        return false;
+      }
+      relay.stale(build);
+      return true;
+    },
+    staleNotice:
+      "VizMode was updated since this page opened; reload the page to see the scene as it is now",
+    // The page made the file; its links open through the page around it.
+    ...(/^https?:\/\//.test(server) && /^[\w-]+$/.test(session)
+      ? {
+          downloads: {
+            html: `${server}/api/sessions/${session}/export.html`,
+            video: `${server}/api/sessions/${session}/export.mp4`,
+          },
+        }
+      : {}),
+  });
+}
 
 function systemTheme(): "light" | "dark" {
   return matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";

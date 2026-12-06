@@ -1,12 +1,14 @@
 /**
  * Deploys the hosted service to production: vizmode-auth on
  * vizmode.ai's sign-in paths, then vizmode-mcp on mcp.vizmode.ai,
- * whose service binding needs vizmode-auth to exist first.
+ * whose service binding needs vizmode-auth to exist first, then the
+ * site (packages/site, the `vizmode` Worker) on the rest of the apex,
+ * whose bindings need both.
  *
  *   pnpm --filter @vizmode/mcp deploy:production --dry-run
  *   pnpm --filter @vizmode/mcp deploy:production
  *
- * It builds everything, checks both Workers' `env.production` against
+ * It builds everything, checks every Worker's `env.production` against
  * scripts/production.ts, and prints what a deploy creates. With
  * --dry-run it then bundles each Worker as wrangler would upload it,
  * and stops. Otherwise it asks before deploying (--yes does not ask).
@@ -25,11 +27,19 @@
  * found by name. If a first deploy failed after creating the KV
  * namespace, the copy names it by id, found by the title wrangler gave
  * it, so a second attempt does not make another.
+ *
+ * The site is an Astro app, built for production with CLOUDFLARE_ENV,
+ * and wrangler deploys it from the config Astro's build writes (its
+ * dist/server/wrangler.json, which .wrangler/deploy/config.json points
+ * wrangler at), with the production env already applied. It has no
+ * resources, so nothing is written back. Its wrangler.deploy.jsonc copy
+ * is made all the same, for the checks.
  */
 
 import { spawnSync } from "node:child_process";
 import dns from "node:dns/promises";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -39,6 +49,7 @@ import type { Config, Worker } from "./production.ts";
 import {
   ENV,
   WORKERS,
+  astroKeyProblem,
   problems,
   readAll,
   readConfig,
@@ -48,6 +59,24 @@ import {
 } from "./production.ts";
 
 const DEPLOY_CONFIG = "wrangler.deploy.jsonc";
+
+/**
+ * The site's server-island key (production.ts's astroKeyProblem says
+ * why it is fixed): the ASTRO_KEY environment variable, or the file the
+ * maintainer keeps it in beside the other secrets, outside the repo.
+ */
+const ASTRO_KEY_FILE = path.join(
+  os.homedir(),
+  ".config/vizmode/secrets/astro-key",
+);
+const astroKey =
+  process.env["ASTRO_KEY"] ??
+  (fs.existsSync(ASTRO_KEY_FILE)
+    ? fs
+        .readFileSync(ASTRO_KEY_FILE, "utf8")
+        .trim()
+        .replace(/^ASTRO_KEY=/, "")
+    : undefined);
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 /** Cloudflare's limit on a Worker's uncompressed upload. */
 const SIZE_LIMIT_KIB = 64 * 1024;
@@ -74,11 +103,24 @@ function wrangler(
 }
 
 /** Runs a command where the maintainer sees it; exits if it fails. */
-function run(cwd: string, command: string, argv: string[]): void {
-  console.log(
-    `\n$ ${command} ${argv.join(" ")}   (in ${path.relative(root, cwd) || "."})`,
+function run(
+  cwd: string,
+  command: string,
+  argv: string[],
+  env: Record<string, string> = {},
+): void {
+  // A key's value never reaches the terminal.
+  const vars = Object.entries(env).map(
+    ([k, v]) => `${k}=${/KEY|SECRET/.test(k) ? "(hidden)" : v} `,
   );
-  const r = spawnSync(command, argv, { cwd, stdio: "inherit" });
+  console.log(
+    `\n$ ${vars.join("")}${command} ${argv.join(" ")}   (in ${path.relative(root, cwd) || "."})`,
+  );
+  const r = spawnSync(command, argv, {
+    cwd,
+    stdio: "inherit",
+    env: { ...process.env, ...env },
+  });
   if (r.status !== 0) {
     console.error(`\nvizmode deploy: that failed; nothing after it ran.`);
     process.exit(r.status ?? 1);
@@ -88,6 +130,16 @@ function run(cwd: string, command: string, argv: string[]): void {
 function fail(lines: string[]): never {
   console.error(`\nvizmode deploy: not deploying.\n  ${lines.join("\n  ")}`);
   process.exit(1);
+}
+
+/**
+ * The config wrangler deploys a Worker from: its deploy copy, under the
+ * production env; or, for the Astro site, none named, so that wrangler
+ * follows .wrangler/deploy/config.json to the config the production
+ * build wrote, whose env is applied already.
+ */
+function deployFrom(w: Worker): string[] {
+  return w.astro === true ? [] : ["-c", DEPLOY_CONFIG, "--env", ENV];
 }
 
 /**
@@ -211,7 +263,17 @@ async function planOf(
     `Worker ${c.name}: ${exists === undefined ? "created, or updated if it exists" : exists ? "updated" : "created"}; workers.dev and preview URLs off`,
   );
   for (const r of routesOf(c)) {
-    if (r.customDomain) {
+    if (r.customDomain && exists === true) {
+      lines.push(`Custom domain ${r.pattern}: kept`);
+    } else if (r.customDomain && (await resolves(r.pattern))) {
+      // The apex has the placeholder record vizmode-auth's routes
+      // needed. A custom domain replaces it with its own record:
+      // wrangler asks first when run in a terminal, and replaces it
+      // without asking otherwise. Routes on the host keep their paths.
+      lines.push(
+        `Custom domain ${r.pattern}: the host has a DNS record already (the apex's placeholder, for vizmode-auth's routes); the custom domain replaces it with its own, and wrangler asks before it does. Routes on the host keep their paths, and every other path is this Worker's`,
+      );
+    } else if (r.customDomain) {
       lines.push(
         `Custom domain ${r.pattern}: its DNS record and certificate are made on the first deploy`,
       );
@@ -267,9 +329,11 @@ async function planOf(
   }
   const classes = c.durable_objects.bindings.map((b) => b.class_name);
   const tags = c.migrations.map((m) => m.tag).join(", ");
-  lines.push(
-    `Durable Objects: ${classes.join(", ")} (SQLite; migrations ${tags}, applied once)`,
-  );
+  if (classes.length > 0) {
+    lines.push(
+      `Durable Objects: ${classes.join(", ")} (SQLite; migrations ${tags}, applied once)`,
+    );
+  }
   for (const s of c.services ?? []) {
     lines.push(
       `Service binding ${s.binding}: ${s.service}#${s.entrypoint ?? "default"}`,
@@ -283,6 +347,15 @@ async function planOf(
       `Rate limit ${rl.name}: ${rl.simple.limit} per ${rl.simple.period} s (namespace ${rl.namespace_id})`,
     );
   }
+  if (w.astro === true) {
+    const problem = astroKeyProblem(astroKey);
+    lines.push(
+      `Server islands' key ASTRO_KEY: ${problem === null ? "set, the same for every deploy" : "not usable"}`,
+    );
+    if (problem !== null) {
+      blockers.push(`${w.name}: ${problem}`);
+    }
+  }
   if (c.assets !== undefined) {
     lines.push(`Static assets from ${c.assets.directory ?? ""}`);
   }
@@ -293,13 +366,15 @@ async function planOf(
   const set = account?.secrets.get(w.name) ?? [];
   const missing = required.filter((s) => !set.includes(s));
   lines.push(
-    `Secrets required: ${required.join(", ")}${
-      account === undefined
-        ? ""
-        : missing.length === 0
-          ? " (all set)"
-          : ` (unset: ${missing.join(", ")})`
-    }`,
+    required.length === 0
+      ? "Secrets required: none"
+      : `Secrets required: ${required.join(", ")}${
+          account === undefined
+            ? ""
+            : missing.length === 0
+              ? " (all set)"
+              : ` (unset: ${missing.join(", ")})`
+        }`,
   );
   if (account !== undefined && missing.length > 0) {
     blockers.push(
@@ -337,8 +412,18 @@ async function probe(url: string, tries: number): Promise<string> {
 }
 
 // Build everything the Workers load: the viewer, then vizmode-mcp's
-// isolates and static assets. vizmode-auth needs no build.
+// isolates and static assets. vizmode-auth needs no build. Then the
+// site again, for production, since the root build makes its local
+// development's.
 run(root, "pnpm", ["build"]);
+for (const w of WORKERS) {
+  if (w.astro === true) {
+    run(w.dir, "pnpm", ["run", "build"], {
+      CLOUDFLARE_ENV: ENV,
+      ...(astroKey === undefined ? {} : { ASTRO_KEY: astroKey }),
+    });
+  }
+}
 
 const found = problems(readAll());
 if (found.length > 0) {
@@ -388,10 +473,7 @@ if (dryRun) {
     const r = wrangler(w, [
       "deploy",
       "--dry-run",
-      "-c",
-      DEPLOY_CONFIG,
-      "--env",
-      ENV,
+      ...deployFrom(w),
       "--outdir",
       outdir,
     ]);
@@ -423,7 +505,7 @@ if (blockers.length > 0) {
 if (!args.yes) {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   const answer = await rl.question(
-    "\nDeploy both Workers to production? [y/N] ",
+    "\nDeploy all three Workers to production? [y/N] ",
   );
   rl.close();
   if (answer.trim().toLowerCase() !== "y") {
@@ -433,15 +515,7 @@ if (!args.yes) {
 
 // Without --keep-vars, so that vars set by hand in the dashboard go.
 for (const w of WORKERS) {
-  run(w.dir, "pnpm", [
-    "exec",
-    "wrangler",
-    "deploy",
-    "-c",
-    DEPLOY_CONFIG,
-    "--env",
-    ENV,
-  ]);
+  run(w.dir, "pnpm", ["exec", "wrangler", "deploy", ...deployFrom(w)]);
 }
 
 // What a client meets first, on each host. A new custom domain's
@@ -461,5 +535,11 @@ if (issuer !== undefined) {
   console.log(
     `  ${www}: ${r === undefined ? "unreachable" : `${r.status} to ${r.headers.get("location") ?? "nowhere"}`}`,
   );
+}
+const site = varOf(copies["vizmode"]!.production, "VIZMODE_ORIGIN");
+if (site !== undefined) {
+  for (const p of ["/", "/mcp", "/privacy", "/terms", "/gallery"]) {
+    console.log(`  ${site}${p}: ${await probe(`${site}${p}`, 12)}`);
+  }
 }
 console.log("\nvizmode deploy: done.");

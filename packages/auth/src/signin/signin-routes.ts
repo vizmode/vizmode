@@ -9,7 +9,8 @@
  *   POST /signout                            signed out
  *
  * `return_to` is the authorization request that needs a signed-in
- * person, or a viewer's callback with its `challenge` (signin-flow.ts).
+ * person, a page of the site's, or a viewer's callback with its
+ * `challenge` (signin-flow.ts).
  */
 
 import type { Env } from "../cloudflare.ts";
@@ -146,9 +147,13 @@ async function signOut(request: Request, env: Env): Promise<Response> {
   const form = await request.formData();
   const returnTo = form.get("return_to");
   if (typeof returnTo === "string" && returnTo !== "") {
-    // Back to sign-in, to choose another account for the same request.
     const back = parseReturn(env, returnTo, null);
-    return redirect(`/signin?${returnQuery(back)}`, headers);
+    // The site's Sign out goes back to the site, signed out; consent's
+    // "Use another account" goes back to sign-in, to choose another
+    // account for the same request.
+    return back.kind === "site"
+      ? redirect(back.url, headers)
+      : redirect(`/signin?${returnQuery(back)}`, headers);
   }
   return signedOutPage(headers);
 }

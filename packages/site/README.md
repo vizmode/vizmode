@@ -1,0 +1,164 @@
+# vizmode.ai
+
+The site and web app at `https://vizmode.ai`, the `vizmode` Worker: what VizMode is and how to add it to an assistant, the gallery, stories shared by link, a person's own stories and the viewer that plays them, and the privacy and terms pages. Astro 7 with server rendering, on Cloudflare Workers through `@astrojs/cloudflare` 14.
+
+## Pages
+
+| Path                                                        | Rendered                | Islands                                                     |
+| ----------------------------------------------------------- | ----------------------- | ----------------------------------------------------------- |
+| `/`                                                         | prerendered             | the conversation's players, copy buttons (`client:visible`) |
+| `/mcp`, where a browser that opens `mcp.vizmode.ai` is sent | prerendered             | copy buttons (`client:visible`)                             |
+| `/privacy`, `/terms` (#88)                                  | prerendered             | none                                                        |
+| `/gallery`                                                  | on demand               | search, shelves and results (`client:load`)                 |
+| `/gallery/<id>`, a published story                          | on demand               | the player (`client:visible`), copy button                  |
+| `/shared/<shareId>`, a share link, `noindex`                | on demand               | the player (`client:visible`), copy button                  |
+| `/mine`, the person's stories                               | on demand, never cached | none                                                        |
+| `/mine/<id>`, one of them                                   | on demand, never cached | the Share sheet (`client:load`)                             |
+| `/embed/<shareId>`, a shared story inside another site      | on demand, never cached | none: a small script loads the player on Play               |
+| `/oembed?url=…`, oEmbed's JSON for a shared story           | on demand               | none                                                        |
+| `/s/<id>`, a story in the viewer                            | the viewer's own page   | the viewer (packages/viewer)                                |
+
+Every page's header shows who is signed in through a server island (`server:defer`), so a prerendered page stays static and still says "Your stories" to someone signed in.
+
+- **Search** is hydrated at once because it is what the gallery page is for. It asks `/gallery.json` as a person types and keeps the URL in step; without script, the form and the shelf links are plain GETs.
+- **The player** waits until its poster is in view: a story's page carries its whole story, voice included, and is megabytes.
+- **The Share sheet** holds everything about getting a story to others behind one button: the link, on or off, to copy; the embed code once there is a link; downloads; and, set apart, publishing to the gallery with its state, what it asks of a story, and the shelf. A popover on a wide screen and a sheet from the bottom on a phone (packages/ui's `Popsheet`, on Radix). Each change posts to the story's own page, which answers JSON.
+
+The islands are React, built from the design system in packages/ui: its tokens (`tokens.css`), its components as plain CSS any page can use without script (`components.css`), and the same components in React on Radix (`@vizmode/ui/react`). `src/styles/site.css` holds only what is the site's own, and takes every value from a token.
+
+The rest is plain HTML. Logic lives in typed modules under `src/`, outside `.astro` files.
+
+## The conversation on the home page
+
+The home page shows VizMode as what it is, a dialog: a reconstruction of a chat, built in HTML (`src/components/Conversation.astro`), where a person asks how a cell makes a protein and then two follow-ups, and each reply is a view playing a real turn of one VizMode story. The first exchange is the hero, so the first thing a visitor sees is a question answered by a narrated scene; the two follow-ups continue it in the next section, beside notes on what each shows, so the point that a story carries on from turn to turn is made by the conversation itself. It takes the shape of a chat (bubbles on the right, the reply's view the column's width with a sentence under it, a box for the next question), measured against Claude's, with no assistant's own look or marks.
+
+The story is in `stories/`: the beats as written (`stories/beats/`) and the session the vizmode CLI committed them to, with its narration (`stories/sessions/protein-dialog/`). `scripts/assets.ts` exports the story's page from that session into `public/stories/conversation.html`, and draws each turn's end as the view's picture while it loads. Each view frames the page with `#turn=b2`, which packages/viewer's exported page reads to show that one turn, resting on its end with Play to replay it, as a reply's view does in a chat. To change the story, edit a beat and commit it with `--replace` against a copy of the session (`VIZMODE_HOME=<dir> node packages/host-local/src/cli.ts beat stories/beats/b2.json --replace b2 -s protein-dialog`), and copy the session back. The words of the chat are in `src/conversation.ts`.
+
+## Run it
+
+```sh
+pnpm build                              # at the root: the viewer, vizmode-mcp, and this
+pnpm --filter @vizmode/site dev         # http://localhost:4321
+```
+
+By default the gallery and "Your stories" come from fixtures (`VIZMODE_STORIES=fixtures`, below), so the pages work with nothing else running. Signing in needs vizmode-auth, and the viewer at `/s/<id>` needs vizmode-mcp:
+
+```sh
+export CLOUDFLARE_DEV_REGISTRY_PATH=/tmp/vizmode-registry
+VIZMODE_APP_ORIGIN=http://localhost:4321 WRANGLER_REGISTRY_PATH=$CLOUDFLARE_DEV_REGISTRY_PATH \
+  pnpm --filter @vizmode/mcp dev        # vizmode-auth on :8788, vizmode-mcp on :8787
+pnpm --filter @vizmode/site dev
+```
+
+The two variables name one dev registry for both: wrangler and the Cloudflare Vite plugin that `astro dev` runs keep theirs in different places, so without them the site's bindings find neither Worker. A private path also keeps other worktrees' Workers out. To see a person's real stories rather than the fixtures, put `VIZMODE_STORIES=viewer` in `packages/site/.dev.vars`.
+
+Sign-in through the stand-in works from Chrome, except that vizmode-auth's pages allow forms to post only to their own origin, and locally the site is another port, so the stand-in's redirect back here is blocked. In production the two are one origin. Open the site's page again after signing in, or test with a browser that ignores the CSP (`bypassCSP` in Playwright).
+
+**The fixtures** are the six stories whose frames are already public, in the README and the brand's mocks: their metadata and narration are committed in `src/fixtures/stories.json`, their exported pages are not (each is megabytes). `pnpm --filter @vizmode/site fixtures` writes both from the sessions in `~/.vizmode/sessions`, and `pnpm dev` serves the pages; a computer without the sessions shows a note in the player instead.
+
+`scripts/assets.ts` gathers `public/` before every build: the favicons and social card from `brand/kit`, the MCP server icons at `/icons/`, story frames from `docs/images`, Inter and JetBrains Mono cut to WOFF2 under `/type/`, and the viewer's frame, `/viewer/frame.html`. `public/` is generated and ignored by git.
+
+`astro check` runs with this package's own TypeScript 6, since `@astrojs/check` needs TypeScript 5 or 6 and the workspace is on 7; `pnpm check` runs it. Unit tests are in `test/` and run with the workspace's `pnpm test`.
+
+## The story contract
+
+`src/contract/` is what the site asks of the stories behind it, written for vizmode-mcp to implement. It is exported as `@vizmode/site/contract`, `/search` and `/categories`.
+
+```ts
+interface StoryService {
+  listGallery(query: GalleryQuery): Promise<GalleryPage>;
+  galleryStory(id: string): Promise<GalleryStory | null>;
+  sharedStory(shareId: string): Promise<SharedStory | null>;
+  media(of: MediaOf, part: "poster" | "play"): Promise<Response | null>;
+
+  myStories(personId: string, cursor?: string): Promise<MyStoryPage>;
+  myStory(personId: string, storyId: string): Promise<MyStory | null>;
+  share(personId: string, storyId: string): Promise<Outcome>;
+  unshare(personId: string, storyId: string): Promise<Outcome>;
+  publish(
+    personId: string,
+    storyId: string,
+    request: { category: CategoryId },
+  ): Promise<Outcome>;
+  unpublish(personId: string, storyId: string): Promise<Outcome>;
+}
+
+interface GalleryQuery {
+  category?: CategoryId;
+  q?: string;
+  cursor?: string;
+  limit?: number;
+}
+interface GalleryPage {
+  stories: GalleryStory[];
+  counts: Partial<Record<CategoryId, number>>; // per shelf, under the same q
+  total: number; // in the chosen shelf
+  next: string | null; // opaque cursor
+}
+interface GalleryStory {
+  id: string;
+  title: string;
+  description: string;
+  category: CategoryId;
+  audience: "child" | "general" | "expert";
+  beats: number;
+  durationSeconds: number;
+  sources: Source[];
+  publishedAt: string;
+  forkedFrom: { id: string; title: string } | null;
+}
+type MediaOf =
+  | { gallery: string }
+  | { share: string }
+  | { personId: string; story: string };
+type Outcome = { ok: true; story: MyStory } | { ok: false; problems: string[] };
+```
+
+`MyStory` carries `share: { shareId, sharedAt } | null` and `publication: { state: "in-review" | "held" | "published" | "declined", category, submittedAt, galleryId, reason } | null`: sharing and publishing are two operations, at the user's word, and undoing one leaves the other. The full types and their rules are in `src/contract/contract.ts`.
+
+**Categories** (`categories.ts`): nine shelves, one per story, chosen by the author when publishing: Science; How things work; Computing; Math; Music and art; History; People and minds; Language and writing; Food, home and craft. They come from the subjects the test sessions' stories covered, so that none holds more than about a quarter of them and each name says what is on it. One shelf a story rather than tags: nine filters read at a glance, and search covers what a shelf can't. "How things work" stands apart from science because machines are among what VizMode shows best; "People and minds" because the user found it good at social concepts.
+
+**Search** (`search.ts`): title (weight 8), description (4), category name (2), sources' titles and authors (2), and narration (1). Narration is searched because it is where a story names what it shows (the cell story says "mitochondria" only there), and it counts least because a word said in passing says little about what a story is about. On-screen text is left out: it repeats the narration, and reading it means evaluating the scene. Words are folded (accents, case, apostrophes); a term matches any word it begins, and a plural its singular; every term must match somewhere; common English words drop out of a query that has others. Without a query, newest first. With SQLite FTS5 the same is a five-column table with `unicode61 remove_diacritics 2`, prefix terms and bm25 weights 8, 4, 2, 2, 1. `searchGallery` implements it in memory, and vizmode-mcp may use it as is while the gallery fits in one object.
+
+## What vizmode-mcp must implement
+
+- **`SiteRpc`**, a named entrypoint implementing `StoryService`, refusing any binding whose props do not name the caller `vizmode` (as `ViewerRpc` does). The site binds it as `STORIES`, and `VIZMODE_STORIES=service` switches the pages to it; until then production runs with `viewer` (below).
+- **Share links**: `shareId`s random and unguessable, never the story's id (explainer names are not secret); sharing twice returns the same link; unsharing breaks it at once. The site serves them at `/shared/<shareId>`, the address the MCP side gives out for forking (#102).
+- **Gallery ids** that don't reveal the story's id, at `/gallery/<id>`.
+- **Publishing** refused unless the story has a title, a description, a committed beat, and audio on every line, with each refusal a sentence for the person. A submission goes to `in-review`; the review (planned) moves it to `published`, `held` or `declined` with a reason.
+- **`media`**: posters (PNG, 16:9) and player pages (an exported story, `storyPage`) for published, shared and own stories, null for anything the asker may not see. The site serves player pages under `Content-Security-Policy: sandbox allow-scripts` and frames them in a matching sandbox, because a story carries code Claude wrote, which must never run as vizmode.ai. The page must work there: no storage, no same-origin requests.
+- **Search and shelves** as above, with `counts` under the same query.
+
+Until `SiteRpc` exists, `VIZMODE_STORIES=viewer` serves the contract from `ViewerRpc` (`src/viewer-stories.ts`): a person's own stories are real, the gallery is empty and says so, and sharing and publishing say they are not available yet and offer the story's exported page to download.
+
+## Sign-in and the viewer
+
+The site has no sign-in of its own. It is served on the issuer's host, so it receives vizmode-auth's `__Host-vizmode-session` cookie, and asks `AuthRpc.siteVisitor` whose it is (`src/session.ts`). Signing in and out are vizmode-auth's `/signin?return_to=<a page here>` and `POST /signout`.
+
+**The viewer never runs as vizmode.ai.** It runs code Claude wrote for each story, and same-origin script on the apex could act as the person: read the consent page, take its one-time handle and approve a client. So:
+
+The site embeds a story as Claude embeds an MCP App view, with the same strict policy (`src/security.ts`):
+
+- `/s/<id>` is the site's own page (`src/pages/s/[id].astro`). It signs the person in and checks the story is theirs, then frames the viewer with `sandbox="allow-scripts"` and nothing else: an opaque origin, no forms, popups, modals or top-level navigation. A link the view offers (a source, a download) it asks the page to open by postMessage, as an MCP App's `openLink` does, and the page opens only pages elsewhere and the story's own downloads (`src/links.ts`).
+- The page holds the session's real source, packages/viewer's `Connection`: the viewer API over HTTP, and its live socket. It answers the frame's calls by postMessage through packages/viewer's `relay.ts`, as an MCP host carries the in-chat view's calls. It answers only its own frame, and only a viewer's calls about its own session: the state, an asset by key, live messages, and events.
+- `/viewer/frame.html` is the viewer itself: the in-chat view's own build (packages/viewer's `dist-shell/shell.html`, one file carrying its code, styles and fonts) with `?relay`. It is static and holds nothing private. Its CSP is `STORY_CSP`: the sandbox again, so it is sandboxed even opened on its own, and `default-src 'none'` with only inline script and style and data or blob images, fonts and media, and `connect-src 'none'`: it can reach nothing, and everything it shows arrives by postMessage. The home page's conversation and every exported story page the site serves (`/stories/*.html`, the gallery's and share links' players) carry the same CSP and are framed with the same sandbox.
+
+The MCP App resource declares no `_meta.ui.csp`, so a host gives it the specification's default: no network, its own inline code. The site's policy differs in three ways: it states the sandbox in the CSP too, which a host applies only as the frame's attribute; it allows no `eval` (the viewer runs a story's components in its interpreter, as it does where a host refuses `eval`); and a story's document may be framed by any page (`frame-ancestors *`), since the embed page nests it inside other sites. The site's own pages may be framed only by the site, and the embed page by anyone (`EMBED_CSP`).
+
+- The viewer API (`/api/explainers`, `/api/sessions/<id>/…`) goes to vizmode-mcp's `ViewerRpc.fetch` with the signed-in person in `x-vizmode-person`, which the site always sets itself and never passes through from a browser.
+
+`packages/host-local/e2e/sandbox.e2e.ts` proves the boundary in Chrome, with the site's own sandbox, CSP and the viewer's build: a story's component tries `document.cookie`, `fetch('/authorize')` with credentials, `parent.document`, `top.location` and a form post, and each fails; no request reaches the site; the story still plays; the frame's address opened in a tab of its own is still an opaque origin; and the same holds with the player nested in the embed page inside another site. Run with `allow-same-origin`, it fails. `test/security.test.ts` fails if the sandbox attribute or the CSP ever changes.
+
+Deploy the site and vizmode-mcp from one build: a viewer reloads itself when its build is not the one vizmode-mcp expects. `/auth/callback`, where mcp.vizmode.ai's old viewer sign-in returned, goes on to the page it names.
+
+## Production
+
+`env.production` in `wrangler.jsonc`: the custom domain `vizmode.ai`, beneath vizmode-auth's path routes (`/authorize*`, `/oauth/*`, `/signin*`, `/signout*`, `/.well-known/oauth-authorization-server*`), which outrank it; every other path of the apex is this Worker's. www stays a vizmode-auth route that redirects to the apex. No resources, no Worker secrets, `workers.dev` and previews off. Its build takes one secret, `ASTRO_KEY`, the server islands' key, the same for every deploy so that a page from one deploy can still load its islands after the next; the deploy script reads it from `~/.config/vizmode/secrets/astro-key` or the environment and refuses to deploy without one. It is deployed with the others by vizmode-mcp's `scripts/deploy.ts`, last, after `CLOUDFLARE_ENV=production pnpm run build` here; `scripts/production.ts` checks it with them ([vizmode-mcp's README](../mcp/README.md#deploy-to-production)).
+
+## Privacy and terms
+
+`/privacy` and `/terms` are written from what the code stores and sends, in plain words. Two facts are for the operator to fill in, shown in brackets until they are: the operator's legal name (both pages) and the governing law (`/terms`), each a constant at the top of its page. They have not been reviewed by a lawyer.
+
+## Visit statistics
+
+The site's public pages may carry Cloudflare Web Analytics' beacon (`src/analytics.ts`): cookieless, storing nothing on the device, counting visits, referrers, countries, devices and Web Vitals in aggregate, so no consent banner. It needs the site's token from Cloudflare's dashboard, which is public: set `VIZMODE_WEB_ANALYTICS_TOKEN` in `env.production`. Unset, no page carries it. It never goes on `/mine`, `/s/…`, `/embed/…`, a story's player, or vizmode-auth's pages, and only the pages that may carry it allow its hosts in their CSP (`script-src https://static.cloudflareinsights.com/beacon.min.js`, `connect-src https://cloudflareinsights.com`).
