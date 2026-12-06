@@ -42,6 +42,12 @@ import {
   isSolid,
   outlineMarks,
 } from "./outline.ts";
+import { Bubble } from "./bubble.ts";
+import { Dimension } from "./dimension.ts";
+import { Dog } from "./dog.ts";
+import { Icon } from "./icons.ts";
+import { Image } from "./image.ts";
+import { Person } from "./person.ts";
 import { ease } from "./tween.ts";
 import { loopTick } from "./guard.ts";
 import type {
@@ -2308,6 +2314,12 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Slider", Slider],
   ["Toggle", Toggle],
   ["Tone", Tone],
+  ["Person", Person],
+  ["Dog", Dog],
+  ["Bubble", Bubble],
+  ["Icon", Icon],
+  ["Dimension", Dimension],
+  ["Image", Image],
 ]);
 
 /** The module component code imports as "vizmode". */

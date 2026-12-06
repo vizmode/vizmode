@@ -30,6 +30,15 @@ export interface Style {
   readonly opacity?: number;
   readonly cap?: LineCap;
   readonly join?: LineJoin;
+  /**
+   * Keeps the colors as written on a light background too. Scenes are
+   * authored against the dark one, and the viewer restates every color
+   * for a light one, which suits palette colors that carry meaning but
+   * not the colors a thing has of its own: restated, a light skin tone
+   * turned tan, and a dark eye turned white. Skin, fur, hair and a
+   * photograph's frame keep theirs.
+   */
+  readonly trueColor?: boolean;
 }
 
 /** Placement shared by every element: an offset, a rotation, a scale. */
@@ -116,6 +125,19 @@ export interface GroupElement extends Style, Placement {
   readonly clip?: ClipShape;
 }
 
+/**
+ * A picture the session holds, by its asset key, `width` by `height`
+ * scene units centered on its origin. Only the Image component makes
+ * one, from what `ctx.image` says of a source.
+ */
+export interface ImageElement extends Placement {
+  readonly kind: "image";
+  readonly asset: string;
+  readonly width: number;
+  readonly height: number;
+  readonly opacity?: number;
+}
+
 export interface UseElement extends Placement {
   readonly kind: "use";
   readonly component: string;
@@ -128,6 +150,7 @@ export type Element =
   | TextElement
   | MathElement
   | GroupElement
+  | ImageElement
   | UseElement;
 
 /** What `render` may return: one element, a list, or nothing. */
@@ -143,6 +166,7 @@ const STYLE_KEYS = [
   "opacity",
   "cap",
   "join",
+  "trueColor",
 ];
 const PLACEMENT_KEYS = ["key", "at", "rotate", "scale", "pivot", "depth"];
 export const ELEMENT_KEYS: Readonly<
@@ -176,6 +200,7 @@ export const ELEMENT_KEYS: Readonly<
     ...PLACEMENT_KEYS,
   ],
   group: ["kind", "children", "clip", ...STYLE_KEYS, ...PLACEMENT_KEYS],
+  image: ["kind", "asset", "width", "height", "opacity", ...PLACEMENT_KEYS],
   use: ["kind", "component", "props", "opacity", ...PLACEMENT_KEYS],
 };
 
@@ -186,6 +211,7 @@ export const ARGUMENT_KEYS: ReadonlySet<string> = new Set([
   "text",
   "tex",
   "children",
+  "asset",
   "component",
   "props",
 ]);

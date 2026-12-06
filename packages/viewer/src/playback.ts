@@ -68,6 +68,8 @@ export class Playback {
   readonly entries: BeatEntry[] = [];
   readonly #narration: Narration;
   readonly #renderer: Renderer;
+  /** Pictures asked of the source, by asset key. */
+  readonly #requested = new Set<string>();
   readonly #connection: Source;
   readonly #view: PlaybackView;
   #run: Run | null = null;
@@ -177,6 +179,7 @@ export class Playback {
   add(entry: BeatEntry, library: LibraryVersion | undefined): void {
     this.#timeline = null;
     this.entries.push(entry);
+    this.#pictures(entry);
     this.player.push({
       id: entry.id,
       beat: entry.beat,
@@ -184,6 +187,31 @@ export class Playback {
     });
     for (const line of entry.lines) {
       this.timing(entry.id, line.id);
+    }
+  }
+
+  /**
+   * Takes the pictures a beat carries: the player draws their frames
+   * at once, and each picture shows once its source has it. A session
+   * never loses a picture, so the tables only grow.
+   */
+  #pictures(entry: BeatEntry): void {
+    if (entry.images === undefined) {
+      return;
+    }
+    this.player.images = { ...this.player.images, ...entry.images };
+    for (const { key } of Object.values(entry.images)) {
+      if (this.#requested.has(key)) {
+        continue;
+      }
+      this.#requested.add(key);
+      this.#connection.image(key).then(
+        (href) => this.#renderer.image(key, href),
+        (err: unknown) =>
+          this.#connection.report(
+            `picture ${key} could not be loaded: ${err instanceof Error ? err.message : String(err)}`,
+          ),
+      );
     }
   }
 
@@ -263,6 +291,7 @@ export class Playback {
         edited = Math.min(edited ?? i, i);
       }
       this.entries[i] = entry;
+      this.#pictures(entry);
       chapters.push({
         id: entry.id,
         beat: entry.beat,

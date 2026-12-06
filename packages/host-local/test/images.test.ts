@@ -1,0 +1,210 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { suite, test } from "node:test";
+import { Resvg } from "@resvg/resvg-js";
+import type { Host, ImageFetcher } from "@vizmode/core";
+import { Session, storyBundle } from "@vizmode/core";
+import { frameToSvg } from "@vizmode/scene";
+import { loadShaper } from "../src/fonts.ts";
+import { localHost } from "../src/host.ts";
+import { WebImages, isPublicAddress } from "../src/images.ts";
+
+const shaper = await loadShaper();
+const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-images-"));
+let counter = 0;
+
+async function session(images?: ImageFetcher): Promise<Session> {
+  const id = `i${++counter}`;
+  const host: Host = {
+    ...localHost({ session: id, shaper, tts: null, root }),
+    ...(images === undefined ? {} : { images }),
+  };
+  return Session.open(id, host);
+}
+
+/** A real PNG, `w` by `h`, of one color, drawn by resvg. */
+function picture(w: number, h: number, fill: string): Uint8Array {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${fill}"/></svg>`;
+  return new Uint8Array(new Resvg(svg).render().asPng());
+}
+
+const RED = picture(40, 20, "#ff0000");
+
+function errorsOf(r: Awaited<ReturnType<Session["submit"]>>): string {
+  assert.equal(r.ok, false, "expected the beat to be rejected");
+  return r.ok ? "" : r.errors.join("\n");
+}
+
+const showing = (src: string, props: Record<string, unknown> = {}) => ({
+  script: [
+    { say: "A picture." },
+    { add: { id: "pic", use: "Image", props: { src, height: 2, ...props } } },
+  ],
+});
+
+void suite("picture addresses", () => {
+  void test("only public addresses count as public", () => {
+    for (const ip of [
+      "93.184.216.34",
+      "8.8.8.8",
+      "2606:4700::6810:84e5",
+      "::ffff:8.8.8.8",
+    ]) {
+      assert.equal(isPublicAddress(ip), true, ip);
+    }
+    for (const ip of [
+      "127.0.0.1",
+      "10.1.2.3",
+      "172.20.0.1",
+      "192.168.1.10",
+      "169.254.169.254",
+      "100.64.0.1",
+      "0.0.0.0",
+      "224.0.0.1",
+      "::1",
+      "::",
+      "fe80::1",
+      "fd00::1",
+      "::ffff:127.0.0.1",
+      "::ffff:7f00:1",
+      "64:ff9b::a00:1",
+      "not an address",
+    ]) {
+      assert.equal(isPublicAddress(ip), false, ip);
+    }
+  });
+
+  void test("the fetcher refuses what it must not reach, before connecting", async () => {
+    const web = new WebImages();
+    const refused = async (url: string, message: RegExp) => {
+      await assert.rejects(web.fetch(url), message);
+    };
+    await refused(
+      "http://example.com/a.png",
+      /only https addresses are fetched, not http/,
+    );
+    await refused(
+      "https://127.0.0.1/a.png",
+      /127\.0\.0\.1 is a private address/,
+    );
+    await refused("https://[::1]/a.png", /::1 is a private address/);
+    await refused("https://169.254.169.254/latest", /is a private address/);
+    // A name is checked where it resolves, in the connection's own lookup.
+    await refused(
+      "https://localhost/a.png",
+      /localhost is a private address \(/,
+    );
+    await refused(
+      "file:///etc/passwd",
+      /only https addresses are fetched, not file/,
+    );
+  });
+});
+
+void suite("Image", () => {
+  void test("shows a picture added from a file, and the scene names it", async () => {
+    const s = await session();
+    const added = await s.addImage("red", RED, "red.png");
+    assert.equal(added.width, 40);
+    assert.equal(added.height, 20);
+    const r = await s.submit(showing("red"));
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    assert.deepEqual(s.record.beats[0]!.images, {
+      red: { key: added.key, width: 40, height: 20 },
+    });
+    assert.match(await s.snapshot(), /pictures \(Image "src"\): red \(40×20\)/);
+    const frame = s.evaluate(s.scene());
+    const box = frame.nodes.get("pic")!.box;
+    // Height 2 keeps its proportions: 4 wide.
+    assert.ok(Math.abs(box.x1 - box.x0 - 4) < 1e-6);
+    // Rasterized as the server draws it, 20 pixels to a unit: red where
+    // the picture is, and not beside it.
+    const img = new Resvg(
+      frameToSvg(frame, { width: 320, images: await s.imageHrefs() }),
+    ).render();
+    const at = (x: number, y: number) => {
+      const i =
+        (Math.round((4.5 - y) * 20) * img.width + Math.round((x + 8) * 20)) * 4;
+      return [...img.pixels.subarray(i, i + 3)];
+    };
+    const mid = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2] as const;
+    assert.deepEqual(at(mid[0], mid[1]), [255, 0, 0]);
+    assert.deepEqual(at(box.x1 - 0.2, box.y1 - 0.2), [255, 0, 0]);
+    assert.notDeepEqual(at(box.x1 + 0.3, mid[1]), [255, 0, 0]);
+  });
+
+  void test("an unknown picture is an error that lists those the session holds", async () => {
+    const s = await session();
+    await s.addImage("red", RED, "red.png");
+    assert.match(
+      errorsOf(await s.submit(showing("rde"))),
+      /node "pic": prop "src": there is no picture "rde" \(did you mean "red"\?\); the session holds "red"; add a file with `vizmode image <file> --name <name>`/,
+    );
+  });
+
+  void test("a picture given by URL is fetched once, checked, and kept", async () => {
+    const asked: string[] = [];
+    const s = await session({
+      fetch: (url) => {
+        asked.push(url);
+        return Promise.resolve(RED);
+      },
+    });
+    const url = "https://example.com/red.png";
+    const r = await s.submit(showing(url));
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    assert.equal(s.record.images?.[url]?.from, url);
+    const again = await s.submit({
+      script: [
+        { say: "Again." },
+        { set: "pic", props: { src: url, height: 3 } },
+      ],
+    });
+    assert.equal(again.ok, true);
+    assert.deepEqual(asked, [url]);
+    // An exported page carries the picture's bytes.
+    const bundle = await storyBundle(s);
+    const key = s.record.images?.[url]?.key;
+    assert.deepEqual(Object.keys(bundle.images ?? {}), [key]);
+  });
+
+  void test("a URL that fails, or is no picture, rejects the beat in words for Claude", async () => {
+    const failing = await session({
+      fetch: () => Promise.reject(new Error("the server answered 404")),
+    });
+    assert.match(
+      errorsOf(await failing.submit(showing("https://example.com/gone.png"))),
+      /the picture https:\/\/example\.com\/gone\.png could not be used: the server answered 404/,
+    );
+    const page = await session({
+      fetch: () =>
+        Promise.resolve(new TextEncoder().encode("<!doctype html><p>hi")),
+    });
+    assert.match(
+      errorsOf(await page.submit(showing("https://example.com/page"))),
+      /could not be used: it is a web page, not a picture/,
+    );
+    const none = await session();
+    const host: Host = { ...none.host };
+    delete (host as { images?: ImageFetcher }).images;
+    const bare = await Session.open(`bare${++counter}`, host);
+    assert.match(
+      errorsOf(await bare.submit(showing("https://example.com/red.png"))),
+      /cannot be fetched here: this server fetches no pictures/,
+    );
+  });
+
+  void test("a file that is not a picture is refused by name", async () => {
+    const s = await session();
+    await assert.rejects(
+      s.addImage("notes", new TextEncoder().encode("plain words"), "notes.txt"),
+      /notes\.txt: it is not a PNG, JPEG, GIF or WebP/,
+    );
+    await assert.rejects(
+      s.addImage("two words", RED, "red.png"),
+      /cannot name a picture/,
+    );
+  });
+});

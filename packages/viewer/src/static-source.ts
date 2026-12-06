@@ -37,6 +37,14 @@ export class StaticSource implements Source {
     return Promise.resolve(decode(asset.data).buffer);
   }
 
+  image(key: string): Promise<string> {
+    const asset = this.#story.images?.[key];
+    if (asset === undefined) {
+      return Promise.reject(new Error(`the page carries no picture ${key}`));
+    }
+    return Promise.resolve(`data:${asset.type};base64,${asset.data}`);
+  }
+
   /** Nothing ever arrives: the story is whole. */
   listen(_onMessage: (m: ViewerMessage) => void, _onOpen: () => void): void {}
 

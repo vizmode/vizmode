@@ -17,6 +17,7 @@ import {
 import type { Shaper } from "@vizmode/scene";
 import { viewerBuild } from "./build.ts";
 import { EsbuildCompiler } from "./compiler.ts";
+import { WebImages } from "./images.ts";
 import { VmLoader } from "./loader.ts";
 import { ResvgRasterizer } from "./rasterizer.ts";
 import { FileFeedback, FilePrefs, FileStore } from "./store.ts";
@@ -100,6 +101,7 @@ export function localHost(o: LocalHostOptions): Host {
     rasterizer: new ResvgRasterizer(),
     shaper: o.shaper,
     tts: o.tts === undefined ? ttsFromEnv() : o.tts,
+    images: new WebImages(),
     ...(o.openViewer === undefined ? {} : { openViewer: o.openViewer }),
     ...(o.log === undefined ? {} : { log: o.log }),
     viewerBuild,

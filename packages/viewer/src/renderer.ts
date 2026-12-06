@@ -29,8 +29,10 @@ export class Renderer {
   /** Clip elements by slot: the clip's key and outer clip, and a count. */
   readonly #clips = new Map<string, SVGClipPathElement>();
   #made = 0;
-  readonly #nodes = new Map<string, SVGPathElement>();
-  readonly #attrs = new WeakMap<SVGPathElement, Map<string, string>>();
+  readonly #nodes = new Map<string, SVGPathElement | SVGGElement>();
+  readonly #attrs = new WeakMap<SVGElement, Map<string, string>>();
+  /** Where each picture is, by asset key, once its source has said. */
+  readonly #images = new Map<string, string>();
   #order: string[] = [];
   #width = 0;
   #height = 0;
@@ -40,7 +42,8 @@ export class Renderer {
 
   /**
    * Scenes are authored against the dark background. On a light one every
-   * color is restated (see onLight); the next frame drawn shows it.
+   * color is restated (see onLight), but for marks that keep their true
+   * colors; the next frame drawn shows it.
    */
   set theme(theme: Theme) {
     if (theme !== this.#theme) {
@@ -49,18 +52,28 @@ export class Renderer {
     }
   }
 
-  #paint(c: readonly [number, number, number, number]): string {
-    const key = c.join(",");
+  #paint(
+    c: readonly [number, number, number, number],
+    trueColor: boolean | undefined,
+  ): string {
+    const restate = this.#theme === "light" && trueColor !== true;
+    const key = `${c.join(",")}${restate ? "" : "!"}`;
     let paint = this.#paints.get(key);
     if (paint === undefined) {
       paint = formatColor(
-        this.#theme === "light"
-          ? onLight([c[0], c[1], c[2], c[3]])
-          : [c[0], c[1], c[2], c[3]],
+        restate ? onLight([c[0], c[1], c[2], c[3]]) : [c[0], c[1], c[2], c[3]],
       );
       this.#paints.set(key, paint);
     }
     return paint;
+  }
+
+  /**
+   * Gives a picture's address, a URL or a data: URL. Until it has one, a
+   * picture mark draws as the gray its path is filled with.
+   */
+  image(key: string, href: string): void {
+    this.#images.set(key, href);
   }
 
   constructor(host: HTMLElement) {
@@ -114,22 +127,39 @@ export class Renderer {
       }
       seen.add(mark.key);
       order.push(mark.key);
+      const href =
+        mark.image === undefined ? undefined : this.#images.get(mark.image);
+      const tag = href === undefined ? "path" : "g";
       let el = this.#nodes.get(mark.key);
+      if (el !== undefined && el.tagName !== tag) {
+        // A picture that has just arrived takes its placeholder's place.
+        el.remove();
+        el = undefined;
+        this.#order = [];
+      }
       if (el === undefined) {
-        el = document.createElementNS(SVG, "path");
+        el = document.createElementNS<"path" | "g">(SVG, tag);
+        if (href !== undefined) {
+          el.appendChild(document.createElementNS(SVG, "image"));
+          this.#attrs.set(el.firstChild as SVGElement, new Map());
+        }
         this.#nodes.set(mark.key, el);
         this.#attrs.set(el, new Map());
       }
       const m = multiply(mark.fixed ? fixed : scene, mark.matrix);
+      if (href !== undefined) {
+        this.#picture(el, mark, m, href, clip);
+        continue;
+      }
       const zoom = mark.fixed ? 1 : view.zoom;
       this.#set(el, "d", paths.toSvgPath(paths.transformPath(mark.path, m), 2));
       this.#set(
         el,
         "fill",
-        mark.fill === null ? "none" : this.#paint(mark.fill),
+        mark.fill === null ? "none" : this.#paint(mark.fill, mark.trueColor),
       );
       if (mark.stroke !== null && mark.width > 0) {
-        this.#set(el, "stroke", this.#paint(mark.stroke));
+        this.#set(el, "stroke", this.#paint(mark.stroke, mark.trueColor));
         this.#set(el, "stroke-width", (mark.width * px * zoom).toFixed(2));
         this.#set(el, "stroke-linecap", mark.cap);
         this.#set(el, "stroke-linejoin", mark.join);
@@ -230,7 +260,40 @@ export class Renderer {
     return `url(#${outer})`;
   }
 
-  #set(el: SVGPathElement, name: string, value: string): void {
+  /**
+   * A picture: the unit square, y down as pictures are, carried onto
+   * the mark's rectangle and on to the screen, as the SVG writer does.
+   * The image sits in a group that takes the clip, since a clip on the
+   * image would be read in its own transformed space and miss it.
+   */
+  #picture(
+    el: SVGElement,
+    mark: Mark,
+    m: Matrix,
+    href: string,
+    clip: string,
+  ): void {
+    const image = el.firstChild as SVGElement;
+    const b = paths.pathBounds(mark.path);
+    const t = multiply(m, [b.x1 - b.x0, 0, 0, -(b.y1 - b.y0), b.x0, b.y1]);
+    this.#set(image, "href", href);
+    this.#set(image, "width", "1");
+    this.#set(image, "height", "1");
+    this.#set(image, "preserveAspectRatio", "none");
+    this.#set(
+      image,
+      "transform",
+      `matrix(${t.map((v) => v.toFixed(4)).join(" ")})`,
+    );
+    this.#set(
+      el,
+      "opacity",
+      mark.opacity >= 0.999 ? "1" : mark.opacity.toFixed(3),
+    );
+    this.#set(el, "clip-path", clip);
+  }
+
+  #set(el: SVGElement, name: string, value: string): void {
     const attrs = this.#attrs.get(el)!;
     if (attrs.get(name) !== value) {
       attrs.set(name, value);

@@ -304,6 +304,7 @@ export async function storyVideo(
   }
   await session.narrate();
   const player = session.player();
+  const images = await session.imageHrefs();
   const plan = planVideo(player, beats, o.fps);
   const painter =
     o.captions === "burn"
@@ -342,7 +343,7 @@ export async function storyVideo(
       // and nobody touching a control.
       const frame = await drawn(() => player.frame(index, t, "sequence"));
       tones.set(k, frame.tones ?? []);
-      const svg = frameToSvg(frame, { width: o.width });
+      const svg = frameToSvg(frame, { width: o.width, images });
       const caption = painter?.draw(frame.caption) ?? "";
       return caption === "" ? svg : svg.replace(/<\/svg>$/, `${caption}</svg>`);
     },

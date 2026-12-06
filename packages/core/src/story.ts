@@ -36,6 +36,13 @@ export interface StoryBundle {
   readonly audio: Readonly<
     Record<string, { readonly type: string; readonly data: string }>
   >;
+  /**
+   * The pictures the beats show, by asset key, base64: a page reaches
+   * nothing outside itself. Absent when they show none.
+   */
+  readonly images?: Readonly<
+    Record<string, { readonly type: string; readonly data: string }>
+  >;
 }
 
 /** What an exported page carries: the story, and its fonts by face, base64. */
@@ -95,6 +102,15 @@ export async function storyBundle(session: Session): Promise<StoryBundle> {
     }
     beats.push({ ...entry, lines });
   }
+  // Every picture the session held when the latest beat was committed:
+  // the beats take theirs from that table, as a viewer does.
+  const images: Record<string, { type: string; data: string }> = {};
+  for (const { key } of Object.values(record.beats.at(-1)?.images ?? {})) {
+    const asset = await session.host.store.getAsset(key);
+    if (asset !== null) {
+      images[key] = { type: asset.type, data: base64(asset.bytes) };
+    }
+  }
   const used = new Set(beats.map((b) => b.library));
   const libraries = record.libraries
     .filter((v) => used.has(v.version))
@@ -111,6 +127,7 @@ export async function storyBundle(session: Session): Promise<StoryBundle> {
     beats,
     libraries,
     audio,
+    ...(Object.keys(images).length === 0 ? {} : { images }),
   };
 }
 

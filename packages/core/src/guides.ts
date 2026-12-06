@@ -18,6 +18,7 @@ export const TOPICS = [
   "3d",
   "motion",
   "sound",
+  "figures",
   "components",
 ] as const;
 
@@ -33,7 +34,7 @@ interface Guide {
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, flows, trees, labeled figures: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, flows, trees, labeled figures: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -50,6 +51,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Shape",
       "Blob",
       "Scatter",
+      "Dimension",
     ],
     body: String.raw`LAYOUT
 Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
@@ -123,6 +125,10 @@ Label the parts of a drawing with one Callouts node, not a Text and an Arrow per
   {"add": {"id": "labels", "use": "Callouts", "props": {"around": "cell", "labels": [
     {"to": "nucleus.nucleolus", "text": "nucleolus"}, {"to": "nucleus.pore", "text": "nuclear pore"}, {"to": "mito1", "text": "mitochondrion"}]}}}
 "around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. Labels clear what the figure draws, not its declared bounds, and keep off other nodes beside it, such as a slider. Each leader leaves its part where it runs clear of the rest of the drawing and of the other leaders, and a label with no "side" also takes the side from which it runs clear. The check warns of a leader that still crosses another, runs through another part, or runs along another part's edge; give that label another side. To bring labels in as the narration names them, give the step that adds the Callouts a word per label, in order: "at": ["ears", "eyes", "mouth", "tail"]; each label arrives on its word, already in its place. A set that adds labels takes a word per new label the same way. Or set "labels" again with one more; the labels on that side slide to make room. Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
+
+MEASUREMENTS
+A depth, a spacing or a length is a Dimension, not a double Arrow: it ends in slashes and keeps its label upright beside the line at any angle, where an Arrow's label crosses an upright shaft. Its ends are points or named points, and it follows them; offset stands it off what it measures, with extension lines.
+  {"add": {"id": "depth", "use": "Dimension", "props": {"from": "soil.top", "to": "seed.center", "label": "2 in", "offset": 0.8}}}
 
 DRAWINGS AROUND A POINT OF THEIR OWN
 A component drawn around its own 0,0 (an ER curving around where the nucleus is) is placed by that point, not by its box's center:
@@ -415,6 +421,48 @@ PITFALLS
 - Several harmonic notes at once add up; keep "gain" modest for big chords.
 - Never carry a fact by sound alone: say it, and draw it.`,
   },
+  figures: {
+    when: "people, pets and everyday things: a person with a pose and a mood, a dog whose body shows how it feels, speech and thought bubbles, icons of objects and signs for how-tos and stories, photographs and pictures",
+    components: ["Person", "Dog", "Bubble", "Icon", "Image"],
+    body: String.raw`PEOPLE
+Person draws a friendly figure. Name its pose and mood, and set them again as the story moves; the limbs swing and the face changes.
+  {"add": {"id": "sam", "use": "Person", "props": {"pose": "stand", "mood": "worried", "facing": "right", "skin": "light", "hair": "long", "hairColor": "red", "color": "purple", "label": "Sam"}}}
+  {"set": "sam", "props": {"mood": "happy", "pose": "wave"}, "at": "relief"}
+Two people talking face each other: "facing": "right" on the left one, "left" on the right one. Feet stay on the ground in every pose, and the layout box is the standing figure's, so a raised arm moves nothing around it.
+For a change that follows a param, drive numbers: "amount" (0 to 1) carries the figure from standing into its pose, "face" sets smile (-1 to 1), mouth, brows, raise and eyes over the mood's, and "joints" adds degrees to any joint.
+  "props": {"pose": "hug", "amount": {"$": "close"}, "face": {"smile": {"$": "2 * close - 1"}}}
+A person's anchors (mouth, head, handR, …) and keyed parts (torso, armL, legR, …) can be labeled with Callouts, pointed at by a Connector or a Bubble, focused and pulsed.
+
+ANIMALS
+Dog shows a feeling with its whole body. "mood" (relaxed, happy, alert, anxious, afraid) names a mix of three numbers, unease, alert and pant; give one to drive it, and it wins over the mood's. Bind unease to a param and let the user move it:
+  {"params": {"unease": {"value": 0.8, "min": 0, "max": 1, "label": "unease"}}}
+  {"add": {"id": "dog", "use": "Dog", "props": {"unease": {"$": "unease"}}}}
+wag and lick count wags and tongue flicks: animate a param from 0 to 3 for three. Its parts carry the names a body-language lesson uses: "dog.ear", "dog.eye", "dog.mouth", "dog.tail", "dog.body".
+
+SPEECH AND THOUGHT
+Bubble puts words in someone's mouth. Its tail points at the node or part in "to" and stops short of them, and it takes no place: it sits beside its speaker and follows them as they move.
+  {"add": {"id": "says", "use": "Bubble", "props": {"to": "sam.mouth", "text": "You never listen."}}}
+  {"add": {"id": "thinks", "use": "Bubble", "props": {"to": "dog.head", "kind": "thought", "text": "is that the vet?"}}}
+A reply lists the bubble it answers in "avoid" and moves clear of it. Set "text" for the next line rather than adding a new bubble.
+
+THINGS AND SIGNS
+Icon draws an everyday object or sign in the house style. A row of them sets out what a how-to needs, or the steps it takes:
+  {"add": [{"id": "s1", "use": "Icon", "props": {"name": "glove", "label": "gloves on"}}, {"id": "s2", "use": "Icon", "props": {"name": "spray", "label": "spray"}},
+           {"id": "steps", "use": "Row", "props": {"items": ["s1", "s2"], "gap": 0.8}}]}
+"level" (0 to 1) fills a bowl, pot, cup, bottle, spray or bucket, sizes a burner's or a fire's flames, and is the time gone on a timer: bind it to a param and animate the param. An icon's pieces are keyed ("burner.flameM", "timer.hand") for focus, pulse and Callouts.
+
+PHOTOGRAPHS AND PICTURES
+Image shows a picture the session holds: one the person added from a file (vizmode image dog.jpg), listed by name in the readout's "pictures" line, or an https address of a PNG, JPEG, GIF or WebP, fetched when the beat is checked.
+  {"add": {"id": "rex", "use": "Image", "props": {"src": "dog", "height": 3, "caption": "Rex, at two"}}}
+It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask them to add it.
+
+COLORS
+People, dogs and pictures keep their true colors on a light background, where the viewer restates palette colors; Bubbles, Icons and captions follow the theme as Boxes do. In a component of your own, trueColor: true on an element or a group keeps the colors a thing has of its own, such as skin, fur or wood.
+
+PITFALLS
+- A Bubble given a "place" is moved off its speaker: leave it out, and use "side" and "offset".
+- Long speech wraps at "maxWidth" (3.4): keep a bubble to a sentence; say the rest.`,
+  },
   components: {
     when: "drawing something the standard components cannot: writing your own component in TypeScript",
     components: [],
@@ -439,8 +487,10 @@ bounds, like anchors, takes the props, so the box can follow a part that is ther
   bounds(p) { return [-1.2, -0.8, p.whisk ? 2.4 : 1.2, 0.8]; }   // a bowl, wider on the right when its optional whisk is drawn
 Anchors numbered in a row, such as cells c0 … c15 of a memory strip, can be read by a number an expression computes: declare indexed: { cell: "c" } beside anchors, and @strip.cell(pc) reads c3 when pc is 3, and between c3 and c4 when it is 3.5.
 Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color, fill, stroke, width, dash, opacity, cap and join, and are drawn in the order returned.
+Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color, fill, stroke, width, dash, opacity, cap, join and trueColor, and are drawn in the order returned.
   pivot is the point rotate and scale turn about, in the element's own coordinates, so a joint swings about itself: group({ key: "leg", pivot: [-1.4, -1.9], rotate: angle }, [thigh, shin]) turns the leg about its hip.
   cap ends open strokes "round" (the default), "butt" or "square"; join turns their corners "round" (the default), "miter" or "bevel". A thick line(hip, foot, { width: 0.33 }) ends round, as a limb does.
+  trueColor: true keeps colors as written on a light background, where palette colors are restated: give it to skin, fur and wood, on a group around them. A dark eye left to the theme turns white.
 The elements:
   path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points, {closed}) rect(w, h, {radius}) circle(r) ellipse(rx, ry) arc(r, a0, a1)
   arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
@@ -481,7 +531,7 @@ To change a few lines of one, send edits instead of the whole source:
 Each "old" must occur exactly once in the source as the edits before it leave it. scene_library with its name shows the committed source. Send the whole source when most of it changes.
 
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode"). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
-Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, and in 3D Surface, Points and Axes3D, cover most of what sessions have built by hand.`,
+Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points and Axes3D, and for people and things Person, Dog, Bubble and Icon (guide: figures), cover most of what sessions have built by hand.`,
   },
 };
 

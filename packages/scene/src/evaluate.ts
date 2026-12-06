@@ -12,6 +12,7 @@ import { formatColor, lerpColor, parseColor } from "./color.ts";
 import type {
   Component,
   Control,
+  ImageTable,
   Ink,
   InkMark,
   Library,
@@ -117,6 +118,8 @@ export interface EvaluateOptions {
   readonly blend?: ReadonlyMap<string, Blend>;
   /** Nodes caught moving to a new place, pinned along the way. */
   readonly move?: ReadonlyMap<string, Move>;
+  /** The session's pictures, for Image nodes; see `RenderContext.image`. */
+  readonly images?: ImageTable;
 }
 
 /**
@@ -612,6 +615,7 @@ function evaluatePass(
     paramDefs: scene.params,
     nodes: infos,
     fixed: false,
+    ...(options.images === undefined ? {} : { images: options.images }),
   };
   const unblended = new Set<string>();
   const placed = new Map<string, Placed>();

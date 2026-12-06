@@ -25,6 +25,7 @@ import type {
   Beat,
   Folded,
   Frame,
+  ImageTable,
   Issue,
   Library,
   PlayMode,
@@ -43,6 +44,8 @@ export interface ValidateJob {
   /** The library version the beat was folded with. */
   readonly library: number;
   readonly playOrder?: "error" | "warning";
+  /** The session's pictures, for Image nodes. */
+  readonly images?: ImageTable;
 }
 
 /** What validating a beat found. */
@@ -102,7 +105,17 @@ export interface DrawJob {
   readonly tiles: readonly DrawTile[];
   readonly width: number;
   readonly columns?: number;
+  /**
+   * The session's pictures, for Image nodes. The drawing refers to each
+   * by `ASSET_HREF` and its key rather than carrying its bytes, which
+   * the session puts in before rasterizing: a job and its drawing stay
+   * small enough to cross to an engine elsewhere and back.
+   */
+  readonly images?: ImageTable;
 }
+
+/** How a drawing refers to a picture it shows, by asset key. */
+export const ASSET_HREF = "vizmode-asset:";
 
 /** A drawing, and what evaluating each tile found, in tile order. */
 export interface Drawing {
@@ -159,12 +172,10 @@ export function runValidate(
   library: (version: number) => Library,
   shaper: Shaper,
 ): Promise<Checked> {
-  return validateStates(
-    job.folded,
-    library(job.library),
-    shaper,
-    job.playOrder === undefined ? {} : { playOrder: job.playOrder },
-  );
+  return validateStates(job.folded, library(job.library), shaper, {
+    ...(job.playOrder === undefined ? {} : { playOrder: job.playOrder }),
+    ...(job.images === undefined ? {} : { images: job.images }),
+  });
 }
 
 /** A draw job's work, wherever it runs. */
@@ -184,10 +195,11 @@ export async function runDraw(
     if ("state" in tile) {
       frame = await settle(tile.state, library(tile.library), shaper, {
         params: tile.params ?? {},
+        ...(job.images === undefined ? {} : { images: job.images }),
       });
       label = tile.label ?? "";
     } else {
-      player ??= playerOf(job.chapters ?? [], library, shaper);
+      player ??= playerOf(job.chapters ?? [], library, shaper, job.images);
       const p = player;
       const played = await drawn(() =>
         p.frame(
@@ -205,12 +217,16 @@ export async function runDraw(
     tiles.push({ frame, label });
     issues.push(frame.issues);
   }
+  const held = job.images ?? {};
+  const known = new Set(Object.values(held).map((i) => i.key));
+  const images = (key: string) =>
+    known.has(key) ? `${ASSET_HREF}${key}` : undefined;
   const svg =
     job.columns === undefined && tiles.length === 1
-      ? frameToSvg(tiles[0]!.frame, { width: job.width })
+      ? frameToSvg(tiles[0]!.frame, { width: job.width, images })
       : contactSheet(
           tiles,
-          { width: job.width, columns: job.columns ?? tiles.length },
+          { width: job.width, columns: job.columns ?? tiles.length, images },
           shaper,
         );
   return { svg, issues };
@@ -224,8 +240,10 @@ export function playerOf(
   chapters: readonly JobChapter[],
   library: (version: number) => Library,
   shaper: Shaper,
+  images: ImageTable = {},
 ): Player {
   const player = new Player(shaper);
+  player.images = images;
   for (const c of chapters) {
     player.push({ id: c.id, beat: c.beat, library: library(c.library) });
     for (const line of c.lines) {

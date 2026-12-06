@@ -27,6 +27,8 @@ export interface SheetOptions {
   /** The sheet's width in pixels; tiles share it. */
   readonly width: number;
   readonly columns: number;
+  /** Where each tile's pictures are; see SvgOptions.images. */
+  readonly images?: (key: string) => string | undefined;
 }
 
 /** How many columns a sheet of `count` tiles reads best in. */
@@ -61,12 +63,20 @@ export function contactSheet(
     const x = (i % columns) * (tileW + GUTTER);
     const y = Math.floor(i / columns) * (tileH + labelH + GUTTER);
     // A nested svg clips its content to its own box, so a frame whose
-    // camera has zoomed in cannot spill into its neighbors.
+    // camera has zoomed in cannot spill into its neighbors. Each tile's
+    // clips are renamed for it: ids are the whole document's, and every
+    // tile numbers its clips from clip0, so every tile after the first
+    // was clipped by the first tile's outlines.
     parts.push(
-      frameToSvg(tile.frame, { width: tileW }).replace(
-        /^<svg [^>]*>/,
-        `<svg x="${x}" y="${y}" width="${tileW}" height="${tileH}" viewBox="0 0 ${tileW} ${tileH}">`,
-      ),
+      frameToSvg(tile.frame, {
+        width: tileW,
+        ...(options.images === undefined ? {} : { images: options.images }),
+      })
+        .replace(
+          /^<svg [^>]*>/,
+          `<svg x="${x}" y="${y}" width="${tileW}" height="${tileH}" viewBox="0 0 ${tileW} ${tileH}">`,
+        )
+        .replace(/(id="|url\(#)clip(\d+)/g, `$1t${i}clip$2`),
       // Clipped to its tile, so a long label, with the notes sounding,
       // cannot run into the next one.
       `<svg x="${x}" y="${y + tileH}" width="${tileW}" height="${labelH}">`,

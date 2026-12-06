@@ -25,6 +25,11 @@ export interface SvgOptions {
   /** Output width in pixels. The height follows the 16:9 frame. */
   readonly width?: number;
   readonly background?: string | null;
+  /**
+   * A picture's address by asset key, a data: URL, for marks that show
+   * one. A picture it lacks draws as its mark's fill.
+   */
+  readonly images?: (key: string) => string | undefined;
 }
 
 /** The matrix from scene space to screen pixels for a camera view. */
@@ -61,7 +66,12 @@ export function markToSvg(
   screen: Matrix,
   pxPerUnit: number,
   viewport?: Box,
+  images?: SvgOptions["images"],
 ): string {
+  const href = mark.image === undefined ? undefined : images?.(mark.image);
+  if (href !== undefined) {
+    return imageToSvg(mark, screen, href);
+  }
   const path = transformPath(mark.path, multiply(screen, mark.matrix));
   if (!isFinitePath(path)) {
     return "";
@@ -113,6 +123,29 @@ export function markToSvg(
     }
   }
   return `<path ${attrs.join(" ")}/>`;
+}
+
+/**
+ * A picture mark as an SVG image: the unit square, y down as pictures
+ * are, carried onto the mark's rectangle and on to the screen. It sits
+ * in a group, which takes the mark's clip: a clip on the image itself
+ * would be read in the image's own transformed space, where the clip,
+ * written in screen space like every path here, misses it.
+ */
+function imageToSvg(mark: Mark, screen: Matrix, href: string): string {
+  const b = pathBounds(mark.path);
+  if (isEmpty(b)) {
+    return "";
+  }
+  const unit: Matrix = [b.x1 - b.x0, 0, 0, -(b.y1 - b.y0), b.x0, b.y1];
+  const m = multiply(screen, multiply(mark.matrix, unit));
+  if (!m.every(Number.isFinite)) {
+    return "";
+  }
+  const t = m.map((v) => Math.round(v * 1e4) / 1e4).join(" ");
+  const opacity =
+    mark.opacity < 1 ? ` opacity="${round(Math.max(0, mark.opacity))}"` : "";
+  return `<g${opacity}><image href="${href}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform="matrix(${t})"/></g>`;
 }
 
 /**
@@ -180,7 +213,7 @@ export function frameToSvg(
     const zoom = mark.fixed ? 1 : frame.view.zoom;
     const screen = mark.fixed ? fixed : scene;
     if (mark.clip === undefined) {
-      body.push(markToSvg(mark, screen, px * zoom, viewport));
+      body.push(markToSvg(mark, screen, px * zoom, viewport, options.images));
       continue;
     }
     // A mark its clips hide wholly is left out, like one off the
@@ -207,10 +240,12 @@ export function frameToSvg(
     ) {
       continue;
     }
-    const svg = markToSvg(mark, screen, px * zoom, viewport);
+    const svg = markToSvg(mark, screen, px * zoom, viewport, options.images);
     const id = svg === "" ? "" : clips.id(mark.clip, screen);
     if (id !== "") {
-      body.push(svg.replace("<path ", `<path clip-path="url(#${id})" `));
+      body.push(
+        svg.replace(/^<(path|g)([ >])/, `<$1 clip-path="url(#${id})"$2`),
+      );
     }
   }
   if (clips.defs.length > 0) {

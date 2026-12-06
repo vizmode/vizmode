@@ -33,6 +33,11 @@ export class Connection implements Source {
     return `${this.base}/api/sessions/${encodeURIComponent(this.session)}/assets/${key}`;
   }
 
+  /** The server serves pictures as it serves narration; the page loads them itself. */
+  image(key: string): Promise<string> {
+    return Promise.resolve(this.asset(key));
+  }
+
   async audio(key: string): Promise<ArrayBuffer> {
     const res = await fetch(this.asset(key));
     if (!res.ok) {

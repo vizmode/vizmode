@@ -9,7 +9,13 @@
 
 import { INK, parseColor } from "./color.ts";
 import type { RGBA } from "./color.ts";
-import type { Component, Ink, Library, RenderContext } from "./component.ts";
+import type {
+  Component,
+  ImageTable,
+  Ink,
+  Library,
+  RenderContext,
+} from "./component.ts";
 import { describeIssues, random } from "./component.ts";
 import type {
   ClipShape,
@@ -53,6 +59,9 @@ import { PendingError, ShapeError } from "./shape.ts";
 /** Default stroke width, in scene units: about 4 px on a 1600 px frame. */
 export const DEFAULT_WIDTH = 0.04;
 
+/** What an image's mark is filled with: a dark gray, as a frame waiting for its picture. */
+const IMAGE_GROUND: RGBA = parseColor("#2e2e2e");
+
 /** Default text size, in scene units: the frame is 9 units tall. */
 export const DEFAULT_TEXT_SIZE = 0.42;
 
@@ -94,6 +103,7 @@ interface Inherited {
   readonly join: LineJoin;
   /** The clips of the groups above, outermost first, in node space. */
   readonly clip: readonly Clip[] | undefined;
+  readonly trueColor: boolean;
 }
 
 const ROOT_STYLE: Inherited = {
@@ -106,6 +116,7 @@ const ROOT_STYLE: Inherited = {
   cap: "round",
   join: "round",
   clip: undefined,
+  trueColor: false,
 };
 
 export interface FlattenEnv {
@@ -126,6 +137,8 @@ export interface FlattenEnv {
   readonly inkOf?: (name: string) => Ink | undefined;
   /** The other nodes placed so far; see `RenderContext.neighbors`. */
   readonly neighbors?: () => readonly string[];
+  /** The session's pictures; see `RenderContext.image`. */
+  readonly images?: ImageTable;
 }
 
 /** Flattens what a node's component rendered. */
@@ -267,9 +280,43 @@ export function flatten(
           cap: style.cap,
           join: style.join,
           fixed: env.fixed,
+          ...(style.trueColor ? { trueColor: true } : {}),
           ...(style.clip === undefined ? {} : { clip: style.clip }),
         });
         // A clipped drawing takes up only the room it shows.
+        box = union(
+          box,
+          clippedBox(transformBox(m, pathBounds(path)), style.clip),
+        );
+        return;
+      }
+      case "image": {
+        const { width: w, height: h } = el;
+        if (!(w > 0 && h > 0 && Number.isFinite(w) && Number.isFinite(h))) {
+          throw new RenderError(
+            `image "${keyPath.slice(node.length + 1)}" needs a positive width and height`,
+          );
+        }
+        const path = rectPath(-w / 2, -h / 2, w, h, 0);
+        out.marks.push({
+          key: keyPath,
+          node,
+          path,
+          matrix: m,
+          // What shows until the picture is to hand, and what the
+          // checks see: it covers what lies under it, as the picture will.
+          fill: IMAGE_GROUND,
+          stroke: null,
+          width: 0,
+          dash: null,
+          opacity: style.opacity,
+          cap: style.cap,
+          join: style.join,
+          fixed: env.fixed,
+          trueColor: true,
+          image: el.asset,
+          ...(style.clip === undefined ? {} : { clip: style.clip }),
+        });
         box = union(
           box,
           clippedBox(transformBox(m, pathBounds(path)), style.clip),
@@ -330,6 +377,7 @@ export function flatten(
             glyph: g.text,
             textSize: size * Math.sqrt(Math.abs(gm[0] * gm[3] - gm[1] * gm[2])),
             fixed: env.fixed,
+            ...(style.trueColor ? { trueColor: true } : {}),
             ...(style.clip === undefined ? {} : { clip: style.clip }),
           });
         }
@@ -349,6 +397,7 @@ export function flatten(
               cap: "butt",
               join: style.join,
               fixed: env.fixed,
+              ...(style.trueColor ? { trueColor: true } : {}),
               ...(style.clip === undefined ? {} : { clip: style.clip }),
             });
           }
@@ -509,6 +558,9 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     shapeOf: (name: string) => env.shapeOf?.(name),
     inkOf: (name: string) => env.inkOf?.(name),
     neighbors: () => env.neighbors?.() ?? [],
+    image: (src: string) =>
+      Object.hasOwn(env.images ?? {}, src) ? env.images![src] : undefined,
+    imageNames: () => Object.keys(env.images ?? {}),
     measure: (r: Rendered) => measure(node, r, env),
     ink: (r: Rendered) => ink(node, r, env),
     random,
@@ -596,6 +648,7 @@ function inherit(parent: Inherited, s: Style): Inherited {
       oneOf(s.join, JOINS, "join", "how a stroke turns its corners") ??
       parent.join,
     clip: parent.clip,
+    trueColor: s.trueColor ?? parent.trueColor,
   };
 }
 

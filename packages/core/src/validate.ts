@@ -9,6 +9,7 @@ import type {
   EvaluateOptions,
   Folded,
   Frame,
+  ImageTable,
   Issue,
   Library,
   PlayStep,
@@ -55,8 +56,11 @@ export async function validateStates(
      * an old problem does not block an edit that did not cause it.
      */
     readonly playOrder?: "error" | "warning";
+    /** The session's pictures, for Image nodes. */
+    readonly images?: ImageTable;
   } = {},
 ): Promise<{ errors: string[]; warnings: string[] }> {
+  const images = options.images === undefined ? {} : { images: options.images };
   const errors: string[] = [];
   const seen = new Set<string>();
   const report = (where: string, frame: Frame) => {
@@ -76,7 +80,7 @@ export async function validateStates(
   if (folded.start.nodes.length > 0) {
     report(
       "at the start of the beat",
-      await settle(folded.start, library, shaper),
+      await settle(folded.start, library, shaper, images),
     );
   }
   const animations = animationsOf(folded);
@@ -89,7 +93,7 @@ export async function validateStates(
     const step = script[i]!;
     if (state !== previous) {
       previous = state;
-      latest = await settle(state, library, shaper);
+      latest = await settle(state, library, shaper, images);
       report(`after ${describeStep(step, i)}`, latest);
       if (animations.some((a) => a.last === i)) {
         ends.set(i, latest);
@@ -110,7 +114,7 @@ export async function validateStates(
       if (part === undefined) {
         continue;
       }
-      latest ??= await settle(state, library, shaper);
+      latest ??= await settle(state, library, shaper, images);
       const info = latest.nodes.get(node);
       const found =
         info === undefined
@@ -129,7 +133,7 @@ export async function validateStates(
   if (options.playOrder !== "warning") {
     errors.push(...asPlayed);
   }
-  const end = await settle(folded.end, library, shaper);
+  const end = await settle(folded.end, library, shaper, images);
   const warnings = new Warnings();
   warnings.add(end.issues);
   // The viewer shows every value an animated param passes through, but
@@ -153,7 +157,7 @@ export async function validateStates(
           params[name] = from + (to - from) * t;
         }
         warnings.add(
-          (await settle(state, library, shaper, { params })).issues,
+          (await settle(state, library, shaper, { ...images, params })).issues,
           a.label,
         );
       }
@@ -339,8 +343,14 @@ export async function warningsAt(
   scene: Scene,
   library: Library,
   shaper: Shaper,
+  images?: ImageTable,
 ): Promise<string[]> {
-  const frame = await settle(scene, library, shaper);
+  const frame = await settle(
+    scene,
+    library,
+    shaper,
+    images === undefined ? {} : { images },
+  );
   return frame.issues.filter((i) => i.severity === "warning").map(formatIssue);
 }
 

@@ -50,25 +50,45 @@ export class McpSource implements Source {
   }
 
   async audio(key: string): Promise<ArrayBuffer> {
+    return (await this.#asset(key, "audio")).bytes.buffer as ArrayBuffer;
+  }
+
+  /** A picture as a data: URL: a view in the conversation reaches no server. */
+  async image(key: string): Promise<string> {
+    const { bytes, type } = await this.#asset(key, "picture");
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return `data:${type};base64,${btoa(binary)}`;
+  }
+
+  /** An asset's bytes and type, in the pieces the server hands out. */
+  async #asset(
+    key: string,
+    what: string,
+  ): Promise<{ bytes: Uint8Array; type: string }> {
     const parts: Uint8Array[] = [];
     let offset = 0;
     let size = Infinity;
+    let type = "application/octet-stream";
     while (offset < size) {
       const r = await this.#app.callServerTool({
         name: "scene_view_asset",
         arguments: { session: this.#session, key, offset },
       });
       const piece = r.structuredContent as
-        | { size?: number; data?: string }
+        | { size?: number; data?: string; type?: string }
         | undefined;
       if (
         r.isError === true ||
         piece?.data === undefined ||
         piece.size === undefined
       ) {
-        throw new Error(`audio ${key}: ${textOf(r)}`);
+        throw new Error(`${what} ${key}: ${textOf(r)}`);
       }
       size = piece.size;
+      type = piece.type ?? type;
       const bytes = Uint8Array.from(atob(piece.data), (c) => c.charCodeAt(0));
       if (bytes.length === 0) {
         break;
@@ -82,7 +102,7 @@ export class McpSource implements Source {
       out.set(p, at);
       at += p.length;
     }
-    return out.buffer;
+    return { bytes: out, type };
   }
 
   /**
