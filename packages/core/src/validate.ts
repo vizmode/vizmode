@@ -66,16 +66,20 @@ export async function validateStates(
   return { errors, warnings };
 }
 
-/** Evaluates a state, waiting for any font it needs. */
+/**
+ * Evaluates a state, waiting for any font it needs. `params` sets
+ * values over the declared ones, such as the clocks at a moment.
+ */
 export async function settle(
   scene: Scene,
   library: Library,
   shaper: Shaper,
+  params: Readonly<Record<string, number | boolean>> = {},
 ): Promise<Frame> {
-  let frame = evaluateScene(scene, library, shaper);
+  let frame = evaluateScene(scene, library, shaper, { params });
   for (let tries = 0; frame.pending !== undefined && tries < 5; tries++) {
     await frame.pending;
-    frame = evaluateScene(scene, library, shaper);
+    frame = evaluateScene(scene, library, shaper, { params });
   }
   return frame;
 }

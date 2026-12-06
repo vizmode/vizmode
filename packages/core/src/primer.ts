@@ -22,7 +22,7 @@ WORKFLOW
 - The scene and its narration are the answer. After a beat, write at most one short sentence in chat, or nothing. Never recap what the scene showed, report the checks you ran, say where to find the viewer, or list what you could do next.
 
 BEAT
-{"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?} or null to remove it},
+{"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion)} or null to remove it},
  "library"?: {"ComponentName": "TypeScript source"},
  "scene"?: {"name", "transition"?: "fade"|"slide"|"zoom"|"cut", "carry"?: [ids]},   ← opens a new scene with only the carried nodes
  "script": [steps, in the order they happen]}

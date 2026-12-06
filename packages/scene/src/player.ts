@@ -15,10 +15,22 @@
  *    along its curve and an arrow aimed at it follows;
  *  - any other change morphs the node's marks, matched by key;
  *  - added nodes arrive, removed nodes leave.
+ *
+ * A clock param counts seconds of playback from its declared value, as
+ * if the session had played straight through from the start of the
+ * chapter that declared it: each chapter between counts its own length,
+ * and the chapter on screen adds its time t. So a clock carries on
+ * across chapters without a jump, and a chapter played alone shows what
+ * it shows in sequence. Declaring the param again restarts it. A scene
+ * cut stands the clocks still while it runs, since it shows the end of
+ * one chapter and the start of the next, which read the same time. A
+ * viewer that holds a chapter's end keeps its clocks running, and says
+ * for how long through `Holds`, so the next chapter carries on from
+ * there.
  */
 
 import type { Beat, ChangeStep, FlowStep, Folded } from "./beat.ts";
-import { applyChange, foldBeat } from "./beat.ts";
+import { applyChange, foldBeat, isSay } from "./beat.ts";
 import type { Library } from "./component.ts";
 import type { Blend } from "./evaluate.ts";
 import { evaluateScene } from "./evaluate.ts";
@@ -41,7 +53,7 @@ import {
 } from "./path.ts";
 import type { Frame, Mark, NodeInfo, View } from "./mark.ts";
 import type { Scene, SceneNode } from "./scene.ts";
-import { EMPTY_SCENE } from "./scene.ts";
+import { EMPTY_SCENE, isClock } from "./scene.ts";
 import type { LineTiming, Schedule, ScheduledChange } from "./schedule.ts";
 import { schedule } from "./schedule.ts";
 import type { Shaper } from "./shape.ts";
@@ -56,6 +68,14 @@ import {
 
 /** How long the cut between two scenes takes when playing straight through. */
 export const SCENE_TRANSITION = 1.1;
+
+/**
+ * How long a viewer held chapters at their ends before going on, in
+ * seconds by chapter index. Clocks ran on meanwhile, so they count it.
+ */
+export type Holds = ReadonlyMap<number, number>;
+
+const NO_HOLDS: Holds = new Map();
 
 /** One committed beat, as the player needs it. */
 export interface Chapter {
@@ -162,38 +182,102 @@ export class Player {
     );
   }
 
-  /** The picture at time `t` into chapter `index`. */
+  /**
+   * The picture at time `t` into chapter `index`. `holds` tells how long
+   * a viewer held earlier chapters at their ends, which their clocks
+   * counted, so that a clock carries on from what was last shown.
+   */
   frame(
     index: number,
     t: number,
     mode: PlayMode,
     params?: Readonly<Record<string, number | boolean>>,
+    holds: Holds = NO_HOLDS,
   ): PlayFrame {
-    const c = this.#chapters[index]!;
     let local = t;
     if (mode === "sequence" && this.opens(index)) {
       if (t < SCENE_TRANSITION) {
-        return this.#cut(index, t / SCENE_TRANSITION, params);
+        return this.#cut(index, t / SCENE_TRANSITION, params, holds);
       }
       local = t - SCENE_TRANSITION;
     }
-    return this.#within(c, local, params);
+    return this.#within(index, local, params, holds);
   }
 
-  /** The end of a chapter, settled: what its view holds when it is done. */
+  /**
+   * The end of a chapter, settled: what its view holds when it is done.
+   * Its clocks run on past the end for as long as `holds` says this
+   * chapter has been held there.
+   */
   end(
     index: number,
     params?: Readonly<Record<string, number | boolean>>,
+    holds: Holds = NO_HOLDS,
   ): PlayFrame {
     const c = this.#chapters[index]!;
-    return this.#within(c, c.schedule.duration, params);
+    const t = c.schedule.duration + (holds.get(index) ?? 0);
+    return this.#within(index, t, params, holds);
+  }
+
+  /**
+   * When step `step` (from 0) of chapter `index` is done: a change's end,
+   * or a line's start. A still of the state after a step shows its clocks
+   * at this time.
+   */
+  stepTime(index: number, step: number): number {
+    const c = this.#chapters[index]!;
+    const change = c.schedule.changes.find((s) => s.cue.step === step);
+    if (change !== undefined) {
+      return change.end;
+    }
+    const says = c.folded.script.slice(0, step + 1).filter(isSay).length;
+    const line = c.folded.lines[says - 1];
+    return c.schedule.lines.find((l) => l.id === line?.id)?.start ?? 0;
+  }
+
+  /** The clock params of chapter `index` at time `t` into it. */
+  clocks(
+    index: number,
+    t: number,
+    holds: Holds = NO_HOLDS,
+  ): Record<string, number> {
+    const out: Record<string, number> = {};
+    const params = this.#chapters[index]!.folded.start.params;
+    for (const [name, def] of Object.entries(params)) {
+      if (isClock(def) && typeof def.value === "number") {
+        out[name] = def.value + this.#counted(index, name, holds) + t;
+      }
+    }
+    return out;
+  }
+
+  /**
+   * The seconds a clock counted before chapter `index`: the lengths of
+   * the chapters back to the one that declared it, and any time they
+   * were held at their ends.
+   */
+  #counted(index: number, name: string, holds: Holds): number {
+    let total = 0;
+    for (let i = index; i > 0; i--) {
+      const before = this.#chapters[i - 1]!;
+      if (
+        this.#chapters[i]!.chapter.beat.params?.[name] !== undefined ||
+        !isClock(before.folded.end.params[name])
+      ) {
+        break;
+      }
+      total += before.schedule.duration + (holds.get(i - 1) ?? 0);
+    }
+    return total;
   }
 
   #within(
-    c: Loaded,
+    index: number,
     t: number,
-    overrides?: Readonly<Record<string, number | boolean>>,
+    overrides: Readonly<Record<string, number | boolean>> | undefined,
+    holds: Holds,
   ): PlayFrame {
+    const c = this.#chapters[index]!;
     const script = c.folded.script;
     let done = c.folded.start;
     let target = c.folded.start;
@@ -222,7 +306,8 @@ export class Player {
         live.push({ s, p });
       }
     }
-    const params = overrides ?? {};
+    // A clock comes last: nothing the user does can set one.
+    const params = { ...overrides, ...this.clocks(index, t, holds) };
     const doneFrame = evaluateScene(done, c.chapter.library, this.#shaper, {
       params,
       lint: false,
@@ -372,10 +457,11 @@ export class Player {
   #cut(
     index: number,
     u: number,
-    params?: Readonly<Record<string, number | boolean>>,
+    params: Readonly<Record<string, number | boolean>> | undefined,
+    holds: Holds,
   ): PlayFrame {
-    const prev = this.end(index - 1, params);
-    const next = this.#within(this.#chapters[index]!, 0, params);
+    const prev = this.end(index - 1, params, holds);
+    const next = this.#within(index, 0, params, holds);
     const kind =
       this.#chapters[index]!.chapter.beat.scene?.transition ?? "fade";
     const p = ease("smooth", u);

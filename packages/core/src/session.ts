@@ -238,7 +238,16 @@ export class Session {
         if (!v.ok) {
           return v;
         }
-        const frame = await settle(v.folded.end, v.library, this.host.shaper);
+        // Its clocks read as at the beat's end, on estimated timing.
+        const player = this.player();
+        player.push({ id: "check", beat: v.beat, library: v.library });
+        const last = player.length - 1;
+        const frame = await settle(
+          v.folded.end,
+          v.library,
+          this.host.shaper,
+          player.clocks(last, player.schedule(last).duration),
+        );
         const png = await this.host.rasterizer.png(
           frameToSvg(frame, { width: options.width ?? 1280 }),
         );
@@ -463,11 +472,24 @@ export class Session {
       }
     }
     const version = index >= 0 ? this.record.beats[index]!.library : 0;
-    let frame = evaluateScene(state, this.library(version), this.host.shaper);
-    for (let tries = 0; frame.pending !== undefined && tries < 5; tries++) {
-      await frame.pending;
-      frame = evaluateScene(state, this.library(version), this.host.shaper);
+    // Clocks read as at the moment the still shows: the step done, or
+    // the beat's end.
+    let clocks: Record<string, number> = {};
+    if (index >= 0) {
+      const player = this.player();
+      clocks = player.clocks(
+        index,
+        options.step === undefined
+          ? player.schedule(index).duration
+          : player.stepTime(index, options.step - 1),
+      );
     }
+    const frame = await settle(
+      state,
+      this.library(version),
+      this.host.shaper,
+      clocks,
+    );
     return this.host.rasterizer.png(
       frameToSvg(frame, { width: options.width ?? 1280 }),
     );

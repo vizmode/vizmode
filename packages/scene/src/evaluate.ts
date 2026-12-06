@@ -52,7 +52,7 @@ import type {
 } from "./mark.ts";
 import { pathBounds } from "./path.ts";
 import type { CameraDef, ParamDef, Place, Scene, SceneNode } from "./scene.ts";
-import { placeTargets, placesOf } from "./scene.ts";
+import { clockRefusal, isClock, placeTargets, placesOf } from "./scene.ts";
 import type { Shaper } from "./shape.ts";
 import { PendingError } from "./shape.ts";
 
@@ -433,6 +433,14 @@ export function evaluateScene(
             }
             throw new RenderError(
               `${node.use} threw describing its control: ${messageOf(err)}`,
+            );
+          }
+          // Slider and Toggle refuse a clock themselves, before their
+          // other checks; this catches a session's own control too.
+          if (control !== undefined && isClock(scene.params[control.param])) {
+            throw new RenderError(
+              clockRefusal(control.param, `a ${node.use}`),
+              "param",
             );
           }
         }
@@ -944,6 +952,14 @@ function withOrbit(
       });
       return null;
     }
+    if (isClock(def)) {
+      issues.push({
+        severity: "error",
+        node: node.id,
+        message: `orbit: ${clockRefusal(name, "orbit")}`,
+      });
+      return null;
+    }
     const value = params[name];
     return {
       param: name,
@@ -981,6 +997,14 @@ function withDrag(
     return info;
   }
   const def = defs[drag.param];
+  if (isClock(def)) {
+    issues.push({
+      severity: "error",
+      node: node.id,
+      message: `drag: ${clockRefusal(drag.param, "drag")}`,
+    });
+    return info;
+  }
   if (
     def === undefined ||
     typeof def.value !== "number" ||

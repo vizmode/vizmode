@@ -238,6 +238,36 @@ export default component({ props: z.object({}), render: () => circle(Math.random
     );
   });
 
+  void test("reads out a clock, and refuses a Slider on one", async () => {
+    const { s } = await session();
+    const r = await s.submit({
+      params: { t: { value: 0, clock: true } },
+      script: [
+        { say: "The moon keeps going round." },
+        {
+          add: {
+            id: "moon",
+            use: "Dot",
+            props: { at: { $: "[2 * cos(2 * t), 2 * sin(2 * t)]" } },
+          },
+        },
+      ],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    assert.match(await s.snapshot(), /params: t=0 \(clock\)/);
+    const png = await s.frame({ width: 320 });
+    assert.deepEqual([...png.subarray(1, 4)], [...Buffer.from("PNG")]);
+    const errors = errorsOf(
+      await s.submit({
+        script: [{ add: { id: "s", use: "Slider", props: { param: "t" } } }],
+      }),
+    );
+    assert.match(
+      errors.join("\n"),
+      /after step 1 \(add "s"\): node "s": prop "param": param "t" is a clock: it counts playback seconds by itself, so a Slider cannot set it/,
+    );
+  });
+
   void test("rejects a component whose loop never ends, and names it", async () => {
     const { s } = await session();
     const t0 = performance.now();

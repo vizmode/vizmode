@@ -160,7 +160,7 @@ export function checkBeatShape(
   if (input.params !== undefined) {
     if (!isObject(input.params)) {
       errors.push(
-        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "label"?}`,
+        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "label"?, "clock"?}`,
       );
     } else {
       for (const [name, def] of Object.entries(input.params)) {
@@ -177,6 +177,15 @@ export function checkBeatShape(
         if (def.control !== undefined) {
           errors.push(
             `params.${name}.control: controls are nodes of the scene now. Remove "control" and add {"add": {"id": "${name}Control", "use": "${typeof def.value === "boolean" ? "Toggle" : "Slider"}", "props": {"param": "${name}"}, "place": …}} where it should appear`,
+          );
+        }
+        if (def.clock !== undefined && def.clock !== true) {
+          errors.push(
+            `params.${name}.clock: true makes the param a clock, counting playback seconds from its value; leave "clock" out for an ordinary param`,
+          );
+        } else if (def.clock === true && typeof def.value !== "number") {
+          errors.push(
+            `params.${name}: a clock counts seconds, so its "value" is the number it starts from, such as {"value": 0, "clock": true}`,
           );
         }
       }

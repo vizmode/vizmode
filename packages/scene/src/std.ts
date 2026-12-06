@@ -8,6 +8,7 @@ import type { Component, RenderContext } from "./component.ts";
 import { suggest } from "./evaluate.ts";
 import { RenderError } from "./flatten.ts";
 import type { ParamDef } from "./scene.ts";
+import { clockRefusal, isClock } from "./scene.ts";
 import { Code } from "./code.ts";
 import { component, niceStep, z } from "./component.ts";
 import { loopTick } from "./guard.ts";
@@ -837,6 +838,12 @@ function controlParam(
   if (def === undefined) {
     throw new RenderError(
       `no param "${name}": declare it in the beat's "params"${kind === "slider" ? ', with "min" and "max"' : ""}`,
+      "param",
+    );
+  }
+  if (isClock(def)) {
+    throw new RenderError(
+      clockRefusal(name, kind === "slider" ? "a Slider" : "a Toggle"),
       "param",
     );
   }

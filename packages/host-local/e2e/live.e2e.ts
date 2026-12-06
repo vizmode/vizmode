@@ -437,15 +437,64 @@ export default component({
         { steps: 6 },
       );
       await page.mouse.up();
-      const turned = (await events()).filter((e) => e.kind === "param");
-      const yaw = turned
-        .filter((e) => (e as { param?: string }).param === "yaw")
-        .at(-1) as { value?: number } | undefined;
+      // The final value is sent on release and stored a moment later;
+      // until then the log holds only the throttled values sent mid-drag.
+      const lastYaw = async () =>
+        (await events())
+          .filter(
+            (e) =>
+              e.kind === "param" && (e as { param?: string }).param === "yaw",
+          )
+          .at(-1) as { value?: number } | undefined;
+      const turnedBy = Date.now() + 5_000;
+      let yaw = await lastYaw();
+      while ((yaw?.value ?? 0) <= 60 && Date.now() < turnedBy) {
+        await page.waitForTimeout(100);
+        yaw = await lastYaw();
+      }
       assert.ok(
         yaw !== undefined && (yaw.value ?? 0) > 60,
         `yaw turned: ${JSON.stringify(yaw)}`,
       );
       await page.screenshot({ path: path.join(shots, "follow-orbit.png") });
+
+      // A clock keeps the scene moving once its turn has ended.
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          params: { t: { value: 0, clock: true } },
+          scene: { name: "moon", transition: "cut" },
+          script: [
+            { say: "The moon keeps circling." },
+            {
+              add: {
+                id: "moon",
+                use: "Dot",
+                props: { at: { $: "[2 * cos(2 * t), 2 * sin(2 * t)]" } },
+              },
+            },
+          ],
+        },
+      });
+      const endedBy = Date.now() + 30_000;
+      while (
+        !(await events()).some((e) => e.kind === "ended" && e.beat === "b6")
+      ) {
+        assert.ok(Date.now() < endedBy, "b6 never ended");
+        await page.waitForTimeout(250);
+      }
+      const drawing = () =>
+        page.$$eval("svg.stage path", (els) =>
+          els.map((el) => el.getAttribute("d")).join(" "),
+        );
+      await page.waitForTimeout(300);
+      const resting = await drawing();
+      await page.waitForTimeout(400);
+      assert.notEqual(
+        await drawing(),
+        resting,
+        "the moon moves on after its turn ends",
+      );
     } finally {
       await browser.close();
       await client.close();

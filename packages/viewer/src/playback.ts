@@ -11,7 +11,7 @@
  */
 
 import type { BeatEntry, LibraryVersion } from "@vizmode/core";
-import type { PlayFrame, PlayMode, Player, Vec } from "@vizmode/scene";
+import type { Holds, PlayFrame, PlayMode, Player, Vec } from "@vizmode/scene";
 import { timingFromAlignment } from "@vizmode/scene";
 import type { Narration } from "./audio.ts";
 import type { Source } from "./source.ts";
@@ -64,6 +64,18 @@ export class Playback {
   /** How the paused chapter was playing, so it resumes the same way. */
   #pausedMode: PlayMode = "alone";
   #overrides: Record<string, number | boolean> = {};
+  /**
+   * How long the chapters before the one on screen were held at their
+   * ends, which their clocks counted, so that a clock carries on from
+   * what was last shown instead of jumping back.
+   */
+  #holds = new Map<number, number>();
+  /**
+   * When the chapter on screen came to rest at its end, on the
+   * performance clock. A held end keeps its clocks running; a pause,
+   * which the user asked for, does not.
+   */
+  #restedAt: number | null = null;
   readonly #lastGood = new Map<string, PlayFrame["marks"]>();
   readonly #reported = new Set<string>();
   /** Whether the session speaks. Set from the server's answer. */
@@ -150,14 +162,39 @@ export class Playback {
     }
   }
 
-  /** Shows a chapter's end, still. */
+  /** Shows a chapter's end, with only its clocks moving. */
   hold(index: number): void {
+    this.#overrides = {};
+    this.#holds = new Map();
+    this.#rest(index);
+  }
+
+  /**
+   * Comes to rest at a chapter's end. The user's values and the holds
+   * are kept, so a run that ends doesn't snap back what the user moved,
+   * and a clock keeps counting on from where it was.
+   */
+  #rest(index: number): void {
     this.#stop();
     this.#held = index;
     this.#pausedAt = null;
-    this.#overrides = {};
+    this.#restedAt = performance.now();
     this.#view.chapter(index, false);
     this.#view.caption(null);
+  }
+
+  /** The seconds the chapter on screen has rested at its end. */
+  #rested(): number {
+    return this.#restedAt === null
+      ? 0
+      : (performance.now() - this.#restedAt) / 1000;
+  }
+
+  /** The holds, with the rest of the chapter on screen so far. */
+  #holdsNow(): Holds {
+    return this.#restedAt === null
+      ? this.#holds
+      : new Map(this.#holds).set(this.#held, this.#rested());
   }
 
   /**
@@ -165,6 +202,16 @@ export class Playback {
    * differ, starting `at` seconds into `from`.
    */
   async play(from: number, to: number = from, at = 0): Promise<void> {
+    // The turn after the one resting at its end follows on from it, so
+    // its clocks carry on from what was shown; any other play starts
+    // them afresh. Decided now, since the state changes below.
+    const prior = this.#held;
+    const follows =
+      at === 0 &&
+      from === prior + 1 &&
+      this.#run === null &&
+      this.#pausedAt === null &&
+      this.#restedAt !== null;
     this.#stop();
     this.#overrides = {};
     this.#pausedAt = null;
@@ -179,6 +226,12 @@ export class Playback {
       return;
     }
     this.#starting = null;
+    // The rest goes on while the voice is awaited, and counts too.
+    if (follows) {
+      this.#holds.set(prior, this.#rested());
+    } else {
+      this.#holds = new Map();
+    }
     this.#begin(from, starting.to, at);
   }
 
@@ -188,6 +241,7 @@ export class Playback {
     at: number,
     firstMode: PlayMode = from === to ? "alone" : "sequence",
   ): void {
+    this.#restedAt = null;
     this.#run = {
       index: from,
       last: to,
@@ -227,6 +281,7 @@ export class Playback {
     this.#pausedAt = null;
     if (!paused) {
       // Played again from its start: the script's values, not the user's.
+      // The holds before it stay, so its clocks read as on its first play.
       this.#overrides = {};
     }
     this.#begin(this.#held, last, at, paused ? this.#pausedMode : "alone");
@@ -240,6 +295,7 @@ export class Playback {
       this.#stop();
       this.#begin(run.index, run.last, Math.max(0, t), mode);
     } else if (this.#held >= 0) {
+      this.#restedAt = null;
       this.#pausedAt = Math.max(0, t);
       this.#pausedLast = Math.max(this.#pausedLast, this.#held);
     }
@@ -264,12 +320,13 @@ export class Playback {
     const mode = this.#modeOf(index);
     const t =
       run !== null ? this.#narration.now() - run.origin : this.#pausedAt;
+    const holds = this.#holdsNow();
     return values.map((v) => {
       const params = { ...this.#overrides, [param]: v };
       const f =
         t === null
-          ? this.player.end(index, params)
-          : this.player.frame(index, t, mode, params);
+          ? this.player.end(index, params, holds)
+          : this.player.frame(index, t, mode, params, holds);
       return f.nodes.get(node)?.anchors[anchor] ?? null;
     });
   }
@@ -383,6 +440,8 @@ export class Playback {
   #tick(): void {
     const run = this.#run;
     let frame: PlayFrame | null = null;
+    const overrides =
+      Object.keys(this.#overrides).length > 0 ? this.#overrides : undefined;
     if (run !== null) {
       const mode = this.#modeOf(run.index);
       const t = this.#narration.now() - run.origin;
@@ -406,7 +465,14 @@ export class Playback {
           ) {
             run.waitingSince ??= now;
             this.#view.status("narration is on its way…");
-            const held = this.player.frame(run.index, duration, mode);
+            // Past its end, nothing but the clocks moves on.
+            const held = this.player.frame(
+              run.index,
+              t,
+              mode,
+              overrides,
+              this.#holds,
+            );
             this.#renderer.draw(this.#guard(held), held.view);
             this.#view.drawn?.(held);
             return;
@@ -414,6 +480,9 @@ export class Playback {
           const waited = run.waitingSince !== null;
           if (waited) {
             this.#view.status(null);
+            // The clocks ran on through the wait; the next chapter
+            // carries on from there.
+            this.#holds.set(run.index, t - duration);
           }
           run.index++;
           // The next chapter's script takes the params back from the user.
@@ -424,30 +493,27 @@ export class Playback {
           this.#startChapter();
           return;
         }
-        this.hold(run.index);
+        this.#rest(run.index);
+        // Rested from the moment it ended, not from this tick, which can
+        // come late.
+        this.#restedAt = performance.now() - (t - duration) * 1000;
         this.#view.position(duration, duration, false);
         return;
       }
-      frame = this.player.frame(
-        run.index,
-        t,
-        mode,
-        Object.keys(this.#overrides).length > 0 ? this.#overrides : undefined,
-      );
+      frame = this.player.frame(run.index, t, mode, overrides, this.#holds);
       this.#view.caption(frame);
       this.#view.position(t, duration, true);
     } else if (this.#held >= 0) {
       const at = this.#pausedAt;
-      const overrides =
-        Object.keys(this.#overrides).length > 0 ? this.#overrides : undefined;
       frame =
         at === null
-          ? this.player.end(this.#held, overrides)
+          ? this.player.end(this.#held, overrides, this.#holdsNow())
           : this.player.frame(
               this.#held,
               at,
               this.#modeOf(this.#held),
               overrides,
+              this.#holds,
             );
       const duration = this.duration(this.#held);
       this.#view.position(at ?? duration, duration, false);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
+import type { Beat } from "../src/beat.ts";
 import type { Mark } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import { Player, SCENE_TRANSITION } from "../src/player.ts";
@@ -236,5 +237,97 @@ void suite("player", () => {
       box(p.frame(0, mid(pulse!), "alone"), "b") > box(after, "b") * 1.05,
       "b swells mid-pulse",
     );
+  });
+});
+
+void suite("clocks", () => {
+  const moon = {
+    add: {
+      id: "moon",
+      use: "Dot",
+      props: { at: { $: "[2 * cos(t), 2 * sin(t)]" } },
+    },
+  };
+  const near = (a: [number, number], b: [number, number]) =>
+    assert.ok(
+      Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6,
+      `[${a.join(", ")}] is not [${b.join(", ")}]`,
+    );
+  const orbit = (t: number): [number, number] => [
+    2 * Math.cos(t),
+    2 * Math.sin(t),
+  ];
+
+  void test("a clock counts the chapter's time from its value", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        params: { t: { value: 1, clock: true } },
+        script: [{ say: "The moon keeps going round." }, moon],
+      },
+    });
+    // After the moon has arrived, so only the clock moves it.
+    const settled = p.schedule(0).changes[0]!.end;
+    const a = settled + 0.1;
+    const b = settled + 0.6;
+    near(center(mark(p.frame(0, a, "alone"), "moon/dot")), orbit(1 + a));
+    near(center(mark(p.frame(0, b, "alone"), "moon/dot")), orbit(1 + b));
+    assert.equal(p.clocks(0, b).t, 1 + b);
+    // A view holding the end keeps the clock running past it.
+    const duration = p.schedule(0).duration;
+    near(center(mark(p.end(0), "moon/dot")), orbit(1 + duration));
+    near(
+      center(mark(p.end(0, undefined, new Map([[0, 3]])), "moon/dot")),
+      orbit(1 + duration + 3),
+    );
+    // Nothing the user does sets a clock.
+    near(
+      center(mark(p.frame(0, b, "alone", { t: 0 }), "moon/dot")),
+      orbit(1 + b),
+    );
+  });
+
+  void test("a clock carries on through later chapters until declared again", () => {
+    const p = new Player(shaper);
+    const chapter = (id: string, beat: Beat) =>
+      p.push({ id, library: STANDARD_COMPONENTS, beat });
+    chapter("b1", {
+      params: { t: { value: 0, clock: true } },
+      script: [{ say: "The moon goes round." }, moon],
+    });
+    chapter("b2", { script: [{ say: "And round again." }] });
+    chapter("b3", {
+      params: { t: { value: 0, clock: true } },
+      script: [{ say: "Declared again, it starts over." }],
+    });
+    chapter("b4", {
+      scene: { name: "far", carry: ["moon"] },
+      script: [{ say: "A new scene keeps it going." }],
+    });
+    const d = [0, 1, 2].map((i) => p.schedule(i).duration);
+    assert.equal(p.clocks(1, 0.5).t, d[0]! + 0.5);
+    assert.equal(p.clocks(2, 0.5).t, 0.5);
+    assert.equal(p.clocks(3, 0.5).t, d[2]! + 0.5);
+    // Time a viewer held an end counts, but only for a clock running
+    // then: b3's clock started after b1 and b2 were held.
+    const holds = new Map([
+      [0, 4],
+      [1, 5],
+      [2, 6],
+    ]);
+    assert.equal(p.clocks(1, 0.5, holds).t, d[0]! + 4 + 0.5);
+    assert.equal(p.clocks(2, 0.5, holds).t, 0.5);
+    assert.equal(p.clocks(3, 0.5, holds).t, d[2]! + 6 + 0.5);
+    // A scene cut stands the clock still: the moon rests where the
+    // chapter before left it, all through the cut.
+    const left = center(mark(p.end(2), "moon/dot"));
+    for (const u of [0.1, 0.5, 0.9]) {
+      near(
+        center(mark(p.frame(3, u * SCENE_TRANSITION, "sequence"), "moon/dot")),
+        left,
+      );
+    }
   });
 });

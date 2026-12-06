@@ -110,6 +110,26 @@ export interface ParamDef {
    */
   readonly control?: "slider" | "toggle";
   readonly label?: string;
+  /**
+   * Counts playback time by itself, in seconds from `value`, for ambient
+   * motion that outlasts the narration: an orbit that keeps turning, a
+   * ring that keeps breathing. The player sets it, so nothing else can:
+   * no animate, no control, no drag, no orbit.
+   */
+  readonly clock?: true;
+}
+
+/** Whether a param counts playback time by itself. */
+export function isClock(def: ParamDef | undefined): boolean {
+  return def?.clock === true;
+}
+
+/**
+ * Why a clock param cannot be set, and what to do instead, for the
+ * errors that refuse to set one.
+ */
+export function clockRefusal(name: string, what: string): string {
+  return `param "${name}" is a clock: it counts playback seconds by itself, so ${what} cannot set it. Give ${what} an ordinary param of its own and combine the two in the expression, such as {"$": "sin(3 * ${name} + phase)"}, where the 3 sets the speed`;
 }
 
 export interface CameraDef {

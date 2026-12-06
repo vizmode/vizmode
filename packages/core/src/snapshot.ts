@@ -49,6 +49,10 @@ export function snapshot(s: SnapshotInput): string {
       `params: ${params
         .map(([name, p]) => {
           const extra: string[] = [];
+          if (p.clock === true) {
+            // Its value is where it starts: the player counts on from it.
+            extra.push("clock");
+          }
           if (p.min !== undefined || p.max !== undefined) {
             extra.push(
               `${p.min === undefined ? "" : num(p.min)}..${p.max === undefined ? "" : num(p.max)}`,
