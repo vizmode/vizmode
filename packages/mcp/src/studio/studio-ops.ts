@@ -18,6 +18,8 @@ export interface ConversationAsk {
   readonly conversationId: string;
   /** Known at its start, from what the client said it renders. */
   readonly views?: boolean;
+  /** The client's name, known when it said it, as views are. */
+  readonly client?: string;
 }
 
 /**
@@ -36,15 +38,18 @@ export async function conversation(
   };
   const had = StudioSql.selectConversation(context.sql, ref);
   if (had !== undefined) {
-    return ask.views === undefined || ask.views === had.views
+    const views = ask.views ?? had.views;
+    const client = ask.client ?? had.client;
+    return views === had.views && client === had.client
       ? had
-      : StudioSql.upsertConversation(context.sql, { ...had, views: ask.views });
+      : StudioSql.upsertConversation(context.sql, { ...had, views, client });
   }
   const storyId = await newExplainer(access);
   return StudioSql.upsertConversation(context.sql, {
     ...ref,
     storyId,
     views: ask.views ?? false,
+    client: ask.client ?? null,
   });
 }
 
@@ -92,6 +97,7 @@ export async function switchTo(
     ...ref,
     storyId: ask.storyId,
     views: ask.views ?? had?.views ?? false,
+    client: ask.client ?? had?.client ?? null,
   });
   return true;
 }

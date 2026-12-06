@@ -599,7 +599,7 @@ export function registerTools(
         content: [
           text(
             kept?.reachesDevelopers === true
-              ? "thank you: it has been passed on to VizMode's developers"
+              ? `thank you: it is kept ${kept.where}`
               : `thank you: it is saved on this computer${kept === undefined ? "" : `, in ${kept.where}`}, and VizMode's developers see it only if the user shares it. Offer to draft it as an issue at https://github.com/vizmode/vizmode/issues for the user to file; file nothing without their word.`,
           ),
         ],
