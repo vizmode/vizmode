@@ -23,7 +23,7 @@ import { contains, regionOf } from "./region.ts";
  * Keys flatten gives elements that have none of their own: the kind
  * and its count among siblings. They are positions, not names.
  */
-const AUTO_KEY = /^(path|text|math|group|use)\d+$/;
+export const AUTO_KEY = /^(path|text|math|group|use)\d+$/;
 
 /** The nine points every node's box gives, which are not the component's. */
 export const BOX_POINT_NAMES: ReadonlySet<string> = new Set([

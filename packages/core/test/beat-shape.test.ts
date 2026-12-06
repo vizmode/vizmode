@@ -365,12 +365,13 @@ void suite("beat shape of motion", () => {
         { animate: "lick", to: 1, times: 3 },
         { animate: "lick", to: 1, back: true },
         { animate: "t.rate", to: 0.1 },
+        { animate: "s", to: "@owl.prov" },
       ]),
       [],
     );
-    assert.deepEqual(shape([{ animate: "k", to: ["a"] }]), [
-      "script[0].to: the param's new value, a number or a boolean, or a list of numbers to go through in turn, such as [3, 4, 5]",
-    ]);
+    const wrong = `script[0].to: the param's new value, a number or a boolean, a list of numbers to go through in turn, such as [3, 4, 5], or "@owl.prov", a point for a node riding a path by the param to stop nearest`;
+    assert.deepEqual(shape([{ animate: "k", to: ["a"] }]), [wrong]);
+    assert.deepEqual(shape([{ animate: "k", to: "owl.prov" }]), [wrong]);
     assert.deepEqual(shape([{ animate: "k", to: 1, times: 1.5 }]), [
       "script[0].times: how many times it goes there and back, a whole number from 1",
     ]);

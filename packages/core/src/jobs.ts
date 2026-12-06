@@ -71,6 +71,40 @@ export interface WarningsJob {
 }
 
 /**
+ * States drawn twice, each with the library version it was drawn with
+ * and with `library`, to find whether a changed component changes what
+ * they show: a beat that would look the same with the new version needs
+ * no warning that it keeps the old one.
+ */
+export interface DiffersJob {
+  readonly states: readonly {
+    readonly scene: Scene;
+    readonly library: number;
+  }[];
+  readonly library: number;
+  readonly images?: ImageTable;
+}
+
+/**
+ * Where an animated param must stop for the node riding a path by it to
+ * come nearest a named point, `"to": "@owl.prov"`: the scene as it
+ * stands when the animation starts, drawn to find the path and point.
+ */
+export interface NearestJob {
+  readonly scene: Scene;
+  readonly library: number;
+  readonly param: string;
+  /** The point, "owl.prov", without its "@". */
+  readonly name: string;
+  readonly images?: ImageTable;
+}
+
+/** The value found, and how near the rider comes; or why there is none. */
+export type Nearest =
+  | { readonly value: number; readonly distance: number }
+  | { readonly error: string };
+
+/**
  * The readout Claude reads of a scene (snapshot.ts): its nodes and where
  * they are drawn, which takes evaluating it, then the rest as given.
  */
@@ -212,6 +246,10 @@ export interface Engine {
   answer?(calls: readonly HookCall[], libraries: Libraries): Promise<void>;
   validate(job: ValidateJob, libraries: Libraries): Promise<Checked>;
   warnings(job: WarningsJob, libraries: Libraries): Promise<string[][]>;
+  /** The first of a job's states drawn differently, or -1 for none. */
+  differs(job: DiffersJob, libraries: Libraries): Promise<number>;
+  /** Where a rider's param stops it nearest a point. */
+  nearest(job: NearestJob, libraries: Libraries): Promise<Nearest>;
   readout(job: ReadoutJob, libraries: Libraries): Promise<string>;
   draw(job: DrawJob, libraries: Libraries): Promise<Drawing>;
   /**
@@ -241,6 +279,8 @@ export interface EngineCalls {
   hooks: { readonly calls: readonly HookCall[] };
   validate: ValidateJob;
   warnings: WarningsJob;
+  differs: DiffersJob;
+  nearest: NearestJob;
   readout: ReadoutJob;
   draw: DrawJob;
 }
@@ -253,20 +293,31 @@ export interface EngineAnswers {
   hooks: readonly HookAnswer[];
   validate: Checked;
   warnings: string[][];
+  differs: number;
+  nearest: Nearest;
   readout: string;
   draw: Drawing;
 }
 
 /** The library versions a job names, in ascending order. */
 export function jobVersions(
-  job: ValidateJob | DrawJob | WarningsJob | ReadoutJob,
+  job:
+    | ValidateJob
+    | DrawJob
+    | WarningsJob
+    | DiffersJob
+    | NearestJob
+    | ReadoutJob,
 ): number[] {
   const out = new Set<number>();
-  if ("folded" in job) {
+  if ("folded" in job || "param" in job) {
     out.add(job.library);
   } else if ("states" in job) {
     for (const s of job.states) {
       out.add(s.library);
+    }
+    if ("library" in job) {
+      out.add(job.library);
     }
   } else if ("scene" in job) {
     out.add(job.library.version);

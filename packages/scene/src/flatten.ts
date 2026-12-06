@@ -57,6 +57,7 @@ import {
   transformPath,
 } from "./path.ts";
 import type { Painted } from "./organic.ts";
+import { exploded } from "./explode.ts";
 import type { Shaped, Shaper } from "./shape.ts";
 import { PendingError, ShapeError } from "./shape.ts";
 
@@ -246,6 +247,129 @@ export function flatten(
       walk(el, `${prefix}/${key}`, m, style, depth);
     }
   };
+  // An exploded group's children, moved toward their cells. Each is
+  // measured alone, quietly, since walking it again would report its
+  // warnings twice.
+  const explodedChildren = (
+    children: readonly Element[],
+    spec: unknown,
+    keyPath: string,
+  ): Element[] => {
+    const kinds = new Map<string, number>();
+    const keys = children.map((c) => {
+      const n = kinds.get(c.kind) ?? 0;
+      kinds.set(c.kind, n + 1);
+      return c.key ?? `${c.kind}${n}`;
+    });
+    const { warn: _, ...quiet } = env;
+    const out = exploded(
+      children,
+      keys,
+      spec,
+      (c) => flatten(node, c, quiet).box,
+    );
+    if (typeof out === "string") {
+      const where = keyPath.slice(node.length + 1);
+      throw new RenderError(where === "" ? out : `group "${where}": ${out}`);
+    }
+    return out;
+  };
+  // A cutaway: the cavity its window opens, the drawing inside seen
+  // through the window, and the window's cut edge over both. The window
+  // grows from its middle as it opens. Its own marks are tagged, so the
+  // checks let leaders into it cross them and a dive can go through it.
+  const walkCutaway = (
+    children: readonly Element[],
+    spec: unknown,
+    keyPath: string,
+    m: Matrix,
+    style: Inherited,
+    depth: number,
+  ): void => {
+    const where = keyPath.slice(node.length + 1);
+    const cut = cutawayOf(spec, where);
+    const taken = children
+      .map((c) => c.key)
+      .filter((k) => k === "window" || k === "rim");
+    if (taken.length > 0) {
+      throw new RenderError(
+        `cutaway "${where}" draws its own "window" and "rim"; give the part keyed ${taken.map((k) => `"${k}"`).join(" and ")} another key`,
+      );
+    }
+    if (cut.open <= 0) {
+      return;
+    }
+    const b = pathBounds(cut.window);
+    const cx = (b.x0 + b.x1) / 2;
+    const cy = (b.y0 + b.y1) / 2;
+    const window = transformPath(
+      cut.window,
+      multiply(
+        translate(cx, cy),
+        multiply(scale(cut.open, cut.open), translate(-cx, -cy)),
+      ),
+    );
+    // A window opening from nothing fades in as it starts to grow, so
+    // it never shows as a speck.
+    const shown: Inherited = {
+      ...style,
+      opacity: style.opacity * Math.min(1, cut.open * 4),
+    };
+    const tagged = (opening: "window" | "rim", from: number) => {
+      for (let i = from; i < out.marks.length; i++) {
+        out.marks[i] = { ...out.marks[i]!, opening };
+      }
+    };
+    if (cut.ground !== null) {
+      const from = out.marks.length;
+      walk(
+        {
+          kind: "path",
+          d: window,
+          fill: cut.ground,
+          stroke: null,
+          trueColor: true,
+        },
+        `${keyPath}/window`,
+        m,
+        shown,
+        depth,
+      );
+      tagged("window", from);
+    }
+    walkList(
+      children,
+      keyPath,
+      m,
+      {
+        ...style,
+        clip: [
+          ...(style.clip ?? []),
+          { key: keyPath, path: window, matrix: m },
+        ],
+      },
+      depth,
+    );
+    if (cut.rim !== null) {
+      const from = out.marks.length;
+      walk(
+        {
+          kind: "path",
+          d: window,
+          fill: null,
+          stroke: cut.rim,
+          width: RIM_WIDTH,
+          dash: RIM_DASH,
+          trueColor: true,
+        },
+        `${keyPath}/rim`,
+        m,
+        shown,
+        depth,
+      );
+      tagged("rim", from);
+    }
+  };
   const walk = (
     el: Element,
     keyPath: string,
@@ -280,22 +404,29 @@ export function flatten(
     const style = withDepth(inherit(inherited, el, m), el.depth);
     switch (el.kind) {
       case "group": {
-        if (el.clip === undefined) {
-          walkList(elementsOf(el.children), keyPath, m, style, depth);
+        let children = elementsOf(el.children);
+        if (el.explode !== undefined) {
+          children = explodedChildren(children, el.explode, keyPath);
+        }
+        const clipped: Inherited =
+          el.clip === undefined
+            ? style
+            : {
+                ...style,
+                clip: [
+                  ...(style.clip ?? []),
+                  {
+                    key: keyPath,
+                    path: clipPath(el.clip, keyPath.slice(node.length + 1)),
+                    matrix: m,
+                  },
+                ],
+              };
+        if (el.cutaway !== undefined) {
+          walkCutaway(children, el.cutaway, keyPath, m, clipped, depth);
           return;
         }
-        const clip: Clip = {
-          key: keyPath,
-          path: clipPath(el.clip, keyPath.slice(node.length + 1)),
-          matrix: m,
-        };
-        walkList(
-          elementsOf(el.children),
-          keyPath,
-          m,
-          { ...style, clip: [...(style.clip ?? []), clip] },
-          depth,
-        );
+        walkList(children, keyPath, m, clipped, depth);
         return;
       }
       case "path": {
@@ -1021,6 +1152,61 @@ function clipPath(shape: ClipShape, where: string): Path {
     fail("has a coordinate that is not a finite number");
   }
   return path;
+}
+
+/** A cutaway's cut edge: a dashed line, as a drawn section marks one. */
+const RIM_WIDTH = 0.035;
+const RIM_DASH: readonly number[] = [0.12, 0.08];
+
+/** The cavity a cutaway opens, unless told: a dark, warm inside. */
+const CUTAWAY_GROUND = "#2e2220";
+
+/** The cut edge's color, unless told: pale, as a cut edge catches light. */
+const CUTAWAY_RIM = "#e3cfb0";
+
+/** A cutaway's spec, checked; see `GroupElement.cutaway`. */
+function cutawayOf(
+  spec: unknown,
+  where: string,
+): { window: Path; open: number; ground: string | null; rim: string | null } {
+  const example =
+    "{window: curve(points, {closed: true}), open?: 0 to 1, ground?: color or null, rim?: color or null}";
+  if (typeof spec !== "object" || spec === null || Array.isArray(spec)) {
+    throw new RenderError(
+      `cutaway "${where}" takes ${example}; got ${JSON.stringify(spec)}`,
+    );
+  }
+  const o = spec as Record<string, unknown>;
+  if (o.window === undefined) {
+    throw new RenderError(
+      `cutaway "${where}" needs a "window", the outline it opens: ${example}`,
+    );
+  }
+  const open = o.open ?? 1;
+  if (typeof open !== "number" || !Number.isFinite(open)) {
+    throw new RenderError(
+      `cutaway "${where}": "open" is how far the window is open, 0 shut to 1 fully open; got ${JSON.stringify(o.open)}`,
+    );
+  }
+  const paint = (name: "ground" | "rim", fallback: string): string | null => {
+    const v = o[name] === undefined ? fallback : o[name];
+    if (v !== null && typeof v !== "string") {
+      throw new RenderError(
+        `cutaway "${where}": "${name}" is a color, or null for none; got ${JSON.stringify(v)}`,
+      );
+    }
+    return v;
+  };
+  const window = clipPath(o.window as ClipShape, where).map((sub) => ({
+    ...sub,
+    closed: true,
+  }));
+  return {
+    window,
+    open: Math.min(1, Math.max(0, open)),
+    ground: paint("ground", CUTAWAY_GROUND),
+    rim: paint("rim", CUTAWAY_RIM),
+  };
 }
 
 function isPoints(v: unknown): v is readonly Vec[] {

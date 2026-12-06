@@ -9,6 +9,11 @@
  * would first touch the speaker's paint, as a comic's does, rather than
  * running across the face to the mouth.
  *
+ * It finds its own room: of the places beside the speaker, it takes one
+ * clear of every word on screen, so a heading or another node's label
+ * moves it without being named, as an author once found a bubble pushed
+ * up into a heading by what it was told to avoid.
+ *
  * A speech bubble is one outline, its tail included, so it strokes as a
  * single line with no seam where the tail leaves the body. A thought
  * bubble is a cloud trailing a few shrinking circles toward the head.
@@ -20,7 +25,7 @@ import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { circle, mix, path, text } from "./draw.ts";
 import type { Box, Vec } from "./geometry.ts";
-import { FRAME } from "./geometry.ts";
+import { FRAME, overlapArea } from "./geometry.ts";
 import { CAPTION_ROOM, EDGE_ROOM } from "./lint.ts";
 import type { Painted } from "./organic.ts";
 import * as P from "./path.ts";
@@ -35,7 +40,7 @@ const props = z.object({
   to: z.string(),
   kind: z.enum(["speech", "thought"]).default("speech"),
   side: z.enum(["auto", "above", "left", "right", "below"]).default("auto"),
-  /** Moves the bubble from where its side puts it, in scene units. */
+  /** Nudges the bubble from where it lands, in scene units. */
   offset: z.tuple([z.number(), z.number()]).default([0, 0]),
   /** How far the bubble stands off the speaker's drawing. */
   gap: z.number().nonnegative().default(0.45),
@@ -99,24 +104,6 @@ function speaker(
   return { aim, box: info.box, paint: ctx.shapeOf(node) };
 }
 
-function chooseSide(
-  aim: Vec,
-  box: Box,
-  w: number,
-  h: number,
-  gap: number,
-): Side {
-  if (box.y1 + gap + h <= ROOM.y1) {
-    return "above";
-  }
-  const left = box.x0 - gap - w - ROOM.x0;
-  const right = ROOM.x1 - (box.x1 + gap + w);
-  if (left >= 0 || right >= 0) {
-    return right >= left ? "right" : "left";
-  }
-  return aim[1] > (ROOM.y0 + ROOM.y1) / 2 ? "below" : "above";
-}
-
 /**
  * The bubble's box: off the side of the speaker's drawing and kept
  * inside the frame. Above or below, it leans away from the middle of
@@ -144,9 +131,50 @@ function bodyBox(
   }
   cx += offset[0];
   cy += offset[1];
-  cx = Math.min(Math.max(cx, ROOM.x0 + w / 2), ROOM.x1 - w / 2);
-  cy = Math.min(Math.max(cy, ROOM.y0 + h / 2), ROOM.y1 - h / 2);
+  return inRoom({
+    x0: cx - w / 2,
+    y0: cy - h / 2,
+    x1: cx + w / 2,
+    y1: cy + h / 2,
+  });
+}
+
+/** A box moved, not resized, to lie inside the frame's room. */
+function inRoom(b: Box): Box {
+  const w = b.x1 - b.x0;
+  const h = b.y1 - b.y0;
+  const cx = Math.min(
+    Math.max((b.x0 + b.x1) / 2, ROOM.x0 + w / 2),
+    ROOM.x1 - w / 2,
+  );
+  const cy = Math.min(
+    Math.max((b.y0 + b.y1) / 2, ROOM.y0 + h / 2),
+    ROOM.y1 - h / 2,
+  );
   return { x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 };
+}
+
+/**
+ * What the nodes on screen draw, as a bubble keeps clear of it: the
+ * words of every one, letter by letter, the speaker's drawing, and the
+ * rest of what is drawn, mark by mark.
+ */
+function clearance(ctx: RenderContext, speakerId: string): Clearance {
+  const words: Box[] = [];
+  const speaker: Box[] = [];
+  const drawn: Box[] = [];
+  for (const id of new Set([...ctx.neighbors(), speakerId])) {
+    for (const m of ctx.inkOf(id)?.marks ?? []) {
+      if (m.text) {
+        words.push(m.box);
+      } else if (id === speakerId) {
+        speaker.push(m.box);
+      } else {
+        drawn.push(m.box);
+      }
+    }
+  }
+  return { words, speaker, drawn };
 }
 
 /**
@@ -184,39 +212,86 @@ function balanced(
     : { label: full, measured: fullBox };
 }
 
-/** Room kept between a bubble and what it avoids. */
+/** Room kept between a bubble and what it keeps clear of. */
 const AVOID_PAD = 0.15;
 
-/** The first box a bubble's body would come within reach of. */
-function hits(b: Box, avoid: readonly Box[]): Box | undefined {
-  const pad = AVOID_PAD;
-  return avoid.find(
-    (a) =>
-      b.x0 < a.x1 + pad &&
-      b.x1 > a.x0 - pad &&
-      b.y0 < a.y1 + pad &&
-      b.y1 > a.y0 - pad,
-  );
+/** What a bubble keeps clear of, with how much each unit of overlap costs. */
+interface Clearance {
+  /** Words on screen, and the nodes it is told to avoid: never covered. */
+  readonly words: readonly Box[];
+  /** The speaker's own drawing, which the bubble stands beside. */
+  readonly speaker: readonly Box[];
+  /** Everything else drawn, which free space is free of. */
+  readonly drawn: readonly Box[];
 }
 
 /**
- * The bubble moved up clear of the boxes it avoids, as a later line of
- * a dialogue stacks above an earlier one, kept inside the frame; and
- * down below them when there is no room above.
+ * Where the bubble goes: of the places beside its speaker, on each side
+ * it may take, slid along that side and stood farther off, the one that
+ * covers no words, then as little of its speaker and of anything else
+ * drawn as it can, with the shortest tail, preferring above, then the
+ * side the speaker faces into the frame from, then below. A heading or
+ * a label the bubble would cover moves it, whether or not it was named.
  */
-function clear(body: Box, avoid: readonly Box[]): Box {
-  let b = body;
-  for (let tries = 0; tries < avoid.length + 1; tries++) {
-    const hit = hits(b, avoid);
-    if (hit === undefined) {
-      return b;
+function placeBody(
+  sides: readonly Side[],
+  aim: Vec,
+  box: Box,
+  w: number,
+  h: number,
+  gap: number,
+  clear: Clearance,
+): Box {
+  const outward = aim[0] <= 0 ? -1 : 1;
+  let best: { box: Box; cost: number } | undefined;
+  sides.forEach((side, rank) => {
+    for (const lean of [outward, -outward]) {
+      for (const away of [0, 0.35, 0.8]) {
+        for (const slide of SLIDES) {
+          const along = side === "above" || side === "below";
+          const shift: Vec = along
+            ? [slide * w, side === "above" ? away : -away]
+            : [side === "right" ? away : -away, slide * h];
+          const b = bodyBox(side, aim, box, w, h, gap, shift, lean);
+          const c =
+            cost(b, aim, clear) +
+            0.3 * rank +
+            0.05 * Math.abs(slide) +
+            (lean === outward ? 0 : 0.02);
+          if (best === undefined || c < best.cost - 1e-9) {
+            best = { box: b, cost: c };
+          }
+        }
+      }
     }
-    const up = hit.y1 + AVOID_PAD - b.y0;
-    const down = b.y1 - (hit.y0 - AVOID_PAD);
-    const dy = b.y1 + up <= ROOM.y1 ? up : -down;
-    b = { x0: b.x0, x1: b.x1, y0: b.y0 + dy, y1: b.y1 + dy };
-  }
-  return b;
+  });
+  return best!.box;
+}
+
+/** Fractions of the bubble's size it slides along a side, nearest first. */
+const SLIDES = [0, -0.25, 0.25, -0.5, 0.5, -0.9, 0.9];
+
+/**
+ * What a place costs: words it covers cost the most, by far, then the
+ * speaker covered, then other drawing, then the length of the tail.
+ */
+function cost(b: Box, aim: Vec, clear: Clearance): number {
+  const padded = {
+    x0: b.x0 - AVOID_PAD,
+    y0: b.y0 - AVOID_PAD,
+    x1: b.x1 + AVOID_PAD,
+    y1: b.y1 + AVOID_PAD,
+  };
+  const area = (list: readonly Box[], of: Box) =>
+    list.reduce((sum, x) => sum + overlapArea(of, x), 0);
+  const dx = Math.max(b.x0 - aim[0], 0, aim[0] - b.x1);
+  const dy = Math.max(b.y0 - aim[1], 0, aim[1] - b.y1);
+  return (
+    1000 * area(clear.words, padded) +
+    50 * area(clear.speaker, b) +
+    5 * area(clear.drawn, b) +
+    Math.hypot(dx, dy)
+  );
 }
 
 /**
@@ -388,9 +463,10 @@ export function cloudOutline(b: Box): P.Path {
 
 export const Bubble = component({
   describe:
-    'A speech or thought bubble with a tail pointing at who says it: "to" names a node or a part of one ("dog.mouth", "alex.mouth", "alex.head"). kind: speech or thought (a cloud trailing circles). It takes no place: it sits beside its speaker, on "side" (auto, above, left, right, below), "gap" off their drawing, moved by "offset", and follows them as they move; "avoid" lists nodes it keeps clear of, such as the bubble it answers, leaning the other way or moving up. Its tail stops just short of the speaker. maxWidth wraps the text; size, color and fill style it.',
+    'A speech or thought bubble with a tail pointing at who says it: "to" names a node or a part of one ("dog.mouth", "alex.mouth", "alex.head"). kind: speech or thought (a cloud trailing circles). It takes no place: it finds room beside its speaker, "gap" off their drawing, clear of every word on screen and of as much drawing as it can, on "side" (auto, above, left, right, below), nudged by "offset" from where it lands, and follows them as they move; "avoid" lists nodes it keeps clear of too, such as the bubble it answers. Its tail stops just short of the speaker. maxWidth wraps the text; size, color and fill style it.',
   props,
   nodeProps: ["to", "avoid"],
+  neighbors: true,
   render: (p: Props, ctx) => {
     const who = speaker(p.to, ctx);
     if (who === undefined) {
@@ -402,21 +478,32 @@ export const Bubble = component({
     const loose = thought ? 1.3 : 1;
     const w = (measured.x1 - measured.x0 + 2 * PAD_X * p.size) * loose;
     const h = (measured.y1 - measured.y0 + 2 * PAD_Y * p.size) * loose;
-    const side =
-      p.side === "auto" ? chooseSide(who.aim, who.box, w, h, p.gap) : p.side;
     const avoid = p.avoid.flatMap((id) => {
       const info = ctx.nodeInfo(id);
       return info === undefined ? [] : [info.box];
     });
-    // Leaning the other way often clears what it avoids with a short
-    // tail; stacking above it is the last resort, its tail long.
-    const leans = who.aim[0] <= 0 ? [-1, 1] : [1, -1];
-    const tries = leans.map((lean) =>
-      bodyBox(side, who.aim, who.box, w, h, p.gap, p.offset, lean),
-    );
-    const body =
-      tries.find((b) => hits(b, avoid) === undefined) ??
-      clear(tries[0]!, avoid);
+    const sides: readonly Side[] =
+      p.side === "auto"
+        ? [
+            "above",
+            ...(who.aim[0] <= 0
+              ? (["right", "left"] as const)
+              : (["left", "right"] as const)),
+            "below",
+          ]
+        : [p.side];
+    const around = clearance(ctx, splitPart(p.to).node);
+    const placed = placeBody(sides, who.aim, who.box, w, h, p.gap, {
+      ...around,
+      words: [...around.words, ...avoid],
+    });
+    // The offset nudges it from where it lands, kept inside the frame.
+    const body = inRoom({
+      x0: placed.x0 + p.offset[0],
+      y0: placed.y0 + p.offset[1],
+      x1: placed.x1 + p.offset[0],
+      y1: placed.y1 + p.offset[1],
+    });
     const center: Vec = [(body.x0 + body.x1) / 2, (body.y0 + body.y1) / 2];
     const fill = p.fill ?? mix(p.color, PALETTE.background!, 0.86);
     const paint = { fill, stroke: p.color, width: 0.035 };

@@ -169,9 +169,12 @@ export interface AnimateStep extends Timing {
   /**
    * Where it goes. A list of numbers goes through each in turn, one
    * stage per value: on the words of an "at" list, one word each, or
-   * spread evenly over the step's span.
+   * spread evenly over the step's span. "@owl.prov" names a point: the
+   * param goes to where the node riding a path by it comes nearest that
+   * point, which a session works out and stores as the number before
+   * the beat is folded.
    */
-  readonly to: number | boolean | readonly number[];
+  readonly to: number | boolean | readonly number[] | `@${string}`;
   /** Goes to "to" and comes back to where it was: a flick, a nod. */
   readonly back?: boolean;
   /** How many times it goes there and back; implies "back". */
@@ -513,7 +516,11 @@ export function addedName(item: AddItem): string {
 export function animateTargets(
   step: AnimateStep,
 ): readonly (number | boolean)[] {
-  return typeof step.to === "object" ? step.to : [step.to];
+  return typeof step.to === "object"
+    ? step.to
+    : typeof step.to === "string"
+      ? []
+      : [step.to];
 }
 
 /**
@@ -1370,6 +1377,11 @@ function animateParam(scene: Scene, step: AnimateStep): Scene {
   }
   if (isDerived(def)) {
     throw new BeatError(derivedRefusal(name, def, "animate"));
+  }
+  if (typeof step.to === "string") {
+    throw new BeatError(
+      `"to": "${step.to}" names a point, which the session turns into the number that stops "${name}" there before the beat is folded; fold the beat through a session, or give "to" a number`,
+    );
   }
   const values = animateTargets(step);
   const back = step.back === true || step.times !== undefined;

@@ -24,7 +24,7 @@
 import type { Ink, InkMark, RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement, TextElement } from "./element.ts";
-import { CAPTION_ROOM, EDGE_ROOM } from "./lint.ts";
+import { CAPTION_ROOM, EDGE_ROOM, isOpen } from "./lint.ts";
 import { RenderError } from "./flatten.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { EMPTY_BOX, FRAME, intersects, isEmpty, union } from "./geometry.ts";
@@ -84,7 +84,7 @@ const CLEAR = 0.08;
 
 export const Callouts = component({
   describe:
-    'Labels for parts of a drawing, as in an anatomy figure: each label sits outside the drawing, beside the part it names, with a leader line to it, and labels never overlap. labels: [{"to": "nucleus.nucleolus", "text": "nucleolus"}], where "to" names a part, anchor or keyed element of a node, or a whole node. around: the node or nodes whose drawing the labels stay outside (default: each label\'s own node); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below" to choose, otherwise the side the part is nearest. Each label is keyed by its part\'s name (or its "key"), so "focus": "labels.nucleolus" lights one. Labels keep off other nodes near the figure, and each leader leaves its part where it runs clear of the rest of the drawing and of other leaders, choosing the side too when side is "auto". Takes no place: it draws where its parts are.',
+    'Labels for parts of a drawing, as in an anatomy figure: each label sits outside the drawing, beside the part it names, with a leader line to it, and labels never overlap. open: nodes or parts the leaders may cross, such as a cutaway they point into ("owl.inside"). labels: [{"to": "nucleus.nucleolus", "text": "nucleolus"}], where "to" names a part, anchor or keyed element of a node, or a whole node. around: the node or nodes whose drawing the labels stay outside (default: each label\'s own node); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below" to choose, otherwise the side the part is nearest. Each label is keyed by its part\'s name (or its "key"), so "focus": "labels.nucleolus" lights one. Labels keep off other nodes near the figure, and each leader leaves its part where it runs clear of the rest of the drawing and of other leaders, choosing the side too when side is "auto". Takes no place: it draws where its parts are.',
   props: z.object({
     labels: z.array(labelSchema).min(1),
     around: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
@@ -102,6 +102,11 @@ export const Callouts = component({
     dot: z.boolean().default(true),
     /** Rings each label's letters, so it reads over lines beneath it. */
     halo: z.union([z.boolean(), z.string()]).optional(),
+    /**
+     * Nodes or parts the leaders may cross and run along, as leaders
+     * into a cutaway cross what lies round the part they point at.
+     */
+    open: z.array(z.string()).default([]),
   }),
   nodeProps: ["labels.*.to", "around"],
   neighbors: true,
@@ -122,7 +127,7 @@ export const Callouts = component({
   },
   render: (p, ctx) => {
     const around = aroundBox(p.around, ctx);
-    const drawing = new Drawing(ctx, p.width);
+    const drawing = new Drawing(ctx, p.width, p.open);
     const keys = new Set<string>();
     const placed: Placed[] = [];
     p.labels.forEach((label, i) => {
@@ -784,6 +789,8 @@ function startOn(end: End, toward: Vec): Vec {
 interface Piece {
   readonly node: string;
   readonly mark: InkMark;
+  /** Where it comes in its node's drawing, first drawn first. */
+  readonly index: number;
   /** The part, for counting: "er.upper", or the node when it is keyed by none. */
   readonly part: string;
 }
@@ -800,16 +807,21 @@ class Drawing {
   #pieces: Piece[] | undefined;
   readonly #obstacles = new Map<string, { box: Box; point: Vec }[]>();
 
-  constructor(ctx: RenderContext, width: number) {
+  /** What the leaders may cross; see the "open" prop. */
+  readonly #open: readonly string[];
+
+  constructor(ctx: RenderContext, width: number, open: readonly string[]) {
     this.#ctx = ctx;
     this.#width = width;
+    this.#open = open;
   }
 
   get pieces(): readonly Piece[] {
     this.#pieces ??= this.#ctx.neighbors().flatMap((node) =>
-      (this.#ctx.inkOf(node)?.marks ?? []).map((mark) => ({
+      (this.#ctx.inkOf(node)?.marks ?? []).map((mark, index) => ({
         node,
         mark,
+        index,
         part: partOf(node, mark.key),
       })),
     );
@@ -858,10 +870,26 @@ class Drawing {
       x1: box.x1 + SKIM + HEAVY,
       y1: box.y1 + SKIM + HEAVY,
     };
-    for (const { node, mark, part } of this.pieces) {
+    // A leader from inside a cutaway leaves through the drawing the
+    // window is cut into, by design: what its node draws beneath it.
+    const cutInto = new Map<string, number>();
+    for (const { node, mark, index } of this.pieces) {
+      if (
+        mark.opening === true &&
+        mark.area &&
+        !cutInto.has(node) &&
+        inside(mark, start![0], start![1])
+      ) {
+        cutInto.set(node, index);
+      }
+    }
+    for (const { node, mark, part, index } of this.pieces) {
       if (
         out.has(part) ||
         owns(end, node, mark.key) ||
+        mark.opening === true ||
+        index < (cutInto.get(node) ?? -1) ||
+        isOpen(this.#open, node, mark.key) ||
         isSpeck(mark) ||
         !intersects(mark.box, near)
       ) {

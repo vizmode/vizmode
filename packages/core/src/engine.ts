@@ -11,6 +11,7 @@ import type {
   ImageTable,
   Issue,
   Library,
+  Scene,
   Shaper,
 } from "@vizmode/scene";
 import {
@@ -18,6 +19,7 @@ import {
   STANDARD_COMPONENTS,
   evaluateScene,
   frameToSvg,
+  nearestAlong,
   refillLoopBudget,
   timingFromAlignment,
 } from "@vizmode/scene";
@@ -26,7 +28,10 @@ import { contactSheet, tileLabel } from "./film.ts";
 import type { ModuleLoader } from "./host.ts";
 import type {
   Checked,
+  DiffersJob,
   DrawJob,
+  Nearest,
+  NearestJob,
   Drawing,
   Engine,
   EngineAnswers,
@@ -70,6 +75,10 @@ export function inProcessEngine(shaper: Shaper, loader: ModuleLoader): Engine {
       runValidate(job, (v) => libraries.library(v), shaper),
     warnings: (job, libraries) =>
       runWarnings(job, (v) => libraries.library(v), shaper),
+    differs: (job, libraries) =>
+      runDiffers(job, (v) => libraries.library(v), shaper),
+    nearest: (job, libraries) =>
+      runNearest(job, (v) => libraries.library(v), shaper),
     readout: (job, libraries) =>
       runReadout(job, (v) => libraries.library(v), shaper),
     draw: (job, libraries) => runDraw(job, (v) => libraries.library(v), shaper),
@@ -130,6 +139,18 @@ export async function runCall<M extends keyof EngineCalls>(
         library,
         await shaper(),
       )) as Answer;
+    case "differs":
+      return (await runDiffers(
+        call as DiffersJob,
+        library,
+        await shaper(),
+      )) as Answer;
+    case "nearest":
+      return (await runNearest(
+        call as NearestJob,
+        library,
+        await shaper(),
+      )) as Answer;
     case "readout":
       return (await runReadout(
         call as ReadoutJob,
@@ -158,6 +179,50 @@ export async function runWarnings(
     out.push(await warningsAt(s.scene, library(s.library), shaper, job.images));
   }
   return out;
+}
+
+/**
+ * A differs job's work, wherever it runs: each state drawn with its own
+ * version and with the job's, until two drawings differ. Drawings are
+ * compared as the SVG they write, so a change no pixel shows is none.
+ */
+export async function runDiffers(
+  job: DiffersJob,
+  library: (version: number) => Library,
+  shaper: Shaper,
+): Promise<number> {
+  const options = job.images === undefined ? {} : { images: job.images };
+  const drawn = async (scene: Scene, version: number): Promise<string> =>
+    frameToSvg(await settle(scene, library(version), shaper, options), {
+      width: 320,
+    });
+  for (const [i, s] of job.states.entries()) {
+    if (s.library === job.library) {
+      continue;
+    }
+    if (
+      (await drawn(s.scene, s.library)) !== (await drawn(s.scene, job.library))
+    ) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/** A nearest job's work, wherever it runs. */
+export async function runNearest(
+  job: NearestJob,
+  library: (version: number) => Library,
+  shaper: Shaper,
+): Promise<Nearest> {
+  const frame = await settle(
+    job.scene,
+    library(job.library),
+    shaper,
+    job.images === undefined ? {} : { images: job.images },
+  );
+  const found = nearestAlong(job.scene, frame, job.param, job.name);
+  return typeof found === "string" ? { error: found } : found;
 }
 
 /** A readout job's work, wherever it runs. */

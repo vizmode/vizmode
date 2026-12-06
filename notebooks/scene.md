@@ -499,3 +499,26 @@ Merged `3ebc9b4`:
 - I looked at the rebuilt circle of fifths in D major, both circle and keyboard correct, and at the C-to-G change mid-turn.
 - The agent clicked keys in real Chrome and heard the right notes.
 - 1111 unit tests and 23 browser tests passed.
+
+### Owl report merged: keyframes, cutaways, the check, flows, bubbles (2026-12-06)
+
+Merged `ba9eb04`:
+- **#81, keyframes and explode:**
+  - **Keyframes:** `keyframes(frames, t, {ease})` blends numbers, points and colors between poses over any object of props, which covers the 21-day Brood case too.
+  - **Explode:** a group option, `group({explode})`, takes parts from where they sit to a grid, turning them flat.
+- **#82, cutaways:** `cutaway({window, open, …})` clips an inside to a window with a cut rim, opening from its middle.
+  - **Leaders into it:** they may cross its window, and any thin line running along the outline of the shape holding their part.
+  - **Callouts:** take `open`.
+  - **Diving into it:** a zoom into a cutaway goes in through its window, and a part that the next scene has as a node grows into it.
+- **#86, the check:**
+  - **Version notes:** only for earlier beats that would actually draw differently, compared as SVG at their states and along their changing numbers, as a new engine job.
+  - **A contrast check:** WCAG luminance under 1.75 and Oklab distance under 0.15, against another node, at rest, dark theme only. Tuned until it went from 2353 new warnings across the stories to 3, all true.
+- **#84:** a flow through a part drawn as open strokes follows the line, and an animate's `"to": "@owl.prov"` is resolved to the nearest point and stored as a number.
+- **#85:** Bubble searches beside its speaker, clear of all text on screen.
+
+**Replay:**
+- No verdicts changed, and the end pictures are identical.
+- Two false positives are gone (a sewing machine's hook ring, the egg's allantois), and one crossing is renamed correctly.
+- 19 true contrast warnings on the owl's bones over the gizzard, which is the defect the issue reported.
+
+**Results:** I looked at the cutaway with leaders, the pellet exploding into a skeleton, and the bubble clear of the heading. 1148 unit tests passed.
