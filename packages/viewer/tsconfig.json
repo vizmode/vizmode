@@ -6,6 +6,7 @@
     "scripts/**/*.ts",
     "vite.config.ts",
     "vite.shell.config.ts",
+    "vite.export.config.ts",
     "../scene/src/**/*.d.ts"
   ],
   "compilerOptions": {

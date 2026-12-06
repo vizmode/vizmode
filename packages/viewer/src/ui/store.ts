@@ -39,6 +39,16 @@ export interface UiState {
   /** Present when the host can show the player fullscreen. */
   readonly fullscreen: { readonly active: boolean } | null;
   readonly windowUrl: string | null;
+  /**
+   * Over a story's poster, until it first plays: its name, and the
+   * button that plays it from the start.
+   */
+  readonly cover: {
+    readonly title?: string;
+    readonly description?: string;
+  } | null;
+  /** Where the story downloads from, in a browser window the server serves. */
+  readonly downloads: { readonly html: string; readonly video: string } | null;
 }
 
 export const INITIAL: UiState = {
@@ -59,6 +69,8 @@ export const INITIAL: UiState = {
   current: -1,
   fullscreen: null,
   windowUrl: null,
+  cover: null,
+  downloads: null,
 };
 
 export class UiStore {
@@ -92,7 +104,10 @@ export class UiStore {
 
 /** What the chrome can ask the player to do. */
 export interface UiActions {
-  /** Unlocks sound, or stops waiting for the turn above, and plays. */
+  /**
+   * Unlocks sound, or stops waiting for the turn above, and plays; over
+   * a story's poster, plays it from the start.
+   */
   start(): void;
   /** Pauses, resumes, or at the end of a turn replays it. */
   togglePlay(): void;

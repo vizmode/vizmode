@@ -12,17 +12,15 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type {
-  Session,
-  ViewerChannel,
-  ViewerEvent,
-  ViewerMessage,
-} from "@vizmode/core";
-import { playedBeats } from "@vizmode/core";
+import type { ViewerChannel, ViewerEvent, ViewerMessage } from "@vizmode/core";
+import { Session, playedBeats } from "@vizmode/core";
+import type { Shaper } from "@vizmode/scene";
 import { WebSocketServer } from "ws";
 import type { WebSocket } from "ws";
 import { viewerBuild } from "./build.ts";
-import { FONT_DIR } from "./fonts.ts";
+import { exportPage } from "./export.ts";
+import { FONT_DIR, loadShaper } from "./fonts.ts";
+import { localHost } from "./host.ts";
 import { FileStore } from "./store.ts";
 
 /** Where the built viewer lives. */
@@ -76,6 +74,8 @@ export class LocalServer {
   >();
   readonly #channels = new Map<string, SocketChannel>();
   readonly #options: ServerOptions;
+  /** Made once, the first time a session must be opened from disk. */
+  #shaper: Promise<Shaper> | null = null;
   #server: http.Server | null = null;
   #port = 0;
 
@@ -240,6 +240,22 @@ export class LocalServer {
       );
       return;
     }
+    if ((m = /^\/api\/sessions\/([\w-]+)\/export\.html$/.exec(p)) !== null) {
+      const session = await this.#session(m[1]!);
+      if (session === null) {
+        res.writeHead(404, { "content-type": "text/plain" });
+        res.end(`no session ${m[1]!}`);
+        return;
+      }
+      const page = await exportPage(session);
+      res.writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        "content-disposition": `attachment; filename="${page.name}"`,
+        "cache-control": "no-store",
+      });
+      res.end(page.html);
+      return;
+    }
     if ((m = /^\/api\/sessions\/([\w-]+)\/assets\/(.+)$/.exec(p)) !== null) {
       const store =
         this.#live.get(m[1]!)?.session.host.store ??
@@ -259,6 +275,26 @@ export class LocalServer {
     }
     res.writeHead(404, { "content-type": "text/plain" });
     res.end("not found");
+  }
+
+  /**
+   * A session to read from: the live one, or one opened from disk with
+   * no speech, for what needs the session itself, such as resolving its
+   * poster for an export. Null when there is none by that name.
+   */
+  async #session(id: string): Promise<Session | null> {
+    const live = this.#live.get(id)?.session;
+    if (live !== undefined) {
+      return live;
+    }
+    this.#shaper ??= loadShaper();
+    const host = localHost({
+      session: id,
+      shaper: await this.#shaper,
+      tts: null,
+      ...(this.#options.root === undefined ? {} : { root: this.#options.root }),
+    });
+    return (await host.store.load()) === null ? null : Session.open(id, host);
   }
 
   async #file(

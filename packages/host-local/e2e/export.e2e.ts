@@ -1,0 +1,313 @@
+/**
+ * The exported story, in a real browser: a narrated session written out
+ * as one HTML file and opened from disk with no server running. It must
+ * show its poster under its name, stay silent until a click, then play
+ * the whole story through with its voice and captions, asking nothing
+ * of the network. And the browser window's Download menu must hand over
+ * the same page. Needs Google Chrome installed.
+ *
+ *     node --test packages/host-local/e2e/export.e2e.ts
+ *
+ * Screenshots go to $VIZMODE_E2E_OUT (default: a temp directory).
+ */
+
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { suite, test } from "node:test";
+import type { Speech, TTSProvider } from "@vizmode/core";
+import { Session } from "@vizmode/core";
+import { chromium } from "playwright-core";
+import { writePage } from "../src/export.ts";
+import { loadShaper } from "../src/fonts.ts";
+import { localHost } from "../src/host.ts";
+import { LocalServer } from "../src/server.ts";
+
+/** Speech that says each line as a soft tone, a tenth of a second a character. */
+const tts: TTSProvider = {
+  voiceKey: "tone",
+  speak: (text): Promise<Speech> => {
+    const chars = [...text];
+    return Promise.resolve({
+      audio: tone(chars.length / 10),
+      type: "audio/wav",
+      alignment: {
+        chars,
+        starts: chars.map((_, i) => i / 10),
+        ends: chars.map((_, i) => (i + 1) / 10),
+      },
+    });
+  },
+};
+
+/** A mono 16-bit WAV of a quiet 220 Hz tone. */
+function tone(seconds: number): Uint8Array {
+  const rate = 8000;
+  const n = Math.round(seconds * rate);
+  const out = Buffer.alloc(44 + 2 * n);
+  out.write("RIFF", 0);
+  out.writeUInt32LE(36 + 2 * n, 4);
+  out.write("WAVEfmt ", 8);
+  out.writeUInt32LE(16, 16);
+  out.writeUInt16LE(1, 20);
+  out.writeUInt16LE(1, 22);
+  out.writeUInt32LE(rate, 24);
+  out.writeUInt32LE(2 * rate, 28);
+  out.writeUInt16LE(2, 32);
+  out.writeUInt16LE(16, 34);
+  out.write("data", 36);
+  out.writeUInt32LE(2 * n, 40);
+  for (let i = 0; i < n; i++) {
+    out.writeInt16LE(
+      Math.round(800 * Math.sin((2 * Math.PI * 220 * i) / rate)),
+      44 + 2 * i,
+    );
+  }
+  return new Uint8Array(out);
+}
+
+/** A narrated story of two turns, named, with a slider. */
+async function story(root: string, id: string): Promise<Session> {
+  const s = await Session.open(
+    id,
+    localHost({ session: id, shaper: await loadShaper(), tts, root }),
+  );
+  for (const beat of [
+    {
+      story: {
+        title: "Gradient descent",
+        description: "Why a learning rate too large diverges.",
+      },
+      params: { lr: { value: 0.3, min: 0, max: 1.2, label: "learning rate" } },
+      script: [
+        { say: "Here is a loss curve: a bowl." },
+        {
+          add: {
+            id: "loss",
+            use: "Plot",
+            props: { f: "x^2", x: [-3, 3], y: [-0.5, 9] },
+          },
+          at: "bowl",
+        },
+      ],
+    },
+    {
+      story: { poster: { at: "slider" } },
+      script: [
+        { say: "Drag the slider to change the rate." },
+        {
+          add: {
+            id: "rate",
+            use: "Slider",
+            props: { param: "lr" },
+            place: { at: "bottom", margin: 1.6 },
+          },
+        },
+        { say: "Too large, and it diverges." },
+      ],
+    },
+  ]) {
+    const r = await s.submit(beat);
+    assert.ok(r.ok, JSON.stringify(r));
+    await s.speech(r.beat);
+  }
+  return s;
+}
+
+/**
+ * The policy browsers apply to pages: sound starts suspended, and
+ * resumes only once the page has had a real user gesture. Chrome under
+ * automation lets audio run from the start, so the page gets the policy
+ * from this script, which also counts the narration started.
+ */
+function autoplayPolicy(): void {
+  let gestured = false;
+  for (const kind of ["pointerdown", "keydown"]) {
+    window.addEventListener(kind, () => (gestured = true), true);
+  }
+  const Base = window.AudioContext;
+  const resume = Base.prototype.resume;
+  Base.prototype.resume = function (this: AudioContext) {
+    return gestured ? resume.call(this) : Promise.resolve();
+  };
+  window.AudioContext = class extends Base {
+    constructor(options?: AudioContextOptions) {
+      super(options);
+      void this.suspend();
+    }
+  };
+  const started = { count: 0, running: 0 };
+  (window as unknown as { started: typeof started }).started = started;
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (
+    this: AudioBufferSourceNode,
+    ...args: Parameters<AudioBufferSourceNode["start"]>
+  ) {
+    started.count++;
+    if (this.context.state === "running") {
+      started.running++;
+    }
+    start.apply(this, args);
+  };
+}
+
+void suite("an exported story", () => {
+  void test("plays whole from disk, with no server, after a click", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const out = process.env.VIZMODE_E2E_OUT ?? home;
+    const s = await story(path.join(home, "sessions"), "exported");
+    const { file } = await writePage(s, path.join(home, "story.html"));
+    const browser = await chromium.launch({ channel: "chrome" });
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1024, height: 628 },
+      });
+      await page.addInitScript(autoplayPolicy);
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const requests: string[] = [];
+      page.on("request", (r) => requests.push(r.url()));
+      await page.goto(`file://${file}`);
+
+      assert.equal(await page.title(), "Gradient descent");
+      assert.equal(
+        await page.getAttribute('meta[property="og:description"]', "content"),
+        "Why a learning rate too large diverges.",
+      );
+      // The poster, under the story's name, waits for a click.
+      await page.waitForSelector(".cover .start");
+      assert.equal(await page.textContent(".cover-title"), "Gradient descent");
+      await page.waitForSelector("svg.stage path", { state: "attached" });
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: path.join(out, "export-poster.png") });
+      const before = await page.evaluate(
+        () => (window as unknown as { started: { count: number } }).started,
+      );
+      assert.equal(before.count, 0, "no narration before the click");
+      assert.equal(await page.$(".caption"), null, "a poster has no caption");
+      // The scrubber reads the start, where Play begins.
+      const total = /^0:00 \/ (\d+:\d\d)$/.exec(
+        (await page.textContent(".time")) ?? "",
+      )?.[1];
+      assert.ok(total !== undefined && total !== "0:00");
+      // The poster is the slider's turn: its control is there to drag.
+      assert.ok(await page.$('.scene-control[role="slider"]'));
+
+      await page.click(".cover .start");
+      await page.waitForSelector(".cover", { state: "detached" });
+      await page.waitForSelector(".caption .said", { timeout: 5000 });
+      assert.match(
+        (await page.textContent(".caption")) ?? "",
+        /Here is a loss curve: a bowl\./,
+      );
+      await page.waitForFunction(
+        () =>
+          (window as unknown as { started: { running: number } }).started
+            .running > 0,
+        undefined,
+        { timeout: 5000 },
+      );
+      await page.screenshot({ path: path.join(out, "export-playing.png") });
+      // The second turn follows on, its lines captioned in turn.
+      await page.waitForFunction(
+        () =>
+          document.querySelector(".caption")?.textContent ===
+          "Too large, and it diverges.",
+        undefined,
+        { timeout: 15_000 },
+      );
+      // And the story ends at its end, ready to play again from the start.
+      await page.waitForSelector('.transport button[aria-label^="Replay"]', {
+        timeout: 15_000,
+      });
+      assert.equal(await page.textContent(".time"), `${total} / ${total}`);
+      // Every line's voice was started: one, then two.
+      const after = await page.evaluate(
+        () =>
+          (window as unknown as { started: { count: number } }).started.count,
+      );
+      assert.equal(after, 3);
+      // The scene's own slider answers the user, with no server to tell.
+      const slider = page.locator('.scene-control[role="slider"]');
+      await slider.focus();
+      await page.keyboard.press("End");
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('.scene-control[role="slider"]')
+            ?.getAttribute("aria-valuenow") === "1.2",
+        undefined,
+        { timeout: 5000 },
+      );
+      await page.screenshot({ path: path.join(out, "export-ended.png") });
+      // Replay plays the story from its start, not the last turn alone.
+      await page.click('.transport button[aria-label^="Replay"]');
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector(".caption")
+            ?.textContent?.startsWith("Here is a loss curve") === true,
+        undefined,
+        { timeout: 5000 },
+      );
+
+      assert.deepEqual(
+        requests.filter((u) => !/^(file|data|blob):/.test(u)),
+        [],
+        "nothing from the network",
+      );
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  void test("the browser window's Download menu hands over the page", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const out = process.env.VIZMODE_E2E_OUT ?? home;
+    const root = path.join(home, "sessions");
+    await story(root, "download");
+    const server = new LocalServer({ port: 0, root });
+    const url = await server.start();
+    const browser = await chromium.launch({ channel: "chrome" });
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1024, height: 628 },
+        acceptDownloads: true,
+      });
+      await page.goto(`${url}/s/download`);
+      const button = page.locator('.transport button[aria-label="Download"]');
+      await button.waitFor();
+      // Among the bar's buttons: after the chapters, before fullscreen.
+      const order = await page.$$eval(".transport button", (bs) =>
+        bs.map((b) => b.getAttribute("aria-label")),
+      );
+      assert.deepEqual(order.slice(-3), ["Chapters", "Download", "Fullscreen"]);
+      await button.click();
+      await page.waitForSelector(".menu");
+      const items = await page.$$eval(".menu a", (as) =>
+        as.map((a) => [a.textContent, a.getAttribute("href")]),
+      );
+      assert.deepEqual(items, [
+        ["Web page (HTML)", `${url}/api/sessions/download/export.html`],
+        ["Video (MP4)", `${url}/api/sessions/download/export.mp4`],
+      ]);
+      await page.screenshot({ path: path.join(out, "download-menu.png") });
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.click("text=Web page (HTML)"),
+      ]);
+      assert.equal(download.suggestedFilename(), "gradient-descent.html");
+      const saved = path.join(home, download.suggestedFilename());
+      await download.saveAs(saved);
+      assert.match(
+        await fs.readFile(saved, "utf8"),
+        /<title>Gradient descent<\/title>/,
+      );
+    } finally {
+      await browser.close();
+      await server.stop();
+    }
+  });
+});

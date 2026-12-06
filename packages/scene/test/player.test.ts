@@ -175,6 +175,17 @@ void suite("player", () => {
     );
   });
 
+  void test("finds when a word of a chapter's narration comes", () => {
+    const p = player();
+    assert.equal(p.moment(1, "start"), 0);
+    assert.equal(p.moment(1, "end"), p.schedule(1).duration);
+    const [first, second] = p.schedule(1).lines;
+    assert.equal(p.moment(1, "parabola"), first!.words[5]);
+    assert.equal(p.moment(1, "l2:sum"), second!.words[2]);
+    assert.equal(p.moment(1, "the#2"), second!.words[1]);
+    assert.throws(() => p.moment(1, "ellipse"), /parabola/);
+  });
+
   void test("pop takes the last chapter away", () => {
     const p = player();
     p.pop();

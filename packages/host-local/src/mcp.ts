@@ -18,6 +18,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { Session, registerTools, registerViewTools } from "@vizmode/core";
 import type { Sessions } from "@vizmode/core";
+import { writePage } from "./export.ts";
 import { loadShaper } from "./fonts.ts";
 import { localHost, ttsFromEnv } from "./host.ts";
 import { LocalServer, VIEWER_DIST, log as logLine } from "./server.ts";
@@ -128,7 +129,27 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       ],
     }),
   );
-  registerTools(mcp, sessions, { viewerUrl: viewer, appResource: APP_URI });
+  registerTools(mcp, sessions, {
+    viewerUrl: viewer,
+    appResource: APP_URI,
+    // A path the model names must be a new .html file, so an export
+    // never writes over anything.
+    exportStory: async (s, _format, out) => {
+      if (
+        out !== undefined &&
+        (!path.isAbsolute(out) || !/\.html?$/i.test(out))
+      ) {
+        throw new Error(
+          `path: "${out}" is not an absolute path to an .html file; give one, or leave path out for a new temporary folder`,
+        );
+      }
+      const page = await writePage(s, out, true);
+      return {
+        ...page,
+        url: `${url}/api/sessions/${s.record.id}/export.html`,
+      };
+    },
+  });
   // The view's hidden tools only make sense to a client that renders MCP
   // Apps. Claude Code does not, and would show them to the model as
   // ordinary tools, so they are left out there.

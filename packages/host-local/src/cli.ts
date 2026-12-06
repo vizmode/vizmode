@@ -25,10 +25,13 @@
  *                  [--from word] [--to word] [--sequence] [--columns 6]
  *                  [--param name=value ...] [-s session]
  *         a contact sheet of a beat's frames over time, to check motion
+ *     vizmode export html [-o story.html] [-s session]
+ *         the whole story as one web page that plays with no server
  *
  * Sessions live under ~/.vizmode/sessions (or $VIZMODE_HOME/sessions).
- * Without -o, check, frame and film draw into a new temporary folder
- * and print the file's path, so nothing lands where the command ran.
+ * Without -o, check, frame, film and export write into a new temporary
+ * folder and print the file's path, so nothing lands where the command
+ * ran.
  */
 
 import fs from "node:fs/promises";
@@ -36,6 +39,7 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { Session } from "@vizmode/core";
+import { writePage } from "./export.ts";
 import { loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
 import { serve } from "./mcp.ts";
@@ -273,6 +277,17 @@ switch (command) {
     );
     break;
   }
+  case "export": {
+    if (arg !== "html") {
+      fail("usage: vizmode export html [-o story.html] [-s session]");
+    }
+    const session = await open();
+    const page = await orFail(writePage(session, values.out));
+    console.log(
+      `${page.file}: the story as one web page, ${(page.bytes / 1_000_000).toFixed(1)} MB`,
+    );
+    break;
+  }
   case "serve": {
     await serve({
       ...(values.session === undefined ? {} : { session: values.session }),
@@ -297,7 +312,7 @@ switch (command) {
   }
   default:
     fail(
-      "usage: vizmode <beat|check|remove|frame|film|snapshot|library|reset> [options]",
+      "usage: vizmode <beat|check|remove|frame|film|export|snapshot|library|reset> [options]",
     );
 }
 

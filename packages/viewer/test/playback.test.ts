@@ -37,8 +37,12 @@ function harness() {
     muted: false,
   };
   const drawn: number[] = [];
+  const shown: (readonly unknown[])[] = [];
   const renderer = {
-    draw: (marks: readonly unknown[]) => drawn.push(marks.length),
+    draw: (marks: readonly unknown[]) => {
+      drawn.push(marks.length);
+      shown.push(marks);
+    },
   } as unknown as Renderer;
   const sent: Omit<ViewerEvent, "at">[] = [];
   const source = { send: (e) => sent.push(e) } as Partial<Source> as Source;
@@ -68,7 +72,7 @@ function harness() {
       f(0);
     }
   };
-  return { p, clock, drawn, sent, positions, states, tick, narration };
+  return { p, clock, drawn, shown, sent, positions, states, tick, narration };
 }
 
 /** A committed turn, long enough ago that no narration is awaited. */
@@ -384,5 +388,41 @@ void suite("Playback, reporting whether a turn was heard", () => {
     p.pause(false);
     assert.ok(p.paused);
     assert.equal(sent.filter((e) => e.kind === "pause").length, 0);
+  });
+});
+
+void suite("Playback, at a story's poster", () => {
+  void test("shows the poster while it rests at the start, and plays the story from there", () => {
+    const { p, clock, shown, positions, states, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    const t = p.player.moment(1, "right");
+    p.poster(1, t, 1);
+    tick();
+    assert.deepEqual(shown.at(-1), p.player.frame(1, t, "alone").marks);
+    assert.equal(positions.at(-1), 0, "the scrubber at the start");
+    assert.equal(states.at(-1), "paused");
+    // Play starts the story itself, not the poster's moment.
+    p.resume();
+    tick();
+    assert.ok(p.playing);
+    assert.deepEqual(shown.at(-1), p.player.frame(0, 0, "alone").marks);
+    // And goes on through every turn.
+    clock.now = p.timeline().spans[1]!.start + 0.5;
+    tick();
+    tick();
+    assert.equal(p.current, 1);
+  });
+
+  void test("a scrub takes the poster away", () => {
+    const { p, shown, positions, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    p.poster(1, p.player.moment(1, "end"), 1);
+    tick();
+    p.seek(0.4);
+    tick();
+    assert.deepEqual(shown.at(-1), p.player.frame(0, 0.4, "sequence").marks);
+    assert.equal(positions.at(-1), 0.4);
   });
 });

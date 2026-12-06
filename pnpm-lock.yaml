@@ -227,6 +227,9 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      subset-font:
+        specifier: ^2.10.0
+        version: 2.10.0
       ws:
         specifier: ^8.23.1
         version: 8.23.1

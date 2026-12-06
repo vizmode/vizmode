@@ -30,8 +30,11 @@ const RANGES: readonly [number, number][] = [
   [0x2190, 0x21ff], // arrows
   [0x2200, 0x22ff], // mathematical operators
   [0x2300, 0x23ff], // technical
+  [0x2500, 0x259f], // box drawing, block elements: diagrams in code
   [0x25a0, 0x25ff], // geometric shapes
   [0x2700, 0x27bf], // dingbats
+  [0x27c0, 0x27ff], // ⟨ ⟩ ⟦ ⟧ and long arrows
+  [0x2900, 0x29ff], // more arrows and math brackets
   [0xfb00, 0xfb06], // ligatures
 ];
 
