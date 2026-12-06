@@ -2,6 +2,8 @@
 
 A proposed identity for VizMode, for review. Nothing in the product uses it yet. Open `index.html` in a browser from this folder to see all of it on one page.
 
+The files to use, from SVG masters to the logos to upload for sign-in, are in [`kit/`](kit/README.md).
+
 The identity is drawn from what VizMode already is rather than from a brief about tech brands. The grounds are Claude's own conversation backgrounds. The accent is the viewer's playhead blue. The type is the scene's. The motion uses the scene's own timing. The symbol says, in three shapes, what the product does to an answer.
 
 ## The mark

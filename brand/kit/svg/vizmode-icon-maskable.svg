@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+  <title>VizMode</title>
+  <!-- Full bleed with the whole symbol inside, for platforms that round or
+       mask the corners themselves. Every part stays inside the central circle
+       of radius 25.6 (40%) that every mask keeps. -->
+  <rect width="64" height="64" fill="#191919"/>
+  <g transform="translate(8 23.14) scale(0.7385)">
+    <rect x="0" y="17" width="23.5" height="7" rx="3.5" fill="#f1efe8"/>
+    <rect x="27" y="5" width="11" height="19" rx="5.5" fill="#a7cbea"/>
+    <circle cx="53" cy="12" r="12" fill="#58a6e8"/>
+  </g>
+</svg>
