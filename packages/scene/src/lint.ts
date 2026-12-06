@@ -81,23 +81,37 @@ export function viewBox(view: View): Box {
 
 /**
  * Warnings about legibility and layout: tiny text, overlapping text,
- * nodes off camera, text across shapes and lines, text under a later
- * shape, parts that leave the container they are declared within or
- * placed inside, arrows too short to show a shaft, Callouts leaders
- * that cross or run through or along other parts, and connectors that
- * run through nodes they do not join. `backdrops` are
+ * nodes off camera, text across shapes and lines, text or a drawing
+ * under a later shape, parts that leave the container they are
+ * declared within or placed inside, arrows too short to show a shaft,
+ * Callouts leaders that cross or run through or along other parts, and
+ * connectors that run through nodes they do not join. `backdrops` are
  * the nodes that are background, by their component or their own
  * "backdrop": texture that may run off the frame and lie under text.
+ * `dimmed` are the marks a focus dims, with the share of their opacity
+ * it leaves them.
  */
 export function lint(
   scene: Scene,
-  marks: readonly Mark[],
+  frame: readonly Mark[],
   infos: ReadonlyMap<string, NodeInfo>,
   view: View,
   arranged: ReadonlyMap<string, readonly string[]>,
   backdrops: ReadonlySet<string>,
   issues: Issue[],
+  dimmed: ReadonlyMap<Mark, number> = new Map(),
 ): void {
+  // A halo is part of its text, the color of what lies beneath, not a
+  // shape or a line of its own: the checks below only need to know
+  // which texts have one, and how wide.
+  const halos = new Map<string, number>();
+  for (const m of frame) {
+    if (m.halo === true && m.opacity > 0.05) {
+      const run = m.key.slice(0, m.key.lastIndexOf("/"));
+      halos.set(run, Math.max(halos.get(run) ?? 0, m.width));
+    }
+  }
+  const marks = frame.filter((m) => m.halo !== true);
   // Every check below measures marks in scene space; measure them once.
   // Clipped marks are measured by what of them shows.
   const bounds = marks.map(markBox);
@@ -131,7 +145,7 @@ export function lint(
       });
     }
   }
-  const runs = textRuns(marks, bounds);
+  const runs = textRuns(marks, bounds, halos);
   const regions = new Regions(marks, bounds);
   const overflowed = lintOverflow(
     marks,
@@ -153,9 +167,10 @@ export function lint(
     backdrops,
     issues,
   );
-  const opaque = new Opaque(marks, bounds, regions);
+  const opaque = new Opaque(marks, bounds, regions, dimmed);
   const covered = lintCovered(marks, bounds, runs, opaque, view, issues);
   lintCrossings(marks, bounds, runs, opaque, covered, backdrops, issues);
+  lintHidden(marks, bounds, opaque, covered, arranged, backdrops, view, issues);
   lintOutlines(marks, bounds, runs, regions, opaque, backdrops, issues);
   lintWrappedBoxes(scene, runs, infos, arranged, issues);
   lintWithin(scene, marks, bounds, regions, infos, issues);
@@ -210,7 +225,9 @@ function lintTextOverlap(
   infos: ReadonlyMap<string, NodeInfo>,
   issues: Issue[],
 ): void {
-  const callouts = (node: string) => infos.get(node)?.component === "Callouts";
+  // Labels a node places one by one, each for its own part or point.
+  const callouts = (node: string) =>
+    LABELERS.has(infos.get(node)?.component ?? "");
   // Each pair once, whichever measure finds it: by node, or by element
   // for two texts of one node.
   const reported = new Set<string>();
@@ -221,7 +238,11 @@ function lintTextOverlap(
   const order = (ra: Said, rb: Said): [Said, Said] =>
     callouts(rb.node) && !callouts(ra.node) ? [rb, ra] : [ra, rb];
   const name = (r: Said) =>
-    callouts(r.node) ? `label "${labelOf(r.key)}"` : `text "${r.text}"`;
+    callouts(r.node)
+      ? `label "${labelOf(r.key)}"`
+      : r.text === ""
+        ? "text"
+        : `text "${r.text}"`;
   const report = (ra: Said, rb: Said): void => {
     const pair = pairOf(ra.node, ra.key, rb.node, rb.key);
     if (reported.has(pair)) {
@@ -236,10 +257,12 @@ function lintTextOverlap(
         one.node === other.node
           ? `its ${name(one)} overlaps its ${name(other)}; ${callouts(one.node) ? 'give one of them another "side", or "around" a larger figure' : "move one of them in the drawing"}`
           : callouts(one.node)
-            ? `its ${name(one)} overlaps the text of "${other.node}"; give the label another "side", or move "${other.node}" clear of it`
-            : `its text overlaps the text of "${other.node}"; place one beside the other`,
+            ? `its ${name(one)} overlaps the ${name(other)} of "${other.node}"; give the label another "side", or move "${other.node}" clear of it`
+            : `its ${name(one)} overlaps the ${name(other)} of "${other.node}"; place one beside the other`,
     });
   };
+  // What each text element reads, to name both sides of an overlap.
+  const words = new Map(runs.map((r) => [r.key, quote(r)]));
   const texts = [...textBoxes];
   for (let i = 0; i < texts.length; i++) {
     for (let j = i + 1; j < texts.length; j++) {
@@ -254,7 +277,10 @@ function lintTextOverlap(
         boxWidth(bb) * boxHeight(bb),
       );
       if (area > 0.15 * smaller) {
-        report({ node: a, key: ka, text: "" }, { node: b, key: kb, text: "" });
+        report(
+          { node: a, key: ka, text: words.get(ka) ?? "" },
+          { node: b, key: kb, text: words.get(kb) ?? "" },
+        );
       }
     }
   }
@@ -357,6 +383,9 @@ function lintTextOverlap(
     }
   }
 }
+
+/** Components whose labels are each placed on their own, and may be moved. */
+const LABELERS: ReadonlySet<string> = new Set(["Callouts", "Dots"]);
 
 /** A text named in a warning: its node, its element's key, its words. */
 interface Said {
@@ -854,9 +883,15 @@ interface TextRun {
   readonly glyphs: readonly number[];
   /** Its text's size in scene units: an em, as the letters are drawn. */
   readonly size: number;
+  /** How wide its halo's stroke is; 0 for text with none. */
+  readonly halo: number;
 }
 
-function textRuns(marks: readonly Mark[], bounds: readonly Box[]): TextRun[] {
+function textRuns(
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  halos: ReadonlyMap<string, number>,
+): TextRun[] {
   const byKey = new Map<string, number[]>();
   marks.forEach((m, i) => {
     if (m.glyph === undefined || m.opacity <= 0.05) {
@@ -917,6 +952,7 @@ function textRuns(marks: readonly Mark[], bounds: readonly Box[]): TextRun[] {
       rows,
       glyphs,
       size,
+      halo: halos.get(key) ?? 0,
     });
   }
   return runs;
@@ -1223,6 +1259,18 @@ function lintOverflow(
     if (holder === undefined) {
       continue;
     }
+    // Haloed text over another node's shape drawn beneath it lies on
+    // that shape as a map's names lie across its borders: the halo
+    // paints out an edge no wider than itself around the letters.
+    const shape = marks[holder]!;
+    if (
+      run.halo > 0 &&
+      shape.node !== run.node &&
+      holder < run.glyphs[0]! &&
+      (shape.stroke === null || shape.width <= run.halo + 1e-9)
+    ) {
+      continue;
+    }
     const region = regions.of(holder)!;
     let across = 0;
     let up = 0;
@@ -1237,7 +1285,6 @@ function lintOverflow(
     }
     const over = Math.max(across, up);
     if (over > 0.02) {
-      const shape = marks[holder]!;
       const named = elementKeys(shape).at(-1);
       const edge =
         named === undefined
@@ -1274,13 +1321,17 @@ class Opaque {
     marks: readonly Mark[],
     bounds: readonly Box[],
     regions: Regions,
+    dimmed: ReadonlyMap<Mark, number>,
   ) {
     const indices: number[] = [];
     marks.forEach((m, i) => {
+      // A focus fades what it leaves out, the fill and whatever lies
+      // under it alike, so a fill it dims still hides what is beneath:
+      // it is judged at the strength it has with no focus.
       if (
         m.glyph === undefined &&
         m.fill !== null &&
-        m.fill[3] * m.opacity >= COVER_ALPHA
+        (m.fill[3] * m.opacity) / (dimmed.get(m) ?? 1) >= COVER_ALPHA
       ) {
         indices.push(i);
       }
@@ -1349,12 +1400,15 @@ function lintCrossings(
   // a share of a long line's width would excuse its first letters.
   // Boxing a wrapped element whole and shrinking that would excuse
   // half its first and last lines, a share of several lines' height.
-  const boxes = runs.flatMap(({ node, rows, glyphs }) =>
-    rows.map((box) => {
+  const boxes = runs.flatMap((run) =>
+    run.rows.map((box) => {
+      const { node, glyphs, halo } = run;
       const iy = (box.y1 - box.y0) * 0.18;
       const ix = Math.min((box.x1 - box.x0) * 0.04, iy);
       return {
         node,
+        halo,
+        text: quote(run),
         // Where the text comes in the draw order.
         first: glyphs[0]!,
         box: {
@@ -1386,14 +1440,21 @@ function lintCrossings(
       ? [[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]]
       : strokeSamples(m).filter(([x, y]) => visible(m, x, y));
     const backdrop = backdrops.has(m.node);
-    for (const { node, box, first } of boxes) {
+    for (const { node, box, first, halo, text } of boxes) {
       // Texture drawn beneath text is the ground the text stands on.
       // Drawn over it, it is in the way like anything else.
       const beneath = i < first;
+      // A halo paints out a line beneath its text around every letter,
+      // as a river under a town's name: the words read whole, so the
+      // line is no defect. It cannot mask a line drawn over the text,
+      // and beside a line wider than itself it leaves letters standing
+      // on a band of the line's color.
+      const masked = beneath && halo > 0 && (dot || m.width <= halo + 1e-9);
       if (
         node === m.node ||
         reported.has(`${m.node}>${node}`) ||
-        (backdrop && beneath)
+        (backdrop && beneath) ||
+        masked
       ) {
         continue;
       }
@@ -1414,9 +1475,13 @@ function lintCrossings(
           node: m.node,
           message: backdrop
             ? `it is a backdrop, but ${dot ? "dots it draws lie" : "a line of it runs"} over the text of "${node}", drawn after it; draw it beneath: ${lower}`
-            : dot
-              ? `dots it draws lie on the text of "${node}"; move one of them, or, if the dots are only texture, mark "${m.node}" "backdrop": true${beneath ? "" : ` and ${lower}`}`
-              : `a line of it runs through the text of "${node}"; move one of them, or route the line around (an Arrow's bend)`,
+            : halo > 0 && !beneath
+              ? `${dot ? "dots it draws lie" : "a line of it runs"} over the haloed text "${text}" of "${node}", drawn after it, where the halo cannot paint ${dot ? "them" : "it"} out; draw it beneath: ${lower}`
+              : halo > 0
+                ? `a line of it, ${round(m.width)} wide, runs through the text "${text}" of "${node}", wider than the ${round(halo)} its halo paints out; make the line thinner, or move one of them`
+                : dot
+                  ? `dots it draws lie on the text of "${node}"; move one of them, or, if the dots are only texture, mark "${m.node}" "backdrop": true${beneath ? "" : ` and ${lower}`}`
+                  : `a line of it runs through the text of "${node}"; move one of them${beneath ? `, route the line around (an Arrow's bend), or, where text must sit over lines, as a map's names over its rivers, give the text a "halo"` : ", or route the line around (an Arrow's bend)"}`,
         });
       }
     }
@@ -1730,6 +1795,162 @@ function lintCovered(
     }
   }
   return pairs;
+}
+
+/**
+ * As a share of a node's outline: how much of it a later node's fill
+ * must cover for the node to count as hidden. Less is an overlap, which
+ * a figure often wants, a badge on a corner or one card over the next;
+ * more and the drawing is lost, which no figure wants.
+ */
+const HIDDEN = 0.5;
+
+/** A fill no wider and no taller than this is a dot or a head, a mark. */
+const SPOT = 0.3;
+
+/**
+ * Warns where another node's filled shape, drawn after a drawing, hides
+ * most of it: a dog drawn before the box that lands on it, a person
+ * under a panel added later. Text under a fill has its own warning;
+ * this is the rest of a drawing, which a reader cannot know is there.
+ *
+ * A drawing is measured by the outlines of its shapes, its closed and
+ * its filled paths, since an outline that shows is a shape that reads,
+ * even with a smaller shape over its middle. Open lines are left out:
+ * an edge drawn into the nodes it joins, under their fills, is meant to
+ * run beneath them. A backdrop is ground and is meant to lie under
+ * things, and a layout's own drawing, a Staircase's treads or a Group's
+ * panel, under the nodes it holds. A dot over a dot is a crowded plot,
+ * as darts land on darts, not a drawing hidden, so a cover no larger
+ * than SPOT hides nothing here. A node whose text the same cover
+ * already hides is warned of once, for its text.
+ */
+function lintHidden(
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  opaque: Opaque,
+  covered: ReadonlySet<string>,
+  arranged: ReadonlyMap<string, readonly string[]>,
+  backdrops: ReadonlySet<string>,
+  view: View,
+  issues: Issue[],
+): void {
+  const fills = opaque.indices;
+  if (fills.length === 0) {
+    return;
+  }
+  // Fixed marks are in screen space, the rest in scene space; the two
+  // agree only while the camera has not moved.
+  const still =
+    view.zoom === 1 &&
+    view.rotate === 0 &&
+    view.center[0] === 0 &&
+    view.center[1] === 0;
+  const shapes = new Map<string, number[]>();
+  marks.forEach((m, i) => {
+    if (
+      m.glyph === undefined &&
+      shows(m) &&
+      ((m.fill !== null && m.fill[3] > 0) || m.path.some((s) => s.closed))
+    ) {
+      const list = shapes.get(m.node);
+      if (list === undefined) {
+        shapes.set(m.node, [i]);
+      } else {
+        list.push(i);
+      }
+    }
+  });
+  const members = (id: string): string[] =>
+    (arranged.get(id) ?? []).flatMap((m) => [m, ...members(m)]);
+  for (const [node, own] of shapes) {
+    if (backdrops.has(node)) {
+      continue;
+    }
+    const box = own.reduce((b, i) => union(b, bounds[i]!), EMPTY_BOX);
+    const fixed = marks[own[0]!]!.fixed;
+    const held = new Set(members(node));
+    const covers = fills.filter((j) => {
+      const m = marks[j]!;
+      const b = bounds[j]!;
+      return (
+        j > own[0]! &&
+        m.node !== node &&
+        !held.has(m.node) &&
+        (boxWidth(b) > SPOT || boxHeight(b) > SPOT) &&
+        (still || m.fixed === fixed) &&
+        intersects(b, box)
+      );
+    });
+    if (covers.length === 0) {
+      continue;
+    }
+    let total = 0;
+    const under = new Map<number, number>();
+    for (const i of own) {
+      for (const [x, y] of outlinePoints(marks[i]!, 64)) {
+        if (!visible(marks[i]!, x, y)) {
+          continue;
+        }
+        total++;
+        const j = covers.find(
+          (k) =>
+            k > i &&
+            x >= bounds[k]!.x0 &&
+            x <= bounds[k]!.x1 &&
+            y >= bounds[k]!.y0 &&
+            y <= bounds[k]!.y1 &&
+            opaque.regions.of(k) !== null &&
+            contains(opaque.regions.of(k)!, x, y),
+        );
+        if (j !== undefined) {
+          under.set(j, (under.get(j) ?? 0) + 1);
+        }
+      }
+    }
+    const hidden = [...under.values()].reduce((a, b) => a + b, 0);
+    if (total === 0 || hidden < HIDDEN * total) {
+      continue;
+    }
+    // The nodes whose shapes hide it, the one that hides the most first,
+    // named by that shape, since a node may draw many.
+    const byNode = new Map<
+      string,
+      { most: number; count: number; n: number }
+    >();
+    for (const [j, count] of under) {
+      const id = marks[j]!.node;
+      const was = byNode.get(id);
+      byNode.set(id, {
+        most: was === undefined || count > was.count ? j : was.most,
+        count: Math.max(count, was?.count ?? 0),
+        n: (was?.n ?? 0) + count,
+      });
+    }
+    const nodes = [...byNode].sort((a, b) => b[1].n - a[1].n);
+    const [first, { most }] = nodes[0]!;
+    if (covered.has(`${first}>${node}`)) {
+      continue;
+    }
+    const named = elementKeys(marks[most]!).at(-1);
+    const hiders = [
+      `"${first}"${named === undefined ? "" : ` (its "${named}")`}`,
+      ...nodes.slice(1).map(([id]) => `"${id}"`),
+    ];
+    const listed =
+      hiders.length === 1
+        ? hiders[0]!
+        : `${hiders.slice(0, -1).join(", ")} and ${hiders.at(-1)!}`;
+    issues.push({
+      severity: "warning",
+      node,
+      message: `its drawing is hidden under ${listed}, drawn after it: ${Math.round((100 * hidden) / total)}% of its outline is covered; move them apart, or draw it later: add it after ${hiders.length === 1 ? `"${first}"` : "them"} or give it a higher "z"`,
+      measure: {
+        subject: `hidden under ${first}`,
+        excess: hidden / total,
+      },
+    });
+  }
 }
 
 /**

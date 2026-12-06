@@ -84,6 +84,7 @@ import {
   exitMark,
   tweenMarks,
   tweenMembership,
+  writeOrder,
 } from "./tween.ts";
 
 /** How long the cut between two scenes takes when playing straight through. */
@@ -591,6 +592,37 @@ export class Player {
     ]);
     const doneMarks = groupByNode(doneFrame.marks);
     const targetMarks = groupByNode(targetFrame.marks);
+    // A node no change touches, drawn from one whose marks morph, as a
+    // brace under a term of a formula being rewritten: the target frame
+    // has it where that node ends up, so it moves along with the morph,
+    // at its progress, rather than jumping there as the morph begins.
+    // A node drawn from one that blends or travels needs nothing: the
+    // target frame already draws it from that node along the way.
+    const follows = new Map<string, { p: number } | null>();
+    const follow = (id: string, seen: Set<string>): { p: number } | null => {
+      if (follows.has(id)) {
+        return follows.get(id)!;
+      }
+      let found: { p: number } | null = null;
+      seen.add(id);
+      for (const source of targetFrame.drawnFrom?.get(id) ?? []) {
+        if (seen.has(source)) {
+          continue;
+        }
+        const own = progress.get(source);
+        found =
+          own !== undefined && morphing.has(source)
+            ? { p: own.p }
+            : progress.has(source)
+              ? null
+              : follow(source, seen);
+        if (found !== null) {
+          break;
+        }
+      }
+      follows.set(id, found);
+      return found;
+    };
     const marks: Mark[] = [];
     // Leaving nodes first, so what arrives draws over what goes.
     for (const [id, ms] of doneMarks) {
@@ -598,18 +630,31 @@ export class Player {
         const pr = progress.get(id);
         const p = pr?.p ?? 1;
         const leaving: Mark[] = [];
-        ms.forEach((m, i) => {
-          const e = exitMark(m, p, pr?.style ?? "auto", i, ms.length);
+        const order = writeOrder(ms);
+        for (const m of ms) {
+          const e = exitMark(
+            m,
+            p,
+            pr?.style ?? "auto",
+            order.index(m),
+            order.count,
+          );
           if (e !== null) {
             leaving.push(e);
           }
-        });
+        }
         marks.push(...carryLabels(carryHeads(leaving, ms), ms));
       }
     }
     for (const [id, ms] of targetMarks) {
       const pr = progress.get(id);
-      if (pr === undefined) {
+      const along =
+        pr === undefined && doneMarks.has(id) ? follow(id, new Set()) : null;
+      if (along !== null) {
+        marks.push(
+          ...tweenMarks(doneMarks.get(id)!, ms, along.p, "auto", this.#morphs),
+        );
+      } else if (pr === undefined) {
         marks.push(...ms);
       } else if (!doneMarks.has(id)) {
         const arriving: Mark[] = [];
@@ -955,6 +1000,42 @@ function travelPoint(
   }
   points.push(to);
   return pointAt(smooth(points), t) ?? to;
+}
+
+/**
+ * Where the player has nodes that a set sends to new places at
+ * progress `t` of their travel: from where each stood in `before`,
+ * straight or by the set's way, for evaluating a moment of the travel
+ * as `evaluateScene`'s `move`. A route's names are read in `before`.
+ */
+export function travelMoves(
+  ids: readonly string[],
+  before: Frame,
+  t: number,
+  via?: SetStep["via"],
+): Map<string, Move> {
+  const moves = new Map<string, Move>();
+  for (const id of ids) {
+    const was = before.nodes.get(id);
+    if (was === undefined) {
+      continue;
+    }
+    const from = boxCenter(was.box);
+    moves.set(id, {
+      from,
+      scale: was.scale,
+      t,
+      ...(via === undefined
+        ? {}
+        : {
+            at: (to: Vec) =>
+              travelPoint(via, from, to, t, (name) =>
+                waypoint(name, before, true),
+              ),
+          }),
+    });
+  }
+  return moves;
 }
 
 /** A path as points along it, evenly by arc length. */

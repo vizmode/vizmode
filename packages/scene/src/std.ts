@@ -16,6 +16,7 @@ import {
   splitPart,
 } from "./scene.ts";
 import { Callouts } from "./callouts.ts";
+import { Dots } from "./dots.ts";
 import { Code } from "./code.ts";
 import { Bar, Checklist, Scale, Timeline, Timer } from "./stages.ts";
 import { Bands, Cycle, Group, Quadrant, Staircase, line1d } from "./layouts.ts";
@@ -493,9 +494,12 @@ function axisLabel(label: string, key: string, at: Vec): Element {
 const vecSchema = z.tuple([z.number(), z.number()]);
 const colorSchema = z.string();
 
+/** A text's halo: true for the background's color, or a color. */
+export const haloSchema = z.union([z.boolean(), colorSchema]);
+
 const Text = component({
   describe:
-    'A line or paragraph of text, drawn centered on 0,0; place it with relations. "strike": true crosses it out, as a myth to be refuted, with a line that is part of the text.',
+    'A line or paragraph of text, drawn centered on 0,0; place it with relations. "strike": true crosses it out, as a myth to be refuted, with a line that is part of the text. "halo": true rings each letter with the background\'s color, so the words read over lines drawn beneath them (a map\'s names over its rivers); a color instead matches what the text sits on.',
   props: z.object({
     text: z.union([z.string(), z.number()]),
     size: z.number().positive().default(0.42),
@@ -507,6 +511,7 @@ const Text = component({
     maxWidth: z.number().positive().optional(),
     /** Crossed out, as a myth or a wrong answer is, by a line of its own. */
     strike: z.boolean().default(false),
+    halo: haloSchema.optional(),
   }),
   render: (p) =>
     text(p.text, {
@@ -520,6 +525,7 @@ const Text = component({
       ...(p.color === undefined ? {} : { color: p.color }),
       ...(p.maxWidth === undefined ? {} : { maxWidth: p.maxWidth }),
       ...(p.strike ? { strike: true } : {}),
+      ...(p.halo === undefined ? {} : { halo: p.halo }),
     }),
 });
 
@@ -721,7 +727,7 @@ const ArrowC = component({
 
 const Dot = component({
   describe:
-    "A filled dot at a point, with an optional label beside it; size is the label's text size, as a Box's is.",
+    "A filled dot at a point, with an optional label beside it; size is the label's text size, as a Box's is. \"halo\": true rings the label's letters with the background's color, so it reads over lines beneath it. Many labeled points (towns on a map): one Dots node, which picks each label's side.",
   props: z.object({
     at: vecSchema.default([0, 0]),
     r: z.number().positive().default(0.08),
@@ -730,6 +736,7 @@ const Dot = component({
     labelSide: z.enum(["right", "left", "above", "below"]).default("right"),
     /** The label's text size, named as Box and Text name theirs. */
     size: z.number().positive().default(0.32),
+    halo: haloSchema.optional(),
   }),
   render: (p) => {
     const dot = circle(p.r, {
@@ -757,10 +764,141 @@ const Dot = component({
         align: side === "right" ? "left" : side === "left" ? "right" : "center",
         valign:
           side === "above" ? "bottom" : side === "below" ? "top" : "middle",
+        ...(p.halo === undefined ? {} : { halo: p.halo }),
       }),
     ];
   },
   anchors: (p) => ({ dot: p.at }),
+});
+
+/** Room between what a brace spans and the brace, and the brace and its label. */
+const BRACE_GAP = 0.1;
+
+/** How far a brace's tip stands out from its arms, by the length it spans. */
+const BRACE_DEPTH = { min: 0.12, max: 0.24, per: 0.08 };
+
+/**
+ * Where a cubic quarter of an ellipse puts its control points: this
+ * share of each radius along the tangents.
+ */
+const KAPPA = 0.5523;
+
+const Brace = component({
+  describe:
+    'A curly brace along one side of a node or a part of one, with a label beyond its tip, as a lecture marks a term: {"to": "eq.w", "label": "weights ≥ 0"} sets a brace under the TeX term keyed w. side: "below" (default), "above", "left" or "right". A label in dollars is TeX: "$w_i \\\\ge 0$". It reads where its term is, so it follows the term when the formula changes. Takes no place: it draws where its term is.',
+  props: z.object({
+    /** What the brace spans: "node.part" (a TeX term, a keyed element) or a node. */
+    to: z.string(),
+    label: z.string().optional(),
+    side: z.enum(["below", "above", "left", "right"]).default("below"),
+    color: colorSchema.default("ink"),
+    /** The label's text size. */
+    size: z.number().positive().default(0.32),
+    width: z.number().positive().default(0.035),
+  }),
+  nodeProps: ["to"],
+  render: (p, ctx) => {
+    const { node, part } = splitPart(p.to);
+    const info = ctx.nodeInfo(node);
+    if (info === undefined) {
+      // The evaluator has already reported the name as missing.
+      return null;
+    }
+    const b = part === undefined ? info.box : info.parts[part];
+    if (b === undefined) {
+      throw new RenderError(
+        `"${p.to}" is a point, and a brace spans a box: name a TeX term, a keyed element or a node`,
+        "to",
+      );
+    }
+    // Drawn in a frame along the side: u runs along it, v outward. The
+    // brace's arms touch v = 0 and its tip stands out to v = 2d.
+    const horizontal = p.side === "below" || p.side === "above";
+    const [u0, u1] = horizontal ? [b.x0, b.x1] : [b.y0, b.y1];
+    const out = p.side === "below" || p.side === "left" ? -1 : 1;
+    const base =
+      p.side === "below"
+        ? b.y0
+        : p.side === "above"
+          ? b.y1
+          : p.side === "left"
+            ? b.x0
+            : b.x1;
+    const toScene = (u: number, v: number): Vec => {
+      const w = base + out * (BRACE_GAP + v);
+      return horizontal ? [u, w] : [w, u];
+    };
+    const span = u1 - u0;
+    const d =
+      Math.min(
+        BRACE_DEPTH.max,
+        Math.max(BRACE_DEPTH.min, span * BRACE_DEPTH.per),
+      ) / 2;
+    const r = Math.min(d, span / 4);
+    const um = (u0 + u1) / 2;
+    const k = KAPPA;
+    const b2 = new P.PathBuilder();
+    const move = (u: number, v: number) => b2.moveTo(...toScene(u, v));
+    const curve = (c: number[]) => {
+      const [a, bb, cc, dd, e, f] = c as [
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+      ];
+      b2.cubicTo(...toScene(a, bb), ...toScene(cc, dd), ...toScene(e, f));
+    };
+    const lineTo = (u: number, v: number) => b2.lineTo(...toScene(u, v));
+    // Down from the left arm, along, out to the tip, and back the same
+    // way to the right arm, each turn a quarter of an ellipse.
+    move(u0, 0);
+    curve([u0, d * k, u0 + r * (1 - k), d, u0 + r, d]);
+    lineTo(um - r, d);
+    curve([um - r + r * k, d, um, 2 * d - d * k, um, 2 * d]);
+    curve([um, 2 * d - d * k, um + r - r * k, d, um + r, d]);
+    lineTo(u1 - r, d);
+    curve([u1 - r + r * k, d, u1, d * k, u1, 0]);
+    const brace: PathElement = {
+      kind: "path",
+      key: "brace",
+      d: b2.build(),
+      stroke: p.color,
+      fill: null,
+      width: p.width,
+      cap: "round",
+      join: "round",
+    };
+    if (p.label === undefined) {
+      return brace;
+    }
+    const at = toScene(um, 2 * d + BRACE_GAP);
+    const where = {
+      key: "label",
+      at,
+      color: p.color,
+      align:
+        p.side === "left"
+          ? ("right" as const)
+          : p.side === "right"
+            ? ("left" as const)
+            : ("center" as const),
+      valign:
+        p.side === "below"
+          ? ("top" as const)
+          : p.side === "above"
+            ? ("bottom" as const)
+            : ("middle" as const),
+    };
+    const tex = texOf(p.label);
+    return [
+      brace,
+      tex === null
+        ? text(p.label, { ...where, size: p.size })
+        : math(tex, { ...where, size: p.size * 1.15 }),
+    ];
+  },
 });
 
 const boxProps = z.object({
@@ -2283,6 +2421,8 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Connector", Connector],
   ["Callouts", Callouts],
   ["Dot", Dot],
+  ["Dots", Dots],
+  ["Brace", Brace],
   ["Box", Box],
   ["Shape", Shape],
   ["Blob", Blob],

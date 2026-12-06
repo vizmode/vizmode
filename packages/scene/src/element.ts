@@ -78,7 +78,16 @@ export interface TextElement extends Style, Placement {
   readonly leading?: number;
   /** A line struck through each line of the text, in its color. */
   readonly strike?: boolean;
+  readonly halo?: Halo;
 }
+
+/**
+ * A band of paint around each letter, drawn beneath the text, so words
+ * read over the lines that cross them, as a map's town names read over
+ * its rivers and borders: true for the scene's background color, or a
+ * color, to match what the text sits on instead.
+ */
+export type Halo = boolean | string;
 
 export interface MathElement extends Style, Placement {
   readonly kind: "math";
@@ -94,6 +103,7 @@ export interface MathElement extends Style, Placement {
   readonly display?: boolean;
   /** Colors for terms keyed with `\cssId`, by key. */
   readonly colors?: Readonly<Record<string, string>>;
+  readonly halo?: Halo;
 }
 
 /**
@@ -161,6 +171,7 @@ export const ELEMENT_KEYS: Readonly<
     "maxWidth",
     "leading",
     "strike",
+    "halo",
     ...STYLE_KEYS,
     ...PLACEMENT_KEYS,
   ],
@@ -172,6 +183,7 @@ export const ELEMENT_KEYS: Readonly<
     "valign",
     "display",
     "colors",
+    "halo",
     ...STYLE_KEYS,
     ...PLACEMENT_KEYS,
   ],

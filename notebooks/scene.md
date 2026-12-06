@@ -235,3 +235,17 @@ Merged `0a88d53`:
 The replay found 22 new leader warnings in 8 beats; the agent looked at each and judged them real. 15 pictures changed, all for the better. I looked at the narcissism shell's arrows across its slider and the dog's Callouts.
 
 On merge, the expressions branch had replaced separate parameters with one expression environment (`exprEnv`), while this branch had threaded `edge` through as a parameter. The environment now carries `edge`, built on this branch's ink cache. 569 unit tests passed.
+
+### Check gaps, halos, labeled points and braces merged (2026-12-06)
+
+Merged `fd25e15`:
+- **#16, the check now lints the moments a beat shows,** not only its errors between steps:
+  - every state the narration rests on for at least 0.7 s, named by its words. 0.7 s is a judgment from the replay: 6502 tokens pausing on cells rest under 0.6 s and are motion, while the Gaul siege ring rests 0.74 s and was a real defect;
+  - nodes sampled along their travel, reported only when they run off the frame;
+  - a new lint for a drawing at least half hidden under later fills, which names what covers it;
+  - focus-dimmed fills are judged at full strength.
+- **#63, halos** on text, Dot, Callouts and Dots. The check accepts haloed text over lines beneath it and no wider than the halo.
+- **#64, Dots:** labels placed automatically around their points, scored against labels, dots, figure text and lines.
+- **#49, Brace** under a keyed TeX term. The player now moves a node with the morph it reads, so a brace follows its term, and an arrow placed against a rewritten formula no longer jumps.
+
+The replay added three warnings, two of them real defects the agent confirmed in the renders; no picture changed. The check is about 30% slower on a heavy beat. I looked at the map with haloed names and auto-placed towns, and at the brace following its term through a morph. 591 unit tests passed.

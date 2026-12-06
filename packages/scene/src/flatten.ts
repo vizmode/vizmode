@@ -14,6 +14,7 @@ import { describeIssues, random } from "./component.ts";
 import type {
   ClipShape,
   Element,
+  Halo,
   LineCap,
   LineJoin,
   Rendered,
@@ -34,7 +35,7 @@ import {
 } from "./geometry.ts";
 import type { Value } from "./expr.ts";
 import type { Clip, Mark, NodeInfo } from "./mark.ts";
-import { clippedBox, markBox } from "./mark.ts";
+import { HALO_SUFFIX, clippedBox, markBox } from "./mark.ts";
 import type { ParamDef } from "./scene.ts";
 import type { Path } from "./path.ts";
 import {
@@ -307,6 +308,32 @@ export function flatten(
           style.stroke === "current" ? current : (style.stroke ?? null);
         const termColors =
           el.kind === "math" && el.colors !== undefined ? el.colors : undefined;
+        const textSize =
+          size * Math.sqrt(Math.abs(gm[0] * gm[3] - gm[1] * gm[2]));
+        // Every halo before every letter: a letter's halo reaches past
+        // its ink into its neighbor's, and drawn between the two it
+        // would cut into the letter before.
+        const halo = haloColor(el.halo);
+        if (halo !== null) {
+          for (const g of shaped.glyphs) {
+            out.marks.push({
+              key: `${keyPath}/${g.key}${HALO_SUFFIX}`,
+              node,
+              path: g.path,
+              matrix: gm,
+              fill: null,
+              stroke: halo,
+              width: textSize * HALO_WIDTH,
+              dash: null,
+              opacity: style.opacity,
+              cap: "round",
+              join: "round",
+              fixed: env.fixed,
+              halo: true,
+              ...(style.clip === undefined ? {} : { clip: style.clip }),
+            });
+          }
+        }
         for (const g of shaped.glyphs) {
           const term =
             termColors === undefined ? undefined : termColor(g.key, termColors);
@@ -328,7 +355,7 @@ export function flatten(
             cap: style.cap,
             join: style.join,
             glyph: g.text,
-            textSize: size * Math.sqrt(Math.abs(gm[0] * gm[3] - gm[1] * gm[2])),
+            textSize,
             fixed: env.fixed,
             ...(style.clip === undefined ? {} : { clip: style.clip }),
           });
@@ -416,6 +443,27 @@ function unknownOptions(el: Element): string[] {
   });
 }
 
+/**
+ * How wide a halo's stroke is, in ems of its text: half of it lies
+ * under the letter, so it clears an eighth of an em around the ink,
+ * about what a map's labels keep from the lines beneath them.
+ */
+export const HALO_WIDTH = 0.25;
+
+/** A halo's paint: the background for true, or the color it names. */
+function haloColor(value: Halo | undefined): RGBA | null {
+  if (value === undefined || value === false) {
+    return null;
+  }
+  const c = color(value === true ? "background" : value, "halo");
+  if (c === "current" || c === null || c === undefined) {
+    throw new RenderError(
+      'halo is true, for the background\'s color, or a color such as "green-dark"',
+    );
+  }
+  return c;
+}
+
 /** A strike line's weight, and its height above the baseline, in ems. */
 const STRIKE_WIDTH = 0.07;
 const STRIKE_HEIGHT = 0.3;
@@ -461,8 +509,10 @@ export function measure(node: string, r: Rendered, env: FlattenEnv): Box {
 
 /** The box an element tree's paint covers, for `ctx.ink`. */
 export function ink(node: string, r: Rendered, env: FlattenEnv): Box {
+  // A halo is paint, but the color of what lies beneath: the text's
+  // ink is its letters.
   return flatten(node, r, env).marks.reduce(
-    (box, m) => union(box, markBox(m)),
+    (box, m) => (m.halo === true ? box : union(box, markBox(m))),
     EMPTY_BOX,
   );
 }
