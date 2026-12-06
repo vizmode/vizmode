@@ -88,18 +88,26 @@ At most five agents in worktrees; each merges after review. Issues being worked 
 - effects (#31, #32, #33, #34, #1, #3);
 - documents and code (#41, #68, #69, #23);
 - hosted step 2: `vizmode-mcp` serves MCP locally under `wrangler dev`, and Claude Code drove it end to end. Nothing is deployed (part of #29);
-- authoring (#39, #67, #72, #27, #10).
+- authoring (#39, #67, #72, #27, #10);
+- plots, maps and music (#45, #44, #62, #75), after one round of fixes;
+- depth and 3D (#50, #26, #19), and controls that no longer force a layout every frame;
+- drill-down, counterfactuals, Dial and fill (#22, #7, #20, #48), and the check now rejects a picture broken partway through an animation;
+- hosted step 3: `vizmode-auth`, sign-in, owned explainers and a session handle per conversation. Nothing is deployed, and the user must create the OAuth apps first (`packages/auth/README.md`; part of #29);
+- raster, sources, code links and audience (#21, #47, #24, #38);
+- lint at zero, which found two text bugs (Code columns, narration timing).
 
-On main at `8056c03`, 847 unit tests and 19 browser tests pass. Browser runs under a load average above about 100 have failed on timing alone.
+On main at `85e6a2e`, 1020 unit tests and 21 browser tests pass, and lint prints no warnings. Browser runs under a load average above about 100 have failed on timing alone.
 
 **Building:**
-- hosted step 3: `vizmode-auth` and sign-in, against a local stand-in provider, since no Google or GitHub app exists yet. It also gives a conversation an identity and persists pending components in the story (#29);
-- plots, maps and music (#45, #44, #62, #75), sent back to fix label collisions on the map, clipped labels and a light-theme title;
-- depth and 3D (#50, #26, #19);
-- drill-down and comparison (#22, #7, #20, #48);
-- raster, sources, code links and audience (#21, #47, #24, #38).
+- hosted step 4: HTML export and posters in Workers, cleanup of empty explainers, and #77 (an asset key must belong to its explainer, needed before any deploy);
+- folding and growth (#51, #55).
 
-**Next**, as slots free: #51 and #55 (after 3D), and #28 (Safari, which needs a person). Then hosted steps 4–6, and a cleanup of the older lint warnings (unbound methods in tests, a character-class rule).
+**Left in the backlog:**
+- #28 (Safari, which needs a person);
+- #29's later steps (5, the video Container; 6, the Astro app);
+- #30 (sharing and a gallery, after hosting).
+
+New issues come from the user's test sessions.
 
 ## Tree
 
