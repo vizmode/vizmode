@@ -1,0 +1,12 @@
+{
+  "story": { "title": "The mark", "description": "VizMode's symbol, told by VizMode: a word becomes a picture." },
+  "params": { "k": { "value": 0, "min": 0, "max": 1 } },
+  "library": {
+    "Mark": "import { component, z, rect, group, mix, clamp } from \"vizmode\";\n\nconst INK = \"#f1efe8\";\nconst MID = \"#a7cbea\";\nconst ACCENT = \"#58a6e8\";\n// Frames as [x, y, w, h] in the symbol's 70 x 24 box, y down.\nconst BAR0 = [0, 17, 7, 7];\nconst BAR = [0, 17, 28, 7];\nconst PILL0 = [21, 17, 7, 7];\nconst PILL = [32, 5, 11, 19];\nconst DISC = [46, 0, 24, 24];\nconst TOTAL = 1.45;\n\nfunction smoother(x: number): number {\n  return x * x * x * (x * (x * 6 - 15) + 10);\n}\nfunction out(x: number): number {\n  return 1 - (1 - x) ** 3;\n}\nfunction phase(s: number, t0: number, t1: number): number {\n  return clamp((s - t0) / (t1 - t0));\n}\nfunction box(a: number[], b: number[], u: number): number[] {\n  return a.map((v, i) => v + (b[i]! - v) * u);\n}\n\nexport default component({\n  describe: \"VizMode's symbol entering: a word is said, then one shape peels off its end and becomes the picture. t runs 0 to 1.\",\n  props: z.object({ t: z.number().default(1), size: z.number().default(8) }),\n  render(p) {\n    const s = p.t * TOTAL;\n    const k = p.size / 70;\n    const part = (key: string, b: number[], fill: string, shown: boolean) => {\n      const [x, y, w, h] = b as [number, number, number, number];\n      return rect(w * k, h * k, {\n        key,\n        radius: (Math.min(w, h) * k) / 2,\n        fill,\n        stroke: null,\n        opacity: shown ? 1 : 0,\n        at: [(x + w / 2 - 35) * k, (12 - (y + h / 2)) * k],\n      });\n    };\n    const a = out(phase(s, 0, 0.35));\n    const b = smoother(phase(s, 0.25, 0.85));\n    const c = smoother(phase(s, 0.55, 1.45));\n    return group({}, [\n      part(\"word\", box(BAR0, BAR, a), INK, s > 0),\n      part(\"between\", box(PILL0, PILL, b), mix(INK, MID, b), s > 0.25),\n      part(\"thing\", box(PILL, DISC, c), mix(MID, ACCENT, c), s > 0.55),\n    ]);\n  },\n});\n"
+  },
+  "script": [
+    { "add": { "id": "mark", "use": "Mark", "props": { "t": { "$": "k" }, "size": 9 }, "place": { "center": [0, 0] } }, "style": "none" },
+    { "say": "Here, a word becomes a picture." },
+    { "animate": "k", "to": [0.24, 0.6, 1], "at": ["word", "becomes", "picture"] }
+  ]
+}

@@ -1,0 +1,79 @@
+/* VizMode's brand tokens. Dark is the default, as scenes are authored
+   dark; [data-theme="light"] restates every color the way the renderer's
+   onLight does (packages/scene/src/color.ts). The grounds are Claude's own
+   conversation backgrounds, so nothing of VizMode's has a seam in Claude. */
+
+@font-face {
+  font-family: "Inter Display";
+  src:
+    local("Inter Display SemiBold"),
+    local("InterDisplay-SemiBold"),
+    url("fonts/InterDisplay-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+}
+
+:root {
+  /* Grounds and surfaces */
+  --vm-ground: #191919;
+  --vm-raised: #1f1f1f;
+  --vm-panel: #262626;
+  --vm-line: rgba(255, 255, 255, 0.1);
+
+  /* Text */
+  --vm-ink: #f1efe8;
+  --vm-dim: #9f9e99; /* ink at 62% on the ground; the unsaid words of a caption */
+
+  /* The symbol's three colors: the word, the in-between, the picture */
+  --vm-word: var(--vm-ink);
+  --vm-between: #a7cbea; /* ink and cue mixed half and half in Oklab */
+  --vm-cue: #58a6e8; /* the viewer's accent: the playhead, the current chapter */
+
+  /* The scene's hues, for pictures; the chrome never uses them */
+  --vm-blue: #58a6e8;
+  --vm-teal: #4fc4b4;
+  --vm-green: #7cc46a;
+  --vm-yellow: #f2d360;
+  --vm-gold: #e0b34c;
+  --vm-orange: #ee9a4d;
+  --vm-red: #e8645a;
+  --vm-pink: #e57bb0;
+  --vm-purple: #a687e3;
+
+  /* Type */
+  --vm-display: "Inter Display", "Inter", system-ui, sans-serif;
+  --vm-text: "Inter", system-ui, sans-serif;
+  --vm-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --vm-ground: #ffffff;
+  --vm-raised: #f7f7f6;
+  --vm-panel: #ffffff;
+  --vm-line: rgba(0, 0, 0, 0.1);
+
+  --vm-ink: #24221d;
+  --vm-dim: #777673;
+
+  --vm-between: #4a6b87;
+  --vm-cue: #2577b6;
+
+  /* onLight's hues; teal, green, yellow and gold fall under 4.5:1 on white,
+     so text in them takes the -text tone below */
+  --vm-blue: #2577b6;
+  --vm-teal: #008c7e;
+  --vm-green: #468c33;
+  --vm-yellow: #a38500;
+  --vm-gold: #a07500;
+  --vm-orange: #b16200;
+  --vm-red: #ba3934;
+  --vm-pink: #af4a7f;
+  --vm-purple: #7b5cb3;
+  --vm-teal-text: #007d70;
+  --vm-green-text: #3d7d2c;
+  --vm-yellow-text: #8a7100;
+  --vm-gold-text: #8f6900;
+
+  color-scheme: light;
+}

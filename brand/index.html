@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VizMode brand</title>
+    <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="icons/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      @font-face {
+        font-family: "Inter";
+        src: url("../packages/scene/fonts/Inter-Regular.ttf");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Inter";
+        src: url("../packages/scene/fonts/Inter-SemiBold.ttf");
+        font-weight: 600;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("../packages/scene/fonts/JetBrainsMono-Regular.ttf");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "New Computer Modern";
+        src: url("../packages/scene/fonts/NewCM10-Book.otf");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "New Computer Modern";
+        src: url("../packages/scene/fonts/NewCM10-BookItalic.otf");
+        font-style: italic;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--vm-ground);
+        color: var(--vm-ink);
+        font: 400 16px/1.55 var(--vm-text);
+      }
+      main {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 48px 96px;
+      }
+      section {
+        padding: 72px 0 0;
+      }
+      h1,
+      h2 {
+        margin: 0 0 8px;
+        font-family: var(--vm-display);
+        font-weight: 600;
+        letter-spacing: -0.012em;
+      }
+      h1 {
+        font-size: 44px;
+        line-height: 1.12;
+      }
+      h2 {
+        font-size: 32px;
+        line-height: 1.15;
+      }
+      h3 {
+        margin: 0 0 6px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 44em;
+      }
+      .dim {
+        color: var(--vm-dim);
+      }
+      .unsaid {
+        color: var(--vm-dim);
+      }
+      code,
+      .mono {
+        font-family: var(--vm-mono);
+        font-size: 13px;
+        font-variant-ligatures: none;
+      }
+      .rule {
+        height: 1px;
+        background: var(--vm-line);
+        margin: 0 0 32px;
+      }
+      .grid {
+        display: grid;
+        gap: 20px;
+      }
+      .two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .four {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      /* A panel shows something on one of the two grounds. */
+      .panel {
+        position: relative;
+        padding: 28px;
+        border-radius: 12px;
+        background: var(--vm-ground);
+        box-shadow: 0 0 0 1px var(--vm-line);
+        color: var(--vm-ink);
+      }
+      .panel .tag {
+        position: absolute;
+        top: 12px;
+        right: 14px;
+        font-size: 12px;
+        color: var(--vm-dim);
+      }
+      .center {
+        display: grid;
+        place-items: center;
+        min-height: 220px;
+      }
+      img {
+        display: block;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-top: 10px;
+        font-size: 13px;
+        color: var(--vm-dim);
+      }
+
+      /* Masthead */
+      .mast {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 48px;
+        align-items: center;
+        padding: 80px 0 24px;
+      }
+      .mast .big {
+        width: 100%;
+      }
+
+      /* The frames of the motion: the static symbol is its last frame,
+         with the frames before it left on the line. */
+      .frames {
+        display: flex;
+        gap: 18px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+      }
+      .frames svg {
+        width: 96px;
+        height: auto;
+        overflow: visible;
+      }
+
+      /* Clear space */
+      .clear {
+        position: relative;
+        display: inline-block;
+        padding: 24.5px;
+        outline: 1px dashed var(--vm-cue);
+        outline-offset: -1px;
+      }
+      .clear::after {
+        content: "";
+        position: absolute;
+        inset: 24.5px;
+        outline: 1px solid var(--vm-line);
+      }
+
+      /* Swatches */
+      .swatch {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 0 0 1px var(--vm-line);
+      }
+      .swatch .chip {
+        height: 84px;
+        display: flex;
+        align-items: flex-end;
+        padding: 10px 12px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .swatch .meta {
+        padding: 10px 12px;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--vm-dim);
+        background: var(--vm-raised);
+      }
+      .swatch .meta b {
+        color: var(--vm-ink);
+        font-weight: 600;
+      }
+      .hues {
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        gap: 0;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .hues div {
+        height: 56px;
+        display: flex;
+        align-items: flex-end;
+        padding: 6px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #191919;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 10px;
+        border-bottom: 1px solid var(--vm-line);
+      }
+      th {
+        font-weight: 600;
+        color: var(--vm-dim);
+        font-size: 12px;
+      }
+      .pass {
+        color: var(--vm-green);
+      }
+      .large {
+        color: var(--vm-gold);
+      }
+
+      /* Type */
+      .specimen {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 24px;
+        padding: 22px 0;
+        border-bottom: 1px solid var(--vm-line);
+        align-items: baseline;
+      }
+      .specimen .about {
+        font-size: 13px;
+        color: var(--vm-dim);
+      }
+      .specimen .about b {
+        display: block;
+        color: var(--vm-ink);
+        font-size: 15px;
+        margin-bottom: 4px;
+      }
+
+      /* Voice */
+      .say {
+        padding: 16px 18px;
+        border-radius: 10px;
+        background: var(--vm-raised);
+        font-size: 15px;
+      }
+      .say .k {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .say.yes .k {
+        color: var(--vm-green);
+      }
+      .say.no .k {
+        color: var(--vm-red);
+      }
+
+      /* Directions explored */
+      .dir {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 18px;
+        border-radius: 12px;
+        box-shadow: 0 0 0 1px var(--vm-line);
+        --dim-shape: rgba(241, 239, 232, 0.45);
+        --tint: #1d3347;
+      }
+      .dir.chosen {
+        box-shadow: 0 0 0 2px var(--vm-cue);
+      }
+      .dir .sizes {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 88px;
+        color: var(--vm-ink);
+      }
+      .dir .sizes svg {
+        display: block;
+      }
+      .dir p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--vm-dim);
+      }
+      .dir h3 {
+        margin: 0;
+      }
+
+      /* Icons */
+      .icons {
+        display: flex;
+        gap: 28px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+      }
+      .pixel {
+        image-rendering: pixelated;
+      }
+      .backdrop {
+        padding: 18%;
+        border-radius: 10px;
+        background: #3b3b3b;
+      }
+      .backdrop img {
+        width: 100%;
+      }
+      .tab {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 8px 8px 0 0;
+        font-size: 13px;
+      }
+      .apps img {
+        width: 100%;
+        border-radius: 10px;
+        box-shadow: 0 0 0 1px var(--vm-line);
+      }
+      ul {
+        margin: 0 0 12px;
+        padding-left: 1.2em;
+        max-width: 44em;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="mark" viewBox="0 0 70 24">
+          <rect x="0" y="17" width="28" height="7" rx="3.5" fill="var(--vm-word)" />
+          <rect x="32" y="5" width="11" height="19" rx="5.5" fill="var(--b, var(--vm-between))" />
+          <circle cx="58" cy="12" r="12" fill="var(--c, var(--vm-cue))" />
+        </symbol>
+        <!-- Directions explored, as drafted -->
+        <symbol id="d-callout" viewBox="0 0 64 64">
+          <rect x="6" y="28" width="28" height="28" rx="6" fill="var(--tint)" stroke="var(--vm-cue)" stroke-width="3.5" />
+          <path d="M30 32 L42 18 H46" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          <rect x="44" y="13" width="16" height="10" rx="5" fill="currentColor" />
+        </symbol>
+        <symbol id="d-bubble" viewBox="0 0 64 64">
+          <path d="M10 14 H54 a4 4 0 0 1 4 4 V42 a4 4 0 0 1 -4 4 H24 L14 54 V46 H10 a4 4 0 0 1 -4 -4 V18 a4 4 0 0 1 4 -4 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
+          <circle cx="32" cy="30" r="8" fill="var(--vm-cue)" />
+        </symbol>
+        <symbol id="d-wave" viewBox="0 0 64 64">
+          <path d="M4 32 C8 22 12 22 15 32 C18 42 22 42 25 32 A16 16 0 1 1 25 32.01" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" />
+          <circle cx="41" cy="32" r="7" fill="var(--vm-cue)" />
+        </symbol>
+        <symbol id="d-para" viewBox="0 0 64 64">
+          <rect x="4" y="16" width="20" height="8" rx="4" fill="currentColor" />
+          <rect x="28" y="16" width="12" height="8" rx="4" fill="currentColor" />
+          <rect x="44" y="16" width="16" height="8" rx="4" fill="currentColor" />
+          <rect x="4" y="40" width="14" height="8" rx="4" fill="currentColor" />
+          <rect x="22" y="40" width="10" height="8" rx="4" fill="currentColor" />
+          <circle cx="47" cy="37" r="11" fill="var(--vm-cue)" />
+        </symbol>
+        <symbol id="d-rise" viewBox="0 0 64 64">
+          <rect x="3" y="49" width="21" height="9" rx="4.5" fill="currentColor" />
+          <rect x="-6" y="-10.5" width="12" height="21" rx="6" fill="var(--vm-between)" transform="translate(30.5 35.5) rotate(38)" />
+          <circle cx="47" cy="18" r="13" fill="var(--vm-cue)" />
+        </symbol>
+        <symbol id="d-v" viewBox="0 0 64 64">
+          <path d="M10 14 L28 50 L46 14" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="51" cy="44" r="7" fill="var(--vm-cue)" />
+        </symbol>
+        <symbol id="d-curl" viewBox="0 0 64 64">
+          <path d="M6 50 H40" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" />
+          <path d="M40 50 A17 17 0 1 0 23 33" fill="none" stroke="var(--vm-cue)" stroke-width="5" stroke-linecap="round" />
+        </symbol>
+        <symbol id="d-morph" viewBox="0 -20 70 64">
+          <rect x="0" y="17" width="28" height="7" rx="3.5" fill="currentColor" />
+          <rect x="32" y="5" width="11" height="19" rx="5.5" fill="var(--vm-between)" />
+          <circle cx="58" cy="12" r="12" fill="var(--vm-cue)" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <main>
+      <div class="mast">
+        <div>
+          <img src="mark/lockup-dark.svg" alt="VizMode" style="height: 40px; margin-bottom: 40px" />
+          <h1>A word becomes a picture<br /><span class="unsaid">on the same line.</span></h1>
+          <p class="dim" style="margin-top: 18px">
+            A proposed identity for VizMode, for review. Everything here is drawn from what the
+            product already is: Claude's own grounds, the viewer's accent, the scene's palette and
+            type, and the way a change lands on the word it belongs to.
+          </p>
+        </div>
+        <div class="panel center" style="min-height: 320px">
+          <img class="big" src="mark/motion-loop-dark.svg" alt="The symbol entering, on a loop" style="width: 78%" />
+          <span class="tag">motion, looping</span>
+        </div>
+      </div>
+
+      <!-- The idea -->
+      <section>
+        <h2>The mark</h2>
+        <div class="rule"></div>
+        <div class="grid two" style="align-items: start">
+          <div>
+            <p>
+              Three shapes sit on one baseline: a word, a shape between a word and a thing, and
+              the thing. Read left to right, a word turns into a picture without leaving the
+              line. That is what VizMode does to an answer, and why it is not a mode: the picture
+              arrives in the sentence, in the conversation, on the word it belongs to.
+            </p>
+            <p>
+              The static symbol is the last frame of its own motion, with the frames before it
+              left behind, the way <code>vizmode film</code> lays a turn out over time. The
+              in-between is the word and the picture mixed half and half in Oklab, as the
+              renderer blends any two colors.
+            </p>
+            <p class="dim">
+              It reads three other ways, all true of the product: a word growing louder as it is
+              spoken; a shape morphing while keeping its identity; and a ball's squash and stretch,
+              the first exercise of animation.
+            </p>
+          </div>
+          <div class="panel">
+            <span class="tag">the motion, frame by frame</span>
+            <div class="frames" style="margin-top: 18px">
+              <svg viewBox="0 0 70 24"><rect x="0" y="17" width="14" height="7" rx="3.5" fill="var(--vm-word)" /></svg>
+              <svg viewBox="0 0 70 24"><rect x="0" y="17" width="28" height="7" rx="3.5" fill="var(--vm-word)" /><rect x="24" y="12" width="9" height="12" rx="4.5" fill="#cbdbe9" /></svg>
+              <svg viewBox="0 0 70 24"><rect x="0" y="17" width="28" height="7" rx="3.5" fill="var(--vm-word)" /><rect x="32" y="5" width="11" height="19" rx="5.5" fill="var(--vm-between)" /><rect x="38" y="4" width="15" height="20" rx="7.5" fill="#7fb8e9" /></svg>
+              <svg viewBox="0 0 70 24"><use href="#mark" /></svg>
+            </div>
+            <figcaption>The word is said; a piece of its end becomes the in-between; the in-between becomes the picture.</figcaption>
+          </div>
+        </div>
+
+        <div class="grid two" style="margin-top: 20px">
+          <div class="panel center">
+            <span class="tag">dark</span>
+            <img src="mark/lockup-dark.svg" alt="VizMode" style="width: 70%" />
+          </div>
+          <div class="panel center" data-theme="light">
+            <span class="tag">light</span>
+            <img src="mark/lockup-light.svg" alt="VizMode" style="width: 70%" />
+          </div>
+          <div class="panel center">
+            <span class="tag">stacked · symbol · wordmark</span>
+            <div style="display: flex; gap: 40px; align-items: flex-end">
+              <img src="mark/stacked-dark.svg" alt="" style="width: 130px" />
+              <img src="mark/symbol-dark.svg" alt="" style="width: 92px" />
+              <img src="mark/wordmark-dark.svg" alt="" style="width: 130px" />
+            </div>
+          </div>
+          <div class="panel center" data-theme="light">
+            <span class="tag">stacked · symbol · wordmark</span>
+            <div style="display: flex; gap: 40px; align-items: flex-end">
+              <img src="mark/stacked-light.svg" alt="" style="width: 130px" />
+              <img src="mark/symbol-light.svg" alt="" style="width: 92px" />
+              <img src="mark/wordmark-light.svg" alt="" style="width: 130px" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid three" style="margin-top: 20px">
+          <div class="panel center">
+            <span class="tag">clear space</span>
+            <div class="clear"><img src="mark/lockup-dark.svg" alt="" style="width: 240px" /></div>
+            <figcaption style="text-align: center">
+              One disc, the symbol's height, on every side.
+            </figcaption>
+          </div>
+          <div class="panel center">
+            <span class="tag">the picture takes the story's hue</span>
+            <div class="grid two" style="gap: 22px 36px">
+              <svg width="96" height="33" style="--c: var(--vm-teal); --b: #a0d9d0"><use href="#mark" /></svg>
+              <svg width="96" height="33" style="--c: var(--vm-gold); --b: #ead2a0"><use href="#mark" /></svg>
+              <svg width="96" height="33" style="--c: var(--vm-pink); --b: #ebb5cd"><use href="#mark" /></svg>
+              <svg width="96" height="33" style="--c: var(--vm-purple); --b: #cbbdea"><use href="#mark" /></svg>
+            </div>
+            <figcaption style="text-align: center">
+              Blue by default. Beside one story, the picture may take its lead hue; the word
+              stays ink.
+            </figcaption>
+          </div>
+          <div class="panel center">
+            <span class="tag">small sizes, drawn for the pixel grid</span>
+            <div class="icons">
+              <figure><img class="pixel" src="icons/favicon-32.png" width="64" height="64" alt="" /><figcaption>32 px tile, 2×</figcaption></figure>
+              <figure><img src="icons/favicon.svg" width="16" height="16" alt="" style="margin: 24px" /><figcaption>16 px, 1×</figcaption></figure>
+              <figure><img class="pixel" src="icons/favicon.svg" width="64" height="64" alt="" /><figcaption>16 px grid, 4×</figcaption></figure>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Directions -->
+      <section>
+        <h2>Directions explored</h2>
+        <div class="rule"></div>
+        <p class="dim">Each drawn at 64, 32 and 16 px on the dark ground before choosing.</p>
+        <div class="grid four" style="margin-top: 20px">
+          <div class="dir">
+            <h3>Callout</h3>
+            <div class="sizes"><svg width="64" height="64"><use href="#d-callout" /></svg><svg width="32" height="32"><use href="#d-callout" /></svg><svg width="16" height="16"><use href="#d-callout" /></svg></div>
+            <p>A subject, a leader, a label: the scenes' own diagram style. Reads as a pen or an external-link icon; the leader vanishes at 16 px.</p>
+          </div>
+          <div class="dir">
+            <h3>Reply bubble</h3>
+            <div class="sizes"><svg width="64" height="64"><use href="#d-bubble" /></svg><svg width="32" height="32"><use href="#d-bubble" /></svg><svg width="16" height="16"><use href="#d-bubble" /></svg></div>
+            <p>A reply that is a picture. Instantly a chat or video-call icon; says "a mode", the opposite of the point.</p>
+          </div>
+          <div class="dir">
+            <h3>Voice to form</h3>
+            <div class="sizes"><svg width="64" height="64"><use href="#d-wave" /></svg><svg width="32" height="32"><use href="#d-wave" /></svg><svg width="16" height="16"><use href="#d-wave" /></svg></div>
+            <p>A waveform closing into a ring. Carries narration, but reads as a target or a radar, and turns to mush small.</p>
+          </div>
+          <div class="dir">
+            <h3>Paragraph and period</h3>
+            <div class="sizes"><svg width="64" height="64"><use href="#d-para" /></svg><svg width="32" height="32"><use href="#d-para" /></svg><svg width="16" height="16"><use href="#d-para" /></svg></div>
+            <p>A paragraph that ends in a picture. Right idea, but it reads as a text-editor icon and breaks into dashes small.</p>
+          </div>
+          <div class="dir">
+            <h3>Curl</h3>
+            <div class="sizes"><svg width="64" height="64"><use href="#d-curl" /></svg><svg width="32" height="32"><use href="#d-curl" /></svg><svg width="16" height="16"><use href="#d-curl" /></svg></div>
+            <p>A line of text curling up into a picture, one stroke. Reads as a snail or an undo arrow.</p>
+          </div>
+          <div class="dir">
+            <h3>Rise</h3>
+            <div class="sizes"><svg width="64" height="64"><use href="#d-rise" /></svg><svg width="32" height="32"><use href="#d-rise" /></svg><svg width="16" height="16"><use href="#d-rise" /></svg></div>
+            <p>The chosen shapes launched on a diagonal. More energy and fills a square, but the picture leaves the line: a mode switch.</p>
+          </div>
+          <div class="dir">
+            <h3>V and dot</h3>
+            <div class="sizes"><svg width="64" height="64"><use href="#d-v" /></svg><svg width="32" height="32"><use href="#d-v" /></svg><svg width="16" height="16"><use href="#d-v" /></svg></div>
+            <p>The sturdiest at 16 px, kept as a foil. A monogram dies with the name, which may change.</p>
+          </div>
+          <div class="dir chosen">
+            <h3>Word to picture · chosen</h3>
+            <div class="sizes"><svg width="64" height="64"><use href="#d-morph" /></svg><svg width="32" height="32"><use href="#d-morph" /></svg><svg width="16" height="16"><use href="#d-morph" /></svg></div>
+            <p>Says the product in one line, keeps the picture in the sentence, has no letters, moves, and still reads at 16 px.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Color -->
+      <section>
+        <h2>Color</h2>
+        <div class="rule"></div>
+        <p>
+          The grounds are Claude's own conversation backgrounds, so VizMode never shows a seam in
+          Claude. The cue blue is the viewer's accent, already on the playhead and the current
+          chapter. Light is not a second palette: it is the dark one passed through
+          <code>onLight</code>, the function the renderer applies to every scene.
+        </p>
+        <div class="grid two" style="margin-top: 20px">
+          <div class="grid four" style="gap: 12px">
+            <div class="swatch"><div class="chip" style="background: #191919; color: #f1efe8">Ground</div><div class="meta"><b>#191919</b><br />Claude's dark</div></div>
+            <div class="swatch"><div class="chip" style="background: #f1efe8; color: #191919">Ink</div><div class="meta"><b>#f1efe8</b><br />15.3 : 1</div></div>
+            <div class="swatch"><div class="chip" style="background: #a7cbea; color: #191919">Between</div><div class="meta"><b>#a7cbea</b><br />10.4 : 1</div></div>
+            <div class="swatch"><div class="chip" style="background: #58a6e8; color: #191919">Cue</div><div class="meta"><b>#58a6e8</b><br />6.7 : 1</div></div>
+          </div>
+          <div class="grid four" style="gap: 12px" data-theme="light">
+            <div class="swatch"><div class="chip" style="background: #ffffff; color: #24221d; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1)">Ground</div><div class="meta"><b>#ffffff</b><br />Claude's light</div></div>
+            <div class="swatch"><div class="chip" style="background: #24221d; color: #ffffff">Ink</div><div class="meta"><b>#24221d</b><br />15.9 : 1</div></div>
+            <div class="swatch"><div class="chip" style="background: #4a6b87; color: #ffffff">Between</div><div class="meta"><b>#4a6b87</b><br />5.6 : 1</div></div>
+            <div class="swatch"><div class="chip" style="background: #2577b6; color: #ffffff">Cue</div><div class="meta"><b>#2577b6</b><br />4.8 : 1</div></div>
+          </div>
+        </div>
+
+        <h3 style="margin-top: 32px">The scene's hues, for pictures only</h3>
+        <p class="dim">
+          Named in <code>packages/scene/src/color.ts</code>. They belong to what Claude draws; the
+          chrome, the site and the mark's word never use them.
+        </p>
+        <div class="hues" style="margin-top: 12px">
+          <div style="background: #58a6e8">blue</div>
+          <div style="background: #4fc4b4">teal</div>
+          <div style="background: #7cc46a">green</div>
+          <div style="background: #f2d360">yellow</div>
+          <div style="background: #e0b34c">gold</div>
+          <div style="background: #ee9a4d">orange</div>
+          <div style="background: #e8645a">red</div>
+          <div style="background: #e57bb0">pink</div>
+          <div style="background: #a687e3">purple</div>
+        </div>
+        <div class="hues" style="margin-top: 6px">
+          <div style="background: #2577b6; color: #fff">blue</div>
+          <div style="background: #008c7e; color: #fff">teal</div>
+          <div style="background: #468c33; color: #fff">green</div>
+          <div style="background: #a38500; color: #fff">yellow</div>
+          <div style="background: #a07500; color: #fff">gold</div>
+          <div style="background: #b16200; color: #fff">orange</div>
+          <div style="background: #ba3934; color: #fff">red</div>
+          <div style="background: #af4a7f; color: #fff">pink</div>
+          <div style="background: #7b5cb3; color: #fff">purple</div>
+        </div>
+        <figcaption>Above, on dark; below, the same hues as onLight restates them.</figcaption>
+
+        <h3 style="margin-top: 32px">Contrast, WCAG 2</h3>
+        <table>
+          <thead>
+            <tr><th>Text</th><th>On</th><th>Ratio</th><th>Use</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Ink #f1efe8</td><td>Ground #191919</td><td>15.28</td><td class="pass">AA, AAA · all text</td></tr>
+            <tr><td>Dim #9f9e99 (ink 62%)</td><td>Ground #191919</td><td>6.53</td><td class="pass">AA · secondary text, unsaid words</td></tr>
+            <tr><td>Cue #58a6e8</td><td>Ground #191919</td><td>6.73</td><td class="pass">AA · links, current chapter</td></tr>
+            <tr><td>Every scene hue</td><td>Ground #191919</td><td>5.36 – 11.94</td><td class="pass">AA · labels in pictures</td></tr>
+            <tr><td>Ink #24221d</td><td>Ground #ffffff</td><td>15.89</td><td class="pass">AA, AAA · all text</td></tr>
+            <tr><td>Dim #777673</td><td>Ground #ffffff</td><td>4.54</td><td class="pass">AA · secondary text, unsaid words</td></tr>
+            <tr><td>Cue #2577b6</td><td>Ground #ffffff</td><td>4.78</td><td class="pass">AA · links; white on cue is the same 4.78</td></tr>
+            <tr><td>Blue, orange, red, pink, purple (onLight)</td><td>Ground #ffffff</td><td>4.54 – 5.63</td><td class="pass">AA</td></tr>
+            <tr><td>Teal, green, gold (onLight)</td><td>Ground #ffffff</td><td>4.15 – 4.17</td><td class="large">large text only (≥ 24 px, or 19 px bold); smaller takes #007d70, #3d7d2c, #8f6900</td></tr>
+            <tr><td>Yellow (onLight)</td><td>Ground #ffffff</td><td>3.53</td><td class="large">large text only; smaller takes #8a7100</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Type -->
+      <section>
+        <h2>Type</h2>
+        <div class="rule"></div>
+        <p>
+          The brand speaks in the scene's own type. Inter and JetBrains Mono are already bundled
+          for the scene; the only addition is Inter Display, Inter's own cut for large sizes, so
+          headlines keep their tight spacing without a second family. All three are under the SIL
+          Open Font License, and New Computer Modern under the GUST license.
+        </p>
+        <div class="specimen">
+          <div class="about"><b>Inter Display SemiBold</b>Headlines from 28 px, the wordmark. −0.012 em.</div>
+          <div style="font: 600 48px/1.1 var(--vm-display); letter-spacing: -0.012em">Why the sky is blue, <span class="unsaid">in two minutes.</span></div>
+        </div>
+        <div class="specimen">
+          <div class="about"><b>Inter SemiBold</b>Headings to 24 px, buttons, labels.</div>
+          <div style="font: 600 22px/1.3 var(--vm-text)">Each turn adds a beat</div>
+        </div>
+        <div class="specimen">
+          <div class="about"><b>Inter Regular</b>Body at 16–17 px, 1.55 line height; captions.</div>
+          <div style="font: 400 17px/1.55 var(--vm-text); max-width: 36em">
+            Each turn Claude adds a beat: lines of narration, and the changes to the scene that
+            each line drives. VizMode voices the narration and plays the changes in step with it,
+            word by word.
+          </div>
+        </div>
+        <div class="specimen">
+          <div class="about"><b>JetBrains Mono</b>Commands, beats, file names. 13–14 px.</div>
+          <div class="mono" style="font-size: 14px; line-height: 1.7">
+            claude mcp add --scope user vizmode -- node …/cli.ts serve<br />
+            <span class="dim">{ "add": { "id": "arrow" }, "at": "downhill" }</span>
+          </div>
+        </div>
+        <div class="specimen">
+          <div class="about"><b>New Computer Modern</b>Math, and only math, as MathJax draws it.</div>
+          <div style="font: 400 30px/1.2 'New Computer Modern', serif">
+            <i>θ</i> ← <i>θ</i> − <i>η</i> ∇<i>L</i>(<i>θ</i>)
+          </div>
+        </div>
+      </section>
+
+      <!-- Motion -->
+      <section>
+        <h2>Motion</h2>
+        <div class="rule"></div>
+        <div class="grid two" style="align-items: start">
+          <div>
+            <p>
+              The mark moves the way a scene does, with VizMode's own timing. The word grows in
+              over about one spoken word (0.35 s at the narrator's 2.9 words a second). A piece of
+              its end then peels off and morphs, first into the in-between and then into the
+              picture, each in the scene's default 0.9 s change with smootherstep easing. No
+              bounce, no overshoot: changes in VizMode settle, they don't spring.
+            </p>
+            <ul>
+              <li><code>mark/motion-dark.svg</code>, <code>-light</code>: plays once, for a site's first load.</li>
+              <li><code>mark/motion-loop-*.svg</code>: loops with a rest, for waiting states.</li>
+              <li><code>mark/motion-beat.json</code>: the same motion as a VizMode beat, narrated, each part landing on its word.</li>
+            </ul>
+            <p class="dim">All three are SMIL or scene data; with motion reduced, show the static symbol.</p>
+          </div>
+          <div>
+            <figure>
+              <img src="mark/motion-film.png" alt="Ten frames of the symbol's entrance" style="width: 100%; border-radius: 10px" />
+              <figcaption>The SMIL version, every 0.15 s.</figcaption>
+            </figure>
+            <figure style="margin-top: 16px">
+              <img src="mark/motion-beat-film.png" alt="The symbol's entrance filmed by vizmode film, with the words it lands on" style="width: 100%; border-radius: 10px" />
+              <figcaption>The beat, filmed by <code>vizmode film</code>: the word on "word", the in-between on "becomes", the picture on "picture".</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Voice -->
+      <section>
+        <h2>Voice</h2>
+        <div class="rule"></div>
+        <p>
+          VizMode speaks the way its README opens: what it does, in plain words, in the present
+          tense. Claude is the one explaining; VizMode is the medium. The full guide is in
+          <code>brand/README.md</code>.
+        </p>
+        <div class="grid two" style="margin-top: 16px">
+          <div class="say yes"><span class="k">Say</span>Claude explains with a live, narrated scene, and edits it turn by turn.</div>
+          <div class="say no"><span class="k">Not</span>Unlock AI-powered visual storytelling that revolutionizes how you learn.</div>
+          <div class="say yes"><span class="k">Say</span>Narration is off: there is no ElevenLabs key. The scene plays silently, with captions.</div>
+          <div class="say no"><span class="k">Not</span>Oops! Something went wrong with audio. Please try again.</div>
+          <div class="say yes"><span class="k">Say</span>A story Claude told when asked how a sewing machine works.</div>
+          <div class="say no"><span class="k">Not</span>Generate stunning explainer videos in seconds.</div>
+        </div>
+      </section>
+
+      <!-- Applications -->
+      <section>
+        <h2>Applications</h2>
+        <div class="rule"></div>
+        <div class="grid two apps">
+          <figure><img src="applications/landing-hero.png" alt="" /><figcaption>vizmode.ai hero: the words beside a story playing, as VizMode sits beside Claude Code.</figcaption></figure>
+          <figure><img src="applications/social-card.png" alt="" /><figcaption>Social card, 1200 × 630. A real frame, on the card's own ground, with no frame around it.</figcaption></figure>
+          <figure><img src="applications/player.png" alt="" /><figcaption>The player. The mark replaces "waiting for the first turn", and credits an exported story on its cover only. Nothing changes in the bar or in Claude's chat.</figcaption></figure>
+          <div class="grid two" style="gap: 20px">
+            <figure><div class="backdrop"><img src="applications/github-avatar.png" alt="" style="border-radius: 14%" /></div><figcaption>GitHub org avatar, 500 px, full bleed; GitHub rounds it.</figcaption></figure>
+            <figure><div class="backdrop"><img src="icons/app-icon-1024.png" alt="" style="box-shadow: none" /></div><figcaption>App tile, 1024 px.</figcaption></figure>
+          </div>
+        </div>
+        <div class="panel" style="margin-top: 20px; background: #3b3b3b">
+          <span class="tag" style="color: #c9c8c4">favicon set, on a neutral backdrop</span>
+          <div style="display: flex; gap: 16px; margin-bottom: 28px">
+            <div class="tab" style="background: #ffffff; color: #222"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="0" y="10" width="5" height="2" rx="1" fill="#24221d" /><rect x="6" y="7" width="3" height="5" rx="1.5" fill="#4a6b87" /><circle cx="13" cy="9" r="3" fill="#2577b6" /></svg>Folding a paper crane</div>
+            <div class="tab" style="background: #191919; color: #ececec"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="0" y="10" width="5" height="2" rx="1" fill="#f1efe8" /><rect x="6" y="7" width="3" height="5" rx="1.5" fill="#a7cbea" /><circle cx="13" cy="9" r="3" fill="#58a6e8" /></svg>Folding a paper crane</div>
+          </div>
+          <div class="icons">
+            <figure><img src="icons/favicon.svg" width="16" alt="" /><figcaption style="color: #c9c8c4">favicon.svg</figcaption></figure>
+            <figure><img src="icons/favicon-32.png" width="32" alt="" /><figcaption style="color: #c9c8c4">favicon.ico, 32</figcaption></figure>
+            <figure><img src="icons/apple-touch-icon.png" width="60" alt="" style="border-radius: 13px" /><figcaption style="color: #c9c8c4">apple-touch-icon</figcaption></figure>
+            <figure><img src="icons/icon-192.png" width="96" alt="" style="border-radius: 50%" /><figcaption style="color: #c9c8c4">icon-192, masked round</figcaption></figure>
+            <figure><img src="icons/icon-512.png" width="128" alt="" style="border-radius: 28px" /><figcaption style="color: #c9c8c4">icon-512</figcaption></figure>
+            <figure><img src="icons/app-icon-light-1024.png" width="128" alt="" /><figcaption style="color: #c9c8c4">tile, light</figcaption></figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rename -->
+      <section>
+        <h2>If the name changes</h2>
+        <div class="rule"></div>
+        <p>
+          Nothing in the system spells the name. The symbol has no letters; the colors are
+          Claude's grounds and the viewer's accent; the type is the scene's; the motion is the
+          scene's timing; the voice never leans on "viz" or "mode". A rename re-sets one word in
+          Inter Display SemiBold at −0.012 em and drops it into the same lockup geometry, then
+          changes the strings: the wordmark files, the credit "Made with …", the card's domain.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VizMode</title>
+    <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../tokens.css" />
+    <style>
+      @font-face {
+        font-family: "Inter";
+        src: url("../../packages/scene/fonts/Inter-Regular.ttf");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Inter";
+        src: url("../../packages/scene/fonts/Inter-SemiBold.ttf");
+        font-weight: 600;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("../../packages/scene/fonts/JetBrainsMono-Regular.ttf");
+        font-weight: 400;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--vm-ground);
+        color: var(--vm-ink);
+        font: 400 17px/1.55 var(--vm-text);
+      }
+      .page {
+        max-width: 1312px;
+        margin: 0 auto;
+        padding: 0 64px;
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        height: 80px;
+      }
+      nav img {
+        height: 22px;
+        display: block;
+      }
+      nav .links {
+        margin-left: auto;
+        display: flex;
+        gap: 32px;
+        font-size: 15px;
+      }
+      nav a {
+        color: var(--vm-dim);
+        text-decoration: none;
+      }
+      /* Words on the left, the scene beside them: how VizMode sits beside
+         a conversation in Claude Code. */
+      .hero {
+        display: grid;
+        grid-template-columns: 440px 1fr;
+        gap: 56px;
+        align-items: center;
+        padding: 48px 0 0;
+      }
+      h1 {
+        margin: 0;
+        margin-bottom: 28px;
+        font:
+          600 56px/1.07 var(--vm-display),
+          sans-serif;
+        letter-spacing: -0.014em;
+        text-wrap: balance;
+      }
+      .unsaid {
+        color: var(--vm-dim);
+      }
+      .lede {
+        margin: 0 0 22px;
+        max-width: 34em;
+        color: var(--vm-ink);
+        opacity: 0.86;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      /* The viewer's own Play button, at the site's scale. */
+      .primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border-radius: 999px;
+        background: var(--vm-ink);
+        color: var(--vm-ground);
+        font-weight: 600;
+        font-size: 15px;
+        text-decoration: none;
+      }
+      .secondary {
+        color: var(--vm-ink);
+        font-size: 15px;
+        text-decoration: underline;
+        text-decoration-color: var(--vm-line);
+        text-underline-offset: 4px;
+      }
+      .where {
+        margin: 28px 0 0;
+        font-size: 14px;
+        color: var(--vm-dim);
+      }
+      figcaption {
+        margin: 12px 0 0;
+        font-size: 14px;
+        color: var(--vm-dim);
+      }
+      .more {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 20px;
+        padding: 40px 0 0;
+      }
+      .more figure {
+        margin: 0;
+      }
+      .more img {
+        display: block;
+        width: 100%;
+        border-radius: 8px;
+        box-shadow: 0 0 0 1px var(--vm-line);
+      }
+      .more figcaption {
+        margin-top: 10px;
+        font-size: 13px;
+      }
+      /* The product itself: a story playing, in the player as it ships.
+         The scene's ground is the page's, so only the bar marks its edge. */
+      .player {
+        position: relative;
+        aspect-ratio: 1600 / 1000;
+        background: url("../../docs/images/player.png") center / cover;
+        border-radius: 12px;
+        box-shadow: 0 0 0 1px var(--vm-line);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <nav>
+        <img src="../mark/lockup-dark.svg" alt="VizMode" />
+        <div class="links">
+          <a href="#">Examples</a>
+          <a href="#">How it works</a>
+          <a href="#">Docs</a>
+          <a href="#">GitHub</a>
+        </div>
+      </nav>
+      <section class="hero">
+        <div>
+          <h1>Claude explains with a live, <span class="unsaid">narrated scene.</span></h1>
+          <p class="lede">
+            VizMode is an MCP server that gives Claude a visual medium. Claude
+            narrates, the picture moves on the words, and you can pause,
+            scrub and replay, or drag what Claude made draggable.
+          </p>
+          <div class="actions">
+            <a class="primary" href="#">Get started</a>
+            <a class="secondary" href="#">Read the source</a>
+          </div>
+          <p class="where">Beside Claude Code, inside Claude Desktop. Open source.</p>
+        </div>
+        <figure style="margin: 0">
+          <div class="player" role="img" aria-label="An animal cell, labeled, with the narration's caption and the story's timeline"></div>
+          <figcaption>A story Claude told when asked about the anatomy of a cell.</figcaption>
+        </figure>
+      </section>
+      <section class="more">
+        <figure><img src="../../docs/images/sewing-machine.png" alt="" /><figcaption>How a sewing machine works</figcaption></figure>
+        <figure><img src="../../docs/images/6502.png" alt="" /><figcaption>How the 6502 works</figcaption></figure>
+        <figure><img src="../../docs/images/address-space.png" alt="" /><figcaption>The 6502's memory map</figcaption></figure>
+        <figure><img src="../../docs/images/bloom.png" alt="" /><figcaption>How games make a sword slash</figcaption></figure>
+        <figure><img src="../../docs/images/scrambled-eggs.png" alt="" /><figcaption>Soft scrambled eggs</figcaption></figure>
+      </section>
+    </div>
+  </body>
+</html>
