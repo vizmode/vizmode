@@ -181,6 +181,30 @@ void suite("beat shape", () => {
     );
   });
 
+  void test("space names a 3D world on add, and on set, or null for none", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(
+      check([
+        { add: { id: "o", use: "Mesh", space: "world" } },
+        { set: "o", space: null },
+      ]),
+      [],
+    );
+    assert.deepEqual(
+      check([
+        { add: { id: "o", use: "Mesh", space: null } },
+        { set: "o", space: 3 },
+      ]),
+      [
+        'script[0].add.space: the name of a 3D world the node shares with others, such as "world", so their drawings sort by depth together',
+        'script[1].space: the name of a 3D world the node shares with others, such as "world", so their drawings sort by depth together, or null for none',
+      ],
+    );
+  });
+
   void test("placement keys beside a node's own say they go under place", () => {
     const check = (script: unknown[]): string[] => {
       const result = checkBeatShape({ script });

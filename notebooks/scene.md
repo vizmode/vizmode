@@ -394,3 +394,29 @@ The faint title was the example's own focus dimming it; a title takes `"fixed": 
 **Replay:** no verdict or picture changed. Three warnings changed wording.
 
 I looked at zeta along the critical line, the C major scale on the circle of fifths, and the fixed Gaul map and staff in light. 882 unit tests passed.
+
+### Depth and 3D merged (2026-12-06)
+
+Merged `b18392a`:
+- **#50, Mesh:** faces in 3D, ordered by a binary space partition built once in world space and cached, so orbiting only reorders.
+  - **Cut faces:** faces that interpenetrate are cut, and a cut face keeps its key, with its pieces beneath it (`f3/~1`), so a focus on `node.f3` reaches them all at every angle.
+  - **Faces and shading:** faces are two-sided, shaded flat or smooth from a light that rides with the camera, and may be given by formulas in u and v. Several surfaces in one Mesh make interlocking solids exact.
+  - **Closed solids:** detected, with the faces turned away culled.
+  - **Colors:** mesh colors are `trueColor`, since the light theme's flip of neutral colors would turn shading inside out.
+- **#26, depth across nodes:** an opt-in `"space"` on nodes, whose marks merge by depth while each node keeps its own order. It is explicit because sorting nodes together implicitly would change existing sessions. Across nodes, depth is per piece, so solids that pass through each other belong in one Mesh.
+- **#19, Strands and Belt:**
+  - **Strands:** a strand under another is cut, not painted over, so crossings work over anything, and stay right as a 3D knot is orbited.
+  - **Belt:** wraps pulleys on their tangent lines from one `turn`, each pulley turning as far as the belt moves across its rim, with crossed belts and idlers.
+
+**Two viewer costs fixed:**
+- color parsing per frame, now cached;
+- gradient marks rebuilt every frame, now kept in place.
+
+**Performance:** 7–37 ms per orbit step for 300–800 faces in Chrome.
+
+**One defect reported, not fixed in the branch:** `controls.ts` reads `getBoundingClientRect` every frame after the renderer sets attributes, forcing a layout per frame (130–250 ms over a 120-step orbit) in every scene.
+
+**Results:**
+- **Replay:** identical.
+- **What I looked at:** the linked rings in both themes before and after orbiting, the belts' film, and the session's own origami crane, which Mesh fixes from behind (a flap had shown through at k = 10.5).
+- **Tests:** 913 unit tests passed.

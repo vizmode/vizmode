@@ -35,7 +35,7 @@ Params last across scenes until removed. To let the user move a param, add a Sli
 Steps:
   {"say": "one or two sentences, spoken aloud"}
   {"add": node | [nodes]}
-  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "backdrop"?, "drag"?: {…} | null, "orbit"?: {…} | null, "click"?: {…} | null, "within"?: id | null}   ← a new place moves the node there; "via" says how (guide: motion)
+  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "backdrop"?, "drag"?: {…} | null, "orbit"?: {…} | null, "click"?: {…} | null, "within"?: id | null, "space"?: name | null}   ← a new place moves the node there; "via" says how (guide: motion)
   {"remove": id | [ids]}   ← "toilet.brush" removes only that keyed part; {"add": "toilet.brush"} brings it back (guide: motion)
   {"animate": "param", "to": value}   ← everything that reads the param moves with it; "to": [3, 4, 5] goes through several, "times": 3 goes there and back, "t.rate" slows a clock (guide: motion)
   {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}

@@ -122,6 +122,8 @@ export interface SetStep extends Timing {
   readonly within?: string | null;
   /** Marks the node as background texture, or with false, as content. */
   readonly backdrop?: boolean;
+  /** Puts the node in a 3D space drawn by depth, or with null, none. */
+  readonly space?: string | null;
   /**
    * How the node travels to its new place: "arc" hops over, and a list
    * of names takes it along them in order, connectors and arrows along
@@ -1420,6 +1422,12 @@ function setNode(n: SceneNode, step: SetStep): SceneNode {
   }
   if (step.backdrop !== undefined) {
     out = { ...out, backdrop: step.backdrop };
+  }
+  if (step.space === null) {
+    const { space: _, ...rest } = out;
+    out = rest;
+  } else if (step.space !== undefined) {
+    out = { ...out, space: step.space };
   }
   return out;
 }

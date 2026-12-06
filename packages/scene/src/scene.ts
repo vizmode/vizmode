@@ -167,6 +167,15 @@ export interface SceneNode {
    */
   readonly backdrop?: boolean;
   /**
+   * The name of a 3D world the node draws in with others, such as a
+   * Surface and the Points that lie on it. Nodes of one space are drawn
+   * together, every mark by its depth, farthest first, so a near part
+   * of one covers a far part of another; what has no depth, such as a
+   * label, goes on top. The space draws where its last node in the
+   * draw order would.
+   */
+  readonly space?: string;
+  /**
    * From 0, hidden, to 1. An expression may compute it, so a node can
    * fade in as a slider crosses a threshold.
    */

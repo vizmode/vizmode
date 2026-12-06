@@ -26,7 +26,7 @@ import { RenderError, messageOf } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
 
-type Vec3 = readonly [number, number, number];
+export type Vec3 = readonly [number, number, number];
 
 /**
  * A perspective camera for drawing 3D in a component: world x to the
@@ -84,7 +84,7 @@ export function camera3d(
  * the two ends and exact. Its screen x is at most r, magnified as much as
  * the point's nearest approach to the camera allows.
  */
-function yawBox(view: View): {
+export function yawBox(view: View): {
   add(x: number, y: number, z: number): void;
   box(pad: number): [number, number, number, number];
 } {
@@ -119,7 +119,7 @@ function yawBox(view: View): {
  * the node reads it and redraws the node when it animates. Problems name
  * the prop and say what is wrong with the formula, for the author.
  */
-function formula(
+export function formula(
   src: string,
   prop: string,
   locals: readonly string[],
@@ -298,7 +298,7 @@ const range = z
   .tuple([z.number(), z.number()])
   .refine(([a, b]) => a < b, "a range runs from low to high: [min, max]");
 
-const view = {
+export const view = {
   /** Degrees around the vertical axis. */
   yaw: z.number().default(30),
   /** Degrees of tilt down onto the ground plane. */
@@ -309,7 +309,7 @@ const view = {
   scale: z.number().positive().default(1),
 };
 
-interface View {
+export interface View {
   readonly yaw: number;
   readonly pitch: number;
   readonly dist: number;

@@ -27,6 +27,9 @@ import { Module, endPort, portRoute } from "./module.ts";
 import { Notes } from "./notes.ts";
 import { Tiers } from "./tiers.ts";
 import { Axes3D, Points, Surface, camera3d } from "./three.ts";
+import { Mesh } from "./mesh.ts";
+import { Strands } from "./strands.ts";
+import { Belt } from "./belt.ts";
 import { Tone } from "./tone.ts";
 import { component, niceStep, setStandardLibrary, z } from "./component.ts";
 import {
@@ -2825,6 +2828,9 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Surface", Surface],
   ["Points", Points],
   ["Axes3D", Axes3D],
+  ["Mesh", Mesh],
+  ["Strands", Strands],
+  ["Belt", Belt],
   ["Slider", Slider],
   ["Toggle", Toggle],
   ["Tone", Tone],

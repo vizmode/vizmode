@@ -73,6 +73,12 @@ export interface RenderContext {
    * its detail does not change its box.
    */
   readonly zoom: number;
+  /**
+   * The 3D space the node shares with other nodes, if it is given one:
+   * their drawings are merged by depth, so a component that orders its
+   * drawing other than by depth can make its depths fit that order.
+   */
+  readonly space?: string;
   /** A param's declaration: its range, step and label. */
   paramDef(name: string): ParamDef | undefined;
   /**

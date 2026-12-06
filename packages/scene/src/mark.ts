@@ -42,6 +42,12 @@ export interface Mark {
   readonly halo?: true;
   /** Drawn in screen space, ignoring the camera. */
   readonly fixed: boolean;
+  /**
+   * How far it is from the viewer, for a 3D drawing: the depth of the
+   * nearest element at or above it that gives one. Nodes that share a
+   * "space" are drawn together by it, farthest first.
+   */
+  readonly depth?: number;
   /** Painted as given in every theme; see `Style.trueColor`. */
   readonly trueColor?: boolean;
   /**

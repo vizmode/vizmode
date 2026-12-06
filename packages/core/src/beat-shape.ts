@@ -44,6 +44,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "click",
     "within",
     "backdrop",
+    "space",
     "via",
     ...TIMING_KEYS,
   ],
@@ -72,6 +73,7 @@ const NODE_KEYS = [
   "click",
   "within",
   "backdrop",
+  "space",
 ];
 
 /** The keys of a placement, which go inside a node's "place". */
@@ -154,6 +156,24 @@ function backdropShape(value: unknown, at: string, errors: string[]): void {
   if (value !== undefined && typeof value !== "boolean") {
     errors.push(
       `${at}.backdrop: true marks the node as background texture, false as content`,
+    );
+  }
+}
+
+/** A node's "space": the name of a 3D world, or null on a set for none. */
+function spaceShape(
+  value: unknown,
+  at: string,
+  errors: string[],
+  removable: boolean,
+): void {
+  if (
+    value !== undefined &&
+    !(typeof value === "string" && value !== "") &&
+    !(removable && value === null)
+  ) {
+    errors.push(
+      `${at}.space: the name of a 3D world the node shares with others, such as "world", so their drawings sort by depth together${removable ? ", or null for none" : ""}`,
     );
   }
 }
@@ -589,6 +609,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
           );
         }
         backdropShape(node.backdrop, at, errors);
+        spaceShape(node.space, at, errors, false);
         numbersShape(node, at, errors);
       });
       break;
@@ -619,6 +640,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         );
       }
       backdropShape(step.backdrop, where, errors);
+      spaceShape(step.space, where, errors, true);
       if (
         step.via !== undefined &&
         step.via !== "arc" &&

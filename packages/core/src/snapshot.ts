@@ -195,6 +195,9 @@ function describeNode(node: SceneNode, frame: Frame): string {
   if (node.backdrop === true) {
     flags.push("backdrop");
   }
+  if (node.space !== undefined) {
+    flags.push(`space ${node.space}`);
+  }
   if (node.z !== undefined) {
     flags.push(`z ${node.z}`);
   }

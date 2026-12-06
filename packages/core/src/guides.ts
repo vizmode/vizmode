@@ -421,10 +421,10 @@ WHAT THE USER DID
 scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1", "clicked praise 6 times, leaving admiration at 0.9"). Answer it: explain what they found.`,
   },
   "3d": {
-    when: "anything three-dimensional: surfaces, point clouds, curves in space, solids, fields; projecting it, ordering what is in front, letting the user turn it",
-    components: ["Surface", "Points", "Axes3D"],
+    when: "anything three-dimensional: surfaces, point clouds, curves in space, solids, folded paper, rings and knots, fields; projecting it, ordering what is in front across nodes, strands that cross over and under, letting the user turn it",
+    components: ["Surface", "Points", "Axes3D", "Mesh", "Strands"],
     body: String.raw`STANDARD 3D FIRST
-Most 3D needs no component of your own. Use these before writing one: Surface for z = f(x, y), Points for anything made of points (rings, spirals, spheres, clouds, a path of steps), Axes3D to show which way is which. Write your own only for what they cannot draw, such as solids, vector fields or labeled parts.
+Most 3D needs no component of your own. Use these before writing one: Surface for z = f(x, y), Points for anything made of points (rings, spirals, spheres, clouds, a path of steps), Axes3D to show which way is which, Mesh for solids and sheets, Strands for lines that cross over and under. Write your own only for what they cannot draw, such as vector fields, or to compute a Mesh's faces (below).
   {"add": {"id": "surf", "use": "Surface", "props": {"f": "amp * sin(x) * cos(y)", "x": [-3, 3], "y": [-3, 3], "grid": 32, "colormap": "diverging", "scale": 0.8}}}
   {"add": {"id": "ring", "use": "Points", "props": {"n": 24, "x": "cos(2 * PI * i / n) * (1 + h)", "y": "sin(2 * PI * i / n) * (1 - h)", "z": "0"}}}
   {"add": {"id": "axes", "use": "Axes3D", "props": {"length": [3.5, 3.5, 1.5], "labels": ["x", "y", "\\theta"]}}}
@@ -433,7 +433,26 @@ Formulas are strings, in x and y for a Surface, in i and n for Points, and in th
 ONE PICTURE FROM SEVERAL NODES
 Surface, Points and Axes3D draw in one world, x right, y away, z up. Give them the same yaw, pitch, dist and scale and the same place, and they make one picture, such as a descent path on a loss surface, with its axes.
   on each: "props": {…, "yaw": {"$": "yaw"}, "pitch": {"$": "pitch"}, "scale": 0.8}, "place": {"center": [0, -0.3]}
-The view turns about the world origin, which sits at each node's center: center what you draw on it (shift f by a constant) so it turns in place. Depth orders what is inside one node; across nodes, a later node draws over an earlier one, so add Points after the Surface they sit on.
+The view turns about the world origin, which sits at each node's center: center what you draw on it (shift f by a constant) so it turns in place.
+Give the nodes of one picture the same "space", and they are drawn by depth together: the dots behind a planet go behind it and the ones in front over it, whichever way the user turns it. Without one, a later node draws over an earlier one. What has no depth, such as Axes3D's labels, draws on top.
+  {"add": [{"id": "planet", "use": "Mesh", "space": "sky", …}, {"id": "moons", "use": "Points", "space": "sky", …}]}
+Across nodes, depth is each piece's own, so where two nodes touch or pass through each other, edges can show the wrong one by a hair: draw solids that interlock, such as linked rings, in one Mesh.
+
+SOLIDS: Mesh
+Faces are flat polygons, lit by a light that turns with the view, two-sided ("color" outside, "back" inside), and drawn in the right order from every side, layered sheets and faces through faces included. Give points and faces, each counter-clockwise seen from its front; a closed solid draws only the faces toward the viewer:
+  {"add": {"id": "box", "use": "Mesh", "props": {"points": [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [0, 0, 1.5]], "faces": [[3, 2, 1, 0], {"v": [0, 1, 4], "key": "front", "color": "red"}, [1, 2, 4], [2, 3, 4], [3, 0, 4]], "yaw": {"$": "yaw"}, "pitch": {"$": "pitch"}}, "orbit": {"yaw": "yaw", "pitch": "pitch"}}}
+A curved surface by formulas in u and v, smooth-shaded; "surfaces": [{"key": "gold", "x", "y", "z", "u", "v", "grid", "color"}, …] puts several in one Mesh, as two linked rings must be:
+  "props": {"x": "(2 + 0.5 * cos(v)) * cos(u)", "y": "(2 + 0.5 * cos(v)) * sin(u)", "z": "0.5 * sin(v)", "u": [0, 6.2832], "v": [0, 6.2832], "grid": [32, 10], "shading": "smooth"}
+Close a surface's ranges exactly (6.2832 for a full turn), or its seam shows. A face keyed "front" is a part, "box.front", for focus, pulse and Callouts. "lines": [{"points": [[x, y, z], …], "color"}] are creases or edges drawn in front of the faces they lie on.
+For something that folds or moves, a component of yours computes the faces from a param and returns the Mesh, with yaw and pitch passed through; give it fixed bounds:
+  render(p) { const faces = flaps(p.fold); return [use("Mesh", { faces, back: "#e9e4d8", yaw: p.yaw, pitch: p.pitch }, { key: "paper" })]; }
+Layers of paper lying flat on each other: lift each by a hair (0.01), and they cover each other as they should from either side. A few hundred faces turn smoothly; thousands do not.
+
+OVER AND UNDER: Strands
+Strands draws lines that cross, cutting a gap in the one beneath at each crossing: threads, ropes, wires, knot diagrams. Heights, the third number of each point, say which is on top; with none, the later strand is. Given "yaw" or "pitch", the points are 3D and the nearer strand passes over, so the user can turn a knot and watch its crossings change.
+  {"add": {"id": "knot", "use": "Strands", "props": {"strands": [{"key": "trefoil", "x": "sin(t) + 2 * sin(2 * t)", "y": "cos(t) - 2 * cos(2 * t)", "z": "-sin(3 * t)", "t": [0, 6.2832], "closed": true, "color": "gold"}], "width": 0.1}}}
+  {"strands": [{"key": "upper", "points": [[-2, 0, 1], [0, 0.3, 0], [2, 0, 1]], "smooth": true}, …]}   ← a thread dipping under at its middle
+Its crossings are anchors x0, x1, …, to point at.
 
 TURNING IT
 Let the user orbit the drawing itself, rather than adding sliders for the camera: params for the angles, props that read them, and "orbit" on the node (on one node of a picture, the largest).
@@ -443,7 +462,7 @@ Dragging across it turns yaw and pitch; "zoom": "<param>" adds the wheel and a p
 To let the user turn a node already on screen, or to stop them, set it: {"set": "surf", "orbit": {"yaw": "yaw", "pitch": "pitch"}, "at": "turn"}, and "orbit": null to take it away.
 
 YOUR OWN 3D COMPONENT
-Write a component (guide: components) that projects its 3D points with camera3d, from "vizmode":
+For solids and sheets, return a Mesh (above) rather than ordering faces yourself. For anything else, write a component (guide: components) that projects its 3D points with camera3d, from "vizmode":
   const cam = camera3d({ yaw: p.yaw, pitch: p.pitch, dist: 20, scale: 1 });   // degrees; x right, y away, z up
   const [x, y, depth] = cam.project([wx, wy, wz]);   // cam.point(p) gives just [x, y]; cam.scaleAt(depth) the size of a world unit there
 Give each element its depth (the average of its points' depths): siblings with depth draw farthest first, so near faces cover far ones.
@@ -454,11 +473,12 @@ PITFALLS
 - A Surface, Points or Axes3D box holds its drawing at every yaw, at the current pitch. Choose scale so the warnings about the frame's edges and the captions go; then the drawing fits wherever the user turns it.
 - An axis label over a wireframe draws a warning: lengthen that axis so its label clears the surface.
 - bounds() is fixed, but a turned drawing is not. The checks measure what is drawn, at the angles you animate through as well as where they land: a warning "while yaw animates to 65" means the drawing reaches an edge or the captions on the way. Make it smaller, move it up, or turn it less.
+- Faces given to a Mesh in their own plane (two layers at exactly the same height) cover each other in the order given, later on top seen from the side the first faces; lift one a hair to say which is above.
 - Angles the user may orbit to are not checked: look at them with scene_frame's "params": {"yaw": 60, "pitch": 10}, or several at once with its "sweep": {"yaw": [0, 90, 180, 270]}.`,
   },
   motion: {
-    when: "animation and pacing: animating params, through several values or there and back, clocks that keep things moving and their speed, moving a node somewhere new and what it travels along, a node riding another's path, parts that come and go, a value carried from one place to another, shake and flash, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
-    components: [],
+    when: "animation and pacing: animating params, through several values or there and back, clocks that keep things moving and their speed, moving a node somewhere new and what it travels along, a node riding another's path, parts that come and go, a value carried from one place to another, belts and pulleys, shake and flash, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
+    components: ["Belt"],
     body: String.raw`ANIMATING
 {"animate": "lr", "to": 1.1, "over": "line"} moves a param; everything that reads it moves with it. A set that changes props or placement morphs the node; keyed parts of it (TeX terms, Code tokens) move to their new places.
 Through several values, each reached on its own word and eased on its own, in the order they are said:
@@ -497,6 +517,12 @@ CARRYING A VALUE
 A flow with "label" carries a copy of a value on a small tag along its route, leaving the source as it was: a byte read from memory to a register. Each connector is travelled from whichever end the route reaches first, so one double-headed bus carries reads one way and writes the other. Let the target take the value as the tag arrives, rolling its digits so the change is seen:
   {"flow": ["m0", "dbus", "regA"], "label": "A9", "at": "loads", "over": "line"}
   {"set": "regA", "props": {"label": "A9"}, "at": "after", "style": "roll"}
+
+BELTS AND PULLEYS
+A Belt wraps its pulleys and turns them all from one number, "turn", the first pulley's turns; each other pulley turns as far as the belt moves across its rim, so a small one spins faster. Drive it with a clock to keep it running:
+  {"params": {"t": {"value": 0, "clock": true}}}
+  {"add": {"id": "drive", "use": "Belt", "props": {"pulleys": [{"at": [-1.5, 0], "r": 0.9, "key": "motor"}, {"at": [1.5, 0.2], "r": 0.45, "key": "drum"}], "turn": {"$": "t / 3"}}}}
+"crossed": true crosses a two-pulley belt, which then passes over itself and turns the second pulley backward; "back": true on a pulley bends the belt round it the other way, as an idler pressing on its back does. Pulleys are anchors ("drive.motor") and parts; "drive.belt" is the belt.
 
 SHAKE AND FLASH
 {"shake": "lid", "at": "rattles"} shakes a node, or a part of one, about where it is; {"shake": true, "at": "hit"} shakes the whole picture. On a word alone it is a jolt that dies away; with "over" it rattles for the whole span. "amount" sets how far, in scene units (0.08 for a node, 0.15 for the picture).
@@ -750,7 +776,7 @@ Code several components need, a palette, a projection, a helper, goes in a modul
 Edits, pending checks and scene_library work on modules as on components.
 
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode" and your own modules). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
-Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points and Axes3D, for people and things Person, Dog, Bubble and Icon (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
+Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh and Strands, a Belt for pulleys, for people and things Person, Dog, Bubble and Icon (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
   },
 };
 

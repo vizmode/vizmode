@@ -28,6 +28,8 @@ void suite("guides", () => {
       "Surface(f: string",
       "Points(n=24",
       "Axes3D(length=2",
+      "Mesh(",
+      "Strands(strands:",
     ]) {
       assert.ok(threeD.includes(name), `the 3d guide carries ${name}`);
     }
@@ -65,6 +67,19 @@ void suite("guides", () => {
     assert.match(diagrams, /"use": "Dots", "props": \{"around"/);
     assert.match(diagrams, /give the text a "halo"/);
     assert.match(guide("motion"), /give the clock a reading in the "params"/);
+    // Depth: solids, depth across nodes, over and under, and belts
+    // (vizmode#50, #26, #19).
+    const threeD = guide("3d");
+    assert.match(threeD, /"space": "sky"/);
+    assert.match(
+      threeD,
+      /draw solids that interlock, such as linked rings, in one Mesh/,
+    );
+    assert.match(threeD, /"strands": \[\{"key": "trefoil"/);
+    assert.match(threeD, /lift each by a hair/);
+    assert.match(guide("motion"), /"use": "Belt"/);
+    assert.equal(guideFor("Belt"), "motion");
+    assert.match(beatPrimer(STANDARD_COMPONENTS), /"space"\?: name \| null/);
     assert.match(guide("motion"), /scene_frame takes the same "sweep"/);
     // What takes an expression is said plainly, in the core, and each
     // capability is taught where it is used (vizmode#40, #54, #43, #9, #42).

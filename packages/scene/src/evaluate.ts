@@ -115,6 +115,7 @@ import {
 } from "./scene.ts";
 import type { Shaper } from "./shape.ts";
 import { PendingError } from "./shape.ts";
+import { inDrawOrder } from "./space.ts";
 import { suggest } from "./suggest.ts";
 
 export { suggest };
@@ -1012,6 +1013,7 @@ function evaluatePass(
         const warned = new Map<string, Issue>();
         const nodeEnv = {
           ...env,
+          ...(node.space === undefined ? {} : { space: node.space }),
           fixed: node.fixed === true,
           zoom: () => {
             zoomed.add(id);
@@ -1311,7 +1313,8 @@ function evaluatePass(
   // what holds other nodes draws behind every other node of its z, so
   // a frame or a band never covers a node, not even one passing over it
   // on its way somewhere else. Backdrops, such as bands across a stack,
-  // come first, then layouts, the outer before the inner.
+  // come first, then layouts, the outer before the inner. Nodes that
+  // share a 3D space draw as one, by depth (space.ts).
   const depth = (id: string): number => {
     const holder = arrangedBy.get(id);
     return holder === undefined ? 0 : depth(holder) + 1;
@@ -1330,7 +1333,10 @@ function evaluatePass(
         a.depth - b.depth ||
         a.i - b.i,
     );
-  const marks = order.flatMap(({ n }) => nodeMarks.get(n.id) ?? []);
+  const marks = inDrawOrder(
+    order.map(({ n }) => n),
+    (id) => nodeMarks.get(id) ?? [],
+  );
   const view = resolveCamera(scene.camera, infos, marks, issues);
   if (options.lint !== false) {
     // Backgrounds by kind, such as Bands, and by the author's word.
