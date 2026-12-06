@@ -18,7 +18,9 @@
  * every fill over the inner halves, so only the outside edge shows.
  *
  * A vessel's `level` (0 to 1) fills it with its accent, a burner's or a
- * fire's sizes its flames, and a timer's is the share of time gone.
+ * fire's sizes its flames, a factory's or a reactor's its smoke or
+ * steam, a timer's is the share of time gone, and a thermometer's is
+ * its reading.
  */
 
 import { PALETTE } from "./color.ts";
@@ -717,6 +719,221 @@ const ICONS: Readonly<Record<string, Def>> = {
       ];
     },
   },
+  // Science: weather, food and power
+  thermometer: {
+    color: "ink",
+    accent: "red",
+    level: 0.5,
+    draw: (level) => {
+      // The column rises from the bulb up the stem with the reading.
+      const top = 15 - level * 11;
+      return [
+        line("ticks", d("M15.8 4.5 H18 M15.8 8 H17.3 M15.8 11.5 H18")),
+        {
+          key: "body",
+          union: [box(9.5, 2, 5, 15, 2.5), circle(12, 18.2, 3.7)],
+        },
+        accent("bulb", circle(12, 18.2, 2.1)),
+        accent("column", box(11, top, 2, 18.2 - top, 1)),
+      ];
+    },
+  },
+  snowflake: {
+    color: "blue-light",
+    draw: () => {
+      const arms: string[] = [];
+      const p = (r: number, a: number) =>
+        `${(12 + r * Math.cos(a)).toFixed(2)} ${(12 + r * Math.sin(a)).toFixed(2)}`;
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 3;
+        arms.push(`M${p(0, a)} L${p(9.5, a)}`);
+        // Two pairs of barbs along each arm, swept out toward its tip.
+        for (const [at, len] of [
+          [4.6, 2.8],
+          [7, 2.1],
+        ] as const) {
+          for (const side of [-1, 1]) {
+            const b = a + (side * Math.PI) / 3.6;
+            const x = 12 + at * Math.cos(a);
+            const y = 12 + at * Math.sin(a);
+            arms.push(
+              `M${x.toFixed(2)} ${y.toFixed(2)} L${(x + len * Math.cos(b)).toFixed(2)} ${(y + len * Math.sin(b)).toFixed(2)}`,
+            );
+          }
+        }
+      }
+      return [line("flake", d(arms.join(" ")))];
+    },
+  },
+  tree: {
+    color: "green",
+    accent: "orange-dark",
+    draw: () => [
+      accent("trunk", d("M10.6 21.5 L11 14 H13 L13.4 21.5 Z")),
+      accent("branch", d("M12 16.5 L15 13.6 L15.9 14.4 L12.6 17.6 Z")),
+      {
+        key: "crown",
+        union: [
+          circle(12, 8.2, 5.6),
+          circle(7.4, 11.6, 4),
+          circle(16.6, 11.6, 4),
+          box(7.4, 11, 9.2, 4.6, 2.3),
+        ],
+      },
+      line("ground", d("M5.5 21.5 H18.5")),
+    ],
+  },
+  grain: {
+    color: "gold",
+    draw: () => {
+      // A wheat ear: kernels in pairs up a stalk, leaning out.
+      const kernel = (x: number, y: number, lean: number) =>
+        P.transformPath(ellipse(x, y, 1.75, 2.9), rotAbout([x, y], lean));
+      const kernels: Piece[] = [];
+      [17, 13.4, 9.8].forEach((y, i) => {
+        kernels.push(
+          body(`l${i}`, kernel(9.4, y, -32)),
+          body(`r${i}`, kernel(14.6, y, 32)),
+        );
+      });
+      return [
+        line("stalk", d("M12 22.5 V6.5")),
+        ...kernels,
+        body("top", ellipse(12, 5.2, 1.75, 3)),
+        line("awns", d("M12 2.2 V0.8 M10.3 3.6 L9.2 1.8 M13.7 3.6 L14.8 1.8")),
+      ];
+    },
+  },
+  fish: {
+    color: "blue",
+    draw: () => [
+      {
+        key: "body",
+        union: [
+          d("M2.5 12 C5.5 6.6 12.6 5.6 17.6 12 C12.6 18.4 5.5 17.4 2.5 12 Z"),
+          d("M16.4 12 L21.6 7.2 C22.1 9.9 22.1 14.1 21.6 16.8 Z"),
+        ],
+      },
+      line("gill", d("M9.8 8.6 C11 10.8 11 13.2 9.8 15.4")),
+      solid("eye", circle(6.6, 11.1, 1)),
+    ],
+  },
+  cow: {
+    color: "ink",
+    draw: () => [
+      // Horns sweep out from the poll, then up to a point.
+      body(
+        "hornL",
+        d("M8.6 6.6 C6.2 6.8 4.2 5.6 4 2.8 C5.2 4.2 6.8 4.6 9.2 4.8 Z"),
+      ),
+      body(
+        "hornR",
+        d("M15.4 6.6 C17.8 6.8 19.8 5.6 20 2.8 C18.8 4.2 17.2 4.6 14.8 4.8 Z"),
+      ),
+      body(
+        "earL",
+        P.transformPath(ellipse(4.6, 9.4, 3, 1.5), rotAbout([4.6, 9.4], 18)),
+      ),
+      body(
+        "earR",
+        P.transformPath(ellipse(19.4, 9.4, 3, 1.5), rotAbout([19.4, 9.4], -18)),
+      ),
+      body(
+        "head",
+        d(
+          "M8.2 5.6 H15.8 C17.2 5.6 18 6.8 17.8 8.2 L16.8 15.5 H7.2 L6.2 8.2 C6 6.8 6.8 5.6 8.2 5.6 Z",
+        ),
+      ),
+      body("muzzle", box(6.3, 14.2, 11.4, 7.3, 3.4)),
+      solid("nostrils", [
+        ...ellipse(9.6, 17.9, 0.95, 1.2),
+        ...ellipse(14.4, 17.9, 0.95, 1.2),
+      ]),
+      solid("eyes", [...circle(9.3, 10.4, 1), ...circle(14.7, 10.4, 1)]),
+    ],
+  },
+  factory: {
+    color: "ink",
+    accent: "gray",
+    level: 1,
+    draw: (level) => {
+      // Smoke from the chimney, as much as the level says.
+      const smoke: Piece[] =
+        level <= 0.02
+          ? []
+          : [
+              accent(
+                "smoke",
+                grown(
+                  [
+                    ...circle(19.3, 3.6, 1.5),
+                    ...circle(21.6, 2.1, 1.15),
+                    ...circle(17.4, 2.4, 0.95),
+                  ],
+                  [19.3, 5],
+                  level,
+                  level,
+                ),
+              ),
+            ];
+      return [
+        ...smoke,
+        body("chimney", box(17.6, 5.4, 3.4, 16)),
+        body(
+          "hall",
+          d("M2.5 21.4 V12.2 L7.4 9 V12.2 L12.3 9 V12.2 L17.6 9 V21.4 Z"),
+        ),
+        line("windows", [
+          ...box(4.4, 14.2, 2.4, 2.4),
+          ...box(8.8, 14.2, 2.4, 2.4),
+          ...box(13.2, 14.2, 2.4, 2.4),
+        ]),
+      ];
+    },
+  },
+  reactor: {
+    color: "ink",
+    accent: "gray-light",
+    level: 1,
+    draw: (level) => {
+      // Steam over the cooling tower, as much as the level says.
+      const steam: Piece[] =
+        level <= 0.02
+          ? []
+          : [
+              accent(
+                "steam",
+                grown(
+                  [
+                    ...circle(9.4, 3.4, 2.2),
+                    ...circle(12.6, 2.6, 1.9),
+                    ...circle(6.6, 3.3, 1.6),
+                  ],
+                  [9.8, 5.4],
+                  level,
+                  level,
+                ),
+              ),
+            ];
+      return [
+        ...steam,
+        body(
+          "dome",
+          d(
+            "M15.6 21.4 V15.6 C15.6 12.9 17.5 11.3 19.5 11.3 C21.5 11.3 23.4 12.9 23.4 15.6 V21.4 Z",
+          ),
+        ),
+        // A cooling tower's waist: wide at its foot, narrowest a third
+        // of the way down from its flared lip.
+        body(
+          "tower",
+          d(
+            "M2.8 21.4 C5.4 17 6.6 13.2 6.3 10.6 C6.1 8.8 5.6 7.2 5.3 5.8 H14.3 C14 7.2 13.5 8.8 13.3 10.6 C13 13.2 14.2 17 16.8 21.4 Z",
+          ),
+        ),
+      ];
+    },
+  },
   // History and stories
   fort: {
     color: "ink",
@@ -834,6 +1051,19 @@ const ALIASES: Readonly<Record<string, string>> = {
   pictogram: "person",
   crowd: "people",
   love: "heart",
+  temperature: "thermometer",
+  snow: "snowflake",
+  frost: "snowflake",
+  cold: "snowflake",
+  forest: "tree",
+  wheat: "grain",
+  crops: "grain",
+  crop: "grain",
+  cattle: "cow",
+  livestock: "cow",
+  industry: "factory",
+  nuclear: "reactor",
+  powerplant: "reactor",
 };
 
 export const ICON_NAMES: readonly string[] = Object.keys(ICONS);
@@ -979,7 +1209,7 @@ function draw(p: Props): Element[] {
 }
 
 export const Icon = component({
-  describe: `A small icon of an everyday thing or sign, in the house style, size units square. name: ${ICON_NAMES.join(", ")}. color outlines it over a tint of itself; accent colors what it holds or gives off. level (0 to 1) fills bowl, pot, cup, bottle, spray and bucket, sizes the flames of burner and fire, and is the time gone on timer. label puts a word under it. Its pieces are keyed, so "pan.handle", "burner.flameM" and "timer.hand" can be focused, pulsed and labeled.`,
+  describe: `A small icon of an everyday thing or sign, in the house style, size units square. name: ${ICON_NAMES.join(", ")}. color outlines it over a tint of itself; accent colors what it holds or gives off. level (0 to 1) fills bowl, pot, cup, bottle, spray and bucket, sizes the flames of burner and fire and the smoke and steam of factory and reactor, is the time gone on timer, and is the reading of thermometer, its column rising from the bulb. label puts a word under it. Its pieces are keyed, so "pan.handle", "burner.flameM", "timer.hand" and "thermometer.column" can be focused, pulsed and labeled.`,
   props,
   render: (p: Props) => draw(p),
   bounds: (p: Props, ctx: RenderContext) => {

@@ -34,7 +34,7 @@ import { suggest } from "./suggest.ts";
 // ----- The bundled world ----------------------------------------------------
 
 /** A line or ring of the world, in degrees, and the box around it. */
-interface Line {
+export interface Line {
   /** Longitude, latitude, longitude, latitude, … */
   readonly pts: Float64Array;
   readonly west: number;
@@ -44,7 +44,7 @@ interface Line {
 }
 
 /** Google's polyline decoding, in hundredths of a degree. */
-function decode(s: string): Line {
+export function decode(s: string): Line {
   const out: number[] = [];
   let i = 0;
   let x = 0;
