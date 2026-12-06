@@ -246,6 +246,31 @@ export interface Arrangement {
   readonly sizes: readonly Size[];
 }
 
+/** What a magnifier shows, and where; see `ComponentSpec.lens`. */
+export interface Lens {
+  /** The middle of what it enlarges. */
+  readonly from: Vec;
+  /** The middle of the lens, where the enlargement shows. */
+  readonly to: Vec;
+  /** The lens's radius; it shows a circle `radius / zoom` across `from`. */
+  readonly radius: number;
+  readonly zoom: number;
+  /** The nodes it shows; every node beneath it by default. */
+  readonly nodes?: readonly string[];
+}
+
+/**
+ * A family of numbered names read by a number that counts `per` of
+ * them to one, so a point along a curve can be read in the units its
+ * author counts in, and with `hold`, read at its first or last name
+ * below or past them rather than refused.
+ */
+export interface IndexedFamily {
+  readonly prefix: string;
+  readonly per?: number;
+  readonly hold?: boolean;
+}
+
 export interface ComponentSpec<P> {
   /** One line on what the component draws, shown to authors. */
   readonly describe?: string;
@@ -326,8 +351,10 @@ export interface ComponentSpec<P> {
    * Numbered names an expression may read by their number, each the
    * prefix the numbers follow: `{line: "l"}` lets `@code.line(pt)` read
    * `l12` when `pt` is 12, and between `l12` and `l13` when it is 12.5.
+   * A family may number its names finer than it is read, `per` names to
+   * one, and hold its ends: a Duct's `@duct.at(2.5)` reads `at40`.
    */
-  readonly indexed?: Readonly<Record<string, string>>;
+  readonly indexed?: Readonly<Record<string, string | IndexedFamily>>;
   /** Named points in the component's own coordinates, for arrows and layout. */
   anchors?(props: P, ctx: RenderContext): Readonly<Record<string, Vec>>;
   /** Makes the node a control the user can move in the viewer. */
@@ -338,6 +365,15 @@ export interface ComponentSpec<P> {
    * lines it shows. A node's own "link" wins over it.
    */
   link?(props: P, ctx: RenderContext): string | undefined;
+  /**
+   * Makes the node a magnifier. What the nodes placed before it draw
+   * inside the circle `from`, lines and shapes but not text, is copied
+   * into the circle `to`, enlarged `zoom` times and cut to it, and drawn
+   * just after the node's own element keyed "face"; give it `neighbors`
+   * so every node is placed first. Both circles are in scene space, so
+   * the node takes no place.
+   */
+  lens?(props: P, ctx: RenderContext): Lens | undefined;
   /**
    * Makes the node sound while it is in the scene, as a Tone does: its
    * pitch, timbre and level now. The viewer and a video follow it as

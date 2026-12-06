@@ -42,23 +42,44 @@ export function inside(m: InkMark, x: number, y: number): boolean {
   if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) {
     return false;
   }
-  let winding = 0;
+  let w = 0;
   for (const r of m.lines) {
-    for (let i = 2; i < r.length; i += 2) {
-      const ax = r[i - 2]!;
-      const ay = r[i - 1]!;
-      const bx = r[i]!;
-      const by = r[i + 1]!;
-      if (ay <= y) {
-        if (by > y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) > 0) {
-          winding++;
-        }
-      } else if (by <= y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) < 0) {
-        winding--;
+    w += winding(r, x, y);
+  }
+  return w !== 0;
+}
+
+/**
+ * Whether a mark's outline goes round a point, holes and all: a band,
+ * such as an egg's shell drawn as a ring, encloses the yolk in its hole
+ * as a filled shell would, though it paints nothing there. A leader
+ * from the yolk crosses the shell as it crosses a cell's wall.
+ */
+export function encloses(m: InkMark, x: number, y: number): boolean {
+  const b = m.box;
+  if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) {
+    return false;
+  }
+  return m.lines.some((r) => winding(r, x, y) !== 0);
+}
+
+/** How many times a closed run of points winds round a point. */
+function winding(r: Float64Array, x: number, y: number): number {
+  let w = 0;
+  for (let i = 2; i < r.length; i += 2) {
+    const ax = r[i - 2]!;
+    const ay = r[i - 1]!;
+    const bx = r[i]!;
+    const by = r[i + 1]!;
+    if (ay <= y) {
+      if (by > y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) > 0) {
+        w++;
       }
+    } else if (by <= y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) < 0) {
+      w--;
     }
   }
-  return winding !== 0;
+  return w;
 }
 
 /**

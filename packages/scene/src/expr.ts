@@ -915,6 +915,85 @@ export function dependencies(e: Expr): Dependencies {
   return { params, nodes, names, itemNames };
 }
 
+/** The functions whose result is text, or holds text. */
+const TEXT_FUNCTIONS: ReadonlySet<string> = new Set([
+  "scale",
+  "chord",
+  "transpose",
+  "circle",
+  "signature",
+  "str",
+  "fixed",
+  "mix",
+]);
+
+/**
+ * Whether an expression could give text, read before it is evaluated:
+ * whether it holds a quoted string, calls a function that gives text,
+ * or reads a param that may, as a derived color does; `param` answers
+ * that for a param, under a key or anywhere. A prop that names nodes
+ * must not compute a name, since the names are read before any
+ * expression is, and this finds one on every branch, not only on the
+ * branch the params take now. With `key`, only text under that key of
+ * the objects it gives counts: a computed list of labels names nodes
+ * in its "to", not in its "text".
+ */
+export function mayGiveText(
+  e: Expr,
+  param: (name: string, key: string | undefined) => boolean,
+  key?: string,
+): boolean {
+  const walk = (x: Expr, all: boolean): boolean => {
+    switch (x.kind) {
+      case "str":
+        return all;
+      case "param":
+        return param(x.name, all ? undefined : key);
+      case "call":
+        return all && TEXT_FUNCTIONS.has(x.fn);
+      case "list":
+        return x.items.some((i) => walk(i, all));
+      case "object":
+        return x.entries.some(([k, v]) => walk(v, all || k === key));
+      case "binary":
+        // A comparison gives true or false, whatever it compares; the
+        // others may give either side, or text joined by "+".
+        return TESTS.has(x.op) && x.op !== "&&" && x.op !== "||"
+          ? false
+          : walk(x.left, all) || walk(x.right, all);
+      case "cond":
+        return walk(x.then, all) || walk(x.else, all);
+      case "member":
+      case "index":
+        return walk(x.object, all);
+      case "unary":
+      case "ref":
+      case "num":
+      case "bool":
+        return false;
+    }
+  };
+  return walk(e, key === undefined);
+}
+
+/**
+ * Whether a value holds text: anywhere, or with `key`, only under that
+ * key of the objects in it.
+ */
+export function valueGivesText(
+  v: Value | undefined,
+  key: string | undefined,
+): boolean {
+  const holds = (x: Value | undefined, all: boolean): boolean =>
+    typeof x === "string"
+      ? all
+      : typeof x === "object" &&
+        Object.entries(x).some(([k, y]) =>
+          holds(y, all || (!Array.isArray(x) && k === key)),
+        );
+  return holds(v, key === undefined);
+}
+
 // ----- Evaluation -----------------------------------------------------------
 
 /** Where a reference points before its path: an item, a numbered name. */

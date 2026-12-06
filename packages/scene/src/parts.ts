@@ -13,6 +13,7 @@
 
 import type { RGBA } from "./color.ts";
 import { BACKGROUND, parseColor, toOklab } from "./color.ts";
+import { isExpression } from "./expr.ts";
 import type { Box } from "./geometry.ts";
 import { EMPTY_BOX, isEmpty, union } from "./geometry.ts";
 import type { Mark, NodeInfo } from "./mark.ts";
@@ -237,6 +238,51 @@ export function nodeNamesIn(
         v.forEach((x, i) => {
           if (typeof x === "string") {
             out.push({ prop: `${where}[${i}]`, value: x });
+          }
+        });
+      }
+      return;
+    }
+    const [head, ...tail] = rest as [string, ...string[]];
+    if (head === "*") {
+      if (Array.isArray(v)) {
+        v.forEach((x, i) => walk(x, tail, `${where}[${i}]`));
+      } else if (isRecord(v)) {
+        for (const [k, x] of Object.entries(v)) {
+          walk(x, tail, `${where}.${k}`);
+        }
+      }
+    } else if (isRecord(v) && head in v) {
+      walk(v[head], tail, where === "" ? head : `${where}.${head}`);
+    }
+  };
+  walk(props, path.split("."), "");
+  return out;
+}
+
+/**
+ * The expressions standing on a node prop's path, which hide the names
+ * there from everything that reads them before the props are computed:
+ * the order nodes are placed in, and which parts are measured. `rest`
+ * is what of the path lies below the expression, empty when it stands
+ * where a name would.
+ */
+export function computedNamesIn(
+  props: Readonly<Record<string, unknown>>,
+  path: string,
+): { prop: string; src: string; rest: readonly string[] }[] {
+  const out: { prop: string; src: string; rest: readonly string[] }[] = [];
+  const walk = (v: unknown, rest: readonly string[], where: string): void => {
+    if (isExpression(v)) {
+      out.push({ prop: where, src: v.$, rest });
+      return;
+    }
+    if (rest.length === 0) {
+      // A list of names may hold an expression in place of one.
+      if (Array.isArray(v)) {
+        v.forEach((x, i) => {
+          if (isExpression(x)) {
+            out.push({ prop: `${where}[${i}]`, src: x.$, rest: [] });
           }
         });
       }

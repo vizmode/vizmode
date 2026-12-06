@@ -144,15 +144,16 @@ function numbersShape(
 ): void {
   for (const key of ["z", "opacity", "rotate"]) {
     const v = node[key];
-    // Opacity alone may follow params: a label shown once a slider
-    // crosses a threshold. The others order and turn the drawing.
-    if (key === "opacity" && isExpression(v)) {
+    // Opacity and rotate may follow params: a label shown once a
+    // slider crosses a threshold, an egg spinning on its way. The draw
+    // order is fixed.
+    if ((key === "opacity" || key === "rotate") && isExpression(v)) {
       continue;
     }
     if (v !== undefined && !(typeof v === "number" && Number.isFinite(v))) {
       errors.push(
         key === "rotate"
-          ? `${at}.rotate: degrees to tilt the node, counter-clockwise, as a number`
+          ? `${at}.rotate: degrees to tilt the node, counter-clockwise: a number, or an expression such as {"$": "s * 360"}`
           : key === "opacity"
             ? `${at}.opacity: a number from 0 (hidden) to 1, or an expression such as {"$": "depth >= 3 ? 1 : 0.2"}`
             : `${at}.${key}: a number`,
