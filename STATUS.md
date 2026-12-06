@@ -19,8 +19,22 @@
     - identifier word anchors;
     - a text-overflow lint (`notebooks/authoring.md`).
 - **The record:** the user's sessions in Desktop and Claude Code have acted as authoring probes, and the feedback they produced is fixed (`notebooks/viewer.md`, `notebooks/scene.md`).
+  - **Teaching on demand:** a small core in `scene_beat`'s description plus `scene_guide(topic)` for diagrams, code, math, interaction, 3d, motion and components (`notebooks/authoring.md`).
+  - **3D:** `camera3d` and element `depth` for components, and `orbit` on any node, so the user turns a drawing by dragging, pinching or scrolling.
+- **How testing works now:** the user asks other sessions to explain varied subjects with VizMode and forwards their reports. Each report is worked through in value order, then the session is told what shipped. See `notebooks/authoring.md`.
 - **Next:**
+  - **The rest of vizmode-test-3's list:**
+    - a clock param that keeps scenes alive after a turn ends;
+    - the lint measuring drawn geometry across animations;
+    - `at` with an offset;
+    - Plot reveal up to a param;
+    - frames at a word and a film sheet through MCP;
+    - a Surface component with colormaps;
+    - point clouds;
+    - an axis triad;
+    - shared modules between components.
   - **The rest of vizmode-test-2's list:** Table and Module components, drill-down (zooming a box into its own diagram), links to code, and layered auto-layout.
+  - **Clickable nodes**, opt-in: `"click"` setting or toggling a param.
   - **Step 9:** `host-cf`. The spike in `packages/host-cf/` is uncommitted and has not been deployed. The user wants to see it work from any client, including the iPhone app. Don't deploy without asking.
   - **Step 10:** demo polish.
 
