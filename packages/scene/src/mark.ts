@@ -205,7 +205,8 @@ export function haloOf(key: string): string {
  * A group's clip: its outline in the group's coordinates and the matrix
  * from there to scene space, like a mark's own path and matrix. The key
  * is the group's key path, which every mark inside it shares, so a
- * renderer can make one clip for all of them.
+ * renderer can make one clip for all of them. A clip with no outline
+ * encloses nothing, and the marks inside it show nothing.
  */
 export interface Clip {
   readonly key: string;

@@ -417,7 +417,10 @@ export function flatten(
                   ...(style.clip ?? []),
                   {
                     key: keyPath,
-                    path: clipPath(el.clip, keyPath.slice(node.length + 1)),
+                    path: enclosingOutline(
+                      clipPath(el.clip, keyPath.slice(node.length + 1)),
+                      m,
+                    ),
                     matrix: m,
                   },
                 ],
@@ -1207,6 +1210,29 @@ function cutawayOf(
     ground: paint("ground", CUTAWAY_GROUND),
     rim: paint("rim", CUTAWAY_RIM),
   };
+}
+
+/**
+ * The size, in node units, of a speck: half a pixel on a 1600 px frame.
+ * A clip that fits in one encloses nothing anyone could see.
+ */
+const CLIP_SPECK = 0.005;
+
+/**
+ * A clip's outline, or none when, mapped into node space by `m`, it
+ * encloses no area: it fits in a speck or lies flat. A clip shrunk
+ * toward nothing, as a circle whose radius a param takes down to 0.001,
+ * would still let through a dot of every stroke that crosses it, so a
+ * clip that encloses none is given no outline at all, and what it clips
+ * draws nothing.
+ */
+function enclosingOutline(path: Path, m: Matrix): Path {
+  const box = pathBounds(transformPath(path, m));
+  const w = box.x1 - box.x0;
+  const h = box.y1 - box.y0;
+  return (w >= CLIP_SPECK || h >= CLIP_SPECK) && Math.min(w, h) > 1e-9
+    ? path
+    : [];
 }
 
 function isPoints(v: unknown): v is readonly Vec[] {
