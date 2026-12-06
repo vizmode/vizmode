@@ -270,3 +270,24 @@ Merged `b57dbb4`:
 One decision beyond the issues: a component's `structure` props (a layout's items, a graph's edges) switch at once during a blend, after defaults are filled in. So a reflowing layout draws where its items are, instead of morphing its frame behind them.
 
 The agent rebased twice: once over expressions, where `with` and `fit` take no expressions because names fix the placement order and `fit` has no value, and once onto the WebKit fix. On merge, only guide text conflicted, with check-gaps' new sections; both are kept. 644 unit tests passed.
+
+### People, bubbles, icons, images and dimensions merged (2026-12-06)
+
+Merged `8e69b34`, with a new "figures" guide:
+- **#58, Person and Dog.**
+  - Person is a rig with named joints, 11 poses and 11 moods, its feet always on the ground and its box fixed.
+  - Dog is driven by unease, alert and pant, with wag and lick counts and legs placed by inverse kinematics.
+- **#59, Bubble:** speech or thought, its tail aimed at a part, following the speaker.
+- **#2, Icon:** 51 icons in Box's style, with `level` and `accent`.
+- **#61, Image:**
+  - **Sources:** `vizmode image <file>`, which the person runs, or an https URL in a beat. Claude can never name a local file, so it can't pull the person's files into an export.
+  - **Limits:** formats are checked by signature (PNG, JPEG, GIF, WebP), capped at 8 MB and 40 MP.
+  - **Safety:** private addresses are refused inside the DNS lookup, redirects are re-checked, and the fetcher is a Host capability.
+  - **Storage:** pictures are session assets keyed by hash, and engine jobs carry only keys.
+- **#57, Dimension:** slashes at the ends, its label upright at any angle.
+
+A new element flag, `trueColor`, keeps figures' and pictures' own colors in the light theme, where the viewer had turned light skin tan and dark eyes white.
+
+The agent also fixed a real defect elsewhere: film and sweep sheets reused clip ids across tiles, so every tile after the first was clipped by the first tile's outlines. It left one open: a node added `beside` another jumps about 2 units sideways for one frame while entering (reproduced with plain Boxes).
+
+On merge, the image table was threaded through the check's new resting-state and sample settles, and guide sections were kept on both sides. 696 unit tests passed. I looked at the couple in the light viewer and the how-to icons film.

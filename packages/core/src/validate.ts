@@ -9,6 +9,7 @@ import type {
   EvaluateOptions,
   Folded,
   Frame,
+  ImageTable,
   Issue,
   Library,
   Mark,
@@ -79,8 +80,11 @@ export async function validateStates(
      * an old problem does not block an edit that did not cause it.
      */
     readonly playOrder?: "error" | "warning";
+    /** The session's pictures, for Image nodes. */
+    readonly images?: ImageTable;
   } = {},
 ): Promise<{ errors: string[]; warnings: string[] }> {
+  const images = options.images === undefined ? {} : { images: options.images };
   const errors: string[] = [];
   const seen = new Set<string>();
   const report = (where: string, frame: Frame) => {
@@ -100,7 +104,7 @@ export async function validateStates(
   if (folded.start.nodes.length > 0) {
     report(
       "at the start of the beat",
-      await settle(folded.start, library, shaper),
+      await settle(folded.start, library, shaper, images),
     );
   }
   const animations = animationsOf(folded);
@@ -115,7 +119,7 @@ export async function validateStates(
     const step = script[i]!;
     if (state !== previous) {
       previous = state;
-      latest = await settle(state, library, shaper);
+      latest = await settle(state, library, shaper, images);
       drawn.set(state, latest);
       report(`after ${describeStep(step, i)}`, latest);
       if (animations.some((a) => a.last === i)) {
@@ -137,7 +141,7 @@ export async function validateStates(
       if (part === undefined) {
         continue;
       }
-      latest ??= await settle(state, library, shaper);
+      latest ??= await settle(state, library, shaper, images);
       const info = latest.nodes.get(node);
       // A set of a layout's items, as a grid's row, swells its items.
       const found =
@@ -157,7 +161,7 @@ export async function validateStates(
   if (options.playOrder !== "warning") {
     errors.push(...asPlayed);
   }
-  const end = await settle(folded.end, library, shaper);
+  const end = await settle(folded.end, library, shaper, images);
   const warnings = new Warnings();
   warnings.add(end.issues);
   if (errors.length === 0) {
@@ -196,9 +200,9 @@ export async function validateStates(
           .map(([name, v]) => `${name} = ${round(v)}`)
           .join(", ");
         warnings.add(
-          (await settle(state, library, shaper, { params })).issues.filter(
-            (issue) => !passing(issue),
-          ),
+          (
+            await settle(state, library, shaper, { ...images, params })
+          ).issues.filter((issue) => !passing(issue)),
           `${a.label}, at ${at}`,
         );
       }
@@ -663,8 +667,14 @@ export async function warningsAt(
   scene: Scene,
   library: Library,
   shaper: Shaper,
+  images?: ImageTable,
 ): Promise<string[]> {
-  const frame = await settle(scene, library, shaper);
+  const frame = await settle(
+    scene,
+    library,
+    shaper,
+    images === undefined ? {} : { images },
+  );
   return frame.issues.filter((i) => i.severity === "warning").map(formatIssue);
 }
 

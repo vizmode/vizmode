@@ -162,6 +162,7 @@ function withModelContext(source: Source): Source {
   return {
     state: () => source.state(),
     audio: (key) => source.audio(key),
+    image: (key) => source.image(key),
     listen: (onMessage, onOpen) => source.listen(onMessage, onOpen),
     report: (message) => source.report(message),
     expect: (on) => source.expect?.(on),

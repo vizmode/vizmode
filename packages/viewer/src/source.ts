@@ -46,6 +46,8 @@ export interface Source {
   state(): Promise<SessionState>;
   /** A narration asset's bytes. */
   audio(key: string): Promise<ArrayBuffer>;
+  /** Where a picture asset is, for an image to show: a URL or a data: URL. */
+  image(key: string): Promise<string>;
   /** Live messages; `onOpen` runs on every (re)connection, to catch up. */
   listen(onMessage: (m: ViewerMessage) => void, onOpen: () => void): void;
   send(event: Omit<ViewerEvent, "at">): void;

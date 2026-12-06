@@ -12,5 +12,6 @@ export * from "./primer.ts";
 export * from "./tools.ts";
 export * from "./order.ts";
 export * from "./guides.ts";
+export * from "./images.ts";
 export * from "./story.ts";
 export * from "./video.ts";

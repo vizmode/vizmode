@@ -22,6 +22,8 @@
  *         every report Claude filed with scene_feedback, newest last
  *     vizmode snapshot [-s session]
  *     vizmode library [name] [-s session]
+ *     vizmode image <file> [--name dog] [-s session]
+ *         add a picture (PNG, JPEG, GIF or WebP) for Image nodes to show
  *     vizmode reset [-s session]
  *     vizmode film [-o sheet.png] [--beat b2] [--fps 4 | --frames 8]
  *                  [--from word] [--to word] [--sequence] [--columns 6]
@@ -45,7 +47,7 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import type { CaptionMode, FeedbackEntry, VideoProgress } from "@vizmode/core";
-import { Session } from "@vizmode/core";
+import { Session, imageName } from "@vizmode/core";
 import { writePage } from "./export.ts";
 import { loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
@@ -76,6 +78,7 @@ const { values, positionals } = parseArgs({
     port: { type: "string" },
     "no-open": { type: "boolean" },
     captions: { type: "string" },
+    name: { type: "string" },
   },
 });
 
@@ -251,6 +254,28 @@ switch (command) {
       fail(result.errors.join("\n"));
     }
     console.log(`ok: removed ${result.beat}\n\n${result.snapshot}`);
+    break;
+  }
+  case "image": {
+    if (arg === undefined) {
+      fail("usage: vizmode image <file> [--name dog]");
+    }
+    let bytes: Uint8Array;
+    try {
+      bytes = new Uint8Array(await fs.readFile(arg));
+    } catch (err) {
+      fail(`could not read ${arg}: ${(err as Error).message}`);
+    }
+    const session = await open();
+    const name = values.name ?? imageName(arg);
+    try {
+      const e = await session.addImage(name, bytes, path.basename(arg));
+      console.log(
+        `ok: added "${name}" to ${session.record.id}, ${e.width} by ${e.height} pixels (${e.type.replace("image/", "")}, ${Math.round(e.bytes / 1024)} KB)\nshow it with {"use": "Image", "props": {"src": "${name}"}}`,
+      );
+    } catch (err) {
+      fail((err as Error).message);
+    }
     break;
   }
   case "library": {

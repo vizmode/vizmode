@@ -38,7 +38,7 @@ import type {
   SetStep,
 } from "./beat.ts";
 import { applyChange, findBeatWord, foldBeat, isSay, playOf } from "./beat.ts";
-import type { Library } from "./component.ts";
+import type { ImageTable, Library } from "./component.ts";
 import { arrangedItems } from "./component.ts";
 import type { Blend, Move } from "./evaluate.ts";
 import { evaluateScene, partMarks } from "./evaluate.ts";
@@ -149,6 +149,13 @@ export class Player {
   constructor(shaper: Shaper) {
     this.#shaper = shaper;
   }
+
+  /**
+   * The session's pictures, for Image nodes in any chapter. Pictures
+   * are never taken from a session, so the latest table holds every one
+   * an earlier chapter shows.
+   */
+  images: ImageTable = {};
 
   get length(): number {
     return this.#chapters.length;
@@ -419,6 +426,7 @@ export class Player {
     const doneFrame = evaluateScene(done, c.chapter.library, this.#shaper, {
       params,
       lint: false,
+      images: this.images,
     });
     // Nodes that a live change sets are blended between their props
     // before and after it. Nodes it sends to a new place travel there,
@@ -441,6 +449,7 @@ export class Player {
         (made ??= evaluateScene(target, c.chapter.library, this.#shaper, {
           params,
           lint: false,
+          images: this.images,
         })),
         true,
       );
@@ -573,6 +582,7 @@ export class Player {
       lint: false,
       blend,
       move,
+      images: this.images,
     });
     const progress = new Map<
       string,

@@ -153,4 +153,20 @@ export interface Host {
   readonly prefs?: PrefsStore;
   /** Where scene_feedback reports go. */
   readonly feedback?: FeedbackSink;
+  /**
+   * Fetches the pictures beats give by URL. Without it, a beat can show
+   * only pictures added from files.
+   */
+  readonly images?: ImageFetcher;
+}
+
+/**
+ * Fetches a picture from the web for a beat that names it by URL. It
+ * must reach only public addresses, follow few redirects, stop at the
+ * size a picture may be (images.ts), and throw an Error whose message
+ * says what went wrong in words for Claude. Whether the bytes are a
+ * picture is checked after, by the session, the same for every host.
+ */
+export interface ImageFetcher {
+  fetch(url: string): Promise<Uint8Array>;
 }

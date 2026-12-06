@@ -8,6 +8,7 @@ import type {
   Beat,
   Folded,
   Frame,
+  ImageTable,
   Library,
   Line,
   ParamDef,
@@ -40,7 +41,7 @@ import type {
   JobChapter,
   Libraries,
 } from "./engine.ts";
-import { inProcessEngine, playerOf } from "./engine.ts";
+import { ASSET_HREF, inProcessEngine, playerOf } from "./engine.ts";
 import { sheetColumns } from "./film.ts";
 import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host } from "./host.ts";
@@ -50,6 +51,9 @@ import { warningsAt } from "./validate.ts";
 
 // Kept here for the modules that import it from the session.
 export { drawn } from "./engine.ts";
+import type { ImageEntry } from "./images.ts";
+import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
+import { base64 } from "./story.ts";
 
 /** One narration line of a committed beat, and its audio once spoken. */
 export interface LineEntry {
@@ -78,6 +82,12 @@ export interface BeatEntry {
    */
   readonly committed: string;
   readonly lines: LineEntry[];
+  /**
+   * The pictures the session held when this version of the beat was
+   * committed, by the name or URL each was added under, so a view has
+   * what its Image nodes show. Absent when it held none.
+   */
+  readonly images?: ImageTable;
   /**
    * The reply this version of the beat was committed in, counted from
    * 0 in the order `scene_show` opened them (SessionRecord.replies).
@@ -159,6 +169,11 @@ export interface SessionRecord {
    * reply's beats to an earlier reply's view. Absent in older records.
    */
   replies?: number[];
+  /**
+   * The pictures the session holds, by the name or URL each was added
+   * under; see images.ts. Never removed, since a beat may show one.
+   */
+  images?: Record<string, ImageEntry>;
 }
 
 /**
@@ -404,6 +419,8 @@ export interface Film {
 const FILM_FRAMES = 8;
 
 export class Session {
+  /** Pictures as data: URLs by asset key, read once; see imageHrefs. */
+  readonly #hrefs = new Map<string, string>();
   readonly host: Host;
   readonly record: SessionRecord;
   readonly #libraries = new Map<number, Library>();
@@ -505,6 +522,10 @@ export class Session {
         if (typeof input === "object" && input !== null && "sweep" in input) {
           ({ sweep, ...body } = input as Record<string, unknown>);
         }
+        const fetched = await this.#fetchImages(body);
+        if (fetched.length > 0) {
+          return rejected(fetched);
+        }
         const v = await this.#plan(body);
         if (!v.ok) {
           return v;
@@ -524,12 +545,13 @@ export class Session {
           ...(label === undefined ? {} : { label }),
         });
         const libraries = this.#jobLibraries(v.fresh);
+        const images = this.images();
         const drawing = await this.#engine.draw(
-          { tiles: [end({})], width: options.width ?? 1280 },
+          { tiles: [end({})], width: options.width ?? 1280, images },
           libraries,
         );
         if (sweep === undefined) {
-          const png = await this.host.rasterizer.png(drawing.svg);
+          const png = await this.#png(drawing.svg);
           return { ok: true, warnings: v.warnings, png };
         }
         const tiles = sweepTiles(sweep, beatParams(v.folded));
@@ -541,6 +563,7 @@ export class Session {
             tiles: tiles.tiles.map((t) => end(t.params, t.label)),
             width: 1600,
             columns: sheetColumns(tiles.tiles.length),
+            images,
           },
           libraries,
         );
@@ -565,7 +588,7 @@ export class Session {
             ...v.warnings,
             ...[...found].map(([line, at]) => `at ${at.join("; ")}: ${line}`),
           ],
-          png: await this.host.rasterizer.png(sheet.svg),
+          png: await this.#png(sheet.svg),
           sweep: tiles.tiles.map((t) => t.label),
         };
       } catch (err) {
@@ -654,7 +677,7 @@ export class Session {
     const folded = foldBeat(this.#sceneBefore(index), beat, library);
     const errors = folded.issues.map((i) => i.message);
     const checked = await this.#engine.validate(
-      { folded, library: version },
+      { folded, library: version, images: this.images() },
       this.#jobLibraries(fresh),
     );
     errors.push(...checked.errors);
@@ -749,7 +772,7 @@ export class Session {
       const folded = foldBeat(scene, entry.beat, library);
       const own = folded.issues.map((i) => i.message);
       const checked = await this.#engine.validate(
-        { folded, library: v, playOrder: "warning" },
+        { folded, library: v, playOrder: "warning", images: this.images() },
         this.#jobLibraries(fresh),
       );
       own.push(...checked.errors);
@@ -761,10 +784,11 @@ export class Session {
       errors.push(...own.map((e) => `${where}: ${e}`));
       const old = foldBeat(before, entry.beat, this.library(entry.library)).end;
       if (own.length === 0) {
+        const images = this.images();
         const had = new Set(
-          await warningsAt(old, this.library(entry.library), shaper),
+          await warningsAt(old, this.library(entry.library), shaper, images),
         );
-        for (const w of await warningsAt(folded.end, library, shaper)) {
+        for (const w of await warningsAt(folded.end, library, shaper, images)) {
           if (!had.has(w)) {
             warnings.push(`${entry.id}: ${w}`);
           }
@@ -912,11 +936,16 @@ export class Session {
       ...(reach === 0 ? {} : { chapters: this.#chapters(reach) }),
       tiles,
       ...layout,
+      images: this.images(),
     };
     return this.#engine.draw(job, this.#jobLibraries());
   }
 
   async #submit(input: unknown): Promise<SubmitResult> {
+    const fetched = await this.#fetchImages(input);
+    if (fetched.length > 0) {
+      return rejected(fetched);
+    }
     const plan = await this.#plan(input);
     if (!plan.ok) {
       return plan;
@@ -1067,6 +1096,127 @@ export class Session {
     });
   }
 
+  /** The session's pictures as the evaluator reads them. */
+  images(): ImageTable {
+    return imageTable(this.record.images);
+  }
+
+  /** The pictures a beat committed now carries, when there are any. */
+  #imagesNow(): { images?: ImageTable } {
+    const images = this.images();
+    return Object.keys(images).length === 0 ? {} : { images };
+  }
+
+  /**
+   * Adds a picture to the session under a name, from its bytes: checked
+   * (images.ts), stored as an asset by a digest of its bytes, and
+   * recorded. A name already taken is given the new picture, which
+   * later views show; the old bytes stay for the beats that showed them
+   * until they are drawn again. Throws an Error that says what is wrong
+   * with the picture, in words for whoever gave it.
+   */
+  async addImage(
+    name: string,
+    bytes: Uint8Array,
+    from: string,
+  ): Promise<ImageEntry> {
+    if (name.trim() === "" || /\s/.test(name)) {
+      throw new Error(
+        `"${name}" cannot name a picture: use a word or two joined by dashes, such as "my-dog"`,
+      );
+    }
+    const accepted = acceptImage(bytes);
+    if ("error" in accepted) {
+      throw new Error(`${from}: ${accepted.error}`);
+    }
+    // A copy in an ArrayBuffer of its own, as digest takes.
+    const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
+    const hex = [...new Uint8Array(digest)]
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    const key = imageKey(hex, accepted.type);
+    if ((await this.host.store.getAsset(key)) === null) {
+      await this.host.store.putAsset(key, bytes, accepted.type);
+    }
+    const entry: ImageEntry = {
+      key,
+      type: accepted.type,
+      width: accepted.width,
+      height: accepted.height,
+      bytes: bytes.length,
+      from,
+      added: new Date().toISOString(),
+    };
+    (this.record.images ??= {})[name] = entry;
+    await this.host.store.save(this.record);
+    return entry;
+  }
+
+  /**
+   * Fetches the pictures a beat gives by URL that the session does not
+   * hold yet, before the beat is checked, so its Image nodes draw. Each
+   * failure is a line for Claude naming the address and what went wrong.
+   */
+  async #fetchImages(input: unknown): Promise<string[]> {
+    const wanted = imageUrls(input).filter(
+      (url) => this.record.images?.[url] === undefined,
+    );
+    const errors: string[] = [];
+    for (const url of wanted) {
+      const fetcher = this.host.images;
+      if (fetcher === undefined) {
+        errors.push(
+          `the picture ${url} cannot be fetched here: this server fetches no pictures; ask the person to add it with \`vizmode image <file>\``,
+        );
+        continue;
+      }
+      try {
+        await this.addImage(url, await fetcher.fetch(url), url);
+      } catch (err) {
+        errors.push(
+          `the picture ${url} could not be used: ${(err as Error).message.replace(`${url}: `, "")}`,
+        );
+      }
+    }
+    return errors;
+  }
+
+  /**
+   * Rasterizes a drawing an engine made, with the pictures it refers
+   * to by key put in as data: URLs, which resvg reads in place.
+   */
+  async #png(svg: string): Promise<Uint8Array> {
+    if (!svg.includes(ASSET_HREF)) {
+      return this.host.rasterizer.png(svg);
+    }
+    const hrefs = await this.imageHrefs();
+    return this.host.rasterizer.png(
+      svg.replace(
+        new RegExp(`${ASSET_HREF}([\\w.-]+)`, "g"),
+        (whole, key: string) => hrefs(key) ?? whole,
+      ),
+    );
+  }
+
+  /**
+   * Where a server-side picture finds each image: its bytes as a data:
+   * URL, read once and kept, for frames rasterized here.
+   */
+  async imageHrefs(): Promise<(key: string) => string | undefined> {
+    for (const e of Object.values(this.record.images ?? {})) {
+      if (!this.#hrefs.has(e.key)) {
+        const asset = await this.host.store.getAsset(e.key);
+        if (asset !== null) {
+          this.#hrefs.set(
+            e.key,
+            `data:${asset.type};base64,${base64(asset.bytes)}`,
+          );
+        }
+      }
+    }
+    return (key) => this.#hrefs.get(key);
+  }
+
   async #append(plan: Plan): Promise<SubmitResult> {
     const entry: BeatEntry = {
       id: `b${this.record.beats.length + 1}`,
@@ -1075,6 +1225,7 @@ export class Session {
       scene: plan.folded.end.name,
       committed: new Date().toISOString(),
       lines: plan.folded.lines.map((l) => ({ id: l.id, text: l.text })),
+      ...this.#imagesNow(),
       ...this.#reply(),
     };
     this.record.beats.push(entry);
@@ -1111,6 +1262,7 @@ export class Session {
       scene: plan.folded.end.name,
       committed,
       lines: keepSpeech(old.lines, plan.folded.lines),
+      ...this.#imagesNow(),
       ...this.#reply(),
     };
     beats[plan.index] = entry;
@@ -1376,19 +1528,22 @@ export class Session {
       this.record.title === undefined
         ? 'story: untitled; name it with "story": {"title", "description", "poster"} on a beat\n'
         : `story: "${this.record.title}"${this.record.description === undefined ? "" : ` · ${this.record.description}`}\n${posterLine(this.poster())}`;
-    return `session: ${this.record.id}\n${story}${body}`;
+    const pictures = Object.entries(this.record.images ?? {});
+    const held =
+      pictures.length === 0
+        ? ""
+        : `pictures (Image "src"): ${pictures.map(([name, e]) => `${name} (${e.width}×${e.height})`).join(" · ")}\n`;
+    return `session: ${this.record.id}\n${story}${held}${body}`;
   }
 
   evaluate(
     scene: Scene,
     params?: Readonly<Record<string, number | boolean>>,
   ): Frame {
-    return evaluateScene(
-      scene,
-      this.library(),
-      this.host.shaper,
-      params === undefined ? {} : { params },
-    );
+    return evaluateScene(scene, this.library(), this.host.shaper, {
+      ...(params === undefined ? {} : { params }),
+      images: this.images(),
+    });
   }
 
   /**
@@ -1403,7 +1558,7 @@ export class Session {
       const drawing = await this.#draw([tile], {
         width: options.width ?? 1280,
       });
-      return { png: await this.host.rasterizer.png(drawing.svg), label };
+      return { png: await this.#png(drawing.svg), label };
     }
     // The same sheet a check's sweep draws, of a committed beat: the
     // moment asked for, once for each combination of values.
@@ -1430,7 +1585,7 @@ export class Session {
       columns: sheetColumns(sheet.length),
     });
     return {
-      png: await this.host.rasterizer.png(drawing.svg),
+      png: await this.#png(drawing.svg),
       label: `${moment}${withParams(options.params)}, at each of ${tiles.tiles.map((t) => t.label).join("; ")}`,
     };
   }
@@ -1573,7 +1728,7 @@ export class Session {
       },
     );
     return {
-      png: await this.host.rasterizer.png(drawing.svg),
+      png: await this.#png(drawing.svg),
       beat: entry.id,
       mode,
       duration,
@@ -1628,6 +1783,7 @@ export class Session {
       this.#chapters(count),
       (version) => this.library(version),
       this.host.shaper,
+      this.images(),
     );
   }
 

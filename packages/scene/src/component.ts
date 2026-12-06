@@ -102,6 +102,13 @@ export interface RenderContext {
    * little past the first and last letter.
    */
   ink(r: Rendered): Box;
+  /**
+   * A picture the session holds, by the name or URL it was added under:
+   * its asset key and its size in pixels. Undefined for one it lacks.
+   */
+  image(src: string): ImageInfo | undefined;
+  /** The names and URLs of the pictures the session holds. */
+  imageNames(): readonly string[];
   /** A seeded random generator. The same seed gives the same sequence. */
   random(seed: number): () => number;
   /**
@@ -144,6 +151,16 @@ export interface InkMark {
   /** Whether it is a letter of text. */
   readonly text: boolean;
 }
+
+/** A picture the session holds: where it is stored, and its size in pixels. */
+export interface ImageInfo {
+  readonly key: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The session's pictures by the name or URL each was added under. */
+export type ImageTable = Readonly<Record<string, ImageInfo>>;
 
 /** The size of a node a layout arranges. */
 export interface Size {
