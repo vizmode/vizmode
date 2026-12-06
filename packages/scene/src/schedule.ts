@@ -11,7 +11,15 @@
  * cues and its lines' timing, so seeking and export recompute it.
  */
 
-import type { Anchor, Cue, Folded, Line, Stagger, Step } from "./beat.ts";
+import type {
+  Anchor,
+  Cue,
+  Folded,
+  Line,
+  Stagger,
+  Stages,
+  Step,
+} from "./beat.ts";
 import type { Voice } from "./sound.ts";
 import { NOTE_RELEASE, resolvePlay } from "./sound.ts";
 
@@ -26,6 +34,12 @@ export const DEFAULT_DURATION = 0.9;
 
 /** Changes never run shorter than this, so motion stays readable. */
 export const MIN_DURATION = 0.25;
+
+/**
+ * How long one there-and-back of a gesture takes when nothing says
+ * otherwise: a flick or a nod, quick but still seen as a movement.
+ */
+export const SWING = 0.4;
 
 /** Quiet after the last line before a beat counts as finished. */
 export const TAIL = 0.6;
@@ -55,6 +69,13 @@ export interface ScheduledChange {
   readonly end: number;
   /** A staggered change's items, in the cue's order, each with its own times. */
   readonly items?: readonly ScheduledItem[];
+  /** An animate's stages, one per value it goes through, in order. */
+  readonly stages?: readonly ScheduledStage[];
+}
+
+export interface ScheduledStage {
+  readonly start: number;
+  readonly end: number;
 }
 
 export interface ScheduledItem {
@@ -156,7 +177,8 @@ export function schedule(
       let end: number;
       switch (cue.span.kind) {
         case "default":
-          end = start + DEFAULT_DURATION;
+          // A gesture repeated takes as long as its swings take.
+          end = start + Math.max(DEFAULT_DURATION, SWING * (cue.times ?? 0));
           break;
         case "line":
           end = lineById.get(cue.span.line)!.end;
@@ -172,10 +194,23 @@ export function schedule(
     };
     const start = at(cue.start);
     const end = until(start);
+    // The last of several values may be named in a later line than the
+    // step's; running "over" the line, it runs to the end of that one.
+    const lastAnchor = cue.stages?.starts?.at(-1);
+    const lastLine =
+      lastAnchor === undefined || !("line" in lastAnchor)
+        ? undefined
+        : lineById.get(lastAnchor.line);
+    const lastUntil = (s: number) =>
+      cue.span.kind === "line" && lastLine !== undefined
+        ? Math.max(lastLine.end, s + MIN_DURATION)
+        : until(s);
     const scheduled =
-      cue.stagger === null
-        ? { cue, start, end }
-        : staggered(cue, cue.stagger, start, end, at, until);
+      cue.stages !== undefined
+        ? staged(cue, cue.stages, start, end, at, lastUntil)
+        : cue.stagger === null
+          ? { cue, start, end }
+          : staggered(cue, cue.stagger, start, end, at, until);
     changes.set(cue.step, scheduled);
     return scheduled;
   };
@@ -242,6 +277,33 @@ function staggered(
     end: Math.max(...items.map((i) => i.end)),
     items,
   };
+}
+
+/**
+ * Times the stages of an animate through several values. Stages given
+ * a word each start on their words; otherwise they split the change's
+ * span evenly. Each runs until the next begins, so the value moves on
+ * without a pause, and the last runs as the change would from where it
+ * starts: to the end of its line, or over its span.
+ */
+function staged(
+  cue: Cue,
+  stages: Stages,
+  start: number,
+  end: number,
+  at: (anchor: Anchor) => number,
+  until: (start: number) => number,
+): ScheduledChange {
+  const n = stages.count;
+  const starts =
+    stages.starts?.map(at) ??
+    Array.from({ length: n }, (_, k) => start + (k * (end - start)) / n);
+  const last = stages.starts === undefined ? end : until(starts[n - 1]!);
+  const out = starts.map((s, k) => ({
+    start: s,
+    end: Math.max(s + 1e-6, k + 1 < n ? starts[k + 1]! : last),
+  }));
+  return { cue, start: out[0]!.start, end: out.at(-1)!.end, stages: out };
 }
 
 /** Seconds from a line's start to the character at `offset`. */

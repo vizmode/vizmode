@@ -4,6 +4,7 @@
  */
 
 import type {
+  AnimateStep,
   ChangeStep,
   Cue,
   EvaluateOptions,
@@ -32,6 +33,9 @@ import {
   intersects,
   isEmpty,
   markBox,
+  STANDARD_COMPONENTS,
+  animateTargets,
+  flowTagScene,
   partMarks,
   playOf,
   schedule,
@@ -41,6 +45,7 @@ import {
   union,
   viewBox,
   wordsOf,
+  unremovable,
 } from "@vizmode/scene";
 
 /** Lines longer than this delay the voice and tire the listener. */
@@ -111,12 +116,35 @@ export async function validateStates(
   const ends = new Map<number, Frame>();
   // Each state as drawn, for the warnings of the states that play.
   const drawn = new Map<Scene, Frame>();
+  const tagWarnings: string[] = [];
   let previous: Scene = folded.start;
   let latest: Frame | undefined;
   const script = folded.script;
   for (let i = 0; i < folded.states.length; i++) {
     const state = folded.states[i]!;
     const step = script[i]!;
+    // The parts a remove takes away must be in the drawing it takes
+    // them from, the scene before the step.
+    if ("remove" in step) {
+      const names =
+        typeof step.remove === "string" ? [step.remove] : step.remove;
+      const parts = names.filter((n) => splitPart(n).part !== undefined);
+      if (parts.length > 0) {
+        const before =
+          latest ?? (await settle(previous, library, shaper, images));
+        for (const name of parts) {
+          const { node, part } = splitPart(name);
+          const info = before.nodes.get(node);
+          const why =
+            info === undefined
+              ? undefined
+              : unremovable(node, part!, info, before.marks);
+          if (why !== undefined) {
+            errors.push(`${describeStep(step, i)}: remove: ${why}`);
+          }
+        }
+      }
+    }
     if (state !== previous) {
       previous = state;
       latest = await settle(state, library, shaper, images);
@@ -126,30 +154,50 @@ export async function validateStates(
         ends.set(i, latest);
       }
     }
-    // A pulse changes nothing, so no state shows it: check the parts it
-    // names against the scene it swells them in. Notes pulse too.
-    const pulsed =
+    // A pulse, a shake or a flash changes nothing, so no state shows
+    // it: check the parts it names against the scene it moves them in.
+    // Notes pulse too.
+    const emphasis =
       "pulse" in step
-        ? typeof step.pulse === "string"
-          ? [step.pulse]
-          : step.pulse
+        ? { verb: "pulse", names: step.pulse }
         : "play" in step
-          ? pulsesOf(step)
-          : [];
-    for (const name of pulsed) {
-      const { node, part } = splitPart(name);
-      if (part === undefined) {
-        continue;
+          ? { verb: "pulse", names: pulsesOf(step) }
+          : "shake" in step
+            ? { verb: "shake", names: step.shake }
+            : "flash" in step
+              ? { verb: "flash", names: step.flash }
+              : undefined;
+    if (emphasis !== undefined && emphasis.names !== true) {
+      const names =
+        typeof emphasis.names === "string" ? [emphasis.names] : emphasis.names;
+      for (const name of names) {
+        const { node, part } = splitPart(name);
+        if (part === undefined) {
+          continue;
+        }
+        latest ??= await settle(state, library, shaper, images);
+        const info = latest.nodes.get(node);
+        // A set of a layout's items, as a grid's row, swells its items.
+        const found =
+          info === undefined || info.groups?.[part] !== undefined
+            ? undefined
+            : partMarks(node, part, info, latest.marks);
+        if (typeof found === "string") {
+          errors.push(`${describeStep(step, i)}: ${emphasis.verb}: ${found}`);
+        }
       }
-      latest ??= await settle(state, library, shaper, images);
-      const info = latest.nodes.get(node);
-      // A set of a layout's items, as a grid's row, swells its items.
-      const found =
-        info === undefined || info.groups?.[part] !== undefined
-          ? undefined
-          : partMarks(node, part, info, latest.marks);
-      if (typeof found === "string") {
-        errors.push(`${describeStep(step, i)}: pulse: ${found}`);
+    }
+    // A flow's tag is drawn only while it travels: a value no font can
+    // write is said here, since no state shows it.
+    if ("flow" in step && step.label !== undefined) {
+      const tag = await settle(
+        flowTagScene(step.label, step.color ?? "yellow"),
+        STANDARD_COMPONENTS,
+        shaper,
+      );
+      for (const issue of tag.issues) {
+        const line = `${describeStep(step, i)}: label: ${issue.message}`;
+        (issue.severity === "error" ? errors : tagWarnings).push(line);
       }
     }
   }
@@ -178,7 +226,9 @@ export async function validateStates(
     // The viewer shows every value an animated param passes through, but
     // the states above hold only the value it lands on. Lint a few values
     // on the way too, unless errors already stop the beat; a param nothing
-    // reads moves nothing, and is skipped.
+    // reads moves nothing, and is skipped. The values an animate turns
+    // at, going through several or there and back, are shown, so they
+    // are checked as states are, for errors too.
     for (const a of animations) {
       const last = ends.get(a.last);
       if (
@@ -189,22 +239,31 @@ export async function validateStates(
       }
       const state = folded.states[a.last]!;
       warnings.add(last.issues, a.label);
-      for (const t of SAMPLES) {
-        const params: Record<string, number> = {};
-        for (const { name, from, to } of a.params) {
-          params[name] = from + (to - from) * t;
+      const legs = Math.max(...a.params.map((p) => p.path.length - 1));
+      for (let leg = 0; leg < legs; leg++) {
+        const at = leg === legs - 1 ? SAMPLES : [...SAMPLES, 1];
+        for (const t of at) {
+          const params: Record<string, number> = {};
+          for (const { name, path } of a.params) {
+            params[name] = along(path, (leg + t) / legs);
+          }
+          const frame = await settle(state, library, shaper, {
+            ...images,
+            params,
+          });
+          if (t === 1) {
+            report(a.label, frame);
+          }
+          // Named with the values it happens at, so the author can tell
+          // an overlap that holds from one the motion only passes through.
+          const at = Object.entries(params)
+            .map(([name, v]) => `${name} = ${round(v)}`)
+            .join(", ");
+          warnings.add(
+            frame.issues.filter((issue) => !passing(issue)),
+            `${a.label}, at ${at}`,
+          );
         }
-        // Named with the values it happens at, so the author can tell
-        // an overlap that holds from one the motion only passes through.
-        const at = Object.entries(params)
-          .map(([name, v]) => `${name} = ${round(v)}`)
-          .join(", ");
-        warnings.add(
-          (
-            await settle(state, library, shaper, { ...images, params })
-          ).issues.filter((issue) => !passing(issue)),
-          `${a.label}, at ${at}`,
-        );
       }
     }
   }
@@ -212,6 +271,7 @@ export async function validateStates(
   const lines = [
     ...(folded.warnings ?? []).map((w) => w.message),
     ...warnings.lines(),
+    ...tagWarnings,
     ...(options.playOrder === "warning" ? asPlayed : []),
   ];
   for (const line of folded.lines) {
@@ -511,8 +571,11 @@ function round(v: number): number {
 interface Animation {
   readonly params: readonly {
     readonly name: string;
-    readonly from: number;
-    readonly to: number;
+    /**
+     * The values it passes through in order: where it starts, where it
+     * turns or stops on the way, and where it lands.
+     */
+    readonly path: readonly number[];
   }[];
   readonly last: number;
   /** When it happens, for warnings: `while yaw animates to 65 (step 4)`. */
@@ -548,27 +611,44 @@ function animationsOf(folded: Folded): Animation[] {
   }
   const out: Animation[] = [];
   for (const group of groups) {
-    const params: { name: string; from: number; to: number }[] = [];
+    const params: { name: string; path: number[]; words: string }[] = [];
     for (const cue of group) {
       const name = cue.param!;
+      const step = folded.script[cue.step] as AnimateStep;
       const before = paramValue(
         (folded.states[cue.step - 1] ?? folded.start).params[name],
       );
       const after = paramValue(folded.states[cue.step]!.params[name]);
-      if (
-        typeof before === "number" &&
-        typeof after === "number" &&
-        before !== after
-      ) {
-        params.push({ name, from: before, to: after });
+      if (typeof before !== "number" || typeof after !== "number") {
+        continue;
       }
+      const there = animateTargets(step).at(-1);
+      const path =
+        typeof step.to === "object"
+          ? [before, ...step.to]
+          : cue.times !== undefined && typeof there === "number"
+            ? [before, there, before]
+            : [before, after];
+      if (path.every((v) => v === before)) {
+        continue;
+      }
+      params.push({
+        name,
+        path,
+        words:
+          typeof step.to === "object"
+            ? `through ${step.to.join(", ")}`
+            : cue.times !== undefined
+              ? `to ${there} and back`
+              : `to ${after}`,
+      });
     }
     if (params.length === 0) {
       continue;
     }
     const moves = params
       .map((p, i) =>
-        i === 0 ? `${p.name} animates to ${p.to}` : `${p.name} to ${p.to}`,
+        i === 0 ? `${p.name} animates ${p.words}` : `${p.name} ${p.words}`,
       )
       .join(" and ");
     const steps = group.map((c) => c.step + 1);
@@ -592,12 +672,24 @@ function pulsesOf(step: PlayStep): string[] {
 }
 
 /**
+ * The value `u` of the way along a path of values, from 0 at its first
+ * to 1 at its last, each leg between two values taking an equal share.
+ */
+function along(path: readonly number[], u: number): number {
+  const legs = path.length - 1;
+  const x = Math.max(0, Math.min(1, u)) * legs;
+  const k = Math.min(legs - 1, Math.floor(x));
+  return path[k]! + (path[k + 1]! - path[k]!) * (x - k);
+}
+
+/**
  * Changes whose span the author set, with "over", that run shorter than
  * BRIEF at the narration's estimated pace: an animate starting on a
  * line's last word and running "over" the line runs to that line's end,
  * a few tenths of a second, and the viewer sees it jump. A change left
  * to its default span runs long enough, and a snap is meant to jump, so
- * neither is named.
+ * neither is named. Values an animate goes through on words too close
+ * together, and swings there and back too many for their span, are.
  */
 function briefChanges(folded: Folded): string[] {
   const out: string[] = [];
@@ -611,13 +703,31 @@ function briefChanges(folded: Folded): string[] {
     const step = folded.script[c.cue.step];
     // A snap is a jump by intent: its span is only when it happens. A
     // short note is a note, not motion too quick to follow.
-    if (
-      step === undefined ||
-      "play" in step ||
-      c.cue.span.kind === "default" ||
-      c.cue.ease === "snap" ||
-      c.end - c.start >= BRIEF
-    ) {
+    if (step === undefined || "play" in step || c.cue.ease === "snap") {
+      continue;
+    }
+    // A step through several values whose words come too close moves
+    // between them in a blink, wherever its span runs.
+    const stage = (c.stages ?? []).findIndex(
+      (s, k) => k > 0 && s.start - c.stages![k - 1]!.start < BRIEF / 2,
+    );
+    if (stage > 0 && "animate" in step && typeof step.to === "object") {
+      const gap = c.stages![stage]!.start - c.stages![stage - 1]!.start;
+      out.push(
+        `${describeStep(step, c.cue.step)} goes on to ${step.to[stage]} only ${gap.toFixed(1)} s after reaching ${step.to[stage - 1]}, too quick to follow; name a later word for it`,
+      );
+      continue;
+    }
+    // Swings there and back squeezed into a short span flicker.
+    const times = c.cue.times;
+    if (times !== undefined && (c.end - c.start) / times < MIN_SWING) {
+      out.push(
+        `${describeStep(step, c.cue.step)} goes there and back ${times} times in ${(c.end - c.start).toFixed(1)} s, too fast to see each one; let it run "over" a later word, or go fewer times`,
+      );
+      continue;
+    }
+    // A change left to its default span runs long enough.
+    if (c.cue.span.kind === "default" || c.end - c.start >= BRIEF) {
       continue;
     }
     const over = "over" in step ? step.over : undefined;
@@ -627,6 +737,12 @@ function briefChanges(folded: Folded): string[] {
   }
   return out;
 }
+
+/**
+ * The shortest a swing there and back may take, in seconds, and still
+ * be seen as a movement rather than a flicker.
+ */
+const MIN_SWING = 0.2;
 
 /**
  * The beat's warnings, each reported once. A measured warning seen in

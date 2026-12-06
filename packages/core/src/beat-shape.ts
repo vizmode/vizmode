@@ -20,6 +20,8 @@ const STEP_KINDS = [
   "pulse",
   "flow",
   "play",
+  "shake",
+  "flash",
 ] as const;
 
 const TIMING_KEYS = ["at", "over", "ease", "style", "stagger"];
@@ -44,12 +46,14 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     ...TIMING_KEYS,
   ],
   remove: ["remove", ...TIMING_KEYS],
-  animate: ["animate", "to", ...TIMING_KEYS],
+  animate: ["animate", "to", "back", "times", ...TIMING_KEYS],
   camera: ["camera", ...TIMING_KEYS],
   focus: ["focus", ...TIMING_KEYS],
   pulse: ["pulse", ...TIMING_KEYS],
-  flow: ["flow", "color", "shape", ...TIMING_KEYS],
+  flow: ["flow", "color", "shape", "label", ...TIMING_KEYS],
   play: ["play", ...TIMING_KEYS],
+  shake: ["shake", "amount", ...TIMING_KEYS],
+  flash: ["flash", "color", ...TIMING_KEYS],
 };
 
 const NODE_KEYS = [
@@ -80,6 +84,8 @@ const PLACE_KEYS = [
   "pad",
   "margin",
   "offset",
+  "along",
+  "orient",
 ];
 
 /**
@@ -93,7 +99,7 @@ function placeKeys(
   own: readonly string[],
 ): string | undefined {
   const keys = Object.keys(o).filter(
-    (k) => PLACE_KEYS.includes(k) && !own.includes(k),
+    (k) => isPlaceKey(k, o) && !own.includes(k),
   );
   if (keys.length === 0) {
     return undefined;
@@ -105,6 +111,14 @@ function placeKeys(
   };
   const names = keys.map((k) => `"${k}"`).join(", ");
   return `${names} ${keys.length === 1 ? "is a placement and belongs" : "are placements and belong"} under "place": write "place": ${JSON.stringify(place)}`;
+}
+
+/**
+ * Whether a key of an object is a placement's. A path's "param" is one
+ * only beside "along"; a drag has a "param" of its own, inside it.
+ */
+function isPlaceKey(key: string, o: Record<string, Json>): boolean {
+  return PLACE_KEYS.includes(key) || (key === "param" && "along" in o);
 }
 
 /** Node-level numbers, which a set may change too. */
@@ -171,7 +185,7 @@ function dragShape(drag: unknown, at: string, errors: string[]): void {
 }
 
 const EASES = ["smooth", "linear", "in", "out", "snap"];
-const STYLES = ["fade", "draw", "grow", "write", "none"];
+const STYLES = ["fade", "draw", "grow", "write", "roll", "none"];
 const TRANSITIONS = ["fade", "slide", "zoom", "cut"];
 
 /** How long a story's title and description may be. */
@@ -302,6 +316,20 @@ export function checkBeatShape(
             `params.${name}: a clock counts seconds, so its "value" is the number it starts from, such as {"value": 0, "clock": true}`,
           );
         }
+        if (def.rate !== undefined) {
+          if (def.clock !== true) {
+            errors.push(
+              `params.${name}.rate: only a clock has a rate; add "clock": true, or leave "rate" out`,
+            );
+          } else if (
+            typeof def.rate !== "number" ||
+            !Number.isFinite(def.rate)
+          ) {
+            errors.push(
+              `params.${name}.rate: how fast the clock counts, as a number: 1 is real time, 0.1 slow motion, 0 a freeze`,
+            );
+          }
+        }
       }
     }
   }
@@ -378,7 +406,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
   for (const key of Object.keys(step)) {
     if (
       !STEP_KEYS[kind].includes(key) &&
-      !(misplaced !== undefined && PLACE_KEYS.includes(key))
+      !(misplaced !== undefined && isPlaceKey(key, step))
     ) {
       const hint =
         kind === "add" && key === "opacity"
@@ -430,6 +458,11 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         const at = Array.isArray(step.add)
           ? `${where}.add[${j}]`
           : `${where}.add`;
+        // A name brings back a part a remove took away; folding says
+        // whether there is one.
+        if (typeof node === "string") {
+          return;
+        }
         if (
           !isObject(node) ||
           typeof node.id !== "string" ||
@@ -445,7 +478,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
           errors.push(`${at}: ${misplaced}`);
         }
         for (const key of Object.keys(node)) {
-          if (!NODE_KEYS.includes(key) && !PLACE_KEYS.includes(key)) {
+          if (!NODE_KEYS.includes(key) && !isPlaceKey(key, node)) {
             errors.push(
               `${at}: unknown key "${key}"; a node has ${NODE_KEYS.join(", ")}`,
             );
@@ -515,11 +548,42 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       break;
     case "animate":
       if (typeof step.animate !== "string") {
-        errors.push(`${where}.animate: the name of a param`);
-      }
-      if (typeof step.to !== "number" && typeof step.to !== "boolean") {
         errors.push(
-          `${where}.to: the param's new value, a number or a boolean`,
+          `${where}.animate: the name of a param, or "t.rate" for the rate of clock t`,
+        );
+      }
+      if (
+        typeof step.to !== "number" &&
+        typeof step.to !== "boolean" &&
+        !(
+          Array.isArray(step.to) &&
+          step.to.length > 0 &&
+          step.to.every((v) => typeof v === "number" && Number.isFinite(v))
+        )
+      ) {
+        errors.push(
+          `${where}.to: the param's new value, a number or a boolean, or a list of numbers to go through in turn, such as [3, 4, 5]`,
+        );
+      }
+      if (step.back !== undefined && typeof step.back !== "boolean") {
+        errors.push(
+          `${where}.back: true, to go to "to" and come back to where it was`,
+        );
+      }
+      if (
+        step.times !== undefined &&
+        !(
+          typeof step.times === "number" &&
+          Number.isInteger(step.times) &&
+          step.times >= 1
+        )
+      ) {
+        errors.push(
+          `${where}.times: how many times it goes there and back, a whole number from 1`,
+        );
+      } else if (step.times !== undefined && step.back === false) {
+        errors.push(
+          `${where}: "times" counts trips there and back, so it cannot have "back": false; leave "back" out`,
         );
       }
       break;
@@ -558,6 +622,52 @@ function checkStep(step: Json, i: number, errors: string[]): void {
           `${where}.shape: the id of a node whose drawing travels in place of the packet`,
         );
       }
+      if (
+        step.label !== undefined &&
+        (typeof step.label !== "string" || step.label.trim() === "")
+      ) {
+        errors.push(
+          `${where}.label: the value that travels, as text on a tag, such as "A9"`,
+        );
+      }
+      if (step.label !== undefined && step.shape !== undefined) {
+        errors.push(
+          `${where}: a flow carries a "label" or a "shape", not both; give one`,
+        );
+      }
+      break;
+    case "shake":
+      if (typeof step.shake === "number") {
+        errors.push(
+          `${where}.shake: names what shakes, so true shakes the whole picture and "amount" says how far: {"shake": true, "amount": ${step.shake}}`,
+        );
+      } else if (step.shake !== true && !isIdList(step.shake)) {
+        errors.push(
+          `${where}.shake: a node id or a part of one ("lid.handle"), a list of them, or true to shake the whole picture`,
+        );
+      }
+      if (
+        step.amount !== undefined &&
+        !(
+          typeof step.amount === "number" &&
+          step.amount > 0 &&
+          step.amount <= MAX_SHAKE
+        )
+      ) {
+        errors.push(
+          `${where}.amount: how far it shakes, in scene units, above 0 and at most ${MAX_SHAKE}; a node shakes 0.08 and the whole picture 0.15 unless told otherwise`,
+        );
+      }
+      break;
+    case "flash":
+      if (step.flash !== true && !isIdList(step.flash)) {
+        errors.push(
+          `${where}.flash: a node id or a part of one ("reg.value"), a list of them, or true to flash the whole picture`,
+        );
+      }
+      if (step.color !== undefined && typeof step.color !== "string") {
+        errors.push(`${where}.color: a color name or "#rrggbb"`);
+      }
       break;
     case "play":
       // The notes themselves are checked as the beat folds, where a
@@ -570,6 +680,13 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       break;
   }
 }
+
+/**
+ * The most a shake may move things, in scene units, a ninth of the
+ * frame's height: past that, a shake stops reading as one and turns
+ * into the picture jumping about.
+ */
+const MAX_SHAKE = 1;
 
 function isOneOf(v: Json, options: readonly string[]): boolean {
   return typeof v === "string" && options.includes(v);

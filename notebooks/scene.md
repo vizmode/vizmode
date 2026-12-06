@@ -291,3 +291,21 @@ A new element flag, `trueColor`, keeps figures' and pictures' own colors in the 
 The agent also fixed a real defect elsewhere: film and sweep sheets reused clip ids across tiles, so every tile after the first was clipped by the first tile's outlines. It left one open: a node added `beside` another jumps about 2 units sideways for one frame while entering (reproduced with plain Boxes).
 
 On merge, the image table was threaded through the check's new resting-state and sample settles, and guide sections were kept on both sides. 696 unit tests passed. I looked at the couple in the light viewer and the how-to icons film.
+
+### Motion merged (2026-12-06)
+
+Merged `bc58998`, after three rebases as other work landed:
+- **#13:** `back` and `times` on animate. Without `over`, a gesture runs at its own pace, so "flick three times" on one word reads as three flicks.
+- **#52:** keyframes, `to: [...]` with one word each.
+- **#12:** `along`, riding another node's path in its frame.
+- **#35:** clock `rate`, for slow motion and freeze.
+- **#14:** keyed parts that come and go (`remove "toilet.brush"`), a leaving part following its node.
+- **#8:** a flow carrying a labeled tag, with flows running from the end their route reaches first.
+- **#11:** `"style": "roll"`, an odometer roll of the changed characters.
+- **#37:** `shake` and `flash` steps.
+
+The check validates the values a swing turns at, every keyframe value, and the parts named by shakes, flashes and removals.
+
+On the final rebase the agent integrated with halos (a halo now rolls with its letter, with a test) and with the check-gaps lints (resting states, travel samples, the `passing()` filter). The replay was identical and all 151 end pictures matched. The re-filmed example matched its earlier rounds, with one new warning, a real one: a ball passing behind an anvil. I looked at the slow-motion, keyframe and composition films. 739 unit tests passed.
+
+Not built: #8's `then` sugar, a marker that draws its trail, automatic emphasis on every changed label.

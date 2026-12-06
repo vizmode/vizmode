@@ -844,6 +844,21 @@ export function splitCubic(
   ];
 }
 
+/**
+ * The same path traced the other way: its subpaths in reverse order,
+ * each from its end back to its start. A cubic's points read backward
+ * are the same curve backward, so the points simply reverse in pairs.
+ */
+export function reversePath(path: Path): Path {
+  return [...path].reverse().map((sub) => {
+    const pts: number[] = [];
+    for (let i = sub.pts.length - 2; i >= 0; i -= 2) {
+      pts.push(sub.pts[i]!, sub.pts[i + 1]!);
+    }
+    return { closed: sub.closed, pts };
+  });
+}
+
 /** The point at parameter `t` along the arc length of a path. */
 export function pointAt(path: Path, t: number): Vec | null {
   const trimmed = trimPath(path, Math.max(0, Math.min(1, t)));

@@ -280,3 +280,120 @@ void suite("validating the moments a beat plays through", () => {
     assert.doesNotMatch((await travel()).warnings.join("\n"), /travel/);
   });
 });
+
+void suite("validating motion", () => {
+  /** A dot that cannot be drawn once x reaches 1. */
+  const pole: SceneNode = {
+    id: "dot",
+    use: "Dot",
+    props: { at: { $: "[1 / (1 - x), 0]" } },
+  };
+  async function motion(script: Beat["script"]) {
+    const folded = foldBeat(
+      { ...EMPTY_SCENE, nodes: [pole], params: { x: { value: 0 } } },
+      { script },
+    );
+    return validateStates(folded, STANDARD_COMPONENTS, shaper);
+  }
+
+  void test("the value a swing turns at is checked, though it ends where it began", async () => {
+    const { errors } = await motion([
+      { say: "It flicks out and back." },
+      { animate: "x", to: 1, back: true, at: "flicks" },
+    ]);
+    assert.match(
+      errors.join("\n"),
+      /^while x animates to 1 and back \(step 2\): node "dot"/,
+    );
+    const short = await motion([
+      { say: "It flicks out and back." },
+      { animate: "x", to: 0.5, times: 2, at: "flicks" },
+    ]);
+    assert.deepEqual(short.errors, []);
+  });
+
+  void test("each value an animate passes through on its way is checked", async () => {
+    const { errors } = await motion([
+      { say: "Out to the edge, and home." },
+      { animate: "x", to: [1, 0], at: ["edge", "home"] },
+    ]);
+    assert.match(
+      errors.join("\n"),
+      /^while x animates through 1, 0 \(step 2\): node "dot"/,
+    );
+  });
+
+  void test("a removed part must be a keyed element of the drawing", async () => {
+    const { errors } = await check([
+      { say: "Take b away." },
+      { remove: "code.b", at: "b" },
+    ]);
+    assert.match(
+      errors.join("\n"),
+      /^step 2 \(remove "code.b"\): remove: "code.b" is a part, a box laid over the drawing rather than a piece of it; a remove takes away a keyed element of the drawing; it has parts/,
+    );
+  });
+
+  void test("a shake or a flash of a missing part is rejected", async () => {
+    const { errors } = await check([
+      { say: "Shake c, flash it." },
+      { shake: "code.c", at: "shake" },
+      { flash: "code.c", at: "flash" },
+    ]);
+    assert.deepEqual(
+      errors.map((e) => e.split(";")[0]),
+      [
+        'step 2 (shake "code.c"): shake: "code" has no part or keyed element "c"',
+        'step 3 (flash "code.c"): flash: "code" has no part or keyed element "c"',
+      ],
+    );
+  });
+
+  void test("a carried value no font can write is warned of", async () => {
+    const { errors, warnings } = await check([
+      { say: "It carries a face." },
+      { flow: ["code"], label: "A\u{1F600}", at: "carries" },
+    ]);
+    assert.deepEqual(errors, []);
+    assert.match(
+      warnings.join("\n"),
+      /step 2 \(flow "code"\): label: text "A.*" has a character no bundled font draws/,
+    );
+  });
+
+  void test("values on words too close, and swings too many for their span, are warned of", async () => {
+    const close = await motion([
+      { say: "Go a b now, and so on." },
+      { animate: "x", to: [0.2, 0.1], at: ["a", "b"] },
+    ]);
+    assert.match(
+      close.warnings.join("\n"),
+      /^step 2 \(animate "x"\) goes on to 0\.1 only 0\.\d s after reaching 0\.2, too quick to follow; name a later word for it$/m,
+    );
+    const flicker = await motion([
+      { say: "Go a b now, and so on." },
+      { animate: "x", to: 0.5, times: 10, at: "go", over: "go" },
+    ]);
+    assert.match(
+      flicker.warnings.join("\n"),
+      /^step 2 \(animate "x"\) goes there and back 10 times in 0\.\d s, too fast to see each one/m,
+    );
+    // At their own pace, swings are seen.
+    const paced = await motion([
+      { say: "Go a b now, and so on." },
+      { animate: "x", to: 0.5, times: 3, at: "go" },
+    ]);
+    assert.doesNotMatch(paced.warnings.join("\n"), /too fast|too quick/);
+  });
+
+  void test("a flow or a flash in a color there is not is refused", () => {
+    const folded = foldBeat(
+      { ...EMPTY_SCENE, nodes: [code] },
+      { script: [{ say: "A flash." }, { flash: true, color: "blu" }] },
+    );
+    assert.match(
+      folded.issues.map((i) => i.message).join("\n"),
+      /step 2 \(flash\): "color": "blu" is not a color/,
+    );
+  });
+});

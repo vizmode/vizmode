@@ -447,8 +447,10 @@ void suite("beats", () => {
         { flow: ["a", "b"], at: ["dread", "body"] },
       ],
     }).issues.map((i) => i.message);
+    // An animate with a word per value goes through several values, so
+    // a list of words with one value says to give "to" a list.
     assert.deepEqual(shape, [
-      'step 3 (animate "x"): "at" lists words, one per item of a list of nodes, but this step has no list to go through; give one word, such as "at": "dread"',
+      'step 3 (animate "x"): "at" lists words, one per value, but "to" is one value; give "to" a list of values to go through, one per word, such as "to": [3, 4, 5], or give "at" one word',
       'step 4 (flow "a", "b"): "at" lists words, one per item of a list, but a flow already travels its list in order; give one word, such as "at": "dread", and "over" to set its pace',
     ]);
   });

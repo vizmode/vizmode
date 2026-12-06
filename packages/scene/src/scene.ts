@@ -92,6 +92,20 @@ export type Place<E = Expression> =
    * moves it by the offset.
    */
   | { readonly origin: Vec | string | E; readonly offset?: Vec | E }
+  /**
+   * Puts the component's own origin on a path of another node, as far
+   * along it as a param says, from 0 at its start to 1 at its end: the
+   * path a keyed element draws ("toilet.scrubPath"), the longest a whole
+   * node draws, or a list of anchors and parts whose centers are joined
+   * by straight lines. The path is read as drawn, so the node stays on
+   * it as the other node moves or turns. A closed path goes round again
+   * past 1. With "orient", the node turns to face along the path.
+   */
+  | {
+      readonly along: string | readonly string[];
+      readonly param: string;
+      readonly orient?: boolean;
+    }
   /** Scales the node to a width or a height, keeping its proportions. */
   | { readonly width: number | E }
   | { readonly height: number | E }
@@ -173,6 +187,12 @@ export interface SceneNode {
    * drawing leaves that shape, or overlaps another node within it.
    */
   readonly within?: string;
+  /**
+   * Keyed parts of the node's drawing that a remove took away,
+   * "toilet.brush" leaving "brush" here. They are not drawn, but the
+   * node keeps its layout box, so nothing placed against it moves.
+   */
+  readonly hidden?: readonly string[];
 }
 
 /**
@@ -269,6 +289,17 @@ export interface ValueParam {
    * no animate, no control, no drag, no orbit.
    */
   readonly clock?: true;
+  /**
+   * How fast a clock counts, in seconds of its own a second: 1 is real
+   * time, 0.1 slow motion, 0 a freeze. An animate of "t.rate" changes
+   * it, so time slows down on a word, continuously.
+   */
+  readonly rate?: number;
+}
+
+/** How fast a param counts, if it is a clock: its rate, 1 by default. */
+export function clockRate(def: ParamDef | undefined): number | undefined {
+  return isClock(def) ? ((def as ValueParam).rate ?? 1) : undefined;
 }
 
 /** Whether a param counts playback time by itself. */
@@ -281,7 +312,11 @@ export function isClock(def: ParamDef | undefined): boolean {
  * errors that refuse to set one.
  */
 export function clockRefusal(name: string, what: string): string {
-  return `param "${name}" is a clock: it counts playback seconds by itself, so ${what} cannot set it. Give ${what} an ordinary param of its own and combine the two in the expression, such as {"$": "sin(3 * ${name} + phase)"}, where the 3 sets the speed`;
+  const rate =
+    what === "animate"
+      ? `. To slow it down or freeze it, animate its rate instead: {"animate": "${name}.rate", "to": 0.1}`
+      : "";
+  return `param "${name}" is a clock: it counts playback seconds by itself, so ${what} cannot set it. Give ${what} an ordinary param of its own and combine the two in the expression, such as {"$": "sin(3 * ${name} + phase)"}, where the 3 sets the speed${rate}`;
 }
 
 export interface CameraDef {
@@ -333,6 +368,13 @@ export function placeTargets(place: Place): string[] {
   const named = (v: unknown): string[] => (typeof v === "string" ? [v] : []);
   if ("origin" in place) {
     return named(place.origin);
+  }
+  if ("along" in place) {
+    return typeof place.along === "string"
+      ? [place.along]
+      : Array.isArray(place.along)
+        ? place.along.filter((x): x is string => typeof x === "string")
+        : [];
   }
   if ("beside" in place) {
     return [...named(place.beside), ...named(place.with)];
