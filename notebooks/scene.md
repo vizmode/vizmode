@@ -347,3 +347,26 @@ One writer (`scene/src/effects.ts`) draws effect marks for server pictures, film
 **On merge:** the component registry kept both sides, and the branch's `cli.ts` mode flip to 644 was undone (main keeps it executable). 782 unit tests passed.
 
 The export test both effects and interaction called flaky was fixed earlier, by waiting for speech. It passed 12 of 12 runs on main.
+
+### Documents and code merged (2026-12-06)
+
+Merged `6f9d82a`, a clean merge onto `a65b422`:
+- **#41 Spans:** lifetimes and live ranges as bars in columns beside a Code node.
+  - Bars read their rows from the Code node's line parts, so they follow it when it is placed, scaled or scrolled.
+  - Ends may be expressions or fractions, so a toggle shortens a loan smoothly.
+  - A column is a part, named by its label when the label is an identifier.
+- **#68 Page:**
+  - **Contents:** real text, stand-in lines, or stand-in sentences.
+  - **Parts:** paragraphs, topic sentences, sentences and lines.
+  - **Marks:** phrase emphasis (highlight, underline, box, strike, squiggle), plus `skim`, which fades all but the topic sentences.
+  - **Fit with Notes:** sentence bands keep Notes' leaders clear of the text.
+- **#69 Funnel:** funnel, hourglass and pyramid layouts, with an outline wide enough that every item clears it, and side labels with brackets.
+- **#23 Table:** header, rows, columns and cells as parts; numbers align right; the widest columns wrap first to fit.
+- **#23 Module:** ports on a box.
+  - **What counts as a port:** any part straddling one side of its node's box, so other components can make ports the same way.
+  - **Connectors** meet ports head on.
+  - **Graph** edges may name ports (`"api.sql->db.sql"`). Layering ignores port positions, so some topologies cross: two replicas each feeding a database and a queue must.
+
+Replay: identical verdicts and byte-identical end pictures. One older session defined its own `Page` component, and it still replays, because a session's own components override standard ones.
+
+I looked at the borrow-checker spans swept over the toggle, the abstract with Notes and a highlighted result, and the module graph in both themes. 815 unit tests passed.

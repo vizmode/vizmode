@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { testShaper } from "./fixtures.ts";
+import { foldBeat } from "../src/beat.ts";
+import { evaluateScene, partMarks } from "../src/evaluate.ts";
+import type { Box } from "../src/geometry.ts";
+import { transformBox } from "../src/geometry.ts";
+import type { Frame, Mark } from "../src/mark.ts";
+import { formatIssue } from "../src/mark.ts";
+import { pathBounds } from "../src/path.ts";
+import type { SceneNode } from "../src/scene.ts";
+import { EMPTY_SCENE } from "../src/scene.ts";
+import { STANDARD_COMPONENTS } from "../src/std.ts";
+
+const shaper = await testShaper();
+
+function table(props: Record<string, unknown>): SceneNode {
+  return { id: "t", use: "Table", props };
+}
+
+const COMPARE = {
+  columns: ["", "C", "Rust"],
+  rows: [
+    ["Who frees it", "you", "the compiler"],
+    ["Use after free", { text: "possible", color: "red" }, "rejected"],
+  ],
+};
+
+function run(...nodes: SceneNode[]): Frame {
+  return evaluateScene(
+    { name: "t", nodes, params: {}, camera: {} },
+    STANDARD_COMPONENTS,
+    shaper,
+  );
+}
+
+function errors(f: Frame): string[] {
+  return f.issues.filter((i) => i.severity === "error").map(formatIssue);
+}
+
+function warnings(f: Frame): string[] {
+  return f.issues.filter((i) => i.severity === "warning").map(formatIssue);
+}
+
+function drawn(marks: readonly Mark[]): Box {
+  assert.ok(marks.length > 0, "nothing drawn");
+  const bs = marks.map((m) => transformBox(m.matrix, pathBounds(m.path)));
+  return {
+    x0: Math.min(...bs.map((b) => b.x0)),
+    y0: Math.min(...bs.map((b) => b.y0)),
+    x1: Math.max(...bs.map((b) => b.x1)),
+    y1: Math.max(...bs.map((b) => b.y1)),
+  };
+}
+
+function inside(inner: Box, outer: Box): boolean {
+  const e = 1e-6;
+  return (
+    inner.x0 >= outer.x0 - e &&
+    inner.x1 <= outer.x1 + e &&
+    inner.y0 >= outer.y0 - e &&
+    inner.y1 <= outer.y1 + e
+  );
+}
+
+function cell(f: Frame, row: string, c: number): Box {
+  return drawn(f.marks.filter((m) => m.key.startsWith(`t/${row}/c${c}/`)));
+}
+
+void suite("Table", () => {
+  void test("the header, rows, columns and cells are parts, each holding its own text", () => {
+    const f = run(table(COMPARE));
+    assert.deepEqual(errors(f), []);
+    const parts = f.nodes.get("t")!.parts;
+    for (const name of [
+      "header",
+      "row1",
+      "row2",
+      "col1",
+      "col3",
+      "h2",
+      "r1c1",
+      "r2c3",
+    ]) {
+      assert.ok(parts[name] !== undefined, name);
+    }
+    assert.ok(parts.row1!.y0 >= parts.row2!.y1 - 1e-9, "rows go down");
+    assert.ok(parts.header!.y0 >= parts.row1!.y1 - 1e-9, "the header first");
+    assert.ok(inside(cell(f, "row2", 3), parts.r2c3!));
+    assert.ok(inside(cell(f, "row2", 3), parts.col3!));
+    assert.ok(inside(cell(f, "header", 2), parts.h2!));
+    // A focus on a row lights that row's marks and no others.
+    const lit = partMarks("t", "row2", f.nodes.get("t")!, f.marks);
+    assert.ok(typeof lit !== "string");
+    assert.ok(lit.every((m) => m.key.startsWith("t/row2/")));
+  });
+
+  void test("a column of numbers aligns right, and others left", () => {
+    const f = run(
+      table({
+        columns: ["language", "KB"],
+        rows: [
+          ["C", 16],
+          ["Go", "1,200"],
+          ["Rust", "310"],
+        ],
+      }),
+    );
+    const rights = [1, 2, 3].map((r) => cell(f, `row${r}`, 2).x1);
+    assert.ok(Math.max(...rights) - Math.min(...rights) < 0.02, "right");
+    const lefts = [1, 2, 3].map((r) => cell(f, `row${r}`, 1).x0);
+    assert.ok(Math.max(...lefts) - Math.min(...lefts) < 0.02, "left");
+    const centered = run(
+      table({
+        columns: [{ label: "n", align: "center" }],
+        rows: [["1"], ["1000"]],
+      }),
+    );
+    const mid = (b: Box) => (b.x0 + b.x1) / 2;
+    assert.ok(
+      Math.abs(
+        mid(cell(centered, "row1", 1)) - mid(cell(centered, "row2", 1)),
+      ) < 0.02,
+    );
+  });
+
+  void test("a table too wide for its width wraps its widest column, no narrower than its longest word", () => {
+    const long = "a collector, when nothing refers to it any longer at all";
+    const f = run(
+      table({ columns: ["who", "when"], rows: [["GC", long]], width: 5 }),
+    );
+    assert.deepEqual(warnings(f), []);
+    const box = f.nodes.get("t")!.box;
+    assert.ok(Math.abs(box.x1 - box.x0 - 5) < 1e-6, "as wide as asked");
+    const one = run(table({ columns: ["who", "when"], rows: [["GC", "x"]] }));
+    const h = (fr: Frame) => fr.nodes.get("t")!.parts.row1!;
+    assert.ok(h(f).y1 - h(f).y0 > 2 * (h(one).y1 - h(one).y0) - 0.3, "wrapped");
+    const narrow = run(
+      table({ columns: ["who", "when"], rows: [["GC", long]], width: 1 }),
+    );
+    assert.match(
+      warnings(narrow).join("\n"),
+      /the table needs [\d.]+ across for its longest words, more than 1/,
+    );
+  });
+
+  void test("each row can arrive on its own word, after the header", () => {
+    const folded = foldBeat(EMPTY_SCENE, {
+      script: [
+        { say: "Compare who frees it, and use after free." },
+        { add: table(COMPARE), at: ["Compare", "frees", "use"] },
+      ],
+    });
+    assert.deepEqual(folded.issues, []);
+    assert.deepEqual(folded.cues.at(-1)!.stagger!.items, [
+      ["t.header"],
+      ["t.row1"],
+      ["t.row2"],
+    ]);
+  });
+
+  void test("a row with more cells than columns says so", () => {
+    const f = run(table({ columns: ["a"], rows: [["1", "2"]] }));
+    assert.deepEqual(errors(f), [
+      'node "t": prop "rows[0]": row 1 has 2 cells, but the table has 1 column; give each row at most one cell per column',
+    ]);
+  });
+});

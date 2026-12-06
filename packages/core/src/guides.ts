@@ -35,7 +35,7 @@ interface Guide {
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, maps: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, measurements, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, maps: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -45,13 +45,17 @@ const GUIDES: Record<Topic, Guide> = {
       "Cycle",
       "Quadrant",
       "Staircase",
+      "Funnel",
       "Graph",
       "Tiers",
       "Bands",
+      "Module",
+      "Table",
       "Connector",
       "Callouts",
       "Dots",
       "Notes",
+      "Page",
       "Arrow",
       "Shape",
       "Blob",
@@ -89,6 +93,7 @@ SHAPES OF AN EXPLANATION
   Cycle: items around a ring with arrows closing the loop. {"use": "Cycle", "props": {"items": ["dread", "symptoms", "home", "relief"]}}; {"flow": "loop"} runs once round it.
   Quadrant: a two-by-two with labeled axes, items in reading order. {"use": "Quadrant", "props": {"items": ["forcing", "both", "drift", "rescue"], "x": "warmth", "y": "firmness"}}
   Staircase: steps rising left to right, each item on its own tread. {"use": "Staircase", "props": {"items": ["s1", "s2", "s3"]}}; a marker climbing it is in the motion guide.
+  Funnel: stacked bands in one tapering outline, each holding an item, sized so nothing pokes out of a narrow band: a funnel, an "hourglass" (a paper's sections) or a "pyramid". {"use": "Funnel", "props": {"items": ["ctx", "gap", "claim", "data", "meaning"], "shape": "hourglass", "labels": [{"text": "Introduction", "items": ["ctx", "gap"]}]}}; "glass.band2" lights a band with its item. Put Texts in it, not Boxes: the bands are the boxes.
   Tiers: named levels top to bottom, each a labeled band holding its items in a row; a level may be empty. {"use": "Tiers", "props": {"tiers": [{"label": "idealized", "name": "ideal", "items": ["partner", "boss"]}, {"label": "devalued", "name": "low", "items": ["ex"]}]}}. To move a node to another level, set "tiers" with it listed there, "over": "line": it slides down while both levels make room. "levels.low" names a level, for focus and pulse, and for an add "into" it.
 
 GRAPHS
@@ -98,6 +103,19 @@ For nodes joined by arrows that branch and meet, a control-flow graph of basic b
              "edges": [{"from": "bb0", "to": "bb1", "label": "Some"}, {"from": "bb0", "to": "bb2", "label": "None"}, "bb1->bb3", "bb2->bb3"]}}],
    "at": ["entry", "some", "none", "join"]}
 A word per item brings each node in with its edges. Every edge is a part named by its ends: {"focus": ["bb1", "cfg.bb1->bb3"]}, {"pulse": "cfg.bb0->bb1"}, and {"flow": ["cfg.bb0->bb1", "cfg.bb1->bb3"]} runs along them. Arms listed first are drawn left. "direction": "right" lays it out left to right, for a long chain. A graph larger than the frame is warned of; {"fit": true} in its "place" shrinks it into the room there is.
+
+PORTS
+For an architecture, a Module is a box with named ports on its sides; a Connector or a Graph edge that ends on a port meets it head on, out of its side.
+  {"add": [{"id": "api", "use": "Module", "props": {"label": "API", "ports": {"left": ["http"], "right": ["sql", "events"]}}},
+           {"id": "db", "use": "Module", "props": {"label": "Postgres", "color": "teal", "ports": {"left": ["sql"]}}},
+           {"id": "c1", "use": "Connector", "props": {"from": "api.sql", "to": "db.sql"}}]}
+In a Graph, an edge names ports the same way: "api.sql->db.sql"; the edge's part is that name, "svc.api.sql->db.sql".
+
+TABLES
+A comparison, a truth table or a record's fields is a Table, not a Grid of Texts: columns line up, numbers align right, and long cells wrap so it fits the frame.
+  {"add": {"id": "cmp", "use": "Table", "props": {"columns": ["", "C", "Rust"],
+    "rows": [["Who frees it", "you", "the compiler"], ["Use after free", {"text": "possible", "color": "red"}, "rejected"]]}}}
+"cmp.row2", "cmp.col3" and "cmp.r2c3" (rows counted from 1 below the header) are parts for focus, pulse and Connectors; a word per row brings the header, then the rows, in one by one.
 
 GROWING A LAYOUT
 "into" adds nodes to the end of a Row, Column, Grid, Group or Graph, or of a level of a Tiers ("into": "levels.low"), in the step that adds them; they arrive in their places while the rest make room. For a Graph, "edges" adds edges with them:
@@ -160,6 +178,12 @@ TEXT OVER LINES
 Where words must sit over lines, as a map's names sit over its rivers and borders, give the text a "halo": a ring of the background's color around each letter, drawn beneath the text, that paints out the lines under it. Text, Dot labels, Callouts and Dots take it ({"halo": true}, or a color to match what the text sits on; Dots have it on by default).
   {"add": {"id": "townName", "use": "Text", "props": {"text": "Riverford", "halo": true}, …}}
 The check accepts haloed text over lines drawn before it, no wider than the halo. A line drawn after the text, or wider, still warns: add it earlier, or give it a lower "z".
+
+A PAGE OF WRITING
+To explain writing, a paper, a contract or a change under review, show a Page: real text wrapped to it, or stand-ins drawn as lines of words, which show an argument's shape at any length. Its sentences, topic sentences, lines and paragraphs are parts.
+  {"add": {"id": "page", "use": "Page", "props": {"title": "Street trees and heat", "paragraphs": ["Cities are getting hotter. No one knows how much one tree cools its street. …"],
+    "emphasis": [{"text": "1.5 °C", "name": "number"}]}}}
+A paragraph is text, a number of stand-in lines (4), or stand-in sentences of so many words ({"sentences": [12, 20, 9]}). "page.s3" is the page's third sentence wherever its words fall, "page.t2" the second paragraph's topic sentence, "page.l7" a line, "page.p2" a paragraph; a focus on one lights its own words. "emphasis" marks a phrase ({"text": …}) or a part ({"part": "s3"}): highlight, underline, box, strike or squiggle, each a part by its "name". "skim": 1 fades all but the topic sentences; animate a param in it.
 
 NOTES BESIDE A FIGURE
 For sentences rather than names, the job of each line of an abstract or the role of each row of a table, use Notes: one column in one margin, each note level with its part and joined to it by a straight leader, in the order of the parts, wrapping to the column's "width".
@@ -238,8 +262,8 @@ PITFALLS
 - To add a step or an event, set the whole list with one more, and the list lays itself out again. For a history told a date a beat, list every event from the start and move "current" instead: nothing shifts, and the axis keeps its scale.`,
   },
   code: {
-    when: "showing source code and walking through it line by line: highlighting, emphasis on lines and tokens, pointing at code",
-    components: ["Code"],
+    when: "showing source code and walking through it line by line: highlighting, emphasis on lines and tokens, pointing at code, lifetimes, live ranges, scopes and loans as bars beside it",
+    components: ["Code", "Spans"],
     body: String.raw`SHOWING CODE
 Paste the excerpt into "source" (indentation shared by every line is removed) and number it from its real line with "start". A long function: "show": [a, b] displays lines a to b; set it to scroll. "lang" is ts, js, py, json, sh, c, cpp, rust, go, lean or text.
   {"add": {"id": "code", "use": "Code", "props": {"source": "…", "lang": "ts", "start": 120, "show": [120, 140]}, "place": {"at": "left", "margin": 0.6}}}
@@ -260,6 +284,13 @@ For a debugger or interpreter walkthrough, keep the current line in a param and 
   {"add": {"id": "mir", "use": "Code", "props": {"source": "…", "cursor": {"$": "pc"}}}}
   {"animate": "pc", "to": 4, "at": "next"}
 An expression reads a line by a number it computes: @mir.line(pc) is @mir.l3 when pc is 3, so @mir.line(pc).y is its height and @mir.line(pc).right the panel's edge there; between two lines it reads between them. A note that follows the current line: "place": {"origin": {"$": "@mir.line(pc).right + [1.5, 0]"}}.
+
+RANGES BESIDE CODE
+Lifetimes, live ranges, scopes, loans in force and registers are bars in columns beside the panel, one Spans node for all of them, not Lines over @code.l6.y. A span covers its lines whole, "from" one "to" another; its ends may read a param, and the bar grows or shrinks as it moves:
+  {"add": {"id": "loans", "use": "Spans", "props": {"code": "mir", "columns": [
+    {"label": "_2", "from": 6, "to": 3}, {"label": "L0", "from": 2, "to": {"$": "print ? 6 : 3"}}]}},
+   "at": ["live", "loan"], "style": "draw"}
+A bar is drawn from "from" toward "to", so "draw" grows a liveness range back from its last use. Each column's header is its label, and the column is a part named by it ("loans.L0") for focus, pulse and Connectors; a register holding several ranges is one column with "spans": [{"from": 2, "to": 4}, {"from": 6, "to": 9}].
 
 POINTING FROM CODE
 A line or identifier is a part: {"use": "Connector", "props": {"from": "code.l124", "to": "stageBox"}} leaves through the panel's side. For Arrows, @code.l124right is the panel's edge at that line and @code.foldBeat an identifier's first use.

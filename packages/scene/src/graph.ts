@@ -32,6 +32,7 @@ import type { Element, PathElement, TextElement } from "./element.ts";
 import { RenderError } from "./flatten.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { head } from "./layouts.ts";
+import { PORT_STUB, portOf } from "./module.ts";
 import * as P from "./path.ts";
 import { suggest } from "./suggest.ts";
 
@@ -72,6 +73,17 @@ export interface Edge {
   readonly label?: string;
   readonly color?: string;
   readonly dash?: readonly number[];
+  /** The ports it ends on, "api.db->store.sql": parts of its items. */
+  readonly fromPort?: string;
+  readonly toPort?: string;
+}
+
+/** An edge's end: the item, and the port of it named after a dot. */
+function splitEnd(end: string): { item: string; port?: string } {
+  const dot = end.indexOf(".");
+  return dot < 0
+    ? { item: end }
+    : { item: end.slice(0, dot), port: end.slice(dot + 1) };
 }
 
 /** How an edge was written, before it is checked against the items. */
@@ -118,7 +130,9 @@ function resolveEdges(
         `edges[${k}]`,
       );
     }
-    for (const end of [ends.from, ends.to]) {
+    const from = splitEnd(ends.from);
+    const to = splitEnd(ends.to);
+    for (const end of [from.item, to.item]) {
       if (!index.has(end)) {
         throw new RenderError(
           `edge "${edgeKey(ends.from, ends.to)}" names "${end}", which is not one of the graph's items${suggest(end, items)}; every edge joins two of its "items"`,
@@ -136,8 +150,10 @@ function resolveEdges(
       typeof spec === "string" ? { from: ends.from, to: ends.to } : spec;
     out.push({
       key,
-      from: index.get(ends.from)!,
-      to: index.get(ends.to)!,
+      from: index.get(from.item)!,
+      to: index.get(to.item)!,
+      ...(from.port === undefined ? {} : { fromPort: from.port }),
+      ...(to.port === undefined ? {} : { toPort: to.port }),
       ...(o.label === undefined ? {} : { label: o.label }),
       ...(o.color === undefined ? {} : { color: o.color }),
       ...(o.dash === undefined ? {} : { dash: o.dash }),
@@ -871,8 +887,8 @@ export const Graph = component({
     const parts: string[][] = items.map(() => []);
     for (const spec of Array.isArray(p.edges) ? p.edges : []) {
       const ends = endsOf(spec);
-      const a = ends === null ? -1 : items.indexOf(ends.from);
-      const b = ends === null ? -1 : items.indexOf(ends.to);
+      const a = ends === null ? -1 : items.indexOf(splitEnd(ends.from).item);
+      const b = ends === null ? -1 : items.indexOf(splitEnd(ends.to).item);
       if (a >= 0 && b >= 0) {
         parts[Math.max(a, b)]!.push(edgeKey(ends!.from, ends!.to));
       }
@@ -958,7 +974,7 @@ function drawEdges(
         .map((q) => ({ p0: q.p1, c1: q.c2, c2: q.c1, p1: q.p0 }))
         .reverse();
     }
-    shafts.push(shaftOf(e, scene));
+    shafts.push(shaftOf(e, toPorts(e, scene, a, p.items)));
   });
   for (const k of layout.loops) {
     const e = edges[k]!;
@@ -997,6 +1013,85 @@ function drawEdges(
     };
     return edgeElement(p, s, edgeLabel(p, s, label, others, ctx.measure));
   });
+}
+
+/**
+ * An edge's route with each end that names a port moved onto it: the
+ * end at the port's outer edge, and the curve leaving or entering it
+ * along the port's way out, so the edge meets a Module's port head on
+ * wherever the layers put the module. The layering itself takes no
+ * account of ports. A port is a part across its item's edge (see
+ * module.ts); a part that is not one is an error that says so.
+ */
+function toPorts(
+  e: Edge,
+  route: readonly Piece[],
+  a: Arrangement,
+  items: readonly string[],
+): Piece[] {
+  const out = [...route];
+  const port = (i: number, name: string) => {
+    const size = a.sizes[i];
+    const c = a.centers[i];
+    if (size === undefined || c === undefined) {
+      return undefined;
+    }
+    const part = size.parts?.[name];
+    if (part === undefined) {
+      throw new RenderError(
+        `edge "${e.key}" ends on "${items[i]}.${name}", but "${items[i]}" has no part "${name}"${suggest(name, Object.keys(size.parts ?? {}))}`,
+        "edges",
+      );
+    }
+    const box = {
+      x0: -size.width / 2,
+      y0: -size.height / 2,
+      x1: size.width / 2,
+      y1: size.height / 2,
+    };
+    const found = portOf(box, part);
+    if (found === undefined) {
+      throw new RenderError(
+        `edge "${e.key}" ends on "${items[i]}.${name}", which is not a port: a port is a part across its node's edge, as a Module's are; end the edge on "${items[i]}" instead`,
+        "edges",
+      );
+    }
+    return {
+      at: [c[0] + found.at[0], c[1] + found.at[1]] as Vec,
+      dir: found.dir,
+    };
+  };
+  if (e.fromPort !== undefined && out.length > 0) {
+    const q = port(e.from, e.fromPort);
+    if (q !== undefined) {
+      const first = out[0]!;
+      const reach = Math.max(
+        PORT_STUB,
+        Math.hypot(first.p1[0] - q.at[0], first.p1[1] - q.at[1]) / 2,
+      );
+      out[0] = {
+        ...first,
+        p0: q.at,
+        c1: [q.at[0] + q.dir[0] * reach, q.at[1] + q.dir[1] * reach],
+      };
+    }
+  }
+  if (e.toPort !== undefined && out.length > 0) {
+    const q = port(e.to, e.toPort);
+    if (q !== undefined) {
+      const last = out.at(-1)!;
+      const reach = Math.max(
+        PORT_STUB,
+        Math.hypot(last.p0[0] - q.at[0], last.p0[1] - q.at[1]) / 2,
+      );
+      out[out.length - 1] = {
+        ...last,
+        p1: q.at,
+        c2: [q.at[0] + q.dir[0] * reach, q.at[1] + q.dir[1] * reach],
+      };
+    }
+  }
+  return out;
 }
 
 /** A loop from an item back to itself, out of its side and round. */
