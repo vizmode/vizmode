@@ -1,8 +1,9 @@
 packages:
   - packages/*
+  # The Cloudflare host stays a local spike until step 9 commits it.
+  - "!packages/host-cf"
 allowBuilds:
   esbuild: true
   "@resvg/resvg-js": true
-  workerd: set this to true or false
 minimumReleaseAgeExclude:
   - lucide-react@1.88.0
