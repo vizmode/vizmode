@@ -162,6 +162,21 @@ export class Playback {
     }
   }
 
+  /**
+   * Rests at a chapter's first moment, ready to play: a turn waiting for
+   * sound shows where it will begin, and the play button starts it.
+   */
+  cue(index: number): void {
+    this.#stop();
+    this.#held = index;
+    this.#pausedAt = 0;
+    this.#pausedLast = index;
+    this.#pausedMode = "alone";
+    this.#overrides = {};
+    this.#view.chapter(index, false);
+    this.#view.caption(null);
+  }
+
   /** Shows a chapter's end, with only its clocks moving. */
   hold(index: number): void {
     this.#overrides = {};

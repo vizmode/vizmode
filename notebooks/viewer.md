@@ -236,3 +236,13 @@ vizmode-test-3 saw "camera3d is not a function": a browser page still running a 
 - **A silent drop, again.** The first browser test failed because `scene_beat`'s input schema stripped the unknown `story` key before the session saw it. That's the third silent-drop of the day, after props and Arrow's dash. The schema now passes unknown keys through, so the beat check names them, and a test holds that.
 
 **A waiting turn rests at its start.** The user saw that a page loading before the narration was ready showed the play bar at the end of the beat. While waiting, `play()` had left the chapter held at its end. It now rests at its first moment, with the scrubber at 0:00, until the voice arrives. Pressing play during the wait takes over from the pending start and keeps every turn it was to play.
+
+**The Play overlay was not wired to the audio state (same day).** The user saw it appear while the sewing-machine story's second turn was already playing. Pausing and resuming didn't remove it; only its own button did.
+- **The cause.** `needsStart` was set when a turn started while the audio context was suspended, and cleared only by the overlay's button. Nothing tied it to the lock or to playback. A page left in the background while narration generates can have its audio suspended by the browser, so the next turn raised the overlay.
+- **Now:**
+  - a turn about to start first tries to resume audio itself, which works on a page that has already had a gesture;
+  - any unlock clears the overlay and releases the held turn: the bar's play button, Space, or the context resuming on its own (`Narration.onUnlocked`);
+  - a released turn joins what is playing rather than restarting it;
+  - the overlay never shows while playing;
+  - a turn waiting for sound rests at its start (`Playback.cue`), so the bar offers Play, not Replay.
+- **The browser test, and three tries to make it fair.** Chrome under Playwright starts audio running whatever the flags. It also reports a user activation before any click, and that defeated the first emulation. The test now injects the real policy: contexts start suspended and resume only after a counted pointer or key press. Then it clicks the bar's play button and expects the overlay gone and playback running.

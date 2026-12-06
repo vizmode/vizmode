@@ -588,4 +588,80 @@ export default component({
       await client.close();
     }
   });
+
+  void test("the Play overlay goes whenever sound is unlocked, not only by its own button", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const port = await freePort();
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [
+        cli,
+        "serve",
+        "--no-open",
+        "-s",
+        "overlay",
+        "--port",
+        String(port),
+      ],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const client = new Client({ name: "e2e", version: "0" });
+    await client.connect(transport);
+    const browser = await chromium.launch({ channel: "chrome" });
+    try {
+      const page = await browser.newPage();
+      // The policy browsers apply to pages: sound starts suspended, and
+      // resumes only once the page has had a real user gesture. Chrome
+      // under automation lets audio run from the start, whatever the
+      // flags, so the page gets the policy from this script instead.
+      await page.addInitScript(() => {
+        // Pages under automation report a user activation from the start,
+        // so count gestures here.
+        let gestured = false;
+        for (const kind of ["pointerdown", "keydown"]) {
+          window.addEventListener(kind, () => (gestured = true), true);
+        }
+        const Base = window.AudioContext;
+        const resume = Base.prototype.resume;
+        Base.prototype.resume = function (this: AudioContext) {
+          return gestured ? resume.call(this) : Promise.resolve();
+        };
+        window.AudioContext = class extends Base {
+          constructor(options?: AudioContextOptions) {
+            super(options);
+            void this.suspend();
+          }
+        };
+      });
+      await page.goto(`http://127.0.0.1:${port}/s/overlay`);
+      await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [
+            {
+              say: "A dot, and a long sentence so the turn is still playing when we look.",
+            },
+            { add: { id: "d", use: "Dot" } },
+          ],
+        },
+      });
+      await page.waitForSelector(".start", { timeout: 15_000 });
+      // While it waits for sound, the turn rests at its start, ready.
+      await page.waitForSelector('.transport button[aria-label^="Play"]');
+      // The bar's play button, not the overlay's: sound unlocks, so the
+      // overlay must go and the turn play.
+      await page.click('.transport button[aria-label^="Play"]');
+      await page.waitForSelector(".start", {
+        state: "detached",
+        timeout: 5000,
+      });
+      await page.waitForSelector('.transport button[aria-label^="Pause"]', {
+        timeout: 5000,
+      });
+    } finally {
+      await browser.close();
+      await client.close();
+    }
+  });
 });

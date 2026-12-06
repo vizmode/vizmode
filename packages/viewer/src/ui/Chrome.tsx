@@ -48,7 +48,7 @@ export function Overlay({
           {s.status}
         </div>
       )}
-      {s.needsStart || s.waiting ? (
+      {(s.needsStart && !s.playing) || s.waiting ? (
         <div className="start-box">
           {s.waiting ? (
             <div className="start-note">Plays after the turn above</div>

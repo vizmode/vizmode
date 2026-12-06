@@ -100,24 +100,31 @@ export function startViewer(o: ViewerOptions): void {
   let playback: Playback | undefined;
   const libraries = new Map<number, LibraryVersion>();
   let unlock: (() => void) | null = null;
+  /**
+   * Sound is available, by whatever means: the Play overlay goes, and a
+   * turn held for it goes on. The overlay never outlives the lock.
+   */
+  const released = () => {
+    store.set({ needsStart: false });
+    unlock?.();
+    unlock = null;
+  };
+  narration.onUnlocked(released);
   let skipWait: (() => void) | null = null;
 
   const actions: UiActions = {
     start: () => {
-      store.set({ needsStart: false, waiting: false });
+      store.set({ waiting: false });
       skipWait?.();
       skipWait = null;
-      void narration.unlock().then(() => {
-        unlock?.();
-        unlock = null;
-      });
+      void narration.unlock().then(released);
     },
     togglePlay: () => {
       const p = playback;
       if (p === undefined) {
         return;
       }
-      void narration.unlock();
+      void narration.unlock().then(released);
       if (p.playing) {
         p.pause();
       } else if (p.paused) {
@@ -405,17 +412,31 @@ export function startViewer(o: ViewerOptions): void {
     from = index,
   ): Promise<void> {
     if (narration.locked && !narration.muted) {
+      // A page the user has touched before may resume sound by itself, as
+      // after the browser suspended it in the background: try that first.
+      await Promise.race([
+        narration.unlock().catch(() => undefined),
+        new Promise((r) => setTimeout(r, 300)),
+      ]);
+    }
+    if (narration.locked && !narration.muted) {
       if (pendingTo !== null) {
         pendingTo = Math.max(pendingTo, index);
         return;
       }
       pendingTo = index;
+      p.cue(from);
       store.set({ needsStart: true });
       await new Promise<void>((resolve) => {
         unlock = resolve;
       });
       index = Math.max(index, pendingTo);
       pendingTo = null;
+      // Playback may have started another way meanwhile (the play button):
+      // join it rather than restart.
+      if (p.extend(index)) {
+        return;
+      }
     }
     await p.play(from, index);
   }

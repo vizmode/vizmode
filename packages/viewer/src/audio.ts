@@ -35,6 +35,19 @@ export class Narration {
     await this.#ctx.resume();
   }
 
+  /**
+   * Calls back whenever sound becomes available, however that happened:
+   * a click, the play button, or the browser resuming a page it had
+   * suspended in the background.
+   */
+  onUnlocked(callback: () => void): void {
+    this.#ctx.addEventListener("statechange", () => {
+      if (this.#ctx.state === "running") {
+        callback();
+      }
+    });
+  }
+
   get muted(): boolean {
     return this.#muted;
   }
