@@ -545,10 +545,53 @@ body {
   opacity: 0;
 }
 
-/* A draggable node: a ring around its handle on hover says it can move. */
+/* A draggable node: a faint ring around its handle says it can move,
+   stronger on hover, and pulsing the first time it shows. */
 .scene-control.handle {
   border-radius: 50%;
   cursor: grab;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+/* Focused by the pointer that dragged it, it keeps its ring. */
+.scene-control.handle.by-pointer:focus-visible {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.scene-control.handle.fresh {
+  animation: handle-pulse 1.4s ease-out 3;
+}
+@keyframes handle-pulse {
+  from {
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent),
+      0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  to {
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 28%, transparent),
+      0 0 0 10px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-control.handle.fresh {
+    animation: none;
+  }
+}
+.drag-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--scrim);
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+}
+.drag-hint.gone {
+  opacity: 0;
 }
 .scene-control.handle:hover,
 .scene-control.handle.dragging {

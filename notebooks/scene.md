@@ -543,3 +543,24 @@ Merged `252eec7`:
 - resvg's blur steps by one to three levels in one channel on a very large globe.
 
 **Verified:** I looked at the Earth facing the sun around its orbit, the birds, and the icons in light. 1190 unit tests passed.
+
+### Plot data and check gaps merged (2026-12-06)
+
+Merged `27ada9f`:
+- **#89, Plot:**
+  - **`interp`:** as `interp(points, x)` or numpy's `interp(x, xs, ys)`, with `{xLog}`/`{yLog}` so a readout agrees with a log axis as drawn.
+  - **Points on curves:** `{"x": …, "on": "curve"}` puts a point on a named curve.
+  - **Axes and ticks:** `xAxisAt`/`yAxisAt`, and custom `xTicks`/`yTicks` keyed by value.
+  - **Asymptotes:** an off-range asymptote is drawn across an axis break. A general broken axis was not built.
+  - **Bars:** on a Plot's axes, log included.
+  - **Units:** `convert` and `dual` for units.
+- **#90:** a Plot point is a part (`plot.now`). A draggable handle keeps a faint ring and shows a "Drag" hint once.
+- **#93, the check:**
+  - **Text crossings:** a line entering the ink of two letters counts as crossing text.
+  - **Offset neighbors:** side-by-side texts offset vertically are checked for crowding.
+  - **Fixed nodes under a moved camera** are taken into scene units.
+  - **Sound reports:** a play started by a click no longer reports "without sound" before the browser starts sound, and a turn with no gesture pauses and shows the Play prompt instead of playing silently.
+
+**Replay:** one true warning added, on the circle of fifths ("6♯" and "5♯" read as one run), and one picture changed, an axis label moved clear of a tick.
+
+**Left:** the lint never compares one node's own texts and lines with each other. A Plot's region label running into its own tick number, as in the dark-sun cooling curve I looked at, goes unwarned.

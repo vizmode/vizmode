@@ -319,7 +319,7 @@ void suite("player", () => {
     });
     const change = p.schedule(1).changes[0]!;
     const mid = p.frame(1, (change.start + change.end) / 2, "alone");
-    const dot = mid.marks.find((m) => m.key.startsWith("plot/points/point-a/"));
+    const dot = mid.marks.find((m) => m.key.startsWith("plot/points/a/"));
     assert.ok(dot !== undefined, "the new point is drawn mid-change");
     assert.ok(
       dot.opacity < 1,
