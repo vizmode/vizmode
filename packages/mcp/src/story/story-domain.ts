@@ -32,7 +32,7 @@ import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
 import * as ViewerOps from "../viewer/viewer-ops.ts";
 import type * as Story from "./story.ts";
-import { CALLER_HEADER } from "./story-client.ts";
+import { CALLER_HEADER, CLIENT_HEADER } from "./story-client.ts";
 import * as StoryOps from "./story-ops.ts";
 import * as StorySql from "./story-sql.ts";
 
@@ -175,6 +175,7 @@ export class StoryDomain extends DurableObject<Env> {
         return ViewerOps.accept(this.ctx, request);
       }
       if (url.pathname === "/mcp") {
+        this.#client = request.headers.get(CLIENT_HEADER) ?? this.#client;
         this.#mcp ??= mcpHandler({
           env: this.env,
           caller: { studioId: context.entity.studioId },
@@ -255,9 +256,22 @@ export class StoryDomain extends DurableObject<Env> {
   }
 
   #hostOf(context: Story.Context): Host {
-    this.#host ??= StoryOps.hostOf({ context }, () => this.#opened);
+    this.#host ??= StoryOps.hostOf(
+      { context },
+      () => this.#opened,
+      () => this.#client,
+    );
     return this.#host;
   }
+
+  /**
+   * The MCP client's name, as the latest request into the story gave it,
+   * for the feedback it files. Memory is enough: the Worker names the
+   * client on every request whose client or conversation it knows
+   * (service.ts), and a report whose client is unknown is kept all the
+   * same.
+   */
+  #client: string | undefined;
 
   /** The record of the session open in memory, if one is. */
   #opened: SessionRecord | undefined;

@@ -1,19 +1,21 @@
 /** A studio's storage: its row, its explainers and its conversations. */
 
 import migration0001 from "../../migrations/studio/0001-initial.sql";
+import migration0002 from "../../migrations/studio/0002-client.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import * as Studio from "./studio.ts";
 
 const studioMigrations: readonly Migration[] = [
   { aspect: "studio", version: 1, name: "initial", sql: migration0001 },
+  { aspect: "studio", version: 2, name: "client", sql: migration0002 },
 ];
 
 const STUDIO_COLUMNS = "studioId, createdAt, captionsOn, muted";
 const EXPLAINER_COLUMNS =
   "studioId, storyId, title, beats, createdAt, updatedAt";
 const CONVERSATION_COLUMNS =
-  "studioId, conversationId, storyId, views, createdAt, updatedAt";
+  "studioId, conversationId, storyId, views, client, createdAt, updatedAt";
 
 function selectStudio(sql: SqlStorage): Studio.Val | undefined {
   try {
@@ -197,15 +199,16 @@ function upsertConversation(
   const row = one<Studio.ConversationRow>(
     sql,
     "INSERT INTO Conversation (studioId, conversationId, storyId, views, " +
-      "createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?) " +
+      "client, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?) " +
       "ON CONFLICT (studioId, conversationId) DO UPDATE SET " +
       "storyId = excluded.storyId, views = excluded.views, " +
-      "updatedAt = excluded.updatedAt RETURNING " +
+      "client = excluded.client, updatedAt = excluded.updatedAt RETURNING " +
       CONVERSATION_COLUMNS,
     conversation.studioId,
     conversation.conversationId,
     conversation.storyId,
     conversation.views ? 1 : 0,
+    conversation.client,
     now,
     now,
   );

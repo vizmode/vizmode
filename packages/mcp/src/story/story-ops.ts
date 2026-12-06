@@ -32,6 +32,7 @@ import {
   IsolateRasterizer,
   loaderTransport,
 } from "../engine/isolates.ts";
+import * as FeedbackOps from "../feedback/feedback-ops.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import * as MediaSql from "../media/media-sql.ts";
 import * as PosterOps from "../poster/poster-ops.ts";
@@ -133,11 +134,13 @@ const LISTED: ReadonlySet<ViewerMessage["type"]> = new Set([
 
 /**
  * The Host the session runs on, made once per object in memory. `record`
- * gives the session's record once it is open, for the studio's listing.
+ * gives the session's record once it is open, for the studio's listing;
+ * it and `client` say what a feedback report was about and from where.
  */
 export function hostOf(
   access: StoryContextAccess,
   record: () => SessionRecord | undefined,
+  client: () => string | undefined,
 ): Host {
   const { context } = access;
   const env = context.env;
@@ -167,15 +170,7 @@ export function hostOf(
     }),
     tts: ttsOf(env),
     prefs: prefsOf(context),
-    feedback: {
-      record: (entry) => {
-        console.log(`vizmode feedback ${JSON.stringify(entry)}`);
-        return Promise.resolve({
-          where: "the service's log",
-          reachesDevelopers: true,
-        });
-      },
-    },
+    feedback: FeedbackOps.sink({ context }, { record, client }),
     log: (line) => console.log(`vizmode ${context.entity.storyId}: ${line}`),
     viewerBuild: () => BUILDS.viewer,
   };

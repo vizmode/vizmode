@@ -241,3 +241,17 @@ The user's decisions:
 - **Deploys:** every deploy after the first had been blocked: wrangler wrote the provisioned KV namespace's ID back into the deploy's copy, and the checks refused any ID. The deploy's own copy may now name it; committed configs still may not.
 
 1215 unit tests passed after the merge.
+
+## Hosted feedback kept durably (2026-12-06)
+
+Merged `8c71941`. The user asked where feedback goes on claude.ai.
+- **Before:** a report was a `console.log` line, kept 7 days in Workers Logs and unreadable from the maintainer's login, while the tool told Claude it reached the developers.
+- **The store:** each report is a JSON object in R2 (`vizmode-media`, under `feedback/`, keyed by time). R2 because it needs no new resource, and no route serves that prefix.
+- **What a report holds:** core's `FeedbackEntry` plus `person` (the internal id, never an email), `client`, `title` and `beats`. The client name comes from `initialize` or 2026's `_meta`, kept on the conversation row (studio migration 0002) and passed by a header the Worker strips from requests.
+- **Reading them:** `pnpm --filter @vizmode/mcp feedback [--since 7d] [--json]`, read-only, over the R2 REST API with the wrangler login's token. It runs against production and listed an empty prefix.
+- **The tool's answer** is now truthful about where a report went.
+
+**Open:**
+- a retention period, or an R2 lifecycle rule on `feedback/`;
+- the privacy page's sentence (drafted, for the site);
+- a rare misattribution of the client name when two clients write one story at once.
