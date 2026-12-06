@@ -150,6 +150,62 @@ void suite("Map", () => {
     assert.ok(order.indexOf("m/coast") < order.indexOf("m/edges/arverni/edge"));
   });
 
+  void test("keeps territories' names clear of each other and of places", () => {
+    // Two tribes side by side, whose middles are closer than their
+    // names are long, and a town at one's middle.
+    const f = map({
+      view: [-2, 44, 8, 52],
+      width: 8,
+      height: 6,
+      territories: {
+        carnutes: {
+          points: [
+            [0.8, 47.7],
+            [2.6, 47.7],
+            [2.6, 48.4],
+            [1.8, 48.9],
+            [0.8, 48.6],
+          ],
+          label: "Carnutes",
+        },
+        senones: {
+          points: [
+            [2.7, 47.7],
+            [4, 47.8],
+            [4.2, 48.5],
+            [3.2, 48.8],
+            [2.7, 48.4],
+          ],
+          label: "Senones",
+        },
+      },
+      places: { agedincum: [3.4, 48.2] },
+    });
+    assert.deepEqual(errors(f), []);
+    const label = (name: string) =>
+      f.marks
+        .filter((m) => m.key.startsWith(`m/labels/${name}/label/`))
+        .map(box)
+        .reduce((a, b) => ({
+          x0: Math.min(a.x0, b.x0),
+          y0: Math.min(a.y0, b.y0),
+          x1: Math.max(a.x1, b.x1),
+          y1: Math.max(a.y1, b.y1),
+        }));
+    const a = label("carnutes");
+    const b = label("senones");
+    assert.ok(
+      a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0,
+      "the two names do not overlap",
+    );
+    const town = f.nodes.get("m")!.anchors.agedincum!;
+    assert.ok(
+      town[1] < b.y0 || town[1] > b.y1 || town[0] < b.x0 || town[0] > b.x1,
+      "Senones keeps off the town's dot",
+    );
+    assert.ok(!warnings(f).some((w) => w.includes("overlaps")));
+  });
+
   void test("says what is wrong with its props, in the author's terms", () => {
     assert.match(
       errors(map({ center: [2, 47] })).join("\n"),

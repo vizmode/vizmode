@@ -701,6 +701,49 @@ void suite("text against text, outlines, and boxes", () => {
     assert.equal(two(0, -1.2), "");
   });
 
+  void test("a label crowding one text does not hide another lying on a second", () => {
+    // As towns on a map of tribes: Cenabum's name ends just short of
+    // one tribe's, and Avaricum's sits on the top of another's.
+    const Names = component({
+      props: z.object({}),
+      render: () => [
+        text("Bituriges", {
+          key: "a",
+          at: [0, 0],
+          size: 0.3,
+          valign: "middle",
+        }),
+        text("Senones", { key: "b", at: [0, 2], size: 0.3, valign: "middle" }),
+      ],
+    });
+    const f = run(
+      scene([
+        { id: "names", use: "Names", place: { center: [0, 0] } },
+        {
+          id: "towns",
+          use: "Dots",
+          props: {
+            halo: false,
+            dots: [
+              { at: [0.44, -1], label: "Cenabum", side: "right" },
+              { at: [1, 0.816], label: "Avaricum", side: "above" },
+            ],
+          },
+        },
+      ]),
+      new Map([...STANDARD_COMPONENTS, ["Names", Names]]),
+    );
+    const w = warnings(f);
+    assert.match(
+      w,
+      /its label "Cenabum" comes within .* of the text of "names"/,
+    );
+    assert.match(
+      w,
+      /its label "Avaricum" overlaps the text "Senones" of "names"/,
+    );
+  });
+
   void test("one component's own texts are checked against each other", () => {
     const Ties = component({
       props: z.object({ iso: z.number() }),

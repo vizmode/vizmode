@@ -24,7 +24,8 @@ import { group, path, rect, text } from "./draw.ts";
 import type { Element, PathElement } from "./element.ts";
 import { LAKES, LAND, RIVERS } from "./earth.ts";
 import { RenderError } from "./flatten.ts";
-import type { Vec } from "./geometry.ts";
+import type { Box, Vec } from "./geometry.ts";
+import { overlapArea } from "./geometry.ts";
 import * as P from "./path.ts";
 import type { Rect } from "./plotting.ts";
 import { centroid, clipPolyline } from "./plotting.ts";
@@ -493,7 +494,7 @@ export const MapC = component({
     }
     out.push(territoryEdges(p, frame));
     out.push(routes(p, frame));
-    out.push(territoryLabels(p, frame, landFill ?? sea ?? "background"));
+    out.push(territoryLabels(p, frame, landFill ?? sea ?? "background", ctx));
     placesOutside(p, frame, ctx);
     return out;
   },
@@ -654,29 +655,121 @@ function territoryEdges(p: MapProps, frame: Frame): Element {
  * Territories' names, at their middles, over everything else, haloed in
  * the land's color so rivers and edges beneath do not cross the words.
  */
-function territoryLabels(p: MapProps, frame: Frame, halo: string): Element {
-  return group(
-    { key: "labels" },
-    Object.entries(p.territories).flatMap(([name, t]) =>
-      t.label === undefined
-        ? []
-        : [
-            group({ key: keyOf(name) }, [
-              text(t.label, {
-                key: "label",
-                at: labelPoint(t, frame),
-                size: 0.26,
-                font: "serif",
-                italic: true,
-                color: "ink",
-                align: "center",
-                valign: "middle",
-                halo,
-              }),
-            ]),
-          ],
-    ),
-  );
+function territoryLabels(
+  p: MapProps,
+  frame: Frame,
+  halo: string,
+  ctx: RenderContext,
+): Element {
+  const style = {
+    size: 0.26,
+    font: "serif",
+    italic: true,
+    color: "ink",
+    align: "center",
+    valign: "middle",
+    halo,
+  } as const;
+  // The places' dots, which Dots draws over the map: a name left on
+  // one would hide the town it marks.
+  const dots: Box[] = Object.values(p.places).map(([lon, lat]) => {
+    const [x, y] = frame.at(lon, lat);
+    return {
+      x0: x - DOT_ROOM,
+      y0: y - DOT_ROOM,
+      x1: x + DOT_ROOM,
+      y1: y + DOT_ROOM,
+    };
+  });
+  const placed: Box[] = [];
+  const out: Element[] = [];
+  for (const [name, t] of Object.entries(p.territories)) {
+    if (t.label === undefined) {
+      continue;
+    }
+    const own = ctx.measure(text(t.label, style));
+    const at =
+      t.labelAt !== undefined
+        ? labelPoint(t, frame)
+        : clearSpot(t, own, labelPoint(t, frame), frame, placed, dots);
+    placed.push(shifted(own, at));
+    out.push(
+      group({ key: keyOf(name) }, [
+        text(t.label, { key: "label", at, ...style }),
+      ]),
+    );
+  }
+  return group({ key: "labels" }, out);
+}
+
+/** How far around a place's point its dot, and room beside it, reach. */
+const DOT_ROOM = 0.14;
+/** The clearance one territory's name keeps from another's. */
+const LABEL_CLEAR = 0.05;
+
+function shifted(b: Box, [x, y]: Vec): Box {
+  return { x0: b.x0 + x, y0: b.y0 + y, x1: b.x1 + x, y1: b.y1 + y };
+}
+
+/**
+ * Where a territory's name goes: its middle if that is clear, else the
+ * nearest spot round about that keeps off the names placed before it
+ * and off the places' dots, inside the frame and, where it can, inside
+ * the territory. Two tribes side by side are a common sight on a map
+ * of a history, and their names would otherwise run together.
+ */
+function clearSpot(
+  t: MapProps["territories"][string],
+  own: Box,
+  middle: Vec,
+  frame: Frame,
+  placed: readonly Box[],
+  dots: readonly Box[],
+): Vec {
+  const w = own.x1 - own.x0;
+  const h = own.y1 - own.y0;
+  const outline = outlines(t.points)
+    .map((o) => o.map(([lon, lat]) => frame.at(lon, lat)))
+    .reduce((a, b) => (b.length > a.length ? b : a));
+  const r = frame.rect;
+  let best: { at: Vec; cost: number } | undefined;
+  for (const dy of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) {
+    for (const dx of [0, 0.25, -0.25, 0.5, -0.5]) {
+      const at: Vec = [middle[0] + dx * w, middle[1] + dy * h];
+      const box = shifted(own, at);
+      const clash = [...placed.map((b) => grown(b, LABEL_CLEAR)), ...dots]
+        .map((b) => overlapArea(b, box))
+        .reduce((s, a) => s + a, 0);
+      const outside =
+        box.x0 < r.u0 || box.x1 > r.u1 || box.y0 < r.v0 || box.y1 > r.v1;
+      const cost =
+        (clash > 0 ? 1000 + clash / (w * h) : 0) +
+        (outside ? 500 : 0) +
+        (insidePolygon(at, outline) ? 0 : 50) +
+        Math.hypot(dx * w, dy * h);
+      if (best === undefined || cost < best.cost) {
+        best = { at, cost };
+      }
+    }
+  }
+  return best!.at;
+}
+
+function grown(b: Box, d: number): Box {
+  return { x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d };
+}
+
+/** Whether a point lies inside a polygon, by the even-odd rule. */
+function insidePolygon([x, y]: Vec, poly: readonly Vec[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]!;
+    const [xj, yj] = poly[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
 }
 
 /** The author's lines: routes, borders, rivers of their own. */
