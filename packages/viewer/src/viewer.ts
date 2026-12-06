@@ -114,7 +114,38 @@ export function startViewer(o: ViewerOptions): void {
     unlock = null;
   };
   narration.onUnlocked(released);
+  // A context that lost its sound mid-turn would play on in silence:
+  // pause, as players do when their audio is taken, and ask for the
+  // click that brings sound back, which plays on from there.
+  narration.onInterrupted((why) => {
+    source.report(`audio interrupted: ${why}; ${narration.describe()}`);
+    const p = playback;
+    if (narration.muted) {
+      return;
+    }
+    if (p?.playing === true && unlock === null) {
+      p.pause(false);
+      unlock = () => p.resume();
+    }
+    store.set({ needsStart: true });
+  });
+  narration.onRenewed((why) =>
+    source.report(
+      `audio: a fresh context replaced one that was interrupted (${why}); ${narration.describe()}`,
+    ),
+  );
   let skipWait: (() => void) | null = null;
+  /**
+   * How many times the user has taken playback in hand: played, paused,
+   * scrubbed or chosen a chapter. A turn waiting to play by itself (for
+   * the turn above, say) stops waiting and does not play over that.
+   */
+  let moves = 0;
+  const takeOver = () => {
+    moves++;
+    skipWait?.();
+    skipWait = null;
+  };
 
   const actions: UiActions = {
     start: () => {
@@ -128,6 +159,7 @@ export function startViewer(o: ViewerOptions): void {
       if (p === undefined) {
         return;
       }
+      takeOver();
       void narration.unlock().then(released);
       if (p.playing) {
         p.pause();
@@ -139,12 +171,34 @@ export function startViewer(o: ViewerOptions): void {
         void p.play(p.current, p.current);
       }
     },
-    seek: (t) => playback?.seek(t),
+    seek: (t) => {
+      const p = playback;
+      if (p !== undefined) {
+        takeOver();
+        scrubbedFrom ??= p.current;
+        p.seek(t);
+      }
+    },
+    seeked: () => {
+      // Claude hears of a scrub that went to another turn, once, where
+      // it ended.
+      const p = playback;
+      if (
+        p !== undefined &&
+        scrubbedFrom !== null &&
+        p.current !== scrubbedFrom &&
+        p.current >= 0
+      ) {
+        source.send({ kind: "seek", beat: p.entries[p.current]!.id });
+      }
+      scrubbedFrom = null;
+    },
     playFrom: (i) => {
       const p = playback;
       if (p !== undefined) {
+        takeOver();
         source.send({ kind: "seek", beat: p.entries[i]!.id });
-        void begin(p, lastTurn(p), i);
+        void begin(p, p.limit(i), i);
       }
     },
     setCaptions: (on) => {
@@ -173,6 +227,9 @@ export function startViewer(o: ViewerOptions): void {
     },
     toggleFullscreen: () => o.fullscreen?.toggle(),
   };
+
+  /** The turn on screen when a scrub began, until it ends. */
+  let scrubbedFrom: number | null = null;
 
   let lastSend = 0;
   function throttledSend(name: string, value: number | boolean): void {
@@ -231,27 +288,31 @@ export function startViewer(o: ViewerOptions): void {
       caption: showCaption,
       status: (text) => store.set({ status: text }),
       chapter: (index, playing) => {
-        store.set({
-          current: index,
-          playing,
-          turns: turnsOf(p),
-          duration: p.duration(index),
-        });
+        store.set({ current: index, playing, turns: turnsOf(p) });
       },
       drawn: (f) => controls.update(f, renderer.size.width),
-      position: (t, duration, playing) => {
+      position: (t, total, state) => {
         // The scrubber does not need every frame; ten updates a second read as smooth.
         const now = performance.now();
+        const playing = state === "playing";
         if (
           playing !== store.get().playing ||
           !playing ||
           now - lastPosition > 100
         ) {
           lastPosition = now;
-          store.set({ position: t, duration, playing });
+          store.set({ position: t, total, playing, ended: state === "ended" });
         }
       },
+      timeline: (tl) => store.set({ timeline: tl, own: ownTurn(p) }),
     });
+    // A view pinned to a turn plays it by default, and the turns before
+    // it play on up to it, as one reply's turns do across their views;
+    // played from past it, the story plays on to its end.
+    p.limit = (from) => {
+      const own = ownTurn(p);
+      return own !== null && from <= own ? own : p.entries.length - 1;
+    };
     playback = p;
     // Listen before reading the state, so nothing committed meanwhile is
     // missed; messages wait until the state is in. Every (re)connection
@@ -269,7 +330,7 @@ export function startViewer(o: ViewerOptions): void {
     merge(p, state);
     ready = true;
     source.report(
-      `ready: ${state.beats.length} turns, components run ${executionMode()}, audio ${narration.locked ? "locked until a click" : "unlocked"}`,
+      `ready: ${state.beats.length} turns, components run ${executionMode()}, audio ${narration.describe()}`,
     );
     o.onReady?.();
     for (const m of queued.splice(0)) {
@@ -294,8 +355,11 @@ export function startViewer(o: ViewerOptions): void {
       }
       // Narration plays on its own only once: for a turn no viewer has played yet.
       if (!state.played.includes(p.entries[target]!.id)) {
+        const before = moves;
         await waitForTurnAbove(p, target);
-        await begin(p, target);
+        if (moves === before) {
+          await begin(p, target);
+        }
       }
     }
   }
@@ -339,15 +403,16 @@ export function startViewer(o: ViewerOptions): void {
     store.set({ waiting: false });
   }
 
-  /** The last turn this viewer may show: its pinned turn, or the newest. */
-  function lastTurn(p: Playback): number {
-    return pinned === null
-      ? p.entries.length - 1
-      : p.entries.findIndex((e) => e.id === pinned);
+  /** The turn this view is pinned to, by index, while it exists. */
+  function ownTurn(p: Playback): number | null {
+    const i =
+      pinned === null ? -1 : p.entries.findIndex((e) => e.id === pinned);
+    return i < 0 ? null : i;
   }
 
+  /** The story's turns, every one, since the timeline spans them all. */
   function turnsOf(p: Playback): { id: string; label: string }[] {
-    return p.entries.slice(0, lastTurn(p) + 1).map((e, i) => ({
+    return p.entries.map((e, i) => ({
       id: e.id,
       label: e.lines[0]?.text ?? `Turn ${i + 1}`,
     }));
@@ -357,13 +422,19 @@ export function startViewer(o: ViewerOptions): void {
    * Brings this viewer's turns in line with the session's state: turns
    * taken back, turns replaced or moved to another library version,
    * turns added, and narration that has arrived. Returns the first turn
-   * added, and what putting replacements in place did, for the caller
-   * to follow.
+   * added, what putting replacements in place did, and whether the
+   * pinned turn is a new commit (added, or replaced), for the caller to
+   * follow.
    */
   function merge(
     p: Playback,
     state: SessionState,
-  ): { added: number | null; edited: number | null; idle: boolean } {
+  ): {
+    added: number | null;
+    edited: number | null;
+    idle: boolean;
+    pinnedAnew: boolean;
+  } {
     for (const v of state.libraries) {
       libraries.set(v.version, v);
     }
@@ -374,13 +445,17 @@ export function startViewer(o: ViewerOptions): void {
     const changes: { entry: BeatEntry; library: LibraryVersion | undefined }[] =
       [];
     const added: BeatEntry[] = [];
+    let pinnedAnew = false;
     for (const entry of state.beats) {
       const have = p.entries.find((e) => e.id === entry.id);
       if (have === undefined) {
         added.push(entry);
+        pinnedAnew ||= entry.id === pinned;
         continue;
       }
       if (changed(have, entry)) {
+        pinnedAnew ||=
+          entry.id === pinned && have.committed !== entry.committed;
         changes.push({
           entry: copy(entry),
           library: libraries.get(entry.library),
@@ -408,7 +483,7 @@ export function startViewer(o: ViewerOptions): void {
     for (const entry of added) {
       p.add(copy(entry), libraries.get(entry.library));
     }
-    return { added: first, ...replaced };
+    return { added: first, ...replaced, pinnedAnew };
   }
 
   async function catchUp(p: Playback): Promise<void> {
@@ -418,7 +493,11 @@ export function startViewer(o: ViewerOptions): void {
     const m = merge(p, state);
     store.set({ turns: turnsOf(p) });
     if (pinned !== null) {
-      showPinned(p);
+      if (m.pinnedAnew) {
+        playAnew(p);
+      } else {
+        showPinned(p);
+      }
     } else if (m.added !== null) {
       follow(p, p.entries.length - 1, m.added);
     } else if (m.edited !== null && m.idle) {
@@ -448,6 +527,34 @@ export function startViewer(o: ViewerOptions): void {
     }
   }
 
+  /**
+   * The pinned turn was committed anew: replaced, or removed and then
+   * committed again. Claude was told the user is watching it play, so it
+   * plays as a new turn does when its view opens: after the turn above,
+   * and once sound is unlocked. A view the user has paused, or that is
+   * playing or about to, is left as it is (a replaced turn playing
+   * starts over by itself; see Playback.replace).
+   */
+  function playAnew(p: Playback): void {
+    const index = ownTurn(p);
+    if (index === null) {
+      return;
+    }
+    store.set({ status: null });
+    if (p.playing || p.paused || pendingTo !== null) {
+      return;
+    }
+    p.hold(index);
+    source.send({ kind: "open", beat: p.entries[index]!.id });
+    const before = moves;
+    void waitForTurnAbove(p, index).then(() => {
+      // Superseded meanwhile, as by the user pressing play.
+      if (moves === before && ownTurn(p) === index) {
+        void begin(p, index);
+      }
+    });
+  }
+
   /** Notices a newer viewer build on the server than this page runs. */
   function checkBuild(state: SessionState): void {
     if (state.build === undefined || state.build === __VIZMODE_BUILD__) {
@@ -472,9 +579,10 @@ export function startViewer(o: ViewerOptions): void {
   ): Promise<void> {
     if (narration.locked && !narration.muted) {
       // A page the user has touched before may resume sound by itself, as
-      // after the browser suspended it in the background: try that first.
+      // after the browser suspended it in the background: try that first,
+      // where it is safe (see Narration.resumeQuietly).
       await Promise.race([
-        narration.unlock().catch(() => undefined),
+        narration.resumeQuietly().catch(() => undefined),
         new Promise((r) => setTimeout(r, 300)),
       ]);
     }
@@ -486,14 +594,24 @@ export function startViewer(o: ViewerOptions): void {
       pendingTo = index;
       p.cue(from);
       store.set({ needsStart: true });
+      const before = moves;
       await new Promise<void>((resolve) => {
         unlock = resolve;
       });
       index = Math.max(index, pendingTo);
       pendingTo = null;
-      // Playback may have started another way meanwhile (the play button):
-      // join it rather than restart.
-      if (p.extend(index)) {
+      // Playback may have started another way meanwhile (the play
+      // button): join it rather than restart. The cue itself is a pause,
+      // which must not count, or the overlay's own Play would play
+      // nothing; but a moment the user moved to meanwhile plays from
+      // there.
+      if (p.playing) {
+        p.extend(index);
+        return;
+      }
+      if (moves !== before && p.paused) {
+        p.extend(index);
+        p.resume();
         return;
       }
     }
@@ -532,8 +650,8 @@ export function startViewer(o: ViewerOptions): void {
         if (pinned === null) {
           store.set({ status: null });
           follow(p, p.entries.length - 1);
-        } else {
-          showPinned(p);
+        } else if (m.entry.id === pinned) {
+          playAnew(p);
         }
         break;
       }
@@ -551,10 +669,18 @@ export function startViewer(o: ViewerOptions): void {
         if (changes.length === 0) {
           return;
         }
+        const anew = changes.some(
+          (c) =>
+            c.entry.id === pinned &&
+            p.entries.find((e) => e.id === pinned)?.committed !==
+              c.entry.committed,
+        );
         const r = p.replace(changes);
         store.set({ turns: turnsOf(p) });
         if (pinned === null && r.edited !== null && r.idle) {
           follow(p, r.edited);
+        } else if (anew) {
+          playAnew(p);
         }
         break;
       }

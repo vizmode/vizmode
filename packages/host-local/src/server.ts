@@ -144,16 +144,20 @@ export class LocalServer {
     channel.sockets.add(ws);
     ws.on("close", () => channel.sockets.delete(ws));
     ws.on("message", (data: Buffer) => {
-      const live = this.#live.get(id);
-      if (live === undefined) {
-        return;
-      }
+      let message: ViewerEvent | { readonly report: string };
       try {
-        const event = JSON.parse(data.toString("utf8")) as ViewerEvent;
-        void live.session.receive(event);
+        message = JSON.parse(data.toString("utf8")) as typeof message;
       } catch {
         // A malformed event is dropped.
+        return;
       }
+      if ("report" in message) {
+        // The page's diagnostics, such as the state of its audio: kept
+        // with the server's, where they are looked for.
+        log(`view ${id}: ${String(message.report).slice(0, 500)}`);
+        return;
+      }
+      void this.#live.get(id)?.session.receive(message);
     });
   }
 

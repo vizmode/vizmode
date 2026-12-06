@@ -5,6 +5,16 @@
  *
  * There is no fallback voice. A line without audio is shown as a
  * caption on its estimated timing, in silence.
+ *
+ * A context can lose its sound and keep its clock. WebKit, after an
+ * interruption of its audio session (the machine sleeping, the window
+ * idle, another app taking the output), leaves a context that resumes
+ * to "running" and counts time but plays nothing, and a page cannot
+ * tell such a context from a healthy one. So a context that was
+ * interrupted is never trusted again: it counts as locked, and the next
+ * gesture replaces it with a fresh one, decoding the lines again from
+ * the bytes kept for that. The clock carries on across the swap, so the
+ * picture never jumps.
  */
 
 export interface ScheduledLine {
@@ -12,27 +22,195 @@ export interface ScheduledLine {
   readonly audio: string | undefined;
 }
 
+/** Whether narration started sounding when a chapter began, and if not, why. */
+export interface Sounding {
+  readonly sound: "on" | "off";
+  /** Why it is silent, in words for Claude to pass on. */
+  readonly why?: string;
+}
+
+/**
+ * How long a page may stay hidden before WebKit's context is no longer
+ * trusted: long enough for the machine to sleep or the audio session to
+ * be taken, and longer than a glance at another tab.
+ */
+const HIDDEN_TOO_LONG = 60_000;
+
+/**
+ * WebKit, Safari's engine on every Apple device. Chromium and Firefox
+ * carry "AppleWebKit" in their user agents too, but name themselves.
+ */
+function isWebKit(): boolean {
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  return (
+    /AppleWebKit/.test(ua) &&
+    !/Chrome\/|Chromium\/|Edg\/|OPR\/|Firefox\//.test(ua)
+  );
+}
+
 export class Narration {
-  readonly #ctx = new AudioContext();
+  #ctx: AudioContext;
+  /** Added to the context's clock, so that a fresh context carries on the time. */
+  #base = 0;
   readonly #fetch: (key: string) => Promise<ArrayBuffer>;
+  readonly #webkit = isWebKit();
+  /** Each line's bytes, kept to decode again in a fresh context. */
+  readonly #bytes = new Map<string, Promise<ArrayBuffer | null>>();
+  /** Decoded in the current context. */
+  #buffers = new Map<string, Promise<AudioBuffer | null>>();
+  /** Keys whose fetch has finished, decoded or not. */
+  readonly #settled = new Set<string>();
+  #sources: AudioBufferSourceNode[] = [];
+  /** What is playing, to play it again in a fresh context. */
+  #playing: { lines: readonly ScheduledLine[]; origin: number } | null = null;
+  #muted = false;
+  /** Why the context is no longer trusted; null while it is. */
+  #interrupted: string | null = null;
+  /** Resumes of ours under way: a suspension meanwhile is not an interruption. */
+  #resuming = 0;
+  readonly #onUnlocked: (() => void)[] = [];
+  readonly #onInterrupted: ((why: string) => void)[] = [];
+  readonly #onRenewed: ((why: string) => void)[] = [];
 
   /** `fetch` gets a narration asset's bytes by key, from wherever the viewer's source keeps them. */
   constructor(fetch: (key: string) => Promise<ArrayBuffer>) {
     this.#fetch = fetch;
+    this.#ctx = this.#open();
+    if (typeof document !== "undefined") {
+      let hiddenAt: number | null = null;
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          hiddenAt = Date.now();
+        } else if (hiddenAt !== null) {
+          const away = Date.now() - hiddenAt;
+          hiddenAt = null;
+          if (this.#webkit && away >= HIDDEN_TOO_LONG) {
+            this.#interrupt(
+              `the page was hidden for ${Math.round(away / 1000)} s`,
+            );
+          }
+        }
+      });
+      // The next gesture anywhere on the page replaces a context that
+      // lost its sound: browsers let a page start audio only from one.
+      for (const kind of ["pointerdown", "keydown"]) {
+        window.addEventListener(
+          kind,
+          () => {
+            if (this.#interrupted !== null) {
+              void this.unlock();
+            }
+          },
+          true,
+        );
+      }
+    }
   }
-  readonly #buffers = new Map<string, Promise<AudioBuffer | null>>();
-  /** Keys whose fetch has finished, decoded or not. */
-  readonly #settled = new Set<string>();
-  #sources: AudioBufferSourceNode[] = [];
-  #muted = false;
 
-  /** Browsers start audio suspended until the page gets a click. */
+  #open(): AudioContext {
+    const ctx = new AudioContext();
+    let was = ctx.state as string;
+    ctx.addEventListener("statechange", () => {
+      if (ctx !== this.#ctx) {
+        return;
+      }
+      const state = ctx.state as string;
+      const from = was;
+      was = state;
+      if (state === "running") {
+        if (this.#interrupted === null) {
+          for (const callback of this.#onUnlocked) {
+            callback();
+          }
+        }
+        return;
+      }
+      // "interrupted" is WebKit's own state. A suspension we didn't ask
+      // for is the same thing there; elsewhere, as in Chrome, a context
+      // suspended in the background resumes whole, so it stays trusted.
+      if (
+        state === "interrupted" ||
+        (this.#webkit &&
+          state === "suspended" &&
+          from === "running" &&
+          this.#resuming === 0)
+      ) {
+        this.#interrupt(`the audio output was ${state}`);
+      }
+    });
+    return ctx;
+  }
+
+  #interrupt(why: string): void {
+    if (this.#interrupted !== null) {
+      return;
+    }
+    this.#interrupted = why;
+    for (const callback of this.#onInterrupted) {
+      callback(why);
+    }
+  }
+
+  /**
+   * Whether sound can't play yet: browsers start audio suspended until
+   * the page gets a click, and a context that was interrupted waits for
+   * one to be replaced.
+   */
   get locked(): boolean {
-    return this.#ctx.state !== "running";
+    return this.#ctx.state !== "running" || this.#interrupted !== null;
   }
 
+  /**
+   * Starts sound, from a user gesture: resumes the context, or replaces
+   * one that was interrupted.
+   */
   async unlock(): Promise<void> {
-    await this.#ctx.resume();
+    if (this.#interrupted !== null) {
+      this.#renew();
+    }
+    await this.#resume();
+  }
+
+  /**
+   * Starts sound without a gesture, where that is safe: a page that has
+   * had one may resume a context the browser suspended. Never in WebKit,
+   * whose resumed context may count time in silence.
+   */
+  async resumeQuietly(): Promise<void> {
+    if (this.#webkit || this.#interrupted !== null) {
+      return;
+    }
+    await this.#resume();
+  }
+
+  async #resume(): Promise<void> {
+    this.#resuming++;
+    try {
+      await this.#ctx.resume();
+    } finally {
+      this.#resuming--;
+    }
+  }
+
+  /** Closes an interrupted context and opens a fresh one in its place. */
+  #renew(): void {
+    const why = this.#interrupted ?? "renewed";
+    const old = this.#ctx;
+    const now = this.now();
+    const playing = this.#playing;
+    this.stop();
+    this.#ctx = this.#open();
+    this.#base = now - this.#ctx.currentTime;
+    this.#buffers = new Map();
+    this.#interrupted = null;
+    void old.close().catch(() => undefined);
+    for (const callback of this.#onRenewed) {
+      callback(why);
+    }
+    if (playing !== null) {
+      // What was playing goes on, now with its sound.
+      void this.play(playing.lines, playing.origin);
+    }
   }
 
   /**
@@ -41,11 +219,17 @@ export class Narration {
    * suspended in the background.
    */
   onUnlocked(callback: () => void): void {
-    this.#ctx.addEventListener("statechange", () => {
-      if (this.#ctx.state === "running") {
-        callback();
-      }
-    });
+    this.#onUnlocked.push(callback);
+  }
+
+  /** Calls back when the context stops being trusted, with why. */
+  onInterrupted(callback: (why: string) => void): void {
+    this.#onInterrupted.push(callback);
+  }
+
+  /** Calls back when an interrupted context is replaced, with why it was. */
+  onRenewed(callback: (why: string) => void): void {
+    this.#onRenewed.push(callback);
   }
 
   get muted(): boolean {
@@ -61,17 +245,43 @@ export class Narration {
 
   /** Seconds on the audio clock. */
   now(): number {
-    return this.#ctx.currentTime;
+    return this.#base + this.#ctx.currentTime;
+  }
+
+  /**
+   * The audio state in a few words, for diagnostics: the context's
+   * state, whether it was interrupted, and the output device where the
+   * browser says.
+   */
+  describe(): string {
+    const sink = (this.#ctx as { sinkId?: unknown }).sinkId;
+    const device =
+      sink === undefined
+        ? ""
+        : typeof sink === "string"
+          ? `, output ${sink === "" ? "default" : sink}`
+          : `, output ${(sink as { type?: string }).type ?? "unknown"}`;
+    const state = this.#ctx.state as string;
+    return `${state}${state === "running" ? "" : " until a click"}${this.#interrupted === null ? "" : ` (interrupted: ${this.#interrupted})`}${device}`;
   }
 
   /** Starts fetching and decoding a line's audio. */
   load(key: string): Promise<AudioBuffer | null> {
     let p = this.#buffers.get(key);
     if (p === undefined) {
-      p = this.#fetch(key)
-        .then((bytes) => this.#ctx.decodeAudioData(bytes))
-        .catch(() => null)
-        .finally(() => this.#settled.add(key));
+      let bytes = this.#bytes.get(key);
+      if (bytes === undefined) {
+        bytes = this.#fetch(key)
+          .catch(() => null)
+          .finally(() => this.#settled.add(key));
+        this.#bytes.set(key, bytes);
+      }
+      const ctx = this.#ctx;
+      // Decoding takes the bytes it is given, so it gets a copy: the
+      // kept ones may be needed again by a fresh context.
+      p = bytes
+        .then((b) => (b === null ? null : ctx.decodeAudioData(b.slice(0))))
+        .catch(() => null);
       this.#buffers.set(key, p);
     }
     return p;
@@ -95,37 +305,79 @@ export class Narration {
    * Plays a chapter's lines as if it started at audio time `origin`, so
    * the line at chapter time `t` plays at `origin + t`. Lines already
    * under way start part-way through.
+   *
+   * Says whether it is sounding once every line still to come is
+   * scheduled: null when there is nothing to say from where it starts,
+   * or when another play or a stop came first.
    */
   async play(
-    lines: readonly { start: number; audio: string | undefined }[],
+    lines: readonly ScheduledLine[],
     origin: number,
-  ): Promise<void> {
+  ): Promise<Sounding | null> {
     this.stop();
     if (this.#muted) {
-      return;
+      return lines.some((l) => l.audio !== undefined)
+        ? { sound: "off", why: "the player is muted" }
+        : null;
     }
     const sources: AudioBufferSourceNode[] = [];
     this.#sources = sources;
+    this.#playing = { lines, origin };
+    const ctx = this.#ctx;
+    let missing = 0;
+    let failed = 0;
+    let due = 0;
     for (const line of lines) {
       if (line.audio === undefined) {
+        missing++;
         continue;
       }
       const buffer = await this.load(line.audio);
-      if (buffer === null || this.#sources !== sources) {
+      if (this.#sources !== sources) {
+        return null;
+      }
+      if (buffer === null) {
+        failed++;
         continue;
       }
       const at = origin + line.start;
-      const now = this.#ctx.currentTime;
+      const now = this.now();
       const offset = Math.max(0, now - at);
       if (offset >= buffer.duration) {
         continue;
       }
-      const src = this.#ctx.createBufferSource();
+      due++;
+      const src = ctx.createBufferSource();
       src.buffer = buffer;
-      src.connect(this.#ctx.destination);
-      src.start(Math.max(now, at), offset);
+      src.connect(ctx.destination);
+      src.start(Math.max(now, at) - this.#base, offset);
       sources.push(src);
     }
+    if (due === 0) {
+      if (failed > 0) {
+        return {
+          sound: "off",
+          why: "its narration audio could not be loaded or decoded",
+        };
+      }
+      if (missing > 0 && missing === lines.length) {
+        return { sound: "off", why: "its narration audio never arrived" };
+      }
+      return null;
+    }
+    if (this.#interrupted !== null) {
+      return {
+        sound: "off",
+        why: `${this.#interrupted}, so sound waits for a click on the page`,
+      };
+    }
+    if (ctx.state !== "running") {
+      return {
+        sound: "off",
+        why: `the browser's audio is ${ctx.state as string}, waiting for a click on the page`,
+      };
+    }
+    return { sound: "on" };
   }
 
   stop(): void {
@@ -137,5 +389,6 @@ export class Narration {
       }
     }
     this.#sources = [];
+    this.#playing = null;
   }
 }

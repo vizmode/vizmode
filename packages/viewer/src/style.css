@@ -13,6 +13,8 @@
   --button: rgba(236, 236, 236, 0.95);
   --button-ink: #191919;
   --tooltip: #333;
+  --tick-scene: rgba(236, 236, 236, 0.5);
+  --track-own: rgba(236, 236, 236, 0.28);
   color-scheme: dark;
 }
 
@@ -31,6 +33,8 @@
   --button: rgba(34, 34, 34, 0.92);
   --button-ink: #ffffff;
   --tooltip: #222222;
+  --tick-scene: rgba(34, 34, 34, 0.45);
+  --track-own: rgba(34, 34, 34, 0.24);
   color-scheme: light;
 }
 :root[data-theme="light"] .tooltip {
@@ -251,6 +255,41 @@ body {
   height: 100%;
   border-radius: 2px;
   background: var(--accent);
+}
+/* The story's divisions on the scrubber. A turn's tick is a notch cut
+   through the track, quiet on the played part and the rest alike; a
+   scene's tick stands a little proud of the track, so the chapters of
+   the story read at a glance. */
+.tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--bar);
+  pointer-events: none;
+}
+.tick.scene {
+  top: -4px;
+  bottom: -4px;
+  border-radius: 1px;
+  background: var(--tick-scene);
+}
+/* In a view pinned to one turn: that turn's stretch of the story. */
+.track-own {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background: var(--track-own);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .slider-thumb {
   display: block;

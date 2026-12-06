@@ -4,9 +4,9 @@
  * captions, a status line, and the Play button when sound must be
  * unlocked. Everything else lives in a player bar below the scene, so
  * nothing ever covers the picture or its captions: one play button
- * (pause, resume, or replay at a turn's end), mute, a scrubber,
- * captions, the chapters, and fullscreen. A scene's own controls are nodes
- * of the scene, drawn with it (see controls.ts).
+ * (pause, resume, or replay at a turn's end), mute, a scrubber over the
+ * whole story, captions, the chapters, and fullscreen. A scene's own
+ * controls are nodes of the scene, drawn with it (see controls.ts).
  */
 
 import {
@@ -22,10 +22,14 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
+import { useId, useMemo, useRef, useSyncExternalStore } from "react";
 import { DropdownMenu, Slider, Tooltip } from "radix-ui";
-import type { TurnItem, UiActions, UiStore } from "./store.ts";
+import { snap, step, ticks } from "../timeline.ts";
+import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
+
+/** How far Shift and an arrow key move the scrubber, in seconds. */
+const FINE_STEP = 1;
 
 /** What is drawn over the scene. */
 export function Overlay({
@@ -78,7 +82,7 @@ export function PlayerBar({
   actions: UiActions;
 }): ReactNode {
   const s = useSyncExternalStore(store.subscribe, store.get);
-  const ended = !s.playing && s.duration > 0 && s.position >= s.duration - 0.05;
+  const ended = !s.playing && s.ended;
   return (
     <Tooltip.Provider delayDuration={500}>
       <div className="bar">
@@ -105,26 +109,9 @@ export function PlayerBar({
           >
             {s.muted ? <VolumeX /> : <Volume2 />}
           </IconButton>
-          <Slider.Root
-            className="scrubber"
-            min={0}
-            max={Math.max(0.01, s.duration)}
-            step={0.01}
-            value={[Math.min(s.position, s.duration)]}
-            onValueChange={([t]) => {
-              if (t !== undefined) {
-                actions.seek(t);
-              }
-            }}
-            aria-label="Position in this turn"
-          >
-            <Slider.Track className="slider-track">
-              <Slider.Range className="slider-range" />
-            </Slider.Track>
-            <Slider.Thumb className="slider-thumb" aria-label="Position" />
-          </Slider.Root>
+          <Scrubber s={s} actions={actions} />
           <span className="time">
-            {clock(s.position)} / {clock(s.duration)}
+            {clock(s.position)} / {clock(s.total)}
           </span>
           <IconButton
             label={s.captionsOn ? "Hide captions" : "Show captions"}
@@ -150,6 +137,117 @@ export function PlayerBar({
         </div>
       </div>
     </Tooltip.Provider>
+  );
+}
+
+/**
+ * The story's timeline: every turn end to end, a subtle tick where each
+ * turn begins and a stronger one where a new scene opens, and in a view
+ * pinned to one turn, that turn's stretch marked. Dragging snaps to the
+ * ticks unless Shift is held. The arrow keys move by turns, with Shift
+ * by a second; Page Up and Page Down move by scenes.
+ */
+function Scrubber({
+  s,
+  actions,
+}: {
+  s: UiState;
+  actions: UiActions;
+}): ReactNode {
+  const tl = s.timeline;
+  const marks = useMemo(() => ticks(tl), [tl]);
+  const shift = useRef(false);
+  // Where the last key sent it, ahead of the store: keys pressed faster
+  // than playback reports its position each step from the one before.
+  // A position reported since takes over.
+  const at = useRef(s.position);
+  const reported = useRef(s.position);
+  if (reported.current !== s.position) {
+    reported.current = s.position;
+    at.current = s.position;
+  }
+  const hint = useId();
+  const total = Math.max(0.01, tl.total);
+  const own = s.own === null ? undefined : tl.spans[s.own];
+  const pct = (t: number) => `${(100 * t) / total}%`;
+  const keep = (e: PointerEvent) => {
+    shift.current = e.shiftKey;
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    const t = at.current;
+    const by = (direction: 1 | -1): number =>
+      e.shiftKey ? t + direction * FINE_STEP : step(tl, t, direction);
+    const to =
+      e.key === "ArrowRight" || e.key === "ArrowUp"
+        ? by(1)
+        : e.key === "ArrowLeft" || e.key === "ArrowDown"
+          ? by(-1)
+          : e.key === "PageUp"
+            ? step(tl, t, 1, true)
+            : e.key === "PageDown"
+              ? step(tl, t, -1, true)
+              : e.key === "Home"
+                ? 0
+                : e.key === "End"
+                  ? tl.total
+                  : null;
+    if (to === null) {
+      return;
+    }
+    // Radix's own keys step by the slider's step; these step by turns.
+    e.preventDefault();
+    at.current = Math.min(Math.max(0, to), tl.total);
+    actions.seek(at.current);
+    actions.seeked();
+  };
+  return (
+    <Slider.Root
+      className="scrubber"
+      min={0}
+      max={total}
+      step={0.01}
+      value={[Math.min(s.position, total)]}
+      onPointerDown={keep}
+      onPointerMove={keep}
+      onKeyDown={onKeyDown}
+      onValueChange={([t]) => {
+        if (t !== undefined) {
+          actions.seek(shift.current ? t : snap(tl, t));
+        }
+      }}
+      onValueCommit={() => actions.seeked()}
+    >
+      <Slider.Track className="slider-track">
+        {own === undefined ? null : (
+          <span
+            className="track-own"
+            style={{ left: pct(own.start), width: pct(own.end - own.start) }}
+          />
+        )}
+        <Slider.Range className="slider-range" />
+        {marks.map((m) => (
+          <span
+            key={m.at}
+            className={m.scene ? "tick scene" : "tick"}
+            style={{ left: `${100 * m.at}%` }}
+          />
+        ))}
+      </Slider.Track>
+      <Slider.Thumb
+        className="slider-thumb"
+        aria-label="Position in the story"
+        aria-valuetext={`${clock(s.position)} of ${clock(tl.total)}${
+          s.current >= 0 && s.turns.length > 0
+            ? `, turn ${s.current + 1} of ${s.turns.length}`
+            : ""
+        }`}
+        aria-describedby={hint}
+      />
+      <span id={hint} className="visually-hidden">
+        Arrow keys move by turn, with Shift by a second; Page Up and Page Down
+        move by scene. Dragging snaps to turns unless Shift is held.
+      </span>
+    </Slider.Root>
   );
 }
 

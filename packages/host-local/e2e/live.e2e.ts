@@ -18,7 +18,7 @@ import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { chromium } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
@@ -32,6 +32,100 @@ async function freePort(): Promise<number> {
   const { port } = server.address() as net.AddressInfo;
   await new Promise((r) => server.close(r));
   return port;
+}
+
+/** A viewer event as the session's log keeps it. */
+interface LoggedEvent {
+  readonly kind: string;
+  readonly beat: string;
+  readonly at: string;
+  readonly sound?: string;
+  readonly message?: string;
+}
+
+/**
+ * A session served over MCP from a fresh home, its event log, a wait
+ * for something to show up in that log, and a way to commit beats.
+ */
+async function liveSession(name: string, speech = false) {
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+  const port = await freePort();
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [cli, "serve", "--no-open", "-s", name, "--port", String(port)],
+    env: {
+      ...process.env,
+      VIZMODE_HOME: home,
+      ...(speech ? {} : { VIZMODE_TTS: "off" }),
+    },
+    stderr: "pipe",
+  });
+  const client = new Client({ name: "e2e", version: "0" });
+  await client.connect(transport);
+  const events = async (): Promise<LoggedEvent[]> =>
+    (
+      await fs
+        .readFile(path.join(home, "sessions", name, "events.jsonl"), "utf8")
+        .catch(() => "")
+    )
+      .split("\n")
+      .filter((l) => l.trim() !== "")
+      .map((l) => JSON.parse(l) as LoggedEvent);
+  const until = async (
+    what: string,
+    done: (log: LoggedEvent[]) => boolean,
+    ms = 30_000,
+  ): Promise<LoggedEvent[]> => {
+    const deadline = Date.now() + ms;
+    for (;;) {
+      const log = await events();
+      if (done(log)) {
+        return log;
+      }
+      assert.ok(
+        Date.now() < deadline,
+        `${what}: ${log.map((e) => `${e.at.slice(17, 23)} ${e.kind} ${e.beat}`).join(", ")}`,
+      );
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  };
+  const beat = async (args: Record<string, unknown>): Promise<void> => {
+    const r = await client.callTool({ name: "scene_beat", arguments: args });
+    assert.equal(r.isError ?? false, false, JSON.stringify(r.content));
+  };
+  return {
+    home,
+    url: `http://127.0.0.1:${port}/s/${name}`,
+    client,
+    events,
+    until,
+    beat,
+  };
+}
+
+/**
+ * The policy browsers apply to pages: sound starts suspended, and
+ * resumes only once the page has had a real user gesture. Chrome under
+ * automation lets audio run from the start, whatever the flags, and
+ * reports a user activation before any click, so the page gets the
+ * policy from this script instead, which counts gestures itself.
+ */
+function autoplayPolicy(): void {
+  let gestured = false;
+  for (const kind of ["pointerdown", "keydown"]) {
+    window.addEventListener(kind, () => (gestured = true), true);
+  }
+  const Base = window.AudioContext;
+  const resume = Base.prototype.resume;
+  Base.prototype.resume = function (this: AudioContext) {
+    return gestured ? resume.call(this) : Promise.resolve();
+  };
+  window.AudioContext = class extends Base {
+    constructor(options?: AudioContextOptions) {
+      super(options);
+      void this.suspend();
+    }
+  };
 }
 
 void suite("live loop", () => {
@@ -751,29 +845,7 @@ export default component({
     const browser = await chromium.launch({ channel: "chrome" });
     try {
       const page = await browser.newPage();
-      // The policy browsers apply to pages: sound starts suspended, and
-      // resumes only once the page has had a real user gesture. Chrome
-      // under automation lets audio run from the start, whatever the
-      // flags, so the page gets the policy from this script instead.
-      await page.addInitScript(() => {
-        // Pages under automation report a user activation from the start,
-        // so count gestures here.
-        let gestured = false;
-        for (const kind of ["pointerdown", "keydown"]) {
-          window.addEventListener(kind, () => (gestured = true), true);
-        }
-        const Base = window.AudioContext;
-        const resume = Base.prototype.resume;
-        Base.prototype.resume = function (this: AudioContext) {
-          return gestured ? resume.call(this) : Promise.resolve();
-        };
-        window.AudioContext = class extends Base {
-          constructor(options?: AudioContextOptions) {
-            super(options);
-            void this.suspend();
-          }
-        };
-      });
+      await page.addInitScript(autoplayPolicy);
       await page.goto(`http://127.0.0.1:${port}/s/overlay`);
       await client.callTool({
         name: "scene_beat",
@@ -839,6 +911,288 @@ export default component({
     } finally {
       await browser.close();
       await client.close();
+    }
+  });
+
+  void test("one timeline spans the story: it snaps to turns, steps by them, and plays on", async () => {
+    const live = await liveSession("scrub");
+    const browser = await chromium.launch({
+      channel: "chrome",
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    try {
+      const dot = (say: string, x: number, scene?: string) => ({
+        ...(scene === undefined
+          ? {}
+          : { scene: { name: scene, transition: "cut" } }),
+        script: [
+          { say },
+          { add: { id: `d${x + 5}`, use: "Dot", props: { at: [x, 0] } } },
+        ],
+      });
+      await live.beat(dot("A first dot, on the left of the frame.", -3));
+      await live.beat(dot("A second dot, on the right side of it.", 3));
+      await live.beat(dot("A new scene opens with one dot.", 0, "two"));
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 720 },
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(live.url);
+      // The window plays the newest turn by itself, then rests.
+      await live.until("b3 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b3"),
+      );
+      await page.waitForSelector('.transport button[aria-label^="Replay"]');
+
+      // A tick between each pair of turns, the scene's the stronger.
+      const ticks = await page.$$eval(".scrubber .tick", (els) =>
+        els.map((e) => ({
+          at: parseFloat((e as HTMLElement).style.left) / 100,
+          scene: e.classList.contains("scene"),
+        })),
+      );
+      assert.deepEqual(
+        ticks.map((t) => t.scene),
+        [false, true],
+      );
+      const thumb = page.locator(".slider-thumb");
+      const total = Number(await thumb.getAttribute("aria-valuemax"));
+      const value = async () =>
+        Number(await thumb.getAttribute("aria-valuenow"));
+      const text = async () =>
+        (await thumb.getAttribute("aria-valuetext")) ?? "";
+      assert.equal(await value(), total, "at rest at the story's end");
+      assert.match(await text(), /turn 3 of 3$/);
+      const [b2, b3] = ticks.map((t) => t.at * total) as [number, number];
+
+      // A drag lands on the nearest turn's start; with Shift, anywhere.
+      const box = (await page.locator(".scrubber").boundingBox())!;
+      const x = (t: number) => box.x + (box.width * t) / total;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x(total * 0.02), y);
+      await page.mouse.down();
+      await page.mouse.move(x(b2) + 12, y, { steps: 4 });
+      await page.waitForTimeout(150);
+      assert.ok(Math.abs((await value()) - b2) < 0.02, "snapped to b2");
+      await page.keyboard.down("Shift");
+      await page.mouse.move(x(b2) + 40, y, { steps: 2 });
+      await page.waitForTimeout(150);
+      const free = await value();
+      assert.ok(free > b2 + 0.2, `with Shift it scrubs freely (${free})`);
+      await page.keyboard.up("Shift");
+      await page.mouse.up();
+      assert.match(await text(), /turn 2 of 3$/);
+      await live.until("the scrub to b2 was never reported", (log) =>
+        log.some((e) => e.kind === "seek" && e.beat === "b2"),
+      );
+
+      // The keys step by turns, and with Shift by a second.
+      await thumb.focus();
+      await page.keyboard.press("ArrowRight");
+      await page.waitForTimeout(150);
+      assert.ok(Math.abs((await value()) - b3) < 0.02, "on to b3's start");
+      assert.match(await text(), /turn 3 of 3$/);
+      await page.keyboard.press("ArrowLeft");
+      await page.waitForTimeout(150);
+      assert.ok(Math.abs((await value()) - b2) < 0.02, "back to b2's start");
+      await page.keyboard.press("Shift+ArrowRight");
+      await page.waitForTimeout(150);
+      assert.ok(Math.abs((await value()) - (b2 + 1)) < 0.05, "a second on");
+
+      // Play goes on from there through the rest of the story.
+      const pressed = new Date().toISOString();
+      await page.click('.transport button[aria-label^="Play"]');
+      const log = await live.until("b3 never played after b2", (l) =>
+        l.some((e) => e.kind === "play" && e.beat === "b3" && e.at > pressed),
+      );
+      assert.deepEqual(
+        log
+          .filter(
+            (e) => e.at > pressed && (e.kind === "play" || e.kind === "ended"),
+          )
+          .map((e) => `${e.kind} ${e.beat}`)
+          .slice(0, 3),
+        ["play b2", "ended b2", "play b3"],
+      );
+      await page.screenshot({
+        path: path.join(process.env.VIZMODE_E2E_OUT ?? live.home, "scrub.png"),
+      });
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
+  void test("a pinned turn removed and committed again plays as new", async () => {
+    const live = await liveSession("again");
+    const browser = await chromium.launch({ channel: "chrome" });
+    try {
+      const b2 = {
+        script: [
+          { say: "The second turn, which is taken back and made again." },
+          { add: { id: "b", use: "Dot", props: { at: [2, 0] } } },
+        ],
+      };
+      await live.beat({
+        script: [{ say: "The first turn." }, { add: { id: "a", use: "Dot" } }],
+      });
+      await live.beat(b2);
+      const page = await browser.newPage();
+      await page.addInitScript(autoplayPolicy);
+      await page.goto(`${live.url}?beat=b2`);
+      // Sound needs a click: the view asks, and plays once it has one.
+      await page.click(".start", { timeout: 15_000 });
+      await live.until("b2 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b2"),
+      );
+
+      const removed = await live.client.callTool({
+        name: "scene_remove_beat",
+        arguments: { beat: "b2" },
+      });
+      assert.equal(removed.isError ?? false, false);
+      await page.waitForFunction(
+        () =>
+          document.querySelector(".status")?.textContent ===
+          "this turn was removed",
+      );
+      const again = new Date().toISOString();
+      await live.beat(b2);
+      // It plays, with no second click: sound is already unlocked.
+      await live.until(
+        "the new b2 never played",
+        (log) =>
+          log.some((e) => e.kind === "play" && e.beat === "b2" && e.at > again),
+        20_000,
+      );
+      await page.waitForSelector('.transport button[aria-label^="Pause"]', {
+        timeout: 5000,
+      });
+      assert.equal(await page.$(".start"), null);
+      await live.until("the new b2 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b2" && e.at > again),
+      );
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
+  void test("in WebKit, sound cut off mid-turn pauses, and a click brings a fresh context", async (t) => {
+    const browser = await webkit.launch().catch(() => null);
+    if (browser === null) {
+      t.skip("Playwright's WebKit is not installed");
+      return;
+    }
+    const speech = process.env.ELEVENLABS_API_KEY !== undefined;
+    const live = await liveSession("webkit", speech);
+    try {
+      const page = await browser.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      // Every context the page makes, and the context each source it
+      // starts belongs to.
+      await page.addInitScript(() => {
+        const w = window as unknown as {
+          contexts: AudioContext[];
+          started: number[];
+        };
+        w.contexts = [];
+        w.started = [];
+        const Base = window.AudioContext;
+        window.AudioContext = class extends Base {
+          constructor(options?: AudioContextOptions) {
+            super(options);
+            w.contexts.push(this);
+          }
+        };
+        const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (
+          this: AudioBufferSourceNode,
+          ...args: Parameters<AudioBufferSourceNode["start"]>
+        ) {
+          w.started.push(w.contexts.indexOf(this.context as AudioContext));
+          start.apply(this, args);
+        };
+      });
+      await page.goto(live.url);
+      await live.beat({
+        script: [
+          {
+            say: "A dot, and a long sentence about it, so that the turn is still playing when its sound is cut off, and goes on for a while after it comes back.",
+          },
+          { add: { id: "d", use: "Dot" } },
+        ],
+      });
+      // WebKit, unlike Chrome under automation, keeps sound for a
+      // click, and asks for one once the turn is ready to play.
+      await page.waitForSelector(
+        '.start, .transport button[aria-label^="Pause"]',
+        { timeout: 30_000 },
+      );
+      if ((await page.$(".start")) !== null) {
+        await page.click(".start");
+      }
+      await live.until("b1 never played", (log) =>
+        log.some((e) => e.kind === "play" && e.beat === "b1"),
+      );
+      await page.waitForSelector('.transport button[aria-label^="Pause"]');
+      await page.waitForTimeout(1000);
+
+      // The output is taken away, as when the machine sleeps.
+      await page.evaluate(() =>
+        (window as unknown as { contexts: AudioContext[] }).contexts
+          .at(-1)!
+          .suspend(),
+      );
+      // Rather than play on in silence, the view pauses and asks for a
+      // click.
+      await page.waitForSelector(".start", { timeout: 5000 });
+      await page.waitForSelector('.transport button[aria-label^="Play"]');
+      const resumed = new Date().toISOString();
+      await page.click(".start");
+      await page.waitForSelector('.transport button[aria-label^="Pause"]', {
+        timeout: 5000,
+      });
+      const log = await live.until("b1 never played again", (l) =>
+        l.some((e) => e.kind === "play" && e.beat === "b1" && e.at > resumed),
+      );
+      const audio = await page.evaluate(() => {
+        const w = window as unknown as {
+          contexts: AudioContext[];
+          started: number[];
+        };
+        return {
+          states: w.contexts.map((c) => c.state as string),
+          started: w.started,
+        };
+      });
+      assert.deepEqual(audio.states, ["closed", "running"], "a fresh context");
+      if (speech) {
+        assert.ok(
+          audio.started.includes(1),
+          `narration scheduled in the fresh context: ${JSON.stringify(audio)}`,
+        );
+        const play = log.filter((e) => e.kind === "play").at(-1)!;
+        assert.equal(play.sound, "on", JSON.stringify(play));
+      }
+      // The server's log holds the page's account of its audio.
+      const report = await fs.readFile(
+        path.join(live.home, "logs", "server.log"),
+        "utf8",
+      );
+      assert.match(report, /view webkit: ready: .*audio /);
+      assert.match(
+        report,
+        /view webkit: audio interrupted: the audio output was suspended/,
+      );
+      assert.match(report, /view webkit: audio: a fresh context replaced one/);
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await live.client.close();
     }
   });
 });

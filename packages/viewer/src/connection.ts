@@ -45,8 +45,10 @@ export class Connection implements Source {
     return `${this.base}/fonts/${file}`;
   }
 
+  /** To the page's console, and to the server's log beside its own lines. */
   report(message: string): void {
     console.warn(`vizmode: ${message}`);
+    this.#post(JSON.stringify({ report: message }));
   }
 
   listen(onMessage: (m: ViewerMessage) => void, onOpen: () => void): void {
@@ -74,7 +76,11 @@ export class Connection implements Source {
   }
 
   send(event: Omit<ViewerEvent, "at">): void {
-    const m = JSON.stringify({ ...event, at: new Date().toISOString() });
+    this.#post(JSON.stringify({ ...event, at: new Date().toISOString() }));
+  }
+
+  /** Sends now, or once the socket is open. */
+  #post(m: string): void {
     if (this.#socket?.readyState === WebSocket.OPEN) {
       this.#socket.send(m);
     } else {

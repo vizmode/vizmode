@@ -104,7 +104,13 @@ export interface ViewerEvent {
   readonly param?: string;
   readonly value?: number | boolean;
   readonly node?: string;
+  /** An error's message, or why a play was silent. */
   readonly message?: string;
+  /**
+   * On a play: whether its narration started sounding. Absent when it
+   * had none to play, as in a session without speech.
+   */
+  readonly sound?: "on" | "off";
 }
 
 export interface SessionRecord {

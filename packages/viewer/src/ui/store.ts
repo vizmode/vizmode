@@ -4,6 +4,8 @@
  * outside it. The controller sets state; React subscribes.
  */
 
+import type { Timeline } from "../timeline.ts";
+
 export interface TurnItem {
   readonly id: string;
   /** The turn's first line of narration, or its number. */
@@ -22,9 +24,15 @@ export interface UiState {
   /** Waiting for the turn above to finish playing before this one starts. */
   readonly waiting: boolean;
   readonly playing: boolean;
-  /** Seconds into the turn on screen, and its length. */
+  /** At rest at the end of the turn on screen: the play button replays it. */
+  readonly ended: boolean;
+  /** Seconds into the story, and its length. */
   readonly position: number;
-  readonly duration: number;
+  readonly total: number;
+  /** Every turn of the story, end to end. */
+  readonly timeline: Timeline;
+  /** The turn a view inside Claude is pinned to, marked on the timeline. */
+  readonly own: number | null;
   readonly turns: readonly TurnItem[];
   /** The turn on screen. */
   readonly current: number;
@@ -42,8 +50,11 @@ export const INITIAL: UiState = {
   needsStart: false,
   waiting: false,
   playing: false,
+  ended: false,
   position: 0,
-  duration: 0,
+  total: 0,
+  timeline: { spans: [], total: 0 },
+  own: null,
   turns: [],
   current: -1,
   fullscreen: null,
@@ -85,7 +96,10 @@ export interface UiActions {
   start(): void;
   /** Pauses, resumes, or at the end of a turn replays it. */
   togglePlay(): void;
+  /** Moves to a moment of the story, in seconds from its start. */
   seek(t: number): void;
+  /** A scrub ended: the pointer let go, or a key moved it. */
+  seeked(): void;
   playFrom(index: number): void;
   setCaptions(on: boolean): void;
   setMuted(muted: boolean): void;
