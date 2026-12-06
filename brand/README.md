@@ -20,7 +20,7 @@ The static symbol is the last frame of its own motion, with the frames before it
 | `mark/motion-loop-{dark,light}.svg` | The entrance on a loop with a rest, for waiting states. |
 | `mark/motion-beat.json` | The entrance as a VizMode beat, each part landing on its word. |
 
-The symbol's geometry is in units of a 70 × 24 box: the word is 28 × 7, the in-between 11 × 19, the picture a disc of 24, with gaps of 4 and 3. In the lockup the disc stands at 0.86 of the cap height, 13 units from the wordmark, on the same baseline. The wordmark is Inter Display SemiBold at −0.012 em, outlined.
+The symbol's geometry is in units of a 66 × 24 box: the word is 24.5 × 7, the in-between 11 × 19, the picture a disc of 24, with gaps of 3.5 and 3. The word is about as long as the picture is wide, so the three parts carry even weight and the height does the growing. In the lockup the disc stands at 0.86 of the cap height, 13 units from the wordmark, on the same baseline. The wordmark is Inter Display SemiBold at −0.012 em, outlined.
 
 The light mark is not a second design. It is the dark one passed through `onLight` in `packages/scene/src/color.ts`, the function the viewer applies to every scene in Claude's light theme.
 
@@ -30,7 +30,7 @@ Below 32 px the symbol is redrawn rather than scaled, with every edge on a whole
 
 - `icons/favicon.svg` is the 16 px drawing. It follows the browser's theme through `prefers-color-scheme`.
 - `icons/tile-16.svg` and `icons/tile-32.svg` are the tiles inside `favicon.ico`, for browsers that take no SVG.
-- `icons/tile.svg` is the tile for 48 px and up. The word runs in from the left edge, so the parts can be large in a square.
+- `icons/tile.svg` is the tile for 48 px and up, with the whole symbol centered 5 units from each side. An earlier draft let the word run in from the left edge so the parts could be larger, but at small sizes it read as a crop.
 
 ### Clear space and minimum size
 
@@ -115,7 +115,8 @@ VizMode speaks the way its README opens: what it does, in plain words, in the pr
 | File | What it is |
 |---|---|
 | `icons/favicon.svg`, `favicon.ico`, `favicon-32.png` | Favicons. |
-| `icons/apple-touch-icon.png`, `icon-192.png`, `icon-512.png` | Full-bleed icons for platforms that round or mask them. The in-between and the picture stay inside the central 80%, and the word runs off the edge. |
+| `icons/apple-touch-icon.png`, `icon-192.png`, `icon-512.png` | Full-bleed squares for platforms that round the corners themselves, from `square.svg`. |
+| `icons/icon-maskable-512.png` | For platforms that may mask to a circle, from `maskable.svg`. The whole symbol sits inside the central 80%. |
 | `icons/app-icon-1024.png`, `app-icon-light-1024.png` | The app tile, dark and light. |
 | `applications/github-avatar.png` | The GitHub org avatar, 500 px. |
 | `applications/social-card.png` | The Open Graph card, 1200 × 630, from `social-card.html`. |
@@ -123,6 +124,8 @@ VizMode speaks the way its README opens: what it does, in plain words, in the pr
 | `applications/player.png` | The player with the mark, from `player.html`. |
 
 In the player, the mark has two places and no others. It replaces the "waiting for the first turn" line in the browser window with the looping mark. An exported story's cover gets a quiet "Made with VizMode" credit, which goes with the cover when the story plays. The bar stays as it is, and the in-chat view carries nothing, because inside Claude the scene should look like part of the conversation.
+
+`record/` keeps two comparisons from review. `bar-width-comparison.png` set the word at 24.5 units, down from 28. `icons-before-after.png` shows the icons before and after the whole symbol moved inside the square.
 
 The mocks use frames from the stories in `docs/images` and captures of the player in `applications/captures`. The PNGs were rendered in Chrome, and the icons with resvg, the rasterizer VizMode uses.
 

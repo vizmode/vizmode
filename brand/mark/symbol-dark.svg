@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 24" width="140" height="48">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 66 24" width="132" height="48">
   <title>VizMode</title>
   <!-- A word becoming a picture on one baseline: the word, the in-between, the thing. -->
-  <rect x="0" y="17" width="28" height="7" rx="3.5" fill="#f1efe8"/>
-  <rect x="32" y="5" width="11" height="19" rx="5.5" fill="#a7cbea"/>
-  <circle cx="58" cy="12" r="12" fill="#58a6e8"/>
+  <rect x="0" y="17" width="24.5" height="7" rx="3.5" fill="#f1efe8"/>
+  <rect x="28" y="5" width="11" height="19" rx="5.5" fill="#a7cbea"/>
+  <circle cx="54" cy="12" r="12" fill="#58a6e8"/>
 </svg>
