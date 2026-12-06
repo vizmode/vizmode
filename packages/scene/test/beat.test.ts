@@ -138,6 +138,19 @@ void suite("beats", () => {
     assert.deepEqual(f.end.nodes[0]!.props, { text: "b" });
   });
 
+  void test("sets a node's container, and clears it with null", () => {
+    const f = foldBeat(EMPTY_SCENE, {
+      script: [
+        { add: { id: "cell", use: "Box" } },
+        { add: { id: "o", use: "Dot" } },
+        { set: "o", within: "cell" },
+        { set: "o", within: null },
+      ],
+    });
+    assert.equal(f.states[2]!.nodes[1]!.within, "cell");
+    assert.equal("within" in f.end.nodes[1]!, false);
+  });
+
   void test("opens a new scene with only the carried nodes, keeping params", () => {
     const prev: Scene = {
       name: "one",

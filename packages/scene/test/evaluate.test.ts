@@ -814,7 +814,7 @@ void suite("evaluateScene", () => {
         .join("\n");
     assert.match(
       box("a label far too long for its box"),
-      /node "b": its text "label" runs .* past the edge of the shape it sits in/,
+      /node "b": its text "a label far too long for its box" runs .* past the edge of the shape it sits in/,
     );
     assert.doesNotMatch(box("fits"), /past the edge/);
   });

@@ -131,6 +131,9 @@ function describeNode(node: SceneNode, frame: Frame): string {
   if (node.fixed === true) {
     flags.push("fixed");
   }
+  if (node.within !== undefined) {
+    flags.push(`within ${node.within}`);
+  }
   if (node.z !== undefined) {
     flags.push(`z ${node.z}`);
   }

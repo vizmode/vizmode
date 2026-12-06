@@ -21,4 +21,29 @@ void suite("beat shape", () => {
       'params.t: a clock counts seconds, so its "value" is the number it starts from, such as {"value": 0, "clock": true}',
     ]);
   });
+
+  void test("within names a node: a string on add, a string or null on set", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(
+      check([
+        { add: { id: "o", use: "Dot", within: "cell" } },
+        { set: "o", within: null },
+        { set: "o", within: "cell" },
+      ]),
+      [],
+    );
+    assert.deepEqual(
+      check([
+        { add: { id: "o", use: "Dot", within: 3 } },
+        { set: "o", within: ["cell"] },
+      ]),
+      [
+        "script[0].add.within: the id of the node whose shape this one sits inside",
+        "script[1].within: the id of the node whose shape it sits inside, or null for none",
+      ],
+    );
+  });
 });
