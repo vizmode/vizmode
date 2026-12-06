@@ -32,16 +32,51 @@
     - the vanishing-Plot and resvg-crash fix.
   - **A stale viewer bundle** reloads itself (browser) or says so (in-chat).
   - **Unknown props** are warned about.
-- **In flight**, each an agent on its own worktree branch:
-  - beat editing (replace any beat with later beats revalidated, remove the latest);
-  - lint gaps (camera noise, a missed crossing, text under a later shape, opt-in containment);
-  - diagram parts (callouts, relations against parts and anchors, placing by origin, focus and pulse on parts, node rotate).
+- **Since then, all merged after review** (notebooks/authoring.md):
+  - beat editing (replace any beat, remove the latest);
+  - lint gaps: camera noise, crossings, hidden text, `within`, `inside` overflow, short arrows;
+  - diagram parts: Callouts, `"node.part"` everywhere, `origin`, focus and pulse on parts, `rotate`, edge-side `at`;
+  - story names (title the page);
+  - the Play overlay tied to the audio lock;
+  - a waiting turn rests at its start;
+  - arrowheads ride their lines.
+- **Backlog from the test sessions**, grouped as the next agents get it (sources in parentheses: t2…t8 = vizmode-test-2…8):
+  - **Authoring polish:**
+    - per-curve Plot entries with color, from/to, dash and an end label (t8);
+    - plain-text axis labels (t8);
+    - a Box subtitle and label wrapping (t7, t8);
+    - stagger by a list of words (t8);
+    - Code languages C, C++, Rust and Go (t7);
+    - scene_frame stating what it drew (t5);
+    - an error for focusing a node added later naming the step (t8).
+  - **Layouts and motion:**
+    - a Group container that sizes to its contents with a title (t7);
+    - Cycle, Quadrant and Staircase layouts (t8);
+    - labeled bands for layered stacks (t7);
+    - carrying a layout carries its items (t7);
+    - Connector routes above or below (t7);
+    - a marker that travels between nodes and rests (t8);
+    - a flow carrying a shape, or along anchors (t5);
+    - moving a node into another layout with the source reflowing (t7).
+  - **Mechanisms and organic shapes:**
+    - Blob, and scatter inside a region (t5);
+    - ctx.zoom for level of detail (t5);
+    - clip on group() (t6);
+    - an easing and phase kit (t6);
+    - patch edits to library components (t6);
+    - scene_check over several param values (t6);
+    - over/under crossings and belts (t6);
+    - a cycle dial (t6).
+  - **Larger:**
+    - the raster mark for per-pixel shading, plus a Colorbar (t3; supported, not a priority, per the user);
+    - drill-down, zooming a box into its inner diagram (t2, t7);
+    - Table and Module components (t2);
+    - links to code (t2);
+    - layered auto-layout (t2);
+    - depth across nodes (D);
+    - pictograms (t8);
+    - shared modules between components (t3).
 - **Next:**
-  - organic shapes and scattering, ctx.zoom for level of detail, and a flow carrying a shape;
-  - the raster mark for per-pixel shading, supported but not a priority, sharing colormaps with Surface, plus a Colorbar;
-  - Table and Module components, drill-down, links to code, layered auto-layout;
-  - scene_frame stating what it drew;
-  - depth across nodes.
   - **Step 9:** `host-cf`. The spike in `packages/host-cf/` is uncommitted. Don't deploy without asking.
   - **After step 9:** sharing, forking and a moderated public gallery (PLAN.md).
 
