@@ -56,7 +56,7 @@ void suite("element options", () => {
     assert.ok(
       out.some((w) =>
         w.startsWith(
-          'node "d": polygon() has no option "smooth", so it is ignored; for a smooth line through points, use curve(points), with {closed: true} for an outline; its options are color, fill, stroke, width, dash, opacity, cap, join, trueColor, key, at, rotate, scale, pivot, depth',
+          'node "d": polygon() has no option "smooth", so it is ignored; for a smooth line through points, use curve(points), with {closed: true} for an outline; its options are color, fill, stroke, width, dash, opacity, cap, join, trueColor, blur, glow, blend, key, at, rotate, scale, pivot, depth',
         ),
       ),
       out.join("\n"),

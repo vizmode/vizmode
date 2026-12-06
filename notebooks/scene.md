@@ -322,3 +322,28 @@ Merged `df96572`:
 Merging with motion: a clock now has both a `rate` and the user's restart, and `Player.timed()` combines drained levels with rate-summed clocks.
 
 **The failing browser test.** One in-chat test failed after the merge and passed on either branch alone: it read the slider's value right after the click's message reached the host, before the next frame drew it. I timed `Player.frame` over three real stories with and without motion (2.5/2.9, 7.0/7.0, 2.2/1.9 ms per frame, load around 60). There was no slowdown, so the test was racy; it now waits for the value. 749 unit tests passed.
+
+### Effects merged (2026-12-06)
+
+Merged `bb45c7f`:
+- **#31:** `blur`, `glow` and `blend: "screen"`.
+  - **Glow:** a wide and a near blur averaged, less the drawing, added back, so a pixel shows the brighter of the drawing and its glow. Two earlier versions failed when filmed: a hard edge on a ribbon fading to clear, and a dark seam along a line.
+  - **Blends:** "add" is refused, because resvg 2.6.2 cannot draw `plus-lighter`. In the light theme, "screen" becomes "multiply".
+- **#32:** `linear()`, `radial()` and `along()` gradients, in their element's coordinates. "transparent" takes its neighbor's color.
+- **#33:** `trail()`/`echoes()` and a `Trail` node. A trail cannot follow another node's anchor, because a component cannot evaluate another node at an earlier time.
+- **#34/#1:** `particles()` and a `Particles` node with 14 kinds.
+  - Every particle is in closed form from its seed and `t`, timed by the words a param is animated over; a burst is gone by t = 1.
+  - `to`, `path` and `swirl` steer them, and `Pour` makes a stream with a splash.
+- **#3:** `Liquid` fills a shape to a level, and `Heap` piles pieces.
+
+One writer (`scene/src/effects.ts`) draws effect marks for server pictures, films, video and the viewer.
+
+**Checks:**
+- **Parity:** Chrome, WebKit and resvg agree to 0.12–0.17 levels on average.
+- **Hosted engine:** byte-identical SVG.
+- **Replay:** all 170 beats have the same verdicts and pixel-identical ends.
+- **Cost:** with effects on, a viewer frame takes up to about 30 ms in headless Chrome, almost all of it Chrome painting the filters.
+
+**On merge:** the component registry kept both sides, and the branch's `cli.ts` mode flip to 644 was undone (main keeps it executable). 782 unit tests passed.
+
+The export test both effects and interaction called flaky was fixed earlier, by waiting for speech. It passed 12 of 12 runs on main.

@@ -53,6 +53,9 @@ import { Dog } from "./dog.ts";
 import { Icon } from "./icons.ts";
 import { Image } from "./image.ts";
 import { Person } from "./person.ts";
+import { along, linear, radial } from "./gradient.ts";
+import { Heap, Liquid, Particles, Pour, particles } from "./matter.ts";
+import { Trail, echoes, trail } from "./trail.ts";
 import { ease } from "./tween.ts";
 import { loopTick } from "./guard.ts";
 import type {
@@ -2741,6 +2744,11 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Dimension", Dimension],
   ["Image", Image],
   ["Button", Button],
+  ["Trail", Trail],
+  ["Particles", Particles],
+  ["Pour", Pour],
+  ["Liquid", Liquid],
+  ["Heap", Heap],
 ]);
 
 /** The module component code imports as "vizmode". */
@@ -2782,6 +2790,12 @@ export const VIZMODE_MODULE = Object.freeze({
   blob,
   blobOutline,
   scatter,
+  linear,
+  radial,
+  along,
+  trail,
+  echoes,
+  particles,
   palette: PALETTE,
   paths: Object.freeze({ ...P }),
 });

@@ -19,6 +19,7 @@ export const TOPICS = [
   "motion",
   "sound",
   "figures",
+  "effects",
   "components",
 ] as const;
 
@@ -558,6 +559,48 @@ PITFALLS
 - A Bubble given a "place" is moved off its speaker: leave it out, and use "side" and "offset".
 - Long speech wraps at "maxWidth" (3.4): keep a bubble to a sentence; say the rest.`,
   },
+  effects: {
+    when: "light and matter: glow, blur and light that adds up, gradients and a ribbon fading along its length, motion trails and afterimages, particles (sparks, smoke, fire, rain, snow, confetti, bubbles), pouring, sprinkling and spraying from one thing onto another, a liquid filling a container, a heap of pieces",
+    components: ["Particles", "Pour", "Liquid", "Heap", "Trail"],
+    body: String.raw`LIGHT
+In your own components every element takes glow, blur and blend, and a group passes them to what it holds:
+  arc(1, 20, 160, { color: "#5fd7ff", width: 0.1, glow: 0.4 })   // a halo of its own light reaching about 0.4
+  circle(0.5, { fill: "orange", stroke: null, blur: 0.2 })        // edges softened over about 0.2
+  group({ blend: "screen" }, beams)                               // light adds up where they overlap
+blend "screen" adds light as two projectors do, so overlapping glows brighten toward white and never darken; there is no "add", since screen is how added light looks short of white. On a light background both still show, as ink. Each glowing or blended mark is drawn as a layer of its own: a burst of sparks is fine, hundreds of marks are not.
+
+GRADIENTS
+fill and stroke take a gradient, in the element's own coordinates:
+  rect(2.4, 1.4, { fill: linear([-1.2, 0], [1.2, 0], ["blue", "white"]) })
+  circle(0.8, { fill: radial([0, 0], 0.8, ["white", "teal", "transparent"], { focus: [-0.3, 0.3] }) })   // a glass bead, lit off center
+  arc(2.3, 160, 20, { width: 1.9, cap: "butt", stroke: along(["transparent", "#5fd7ff", "white"]) })   // a ribbon fading along its length, without seams
+Stops are colors spread evenly, or [offset, color] pairs. "transparent" fades the color beside it out without passing through gray. along() follows a stroke however it bends, so a slash's ribbon is one arc, not dozens of quads.
+
+TRAILS AND AFTERIMAGES
+A motion written as a function of a phase can say where it was a moment ago:
+  trail((s) => tipAt(s), { now: p.s, frames: 16, dt: 0.004, since: 0.15, width: 0.08, glow: 0.2 })   // fades from clear to its color at the head
+  echoes(p.s, { frames: 3, dt: 0.02 }, (s, fade) => sword(s, fade))   // copies at earlier phases, the oldest faintest; draw each with opacity fade
+Without code, a Trail follows the formula that moves a node, over the param it moves with:
+  {"id": "tail", "use": "Trail", "props": {"point": "[2 * cos(2 * t), 2 * sin(2 * t)]", "over": "t", "span": 0.6, "glow": 0.15}}
+
+PARTICLES
+A burst fires on a word. Give it a param and animate it from 0 to 1, linearly, over the words it should last:
+  {"add": {"id": "sparks", "use": "Particles", "props": {"kind": "sparks", "t": {"$": "hit"}, "from": {"$": "@anvil.strike"}}}}
+  {"animate": "hit", "to": 1, "at": "strikes", "over": "metal", "ease": "linear"}
+Speeds are distances per unit of t and lives spans of it, so a shorter span plays the same burst faster. A burst's particles all die by t = 1, so it is gone when its animation ends. Sparks, confetti and dust burst; smoke, fire, rain, snow, bubbles, magic, sprinkle, spray, drip, swirl and splash keep coming while "emit" runs: give them a clock, "t": {"$": "t"}, to keep smoke rising after the narration ends. "to" aims each particle to land there, falling on the way: {"kind": "sprinkle", "from": {"$": "@mill.tip"}, "to": {"$": "@pan.floor"}}. "path" runs drops along a route; "swirl" turns specks round "from". In code, particles({ kind, t, from, ... }) takes the same options.
+
+POURING AND FILLING
+Pour draws a stream falling from a lip onto a target; a Liquid fills a container to a level. Drive both with one param, so the level rises as it pours:
+  {"id": "batter", "use": "Liquid", "props": {"inside": "pan.inside", "level": {"$": "0.7 * flow"}, "color": "#e8d9a0"}}
+  {"id": "stream", "use": "Pour", "props": {"from": {"$": "@bowl.lip"}, "to": {"$": "@pan.floor"}, "t": {"$": "flow"}, "color": "#e8d9a0"}}
+  {"animate": "flow", "to": 1, "at": "pour", "over": "line", "ease": "linear"}
+Liquid fills a node or a keyed closed shape of one, such as a pan drawn with its inside as its own closed path keyed "inside"; or give "outline" points. "wave" and "phase" lap its surface, "bubbles" and "foam" froth it. A Heap's "fill" animated from 0 to 1 piles it up as something lands on it.
+
+PITFALLS
+- Particles, Pour, Liquid and Trail draw where their points are: give them no place, and points as expressions, {"$": "@node.anchor"}.
+- Add a Liquid after its container, so it sits in it rather than behind it.
+- A burst animated with the default ease starts slowly; animate its t with "ease": "linear".`,
+  },
   components: {
     when: "drawing something the standard components cannot: writing your own component in TypeScript",
     components: [],
@@ -581,8 +624,7 @@ When the standard set cannot say it, write a component and use it like any other
 bounds, like anchors, takes the props, so the box can follow a part that is there only sometimes, and stays fixed while a param moves things:
   bounds(p) { return [-1.2, -0.8, p.whisk ? 2.4 : 1.2, 0.8]; }   // a bowl, wider on the right when its optional whisk is drawn
 Anchors numbered in a row, such as cells c0 … c15 of a memory strip, can be read by a number an expression computes: declare indexed: { cell: "c" } beside anchors, and @strip.cell(pc) reads c3 when pc is 3, and between c3 and c4 when it is 3.5.
-Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color, fill, stroke, width, dash, opacity, cap and join, and are drawn in the order returned.
-Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color, fill, stroke, width, dash, opacity, cap, join and trueColor, and are drawn in the order returned.
+Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color, fill, stroke, width, dash, opacity, cap, join and trueColor, and are drawn in the order returned. They also take glow, blur and blend, and fill and stroke take linear(), radial() and along() gradients; trail(), echoes() and particles() draw motion trails, afterimages and sparks (guide: effects).
   pivot is the point rotate and scale turn about, in the element's own coordinates, so a joint swings about itself: group({ key: "leg", pivot: [-1.4, -1.9], rotate: angle }, [thigh, shin]) turns the leg about its hip.
   cap ends open strokes "round" (the default), "butt" or "square"; join turns their corners "round" (the default), "miter" or "bevel". A thick line(hip, foot, { width: 0.33 }) ends round, as a limb does.
   trueColor: true keeps colors as written on a light background, where palette colors are restated: give it to skin, fur and wood, on a group around them. A dark eye left to the theme turns white.

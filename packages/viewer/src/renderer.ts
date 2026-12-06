@@ -3,11 +3,13 @@
  * node from frame to frame, and only attributes that changed are set.
  */
 
-import type { Clip, Mark, Matrix, View } from "@vizmode/scene";
+import type { Clip, Look, Mark, Matrix, RGBA, View } from "@vizmode/scene";
 import {
   FRAME_HEIGHT,
   FRAME_WIDTH,
+  effectToSvg,
   formatColor,
+  hasEffects,
   multiply,
   onLight,
   paths,
@@ -17,6 +19,9 @@ import {
 const SVG = "http://www.w3.org/2000/svg";
 
 export type Theme = "light" | "dark";
+
+/** What a mark's element draws: a plain path, effects, or a picture. */
+type Kind = "path" | "effects" | "picture";
 
 /** Renderers on one page, so each names its clips apart from the others'. */
 let renderers = 0;
@@ -31,14 +36,23 @@ export class Renderer {
   #made = 0;
   readonly #nodes = new Map<string, SVGPathElement | SVGGElement>();
   readonly #attrs = new WeakMap<SVGElement, Map<string, string>>();
+  /** What each mark's element is, so a mark that changes kind gets a new one. */
+  readonly #kinds = new WeakMap<SVGElement, Kind>();
   /** Where each picture is, by asset key, once its source has said. */
   readonly #images = new Map<string, string>();
+  /**
+   * For a mark with effects, drawn as a group: the prefix of its defs'
+   * ids, and the markup last written into it.
+   */
+  readonly #effects = new WeakMap<SVGElement, { id: string; svg: string }>();
   #order: string[] = [];
   #width = 0;
   #height = 0;
   #theme: Theme = "dark";
   /** Paint strings by color, for the current theme. */
   readonly #paints = new Map<string, string>();
+  /** Colors restated for the current theme, for marks with effects. */
+  readonly #colors = new Map<string, RGBA>();
 
   /**
    * Scenes are authored against the dark background. On a light one every
@@ -49,6 +63,7 @@ export class Renderer {
     if (theme !== this.#theme) {
       this.#theme = theme;
       this.#paints.clear();
+      this.#colors.clear();
     }
   }
 
@@ -60,9 +75,7 @@ export class Renderer {
     const key = `${c.join(",")}${restate ? "" : "!"}`;
     let paint = this.#paints.get(key);
     if (paint === undefined) {
-      paint = formatColor(
-        restate ? onLight([c[0], c[1], c[2], c[3]]) : [c[0], c[1], c[2], c[3]],
-      );
+      paint = formatColor(restate ? this.#color(c) : c);
       this.#paints.set(key, paint);
     }
     return paint;
@@ -74,6 +87,24 @@ export class Renderer {
    */
   image(key: string, href: string): void {
     this.#images.set(key, href);
+  }
+
+  #color(c: RGBA): RGBA {
+    if (this.#theme !== "light") {
+      return c;
+    }
+    const key = c.join(",");
+    let out = this.#colors.get(key);
+    if (out === undefined) {
+      out = onLight(c);
+      this.#colors.set(key, out);
+    }
+    return out;
+  }
+
+  /** How marks with effects are written for the current theme. */
+  #look(): Look {
+    return { color: (c) => this.#color(c), light: this.#theme === "light" };
   }
 
   constructor(host: HTMLElement) {
@@ -111,6 +142,8 @@ export class Renderer {
     const scene = screenMatrix(view, width, false);
     const fixed = screenMatrix(view, width, true);
     const px = width / FRAME_WIDTH;
+    const viewport = { x0: 0, y0: 0, x1: width, y1: this.#height };
+    const look = this.#look();
     const seen = new Set<string>();
     const order: string[] = [];
     const clips = new FrameClips();
@@ -127,31 +160,37 @@ export class Renderer {
       }
       seen.add(mark.key);
       order.push(mark.key);
+      // A picture that has just arrived takes its placeholder's place.
       const href =
         mark.image === undefined ? undefined : this.#images.get(mark.image);
-      const tag = href === undefined ? "path" : "g";
-      let el = this.#nodes.get(mark.key);
-      if (el !== undefined && el.tagName !== tag) {
-        // A picture that has just arrived takes its placeholder's place.
-        el.remove();
-        el = undefined;
-        this.#order = [];
-      }
-      if (el === undefined) {
-        el = document.createElementNS<"path" | "g">(SVG, tag);
-        if (href !== undefined) {
-          el.appendChild(document.createElementNS(SVG, "image"));
-          this.#attrs.set(el.firstChild as SVGElement, new Map());
-        }
-        this.#nodes.set(mark.key, el);
-        this.#attrs.set(el, new Map());
-      }
-      const m = multiply(mark.fixed ? fixed : scene, mark.matrix);
       if (href !== undefined) {
+        const el = this.#element(mark.key, "picture");
+        const m = multiply(mark.fixed ? fixed : scene, mark.matrix);
         this.#picture(el, mark, m, href, clip);
         continue;
       }
       const zoom = mark.fixed ? 1 : view.zoom;
+      if (hasEffects(mark)) {
+        // Drawn by the same writer as server frames, so the two agree.
+        const el = this.#element(mark.key, "effects");
+        const state = this.#effects.get(el)!;
+        const svg = effectToSvg(
+          mark,
+          mark.fixed ? fixed : scene,
+          px * zoom,
+          state.id,
+          look,
+          viewport,
+        );
+        if (svg !== state.svg) {
+          el.innerHTML = svg;
+          state.svg = svg;
+        }
+        this.#set(el, "clip-path", clip);
+        continue;
+      }
+      const el = this.#element(mark.key, "path");
+      const m = multiply(mark.fixed ? fixed : scene, mark.matrix);
       this.#set(el, "d", paths.toSvgPath(paths.transformPath(mark.path, m), 2));
       this.#set(
         el,
@@ -202,6 +241,38 @@ export class Renderer {
       }
       this.#order = order;
     }
+  }
+
+  /**
+   * The element a mark draws into, kept from frame to frame: a path for
+   * a plain mark, a group for one with effects, and a group holding an
+   * image for a picture. A mark that changes kind, one gaining a glow or
+   * a picture arriving for its placeholder, gets a new element in the
+   * old one's place.
+   */
+  #element(key: string, kind: Kind): SVGPathElement | SVGGElement {
+    const old = this.#nodes.get(key);
+    if (old !== undefined && this.#kinds.get(old) === kind) {
+      return old;
+    }
+    const el = document.createElementNS(SVG, kind === "path" ? "path" : "g");
+    this.#attrs.set(el, new Map());
+    this.#kinds.set(el, kind);
+    if (kind === "effects") {
+      this.#effects.set(el, {
+        id: `${this.#prefix}f${this.#made++}`,
+        svg: "",
+      });
+    } else if (kind === "picture") {
+      const image = document.createElementNS(SVG, "image");
+      this.#attrs.set(image, new Map());
+      el.appendChild(image);
+    }
+    if (old !== undefined) {
+      old.replaceWith(el);
+    }
+    this.#nodes.set(key, el);
+    return el;
   }
 
   /**
