@@ -442,13 +442,20 @@ export function registerTools(
         to: WORD.optional().describe(
           "End it at this word. Defaults to the beat's end.",
         ),
+        cut: z
+          .boolean()
+          .optional()
+          .describe(
+            "true to begin with the scene cut into a beat that opens a scene, as the story plays straight through: a fade, or a zoom through a node.",
+          ),
         params: PARAMS,
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ beat, frames, from, to, params }) => {
+    async ({ beat, frames, from, to, cut, params }) => {
       try {
         const film = await sessions.current.film({
+          ...(cut === true ? { mode: "sequence" as const } : {}),
           ...(beat === undefined ? {} : { beat }),
           ...(frames === undefined ? {} : { frames }),
           ...(from === undefined ? {} : { from }),

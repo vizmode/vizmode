@@ -22,6 +22,7 @@ import type {
   PropValue,
   Scene,
   SceneNode,
+  Version,
 } from "./scene.ts";
 import { parseColor } from "./color.ts";
 import { suggest } from "./suggest.ts";
@@ -124,6 +125,8 @@ export interface SetStep extends Timing {
   readonly backdrop?: boolean;
   /** Puts the node in a 3D space drawn by depth, or with null, none. */
   readonly space?: string | null;
+  /** Draws the node once per version, or with null, once. */
+  readonly versions?: readonly Version[] | null;
   /**
    * How the node travels to its new place: "arc" hops over, and a list
    * of names takes it along them in order, connectors and arrows along
@@ -239,11 +242,24 @@ export type ChangeStep =
   | FlashStep;
 export type Step = SayStep | ChangeStep;
 
+/**
+ * A scene cut that moves the camera through a node: a drill-down.
+ * Without `out`, the camera dives into `zoom`, a node or part of the
+ * scene being left, and the new scene, drawn inside it at the scale
+ * it occupies there, grows to become the frame. With `out`, the same
+ * move runs backward: `zoom` names a node or part of the new scene,
+ * and the scene being left shrinks back into it.
+ */
+export interface ZoomTransition {
+  readonly zoom: string;
+  readonly out?: boolean;
+}
+
 /** How a beat that opens a new scene gets there. */
 export interface SceneOpening {
   readonly name: string;
   /** How the previous scene gives way, when playing straight through. */
-  readonly transition?: "fade" | "slide" | "zoom" | "cut";
+  readonly transition?: "fade" | "slide" | "zoom" | "cut" | ZoomTransition;
   /**
    * Text across the top of the new scene: the title node of the scene
    * being left, carried with its text changed, or a new one.
@@ -365,6 +381,21 @@ export interface Folded {
   readonly issues: readonly BeatIssue[];
   /** What folding found that leaves the beat valid but likely wrong. */
   readonly warnings?: readonly BeatIssue[];
+  /**
+   * For an opening that zooms through a node: the name, and the scene
+   * it must be drawn in, so the check can find a part the fold cannot
+   * see. That is the scene being left for a dive, and the new scene
+   * once its steps before the first line are done for a pull back.
+   */
+  readonly zoom?: { readonly name: string; readonly scene: Scene };
+}
+
+/** The node an opening zooms through, when its transition names one. */
+export function zoomOf(
+  opening: SceneOpening | undefined,
+): ZoomTransition | undefined {
+  const t = opening?.transition;
+  return typeof t === "object" && t !== null ? t : undefined;
 }
 
 /**
@@ -521,6 +552,18 @@ export function openScene(
         earlier.nodes.find((n) => n.id === id)!,
         earlier.nodes,
       );
+    }
+  }
+  const zoom = zoomOf(opening);
+  if (zoom !== undefined && zoom.out !== true) {
+    const base = splitPart(zoom.zoom).node;
+    if (!prev.nodes.some((n) => n.id === base)) {
+      issues.push({
+        message: `scene.transition: "zoom" names "${zoom.zoom}", but the scene being left has no node "${base}"${suggest(
+          base,
+          prev.nodes.map((n) => n.id),
+        )}; the camera dives into a node of the scene being left, or, with "out": true, pulls back out to a node of the new one`,
+      });
     }
   }
   if (opening.title !== undefined) {
@@ -771,6 +814,7 @@ export function foldBeat(
     scene = next.scene;
     states.push(scene);
   });
+  const zoom = zoomScene(beat, prev, states, scene, issues);
   return {
     script: beat.script,
     start,
@@ -780,7 +824,46 @@ export function foldBeat(
     cues,
     issues,
     warnings: leftBehind(scene, leftBy, beat.script, library),
+    ...(zoom === undefined ? {} : { zoom }),
   };
+}
+
+/**
+ * The scene an opening's zoom names its node in. A dive goes into the
+ * scene being left. A pull back lands on the new scene as it stands
+ * when the first line starts, since the steps before it are done while
+ * the camera moves, so the node must be there by then.
+ */
+function zoomScene(
+  beat: Beat,
+  prev: Scene,
+  states: readonly Scene[],
+  end: Scene,
+  issues: BeatIssue[],
+): Folded["zoom"] {
+  const zoom = zoomOf(beat.scene);
+  if (zoom === undefined || typeof zoom.zoom !== "string") {
+    return undefined;
+  }
+  const base = splitPart(zoom.zoom).node;
+  if (zoom.out !== true) {
+    // openScene has said so already when the node is missing.
+    return prev.nodes.some((n) => n.id === base)
+      ? { name: zoom.zoom, scene: prev }
+      : undefined;
+  }
+  const first = beat.script.findIndex(isSay);
+  const scene = first < 0 ? end : (states[first] ?? end);
+  if (!scene.nodes.some((n) => n.id === base)) {
+    issues.push({
+      message: `scene.transition: "zoom" with "out" names "${zoom.zoom}", but the new scene has no node "${base}" when its first line starts${suggest(
+        base,
+        scene.nodes.map((n) => n.id),
+      )}; carry it, or add it in a step before the first line, so the scene being left has somewhere to shrink into`,
+    });
+    return undefined;
+  }
+  return { name: zoom.zoom, scene };
 }
 
 /** The ids a layout node lists as its items, or none for other nodes. */
@@ -1428,6 +1511,12 @@ function setNode(n: SceneNode, step: SetStep): SceneNode {
     out = rest;
   } else if (step.space !== undefined) {
     out = { ...out, space: step.space };
+  }
+  if (step.versions === null) {
+    const { versions: _, ...rest } = out;
+    out = rest;
+  } else if (step.versions !== undefined) {
+    out = { ...out, versions: step.versions };
   }
   return out;
 }

@@ -420,3 +420,23 @@ Merged `b18392a`:
 - **Replay:** identical.
 - **What I looked at:** the linked rings in both themes before and after orbiting, the belts' film, and the session's own origami crane, which Mesh fixes from behind (a flap had shown through at k = 10.5).
 - **Tests:** 913 unit tests passed.
+
+### Drill-down, counterfactuals, Dial and fill merged (2026-12-06)
+
+Merged `c146f1a`:
+- **#22, drill-down:** `"transition": {"zoom": "alu"}` dives into a node (or a part) of the scene being left, and `"out": true` plays it backward into a node of the new scene.
+  - **The move:** the new scene first draws inside the node's box at the size it has there, then grows to fill the frame while the camera zooms evenly about the one point that stays put. The cut takes 1.8 s.
+  - **Identity:** nodes in both scenes hold their place on screen, and one with the box's id morphs into the inside's frame.
+  - `scene_film` takes `"cut": true` to film the move.
+- **#7, counterfactuals:** a node's `"versions"` draw it side by side once per version.
+  - **Params:** each version reads its own params, and everything else moves all versions together.
+  - **Layout:** versions are spaced at equal steps so their axes line up.
+  - **Parts:** each version is a part (`descent.big`).
+- **#20, Dial:** a ring of stages driven by turns, so the param that drives a machine drives its dial. Stages are parts.
+- **#48, `fill`:** `{"fill": true}` on a Row or Column widens its gaps until it reaches the captions or the frame's edge. The extra space is a solver variable. `fit` and `fill` now stop 0.08 short of the edge, since a box flush against the captions had its stroke reach under them.
+
+Replay: identical, including films of existing scene cuts.
+
+I looked at the CPU-into-ALU film, the two learning rates in both themes, and the four-stroke dial following its piston.
+
+**Found, not fixed in the branch:** the check samples an animated param partway, but `Warnings.add` keeps only warnings from those samples, so an error that exists only mid-animation passes, and the node vanishes in playback. That breaks "never show a broken state". Fixed next (below).

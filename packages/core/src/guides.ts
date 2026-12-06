@@ -73,6 +73,7 @@ A Grid's rows and columns are parts, counted from 1, standing for their cells: {
 A size on the layout, {"scale": 0.5} or {"width": 12}, shrinks or grows everything it holds, items and gaps together. An item may take a size of its own, {"scale": 0.5}, {"width": n} or {"height": n}, and the layout makes room for it at that size; nothing else.
 To fit a tall Column, or a long Row, into the room there is, give it {"fit": true} beside its position: it shrinks, never grows, until it clears the frame's edges and the captions where it is placed, items and gaps together, with no guessing at a size.
   "place": [{"beside": "title", "side": "below", "gap": 0.4}, {"fit": true}]
+To fill the room instead, a list of steps spread down the frame under its title, give the Column (or Row) {"fill": true}: it shrinks as fit does when it is too big, and when there is room to spare it widens its gaps, items keeping their size, until it reaches the captions or the frame's edge. Adding an item "into" it closes the gaps up again.
 Layouts nest by placing one layout beside another ({"beside": "stages", "side": "below", "gap": 1.2}), or by listing one in another's items. A node outside the layout can sit beside any item.
 Removing a layout leaves the nodes it lays out, with no place of their own: remove them in the same step, {"remove": ["stages", "parse", "check"]}, or give each one you keep a "place" of its own.
 
@@ -242,8 +243,8 @@ PITFALLS
 - The check looks at every state the narration rests on, not only the end: a label added on one word and taken away on a later one must not land on something meanwhile.`,
   },
   stages: {
-    when: "teaching in stages: a how-to's steps with the one under way, a process with a reading on its scale (doneness, ripeness, growth), a history's dates one by one, a wait the narration lets run",
-    components: ["Checklist", "Scale", "Timeline", "Timer"],
+    when: "teaching in stages: a how-to's steps with the one under way, a process with a reading on its scale (doneness, ripeness, growth), a history's dates one by one, a wait the narration lets run, the phase of a repeating cycle on a dial (seasons, the cell cycle, an engine's strokes)",
+    components: ["Checklist", "Scale", "Timeline", "Timer", "Dial"],
     body: String.raw`ONE NUMBER SETS THE STATE
 Each of these draws its state from one number, and a set of that number moves it on: the highlight slides to the next row, the marker rides along, the next date appears. Give the number when you add the node, so the first set has a value to move from, and set it over the line that tells it.
 
@@ -265,6 +266,12 @@ Timeline puts dated events on an axis to scale, labels alternating above and bel
   {"add": {"id": "history", "use": "Timeline", "props": {"events": [{"date": -1500, "label": "water clocks"}, {"date": 1283, "label": "tower clocks"}, {"date": 1656, "label": "pendulum clocks"}, {"date": 1927, "label": "quartz"}], "breaks": [[-1350, 1150]], "current": 1}}}
   {"set": "history", "props": {"current": 2}, "at": "towers", "over": "line"}
 "date" is a number, negative before the common era; "when": "c. 1500 BCE" writes it as you like. A long empty stretch crowds the rest of the axis: cut it out with "breaks", drawn as a break mark, or give "spacing": "even". "upcoming": "show" shows the events still to come.
+
+A CYCLE THAT REPEATS
+Dial puts a cycle's stages round a ring, the first at the top, with a hand that lights the stage it is in. "value" counts turns, 0 to 1 once round and on past it, so drive it with the same param as the machine, and the dial keeps time with it:
+  {"add": {"id": "strokes", "use": "Dial", "props": {"stages": ["intake", "compression", "power", "exhaust"], "value": {"$": "s"}}}}
+  {"animate": "s", "to": 1, "at": "intake", "over": "line", "ease": "linear"}
+"span" sizes stages unevenly, as the cell cycle's: {"label": "G1", "span": 11}, {"label": "S", "span": 8}. Each stage is a part by its label, "strokes.power", and @strokes.tip is the hand's tip. Not a Cycle: that lays out nodes round a ring, with nothing pointing.
 
 A WAIT
 Timer is a clock face whose hand sweeps once round as "progress" runs from 0 to 1. Set it over the line that waits, linear, so the sweep spans the line:
@@ -368,7 +375,7 @@ Bar draws bars on a scale from "min" to "max", for an inequality: a side that ca
 Give "max" room for every value the param takes: the scale holds still, and a bar past it is cut off. "bars.b1" is a bar and "bars.b1_2" its second piece; @bars.b1Top is its top.`,
   },
   interaction: {
-    when: "letting the user change things: sliders and their named stops, switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, reacting to what they did",
+    when: "letting the user change things: sliders and their named stops, switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, reacting to what they did; the same thing side by side under different params, a counterfactual or a before and after",
     components: ["Slider", "Toggle", "Button"],
     body: String.raw`WHEN
 Make something interactive only where moving it teaches: the user tries a learning rate and sees it diverge. Most of a scene should just play. And prefer the thing itself to a widget beside it: drag the point on the curve, orbit the 3D drawing; a Slider is for a quantity with nothing on screen to grab.
@@ -389,6 +396,12 @@ A node's "opacity" takes an expression, from 0 (hidden) to 1; a comparison gives
   "opacity": {"$": "depth >= 3 ? 1 : 0.2"}   dims a layer until the slider reaches it
 Colors follow a param with a ternary, "color": {"$": "rem > 1.8 ? 'red' : 'blue'"}, or blend with mix(a, b, t): "color": {"$": "mix('gold', 'gray', 1 - supply)"} dulls as supply falls (t is clamped to 0..1).
 A prop that is a whole list or object can be chosen too, such as marks on code that a Toggle switches: "emphasis": {"$": "print ? [{lines: 5, style: 'squiggle'}] : []"}.
+
+SIDE BY SIDE: COUNTERFACTUALS
+To compare one thing under two settings, low heat against high, a small learning rate against a large one, give the node "versions" rather than building two copies. It draws once per version, side by side and labeled, each reading the params its version sets; every other param, animated or dragged, moves all of them in step.
+  {"add": {"id": "descent", "use": "Plot", "props": {"f": "x^2", "points": {"ball": {"x": {"$": "2 * pow(0.8, k)"}, …}}},
+    "versions": [{"name": "small", "label": "η = 0.1", "params": {"lr": 0.1}}, {"name": "big", "label": "η = 0.95", "params": {"lr": 0.95}}]}}
+A version that sets nothing follows the scene's param, so a Slider on it moves that side only, against a fixed one beside it. A value may be an expression, {"lr": {"$": "lr * 2"}}. Each version is a part, "descent.big", for focus, pulse and Connectors. {"set": "descent", "versions": null} draws it once again.
 
 CONTROLS ARE NODES
 A Slider (numbers) or Toggle (true/false) is placed and timed like any node: bring it in with the line that invites the user to try it, beside what it changes, and remove it when it no longer matters.
@@ -477,7 +490,7 @@ PITFALLS
 - Angles the user may orbit to are not checked: look at them with scene_frame's "params": {"yaw": 60, "pitch": 10}, or several at once with its "sweep": {"yaw": [0, 90, 180, 270]}.`,
   },
   motion: {
-    when: "animation and pacing: animating params, through several values or there and back, clocks that keep things moving and their speed, moving a node somewhere new and what it travels along, a node riding another's path, parts that come and go, a value carried from one place to another, belts and pulleys, shake and flash, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
+    when: "animation and pacing: animating params, through several values or there and back, clocks that keep things moving and their speed, moving a node somewhere new and what it travels along, a node riding another's path, parts that come and go, a value carried from one place to another, belts and pulleys, shake and flash, entrances and exits, the camera, opening a new scene and carrying nodes into it, drilling into a box to the diagram inside it and back out, and checking motion with scene_film",
     components: ["Belt"],
     body: String.raw`ANIMATING
 {"animate": "lr", "to": 1.1, "over": "line"} moves a param; everything that reads it moves with it. A set that changes props or placement morphs the node; keyed parts of it (TeX terms, Code tokens) move to their new places.
@@ -559,6 +572,11 @@ SCENES
   {"set": "s1", "place": {"inside": "hourglass.top"}, "at": "question"}
   {"set": "s2", "place": {"inside": "hourglass.waist"}, "at": "method"}
 A story whose scenes share a heading gives each its "title" rather than adding a Text to each: the first puts a node "title" across the top, and each later one carries it over the cut with its words changed, in the place and style it had; {"set": "title", …} restyles it.
+
+DRILLING DOWN
+To show what is inside a box, open the inside as a scene of its own with "transition": {"zoom": "alu"}: the camera dives into the node (or part, "map.alesia") of the scene being left, the new scene fades in inside it at the scale it has there, and grows until it is the frame. Add the inside before the first line, so it is there to dive into. Give the inside's Group the box's id, and the box becomes its frame:
+  {"scene": {"name": "alu", "transition": {"zoom": "alu"}}, "script": [{"add": [{"id": "adder", …}, {"id": "shifter", …}, {"id": "alu", "use": "Group", "props": {"items": ["adder", "shifter"], "title": "ALU"}}]}, {"say": "Inside, …"}]}
+Back out is the same move backward, {"zoom": "alu", "out": true}: the inside shrinks into the node "alu" of the new scene. A scene keeps only what it carries, so that beat adds the outside again, before its first line. To see the move, film the beat with "cut": true.
 
 CHECKING MOTION
 scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way. Each picture comes with a line naming the moment it shows, "b2 after step 5 of 9 (camera)" or "b2 at "two" (2.31 s of 9.80 s)"; steps count says too, so read it before judging the picture.

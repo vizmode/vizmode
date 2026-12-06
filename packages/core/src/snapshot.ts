@@ -189,6 +189,15 @@ function describeNode(node: SceneNode, frame: Frame): string {
   if (node.fixed === true) {
     flags.push("fixed");
   }
+  if (node.versions !== undefined) {
+    const each = node.versions.map((v) => {
+      const set = Object.entries(v.params ?? {})
+        .map(([k, x]) => `${k} ${value(x)}`)
+        .join(", ");
+      return set === "" ? v.name : `${v.name} (${set})`;
+    });
+    flags.push(`versions ${each.join(", ")}`);
+  }
   if (node.within !== undefined) {
     flags.push(`within ${node.within}`);
   }
@@ -274,6 +283,9 @@ function describePlace(p: Place): string {
   }
   if ("fit" in p) {
     return "fit to the frame";
+  }
+  if ("fill" in p) {
+    return "filling the frame";
   }
   if ("along" in p) {
     const path = typeof p.along === "string" ? p.along : p.along.join(" → ");

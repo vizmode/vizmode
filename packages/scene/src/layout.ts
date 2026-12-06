@@ -32,6 +32,13 @@ export interface LayoutItem {
    * to 0,0.
    */
   readonly origin?: Vec;
+  /**
+   * For a Row or a Column placed with {"fill": true}: the axis along
+   * which its box may grow, as its gaps widen, until it fills the room
+   * the frame has for it. How far it grew comes back in the transform's
+   * `spread`, for the layout to be laid out again with wider gaps.
+   */
+  readonly spread?: { readonly axis: "x" | "y"; readonly max: number };
 }
 
 /** A node already placed: its box in scene space and its scale. */
@@ -44,6 +51,8 @@ export interface Transform {
   readonly tx: number;
   readonly ty: number;
   readonly s: number;
+  /** How far a node free to spread grew along its axis, in scene units. */
+  readonly spread?: number;
 }
 
 type Term = kiwi.Expression | number;
@@ -54,6 +63,16 @@ interface Vars {
   readonly s: kiwi.Variable;
   readonly box: Box;
   readonly origin: Vec;
+  /**
+   * How far the node grows along an axis, half on each side of its
+   * box, in scene units: present only while a filling node is free to.
+   */
+  readonly spread?: {
+    readonly axis: "x" | "y";
+    readonly e: kiwi.Variable;
+    /** The most it may grow, in scene units. */
+    readonly max: number;
+  };
 }
 
 const DEFAULT_GAP = 0.4;
@@ -73,12 +92,21 @@ export function solveLayout(
   const solver = new kiwi.Solver();
   const vars = new Map<string, Vars>();
   for (const item of items) {
+    const fills = item.places.some(isFill);
     vars.set(item.id, {
       tx: new kiwi.Variable(`${item.id}.tx`),
       ty: new kiwi.Variable(`${item.id}.ty`),
       s: new kiwi.Variable(`${item.id}.s`),
       box: item.box,
       origin: item.origin ?? [0, 0],
+      ...(item.spread === undefined || !fills
+        ? {}
+        : {
+            spread: {
+              ...item.spread,
+              e: new kiwi.Variable(`${item.id}.spread`),
+            },
+          }),
     });
   }
 
@@ -98,7 +126,11 @@ export function solveLayout(
                 : which === "top"
                   ? [v.ty, b.y1, 0]
                   : [v.ty, (b.y0 + b.y1) / 2, 0];
-      return new kiwi.Expression(variable, [a, v.s], c);
+      const grows =
+        v.spread !== undefined ? spreadSide(v.spread.axis, which) : 0;
+      return grows === 0
+        ? new kiwi.Expression(variable, [a, v.s], c)
+        : new kiwi.Expression(variable, [a, v.s], [grows / 2, v.spread!.e], c);
     }
     const p = placed.get(id);
     if (p === undefined) {
@@ -112,9 +144,20 @@ export function solveLayout(
     const fixedAxes = { x: false, y: false, s: false };
     // Whether a "beside" fixed an axis, which the refusal explains.
     let besideFixed = false;
-    // A fit is no equation: it bounds the node, after the rest.
-    const fit = item.places.find(isFit);
-    const places = item.places.filter((place) => !isFit(place));
+    // A fit is no equation: it bounds the node, after the rest. So is
+    // a fill, which bounds it the same way and lets a Row or a Column
+    // spread its items out to meet the bounds.
+    const bound = item.places.find((place) => isFit(place) || isFill(place));
+    const places = item.places.filter(
+      (place) => !isFit(place) && !isFill(place),
+    );
+    if (item.places.some(isFit) && item.places.some(isFill)) {
+      issues.push({
+        severity: "error",
+        node: item.id,
+        message: `place {"fit": true} and {"fill": true} both size the node to the room the frame has for it; keep one: fill also spaces out a Row's or Column's items when there is room to spare`,
+      });
+    }
     const all = places.map((place): [Place, Equation[] | string] => {
       try {
         const problem = malformed(place);
@@ -194,21 +237,33 @@ export function solveLayout(
         });
       }
     }
-    if (fit !== undefined) {
-      if ((fit.fit as unknown) !== true) {
+    if (bound !== undefined) {
+      const key = isFill(bound) ? "fill" : "fit";
+      const value = (bound as Record<string, unknown>)[key];
+      if (value !== true) {
         issues.push({
           severity: "error",
           node: item.id,
-          message: `place ${JSON.stringify(fit)}: "fit" is true, to shrink the node to the room the frame has for it`,
+          message:
+            key === "fit"
+              ? `place ${JSON.stringify(bound)}: "fit" is true, to shrink the node to the room the frame has for it`
+              : `place ${JSON.stringify(bound)}: "fill" is true, to space a Row's or Column's items out until it fills the room the frame has for it`,
         });
       } else if (fixedAxes.s) {
         issues.push({
           severity: "error",
           node: item.id,
-          message: `place {"fit": true} sizes the node to the room the frame has for it, but another of its relations already gives it a size; keep one`,
+          message: `place {"${key}": true} sizes the node to the room the frame has for it, but another of its relations already gives it a size; keep one`,
         });
       } else {
-        fitToFrame(solver, v);
+        fitToFrame(
+          solver,
+          v,
+          edge(item.id, "left")!,
+          edge(item.id, "right")!,
+          edge(item.id, "bottom")!,
+          edge(item.id, "top")!,
+        );
         fixedAxes.s = true;
       }
     }
@@ -243,10 +298,46 @@ export function solveLayout(
       out.set(id, { tx: v.tx.value(), ty: v.ty.value(), s: 1 });
       continue;
     }
-    out.set(id, { tx: v.tx.value(), ty: v.ty.value(), s });
+    // A node that spread grew about its box's center, which the box it
+    // is laid out again with keeps where it was.
+    out.set(id, {
+      tx: v.tx.value(),
+      ty: v.ty.value(),
+      s,
+      ...(v.spread === undefined
+        ? {}
+        : { spread: Math.max(0, v.spread.e.value()) }),
+    });
   }
   return out;
 }
+
+/**
+ * Which way an edge moves as a node spreads along `axis`: -1 for the
+ * low edge, 1 for the high one, 0 for an edge of the other axis or a
+ * center, which spreading leaves where it was.
+ */
+function spreadSide(axis: "x" | "y", which: Edge): number {
+  if (axis === "x") {
+    return which === "left" ? -1 : which === "right" ? 1 : 0;
+  }
+  return which === "bottom" ? -1 : which === "top" ? 1 : 0;
+}
+
+/** A relation that spaces a Row's or Column's items out to fill the room. */
+function isFill(place: Place): place is { readonly fill: true } {
+  return typeof place === "object" && place !== null && "fill" in place;
+}
+
+/**
+ * The most a fill widens each gap of a Row or a Column, in the
+ * layout's units: past this the items stop reading as one list and
+ * read as strangers across the frame.
+ */
+export const FILL_MAX_GAP = 1.6;
+
+/** How far short of the frame's bounds a fit or a fill stops. */
+const FIT_INSET = 0.08;
 
 /** A relation that shrinks a node to the room the frame has for it. */
 function isFit(place: Place): place is { readonly fit: true } {
@@ -264,25 +355,51 @@ const MIN_FIT = 0.2;
  * node's own size only as a preference, so the solver gives up size
  * first.
  */
-function fitToFrame(solver: kiwi.Solver, v: Vars): void {
-  const b = v.box;
-  const at = (variable: kiwi.Variable, k: number) =>
-    new kiwi.Expression(variable, [k, v.s]);
+function fitToFrame(
+  solver: kiwi.Solver,
+  v: Vars,
+  left: Term,
+  right: Term,
+  bottom: Term,
+  top: Term,
+): void {
   const add = (
-    lhs: kiwi.Expression | kiwi.Variable,
+    lhs: Term | kiwi.Variable,
     op: kiwi.Operator,
     rhs: number,
     strength: number,
-  ) => solver.addConstraint(new kiwi.Constraint(lhs, op, rhs, strength));
+  ) =>
+    solver.addConstraint(
+      new kiwi.Constraint(
+        typeof lhs === "number" ? new kiwi.Expression(lhs) : lhs,
+        op,
+        rhs,
+        strength,
+      ),
+    );
   const { Le, Ge, Eq } = kiwi.Operator;
   const strong = kiwi.Strength.strong;
+  // A node stops a little short of the bounds: its box is its items'
+  // layout boxes, and their strokes reach past them, which the check
+  // measures and would warn of.
+  const inset = FIT_INSET;
   add(v.s, Le, 1, kiwi.Strength.required);
   add(v.s, Ge, MIN_FIT, kiwi.Strength.required);
-  add(at(v.tx, b.x0), Ge, FRAME.x0 + EDGE_ROOM, strong);
-  add(at(v.tx, b.x1), Le, FRAME.x1 - EDGE_ROOM, strong);
-  add(at(v.ty, b.y0), Ge, FRAME.y0 + CAPTION_ROOM, strong);
-  add(at(v.ty, b.y1), Le, FRAME.y1 - EDGE_ROOM, strong);
+  add(left, Ge, FRAME.x0 + EDGE_ROOM + inset, strong);
+  add(right, Le, FRAME.x1 - EDGE_ROOM - inset, strong);
+  add(bottom, Ge, FRAME.y0 + CAPTION_ROOM + inset, strong);
+  add(top, Le, FRAME.y1 - EDGE_ROOM - inset, strong);
   add(v.s, Eq, 1, kiwi.Strength.medium);
+  // A node free to spread grows into the room the bounds leave it, but
+  // only after keeping its own size, which outranks it: a Column too
+  // tall shrinks and spreads not at all, and one with room to spare
+  // stays at its size and widens its gaps.
+  if (v.spread !== undefined) {
+    const most = v.spread.max;
+    add(v.spread.e, Ge, 0, kiwi.Strength.required);
+    add(v.spread.e, Le, most, kiwi.Strength.required);
+    add(v.spread.e, Eq, most, kiwi.Strength.weak);
+  }
 }
 
 interface Equation {

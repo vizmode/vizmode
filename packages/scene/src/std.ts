@@ -66,6 +66,7 @@ import { Heap, Liquid, Particles, Pour, particles } from "./matter.ts";
 import { Trail, echoes, trail } from "./trail.ts";
 import { Spans } from "./spans.ts";
 import { Table } from "./table.ts";
+import { Dial } from "./dial.ts";
 import { ease } from "./tween.ts";
 import { loopTick } from "./guard.ts";
 import type {
@@ -2654,6 +2655,7 @@ const Row = component({
     'Lays out other nodes left to right with equal gaps, aligned across ("start" is the top). Place the Row like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size, and Connectors and anchors still reach each one. Anchors: the box of the whole row.',
   props: layoutProps,
   arranges: "items",
+  spreads: "x",
   render: () => [],
   arrange: (p, sizes) => line1d(sizes, p.gap, "x", p.align),
 });
@@ -2663,6 +2665,7 @@ const Column = component({
     'Lays out other nodes top to bottom with equal gaps, aligned across ("start" is the left). Place the Column like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size.',
   props: layoutProps,
   arranges: "items",
+  spreads: "y",
   render: () => [],
   arrange: (p, sizes) => line1d(sizes, p.gap, "y", p.align),
 });
@@ -2856,6 +2859,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Staff", Staff],
   ["PitchClock", PitchClock],
   ["NumberLine", NumberLine],
+  ["Dial", Dial],
 ]);
 
 // Where fold reads them when a caller names no library; see

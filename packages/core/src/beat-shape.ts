@@ -45,6 +45,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "within",
     "backdrop",
     "space",
+    "versions",
     "via",
     ...TIMING_KEYS,
   ],
@@ -74,6 +75,7 @@ const NODE_KEYS = [
   "within",
   "backdrop",
   "space",
+  "versions",
 ];
 
 /** The keys of a placement, which go inside a node's "place". */
@@ -176,6 +178,51 @@ function spaceShape(
       `${at}.space: the name of a 3D world the node shares with others, such as "world", so their drawings sort by depth together${removable ? ", or null for none" : ""}`,
     );
   }
+}
+
+/**
+ * Versions' shape: a list of {"name", "label"?, "params"?}, each name
+ * an identifier, since it keys the version's marks and names it as a
+ * part.
+ */
+function versionsShape(versions: Json, at: string, errors: string[]): void {
+  const example = `[{"name": "low", "label": "low heat", "params": {"heat": 0.2}}, {"name": "high", "label": "high heat", "params": {"heat": 0.9}}]`;
+  if (!Array.isArray(versions)) {
+    errors.push(
+      `${at}.versions: a list of versions, each drawn side by side with params of its own, such as ${example}`,
+    );
+    return;
+  }
+  versions.forEach((v, i) => {
+    const where = `${at}.versions[${i}]`;
+    if (!isObject(v) || typeof v.name !== "string") {
+      errors.push(
+        `${where}: {"name": "low", "label"?: "low heat", "params"?: {"heat": 0.2}}`,
+      );
+      return;
+    }
+    if (!/^[A-Za-z_]\w*$/.test(v.name)) {
+      errors.push(
+        `${where}.name: "${v.name}" names the version as a part, "node.${v.name}"; use letters, digits and _`,
+      );
+    }
+    const extra = Object.keys(v).filter(
+      (k) => !["name", "label", "params"].includes(k),
+    );
+    if (extra.length > 0) {
+      errors.push(
+        `${where}: unknown key "${extra[0]}"; a version has name, label and params`,
+      );
+    }
+    if (v.label !== undefined && typeof v.label !== "string") {
+      errors.push(`${where}.label: the text written over the version`);
+    }
+    if (v.params !== undefined && !isObject(v.params)) {
+      errors.push(
+        `${where}.params: the params as this version reads them, such as {"heat": 0.2}; a param left out is the scene's`,
+      );
+    }
+  });
 }
 
 /** An orbit's shape: {"yaw": param, "pitch"?: param, "zoom"?: param}. */
@@ -344,11 +391,32 @@ export function checkBeatShape(
     const s = input.scene;
     if (!isObject(s) || typeof s.name !== "string") {
       errors.push(
-        `scene: {"name": "…", "title"?: "…", "transition"?: "fade" | "slide" | "zoom" | "cut", "carry"?: ["id", …]}`,
+        `scene: {"name": "…", "title"?: "…", "transition"?: "fade" | "slide" | "zoom" | "cut" | {"zoom": "node", "out"?: true}, "carry"?: ["id", …]}`,
       );
     } else {
-      if (s.transition !== undefined && !isOneOf(s.transition, TRANSITIONS)) {
-        errors.push(`scene.transition: one of ${TRANSITIONS.join(", ")}`);
+      if (isObject(s.transition)) {
+        const t = s.transition;
+        const extra = Object.keys(t).filter((k) => k !== "zoom" && k !== "out");
+        if (typeof t.zoom !== "string" || t.zoom === "") {
+          errors.push(
+            `scene.transition: {"zoom": "alu"} dives into the node or part "alu" of the scene being left; {"zoom": "alu", "out": true} pulls back out to "alu" in the new scene`,
+          );
+        } else if (t.out !== undefined && typeof t.out !== "boolean") {
+          errors.push(
+            `scene.transition.out: true to pull back out to "${t.zoom}" in the new scene, or leave it out to dive into it`,
+          );
+        } else if (extra.length > 0) {
+          errors.push(
+            `scene.transition: ${extra.map((k) => `"${k}"`).join(", ")} is not part of a zoom; it takes "zoom" and "out"`,
+          );
+        }
+      } else if (
+        s.transition !== undefined &&
+        !isOneOf(s.transition, TRANSITIONS)
+      ) {
+        errors.push(
+          `scene.transition: one of ${TRANSITIONS.join(", ")}, or {"zoom": "node"} to dive into a node of the scene being left`,
+        );
       }
       if (
         s.carry !== undefined &&
@@ -610,6 +678,9 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         }
         backdropShape(node.backdrop, at, errors);
         spaceShape(node.space, at, errors, false);
+        if (node.versions !== undefined) {
+          versionsShape(node.versions, at, errors);
+        }
         numbersShape(node, at, errors);
       });
       break;
@@ -641,6 +712,9 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       }
       backdropShape(step.backdrop, where, errors);
       spaceShape(step.space, where, errors, true);
+      if (step.versions !== undefined && step.versions !== null) {
+        versionsShape(step.versions, where, errors);
+      }
       if (
         step.via !== undefined &&
         step.via !== "arc" &&

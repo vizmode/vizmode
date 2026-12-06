@@ -33,6 +33,7 @@ import {
   intersects,
   isEmpty,
   markBox,
+  nameBox,
   STANDARD_COMPONENTS,
   animateTargets,
   flowTagScene,
@@ -111,6 +112,19 @@ export async function validateStates(
       "at the start of the beat",
       await settle(folded.start, library, shaper, images),
     );
+  }
+  // A zoom frames its node as drawn, so a part it names must be drawn.
+  if (folded.zoom !== undefined) {
+    const { name, scene } = folded.zoom;
+    const where = await settle(scene, library, shaper, images);
+    const found = nameBox(name, where.nodes, where.marks);
+    if (typeof found === "string") {
+      errors.push(`scene.transition: "zoom" names "${name}", ${found}`);
+    } else if (isEmpty(found)) {
+      errors.push(
+        `scene.transition: "zoom" names "${name}", which draws nothing to frame; name a node or part with a drawing`,
+      );
+    }
   }
   const animations = animationsOf(folded);
   const ends = new Map<number, Frame>();

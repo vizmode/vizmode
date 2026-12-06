@@ -11,7 +11,7 @@
  */
 
 import type { AnimateStep, Beat, ChangeStep, Folded } from "./beat.ts";
-import { findBeatWord, foldBeat, isSay } from "./beat.ts";
+import { findBeatWord, foldBeat, isSay, zoomOf } from "./beat.ts";
 import type { Library } from "./component.ts";
 import { lerp } from "./geometry.ts";
 import { clockElapsed } from "./motion.ts";
@@ -30,6 +30,12 @@ import { ease } from "./ease.ts";
 
 /** How long the cut between two scenes takes when playing straight through. */
 export const SCENE_TRANSITION = 1.1;
+
+/**
+ * How long a zoom through a node takes. The camera covers a scale of
+ * ten or more, which needs longer than a fade to read as one move.
+ */
+export const ZOOM_TRANSITION = 1.8;
 
 /**
  * How long a viewer held chapters at their ends before going on, in
@@ -184,10 +190,34 @@ export class Timeline {
   /** The time a chapter takes to play, including its scene cut in sequence. */
   duration(index: number, mode: PlayMode): number {
     const c = this.chapters[index]!;
-    return (
-      c.schedule.duration +
-      (mode === "sequence" && this.opens(index) ? SCENE_TRANSITION : 0)
-    );
+    return c.schedule.duration + (mode === "sequence" ? this.cut(index) : 0);
+  }
+
+  /** How long the scene cut before chapter `index` takes in sequence. */
+  cut(index: number): number {
+    if (!this.opens(index)) {
+      return 0;
+    }
+    return zoomOf(this.chapters[index]!.chapter.beat.scene) === undefined
+      ? SCENE_TRANSITION
+      : ZOOM_TRANSITION;
+  }
+
+  /**
+   * When the steps of chapter `index` before its first line are done.
+   * A zoom shows the scene it moves through as it stands then, so in
+   * sequence those steps are over by the time the camera arrives, and
+   * the chapter holds that picture until then rather than playing
+   * their entrances again.
+   */
+  settled(index: number): number {
+    let t = 0;
+    for (const s of this.chapters[index]!.schedule.changes) {
+      if (s.cue.line === null) {
+        t = Math.max(t, s.end);
+      }
+    }
+    return t;
   }
 
   /**

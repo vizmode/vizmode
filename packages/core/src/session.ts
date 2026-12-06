@@ -20,7 +20,6 @@ import type { Frame, Player } from "@vizmode/scene";
 import {
   BeatError,
   EMPTY_SCENE,
-  SCENE_TRANSITION,
   Timeline,
   derivedRefusal,
   describeStep,
@@ -2042,8 +2041,7 @@ export class Session {
     const mode = options.mode ?? "alone";
     const duration = timeline.duration(index, mode);
     // In sequence a scene cut plays before the beat's own timeline.
-    const lead =
-      mode === "sequence" && timeline.opens(index) ? SCENE_TRANSITION : 0;
+    const lead = mode === "sequence" ? timeline.cut(index) : 0;
     const when = (at: string, role: string): number =>
       at === "start"
         ? 0
