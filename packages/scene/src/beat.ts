@@ -682,6 +682,34 @@ function findWord(
       `"${ref}" names a word, but there is no line yet; put the change after a say`,
     );
   }
+  return findAmong(ref, text, [line], `line ${line.id}`);
+}
+
+/**
+ * Finds a word anchor in a whole beat's narration, for asking what the
+ * scene looks like at that word. The grammar is a step's: `word`,
+ * `word#n`, `line:word`. A step has a current line to search, but a
+ * question about the beat has none, so a bare word is searched through
+ * every line in order, and `#n` counts occurrences across them all.
+ */
+export function findBeatWord(
+  ref: string,
+  lines: readonly Line[],
+): { line: Line; word: number } {
+  if (ref.indexOf(":") > 0) {
+    return findWord(ref, null, new Map(lines.map((l) => [l.id, l])));
+  }
+  return findAmong(ref, ref, lines, "the beat's narration");
+}
+
+/** Finds `word` or `word#n` in some lines, or says what words there are. */
+function findAmong(
+  ref: string,
+  word: string,
+  lines: readonly Line[],
+  where: string,
+): { line: Line; word: number } {
+  let text = word;
   let occurrence = 1;
   const hash = text.lastIndexOf("#");
   if (hash > 0) {
@@ -690,23 +718,25 @@ function findWord(
   }
   const target = text.toLowerCase();
   let seen = 0;
-  for (let i = 0; i < line.words.length; i++) {
-    if (line.words[i]!.text === target && ++seen === occurrence) {
-      return { line, word: i };
+  for (const line of lines) {
+    for (let i = 0; i < line.words.length; i++) {
+      if (line.words[i]!.text === target && ++seen === occurrence) {
+        return { line, word: i };
+      }
     }
   }
   if (seen > 0) {
     throw new BeatError(
-      `"${ref}": line ${line.id} has "${text}" only ${seen} time${seen === 1 ? "" : "s"}`,
+      `"${ref}": ${where} has "${text}" only ${seen} time${seen === 1 ? "" : "s"}`,
     );
   }
-  const words = [...new Set(line.words.map((w) => w.text))];
+  const words = [...new Set(lines.flatMap((l) => l.words.map((w) => w.text)))];
   const hint = suggest(target, words);
   const one = /\s/.test(text.trim())
     ? " An anchor is one word; name the first word of the phrase."
     : "";
   throw new BeatError(
-    `"${text}" is not a word of line ${line.id}${hint}.${one} Its words: ${words.join(", ")}`,
+    `"${text}" is not a word of ${where}${hint}.${one} Its words: ${words.join(", ")}`,
   );
 }
 

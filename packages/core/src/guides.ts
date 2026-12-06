@@ -130,11 +130,11 @@ Let the user orbit the drawing itself, rather than adding sliders for the camera
 Dragging across it turns yaw and pitch; "zoom": "<param>" adds the wheel and a pinch. Animate the same params to move the camera in the narration.
 
 PITFALLS
-- bounds() is fixed, but a turned drawing is not: check the frame at the angles you animate to, and keep it clear of the captions.
+- bounds() is fixed, but a turned drawing is not: check the frame at the angles you animate to or the user may orbit to, with scene_frame's "params": {"yaw": 60, "pitch": 10}, and keep it clear of the captions.
 - Several components needing the same projection: each calls camera3d; there is no need to copy a projector.`,
   },
   motion: {
-    when: "animation and pacing: animating params, entrances and exits, the camera, opening a new scene and carrying nodes into it",
+    when: "animation and pacing: animating params, entrances and exits, the camera, opening a new scene and carrying nodes into it, and checking motion with scene_film",
     components: [],
     body: String.raw`ANIMATING
 {"animate": "lr", "to": 1.1, "over": "line"} moves a param; everything that reads it moves with it. A set that changes props or placement morphs the node; keyed parts of it (TeX terms, Code tokens) move to their new places.
@@ -146,7 +146,10 @@ CAMERA
 {"camera": {"focus": ["eq", "plot"], "zoom"?: 1.5, "pad"?: 0.4}} frames nodes; {"camera": {}} returns to the whole frame. Use it to look closer at something already on screen, not to show new things.
 
 SCENES
-"scene": {"name": "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.`,
+"scene": {"name": "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
+
+CHECKING MOTION
+scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way.`,
   },
   components: {
     when: "drawing something the standard components cannot: writing your own component in TypeScript",
