@@ -709,6 +709,7 @@ function evaluatePass(
       }
       try {
         let props = resolveProps(node.props, tracked, infos);
+        const comp = library.get(node.use)!;
         const blend = options.blend?.get(id);
         if (blend !== undefined) {
           let from: unknown;
@@ -717,14 +718,22 @@ function evaluatePass(
           } catch {
             from = undefined;
           }
-          const mixed = lerpValue(from, props, blend.t);
+          // Both ends as the component reads them, defaults filled in,
+          // so a set that gives a prop its first value, such as a
+          // Timer's "progress" from its default 0 to 1, blends from the
+          // default rather than morphing between two drawings.
+          const a = comp.props.safeParse(from);
+          const b = comp.props.safeParse(props);
+          const mixed =
+            a.success && b.success
+              ? lerpValue(a.data, b.data, blend.t)
+              : lerpValue(from, props, blend.t);
           if (mixed.ok) {
             props = mixed.value;
           } else {
             unblended.add(id);
           }
         }
-        const comp = library.get(node.use)!;
         let parsed = comp.props.safeParse(props);
         // A blend can make a value no end of it has, such as 19.5 dots
         // between 26 and 12 where the count must be whole. The node then

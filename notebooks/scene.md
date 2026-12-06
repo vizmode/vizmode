@@ -188,3 +188,22 @@ Three items didn't reproduce: the scaled layout's centering, text over a connect
 **One lint removed on merge.** It warned when a Box's text fit but came near the border, and it fired on every memory cell of the 6502 story ("$0600" with 0.07 to spare), pictures that read fine. A warning on a good picture teaches an author to ignore warnings. A label that wraps, and a box taller than its siblings, still warn.
 
 Replay of 155 beats in 29 sessions: no beat changed validity. Warnings changed in 22 beats, the false positives and short-arrow warnings gone. 12 pictures changed, each for the better: labels no longer wrapping, Callouts labels spaced, smaller arrowheads. The rest by under two pixels.
+
+### Staged structures merged (2026-12-06)
+
+Merged `d1acbe8`: five new components in `scene/src/stages.ts`, taught in a new "stages" guide (Bar is in the math guide):
+- Checklist (#5);
+- Scale, with the stage-tracker form (#4);
+- Timeline, with breaks, alternating labels and a current marker (#66);
+- Bar with stacks and thresholds (#46);
+- Timer (#6).
+
+They share four rules:
+- one number drives the state, and in-between values draw correctly, so blends and animated params move them;
+- marks are never added or removed with the state;
+- each node's box is fixed;
+- parts are addressable.
+
+One shared change, in `evaluate.ts`: a blended `set` compares both ends as the component parses them, defaults filled in. A prop's first value now blends from its default instead of morphing between drawings. End pictures were unchanged in the replay; 8 of 170 films differ mid-transition, each a custom component now blending, such as the sword now swinging along its arc.
+
+I rendered a Checklist and a Timeline myself; the agent's renders were gone from the shared scratchpad. Both read clearly, and the check warned correctly when I let them overlap. 511 unit tests passed.

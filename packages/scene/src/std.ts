@@ -11,6 +11,7 @@ import type { ParamDef } from "./scene.ts";
 import { clockRefusal, isClock } from "./scene.ts";
 import { Callouts } from "./callouts.ts";
 import { Code } from "./code.ts";
+import { Bar, Checklist, Scale, Timeline, Timer } from "./stages.ts";
 import { Bands, Cycle, Group, Quadrant, Staircase, line1d } from "./layouts.ts";
 import { Axes3D, Points, Surface, camera3d } from "./three.ts";
 import { Tone } from "./tone.ts";
@@ -2159,6 +2160,11 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Quadrant", Quadrant],
   ["Staircase", Staircase],
   ["Bands", Bands],
+  ["Checklist", Checklist],
+  ["Scale", Scale],
+  ["Timeline", Timeline],
+  ["Bar", Bar],
+  ["Timer", Timer],
   ["Surface", Surface],
   ["Points", Points],
   ["Axes3D", Axes3D],
