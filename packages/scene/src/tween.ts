@@ -24,6 +24,7 @@ import {
   translate,
 } from "./geometry.ts";
 import type { Clip, Mark } from "./mark.ts";
+import { haloOf } from "./mark.ts";
 import type { Aligned } from "./morph.ts";
 import { alignPaths, lerpAligned } from "./morph.ts";
 import type { Path } from "./path.ts";
@@ -157,7 +158,7 @@ function lerpPaint(a: RGBA | null, b: RGBA | null, t: number): RGBA | null {
  * written, bare strokes are drawn, filled shapes fade in.
  */
 export function autoEntrance(m: Mark): Entrance {
-  if (m.glyph !== undefined) {
+  if (m.glyph !== undefined || m.halo === true) {
     return "write";
   }
   return m.fill === null ? "draw" : "fade";
@@ -291,11 +292,39 @@ export function entries(
   }
   const out = new Map<Mark, { t: number; index: number; count: number }>();
   for (const group of groups.values()) {
-    group.marks.forEach((m, index) =>
-      out.set(m, { t: group.t, index, count: group.marks.length }),
-    );
+    const order = writeOrder(group.marks);
+    for (const m of group.marks) {
+      out.set(m, {
+        t: group.t,
+        index: order.index(m),
+        count: order.count,
+      });
+    }
   }
   return out;
+}
+
+/**
+ * Each mark's place in the order a change writes or draws marks one
+ * after another, and how many places there are. A halo takes its
+ * letter's place rather than one of its own, so the two are traced
+ * together: in places of their own, as halos are drawn before their
+ * text, every halo would come and go ahead of its letter.
+ */
+export function writeOrder(marks: readonly Mark[]): {
+  readonly index: (m: Mark) => number;
+  readonly count: number;
+} {
+  const places = new Map<string, number>();
+  for (const m of marks) {
+    if (m.halo !== true) {
+      places.set(m.key, places.size);
+    }
+  }
+  return {
+    index: (m) => places.get(m.halo === true ? haloOf(m.key) : m.key) ?? 0,
+    count: Math.max(1, places.size),
+  };
 }
 
 /**
@@ -313,8 +342,9 @@ export function tweenMarks(
   arrival?: Arrival,
 ): Mark[] {
   const rewritten = rewrittenTexts(from, to);
+  // A rewritten text's halos fade with its letters.
   const crossfades = (m: Mark) =>
-    m.glyph !== undefined && rewritten.has(textOf(m.key));
+    (m.glyph !== undefined || m.halo === true) && rewritten.has(textOf(m.key));
   const fromByKey = new Map(
     from.filter((m) => !crossfades(m)).map((m) => [m.key, m]),
   );
@@ -344,12 +374,19 @@ export function tweenMarks(
       }
     }
   }
-  leaving.forEach((m, i) => {
-    const e = exitMark(m, t, crossfades(m) ? "fade" : style, i, leaving.length);
+  const order = writeOrder(leaving);
+  for (const m of leaving) {
+    const e = exitMark(
+      m,
+      t,
+      crossfades(m) ? "fade" : style,
+      order.index(m),
+      order.count,
+    );
     if (e !== null) {
       out.push(e);
     }
-  });
+  }
   return out;
 }
 
@@ -433,12 +470,13 @@ export function tweenMembership(
       }
     }
   }
-  leaving.forEach((m, i) => {
-    const e = exitMark(m, t, style, i, leaving.length);
+  const order = writeOrder(leaving);
+  for (const m of leaving) {
+    const e = exitMark(m, t, style, order.index(m), order.count);
     if (e !== null) {
       out.push(e);
     }
-  });
+  }
   return out;
 }
 

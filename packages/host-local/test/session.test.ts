@@ -228,8 +228,10 @@ export default component({
     });
     const r = await s.check(beat(180));
     assert.equal(r.ok, true);
+    // Named with the value it happens at: the corner reaches lowest
+    // halfway, at 90.
     assert.deepEqual(r.warnings, [
-      'while a animates to 180 (step 3): node "s": sits 0.5 from the bottom of the view, where the captions cover it; leave at least 1.1',
+      'while a animates to 180 (step 3), at a = 90: node "s": sits 0.5 from the bottom of the view, where the captions cover it; leave at least 1.1',
     ]);
     // Seen at the end too, it is reported once, from where it is worst,
     // and without "while" when the end is as bad as the way there.
@@ -241,7 +243,7 @@ export default component({
     // shows them.
     const both = await s.check(beat(180, [{ animate: "b", to: 1 }]));
     assert.deepEqual(both.warnings, [
-      'while a animates to 180 and b to 1 (steps 3, 4): node "s": sits 0.5 from the bottom of the view, where the captions cover it; leave at least 1.1',
+      'while a animates to 180 and b to 1 (steps 3, 4), at a = 90, b = 0.5: node "s": sits 0.5 from the bottom of the view, where the captions cover it; leave at least 1.1',
     ]);
   });
 

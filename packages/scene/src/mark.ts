@@ -33,6 +33,13 @@ export interface Mark {
   readonly glyph?: string;
   /** For text and math glyphs, the em size, for the legibility lint. */
   readonly textSize?: number;
+  /**
+   * A glyph's halo: its outline stroked in a background color, drawn
+   * before the text it belongs to. Its key is the glyph's with "~halo"
+   * after it. It is part of the text, not a shape of its own, so the
+   * lint reads it only to know which text is haloed.
+   */
+  readonly halo?: true;
   /** Drawn in screen space, ignoring the camera. */
   readonly fixed: boolean;
   /**
@@ -40,6 +47,14 @@ export interface Mark {
    * first: only what lies inside every one of them shows.
    */
   readonly clip?: readonly Clip[];
+}
+
+/** What a halo mark's key adds to its glyph's. */
+export const HALO_SUFFIX = "~halo";
+
+/** The key of the glyph a halo mark surrounds. */
+export function haloOf(key: string): string {
+  return key.slice(0, -HALO_SUFFIX.length);
 }
 
 /**
@@ -215,6 +230,12 @@ export interface Frame {
   readonly unblended?: ReadonlySet<string>;
   /** The values derived params took, for the readout; absent when none. */
   readonly derived?: Readonly<Record<string, Value>>;
+  /**
+   * The nodes each node is drawn from: those its props read or name,
+   * and those it is placed against. A layout and its items are not
+   * listed as each other's.
+   */
+  readonly drawnFrom?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /** Formats an issue as one line: `node "gap": prop "frames": …`. */

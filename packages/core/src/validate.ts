@@ -11,20 +11,35 @@ import type {
   Frame,
   Issue,
   Library,
+  Mark,
   PlayStep,
   Scene,
+  Schedule,
+  ScheduledChange,
   Shaper,
 } from "@vizmode/scene";
 import {
+  CAPTION_ROOM,
+  EDGE_ROOM,
+  EMPTY_BOX,
+  FRAME,
   applyChange,
   describeStep,
+  ease,
   evaluateScene,
   formatIssue,
+  intersects,
+  isEmpty,
+  markBox,
   partMarks,
   playOf,
   schedule,
   paramValue,
   splitPart,
+  travelMoves,
+  union,
+  viewBox,
+  wordsOf,
 } from "@vizmode/scene";
 
 /** Lines longer than this delay the voice and tire the listener. */
@@ -42,6 +57,15 @@ const BRIEF = 0.5;
  * swings out and back, such as a corner turning toward the viewer.
  */
 const SAMPLES = [0.25, 0.5, 0.75];
+
+/**
+ * How long, in seconds at the narration's pace, a state must hold
+ * still between changes to be held to the lint. A token set down on a
+ * box for half a second on its way elsewhere reads as part of its
+ * motion; a ring drawn round a town for a breath, or a label left on a
+ * slider for a sentence, is a picture.
+ */
+const REST = 0.7;
 
 export async function validateStates(
   folded: Folded,
@@ -81,6 +105,8 @@ export async function validateStates(
   }
   const animations = animationsOf(folded);
   const ends = new Map<number, Frame>();
+  // Each state as drawn, for the warnings of the states that play.
+  const drawn = new Map<Scene, Frame>();
   let previous: Scene = folded.start;
   let latest: Frame | undefined;
   const script = folded.script;
@@ -90,6 +116,7 @@ export async function validateStates(
     if (state !== previous) {
       previous = state;
       latest = await settle(state, library, shaper);
+      drawn.set(state, latest);
       report(`after ${describeStep(step, i)}`, latest);
       if (animations.some((a) => a.last === i)) {
         ends.set(i, latest);
@@ -132,11 +159,21 @@ export async function validateStates(
   const end = await settle(folded.end, library, shaper);
   const warnings = new Warnings();
   warnings.add(end.issues);
-  // The viewer shows every value an animated param passes through, but
-  // the states above hold only the value it lands on. Lint a few values
-  // on the way too, unless errors already stop the beat; a param nothing
-  // reads moves nothing, and is skipped.
   if (errors.length === 0) {
+    let timed: Schedule | undefined;
+    try {
+      timed = schedule(folded, new Map());
+    } catch {
+      timed = undefined;
+    }
+    if (timed !== undefined) {
+      await lintPlayed(folded, timed, drawn, library, shaper, warnings);
+      await lintTravels(folded, timed, drawn, library, shaper, warnings);
+    }
+    // The viewer shows every value an animated param passes through, but
+    // the states above hold only the value it lands on. Lint a few values
+    // on the way too, unless errors already stop the beat; a param nothing
+    // reads moves nothing, and is skipped.
     for (const a of animations) {
       const last = ends.get(a.last);
       if (
@@ -152,9 +189,16 @@ export async function validateStates(
         for (const { name, from, to } of a.params) {
           params[name] = from + (to - from) * t;
         }
+        // Named with the values it happens at, so the author can tell
+        // an overlap that holds from one the motion only passes through.
+        const at = Object.entries(params)
+          .map(([name, v]) => `${name} = ${round(v)}`)
+          .join(", ");
         warnings.add(
-          (await settle(state, library, shaper, { params })).issues,
-          a.label,
+          (await settle(state, library, shaper, { params })).issues.filter(
+            (issue) => !passing(issue),
+          ),
+          `${a.label}, at ${at}`,
         );
       }
     }
@@ -177,6 +221,285 @@ export async function validateStates(
     lines.push("the beat has no narration, so it plays silently");
   }
   return { errors, warnings: lines };
+}
+
+/**
+ * Whether a warning is one that motion makes in passing, which a frame
+ * caught on the way may show but no picture keeps: a drawing hidden
+ * behind another as it moves, as a moon passes behind its planet or a
+ * root grows out from inside its seed. Only states at rest are held to
+ * it.
+ */
+function passing(issue: Issue): boolean {
+  return issue.measure?.subject.startsWith("hidden under ") === true;
+}
+
+/**
+ * Lints the states the viewer rests on between changes, in the order
+ * they play: each one from the word its changes start at. The end of
+ * the beat is linted already; these are the states before it, such as
+ * a label added on one word and taken away on a later one, which the
+ * end never shows. Changes that start together make one state, since
+ * none shows without the others, and a state that holds still for less
+ * than REST before the next change begins is passed through, not seen.
+ * A state the script also reaches is drawn once.
+ *
+ * The note on what a close-up crops is left to the end: a camera that
+ * moves in mid-beat frames its subject on purpose.
+ */
+async function lintPlayed(
+  folded: Folded,
+  timed: Schedule,
+  drawn: ReadonlyMap<Scene, Frame>,
+  library: Library,
+  shaper: Shaper,
+  warnings: Warnings,
+): Promise<void> {
+  // A pulse, a flow or a note changes nothing: the state before it
+  // holds on.
+  const changing = timed.changes.filter((c) => {
+    const step = folded.script[c.cue.step]!;
+    return !("pulse" in step) && !("flow" in step) && !("play" in step);
+  });
+  const played = [...changing].sort(
+    (a, b) => a.start - b.start || a.cue.step - b.cue.step,
+  );
+  const groups: ScheduledChange[][] = [];
+  for (const change of played) {
+    const group = groups.at(-1);
+    if (group !== undefined && change.start - group[0]!.start < 1e-6) {
+      group.push(change);
+    } else {
+      groups.push([change]);
+    }
+  }
+  // The steps that change the scene, in script order: the state after
+  // step k is the script's own when exactly the steps up to k have
+  // played.
+  const changes = changing.map((c) => c.cue.step);
+  let scene = folded.start;
+  const applied = new Set<number>();
+  // The last group's state is the end of the beat.
+  for (let g = 0; g < groups.length - 1; g++) {
+    const group = groups[g]!;
+    for (const { cue } of group) {
+      try {
+        scene = applyChange(scene, folded.script[cue.step] as ChangeStep).scene;
+      } catch {
+        // The play-order check has reported it.
+        return;
+      }
+      applied.add(cue.step);
+    }
+    const next = groups[g + 1]![0]!.start;
+    if (next - Math.max(...group.map((c) => c.end)) < REST) {
+      continue;
+    }
+    const last = Math.max(...applied);
+    const own =
+      changes.filter((s) => s <= last).length === applied.size
+        ? folded.states[last]!
+        : undefined;
+    const frame =
+      (own === undefined ? undefined : drawn.get(own)) ??
+      (await settle(own ?? scene, library, shaper));
+    // A state broken as played is the play-order check's to report; what
+    // a broken state draws is no picture to lint.
+    if (frame.issues.some((i) => i.severity === "error")) {
+      continue;
+    }
+    const steps = group.map((c) => c.cue.step + 1).sort((a, b) => a - b);
+    const from = wordAt(timed, group[0]!.start);
+    const until = wordAt(timed, next);
+    warnings.add(
+      frame.issues.filter((i) => i.measure?.subject !== "out of the shot"),
+      `from ${from}${until === from ? "" : ` until ${until}`} (after step${steps.length > 1 ? "s" : ""} ${steps.join(", ")})`,
+    );
+  }
+}
+
+/**
+ * Checks the way of each node a set sends to a new place, as the player
+ * moves it, for the one fault motion cannot excuse: running off the
+ * edge of the view, as a node can on an arc, or while it grows by a
+ * param animated over the same words. Each travel is caught a quarter,
+ * half and three quarters of the way, with the params animating then
+ * at their values then. What it passes over on the way is motion, and
+ * is not warned of, so the moments are drawn without the lint and only
+ * the travellers' edges are measured. A snap jumps, and has no way.
+ *
+ * A warning is measured as the lint measures a node past an edge, the
+ * room it should keep plus how far past it runs, so the worse of the
+ * way and the end is the one reported.
+ */
+async function lintTravels(
+  folded: Folded,
+  timed: Schedule,
+  drawn: ReadonlyMap<Scene, Frame>,
+  library: Library,
+  shaper: Shaper,
+  warnings: Warnings,
+): Promise<void> {
+  for (const change of timed.changes) {
+    const index = change.cue.step;
+    const step = folded.script[index] as ChangeStep;
+    if (!("set" in step)) {
+      continue;
+    }
+    const before = folded.states[index - 1] ?? folded.start;
+    const after = folded.states[index]!;
+    const travellers = change.cue.nodes.filter((id) => {
+      const was = before.nodes.find((n) => n.id === id);
+      const now = after.nodes.find((n) => n.id === id);
+      return (
+        was !== undefined &&
+        now !== undefined &&
+        JSON.stringify(was.place) !== JSON.stringify(now.place)
+      );
+    });
+    if (travellers.length === 0 || change.cue.ease === "snap") {
+      continue;
+    }
+    const start = drawn.get(before) ?? (await settle(before, library, shaper));
+    if (!showsWholeFrame(start)) {
+      continue;
+    }
+    for (const t of SAMPLES) {
+      const when = change.start + (change.end - change.start) * t;
+      const move = travelMoves(
+        travellers,
+        start,
+        ease(change.cue.ease, t),
+        step.via,
+      );
+      const frame = await settle(after, library, shaper, {
+        params: animatedAt(folded, timed, when),
+        move,
+        lint: false,
+      });
+      if (!showsWholeFrame(frame)) {
+        continue;
+      }
+      const way = `${Math.round(t * 100)}% of the way through its travel in ${describeStep(step, index)}, at ${wordAt(timed, when)}; keep its way in view: give it another "via", or a place that keeps the path in the frame`;
+      for (const id of travellers) {
+        const box = frame.marks
+          .filter((m) => m.node === id && shows(m))
+          .reduce((b, m) => union(b, markBox(m)), EMPTY_BOX);
+        const area =
+          frame.nodes.get(id)?.fixed === true ? FRAME : viewBox(frame.view);
+        if (isEmpty(box)) {
+          continue;
+        }
+        const issues: Issue[] = [];
+        if (!intersects(box, area)) {
+          issues.push({
+            severity: "warning",
+            node: id,
+            message: `it leaves the camera's view entirely ${way}`,
+            measure: { subject: "frame outside", excess: Infinity },
+          });
+        } else {
+          for (const [edge, past] of [
+            ["left", area.x0 - box.x0],
+            ["right", box.x1 - area.x1],
+            ["bottom", area.y0 - box.y0],
+            ["top", box.y1 - area.y1],
+          ] as const) {
+            if (past > TOUCH) {
+              issues.push({
+                severity: "warning",
+                node: id,
+                message: `it runs ${round(past)} past the ${edge} edge of the camera's view ${way}`,
+                measure: {
+                  subject: `frame ${edge}`,
+                  excess: (edge === "bottom" ? CAPTION_ROOM : EDGE_ROOM) + past,
+                },
+              });
+            }
+          }
+        }
+        warnings.add(issues);
+      }
+    }
+  }
+}
+
+/** How far past an edge a drawing may reach before it counts. */
+const TOUCH = 0.02;
+
+/** Whether a mark puts paint on screen, as the lint counts it. */
+function shows(m: Mark): boolean {
+  return (
+    m.halo !== true &&
+    m.opacity > 0.05 &&
+    ((m.fill !== null && m.fill[3] > 0) ||
+      (m.stroke !== null && m.stroke[3] > 0 && m.width > 0))
+  );
+}
+
+/** Whether a frame's camera shows the whole frame, as the lint frames it. */
+function showsWholeFrame(frame: Frame): boolean {
+  const v = frame.view;
+  return (
+    v.zoom <= 1 + 1e-9 &&
+    Math.abs(v.center[0]) < 1e-9 &&
+    Math.abs(v.center[1]) < 1e-9 &&
+    v.rotate === 0
+  );
+}
+
+/**
+ * The params that are animating at a moment, at their values then, as
+ * the player has them: each from its value before its step to its
+ * value after, eased over its span.
+ */
+function animatedAt(
+  folded: Folded,
+  timed: Schedule,
+  when: number,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const c of timed.changes) {
+    const name = c.cue.param;
+    if (name === undefined || when < c.start || when >= c.end) {
+      continue;
+    }
+    const from = paramValue(
+      (folded.states[c.cue.step - 1] ?? folded.start).params[name],
+    );
+    const to = paramValue(folded.states[c.cue.step]!.params[name]);
+    if (typeof from === "number" && typeof to === "number") {
+      const p = ease(c.cue.ease, (when - c.start) / (c.end - c.start));
+      out[name] = from + (to - from) * p;
+    }
+  }
+  return out;
+}
+
+/**
+ * The word being said at a moment, quoted, as a step's "at" names it:
+ * the last word begun by then, or "the start" before the first line.
+ */
+function wordAt(timed: Schedule, when: number): string {
+  const line = timed.lines.filter((l) => l.start <= when + 1e-6).at(-1);
+  if (line === undefined) {
+    return "the start";
+  }
+  const words = wordsOf(line.text);
+  let index = 0;
+  line.words.forEach((start, i) => {
+    if (start <= when + 1e-6) {
+      index = i;
+    }
+  });
+  const word = words[index];
+  return word === undefined
+    ? `line ${line.id}`
+    : `"${line.text.slice(word.start, word.end)}"`;
+}
+
+function round(v: number): number {
+  return Math.round(v * 100) / 100;
 }
 
 /** Params that animate together, and the step after which they land. */

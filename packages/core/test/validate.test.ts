@@ -33,6 +33,12 @@ async function check(script: Beat["script"]) {
   return validateStates(folded, STANDARD_COMPONENTS, shaper);
 }
 
+/** Checks a beat over an empty scene, with params of its own. */
+async function checkBeat(beat: Beat) {
+  const folded = foldBeat(EMPTY_SCENE, beat);
+  return validateStates(folded, STANDARD_COMPONENTS, shaper);
+}
+
 void suite("validating parts", () => {
   void test("a pulse on a part that exists passes", async () => {
     const { errors } = await check([
@@ -139,5 +145,123 @@ void suite("validating the order steps play in", () => {
       },
     ]);
     assert.deepEqual(inOrder.errors, []);
+  });
+});
+
+void suite("validating the moments a beat plays through", () => {
+  const wall = {
+    id: "wall",
+    use: "Text",
+    props: { text: "the wall", size: 0.5 },
+  };
+
+  void test("a state the viewer rests on before the end is linted, from the word it starts", async () => {
+    const note = {
+      id: "note",
+      use: "Text",
+      props: { text: "a note", size: 0.5 },
+    };
+    const { errors, warnings } = await checkBeat({
+      script: [
+        { add: wall },
+        {
+          say: "Here a note lands on the wall, and it stays there for a while as the narration carries on, before it goes away.",
+        },
+        { add: note, at: "lands" },
+        { remove: "note", at: "goes" },
+      ],
+    });
+    assert.deepEqual(errors, []);
+    assert.match(
+      warnings.join("\n"),
+      /^from "lands" until "goes" \(after step 3\): node "wall": its text "the wall" overlaps the text "a note" of "note"; place one beside the other$/m,
+    );
+    // Taken away as soon as it lands, it is passed through, not seen.
+    const brief = await checkBeat({
+      script: [
+        { add: wall },
+        { say: "Here a note lands on the wall and goes at once." },
+        { add: note, at: "lands", style: "none" },
+        { remove: "note", at: "goes" },
+      ],
+    });
+    assert.doesNotMatch(brief.warnings.join("\n"), /overlaps/);
+  });
+
+  void test("a warning on the way names the value it happens at", async () => {
+    const { warnings } = await checkBeat({
+      params: { x: { value: -4 } },
+      script: [
+        { add: wall },
+        {
+          add: {
+            id: "ball",
+            use: "Dot",
+            props: { at: { $: "[x, 0]" }, label: "ball" },
+          },
+        },
+        { say: "The ball rolls along the floor, all the way across." },
+        { animate: "x", to: 4, at: "rolls", over: "line" },
+      ],
+    });
+    assert.match(
+      warnings.join("\n"),
+      /while x animates to 4 \(step 4\), at x = 0: node "(ball|wall)": its text "[a-z ]+" overlaps the text "[a-z ]+" of "(ball|wall)"/,
+    );
+  });
+
+  void test("a drawing that passes behind another on the way is motion, not a drawing hidden", async () => {
+    const { warnings } = await checkBeat({
+      params: { x: { value: -4 } },
+      script: [
+        {
+          add: {
+            id: "moon",
+            use: "Dot",
+            props: { at: { $: "[x, 0]" }, r: 0.3 },
+          },
+        },
+        {
+          add: {
+            id: "planet",
+            use: "Box",
+            props: { width: 2, height: 2 },
+          },
+        },
+        { say: "The moon passes behind the planet and out the other side." },
+        { animate: "x", to: 4, at: "passes", over: "line" },
+      ],
+    });
+    assert.doesNotMatch(warnings.join("\n"), /hidden under/);
+  });
+
+  void test("a node that runs off the frame on its way to a new place is warned of", async () => {
+    const box: SceneNode = {
+      id: "token",
+      use: "Box",
+      props: { label: "A9", width: 1, height: 1 },
+      place: { center: [-6, 1] },
+    };
+    const travel = (via?: "arc") =>
+      checkBeat({
+        script: [
+          { add: box },
+          { say: "The byte hops across to the other side of the chip." },
+          {
+            set: "token",
+            place: { center: [6, 1] },
+            at: "hops",
+            over: "line",
+            ...(via === undefined ? {} : { via }),
+          },
+        ],
+      });
+    const arc = await travel("arc");
+    assert.match(
+      arc.warnings.join("\n"),
+      /node "token": it runs [\d.]+ past the top edge of the camera's view 50% of the way through its travel in step 3 \(set "token"\), at "[a-z]+"; keep its way in view: give it another "via", or a place that keeps the path in the frame/,
+    );
+    // Straight across, it stays in view.
+    assert.doesNotMatch((await travel()).warnings.join("\n"), /travel/);
   });
 });

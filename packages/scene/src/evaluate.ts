@@ -302,6 +302,10 @@ function evaluatePass(
   // Which nodes each node reads through its props, and which it is placed by.
   const reads = new Map<string, Set<string>>();
   const placedBy = new Map<string, Set<string>>();
+  // What each node is drawn from: what it reads, and what its own
+  // relations place it against, before layouts and their items are
+  // linked both ways.
+  const drawnFrom = new Map<string, ReadonlySet<string>>();
   const broken = new Set<string>();
   // Names inside other nodes that each node refers to, "nucleus.pore",
   // and the names wanted inside each node, so that a keyed element is
@@ -453,6 +457,7 @@ function evaluatePass(
       }
     }
     placedBy.set(node.id, p);
+    drawnFrom.set(node.id, new Set([...r, ...p]));
     // A container only shapes the lint, so naming a wrong one breaks
     // nothing drawn, but it is still a mistake to report.
     if (node.within !== undefined && !byId.has(node.within)) {
@@ -598,6 +603,8 @@ function evaluatePass(
             .flatMap((id) => [id, ...membersOf(id, arranged)]),
         );
   const focusedParts = new Map<string, string[]>();
+  // The marks a focus dims, and by how much, for the lint.
+  const dimmed = new Map<Mark, number>();
   for (const name of scene.focus ?? []) {
     const { node, part } = splitPart(name);
     if (part !== undefined) {
@@ -1154,13 +1161,14 @@ function evaluatePass(
         : focusLit(id, focusedParts.get(id), info, placedMarks, issues);
       nodeMarks.set(
         id,
-        placedMarks.map((mark) => ({
-          ...mark,
-          opacity:
-            mark.opacity *
-            opacity *
-            (whole || lit?.has(mark) === true ? 1 : FOCUS_DIM),
-        })),
+        placedMarks.map((mark) => {
+          const dim = whole || lit?.has(mark) === true ? 1 : FOCUS_DIM;
+          const out = { ...mark, opacity: mark.opacity * opacity * dim };
+          if (dim !== 1) {
+            dimmed.set(out, dim);
+          }
+          return out;
+        }),
       );
     }
   }
@@ -1199,7 +1207,7 @@ function evaluatePass(
         )
         .map((n) => n.id),
     );
-    lint(scene, marks, infos, view, arranged, backdrops, issues);
+    lint(scene, marks, infos, view, arranged, backdrops, issues, dimmed);
   }
   const frame: Frame = {
     marks,
@@ -1217,6 +1225,7 @@ function evaluatePass(
           ),
         }
       : {}),
+    drawnFrom,
   };
   return {
     frame:
@@ -1290,7 +1299,9 @@ function inkBy(
     const paints =
       (m.fill !== null && m.fill[3] > 0) ||
       (m.stroke !== null && m.stroke[3] > 0 && m.width > 0);
-    if (!paints || m.opacity <= 0) {
+    // A halo is part of its text, the color of the ground beneath: no
+    // outline of its own to meet or keep clear of.
+    if (!paints || m.opacity <= 0 || m.halo === true) {
       continue;
     }
     const b = exactMarkBox(m);

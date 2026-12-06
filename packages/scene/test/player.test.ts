@@ -687,4 +687,46 @@ void suite("clocks", () => {
     assert.equal(shown(set!.start - 0.01, "tail"), 0);
     assert.equal(shown(set!.end + 0.01, "tail"), 1);
   });
+
+  void test("a node drawn from a formula follows its term through a morph", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          {
+            add: [
+              {
+                id: "eq",
+                use: "Math",
+                props: { tex: "y = \\cssId{ws}{w x}" },
+              },
+              { id: "br", use: "Brace", props: { to: "eq.ws" } },
+            ],
+          },
+          { say: "Now add a bias in front of the weighted sum." },
+          {
+            set: "eq",
+            props: { tex: "y = b + \\cssId{ws}{w x}" },
+            at: "bias",
+            over: "line",
+          },
+        ],
+      },
+    });
+    const change = p.schedule(0).changes[1]!;
+    const x = (t: number) =>
+      center(mark(p.frame(0, t, "alone"), "br/brace"))[0];
+    const before = x(change.start - 0.01);
+    const mid = x((change.start + change.end) / 2);
+    const after = x(change.end + 0.01);
+    // The term moves right as the bias comes in, and the brace with it,
+    // part of the way at the middle of the change, rather than at once.
+    assert.ok(after - before > 0.2, `${before} -> ${after}`);
+    assert.ok(
+      mid > before + 0.05 && mid < after - 0.05,
+      `${before} ${mid} ${after}`,
+    );
+  });
 });

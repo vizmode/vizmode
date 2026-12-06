@@ -41,11 +41,11 @@ export const BOX_POINT_NAMES: ReadonlySet<string> = new Set([
 /**
  * The element keys a mark's key path passes through, leaving out the
  * node's id, keys flatten made up, and a glyph's own key, which names
- * a letter rather than a piece of the drawing.
+ * a letter rather than a piece of the drawing, as does its halo's.
  */
 export function elementKeys(mark: Mark): string[] {
   const segments = mark.key.split("/").slice(1);
-  if (mark.glyph !== undefined) {
+  if (mark.glyph !== undefined || mark.halo === true) {
     segments.pop();
   }
   return segments.filter((s) => !AUTO_KEY.test(s));

@@ -100,6 +100,8 @@ export const Callouts = component({
     maxWidth: z.number().positive().optional(),
     /** A dot where each leader meets its part. */
     dot: z.boolean().default(true),
+    /** Rings each label's letters, so it reads over lines beneath it. */
+    halo: z.union([z.boolean(), z.string()]).optional(),
   }),
   nodeProps: ["labels.*.to", "around"],
   neighbors: true,
@@ -568,7 +570,12 @@ function overlaps(a: Box, b: Box, padX: number): boolean {
 
 function textElement(
   label: Label,
-  p: { size: number; color: string; maxWidth?: number | undefined },
+  p: {
+    size: number;
+    color: string;
+    maxWidth?: number | undefined;
+    halo?: boolean | string | undefined;
+  },
   at: Vec,
   align: "left" | "right" | "center",
 ): TextElement {
@@ -582,6 +589,7 @@ function textElement(
     valign: "middle",
     color: label.color ?? p.color,
     ...(p.maxWidth === undefined ? {} : { maxWidth: p.maxWidth }),
+    ...(p.halo === undefined ? {} : { halo: p.halo }),
   };
 }
 
@@ -595,6 +603,7 @@ function draw(
     width: number;
     dot: boolean;
     maxWidth?: number | undefined;
+    halo?: boolean | string | undefined;
   },
   side: Side,
   b: Box,

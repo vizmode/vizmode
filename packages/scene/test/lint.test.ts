@@ -594,7 +594,10 @@ void suite("text against text, outlines, and boxes", () => {
           ]),
         ),
       );
-    assert.match(pair(3.1), /node "title": its text overlaps the text of "s1"/);
+    assert.match(
+      pair(3.1),
+      /node "title": its text "[^"]+" overlaps the text "[^"]+" of "s1"/,
+    );
     assert.doesNotMatch(pair(2.6), /overlaps/);
   });
 
@@ -636,7 +639,7 @@ void suite("text against text, outlines, and boxes", () => {
     });
     assert.match(
       warnings(run(scene([...figure, dates, labels("right")]))),
-      /node "walls": its label "hill" (overlaps|comes within .* of) the text of "dates"/,
+      /node "walls": its label "hill" (overlaps the text "[^"]+" of|comes within .* of the text of) "dates"/,
     );
     // Two labels on one side, level with each other, stand an em apart
     // rather than reading as one phrase.

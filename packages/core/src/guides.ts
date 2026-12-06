@@ -33,7 +33,7 @@ interface Guide {
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, flows, trees, labeled figures: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, flows, trees, labeled figures, maps: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -46,6 +46,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Bands",
       "Connector",
       "Callouts",
+      "Dots",
       "Arrow",
       "Shape",
       "Blob",
@@ -124,6 +125,17 @@ Label the parts of a drawing with one Callouts node, not a Text and an Arrow per
     {"to": "nucleus.nucleolus", "text": "nucleolus"}, {"to": "nucleus.pore", "text": "nuclear pore"}, {"to": "mito1", "text": "mitochondrion"}]}}}
 "around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. Labels clear what the figure draws, not its declared bounds, and keep off other nodes beside it, such as a slider. Each leader leaves its part where it runs clear of the rest of the drawing and of the other leaders, and a label with no "side" also takes the side from which it runs clear. The check warns of a leader that still crosses another, runs through another part, or runs along another part's edge; give that label another side. To bring labels in as the narration names them, give the step that adds the Callouts a word per label, in order: "at": ["ears", "eyes", "mouth", "tail"]; each label arrives on its word, already in its place. A set that adds labels takes a word per new label the same way. Or set "labels" again with one more; the labels on that side slide to make room. Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
 
+LABELED POINTS
+Towns on a map, points on a chart: one Dots node draws the dots and picks each label's side (right, left, above, below or a corner) to keep it clear of the other labels and dots and of the lines and words of the figure named in "around", inside that figure, with no leaders.
+  {"add": {"id": "towns", "use": "Dots", "props": {"around": ["map", "river"], "dots": [
+    {"at": [-3.4, 0.85], "label": "Riverford"}, {"at": "map.ford", "label": "Millbrook"}, {"at": {"$": "@plot.peak"}, "label": "peak"}]}}}
+A dot is at a point in scene space or a named one. "side" fixes a label's side; "at" with a word per dot brings them in one by one, as for Callouts. Each dot is keyed by its label, "towns.Riverford", for focus and pulse.
+
+TEXT OVER LINES
+Where words must sit over lines, as a map's names sit over its rivers and borders, give the text a "halo": a ring of the background's color around each letter, drawn beneath the text, that paints out the lines under it. Text, Dot labels, Callouts and Dots take it ({"halo": true}, or a color to match what the text sits on; Dots have it on by default).
+  {"add": {"id": "townName", "use": "Text", "props": {"text": "Riverford", "halo": true}, …}}
+The check accepts haloed text over lines drawn before it, no wider than the halo. A line drawn after the text, or wider, still warns: add it earlier, or give it a lower "z".
+
 DRAWINGS AROUND A POINT OF THEIR OWN
 A component drawn around its own 0,0 (an ER curving around where the nucleus is) is placed by that point, not by its box's center:
   {"origin": "nucleus"}   its 0,0 at the nucleus's center; also {"origin": [x, y]}, {"origin": "nucleus.pore"}, and "offset": [dx, dy]
@@ -153,7 +165,8 @@ A Box with a "width" wraps a long label to it and grows taller to hold it: keep 
 PITFALLS
 - A Box sizes to its label; long labels make wide boxes. Give "width" to keep a row even, and it wraps the label. A "height" too short for the wrapped lines draws a warning: leave height out and the box fits them.
 - Keep the bottom 1.1 of the frame clear: captions cover it.
-- A later node draws over an earlier one: a title added before a large filled drawing is hidden wherever they meet. Add the title after it, or give it a higher "z". Groups, the other layouts and Bands are the exception: they always draw behind the nodes of their z.`,
+- A later node draws over an earlier one: a title added before a large filled drawing is hidden wherever they meet, and so is a drawing, a dog, a person, under a box added after it. Add it after, or give it a higher "z". Groups, the other layouts and Bands are the exception: they always draw behind the nodes of their z.
+- The check looks at every state the narration rests on, not only the end: a label added on one word and taken away on a later one must not land on something meanwhile.`,
   },
   stages: {
     when: "teaching in stages: a how-to's steps with the one under way, a process with a reading on its scale (doneness, ripeness, growth), a history's dates one by one, a wait the narration lets run",
@@ -220,12 +233,17 @@ PITFALLS
   },
   math: {
     when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them, bars against a floor for an inequality",
-    components: ["Math", "Plot", "Dot", "Line", "Bar"],
+    components: ["Math", "Brace", "Plot", "Dot", "Line", "Bar"],
     body: String.raw`FORMULAS
 Math typesets TeX. \cssId{key}{…} keys a term: it can be colored ("colors": {"key": "yellow"}), morphed when the formula changes, and pointed at (@eq.key, @eq.key.top) or placed against ({"beside": "eq.key", "side": "below"}).
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 TeX reads ' as a prime, raised over what follows: "&'_{a}" sets a Rust lifetime as & with a prime over a subscript. For an apostrophe as written, use \text{'} ("\\&\\text{'}a"; \mathrm{'} is still a prime), or show code notation as Text with "font": "mono", or in a Code node.
 Change a formula with set and keyed terms move into their new places; keep keys stable across the steps of a derivation.
+
+BRACES UNDER TERMS
+A Brace spans a keyed term with a curly brace and sets its label beyond the tip, as a lecture marks a term on the board:
+  {"add": {"id": "wBrace", "use": "Brace", "props": {"to": "eq.ws", "label": "weights ≥ 0"}}, "at": "weights"}
+"side" is "below" (default), "above", "left" or "right"; a label in dollars is TeX ("$w_i \\ge 0$"). It reads the term where it stands, so when the formula changes it moves and stretches with the term; a set that drops the term is an error until the brace goes too.
 
 GRAPHS
 Plot draws axes and functions of x that read params: {"f": "lr * x^2"}. Mark points and lines in the plot's own coordinates, so they sit exactly on the curves:
@@ -344,7 +362,7 @@ MOVING A NODE
 A set that gives a node a new "place" sends it there over the step's span, and whatever is placed against it or connected to it follows. It stays where it lands, so a marker moved word by word rests on each step:
   {"add": {"id": "her", "use": "Dot", "props": {"color": "yellow", "label": "her"}, "place": {"beside": "s1", "side": "above"}}}
   {"set": "her", "place": {"beside": "s2", "side": "above"}, "via": "arc", "at": "counselor"}
-"via": "arc" hops over; a list travels along connectors and arrows and through nodes and parts, in order: "via": ["c4"], or ["er.outer", "golgi.cis"]. Straight across without it.
+"via": "arc" hops over; a list travels along connectors and arrows and through nodes and parts, in order: "via": ["c4"], or ["er.outer", "golgi.cis"]. Straight across without it. The check follows the way and warns where it leaves the frame, as a high arc near the top does.
 
 MOVING BETWEEN LAYOUTS
 Change both layouts' "items" in steps with the same "at" and "over". The node flies to its new layout while the one it left closes the gap and the one it joins makes room, all over that span:

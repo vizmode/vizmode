@@ -61,6 +61,9 @@ void suite("guides", () => {
     assert.match(diagrams, /"beside" fixes both axes/);
     assert.match(diagrams, /Removing a layout leaves the nodes it lays out/);
     assert.match(guide("math"), /use \\text\{'\}/);
+    assert.match(guide("math"), /"use": "Brace", "props": \{"to": "eq\.ws"/);
+    assert.match(diagrams, /"use": "Dots", "props": \{"around"/);
+    assert.match(diagrams, /give the text a "halo"/);
     assert.match(guide("motion"), /give the clock a reading in the "params"/);
     assert.match(guide("motion"), /scene_frame takes the same "sweep"/);
     // What takes an expression is said plainly, in the core, and each
