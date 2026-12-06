@@ -22,6 +22,7 @@ import type { Page } from "playwright-core";
 import { chromium, webkit } from "playwright-core";
 import type { Beat } from "@vizmode/scene";
 import { EMPTY_SCENE, foldBeat, notesOf, schedule } from "@vizmode/scene";
+import { autoplayPolicy } from "./autoplay.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
@@ -103,30 +104,6 @@ async function liveSession(name: string, speech = false) {
     events,
     until,
     beat,
-  };
-}
-
-/**
- * The policy browsers apply to pages: sound starts suspended, and
- * resumes only once the page has had a real user gesture. Chrome under
- * automation lets audio run from the start, whatever the flags, and
- * reports a user activation before any click, so the page gets the
- * policy from this script instead, which counts gestures itself.
- */
-function autoplayPolicy(): void {
-  let gestured = false;
-  for (const kind of ["pointerdown", "keydown"]) {
-    window.addEventListener(kind, () => (gestured = true), true);
-  }
-  window.AudioContext = class extends window.AudioContext {
-    constructor(options?: AudioContextOptions) {
-      super(options);
-      void this.suspend();
-    }
-
-    override resume(): Promise<void> {
-      return gestured ? super.resume() : Promise.resolve();
-    }
   };
 }
 
@@ -679,7 +656,7 @@ export default component({
     }
   });
 
-  void test("an open viewer plays a replaced beat in place, and drops a removed one", async () => {
+  void test("an open viewer shows a replaced beat in place, keeping its place, and drops a removed one", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
     const port = await freePort();
     const transport = new StdioClientTransport({
@@ -756,7 +733,8 @@ export default component({
       assert.match((await chapters())[0]!, /The first version/);
 
       // Claude fixes the turn the user just watched: the window, at
-      // rest, plays the new version in place of the old.
+      // rest at its end, shows the new version's end in place of the
+      // old, and stays there. The user never loses their place.
       const replaced = await client.callTool({
         name: "scene_beat",
         arguments: { replace: "b1", ...dot("The fixed version.", 4) },
@@ -766,11 +744,16 @@ export default component({
         false,
         JSON.stringify(replaced.content),
       );
-      await until("the new b1 never played", async () => {
-        return (await plays("b1")).length >= 2;
-      });
-      const replay = (await plays("b1"))[1]!.at;
-      await until("the new b1 never ended", () => ended("b1", replay));
+      await page.waitForFunction(
+        (before) =>
+          [...document.querySelectorAll("svg.stage path")]
+            .map((el) => el.getAttribute("d"))
+            .join(" ") !== before,
+        first,
+        { timeout: 15_000 },
+      );
+      await page.waitForTimeout(1000);
+      assert.equal((await plays("b1")).length, 1, "b1 did not play again");
       const fixed = await drawing();
       assert.notEqual(fixed, first, "the dot moved");
       const items = await chapters();
@@ -867,6 +850,132 @@ export default component({
       await fs.writeFile(stamp, real);
       await browser.close();
       await client.close();
+    }
+  });
+
+  void test("a turn that arrives while the window waits for sound plays after the one waiting", async () => {
+    const live = await liveSession("waiting");
+    const browser = await chromium.launch({ channel: "chrome" });
+    const plays = (log: LoggedEvent[]) =>
+      log
+        .filter((e) => e.kind === "play" || e.kind === "ended")
+        .map((e) => `${e.kind} ${e.beat}`);
+    try {
+      const page = await browser.newPage();
+      await page.addInitScript(autoplayPolicy);
+      await page.goto(live.url);
+      await live.beat({
+        script: [
+          { say: "A dot, and a sentence to say while it shows." },
+          { add: { id: "d", use: "Dot" } },
+        ],
+      });
+      // The window waits at the first turn's start for the click.
+      await page.waitForSelector(".start", { timeout: 15_000 });
+      const length = () =>
+        page.evaluate(() =>
+          Number(
+            document
+              .querySelector(".scrubber [role=slider]")
+              ?.getAttribute("aria-valuemax"),
+          ),
+        );
+      const one = await length();
+      await live.beat({
+        script: [
+          { say: "A second dot, beside the first one." },
+          { add: { id: "e", use: "Dot", props: { at: [2, 0] } } },
+        ],
+      });
+      // The window has the second turn before anyone clicks.
+      await page.waitForFunction(
+        (before) =>
+          Number(
+            document
+              .querySelector(".scrubber [role=slider]")
+              ?.getAttribute("aria-valuemax"),
+          ) > before,
+        one,
+        { timeout: 15_000 },
+      );
+      // The overlay's own Play: the first turn, then the one that came
+      // while it waited, not the first alone.
+      await page.click(".start");
+      const log = await live.until("the second turn never ended", (l) =>
+        plays(l).includes("ended b2"),
+      );
+      assert.deepEqual(plays(log), [
+        "play b1",
+        "ended b1",
+        "play b2",
+        "ended b2",
+      ]);
+      // At the end of what has come, which may still grow: Play.
+      await page.waitForSelector(
+        '.transport button[aria-label="Play (space)"]',
+      );
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
+  void test("a window left at the end holds the next turn for Play, which plays it rather than starting over", async () => {
+    const live = await liveSession("held");
+    // A window whose sound the browser lets start, as Chrome does for a
+    // site the user has played sound on before.
+    const browser = await chromium.launch({
+      channel: "chrome",
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const plays = (log: LoggedEvent[]) =>
+      log
+        .filter((e) => e.kind === "play" || e.kind === "ended")
+        .map((e) => `${e.kind} ${e.beat}`);
+    try {
+      const page = await browser.newPage();
+      await page.goto(live.url);
+      await live.beat({
+        script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
+      });
+      await live.until("b1 never ended", (l) => plays(l).includes("ended b1"));
+      // At the end of what has come, which may still grow: Play, not Replay.
+      await page.waitForSelector(
+        '.transport button[aria-label="Play (space)"]',
+      );
+      // The user switches to another tab, and back.
+      await page.evaluate(() => {
+        for (const state of ["hidden", "visible"]) {
+          Object.defineProperty(document, "visibilityState", {
+            configurable: true,
+            get: () => state,
+          });
+          document.dispatchEvent(new Event("visibilitychange"));
+        }
+      });
+      await live.beat({
+        script: [
+          { say: "A second dot." },
+          { add: { id: "e", use: "Dot", props: { at: [2, 0] } } },
+        ],
+      });
+      await page.waitForSelector(".start", { timeout: 15_000 });
+      await page.waitForTimeout(1000);
+      assert.ok(!plays(await live.events()).includes("play b2"), "b2 waits");
+      await page.click('.transport button[aria-label="Play (space)"]');
+      const log = await live.until("b2 never ended", (l) =>
+        plays(l).includes("ended b2"),
+      );
+      // b2, and not b1 again.
+      assert.deepEqual(plays(log), [
+        "play b1",
+        "ended b1",
+        "play b2",
+        "ended b2",
+      ]);
+    } finally {
+      await browser.close();
+      await live.client.close();
     }
   });
 
@@ -1131,11 +1240,14 @@ export default component({
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(live.url);
-      // The window plays the newest turn by itself, then rests.
+      // The window plays the turns no one has heard, from the first,
+      // then rests at the end, where more may come: Play, not Replay.
       await live.until("b3 never ended", (log) =>
         log.some((e) => e.kind === "ended" && e.beat === "b3"),
       );
-      await page.waitForSelector('.transport button[aria-label^="Replay"]');
+      await page.waitForSelector(
+        '.transport button[aria-label="Play (space)"]',
+      );
 
       // A tick between each pair of turns, the scene's the stronger.
       const ticks = await page.$$eval(".scrubber .tick", (els) =>

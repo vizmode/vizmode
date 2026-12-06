@@ -19,7 +19,15 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { build } from "esbuild";
+import type { Frame } from "playwright-core";
 import { chromium } from "playwright-core";
+import {
+  built,
+  call as hostedCall,
+  person,
+  stack,
+} from "../../mcp/test/stack.ts";
+import { autoplayPolicy } from "./autoplay.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
@@ -95,36 +103,23 @@ interface LoggedEvent {
   readonly reply?: number;
 }
 
+/** A tool call as the view's host forwards it, and its answer. */
+type CallTool = (params: {
+  name: string;
+  arguments?: Record<string, unknown>;
+}) => Promise<unknown>;
+
 /**
- * A server for a client that renders MCP Apps, from a fresh home; a host
- * page in Chrome that mounts views in sandboxed frames and forwards
- * their tool calls to that server; the server's event log; and the
- * view's resource, read from the tool that declares it.
+ * A host page in Chrome that mounts views in sandboxed frames, one
+ * below another as in a conversation, and forwards their tool calls
+ * with `callTool`, as Claude's host forwards them to its server. `html`
+ * is the view's resource.
  */
-async function appHost(
-  session: string,
+async function hostPage(
+  html: string,
+  callTool: CallTool,
   viewport = { width: 1000, height: 760 },
 ) {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-app-"));
-  const transport = new StdioClientTransport({
-    command: process.execPath,
-    args: [cli, "serve", "--no-open", "-s", session, "--port", "0"],
-    env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
-    stderr: "pipe",
-  });
-  const client = new Client(
-    { name: "test-host", version: "0" },
-    {
-      capabilities: {
-        extensions: {
-          "io.modelcontextprotocol/ui": {
-            mimeTypes: ["text/html;profile=mcp-app"],
-          },
-        },
-      },
-    },
-  );
-  await client.connect(transport);
   const bundle = await build({
     stdin: {
       contents: HOST_SCRIPT,
@@ -150,21 +145,6 @@ async function appHost(
   });
   await new Promise<void>((r) => hostServer.listen(0, "127.0.0.1", () => r()));
   const browser = await chromium.launch({ channel: "chrome" });
-
-  // The view hangs on scene_show alone: a beat never opens one.
-  const { tools } = await client.listTools();
-  const uriOf = (name: string) =>
-    (
-      tools.find((t) => t.name === name)?._meta as
-        | { ui?: { resourceUri?: string } }
-        | undefined
-    )?.ui?.resourceUri;
-  assert.equal(uriOf("scene_beat"), undefined);
-  const uri = uriOf("scene_show");
-  assert.equal(uri, "ui://vizmode/scene.html");
-  const resource = await client.readResource({ uri });
-  const html = (resource.contents[0] as unknown as { text: string }).text;
-
   const page = await browser.newPage({ viewport });
   const errors: string[] = [];
   const violations: string[] = [];
@@ -175,11 +155,7 @@ async function appHost(
     }
   });
   // Tool calls from the view go to the real server, as a host forwards them.
-  await page.exposeFunction(
-    "callTool",
-    (params: { name: string; arguments?: Record<string, unknown> }) =>
-      client.callTool(params),
-  );
+  await page.exposeFunction("callTool", callTool);
   await page.goto(
     `http://127.0.0.1:${(hostServer.address() as AddressInfo).port}/`,
   );
@@ -187,11 +163,6 @@ async function appHost(
     () => typeof (window as { mount?: unknown }).mount === "function",
   );
 
-  const call = async (name: string, args: Record<string, unknown> = {}) => {
-    const r = await client.callTool({ name, arguments: args });
-    assert.equal(r.isError ?? false, false, JSON.stringify(r.content));
-    return r;
-  };
   /** Mounts a view for a tool's result, below the others, and waits for it to start. */
   const mount = async (
     name: string,
@@ -242,6 +213,77 @@ async function appHost(
         ),
       [name, t] as const,
     );
+  return {
+    page,
+    errors,
+    violations,
+    mount,
+    theme,
+    close: async () => {
+      await browser.close();
+      hostServer.close();
+    },
+  };
+}
+
+/** The view's resource, read from the tool that declares it. */
+async function viewResource(client: Client): Promise<string> {
+  // The view hangs on scene_show alone: a beat never opens one.
+  const { tools } = await client.listTools();
+  const uriOf = (name: string) =>
+    (
+      tools.find((t) => t.name === name)?._meta as
+        | { ui?: { resourceUri?: string } }
+        | undefined
+    )?.ui?.resourceUri;
+  assert.equal(uriOf("scene_beat"), undefined);
+  const uri = uriOf("scene_show");
+  assert.equal(uri, "ui://vizmode/scene.html");
+  const resource = await client.readResource({ uri });
+  return (resource.contents[0] as unknown as { text: string }).text;
+}
+
+/**
+ * A server for a client that renders MCP Apps, from a fresh home; a host
+ * page in Chrome that mounts views in sandboxed frames and forwards
+ * their tool calls to that server; the server's event log; and the
+ * view's resource, read from the tool that declares it.
+ */
+async function appHost(
+  session: string,
+  viewport = { width: 1000, height: 760 },
+) {
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-app-"));
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [cli, "serve", "--no-open", "-s", session, "--port", "0"],
+    env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+    stderr: "pipe",
+  });
+  const client = new Client(
+    { name: "test-host", version: "0" },
+    {
+      capabilities: {
+        extensions: {
+          "io.modelcontextprotocol/ui": {
+            mimeTypes: ["text/html;profile=mcp-app"],
+          },
+        },
+      },
+    },
+  );
+  await client.connect(transport);
+  const host = await hostPage(
+    await viewResource(client),
+    (params) => client.callTool(params),
+    viewport,
+  );
+
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const r = await client.callTool({ name, arguments: args });
+    assert.equal(r.isError ?? false, false, JSON.stringify(r.content));
+    return r;
+  };
   const events = async (): Promise<LoggedEvent[]> =>
     (
       await fs
@@ -272,21 +314,16 @@ async function appHost(
   const shot = (name: string) =>
     path.join(process.env.VIZMODE_E2E_OUT ?? home, name);
   return {
+    ...host,
     home,
     client,
-    page,
-    errors,
-    violations,
     call,
-    mount,
-    theme,
     events,
     until,
     shot,
     close: async () => {
-      await browser.close();
+      await host.close();
       await client.close();
-      hostServer.close();
     },
   };
 }
@@ -788,3 +825,383 @@ void suite("MCP App", () => {
     }
   });
 });
+
+/**
+ * What a view's play button said, in order, and whether the Play over
+ * the scene ever showed: run in every frame, so each view keeps its own.
+ */
+function watchButtons(): void {
+  const seen: string[] = [];
+  (window as unknown as { buttons: string[] }).buttons = seen;
+  new MutationObserver(() => {
+    const label = document
+      .querySelector(".transport button[aria-label$='(space)']")
+      ?.getAttribute("aria-label");
+    if (label != null && seen.at(-1) !== label) {
+      seen.push(label);
+    }
+    if (
+      document.querySelector(".start-box .start") !== null &&
+      seen.at(-1) !== "the Play overlay"
+    ) {
+      seen.push("the Play overlay");
+    }
+  }).observe(document, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["aria-label"],
+  });
+}
+
+/** What a view's play button has said so far. */
+const buttonsOf = (view: Frame) =>
+  view.evaluate(() => (window as unknown as { buttons: string[] }).buttons);
+
+/**
+ * The user leaves the page and comes back, as switching tabs does: the
+ * page is hidden, then visible again. In a frame it is all a view can
+ * see of the user leaving.
+ */
+async function leaveAndReturn(view: Frame): Promise<void> {
+  for (const state of ["hidden", "visible"]) {
+    await view.evaluate((s) => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        get: () => s,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  }
+}
+
+/** Where a view's playhead is, in seconds into the story. */
+const positionOf = (view: Frame) =>
+  view.evaluate(() =>
+    Number(
+      document
+        .querySelector(".scrubber [role=slider]")
+        ?.getAttribute("aria-valuenow"),
+    ),
+  );
+
+/**
+ * The order a session's views played its turns in, as the server has it
+ * from their events, read through the view's own tool.
+ */
+async function playsOf(
+  callTool: (params: {
+    name: string;
+    arguments: Record<string, unknown>;
+  }) => Promise<unknown>,
+  session: string,
+): Promise<string[]> {
+  const r = (await callTool({
+    name: "scene_view_state",
+    arguments: { session },
+  })) as { structuredContent?: { playback?: unknown } };
+  const times = (r.structuredContent?.playback ?? {}) as Record<
+    string,
+    { played?: string; ended?: string }
+  >;
+  return Object.entries(times)
+    .flatMap(([b, t]) => [
+      ...(t.played === undefined ? [] : [[t.played, `play ${b}`] as const]),
+      ...(t.ended === undefined ? [] : [[t.ended, `ended ${b}`] as const]),
+    ])
+    .sort(([x], [y]) => x.localeCompare(y))
+    .map(([, e]) => e);
+}
+
+/**
+ * A server the conversation's views talk to, as far as these tests need
+ * one: views of replies, beats committed into their explainer, and
+ * what the views did, from the server's log of it.
+ */
+interface Backend {
+  readonly host: Awaited<ReturnType<typeof hostPage>>;
+  show(): Promise<{ content?: unknown; structuredContent?: unknown }>;
+  beat(b: Record<string, unknown>): Promise<void>;
+  /** Each turn's last play and end, in order. */
+  plays(): Promise<string[]>;
+  /** Waits until the plays include `last`. */
+  until(last: string): Promise<string[]>;
+  close(): Promise<void>;
+}
+
+function backend(
+  host: Backend["host"],
+  show: Backend["show"],
+  beat: Backend["beat"],
+  plays: Backend["plays"],
+  close: Backend["close"],
+): Backend {
+  return {
+    host,
+    show,
+    beat,
+    plays,
+    until: async (last) => {
+      const deadline = Date.now() + 40_000;
+      for (;;) {
+        const seen = await plays();
+        if (seen.includes(last)) {
+          return seen;
+        }
+        assert.ok(
+          Date.now() < deadline,
+          `${last} never came: ${seen.join(", ")}`,
+        );
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    },
+    close,
+  };
+}
+
+/** The local server, as Claude Desktop runs it. */
+async function localBackend(): Promise<Backend> {
+  const app = await appHost("turns", { width: 1000, height: 1300 });
+  let session = "";
+  return backend(
+    app,
+    async () => {
+      const r = await app.call("scene_show");
+      session = (r.structuredContent as { session: string }).session;
+      return r;
+    },
+    async (b) => {
+      await app.call("scene_beat", b);
+    },
+    () => playsOf((p) => app.client.callTool(p), session),
+    () => app.close(),
+  );
+}
+
+/**
+ * The hosted service, as claude.ai reaches it: a 2026-protocol client,
+ * signed in, with no MCP session, whose calls name the explainer the
+ * first readout gave, and whose views' calls name the one scene_show
+ * gave them.
+ */
+async function hostedBackend(): Promise<Backend> {
+  const s = await stack();
+  const { client } = await person(s, "ada@example.com", true, "claude-ai");
+  const host = await hostPage(
+    await viewResource(client),
+    (params) => client.callTool(params),
+    { width: 1000, height: 1300 },
+  );
+  let session: string | undefined;
+  const named = () => (session === undefined ? {} : { session });
+  return backend(
+    host,
+    async () => {
+      const r = await hostedCall(client, "scene_show", named());
+      assert.equal(r.isError, false, r.text);
+      session = r.structured?.["session"] as string;
+      return { content: r.content, structuredContent: r.structured };
+    },
+    async (b) => {
+      const r = await hostedCall(client, "scene_beat", { ...b, ...named() });
+      assert.equal(r.isError, false, r.text);
+    },
+    () => playsOf((p) => client.callTool(p), session ?? ""),
+    async () => {
+      await host.close();
+      await client.close();
+      await s.server.close();
+    },
+  );
+}
+
+/** Presses a view's play button, whatever it says. */
+const pressPlay = (view: Frame) =>
+  view.click('.transport button[aria-label$="(space)"]');
+
+for (const [where, open] of [
+  ["the local server", localBackend],
+  ["the hosted service", hostedBackend],
+] as const) {
+  void suite(
+    `MCP App play state, on ${where}`,
+    { skip: where === "the hosted service" && !built && "run pnpm build" },
+    () => {
+      void test("a view opened before its turns, waiting for the click sound needs, plays every turn that came meanwhile", async () => {
+        // The first report: b1 played, then the view stopped instead of
+        // going on to b2, which was there, and said Replay.
+        const b = await open();
+        // No view in the conversation has had a click of its own.
+        await b.host.page.addInitScript(autoplayPolicy);
+        await b.host.page.addInitScript(watchButtons);
+        try {
+          // claude.ai shows the view as soon as scene_show answers.
+          const view = await b.host.mount("reply", await b.show());
+          await view.waitForSelector(".reply-empty.alone");
+          await b.beat(dotBeat("a", -3, 8));
+          await view.waitForSelector(".start", { timeout: 15_000 });
+          const one = await positionOf(view);
+          await b.beat(dotBeat("b", 0, 8));
+          // The view has the second turn before the click.
+          await view.waitForFunction(
+            (n) =>
+              Number(
+                document
+                  .querySelector(".scrubber [role=slider]")
+                  ?.getAttribute("aria-valuemax"),
+              ) > n,
+            one,
+            { timeout: 15_000 },
+          );
+          await view.click(".start");
+          const log = await b.until("ended b2");
+          assert.deepEqual(log, ["play b1", "ended b1", "play b2", "ended b2"]);
+          const buttons = await buttonsOf(view);
+          assert.ok(!buttons.includes("Replay (space)"), buttons.join(", "));
+          assert.equal(buttons.at(-1), "Play (space)", buttons.join(", "));
+          assert.deepEqual(b.host.errors, []);
+        } finally {
+          await b.close();
+        }
+      });
+
+      void test("turns go on within a view and into the follow-up's view, and leaving mid-play pauses nothing", async () => {
+        // The second report: the follow-up's view showed a Play over
+        // the scene instead of playing. Here the browser lets sound
+        // start, so nothing waits for a click.
+        const b = await open();
+        await b.host.page.addInitScript(watchButtons);
+        try {
+          const one = await b.host.mount("reply-1", await b.show());
+          await b.beat(dotBeat("a", -5, 14));
+          await b.until("play b1");
+          // Away and back while b1 plays: it plays on.
+          await leaveAndReturn(one);
+          await b.beat(dotBeat("b", -2, 6));
+          assert.ok(
+            !(await b.plays()).includes("ended b1"),
+            "b2 came during b1",
+          );
+          await b.until("ended b2");
+          // The follow-up: a new view, which plays its turn by itself.
+          const two = await b.host.mount("reply-2", await b.show());
+          await two.waitForSelector(".reply-empty.over");
+          await b.beat(dotBeat("c", 1, 6));
+          const log = await b.until("ended b3");
+          assert.deepEqual(log, [
+            "play b1",
+            "ended b1",
+            "play b2",
+            "ended b2",
+            "play b3",
+            "ended b3",
+          ]);
+          for (const view of [one, two]) {
+            const buttons = await buttonsOf(view);
+            assert.ok(
+              !buttons.includes("the Play overlay"),
+              buttons.join(", "),
+            );
+            // Replay only once nothing more can come: in the first view,
+            // after the follow-up began; in the follow-up's, never yet.
+            const replay = buttons.indexOf("Replay (space)");
+            assert.ok(
+              view === one ? replay === buttons.length - 1 : replay === -1,
+              buttons.join(", "),
+            );
+          }
+          // The first reply is over: its view, at its end, replays.
+          await one.waitForSelector(
+            '.transport button[aria-label="Replay (space)"]',
+          );
+          assert.deepEqual(b.host.errors, []);
+        } finally {
+          await b.close();
+        }
+      });
+
+      void test("left at the end, the next turn waits for Play, which plays it rather than starting over", async () => {
+        // The third report: the player reached its end, a new beat came,
+        // and Play restarted the video instead of going on.
+        const b = await open();
+        await b.host.page.addInitScript(watchButtons);
+        try {
+          const view = await b.host.mount("reply", await b.show());
+          await b.beat(dotBeat("a", -3, 4));
+          await b.until("ended b1");
+          await view.waitForSelector(
+            '.transport button[aria-label="Play (space)"]',
+          );
+          // The user leaves at the end, and is back before the next turn.
+          await leaveAndReturn(view);
+          await b.beat(dotBeat("b", 0, 4));
+          // It came, and waits: a Play over the scene, and Play below.
+          await view.waitForSelector(".start", { timeout: 15_000 });
+          await view.waitForSelector(
+            '.transport button[aria-label="Play (space)"]',
+          );
+          assert.ok(!(await b.plays()).includes("play b2"));
+          await pressPlay(view);
+          const log = await b.until("ended b2");
+          // b2 played; b1 did not play again.
+          assert.deepEqual(log, ["play b1", "ended b1", "play b2", "ended b2"]);
+          const buttons = await buttonsOf(view);
+          assert.ok(!buttons.includes("Replay (space)"), buttons.join(", "));
+          assert.deepEqual(b.host.errors, []);
+        } finally {
+          await b.close();
+        }
+      });
+
+      void test("a pause in one view holds the next view, which opens where the user paused", async () => {
+        const b = await open();
+        await b.host.page.addInitScript(watchButtons);
+        try {
+          const one = await b.host.mount("reply-1", await b.show());
+          await b.beat(dotBeat("a", -3, 20));
+          await b.until("play b1");
+          await one.waitForSelector(
+            '.transport button[aria-label="Pause (space)"]',
+          );
+          await one.waitForTimeout(1500);
+          await pressPlay(one);
+          await one.waitForSelector(
+            '.transport button[aria-label="Play (space)"]',
+          );
+          const paused = await positionOf(one);
+          assert.ok(paused > 0.5, String(paused));
+          // The follow-up's view opens where the user paused, not at
+          // its own start, and its turn waits for Play.
+          const two = await b.host.mount("reply-2", await b.show());
+          await b.beat(dotBeat("b", 0, 4));
+          await two.waitForFunction(
+            () =>
+              Number(
+                document
+                  .querySelector(".scrubber [role=slider]")
+                  ?.getAttribute("aria-valuemax"),
+              ) > 0,
+          );
+          await new Promise((r) => setTimeout(r, 2500));
+          assert.ok(!(await b.plays()).includes("play b2"), "b2 waits");
+          assert.ok(
+            Math.abs((await positionOf(two)) - paused) < 0.2,
+            `${await positionOf(two)} is not ${paused}`,
+          );
+          // Play there goes on from that moment through b1 into b2.
+          await pressPlay(two);
+          const log = await b.until("ended b2");
+          assert.deepEqual(log.slice(-4), [
+            "play b1",
+            "ended b1",
+            "play b2",
+            "ended b2",
+          ]);
+          assert.deepEqual(b.host.errors, []);
+        } finally {
+          await b.close();
+        }
+      });
+    },
+  );
+}

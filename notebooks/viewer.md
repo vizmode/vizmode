@@ -423,3 +423,24 @@ So the play state becomes an explicit state machine in one module.
 - **The states:** playing, paused by the user, waiting at the end of what has arrived, finished, blocked on a gesture, and scrubbing.
 - **The button's face:** it always says what pressing does.
 - **The invariant:** no event the user didn't ask for moves the playhead. Only a scrub, a chapter pick, or Replay from finished does.
+
+**Built (merged `b30e680`).**
+
+The cause was not the hosted routing, which was my hypothesis: the view's calls reach the right explainer. It was in viewer code every host shares. A play waiting for sound kept two records of how far to play; an arriving turn raised one, and a click played to the other, so only b1 played and the button read Replay.
+
+**`packages/viewer/src/transport.ts` is now the one place** that decides what an event does and what the button shows: `step(state, event)` returns the next state and its effects. It tracks the user's intent and their head.
+- **The states:** playing, paused, waiting at the end of what has arrived (Play), finished (the only Replay), blocked on sound, behind an earlier view, and scrubbing.
+- **The invariant:** nothing the user didn't ask for moves the head. A replaced turn now keeps its moment instead of restarting.
+- **Across views:** a hidden `transport` event, scoped to the explainer and kept out of scene_get, carries intent and head across views. A view opens where the user was.
+
+**Departures from the literal rule, by the agent, stated to the user:**
+- **"Lost focus" is the page hidden** (visibilitychange), not window blur. An in-chat frame never has focus while the user types, and Claude Code's window loses focus to the terminal on every reply.
+- **The local window never shows Replay,** since Claude can always add turns.
+- **The overlay waits 300 ms,** so a context that starts by itself doesn't flash it.
+
+**On claude.ai,** a follow-up's new view can't start sound without its own click: user activation is per frame, and ext-apps' allow attribute never delegates autoplay. So the overlay remains there, as the user allowed.
+
+**Tests:**
+- 49 unit tests, including a property test of 400 random event sequences that never move the head;
+- browser tests of all three reported sequences, on the local and hosted stacks;
+- 1393 unit tests passed after the merge.

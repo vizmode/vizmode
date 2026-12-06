@@ -26,6 +26,7 @@ import {
   Session,
   beatsStamp,
   playedBeats,
+  sharedTransport,
   storyFileName,
   videoOptions,
 } from "@vizmode/core";
@@ -267,12 +268,15 @@ export class LocalServer {
         "content-type": "application/json",
         "cache-control": "no-store",
       });
+      const events = await store.readEvents();
+      const transport = sharedTransport(events, record.beats);
       res.end(
         JSON.stringify({
           id: record.id,
           beats: record.beats,
           libraries: record.libraries,
-          played: playedBeats(await store.readEvents(), record.beats),
+          played: playedBeats(events, record.beats),
+          ...(transport === undefined ? {} : { transport }),
           speech: this.#live.get(m[1]!)?.session.host.tts != null,
           ...(viewerBuild() === undefined ? {} : { build: viewerBuild() }),
           ...(record.title === undefined ? {} : { title: record.title }),
