@@ -115,3 +115,12 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
 - **Checked.** A filmed contact sheet of the pipeline (`film --fps 1`) shows each effect on its word: the packet crossing c1, c2 and c3, focus fading in on "interesting", the pulse on "checks", and everything back on "everything". Unit tests cover each.
 
 **Still open from the report:** a Code component, with emphasis on lines, tokens and ranges (and squiggles, which the user asked for); Table and Module components; drill-down; links to code; dagre-style auto-layout.
+
+**Code (3), the fourth batch.** The Code component, along the lines vizmode-test-2 sketched and the user endorsed, with emphasis by line, token, range and squiggle:
+- **Highlighting.** A small lexer in `scene/src/code.ts` (for TS/JS, Python, JSON and shell) classes tokens as keyword, string, comment, number, function (followed by a call), type (capitalized), punctuation or plain, and colors them from the scene palette, so light mode applies. It is isomorphic and has no dependency.
+- **Layout and keys.** Each token is a mono text element on a character grid, keyed `l<line>/t<k>`. Layout boxes are advance-based, so columns line up exactly.
+- **Emphasis** is a prop changed by `set`. Targets are `lines` (one line or a span), `token` (`name#n`) or `range` (`l14:8-21`). Styles are focus (dims the rest), band, box, underline, squiggle (red by default), strike and a gutter marker.
+- **Emphasis keys.** Marks are keyed by style and order within that style. Keying by list index made a squiggle morph into a marker mid-turn, visible as a slanted stroke in the filmed sheet.
+- **Anchors** are each line's end (`l12`) and start (`l12start`), and each identifier's first use, so Arrows can point at exact code.
+- **Checked.** A filmed turn walks a `Session.submit`-shaped excerpt: a box on `foldBeat` at "folds", focus plus a squiggle at "validates", and a green band and marker at "save".
+- **Not done:** reading `file` + line range on the server. A hosted server cannot read the user's files, so Claude passes `source`.

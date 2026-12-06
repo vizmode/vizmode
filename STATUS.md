@@ -11,8 +11,16 @@
   - **Controls are scene nodes** (`Slider`, `Toggle`), placed and scripted like any other node. Any node can also be dragged directly (`"drag"`), following the path its props trace, such as a point along a curve. Moving any of them doesn't pause playback.
   - **Sessions survive restarts.** Every scene readout names its session, and `scene_open` reopens one by name.
   - **Feedback:** `scene_feedback` writes a Claude session's report to the server log.
+  - **Diagrams and code**, from vizmode-test-2's report:
+    - layout nodes (Row, Column, Grid);
+    - Connector by id;
+    - emphasis steps (focus, pulse, flow);
+    - a Code component with animatable emphasis;
+    - identifier word anchors;
+    - a text-overflow lint (`notebooks/authoring.md`).
 - **The record:** the user's sessions in Desktop and Claude Code have acted as authoring probes, and the feedback they produced is fixed (`notebooks/viewer.md`, `notebooks/scene.md`).
 - **Next:**
+  - **The rest of vizmode-test-2's list:** Table and Module components, drill-down (zooming a box into its own diagram), links to code, and layered auto-layout.
   - **Step 9:** `host-cf`. The spike in `packages/host-cf/` is uncommitted and has not been deployed. The user wants to see it work from any client, including the iPhone app. Don't deploy without asking.
   - **Step 10:** demo polish.
 

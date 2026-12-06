@@ -1,0 +1,566 @@
+/**
+ * The Code component: a syntax-highlighted excerpt, every line and token
+ * keyed, with emphasis set through a prop so it animates like anything
+ * else. Highlighting is a small lexer here, not a library, so it runs the
+ * same on the server and in the viewer.
+ */
+
+import { component, z } from "./component.ts";
+import type { Rendered } from "./element.ts";
+import type { Vec } from "./geometry.ts";
+
+export type Lang = "ts" | "js" | "py" | "json" | "sh" | "text";
+
+type Kind =
+  | "keyword"
+  | "string"
+  | "comment"
+  | "number"
+  | "function"
+  | "type"
+  | "punct"
+  | "plain"
+  | "space";
+
+export interface Token {
+  readonly text: string;
+  readonly kind: Kind;
+}
+
+const KEYWORDS: Record<Lang, ReadonlySet<string>> = {
+  ts: new Set(
+    "abstract as async await break case catch class const continue default delete do else enum export extends false finally for from function if implements import in instanceof interface let new null of private protected public readonly return satisfies static super switch this throw true try type typeof undefined var void while yield".split(
+      " ",
+    ),
+  ),
+  js: new Set(
+    "as async await break case catch class const continue default delete do else export extends false finally for from function if import in instanceof let new null of return static super switch this throw true try typeof undefined var void while yield".split(
+      " ",
+    ),
+  ),
+  py: new Set(
+    "and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return self True try while with yield".split(
+      " ",
+    ),
+  ),
+  json: new Set(["true", "false", "null"]),
+  sh: new Set(
+    "if then else elif fi for while until do done case esac function in return local export set unset echo cd".split(
+      " ",
+    ),
+  ),
+  text: new Set(),
+};
+
+/** Splits source into tokens, by kind; whitespace and newlines kept. */
+export function lex(source: string, lang: Lang): Token[] {
+  const out: Token[] = [];
+  if (lang === "text") {
+    return source
+      .split(/(\n)/)
+      .filter((s) => s !== "")
+      .map((text) => ({ text, kind: "plain" }));
+  }
+  const hash = lang === "py" || lang === "sh";
+  const slashes = lang === "ts" || lang === "js";
+  const keywords = KEYWORDS[lang];
+  let i = 0;
+  const push = (text: string, kind: Kind) => {
+    out.push({ text, kind });
+    i += text.length;
+  };
+  while (i < source.length) {
+    const rest = source.slice(i);
+    let m: RegExpExecArray | null;
+    if ((m = /^[ \t]+|^\n/.exec(rest)) !== null) {
+      push(m[0], "space");
+    } else if (
+      (hash && rest.startsWith("#")) ||
+      (slashes && rest.startsWith("//"))
+    ) {
+      push(/^[^\n]*/.exec(rest)![0], "comment");
+    } else if (slashes && rest.startsWith("/*")) {
+      const end = rest.indexOf("*/", 2);
+      push(end < 0 ? rest : rest.slice(0, end + 2), "comment");
+    } else if (
+      lang === "py" &&
+      (rest.startsWith('"""') || rest.startsWith("'''"))
+    ) {
+      const q = rest.slice(0, 3);
+      const end = rest.indexOf(q, 3);
+      push(end < 0 ? rest : rest.slice(0, end + 3), "string");
+    } else if (
+      (m = /^(["'`])(?:\\[\s\S]|(?!\1)[^\\\n]|(?<=`)\n)*\1?/.exec(rest)) !==
+        null &&
+      /["'`]/.test(rest[0]!)
+    ) {
+      push(m[0], "string");
+    } else if (
+      (m =
+        /^(?:0x[\da-fA-F_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?n?)/.exec(
+          rest,
+        )) !== null
+    ) {
+      push(m[0], "number");
+    } else if ((m = /^[A-Za-z_$][\w$]*/.exec(rest)) !== null) {
+      const word = m[0];
+      const after = source.slice(i + word.length);
+      const kind: Kind = keywords.has(word)
+        ? "keyword"
+        : /^\s*\(/.test(after) || /^\s*<[\w\s,]*>\s*\(/.test(after)
+          ? "function"
+          : /^[A-Z]/.test(word)
+            ? "type"
+            : "plain";
+      push(word, kind);
+    } else {
+      push(rest[0]!, "punct");
+    }
+  }
+  return out;
+}
+
+/** A token placed: its line (0-based), column, and kind. */
+interface Placed {
+  readonly line: number;
+  readonly col: number;
+  readonly text: string;
+  readonly kind: Kind;
+}
+
+/** Tokens split into lines, multi-line tokens broken at each newline. */
+function layout(tokens: readonly Token[]): {
+  placed: Placed[];
+  widths: number[];
+} {
+  const placed: Placed[] = [];
+  const widths = [0];
+  let line = 0;
+  let col = 0;
+  for (const t of tokens) {
+    const parts = t.text.split("\n");
+    parts.forEach((part, k) => {
+      if (k > 0) {
+        line++;
+        col = 0;
+        widths.push(0);
+      }
+      if (part !== "" && t.kind !== "space") {
+        placed.push({ line, col, text: part, kind: t.kind });
+      }
+      col += [...part].length;
+      if (t.kind !== "space") {
+        widths[line] = col;
+      }
+    });
+  }
+  return { placed, widths };
+}
+
+const COLORS: Record<Kind, string> = {
+  keyword: "purple",
+  string: "green",
+  comment: "gray",
+  number: "orange",
+  function: "blue",
+  type: "teal",
+  punct: "gray-light",
+  plain: "ink",
+  space: "ink",
+};
+
+const STYLES = [
+  "focus",
+  "band",
+  "box",
+  "underline",
+  "squiggle",
+  "strike",
+  "marker",
+] as const;
+
+const DEFAULT_COLOR: Record<(typeof STYLES)[number], string> = {
+  focus: "yellow",
+  band: "yellow",
+  box: "yellow",
+  underline: "yellow",
+  squiggle: "red",
+  strike: "red",
+  marker: "yellow",
+};
+
+const emphasisSchema = z
+  .object({
+    lines: z
+      .union([z.number().int(), z.tuple([z.number().int(), z.number().int()])])
+      .optional(),
+    token: z.string().optional(),
+    range: z
+      .string()
+      .regex(
+        /^l\d+:\d+-\d+$/,
+        'a range is "l<line>:<first column>-<last column>", such as "l14:8-21"',
+      )
+      .optional(),
+    style: z.enum(STYLES).default("band"),
+    color: z.string().optional(),
+  })
+  .refine(
+    (e) =>
+      [e.lines, e.token, e.range].filter((x) => x !== undefined).length === 1,
+    {
+      message: 'give exactly one of "lines", "token" or "range"',
+    },
+  );
+
+export const Code = component({
+  describe:
+    'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh text). Lines are numbered from "start". "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style: focus (dim the rest), band, box, underline, squiggle (red error; color it yellow for a warning), strike, marker. Change emphasis with set, at a word, and it animates. Anchors: l12 (the end of line 12), l12start, and each identifier by name (its first use).',
+  props: z.object({
+    source: z.string(),
+    lang: z.enum(["ts", "js", "py", "json", "sh", "text"]).default("ts"),
+    size: z.number().positive().default(0.26),
+    start: z.number().int().default(1),
+    numbers: z.boolean().default(true),
+    panel: z.boolean().default(true),
+    emphasis: z.array(emphasisSchema).default([]),
+  }),
+  render: (p, ctx) => {
+    const g = geometry(p, ctx);
+    const out: Rendered[] = [];
+    if (p.panel) {
+      out.push({
+        kind: "path",
+        key: "panel",
+        d: rectPath(
+          g.x0 - 0.3 - (p.numbers ? gutter(p, g) : 0),
+          g.y1 - 0.25,
+          g.x1 + 0.3,
+          0.25 + g.lh / 2,
+          0.12,
+        ),
+        fill: "#121212",
+        stroke: "gray-dark",
+        width: 0.02,
+      });
+    }
+    // Emphasis drawn behind the code: bands, then markers.
+    const focus = p.emphasis
+      .filter((e) => e.style === "focus")
+      .map((e) => target(e, g))
+      .filter((t): t is Box => t !== null);
+    // Keyed by style and order within it: a band that moves to other
+    // lines slides there, while a squiggle replaced by a marker fades.
+    const nth = new Map<string, number>();
+    p.emphasis.forEach((e) => {
+      const b = target(e, g);
+      if (b === null) {
+        return;
+      }
+      const color = e.color ?? DEFAULT_COLOR[e.style];
+      const k = nth.get(e.style) ?? 0;
+      nth.set(e.style, k + 1);
+      const key = `${e.style}${k}`;
+      if (e.style === "band") {
+        out.push({
+          kind: "path",
+          key,
+          d: rectPath(b.x0 - 0.08, b.y0, b.x1 + 0.08, b.y1, 0.05),
+          fill: color,
+          stroke: null,
+          opacity: 0.2,
+        });
+      } else if (e.style === "box") {
+        out.push({
+          kind: "path",
+          key,
+          d: rectPath(b.x0 - 0.06, b.y0, b.x1 + 0.06, b.y1, 0.06),
+          fill: null,
+          stroke: color,
+          width: 0.03,
+        });
+      } else if (e.style === "underline") {
+        out.push(
+          line(key, [b.x0, b.y0 + 0.03], [b.x1, b.y0 + 0.03], color, 0.025),
+        );
+      } else if (e.style === "strike") {
+        out.push(
+          line(
+            key,
+            [b.x0, (b.y0 + b.y1) / 2],
+            [b.x1, (b.y0 + b.y1) / 2],
+            color,
+            0.025,
+          ),
+        );
+      } else if (e.style === "squiggle") {
+        const pts: Vec[] = [];
+        const step = 0.03;
+        for (let x = b.x0; x <= b.x1 + 1e-9; x += step) {
+          pts.push([
+            x,
+            b.y0 + 0.035 + 0.025 * Math.sin(((x - b.x0) / 0.12) * 2 * Math.PI),
+          ]);
+        }
+        out.push({
+          kind: "path",
+          key,
+          d: polylinePath(pts),
+          fill: null,
+          stroke: color,
+          width: 0.022,
+          cap: "round",
+          join: "round",
+        });
+      } else if (e.style === "marker") {
+        out.push(
+          line(
+            key,
+            [g.x0 - 0.18, b.y0 + 0.03],
+            [g.x0 - 0.18, b.y1 - 0.03],
+            color,
+            0.05,
+          ),
+        );
+      }
+    });
+    if (p.numbers) {
+      g.widths.forEach((_, n) => {
+        out.push({
+          kind: "text",
+          key: `n${p.start + n}`,
+          text: String(p.start + n),
+          font: "mono",
+          size: p.size,
+          color: "gray-dark",
+          at: [g.x0 - 0.35, -n * g.lh],
+          align: "right",
+          valign: "middle",
+        });
+      });
+    }
+    let k = 0;
+    let last = -1;
+    for (const t of g.placed) {
+      k = t.line === last ? k + 1 : 0;
+      last = t.line;
+      const tb: Box = {
+        x0: t.col * g.cw,
+        x1: (t.col + [...t.text].length) * g.cw,
+        y0: -t.line * g.lh - g.lh / 2,
+        y1: -t.line * g.lh + g.lh / 2,
+      };
+      const dim = focus.length > 0 && !focus.some((f) => overlaps(f, tb));
+      out.push({
+        kind: "text",
+        key: `l${p.start + t.line}/t${k}`,
+        text: t.text,
+        font: "mono",
+        size: p.size,
+        color: COLORS[t.kind],
+        at: [t.col * g.cw, -t.line * g.lh],
+        align: "left",
+        valign: "middle",
+        ...(dim ? { opacity: 0.3 } : {}),
+      });
+    }
+    return out;
+  },
+  anchors: (p, ctx) => {
+    const g = geometry(p, ctx);
+    const out: Record<string, Vec> = {};
+    g.widths.forEach((w, n) => {
+      out[`l${p.start + n}`] = [w * g.cw + 0.15, -n * g.lh];
+      out[`l${p.start + n}start`] = [-0.1, -n * g.lh];
+    });
+    for (const t of g.placed) {
+      if (
+        /^[A-Za-z_]\w*$/.test(t.text) &&
+        t.kind !== "keyword" &&
+        !(t.text in out) &&
+        !RESERVED.has(t.text)
+      ) {
+        out[t.text] = [
+          (t.col + [...t.text].length / 2) * g.cw,
+          -t.line * g.lh + g.lh / 2,
+        ];
+      }
+    }
+    return out;
+  },
+});
+
+/** Names box anchors already take. */
+const RESERVED = new Set([
+  "left",
+  "right",
+  "top",
+  "bottom",
+  "center",
+  "topLeft",
+  "topRight",
+  "bottomLeft",
+  "bottomRight",
+]);
+
+interface Box {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+interface Geometry {
+  readonly placed: Placed[];
+  readonly widths: number[];
+  /** A character's advance, and a line's height. */
+  readonly cw: number;
+  readonly lh: number;
+  /** The code's extent: x from 0, y down from the first line's middle. */
+  readonly x0: number;
+  readonly x1: number;
+  readonly y1: number;
+  readonly start: number;
+}
+
+function geometry(
+  p: { source: string; lang: Lang; size: number; start: number },
+  ctx: { measure(r: Rendered): { x0: number; x1: number } },
+): Geometry {
+  const source = p.source.replace(/\t/g, "  ").replace(/\s+$/, "");
+  const { placed, widths } = layout(lex(source, p.lang));
+  const ten = ctx.measure({
+    kind: "text",
+    text: "0000000000",
+    font: "mono",
+    size: p.size,
+  });
+  const cw = (ten.x1 - ten.x0) / 10;
+  const lh = p.size * 1.55;
+  return {
+    placed,
+    widths,
+    cw,
+    lh,
+    x0: 0,
+    x1: Math.max(1, ...widths) * cw,
+    y1: -(widths.length - 1) * lh - lh / 2,
+    start: p.start,
+  };
+}
+
+/** Where an emphasis falls, in the component's coordinates; null if nowhere. */
+function target(
+  e: {
+    lines?: number | [number, number] | undefined;
+    token?: string | undefined;
+    range?: string | undefined;
+  },
+  g: Geometry,
+): Box | null {
+  const row = (n: number) => n - g.start;
+  const lineBox = (a: number, b: number): Box | null => {
+    const lo = Math.max(0, row(a));
+    const hi = Math.min(g.widths.length - 1, row(b));
+    return lo > hi
+      ? null
+      : {
+          x0: 0,
+          x1: g.x1,
+          y0: -hi * g.lh - g.lh / 2,
+          y1: -lo * g.lh + g.lh / 2,
+        };
+  };
+  if (e.lines !== undefined) {
+    const [a, b] = typeof e.lines === "number" ? [e.lines, e.lines] : e.lines;
+    return lineBox(Math.min(a, b), Math.max(a, b));
+  }
+  if (e.range !== undefined) {
+    const m = /^l(\d+):(\d+)-(\d+)$/.exec(e.range)!;
+    const r = row(Number(m[1]));
+    if (r < 0 || r >= g.widths.length) {
+      return null;
+    }
+    const a = Math.min(Number(m[2]), Number(m[3])) - 1;
+    const b = Math.max(Number(m[2]), Number(m[3]));
+    return {
+      x0: a * g.cw,
+      x1: b * g.cw,
+      y0: -r * g.lh - g.lh / 2,
+      y1: -r * g.lh + g.lh / 2,
+    };
+  }
+  const hash = e.token!.lastIndexOf("#");
+  const name = hash > 0 ? e.token!.slice(0, hash) : e.token!;
+  const nth = hash > 0 ? Number(e.token!.slice(hash + 1)) : 1;
+  let seen = 0;
+  for (const t of g.placed) {
+    if (t.text === name && ++seen === nth) {
+      return {
+        x0: t.col * g.cw,
+        x1: (t.col + [...t.text].length) * g.cw,
+        y0: -t.line * g.lh - g.lh / 2,
+        y1: -t.line * g.lh + g.lh / 2,
+      };
+    }
+  }
+  return null;
+}
+
+/** The width the line numbers take, left of the code. */
+function gutter(p: { start: number }, g: Geometry): number {
+  const digits = String(p.start + g.widths.length - 1).length;
+  return digits * g.cw + 0.35;
+}
+
+function overlaps(a: Box, b: Box): boolean {
+  return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+
+function line(
+  key: string,
+  a: Vec,
+  b: Vec,
+  color: string,
+  width: number,
+): Rendered {
+  return {
+    kind: "path",
+    key,
+    d: polylinePath([a, b]),
+    fill: null,
+    stroke: color,
+    width,
+    cap: "round",
+  };
+}
+
+function polylinePath(pts: readonly Vec[]): string {
+  return pts
+    .map(
+      (q, i) => `${i === 0 ? "M" : "L"}${q[0].toFixed(4)} ${q[1].toFixed(4)}`,
+    )
+    .join(" ");
+}
+
+function rectPath(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  r: number,
+): string {
+  const rr = Math.min(r, (x1 - x0) / 2, (y1 - y0) / 2);
+  return [
+    `M${x0 + rr} ${y0}`,
+    `L${x1 - rr} ${y0}`,
+    `Q${x1} ${y0} ${x1} ${y0 + rr}`,
+    `L${x1} ${y1 - rr}`,
+    `Q${x1} ${y1} ${x1 - rr} ${y1}`,
+    `L${x0 + rr} ${y1}`,
+    `Q${x0} ${y1} ${x0} ${y1 - rr}`,
+    `L${x0} ${y0 + rr}`,
+    `Q${x0} ${y0} ${x0 + rr} ${y0}`,
+    "Z",
+  ].join(" ");
+}

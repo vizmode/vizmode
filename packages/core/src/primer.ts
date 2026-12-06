@@ -92,7 +92,7 @@ Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import onl
 Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". The background is dark gray (#191919, Claude's own).
 
 STYLE
-Join boxes with Connector {"from": id, "to": id}, not Arrows between anchors: it finds the facing sides and turns corners itself. One idea per beat, in three to six lines. Keep the bottom 1.1 of the frame clear: the captions cover it. Say what the picture shows as it appears: tie each change to the word that names it. Prefer motion and labels to sentences on screen. Move and reuse what is there rather than clearing the scene; open a new scene only for a new subject.
+Show code as code: a Code node with the excerpt in "source", then walk through it by changing its "emphasis" with set at the word that names each part (a band or focus on lines, a box or squiggle on a token), rather than redrawing it as boxes. Join boxes with Connector {"from": id, "to": id}, not Arrows between anchors: it finds the facing sides and turns corners itself. One idea per beat, in three to six lines. Keep the bottom 1.1 of the frame clear: the captions cover it. Say what the picture shows as it appears: tie each change to the word that names it. Prefer motion and labels to sentences on screen. Move and reuse what is there rather than clearing the scene; open a new scene only for a new subject.
 
 EXAMPLE
 {"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "label": "learning rate"}},

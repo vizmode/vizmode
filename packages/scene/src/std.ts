@@ -7,6 +7,7 @@ import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
 import type { Component, RenderContext } from "./component.ts";
 import { RenderError } from "./flatten.ts";
 import type { ParamDef } from "./scene.ts";
+import { Code } from "./code.ts";
 import { component, niceStep, z } from "./component.ts";
 import { loopTick } from "./guard.ts";
 import type {
@@ -1373,6 +1374,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Box", Box],
   ["Shape", Shape],
   ["Plot", Plot],
+  ["Code", Code],
   ["Row", Row],
   ["Column", Column],
   ["Grid", Grid],

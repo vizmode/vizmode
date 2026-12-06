@@ -769,4 +769,62 @@ void suite("evaluateScene", () => {
     assert.equal(opacity("b"), 1);
     assert.ok(opacity("c") < 0.3);
   });
+
+  void test("Code highlights tokens, keys lines, and anchors lines and identifiers", () => {
+    const source = "const x = run(1); // go\nreturn x;";
+    const f = run(
+      scene([
+        {
+          id: "c",
+          use: "Code",
+          props: {
+            source,
+            start: 10,
+            emphasis: [
+              { token: "run", style: "squiggle" },
+              { lines: 11, style: "band" },
+            ],
+          },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const keys = f.marks.map((m) => m.key);
+    for (const k of [
+      "c/l10/t0",
+      "c/l10/t1",
+      "c/l11/t0",
+      "c/squiggle0",
+      "c/band0",
+      "c/n10",
+      "c/n11",
+    ]) {
+      assert.ok(
+        keys.some((m) => m === k || m.startsWith(`${k}/`)),
+        `${k} is drawn`,
+      );
+    }
+    const a = f.nodes.get("c")!.anchors;
+    assert.ok(
+      a.l10 !== undefined && a.l11 !== undefined && a.l10start !== undefined,
+    );
+    assert.ok(
+      a.run !== undefined && a.x !== undefined,
+      "identifiers are anchors",
+    );
+    assert.ok(a.l10[1] > a.l11[1], "line 11 is below line 10");
+    const bad = run(
+      scene([
+        {
+          id: "c",
+          use: "Code",
+          props: { source, emphasis: [{ token: "run", lines: 1 }] },
+        },
+      ]),
+    );
+    assert.match(
+      errors(bad).join("\n"),
+      /give exactly one of "lines", "token" or "range"/,
+    );
+  });
 });
