@@ -130,6 +130,94 @@ void suite("element options", () => {
     );
   });
 
+  void test("at moves a turned group, pivot and all, as place moves a turned node", () => {
+    // An egg's cap, cut at x = 0.85, lifted off and tipped about the
+    // middle of its cut (#97).
+    const cut: [number, number] = [0.85, 0];
+    const shell: [number, number][] = [
+      [0.85, 0.8],
+      [1.2, 0.5],
+      [1.32, 0],
+      [1.2, -0.5],
+      [0.85, -0.8],
+    ];
+    const lift: [number, number] = [0.7, 0.45];
+    const drawn = (f: Frame, key: string) => {
+      const m = f.marks.find((k) => k.key === key)!;
+      const p = m.path[0]!.pts;
+      const out: [number, number][] = [];
+      for (let i = 0; i < p.length; i += 6) {
+        out.push([
+          m.matrix[0] * p[i]! + m.matrix[2] * p[i + 1]! + m.matrix[4],
+          m.matrix[1] * p[i]! + m.matrix[3] * p[i + 1]! + m.matrix[5],
+        ]);
+      }
+      return out;
+    };
+    const library = new Map<string, Component>([
+      ...STANDARD_COMPONENTS,
+      [
+        "Lifted",
+        component({
+          props: z.object({}),
+          render: () =>
+            VIZMODE_MODULE.group(
+              { key: "cap", at: lift, rotate: -35, pivot: cut },
+              [VIZMODE_MODULE.polyline(shell, { key: "shell" })],
+            ),
+          bounds: () => [-5, -5, 5, 5],
+        }),
+      ],
+      [
+        "Cap",
+        component({
+          props: z.object({}),
+          render: () => VIZMODE_MODULE.polyline(shell, { key: "shell" }),
+          // Centered on the cut, which a node's rotate turns about.
+          bounds: () => [0.35, -1, 1.35, 1],
+        }),
+      ],
+    ]);
+    const f = evaluateScene(
+      {
+        name: "t",
+        nodes: [
+          { id: "g", use: "Lifted", place: { center: [0, 0] } },
+          {
+            id: "n",
+            use: "Cap",
+            rotate: -35,
+            place: { center: [cut[0] + lift[0], cut[1] + lift[1]] },
+          },
+        ],
+        params: {},
+        camera: {},
+      },
+      library,
+      shaper,
+    );
+    const a = (-35 * Math.PI) / 180;
+    // Turned about the cut in the group's own coordinates, then moved
+    // by at: the cut lands at cut + at, and the rest swings about it.
+    const expected = shell.map(([x, y]) => {
+      const dx = x - cut[0];
+      const dy = y - cut[1];
+      return [
+        cut[0] + lift[0] + Math.cos(a) * dx - Math.sin(a) * dy,
+        cut[1] + lift[1] + Math.sin(a) * dx + Math.cos(a) * dy,
+      ];
+    });
+    const near = (got: [number, number][], what: string) =>
+      got.forEach((p, i) =>
+        assert.ok(
+          Math.hypot(p[0] - expected[i]![0]!, p[1] - expected[i]![1]!) < 1e-9,
+          `${what}: point ${i} at ${JSON.stringify(p)}, not ${JSON.stringify(expected[i])}`,
+        ),
+      );
+    near(drawn(f, "g/cap/shell"), "the group");
+    near(drawn(f, "n/shell"), "the node");
+  });
+
   void test("cap and join reach the mark, and a misspelled one is an error", () => {
     const f = draw(() =>
       VIZMODE_MODULE.line([0, 0], [1, 0], {
