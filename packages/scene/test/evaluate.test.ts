@@ -1256,4 +1256,32 @@ void suite("evaluateScene", () => {
     assert.match(svg, /fill-opacity="0\.3"/);
     assert.doesNotMatch(svg, / opacity="/);
   });
+
+  void test("the camera frames a part of a node, as parts are named elsewhere", () => {
+    const f = run(
+      scene(
+        [
+          {
+            id: "plot",
+            use: "Plot",
+            props: { f: "x^2", points: { p: { x: 2, y: 4 } } },
+          },
+          { id: "far", use: "Dot", props: { at: [-6, -3] } },
+        ],
+        { camera: { focus: "plot.p", zoom: 3 } },
+      ),
+    );
+    assert.deepEqual(errors(f), []);
+    near(f.view.center[0], f.nodes.get("plot")!.anchors.p![0], 1e-6);
+    near(f.view.center[1], f.nodes.get("plot")!.anchors.p![1], 1e-6);
+    const bad = run(
+      scene([{ id: "plot", use: "Plot", props: { f: "x^2" } }], {
+        camera: { focus: "plot.nope" },
+      }),
+    );
+    assert.match(
+      errors(bad).join("\n"),
+      /camera: focus names "plot.nope", but "plot" has no part, anchor or element "nope"; it has/,
+    );
+  });
 });

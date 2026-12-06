@@ -768,7 +768,7 @@ export function evaluateScene(
     .map((n, i) => ({ n, i }))
     .sort((a, b) => (a.n.z ?? 0) - (b.n.z ?? 0) || a.i - b.i);
   const marks = order.flatMap(({ n }) => nodeMarks.get(n.id) ?? []);
-  const view = resolveCamera(scene.camera, infos, issues);
+  const view = resolveCamera(scene.camera, infos, marks, issues);
   if (options.lint !== false) {
     lint(scene, marks, infos, view, arranged, issues);
   }
@@ -1324,6 +1324,7 @@ function withDrag(
 function resolveCamera(
   camera: CameraDef,
   infos: ReadonlyMap<string, NodeInfo>,
+  marks: readonly Mark[],
   issues: Issue[],
 ): View {
   let center: Vec = camera.center ?? [0, 0];
@@ -1333,14 +1334,36 @@ function resolveCamera(
       typeof camera.focus === "string" ? [camera.focus] : camera.focus;
     let box = EMPTY_BOX;
     for (const id of ids) {
-      const info = infos.get(id);
+      // "node.part" frames a part, as it names one everywhere else.
+      const dot = id.indexOf(".");
+      const base = dot < 0 ? id : id.slice(0, dot);
+      const info = infos.get(base);
       if (info === undefined) {
         issues.push({
           severity: "error",
           message: `camera: focus names "${id}", which is not in the scene`,
         });
-      } else {
+        continue;
+      }
+      if (dot < 0) {
         box = union(box, info.box);
+        continue;
+      }
+      const name = id.slice(dot + 1);
+      const point = info.anchors[name];
+      const part =
+        info.parts[name] ??
+        (point === undefined
+          ? marksBox(elementMarks(marks, base, name))
+          : { x0: point[0], y0: point[1], x1: point[0], y1: point[1] });
+      if (part === undefined) {
+        issues.push({
+          severity: "error",
+          node: base,
+          message: `camera: focus names "${id}", but "${base}" has no part, anchor or element "${name}"; it has ${describeNames(info, marks)}`,
+        });
+      } else {
+        box = union(box, part);
       }
     }
     if (!isEmpty(box)) {
