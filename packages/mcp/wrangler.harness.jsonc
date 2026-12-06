@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The harness the parity suite and the measurements drive from Node
+  // (src/harness.ts): the service's isolates over plain HTTP. Run with
+  // `pnpm harness`; never deployed, since it runs any job it is sent.
+  "name": "vizmode-harness",
+  "main": "src/harness.ts",
+  "compatibility_date": "2026-11-20",
+  "dev": { "port": 8799 },
+  "worker_loaders": [{ "binding": "LOADER" }],
+  "rules": [
+    {
+      "type": "Data",
+      "globs": ["**/*.isolate.js", "**/*.wasm.bin", "**/*.ttf", "**/*.otf"],
+      "fallthrough": false,
+    },
+    { "type": "Text", "globs": ["**/*.txt"], "fallthrough": false },
+  ],
+}

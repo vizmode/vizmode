@@ -11,7 +11,7 @@
  * of its own, so the limit is held up against these numbers rather than
  * hit.
  *
- * Run `pnpm build` in this package and `wrangler dev` first, then
+ * Run `pnpm build` in this package and `pnpm harness` first, then
  *   node scripts/measure.ts [--harness http://localhost:8799] [--json out.json]
  */
 
@@ -23,7 +23,12 @@ import { gzipSync } from "node:zlib";
 import type { Engine, Host, Libraries, SessionRecord } from "@vizmode/core";
 import { compileLibrary } from "@vizmode/core";
 import { localHost, loadShaper } from "@vizmode/host-local";
-import { EMPTY_SCENE, FONT_FILES, foldBeat } from "@vizmode/scene";
+import {
+  EMPTY_SCENE,
+  FONT_FILES,
+  STANDARD_COMPONENTS,
+  foldBeat,
+} from "@vizmode/scene";
 import type { Shaper } from "@vizmode/scene";
 import { Harness } from "./client.ts";
 import type { Heap, Target } from "./inspect.ts";
@@ -53,7 +58,7 @@ const wants = (phase: string) => values.phases.split(",").includes(phase);
 const root = fileURLToPath(new URL("..", import.meta.url));
 const harness = new Harness(values.harness);
 const shaper = await loadShaper();
-const base = await findInspector();
+const base = await findInspector("vizmode-harness");
 if (base === undefined) {
   throw new Error("no workerd inspector found; is wrangler dev running?");
 }
@@ -104,6 +109,10 @@ function stats(xs: readonly number[]): {
 if (wants("sizes")) {
   const sizes: Record<string, { bytes: number; gzip: number }> = {};
   for (const f of await fs.readdir(path.join(root, "dist"))) {
+    if (!/\.(js|bin)$/.test(f)) {
+      // The viewer's assets and the build's digests, not isolates.
+      continue;
+    }
     const bytes = await fs.readFile(path.join(root, "dist", f));
     sizes[f] = { bytes: bytes.length, gzip: gzipSync(bytes).length };
   }
@@ -350,7 +359,8 @@ try {
         continue;
       }
       // Every version compiled again, by Sucrase, through core's own
-      // compileLibrary: loop guards added, and loaded to check exports.
+      // compileLibrary, loop guards added; the engine isolate that draws
+      // the story below makes the load check.
       const host: Host = {
         ...localHost({ session: id, shaper, root: copies.root, tts: null }),
         compiler: sucrase,
@@ -358,7 +368,12 @@ try {
       const compiled: SessionRecord["libraries"][number][] = [];
       for (const v of record.libraries) {
         components += Object.keys(v.sources).length;
-        const made = await compileLibrary(v.sources, undefined, host);
+        const made = await compileLibrary(
+          v.sources,
+          undefined,
+          host.compiler,
+          STANDARD_COMPONENTS,
+        );
         if ("errors" in made) {
           failed.push(`${id} v${v.version}: ${made.errors.join("; ")}`);
           compiled.push(v);

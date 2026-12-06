@@ -9,6 +9,9 @@ dist-export/
 packages/viewer/.build-id
 packages/viewer/src/fonts-subset/
 
+# Worker secrets for wrangler dev, such as ELEVENLABS_API_KEY.
+.dev.vars
+
 # Agents' git worktrees: their own branches, never part of this tree.
 .claude/worktrees/
 

@@ -1,0 +1,279 @@
+/**
+ * Engine jobs: the work that needs the scene evaluator and a library
+ * version, done whole. A host runs them where it can afford to load
+ * the evaluator, with its fonts and MathJax: the local host in its own
+ * process, the hosted service in a Dynamic Worker per session, so that
+ * the Durable Objects that keep sessions never load them. The session
+ * decides what to check and what to draw; a job only evaluates.
+ *
+ * A job is plain data, so it can cross an RPC boundary by structured
+ * clone, and it names library versions by number rather than holding
+ * them. The engine that runs it resolves each number to components:
+ * from the session's loaded libraries in this process, or from the
+ * compiled modules a remote engine was loaded with.
+ *
+ * Why whole jobs, and not one call per evaluation. A remote engine can
+ * only be called asynchronously, and `evaluateScene` is synchronous and
+ * called many times per answer: once per step of a beat, per sampled
+ * value of an animated param, per tile of a film. So the boundary is
+ * drawn around everything one answer needs, the check of a beat, a
+ * picture or a readout, and each crossing carries the whole of it.
+ *
+ * This module holds only the shapes of jobs, and so loads without the
+ * evaluator; engine.ts runs them in this process.
+ */
+
+import type {
+  Beat,
+  Folded,
+  ImageTable,
+  Issue,
+  Library,
+  PlayMode,
+  Scene,
+} from "@vizmode/scene/fold";
+// Types only: a player and a frame exist where the engine runs here.
+import type { Frame, Player } from "@vizmode/scene";
+import type { Alignment } from "./host.ts";
+import type { HookAnswer, HookCall, LibraryManifest } from "./manifest.ts";
+import type { EditEntry, LibraryVersion, ViewerEvent } from "./session.ts";
+
+/** Checks every state a folded beat passes through; see validateStates. */
+export interface ValidateJob {
+  readonly folded: Folded;
+  /** The library version the beat was folded with. */
+  readonly library: number;
+  readonly playOrder?: "error" | "warning";
+  /** The session's pictures, for Image nodes. */
+  readonly images?: ImageTable;
+}
+
+/** What validating a beat found. */
+export interface Checked {
+  readonly errors: string[];
+  readonly warnings: string[];
+}
+
+/**
+ * The layout warnings of states as they stand, each with the library
+ * version it is drawn with, as an edit to an earlier beat compares a
+ * later beat's end before and after it.
+ */
+export interface WarningsJob {
+  readonly states: readonly {
+    readonly scene: Scene;
+    readonly library: number;
+  }[];
+  readonly images?: ImageTable;
+}
+
+/**
+ * The readout Claude reads of a scene (snapshot.ts): its nodes and where
+ * they are drawn, which takes evaluating it, then the rest as given.
+ */
+export interface ReadoutJob {
+  readonly scene: Scene;
+  /** The library version the scene is drawn with, as stored. */
+  readonly library: LibraryVersion;
+  readonly beat: string | null;
+  readonly beats: number;
+  readonly events: readonly ViewerEvent[];
+  readonly edits: readonly EditEntry[];
+  readonly images?: ImageTable;
+}
+
+/** One committed beat, as a player needs it to place a moment. */
+export interface JobChapter {
+  readonly id: string;
+  readonly beat: Beat;
+  readonly library: number;
+  /** Its narration lines, with their real timing once spoken. */
+  readonly lines: readonly {
+    readonly id: string;
+    readonly text: string;
+    readonly alignment?: Alignment;
+  }[];
+}
+
+/** Param values a picture is drawn at, over the declared ones. */
+export type ParamOverrides = Readonly<Record<string, number | boolean>>;
+
+/**
+ * One picture of a drawing: a state drawn as it stands, or a moment of
+ * a committed beat as the player shows it.
+ */
+export type DrawTile =
+  | {
+      readonly state: Scene;
+      readonly library: number;
+      readonly params?: ParamOverrides;
+      readonly label?: string;
+    }
+  | {
+      /** The beat's index in the job's chapters. */
+      readonly chapter: number;
+      /** Seconds into the beat. */
+      readonly t: number;
+      readonly mode: PlayMode;
+      readonly params?: ParamOverrides;
+      /** Clock readings, as a still or film asks for them. */
+      readonly readings?: Readonly<Record<string, number>>;
+      /** Printed under the tile; by default its time and spoken word. */
+      readonly label?: string;
+    };
+
+/**
+ * Pictures to draw as SVG: one tile alone at `width`, or, given
+ * `columns`, a contact sheet of every tile, labeled, `width` wide.
+ * Rasterizing is separate, so it can run where resvg does.
+ */
+export interface DrawJob {
+  /** The committed beats a moment tile is placed in, from the first. */
+  readonly chapters?: readonly JobChapter[];
+  readonly tiles: readonly DrawTile[];
+  readonly width: number;
+  readonly columns?: number;
+  /**
+   * The session's pictures, for Image nodes. The drawing refers to each
+   * by `ASSET_HREF` and its key rather than carrying its bytes, which
+   * the session puts in before rasterizing: a job and its drawing stay
+   * small enough to cross to an engine elsewhere and back.
+   */
+  readonly images?: ImageTable;
+}
+
+/** How many columns a sheet of `count` tiles reads best in. */
+export function sheetColumns(count: number): number {
+  return count <= 4 ? count : count <= 12 ? 4 : 6;
+}
+
+/** How a drawing refers to a picture it shows, by asset key. */
+export const ASSET_HREF = "vizmode-asset:";
+
+/** A drawing, and what evaluating each tile found, in tile order. */
+export interface Drawing {
+  readonly svg: string;
+  readonly issues: readonly (readonly Issue[])[];
+}
+
+/**
+ * The library versions a job may name. An engine in this process takes
+ * the loaded components; one elsewhere takes the compiled modules, to
+ * load them where it runs.
+ */
+export interface Libraries {
+  library(version: number): Library;
+  compiled(version: number): Readonly<Record<string, string>>;
+  /**
+   * The latest version there is, planned ones included. An engine
+   * elsewhere loads every version up to it, whatever a job names, so
+   * that one isolate serves all of a session's jobs: films and scene
+   * cuts span versions, and versions only grow.
+   */
+  latest?(): number;
+}
+
+/** A library version loaded, or why its modules would not load. */
+export type Loaded =
+  | { readonly library: Library }
+  | { readonly errors: string[] };
+
+/**
+ * Runs engine jobs, here or elsewhere, and gives the session the
+ * libraries its folds read.
+ *
+ * A fold reads components: which nodes are layouts, and hooks such as
+ * a layout's `addTo`. In this process those are the components
+ * themselves. An engine elsewhere gives a library made from a manifest
+ * of them instead (manifest.ts), whose hooks answer from what the
+ * engine has already been asked; a fold that asks something new leaves
+ * it in `missed`, and the session has it answered and folds again.
+ */
+export interface Engine {
+  /**
+   * Loads a library version, the standard components with its own, as
+   * a fold reads them: the load check of a new version, whose errors
+   * name the component whose module failed.
+   */
+  library(version: number, libraries: Libraries): Promise<Loaded>;
+  /**
+   * The same at once, where loading is synchronous: in this process,
+   * where a session loads each version when it first needs it.
+   */
+  libraryNow?(version: number, libraries: Libraries): Library;
+  /** Hook calls folds made that no answer was known for yet; drains. */
+  missed?(): readonly HookCall[];
+  /** Asks for answers to hook calls, which later folds then read. */
+  answer?(calls: readonly HookCall[], libraries: Libraries): Promise<void>;
+  validate(job: ValidateJob, libraries: Libraries): Promise<Checked>;
+  warnings(job: WarningsJob, libraries: Libraries): Promise<string[][]>;
+  readout(job: ReadoutJob, libraries: Libraries): Promise<string>;
+  draw(job: DrawJob, libraries: Libraries): Promise<Drawing>;
+  /**
+   * In this process only, for what is drawn here frame by frame, such
+   * as a video: a player loaded with chapters and their timing.
+   */
+  player?(
+    chapters: readonly JobChapter[],
+    library: (version: number) => Library,
+    images: ImageTable,
+  ): Player;
+  /** In this process only: a scene evaluated as it stands. */
+  evaluate?(
+    scene: Scene,
+    library: Library,
+    options: { params?: ParamOverrides; images?: ImageTable },
+  ): Frame;
+}
+
+/**
+ * What an engine elsewhere is asked, by method, as plain data: the
+ * isolate that answers is loaded with the session's versions up to the
+ * latest a call names, and nothing else.
+ */
+export interface EngineCalls {
+  manifest: { readonly version: number };
+  hooks: { readonly calls: readonly HookCall[] };
+  validate: ValidateJob;
+  warnings: WarningsJob;
+  readout: ReadoutJob;
+  draw: DrawJob;
+}
+
+/** What each method answers. */
+export interface EngineAnswers {
+  manifest:
+    | { readonly manifest: LibraryManifest }
+    | { readonly errors: string[] };
+  hooks: readonly HookAnswer[];
+  validate: Checked;
+  warnings: string[][];
+  readout: string;
+  draw: Drawing;
+}
+
+/** The library versions a job names, in ascending order. */
+export function jobVersions(
+  job: ValidateJob | DrawJob | WarningsJob | ReadoutJob,
+): number[] {
+  const out = new Set<number>();
+  if ("folded" in job) {
+    out.add(job.library);
+  } else if ("states" in job) {
+    for (const s of job.states) {
+      out.add(s.library);
+    }
+  } else if ("scene" in job) {
+    out.add(job.library.version);
+  } else {
+    for (const c of job.chapters ?? []) {
+      out.add(c.library);
+    }
+    for (const tile of job.tiles) {
+      if ("state" in tile) {
+        out.add(tile.library);
+      }
+    }
+  }
+  return [...out].sort((a, b) => a - b);
+}

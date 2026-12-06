@@ -6,7 +6,7 @@
  * running server, so a guide is never staler than the server itself.
  */
 
-import type { Library } from "@vizmode/scene";
+import type { Library } from "@vizmode/scene/fold";
 import { signature } from "./signature.ts";
 
 export const TOPICS = [

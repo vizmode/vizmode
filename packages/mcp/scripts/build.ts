@@ -1,12 +1,19 @@
 /**
- * Builds the isolates the harness Worker loads at runtime: the engine,
- * the rasterizer, the compiler and a probe, each one ES module in
- * dist/, plus resvg's WebAssembly. Wrangler bundles the harness itself,
- * taking these as text and bytes to hand the Worker Loader.
+ * Builds what the Worker loads besides its own code: the isolates it
+ * loads at runtime (the engine, the rasterizer, the compiler and two
+ * measuring probes), each one ES module in dist/, resvg's WebAssembly,
+ * a digest of each isolate's code in dist/builds.txt, and the viewer's
+ * page, assets and fonts in dist/public, which the Worker serves as
+ * static assets. Wrangler bundles the Worker itself, taking the
+ * isolates as bytes to hand the Worker Loader.
+ *
+ * The viewer is built first (`pnpm --filter @vizmode/viewer build`), as
+ * the root `pnpm build` does.
  */
 
 import { build } from "esbuild";
 import type { Plugin } from "esbuild";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -115,6 +122,7 @@ await isolate("engine", "src/engine/entry.ts", [await mathFonts()]);
 await isolate("raster", "src/raster/entry.ts");
 await isolate("compiler", "src/compiler/entry.ts");
 await isolate("core-probe", "src/probe/core.ts");
+await isolate("hosted-probe", "src/probe/hosted.ts");
 await fs.copyFile(
   path.join(
     path.dirname(require.resolve("@resvg/resvg-wasm")),
@@ -122,7 +130,53 @@ await fs.copyFile(
   ),
   path.join(dist, "resvg.wasm.bin"),
 );
+
+// The viewer, as the local server serves it: its page and assets under
+// /viewer/, the fonts under /fonts/. The MCP App's shell, one page of
+// several megabytes that a Durable Object returns as a resource, is a
+// static asset too, read when asked for rather than bundled into the
+// Worker, whose every isolate would hold it.
+const viewer = path.join(root, "../viewer");
+const fonts = path.join(root, "../scene/fonts");
+const pub = path.join(dist, "public");
+await fs.rm(pub, { recursive: true, force: true });
+await fs.cp(path.join(viewer, "dist"), path.join(pub, "viewer"), {
+  recursive: true,
+});
+await fs.mkdir(path.join(pub, "fonts"), { recursive: true });
+for (const f of await fs.readdir(fonts)) {
+  if (f.endsWith(".ttf") || f.endsWith(".otf")) {
+    await fs.copyFile(path.join(fonts, f), path.join(pub, "fonts", f));
+  }
+}
+await fs.copyFile(
+  path.join(viewer, "dist-shell", "shell.html"),
+  path.join(pub, "viewer", "shell.html"),
+);
+
+/** The first 16 hex digits of a file's SHA-256. */
+async function digestOf(file: string): Promise<string> {
+  return createHash("sha256")
+    .update(await fs.readFile(file))
+    .digest("hex")
+    .slice(0, 16);
+}
+const viewerBuild = (
+  await fs.readFile(path.join(viewer, ".build-id"), "utf8").catch(() => "")
+).trim();
+await fs.writeFile(
+  path.join(dist, "builds.txt"),
+  JSON.stringify({
+    engine: await digestOf(path.join(dist, "engine.isolate.js")),
+    raster: await digestOf(path.join(dist, "raster.isolate.js")),
+    compiler: await digestOf(path.join(dist, "compiler.isolate.js")),
+    ...(viewerBuild === "" ? {} : { viewer: viewerBuild }),
+  }),
+);
+
 for (const f of (await fs.readdir(dist)).sort()) {
   const { size } = await fs.stat(path.join(dist, f));
-  console.log(`${f.padEnd(24)} ${(size / 1024 / 1024).toFixed(2)} MiB`);
+  if (f !== "public") {
+    console.log(`${f.padEnd(28)} ${(size / 1024 / 1024).toFixed(2)} MiB`);
+  }
 }

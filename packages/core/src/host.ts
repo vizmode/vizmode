@@ -7,8 +7,9 @@
  * core never knows which.
  */
 
-import type { Library, Shaper } from "@vizmode/scene";
-import type { Engine } from "./engine.ts";
+import type { Library } from "@vizmode/scene/fold";
+import type { Shaper } from "@vizmode/scene";
+import type { Engine } from "./jobs.ts";
 import type { SessionRecord, ViewerEvent, ViewerMessage } from "./session.ts";
 
 /** Persists one session's record. Writes are appends or whole-file puts. */
@@ -128,15 +129,18 @@ export interface Host {
   readonly store: SessionStore;
   readonly channel: ViewerChannel;
   readonly compiler: Compiler;
-  readonly loader: ModuleLoader;
   readonly rasterizer: Rasterizer;
-  readonly shaper: Shaper;
   /**
-   * Where checks and pictures are evaluated. Without it, they run in
-   * this process with `loader`'s components and `shaper`; a host that
-   * must not load the evaluator runs them elsewhere (engine.ts).
+   * Where components load and scenes are evaluated: in this process
+   * (engine.ts's inProcessEngine, with a ModuleLoader), or elsewhere,
+   * for a host that must not load the evaluator (jobs.ts).
    */
-  readonly engine?: Engine;
+  readonly engine: Engine;
+  /**
+   * The evaluator's shaper, where the engine runs in this process, for
+   * what is drawn here beside it, such as a video's captions.
+   */
+  readonly shaper?: Shaper;
   /** Null when no speech service is configured: viewers show captions. */
   readonly tts: TTSProvider | null;
   /** Opens or focuses a viewer for the session, when the host can. */

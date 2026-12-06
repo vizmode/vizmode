@@ -12,6 +12,7 @@ import {
   ElevenLabs,
   SPEECH_CONCURRENCY,
   SpeechQueue,
+  inProcessEngine,
   queuedSpeech,
 } from "@vizmode/core";
 import type { Shaper } from "@vizmode/scene";
@@ -97,7 +98,7 @@ export function localHost(o: LocalHostOptions): Host {
     feedback: new FileFeedback(o.root),
     channel: o.channel ?? new NullChannel(),
     compiler: new EsbuildCompiler(),
-    loader: new VmLoader(),
+    engine: inProcessEngine(o.shaper, new VmLoader()),
     rasterizer: new ResvgRasterizer(),
     shaper: o.shaper,
     tts: o.tts === undefined ? ttsFromEnv() : o.tts,

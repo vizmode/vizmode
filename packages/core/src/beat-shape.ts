@@ -6,8 +6,8 @@
  * it from this message alone.
  */
 
-import type { Beat } from "@vizmode/scene";
-import { isExpression } from "@vizmode/scene";
+import type { Beat } from "@vizmode/scene/fold";
+import { isExpression } from "@vizmode/scene/fold";
 
 const STEP_KINDS = [
   "say",

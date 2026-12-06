@@ -1,169 +1,188 @@
 /**
- * Engine jobs: the work that needs the scene evaluator and a library
- * version, done whole. A host runs them where it can afford to load
- * the evaluator, with its fonts and MathJax: the local host in its own
- * process, the hosted service in a Dynamic Worker per set of library
- * versions, so that the Durable Objects that keep sessions never load
- * them. The session decides what to check and what to draw; a job only
- * evaluates.
- *
- * A job is plain data, so it can cross an RPC boundary by structured
- * clone, and it names library versions by number rather than holding
- * them. The engine that runs it resolves each number to components:
- * from the session's loaded libraries in this process, or from the
- * compiled modules a remote engine was loaded with.
- *
- * Why these two jobs, and not one per evaluation. A remote engine can
- * only be called asynchronously, and `evaluateScene` is synchronous and
- * called many times per answer: once per step of a beat, per sampled
- * value of an animated param, per tile of a film. So the boundary is
- * drawn around everything one answer needs, the check of a beat or a
- * picture, and each crossing carries the whole of it.
+ * Engine jobs run here: the evaluator's side of the seam in jobs.ts. The
+ * local host runs them in its own process, with the session's loaded
+ * components; the hosted service runs the same functions in a Dynamic
+ * Worker loaded with a session's compiled components.
  */
 
 import type {
-  Beat,
-  Folded,
+  Component,
   Frame,
   ImageTable,
   Issue,
   Library,
-  PlayMode,
-  Scene,
   Shaper,
 } from "@vizmode/scene";
-import { Player, frameToSvg, timingFromAlignment } from "@vizmode/scene";
+import {
+  Player,
+  STANDARD_COMPONENTS,
+  evaluateScene,
+  frameToSvg,
+  refillLoopBudget,
+  timingFromAlignment,
+} from "@vizmode/scene";
 import type { Tile } from "./film.ts";
 import { contactSheet, tileLabel } from "./film.ts";
-import type { Alignment } from "./host.ts";
-import { settle, validateStates } from "./validate.ts";
+import type { ModuleLoader } from "./host.ts";
+import type {
+  Checked,
+  DrawJob,
+  Drawing,
+  Engine,
+  EngineAnswers,
+  EngineCalls,
+  JobChapter,
+  Libraries,
+  ReadoutJob,
+  ValidateJob,
+  WarningsJob,
+} from "./jobs.ts";
+import { ASSET_HREF } from "./jobs.ts";
+import { answerHooks, describeLibrary } from "./manifest.ts";
+import { snapshot } from "./snapshot.ts";
+import { settle, validateStates, warningsAt } from "./validate.ts";
 
-/** Checks every state a folded beat passes through; see validateStates. */
-export interface ValidateJob {
-  readonly folded: Folded;
-  /** The library version the beat was folded with. */
-  readonly library: number;
-  readonly playOrder?: "error" | "warning";
-  /** The session's pictures, for Image nodes. */
-  readonly images?: ImageTable;
-}
-
-/** What validating a beat found. */
-export interface Checked {
-  readonly errors: string[];
-  readonly warnings: string[];
-}
-
-/** One committed beat, as a player needs it to place a moment. */
-export interface JobChapter {
-  readonly id: string;
-  readonly beat: Beat;
-  readonly library: number;
-  /** Its narration lines, with their real timing once spoken. */
-  readonly lines: readonly {
-    readonly id: string;
-    readonly text: string;
-    readonly alignment?: Alignment;
-  }[];
-}
-
-/** Param values a picture is drawn at, over the declared ones. */
-export type ParamOverrides = Readonly<Record<string, number | boolean>>;
+export * from "./jobs.ts";
 
 /**
- * One picture of a drawing: a state drawn as it stands, or a moment of
- * a committed beat as the player shows it.
+ * Runs jobs in this process, with the session's own libraries, which
+ * `loader` loads from their compiled modules.
  */
-export type DrawTile =
-  | {
-      readonly state: Scene;
-      readonly library: number;
-      readonly params?: ParamOverrides;
-      readonly label?: string;
-    }
-  | {
-      /** The beat's index in the job's chapters. */
-      readonly chapter: number;
-      /** Seconds into the beat. */
-      readonly t: number;
-      readonly mode: PlayMode;
-      readonly params?: ParamOverrides;
-      /** Clock readings, as a still or film asks for them. */
-      readonly readings?: Readonly<Record<string, number>>;
-      /** Printed under the tile; by default its time and spoken word. */
-      readonly label?: string;
-    };
-
-/**
- * Pictures to draw as SVG: one tile alone at `width`, or, given
- * `columns`, a contact sheet of every tile, labeled, `width` wide.
- * Rasterizing is separate, so it can run where resvg does.
- */
-export interface DrawJob {
-  /** The committed beats a moment tile is placed in, from the first. */
-  readonly chapters?: readonly JobChapter[];
-  readonly tiles: readonly DrawTile[];
-  readonly width: number;
-  readonly columns?: number;
-  /**
-   * The session's pictures, for Image nodes. The drawing refers to each
-   * by `ASSET_HREF` and its key rather than carrying its bytes, which
-   * the session puts in before rasterizing: a job and its drawing stay
-   * small enough to cross to an engine elsewhere and back.
-   */
-  readonly images?: ImageTable;
-}
-
-/** How a drawing refers to a picture it shows, by asset key. */
-export const ASSET_HREF = "vizmode-asset:";
-
-/** A drawing, and what evaluating each tile found, in tile order. */
-export interface Drawing {
-  readonly svg: string;
-  readonly issues: readonly (readonly Issue[])[];
-}
-
-/**
- * The library versions a job may name. An engine in this process takes
- * the loaded components; one elsewhere takes the compiled modules, to
- * load them where it runs.
- */
-export interface Libraries {
-  library(version: number): Library;
-  compiled(version: number): Readonly<Record<string, string>>;
-}
-
-/** Runs engine jobs, here or elsewhere. */
-export interface Engine {
-  validate(job: ValidateJob, libraries: Libraries): Promise<Checked>;
-  draw(job: DrawJob, libraries: Libraries): Promise<Drawing>;
-}
-
-/** The library versions a job names, in ascending order. */
-export function jobVersions(job: ValidateJob | DrawJob): number[] {
-  const out = new Set<number>();
-  if ("folded" in job) {
-    out.add(job.library);
-  } else {
-    for (const c of job.chapters ?? []) {
-      out.add(c.library);
-    }
-    for (const tile of job.tiles) {
-      if ("state" in tile) {
-        out.add(tile.library);
-      }
-    }
-  }
-  return [...out].sort((a, b) => a - b);
-}
-
-/** Runs jobs in this process, with the session's own libraries. */
-export function inProcessEngine(shaper: Shaper): Engine {
+export function inProcessEngine(shaper: Shaper, loader: ModuleLoader): Engine {
+  const load = (version: number, libraries: Libraries): Library =>
+    withStandard(
+      version === 0
+        ? new Map()
+        : loader.load(new Map(Object.entries(libraries.compiled(version)))),
+    );
   return {
+    library: (version, libraries) => {
+      try {
+        return Promise.resolve({ library: load(version, libraries) });
+      } catch (err) {
+        return Promise.resolve({
+          errors: [err instanceof Error ? err.message : String(err)],
+        });
+      }
+    },
+    libraryNow: load,
     validate: (job, libraries) =>
       runValidate(job, (v) => libraries.library(v), shaper),
+    warnings: (job, libraries) =>
+      runWarnings(job, (v) => libraries.library(v), shaper),
+    readout: (job, libraries) =>
+      runReadout(job, (v) => libraries.library(v), shaper),
     draw: (job, libraries) => runDraw(job, (v) => libraries.library(v), shaper),
+    player: (chapters, library, images) =>
+      playerOf(chapters, library, shaper, images),
+    evaluate: (scene, library, options) =>
+      evaluateScene(scene, library, shaper, options),
   };
+}
+
+/** The standard components, then a version's own. */
+export function withStandard(own: ReadonlyMap<string, Component>): Library {
+  return new Map([...STANDARD_COMPONENTS, ...own]);
+}
+
+/**
+ * Answers a call an engine elsewhere was sent (remote.ts), with the
+ * library versions it was loaded with: what an engine isolate runs.
+ * `library` throws an Error naming the component when a version's
+ * modules do not load, which a manifest call answers as errors.
+ */
+export async function runCall<M extends keyof EngineCalls>(
+  method: M,
+  job: EngineCalls[M],
+  library: (version: number) => Library,
+  shaper: () => Promise<Shaper>,
+): Promise<EngineAnswers[M]> {
+  type Answer = EngineAnswers[M];
+  const call: EngineCalls[keyof EngineCalls] = job;
+  switch (method) {
+    case "manifest": {
+      const { version } = call as EngineCalls["manifest"];
+      try {
+        return { manifest: describeLibrary(library(version)) } as Answer;
+      } catch (err) {
+        return {
+          errors: [err instanceof Error ? err.message : String(err)],
+        } as Answer;
+      }
+    }
+    case "hooks":
+      // Hooks run component code: its loops get a fresh budget, as
+      // an evaluation gives them.
+      refillLoopBudget();
+      return answerHooks(
+        (call as EngineCalls["hooks"]).calls,
+        library,
+      ) as unknown as Answer;
+    case "validate":
+      return (await runValidate(
+        call as ValidateJob,
+        library,
+        await shaper(),
+      )) as Answer;
+    case "warnings":
+      return (await runWarnings(
+        call as WarningsJob,
+        library,
+        await shaper(),
+      )) as Answer;
+    case "readout":
+      return (await runReadout(
+        call as ReadoutJob,
+        library,
+        await shaper(),
+      )) as Answer;
+    case "draw":
+      return (await runDraw(
+        call as DrawJob,
+        library,
+        await shaper(),
+      )) as Answer;
+    default:
+      throw new Error(`no engine method "${String(method)}"`);
+  }
+}
+
+/** A warnings job's work, wherever it runs. */
+export async function runWarnings(
+  job: WarningsJob,
+  library: (version: number) => Library,
+  shaper: Shaper,
+): Promise<string[][]> {
+  const out: string[][] = [];
+  for (const s of job.states) {
+    out.push(await warningsAt(s.scene, library(s.library), shaper, job.images));
+  }
+  return out;
+}
+
+/** A readout job's work, wherever it runs. */
+export async function runReadout(
+  job: ReadoutJob,
+  library: (version: number) => Library,
+  shaper: Shaper,
+): Promise<string> {
+  // As the session drew it before the seam: evaluated once, without
+  // waiting for a font still on its way, which a readout names no glyph of.
+  const frame = evaluateScene(
+    job.scene,
+    library(job.library.version),
+    shaper,
+    job.images === undefined ? {} : { images: job.images },
+  );
+  return snapshot({
+    scene: job.scene,
+    frame,
+    beat: job.beat,
+    beats: job.beats,
+    library: job.library,
+    events: job.events,
+    edits: job.edits,
+  });
 }
 
 /** A validate job's work, wherever it runs. */

@@ -1,0 +1,245 @@
+/**
+ * An explainer's storage: its row, and core's SessionRecord spread over
+ * tables, written whole by `saveRecord` as core's SessionStore asks.
+ */
+
+import type {
+  BeatEntry,
+  EditEntry,
+  ImageEntry,
+  LibraryVersion,
+  SessionRecord,
+  ViewerEvent,
+} from "@vizmode/core/hosted";
+import migration0001 from "../../migrations/story/0001-initial.sql";
+import type { Migration } from "../util/migrations.ts";
+import { first, one, rows } from "../util/sql.ts";
+import type * as Story from "./story.ts";
+
+const storyMigrations: readonly Migration[] = [
+  { aspect: "story", version: 1, name: "initial", sql: migration0001 },
+];
+
+interface StoryRow {
+  readonly storyId: string;
+  readonly studioId: string;
+  readonly created: string;
+  readonly title: string | null;
+  readonly description: string | null;
+  readonly poster: string | null;
+  readonly eventsSeen: number;
+  readonly replies: string | null;
+}
+
+function selectStory(sql: SqlStorage): Story.Val | undefined {
+  try {
+    return first<Story.Val>(
+      sql,
+      "SELECT storyId, studioId, created FROM Story",
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+function insertStory(
+  sql: SqlStorage,
+  params: Story.Def & Partial<Story.Val>,
+): Story.Val {
+  return one<Story.Val>(
+    sql,
+    "INSERT INTO Story (storyId, studioId, created) VALUES (?, ?, ?) " +
+      "RETURNING storyId, studioId, created",
+    params.storyId,
+    params.studioId,
+    params.created ?? new Date().toISOString(),
+  );
+}
+
+/** The record core's Session keeps, as stored. */
+function loadRecord(sql: SqlStorage, ref: Story.Ref): SessionRecord | null {
+  const row = first<StoryRow>(
+    sql,
+    "SELECT storyId, studioId, created, title, description, poster, " +
+      "eventsSeen, replies FROM Story WHERE storyId = ?",
+    ref.storyId,
+  );
+  if (row === undefined) {
+    return null;
+  }
+  const beats = rows<{ entry: string }>(
+    sql,
+    "SELECT entry FROM Beat WHERE storyId = ? ORDER BY position",
+    ref.storyId,
+  ).map((r) => JSON.parse(r.entry) as BeatEntry);
+  const libraries = rows<{
+    version: number;
+    sources: string;
+    compiled: string;
+  }>(
+    sql,
+    "SELECT version, sources, compiled FROM Library WHERE storyId = ? " +
+      "ORDER BY version",
+    ref.storyId,
+  ).map((r): LibraryVersion => ({
+    version: r.version,
+    sources: JSON.parse(r.sources) as Record<string, string>,
+    compiled: JSON.parse(r.compiled) as Record<string, string>,
+  }));
+  const edits = rows<{ beatId: string; kind: string; at: string }>(
+    sql,
+    "SELECT beatId, kind, at FROM Edit WHERE storyId = ? ORDER BY position",
+    ref.storyId,
+  ).map((r): EditEntry => ({
+    beat: r.beatId,
+    kind: r.kind as EditEntry["kind"],
+    at: r.at,
+  }));
+  const images = rows<{ name: string; entry: string }>(
+    sql,
+    "SELECT name, entry FROM Image WHERE storyId = ? ORDER BY name",
+    ref.storyId,
+  );
+  return {
+    id: row.storyId,
+    created: row.created,
+    beats,
+    libraries,
+    eventsSeen: row.eventsSeen,
+    edits,
+    ...(row.title === null ? {} : { title: row.title }),
+    ...(row.description === null ? {} : { description: row.description }),
+    ...(row.poster === null
+      ? {}
+      : {
+          poster: JSON.parse(row.poster) as NonNullable<
+            SessionRecord["poster"]
+          >,
+        }),
+    ...(row.replies === null
+      ? {}
+      : { replies: JSON.parse(row.replies) as number[] }),
+    ...(images.length === 0
+      ? {}
+      : {
+          images: Object.fromEntries(
+            images.map((r) => [r.name, JSON.parse(r.entry) as ImageEntry]),
+          ),
+        }),
+  };
+}
+
+/**
+ * Writes a record whole, in one transaction. Beats are rewritten, since
+ * a commit may replace any of them and a line's narration lands in its
+ * beat; library versions never change once made, so only new ones are
+ * written, and those past the record's are gone after a reset; edits
+ * and pictures only grow, except that a reset empties the edits.
+ */
+function saveRecord(
+  storage: DurableObjectStorage,
+  record: SessionRecord,
+): void {
+  const sql = storage.sql;
+  const id = record.id;
+  storage.transactionSync(() => {
+    sql.exec(
+      "UPDATE Story SET title = ?, description = ?, poster = ?, " +
+        "eventsSeen = ?, replies = ? WHERE storyId = ?",
+      record.title ?? null,
+      record.description ?? null,
+      record.poster === undefined ? null : JSON.stringify(record.poster),
+      record.eventsSeen,
+      record.replies === undefined ? null : JSON.stringify(record.replies),
+      id,
+    );
+    sql.exec("DELETE FROM Beat WHERE storyId = ?", id);
+    record.beats.forEach((entry, position) => {
+      sql.exec(
+        "INSERT INTO Beat (storyId, position, beatId, entry) VALUES (?, ?, ?, ?)",
+        id,
+        position,
+        entry.id,
+        JSON.stringify(entry),
+      );
+    });
+    sql.exec(
+      "DELETE FROM Library WHERE storyId = ? AND version > ?",
+      id,
+      record.libraries.length,
+    );
+    for (const v of record.libraries) {
+      sql.exec(
+        "INSERT INTO Library (storyId, version, sources, compiled) " +
+          "VALUES (?, ?, ?, ?) ON CONFLICT (storyId, version) DO NOTHING",
+        id,
+        v.version,
+        JSON.stringify(v.sources),
+        JSON.stringify(v.compiled),
+      );
+    }
+    const edits = record.edits ?? [];
+    sql.exec(
+      "DELETE FROM Edit WHERE storyId = ? AND position >= ?",
+      id,
+      edits.length,
+    );
+    edits.forEach((e, position) => {
+      sql.exec(
+        "INSERT INTO Edit (storyId, position, beatId, kind, at) " +
+          "VALUES (?, ?, ?, ?, ?) ON CONFLICT (storyId, position) DO NOTHING",
+        id,
+        position,
+        e.beat,
+        e.kind,
+        e.at,
+      );
+    });
+    for (const [name, entry] of Object.entries(record.images ?? {})) {
+      sql.exec(
+        "INSERT INTO Image (storyId, name, entry) VALUES (?, ?, ?) " +
+          "ON CONFLICT (storyId, name) DO UPDATE SET entry = excluded.entry",
+        id,
+        name,
+        JSON.stringify(entry),
+      );
+    }
+  });
+}
+
+function appendEvent(
+  sql: SqlStorage,
+  ref: Story.Ref,
+  event: ViewerEvent,
+): void {
+  sql.exec(
+    "INSERT INTO Event (storyId, position, event) VALUES (?, " +
+      "(SELECT COUNT(*) FROM Event WHERE storyId = ?), ?)",
+    ref.storyId,
+    ref.storyId,
+    JSON.stringify(event),
+  );
+}
+
+function selectEvents(sql: SqlStorage, ref: Story.Ref): ViewerEvent[] {
+  return rows<{ event: string }>(
+    sql,
+    "SELECT event FROM Event WHERE storyId = ? ORDER BY position",
+    ref.storyId,
+  ).map((r) => JSON.parse(r.event) as ViewerEvent);
+}
+
+function deleteEvents(sql: SqlStorage, ref: Story.Ref): void {
+  sql.exec("DELETE FROM Event WHERE storyId = ?", ref.storyId);
+}
+
+export {
+  storyMigrations as migrations,
+  selectStory as select,
+  insertStory as insert,
+  loadRecord,
+  saveRecord,
+  appendEvent,
+  selectEvents,
+  deleteEvents,
+};

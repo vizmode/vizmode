@@ -411,6 +411,25 @@ export function isComponent(v: unknown): v is Component {
 /** Components by name: the standard library plus the session's own. */
 export type Library = ReadonlyMap<string, Component>;
 
+let standard: Library = new Map();
+
+/**
+ * The standard components, for a fold whose caller names no library.
+ * They are registered by std.ts as it loads rather than imported here,
+ * so that fold and its schedule load without the components, the
+ * evaluator and MathJax behind them (`@vizmode/scene/fold`). Where only
+ * fold is loaded, as in a Durable Object that keeps a session but draws
+ * nothing, this is empty, and every fold names its library.
+ */
+export function standardLibrary(): Library {
+  return standard;
+}
+
+/** Makes `library` the one {@link standardLibrary} returns. */
+export function setStandardLibrary(library: Library): void {
+  standard = library;
+}
+
 /** Mulberry32: small, fast, and the same everywhere. */
 export function random(seed: number): () => number {
   let a = seed >>> 0;

@@ -6,7 +6,6 @@
 
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { STANDARD_COMPONENTS } from "@vizmode/scene";
 import {
   CHECK_PRIMER,
   FILM_PRIMER,
@@ -32,6 +31,26 @@ import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
 import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
+
+/** What the server tells the client about itself, on every host. */
+export const SERVER_INSTRUCTIONS =
+  "VizMode shows explanations as a live, narrated, animated scene. When the user asks for an explanation that a picture would carry better than text, or asks to see something, build it with scene_beat (checking larger beats with scene_check first), and where scene_show is available, call it once at the start of each reply that commits beats. While a scene is open, start each turn with scene_get to see what the user did in the viewer.";
+
+/** The MCP App resource scene_show opens, one view for each reply. */
+export const APP_URI = "ui://vizmode/scene.html";
+
+/**
+ * Whether a client shows scenes in the conversation. One that says it
+ * renders MCP Apps does; so, as far as is known, does any client but
+ * Claude Code, which renders none, and would show the view's hidden
+ * tools to the model as ordinary ones.
+ */
+export function clientViews(
+  client: { readonly name?: string } | undefined,
+  rendersApps: boolean,
+): boolean {
+  return rendersApps || !/claude-code/i.test(client?.name ?? "");
+}
 
 /**
  * The session the tools work on, and a way to reopen an earlier one: a
@@ -180,7 +199,8 @@ export function registerTools(
     "scene_beat",
     {
       title: "VizMode: commit a beat",
-      description: beatPrimer(STANDARD_COMPONENTS),
+      // Version 0 is the standard components alone.
+      description: beatPrimer(sessions.current.library(0)),
       inputSchema: BEAT_INPUT,
     },
     async (beat) => {
@@ -453,7 +473,7 @@ export function registerTools(
         if (src !== undefined) {
           return { content: [text(src)] };
         }
-        const std = STANDARD_COMPONENTS.get(name);
+        const std = s.library(0).get(name);
         return {
           ...(std === undefined ? { isError: true } : {}),
           content: [

@@ -1,0 +1,52 @@
+/**
+ * Narration audio and pictures in R2, by the content key core gives
+ * each (`audio/<digest>`, an image's digest), so that one line spoken
+ * in two explainers, or a fork of one, is stored once.
+ */
+
+/** Where an asset lives in the bucket. */
+function objectKey(key: string): string {
+  return `assets/${key}`;
+}
+
+async function getAsset(
+  media: R2Bucket,
+  key: string,
+): Promise<{ bytes: Uint8Array; type: string } | null> {
+  const object = await media.get(objectKey(key));
+  if (object === null) {
+    return null;
+  }
+  return {
+    bytes: new Uint8Array(await object.arrayBuffer()),
+    type: object.httpMetadata?.contentType ?? "application/octet-stream",
+  };
+}
+
+async function putAsset(
+  media: R2Bucket,
+  key: string,
+  bytes: Uint8Array,
+  type: string,
+): Promise<void> {
+  await media.put(objectKey(key), bytes, {
+    httpMetadata: { contentType: type },
+  });
+}
+
+/** An asset as a viewer fetches it: immutable, since its key is its content. */
+async function serveAsset(media: R2Bucket, key: string): Promise<Response> {
+  const object = await media.get(objectKey(key));
+  if (object === null) {
+    return new Response("not found", { status: 404 });
+  }
+  return new Response(object.body, {
+    headers: {
+      "content-type":
+        object.httpMetadata?.contentType ?? "application/octet-stream",
+      "cache-control": "public, max-age=31536000, immutable",
+    },
+  });
+}
+
+export { getAsset, putAsset, serveAsset };

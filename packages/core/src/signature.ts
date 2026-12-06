@@ -4,8 +4,15 @@
  * label?: string, labelSide="right"|"left"|"above"|"below")`.
  */
 
-import type { Component } from "@vizmode/scene";
-import { z } from "@vizmode/scene";
+import { z } from "zod";
+import type { Component } from "@vizmode/scene/fold";
+
+/**
+ * A component's signature written down beforehand, as a component made
+ * from a manifest carries it (manifest.ts): it has no prop schema to
+ * read one from.
+ */
+export const SIGNATURE = Symbol.for("vizmode.signature");
 
 interface JsonSchema {
   readonly type?: string | readonly string[];
@@ -21,6 +28,10 @@ interface JsonSchema {
 }
 
 export function signature(name: string, comp: Component): string {
+  const written = (comp as { readonly [SIGNATURE]?: unknown })[SIGNATURE];
+  if (typeof written === "string") {
+    return written;
+  }
   let schema: JsonSchema;
   try {
     schema = z.toJSONSchema(comp.props, {

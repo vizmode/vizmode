@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./engine": "./src/engine.ts",
+    "./hosted": "./src/hosted.ts",
     "./order": "./src/order.ts",
     "./story": "./src/story.ts",
     "./timeline": "./src/timeline.ts"

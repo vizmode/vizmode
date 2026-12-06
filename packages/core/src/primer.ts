@@ -4,7 +4,7 @@
  * read once and used without looking anything else up.
  */
 
-import type { Library } from "@vizmode/scene";
+import type { Library } from "@vizmode/scene/fold";
 import { guideFor, guideIndex } from "./guides.ts";
 import { signature } from "./signature.ts";
 
