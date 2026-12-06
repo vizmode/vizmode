@@ -616,6 +616,11 @@ export default component({ props: z.object({}), render: () => circle(X0 * scale)
       script: [{ say: "Renamed." }],
     });
     assert.equal(renamed.ok, true);
+    // The beat's own readout already shows the new name, not the old.
+    assert.match(
+      renamed.ok ? renamed.snapshot : "",
+      /\nstory: "Inside a cell" · A tour of the organelles\./,
+    );
     assert.equal(s.record.title, "Inside a cell");
     assert.equal(s.record.description, "A tour of the organelles.");
     const bad = await s.submit({

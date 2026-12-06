@@ -103,5 +103,41 @@ void suite("validating timing", () => {
       { pulse: "code", at: "Watch", over: "line" },
     ]);
     assert.doesNotMatch(slow.warnings.join("\n"), /too quick/);
+    // A snap is a jump on purpose, however short its span.
+    const jump = await check([
+      { say: "Watch the value climb all the way to the top." },
+      { pulse: "code", at: "top", over: "line", ease: "snap" },
+    ]);
+    assert.deepEqual(jump.errors, []);
+    assert.doesNotMatch(jump.warnings.join("\n"), /too quick/);
+  });
+});
+
+void suite("validating the order steps play in", () => {
+  void test("a layout timed before the items it arranges is an error, as played", async () => {
+    const { errors } = await check([
+      { say: "Three notes, one after another: do re mi." },
+      { add: { id: "p1", use: "Box", props: { label: "do" } }, at: "do" },
+      { add: { id: "p2", use: "Box", props: { label: "re" } }, at: "re" },
+      {
+        add: { id: "row", use: "Row", props: { items: ["p1", "p2"] } },
+        at: "start",
+      },
+    ]);
+    assert.match(
+      errors.join("\n"),
+      /as played, after step 4 \(add "row"\): node "row": prop "items": arranges "p1", but there is no such node; it plays before step 2 \(add "p1"\) and step 3 \(add "p2"\), written ahead of it/,
+    );
+    // Written in the order they play, it is fine.
+    const inOrder = await check([
+      { say: "Three notes, one after another: do re mi." },
+      { add: { id: "p1", use: "Box", props: { label: "do" } }, at: "do" },
+      { add: { id: "p2", use: "Box", props: { label: "re" } }, at: "re" },
+      {
+        add: { id: "row", use: "Row", props: { items: ["p1", "p2"] } },
+        at: "mi",
+      },
+    ]);
+    assert.deepEqual(inOrder.errors, []);
   });
 });

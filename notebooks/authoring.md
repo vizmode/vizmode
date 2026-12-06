@@ -276,3 +276,17 @@ Decisions I accept:
 Replay of all 19 sessions on disk: identical, except two added edge warnings on the cell session's b2, as intended.
 
 **A defect of my own it surfaced.** `pnpm run check` failed at HEAD: my README commit had swept the uncommitted spike's `packages/host-cf/package.json` into the repo, and that package has no tsconfig. My verification had hidden it, because I filtered out every line mentioning host-cf to skip the spike's noise. That filter is gone. The next commit takes the file back out of the repo.
+
+### Feedback from the music explainer, and a check that runs states in play order (2026-12-05)
+
+A Desktop session wrote "why the major scale is special" and filed a report with scene_feedback. It found three bugs:
+- **The beat's readout was stale for its story.** `#name` ran after the readout was built. The story is now applied first: once planned, a commit cannot fail.
+- **"Too quick" fired on snaps,** which are jumps on purpose. Snaps are now exempt.
+- **The check passed a layout that broke in the viewer.** The real cause runs deeper:
+  - The check validates a beat's states in script order, while the viewer plays steps in word order.
+  - A step written last but timed earlier, like a Row "at start" after its items, made the viewer show a state the check never saw.
+  - The check now also evaluates the states as they play, whenever the order differs, and names the step and the steps it plays before.
+
+**Replay.** Of 170 committed beats in all saved sessions, the play-order check finds about eight distinct beats with such a state. Their own viewers had reported exactly those errors while playing: "butter", "kit", "oldbuf", "events", "trs". So the check finds real shipped breakage, not noise.
+
+**Old beats.** Re-checking later beats after an edit reports their play-order problems as warnings, so an old problem doesn't block an edit that didn't cause it. A beat being committed gets them as errors.

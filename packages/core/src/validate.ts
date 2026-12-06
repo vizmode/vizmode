@@ -4,6 +4,7 @@
  */
 
 import type {
+  ChangeStep,
   Cue,
   EvaluateOptions,
   Folded,
@@ -14,6 +15,7 @@ import type {
   Shaper,
 } from "@vizmode/scene";
 import {
+  applyChange,
   describeStep,
   evaluateScene,
   formatIssue,
@@ -42,6 +44,15 @@ export async function validateStates(
   folded: Folded,
   library: Library,
   shaper: Shaper,
+  options: {
+    /**
+     * How a state broken only as played is reported. A beat being
+     * committed must not have one; a beat committed before the check
+     * existed, checked again after an edit, keeps it as a warning, so
+     * an old problem does not block an edit that did not cause it.
+     */
+    readonly playOrder?: "error" | "warning";
+  } = {},
 ): Promise<{ errors: string[]; warnings: string[] }> {
   const errors: string[] = [];
   const seen = new Set<string>();
@@ -102,6 +113,14 @@ export async function validateStates(
       }
     }
   }
+  // The viewer applies steps in the order their words come, which can
+  // differ from the script's: a step written last but timed at "start"
+  // plays first. Those states are shown too, so they are checked too.
+  const asPlayed =
+    errors.length === 0 ? await playOrderErrors(folded, library, shaper) : [];
+  if (options.playOrder !== "warning") {
+    errors.push(...asPlayed);
+  }
   const end = await settle(folded.end, library, shaper);
   const warnings = new Warnings();
   warnings.add(end.issues);
@@ -136,6 +155,7 @@ export async function validateStates(
   const lines = [
     ...(folded.warnings ?? []).map((w) => w.message),
     ...warnings.lines(),
+    ...(options.playOrder === "warning" ? asPlayed : []),
   ];
   for (const line of folded.lines) {
     if (line.text.length > LONG_LINE) {
@@ -229,7 +249,8 @@ function animationsOf(folded: Folded): Animation[] {
  * BRIEF at the narration's estimated pace: an animate starting on a
  * line's last word and running "over" the line runs to that line's end,
  * a few tenths of a second, and the viewer sees it jump. A change left
- * to its default span runs long enough, and is not named.
+ * to its default span runs long enough, and a snap is meant to jump, so
+ * neither is named.
  */
 function briefChanges(folded: Folded): string[] {
   const out: string[] = [];
@@ -241,9 +262,11 @@ function briefChanges(folded: Folded): string[] {
   }
   for (const c of timed.changes) {
     const step = folded.script[c.cue.step];
+    // A snap is a jump by intent: its span is only when it happens.
     if (
       step === undefined ||
       c.cue.span.kind === "default" ||
+      c.cue.ease === "snap" ||
       c.end - c.start >= BRIEF
     ) {
       continue;
@@ -316,4 +339,65 @@ export async function settle(
     frame = evaluateScene(scene, library, shaper, options);
   }
   return frame;
+}
+
+/**
+ * Errors in the states the viewer shows when a beat's steps play in a
+ * different order than they are written. The script's own states are
+ * checked already; this checks the scene after each step as played,
+ * when any step plays before one written ahead of it.
+ */
+async function playOrderErrors(
+  folded: Folded,
+  library: Library,
+  shaper: Shaper,
+): Promise<string[]> {
+  let timed: ReturnType<typeof schedule>;
+  try {
+    timed = schedule(folded, new Map());
+  } catch {
+    return [];
+  }
+  const played = [...timed.changes]
+    .sort((a, b) => a.start - b.start || a.cue.step - b.cue.step)
+    .map((c) => c.cue.step);
+  const written = [...played].sort((a, b) => a - b);
+  if (played.every((step, i) => step === written[i])) {
+    return [];
+  }
+  const errors: string[] = [];
+  const seen = new Set<string>();
+  let scene = folded.start;
+  for (const [k, index] of played.entries()) {
+    const step = folded.script[index] as ChangeStep;
+    // The steps written ahead of this one that play after it.
+    const later = played.slice(k + 1).filter((other) => other < index);
+    const when =
+      later.length === 0
+        ? ""
+        : `; it plays before ${later.map((o) => describeStep(folded.script[o]!, o)).join(" and ")}, written ahead of it. Time it later, or move what it needs earlier`;
+    try {
+      scene = applyChange(scene, step).scene;
+    } catch (err) {
+      errors.push(
+        `as played, ${describeStep(step, index)}: ${err instanceof Error ? err.message : String(err)}${when}`,
+      );
+      continue;
+    }
+    if (later.length === 0) {
+      continue;
+    }
+    const frame = await settle(scene, library, shaper);
+    for (const issue of frame.issues) {
+      if (issue.severity !== "error") {
+        continue;
+      }
+      const line = `as played, after ${describeStep(step, index)}: ${formatIssue(issue)}${when}`;
+      if (!seen.has(line)) {
+        seen.add(line);
+        errors.push(line);
+      }
+    }
+  }
+  return errors;
 }

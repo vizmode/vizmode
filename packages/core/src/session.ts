@@ -725,7 +725,15 @@ export class Session {
       const library = this.#libraryOf(v, fresh);
       const folded = foldBeat(scene, entry.beat, library);
       const own = folded.issues.map((i) => i.message);
-      own.push(...(await validateStates(folded, library, shaper)).errors);
+      const checked = await validateStates(folded, library, shaper, {
+        playOrder: "warning",
+      });
+      own.push(...checked.errors);
+      warnings.push(
+        ...checked.warnings
+          .filter((w) => w.startsWith("as played"))
+          .map((w) => `${entry.id}: ${w}`),
+      );
       errors.push(...own.map((e) => `${where}: ${e}`));
       const old = foldBeat(before, entry.beat, this.library(entry.library)).end;
       if (own.length === 0) {
@@ -851,13 +859,17 @@ export class Session {
       this.record.libraries.push(f.version);
       this.#libraries.set(f.version.version, f.library);
     }
+    // The story is named first, so the readout the commit returns shows
+    // the title, description and poster this beat set. Once planned, a
+    // commit cannot fail.
+    await this.#name(
+      input,
+      plan.replaced?.id ?? `b${this.record.beats.length + 1}`,
+    );
     const result =
       plan.replaced === undefined
         ? await this.#append(plan)
         : await this.#replace(plan, plan.replaced);
-    if (result.ok) {
-      await this.#name(input, result.beat);
-    }
     if (this.host.channel.viewers() === 0) {
       void this.host.openViewer?.();
     }
