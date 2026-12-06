@@ -78,6 +78,22 @@ export interface RenderContext {
    * component names through its `nodeProps`, like `nodeInfo`.
    */
   shapeOf(name: string): Painted | undefined;
+  /**
+   * What another node draws, or a part of it ("cell.nucleus"), mark by
+   * mark in scene space, for a component that meets a drawing's real
+   * edge or keeps clear of it: a Connector ending on a blob's outline
+   * rather than its box, Callouts' leaders finding a clear way out.
+   * Only nodes already placed, like `nodeInfo`.
+   */
+  inkOf(name: string): Ink | undefined;
+  /**
+   * The ids of the other nodes already placed, for a component that
+   * keeps clear of what is near it, as a Connector's route keeps clear
+   * of the boxes between its ends. Those are the nodes of earlier
+   * layers; a component that declares `neighbors` comes after every
+   * node that does not depend on it, and so sees all of them.
+   */
+  neighbors(): readonly string[];
   /** The layout box an element tree would occupy, before placement. */
   measure(r: Rendered): Box;
   /**
@@ -100,6 +116,33 @@ export interface RenderContext {
    * frame. Absent for every other node.
    */
   readonly arrangement?: Arrangement;
+}
+
+/** What a placed node draws, in scene space; see `RenderContext.inkOf`. */
+export interface Ink {
+  /** The box its paint covers: the drawing, not the layout box. */
+  readonly box: Box;
+  readonly marks: readonly InkMark[];
+}
+
+/** One mark of a node's drawing, in scene space. */
+export interface InkMark {
+  /** The keys it is drawn under below the node, "er/upper/path0". */
+  readonly key: string;
+  readonly box: Box;
+  /**
+   * Its subpaths flattened to polylines, as `[x0, y0, x1, y1, …]`; one
+   * that encloses area runs back to its start.
+   */
+  readonly lines: readonly Float64Array[];
+  /** Whether it encloses area: filled, or a closed outline. */
+  readonly area: boolean;
+  /** Whether it is filled, rather than only outlined. */
+  readonly filled: boolean;
+  /** Its stroke's width, 0 when it has no stroke. */
+  readonly width: number;
+  /** Whether it is a letter of text. */
+  readonly text: boolean;
 }
 
 /** The size of a node a layout arranges. */
@@ -130,6 +173,13 @@ export interface ComponentSpec<P> {
    * named nodes are placed first, and `ctx.nodeInfo` gives their boxes.
    */
   readonly nodeProps?: readonly string[];
+  /**
+   * Places the node after every other node that does not depend on
+   * it, and lists them through `ctx.neighbors`, so it can keep clear of
+   * all of them: Callouts' labels stay off a slider beside the figure
+   * they label, not only off the figure.
+   */
+  readonly neighbors?: boolean;
   /**
    * Makes the component a layout: the prop that lists the nodes it
    * arranges. Those nodes take no "place" of their own but a size,

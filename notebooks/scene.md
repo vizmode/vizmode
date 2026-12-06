@@ -223,3 +223,15 @@ On merge:
 - 545 unit tests passed, and a film of the program-counter example on the merged tree shows the pointer and the cursor moving.
 
 Memory strip component for #9: not built (a Row of captioned Boxes covers it).
+
+### Outlines, connectors and leaders merged (2026-12-06)
+
+Merged `0a88d53`:
+- **#65:** a Connector to a closed drawn shape ends on its outline and follows it as params reshape it. Only a node's body counts, shapes at least half its size; text, anchors and declared parts keep box ends. `edge(@node, point | degrees)` gives the outline point for Arrows.
+- **#56:** keyed elements are measured on their real paths in scene space, so they're right under rotation and pivots.
+- **#17:** Callouts stand off the drawn ink, keep off neighbors such as sliders, nudge leader starts and choose sides to stay clear. A new lint warns on leaders that cross, run through, or skim along parts.
+- **#18:** automatic Connector routes try the other L, then going around.
+
+The replay found 22 new leader warnings in 8 beats; the agent looked at each and judged them real. 15 pictures changed, all for the better. I looked at the narcissism shell's arrows across its slider and the dog's Callouts.
+
+On merge, the expressions branch had replaced separate parameters with one expression environment (`exprEnv`), while this branch had threaded `edge` through as a parameter. The environment now carries `edge`, built on this branch's ink cache. 569 unit tests passed.

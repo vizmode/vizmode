@@ -533,9 +533,12 @@ export function parse(src: string): Expr {
       case "name": {
         if (isOp("(")) {
           next();
+          if (t.text === "edge") {
+            return edgeCall(list(")"), t.col);
+          }
           if (FUNCTIONS[t.text] === undefined) {
             throw new ExprError(
-              `unknown function "${t.text}"; available: ${Object.keys(FUNCTIONS).join(", ")}`,
+              `unknown function "${t.text}"; available: ${[...Object.keys(FUNCTIONS), "edge"].join(", ")}`,
               t.col,
             );
           }
@@ -572,6 +575,30 @@ export function parse(src: string): Expr {
     throw new ExprError(`unexpected "${peek().text}"`, peek().col);
   }
   return e;
+}
+
+/**
+ * `edge(@node, toward)`: the point on a node's drawn outline, or a
+ * part's ("@cell.nucleus"), on the line from its middle toward a point
+ * or a direction in degrees. It reads the node's drawing rather than a
+ * value, so its first argument must name the node itself, and that is
+ * checked as it is parsed.
+ */
+function edgeCall(args: Expr[], col: number): Expr {
+  const [of] = args;
+  if (args.length !== 2) {
+    throw new ExprError(
+      `edge() takes a node and a point or a direction in degrees, such as edge(@shell, @label.left) or edge(@ring, 30); got ${args.length} argument${args.length === 1 ? "" : "s"}`,
+      col,
+    );
+  }
+  if (of?.kind !== "ref" || of.path.length > 1) {
+    throw new ExprError(
+      `edge() takes a node or a part of one first, such as @shell or @cell.nucleus, not a point or a value`,
+      col,
+    );
+  }
+  return { kind: "call", fn: "edge", args };
 }
 
 /** The params and node references an expression reads. */
@@ -673,6 +700,13 @@ export interface Env {
    * missing.
    */
   ref(node: string, path: readonly string[], at?: RefIndex): Value;
+  /**
+   * `edge(@node.path, toward)`: where the outline of what the node, or
+   * the part of it a one-name path names, draws meets the line from its
+   * middle toward a point, or in a direction given in degrees. Absent
+   * where no drawing is at hand, as in a Plot's function.
+   */
+  edge?(node: string, path: readonly string[], toward: Value): Value;
 }
 
 const truthy = (v: Value): boolean =>
@@ -791,8 +825,18 @@ export function evaluate(e: Expr, env: Env): Value {
       return truthy(evaluate(e.test, env))
         ? evaluate(e.then, env)
         : evaluate(e.else, env);
-    case "call":
+    case "call": {
+      if (e.fn === "edge") {
+        const of = e.args[0]!;
+        if (of.kind !== "ref" || env.edge === undefined) {
+          throw new ExprError(
+            "edge() reads a node's drawing, which only a node's props can",
+          );
+        }
+        return env.edge(of.node, of.path, evaluate(e.args[1]!, env));
+      }
       return FUNCTIONS[e.fn]!(...e.args.map((a) => evaluate(a, env)));
+    }
     case "member": {
       const o = evaluate(e.object, env);
       if (isRecord(o) && Object.hasOwn(o, e.name)) {

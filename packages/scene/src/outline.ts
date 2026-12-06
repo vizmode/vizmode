@@ -1,0 +1,387 @@
+/**
+ * Where lines meet a drawing's real edge, rather than its box: the end
+ * of a Connector on a blob's outline, the point `edge(@shell, p)` names
+ * for an Arrow, the start of a Callouts leader on a part that is not
+ * round. A box is right only for drawings that are boxes; an arrow
+ * ending on the box of a ring or a deflating blob stops in empty space.
+ *
+ * Everything here works on a node's ink (`RenderContext.inkOf`): its
+ * marks flattened to polylines in scene space.
+ */
+
+import type { Ink, InkMark } from "./component.ts";
+import type { Box, Vec } from "./geometry.ts";
+import { boxHeight, boxWidth } from "./geometry.ts";
+
+/**
+ * The marks that make a drawing's outline: those that enclose area and
+ * are not letters. For a whole node, only its body, the shapes at least
+ * half as wide or as tall as all it draws, so that a connector to a
+ * plot or to a dot with a long label does not run on into a small mark
+ * inside it; for a part the author named, every shape of it.
+ */
+export function outlineMarks(ink: Ink, whole: boolean): InkMark[] {
+  const w = boxWidth(ink.box);
+  const h = boxHeight(ink.box);
+  return ink.marks.filter(
+    (m) =>
+      m.area &&
+      !m.text &&
+      (!whole || boxWidth(m.box) >= w / 2 || boxHeight(m.box) >= h / 2),
+  );
+}
+
+/** Whether a point lies inside the area any of these marks enclose. */
+export function insideAny(marks: readonly InkMark[], p: Vec): boolean {
+  return marks.some((m) => m.area && inside(m, p[0], p[1]));
+}
+
+/** Whether a point lies inside a mark's area, by the nonzero rule. */
+export function inside(m: InkMark, x: number, y: number): boolean {
+  const b = m.box;
+  if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) {
+    return false;
+  }
+  let winding = 0;
+  for (const r of m.lines) {
+    for (let i = 2; i < r.length; i += 2) {
+      const ax = r[i - 2]!;
+      const ay = r[i - 1]!;
+      const bx = r[i]!;
+      const by = r[i + 1]!;
+      if (ay <= y) {
+        if (by > y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) > 0) {
+          winding++;
+        }
+      } else if (by <= y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) < 0) {
+        winding--;
+      }
+    }
+  }
+  return winding !== 0;
+}
+
+/**
+ * Where the segment from `a` to `b` crosses the lines of these marks,
+ * as fractions of the way from `a`, each with the mark it crosses.
+ */
+export function crossings(
+  marks: readonly InkMark[],
+  a: Vec,
+  b: Vec,
+): { t: number; mark: InkMark }[] {
+  const out: { t: number; mark: InkMark }[] = [];
+  const x0 = Math.min(a[0], b[0]);
+  const x1 = Math.max(a[0], b[0]);
+  const y0 = Math.min(a[1], b[1]);
+  const y1 = Math.max(a[1], b[1]);
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  for (const m of marks) {
+    const mb = m.box;
+    if (mb.x1 < x0 || mb.x0 > x1 || mb.y1 < y0 || mb.y0 > y1) {
+      continue;
+    }
+    for (const r of m.lines) {
+      for (let i = 2; i < r.length; i += 2) {
+        const t = segmentHit(a[0], a[1], dx, dy, r, i);
+        if (t !== undefined) {
+          out.push({ t, mark: m });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Where the segment from (ax, ay) along (dx, dy) crosses the edge of a
+ * polyline ending at index i, as a fraction of the segment, if it does.
+ */
+function segmentHit(
+  ax: number,
+  ay: number,
+  dx: number,
+  dy: number,
+  r: Float64Array,
+  i: number,
+): number | undefined {
+  const px = r[i - 2]!;
+  const py = r[i - 1]!;
+  const ex = r[i]! - px;
+  const ey = r[i + 1]! - py;
+  const denom = dx * ey - dy * ex;
+  if (Math.abs(denom) < 1e-12) {
+    return undefined;
+  }
+  const t = ((px - ax) * ey - (py - ay) * ex) / denom;
+  const u = ((px - ax) * dy - (py - ay) * dx) / denom;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? t : undefined;
+}
+
+/**
+ * A route cut back to where it first meets an outline, walking from its
+ * start: through its own points, then on along its last segment by
+ * `reach`, since a route ends on its node's box and the outline may lie
+ * inside it. Undefined when it meets no outline, or starts inside one,
+ * as when two nodes overlap; the route then keeps its box end.
+ */
+export function clipToOutline(
+  route: readonly Vec[],
+  outline: readonly InkMark[],
+  reach: number,
+): Vec[] | undefined {
+  const n = route.length;
+  if (outline.length === 0 || n < 2 || insideAny(outline, route[0]!)) {
+    return undefined;
+  }
+  const last = route[n - 1]!;
+  const prev = route[n - 2]!;
+  const len = Math.hypot(last[0] - prev[0], last[1] - prev[1]);
+  if (len < 1e-9) {
+    return undefined;
+  }
+  const beyond: Vec = [
+    last[0] + ((last[0] - prev[0]) / len) * reach,
+    last[1] + ((last[1] - prev[1]) / len) * reach,
+  ];
+  const walk = [...route, beyond];
+  for (let i = 1; i < walk.length; i++) {
+    const a = walk[i - 1]!;
+    const b = walk[i]!;
+    const hits = crossings(outline, a, b);
+    if (hits.length === 0) {
+      continue;
+    }
+    const t = Math.min(...hits.map((h) => h.t));
+    const at: Vec = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    // Met on the way on past the route's end, it is that end moved in.
+    return [...route.slice(0, Math.min(i, n - 1)), at];
+  }
+  return undefined;
+}
+
+/**
+ * The point where an outline meets the line from `center` through
+ * `toward`: the crossing nearest `toward` on its side of the outline,
+ * so from outside it is where an arrow from `toward` to the middle
+ * first meets the shape, and from inside where the shape's edge lies
+ * beyond it. Undefined when the line meets no outline.
+ */
+export function edgeToward(
+  outline: readonly InkMark[],
+  center: Vec,
+  toward: Vec,
+): Vec | undefined {
+  return edgeHit(outline, center, toward)?.point;
+}
+
+/** As `edgeToward`, with the mark whose outline it lies on. */
+export function edgeHit(
+  outline: readonly InkMark[],
+  center: Vec,
+  toward: Vec,
+): { point: Vec; mark: InkMark } | undefined {
+  let dx = toward[0] - center[0];
+  let dy = toward[1] - center[1];
+  if (Math.hypot(dx, dy) < 1e-9) {
+    return undefined;
+  }
+  // Far enough to leave every mark: past the farthest corner of them.
+  const far = outline.reduce(
+    (d, m) =>
+      Math.max(
+        d,
+        Math.hypot(
+          Math.max(
+            Math.abs(m.box.x0 - center[0]),
+            Math.abs(m.box.x1 - center[0]),
+          ),
+          Math.max(
+            Math.abs(m.box.y0 - center[1]),
+            Math.abs(m.box.y1 - center[1]),
+          ),
+        ),
+      ),
+    0,
+  );
+  const k = Math.max(1, (2 * far) / Math.hypot(dx, dy));
+  dx *= k;
+  dy *= k;
+  const hits = crossings(outline, center, [center[0] + dx, center[1] + dy])
+    .map((h) => ({ t: h.t * k, mark: h.mark }))
+    .sort((p, q) => p.t - q.t);
+  if (hits.length === 0) {
+    return undefined;
+  }
+  const outside = !insideAny(outline, toward);
+  const before = hits.filter((h) => h.t <= 1);
+  const after = hits.filter((h) => h.t > 1);
+  const hit = outside
+    ? (before.at(-1) ?? after[0]!)
+    : (after[0] ?? before.at(-1)!);
+  return {
+    point: [center[0] + (dx / k) * hit.t, center[1] + (dy / k) * hit.t],
+    mark: hit.mark,
+  };
+}
+
+/**
+ * A stroke at least this wide reads as a part of the drawing, twice a
+ * Callouts leader's width, and a leader across it as pointing at it; a
+ * thinner one, a fiber or a hairline, is crossed as figures cross them.
+ */
+export const HEAVY = 0.05;
+
+/**
+ * A filled mark no wider or taller than this is a speck, a dot of a
+ * dotted outline or one of many strewn through a cell, which a leader
+ * may pass over as it passes over a hairline.
+ */
+export const SPECK = 0.12;
+
+/**
+ * Whether a mark reads as a part a line should not run through: a
+ * filled shape larger than a speck, or a heavy stroke.
+ */
+export function isSolid(m: InkMark): boolean {
+  return (m.filled || m.width >= HEAVY) && !isSpeck(m);
+}
+
+/** Whether a mark is a speck: a dot no wider or taller than SPECK. */
+export function isSpeck(m: InkMark): boolean {
+  return (
+    m.filled &&
+    m.width < HEAVY &&
+    boxWidth(m.box) <= SPECK &&
+    boxHeight(m.box) <= SPECK
+  );
+}
+
+/**
+ * How near a line may run beside another's edge, past the two strokes'
+ * half widths, before it reads as running along it.
+ */
+export const SKIM = 0.05;
+
+/** How long a line must run along an edge for that to show. */
+export const SKIM_RUN = 0.3;
+
+/**
+ * The longest stretch over which a line of a given width, a Callouts
+ * leader, runs beside a mark's lines and along them, nearer than the
+ * two strokes' half widths and SKIM and within ALONG of parallel. A
+ * line crossing a band of strokes, as a leader crosses a membrane's
+ * tails, passes near them but not along them. Its first and last
+ * stretches are left out, where it leaves its part and meets its label
+ * and is meant to be near both.
+ */
+export function runAlong(
+  points: readonly Vec[],
+  width: number,
+  m: InkMark,
+): number {
+  const near = SKIM + (width + m.width) / 2;
+  const box = m.box;
+  const step = 0.04;
+  let total = 0;
+  for (let k = 1; k < points.length; k++) {
+    total += Math.hypot(
+      points[k]![0] - points[k - 1]![0],
+      points[k]![1] - points[k - 1]![1],
+    );
+  }
+  let best = 0;
+  let run = 0;
+  let at = 0;
+  for (let k = 1; k < points.length; k++) {
+    const [ax, ay] = points[k - 1]!;
+    const [bx, by] = points[k]!;
+    const len = Math.hypot(bx - ax, by - ay);
+    const ux = (bx - ax) / len;
+    const uy = (by - ay) / len;
+    for (let s = 0; s < len; s += step) {
+      const t = s / len;
+      const d = at + s;
+      if (d < 0.15 || d > total - 0.15) {
+        run = 0;
+        continue;
+      }
+      const x = ax + (bx - ax) * t;
+      const y = ay + (by - ay) * t;
+      const nearest =
+        x < box.x0 - near ||
+        x > box.x1 + near ||
+        y < box.y0 - near ||
+        y > box.y1 + near
+          ? undefined
+          : nearestLine(m, x, y, near);
+      if (
+        nearest !== undefined &&
+        Math.abs(nearest.dx * ux + nearest.dy * uy) > ALONG
+      ) {
+        run += step;
+        best = Math.max(best, run);
+      } else {
+        run = 0;
+      }
+    }
+    at += len;
+  }
+  return best;
+}
+
+/** How near parallel, as a cosine, a line runs along another: 25°. */
+const ALONG = Math.cos((25 * Math.PI) / 180);
+
+/**
+ * The piece of a mark's lines nearest a point, if one lies within
+ * `within` of it: its distance, and its direction as a unit vector.
+ */
+function nearestLine(
+  m: InkMark,
+  x: number,
+  y: number,
+  within: number,
+): { distance: number; dx: number; dy: number } | undefined {
+  const best = { distance: within, dx: 0, dy: 0 };
+  let found = false;
+  for (const r of m.lines) {
+    for (let i = 2; i < r.length; i += 2) {
+      const ax = r[i - 2]!;
+      const ay = r[i - 1]!;
+      const ex = r[i]!;
+      const ey = r[i + 1]!;
+      // Most pieces lie far off: their box alone says so.
+      if (
+        x < Math.min(ax, ex) - best.distance ||
+        x > Math.max(ax, ex) + best.distance ||
+        y < Math.min(ay, ey) - best.distance ||
+        y > Math.max(ay, ey) + best.distance
+      ) {
+        continue;
+      }
+      const dx = ex - ax;
+      const dy = ey - ay;
+      const len = dx * dx + dy * dy;
+      const t =
+        len === 0
+          ? 0
+          : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len));
+      const d = Math.hypot(ax + t * dx - x, ay + t * dy - y);
+      if (d < best.distance && len > 0) {
+        const l = Math.sqrt(len);
+        best.distance = d;
+        best.dx = dx / l;
+        best.dy = dy / l;
+        found = true;
+      }
+    }
+  }
+  return found ? best : undefined;
+}
+
+/** The middle of a box. */
+export function middleOf(b: Box): Vec {
+  return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+}

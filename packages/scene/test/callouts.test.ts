@@ -1,0 +1,301 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { testShaper } from "./fixtures.ts";
+import type { Component } from "../src/component.ts";
+import { component, z } from "../src/component.ts";
+import { evaluateScene } from "../src/evaluate.ts";
+import type { Box, Vec } from "../src/geometry.ts";
+import { overlapArea, transformBox } from "../src/geometry.ts";
+import type { Frame, Mark } from "../src/mark.ts";
+import { formatIssue } from "../src/mark.ts";
+import { pathBounds } from "../src/path.ts";
+import type { Scene, SceneNode } from "../src/scene.ts";
+import { STANDARD_COMPONENTS, circle } from "../src/std.ts";
+
+const shaper = await testShaper();
+
+/** A body with a keyed core right of its middle and a tip anchor. */
+const Organ = component({
+  props: z.object({}),
+  render: () => [
+    circle(1, { key: "body", fill: "#335", stroke: "#99f" }),
+    circle(0.3, { key: "core", at: [0.4, 0], fill: "#64c", stroke: null }),
+  ],
+  anchors: () => ({ tip: [1, 0] }),
+});
+
+/**
+ * A drawing that declares bounds far wider than what it draws, as the
+ * origami report's component did: a disc of radius 0.5 in a box 8 wide.
+ */
+const Wide = component({
+  props: z.object({}),
+  render: () => [circle(0.5, { key: "disc", fill: "#335", stroke: null })],
+  bounds: () => [-4, -0.6, 4, 0.6],
+});
+
+/** A disc with two anchors placed so that leaders to them can cross. */
+const Pair = component({
+  props: z.object({}),
+  render: () => [circle(1.2, { key: "disc", fill: "#335", stroke: null })],
+  anchors: () => ({ p: [0, 0.5], q: [1, -0.5] }),
+});
+
+const LIBRARY = new Map<string, Component>([
+  ...STANDARD_COMPONENTS,
+  ["Organ", Organ],
+  ["Wide", Wide],
+  ["Pair", Pair],
+]);
+
+function scene(nodes: SceneNode[]): Scene {
+  return { name: "test", nodes, params: {}, camera: {} };
+}
+
+function run(s: Scene): Frame {
+  return evaluateScene(s, LIBRARY, shaper);
+}
+
+function errors(f: Frame): string[] {
+  return f.issues.filter((i) => i.severity === "error").map(formatIssue);
+}
+
+function warnings(f: Frame, node: string): string[] {
+  return f.issues
+    .filter((i) => i.severity === "warning" && i.node === node)
+    .map((i) => i.message);
+}
+
+function marksOf(f: Frame, prefix: string): Mark[] {
+  return f.marks.filter(
+    (m) => m.key === prefix || m.key.startsWith(`${prefix}/`),
+  );
+}
+
+function boxOf(marks: readonly Mark[]): Box {
+  const bs = marks.map((m) => transformBox(m.matrix, pathBounds(m.path)));
+  return {
+    x0: Math.min(...bs.map((b) => b.x0)),
+    y0: Math.min(...bs.map((b) => b.y0)),
+    x1: Math.max(...bs.map((b) => b.x1)),
+    y1: Math.max(...bs.map((b) => b.y1)),
+  };
+}
+
+/** A leader's corners in scene space. */
+function leader(f: Frame, key: string): Vec[] {
+  const m = marksOf(f, `labels/${key}/leader`)[0]!;
+  const pts = m.path[0]!.pts;
+  const out: Vec[] = [[pts[0]!, pts[1]!]];
+  for (let i = 2; i + 5 < pts.length; i += 6) {
+    out.push([pts[i + 4]!, pts[i + 5]!]);
+  }
+  return out;
+}
+
+/** Whether a polyline passes through a box's inside. */
+function through(points: readonly Vec[], b: Box): boolean {
+  for (let i = 1; i < points.length; i++) {
+    const [a, c] = [points[i - 1]!, points[i]!];
+    for (let k = 0; k <= 100; k++) {
+      const x = a[0] + ((c[0] - a[0]) * k) / 100;
+      const y = a[1] + ((c[1] - a[1]) * k) / 100;
+      if (x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+const organ: SceneNode = {
+  id: "organ",
+  use: "Organ",
+  place: { origin: [-3, 0] },
+};
+
+const callouts = (
+  labels: object[],
+  extra: Record<string, unknown> = {},
+  id = "labels",
+): SceneNode => ({
+  id,
+  use: "Callouts",
+  props: { labels, ...extra },
+});
+
+/** A filled block, drawn by a Shape so it has no text of its own. */
+const block = (id: string, x0: number, y0: number, x1: number, y1: number) =>
+  ({
+    id,
+    use: "Shape",
+    props: {
+      points: [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1],
+      ],
+      closed: true,
+      fill: "#553",
+      color: "#aa6",
+    },
+  }) satisfies SceneNode;
+
+void suite("Callouts stand off what is drawn", () => {
+  void test("a label clears the drawing, not a wider declared box", () => {
+    const f = run(
+      scene([
+        { id: "wide", use: "Wide", place: { origin: [0, 0] } },
+        callouts([{ to: "wide.disc", text: "disc", side: "right" }], {
+          around: "wide",
+          gap: 0.4,
+        }),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const text = boxOf(marksOf(f, "labels/disc/text"));
+    // The disc reaches x = 0.5; its bounds reach x = 4.
+    assert.ok(text.x0 > 0.5 && text.x0 < 1.2, `label at x = ${text.x0}`);
+  });
+
+  void test("a label keeps off a node beside the figure", () => {
+    // A box sits where the tip's label would go, right of the organ.
+    const f = run(
+      scene([
+        organ,
+        {
+          id: "slider",
+          use: "Box",
+          props: { label: "dial", width: 1.4, height: 0.5 },
+          place: { center: [-0.6, 0] },
+        },
+        callouts([{ to: "organ.tip", text: "tip", side: "right" }]),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const text = boxOf(marksOf(f, "labels/tip/text"));
+    const box = f.nodes.get("slider")!.box;
+    assert.equal(overlapArea(text, box), 0, "the label clears the box");
+    assert.deepEqual(warnings(f, "labels"), []);
+  });
+
+  void test("two sets of Callouts in one scene both draw", () => {
+    const f = run(
+      scene([
+        organ,
+        callouts([{ to: "organ.tip", text: "tip" }]),
+        callouts([{ to: "organ.core", text: "core" }], {}, "more"),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.ok(marksOf(f, "labels/tip/text").length > 0);
+    assert.ok(marksOf(f, "more/core/text").length > 0);
+  });
+});
+
+void suite("Callouts' leaders find a clear way out", () => {
+  // A wall right of the core, inside the organ's drawing: a leader from
+  // the core to a label on the right runs through it.
+  const wall = block("wall", -2.3, -0.8, -2.15, 0.8);
+
+  void test("an auto label takes a side from which its leader runs clear", () => {
+    const f = run(
+      scene([organ, wall, callouts([{ to: "organ.core", text: "core" }])]),
+    );
+    assert.deepEqual(errors(f), []);
+    const text = boxOf(marksOf(f, "labels/core/text"));
+    const organBox = f.nodes.get("organ")!.box;
+    // The core lies right of the middle, so the label would go right.
+    assert.ok(
+      text.x1 <= organBox.x1 + 1e-6,
+      `label at ${JSON.stringify(text)}`,
+    );
+    assert.ok(!through(leader(f, "core"), f.nodes.get("wall")!.box));
+    assert.deepEqual(warnings(f, "labels"), []);
+  });
+
+  void test("a leader leaves its part at another point to pass a pebble", () => {
+    // A pebble level with the core, just past its edge, between it and
+    // its label: leaving the core higher up clears it.
+    const pebble = block("pebble", -2.27, -0.07, -2.13, 0.07);
+    const f = run(
+      scene([
+        organ,
+        pebble,
+        callouts([{ to: "organ.core", text: "core", side: "right" }]),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const points = leader(f, "core");
+    assert.ok(
+      !through(points, f.nodes.get("pebble")!.box),
+      JSON.stringify(points),
+    );
+    // It still starts on the core: inside it, near its edge.
+    const d = Math.hypot(points[0]![0] + 2.6, points[0]![1]);
+    assert.ok(d > 0.15 && d < 0.3, `start ${d} from the core's middle`);
+    assert.deepEqual(warnings(f, "labels"), []);
+  });
+
+  void test("a leader that cannot avoid a part is warned of, naming it", () => {
+    const f = run(
+      scene([
+        organ,
+        wall,
+        callouts([{ to: "organ.core", text: "core", side: "right" }]),
+      ]),
+    );
+    assert.deepEqual(warnings(f, "labels"), [
+      'the leader of its label "core" runs through "wall", another part of the drawing, so it reads as pointing there too; give it a side from which its leader runs clear, or "side": "auto" to let it find one',
+    ]);
+  });
+
+  void test("a leader along another part's edge is warned of", () => {
+    // A heavy rule from inside the organ, just under the level leader
+    // from the tip.
+    const f = run(
+      scene([
+        organ,
+        {
+          id: "rule",
+          use: "Line",
+          props: { from: [-2.5, -0.07], to: [-0.6, -0.07], width: 0.06 },
+        },
+        callouts([{ to: "organ.tip", text: "tip", side: "right" }], {
+          gap: 1.6,
+        }),
+      ]),
+    );
+    const w = warnings(f, "labels");
+    assert.equal(w.length, 1, w.join("\n"));
+    assert.match(
+      w[0]!,
+      /^the leader of its label "tip" runs along the edge of "rule" for up to [\d.]+, so they read as one line; give it a side from which its leader runs clear/,
+    );
+  });
+
+  void test("a leader may cross the shape that holds its part", () => {
+    const f = run(
+      scene([organ, callouts([{ to: "organ.core", text: "core" }])]),
+    );
+    assert.deepEqual(warnings(f, "labels"), []);
+  });
+
+  void test("crossing leaders are warned of", () => {
+    // From p, level with it, out to the right; from q, straight up past
+    // the level leader to a label above.
+    const f = run(
+      scene([
+        { id: "pair", use: "Pair", place: { origin: [0, 0] } },
+        callouts([
+          { to: "pair.p", text: "p", side: "right" },
+          { to: "pair.q", text: "q", side: "above" },
+        ]),
+      ]),
+    );
+    assert.deepEqual(warnings(f, "labels"), [
+      'the leaders of its labels "p" and "q" cross, so the eye can follow either to the wrong label; give each the side its part lies toward, or let them choose ("side": "auto")',
+    ]);
+  });
+});

@@ -9,7 +9,7 @@
 
 import { INK, parseColor } from "./color.ts";
 import type { RGBA } from "./color.ts";
-import type { Component, Library, RenderContext } from "./component.ts";
+import type { Component, Ink, Library, RenderContext } from "./component.ts";
 import { describeIssues, random } from "./component.ts";
 import type {
   ClipShape,
@@ -122,6 +122,10 @@ export interface FlattenEnv {
   readonly zoom?: () => number;
   /** The area a placed node paints; see `RenderContext.shapeOf`. */
   readonly shapeOf?: (name: string) => Painted | undefined;
+  /** What a placed node draws; see `RenderContext.inkOf`. */
+  readonly inkOf?: (name: string) => Ink | undefined;
+  /** The other nodes placed so far; see `RenderContext.neighbors`. */
+  readonly neighbors?: () => readonly string[];
 }
 
 /** Flattens what a node's component rendered. */
@@ -503,6 +507,8 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     paramDef: (name: string) => env.paramDefs[name],
     nodeInfo: (id: string) => env.nodes.get(id),
     shapeOf: (name: string) => env.shapeOf?.(name),
+    inkOf: (name: string) => env.inkOf?.(name),
+    neighbors: () => env.neighbors?.() ?? [],
     measure: (r: Rendered) => measure(node, r, env),
     ink: (r: Rendered) => ink(node, r, env),
     random,
