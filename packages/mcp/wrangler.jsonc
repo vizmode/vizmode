@@ -15,6 +15,11 @@
     // This Worker's origin, the protected resource, whose root is the
     // MCP endpoint. In production, https://mcp.vizmode.ai.
     "VIZMODE_ORIGIN": "http://localhost:8787",
+    // The web app's origin, where people see their stories and every
+    // viewer, share and export link points. In production,
+    // https://vizmode.ai. Locally this Worker's own until the app serves
+    // the viewer, so this Worker serves it (src/service.ts).
+    "VIZMODE_APP_ORIGIN": "http://localhost:8787",
     // vizmode-auth's issuer. In production, https://vizmode.ai.
     "VIZMODE_ISSUER": "http://localhost:8788",
   },
@@ -89,6 +94,7 @@
       "name": "vizmode-mcp",
       "vars": {
         "VIZMODE_ORIGIN": "https://mcp.vizmode.ai",
+        "VIZMODE_APP_ORIGIN": "https://vizmode.ai",
         "VIZMODE_ISSUER": "https://vizmode.ai",
       },
       // Deploying fails while it is unset: hosted scenes speak.
