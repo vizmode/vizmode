@@ -47,6 +47,13 @@ void suite("vizmode serve over MCP", () => {
         "scene_reset",
       ]);
       const beatTool = tools.find((t) => t.name === "scene_beat")!;
+      // Claude Code shows no views: scene_show is left out, and a beat
+      // never declares a view of its own.
+      assert.equal(beatTool._meta?.ui, undefined);
+      assert.match(
+        beatTool.description ?? "",
+        /If a scene_show tool is available/,
+      );
       // The core carries the common components' props and indexes the
       // rest, whose props come with their guide.
       assert.match(
@@ -474,6 +481,145 @@ void suite("vizmode serve over MCP", () => {
     } finally {
       await a.close();
       await b.close();
+    }
+  });
+
+  void test("scene_show opens one view per reply, and the record keeps where each reply begins", async () => {
+    const t = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", "replies", "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    // A client that renders MCP Apps, as Claude Desktop does.
+    const c = new Client(
+      { name: "claude-ai", version: "0" },
+      {
+        capabilities: {
+          extensions: {
+            "io.modelcontextprotocol/ui": {
+              mimeTypes: ["text/html;profile=mcp-app"],
+            },
+          },
+        },
+      },
+    );
+    await c.connect(t);
+    const dot = (say: string, id: string) => ({
+      script: [{ say }, { add: { id, use: "Dot", place: { at: "center" } } }],
+    });
+    const beat = async (args: Record<string, unknown>) => {
+      const r = await c.callTool({ name: "scene_beat", arguments: args });
+      assert.equal(r.isError ?? false, false, textOf(r));
+      return r;
+    };
+    const show = async () => {
+      const r = await c.callTool({ name: "scene_show", arguments: {} });
+      assert.equal(r.isError ?? false, false, textOf(r));
+      return r.structuredContent as {
+        ok: boolean;
+        session: string;
+        reply: number;
+        from: string;
+      };
+    };
+    const record = async () =>
+      JSON.parse(
+        await fs.readFile(
+          path.join(home, "sessions", "replies", "session.json"),
+          "utf8",
+        ),
+      ) as { replies?: number[]; beats: { id: string; reply?: number }[] };
+    try {
+      // The view hangs on scene_show alone; scene_beat declares none, so
+      // adding a beat never opens another view.
+      const { tools } = await c.listTools();
+      const uri = (name: string) =>
+        (
+          tools.find((x) => x.name === name)?._meta as
+            | { ui?: { resourceUri?: string } }
+            | undefined
+        )?.ui?.resourceUri;
+      assert.equal(uri("scene_show"), "ui://vizmode/scene.html");
+      assert.equal(uri("scene_beat"), undefined);
+      assert.equal(uri("scene_check"), undefined);
+
+      // The first reply: one scene_show, then two beats.
+      const first = await show();
+      assert.equal(first.ok, true);
+      assert.equal(first.session, "replies");
+      assert.equal(first.reply, 0);
+      assert.equal(first.from, "b1");
+      const b1 = await beat(dot("One dot.", "a"));
+      // Where views render, the note says where the beat plays, and asks
+      // for a scene_show in a reply that has not called it.
+      assert.match(
+        textOf(b1),
+        /plays in the view this reply's scene_show opened; if this reply has not called scene_show, call it now/,
+      );
+      await beat(dot("Another dot.", "b"));
+
+      // The second reply: its view starts at b3. A replacement of b1
+      // made in it is its own too, so it plays in the view the user is
+      // reading rather than one far up the conversation.
+      const second = await show();
+      assert.equal(second.reply, 1);
+      assert.equal(second.from, "b3");
+      await beat(dot("A third dot.", "c"));
+      await beat({ ...dot("One dot, again.", "a"), replace: "b1" });
+
+      // A third reply forgets scene_show: its beat goes to the second
+      // reply's view, the latest, which follows it.
+      await beat(dot("A fourth dot.", "d"));
+
+      const r = await record();
+      assert.deepEqual(r.replies, [0, 2]);
+      assert.deepEqual(
+        r.beats.map((b) => [b.id, b.reply]),
+        [
+          ["b1", 1],
+          ["b2", 0],
+          ["b3", 1],
+          ["b4", 1],
+        ],
+      );
+      // The view reads the replies, and when each one's view last
+      // appeared, so the next reply's view can wait for it to play.
+      await c.callTool({
+        name: "scene_view_event",
+        arguments: {
+          session: "replies",
+          kind: "open",
+          beat: "b1",
+          reply: 0,
+        },
+      });
+      const state = (
+        await c.callTool({
+          name: "scene_view_state",
+          arguments: { session: "replies" },
+        })
+      ).structuredContent as {
+        stamp: string;
+        replies: { first: number; opened?: string }[];
+      };
+      assert.equal(state.replies.length, 2);
+      assert.deepEqual(state.replies[1], { first: 2 });
+      assert.equal(state.replies[0]!.first, 0);
+      assert.ok(state.replies[0]!.opened !== undefined);
+      // A new reply moves the stamp before any beat of it, so the view
+      // of the reply before learns its own is over.
+      await show();
+      const later = (
+        await c.callTool({
+          name: "scene_view_state",
+          arguments: { session: "replies", known: state.stamp },
+        })
+      ).structuredContent as { same?: boolean };
+      assert.notEqual(later.same, true);
+      assert.deepEqual((await record()).replies, [0, 2, 4]);
+    } finally {
+      await c.close();
     }
   });
 

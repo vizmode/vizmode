@@ -16,7 +16,12 @@ import {
 } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
-import { Session, registerTools, registerViewTools } from "@vizmode/core";
+import {
+  Session,
+  registerShowTool,
+  registerTools,
+  registerViewTools,
+} from "@vizmode/core";
 import type { Sessions } from "@vizmode/core";
 import { writePage } from "./export.ts";
 import { loadShaper } from "./fonts.ts";
@@ -25,7 +30,7 @@ import { LocalServer, VIEWER_DIST, log as logLine } from "./server.ts";
 import { FileStore } from "./store.ts";
 import { writeVideo } from "./video.ts";
 
-/** The MCP App resource every scene_beat renders as. */
+/** The MCP App resource scene_show opens, one view for each reply. */
 export const APP_URI = "ui://vizmode/scene.html";
 
 /** The built shell: one self-contained page. */
@@ -106,19 +111,21 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
     { name: "vizmode", version: "0.0.0" },
     {
       instructions:
-        "VizMode shows explanations as a live, narrated, animated scene. When the user asks for an explanation that a picture would carry better than text, or asks to see something, build it with scene_beat (checking larger beats with scene_check first). While a scene is open, start each turn with scene_get to see what the user did in the viewer.",
+        "VizMode shows explanations as a live, narrated, animated scene. When the user asks for an explanation that a picture would carry better than text, or asks to see something, build it with scene_beat (checking larger beats with scene_check first), and where scene_show is available, call it once at the start of each reply that commits beats. While a scene is open, start each turn with scene_get to see what the user did in the viewer.",
     },
   );
-  // In Claude Desktop and claude.ai, each committed turn renders as an
-  // MCP App that carries the whole viewer and gets the session through
-  // hidden view tools, since the host lets it reach nothing else.
+  // In Claude Desktop and claude.ai, each reply that shows the scene
+  // renders as an MCP App that carries the whole viewer and gets the
+  // session through hidden view tools, since the host lets it reach
+  // nothing else.
   registerAppResource(
     mcp,
     "VizMode scene",
     APP_URI,
     {
       mimeType: RESOURCE_MIME_TYPE,
-      description: "The VizMode viewer, showing one turn of the scene.",
+      description:
+        "The VizMode viewer, playing one reply's turns of the scene.",
     },
     async () => ({
       contents: [
@@ -130,9 +137,11 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       ],
     }),
   );
+  /** Whether the client renders MCP Apps, once it has said so. */
+  let views = false;
   registerTools(mcp, sessions, {
     viewerUrl: viewer,
-    appResource: APP_URI,
+    viewsRender: () => views,
     // A path the model names must be a new file of the format's kind,
     // so an export never writes over anything.
     exportStory: async (s, format, out, request) => {
@@ -159,9 +168,10 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       return { ...(await writePage(s, out, true)), url: download };
     },
   });
-  // The view's hidden tools only make sense to a client that renders MCP
-  // Apps. Claude Code does not, and would show them to the model as
-  // ordinary tools, so they are left out there.
+  // The view, scene_show, and its hidden tools only make sense to a
+  // client that renders MCP Apps. Claude Code does not: it would show
+  // the hidden tools to the model as ordinary ones, and scene_show would
+  // be a call that shows nothing, so all are left out there.
   mcp.server.oninitialized = () => {
     const caps = mcp.server.getClientCapabilities();
     const client = mcp.server.getClientVersion();
@@ -170,6 +180,8 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       `client ${client?.name ?? "?"} ${client?.version ?? ""} ${apps ? "renders MCP Apps" : "does not say it renders MCP Apps"}`,
     );
     if (apps || !/claude-code/i.test(client?.name ?? "")) {
+      views = true;
+      registerShowTool(mcp, sessions, APP_URI);
       registerViewTools(mcp, sessions, (other) => new FileStore(other));
     }
   };

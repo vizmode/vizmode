@@ -12,6 +12,7 @@ const BEAT = String.raw`VizMode: explain with a live, narrated, animated scene i
 
 WORKFLOW
 - While a scene is open, start each turn with scene_get: it returns the scene and what the user did in the viewer.
+- If a scene_show tool is available, call it once at the start of each reply that commits beats, before the first scene_beat: it opens the view in the conversation where all of this reply's beats play, in order. Not again in the same reply.
 - Name the story on its first beat with "story" (BEAT below), and rename it if the explainer's subject changes.
 - One beat per turn. Before committing a beat that adds or moves several things, run it through scene_check: it returns the same errors and warnings plus a picture of where the beat ends, and commits nothing. Fix what it shows, then commit with scene_beat.
 - Treat warnings as defects: a line through someone's text, a node crowding the edge, text too small. Each costs the viewer.
@@ -124,6 +125,9 @@ export function beatPrimer(library: Library): string {
 
 export const GUIDE_PRIMER =
   "Read a short guide to one VizMode capability: its components' full props, the patterns that work, worked examples and the pitfalls. Read the one you need before using a capability for the first time in a conversation; the scene_beat description indexes them.";
+
+export const SHOW_PRIMER =
+  "Show the VizMode scene in this reply: opens one view in the conversation, which plays every beat you commit in this reply, in order, as each commits. Call it once at the start of each reply that will commit beats (new ones or replacements), before the first scene_beat, and not again in that reply. A reply that commits no beats doesn't call it. The view waits quietly until the first beat arrives, so call it before you plan the beat, not after. If the conversation's earlier scene needs reopening with scene_open, reopen it first.";
 
 export const GET_PRIMER =
   "Read the open VizMode scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session's components, any issues, and what the user did in the viewer since you last looked (dragged sliders, clicks, replays). Call it at the start of every turn while a scene is open, and react to what the user did.";

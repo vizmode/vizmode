@@ -23,6 +23,15 @@ export interface UiState {
   readonly needsStart: boolean;
   /** Waiting for the turn above to finish playing before this one starts. */
   readonly waiting: boolean;
+  /**
+   * A reply's view with no turns of its own: while they are "coming",
+   * or once a later reply has begun, because the reply added "none" or
+   * what it added is "gone". `over` when a scene is drawn behind.
+   */
+  readonly replyEmpty: {
+    readonly kind: "coming" | "none" | "gone";
+    readonly over: boolean;
+  } | null;
   readonly playing: boolean;
   /** At rest at the end of the turn on screen: the play button replays it. */
   readonly ended: boolean;
@@ -31,8 +40,12 @@ export interface UiState {
   readonly total: number;
   /** Every turn of the story, end to end. */
   readonly timeline: Timeline;
-  /** The turn a view inside Claude is pinned to, marked on the timeline. */
-  readonly own: number | null;
+  /**
+   * The turns a view inside Claude plays as its own, first to last, as
+   * indices: one reply's, or the one turn it is pinned to. Marked on the
+   * timeline.
+   */
+  readonly own: { readonly first: number; readonly last: number } | null;
   readonly turns: readonly TurnItem[];
   /** The turn on screen. */
   readonly current: number;
@@ -59,6 +72,7 @@ export const INITIAL: UiState = {
   muted: false,
   needsStart: false,
   waiting: false,
+  replyEmpty: null,
   playing: false,
   ended: false,
   position: 0,

@@ -1,13 +1,17 @@
 /**
  * The MCP App: the view Claude Desktop and claude.ai render for each
- * `scene_beat`, pinned to the turn that call committed.
+ * `scene_show`, which plays the turns Claude commits in that reply.
  *
  * Hosts run it in a sandbox that may not reach any server and may not
  * generate code. So it carries the whole viewer and its fonts inside
  * itself, gets the session through the MCP connection (hidden view
  * tools the host forwards to the server), and runs session components
- * in an interpreter when it may not evaluate them. A rejected beat
- * renders nothing, so failed attempts leave no trace in the conversation.
+ * in an interpreter when it may not evaluate them.
+ *
+ * Conversations from before `scene_show` rendered a view for each
+ * `scene_beat`; a host that shows those again gets a beat's result,
+ * and the view is pinned to that turn, as it was then. A rejected beat
+ * of that time renders nothing.
  */
 
 import {
@@ -55,15 +59,18 @@ let started = false;
 app.ontoolresult = (result) => {
   const r = (result.structuredContent ?? {}) as {
     ok?: boolean;
+    reply?: number;
     beat?: string;
     session?: string;
   };
+  const reply = typeof r.reply === "number" ? r.reply : null;
+  const beat = typeof r.beat === "string" ? r.beat : null;
   if (
     r.ok !== true ||
-    typeof r.beat !== "string" ||
-    typeof r.session !== "string"
+    typeof r.session !== "string" ||
+    (reply === null && beat === null)
   ) {
-    // A rejected attempt: nothing to show.
+    // Nothing to show, as a rejected beat of an older conversation.
     document.body.dataset.state = "empty";
     return;
   }
@@ -76,7 +83,8 @@ app.ontoolresult = (result) => {
   startViewer({
     mount: root,
     source,
-    pinned: r.beat,
+    pinned: reply === null ? beat : null,
+    ...(reply === null ? {} : { reply }),
     inline: true,
     fonts: () => Promise.resolve(fonts()),
     loadMathModule: (specifier) => {
@@ -156,6 +164,7 @@ function withModelContext(source: Source): Source {
     audio: (key) => source.audio(key),
     listen: (onMessage, onOpen) => source.listen(onMessage, onOpen),
     report: (message) => source.report(message),
+    expect: (on) => source.expect?.(on),
     send: (event) => {
       source.send(event);
       const line = describe(event);

@@ -68,6 +68,12 @@ export interface BeatEntry {
    */
   readonly committed: string;
   readonly lines: LineEntry[];
+  /**
+   * The reply this version of the beat was committed in, counted from
+   * 0 in the order `scene_show` opened them (SessionRecord.replies).
+   * Absent when no reply had been opened, as where views don't render.
+   */
+  readonly reply?: number;
 }
 
 /** A change to the beats other than a beat appended. */
@@ -117,6 +123,8 @@ export interface ViewerEvent {
   /** On "prefs": the viewer settings the person just chose. */
   readonly captionsOn?: boolean;
   readonly muted?: boolean;
+  /** On "open": the reply whose view opened, for a view of a reply. */
+  readonly reply?: number;
 }
 
 export interface SessionRecord {
@@ -133,6 +141,14 @@ export interface SessionRecord {
   poster?: { readonly beat: string; readonly at?: string };
   /** Beats replaced or removed, oldest first; absent in older records. */
   edits?: EditEntry[];
+  /**
+   * The replies that showed the scene in the conversation, one for each
+   * `scene_show`, in order: the index the next beat would take when it
+   * was called. Each reply's view plays the beats tagged with its number
+   * (BeatEntry.reply). Never cleared, so that a reset can't hand a later
+   * reply's beats to an earlier reply's view. Absent in older records.
+   */
+  replies?: number[];
 }
 
 /**
@@ -171,6 +187,27 @@ export function playbackTimes(
     }
   }
   return out;
+}
+
+/**
+ * The replies the session has opened (SessionRecord.replies), each with
+ * when its view last appeared, so the view of the next reply can wait
+ * for it to play.
+ */
+export function replyViews(
+  events: readonly ViewerEvent[],
+  replies: readonly number[] | undefined,
+): { first: number; opened?: string }[] {
+  const opened = new Map<number, string>();
+  for (const e of events) {
+    if (e.kind === "open" && e.reply !== undefined) {
+      opened.set(e.reply, e.at);
+    }
+  }
+  return (replies ?? []).map((first, k) => {
+    const at = opened.get(k);
+    return at === undefined ? { first } : { first, opened: at };
+  });
 }
 
 /**
@@ -960,6 +997,7 @@ export class Session {
       scene: plan.folded.end.name,
       committed: new Date().toISOString(),
       lines: plan.folded.lines.map((l) => ({ id: l.id, text: l.text })),
+      ...this.#reply(),
     };
     this.record.beats.push(entry);
     await this.host.store.save(this.record);
@@ -995,6 +1033,7 @@ export class Session {
       scene: plan.folded.end.name,
       committed,
       lines: keepSpeech(old.lines, plan.folded.lines),
+      ...this.#reply(),
     };
     beats[plan.index] = entry;
     const changed = [entry];
@@ -1085,6 +1124,34 @@ export class Session {
     await this.host.store.save(this.record);
     this.host.channel.broadcast({ type: "remove", beat });
     return { ok: true, beat, snapshot: await this.snapshot() };
+  }
+
+  /**
+   * Starts a reply that shows the scene in the conversation, for
+   * `scene_show`: the beats committed from now on, new or replacing
+   * others, are this reply's, until the next one starts. Returns the
+   * reply's number and the index its first new beat will take.
+   */
+  showReply(): Promise<{ reply: number; first: number }> {
+    const run = this.#queue.then(async () => {
+      const replies = (this.record.replies ??= []);
+      const first = this.record.beats.length;
+      replies.push(first);
+      await this.host.store.save(this.record);
+      return { reply: replies.length - 1, first };
+    });
+    this.#queue = run.catch(() => undefined);
+    return run;
+  }
+
+  /**
+   * The tag of a beat committed now: the latest reply's. A reply that
+   * forgot to open its own view adds its beats to the one before, whose
+   * view follows them.
+   */
+  #reply(): { reply?: number } {
+    const n = this.record.replies?.length ?? 0;
+    return n === 0 ? {} : { reply: n - 1 };
   }
 
   /** A stored library version, or the empty one for version 0. */
