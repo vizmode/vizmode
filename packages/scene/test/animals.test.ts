@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
-import { BIRD_KINDS, BIRD_POSES } from "../src/bird.ts";
+import { AVIAN_POSES as BIRD_POSES } from "../src/avian.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
 import type { Frame, Mark } from "../src/mark.ts";
-import { RODENT_POSES } from "../src/rodent.ts";
+
 import type { Scene, SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 
@@ -52,7 +52,12 @@ const rodent = (props: Record<string, unknown> = {}): SceneNode => ({
   props,
 });
 
-void suite("Bird", () => {
+// Bird and Rodent are retired names, aliases of Avian and Quadruped
+// (aliases.ts): these check they still behave as they always did.
+const BIRD_KINDS = ["songbird", "owl", "hawk"];
+const RODENT_POSES = ["stand", "sit", "run"];
+
+void suite("Bird, kept as an alias", () => {
   void test("draws its named parts in its own colors, in every kind", () => {
     for (const kind of BIRD_KINDS) {
       const f = run([bird({ kind, perch: true })]);
@@ -192,7 +197,7 @@ void suite("Bird", () => {
   });
 });
 
-void suite("Rodent", () => {
+void suite("Rodent, kept as an alias", () => {
   void test("draws its named parts in its own colors, in every pose", () => {
     for (const kind of ["mouse", "rat"]) {
       for (const pose of RODENT_POSES) {

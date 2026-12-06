@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { resolveEdits } from "../src/library.ts";
+import { STANDARD_COMPONENTS } from "@vizmode/scene";
+import type { Compiler } from "../src/host.ts";
+import { compileLibrary, resolveEdits } from "../src/library.ts";
 
 const SOURCES = {
   Lockstitch: [
@@ -28,7 +30,7 @@ void suite("edits to a committed component", () => {
             { old: "[-1.6, 2.3]", new: "[-1.6, 2.5]" },
           ],
         },
-        Dial: "export default 1;",
+        Dial: "const x = 1;",
       },
       SOURCES,
     );
@@ -38,7 +40,7 @@ void suite("edits to a committed component", () => {
       lib.Lockstitch!,
       /needle: \{ t: "needle", at: \[-1\.6, 2\.5\] \}/,
     );
-    assert.equal(lib.Dial, "export default 1;", "whole sources pass through");
+    assert.equal(lib.Dial, "const x = 1;", "whole sources pass through");
     assert.deepEqual(r.edited, ["Lockstitch"]);
   });
 
@@ -111,5 +113,33 @@ void suite("edits to a committed component", () => {
       `library.Other: give the whole TypeScript source as a string, or {"edits": [{"old": "exact text", "new": "its replacement"}, …]} to change the committed Other`,
       `library.Third.edits[0]: {"old": "exact text of the source", "new": "what replaces it"}`,
     ]);
+  });
+});
+
+void suite("a session's own component names", () => {
+  const compiler: Compiler = {
+    compile: (_name, source) => Promise.resolve({ code: source }),
+  };
+
+  void test("may take a retired standard name, never an offered one", async () => {
+    const own = await compileLibrary(
+      { Dog: "const x = 1;" },
+      undefined,
+      compiler,
+      STANDARD_COMPONENTS,
+    );
+    assert.ok("version" in own, JSON.stringify(own));
+    assert.equal(own.version.sources.Dog, "const x = 1;");
+    const taken = await compileLibrary(
+      { Quadruped: "const x = 1;" },
+      undefined,
+      compiler,
+      STANDARD_COMPONENTS,
+    );
+    assert.deepEqual(taken, {
+      errors: [
+        `library Quadruped: "Quadruped" is a standard component; give yours another name`,
+      ],
+    });
   });
 });

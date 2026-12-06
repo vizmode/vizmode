@@ -541,9 +541,11 @@ export function registerTools(
       }
       const lib = sessions.current.library();
       const lines = [
-        ...[...lib].map(
-          ([n, c]) => `${n in own ? "own" : "standard"}  ${signature(n, c)}`,
-        ),
+        ...[...lib]
+          .filter(([, c]) => c.aliasOf === undefined)
+          .map(
+            ([n, c]) => `${n in own ? "own" : "standard"}  ${signature(n, c)}`,
+          ),
         ...Object.keys(own)
           .filter(isModuleName)
           .map((n) => `module  ${n}  (import from "./${n}")`),
