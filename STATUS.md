@@ -44,7 +44,8 @@
   - agents H, I and J (authoring polish, layouts and motion, mechanisms), and the story timeline with Safari audio recovery (`notebooks/authoring.md`, `notebooks/scene.md`);
   - the overlay's Play now plays, a click off the chapters menu only closes it (a modal Radix menu), and a scrub snaps only within 8 px of a turn boundary.
 - **Published:** github.com/vizmode/vizmode, public, MIT. History was cleaned before the first push (`notebooks/publishing.md`).
-- **The backlog lives in GitHub Issues** (#1–#39), filed from the test sessions' reports. Small fixes are made directly, without an issue.
+- **The backlog lives in GitHub Issues** (#1–#57), filed from the test sessions' reports. Small fixes are made directly, without an issue: a batch of 26 landed in `ec1a1e0` (`notebooks/authoring.md`).
+- **A story can name its poster** (`"story": {"poster": {"beat", "at"}}`), for a gallery later (`notebooks/viewer.md`).
 - **Next:**
   - **Step 9:** `host-cf`. The spike in `packages/host-cf/` is uncommitted. Don't deploy without asking.
   - **After step 9:** sharing, forking and a moderated public gallery (PLAN.md).
@@ -70,10 +71,10 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 
 ## In flight
 
-- **A batch of small fixes** from the test reports, delegated to an agent in a worktree: Callouts dot size, focused hole parts, the "origin" error, `check` writing check.png, unknown element options, every edge named, `ellipse`, vertical Arrow labels, follow-on errors, Box caption height, two guide notes, a garbled curve label, Cycle arrows during a reflow, removing a layout, clock overrides in frame and film, and crossfading text that changes a lot.
+- **Three small fixes**, delegated to an agent in a worktree: scale on a layout's item, background texture exempt from overlap lints, and edge warnings in a deliberate camera close-up.
 
 ## Tree
 
 - **Committed** on `main`, pushed to `origin` (github.com/vizmode/vizmode).
 - **Local only:** a backup branch of the history before the cleanup. It holds what the cleanup removed, so it must never be pushed.
-- **Uncommitted:** `packages/host-cf/`, the Cloudflare spike, kept out of commits on purpose.
+- **Local only:** `packages/host-cf/`, the Cloudflare spike. It is ignored by git and excluded from the pnpm workspace until step 9 commits it on purpose, so installs leave the lockfile alone.
