@@ -76,6 +76,8 @@ export interface SetStep extends Timing {
   /** Makes the node orbitable, or with null, no longer. */
   readonly orbit?: OrbitDef | null;
   readonly fixed?: boolean;
+  /** Declares the node it is drawn inside, or with null, none. */
+  readonly within?: string | null;
 }
 
 export interface RemoveStep extends Timing {
@@ -579,6 +581,12 @@ function setNode(n: SceneNode, step: SetStep): SceneNode {
     out = rest;
   } else if (step.drag !== undefined) {
     out = { ...out, drag: step.drag };
+  }
+  if (step.within === null) {
+    const { within: _, ...rest } = out;
+    out = rest;
+  } else if (step.within !== undefined) {
+    out = { ...out, within: step.within };
   }
   return out;
 }

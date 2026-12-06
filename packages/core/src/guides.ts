@@ -51,9 +51,15 @@ Rather than adding boxes one at a time as the narration names them, show the dia
   {"flow": ["c1", "c2"], "at": "request", "over": "line"}   a packet runs along the connectors in order
 A focused layout keeps its items lit.
 
+PARTS DRAWN INSIDE A SHAPE
+Placing parts by hand inside an outline (organelles in a cell, rooms in a floor plan), declare the container on each part:
+  {"add": {"id": "mito1", "use": "Mitochondrion", "props": {…}, "within": "membrane"}}
+It moves nothing. The check warns when a part pokes out of the container's filled shape, and when two parts within it overlap. {"set": "mito1", "within": null} drops it.
+
 PITFALLS
 - A Box sizes to its label; long labels make wide boxes. Give "width" to keep a row even, and check for the warning that text runs past its shape.
-- Keep the bottom 1.1 of the frame clear: captions cover it.`,
+- Keep the bottom 1.1 of the frame clear: captions cover it.
+- A later node draws over an earlier one: a title added before a large filled drawing is hidden wherever they meet. Add the title after it, or give it a higher "z".`,
   },
   code: {
     when: "showing source code and walking through it line by line: highlighting, emphasis on lines and tokens, pointing at code",

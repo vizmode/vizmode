@@ -1,0 +1,1058 @@
+/**
+ * The layout lint: warnings about what a frame shows, measured from its
+ * marks rather than from layout boxes. Each warning names the nodes, says
+ * what is wrong and by how much where that can be measured, and says what
+ * to do, because the reader is the model that placed them.
+ */
+
+import { dependencies, isExpression, parse } from "./expr.ts";
+import type { Box } from "./geometry.ts";
+import {
+  EMPTY_BOX,
+  FRAME,
+  FRAME_HEIGHT,
+  FRAME_WIDTH,
+  apply,
+  boxHeight,
+  boxWidth,
+  intersects,
+  isEmpty,
+  overlapArea,
+  transformBox,
+  union,
+} from "./geometry.ts";
+import type { Issue, Mark, NodeInfo, View } from "./mark.ts";
+import { pathBounds } from "./path.ts";
+import { Regions, contains, outlinePoints } from "./region.ts";
+import type { Scene, SceneNode } from "./scene.ts";
+import { placesOf } from "./scene.ts";
+
+/** Text smaller than this, in scene units at zoom 1, is hard to read. */
+export const MIN_TEXT_SIZE = 0.2;
+
+/** Space a node should keep from the edge of the view. */
+export const EDGE_ROOM = 0.25;
+
+/** The band at the bottom of the frame that two lines of captions cover. */
+export const CAPTION_ROOM = 1.1;
+
+/**
+ * How opaque a later fill must be, its color's alpha times its opacity,
+ * to hide the text beneath it. A fainter one is a tint the text shows
+ * through, like a highlight band or a focus-dimmed shape.
+ */
+const COVER_ALPHA = 0.4;
+
+/**
+ * How far past a limit a drawing may go before it counts, in scene
+ * units: enough to forgive outlines that touch, and flattened curves.
+ */
+const TOUCH = 0.02;
+
+/** The part of the scene the camera shows, in scene units. */
+export function viewBox(view: View): Box {
+  const w = FRAME_WIDTH / view.zoom / 2;
+  const h = FRAME_HEIGHT / view.zoom / 2;
+  return {
+    x0: view.center[0] - w,
+    y0: view.center[1] - h,
+    x1: view.center[0] + w,
+    y1: view.center[1] + h,
+  };
+}
+
+/**
+ * Warnings about legibility and layout: tiny text, overlapping text,
+ * nodes off camera, text across shapes and lines, text under a later
+ * shape, parts that leave the container they are declared within or
+ * placed inside, and arrows too short to show a shaft.
+ */
+export function lint(
+  scene: Scene,
+  marks: readonly Mark[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  view: View,
+  arranged: ReadonlyMap<string, readonly string[]>,
+  issues: Issue[],
+): void {
+  // Every check below measures marks in scene space; measure them once.
+  const bounds = marks.map((m) => transformBox(m.matrix, pathBounds(m.path)));
+  const textBoxes = new Map<string, Box>();
+  const smallest = new Map<string, number>();
+  marks.forEach((mark, i) => {
+    if (mark.textSize === undefined || mark.opacity === 0) {
+      return;
+    }
+    const zoom = mark.fixed ? 1 : view.zoom;
+    const size = mark.textSize * zoom;
+    smallest.set(
+      mark.node,
+      Math.min(smallest.get(mark.node) ?? Infinity, size),
+    );
+    textBoxes.set(
+      mark.node,
+      union(textBoxes.get(mark.node) ?? EMPTY_BOX, bounds[i]!),
+    );
+  });
+  for (const [node, size] of smallest) {
+    if (size < MIN_TEXT_SIZE) {
+      issues.push({
+        severity: "warning",
+        node,
+        message: `text is ${round(size)} units tall on screen, below the legible minimum of ${MIN_TEXT_SIZE}; make it larger or zoom in`,
+        measure: { subject: "text size", excess: MIN_TEXT_SIZE - size },
+      });
+    }
+  }
+  const runs = textRuns(marks, bounds);
+  const overflowed = lintOverflow(marks, bounds, runs, issues);
+  const texts = [...textBoxes.entries()];
+  for (let i = 0; i < texts.length; i++) {
+    for (let j = i + 1; j < texts.length; j++) {
+      const [a, ba] = texts[i]!;
+      const [b, bb] = texts[j]!;
+      const area = overlapArea(ba, bb);
+      const smaller = Math.min(
+        boxWidth(ba) * boxHeight(ba),
+        boxWidth(bb) * boxHeight(bb),
+      );
+      if (area > 0.15 * smaller) {
+        issues.push({
+          severity: "warning",
+          node: a,
+          message: `its text overlaps the text of "${b}"; place one beside the other`,
+        });
+      }
+    }
+  }
+  lintFraming(scene, marks, bounds, infos, viewBox(view), issues);
+  const regions = new Regions(marks, bounds);
+  const opaque = new Opaque(marks, bounds, regions);
+  const covered = lintCovered(marks, bounds, runs, opaque, view, issues);
+  lintCrossings(marks, bounds, runs, opaque, covered, issues);
+  lintWithin(scene, marks, bounds, regions, infos, issues);
+  lintInside(scene, marks, bounds, infos, arranged, overflowed, issues);
+  lintArrows(scene, marks, bounds, issues);
+}
+
+/**
+ * The glyphs of one text element, in draw order: a label, a line of
+ * code, a TeX term. Lines are told apart in the element's own
+ * coordinates, where they stack along y whatever the text's rotation.
+ */
+interface TextRun {
+  /** The element's key: the glyphs' keys less their last part. */
+  readonly key: string;
+  readonly node: string;
+  /** What it reads, for messages: its glyphs, spaced where words part. */
+  readonly text: string;
+  readonly box: Box;
+  /** The box of each line it wraps to, in scene space. */
+  readonly rows: readonly Box[];
+  /** Indices of its glyph marks. */
+  readonly glyphs: readonly number[];
+}
+
+function textRuns(marks: readonly Mark[], bounds: readonly Box[]): TextRun[] {
+  const byKey = new Map<string, number[]>();
+  marks.forEach((m, i) => {
+    if (m.glyph === undefined || m.opacity <= 0.05) {
+      return;
+    }
+    const key = m.key.slice(0, m.key.lastIndexOf("/"));
+    const list = byKey.get(key);
+    if (list === undefined) {
+      byKey.set(key, [i]);
+    } else {
+      list.push(i);
+    }
+  });
+  const runs: TextRun[] = [];
+  for (const [key, glyphs] of byKey) {
+    const rows: Box[] = [];
+    let text = "";
+    let row = EMPTY_BOX;
+    let local = EMPTY_BOX;
+    let box = EMPTY_BOX;
+    for (const i of glyphs) {
+      const m = marks[i]!;
+      const own = pathBounds(m.path);
+      const mid = (own.y0 + own.y1) / 2;
+      // Glyph outlines are in the element's units, where an em is the
+      // text's size before the matrix scales it.
+      const scale = Math.sqrt(
+        Math.abs(m.matrix[0] * m.matrix[3] - m.matrix[1] * m.matrix[2]),
+      );
+      const em = (m.textSize ?? 0) / (scale || 1);
+      if (isEmpty(local)) {
+        local = own;
+      } else if (mid < local.y0 || mid > local.y1) {
+        rows.push(row);
+        row = EMPTY_BOX;
+        local = own;
+        text += " ";
+      } else {
+        // Inter's space is a quarter of an em, and the ink of two
+        // letters in one word stands well under that apart.
+        if (own.x0 - local.x1 > 0.18 * em) {
+          text += " ";
+        }
+        local = union(local, own);
+      }
+      text += m.glyph;
+      row = union(row, bounds[i]!);
+      box = union(box, bounds[i]!);
+    }
+    rows.push(row);
+    runs.push({ key, node: marks[glyphs[0]!]!.node, text, box, rows, glyphs });
+  }
+  return runs;
+}
+
+/** A run's text, cut short for a message. */
+function quote(run: TextRun): string {
+  return run.text.length > 40 ? `${run.text.slice(0, 39)}…` : run.text;
+}
+
+/**
+ * Warns where a node is drawn off camera, against an edge, or under the
+ * captions. It measures the node's visible marks, not its layout box: a
+ * component's bounds() is a fixed box for layout, and what it draws may
+ * reach past it, as a 3D drawing does when it turns.
+ */
+function lintFraming(
+  scene: Scene,
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  visible: Box,
+  issues: Issue[],
+): void {
+  const drawn = new Map<string, Box>();
+  marks.forEach((m, i) => {
+    if (shows(m)) {
+      drawn.set(m.node, union(drawn.get(m.node) ?? EMPTY_BOX, bounds[i]!));
+    }
+  });
+  // A camera that shows less than the whole frame, zoomed in or moved
+  // over, frames part of the scene: what lies wholly outside its view
+  // is left out of the shot on purpose, and is named in one line.
+  const framing =
+    visible.x0 > FRAME.x0 + 1e-6 ||
+    visible.x1 < FRAME.x1 - 1e-6 ||
+    visible.y0 > FRAME.y0 + 1e-6 ||
+    visible.y1 < FRAME.y1 - 1e-6;
+  const unseen: string[] = [];
+  for (const node of scene.nodes) {
+    const info = infos.get(node.id);
+    const box = drawn.get(node.id);
+    if (info === undefined || box === undefined || isEmpty(box)) {
+      continue;
+    }
+    const area = info.fixed ? FRAME : visible;
+    const gaps: [string, number][] = [
+      ["left", box.x0 - area.x0],
+      ["right", area.x1 - box.x1],
+      ["bottom", box.y0 - area.y0],
+      ["top", area.y1 - box.y1],
+    ];
+    const [edge, gap] = gaps.reduce((a, b) => (b[1] < a[1] ? b : a));
+    // Captions cover the bottom of the screen: as much of the scene as
+    // CAPTION_ROOM of the full frame, whatever the zoom.
+    const captions = CAPTION_ROOM * ((area.y1 - area.y0) / FRAME_HEIGHT);
+    const bottom = box.y0 - area.y0;
+    // How far the node must move in to clear an edge: one scale for
+    // crowding an edge and crossing it, so the worse of two frames wins.
+    const room = (side: string) => (side === "bottom" ? captions : EDGE_ROOM);
+    const warn = (side: string, excess: number, message: string) => {
+      issues.push({
+        severity: "warning",
+        node: node.id,
+        message,
+        measure: { subject: `frame ${side}`, excess },
+      });
+    };
+    if (!intersects(box, area)) {
+      if (framing && !info.fixed) {
+        unseen.push(node.id);
+      } else {
+        warn("outside", Infinity, "is entirely outside the camera's view");
+      }
+    } else if (gap < -1e-6) {
+      warn(
+        edge,
+        room(edge) - gap,
+        `extends ${round(-gap)} past the ${edge} edge of the camera's view; move it in or make it smaller`,
+      );
+    } else if (bottom < captions) {
+      warn(
+        "bottom",
+        captions - bottom,
+        `sits ${round(bottom)} from the bottom of the view, where the captions cover it; leave at least ${round(captions)}`,
+      );
+    } else if (gap < EDGE_ROOM) {
+      warn(
+        edge,
+        EDGE_ROOM - gap,
+        `sits ${round(gap)} from the ${edge} edge of the view; leave at least ${EDGE_ROOM}`,
+      );
+    }
+  }
+  if (unseen.length > 0) {
+    const named = unseen
+      .slice(0, 6)
+      .map((id) => `"${id}"`)
+      .join(", ");
+    const more = unseen.length > 6 ? ` and ${unseen.length - 6} more` : "";
+    const count =
+      unseen.length === 1 ? "1 node lies" : `${unseen.length} nodes lie`;
+    issues.push({
+      severity: "warning",
+      message: `the camera frames part of the scene, and ${count} wholly outside its view (${named}${more}); that is fine if the shot leaves them out on purpose`,
+      measure: { subject: "out of the shot", excess: unseen.length },
+    });
+  }
+}
+
+/** Whether a mark puts any paint on screen. */
+function shows(m: Mark): boolean {
+  return (
+    m.opacity > 0.05 &&
+    ((m.fill !== null && m.fill[3] > 0) ||
+      (m.stroke !== null && m.stroke[3] > 0 && m.width > 0))
+  );
+}
+
+/**
+ * Warns where a run of text sits in a shape but runs past its edge: a
+ * label longer than its box. A run is the glyphs of one text element; its
+ * shape is the smallest closed shape, of any node, that holds the run's
+ * middle and is larger than the run is tall. Text overhanging a shape it
+ * does not start inside is someone else's layout, and is not flagged.
+ * Returns the pairs it warned of, as "text node>shape node".
+ */
+function lintOverflow(
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  runs: readonly TextRun[],
+  issues: Issue[],
+): Set<string> {
+  const pairs = new Set<string>();
+  const shapes: { node: string; box: Box }[] = [];
+  for (const [i, m] of marks.entries()) {
+    if (
+      m.opacity > 0.05 &&
+      m.glyph === undefined &&
+      m.path.some((sub) => sub.closed) &&
+      (m.fill !== null || m.stroke !== null)
+    ) {
+      shapes.push({ node: m.node, box: bounds[i]! });
+    }
+  }
+  for (const run of runs) {
+    const cx = (run.box.x0 + run.box.x1) / 2;
+    const cy = (run.box.y0 + run.box.y1) / 2;
+    const tall = boxHeight(run.box);
+    let holder: { node: string; box: Box } | undefined;
+    for (const sh of shapes) {
+      const b = sh.box;
+      if (
+        cx > b.x0 &&
+        cx < b.x1 &&
+        cy > b.y0 &&
+        cy < b.y1 &&
+        boxHeight(b) > tall &&
+        boxWidth(b) > tall &&
+        (holder === undefined ||
+          boxWidth(b) * boxHeight(b) <
+            boxWidth(holder.box) * boxHeight(holder.box))
+      ) {
+        holder = sh;
+      }
+    }
+    if (holder === undefined) {
+      continue;
+    }
+    const b = holder.box;
+    const over = Math.max(
+      b.x0 - run.box.x0,
+      run.box.x1 - b.x1,
+      b.y0 - run.box.y0,
+      run.box.y1 - b.y1,
+    );
+    if (over > 0.02) {
+      pairs.add(`${run.node}>${holder.node}`);
+      issues.push({
+        severity: "warning",
+        node: run.node,
+        message:
+          holder.node === run.node
+            ? `its text "${quote(run)}" runs ${round(over)} past the edge of the shape it sits in; shorten it, make it smaller, or widen the shape`
+            : `its text "${quote(run)}" lies across the edge of "${holder.node}"; move one of them apart, or fit the text inside`,
+        measure: { subject: `overflow ${run.key}`, excess: over },
+      });
+    }
+  }
+  return pairs;
+}
+
+/**
+ * The marks whose fill hides what is drawn before them, in draw order,
+ * and the question the checks ask of them: does a fill drawn after a
+ * given mark paint over a point?
+ */
+class Opaque {
+  readonly indices: readonly number[];
+  readonly regions: Regions;
+  readonly #bounds: readonly Box[];
+
+  constructor(
+    marks: readonly Mark[],
+    bounds: readonly Box[],
+    regions: Regions,
+  ) {
+    const indices: number[] = [];
+    marks.forEach((m, i) => {
+      if (
+        m.glyph === undefined &&
+        m.fill !== null &&
+        m.fill[3] * m.opacity >= COVER_ALPHA
+      ) {
+        indices.push(i);
+      }
+    });
+    this.indices = indices;
+    this.#bounds = bounds;
+    this.regions = regions;
+  }
+
+  /** Whether a fill drawn after mark `i` covers the point. */
+  hides(i: number, x: number, y: number): boolean {
+    for (const j of this.indices) {
+      if (j <= i) {
+        continue;
+      }
+      const b = this.#bounds[j]!;
+      if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) {
+        continue;
+      }
+      const region = this.regions.of(j);
+      if (region !== null && contains(region, x, y)) {
+        return true;
+      }
+    }
+    return false;
+  }
+}
+
+/** A filled mark no wider or taller than this is a dot, as in a dotted outline. */
+const DOT = 0.12;
+
+/**
+ * Warns where a line or curve runs through another node's text: arrows
+ * cutting across labels, the most common defect a picture shows and a
+ * box count does not. A row of dots, as a dotted outline draws, counts
+ * as a line. Text is boxed per line of each text element, so a plot's
+ * axis labels do not make the whole plot count as text, and the space
+ * beside a short line of wrapped text is not text either. Each box is
+ * shrunk a little, so an arrow may touch the label it points at; its
+ * head is a filled mark larger than a dot and is not checked. Where a
+ * later fill paints over the line, as a label's own box hides an edge
+ * running behind it, the line does not show there and does not count.
+ * A pair already warned of as text under a shape is skipped: one
+ * defect, one warning.
+ */
+function lintCrossings(
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  runs: readonly TextRun[],
+  opaque: Opaque,
+  covered: ReadonlySet<string>,
+  issues: Issue[],
+): void {
+  if (runs.length === 0) {
+    return;
+  }
+  // Shrink each line's box a little, so grazing its edge is not a
+  // crossing: by a share of the line's height, at both ends too, since
+  // a share of a long line's width would excuse its first letters.
+  // Boxing a wrapped element whole and shrinking that would excuse
+  // half its first and last lines, a share of several lines' height.
+  const boxes = runs.flatMap(({ node, rows }) =>
+    rows.map((box) => {
+      const iy = (box.y1 - box.y0) * 0.18;
+      const ix = Math.min((box.x1 - box.x0) * 0.04, iy);
+      return {
+        node,
+        box: {
+          x0: box.x0 + ix,
+          y0: box.y0 + iy,
+          x1: box.x1 - ix,
+          y1: box.y1 - iy,
+        },
+      };
+    }),
+  );
+  const reported = new Set<string>(covered);
+  for (const [i, m] of marks.entries()) {
+    if (m.glyph !== undefined || m.opacity === 0) {
+      continue;
+    }
+    const b = bounds[i]!;
+    const dot =
+      m.fill !== null &&
+      m.fill[3] > 0 &&
+      b.x1 - b.x0 <= DOT &&
+      b.y1 - b.y0 <= DOT;
+    if (!dot && (m.stroke === null || m.width <= 0)) {
+      continue;
+    }
+    // A stroke paints half its width to either side of its path.
+    const pad = dot ? 0 : m.width / 2;
+    const pts: readonly (readonly [number, number])[] = dot
+      ? [[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]]
+      : strokeSamples(m);
+    for (const { node, box } of boxes) {
+      if (node === m.node || reported.has(`${m.node}>${node}`)) {
+        continue;
+      }
+      if (
+        pts.some(
+          ([x, y]) =>
+            x > box.x0 - pad &&
+            x < box.x1 + pad &&
+            y > box.y0 - pad &&
+            y < box.y1 + pad &&
+            !opaque.hides(i, x, y),
+        )
+      ) {
+        reported.add(`${m.node}>${node}`);
+        issues.push({
+          severity: "warning",
+          node: m.node,
+          message: dot
+            ? `dots it draws lie on the text of "${node}"; move one of them`
+            : `a line of it runs through the text of "${node}"; move one of them, or route the line around (an Arrow's bend)`,
+        });
+      }
+    }
+  }
+}
+
+/** Points along a stroke in scene space. */
+function strokeSamples(m: Mark): [number, number][] {
+  const out: [number, number][] = [];
+  for (const sub of m.path) {
+    const p = sub.pts;
+    for (let i = 2; i + 5 < p.length; i += 6) {
+      // Space samples about 0.08 units apart along the control polygon,
+      // so no label is small enough to fall between two of them.
+      const polygon =
+        Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!) +
+        Math.hypot(p[i + 2]! - p[i]!, p[i + 3]! - p[i + 1]!) +
+        Math.hypot(p[i + 4]! - p[i + 2]!, p[i + 5]! - p[i + 3]!);
+      const n = Math.min(400, Math.max(2, Math.ceil(polygon / 0.08)));
+      for (let k = 0; k <= n; k++) {
+        const t = k / n;
+        const u = 1 - t;
+        const x =
+          u * u * u * p[i - 2]! +
+          3 * u * u * t * p[i]! +
+          3 * u * t * t * p[i + 2]! +
+          t * t * t * p[i + 4]!;
+        const y =
+          u * u * u * p[i - 1]! +
+          3 * u * u * t * p[i + 1]! +
+          3 * u * t * t * p[i + 3]! +
+          t * t * t * p[i + 5]!;
+        out.push([...apply(m.matrix, x, y)]);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Five points inside a glyph's box: its middle and four points between
+ * the middle and the corners, clear of the box's edges, where a shape
+ * that only touches a letter does not reach.
+ */
+function glyphSamples(b: Box): [number, number][] {
+  const at = (u: number, v: number): [number, number] => [
+    b.x0 + u * (b.x1 - b.x0),
+    b.y0 + v * (b.y1 - b.y0),
+  ];
+  return [
+    at(0.5, 0.5),
+    at(0.25, 0.25),
+    at(0.75, 0.25),
+    at(0.25, 0.75),
+    at(0.75, 0.75),
+  ];
+}
+
+/**
+ * Warns where another node's filled shape, drawn after a run of text,
+ * hides it: a later node draws over an earlier one, so a diagram added
+ * after its title covers the title wherever they meet. A letter counts
+ * as hidden when most of its sample points lie under the fill.
+ *
+ * Only fills whose bounds meet the text's are tested, and only at the
+ * letters their bounds meet, so a scene of thousands of polygons costs a
+ * few box comparisons per polygon. Returns the pairs it warned of, as
+ * "shape node>text node".
+ */
+function lintCovered(
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  runs: readonly TextRun[],
+  opaque: Opaque,
+  view: View,
+  issues: Issue[],
+): Set<string> {
+  const pairs = new Set<string>();
+  const fills = opaque.indices;
+  const regions = opaque.regions;
+  if (fills.length === 0) {
+    return pairs;
+  }
+  // Fixed marks are in screen space, the rest in scene space; the two
+  // agree only while the camera has not moved.
+  const still =
+    view.zoom === 1 &&
+    view.rotate === 0 &&
+    view.center[0] === 0 &&
+    view.center[1] === 0;
+  for (const run of runs) {
+    const last = run.glyphs.at(-1)!;
+    const fixed = marks[last]!.fixed;
+    const over = new Map<string, number[]>();
+    for (const i of fills) {
+      const m = marks[i]!;
+      if (
+        i > last &&
+        m.node !== run.node &&
+        (still || m.fixed === fixed) &&
+        intersects(bounds[i]!, run.box) &&
+        regions.of(i) !== null
+      ) {
+        const list = over.get(m.node);
+        if (list === undefined) {
+          over.set(m.node, [i]);
+        } else {
+          list.push(i);
+        }
+      }
+    }
+    for (const [node, shapes] of over) {
+      let hidden = 0;
+      for (const g of run.glyphs) {
+        const near = regions.near(shapes, bounds[g]!);
+        if (near.length === 0) {
+          continue;
+        }
+        const under = glyphSamples(bounds[g]!).filter(([x, y]) =>
+          regions.cover(near, x, y),
+        ).length;
+        if (under >= 3) {
+          hidden++;
+        }
+      }
+      if (hidden === 0) {
+        continue;
+      }
+      const total = run.glyphs.length;
+      pairs.add(`${node}>${run.node}`);
+      issues.push({
+        severity: "warning",
+        node: run.node,
+        message: `its text "${quote(run)}" is hidden under "${node}", which is drawn after it (${hidden === total ? `all ${total}` : `${hidden} of ${total}`} letters covered); move them apart, or draw the text later: add it after "${node}" or give it a higher "z"`,
+        measure: {
+          subject: `under ${node} ${run.key}`,
+          excess: hidden / total,
+        },
+      });
+    }
+  }
+  return pairs;
+}
+
+/**
+ * Checks the nodes that declare a container with "within": each must
+ * stay inside the container's area, the paint of its filled and closed
+ * shapes, and two nodes within the same container must not overlap. It
+ * tests sampled points of each node's drawing against the shapes, so an
+ * irregular outline, a cell's membrane, holds what it holds exactly.
+ * Stroke width is not counted: an outline drawn on the container's edge
+ * is inside it.
+ */
+function lintWithin(
+  scene: Scene,
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  regions: Regions,
+  infos: ReadonlyMap<string, NodeInfo>,
+  issues: Issue[],
+): void {
+  const contained = scene.nodes.filter(
+    (n) =>
+      n.within !== undefined &&
+      n.within !== n.id &&
+      infos.has(n.id) &&
+      infos.has(n.within),
+  );
+  if (contained.length === 0) {
+    return;
+  }
+  const visible = new Map<string, number[]>();
+  marks.forEach((m, i) => {
+    if (shows(m)) {
+      const list = visible.get(m.node);
+      if (list === undefined) {
+        visible.set(m.node, [i]);
+      } else {
+        list.push(i);
+      }
+    }
+  });
+  const areas = new Map<string, number[]>();
+  const areaOf = (id: string): number[] => {
+    let area = areas.get(id);
+    if (area === undefined) {
+      area = (visible.get(id) ?? []).filter(
+        (i) => marks[i]!.glyph === undefined && regions.of(i) !== null,
+      );
+      areas.set(id, area);
+    }
+    return area;
+  };
+  const drawn = (id: string): Box =>
+    (visible.get(id) ?? []).reduce((b, i) => union(b, bounds[i]!), EMPTY_BOX);
+  // Points along everything a node draws; text by points in its letters.
+  const drawing = (id: string): [number, number][] =>
+    (visible.get(id) ?? []).flatMap((i) =>
+      marks[i]!.glyph === undefined
+        ? outlinePoints(marks[i]!, 200)
+        : glyphSamples(bounds[i]!),
+    );
+
+  const byContainer = new Map<string, string[]>();
+  for (const node of contained) {
+    const container = node.within!;
+    const area = areaOf(container);
+    const own = visible.get(node.id) ?? [];
+    if (own.length === 0) {
+      continue;
+    }
+    const siblings = byContainer.get(container);
+    if (siblings === undefined) {
+      byContainer.set(container, [node.id]);
+    } else {
+      siblings.push(node.id);
+    }
+    if (area.length === 0) {
+      issues.push({
+        severity: "warning",
+        node: node.id,
+        message: `is declared within "${container}", but "${container}" draws no filled or closed shape to hold it, so nothing is checked; name the node whose shape it sits inside`,
+      });
+      continue;
+    }
+    // Only the container's shapes that reach the node can hold its
+    // points; how far a point strays is measured against them all.
+    const reach = regions.near(area, drawn(node.id));
+    const out: [number, number, number][] = [];
+    for (const [x, y] of drawing(node.id)) {
+      if (regions.cover(reach, x, y)) {
+        continue;
+      }
+      const gap = regions.gap(area, x, y);
+      if (gap > TOUCH) {
+        out.push([x, y, gap]);
+      }
+    }
+    if (out.length === 0) {
+      continue;
+    }
+    const depth = Math.max(...out.map((p) => p[2]));
+    const box = drawn(node.id);
+    const dx =
+      out.reduce((s, p) => s + p[0], 0) / out.length - (box.x0 + box.x1) / 2;
+    const dy =
+      out.reduce((s, p) => s + p[1], 0) / out.length - (box.y0 + box.y1) / 2;
+    // Where the stray points gather, seen from the node's middle: a
+    // side, or a corner when they lean about as far both ways.
+    const lean = Math.max(Math.abs(dx), Math.abs(dy)) * 0.5;
+    const side =
+      [
+        Math.abs(dy) >= lean ? (dy < 0 ? "bottom" : "top") : "",
+        Math.abs(dx) >= lean ? (dx < 0 ? "left" : "right") : "",
+      ]
+        .filter((s) => s !== "")
+        .join(" ") || "edge";
+    issues.push({
+      severity: "warning",
+      node: node.id,
+      message: `pokes ${round(depth)} out of "${container}" at its ${side}, though it is declared within it; move it inside or make it smaller`,
+      measure: { subject: `within ${container}`, excess: depth },
+    });
+  }
+
+  // Two parts in one container overlap where either's outline enters
+  // the other's area; a part wholly inside another has its whole
+  // outline there. A part with no area of its own offers its drawing.
+  for (const [container, ids] of byContainer) {
+    const outline = new Map<string, [number, number][]>();
+    const outlineOf = (id: string) => {
+      let pts = outline.get(id);
+      if (pts === undefined) {
+        const area = areaOf(id);
+        pts =
+          area.length === 0
+            ? drawing(id)
+            : area.flatMap((i) => outlinePoints(marks[i]!, 200));
+        outline.set(id, pts);
+      }
+      return pts;
+    };
+    for (let a = 0; a < ids.length; a++) {
+      for (let b = a + 1; b < ids.length; b++) {
+        const [one, two] = [ids[a]!, ids[b]!];
+        const meet = overlapBox(drawn(one), drawn(two));
+        if (meet === null) {
+          continue;
+        }
+        let depth = 0;
+        for (const [from, into] of [
+          [one, two],
+          [two, one],
+        ] as const) {
+          const area = regions.near(areaOf(into), meet);
+          for (const [x, y] of outlineOf(from)) {
+            if (x >= meet.x0 && x <= meet.x1 && y >= meet.y0 && y <= meet.y1) {
+              depth = Math.max(depth, regions.depth(area, x, y));
+            }
+          }
+        }
+        if (depth > TOUCH) {
+          issues.push({
+            severity: "warning",
+            node: one,
+            message: `overlaps "${two}" by ${round(depth)}, though both are declared within "${container}"; move them apart`,
+            measure: { subject: `overlap ${two}`, excess: depth },
+          });
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Warns where a node placed {"inside": X} is drawn past X's box: a grid
+ * of boxes taller than the box it was put in. The placement already
+ * says the node belongs inside, so this needs no opt-in. A layout
+ * draws nothing itself, so it is measured by what its items draw. An
+ * offset moves a node on purpose, as a badge hangs over a corner, so a
+ * node placed with one is left alone, and so is text the overflow check
+ * has already warned of.
+ */
+function lintInside(
+  scene: Scene,
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  arranged: ReadonlyMap<string, readonly string[]>,
+  overflowed: ReadonlySet<string>,
+  issues: Issue[],
+): void {
+  const own = new Map<string, Box>();
+  marks.forEach((m, i) => {
+    if (shows(m)) {
+      own.set(m.node, union(own.get(m.node) ?? EMPTY_BOX, bounds[i]!));
+    }
+  });
+  // Layouts nest, but never in a cycle: a node belongs to one layout.
+  const drawn = (id: string): Box =>
+    (arranged.get(id) ?? []).reduce(
+      (b, item) => union(b, drawn(item)),
+      own.get(id) ?? EMPTY_BOX,
+    );
+  for (const node of scene.nodes) {
+    for (const place of placesOf(node)) {
+      if (!("inside" in place) || place.offset !== undefined) {
+        continue;
+      }
+      const target = place.inside;
+      const dot = target.indexOf(".");
+      const info = infos.get(dot < 0 ? target : target.slice(0, dot));
+      const holder = dot < 0 ? info?.box : info?.parts[target.slice(dot + 1)];
+      const box = drawn(node.id);
+      if (
+        holder === undefined ||
+        isEmpty(box) ||
+        !infos.has(node.id) ||
+        overflowed.has(`${node.id}>${target}`)
+      ) {
+        continue;
+      }
+      const sides = (
+        [
+          ["top", box.y1 - holder.y1],
+          ["bottom", holder.y0 - box.y0],
+          ["left", holder.x0 - box.x0],
+          ["right", box.x1 - holder.x1],
+        ] as const
+      ).filter(([, over]) => over > TOUCH);
+      if (sides.length === 0) {
+        continue;
+      }
+      const past = sides
+        .map(([side, over]) => `${round(over)} past its ${side}`)
+        .join(" and ");
+      const wide = sides.some(([side]) => side === "left" || side === "right");
+      const tall = sides.some(([side]) => side === "top" || side === "bottom");
+      const room =
+        wide && tall ? "width and height" : wide ? "width" : "height";
+      issues.push({
+        severity: "warning",
+        node: node.id,
+        message: `is placed inside "${target}" but is drawn ${past}; give "${target}" more ${room}, or make what is inside it smaller: a layout with fewer rows or columns, or smaller gaps`,
+        measure: {
+          subject: `inside ${target}`,
+          excess: Math.max(...sides.map(([, over]) => over)),
+        },
+      });
+    }
+  }
+}
+
+/**
+ * Warns where an arrow is so short that its head is most of it: two
+ * nodes a Connector joins set a quarter apart leave a lone arrowhead.
+ * Arrows are found by their parts' keys, a shaft and a head side by
+ * side, as every standard arrow draws them. The shaft that shows is the
+ * shorter of its path and the run from its start to the head's tip less
+ * the head, since a head longer than its arrow turns the shaft back on
+ * itself.
+ */
+function lintArrows(
+  scene: Scene,
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  issues: Issue[],
+): void {
+  const heads = new Map<string, number>();
+  marks.forEach((m, i) => {
+    if (m.key.endsWith("/head") && shows(m)) {
+      heads.set(m.key.slice(0, -"/head".length), i);
+    }
+  });
+  if (heads.size === 0) {
+    return;
+  }
+  const reported = new Set<string>();
+  for (const m of marks) {
+    if (!m.key.endsWith("/shaft") || reported.has(m.node)) {
+      continue;
+    }
+    const h = heads.get(m.key.slice(0, -"/shaft".length));
+    const first = h === undefined ? undefined : marks[h]!.path[0]?.pts;
+    const pts = strokeSamples(m);
+    if (h === undefined || first === undefined || pts.length < 2) {
+      continue;
+    }
+    const size = headLength(marks[h]!);
+    const tip = apply(marks[h]!.matrix, first[0]!, first[1]!);
+    let length = 0;
+    for (let k = 1; k < pts.length; k++) {
+      length += Math.hypot(
+        pts[k]![0] - pts[k - 1]![0],
+        pts[k]![1] - pts[k - 1]![1],
+      );
+    }
+    const reach = Math.hypot(tip[0] - pts[0]![0], tip[1] - pts[0]![1]) - size;
+    const shaft = Math.max(0, Math.min(length, reach));
+    if (shaft > size - TOUCH) {
+      continue;
+    }
+    reported.add(m.node);
+    const ends = endsOf(scene.nodes.find((n) => n.id === m.node));
+    const between =
+      ends.length === 2
+        ? `between "${ends[0]}" and "${ends[1]}"`
+        : "between its ends";
+    issues.push({
+      severity: "warning",
+      node: m.node,
+      message: `its shaft shows ${round(shaft)} beside a head ${round(size)} long, so it reads as ${shaft < 0.05 ? "a lone arrowhead" : "little more than its head"} ${between}; set them at least ${round(size - shaft + 0.05)} further apart, or leave the arrow out`,
+      measure: { subject: "short arrow", excess: size - shaft },
+    });
+  }
+}
+
+/**
+ * How long an arrowhead is from its tip, the first point it is drawn
+ * from, to its base: the farthest any corner lies back along the line
+ * from the corners' middle to the tip.
+ */
+function headLength(head: Mark): number {
+  const corners: [number, number][] = [];
+  for (const sub of head.path) {
+    // The start, then each segment's end, six numbers on.
+    for (let i = 0; i + 1 < sub.pts.length; i += 6) {
+      corners.push([...apply(head.matrix, sub.pts[i]!, sub.pts[i + 1]!)]);
+    }
+  }
+  const [tip] = corners;
+  if (tip === undefined) {
+    return 0;
+  }
+  const mx = corners.reduce((s, c) => s + c[0], 0) / corners.length;
+  const my = corners.reduce((s, c) => s + c[1], 0) / corners.length;
+  const d = Math.hypot(tip[0] - mx, tip[1] - my) || 1;
+  const ux = (tip[0] - mx) / d;
+  const uy = (tip[1] - my) / d;
+  return Math.max(
+    ...corners.map(([x, y]) => (tip[0] - x) * ux + (tip[1] - y) * uy),
+  );
+}
+
+/**
+ * The nodes an arrow joins: a Connector's named ends, or the nodes an
+ * Arrow's "from" and "to" read. Either end may name none.
+ */
+function endsOf(node: SceneNode | undefined): string[] {
+  const ends: string[] = [];
+  for (const prop of ["from", "to"]) {
+    const value = node?.props?.[prop];
+    let named: string | undefined;
+    if (typeof value === "string") {
+      named = value.split(".")[0];
+    } else if (isExpression(value)) {
+      try {
+        named = [...dependencies(parse(value.$)).nodes][0];
+      } catch {
+        named = undefined;
+      }
+    }
+    if (named !== undefined && named !== node?.id) {
+      ends.push(named);
+    }
+  }
+  return ends;
+}
+
+/** Where two boxes meet, or null when they do not. */
+function overlapBox(a: Box, b: Box): Box | null {
+  const box = {
+    x0: Math.max(a.x0, b.x0),
+    y0: Math.max(a.y0, b.y0),
+    x1: Math.min(a.x1, b.x1),
+    y1: Math.min(a.y1, b.y1),
+  };
+  return isEmpty(box) ? null : box;
+}
+
+function round(v: number): number {
+  return Math.round(v * 100) / 100;
+}

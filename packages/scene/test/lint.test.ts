@@ -1,0 +1,414 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { testShaper } from "./fixtures.ts";
+import { component, z } from "../src/component.ts";
+import { evaluateScene } from "../src/evaluate.ts";
+import type { Box } from "../src/geometry.ts";
+import { transformBox } from "../src/geometry.ts";
+import type { Frame } from "../src/mark.ts";
+import { formatIssue } from "../src/mark.ts";
+import { pathBounds } from "../src/path.ts";
+import type { CameraDef, Scene, SceneNode } from "../src/scene.ts";
+import { STANDARD_COMPONENTS, circle, group, polygon } from "../src/std.ts";
+
+const shaper = await testShaper();
+
+function scene(nodes: SceneNode[], camera: CameraDef = {}): Scene {
+  return { name: "test", nodes, params: {}, camera };
+}
+
+function run(s: Scene, library = STANDARD_COMPONENTS): Frame {
+  return evaluateScene(s, library, shaper);
+}
+
+function warnings(f: Frame): string {
+  return f.issues
+    .filter((i) => i.severity === "warning")
+    .map(formatIssue)
+    .join("\n");
+}
+
+/** The scene-space boxes of a node's glyphs, in draw order. */
+function glyphBoxes(f: Frame, node: string): Box[] {
+  return f.marks
+    .filter((m) => m.node === node && m.glyph !== undefined)
+    .map((m) => transformBox(m.matrix, pathBounds(m.path)));
+}
+
+/** A row of small dots from one point to another, as a dotted outline. */
+const Dots = component({
+  props: z.object({
+    from: z.tuple([z.number(), z.number()]),
+    to: z.tuple([z.number(), z.number()]),
+  }),
+  render: (p) =>
+    group(
+      { key: "dots" },
+      Array.from({ length: 41 }, (_, i) =>
+        circle(0.03, {
+          key: `d${i}`,
+          at: [
+            p.from[0] + ((p.to[0] - p.from[0]) * i) / 40,
+            p.from[1] + ((p.to[1] - p.from[1]) * i) / 40,
+          ],
+          fill: "teal",
+          stroke: null,
+        }),
+      ),
+    ),
+});
+
+/** A filled oval, as a cell's membrane is drawn. */
+const Oval = component({
+  props: z.object({
+    at: z.tuple([z.number(), z.number()]).default([0, 0]),
+    rx: z.number(),
+    ry: z.number(),
+  }),
+  render: (p) =>
+    polygon(
+      Array.from({ length: 96 }, (_, i): [number, number] => {
+        const t = (i / 96) * 2 * Math.PI;
+        return [p.at[0] + p.rx * Math.cos(t), p.at[1] + p.ry * Math.sin(t)];
+      }),
+      { key: "body", fill: "#1d2e33", stroke: "teal", width: 0.05 },
+    ),
+});
+
+/** A filled disc at a point of the scene, as an organelle. */
+const Disc = component({
+  props: z.object({ at: z.tuple([z.number(), z.number()]), r: z.number() }),
+  render: (p) =>
+    circle(p.r, { key: "disc", at: p.at, fill: "purple", stroke: null }),
+});
+
+const library = new Map([
+  ...STANDARD_COMPONENTS,
+  ["Dots", Dots],
+  ["Oval", Oval],
+  ["Disc", Disc],
+]);
+
+void suite("lint", () => {
+  void test("a camera framing part of the scene names what it leaves out in one line", () => {
+    const nodes: SceneNode[] = [
+      { id: "subject", use: "Dot", props: { r: 0.3 } },
+      { id: "far1", use: "Dot", props: { r: 0.3 }, place: { center: [-6, 3] } },
+      {
+        id: "far2",
+        use: "Text",
+        props: { text: "aside" },
+        place: { center: [6, -3] },
+      },
+      // Cut by the view's right edge, which sits at x = 2 at zoom 4.
+      {
+        id: "cut",
+        use: "Box",
+        props: { width: 2, height: 0.5 },
+        place: { center: [1.6, 0.6] },
+      },
+    ];
+    const zoomed = warnings(run(scene(nodes, { zoom: 4 }), library));
+    assert.match(
+      zoomed,
+      /^the camera frames part of the scene, and 2 nodes lie wholly outside its view \("far1", "far2"\); that is fine if the shot leaves them out on purpose$/m,
+    );
+    assert.doesNotMatch(zoomed, /entirely outside/);
+    assert.match(
+      zoomed,
+      /node "cut": extends 0\.6 past the right edge of the camera's view/,
+    );
+    // At the full frame a node off screen is a mistake, named alone.
+    const lost: SceneNode = {
+      id: "lost",
+      use: "Dot",
+      props: { r: 0.3 },
+      place: { center: [20, 0] },
+    };
+    const full = warnings(run(scene([nodes[0]!, lost]), library));
+    assert.match(full, /node "lost": is entirely outside the camera's view/);
+    assert.doesNotMatch(full, /frames part of the scene/);
+  });
+
+  void test("a line through the first line of wrapped text, or its first letter, is a crossing", () => {
+    // Two lines, as the cell session's panel title wrapped. Boxed as one
+    // element and shrunk by a share of its two lines' height, the upper
+    // part of the first line fell outside the box the check tested.
+    const title: SceneNode = {
+      id: "title",
+      use: "Text",
+      props: { text: "Plasma membrane", size: 0.5, maxWidth: 4.2 },
+    };
+    const glyphs = glyphBoxes(run(scene([title])), "title");
+    const top = glyphs.filter((b) => b.y0 > 0);
+    assert.ok(top.length > 0 && top.length < glyphs.length, "it wraps");
+    const y1 = Math.max(...top.map((b) => b.y1));
+    const y0 = Math.min(...top.map((b) => b.y0));
+    const across = (from: [number, number], to: [number, number]) =>
+      warnings(
+        run(
+          scene([
+            title,
+            { id: "edge", use: "Line", props: { from, to, width: 0.02 } },
+          ]),
+        ),
+      );
+    const high = y1 - 0.3 * (y1 - y0);
+    assert.match(
+      across([-4, high], [4, high]),
+      /node "edge": a line of it runs through the text of "title"/,
+    );
+    // Clear of the ink, it is not.
+    assert.doesNotMatch(
+      across([-4, y1 + 0.1], [4, y1 + 0.1]),
+      /runs through the text/,
+    );
+
+    // A long line's first letter: a share of its width was excused.
+    const caption: SceneNode = {
+      id: "caption",
+      use: "Text",
+      props: { text: "a caption that runs a long way across" },
+    };
+    const first = glyphBoxes(run(scene([caption])), "caption")[0]!;
+    const x = (first.x0 + first.x1) / 2;
+    assert.match(
+      warnings(
+        run(
+          scene([
+            caption,
+            {
+              id: "rule",
+              use: "Line",
+              props: { from: [x, -1], to: [x, 1], width: 0.02 },
+            },
+          ]),
+        ),
+      ),
+      /node "rule": a line of it runs through the text of "caption"/,
+    );
+  });
+
+  void test("a row of dots through text counts as a line", () => {
+    const f = run(
+      scene([
+        { id: "label", use: "Text", props: { text: "a label" } },
+        { id: "rim", use: "Dots", props: { from: [-2, 0], to: [2, 0] } },
+      ]),
+      library,
+    );
+    assert.match(
+      warnings(f),
+      /node "rim": dots it draws lie on the text of "label"/,
+    );
+  });
+
+  void test("text under a later filled shape is hidden; under an earlier one it is not", () => {
+    const title: SceneNode = {
+      id: "title",
+      use: "Text",
+      props: { text: "A strain map" },
+    };
+    const panel: SceneNode = {
+      id: "panel",
+      use: "Box",
+      props: { width: 5, height: 1.5 },
+    };
+    assert.match(
+      warnings(run(scene([title, panel]))),
+      /node "title": its text "A strain map" is hidden under "panel", which is drawn after it \(all 10 letters covered\); move them apart, or draw the text later: add it after "panel" or give it a higher "z"/,
+    );
+    // Drawn first, the box is the text's background.
+    assert.doesNotMatch(warnings(run(scene([panel, title]))), /hidden/);
+    assert.doesNotMatch(
+      warnings(run(scene([title, { ...panel, z: -1 }]))),
+      /hidden/,
+    );
+    // A faint fill is a tint the text shows through.
+    assert.doesNotMatch(
+      warnings(run(scene([title, { ...panel, opacity: 0.3 }]))),
+      /hidden/,
+    );
+    // Covering the first letter alone still hides it, and says so.
+    const glyphs = glyphBoxes(run(scene([title])), "title");
+    const a = glyphs[0]!;
+    const w = warnings(
+      run(
+        scene([
+          title,
+          {
+            id: "patch",
+            use: "Box",
+            props: {
+              width: a.x1 - a.x0 + 0.04,
+              height: a.y1 - a.y0 + 0.04,
+              radius: 0,
+            },
+            place: { center: [(a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2] },
+          },
+        ]),
+      ),
+    );
+    assert.match(w, /is hidden under "patch", .*\(1 of 10 letters covered\)/);
+  });
+
+  void test("a node declared within another warns when it pokes out, or overlaps a sibling", () => {
+    const cell: SceneNode = {
+      id: "cell",
+      use: "Oval",
+      props: { rx: 4, ry: 2.5 },
+    };
+    const disc = (
+      id: string,
+      at: [number, number],
+      r: number,
+      within: string | null = "cell",
+    ): SceneNode => ({
+      id,
+      use: "Disc",
+      props: { at, r },
+      ...(within === null ? {} : { within }),
+    });
+    const lint = (...nodes: SceneNode[]) =>
+      warnings(run(scene([cell, ...nodes]), library));
+
+    // Inside, apart: nothing to say.
+    assert.equal(lint(disc("a", [-1.5, 0], 0.8), disc("b", [1.5, 0], 0.8)), "");
+    // Through the oval's right edge, at x = 4, by 0.4.
+    assert.match(
+      lint(disc("b", [3.6, 0], 0.8)),
+      /^node "b": pokes 0\.4 out of "cell" at its right, though it is declared within it; move it inside or make it smaller$/m,
+    );
+    // Two siblings 0.8 apart with radii 0.8 and 0.5 overlap by 0.5.
+    assert.match(
+      lint(disc("a", [-1, 0], 0.8), disc("c", [-0.2, 0], 0.5)),
+      /^node "a": overlaps "c" by 0\.5, though both are declared within "cell"; move them apart$/m,
+    );
+    // Overlap without a shared container is not this check's business.
+    assert.doesNotMatch(
+      lint(disc("a", [-1, 0], 0.8), disc("c", [-0.2, 0], 0.5, null)),
+      /overlaps/,
+    );
+    // A container must draw an area to hold anything.
+    assert.match(
+      lint(
+        { id: "rule", use: "Line", props: { from: [-1, 1], to: [1, 1] } },
+        disc("d", [0, 0], 0.3, "rule"),
+      ),
+      /node "d": is declared within "rule", but "rule" draws no filled or closed shape to hold it/,
+    );
+  });
+
+  void test("within names an existing node other than itself", () => {
+    const f = run(
+      scene([
+        { id: "cell", use: "Oval", props: { rx: 4, ry: 2.5 } },
+        { id: "a", use: "Disc", props: { at: [0, 0], r: 0.5 }, within: "cel" },
+        { id: "b", use: "Disc", props: { at: [1, 0], r: 0.5 }, within: "b" },
+      ]),
+      library,
+    );
+    const errors = f.issues
+      .filter((i) => i.severity === "error")
+      .map(formatIssue);
+    assert.deepEqual(errors, [
+      'node "a": is declared "within" "cel", but there is no such node (did you mean "cell"?); name the node whose shape it sits inside, or set "within" to null',
+      'node "b": is declared "within" itself; name the node whose shape it sits inside',
+    ]);
+    // Both still draw: a container shapes the lint, not the picture.
+    assert.ok(f.nodes.has("a") && f.nodes.has("b"));
+  });
+
+  void test("a line hidden behind a label's own box does not cross its text", () => {
+    const rule: SceneNode = {
+      id: "rule",
+      use: "Line",
+      props: { from: [-3, 0], to: [3, 0], width: 0.04 },
+    };
+    const box: SceneNode = {
+      id: "box",
+      use: "Box",
+      props: { label: "scheduler", width: 2.4 },
+    };
+    // Drawn first, the line runs behind the box and its label.
+    assert.doesNotMatch(warnings(run(scene([rule, box]))), /runs through/);
+    // Drawn last, it runs across the label.
+    assert.match(
+      warnings(run(scene([box, rule]))),
+      /node "rule": a line of it runs through the text of "box"/,
+    );
+  });
+
+  void test("a node placed inside another is warned when it is drawn past it", () => {
+    const cells = ["k1", "k2", "k3", "k4", "k5", "k6"].map((id): SceneNode => ({
+      id,
+      use: "Box",
+      props: { width: 1, height: 0.5 },
+    }));
+    const at = (height: number, offset?: [number, number]) =>
+      warnings(
+        run(
+          scene([
+            { id: "kern", use: "Box", props: { width: 3, height } },
+            ...cells,
+            {
+              id: "grid",
+              use: "Grid",
+              props: {
+                items: cells.map((c) => c.id),
+                columns: 2,
+                gap: 0.4,
+                rowGap: 0.25,
+              },
+              place: {
+                inside: "kern",
+                ...(offset === undefined ? {} : { offset }),
+              },
+            },
+          ]),
+        ),
+      );
+    // Three rows of 0.5 with two gaps of 0.25 stand 2 tall.
+    assert.match(
+      at(1.2),
+      /^node "grid": is placed inside "kern" but is drawn 0\.4 past its top and 0\.4 past its bottom; give "kern" more height, or make what is inside it smaller: a layout with fewer rows or columns, or smaller gaps$/m,
+    );
+    assert.equal(at(2.4), "");
+    // An offset moves it out on purpose.
+    assert.doesNotMatch(at(2.4, [0, 0.6]), /placed inside/);
+  });
+
+  void test("an arrow too short to show its shaft is warned about, naming its ends", () => {
+    const pair = (gap: number, arrow: SceneNode) =>
+      warnings(
+        run(
+          scene([
+            { id: "a", use: "Box", props: { label: "VFS" } },
+            { id: "b", use: "Box", props: { label: "drivers" } },
+            { id: "row", use: "Row", props: { items: ["a", "b"], gap } },
+            arrow,
+          ]),
+        ),
+      );
+    const connector: SceneNode = {
+      id: "c",
+      use: "Connector",
+      props: { from: "a", to: "b" },
+    };
+    assert.match(
+      pair(0.25, connector),
+      /^node "c": its shaft shows 0 beside a head 0\.24 long, so it reads as a lone arrowhead between "a" and "b"; set them at least 0\.29 further apart, or leave the arrow out$/m,
+    );
+    assert.doesNotMatch(pair(1.2, connector), /shaft/);
+    const arrow: SceneNode = {
+      id: "c",
+      use: "Arrow",
+      props: { from: { $: "@a.right" }, to: { $: "@b.left" } },
+    };
+    assert.match(
+      pair(0.35, arrow),
+      /node "c": its shaft shows .* so it reads as .* between "a" and "b"/,
+    );
+    assert.doesNotMatch(pair(1.2, arrow), /shaft/);
+  });
+});

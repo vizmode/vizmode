@@ -85,6 +85,12 @@ export interface SceneNode {
   readonly drag?: DragDef;
   /** Lets the user turn a 3D drawing by dragging across it. */
   readonly orbit?: OrbitDef;
+  /**
+   * The id of the node whose shape this one is drawn inside, such as an
+   * organelle's cell. It places nothing; the lint warns when the node's
+   * drawing leaves that shape, or overlaps another node within it.
+   */
+  readonly within?: string;
 }
 
 /**

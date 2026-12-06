@@ -35,6 +35,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "fixed",
     "drag",
     "orbit",
+    "within",
     ...TIMING_KEYS,
   ],
   remove: ["remove", ...TIMING_KEYS],
@@ -55,6 +56,7 @@ const NODE_KEYS = [
   "opacity",
   "drag",
   "orbit",
+  "within",
 ];
 
 /** An orbit's shape: {"yaw": param, "pitch"?: param, "zoom"?: param}. */
@@ -277,6 +279,11 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         if (node.orbit !== undefined) {
           orbitShape(node.orbit, at, errors);
         }
+        if (node.within !== undefined && typeof node.within !== "string") {
+          errors.push(
+            `${at}.within: the id of the node whose shape this one sits inside`,
+          );
+        }
       });
       break;
     }
@@ -292,6 +299,15 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       }
       if (step.orbit !== undefined && step.orbit !== null) {
         orbitShape(step.orbit, where, errors);
+      }
+      if (
+        step.within !== undefined &&
+        step.within !== null &&
+        typeof step.within !== "string"
+      ) {
+        errors.push(
+          `${where}.within: the id of the node whose shape it sits inside, or null for none`,
+        );
       }
       break;
     case "remove":

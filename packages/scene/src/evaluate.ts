@@ -14,16 +14,13 @@ import { describeIssues, niceStep, z } from "./component.ts";
 import type { Box, Vec } from "./geometry.ts";
 import {
   EMPTY_BOX,
-  FRAME,
   FRAME_HEIGHT,
   FRAME_WIDTH,
   apply,
   boxHeight,
   boxWidth,
-  intersects,
   isEmpty,
   multiply,
-  overlapArea,
   scale as scaleMatrix,
   transformBox,
   translate,
@@ -42,6 +39,7 @@ import { refillLoopBudget } from "./guard.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
 import type { Placed, Transform } from "./layout.ts";
 import { solveLayout } from "./layout.ts";
+import { lint } from "./lint.ts";
 import type {
   Frame,
   Issue,
@@ -50,7 +48,6 @@ import type {
   ParamHandle,
   View,
 } from "./mark.ts";
-import { pathBounds } from "./path.ts";
 import type { CameraDef, ParamDef, Place, Scene, SceneNode } from "./scene.ts";
 import { clockRefusal, isClock, placeTargets, placesOf } from "./scene.ts";
 import type { Shaper } from "./shape.ts";
@@ -75,9 +72,6 @@ export interface Blend {
   readonly from: Readonly<Record<string, unknown>> | undefined;
   readonly t: number;
 }
-
-/** Text smaller than this, in scene units at zoom 1, is hard to read. */
-export const MIN_TEXT_SIZE = 0.2;
 
 const exprCache = new Map<string, Expr | ExprError>();
 
@@ -236,6 +230,21 @@ export function evaluateScene(
       }
     }
     placedBy.set(node.id, p);
+    // A container only shapes the lint, so naming a wrong one breaks
+    // nothing drawn, but it is still a mistake to report.
+    if (node.within !== undefined && !byId.has(node.within)) {
+      issues.push({
+        severity: "error",
+        node: node.id,
+        message: `is declared "within" "${node.within}", but there is no such node${suggest(node.within, [...byId.keys()])}; name the node whose shape it sits inside, or set "within" to null`,
+      });
+    } else if (node.within === node.id) {
+      issues.push({
+        severity: "error",
+        node: node.id,
+        message: `is declared "within" itself; name the node whose shape it sits inside`,
+      });
+    }
     if (!library.has(node.use)) {
       issues.push({
         severity: "error",
@@ -630,7 +639,7 @@ export function evaluateScene(
   const marks = order.flatMap(({ n }) => nodeMarks.get(n.id) ?? []);
   const view = resolveCamera(scene.camera, infos, issues);
   if (options.lint !== false) {
-    lint(scene, marks, infos, view, issues);
+    lint(scene, marks, infos, view, arranged, issues);
   }
   const frame: Frame = {
     marks,
@@ -1121,362 +1130,8 @@ function resolveCamera(
   return { center, zoom, rotate: camera.rotate ?? 0 };
 }
 
-/** The part of the scene the camera shows, in scene units. */
-export function viewBox(view: View): Box {
-  const w = FRAME_WIDTH / view.zoom / 2;
-  const h = FRAME_HEIGHT / view.zoom / 2;
-  return {
-    x0: view.center[0] - w,
-    y0: view.center[1] - h,
-    x1: view.center[0] + w,
-    y1: view.center[1] + h,
-  };
-}
-
-/** Warnings about legibility: tiny text, overlapping text, nodes off camera. */
-function lint(
-  scene: Scene,
-  marks: readonly Mark[],
-  infos: ReadonlyMap<string, NodeInfo>,
-  view: View,
-  issues: Issue[],
-): void {
-  // Every check below measures marks in scene space; measure them once.
-  const bounds = marks.map((m) => transformBox(m.matrix, pathBounds(m.path)));
-  const textBoxes = new Map<string, Box>();
-  const smallest = new Map<string, number>();
-  marks.forEach((mark, i) => {
-    if (mark.textSize === undefined || mark.opacity === 0) {
-      return;
-    }
-    const zoom = mark.fixed ? 1 : view.zoom;
-    const size = mark.textSize * zoom;
-    smallest.set(
-      mark.node,
-      Math.min(smallest.get(mark.node) ?? Infinity, size),
-    );
-    textBoxes.set(
-      mark.node,
-      union(textBoxes.get(mark.node) ?? EMPTY_BOX, bounds[i]!),
-    );
-  });
-  for (const [node, size] of smallest) {
-    if (size < MIN_TEXT_SIZE) {
-      issues.push({
-        severity: "warning",
-        node,
-        message: `text is ${round(size)} units tall on screen, below the legible minimum of ${MIN_TEXT_SIZE}; make it larger or zoom in`,
-        measure: { subject: "text size", excess: MIN_TEXT_SIZE - size },
-      });
-    }
-  }
-  lintOverflow(marks, bounds, issues);
-  const texts = [...textBoxes.entries()];
-  for (let i = 0; i < texts.length; i++) {
-    for (let j = i + 1; j < texts.length; j++) {
-      const [a, ba] = texts[i]!;
-      const [b, bb] = texts[j]!;
-      const area = overlapArea(ba, bb);
-      const smaller = Math.min(
-        boxWidth(ba) * boxHeight(ba),
-        boxWidth(bb) * boxHeight(bb),
-      );
-      if (area > 0.15 * smaller) {
-        issues.push({
-          severity: "warning",
-          node: a,
-          message: `its text overlaps the text of "${b}"; place one beside the other`,
-        });
-      }
-    }
-  }
-  lintFraming(scene, marks, bounds, infos, viewBox(view), issues);
-  lintCrossings(marks, bounds, issues);
-}
-
-/**
- * Warns where a node is drawn off camera, against an edge, or under the
- * captions. It measures the node's visible marks, not its layout box: a
- * component's bounds() is a fixed box for layout, and what it draws may
- * reach past it, as a 3D drawing does when it turns.
- */
-function lintFraming(
-  scene: Scene,
-  marks: readonly Mark[],
-  bounds: readonly Box[],
-  infos: ReadonlyMap<string, NodeInfo>,
-  visible: Box,
-  issues: Issue[],
-): void {
-  const drawn = new Map<string, Box>();
-  marks.forEach((m, i) => {
-    if (shows(m)) {
-      drawn.set(m.node, union(drawn.get(m.node) ?? EMPTY_BOX, bounds[i]!));
-    }
-  });
-  for (const node of scene.nodes) {
-    const info = infos.get(node.id);
-    const box = drawn.get(node.id);
-    if (info === undefined || box === undefined || isEmpty(box)) {
-      continue;
-    }
-    const area = info.fixed ? FRAME : visible;
-    const gaps: [string, number][] = [
-      ["left", box.x0 - area.x0],
-      ["right", area.x1 - box.x1],
-      ["bottom", box.y0 - area.y0],
-      ["top", area.y1 - box.y1],
-    ];
-    const [edge, gap] = gaps.reduce((a, b) => (b[1] < a[1] ? b : a));
-    // Captions cover the bottom of the screen: as much of the scene as
-    // CAPTION_ROOM of the full frame, whatever the zoom.
-    const captions = CAPTION_ROOM * ((area.y1 - area.y0) / FRAME_HEIGHT);
-    const bottom = box.y0 - area.y0;
-    // How far the node must move in to clear an edge: one scale for
-    // crowding an edge and crossing it, so the worse of two frames wins.
-    const room = (side: string) => (side === "bottom" ? captions : EDGE_ROOM);
-    const warn = (side: string, excess: number, message: string) => {
-      issues.push({
-        severity: "warning",
-        node: node.id,
-        message,
-        measure: { subject: `frame ${side}`, excess },
-      });
-    };
-    if (!intersects(box, area)) {
-      warn("outside", Infinity, "is entirely outside the camera's view");
-    } else if (gap < -1e-6) {
-      warn(
-        edge,
-        room(edge) - gap,
-        `extends ${round(-gap)} past the ${edge} edge of the camera's view; move it in or make it smaller`,
-      );
-    } else if (bottom < captions) {
-      warn(
-        "bottom",
-        captions - bottom,
-        `sits ${round(bottom)} from the bottom of the view, where the captions cover it; leave at least ${round(captions)}`,
-      );
-    } else if (gap < EDGE_ROOM) {
-      warn(
-        edge,
-        EDGE_ROOM - gap,
-        `sits ${round(gap)} from the ${edge} edge of the view; leave at least ${EDGE_ROOM}`,
-      );
-    }
-  }
-}
-
-/** Whether a mark puts any paint on screen. */
-function shows(m: Mark): boolean {
-  return (
-    m.opacity > 0.05 &&
-    ((m.fill !== null && m.fill[3] > 0) ||
-      (m.stroke !== null && m.stroke[3] > 0 && m.width > 0))
-  );
-}
-
-/**
- * Warns where a run of text sits in a shape but runs past its edge: a
- * label longer than its box. A run is the glyphs of one text element; its
- * shape is the smallest closed shape, of any node, that holds the run's
- * middle and is larger than the run is tall. Text overhanging a shape it
- * does not start inside is someone else's layout, and is not flagged.
- */
-function lintOverflow(
-  marks: readonly Mark[],
-  bounds: readonly Box[],
-  issues: Issue[],
-): void {
-  const runs = new Map<string, { node: string; box: Box }>();
-  const shapes: { node: string; box: Box }[] = [];
-  for (const [i, m] of marks.entries()) {
-    if (m.opacity <= 0.05) {
-      continue;
-    }
-    const box = bounds[i]!;
-    if (m.glyph !== undefined) {
-      const key = m.key.slice(0, m.key.lastIndexOf("/"));
-      const run = runs.get(key);
-      runs.set(key, {
-        node: m.node,
-        box: run === undefined ? box : union(run.box, box),
-      });
-    } else if (
-      m.path.some((sub) => sub.closed) &&
-      (m.fill !== null || m.stroke !== null)
-    ) {
-      shapes.push({ node: m.node, box });
-    }
-  }
-  const reported = new Set<string>();
-  for (const [key, run] of runs) {
-    const cx = (run.box.x0 + run.box.x1) / 2;
-    const cy = (run.box.y0 + run.box.y1) / 2;
-    const tall = boxHeight(run.box);
-    let holder: { node: string; box: Box } | undefined;
-    for (const sh of shapes) {
-      const b = sh.box;
-      if (
-        cx > b.x0 &&
-        cx < b.x1 &&
-        cy > b.y0 &&
-        cy < b.y1 &&
-        boxHeight(b) > tall &&
-        boxWidth(b) > tall &&
-        (holder === undefined ||
-          boxWidth(b) * boxHeight(b) <
-            boxWidth(holder.box) * boxHeight(holder.box))
-      ) {
-        holder = sh;
-      }
-    }
-    if (holder === undefined) {
-      continue;
-    }
-    const b = holder.box;
-    const over = Math.max(
-      b.x0 - run.box.x0,
-      run.box.x1 - b.x1,
-      b.y0 - run.box.y0,
-      run.box.y1 - b.y1,
-    );
-    const id = `${run.node}:${key}`;
-    if (over > 0.02 && !reported.has(id)) {
-      reported.add(id);
-      const label = key.slice(key.indexOf("/") + 1);
-      issues.push({
-        severity: "warning",
-        node: run.node,
-        message:
-          holder.node === run.node
-            ? `its text "${label}" runs ${round(over)} past the edge of the shape it sits in; shorten it, make it smaller, or widen the shape`
-            : `its text "${label}" lies across the edge of "${holder.node}"; move one of them apart, or fit the text inside`,
-        measure: { subject: `overflow ${key}`, excess: over },
-      });
-    }
-  }
-}
-
 /** How bright a node out of focus stays. */
 export const FOCUS_DIM = 0.22;
-
-/** Space a node should keep from the edge of the view. */
-export const EDGE_ROOM = 0.25;
-
-/** The band at the bottom of the frame that two lines of captions cover. */
-export const CAPTION_ROOM = 1.1;
-
-/**
- * Warns where a line or curve runs through another node's text: arrows
- * cutting across labels, the most common defect a picture shows and a
- * box count does not. Text is boxed per text element, so a plot's axis
- * labels do not make the whole plot count as text. Text boxes are
- * shrunk a little, so an arrow may touch the label it points at; its
- * head is a filled mark and is not checked.
- */
-function lintCrossings(
-  marks: readonly Mark[],
-  bounds: readonly Box[],
-  issues: Issue[],
-): void {
-  const texts = new Map<string, { node: string; box: Box }>();
-  for (const [i, m] of marks.entries()) {
-    if (m.textSize === undefined || m.opacity === 0) {
-      continue;
-    }
-    const element = m.key.slice(0, m.key.lastIndexOf("/"));
-    const b = bounds[i]!;
-    const prev = texts.get(element);
-    texts.set(element, {
-      node: m.node,
-      box: prev === undefined ? b : union(prev.box, b),
-    });
-  }
-  if (texts.size === 0) {
-    return;
-  }
-  // Shrink each text box a little, so grazing its edge is not a crossing.
-  const boxes = [...texts.values()].map(({ node, box }) => {
-    const ix = (box.x1 - box.x0) * 0.04;
-    const iy = (box.y1 - box.y0) * 0.18;
-    return {
-      node,
-      box: {
-        x0: box.x0 + ix,
-        y0: box.y0 + iy,
-        x1: box.x1 - ix,
-        y1: box.y1 - iy,
-      },
-    };
-  });
-  const reported = new Set<string>();
-  for (const m of marks) {
-    if (
-      m.stroke === null ||
-      m.width <= 0 ||
-      m.glyph !== undefined ||
-      m.opacity === 0
-    ) {
-      continue;
-    }
-    const pts = strokeSamples(m);
-    for (const { node, box } of boxes) {
-      if (node === m.node || reported.has(`${m.node}>${node}`)) {
-        continue;
-      }
-      if (
-        pts.some(
-          ([x, y]) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1,
-        )
-      ) {
-        reported.add(`${m.node}>${node}`);
-        issues.push({
-          severity: "warning",
-          node: m.node,
-          message: `a line of it runs through the text of "${node}"; move one of them, or route the line around (an Arrow's bend)`,
-        });
-      }
-    }
-  }
-}
-
-/** Points along a stroke in scene space. */
-function strokeSamples(m: Mark): [number, number][] {
-  const out: [number, number][] = [];
-  for (const sub of m.path) {
-    const p = sub.pts;
-    for (let i = 2; i + 5 < p.length; i += 6) {
-      // Space samples about 0.08 units apart along the control polygon,
-      // so no label is small enough to fall between two of them.
-      const polygon =
-        Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!) +
-        Math.hypot(p[i + 2]! - p[i]!, p[i + 3]! - p[i + 1]!) +
-        Math.hypot(p[i + 4]! - p[i + 2]!, p[i + 5]! - p[i + 3]!);
-      const n = Math.min(400, Math.max(2, Math.ceil(polygon / 0.08)));
-      for (let k = 0; k <= n; k++) {
-        const t = k / n;
-        const u = 1 - t;
-        const x =
-          u * u * u * p[i - 2]! +
-          3 * u * u * t * p[i]! +
-          3 * u * t * t * p[i + 2]! +
-          t * t * t * p[i + 4]!;
-        const y =
-          u * u * u * p[i - 1]! +
-          3 * u * u * t * p[i + 1]! +
-          3 * u * t * t * p[i + 3]! +
-          t * t * t * p[i + 5]!;
-        out.push([...apply(m.matrix, x, y)]);
-      }
-    }
-  }
-  return out;
-}
-
-function round(v: number): number {
-  return Math.round(v * 100) / 100;
-}
 
 function exprMessage(src: string, err: unknown): string {
   const col =
