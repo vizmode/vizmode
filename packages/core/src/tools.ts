@@ -11,6 +11,7 @@ import {
   CHECK_PRIMER,
   FRAME_PRIMER,
   GET_PRIMER,
+  GUIDE_PRIMER,
   LIBRARY_PRIMER,
   RESET_PRIMER,
   beatPrimer,
@@ -18,6 +19,7 @@ import {
 import type { SessionStore } from "./host.ts";
 import type { Session, ViewerEvent } from "./session.ts";
 import { playbackTimes, playedBeats } from "./session.ts";
+import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
 
 /**
@@ -91,6 +93,7 @@ export function registerTools(
               [
                 "rejected; nothing was committed. Fix these and resubmit:",
                 ...r.errors.map((e) => `error: ${e}`),
+                ...guideHints(r.errors),
                 ...r.warnings.map((w) => `warning: ${w}`),
               ].join("\n"),
             ),
@@ -138,6 +141,7 @@ export function registerTools(
               [
                 "would be rejected:",
                 ...r.errors.map((e) => `error: ${e}`),
+                ...guideHints(r.errors),
                 ...r.warnings.map((w) => `warning: ${w}`),
               ].join("\n"),
             ),
@@ -281,6 +285,21 @@ export function registerTools(
   );
 
   server.registerTool(
+    "scene_guide",
+    {
+      title: "VizMode: read a guide",
+      description: GUIDE_PRIMER,
+      inputSchema: z.object({ topic: z.enum(TOPICS) }),
+      annotations: { readOnlyHint: true },
+    },
+    ({ topic }) => {
+      const s = sessions.current;
+      s.host.log?.(`guide ${s.record.id}: ${topic}`);
+      return { content: [text(guideText(topic, s.library()))] };
+    },
+  );
+
+  server.registerTool(
     "scene_feedback",
     {
       title: "VizMode: report a problem or a missing capability",
@@ -326,6 +345,23 @@ export function registerTools(
 
 const EMPTY_HINT =
   'The scene is empty. If this conversation used VizMode earlier (the server restarts empty when the app does), reopen that session with scene_open, named in the "session: ..." line of an earlier result (or the /s/<name> part of an earlier viewer link), instead of rebuilding it.';
+
+/**
+ * Pointers from errors to the guides that cover what they name: an error
+ * about a Connector's props points at the diagrams guide.
+ */
+function guideHints(errors: readonly string[]): string[] {
+  const topics = new Set<string>();
+  for (const e of errors) {
+    for (const name of e.matchAll(/\b([A-Z][A-Za-z]+)(?=[:(])/g)) {
+      const topic = guideFor(name[1]!);
+      if (topic !== undefined) {
+        topics.add(topic);
+      }
+    }
+  }
+  return [...topics].map((t) => `guide: scene_guide("${t}") covers this`);
+}
 
 /** The largest piece of an asset one view call returns, in bytes. */
 const ASSET_CHUNK = 96 * 1024;

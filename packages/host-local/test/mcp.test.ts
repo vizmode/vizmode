@@ -38,15 +38,23 @@ void suite("vizmode serve over MCP", () => {
         "scene_feedback",
         "scene_frame",
         "scene_get",
+        "scene_guide",
         "scene_library",
         "scene_open",
         "scene_reset",
       ]);
       const beatTool = tools.find((t) => t.name === "scene_beat")!;
+      // The core carries the common components' props and indexes the
+      // rest, whose props come with their guide.
       assert.match(
         beatTool.description ?? "",
-        /STANDARD COMPONENTS[\s\S]*Plot\(/,
+        /COMPONENTS[\s\S]*Box\([\s\S]*Plot: .*\(math\)/,
       );
+      const guide = await client.callTool({
+        name: "scene_guide",
+        arguments: { topic: "diagrams" },
+      });
+      assert.match(textOf(guide), /Connector\(from: string, to: string/);
 
       const beat = {
         script: [

@@ -1,0 +1,183 @@
+/**
+ * Guides: what Claude reads on demand, by capability, through
+ * scene_guide. The tool description carries a small core and an index of
+ * these; each guide carries its components' full signatures, the patterns
+ * that work and the pitfalls sessions have hit. Guides come from the
+ * running server, so a guide is never staler than the server itself.
+ */
+
+import type { Library } from "@vizmode/scene";
+import { signature } from "./signature.ts";
+
+export const TOPICS = [
+  "diagrams",
+  "code",
+  "math",
+  "interaction",
+  "motion",
+  "components",
+] as const;
+
+export type Topic = (typeof TOPICS)[number];
+
+interface Guide {
+  /** One line for the index: what it covers and when to read it. */
+  readonly when: string;
+  /** Standard components whose full signatures it carries. */
+  readonly components: readonly string[];
+  readonly body: string;
+}
+
+const GUIDES: Record<Topic, Guide> = {
+  diagrams: {
+    when: "boxes and arrows, pipelines, architectures, flows, trees: layout without coordinates, connectors, walking through a diagram",
+    components: ["Box", "Row", "Column", "Grid", "Connector", "Arrow", "Shape"],
+    body: String.raw`LAYOUT
+Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
+  {"add": [{"id": "parse", "use": "Box", "props": {"label": "parse"}}, {"id": "check", "use": "Box", "props": {"label": "check"}},
+           {"id": "stages", "use": "Row", "props": {"items": ["parse", "check"], "gap": 1}, "place": {"at": "center"}}]}
+Layouts nest by placing one layout beside another ({"beside": "stages", "side": "below", "gap": 1.2}). A node outside the layout can sit beside any item.
+
+CONNECTING
+Join nodes by id with Connector, not Arrows between anchors. It leaves the side that faces the other node: straight when they line up, one rounded turn when they sit diagonally. An end may name a part, "code.l12" (a line of a Code node), "eq.lr" (a TeX term).
+  {"add": {"id": "c1", "use": "Connector", "props": {"from": "parse", "to": "check", "label"?: "ok"}}}
+Use Arrow only for free-floating arrows between points.
+
+WALKING THROUGH WHAT IS ON SCREEN
+Rather than adding boxes one at a time as the narration names them, show the diagram, then guide the eye:
+  {"focus": "check", "at": "validates"}   dims everything else; {"focus": null} brings it back
+  {"pulse": "check", "at": "this"}   swells it and lets it settle
+  {"flow": ["c1", "c2"], "at": "request", "over": "line"}   a packet runs along the connectors in order
+A focused layout keeps its items lit.
+
+PITFALLS
+- A Box sizes to its label; long labels make wide boxes. Give "width" to keep a row even, and check for the warning that text runs past its shape.
+- Keep the bottom 1.1 of the frame clear: captions cover it.`,
+  },
+  code: {
+    when: "showing source code and walking through it line by line: highlighting, emphasis on lines and tokens, pointing at code",
+    components: ["Code"],
+    body: String.raw`SHOWING CODE
+Paste the excerpt into "source" (indentation shared by every line is removed) and number it from its real line with "start". A long function: "show": [a, b] displays lines a to b; set it to scroll.
+  {"add": {"id": "code", "use": "Code", "props": {"source": "…", "lang": "ts", "start": 120, "show": [120, 140]}, "place": {"at": "left", "margin": 0.6}}}
+
+WALKING THROUGH IT
+Change "emphasis" with set at the word that names each part; marks move from line to line as the narration goes.
+  {"set": "code", "props": {"emphasis": [{"lines": [124, 126], "style": "band"}]}, "at": "validates"}
+Targets: {"lines": 12} or [12, 18]; {"token": "submit"}, "submit#2" for its second use; {"range": "l14:8-21"} (columns from 1).
+Styles carry meaning:
+  band, box, marker, underline: point at code (this part, here)
+  focus: dims everything else
+  squiggle: the code is wrong (red an error, "color": "yellow" a warning); never on correct code
+  strike: removed or obsolete
+
+POINTING FROM CODE
+A line or identifier is a part: {"use": "Connector", "props": {"from": "code.l124", "to": "stageBox"}} leaves through the panel's side. For Arrows, @code.l124right is the panel's edge at that line and @code.foldBeat an identifier's first use.
+
+PITFALLS
+- Keep text at 0.25 or more on screen: scroll with "show" rather than shrinking a long excerpt with "height" or "scale".`,
+  },
+  math: {
+    when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them",
+    components: ["Math", "Plot", "Dot", "Line"],
+    body: String.raw`FORMULAS
+Math typesets TeX. \cssId{key}{…} keys a term: it can be colored ("colors": {"key": "yellow"}), morphed when the formula changes, and pointed at (@eq.key, @eq.key.top) or placed against ({"beside": "eq.key", "side": "below"}).
+TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
+Change a formula with set and keyed terms move into their new places; keep keys stable across the steps of a derivation.
+
+GRAPHS
+Plot draws axes and functions of x that read params: {"f": "lr * x^2"}. Mark points and lines in the plot's own coordinates, so they sit exactly on the curves:
+  "points": {"a": {"x": {"$": "a"}, "y": {"$": "a^2"}, "label"?: "a"}}   each a named anchor, @plot.a
+  "lines": [{"from": [1, 1], "to": [2, 4], "extend": true}]   clipped to the plot; extend draws the whole secant or tangent
+Animate a param the plot reads, and everything drawn from it moves with it.`,
+  },
+  interaction: {
+    when: "letting the user change things: sliders, switches, dragging a point along a curve, reacting to what they did",
+    components: ["Slider", "Toggle"],
+    body: String.raw`PARAMS
+Declare params in the beat with a range: {"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "label": "learning rate"}}}. Anything may read them through {"$": "…"}.
+
+CONTROLS ARE NODES
+A Slider (numbers) or Toggle (true/false) is placed and timed like any node: bring it in with the line that invites the user to try it, beside what it changes, and remove it when it no longer matters.
+  {"add": {"id": "lrSlider", "use": "Slider", "props": {"param": "lr"}, "place": {"beside": "plot", "side": "below"}}, "at": "try"}
+
+DRAGGING THE THING ITSELF
+Prefer this to a Slider when the thing to move is on screen. "drag" on a node lets the user grab one of its anchors; the anchor follows the pointer along whatever path the node's props trace as the param moves.
+  a point on a curve: a Plot with "points": {"p": {"x": {"$": "a"}, "y": {"$": "a^2"}}} and "drag": {"param": "a", "anchor": "p"}
+
+WHAT THE USER DID
+scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1"). Answer it: explain what they found.`,
+  },
+  motion: {
+    when: "animation and pacing: animating params, entrances and exits, the camera, opening a new scene and carrying nodes into it",
+    components: [],
+    body: String.raw`ANIMATING
+{"animate": "lr", "to": 1.1, "over": "line"} moves a param; everything that reads it moves with it. A set that changes props or placement morphs the node; keyed parts of it (TeX terms, Code tokens) move to their new places.
+
+ENTRANCES AND EXITS
+"style" on add and remove: "fade", "draw" (strokes draw on), "grow", "write" (text writes on), "none". "stagger": true brings a list in one after another. "ease": "smooth" | "linear" | "in" | "out" | "snap".
+
+CAMERA
+{"camera": {"focus": ["eq", "plot"], "zoom"?: 1.5, "pad"?: 0.4}} frames nodes; {"camera": {}} returns to the whole frame. Use it to look closer at something already on screen, not to show new things.
+
+SCENES
+"scene": {"name": "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.`,
+  },
+  components: {
+    when: "drawing something the standard components cannot: writing your own component in TypeScript",
+    components: [],
+    body: String.raw`YOUR OWN COMPONENTS
+When the standard set cannot say it, write a component and use it like any other. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
+  import { component, z, path, line, polyline, polygon, curve, rect, circle, arc, arrow, text, math, group, use, axes, fn, vec, mix } from "vizmode";
+  export default component({
+    describe: "A loss curve with a ball at x.",
+    props: z.object({ f: z.string().default("x^2"), x: z.number(), size: z.tuple([z.number(), z.number()]).default([6, 4]) }),
+    render(p, ctx) {
+      const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1], xLabel: "\\theta" });   // centered on 0,0
+      const f = fn(p.f, ctx.params);
+      return [a.el, a.plot(f, { key: "curve", color: "blue" }), circle(0.12, { key: "ball", at: a.map(p.x, f(p.x)), fill: "yellow", stroke: null })];
+    },
+    anchors(p, ctx) {   // optional: named points in the component's own coordinates, read as @node.ball
+      const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1] });
+      return { ball: a.map(p.x, fn(p.f, ctx.params)(p.x)) };
+    },
+    bounds(p) { return [-p.size[0] / 2, -p.size[1] / 2, p.size[0] / 2, p.size[1] / 2]; },   // optional: a fixed layout box, so a drawing that changes with a param does not move its neighbors
+  });
+Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke, width, dash, opacity, and are drawn in the order returned:
+  path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points) rect(w, h, {radius}) circle(r) arc(r, a0, a1)
+  arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
+  group({style}, [children]) use("Component", props)
+  text() aligns left by default: pass align: "center" to center a label in a box.
+Helpers:
+  axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, style)}
+  fn("formula in x", ctx.params) returns (x) => number
+  vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
+Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode"). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
+Before writing one, check that no standard component does it: Plot with points and lines, Code, Row and Connector cover most of what sessions have built by hand.`,
+  },
+};
+
+/** The index the tool description carries: one line per guide. */
+export function guideIndex(): string {
+  return TOPICS.map((t) => `  ${t}: ${GUIDES[t].when}`).join("\n");
+}
+
+/** Which guide covers a standard component, if one does. */
+export function guideFor(component: string): Topic | undefined {
+  return TOPICS.find((t) => GUIDES[t].components.includes(component));
+}
+
+/** A guide, with its components' signatures from the library in use. */
+export function guideText(topic: Topic, library: Library): string {
+  const g = GUIDES[topic];
+  const sigs = g.components
+    .filter((name) => library.has(name))
+    .map((name) => `  ${signature(name, library.get(name)!)}`);
+  return [
+    `GUIDE: ${topic}`,
+    sigs.length > 0 ? `COMPONENTS\n${sigs.join("\n")}\n` : "",
+    g.body,
+  ]
+    .filter((s) => s !== "")
+    .join("\n");
+}

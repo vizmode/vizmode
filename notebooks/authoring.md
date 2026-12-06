@@ -135,3 +135,13 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
   - Lines also get `l12left` and `l12right` anchors at the panel's edges.
 - **Squiggles across the full line width.** Squiggle, underline and strike on line targets now run under each line's own text, first non-space character to last. Excerpts are dedented automatically.
 - **Squiggles on correct code.** The user objected that a red squiggle says the code is wrong. The Code description now gives each style's meaning: band, box, marker and underline point; focus dims; squiggle means wrong; strike means removed.
+
+## Teaching on demand: a core and guides (2026-12-05)
+
+The user plans to have many sessions explain subjects of every kind and report what they missed, which means the teaching will keep growing. **Measured:** the tool descriptions were about 5,400 tokens, and `scene_beat` alone about 4,400. Of that, 2,500 was the full props of every component, the part that grows with each feature.
+- **The core.** It stays in `scene_beat`'s description: workflow, the beat's shape, steps, timing, placement, expressions, full props of the five components nearly every beat uses (Text, Box, Dot, Line, Arrow), one line per other component naming its guide, and the guide index.
+- **The guides.** `scene_guide(topic)` returns one guide by capability, not by subject: diagrams, code, math, interaction, motion, components. Each carries its components' full props, patterns, an example and the pitfalls sessions hit. They come from the running server, so they can't go stale the way a conversation's copy of a tool description can.
+- **Pointers from errors.** A rejection that names a standard component adds a line pointing at that component's guide.
+- **Logging.** Guide fetches go to the server log, so test rounds can see whether a session read the guide it needed.
+- **Now:** all tools about 4,200 tokens; guides 230 to 1,000 tokens each.
+- **Enforced by a test:** every standard component is either in the core or in a guide.

@@ -5,6 +5,7 @@
  */
 
 import type { Library } from "@vizmode/scene";
+import { guideFor, guideIndex } from "./guides.ts";
 import { signature } from "./signature.ts";
 
 const BEAT = String.raw`VizMode: explain with a live, narrated, animated scene instead of text. Each call commits one beat, a chapter of narration with the changes it shows. The scene persists across turns; build on it.
@@ -16,6 +17,7 @@ WORKFLOW
 - If a beat is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
 - scene_frame shows any committed state, including the state after a given step.
 - If the scene comes back empty in a conversation that already used VizMode, the server was restarted: reopen the earlier session with scene_open rather than rebuilding it.
+- Before using a capability for the first time in a conversation, read its guide with scene_guide (GUIDES below): each is short, and carries the full props, the patterns that work and the pitfalls.
 - If VizMode cannot express what you need, or behaves wrongly, say so with scene_feedback, briefly and specifically.
 - The scene and its narration are the answer. After a beat, write at most one short sentence in chat, or nothing. Never recap what the scene showed, report the checks you ran, say where to find the viewer, or list what you could do next.
 
@@ -42,9 +44,9 @@ Timing has no seconds. A change happens during the most recent say before it, st
 
 NODES
 {"id": "ball", "use": "Dot", "props": {…}, "place"?: relation | [relations], "fixed"?: true, "z"?: n, "opacity"?: n, "drag"?: {"param": "a", "anchor"?: "center"}}
-"drag" lets the user grab a point of the node to set a number param (with min and max); the point follows the pointer along whatever path the node's props trace as the param moves. To let the user slide a point along a Plot's curve: give the Plot "points": {"p": {"x": {"$": "a"}, "y": {"$": "a^2"}}} and "drag": {"param": "a", "anchor": "p"}. Prefer it to a Slider when the thing to move is on screen.
+"drag" lets the user drag the node itself to set a param (guide: interaction).
 The frame is 16 wide and 9 tall, origin at the center, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
-Lay out sets of nodes with a Row, Column or Grid node, {"id": "stages", "use": "Row", "props": {"items": ["a", "b", "c"], "gap": 0.8}, "place": {"at": "center"}}: equal gaps, no coordinates, and the items keep their own ids for Connectors. Place everything else with relations, not coordinates:
+Lay out sets of nodes with a Row, Column or Grid node (guide: diagrams). Place everything else with relations, not coordinates:
   {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5}   ← against the frame
   {"beside": id, "side"?: "right"|"left"|"above"|"below", "gap"?: 0.4, "align"?: "center"|"start"|"end"}
   {"align": "left"|"right"|"top"|"bottom"|"centerX"|"centerY", "with": id, "offset"?: n}
@@ -59,40 +61,19 @@ Any prop may be {"$": "…"}: params by name ("lr * 10"), points of other nodes 
 Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its center, @eq.lr.top its top). Append .x or .y for one coordinate. A node may not read itself. Relations take ids and numbers only; to follow a point, compute a prop from it.
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 
-STANDARD COMPONENTS
+COMPONENTS
 {{SIGNATURES}}
+More, each with its full props in a guide:
+{{INDEX}}
+Your own components, when none of these can say it: guide "components".
 
-YOUR OWN COMPONENTS
-When the standard set cannot say it, write a component and use it like any other. It lasts for the session, and a later beat may replace it.
-  import { component, z, path, line, polyline, polygon, curve, rect, circle, arc, arrow, text, math, group, use, axes, fn, vec, mix } from "vizmode";
-  export default component({
-    describe: "A loss curve with a ball at x.",
-    props: z.object({ f: z.string().default("x^2"), x: z.number(), size: z.tuple([z.number(), z.number()]).default([6, 4]) }),
-    render(p, ctx) {
-      const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1], xLabel: "\\theta" });   // centered on 0,0
-      const f = fn(p.f, ctx.params);
-      return [a.el, a.plot(f, { key: "curve", color: "blue" }), circle(0.12, { key: "ball", at: a.map(p.x, f(p.x)), fill: "yellow", stroke: null })];
-    },
-    anchors(p, ctx) {   // optional: named points in the component's own coordinates, read as @node.ball
-      const a = axes({ x: [-3, 3], y: [-0.5, 9], width: p.size[0], height: p.size[1] });
-      return { ball: a.map(p.x, fn(p.f, ctx.params)(p.x)) };
-    },
-    bounds(p) { return [-p.size[0] / 2, -p.size[1] / 2, p.size[0] / 2, p.size[1] / 2]; },   // optional: a fixed layout box, so a drawing that changes with a param does not move its neighbors
-  });
-Elements all take key, at: [x, y], rotate (degrees), scale, color, fill, stroke, width, dash, opacity, and are drawn in the order returned:
-  path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points) rect(w, h, {radius}) circle(r) arc(r, a0, a1)
-  arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
-  group({style}, [children]) use("Component", props)
-  An arrow's bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc. math(…) takes colors: {termKey: color}.
-Helpers:
-  axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, style)}
-  fn("formula in x", ctx.params) returns (x) => number
-  vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
-Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode"). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
+GUIDES (scene_guide with the topic)
+{{GUIDES}}
+
 Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". The background is dark gray (#191919, Claude's own).
 
 STYLE
-Show code as code: a Code node with the excerpt in "source", then walk through it by changing its "emphasis" with set at the word that names each part (a band or focus on lines, a box or squiggle on a token), rather than redrawing it as boxes. Join boxes with Connector {"from": id, "to": id}, not Arrows between anchors: it finds the facing sides and turns corners itself. One idea per beat, in three to six lines. Keep the bottom 1.1 of the frame clear: the captions cover it. Say what the picture shows as it appears: tie each change to the word that names it. Prefer motion and labels to sentences on screen. Move and reuse what is there rather than clearing the scene; open a new scene only for a new subject.
+Show code as code, with a Code node, rather than redrawing it as boxes. Join boxes with Connector, not Arrows between anchors. One idea per beat, in three to six lines. Keep the bottom 1.1 of the frame clear: the captions cover it. Say what the picture shows as it appears: tie each change to the word that names it. Prefer motion and labels to sentences on screen. Move and reuse what is there rather than clearing the scene; open a new scene only for a new subject.
 
 EXAMPLE
 {"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "label": "learning rate"}},
@@ -106,13 +87,33 @@ EXAMPLE
   {"say": "Drag it, and watch the steps."}
  ]}`;
 
-/** The `scene_beat` description, with the library's signatures filled in. */
+/** Components every scene uses: their full props are always at hand. */
+export const CORE = ["Text", "Box", "Dot", "Line", "Arrow"];
+
+/**
+ * The scene_beat description: the core, the common components' full
+ * props, one line for every other component naming its guide, and the
+ * guides' index.
+ */
 export function beatPrimer(library: Library): string {
-  const sigs = [...library]
-    .map(([name, comp]) => `  ${signature(name, comp)}`)
+  const sigs = CORE.filter((n) => library.has(n))
+    .map((n) => `  ${signature(n, library.get(n)!)}`)
     .join("\n");
-  return BEAT.replace("{{SIGNATURES}}", sigs);
+  const index = [...library]
+    .filter(([n]) => !CORE.includes(n))
+    .map(([n, c]) => {
+      const first = (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
+      const topic = guideFor(n);
+      return `  ${n}: ${first}${topic === undefined ? "" : ` (${topic})`}`;
+    })
+    .join("\n");
+  return BEAT.replace("{{SIGNATURES}}", sigs)
+    .replace("{{INDEX}}", index)
+    .replace("{{GUIDES}}", guideIndex());
 }
+
+export const GUIDE_PRIMER =
+  "Read a short guide to one VizMode capability: its components' full props, the patterns that work, worked examples and the pitfalls. Read the one you need before using a capability for the first time in a conversation; the scene_beat description indexes them.";
 
 export const GET_PRIMER =
   "Read the open VizMode scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session's components, any issues, and what the user did in the viewer since you last looked (dragged sliders, clicks, replays). Call it at the start of every turn while a scene is open, and react to what the user did.";
