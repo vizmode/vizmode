@@ -279,7 +279,9 @@ The rule, applied in every brief and every review:
 - **Subjects stay in the story.** A drawing for one subject belongs in that story's own components, which the library and modules already support.
 - **Domain level is the ceiling.** A piano keyboard, a map or a planet serves a whole field; that is as specific as the standard set gets.
 
-**Animals:** the user, 2026-12-06: "A general animal rig sounds like a reasonable place to draw the line. There can even be rigs for different kinds of animals. A way to make it easier to make animals is fine. Specific animals feels too specific." So there are rigs per kind of body, whose parameters compose any animal, and no built-in species.
+**Animals:** the user, 2026-12-06: "A general animal rig sounds like a reasonable place to draw the line. There can even be rigs for different kinds of animals. A way to make it easier to make animals is fine. Specific animals feels too specific." So there are rigs per kind of body, whose parameters compose any animal, and no built-in species. The user then asked: "Can't we just have generic rig components that could be used for people, animals, robots, monsters, whatever?... Rigging is generic, is it not?"
+- **Rig:** a generic skeleton primitive (bones, joints, inverse kinematics, poses, shapes on bones), used directly for anything with a body.
+- **Body plans:** the two-legged, four-legged and bird plans become thin layers on it, kept for ease and quality (#108).
 
 **An audit on 2026-12-06** found the animals (Dog, Bird, Rodent) and Pour and Heap more specific than this. They are to be consolidated into general rigs and modes, with aliases so committed stories keep working (#106).
 
