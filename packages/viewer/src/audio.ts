@@ -24,12 +24,15 @@
  * Muting silences all of it.
  */
 
-import type { ScheduledNote, ToneState } from "@vizmode/scene";
+import type { ScheduledNote, ToneState, Voice } from "@vizmode/scene";
 import {
   LIMIT_RANGE,
+  PRESS_HOLD,
+  TAP_HOLD,
   duckPoints,
   levelAt,
   limit,
+  releaseOf,
   renderNote,
 } from "@vizmode/scene";
 import { Tones } from "./tones.ts";
@@ -44,6 +47,16 @@ const LIMITER_CURVE = Float32Array.from({ length: 8193 }, (_, i) =>
 
 /** How quickly a stopped note fades, as a Web Audio time constant. */
 const NOTE_FADE = 0.008;
+
+/**
+ * A note's release as a gain curve, from its level when let go down to
+ * silence: the synthesizer's own (`envelope` in sound.ts), which starts
+ * and ends flat, so a key let go early falls as a played note does.
+ */
+const RELEASE_CURVE = Float32Array.from({ length: 33 }, (_, i) => {
+  const x = i / 32;
+  return 1 - x * x * (3 - 2 * x);
+});
 
 export interface ScheduledLine {
   readonly start: number;
@@ -106,6 +119,13 @@ export class Narration {
   #sources: AudioBufferSourceNode[] = [];
   /** The notes scheduled, each with the level that fades it if stopped. */
   #ringing: { src: AudioBufferSourceNode; level: GainNode }[] = [];
+  /** Notes the user set off, until they end: muting fades them too. */
+  #struck = new Set<{
+    srcs: AudioBufferSourceNode[];
+    level: GainNode;
+    /** Let go, or faded by muting, so nothing more is done to it. */
+    done: boolean;
+  }>();
   /** What is playing, to play it again in a fresh context. */
   #playing: {
     lines: readonly ScheduledLine[];
@@ -320,6 +340,20 @@ export class Narration {
     if (value) {
       this.stop();
       this.#tones.silence();
+      const at = this.#ctx.currentTime;
+      for (const struck of this.#struck) {
+        const { srcs, level } = struck;
+        struck.done = true;
+        level.gain.setTargetAtTime(0, at, NOTE_FADE);
+        for (const src of srcs) {
+          try {
+            src.stop(at + 6 * NOTE_FADE);
+          } catch {
+            // Already stopped.
+          }
+        }
+      }
+      this.#struck.clear();
     }
   }
 
@@ -548,6 +582,55 @@ export class Narration {
         level.linearRampToValueAtTime(v, t - this.#base);
       }
     }
+  }
+
+  /**
+   * Sounds notes the user sets off, now, together: a key pressed, a
+   * Slider landing. They come from the synthesizer the scene's notes
+   * come from, and go through the music bus, so under a line being
+   * spoken they dip as those do. Being the user's, not the script's,
+   * they ring on through a pause or the next turn.
+   *
+   * Returns what lets them go. A `held` note sounds until then, for
+   * at most PRESS_HOLD, and any other for TAP_HOLD, as a tap.
+   */
+  strike(freqs: readonly number[], voice: Voice, held: boolean): () => void {
+    if (this.#muted || freqs.length === 0) {
+      return () => undefined;
+    }
+    // A press is a gesture, so it may start sound the page has not yet
+    // been allowed, or replace a context that lost it.
+    if (this.locked) {
+      void this.unlock();
+    }
+    const ctx = this.#ctx;
+    const hold = held ? PRESS_HOLD : TAP_HOLD;
+    const at = ctx.currentTime;
+    const level = ctx.createGain();
+    level.connect(this.#music);
+    const srcs = freqs.map((freq) => {
+      const src = ctx.createBufferSource();
+      src.buffer = this.#note({ start: 0, end: hold, freq, voice });
+      src.connect(level);
+      src.start(at);
+      return src;
+    });
+    const struck = { srcs, level, done: false };
+    this.#struck.add(struck);
+    const release = releaseOf(voice);
+    setTimeout(() => this.#struck.delete(struck), (hold + release) * 1000);
+    return () => {
+      const now = ctx.currentTime;
+      if (struck.done || ctx !== this.#ctx || now - at >= hold) {
+        // Let go already, by itself, or faded out by muting.
+        return;
+      }
+      struck.done = true;
+      level.gain.setValueCurveAtTime(RELEASE_CURVE, now, release);
+      for (const src of srcs) {
+        src.stop(now + release);
+      }
+    };
   }
 
   /** A note's samples as a buffer of this context, made once. */

@@ -12,6 +12,11 @@
  * expression puts it there. A clickable node takes the pointer over
  * all it draws, and acts on the press, not the release, so a treadmill
  * worked by clicking answers at once.
+ *
+ * A node the user plays, as a Keyboard is, gets an element per key,
+ * over the key's part: a note sounds as the key goes down and lets go
+ * as it comes up, as on a piano. The keys of one node are one stop for
+ * Tab, and the arrow keys walk them by pitch.
  */
 
 import type {
@@ -23,8 +28,10 @@ import type {
   OrbitHandle,
   ParamHandle,
   PlayFrame,
+  PlayKey,
   Vec,
   View,
+  Voice,
 } from "@vizmode/scene";
 import { apply, screenMatrix, markBox, union } from "@vizmode/scene";
 
@@ -37,7 +44,22 @@ export interface ControlActions {
    * A node was clicked, or a Button pressed, setting its param to
    * `value`; a restarted clock has none, as it reads the time since.
    */
-  press(node: string, param: string, value: number | boolean | null): void;
+  press(
+    node: string,
+    param: string,
+    value: number | boolean | null,
+    notes?: string,
+  ): void;
+  /**
+   * A key went down: it sounds now, and the function returned lets it
+   * go. `held` is false for a press with no release to wait for, which
+   * lets go by itself.
+   */
+  strike(key: PlayKey, voice: Voice, held: boolean): () => void;
+  /** A key of a node the user plays was played: Claude hears of it. */
+  played(node: string, key: PlayKey): void;
+  /** A Slider landed on a value, and plays what it sounds there. */
+  land(play: SliderPlay): void;
   /**
    * Where a node's anchor would be, in scene space, for each value of a
    * param, at the moment on screen; null where it would not be drawn.
@@ -53,9 +75,18 @@ export interface ControlActions {
 /** Only addresses a browser opens as pages; a scene links nowhere else. */
 const WEB = /^https?:\/\//i;
 
+/** What a Slider plays when it lands, as its control describes it. */
+type SliderPlay = NonNullable<Extract<Control, { kind: "slider" }>["play"]>;
+
+/** A key the user plays, with the voice its node plays in. */
+interface KeyHandle extends PlayKey {
+  readonly node: string;
+  readonly voice: Voice;
+}
+
 /**
- * A slider, a toggle, a draggable node, or something pressed (a Button,
- * or a clickable node), as one kind of control.
+ * A slider, a toggle, a draggable node, something pressed (a Button,
+ * or a clickable node), or a key played, as one kind of control.
  */
 type Handle =
   | Exclude<Control, { kind: "button" }>
@@ -69,7 +100,10 @@ type Handle =
       readonly node: string;
       /** A Button, which draws its own press, or a node clicked. */
       readonly button: boolean;
-    });
+      /** What the press sounds too, for a node that also plays. */
+      readonly sounds?: KeyHandle;
+    })
+  | (KeyHandle & { readonly kind: "key" });
 
 interface Live {
   readonly el: HTMLDivElement;
@@ -91,6 +125,13 @@ interface Live {
    * presses between frames both count.
    */
   pending: number | boolean | null;
+  /** For a key held down: what lets its note go. */
+  release: (() => void) | null;
+  /**
+   * For a slider: the value it landed on, until a frame drawn with it
+   * says what to play there.
+   */
+  landed: number | null;
 }
 
 /** How far outside a control's box it still takes the pointer, in px. */
@@ -131,11 +172,30 @@ function handlesOf(id: string, info: NodeInfo): [string, Handle][] {
   } else if (info.drag !== undefined) {
     out.push([id, { ...info.drag, kind: "drag", node: id, fixed: info.fixed }]);
   }
+  const play = info.play;
+  const whole = play?.keys.length === 1 && play.keys[0]!.part === "";
   if (info.click !== undefined) {
     out.push([
       `${id}#click`,
-      { ...info.click, kind: "press", node: id, button: false },
+      {
+        ...info.click,
+        kind: "press",
+        node: id,
+        button: false,
+        // A node that changes a param and plays its own notes does both
+        // at one press.
+        ...(whole
+          ? { sounds: { ...play.keys[0]!, node: id, voice: play.voice } }
+          : {}),
+      },
     ]);
+  } else if (play !== undefined) {
+    for (const key of play.keys) {
+      out.push([
+        `${id}#key:${key.part}`,
+        { ...key, kind: "key", node: id, voice: play.voice },
+      ]);
+    }
   }
   return out;
 }
@@ -147,6 +207,8 @@ export class SceneControls {
   readonly #live = new Map<string, Live>();
   readonly #orbits = new Map<string, Orbit>();
   readonly #links = new Map<string, HTMLAnchorElement>();
+  /** For each played node, the key that takes Tab. */
+  readonly #current = new Map<string, string>();
 
   /**
    * Where the controls' layer and the drawing sit on the page. They move
@@ -210,14 +272,27 @@ export class SceneControls {
         // This frame shows what the last press set.
         live.pending = null;
         this.#place(live, info, frame, width, svg, host);
+        if (
+          control.kind === "slider" &&
+          live.landed !== null &&
+          control.value === live.landed
+        ) {
+          // Drawn at the value it landed on: what it plays there is known.
+          live.landed = null;
+          if (control.play !== undefined) {
+            this.#actions.land(control.play);
+          }
+        }
       }
     }
     for (const [id, live] of this.#live) {
       if (!seen.has(id) && !live.dragging) {
+        live.release?.();
         live.el.remove();
         this.#live.delete(id);
       }
     }
+    this.#rove();
     const orbiting = new Set<string>();
     for (const [id, info] of frame.nodes) {
       if (info.orbit === undefined || !visible.has(id)) {
@@ -335,11 +410,15 @@ export class SceneControls {
     }
     // A clicked node takes the click over all it draws, not only its
     // declared box: the word "praise" is the thing to press, wherever
-    // its drawing spills.
+    // its drawing spills. A key takes exactly its own part, since its
+    // neighbors take theirs.
     const b =
-      c.kind === "press" && !c.button
-        ? (drawnBox(frame, info.id) ?? info.box)
-        : info.box;
+      c.kind === "key" && c.part !== ""
+        ? c.box
+        : (c.kind === "press" && !c.button) || c.kind === "key"
+          ? (drawnBox(frame, info.id) ?? info.box)
+          : info.box;
+    const pad = c.kind === "key" && c.part !== "" ? 0 : PAD;
     const corners = [
       apply(m, b.x0, b.y0),
       apply(m, b.x1, b.y0),
@@ -348,12 +427,12 @@ export class SceneControls {
     ];
     const xs = corners.map((p) => p[0]);
     const ys = corners.map((p) => p[1]);
-    const left = svg.left - host.left + Math.min(...xs) - PAD;
-    const top = svg.top - host.top + Math.min(...ys) - PAD;
+    const left = svg.left - host.left + Math.min(...xs) - pad;
+    const top = svg.top - host.top + Math.min(...ys) - pad;
     style.left = `${left}px`;
     style.top = `${top}px`;
-    style.width = `${Math.max(...xs) - Math.min(...xs) + 2 * PAD}px`;
-    style.height = `${Math.max(...ys) - Math.min(...ys) + 2 * PAD}px`;
+    style.width = `${Math.max(...xs) - Math.min(...xs) + 2 * pad}px`;
+    style.height = `${Math.max(...ys) - Math.min(...ys) + 2 * pad}px`;
     const start = info.anchors.start;
     const end = info.anchors.end;
     if (start !== undefined && end !== undefined) {
@@ -367,7 +446,12 @@ export class SceneControls {
 
   #aria(live: Live): void {
     const c = live.control;
-    live.el.setAttribute("aria-label", c.label);
+    live.el.setAttribute(
+      "aria-label",
+      c.kind === "key"
+        ? `${c.node}: play ${c.label.replaceAll("+", " ")}`
+        : c.label,
+    );
     if (c.kind === "slider" || c.kind === "drag") {
       live.el.setAttribute("aria-valuemin", String(c.min));
       live.el.setAttribute("aria-valuemax", String(c.max));
@@ -398,13 +482,15 @@ export class SceneControls {
         ? "scene-control handle"
         : control.kind === "press"
           ? `scene-control press${control.button ? " button" : ""}`
-          : "scene-control";
+          : control.kind === "key"
+            ? `scene-control key${control.round ? " round" : ""}`
+            : "scene-control";
     el.tabIndex = 0;
     el.setAttribute(
       "role",
       control.kind === "toggle"
         ? "switch"
-        : control.kind === "press"
+        : control.kind === "press" || control.kind === "key"
           ? "button"
           : "slider",
     );
@@ -420,14 +506,46 @@ export class SceneControls {
       start: [0, 0],
       end: [0, 0],
       dragging: false,
-      last: control.value,
+      last: control.kind === "key" ? false : control.value,
       pending: null,
+      release: null,
+      landed: null,
     };
     const send = (value: number | boolean, commit: boolean) => {
+      const c = live.control;
+      if (c.kind === "key") {
+        return;
+      }
       live.last = value;
-      this.#actions.set(live.control.param, value);
+      this.#actions.set(c.param, value);
       if (commit) {
-        this.#actions.commit(live.control.param, value);
+        this.#actions.commit(c.param, value);
+        if (c.kind === "slider" && typeof value === "number") {
+          live.landed = value;
+        }
+      }
+    };
+    /** Sounds a key, letting go of one still held first. */
+    const strike = (key: KeyHandle, held: boolean) => {
+      live.release?.();
+      if (live.control.kind === "key") {
+        this.#actions.played(key.node, key);
+      }
+      const release = this.#actions.strike(key, key.voice, held);
+      el.classList.add("down");
+      live.release = () => {
+        live.release = null;
+        el.classList.remove("down");
+        release();
+      };
+      if (!held) {
+        // Shown down for as long as a tap is heard, roughly.
+        const shown = live.release;
+        setTimeout(() => {
+          if (live.release === shown) {
+            shown();
+          }
+        }, 180);
       }
     };
     const press = () => {
@@ -435,9 +553,17 @@ export class SceneControls {
       if (c.kind !== "press") {
         return;
       }
+      if (c.sounds !== undefined) {
+        strike(c.sounds, false);
+      }
       const next = pressed(c, live.pending ?? c.value);
       live.pending = next;
-      this.#actions.press(c.node, c.param, c.does === "restart" ? null : next);
+      this.#actions.press(
+        c.node,
+        c.param,
+        c.does === "restart" ? null : next,
+        c.sounds?.label,
+      );
       // A ring goes out from a clicked node at each press, started over
       // by the next; a Button draws its own dip and ring in the scene.
       if (
@@ -462,7 +588,19 @@ export class SceneControls {
     });
     el.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
-      if (live.control.kind === "toggle") {
+      const c = live.control;
+      if (c.kind === "toggle") {
+        return;
+      }
+      if (c.kind === "key") {
+        // Down as the finger lands, and held until it lifts, so a key
+        // plays as long or as short as it is pressed.
+        e.preventDefault();
+        focusByPointer(el);
+        this.#current.set(c.node, keyId(c));
+        if (e.button === 0) {
+          strike(c, true);
+        }
         return;
       }
       if (live.control.kind === "press") {
@@ -495,16 +633,73 @@ export class SceneControls {
     });
     const release = () => {
       el.classList.remove("dragging");
-      if (live.dragging) {
+      live.release?.();
+      const c = live.control;
+      if (live.dragging && c.kind !== "key") {
         live.dragging = false;
         live.path = null;
-        this.#actions.commit(live.control.param, live.last);
+        if (
+          c.kind === "slider" &&
+          c.snap === true &&
+          typeof live.last === "number"
+        ) {
+          // Let go between stops, it settles on the nearest.
+          const at = live.last;
+          const nearest = (c.stops ?? []).reduce((a, s) =>
+            Math.abs(s.value - at) < Math.abs(a.value - at) ? s : a,
+          );
+          live.last = nearest.value;
+          this.#actions.set(c.param, nearest.value);
+        }
+        this.#actions.commit(c.param, live.last);
+        if (c.kind === "slider" && typeof live.last === "number") {
+          live.landed = live.last;
+        }
       }
     };
     el.addEventListener("pointerup", release);
     el.addEventListener("pointercancel", release);
+    // A key slid off lets go, and a mouse held down and swept onto the
+    // next key plays it, as a glissando does.
+    el.addEventListener("pointerleave", () => {
+      if (live.control.kind === "key") {
+        live.release?.();
+      }
+    });
+    el.addEventListener("pointerenter", (e) => {
+      const c = live.control;
+      if (c.kind === "key" && e.pointerType === "mouse" && e.buttons === 1) {
+        this.#current.set(c.node, keyId(c));
+        strike(c, true);
+      }
+    });
+    el.addEventListener("keyup", (e) => {
+      if (live.control.kind === "key" && (e.key === " " || e.key === "Enter")) {
+        live.release?.();
+      }
+    });
     el.addEventListener("keydown", (e) => {
       const c = live.control;
+      if (c.kind === "key") {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          if (!e.repeat) {
+            strike(c, true);
+          }
+          return;
+        }
+        const step =
+          e.key === "ArrowRight" || e.key === "ArrowUp"
+            ? 1
+            : e.key === "ArrowLeft" || e.key === "ArrowDown"
+              ? -1
+              : 0;
+        if (step !== 0) {
+          e.preventDefault();
+          this.#walk(c, step);
+        }
+        return;
+      }
       if (c.kind === "toggle") {
         if (e.key === " " || e.key === "Enter") {
           e.preventDefault();
@@ -531,11 +726,17 @@ export class SceneControls {
       const near = c.step / 2;
       const up = stops.find((s) => s.value > c.value + near)?.value;
       const down = stops.findLast((s) => s.value < c.value - near)?.value;
+      // A slider that lands only on stops steps from one to the next.
+      const snaps = c.kind === "slider" && c.snap === true;
       const next =
         e.key === "ArrowRight" || e.key === "ArrowUp"
-          ? c.value + c.step
+          ? snaps
+            ? (up ?? c.value)
+            : c.value + c.step
           : e.key === "ArrowLeft" || e.key === "ArrowDown"
-            ? c.value - c.step
+            ? snaps
+              ? (down ?? c.value)
+              : c.value - c.step
             : e.key === "PageUp"
               ? stops.length > 0
                 ? (up ?? c.max)
@@ -556,6 +757,55 @@ export class SceneControls {
       }
     });
     return live;
+  }
+
+  /** Each played node's keys in order of pitch, by their live elements. */
+  #keysOf(node: string): { id: string; live: Live; pitch: number }[] {
+    const out: { id: string; live: Live; pitch: number }[] = [];
+    for (const [id, live] of this.#live) {
+      const c = live.control;
+      if (c.kind === "key" && c.node === node) {
+        out.push({ id, live, pitch: c.pitch });
+      }
+    }
+    return out.sort((a, b) => a.pitch - b.pitch);
+  }
+
+  /**
+   * One key of each played node takes Tab, the last one used or else
+   * the lowest, so a keyboard of 24 keys is one stop, not 24.
+   */
+  #rove(): void {
+    const nodes = new Set<string>();
+    for (const live of this.#live.values()) {
+      if (live.control.kind === "key") {
+        nodes.add(live.control.node);
+      }
+    }
+    for (const node of nodes) {
+      const keys = this.#keysOf(node);
+      const current = this.#current.get(node);
+      const stop = keys.some((k) => k.id === current) ? current : keys[0]?.id;
+      for (const k of keys) {
+        const index = k.id === stop ? 0 : -1;
+        if (k.live.el.tabIndex !== index) {
+          k.live.el.tabIndex = index;
+        }
+      }
+    }
+  }
+
+  /** Moves the focus to the next key up or down in pitch. */
+  #walk(from: KeyHandle, step: number): void {
+    const keys = this.#keysOf(from.node);
+    const at = keys.findIndex((k) => k.id === keyId(from));
+    const next = keys[Math.min(keys.length - 1, Math.max(0, at + step))];
+    if (next === undefined) {
+      return;
+    }
+    this.#current.set(from.node, next.id);
+    this.#rove();
+    next.live.el.focus();
   }
 
   /** A dragged node's path on screen, across its param's range. */
@@ -619,6 +869,11 @@ export class SceneControls {
       ? near.value
       : snap(c.min + t * (c.max - c.min), c.min, c.max, c.step);
   }
+}
+
+/** The key a live element stands for, as `handlesOf` keys it. */
+function keyId(key: KeyHandle): string {
+  return `${key.node}#key:${key.part}`;
 }
 
 /** What a press sets its param to, from the value it has now. */

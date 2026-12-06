@@ -72,8 +72,12 @@ export interface Timing {
   readonly ease?: Ease;
   /** For adds and removes. Defaults to "write" for text, "draw" for strokes. */
   readonly style?: Entrance;
-  /** Spreads a change to a list of nodes so they go one after another. */
-  readonly stagger?: boolean;
+  /**
+   * Spreads a change to a list of nodes so they go one after another.
+   * For a play step, "names" puts each note on the word that names it,
+   * "C, G, D, … F sharp", found in the line in order.
+   */
+  readonly stagger?: boolean | "names";
 }
 
 export interface SayStep {
@@ -1583,6 +1587,30 @@ function cueFor(
     return animateCue(step, index, words, current, previousChange, lines);
   }
   const flow = "flow" in step;
+  if (step.stagger === "names") {
+    if (!("play" in step)) {
+      throw new BeatError(
+        `"stagger": "names" times a play step's notes by the words that name them; a step of nodes takes "stagger": true, or a word per node in "at"`,
+      );
+    }
+    if (words !== undefined) {
+      throw new BeatError(
+        `"stagger": "names" finds each note's word in the line itself; leave "at" out, or give "at" a word per note and leave "stagger" out`,
+      );
+    }
+    const starts = spokenNotes(step, current);
+    const stagger = staggerOf(step, member, arrivals, starts.length)!;
+    return {
+      step: index,
+      line: current === null ? null : current.id,
+      start: starts[0]!,
+      span: resolveSpan(step, current, lines),
+      ease: step.ease ?? "smooth",
+      style: step.style,
+      stagger: starts.length < 2 ? null : { ...stagger, starts },
+      play: true,
+    };
+  }
   let stagger =
     words !== undefined || step.stagger === true
       ? staggerOf(step, member, arrivals, words?.length)
@@ -1878,6 +1906,89 @@ function arrivalsOf(
   }
   const had = "add" in step ? [] : (keysOf(before) ?? []);
   return now.filter((k) => !had.includes(k)).map((k) => `${id}.${k}`);
+}
+
+/** A note's letter and accidental, as a play step names it. */
+const NOTE_LABEL = /^([A-Ga-g])(#|♯|b|♭)?(-?\d)?$/;
+
+/** The accidental a spoken or written sign stands for. */
+function accidentalOf(sign: string | undefined): "" | "#" | "b" {
+  return sign === "#" || sign === "♯" || sign === "sharp"
+    ? "#"
+    : sign === "b" || sign === "♭" || sign === "flat"
+      ? "b"
+      : "";
+}
+
+/**
+ * Where each note of a play step is said in its line: the next word, in
+ * order, that names it in capitals, "F sharp", "F#" and "F♯" alike, so
+ * "C, G, D, A" times four notes without picking words by hand. A
+ * capital A that starts a sentence and runs straight on into the next
+ * word, "A fifth up", is the article, not the note.
+ */
+function spokenNotes(step: PlayStep, current: Line | null): Anchor[] {
+  if (current === null) {
+    throw new BeatError(
+      `"stagger": "names" finds each note's name in the line, and this play step comes before any line; put it after the "say" that names the notes`,
+    );
+  }
+  const text = current.text;
+  const words = current.words;
+  const out: Anchor[] = [];
+  let from = 0;
+  for (const entry of playOf(step).entries) {
+    const m = NOTE_LABEL.exec(entry.label);
+    if (m === null) {
+      throw new BeatError(
+        `"stagger": "names" times each note by its spoken name, and ${entry.label.includes("+") ? `the chord ${entry.label}` : `"${entry.label}"`} has none to find; give "at" a word per entry instead`,
+      );
+    }
+    const letter = m[1]!.toUpperCase();
+    const accidental = accidentalOf(m[2]);
+    const spoken =
+      letter +
+      (accidental === "#" ? " sharp" : accidental === "b" ? " flat" : "");
+    let found = -1;
+    for (let i = from; i < words.length && found < 0; i++) {
+      const w = words[i]!;
+      const written = text.slice(w.start, w.end);
+      const own = /^([A-G])(b)?$/.exec(written);
+      if (own === null || own[1] !== letter) {
+        continue;
+      }
+      // Its accidental: written into the word ("Bb"), signed right after
+      // it ("F#", "B♭"), or said as the next word ("F sharp").
+      const next = words[i + 1];
+      const said =
+        own[2] ??
+        (/[#♯♭]/.test(text[w.end] ?? "") ? text[w.end] : undefined) ??
+        (next !== undefined &&
+        (next.text === "sharp" || next.text === "flat") &&
+        /^\s+$/.test(text.slice(w.end, next.start))
+          ? next.text
+          : undefined);
+      if (accidentalOf(said) !== accidental) {
+        continue;
+      }
+      if (letter === "A" && accidental === "") {
+        const before = text.slice(0, w.start);
+        const after = text.slice(w.end, next?.start ?? text.length);
+        if (/(^|[.!?]\s*)$/.test(before) && /^\s+$/.test(after)) {
+          continue;
+        }
+      }
+      found = i;
+    }
+    if (found < 0) {
+      throw new BeatError(
+        `"stagger": "names" finds no "${spoken}" for ${entry.label} ${out.length === 0 ? "in the line" : "after the previous note's name"}; say the notes in the order they play, each name in capitals ("${spoken}"), or give "at" a word per note`,
+      );
+    }
+    out.push({ kind: "word", line: current.id, word: found });
+    from = found + 1;
+  }
+  return out;
 }
 
 /** Why a list of words does not fit the items it times. */

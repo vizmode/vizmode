@@ -1654,6 +1654,187 @@ export default component({
     }
   });
 
+  void test("a key clicked sounds its note at once, never pausing the story, and Claude hears what was played", async () => {
+    const live = await liveSession("keys");
+    const browser = await chromium.launch({ channel: "chrome" });
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 720 },
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.addInitScript(autoplayPolicy);
+      // Every source the page starts, with the pitch of its samples:
+      // with no voice in this session, each one is a key's note.
+      await page.addInitScript(() => {
+        const w = window as unknown as { heard: number[] };
+        w.heard = [];
+        const Base = window.AudioContext;
+        window.AudioContext = class extends Base {
+          override createBufferSource(): AudioBufferSourceNode {
+            const src = super.createBufferSource();
+            const start = src.start.bind(src);
+            src.start = (when?: number, offset?: number) => {
+              const b = src.buffer;
+              const d = b?.getChannelData(0).subarray(0, 8192) ?? [];
+              let crossings = 0;
+              for (let i = 1; i < d.length; i++) {
+                if (d[i - 1]! < 0 !== d[i]! < 0) {
+                  crossings++;
+                }
+              }
+              w.heard.push((crossings / 2) * ((b?.sampleRate ?? 0) / 8192));
+              start(when, offset);
+            };
+            return src;
+          }
+        };
+      });
+      const heard = () =>
+        page.evaluate(() => (window as unknown as { heard: number[] }).heard);
+      /**
+       * The notes heard since `from`, as MIDI numbers: counting zero
+       * crossings over a short stretch tells a pitch to within a few Hz,
+       * well within the half step to the next note.
+       */
+      const notesSince = async (from: number) =>
+        (await heard())
+          .slice(from)
+          .map((hz) => Math.round(69 + 12 * Math.log2(hz / 440)));
+      await page.goto(live.url);
+      await live.beat({
+        params: { k: { value: 0, min: 0, max: 6, step: 1, label: "key" } },
+        script: [
+          {
+            say: "Play the keys yourself while this goes on, as long as you like, and then slide the key along.",
+          },
+          {
+            add: [
+              {
+                id: "kb",
+                use: "Keyboard",
+                props: { from: "C4", to: "B4" },
+                click: { play: true },
+                place: { center: [-3, 0.5] },
+              },
+              {
+                id: "clock",
+                use: "PitchClock",
+                props: { fifths: 1 },
+                click: { play: true },
+                place: { center: [3.5, 0.5] },
+              },
+              {
+                id: "ks",
+                use: "Slider",
+                props: {
+                  param: "k",
+                  play: { notes: { $: "chord('I', circle(k) + '4')" } },
+                },
+                place: { center: [-3, -2.2] },
+              },
+            ],
+          },
+        ],
+      });
+      // Nothing sounds until the page has had a click.
+      await page.waitForSelector(".start", { timeout: 20_000 });
+      await page.click(".start");
+      await page.waitForFunction(
+        () =>
+          document.querySelector('.transport button[aria-label^="Pause"]') !==
+          null,
+        null,
+        { timeout: 20_000 },
+      );
+      const playing = async () =>
+        (await page.$('.transport button[aria-label^="Pause"]')) !== null;
+      const key = (label: string) =>
+        page.locator(`.scene-control.key[aria-label="${label}"]`);
+
+      // While the turn plays: E4, then G on the clock, each heard as it
+      // is pressed, and the story plays on.
+      const before = (await heard()).length;
+      await key("kb: play E4").click();
+      await key("clock: play G4").click();
+      await page.waitForTimeout(100);
+      assert.deepEqual(await notesSince(before), [64, 67], "E4, then G4");
+      assert.ok(await playing(), "still playing after the keys");
+      await live.until("the keys never reached the log", (log) =>
+        log.some(
+          (e) => e.kind === "click" && (e as { notes?: string }).notes === "G4",
+        ),
+      );
+
+      // A key held down sounds until it comes up; the black key takes
+      // the pointer where it lies over its white neighbors.
+      const fs4 = (await key("kb: play F#4").boundingBox())!;
+      const held = (await heard()).length;
+      await page.mouse.move(fs4.x + fs4.width / 2, fs4.y + 8);
+      await page.mouse.down();
+      await page.waitForTimeout(150);
+      assert.equal(
+        await page.evaluate(
+          () => document.querySelector(".scene-control.key.down")?.ariaLabel,
+        ),
+        "kb: play F#4",
+      );
+      await page.mouse.up();
+      assert.deepEqual(await notesSince(held), [66], "F#4");
+
+      // From the keyboard: the keys are one stop, the arrows walk them
+      // by pitch, and Enter plays.
+      const walked = (await heard()).length;
+      await key("kb: play F#4").focus();
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(100);
+      assert.deepEqual(await notesSince(walked), [67], "G4");
+      assert.equal(
+        await page.locator(".scene-control.key[tabindex='0']").count(),
+        2,
+        "one stop for each played node",
+      );
+
+      // The Slider sounds its key's tonic chord where it lands.
+      const landed = (await heard()).length;
+      await page.locator('.scene-control[role="slider"]').focus();
+      await page.keyboard.press("ArrowRight");
+      await page.waitForTimeout(300);
+      assert.deepEqual(
+        (await notesSince(landed)).toSorted((a, b) => a - b),
+        [67, 71, 74],
+        "G major, G4 B4 D5",
+      );
+      assert.ok(await playing(), "still playing after it all");
+
+      // Claude hears what the user played, as one line per node.
+      const log = await live.until("the played notes never arrived", (l) =>
+        l.some(
+          (e) =>
+            e.kind === "click" &&
+            (e as { notes?: string }).notes === "G4" &&
+            (e as { node?: string }).node === "kb",
+        ),
+      );
+      assert.ok(log.length > 0);
+      const read = await live.client.callTool({
+        name: "scene_get",
+        arguments: {},
+      });
+      assert.match(
+        JSON.stringify(read.content),
+        /played E4 on kb \(on b1\).*played G4 on clock \(on b1\).*played F#4 G4 on kb \(on b1\)/,
+      );
+      const shots = process.env.VIZMODE_E2E_OUT ?? live.home;
+      await page.screenshot({ path: path.join(shots, "keys.png") });
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
   void test("a Tone sounds while its turn plays, and at rest follows its slider as the user moves it", async () => {
     const live = await liveSession("tone");
     const browser = await chromium.launch({

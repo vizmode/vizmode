@@ -6,7 +6,9 @@
 import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
 import type { Component, RenderContext, SliderStop } from "./component.ts";
 import { suggest } from "./evaluate.ts";
-import { RenderError } from "./flatten.ts";
+import { RenderError, messageOf } from "./flatten.ts";
+import type { ResolvedChord } from "./sound.ts";
+import { SoundError, resolveChord } from "./sound.ts";
 import type { ValueParam } from "./scene.ts";
 import {
   buttonRefusal,
@@ -974,6 +976,247 @@ const Brace = component({
   },
 });
 
+/** Room between a ring's marks and an arc drawn beside them. */
+const ARC_GAP = 0.14;
+
+/** How far a bracket's ends turn in toward the ring. */
+const ARC_TICK = 0.16;
+
+/**
+ * Where a name puts a point on a ring, and how wide the mark there is:
+ * a part's middle and half its width, an anchor's point, or a node's
+ * middle. Undefined when the evaluator has already said the name is
+ * missing.
+ */
+function ringPoint(
+  ctx: RenderContext,
+  name: string,
+  prop: string,
+): { at: Vec; half: number } | undefined {
+  const { node, part } = splitPart(name);
+  const info = ctx.nodeInfo(node);
+  if (info === undefined) {
+    return undefined;
+  }
+  if (part === undefined) {
+    const b = info.box;
+    return {
+      at: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2],
+      half: Math.min(b.x1 - b.x0, b.y1 - b.y0) / 2,
+    };
+  }
+  const box = info.parts[part];
+  if (box !== undefined) {
+    return {
+      at: [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2],
+      half: Math.max(box.x1 - box.x0, box.y1 - box.y0) / 2,
+    };
+  }
+  const anchor = info.anchors[part];
+  if (anchor !== undefined) {
+    return { at: anchor, half: 0 };
+  }
+  throw new RenderError(
+    `"${name}" names no part or anchor of "${node}"; name one it has, such as a PitchClock's "clock.G"`,
+    prop,
+  );
+}
+
+const Arc = component({
+  describe:
+    'An arc along a ring from one of its parts to another, following the ring: a curved "bracket" beside the parts it spans (the default), an "arrow" running from one to the other, or a "sector", a band over them. {"from": "clock.F", "to": "clock.G", "label": "I–IV–V"} brackets F, C and G on a circle of fifths; {"kind": "arrow", "from": "clock.C", "to": "clock.A", "label": "add a sharp"} runs clockwise outside it. It goes "clockwise" from "from" to "to" (default), "counterclockwise", or the "shorter" way; "side": "outside" (default) or "inside" the ring. The ring\'s center is the middle of the node "from" names, or of "around". Works on any ring: a PitchClock, a Dial, a Cycle. Takes no place: it follows the ring as it moves. Keyed parts: arc, head, ends, band, label.',
+  props: z.object({
+    /** Where it starts: a part ("clock.F") or an anchor of a node. */
+    from: z.string(),
+    to: z.string(),
+    /** The node whose middle is the ring's center; by default "from"'s. */
+    around: z.string().optional(),
+    kind: z.enum(["bracket", "arrow", "sector"]).default("bracket"),
+    way: z
+      .enum(["clockwise", "counterclockwise", "shorter"])
+      .default("clockwise"),
+    side: z.enum(["outside", "inside"]).default("outside"),
+    label: z.string().optional(),
+    color: colorSchema.default("teal"),
+    /** The label's text size. */
+    size: z.number().positive().default(0.3),
+    width: z.number().positive().default(0.04),
+  }),
+  nodeProps: ["from", "to", "around"],
+  render: (p, ctx) => {
+    const a = ringPoint(ctx, p.from, "from");
+    const b = ringPoint(ctx, p.to, "to");
+    const ring = splitPart(p.around ?? p.from).node;
+    const info = ctx.nodeInfo(ring);
+    if (a === undefined || b === undefined || info === undefined) {
+      return null;
+    }
+    const box = info.box;
+    const c: Vec = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
+    const ra = Math.hypot(a.at[0] - c[0], a.at[1] - c[1]);
+    const rb = Math.hypot(b.at[0] - c[0], b.at[1] - c[1]);
+    if (ra < 1e-6 || rb < 1e-6) {
+      throw new RenderError(
+        `"${ra < 1e-6 ? p.from : p.to}" sits at the middle of "${ring}", so it is on no ring round it; name parts round the edge, or the node they ring with "around"`,
+        ra < 1e-6 ? "from" : "to",
+      );
+    }
+    const r = (ra + rb) / 2;
+    const a0 = Math.atan2(a.at[1] - c[1], a.at[0] - c[0]);
+    const a1 = Math.atan2(b.at[1] - c[1], b.at[0] - c[0]);
+    // The sweep from a0 to a1, negative going clockwise (y is up).
+    const cw = -((((a0 - a1) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+    const ccw = cw + 2 * Math.PI;
+    let sweep =
+      p.way === "clockwise"
+        ? cw
+        : p.way === "counterclockwise"
+          ? ccw
+          : Math.abs(cw) <= ccw
+            ? cw
+            : ccw;
+    if (Math.abs(sweep) < 1e-9) {
+      throw new RenderError(
+        `"from" and "to" are the same place on the ring; an arc needs two`,
+        "to",
+      );
+    }
+    const dir = Math.sign(sweep);
+    const half = Math.max(a.half, b.half);
+    const out = p.side === "outside" ? 1 : -1;
+    const at = (radius: number, angle: number): Vec => [
+      c[0] + radius * Math.cos(angle),
+      c[1] + radius * Math.sin(angle),
+    ];
+    const children: Element[] = [];
+    // The label beyond the middle of the arc, set off from it on the
+    // side away from the ring.
+    const labelAt = (radius: number) => {
+      if (p.label === undefined) {
+        return;
+      }
+      const mid = a0 + sweep / 2;
+      const cos = Math.cos(mid) * out;
+      const sin = Math.sin(mid) * out;
+      children.push(
+        text(p.label, {
+          key: "label",
+          at: at(radius + out * 0.12, mid),
+          size: p.size,
+          color: p.color,
+          align: cos > 0.35 ? "left" : cos < -0.35 ? "right" : "center",
+          valign: sin > 0.35 ? "bottom" : sin < -0.35 ? "top" : "middle",
+        }),
+      );
+    };
+    if (p.kind === "sector") {
+      // A band over the marks it spans, reaching half a mark past each.
+      const pad = half > 0 ? (half * 1.15) / r : 0.1;
+      const s0 = a0 - dir * pad;
+      const s1 = a0 + sweep + dir * pad;
+      const inner = Math.max(0, r - half * 1.3 - 0.05);
+      const outer = r + half * 1.3 + 0.05;
+      const band = new P.PathBuilder();
+      P.arcSegments(band, c[0], c[1], outer, outer, s0, s1, true);
+      if (inner > 0) {
+        P.arcSegments(band, c[0], c[1], inner, inner, s1, s0, false);
+      } else {
+        band.lineTo(c[0], c[1]);
+      }
+      band.close();
+      // A tint with no edge: it lies over what it marks without
+      // drawing lines through it.
+      children.push(
+        path(band.build(), {
+          key: "band",
+          fill: p.color,
+          opacity: 0.25,
+          stroke: null,
+        }),
+      );
+      labelAt(p.side === "outside" ? outer : inner);
+      return children;
+    }
+    const radius = r + out * (half + ARC_GAP);
+    if (radius <= 0) {
+      throw new RenderError(
+        `the ring is too small for an arc inside it; give "side": "outside"`,
+        "side",
+      );
+    }
+    if (p.kind === "bracket") {
+      // Spanning the marks at each end, its ends turned in toward them.
+      const pad = half > 0 ? (half * 0.9) / radius : 0;
+      const s0 = a0 - dir * pad;
+      const s1 = a0 + sweep + dir * pad;
+      children.push(
+        path(P.arc(c[0], c[1], radius, s0, s1), {
+          key: "arc",
+          color: p.color,
+          width: p.width,
+          cap: "round",
+        }),
+        group({ key: "ends", color: p.color }, [
+          line(at(radius, s0), at(radius - out * ARC_TICK, s0), {
+            key: "start",
+            width: p.width,
+            cap: "round",
+          }),
+          line(at(radius, s1), at(radius - out * ARC_TICK, s1), {
+            key: "end",
+            width: p.width,
+            cap: "round",
+          }),
+        ]),
+      );
+      labelAt(radius);
+      return children;
+    }
+    // An arrow from beside one mark to beside the other, its head along
+    // the ring where it ends.
+    const head = Math.min(0.22, (Math.abs(sweep) * radius) / 3);
+    const trim = half > 0 ? (half * 0.6) / radius : 0;
+    const s0 = a0 + dir * trim;
+    const s1 = a0 + sweep - dir * trim;
+    const back = s1 - (dir * head * 1.1) / radius;
+    if (dir * (back - s0) <= 0) {
+      throw new RenderError(
+        `"from" and "to" are too close for an arrow between them; bracket them, or name parts farther apart`,
+        "to",
+      );
+    }
+    const tip = at(radius, s1);
+    // Along the ring at the tip, the way the arrow goes.
+    const along: Vec = [-Math.sin(s1) * dir, Math.cos(s1) * dir];
+    const base: Vec = [
+      tip[0] - along[0] * head * 1.1,
+      tip[1] - along[1] * head * 1.1,
+    ];
+    const w = head * 0.55;
+    children.push(
+      path(P.arc(c[0], c[1], radius, s0, back), {
+        key: "arc",
+        color: p.color,
+        width: p.width,
+        cap: "round",
+      }),
+      path(
+        P.polyline(
+          [
+            tip,
+            [base[0] - along[1] * w, base[1] + along[0] * w],
+            [base[0] + along[1] * w, base[1] - along[0] * w],
+          ],
+          true,
+        ),
+        { key: "head", fill: p.color, stroke: null },
+      ),
+    );
+    labelAt(radius);
+    return children;
+  },
+});
+
 const boxProps = z.object({
   label: z.string().optional(),
   /** A smaller second line under the label, such as a source path. */
@@ -1707,9 +1950,42 @@ function sliderStops(
   return out;
 }
 
+/** What a Slider shows at its right end: its value, or something else. */
+const sliderReadout = z.union([
+  z.enum(["number", "stop", "none"]),
+  z.object({ text: z.string() }),
+]);
+
+/**
+ * What a Slider plays when it lands, checked: the chord it sounds there.
+ * Its notes are read at the value it lands on, so an expression of the
+ * param, such as the new key's tonic chord, follows it.
+ */
+function sliderPlay(play: unknown): ResolvedChord | undefined {
+  if (play === undefined) {
+    return undefined;
+  }
+  let chord: ResolvedChord;
+  try {
+    chord = resolveChord(play);
+  } catch (err) {
+    throw new RenderError(
+      err instanceof SoundError ? err.message : messageOf(err),
+      "play",
+    );
+  }
+  if (chord.freqs.length === 0) {
+    throw new RenderError(
+      `"play" on a Slider gives the "notes" it sounds where it lands, together, such as ["C4", "E4", "G4"], or an expression of its param: {"$": "chord('I', key)"}`,
+      "play",
+    );
+  }
+  return chord;
+}
+
 const Slider = component({
   describe:
-    'A slider the user drags to set a number param, drawn and placed like any node; it appears and leaves with the script, and its thumb moves when the param animates. The range, step and label come from the param\'s declaration ("min", "max" required). "stops" marks values on the track as ticks, named ones labeled beneath it, and the thumb snaps to a stop dragged near it: [{"value": 0.3, "label": "square base"}, 0.5]. Anchors: start and end of the track, and thumb.',
+    'A slider the user drags to set a number param, drawn and placed like any node; it appears and leaves with the script, and its thumb moves when the param animates. The range, step and label come from the param\'s declaration ("min", "max" required). "stops" marks values on the track as ticks, named ones labeled beneath it, and the thumb snaps to a stop dragged near it: [{"value": 0.3, "label": "square base"}, 0.5]. "snap": true lands it only on a stop, though it moves freely while dragged, so a param read between stops turns smoothly under the finger and settles on one. "readout" is what shows at its right end: "number" (default), "stop" (the name of the stop it rests on), "none", or {"text": …}, which may be an expression. "play": {"notes": […]} sounds a chord each time the user lets the thumb land, its notes read at the new value. Anchors: start and end of the track, and thumb.',
   props: z.object({
     param: z.string(),
     /** Overrides the param's own label. */
@@ -1717,6 +1993,11 @@ const Slider = component({
     width: z.number().positive().default(3),
     color: colorSchema.default("blue"),
     stops: z.array(sliderStop).optional(),
+    /** Lands only on a stop, moving freely while dragged. */
+    snap: z.boolean().default(false),
+    readout: sliderReadout.default("number"),
+    /** A chord sounded where the thumb lands, as a click's "play" is written. */
+    play: z.unknown().optional(),
   }),
   render: (p, ctx) => {
     const { def, value } = controlParam(ctx, p.param, "slider");
@@ -1727,14 +2008,55 @@ const Slider = component({
     const t = Math.min(1, Math.max(0, (v - min) / (max - min)));
     const x = t * p.width;
     const above = SLIDER_THUMB + 0.1;
+    sliderPlay(p.play);
+    const listed = sliderStops(p.stops, def, p.param);
     const stops = stopMarks(
-      sliderStops(p.stops, def, p.param),
+      listed,
       v,
       step,
       (s) => ((s - min) / (max - min)) * p.width,
       p.width,
       ctx,
     );
+    // What shows at the right end, and everything it might show, so the
+    // label keeps clear of the widest whatever the thumb does.
+    const readout = (n: number): string => {
+      const r = p.readout;
+      if (r === "none") {
+        return "";
+      }
+      if (typeof r === "object") {
+        return r.text;
+      }
+      const stop =
+        r === "stop"
+          ? listed.find(
+              (s) => s.label !== undefined && Math.abs(s.value - n) <= step / 2,
+            )
+          : undefined;
+      return stop?.label ?? formatStep(n, step);
+    };
+    if (p.snap && listed.length === 0) {
+      ctx.warn(
+        `"snap" lands the thumb on the nearest stop, and there are none; give "stops", or leave "snap" out`,
+        "snap",
+      );
+    }
+    if (p.readout === "stop" && !listed.some((s) => s.label !== undefined)) {
+      ctx.warn(
+        `"readout": "stop" shows the name of the stop the thumb rests on, and none of its stops has a name; give them labels, or leave "readout" out`,
+        "readout",
+      );
+    }
+    const possible =
+      p.readout === "stop"
+        ? [
+            min,
+            max,
+            v,
+            ...listed.filter((s) => s.label !== undefined).map((s) => s.value),
+          ]
+        : [min, max, v];
     // The label keeps clear of the value, whatever value it shows: it
     // gets the width the widest value leaves, and past that is cut
     // with an ellipsis, as the box is fixed and must not grow.
@@ -1753,9 +2075,11 @@ const Slider = component({
       return b.x1 - b.x0;
     };
     const room =
-      p.width -
-      Math.max(...[min, max, v].map((n) => widthOf(formatStep(n, step)))) -
-      CONTROL_TEXT * 0.8;
+      p.readout === "none"
+        ? p.width
+        : p.width -
+          Math.max(...possible.map((n) => widthOf(readout(n)))) -
+          CONTROL_TEXT * 0.8;
     let shown = label;
     if (widthOf(label) > room) {
       const chars = Array.from(label);
@@ -1793,14 +2117,16 @@ const Slider = component({
         stroke: null,
       }),
       shown === "" ? null : labelText(shown),
-      text(formatStep(v, step), {
-        key: "value",
-        size: CONTROL_TEXT,
-        color: "ink",
-        at: [p.width, above],
-        align: "right",
-        valign: "bottom",
-      }),
+      p.readout === "none"
+        ? null
+        : text(readout(v), {
+            key: "value",
+            size: CONTROL_TEXT,
+            color: "ink",
+            at: [p.width, above],
+            align: "right",
+            valign: "bottom",
+          }),
       ...stops.labels,
     ];
   },
@@ -1823,6 +2149,7 @@ const Slider = component({
   control: (p, ctx) => {
     const { def, value } = controlParam(ctx, p.param, "slider");
     const stops = sliderStops(p.stops, def, p.param);
+    const play = sliderPlay(p.play);
     return {
       kind: "slider",
       param: p.param,
@@ -1832,6 +2159,16 @@ const Slider = component({
       step: def.step ?? niceStep(def.max! - def.min!),
       label: p.label ?? def.label ?? p.param,
       ...(stops.length === 0 ? {} : { stops }),
+      ...(p.snap && stops.length > 0 ? { snap: true } : {}),
+      ...(play === undefined
+        ? {}
+        : {
+            play: {
+              freqs: play.freqs,
+              label: play.label,
+              voice: play.voice,
+            },
+          }),
     };
   },
 });
@@ -2811,6 +3148,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Dot", Dot],
   ["Dots", Dots],
   ["Brace", Brace],
+  ["Arc", Arc],
   ["Box", Box],
   ["Shape", Shape],
   ["Blob", Blob],

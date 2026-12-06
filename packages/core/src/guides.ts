@@ -63,6 +63,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Blob",
       "Scatter",
       "Dimension",
+      "Arc",
     ],
     body: String.raw`LAYOUT
 Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
@@ -236,6 +237,11 @@ EDGES
 BOXES
 A Box with a "width" wraps a long label to it and grows taller to hold it: keep the words and give the width. "caption" adds a smaller second line under the label:
   {"use": "Box", "props": {"label": "scheduler", "caption": "kernel/sched/", "width": 3.4}}
+
+ARCS ROUND A RING
+Arc marks neighbors on a ring, following it from one part to another: a curved "bracket" beside them (the default), an "arrow" running round from one to the other, or a "sector", a tint over them. It goes clockwise from "from" to "to", or "way": "counterclockwise" or "shorter", outside the ring or "side": "inside", and follows the ring as it moves. It works on any node with parts round a ring: a PitchClock, a Dial, a Cycle.
+  {"add": {"id": "primary", "use": "Arc", "props": {"from": "clock.F", "to": "clock.G", "label": "I–IV–V"}}}
+  {"add": {"id": "sharper", "use": "Arc", "props": {"kind": "arrow", "from": "clock.C", "to": "clock.E", "label": "add a sharp"}}}
 
 PITFALLS
 - A Box sizes to its label; long labels make wide boxes. Give "width" to keep a row even, and it wraps the label. A "height" too short for the wrapped lines draws a warning: leave height out and the box fits them.
@@ -435,6 +441,7 @@ Prefer this to a Slider when the thing to move is on screen. "drag" on a node le
 NAMED STOPS
 "stops" marks landmarks on a Slider's track, named ones labeled under it; the thumb snaps to a stop dragged near it, and Page Up and Page Down step between them:
   {"use": "Slider", "props": {"param": "fold", "stops": [{"value": 0.4, "label": "square base"}, {"value": 1, "label": "bird base"}]}}
+"snap": true lands it only on its stops: it moves freely under the finger, so whatever reads the param turns smoothly, and settles on the nearest stop when let go; the arrow keys go stop to stop. The number at its right end can go: "readout": "stop" shows the name of the stop it rests on, "none" nothing, and {"text": {"$": "names[key]"}} whatever you compute.
 
 CLICKING, AND PARAMS THAT DRAIN
 "click" on any node lets the user click it to change a param: "add" an amount (the param needs min and max), "set" a value, or "toggle" a true/false param. Paired with a param that relaxes, it lets the user feel a treadmill instead of setting a value:
@@ -447,9 +454,10 @@ A Button sets off a moment rather than setting a value: its param is a clock the
   {"params": {"swing": {"value": 99, "clock": true}}}
   {"add": {"id": "go", "use": "Button", "props": {"param": "swing", "label": "Swing!"}}}
   a prop of the bat: {"$": "swing < 0.4 ? sin(PI * swing / 0.4) : 0"}
-Clicking the thing itself restarts a clock too: "click": {"param": "swing"}. So a key the user clicks to hear its note is a clock per key and a Tone whose gain falls over it (guide: sound):
-  {"params": {"hitC": {"value": 99, "clock": true}}}
-  {"add": [{"id": "keyC", "use": "Box", "props": {"label": "C"}, "click": {"param": "hitC"}}, {"id": "noteC", "use": "Tone", "props": {"freq": 262, "gain": {"$": "hitC < 1 ? 0.3 * (1 - hitC) : 0"}}}]}
+Clicking the thing itself restarts a clock too: "click": {"param": "swing"}.
+
+CLICKING TO HEAR IT
+"click": {"play": true} on a Keyboard, PitchClock or Staff lets the user play it: each key, class or note sounds as it is pressed (guide: sound). On any other node, "click": {"play": {"notes": ["C4", "E4", "G4"]}} sounds those notes together, and with a "param" it changes the param too. A Slider's "play" sounds a chord each time the user lets it land.
 
 WHAT THE USER DID
 scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1", "clicked praise 6 times, leaving admiration at 0.9"). Answer it: explain what they found.`,
@@ -657,7 +665,26 @@ Keyboard, Staff, PitchClock and NumberLine name notes as a play step does. Light
   {"play": {"notes": ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"], "pulse": "kb"}, "at": ["do", "re", "mi", "fa", "sol", "la", "ti", "do#2"]}
   {"set": "clock", "props": {"fifths": 1}, "at": "fifths", "over": "line"}   ← each class walks round the circle into fifths order
 Staff writes "notes" (a list for a chord) on a treble or bass "clef". NumberLine lays points out by ratio, "log": true over "range": [1, 2], with bars between neighbors labeled "gaps": "cents", equal gaps in one color, so a scale's two step sizes show at once. Keys, notes and classes are parts by name: "kb.F#4", "clock.Bb", "staff.n3".
-Set "fifths" in a step of its own: a set that also changes "lit" or "steps" redraws the clock rather than walking it.
+
+KEYS
+Give a PitchClock or Keyboard a "key" ("G"; "mode": "minor", "dorian", …) and it lights the key's scale and names its notes as the key spells them, F♯ in G and B♭ in F. A Staff's "key" writes the signature, and its notes then carry only the accidentals the signature does not give. A set of "key" (or "lit") over words turns the lit arc round the circle one step and fades the note that leaves as the new one lights, which is the lesson of the circle of fifths:
+  {"add": {"id": "clock", "use": "PitchClock", "props": {"fifths": 1, "key": "C", "shape": true, "spelling": "circle", "inner": ["signatures", "minors"]}}}
+  {"set": ["clock", "kb"], "props": {"key": "G"}, "at": "one", "over": "changes"}
+"spelling": "circle" writes the left side in flats, the right in sharps and F♯/G♭ at the bottom. "inner" adds rings inside: "signatures", "minors", or {"C": "I", "F": "IV", "G": "V"}. "key" may also be a number, the key's place round the circle (0 C, 1 G, -1 F): drive it with a param and a Slider, and between two places the arc turns partway, so give the param a fine "step" and the Slider "stops" at the keys with "snap": true.
+Expressions know theory, spelled as a musician spells it: scale('G') is ["G", "A", "B", "C", "D", "E", "F#"], scale('A', 'minor'), chord('IV', 'C4') is ["F4", "A4", "C5"] (upper case major, lower minor, ° diminished, 7 a seventh), transpose('C4', 7) is "G4", circle(k) the major key k steps round the circle, signature('D') 2 (sharps; flats count below 0). A name with an octave gives notes to play; without, classes to light.
+
+PLAYING IT YOURSELF
+"click": {"play": true} lets the user play a Keyboard, a PitchClock or a Staff: a key sounds as it goes down, through the synthesizer a play step uses, and stops as it comes up. A class sounds in the clock's "octave" (4); give "play" a voice, {"play": {"wave": "pluck"}}, to change it. Keys are one stop for Tab, and the arrow keys walk them. Playing never pauses the story, and under a spoken line it dips like any note. scene_get tells you what was played ("played C4 E4 G4 on kb").
+  {"add": {"id": "kb", "use": "Keyboard", "props": {"key": "C"}, "click": {"play": true}}}
+A Slider sounds a chord where it lands, read at its new value: {"use": "Slider", "props": {"param": "k", "play": {"notes": {"$": "chord('I', circle(k) + '4')"}}}}.
+
+NOTES ON THEIR NAMES
+A sequence whose line names its notes plays each on its name with "stagger": "names": it finds them in the line in order, written in capitals, "F sharp" or "F#", and never takes the article "a" for an A.
+  {"say": "Up by fifths: C, G, D, A, E, B, F sharp."}
+  {"play": {"notes": ["C4", "G4", "D4", "A4", "E4", "B4", "F#4"], "pulse": "clock"}, "stagger": "names"}
+A note a Keyboard's pulse cannot find lights the same note in the nearest octave it has, and the check says so.
+
+Arc brackets neighbors on the circle or runs an arrow round it (guide: diagrams): {"use": "Arc", "props": {"from": "clock.F", "to": "clock.G", "label": "I–IV–V"}}.
 
 CHECKING
 You can't listen, so look: scene_film labels each frame with the notes sounding ("notes C4 G4") and each Tone's pitch ("tones 264 396 Hz"). Check that each note lands on its word and that a Tone follows its param. A bad note name or a frequency out of range (20 to 8000 Hz) is an error naming it.

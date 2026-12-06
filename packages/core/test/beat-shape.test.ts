@@ -132,6 +132,41 @@ void suite("beat shape", () => {
     assert.match(errs[2]!, /^script\[2\]\.click: /);
   });
 
+  void test("a click may play, alone or with a param, and a play step may stagger by names", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(
+      check([
+        { add: { id: "kb", use: "Keyboard", click: { play: true } } },
+        { set: "kb", click: { play: { wave: "pluck" } } },
+        { set: "kb", click: { param: "k", set: 1, play: { notes: ["C4"] } } },
+        { say: "C, then G." },
+        { play: { notes: ["C4", "G4"] }, stagger: "names" },
+      ]),
+      [],
+    );
+    const errs = check([
+      { add: { id: "kb", use: "Keyboard", click: { play: "yes" } } },
+      { set: "kb", click: { add: 1, play: true } },
+      { set: "kb", stagger: "names", props: {} },
+    ]);
+    assert.equal(errs.length, 3);
+    assert.match(
+      errs[0]!,
+      /^script\[0\]\.add\.click: .*"play": true to sound the key or note pressed/,
+    );
+    assert.equal(
+      errs[1],
+      'script[1].click: "add" changes a param, so name it: {"param": "<param>", "add": …}',
+    );
+    assert.equal(
+      errs[2],
+      "script[2].stagger: true, to bring a list of nodes in one after another",
+    );
+  });
+
   void test("within names a node: a string on add, a string or null on set", () => {
     const check = (script: unknown[]): string[] => {
       const result = checkBeatShape({ script });

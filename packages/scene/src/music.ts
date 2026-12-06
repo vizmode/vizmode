@@ -19,6 +19,15 @@ import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
 import { SoundError, noteFrequency, noteNumber } from "./sound.ts";
+import {
+  circleKey,
+  keySpelling,
+  pitchClassOf,
+  scaleOf,
+  signatureLetters,
+  signatureOf,
+  spell,
+} from "./theory.ts";
 
 // ----- Names ----------------------------------------------------------------
 
@@ -195,14 +204,21 @@ const keyboardProps = z.object({
   /** The lowest and highest keys, as notes; widened to white keys. */
   from: z.string().default("C4"),
   to: z.string().default("B5"),
-  /** Keys to light: notes ("E4") or whole pitch classes ("E"). */
-  lit: noteList.default([]),
+  /**
+   * Keys to light: notes ("E4") or whole pitch classes ("E"); by
+   * default the scale of "key", if there is one.
+   */
+  lit: noteList.optional(),
+  /** A key, by its tonic or its place round the circle of fifths. */
+  key: z.union([z.string(), z.number()]).optional(),
+  mode: z.string().default("major"),
   color: z.string().default("yellow"),
   /** Colors by note or pitch class, over "color". */
   colors: colorMap.default({}),
   /** Which keys are named: the lit ones, the white, all, the Cs, or none. */
   labels: z.enum(["lit", "white", "all", "c", "none"]).default("lit"),
-  spelling: z.enum(["sharps", "flats"]).default("sharps"),
+  /** By default the key's spelling, if there is one, and otherwise sharps. */
+  spelling: z.enum(["sharps", "flats", "key"]).optional(),
   /** A white key's width. */
   size: z.number().positive().default(0.36),
 });
@@ -281,61 +297,165 @@ function keysOf(p: KeyboardProps): Key[] {
   return keys;
 }
 
+/** A keyboard at rest: each key's fill, and its name if it shows one. */
+interface KeyboardState {
+  readonly fills: ReadonlyMap<number, string>;
+  readonly names: ReadonlyMap<number, string | null>;
+}
+
+/** What the props light and name, with `key` read at a whole place. */
+function keyboardState(
+  p: KeyboardProps,
+  keys: readonly Key[],
+  key: string | number | undefined,
+): KeyboardState {
+  const fromKey = key === undefined ? undefined : keyClasses(key, p.mode);
+  const lit =
+    p.lit !== undefined
+      ? noteSet(p.lit, "lit")
+      : {
+          classes: fromKey?.scale ?? new Set<number>(),
+          notes: new Set<number>(),
+        };
+  const colorOf = colorTable(p.colors, "colors");
+  const isLit = (k: Key) =>
+    lit.notes.has(k.midi) || lit.classes.has(((k.midi % 12) + 12) % 12);
+  const spelling = p.spelling ?? (key === undefined ? "sharps" : "key");
+  if (spelling === "key" && fromKey === undefined) {
+    throw new RenderError(
+      `"spelling": "key" spells the keys as the key does, and there is no "key"; give one, such as "key": "G", or spell with "sharps" or "flats"`,
+      "spelling",
+    );
+  }
+  const fills = new Map<number, string>();
+  const names = new Map<number, string | null>();
+  for (const k of keys) {
+    fills.set(
+      k.midi,
+      colorOf(k.midi) ?? (isLit(k) ? p.color : k.black ? EBONY : IVORY),
+    );
+    const pc = ((k.midi % 12) + 12) % 12;
+    const named =
+      p.labels === "all" ||
+      (p.labels === "white" && !k.black) ||
+      (p.labels === "c" && pc === 0) ||
+      (p.labels === "lit" && (isLit(k) || colorOf(k.midi) !== undefined));
+    names.set(
+      k.midi,
+      named
+        ? (spelling === "key"
+            ? shownName(fromKey!.names[pc]!)
+            : shownClass(pc, spelling)) +
+            (p.labels === "c" ? String(Math.floor(k.midi / 12) - 1) : "")
+        : null,
+    );
+  }
+  return { fills, names };
+}
+
 export const Keyboard = component({
   describe:
-    'A piano keyboard lighting the keys in "lit". It runs "from" one note "to" another (C4 to B5 by default); "lit" takes notes such as "E4", or pitch classes such as "E" for every E, so ["C", "D", "E", "F", "G", "A", "B"] lights a scale in every octave. "colors" by note or pitch class, over "color". labels: "lit" (default), "white", "all", "c" or "none". Each key is keyed and a part by its note, "kb.C4", "kb.F#4" (or "kb.Gb4"): a play step with "pulse": "kb" pulses each key as its note sounds.',
+    'A piano keyboard lighting the keys in "lit". It runs "from" one note "to" another (C4 to B5 by default); "lit" takes notes such as "E4", or pitch classes such as "E" for every E, so ["C", "D", "E", "F", "G", "A", "B"] lights a scale in every octave. Or give a "key" ("G"; "mode": "minor", …) and it lights the key\'s scale and names the keys as the key spells them; "key" as a number is a place round the circle of fifths, as on a PitchClock. A set of "lit" or "key" over words fades the keys that leave and lights those that come. "colors" by note or pitch class, over "color". labels: "lit" (default), "white", "all", "c" or "none"; "spelling": "sharps", "flats" or "key". Each key is keyed and a part by its note, "kb.C4", "kb.F#4" (or "kb.Gb4"): a play step with "pulse": "kb" pulses each key as its note sounds. "click": {"play": true} lets the user play it, each key sounding as it goes down.',
   props: keyboardProps,
-  render: (p) => {
+  blends: ["lit", "key", "mode", "colors", "spelling", "labels"],
+  render: (p, ctx) => {
     const keys = keysOf(p);
-    const lit = noteSet(p.lit, "lit");
-    const colorOf = colorTable(p.colors, "colors");
-    const isLit = (k: Key) =>
-      lit.notes.has(k.midi) || lit.classes.has(((k.midi % 12) + 12) % 12);
+    const k = p.key;
+    let to = keyboardState(p, keys, typeof k === "number" ? Math.ceil(k) : k);
+    let from = keyboardState(
+      p,
+      keys,
+      typeof k === "number" ? Math.floor(k) : k,
+    );
+    let t = typeof k === "number" ? k - Math.floor(k) : 1;
+    const between = ctx.between;
+    if (between !== undefined && between.t < 1) {
+      const was = between.from as KeyboardProps;
+      const key = typeof was.key === "number" ? Math.round(was.key) : was.key;
+      from = keyboardState(
+        {
+          ...p,
+          lit: was.lit,
+          key: was.key,
+          mode: was.mode,
+          colors: was.colors,
+          spelling: was.spelling,
+          labels: was.labels,
+        },
+        keys,
+        key,
+      );
+      to = keyboardState(p, keys, typeof k === "number" ? Math.round(k) : k);
+      t = between.t;
+    }
+    if (t >= 1) {
+      from = to;
+    } else if (t <= 0) {
+      to = from;
+    }
     const s = p.size;
-    const out: Element[] = keys.map((k) => {
+    return keys.map((k) => {
       const [x0, y0, x1, y1] = k.box;
-      const fill =
-        colorOf(k.midi) ?? (isLit(k) ? p.color : k.black ? EBONY : IVORY);
-      const pc = ((k.midi % 12) + 12) % 12;
-      const named =
-        p.labels === "all" ||
-        (p.labels === "white" && !k.black) ||
-        (p.labels === "c" && pc === 0) ||
-        (p.labels === "lit" && (isLit(k) || colorOf(k.midi) !== undefined));
-      const children: Element[] = [
-        path(P.rect(x0, y0, x1 - x0, y1 - y0, k.black ? s * 0.06 : s * 0.08), {
-          key: "key",
-          fill,
-          color: KEY_EDGE,
-          width: 0.015,
-          trueColor: true,
-        }),
-      ];
-      if (named) {
-        const label =
-          shownClass(pc, p.spelling) +
-          (p.labels === "c" ? String(Math.floor(k.midi / 12) - 1) : "");
-        // Black keys are narrow: their names go above the keyboard.
-        children.push(
-          text(label, {
-            key: "label",
-            at: k.black
-              ? [(x0 + x1) / 2, y1 + s * 0.35]
-              : [(x0 + x1) / 2, y0 + s * 0.45],
-            size: Math.min(0.26, s * 0.75),
-            align: "center",
-            valign: "middle",
-            color: k.black ? "ink" : "#2a2824",
-            trueColor: !k.black,
-          }),
-        );
+      const look = (state: KeyboardState, suffix: string, opacity: number) => {
+        const o = opacity < 1 ? { opacity } : {};
+        const out: Element[] = [
+          path(
+            P.rect(x0, y0, x1 - x0, y1 - y0, k.black ? s * 0.06 : s * 0.08),
+            {
+              key: `key${suffix}`,
+              fill: state.fills.get(k.midi)!,
+              color: KEY_EDGE,
+              width: 0.015,
+              trueColor: true,
+              ...o,
+            },
+          ),
+        ];
+        const label = state.names.get(k.midi) ?? null;
+        if (label !== null) {
+          // Black keys are narrow: their names go above the keyboard.
+          out.push(
+            text(label, {
+              key: `label${suffix}`,
+              at: k.black
+                ? [(x0 + x1) / 2, y1 + s * 0.35]
+                : [(x0 + x1) / 2, y0 + s * 0.45],
+              size: Math.min(0.26, s * 0.75),
+              align: "center",
+              valign: "middle",
+              color: k.black ? "ink" : "#2a2824",
+              trueColor: !k.black,
+              ...o,
+            }),
+          );
+        }
+        return out;
+      };
+      if (
+        from === to ||
+        (from.fills.get(k.midi) === to.fills.get(k.midi) &&
+          from.names.get(k.midi) === to.names.get(k.midi))
+      ) {
+        return group({ key: k.name }, look(to, "", 1));
       }
-      return group({ key: k.name }, children);
+      // The key's new look comes in over its old. Its name is one at a
+      // time, the old fading out and then the new in.
+      const [oldKey, ...oldName] = look(from, "", 1);
+      const [newKey, ...newName] = look(to, "To", t);
+      return group({ key: k.name }, [
+        oldKey!,
+        newKey!,
+        ...(t < 0.5 ? oldName : newName).map((e) =>
+          withOpacity(e, Math.abs(1 - 2 * t)),
+        ),
+      ]);
     });
-    return out;
   },
   parts: (p) =>
     withFlats(Object.fromEntries(keysOf(p).map((k) => [k.name, [...k.box]]))),
+  // White keys first, as drawn, so a black key takes the pointer where
+  // it lies over its neighbors.
+  keys: (p) => keysOf(p).map((k) => ({ part: k.name, notes: [k.name] })),
   anchors: (p) =>
     Object.fromEntries(
       keysOf(p).map((k) => [
@@ -380,7 +500,14 @@ function written(
   name: string,
   clef: "treble" | "bass",
   prop: string,
-): { step: number; accidental: string; midi: number; key: string } {
+): {
+  step: number;
+  accidental: string;
+  midi: number;
+  key: string;
+  letter: number;
+  shift: number;
+} {
   const midi = midiOf(name, prop);
   const m = /^([A-Ga-g])([#♯b♭]*)(-?\d)$/.exec(name.trim())!;
   const letter = m[1]!.toUpperCase();
@@ -394,7 +521,34 @@ function written(
     accidental: acc,
     midi,
     key: canonicalNote(midi),
+    letter: LETTER_STEP[letter]!,
+    shift: Array.from(acc).reduce((n, c) => n + (c === "♯" ? 1 : -1), 0),
   };
+}
+
+/**
+ * Where each accidental of a key signature sits, in half-spaces above
+ * a treble staff's bottom line, by letter (C 0 … B 6): sharps from F5
+ * down to B4, flats from B4 up and down to F4, as engraved. A bass
+ * staff's sit a line lower, two half-spaces.
+ */
+const SHARP_STEP = [5, 6, 7, 8, 9, 3, 4];
+const FLAT_STEP = [5, 6, 7, 1, 2, 3, 4];
+
+/** A staff's key signature: each altered letter, sharp or flat, in order. */
+function staffSignature(p: StaffProps): { letter: number; sharp: boolean }[] {
+  if (p.key === undefined) {
+    return [];
+  }
+  const key = p.key;
+  const n = theoryAt("key", () => signatureOf(key, p.mode));
+  return signatureLetters(n);
+}
+
+/** How far a key signature reaches along the staff, in spaces. */
+function signatureRoom(p: StaffProps): number {
+  const n = staffSignature(p).length;
+  return n === 0 ? 0 : 0.95 * n + 0.6;
 }
 
 /**
@@ -454,6 +608,13 @@ const staffProps = z.object({
   size: z.number().positive().default(0.22),
   /** The staff's length; by default room for the clef and every note. */
   width: z.number().positive().optional(),
+  /**
+   * The key, whose signature is written after the clef: then a note
+   * the signature already alters has no accidental of its own, and
+   * one it does not, as F natural in G, is marked natural.
+   */
+  key: z.string().optional(),
+  mode: z.string().default("major"),
 });
 
 type StaffProps = z.infer<typeof staffProps>;
@@ -464,13 +625,19 @@ const CLEF_ROOM = 3.4;
 
 function staffWidth(p: StaffProps): number {
   return (
-    p.width ?? (CLEF_ROOM + NOTE_GAP * Math.max(1, p.notes.length) + 1) * p.size
+    p.width ??
+    (noteStart(p) + NOTE_GAP * Math.max(1, p.notes.length) + 1) * p.size
   );
+}
+
+/** Where the first note's room starts, in spaces: past the clef and signature. */
+function noteStart(p: StaffProps): number {
+  return CLEF_ROOM + signatureRoom(p);
 }
 
 export const Staff = component({
   describe:
-    'A five-line staff with a treble or bass "clef" and "notes" in order: names such as "E4" or "F#5", or a list of names for a chord. Accidentals come from the names ("Bb4" is written B with a flat); ledger lines are added. "stems": true draws quarter notes. "lit" lights notes or pitch classes in "color"; "labels": true writes the names beneath. Each note is a part, "staff.n0", "staff.n1", …, and its heads are keyed by their notes, so "pulse": "staff" on a play step lights each note as it sounds.',
+    'A five-line staff with a treble or bass "clef" and "notes" in order: names such as "E4" or "F#5", or a list of names for a chord. Accidentals come from the names ("Bb4" is written B with a flat); ledger lines are added. "key": "D" ("mode": "minor", …) writes its signature after the clef, and then a note writes only the accidentals the signature does not already give, F natural in G marked ♮. "stems": true draws quarter notes. "lit" lights notes or pitch classes in "color"; "labels": true writes the names beneath. Each note is a part, "staff.n0", "staff.n1", …, and its heads are keyed by their notes, so "pulse": "staff" on a play step lights each note as it sounds.',
   props: staffProps,
   render: (p) => {
     const sp = p.size;
@@ -523,11 +690,38 @@ export const Staff = component({
         ]),
       );
     }
+    const signature = staffSignature(p);
+    if (signature.length > 0) {
+      const lower = p.clef === "bass" ? 2 : 0;
+      out.push(
+        group(
+          { key: "signature", color: "ink" },
+          signature.map((a, i) => {
+            const step = (a.sharp ? SHARP_STEP : FLAT_STEP)[a.letter]! - lower;
+            return text(a.sharp ? "♯" : "♭", {
+              key: Object.keys(LETTER_STEP)[a.letter]!,
+              at: [
+                x0 + (CLEF_ROOM + 0.3 + 0.95 * (i + 0.5)) * sp,
+                (step / 2 - 2) * sp,
+              ],
+              size: sp * 1.9,
+              align: "center",
+              valign: "middle",
+            });
+          }),
+        ),
+      );
+    }
+    /** What a key's signature does to a letter: +1, -1 or 0. */
+    const altered = (letter: number): number => {
+      const a = signature.find((x) => x.letter === letter);
+      return a === undefined ? 0 : a.sharp ? 1 : -1;
+    };
     const lit = noteSet(p.lit, "lit");
     const colorOf = colorTable(p.colors, "colors");
     p.notes.forEach((entry, i) => {
       const chord = typeof entry === "string" ? [entry] : entry;
-      const x = x0 + (CLEF_ROOM + NOTE_GAP * (i + 0.5)) * sp;
+      const x = x0 + (noteStart(p) + NOTE_GAP * (i + 0.5)) * sp;
       const notes = chord.map((n, j) =>
         written(
           n,
@@ -577,9 +771,21 @@ export const Staff = component({
         const parts: Element[] = [
           group({ key: "head", at: [x, y], rotate: -20 }, head),
         ];
-        if (n.accidental !== "") {
+        // Under a signature, an accidental is written only where the
+        // note differs from what the signature makes its letter.
+        const mark =
+          signature.length === 0
+            ? n.accidental
+            : n.shift === altered(n.letter)
+              ? ""
+              : n.shift === 0
+                ? "♮"
+                : n.accidental;
+        if (mark === "♮") {
+          parts.push(natural([x - sp * 1.3, y], sp, color));
+        } else if (mark !== "") {
           parts.push(
-            text(n.accidental, {
+            text(mark, {
               key: "accidental",
               at: [x - sp * 0.95, y],
               size: sp * 1.9,
@@ -645,7 +851,7 @@ export const Staff = component({
       p.notes.map((entry, i) => {
         const chord = typeof entry === "string" ? [entry] : entry;
         const steps = chord.map((n) => written(n, p.clef, "notes").step);
-        const x = x0 + (CLEF_ROOM + NOTE_GAP * (i + 0.5)) * sp;
+        const x = x0 + (noteStart(p) + NOTE_GAP * (i + 0.5)) * sp;
         return [
           `n${i}`,
           [
@@ -658,6 +864,11 @@ export const Staff = component({
       }),
     );
   },
+  keys: (p) =>
+    p.notes.map((entry, i) => ({
+      part: `n${i}`,
+      notes: typeof entry === "string" ? [entry] : entry,
+    })),
   bounds: (p) => {
     const sp = p.size;
     const w = staffWidth(p) / 2;
@@ -694,6 +905,37 @@ function labelRow(p: StaffProps): number {
   return (low / 2 - 2) * p.size - p.size * 1.4;
 }
 
+/**
+ * A natural sign, drawn, since no bundled font has one: two stems, the
+ * left rising and the right falling past the note's line, joined by two
+ * thick bars that climb to the right.
+ */
+function natural(at: Vec, sp: number, color: string): Element {
+  const [x, y] = at;
+  const l = x - sp * 0.24;
+  const r = x + sp * 0.24;
+  return group({ key: "accidental", color }, [
+    line([l, y - sp * 0.5], [l, y + sp * 1.35], {
+      key: "stemL",
+      width: sp * 0.12,
+    }),
+    line([r, y - sp * 1.35], [r, y + sp * 0.5], {
+      key: "stemR",
+      width: sp * 0.12,
+    }),
+    line([l, y + sp * 0.2], [r, y + sp * 0.48], {
+      key: "barT",
+      width: sp * 0.3,
+      cap: "butt",
+    }),
+    line([l, y - sp * 0.48], [r, y - sp * 0.2], {
+      key: "barB",
+      width: sp * 0.3,
+      cap: "butt",
+    }),
+  ]);
+}
+
 /** A head: an open oval for a whole note, a filled one for a quarter. */
 function ellipseHead(sp: number, filled: boolean, color: string): Element[] {
   const rx = sp * 0.62;
@@ -718,8 +960,21 @@ function ellipseHead(sp: number, filled: boolean, color: string): Element[] {
 
 // ----- PitchClock -----------------------------------------------------------
 
+/** A ring of labels inside the clock: a kind it knows, or one per class. */
+const innerRing = z.union([
+  z.enum(["signatures", "minors"]),
+  z.record(z.string(), z.string()),
+]);
+
 const clockProps = z.object({
-  lit: noteList.default([]),
+  /** Classes to light; by default the scale of "key", if there is one. */
+  lit: noteList.optional(),
+  /**
+   * A key, by its tonic ("G", "Bb") or its place round the circle of
+   * fifths (1 is G, -1 F); between two places, the scale turns.
+   */
+  key: z.union([z.string(), z.number()]).optional(),
+  mode: z.string().default("major"),
   color: z.string().default("yellow"),
   colors: colorMap.default({}),
   /**
@@ -727,16 +982,26 @@ const clockProps = z.object({
    * fifths; between, each travels round the circle to its place.
    */
   fifths: z.number().min(0).max(1).default(0),
-  spelling: z.enum(["sharps", "flats"]).default("sharps"),
+  /**
+   * How the black keys' classes are named: with sharps, flats, as the
+   * circle of fifths names them (flats on its left, sharps on its
+   * right, F♯/G♭ at the bottom), or as the key spells them; by
+   * default the key's, if there is one, and otherwise sharps.
+   */
+  spelling: z.enum(["sharps", "flats", "circle", "key"]).optional(),
   /** The polygon through the lit pitch classes, in the order they stand. */
   shape: z.boolean().default(false),
   /** Arcs between neighboring lit classes, labeled in semitones or W and H. */
   steps: z
     .union([z.literal(false), z.enum(["semitones", "wh"])])
     .default(false),
+  /** Rings of labels inside, outermost first: key signatures, minor keys. */
+  inner: z.union([innerRing, z.array(innerRing).min(1).max(3)]).optional(),
   radius: z.number().positive().default(1.6),
   /** Each position's dot. */
   r: z.number().positive().default(0.3),
+  /** The octave a class sounds in when the user plays it. */
+  octave: z.number().int().min(1).max(7).default(4),
 });
 
 type ClockProps = z.infer<typeof clockProps>;
@@ -751,75 +1016,202 @@ function clockAngle(pc: number, fifths: number): number {
   return 90 - (chromatic + fifths * d) * 30;
 }
 
+/** A point on a circle of radius `r` at `deg` degrees. */
+function polar(r: number, deg: number): Vec {
+  const a = (deg * Math.PI) / 180;
+  return [r * Math.cos(a), r * Math.sin(a)];
+}
+
 function clockPoint(pc: number, p: ClockProps): Vec {
-  const a = (clockAngle(pc, p.fifths) * Math.PI) / 180;
-  return [p.radius * Math.cos(a), p.radius * Math.sin(a)];
+  return polar(p.radius, clockAngle(pc, p.fifths));
+}
+
+/** A key's tonic as a name, from a name or a place round the circle. */
+function tonicOf(key: string | number): string {
+  if (typeof key === "number") {
+    return circleKey(key);
+  }
+  try {
+    spell(key);
+  } catch (err) {
+    throw new RenderError(
+      `"key": ${err instanceof Error ? err.message : String(err)}`,
+      "key",
+    );
+  }
+  return key;
+}
+
+/** Runs a theory function, its refusal failing the node at a prop. */
+function theoryAt<T>(prop: string, f: () => T): T {
+  try {
+    return f();
+  } catch (err) {
+    if (err instanceof SoundError) {
+      throw new RenderError(`"${prop}": ${err.message}`, prop);
+    }
+    throw err;
+  }
+}
+
+/** How a key spells the twelve classes, and which of them its scale holds. */
+function keyClasses(
+  key: string | number,
+  mode: string,
+): { names: string[]; scale: Set<number> } {
+  const tonic = tonicOf(key);
+  const scale = theoryAt("mode", () => scaleOf(tonic, mode));
+  const names = theoryAt("key", () => keySpelling(tonic, mode));
+  return { names, scale: new Set(scale.map(pitchClassOf)) };
+}
+
+/** A name as shown: "F#" as "F♯", "Bb" as "B♭". */
+function shownName(name: string): string {
+  return name.replace(/#/g, "♯").replace(/(?<=.)b/g, "♭");
+}
+
+/**
+ * The circle of fifths' own names: its right side sharp, its left side
+ * flat, and the class at the bottom both.
+ */
+const CIRCLE_NAMES = [
+  "C",
+  "D♭",
+  "D",
+  "E♭",
+  "E",
+  "F",
+  "F♯/G♭",
+  "G",
+  "A♭",
+  "A",
+  "B♭",
+  "B",
+];
+
+/** A clock at rest: what each class shows, and what is joined. */
+interface ClockState {
+  /** Each class's fill, by pitch class: a color, or null when unlit. */
+  readonly fills: readonly (string | null)[];
+  /** Each class's name as shown, by pitch class. */
+  readonly names: readonly string[];
+  /** The lit classes, in the order they stand clockwise from the top. */
+  readonly lit: readonly number[];
+  readonly shape: boolean;
+  readonly steps: ClockProps["steps"];
+}
+
+/** What the props light and name, with `key` read at a whole place. */
+function clockState(
+  p: ClockProps,
+  key: string | number | undefined,
+): ClockState {
+  const fromKey = key === undefined ? undefined : keyClasses(key, p.mode);
+  const lit =
+    p.lit !== undefined
+      ? noteSet(p.lit, "lit")
+      : {
+          classes: fromKey?.scale ?? new Set<number>(),
+          notes: new Set<number>(),
+        };
+  const colorOf = colorTable(p.colors, "colors");
+  const isLit = (pc: number) =>
+    lit.classes.has(pc) ||
+    [...lit.notes].some((m) => ((m % 12) + 12) % 12 === pc);
+  const spelling = p.spelling ?? (key === undefined ? "sharps" : "key");
+  if (spelling === "key" && fromKey === undefined) {
+    throw new RenderError(
+      `"spelling": "key" spells the classes as the key does, and there is no "key"; give one, such as "key": "G", or spell with "sharps", "flats" or "circle"`,
+      "spelling",
+    );
+  }
+  const names = Array.from({ length: 12 }, (_, pc) =>
+    spelling === "circle"
+      ? CIRCLE_NAMES[pc]!
+      : spelling === "key"
+        ? shownName(fromKey!.names[pc]!)
+        : shownClass(pc, spelling),
+  );
+  return {
+    fills: Array.from(
+      { length: 12 },
+      (_, pc) => colorOf(pc) ?? (isLit(pc) ? p.color : null),
+    ),
+    names,
+    lit: Array.from({ length: 12 }, (_, pc) => pc)
+      .filter(isLit)
+      .sort((a, b) => order(a, p) - order(b, p)),
+    shape: p.shape,
+    steps: p.steps,
+  };
+}
+
+/** The signed difference of two angles in degrees, the shorter way. */
+function turn(from: number, to: number): number {
+  return ((((to - from) % 360) + 540) % 360) - 180;
+}
+
+/**
+ * Each lit class's angle partway from one lit set to another of the
+ * same size, matching them in order round the clock with whichever
+ * turn moves none of them far: C major to G major in fifths turns the
+ * whole arc one step, rather than one corner across the circle.
+ */
+function turned(
+  from: readonly number[],
+  to: readonly number[],
+  t: number,
+): { angles: number[]; offset: number } {
+  const n = from.length;
+  let best = { offset: 0, most: Infinity, sum: Infinity };
+  for (let o = 0; o < n; o++) {
+    let most = 0;
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const d = Math.abs(turn(from[i]!, to[(i + o) % n]!));
+      most = Math.max(most, d);
+      sum += d;
+    }
+    if (
+      most < best.most - 1e-9 ||
+      (most < best.most + 1e-9 && sum < best.sum)
+    ) {
+      best = { offset: o, most, sum };
+    }
+  }
+  return {
+    angles: from.map((a, i) => a + t * turn(a, to[(i + best.offset) % n]!)),
+    offset: best.offset,
+  };
 }
 
 export const PitchClock = component({
   describe:
-    'The twelve pitch classes round a circle, C at the top. It lights those in "lit" ("C", "E", "G"; notes with octaves count by their class). "fifths": 1 stands them in the circle of fifths, and a set of "fifths" walks each round the circle to its new place. "shape": true joins the lit ones in a polygon; "steps": "wh" or "semitones" marks the gaps between neighboring lit ones (W, W, H, … for a major scale). "spelling": "sharps" or "flats". Each pitch class is keyed and a part by its name, "clock.C", "clock.F#" (or "clock.Gb"), and an anchor at its center: a play step with "pulse": "clock" pulses each class as its notes sound.',
+    'The twelve pitch classes round a circle, C at the top. It lights those in "lit" ("C", "E", "G"; notes with octaves count by their class), or, given a "key" ("G", "Bb"; "mode": "minor", "dorian", …), the key\'s scale. "fifths": 1 stands them in the circle of fifths, and a set of "fifths" walks each round the circle to its new place. A set of "lit" or "key" over words turns the lit arc round and fades one class as the next lights; "key" may be a number, the key\'s place round the circle of fifths (1 is G, -1 F), and between two places the arc turns partway, so a param drives it. "shape": true joins the lit ones in a polygon; "steps": "wh" or "semitones" marks the gaps between neighboring lit ones (W, W, H, … for a major scale). "spelling": "sharps", "flats", "circle" (flats on the left, sharps on the right, F♯/G♭ at the bottom, as a circle of fifths is written) or "key" (as the key spells them, the default with a key). "inner" adds rings of labels inside: "signatures" (each major key\'s sharps or flats), "minors" (its relative minor), or {"C": "…", …}; a list for more than one. Each pitch class is keyed and a part by its name, "clock.C", "clock.F#" (or "clock.Gb"), and an anchor at its center: a play step with "pulse": "clock" pulses each class as its notes sound. "click": {"play": true} lets the user play each class, in "octave" 4.',
   props: clockProps,
-  render: (p) => {
-    const lit = noteSet(p.lit, "lit");
-    const colorOf = colorTable(p.colors, "colors");
-    const isLit = (pc: number) =>
-      lit.classes.has(pc) ||
-      [...lit.notes].some((m) => ((m % 12) + 12) % 12 === pc);
-    const out: Element[] = [
-      path(P.circle(0, 0, p.radius), {
-        key: "ring",
-        color: "gray-dark",
-        width: 0.03,
-      }),
-    ];
-    const litPcs = Array.from({ length: 12 }, (_, pc) => pc)
-      .filter(isLit)
-      .sort((a, b) => order(a, p) - order(b, p));
-    if (p.shape && litPcs.length >= 2) {
-      const corners = litPcs.map((pc) => clockPoint(pc, p));
-      // A faint fill under a whole edge, so the shape reads and the
-      // names over it stay readable.
-      out.push(
-        group({ key: "shape" }, [
-          polygon(corners, {
-            key: "fill",
-            fill: p.color,
-            stroke: null,
-            opacity: 0.15,
-          }),
-          polygon(corners, { key: "edge", color: p.color, width: 0.04 }),
-        ]),
-      );
+  blends: ["lit", "key", "mode", "colors", "spelling", "shape", "steps"],
+  render: (p, ctx) => {
+    // A key between two places turns from one's scale to the next's,
+    // as a set from one to the other does.
+    const k = p.key;
+    const whole = typeof k === "number" ? Math.floor(k) : k;
+    let to = clockState(p, typeof k === "number" ? Math.ceil(k) : k);
+    let from = clockState(p, whole);
+    let t = typeof k === "number" ? k - Math.floor(k) : 1;
+    const between = ctx.between;
+    if (between !== undefined && between.t < 1) {
+      const was = between.from as ClockProps;
+      const key = typeof was.key === "number" ? Math.round(was.key) : was.key;
+      from = clockState({ ...p, ...pick(was) }, key);
+      to = clockState(p, typeof k === "number" ? Math.round(k) : k);
+      t = between.t;
     }
-    if (p.steps !== false && litPcs.length >= 2) {
-      out.push(stepArcs(litPcs, p));
+    if (t >= 1) {
+      from = to;
+    } else if (t <= 0) {
+      to = from;
     }
-    for (let pc = 0; pc < 12; pc++) {
-      const at = clockPoint(pc, p);
-      const color = colorOf(pc) ?? (isLit(pc) ? p.color : null);
-      out.push(
-        group({ key: pitchClassName(pc) }, [
-          circle(p.r, {
-            key: "dot",
-            at,
-            fill: color ?? "#2c2c2c",
-            color: color ?? "gray",
-            width: 0.025,
-          }),
-          text(shownClass(pc, p.spelling), {
-            key: "label",
-            at,
-            size: p.r * 0.95,
-            align: "center",
-            valign: "middle",
-            color: color === null ? "ink" : "background",
-            weight: "semibold",
-          }),
-        ]),
-      );
-    }
-    return out;
+    return drawClock(p, from, to, t);
   },
   parts: (p) => {
     const parts: Record<string, [number, number, number, number]> = {};
@@ -836,6 +1228,12 @@ export const PitchClock = component({
         clockPoint(pc, p),
       ]),
     ),
+  keys: (p) =>
+    Array.from({ length: 12 }, (_, pc) => ({
+      part: pitchClassName(pc),
+      notes: [`${pitchClassName(pc)}${p.octave}`],
+      round: true,
+    })),
   bounds: (p) => {
     // Room for the step labels outside the ring, used or not.
     const r = p.radius + p.r + 0.45;
@@ -843,38 +1241,356 @@ export const PitchClock = component({
   },
 });
 
+/** The props a clock blends itself, as a set moves from them. */
+function pick(was: ClockProps): Partial<ClockProps> {
+  return {
+    lit: was.lit,
+    key: was.key,
+    mode: was.mode,
+    colors: was.colors,
+    spelling: was.spelling,
+    shape: was.shape,
+    steps: was.steps,
+  };
+}
+
+/**
+ * Draws a clock partway from one state to another: at rest the two are
+ * one. A class whose fill or name changes fades from one to the other;
+ * a lit set that keeps its size turns round, each corner and step arc
+ * moving along the circle to its new class, and one that grows or
+ * shrinks fades from its old shape to its new.
+ */
+function drawClock(
+  p: ClockProps,
+  from: ClockState,
+  to: ClockState,
+  t: number,
+): Element[] {
+  const out: Element[] = [
+    path(P.circle(0, 0, p.radius), {
+      key: "ring",
+      color: "gray-dark",
+      width: 0.03,
+    }),
+  ];
+  const angles = (lit: readonly number[]) =>
+    lit.map((pc) => clockAngle(pc, p.fifths));
+  const rests = from === to;
+  const turns =
+    !rests &&
+    from.lit.length === to.lit.length &&
+    from.lit.length >= 2 &&
+    from.shape === to.shape &&
+    from.steps === to.steps;
+  const moving = turns ? turned(angles(from.lit), angles(to.lit), t) : null;
+  const shapeOf = (corners: readonly number[], key: string, fade: number) =>
+    group({ key, ...(fade < 1 ? { opacity: fade } : {}) }, [
+      // A faint fill under a whole edge, so the shape reads and the
+      // names over it stay readable.
+      polygon(
+        corners.map((a) => polar(p.radius, a)),
+        { key: "fill", fill: p.color, stroke: null, opacity: 0.15 },
+      ),
+      polygon(
+        corners.map((a) => polar(p.radius, a)),
+        { key: "edge", color: p.color, width: 0.04 },
+      ),
+    ]);
+  if (moving !== null) {
+    if (to.shape) {
+      out.push(shapeOf(moving.angles, "shape", 1));
+    }
+    if (to.steps !== false) {
+      // Each arc between the corners it joins as they move: named by
+      // the classes it leaves, until halfway, then by those it reaches.
+      const n = to.lit.length;
+      const reached = from.lit.map((_, i) => to.lit[(i + moving.offset) % n]!);
+      const named = t < 0.5 ? from.lit : reached;
+      out.push(stepArcs(moving.angles, named, to.steps, p, from.lit));
+    }
+  } else {
+    if (!rests && from.shape && from.lit.length >= 2) {
+      out.push(shapeOf(angles(from.lit), "shapeWas", 1 - t));
+    }
+    if (to.shape && to.lit.length >= 2) {
+      out.push(shapeOf(angles(to.lit), "shape", rests ? 1 : t));
+    }
+    if (!rests && from.steps !== false && from.lit.length >= 2) {
+      out.push(
+        fade(
+          stepArcs(
+            angles(from.lit),
+            from.lit,
+            from.steps,
+            p,
+            from.lit,
+            "stepsWas",
+          ),
+          1 - t,
+        ),
+      );
+    }
+    if (to.steps !== false && to.lit.length >= 2) {
+      const arcs = stepArcs(angles(to.lit), to.lit, to.steps, p, to.lit);
+      out.push(rests ? arcs : fade(arcs, t));
+    }
+  }
+  for (let pc = 0; pc < 12; pc++) {
+    out.push(classMark(pc, p, from, to, t));
+  }
+  if (p.inner !== undefined) {
+    out.push(...innerRings(p));
+  }
+  return out;
+}
+
+/** An element at an opacity, unless it is fully there. */
+function fade(e: Element, opacity: number): Element {
+  return opacity >= 1 ? e : group({ key: e.key ?? "faded", opacity }, [e]);
+}
+
+/**
+ * One class: its dot and its name. One that changes, lit or unlit,
+ * recolored or renamed, shows its new look over its old, coming in.
+ */
+function classMark(
+  pc: number,
+  p: ClockProps,
+  from: ClockState,
+  to: ClockState,
+  t: number,
+): Element {
+  const at = clockPoint(pc, p);
+  const look = (s: ClockState, suffix: string, opacity: number): Element[] => {
+    const color = s.fills[pc]!;
+    const name = s.names[pc]!;
+    const o = opacity < 1 ? { opacity } : {};
+    const dot = circle(p.r, {
+      key: `dot${suffix}`,
+      at,
+      fill: color ?? "#2c2c2c",
+      color: color ?? "gray",
+      width: 0.025,
+      ...o,
+    });
+    const ink = color === null ? "ink" : "background";
+    const parts = name.split("/");
+    if (parts.length === 1) {
+      return [
+        dot,
+        text(name, {
+          key: `label${suffix}`,
+          at,
+          size: p.r * 0.95,
+          align: "center",
+          valign: "middle",
+          color: ink,
+          weight: "semibold",
+          ...o,
+        }),
+      ];
+    }
+    // Two names, one over the other, smaller, to fit the one dot.
+    const size = p.r * 0.62;
+    return [
+      dot,
+      ...parts.map((part, i) =>
+        text(part, {
+          key: `label${i === 0 ? "" : "2"}${suffix}`,
+          at: [at[0], at[1] + (i === 0 ? 1 : -1) * size * 0.55],
+          size,
+          align: "center",
+          valign: "middle",
+          color: ink,
+          weight: "semibold",
+          ...o,
+        }),
+      ),
+    ];
+  };
+  const same =
+    from.fills[pc] === to.fills[pc] && from.names[pc] === to.names[pc];
+  if (same || t >= 1) {
+    return group({ key: pitchClassName(pc) }, look(to, "", 1));
+  }
+  if (t <= 0) {
+    return group({ key: pitchClassName(pc) }, look(from, "", 1));
+  }
+  // The new dot comes in over the old, which stays opaque beneath it.
+  // The name is one at a time, the old fading out and then the new in,
+  // so two never stand over each other.
+  const [oldDot, ...oldNames] = look(from, "", 1);
+  const [newDot, ...newNames] = look(to, "To", t);
+  return group({ key: pitchClassName(pc) }, [
+    oldDot!,
+    newDot!,
+    ...(t < 0.5 ? oldNames : newNames).map((e) =>
+      withOpacity(e, Math.abs(1 - 2 * t)),
+    ),
+  ]);
+}
+
+/** An element, keyed as at rest, at an opacity of its own. */
+function withOpacity(e: Element, opacity: number): Element {
+  return { ...e, key: e.key?.replace(/To$/, ""), opacity } as Element;
+}
+
+/**
+ * The rings of labels inside the clock, outermost first, each label
+ * beside its class as the clock stands.
+ */
+function innerRings(p: ClockProps): Element[] {
+  const rings = Array.isArray(p.inner) ? p.inner : [p.inner!];
+  const size = Math.min(0.26, p.r * 0.7);
+  return rings.map((ring, i) => {
+    // Each ring a little more than a label's height inside the last,
+    // and the first clear of the dots, so a ring reads round the clock
+    // rather than across into the next.
+    const r = p.radius - p.r - size * (1.3 + 2.1 * i);
+    const label = (pc: number): string | undefined => {
+      if (ring === "signatures") {
+        const n = (((pc * 7) % 12) + 12) % 12;
+        return n === 0
+          ? "0"
+          : n === 6
+            ? "6♯/6♭"
+            : n < 6
+              ? `${n}♯`
+              : `${12 - n}♭`;
+      }
+      if (ring === "minors") {
+        return MINORS[pc];
+      }
+      return innerLabel(ring, pc);
+    };
+    const key =
+      ring === "signatures" || ring === "minors"
+        ? ring
+        : `inner${i === 0 ? "" : i + 1}`;
+    const children: Element[] = [];
+    for (let pc = 0; pc < 12; pc++) {
+      const s = label(pc);
+      if (s === undefined) {
+        continue;
+      }
+      // Two names for one key, as at the bottom, stand one over the
+      // other, as on the dot, so they take no more room round the ring.
+      const at = polar(r, clockAngle(pc, p.fifths));
+      const lines = s.split("/");
+      const each = lines.length === 1 ? size : size * 0.85;
+      children.push(
+        lines.length === 1
+          ? text(s, {
+              key: pitchClassName(pc),
+              at,
+              size,
+              align: "center",
+              valign: "middle",
+              color: "gray-light",
+            })
+          : group(
+              { key: pitchClassName(pc) },
+              lines.map((line, j) =>
+                text(line, {
+                  key: j === 0 ? "a" : "b",
+                  at: [
+                    at[0],
+                    at[1] + ((lines.length - 1) / 2 - j) * each * 1.05,
+                  ],
+                  size: each,
+                  align: "center",
+                  valign: "middle",
+                  color: "gray-light",
+                }),
+              ),
+            ),
+      );
+    }
+    return group({ key }, children);
+  });
+}
+
+/** The relative minor of each major key, by the major key's class. */
+const MINORS = [
+  "a",
+  "b♭",
+  "b",
+  "c",
+  "c♯",
+  "d",
+  "d♯/e♭",
+  "e",
+  "f",
+  "f♯",
+  "g",
+  "g♯",
+];
+
+/** A label a ring of one's own gives a class, by any spelling of it. */
+function innerLabel(
+  ring: Readonly<Record<string, string>>,
+  pc: number,
+): string | undefined {
+  for (const [name, s] of Object.entries(ring)) {
+    let n;
+    try {
+      n = readNote(name);
+    } catch (err) {
+      throw new RenderError(
+        `"inner" ${JSON.stringify(name)}: ${err instanceof Error ? err.message : String(err)}`,
+        "inner",
+      );
+    }
+    if (n.pc === pc) {
+      return s;
+    }
+  }
+  return undefined;
+}
+
 /** A pitch class's place going round clockwise from the top. */
 function order(pc: number, p: ClockProps): number {
   return (((90 - clockAngle(pc, p.fifths)) % 360) + 360) % 360;
 }
 
 /**
- * Arcs just outside the ring between each lit pitch class and the next
- * clockwise, labeled with the semitones between them, or W and H.
+ * Arcs just outside the ring between each lit class and the next
+ * clockwise, at the angles they stand at, labeled with the semitones
+ * between the classes, or W and H.
  */
-function stepArcs(litPcs: readonly number[], p: ClockProps): Element {
+function stepArcs(
+  at: readonly number[],
+  lit: readonly number[],
+  steps: ClockProps["steps"],
+  p: ClockProps,
+  keyed: readonly number[],
+  key = "steps",
+): Element {
   const r = p.radius + p.r + 0.08;
   const out: Element[] = [];
-  litPcs.forEach((pc, i) => {
-    const next = litPcs[(i + 1) % litPcs.length]!;
-    const a0 = (clockAngle(pc, p.fifths) * Math.PI) / 180;
-    let a1 = (clockAngle(next, p.fifths) * Math.PI) / 180;
+  at.forEach((deg, i) => {
+    const pc = lit[i]!;
+    const next = lit[(i + 1) % lit.length]!;
+    const a0 = (deg * Math.PI) / 180;
+    let a1 = (at[(i + 1) % at.length]! * Math.PI) / 180;
     while (a1 >= a0) {
       a1 -= 2 * Math.PI;
     }
     // Stop short of each dot, so the arcs read as gaps between them.
     const trim = Math.min((a0 - a1) / 4, (p.r * 0.8) / r);
     const semis = (((next - pc) % 12) + 12) % 12 || 12;
+    const name = pitchClassName(keyed[i]!);
     out.push(
       path(P.arc(0, 0, r, a0 - trim, a1 + trim), {
-        key: `arc${pitchClassName(pc)}`,
+        key: `arc${name}`,
         color: "teal",
         width: 0.035,
       }),
     );
     const mid = (a0 + a1) / 2;
     const label =
-      p.steps === "wh"
+      steps === "wh"
         ? semis === 1
           ? "H"
           : semis === 2
@@ -883,7 +1599,7 @@ function stepArcs(litPcs: readonly number[], p: ClockProps): Element {
         : String(semis);
     out.push(
       text(label, {
-        key: `step${pitchClassName(pc)}`,
+        key: `step${name}`,
         at: [(r + 0.22) * Math.cos(mid), (r + 0.22) * Math.sin(mid)],
         size: 0.26,
         align: "center",
@@ -892,7 +1608,7 @@ function stepArcs(litPcs: readonly number[], p: ClockProps): Element {
       }),
     );
   });
-  return group({ key: "steps" }, out);
+  return group({ key }, out);
 }
 
 // ----- NumberLine -----------------------------------------------------------

@@ -147,6 +147,8 @@ export interface ViewerEvent {
   readonly param?: string;
   readonly value?: number | boolean;
   readonly node?: string;
+  /** On a click that sounded: the notes, "E4" or "C4+E4+G4". */
+  readonly notes?: string;
   /** An error's message, or why a play was silent. */
   readonly message?: string;
   /**

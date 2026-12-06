@@ -286,16 +286,21 @@ function dragShape(drag: unknown, at: string, errors: string[]): void {
 /**
  * A click's shape: {"param": "a", "add": 0.3}, or "set" or "toggle" in
  * place of "add", or the param alone for a clock, which a click
- * restarts; null on set removes it. Whether the verb suits the param
- * is the evaluator's to say, as only it knows the param.
+ * restarts; or {"play": true} or {"play": {…}}, with or without a
+ * param; null on set removes it. Whether the verb suits the param, and
+ * the notes and voice of a play, are the evaluator's to say, as only it
+ * knows the param and the component.
  */
 function clickShape(click: unknown, at: string, errors: string[]): void {
-  const usage = `${at}.click: {"param": "<param>", "add": <amount>} to add to a number param, "set": <value> in place of "add" to set it, "toggle": true to flip a true/false one, or the param alone for a clock, which a click restarts; "label"?: what a click does, for screen readers`;
+  const usage = `${at}.click: {"param": "<param>", "add": <amount>} to add to a number param, "set": <value> in place of "add" to set it, "toggle": true to flip a true/false one, or the param alone for a clock, which a click restarts; "play": true to sound the key or note pressed (Keyboard, PitchClock, Staff), or {"notes": [...], "wave"?: ...} to sound those; "label"?: what a click does, for screen readers`;
+  const play = isObject(click) ? click.play : undefined;
   if (
     !isObject(click) ||
-    typeof click.param !== "string" ||
+    (typeof click.param !== "string" &&
+      !(click.param === undefined && play !== undefined)) ||
+    (play !== undefined && play !== true && !isObject(play)) ||
     Object.keys(click).some(
-      (k) => !["param", "add", "set", "toggle", "label"].includes(k),
+      (k) => !["param", "add", "set", "toggle", "label", "play"].includes(k),
     ) ||
     (click.add !== undefined &&
       !(typeof click.add === "number" && Number.isFinite(click.add))) ||
@@ -309,6 +314,11 @@ function clickShape(click: unknown, at: string, errors: string[]): void {
     return;
   }
   const verbs = ["add", "set", "toggle"].filter((k) => click[k] !== undefined);
+  if (click.param === undefined && verbs.length > 0) {
+    errors.push(
+      `${at}.click: "${verbs[0]}" changes a param, so name it: {"param": "<param>", "${verbs[0]}": …}`,
+    );
+  }
   if (verbs.length > 1) {
     errors.push(
       `${at}.click: one of ${verbs.map((v) => `"${v}"`).join(" and ")}, as a click does one thing`,
@@ -654,9 +664,13 @@ function checkStep(step: Json, i: number, errors: string[]): void {
   if (step.over !== undefined && typeof step.over !== "string") {
     errors.push(`${where}.over: a word of the line, as a string`);
   }
-  if (step.stagger !== undefined && typeof step.stagger !== "boolean") {
+  if (
+    step.stagger !== undefined &&
+    typeof step.stagger !== "boolean" &&
+    !(kind === "play" && step.stagger === "names")
+  ) {
     errors.push(
-      `${where}.stagger: true, to bring a list of nodes in one after another`,
+      `${where}.stagger: true, to bring a list of nodes in one after another${kind === "play" ? `, or "names", to play each note on the word that names it` : ""}`,
     );
   }
   switch (kind) {

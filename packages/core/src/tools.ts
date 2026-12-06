@@ -1009,6 +1009,7 @@ export function registerViewTools(
         param: z.string().optional(),
         value: z.union([z.number(), z.boolean()]).optional(),
         node: z.string().optional(),
+        notes: z.string().optional(),
         message: z.string().optional(),
         sound: z.enum(["on", "off"]).optional(),
         captionsOn: z.boolean().optional(),

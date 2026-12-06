@@ -438,6 +438,68 @@ export function resolvePlay(spec: unknown): ResolvedPlay {
   return { entries, voice, pulses };
 }
 
+/** A chord the user sets off, resolved: its notes and its voice. */
+export interface ResolvedChord {
+  /** Empty when the spec gives no notes, as for a key's own. */
+  readonly freqs: readonly number[];
+  readonly label: string;
+  readonly voice: Voice;
+}
+
+/**
+ * Checks what a click or a Slider plays, written as a play step's sound
+ * is but without "pulse": notes that sound together, as one chord, and
+ * their voice. The notes may be left out where the thing pressed has
+ * its own, as a Keyboard's keys do. Every problem is a SoundError.
+ */
+export function resolveChord(spec: unknown): ResolvedChord {
+  if (typeof spec !== "object" || spec === null || Array.isArray(spec)) {
+    throw new SoundError(
+      `"play" is an object, such as {"notes": ["C4", "E4", "G4"], "wave"?: "pluck"}`,
+    );
+  }
+  const s = spec as Record<string, unknown>;
+  if (s.pulse !== undefined) {
+    throw new SoundError(
+      `"pulse" belongs to a play step; what the user presses lights as they press it`,
+    );
+  }
+  const notes = s.notes;
+  if (Array.isArray(notes) && notes.some((n) => Array.isArray(n))) {
+    throw new SoundError(
+      `"notes" here sound together as one chord, so they are one flat list, such as ["C4", "E4", "G4"]`,
+    );
+  }
+  const given = notes !== undefined;
+  const resolved = resolvePlay({
+    ...s,
+    // The voice is checked with a stand-in note when the notes are the
+    // pressed key's own.
+    notes: given ? [Array.isArray(notes) ? notes : [notes]] : ["C4"],
+  });
+  const entry = resolved.entries[0]!;
+  return {
+    freqs: given ? entry.freqs : [],
+    label: given ? entry.label : "",
+    voice: resolved.voice,
+  };
+}
+
+/**
+ * How long a note the user presses is held at most: past this it lets
+ * go by itself, as a play step's note does after about a second, so a
+ * pointer held down never drones.
+ */
+export const PRESS_HOLD = 2;
+
+/**
+ * How long a note set off with no release to wait for is held, as one
+ * a Slider sounds where it lands, or a node that changes a param as it
+ * plays its chord: as a key tapped is, shorter than a play step's note,
+ * since the user may set off the next at once.
+ */
+export const TAP_HOLD = 0.6;
+
 /** How long each part of a note's envelope takes, in seconds. */
 const ATTACK = 0.012;
 const PLUCK_ATTACK = 0.004;

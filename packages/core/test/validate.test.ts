@@ -40,6 +40,25 @@ async function checkBeat(beat: Beat) {
 }
 
 void suite("validating parts", () => {
+  void test("a note a Keyboard's pulse finds only in another octave is warned of", async () => {
+    const { errors, warnings } = await checkBeat({
+      script: [
+        {
+          add: { id: "kb", use: "Keyboard", props: { from: "C4", to: "B4" } },
+        },
+        { say: "Low, then high." },
+        { play: { notes: ["C4", "C6"], pulse: "kb" }, at: ["Low", "high"] },
+      ],
+    });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(
+      warnings.filter((w) => w.includes("pulse")),
+      [
+        'step 3 (play C4, C6): pulse "kb": C6 is not on kb, so C4 swells for it; widen its range to take C6, or play within it',
+      ],
+    );
+  });
+
   void test("a pulse on a part that exists passes", async () => {
     const { errors } = await check([
       { say: "Here is b." },

@@ -414,6 +414,47 @@ export default component({
     );
   });
 
+  void test("tells Claude what the user played, a tune on a node as one line", async () => {
+    const { s } = await session();
+    const r = await s.submit({
+      script: [
+        { say: "Play it yourself." },
+        {
+          add: {
+            id: "kb",
+            use: "Keyboard",
+            props: { from: "C4", to: "B4" },
+            click: { play: true },
+          },
+        },
+      ],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    assert.match(await s.snapshot(), /\n {2}kb +Keyboard .*· click plays/);
+    const at = () => new Date().toISOString();
+    const notes = ["C4", "E4", "G4", "C4", "E4", "G4", "C4", "E4", "G4"];
+    for (const n of [...notes, ...notes]) {
+      await s.receive({
+        kind: "click",
+        beat: "b1",
+        node: "kb",
+        notes: n,
+        at: at(),
+      });
+    }
+    await s.receive({
+      kind: "click",
+      beat: "b1",
+      node: "kb",
+      notes: "B4",
+      at: at(),
+    });
+    assert.match(
+      await s.snapshot(),
+      /the viewer, since you last looked:\n {2}played C4 E4 G4 C4 E4 G4 C4 E4 G4 C4 E4 G4 … \(19 in all\) on kb \(on b1\)$/,
+    );
+  });
+
   void test("tells Claude when a turn played without sound, and why", async () => {
     const { s } = await session();
     await s.submit({

@@ -475,3 +475,27 @@ Merged `43220c1`, after one round of review.
 **Sent back once.** The finished crane's layers fanned visibly apart. The cause was a layer gap of 0.4% of the paper, multiplied by packing whole facets above the thickest stack beneath them: the neck was 16 layers over 0.43 units. At 0.1% the neck spans 0.11 and reads as one folded thickness. There is no z-fighting at 2.5× from four angles, and a test pins the gap.
 
 **Results:** I looked at the crane before and after against the hand-built one, its orbit, the waterbomb film and the seedling. Orbiting costs about 2.4 ms a frame. Replay is identical. 1057 unit tests passed.
+
+### Playable music and theory merged (2026-12-06)
+
+Merged `3ebc9b4`:
+- **#78, playing by clicking.** The user asked: "I should be able to play the keyboard by clicking it (when enabled by the session)."
+  - **Turning it on:** `"click": {"play": true}` on a Keyboard, PitchClock or Staff makes each key playable, and `{"play": {"notes": […]}}` on any node sounds a chord. Both use the `play` steps' synthesizer.
+  - **In the viewer:** a key sounds on pointer-down, holds while pressed, and plays across a mouse sweep. Arrows walk the keys and Enter plays. A press never pauses the story, and the first press unlocks audio.
+  - **Dipping:** a key played under a spoken line dips like any music, by the user's rule that the voice never ducks.
+  - **What Claude hears:** "played C4 E4 G4 on kb".
+  - **Sliders:** a Slider's `play` sounds when it lands; `snap` and `readout` are new.
+- **#79, music theory.**
+  - **A changing `lit` set:** it turns the arc round the clock, matching corners by the least movement. The leaving class fades as the new one lights, through a new component `blends` hook.
+  - **Spelling and rings:** `spelling: "circle"` and `"key"`, and inner rings of signatures or minors.
+  - **Keys:** `key` and `mode` on all three components, with a Staff key signature (the natural sign drawn as a path), and `scale`, `chord`, `transpose`, `circle` and `signature` in expressions.
+  - **Out-of-range pulses:** they light the nearest octave, with a warning.
+  - **Naming notes:** `"stagger": "names"` puts each note on its spoken name.
+- **#80, Arc:** brackets, arrows and sectors along a ring, from one part to another.
+
+**Replay:** one new warning, on the session that asked: its C major scale runs past its keyboard's range, which is what item 5 is for. All end pictures are identical.
+
+**Verified:**
+- I looked at the rebuilt circle of fifths in D major, both circle and keyboard correct, and at the C-to-G change mid-turn.
+- The agent clicked keys in real Chrome and heard the right notes.
+- 1111 unit tests and 23 browser tests passed.
