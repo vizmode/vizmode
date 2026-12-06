@@ -308,6 +308,53 @@ void suite("MCP App", () => {
         path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app-slider.png"),
       });
 
+      // Claude replaces the turn: the view already in the conversation,
+      // which has no socket, finds the edit and shows the new version.
+      // The replacement leaves its component out, which keeps it.
+      const paths = () =>
+        view.evaluate(() => document.querySelectorAll("svg.stage path").length);
+      const before = await paths();
+      const replaced = await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          replace: "b1",
+          params: { lr: { value: 0.3, min: 0, max: 1.2 } },
+          script: [
+            { say: "The steps of descent, now with a title." },
+            { add: { id: "steps", use: "Steps", props: { lr: { $: "lr" } } } },
+            {
+              add: {
+                id: "title",
+                use: "Text",
+                props: { text: "Descent", size: 0.6 },
+                place: { at: "top" },
+              },
+            },
+          ],
+        },
+      });
+      assert.equal(
+        replaced.isError ?? false,
+        false,
+        JSON.stringify(replaced.content),
+      );
+      // The slider goes, and a title comes.
+      await view.waitForFunction(
+        (n) => document.querySelectorAll("svg.stage path").length !== n,
+        before,
+        { timeout: 15_000 },
+      );
+      assert.equal(await view.$('.scene-control[role="slider"]'), null);
+      await view.click('.transport button[aria-label="Chapters"]');
+      assert.match(
+        (await view.textContent(".menu [role=menuitem]")) ?? "",
+        /now with a title/,
+      );
+      await page.keyboard.press("Escape");
+      await page.screenshot({
+        path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "app-edit.png"),
+      });
+
       // The view reported how it ran, to the server's log.
       const log = await fs.readFile(
         path.join(home, "logs", "server.log"),

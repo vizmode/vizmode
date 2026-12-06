@@ -14,7 +14,7 @@ import {
   isExpression,
   placesOf,
 } from "@vizmode/scene";
-import type { LibraryVersion, ViewerEvent } from "./session.ts";
+import type { EditEntry, LibraryVersion, ViewerEvent } from "./session.ts";
 
 export interface SnapshotInput {
   readonly scene: Scene;
@@ -23,6 +23,8 @@ export interface SnapshotInput {
   readonly beats: number;
   readonly library: LibraryVersion;
   readonly events: readonly ViewerEvent[];
+  /** Beats replaced or removed, to date what the user did against them. */
+  readonly edits?: readonly EditEntry[];
 }
 
 export function snapshot(s: SnapshotInput): string {
@@ -95,7 +97,7 @@ export function snapshot(s: SnapshotInput): string {
   if (warnings.length > 0) {
     out.push("issues:", ...warnings.map((w) => `  ${w}`));
   }
-  const events = describeEvents(s.events);
+  const events = describeEvents(s.events, s.edits);
   if (events.length > 0) {
     out.push(
       "the viewer, since you last looked:",
@@ -215,8 +217,29 @@ function num(v: number, digits = 3): string {
   return String(Number(v.toFixed(digits)));
 }
 
-/** Collapses runs of the same param's drags into one line each. */
-export function describeEvents(events: readonly ViewerEvent[]): string[] {
+/**
+ * Collapses runs of the same param's drags into one line each. What the
+ * user did on a beat that has since been replaced or removed says so,
+ * because the beat it names is no longer the one they saw.
+ */
+export function describeEvents(
+  events: readonly ViewerEvent[],
+  edits: readonly EditEntry[] = [],
+): string[] {
+  const since = (e: ViewerEvent): string => {
+    const edit = edits.find((x) => x.beat === e.beat && x.at > e.at);
+    return edit === undefined
+      ? ""
+      : `before ${e.beat} was ${edit.kind === "replace" ? "replaced" : "removed"}`;
+  };
+  const on = (e: ViewerEvent, more = ""): string => {
+    const s = since(e);
+    return `(on ${e.beat}${more}${s === "" ? "" : `, ${s}`})`;
+  };
+  const after = (e: ViewerEvent): string => {
+    const s = since(e);
+    return s === "" ? "" : ` (${s})`;
+  };
   const out: string[] = [];
   let i = 0;
   while (i < events.length) {
@@ -228,7 +251,8 @@ export function describeEvents(events: readonly ViewerEvent[]): string[] {
       while (
         j + 1 < events.length &&
         events[j + 1]!.kind === "param" &&
-        events[j + 1]!.param === e.param
+        events[j + 1]!.param === e.param &&
+        since(events[j + 1]!) === since(e)
       ) {
         j++;
         last = events[j]!;
@@ -238,26 +262,26 @@ export function describeEvents(events: readonly ViewerEvent[]): string[] {
         .reverse()
         .find((x) => x.param === e.param)?.value;
       out.push(
-        `set ${e.param} ${from !== undefined ? `${String(from)} → ` : ""}${String(last.value)} (on ${first.beat}${j > i ? `, ${j - i + 1} moves` : ""})`,
+        `set ${e.param} ${from !== undefined ? `${String(from)} → ` : ""}${String(last.value)} ${on(first, j > i ? `, ${j - i + 1} moves` : "")}`,
       );
       i = j + 1;
       continue;
     }
     switch (e.kind) {
       case "click":
-        out.push(`clicked ${e.node ?? "the scene"} (on ${e.beat})`);
+        out.push(`clicked ${e.node ?? "the scene"} ${on(e)}`);
         break;
       case "replay":
-        out.push(`replayed ${e.beat}`);
+        out.push(`replayed ${e.beat}${after(e)}`);
         break;
       case "seek":
-        out.push(`went back to ${e.beat}`);
+        out.push(`went back to ${e.beat}${after(e)}`);
         break;
       case "pause":
-        out.push(`paused during ${e.beat}`);
+        out.push(`paused during ${e.beat}${after(e)}`);
         break;
       case "error":
-        out.push(`error on ${e.beat}: ${e.message ?? "unknown"}`);
+        out.push(`error on ${e.beat}${after(e)}: ${e.message ?? "unknown"}`);
         break;
       case "play":
         break;

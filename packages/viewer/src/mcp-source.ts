@@ -2,28 +2,31 @@
  * The MCP server as a viewer's source, for the in-chat view. Everything
  * travels through the host as calls to the server's hidden view tools:
  * hosts like Claude Desktop let a view reach its server no other way.
- * There is no socket, so the view polls for what arrives after commit,
- * which is only the narration of the turn it shows.
+ * There is no socket, so the view looks for what changes after commit:
+ * narration arriving, and turns Claude replaces or removes.
  */
 
 import type { App } from "@modelcontextprotocol/ext-apps/app-with-deps";
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
 import type { SessionState, Source } from "./source.ts";
 
-/** How often, and for how long, to look for narration still being made. */
+/**
+ * How often to look while narration may still be on its way, and for
+ * how long after the view opens or anything changes.
+ */
 const POLL_EVERY = 500;
 const POLL_FOR = 20_000;
+/** How often a view on screen looks for edits once all is quiet. */
+const WATCH_EVERY = 4000;
 
 export class McpSource implements Source {
   readonly #app: App;
   readonly #session: string;
-  readonly #beat: string;
 
-  /** The session and turn come from the scene_beat result this view shows. */
-  constructor(app: App, session: string, beat: string) {
+  /** The session comes from the scene_beat result this view shows. */
+  constructor(app: App, session: string) {
     this.#app = app;
     this.#session = session;
-    this.#beat = beat;
   }
 
   async state(): Promise<SessionState> {
@@ -73,41 +76,80 @@ export class McpSource implements Source {
     return out.buffer;
   }
 
-  /** Polls the state until the turn's narration has all arrived, as line messages. */
-  listen(onMessage: (m: ViewerMessage) => void, onOpen: () => void): void {
+  /**
+   * Looks for changes and has the viewer catch up when there are any,
+   * as it does after a reconnection: often while narration may still be
+   * on its way, which is for a while after the view opens and after any
+   * change, then every few seconds while the view is on screen, so that
+   * a turn Claude replaces or removes changes in the views already in
+   * the conversation too. A view scrolled away does not look until it
+   * is back. Each look sends the stamp of the state last seen and gets
+   * a few bytes back when it is still current.
+   *
+   * The first look always has the viewer catch up, since the viewer
+   * read its state at some moment before it, and something may have
+   * changed in between.
+   */
+  listen(_onMessage: (m: ViewerMessage) => void, onOpen: () => void): void {
     onOpen();
-    const announced = new Set<string>();
-    const deadline = Date.now() + POLL_FOR;
-    const poll = async (): Promise<void> => {
-      let state: SessionState;
+    let seen: string | undefined;
+    let busyUntil = Date.now() + POLL_FOR;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let onScreen = true;
+    const look = async (): Promise<void> => {
+      timer = null;
       try {
-        state = await this.state();
+        const r = await this.#app.callServerTool({
+          name: "scene_view_state",
+          arguments: {
+            session: this.#session,
+            ...(seen === undefined ? {} : { known: seen }),
+          },
+        });
+        const stamp = (r.structuredContent as { stamp?: unknown } | undefined)
+          ?.stamp;
+        if (typeof stamp === "string" && stamp !== seen) {
+          if (seen !== undefined) {
+            busyUntil = Date.now() + POLL_FOR;
+          }
+          seen = stamp;
+          onOpen();
+        }
       } catch {
+        // The host may be busy; the next look tries again.
+      }
+      next();
+    };
+    const next = (): void => {
+      if (timer !== null) {
         return;
       }
-      const entry = state.beats.find((b) => b.id === this.#beat);
-      for (const line of entry?.lines ?? []) {
-        if (
-          line.audio !== undefined &&
-          line.alignment !== undefined &&
-          !announced.has(line.id)
-        ) {
-          announced.add(line.id);
-          onMessage({
-            type: "line",
-            beat: this.#beat,
-            line: line.id,
-            audio: line.audio,
-            alignment: line.alignment,
-          });
-        }
-      }
-      const done = entry?.lines.every((l) => announced.has(l.id)) === true;
-      if (!done && Date.now() < deadline) {
-        setTimeout(() => void poll(), POLL_EVERY);
+      const visible = onScreen && document.visibilityState === "visible";
+      if (Date.now() < busyUntil) {
+        timer = setTimeout(() => void look(), POLL_EVERY);
+      } else if (visible) {
+        timer = setTimeout(() => void look(), WATCH_EVERY);
       }
     };
-    void poll();
+    const back = (): void => {
+      if (
+        onScreen &&
+        document.visibilityState === "visible" &&
+        timer === null
+      ) {
+        void look();
+      }
+    };
+    // In a frame, the observer's root is the host page's viewport, so it
+    // tells whether the view is scrolled into sight in the conversation.
+    if (typeof IntersectionObserver !== "undefined") {
+      new IntersectionObserver((entries) => {
+        onScreen = entries.some((e) => e.isIntersecting);
+        back();
+      }).observe(document.documentElement);
+    }
+    document.addEventListener("visibilitychange", back);
+    next();
   }
 
   send(event: Omit<ViewerEvent, "at">): void {

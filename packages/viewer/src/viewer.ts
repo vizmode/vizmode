@@ -335,19 +335,38 @@ export function startViewer(o: ViewerOptions): void {
     }));
   }
 
-  /** Controls for the params this turn's picture reads; leftovers from earlier scenes move nothing. */
-  /** Takes in beats and line audio from the session's state that this viewer lacks. */
-  function merge(p: Playback, state: SessionState): void {
+  /**
+   * Brings this viewer's turns in line with the session's state: turns
+   * taken back, turns replaced or moved to another library version,
+   * turns added, and narration that has arrived. Returns the first turn
+   * added, and what putting replacements in place did, for the caller
+   * to follow.
+   */
+  function merge(
+    p: Playback,
+    state: SessionState,
+  ): { added: number | null; edited: number | null; idle: boolean } {
     for (const v of state.libraries) {
       libraries.set(v.version, v);
     }
+    const ids = new Set(state.beats.map((b) => b.id));
+    while (p.entries.length > 0 && !ids.has(p.entries.at(-1)!.id)) {
+      removed(p, p.entries.at(-1)!.id);
+    }
+    const changes: { entry: BeatEntry; library: LibraryVersion | undefined }[] =
+      [];
+    const added: BeatEntry[] = [];
     for (const entry of state.beats) {
       const have = p.entries.find((e) => e.id === entry.id);
       if (have === undefined) {
-        p.add(
-          { ...entry, lines: entry.lines.map((l) => ({ ...l })) },
-          libraries.get(entry.library),
-        );
+        added.push(entry);
+        continue;
+      }
+      if (changed(have, entry)) {
+        changes.push({
+          entry: copy(entry),
+          library: libraries.get(entry.library),
+        });
         continue;
       }
       for (const line of entry.lines) {
@@ -365,16 +384,48 @@ export function startViewer(o: ViewerOptions): void {
         }
       }
     }
+    const replaced =
+      changes.length > 0 ? p.replace(changes) : { edited: null, idle: false };
+    const first = added.length > 0 ? p.entries.length : null;
+    for (const entry of added) {
+      p.add(copy(entry), libraries.get(entry.library));
+    }
+    return { added: first, ...replaced };
   }
 
   async function catchUp(p: Playback): Promise<void> {
-    const before = p.entries.length;
     const state = await source.state();
     checkBuild(state);
-    merge(p, state);
+    const m = merge(p, state);
     store.set({ turns: turnsOf(p) });
-    if (pinned === null && p.entries.length > before) {
-      follow(p, p.entries.length - 1, before);
+    if (pinned !== null) {
+      showPinned(p);
+    } else if (m.added !== null) {
+      follow(p, p.entries.length - 1, m.added);
+    } else if (m.edited !== null && m.idle) {
+      follow(p, m.edited);
+    }
+  }
+
+  /**
+   * A turn taken back. A view pinned to it shows nothing and says so,
+   * rather than another turn, until a turn takes its place.
+   */
+  function removed(p: Playback, id: string): void {
+    p.removeLast(id);
+    if (pinned === id) {
+      p.blank();
+      store.set({ status: "this turn was removed" });
+    }
+    store.set({ turns: turnsOf(p) });
+  }
+
+  /** A pinned view showing nothing shows its turn once there is one. */
+  function showPinned(p: Playback): void {
+    const index = p.entries.findIndex((e) => e.id === pinned);
+    if (index >= 0 && p.current < 0) {
+      p.hold(index);
+      store.set({ status: null });
     }
   }
 
@@ -439,18 +490,40 @@ export function startViewer(o: ViewerOptions): void {
           return;
         }
         libraries.set(m.library.version, m.library);
-        const entry: BeatEntry = {
-          ...m.entry,
-          lines: m.entry.lines.map((l) => ({ ...l })),
-        };
-        p.add(entry, m.library.version === 0 ? undefined : m.library);
+        p.add(copy(m.entry), m.library.version === 0 ? undefined : m.library);
         store.set({ turns: turnsOf(p) });
         if (pinned === null) {
           store.set({ status: null });
           follow(p, p.entries.length - 1);
+        } else {
+          showPinned(p);
         }
         break;
       }
+      case "replace": {
+        for (const v of m.libraries) {
+          libraries.set(v.version, v);
+        }
+        // Skipped when already in hand, from a state read meanwhile.
+        const changes = m.entries
+          .filter((e) => {
+            const have = p.entries.find((x) => x.id === e.id);
+            return have !== undefined && changed(have, e);
+          })
+          .map((e) => ({ entry: copy(e), library: libraries.get(e.library) }));
+        if (changes.length === 0) {
+          return;
+        }
+        const r = p.replace(changes);
+        store.set({ turns: turnsOf(p) });
+        if (pinned === null && r.edited !== null && r.idle) {
+          follow(p, r.edited);
+        }
+        break;
+      }
+      case "remove":
+        removed(p, m.beat);
+        break;
       case "line": {
         const entry = p.entries.find((e) => e.id === m.beat);
         const line = entry?.lines.find((l) => l.id === m.line);
@@ -481,6 +554,20 @@ export function startViewer(o: ViewerOptions): void {
 
   // Clicking the scene pauses and resumes, as a video does.
   stageHost.onclick = () => actions.togglePlay();
+}
+
+/** A turn of its own for this viewer, whose lines take narration as it lands. */
+function copy(entry: BeatEntry): BeatEntry {
+  return { ...entry, lines: entry.lines.map((l) => ({ ...l })) };
+}
+
+/**
+ * Whether the session holds another version of a turn than this viewer:
+ * replaced, with a new commit time, or moved to another library version
+ * by an edit before it.
+ */
+function changed(have: BeatEntry, now: BeatEntry): boolean {
+  return have.committed !== now.committed || have.library !== now.library;
 }
 
 function el(tag: string, className: string): HTMLElement {

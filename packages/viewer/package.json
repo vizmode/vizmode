@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node scripts/subset-fonts.ts && node scripts/build-id.ts && vite build && vite build -c vite.shell.config.ts",
     "dev": "vite build --watch",
-    "check": "tsc --noEmit -p tsconfig.json"
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json"
   },
   "dependencies": {
     "@mathjax/mathjax-newcm-font": "^4.1.3",

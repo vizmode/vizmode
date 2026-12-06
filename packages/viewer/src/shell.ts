@@ -72,7 +72,7 @@ app.ontoolresult = (result) => {
   }
   started = true;
   document.body.dataset.state = "loading";
-  const source = withModelContext(new McpSource(app, r.session, r.beat));
+  const source = withModelContext(new McpSource(app, r.session));
   startViewer({
     mount: root,
     source,

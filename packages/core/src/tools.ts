@@ -14,12 +14,13 @@ import {
   GET_PRIMER,
   GUIDE_PRIMER,
   LIBRARY_PRIMER,
+  REMOVE_PRIMER,
   RESET_PRIMER,
   beatPrimer,
 } from "./primer.ts";
 import type { SessionStore } from "./host.ts";
 import type { Session, ViewerEvent } from "./session.ts";
-import { playbackTimes, playedBeats } from "./session.ts";
+import { beatsStamp, playbackTimes, playedBeats } from "./session.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
 
@@ -55,6 +56,12 @@ const BEAT_INPUT = z.object({
     .record(z.string(), z.unknown())
     .optional()
     .describe("Present only to open a new scene."),
+  replace: z
+    .string()
+    .optional()
+    .describe(
+      'A committed beat to put this one in place of, such as "b6", to fix it. Leave out to add a beat after the latest.',
+    ),
 });
 
 /** A word anchor, in the grammar a step's "at" uses. Never seconds. */
@@ -126,7 +133,7 @@ export function registerTools(
         content: [
           text(
             [
-              `ok: committed ${r.beat}. The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`,
+              `ok: ${committedWhat(r.beat, r.replaced)} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`,
               ...r.warnings.map((w) => `warning: ${w}`),
               "",
               r.snapshot,
@@ -168,11 +175,15 @@ export function registerTools(
           ],
         };
       }
+      const ok =
+        beat.replace === undefined
+          ? "ok: the beat would commit with no warnings."
+          : `ok: the beat would replace ${beat.replace} with no warnings, and the beats after it still work with it.`;
       return {
         content: [
           text(
             r.warnings.length === 0
-              ? "ok: the beat would commit with no warnings. Its end:"
+              ? `${ok} Its end:`
               : [
                   "ok, but fix these before committing:",
                   ...r.warnings.map((w) => `warning: ${w}`),
@@ -334,7 +345,8 @@ export function registerTools(
       annotations: { readOnlyHint: true },
     },
     ({ name }) => {
-      const own = sessions.current.record.libraries.at(-1)?.sources ?? {};
+      const s = sessions.current;
+      const own = s.record.libraries[s.libraryVersion - 1]?.sources ?? {};
       if (name !== undefined) {
         const src = own[name];
         if (src !== undefined) {
@@ -400,6 +412,36 @@ export function registerTools(
   );
 
   server.registerTool(
+    "scene_remove_beat",
+    {
+      title: "VizMode: take back the latest beat",
+      description: REMOVE_PRIMER,
+      inputSchema: z.object({
+        beat: z
+          .string()
+          .describe("The latest committed beat, such as b7, named to be sure."),
+      }),
+      annotations: { destructiveHint: true },
+    },
+    async ({ beat }) => {
+      const r = await sessions.current.remove(beat);
+      if (!r.ok) {
+        return {
+          isError: true,
+          content: [text(r.errors.map((e) => `error: ${e}`).join("\n"))],
+        };
+      }
+      return {
+        content: [
+          text(
+            `ok: removed ${r.beat}; the viewer no longer shows it, and the next beat you commit becomes ${r.beat}.\n\n${r.snapshot}`,
+          ),
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
     "scene_reset",
     {
       title: "VizMode: start over",
@@ -417,6 +459,30 @@ export function registerTools(
       };
     },
   );
+}
+
+/** What a commit did, as its result opens: "committed b3." */
+function committedWhat(
+  beat: string,
+  replaced:
+    | { readonly later: readonly string[]; readonly carried: boolean }
+    | undefined,
+): string {
+  if (replaced === undefined) {
+    return `committed ${beat}.`;
+  }
+  const later = replaced.later;
+  if (later.length === 0) {
+    return `replaced ${beat}, which keeps its id.`;
+  }
+  const which =
+    later.length === 1
+      ? `${later[0]} was`
+      : `${later[0]} to ${later.at(-1)} were`;
+  const carried = replaced.carried
+    ? `, and its component changes carry on into them, as if ${beat} had been committed this way`
+    : "";
+  return `replaced ${beat}, which keeps its id. ${which} checked again after it and still work${carried}.`;
 }
 
 const EMPTY_HINT =
@@ -467,12 +533,15 @@ export function registerViewTools(
     {
       title: "VizMode view: session state",
       description:
-        "For the VizMode view only: a session's beats and components.",
-      inputSchema: z.object({ session: z.string() }),
+        "For the VizMode view only: a session's beats and components. Given the stamp of the state it has, only whether that is still current.",
+      inputSchema: z.object({
+        session: z.string(),
+        known: z.string().optional(),
+      }),
       annotations: { readOnlyHint: true },
       _meta: hidden,
     },
-    async ({ session: id }) => {
+    async ({ session: id, known }) => {
       const store = storeOf(id);
       const record =
         id === sessions.current.record.id
@@ -481,15 +550,25 @@ export function registerViewTools(
       if (record === null) {
         return { isError: true, content: [text(`no session ${id}`)] };
       }
+      // A view watching for edits asks often; when nothing changed, the
+      // answer is a few bytes rather than the whole session.
+      const stamp = beatsStamp(record.beats);
+      if (known === stamp) {
+        return {
+          content: [text("ok")],
+          structuredContent: { stamp, same: true },
+        };
+      }
       const events = await store.readEvents();
       const build = sessions.current.host.viewerBuild?.();
       const state = {
         id: record.id,
         beats: record.beats,
         libraries: record.libraries,
-        played: playedBeats(events),
-        playback: playbackTimes(events),
+        played: playedBeats(events, record.beats),
+        playback: playbackTimes(events, record.beats),
         speech: sessions.current.host.tts !== null,
+        stamp,
         ...(build === undefined ? {} : { build }),
       };
       return { content: [text("ok")], structuredContent: state };

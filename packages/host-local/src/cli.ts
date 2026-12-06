@@ -6,8 +6,11 @@
  *         the stdio MCP server for Claude, with the local viewer server
  *     vizmode view [-s session] [--port 4777]
  *         serve the viewer for sessions on disk, without MCP
- *     vizmode beat <beat.json|->  [-s session]   validate and commit a beat
- *     vizmode check <beat.json|-> [-o end.png] [-s session]   validate only, and draw the end
+ *     vizmode beat <beat.json|->  [--replace b2] [-s session]
+ *         validate and commit a beat, after the latest or in place of b2
+ *     vizmode check <beat.json|-> [--replace b2] [-o end.png] [-s session]
+ *         validate only, and draw the end
+ *     vizmode remove <b3> [-s session]   take back the latest beat
  *     vizmode frame [-o out.png] [--beat b2] [--step 3 | --at word]
  *                   [--param name=value ...] [-s session]
  *     vizmode snapshot [-s session]
@@ -35,6 +38,7 @@ const { values, positionals } = parseArgs({
     session: { type: "string", short: "s" },
     out: { type: "string", short: "o" },
     beat: { type: "string" },
+    replace: { type: "string" },
     step: { type: "string" },
     width: { type: "string" },
     "no-speech": { type: "boolean" },
@@ -65,10 +69,16 @@ async function open(): Promise<Session> {
   return Session.open(sessionId, host);
 }
 
+/** A beat from a file or stdin, with `--replace` added as scene_beat takes it. */
 async function readInput(file: string): Promise<unknown> {
   const text =
     file === "-" ? await readStdin() : await fs.readFile(file, "utf8");
-  return JSON.parse(text) as unknown;
+  const input = JSON.parse(text) as unknown;
+  return values.replace === undefined ||
+    typeof input !== "object" ||
+    input === null
+    ? input
+    : { ...input, replace: values.replace };
 }
 
 async function readStdin(): Promise<string> {
@@ -89,7 +99,8 @@ switch (command) {
     const result = await session.submit(await readInput(arg));
     const ms = Math.round(performance.now() - t0);
     if (result.ok) {
-      console.log(`ok: committed ${result.beat} in ${ms} ms`);
+      const did = result.replaced === undefined ? "committed" : "replaced";
+      console.log(`ok: ${did} ${result.beat} in ${ms} ms`);
       for (const w of result.warnings) {
         console.log(`warning: ${w}`);
       }
@@ -160,9 +171,21 @@ switch (command) {
     console.log(await session.snapshot({ markSeen: false }));
     break;
   }
+  case "remove": {
+    if (arg === undefined) {
+      fail("usage: vizmode remove <beat>, naming the latest beat");
+    }
+    const session = await open();
+    const result = await session.remove(arg);
+    if (!result.ok) {
+      fail(result.errors.join("\n"));
+    }
+    console.log(`ok: removed ${result.beat}\n\n${result.snapshot}`);
+    break;
+  }
   case "library": {
     const session = await open();
-    const v = session.record.libraries.at(-1);
+    const v = session.record.libraries[session.libraryVersion - 1];
     if (arg !== undefined) {
       const src = v?.sources[arg];
       if (src === undefined) {
@@ -226,7 +249,7 @@ switch (command) {
   }
   default:
     fail(
-      "usage: vizmode <beat|check|frame|film|snapshot|library|reset> [options]",
+      "usage: vizmode <beat|check|remove|frame|film|snapshot|library|reset> [options]",
     );
 }
 

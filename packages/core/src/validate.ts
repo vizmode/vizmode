@@ -49,10 +49,7 @@ export async function validateStates(
       await settle(state, library, shaper),
     );
   }
-  const end = await settle(folded.end, library, shaper);
-  const warnings = end.issues
-    .filter((i) => i.severity === "warning")
-    .map(formatIssue);
+  const warnings = await warningsAt(folded.end, library, shaper);
   for (const line of folded.lines) {
     if (line.text.length > LONG_LINE) {
       warnings.push(
@@ -64,6 +61,16 @@ export async function validateStates(
     warnings.push("the beat has no narration, so it plays silently");
   }
   return { errors, warnings };
+}
+
+/** The warnings a state draws with, as a beat's end shows them. */
+export async function warningsAt(
+  scene: Scene,
+  library: Library,
+  shaper: Shaper,
+): Promise<string[]> {
+  const frame = await settle(scene, library, shaper);
+  return frame.issues.filter((i) => i.severity === "warning").map(formatIssue);
 }
 
 /**

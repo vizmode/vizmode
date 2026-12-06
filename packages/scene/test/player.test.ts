@@ -121,6 +121,67 @@ void suite("player", () => {
     );
   });
 
+  void test("a replaced chapter folds every later chapter again from its new end", () => {
+    const p = player();
+    assert.deepEqual(center(mark(p.frame(1, 0, "alone"), "dot/dot")), [-2, 1]);
+    const text = p.schedule(1).lines[0]!.text;
+    const timing = {
+      starts: Array.from({ length: text.length }, (_, i) => i * 0.05),
+      duration: text.length * 0.05,
+    };
+    p.setTiming("b2", "l1", timing);
+    p.setTiming("b3", "l1", timing);
+    p.replace([
+      {
+        id: "b1",
+        library: STANDARD_COMPONENTS,
+        beat: {
+          params: { x: { value: 0 } },
+          script: [
+            { add: { id: "dot", use: "Dot", props: { at: { $: "[x, 0]" } } } },
+            {
+              add: {
+                id: "eq",
+                use: "Math",
+                props: { tex: "a + b" },
+                place: { at: "top" },
+              },
+            },
+          ],
+        },
+      },
+      {
+        id: "b3",
+        library: STANDARD_COMPONENTS,
+        beat: {
+          script: [{ say: "Now only the dot." }, { remove: "eq" }],
+        },
+      },
+    ]);
+    assert.deepEqual(p.ids(), ["b1", "b2", "b3"]);
+    // b2 is unchanged, but starts from where the new b1 ends, and keeps
+    // the timing its narration had; b3's new lines have none yet.
+    assert.deepEqual(center(mark(p.frame(1, 0, "alone"), "dot/dot")), [0, 0]);
+    assert.equal(p.schedule(1).lines[0]!.spoken, true);
+    assert.equal(p.schedule(2).lines[0]!.spoken, false);
+    assert.equal(p.schedule(2).lines[0]!.text, "Now only the dot.");
+    assert.ok(!p.end(2).marks.some((m) => m.node === "eq"));
+    assert.throws(
+      () =>
+        p.replace([
+          { id: "b9", library: STANDARD_COMPONENTS, beat: { script: [] } },
+        ]),
+      /no chapter b9/,
+    );
+  });
+
+  void test("pop takes the last chapter away", () => {
+    const p = player();
+    p.pop();
+    assert.deepEqual(p.ids(), ["b1", "b2"]);
+    assert.equal(p.length, 2);
+  });
+
   void test("plays a scene cut only in sequence, carrying nodes across", () => {
     const p = player();
     assert.equal(

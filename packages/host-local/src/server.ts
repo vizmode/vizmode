@@ -224,7 +224,7 @@ export class LocalServer {
           id: record.id,
           beats: record.beats,
           libraries: record.libraries,
-          played: playedBeats(await store.readEvents()),
+          played: playedBeats(await store.readEvents(), record.beats),
           speech: this.#live.get(m[1]!)?.session.host.tts != null,
           ...(viewerBuild() === undefined ? {} : { build: viewerBuild() }),
         }),
