@@ -2,21 +2,29 @@
  * VizMode's interface as people meet it, through the whole local stack:
  * vizmode-mcp, vizmode-auth and the site as `pnpm build` built them,
  * the site behind a real port for Chrome. Every page of the site, and
- * the player inside its sandboxed frame, at a desktop's width and a
- * phone's, in the light theme and the dark, with each of the surfaces
- * the design system builds open in turn:
+ * the player inside its sandboxed frame, at a desktop's width, an
+ * iPad's and a phone's, in the light theme and the dark, with each of
+ * the surfaces the design system builds open in turn:
  *
  * - the owner's Share sheet, each of its levels (the link, Embed,
  *   Download with a video being made, Publish with its license and
  *   credit, and what a story still needs before it can be published),
  *   and the question Stop sharing asks;
  * - a visitor's Share sheet;
+ * - a story's thumbs up and down: signed out, asking to sign in;
+ *   signed in, a vote pressed, kept across a reload, and taken back;
+ * - the gallery in Popular and in Top, and the author's totals on
+ *   their story's page and in My stories;
  * - My stories, its More menu, and the question Delete asks;
  * - the player's bar, its Chapters, Sources and Download menus, and a
  *   video being made.
  *
  * axe-core, at WCAG 2.2 AA and its best practices, finds nothing in any
  * of them. The player is audited inside its own frame.
+ *
+ * Before the pages, votes and views are posted as the site's own
+ * routes take them, and as another site, a visitor signed out and the
+ * story's author can't: refused.
  *
  * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
  * VIZMODE_SHOTS=<dir> keeps a screenshot of each, and what axe found,
@@ -125,6 +133,12 @@ const UNREADY: readonly Record<string, unknown>[] = [
 
 const VIEWPORTS = {
   desktop: { viewport: { width: 1280, height: 900 } },
+  // An iPad Air, upright.
+  tablet: {
+    viewport: { width: 820, height: 1180 },
+    isMobile: true,
+    hasTouch: true,
+  },
   phone: {
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -172,6 +186,8 @@ void suite(
               VIZMODE_TTS: "",
               VIZMODE_VOICE: VOICE,
               VIZMODE_MODEL: MODEL,
+              // Views counted, and the gallery ranked, within a second.
+              VIZMODE_RANK_EVERY_MS: "300",
             },
             secrets: {
               ELEVENLABS_API_KEY: "a-key-the-network-guard-never-lets-out",
@@ -337,6 +353,125 @@ void suite(
       const publishedPage = await pageOf(published);
       const unreadyPage = await pageOf(unready);
 
+      // Votes and views, as the site's own routes take them, and as
+      // another site, a signed-out visitor and the author can't.
+      const eve = await person(s, "eve@example.com", true, "claude-ai");
+      const post = (
+        who: { browser: { request: typeof ada.browser.request } } | null,
+        where: string,
+        fields: Record<string, string>,
+        headers: Record<string, string> = { origin: SITE },
+      ) => {
+        const init = {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            "content-type": "application/x-www-form-urlencoded",
+            ...headers,
+          },
+          body: new URLSearchParams(fields).toString(),
+        };
+        const url = `${SITE}${where}`;
+        return who === null
+          ? s.site(url, init)
+          : who.browser.request(url, init);
+      };
+      const voteAt = `/story/${publishedPage}/vote`;
+      const viewAt = `/story/${publishedPage}/view`;
+      for (const headers of [
+        { origin: "https://evil.example" },
+        { origin: "null" },
+        { "sec-fetch-site": "cross-site" },
+        {},
+      ]) {
+        const r = await post(eve, voteAt, { vote: "up" }, headers);
+        await r.arrayBuffer();
+        assert.equal(
+          r.status,
+          403,
+          `a vote posted with ${JSON.stringify(headers)}`,
+        );
+        const v = await post(null, viewAt, {}, headers);
+        await v.arrayBuffer();
+        assert.equal(
+          v.status,
+          403,
+          `a view posted with ${JSON.stringify(headers)}`,
+        );
+      }
+      {
+        const r = await post(null, voteAt, { vote: "up" });
+        assert.equal(r.status, 401);
+        const body = (await r.json()) as { ok: boolean; signIn?: string };
+        assert.equal(body.ok, false);
+        assert.ok(
+          body.signIn?.includes(
+            encodeURIComponent(`/story/${publishedPage}`),
+          ) === true,
+          "signing in returns to the story",
+        );
+      }
+      const voted = async (
+        who: typeof eve,
+        page: string,
+        vote: string,
+      ): Promise<unknown> => {
+        const r = await post(who, `/story/${page}/vote`, { vote });
+        assert.equal(r.status, 200, `${vote}: ${r.status}`);
+        return r.json();
+      };
+      for (let i = 0; i < 3; i++) {
+        assert.deepEqual(await voted(eve, publishedPage, "up"), {
+          ok: true,
+          vote: "up",
+        });
+      }
+      assert.deepEqual(await voted(eve, publishedPage, "none"), {
+        ok: true,
+        vote: null,
+      });
+      const own = (await voted(ada, publishedPage, "up")) as { ok: boolean };
+      assert.equal(own.ok, false, "never on one's own story");
+      {
+        const r = await post(eve, voteAt, { vote: "sideways" });
+        assert.equal(r.status, 400);
+        await r.arrayBuffer();
+      }
+      // So the owner's pages have something to show: a vote on each,
+      // and a few browsers that started each playing.
+      assert.deepEqual(await voted(eve, sharedPage, "up"), {
+        ok: true,
+        vote: "up",
+      });
+      for (const page of [sharedPage, publishedPage]) {
+        for (const browser of [
+          "Firefox/146.0",
+          "Version/26.1 Safari/605.1.15",
+          "Chrome/142.0.0.0",
+        ]) {
+          const r = await post(
+            null,
+            `/story/${page}/view`,
+            {},
+            {
+              origin: SITE,
+              "user-agent": `Mozilla/5.0 (Macintosh) ${browser}`,
+            },
+          );
+          assert.equal(r.status, 204);
+          await r.arrayBuffer();
+        }
+      }
+      // Counted within a second or two, by the alarm.
+      for (let i = 0; i < 40; i++) {
+        const r = await s.site(`${SITE}/gallery.json?sort=newest`);
+        const listed = (await r.json()) as { stories: { views: number }[] };
+        if (listed.stories[0]?.views === 3) {
+          break;
+        }
+        await new Promise((done) => setTimeout(done, 250));
+      }
+
       const problems: string[] = [];
       const found: Record<string, Violation[]> = {};
       const audit = async (
@@ -408,16 +543,16 @@ void suite(
         for (const scheme of ["light", "dark"] as const) {
           for (const [width, options] of Object.entries(VIEWPORTS)) {
             const at = (name: string) => `${name}-${width}-${scheme}`;
-            const context = async (signedIn: boolean) => {
+            const context = async (who: typeof ada | null) => {
               const c: BrowserContext = await chrome.newContext({
                 ...options,
                 colorScheme: scheme,
                 deviceScaleFactor: 2,
                 acceptDownloads: true,
               });
-              if (signedIn) {
+              if (who !== null) {
                 await c.addCookies(
-                  [...ada.browser.cookies(AUTH)].map(([name, value]) => ({
+                  [...who.browser.cookies(AUTH)].map(([name, value]) => ({
                     name,
                     value,
                     domain: "localhost",
@@ -432,7 +567,7 @@ void suite(
             };
 
             // The public pages.
-            const visitor = await context(false);
+            const visitor = await context(null);
             const tab = await visitor.newPage();
             for (const [name, where] of [
               ["home", "/"],
@@ -493,10 +628,45 @@ void suite(
             } else {
               await tab.keyboard.press("Escape");
             }
+
+            // Signed out, a thumb asks them to sign in.
+            await clickUntil(
+              tab.getByRole("button", { name: "Thumbs up" }),
+              tab.getByRole("dialog", { name: "Sign in to vote" }),
+            );
+            await look(tab, at("visitor-vote-sign-in"));
+            await tab.keyboard.press("Escape");
+            // The gallery's other orders.
+            await tab.goto(`${SITE}/gallery?sort=top`);
+            await look(tab, at("gallery-top"));
             await visitor.close();
 
+            // Someone signed in who is not its author: their vote,
+            // pressed as they cast it, and kept.
+            const voter = await context(eve);
+            const theirs = await voter.newPage();
+            await theirs.goto(`${SITE}/story/${publishedPage}`);
+            await look(theirs, at("voter-story"));
+            const thumb = (pressed: boolean) =>
+              theirs.locator(
+                `button[aria-label='Thumbs up'][aria-pressed=${pressed}]`,
+              );
+            let posted = theirs.waitForResponse((r) =>
+              r.url().endsWith("/vote"),
+            );
+            await clickUntil(thumb(false), thumb(true));
+            assert.equal((await posted).status(), 200);
+            await look(theirs, at("voter-voted"));
+            await theirs.reload();
+            await thumb(true).waitFor();
+            // Taken back, for the next width and theme to cast again.
+            posted = theirs.waitForResponse((r) => r.url().endsWith("/vote"));
+            await clickUntil(thumb(true), thumb(false));
+            assert.equal((await posted).status(), 200);
+            await voter.close();
+
             // The owner's pages: My stories, and a story's Share sheet.
-            const owner = await context(true);
+            const owner = await context(ada);
             const mine = await owner.newPage();
             await mine.goto(`${SITE}/mine`);
             await look(mine, at("mine"));
@@ -513,6 +683,9 @@ void suite(
 
             await mine.goto(`${SITE}/story/${sharedPage}`);
             await look(mine, at("owner-story"));
+            // Its totals, which only its author sees, beneath its actions.
+            await mine.locator(".reception").scrollIntoViewIfNeeded();
+            await look(mine, at("owner-story-totals"));
             await openShare(mine);
             await look(mine, at("owner-share"));
             await mine

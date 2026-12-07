@@ -73,19 +73,27 @@ export interface IconToggleProps {
    */
   readonly held?: string | null;
   readonly tipSide?: TipSide;
+  /**
+   * `bar`, the default: a player's bar's quiet icon. `button`: as tall
+   * and wide as a page's buttons, outlined, filled while on, for a row
+   * beside Share (a story's thumbs up and down).
+   */
+  readonly variant?: "bar" | "button";
   readonly children: ReactNode;
 }
 
 /** A button that is on or off, only its icon. */
 export function IconToggle(props: IconToggleProps) {
   const held = props.held ?? null;
+  const button = props.variant === "button";
   return (
     <Tip
       label={held ?? props.tip ?? props.label}
       {...(props.tipSide === undefined ? {} : { side: props.tipSide })}
     >
       <Toggle.Root
-        className="vm-icon-button"
+        className={button ? "vm-button" : "vm-icon-button"}
+        {...(button ? { "data-shape": "icon" } : {})}
         aria-label={held ?? props.label}
         pressed={props.pressed}
         onPressedChange={(on) => {

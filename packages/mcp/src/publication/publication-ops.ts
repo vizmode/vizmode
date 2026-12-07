@@ -25,6 +25,7 @@ import {
   pageLimit,
   queryTerms,
   searchKey,
+  sortOf,
   toStory,
 } from "@vizmode/site/search";
 import type * as Public from "../public/public.ts";
@@ -45,9 +46,10 @@ interface PublicationContextAccess {
 
 /**
  * A gallery story as this aspect knows it: all but its page's id,
- * which the share aspect keeps and the PublicDomain adds.
+ * which the share aspect keeps, and its views, which the view aspect
+ * counts; the PublicDomain adds both.
  */
-export type Card = Omit<GalleryStory, "page">;
+export type Card = Omit<GalleryStory, "page" | "views">;
 
 /** A page of the gallery, of cards. */
 export type CardPage = Omit<GalleryPage, "stories"> & {
@@ -164,7 +166,7 @@ function madeFrom(
 function entryOf(
   val: Publication.Val,
   credit: Credit,
-): Omit<GalleryEntry, "page"> {
+): Omit<GalleryEntry, "page" | "views"> {
   return {
     id: val.galleryId,
     title: val.entry.title,
@@ -214,31 +216,43 @@ function cardOf(row: PublicationSql.CardRow): Card {
 
 /**
  * One page of the gallery: approved stories only, found in its
- * full-text index (publication-sql.ts) as search.ts says, from where a
- * cursor left a search begun earlier, as the gallery stood then.
+ * full-text index (publication-sql.ts) as search.ts says, in the order
+ * asked for (the site's ranking.ts), from where a cursor left a search
+ * begun earlier, as the gallery stood then. Popular and Top are read
+ * from a snapshot of the ranking (rank/), which `snapshotFor` gives:
+ * the one the cursor names while it is kept, else the newest.
  */
 export function gallery(
   access: PublicationContextAccess,
   query: GalleryQuery,
+  snapshotFor: (asked: number | undefined) => number,
 ): CardPage {
   const { sql } = access.context;
   // Words only, never FTS5 syntax; quoted as phrases in util/fts.ts.
   const terms = queryTerms(query.q);
-  const search = searchKey(terms, query.category);
+  const sort = sortOf(query);
+  const search = searchKey(terms, query.category, sort);
   const given = decodeCursor(query.cursor, search);
-  const asOf = given?.asOf ?? PublicationSql.selectGalleryTop(sql);
+  const order: PublicationSql.Order =
+    sort === "newest"
+      ? {
+          sort,
+          asOf: given?.asOf ?? PublicationSql.selectGalleryTop(sql),
+        }
+      : { sort, snapshot: snapshotFor(given?.asOf) };
+  const asOf = order.sort === "newest" ? order.asOf : order.snapshot;
   const limit = pageLimit(query.limit);
   // One more than the page, to know whether another follows.
   const found = PublicationSql.selectGalleryPage(sql, {
     terms,
     category: query.category,
-    asOf,
+    order,
     after:
-      given === undefined ? undefined : { score: given.score, seq: given.at },
+      given === undefined ? undefined : { score: given.score, at: given.at },
     limit: limit + 1,
   });
   const counts: Partial<Record<CategoryId, number>> = {};
-  for (const c of PublicationSql.countGallery(sql, terms, asOf)) {
+  for (const c of PublicationSql.countGallery(sql, terms, order)) {
     if (isCategoryId(c.category)) {
       counts[c.category] = c.stories;
     }
@@ -259,7 +273,7 @@ export function gallery(
             search,
             asOf,
             score: last.score,
-            at: last.publishedSeq,
+            at: last.at ?? last.publishedSeq,
             id: last.galleryId,
           })
         : null,

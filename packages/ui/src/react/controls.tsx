@@ -182,6 +182,11 @@ export function Chips<T extends string>(props: ChipsProps<T>) {
 
 export interface ChipLinksProps {
   readonly label: string;
+  /**
+   * Chips apart, the default, for filters among many; or `segmented`,
+   * joined in one quiet track, for a few orders of the same list.
+   */
+  readonly variant?: "segmented";
   readonly items: readonly {
     readonly key: string;
     readonly href: string;
@@ -200,7 +205,7 @@ export interface ChipLinksProps {
 export function ChipLinks(props: ChipLinksProps) {
   return (
     <NavigationMenu.Root aria-label={props.label}>
-      <NavigationMenu.List className="vm-chips">
+      <NavigationMenu.List className="vm-chips" data-variant={props.variant}>
         {props.items.map((item) => (
           <NavigationMenu.Item key={item.key}>
             <NavigationMenu.Link

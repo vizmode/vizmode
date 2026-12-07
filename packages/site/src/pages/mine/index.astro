@@ -10,10 +10,11 @@
 // and names the last story shown, so a story begun or deleted
 // meanwhile never makes a page repeat or skip one.
 import OwnPoster from "../../components/OwnPoster.astro";
+import Reception from "../../components/Reception.astro";
 import type { MyStoryPage } from "../../contract/contract.ts";
 import { siteEnv } from "../../env.ts";
 import Layout from "../../layouts/Layout.astro";
-import { beats, day, statuses, titleOf } from "../../present.ts";
+import { beats, day, received, statuses, titleOf } from "../../present.ts";
 import { signInUrl, visitorOf } from "../../session.ts";
 import StoryMore from "../../islands/StoryMore.tsx";
 import { ServiceUnavailable, storiesOf } from "../../stories.ts";
@@ -110,6 +111,7 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
                     <span>{beats(s.beats)}</span>
                     <span>Made {day(s.createdAt)}</span>
                   </p>
+                  {received(s) && <Reception tally={s.tally} />}
                 </div>
                 <div class="side">
                   <div class="status">

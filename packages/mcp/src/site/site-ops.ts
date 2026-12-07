@@ -48,7 +48,11 @@ import type {
   Publishing,
   SharedStory,
   StoryView,
+  Viewing,
+  VoteOutcome,
 } from "@vizmode/site/contract";
+import { isVote } from "@vizmode/site/contract";
+import { isGallerySort } from "@vizmode/site/ranking";
 import type { Env } from "../cloudflare.ts";
 import * as ExportR2 from "../export/export-r2.ts";
 import * as ForkOps from "../fork/fork-ops.ts";
@@ -64,6 +68,7 @@ import type * as Story from "../story/story.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
 import type { ExplainerPage } from "../studio/studio-ops.ts";
+import { voteRefused } from "../usage/usage-text.ts";
 
 /** How many of a person's stories one page lists. */
 export const MY_PAGE = 48;
@@ -93,6 +98,7 @@ function cleanQuery(query: GalleryQuery): GalleryQuery {
   return {
     ...(q === undefined ? {} : { q }),
     ...(isCategoryId(query.category) ? { category: query.category } : {}),
+    ...(isGallerySort(query.sort) ? { sort: query.sort } : {}),
     ...(cursor === undefined ? {} : { cursor }),
     ...(typeof query.limit === "number" && Number.isFinite(query.limit)
       ? { limit: query.limit }
@@ -383,6 +389,7 @@ function mine(e: Studio.ExplainerVal, status: Status): MyStory {
     createdAt: new Date(e.createdAt).toISOString(),
     updatedAt: new Date(e.updatedAt).toISOString(),
     share: status.share,
+    tally: status.tally,
     publication:
       p === null
         ? null
@@ -465,7 +472,7 @@ export async function story(
   if (!isPublicId(pageId)) {
     return null;
   }
-  const found = await publicDomain(env).pageOf(pageId);
+  const found = await publicDomain(env).pageOf(pageId, personId);
   if (found === null) {
     return null;
   }
@@ -490,16 +497,115 @@ export async function story(
   if (found.galleryId !== null) {
     const card = await publicDomain(env).galleryStory(found.galleryId);
     if (card !== null) {
-      return { access: "published", story: card, by: found.by };
+      return {
+        access: "published",
+        story: card,
+        by: found.by,
+        vote: found.vote,
+      };
     }
   }
   if (found.shared) {
     const shared = await sharedStory(env, found.page);
     if (shared !== null) {
-      return { access: "shared", story: shared, by: found.by };
+      return {
+        access: "shared",
+        story: shared,
+        by: found.by,
+        vote: found.vote,
+      };
     }
   }
   return null;
+}
+
+// ---- Votes and views: how people received what is public. ----
+
+/** What a refusal of a vote on a story the person may not see says. */
+export const NO_SUCH_STORY = "There is no such story to vote on.";
+
+/** What a refusal of a vote on the person's own story says. */
+export const OWN_STORY =
+  "This story is yours, so it can't take your vote. Its totals are on its page.";
+
+/**
+ * The person's vote on the story whose page this is (the contract's
+ * vote). Whether they may is asked first, so a refusal costs nothing
+ * of their limit; then their limit, in their own object in
+ * vizmode-auth; then the PublicDomain checks again and casts it in one
+ * step, which is what decides.
+ */
+export async function vote(
+  env: Env,
+  personId: string,
+  pageId: string,
+  asked: unknown,
+): Promise<VoteOutcome> {
+  if (asked !== null && !isVote(asked)) {
+    return {
+      ok: false,
+      problems: ["Vote up, or down, or take your vote back."],
+    };
+  }
+  if (typeof pageId !== "string" || !isPublicId(pageId)) {
+    return { ok: false, problems: [NO_SUCH_STORY] };
+  }
+  const pd = publicDomain(env);
+  const found = await pd.pageOf(pageId, personId);
+  if (found === null || !(found.shared || found.galleryId !== null)) {
+    return { ok: false, problems: [NO_SUCH_STORY] };
+  }
+  if (found.studioId === personId) {
+    return { ok: false, problems: [OWN_STORY] };
+  }
+  if (found.vote === asked) {
+    return { ok: true, vote: found.vote };
+  }
+  const admitted = await env.AUTH.admitWork(personId, {
+    kind: "vote",
+    amount: 1,
+  });
+  if (admitted.refusal !== null) {
+    return {
+      ok: false,
+      problems: [voteRefused({ ...admitted.refusal }, Date.now())],
+    };
+  }
+  const voted = await pd.vote(pageId, personId, asked);
+  return voted.ok
+    ? { ok: true, vote: voted.vote }
+    : {
+        ok: false,
+        problems: [voted.refusal === "own" ? OWN_STORY : NO_SUCH_STORY],
+      };
+}
+
+/**
+ * That the story whose page this is started playing in a browser (the
+ * contract's view): passed to the PublicDomain, which decides whether
+ * it counts. Answers nothing, either way.
+ */
+export async function view(
+  env: Env,
+  pageId: string,
+  viewing: Viewing,
+  personId: string | null,
+): Promise<void> {
+  if (
+    typeof pageId !== "string" ||
+    !isPublicId(pageId) ||
+    typeof viewing !== "object" ||
+    viewing === null ||
+    typeof viewing.address !== "string" ||
+    typeof viewing.agent !== "string"
+  ) {
+    return;
+  }
+  await publicDomain(env).view(
+    pageId,
+    { address: viewing.address, agent: viewing.agent },
+    personId,
+  );
 }
 
 /** The story as it now stands, as an operation's answer. */

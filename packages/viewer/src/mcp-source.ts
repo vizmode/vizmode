@@ -28,11 +28,15 @@ const WATCH_EVERY = 4000;
  */
 const EXPECT_EVERY = 1000;
 const EXPECT_FOR = 5 * 60_000;
+/** How long an event's call may go unanswered before the next is sent. */
+const SEND_WAIT = 10_000;
 
 export class McpSource implements Source {
   readonly #app: App;
   readonly #session: string;
   #expectUntil = 0;
+  /** The last event sent, which the next waits for (send). */
+  #sending: Promise<unknown> = Promise.resolve();
 
   /** The session comes from the tool result this view shows. */
   constructor(app: App, session: string) {
@@ -189,13 +193,29 @@ export class McpSource implements Source {
     this.#expectUntil = on ? Date.now() + EXPECT_FOR : 0;
   }
 
+  /**
+   * Sends the view's events one after another, each once the last is
+   * answered. The server stamps an event as it arrives, and Claude reads
+   * them in that order; sent at once, two events a moment apart (a
+   * turn's end and the next one's play) travel as two requests, which a
+   * hosted server can take in either order. One that gets no answer in
+   * SEND_WAIT holds the rest no longer.
+   */
   send(event: Omit<ViewerEvent, "at">): void {
-    void this.#app
-      .callServerTool({
-        name: "scene_view_event",
-        arguments: { session: this.#session, ...event },
-      })
-      .catch(() => undefined);
+    this.#sending = this.#sending.then(() => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      return Promise.race([
+        this.#app
+          .callServerTool({
+            name: "scene_view_event",
+            arguments: { session: this.#session, ...event },
+          })
+          .catch(() => undefined),
+        new Promise((r) => {
+          timer = setTimeout(r, SEND_WAIT);
+        }),
+      ]).finally(() => clearTimeout(timer));
+    });
   }
 
   report(message: string): void {

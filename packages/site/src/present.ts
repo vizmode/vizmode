@@ -35,6 +35,48 @@ export function audienceLabel(audience: Audience): string | null {
       : null;
 }
 
+/**
+ * A count as a card says it: in full below ten thousand ("1,240"),
+ * shortened past it ("12K", "1.2M").
+ */
+export function shortCount(n: number): string {
+  const whole = Math.max(0, Math.floor(n));
+  return whole < 10_000
+    ? whole.toLocaleString("en-US")
+    : new Intl.NumberFormat("en-US", {
+        notation: "compact",
+        maximumFractionDigits: 1,
+      }).format(whole);
+}
+
+/** "No views yet", "1 view", "1,240 views", "12K views". */
+export function views(n: number): string {
+  return n <= 0
+    ? "No views yet"
+    : `${shortCount(n)} ${n === 1 ? "view" : "views"}`;
+}
+
+/** "1 thumbs up", "3 thumbs down": how the totals are said aloud. */
+export function thumbs(n: number, way: "up" | "down"): string {
+  return `${Math.max(0, Math.floor(n)).toLocaleString("en-US")} thumbs ${way}`;
+}
+
+/**
+ * Whether a story's totals are worth showing its owner: once anyone
+ * else could watch it (shared or published), or did. A story only ever
+ * private has none to show.
+ */
+export function received(
+  story: Pick<MyStory, "share" | "publication" | "tally">,
+): boolean {
+  const { up, down, views } = story.tally;
+  return (
+    story.share !== null ||
+    story.publication?.state === "published" ||
+    up + down + views > 0
+  );
+}
+
 /** "1 beat", "4 beats". */
 export function beats(n: number): string {
   return `${n} ${n === 1 ? "beat" : "beats"}`;

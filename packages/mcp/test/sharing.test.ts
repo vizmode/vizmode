@@ -545,6 +545,8 @@ void suite(
         "publishedAt",
         "sources",
         "title",
+        // Views are public on a gallery story; its votes never are.
+        "views",
       ]);
       for (const secret of [id, ada.id, "ada@example.com"]) {
         assert.ok(!JSON.stringify(card).includes(secret), secret);

@@ -49,6 +49,9 @@
 
 import type { CategoryId } from "./categories.ts";
 import type { LicenseId, StoryLicense } from "./licenses.ts";
+import type { GallerySort, Tally } from "./ranking.ts";
+
+export type { GallerySort, Tally } from "./ranking.ts";
 
 /** Who a story is told to, as its `story.audience` says (core). */
 export type Audience = "child" | "general" | "expert";
@@ -100,8 +103,15 @@ export interface GalleryStory {
   readonly beats: number;
   readonly durationSeconds: number;
   readonly sources: readonly Source[];
-  /** When review approved it; the gallery lists newest first. */
+  /** When review approved it; Newest lists the latest first. */
   readonly publishedAt: string;
+  /**
+   * How many times it was started playing by anyone but its author,
+   * at most once per browser a day (Viewing): what the gallery shows of
+   * how it was received. Counted in batches, so a view shows here
+   * within minutes. Its votes are shown to its author alone.
+   */
+  readonly views: number;
   /**
    * Its license, and the name its author is credited by; null only for
    * a story published before stories had licenses, and not since.
@@ -131,6 +141,12 @@ export interface GalleryQuery {
   readonly category?: CategoryId;
   /** Words to search for (search.ts); absent or blank lists everything. */
   readonly q?: string;
+  /**
+   * The order (ranking.ts): Popular when absent, Top, or Newest. With
+   * `q`, the best matches come first, and this orders those that match
+   * equally well.
+   */
+  readonly sort?: GallerySort;
   /** Opaque, from a previous page's `next`. */
   readonly cursor?: string;
   /** At most this many stories; the service may give fewer. */
@@ -234,6 +250,12 @@ export interface MyStory {
   readonly updatedAt: string;
   readonly share: Share | null;
   readonly publication: Publication | null;
+  /**
+   * What people gave it while it was shared or published: votes up and
+   * down, which only its author ever sees, counted as they are cast,
+   * and views, counted within minutes.
+   */
+  readonly tally: Tally;
 }
 
 /**
@@ -278,6 +300,13 @@ export interface Byline {
   readonly profile: boolean;
 }
 
+/** A thumbs up, or a thumbs down. */
+export type Vote = "up" | "down";
+
+export function isVote(value: unknown): value is Vote {
+  return value === "up" || value === "down";
+}
+
 /**
  * A story's page, as the person looking may see it (`story`):
  *
@@ -301,11 +330,15 @@ export type StoryView =
       readonly access: "published";
       readonly story: GalleryStory;
       readonly by: Byline | null;
+      /** The vote of the person looking, if signed in; null for none. */
+      readonly vote: Vote | null;
     }
   | {
       readonly access: "shared";
       readonly story: SharedStory;
       readonly by: Byline | null;
+      /** The vote of the person looking, if signed in; null for none. */
+      readonly vote: Vote | null;
     };
 
 /**
@@ -344,6 +377,27 @@ export interface PublishRequest {
 export type Outcome =
   | { readonly ok: true; readonly story: MyStory }
   | { readonly ok: false; readonly problems: readonly string[] };
+
+/**
+ * A vote's answer: the person's vote as it now stands (null once
+ * withdrawn), or why it was refused, written for them.
+ */
+export type VoteOutcome =
+  | { readonly ok: true; readonly vote: Vote | null }
+  | { readonly ok: false; readonly problems: readonly string[] };
+
+/**
+ * The browser that started a story playing, as `view` is told of it:
+ * its address and its user agent, neither of which is kept. The service
+ * keeps only a one-way digest of them, with the story and a secret it
+ * makes each day and throws away after, so a view counts once per
+ * browser a day, nothing kept names anyone, and no two days can be
+ * linked.
+ */
+export interface Viewing {
+  readonly address: string;
+  readonly agent: string;
+}
 
 /**
  * A deletion's answer: done, the story gone, or refused, with every
@@ -556,6 +610,25 @@ export interface StoryService {
    * story deleted already is one that does not exist.
    */
   deleteStory(personId: string, storyId: string): Promise<Deletion>;
+
+  /**
+   * The person's vote on the story whose page this is: up, down, or
+   * none (null), which withdraws theirs. One per person per story, and
+   * a new one replaces it. Only on a story they may see that is not
+   * theirs: one shared by link or published. Their own is refused, and
+   * one they may not see is refused as one that does not exist. Limited
+   * in rate per person, as costly work is. Its author sees the totals
+   * (MyStory.tally); nobody else does.
+   */
+  vote(personId: string, page: string, vote: Vote | null): Promise<VoteOutcome>;
+  /**
+   * That the story whose page this is started playing in this browser
+   * (Viewing), with the person signed in there, if any. Counted once
+   * per browser a day, and never for its author, for a story nobody
+   * but its author may see, or for a browser that says it is a robot.
+   * Answers nothing either way, so nothing can be learned by asking.
+   */
+  view(page: string, viewing: Viewing, personId: string | null): Promise<void>;
 
   /**
    * The person's handle, given them now if they have none yet: as the

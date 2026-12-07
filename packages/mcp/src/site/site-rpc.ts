@@ -34,6 +34,9 @@ import type {
   SharedStory,
   StoryService,
   StoryView,
+  Viewing,
+  Vote,
+  VoteOutcome,
 } from "@vizmode/site/contract";
 import type {
   BillingLink,
@@ -174,6 +177,26 @@ export class SiteRpc
 
   async deleteStory(personId: string, storyId: string): Promise<Deletion> {
     return SiteOps.deleteStory(this.env, this.#person(personId), storyId);
+  }
+
+  async vote(
+    personId: string,
+    page: string,
+    vote: Vote | null,
+  ): Promise<VoteOutcome> {
+    return SiteOps.vote(this.env, this.#person(personId), page, vote ?? null);
+  }
+
+  async view(
+    page: string,
+    viewing: Viewing,
+    personId: string | null,
+  ): Promise<void> {
+    if (personId !== null) {
+      this.#person(personId);
+    }
+    this.#caller();
+    await SiteOps.view(this.env, page, viewing, personId);
   }
 
   // The plan and billing (@vizmode/site/billing), kept by the person's

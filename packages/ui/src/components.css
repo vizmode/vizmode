@@ -83,6 +83,16 @@
 .vm-button[data-shape="icon"][data-size="sm"] {
   width: var(--vm-control-sm);
 }
+/* A button that is on (IconToggle's `button` variant, said by its
+   aria-pressed, since a tooltip on it sets data-state): inked, filled,
+   and its icon solid, so a choice made reads at a glance. */
+.vm-button[aria-pressed="true"] {
+  border-color: var(--vm-ink);
+  background: var(--vm-fill-strong);
+}
+.vm-button[aria-pressed="true"] svg {
+  fill: currentColor;
+}
 .vm-button:disabled,
 .vm-button[aria-disabled="true"] {
   opacity: 0.45;
@@ -278,6 +288,29 @@
   font-weight: 400;
   opacity: 0.65;
   font-variant-numeric: tabular-nums;
+}
+/* Chips joined in one quiet track (ChipLinks' `segmented`): a few
+   orders of one list, the chosen one raised on the track. */
+.vm-chips[data-variant="segmented"] {
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 2px;
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-fill);
+}
+.vm-chips[data-variant="segmented"] .vm-chip {
+  border-color: transparent;
+  color: var(--vm-ink);
+  font-weight: 500;
+}
+.vm-chips[data-variant="segmented"] .vm-chip:not([data-active]):hover {
+  background: var(--vm-fill-strong);
+}
+.vm-chips[data-variant="segmented"] .vm-chip[data-active] {
+  border-color: var(--vm-line);
+  background: var(--vm-surface);
+  font-weight: 600;
+  box-shadow: var(--vm-shadow-surface);
 }
 
 /* Badges: a state, said in a word. */

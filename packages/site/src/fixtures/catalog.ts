@@ -20,6 +20,7 @@ import type {
   Source,
 } from "../contract/contract.ts";
 import type { StoryLicense } from "../contract/licenses.ts";
+import type { Tally } from "../contract/ranking.ts";
 
 /** Where a fixture stands in the fixture person's own list. */
 export interface FixtureState {
@@ -61,6 +62,11 @@ export interface FixtureStory {
   readonly publishedAt: string;
   /** How the fixture person's list shows it. */
   readonly mine: FixtureState;
+  /**
+   * Votes and views as if people had watched it: stand-ins, so that
+   * Popular, Top and Newest order the gallery differently in `pnpm dev`.
+   */
+  readonly reception?: Tally;
 }
 
 /** What scripts/fixtures.ts reads from a session (stories.json). */
@@ -87,6 +93,7 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
   {
     session: "20261205-180131-6152",
     slug: "anatomy-of-a-cell",
+    reception: { up: 14, down: 1, views: 412 },
     category: "science",
     poster: "cell.png",
     createdAt: "2026-12-05T18:01:31Z",
@@ -99,6 +106,7 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
   {
     session: "20261205-183157-d62d",
     slug: "how-a-sewing-machine-works",
+    reception: { up: 6, down: 0, views: 138 },
     category: "how-things-work",
     poster: "sewing-machine.png",
     frameBeat: "b3",
@@ -109,6 +117,7 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
   {
     session: "20261205-193755-69db",
     slug: "how-the-6502-works",
+    reception: { up: 22, down: 2, views: 1240 },
     category: "computing",
     poster: "6502.png",
     frameBeat: "b4",
@@ -119,6 +128,7 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
   {
     session: "20261205-195855-bd62",
     slug: "how-games-make-a-sword-slash",
+    reception: { up: 3, down: 1, views: 87 },
     category: "computing",
     audience: "child",
     poster: "bloom.png",
@@ -130,6 +140,7 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
   {
     session: "20261205-191729-2de4",
     slug: "soft-scrambled-eggs",
+    reception: { up: 0, down: 0, views: 9 },
     category: "food-home-and-craft",
     poster: "scrambled-eggs.png",
     frameBeat: "b5",
@@ -147,6 +158,7 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
   {
     session: "20261205-202501-04ae",
     slug: "paper-crane",
+    reception: { up: 1, down: 0, views: 23 },
     category: "food-home-and-craft",
     poster: "paper-crane.png",
     renderPoster: true,
@@ -167,6 +179,7 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
   {
     session: "20261206-103441-2c1a",
     slug: "how-an-owl-makes-a-pellet",
+    reception: { up: 9, down: 0, views: 301 },
     category: "science",
     poster: "owl-pellet.png",
     renderPoster: true,

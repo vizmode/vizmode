@@ -1,6 +1,7 @@
 ---
 // The gallery: rendered on demand, since it changes as stories are
 // published and depends on the query. Its search is an island.
+import { DEFAULT_SORT } from "../../contract/ranking.ts";
 import { siteEnv } from "../../env.ts";
 import { askedOf, galleryPage } from "../../gallery.ts";
 import GallerySearch from "../../islands/GallerySearch.tsx";
@@ -23,7 +24,7 @@ Astro.response.headers.set(
 <Layout
   title="Gallery"
   description="Stories people made with VizMode and published for anyone to watch: science, machines, computing, math, music, history and more."
-  noindex={asked.q !== "" || asked.cursor !== null}
+  noindex={asked.q !== "" || asked.cursor !== null || asked.sort !== DEFAULT_SORT}
 >
   <header class="intro">
     <h1>Gallery</h1>
@@ -37,6 +38,7 @@ Astro.response.headers.set(
     page={page}
     q={asked.q}
     category={asked.category}
+    sort={asked.sort}
     unavailable={unavailable}
     publishing={canShare(siteEnv())}
     later={asked.cursor !== null}
@@ -57,8 +59,18 @@ Astro.response.headers.set(
   :global(.shelves) {
     margin: var(--vm-space-5) 0 0;
   }
+  /* The count, and beside it the order: one line, the order wrapping
+     under the count where the line is too narrow. */
   :global(.found) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--vm-space-3) var(--vm-space-4);
     margin: var(--vm-space-7) 0 var(--vm-space-5);
+  }
+  :global(.found p) {
+    margin: 0;
   }
   :global(.gallery[aria-busy="true"] .cards) {
     opacity: 0.6;

@@ -11,6 +11,7 @@
 // credits (LicenseLine), in its head too, and its video says them; a
 // copy shows the story it was made from, with that story's credit.
 import LicenseLine from "../../../components/LicenseLine.astro";
+import Reception from "../../../components/Reception.astro";
 import StoryView from "../../../components/StoryView.astro";
 import { categoryOf } from "../../../contract/categories.ts";
 import { licenseFor } from "../../../contract/licenses.ts";
@@ -20,10 +21,11 @@ import { siteEnv } from "../../../env.ts";
 import { rehearsalOf } from "../../../fixtures/video.ts";
 import ShareSheet from "../../../islands/ShareSheet.tsx";
 import StoryShare from "../../../islands/StoryShare.tsx";
+import StoryVote from "../../../islands/StoryVote.tsx";
 import Layout from "../../../layouts/Layout.astro";
 import { videoRights } from "../../../license.ts";
 import { profilePath } from "../../../contract/handles.ts";
-import { audienceLabel, beats, day, duration, titleOf } from "../../../present.ts";
+import { audienceLabel, beats, day, duration, received, titleOf, views } from "../../../present.ts";
 import { signInUrl, visitorOf } from "../../../session.ts";
 import { storyPath, storyUrl, viewOf } from "../../../story-page.ts";
 import { ServiceUnavailable, canShare, storiesOf } from "../../../stories.ts";
@@ -77,6 +79,8 @@ const changedSincePublished =
   own?.publication?.state === "published" &&
   Date.parse(own.updatedAt) > Date.parse(own.publication.submittedAt);
 const ownCategory = own?.category == null ? undefined : categoryOf(own.category);
+// The owner's totals, once anyone else could have watched it, or did.
+const ownReceived = own !== null && received(own);
 
 // Anyone else's: what review approved, or the story as it stands.
 const published = view?.access === "published" ? view.story : null;
@@ -172,6 +176,7 @@ const byline =
             {...(fixtures ? { videoRehearsal: rehearsalOf(view.story.id) } : {})}
           />
         </Fragment>
+        {ownReceived && <Reception tally={view.story.tally} note />}
         <LicenseLine license={ownLicense} madeFrom={view.publishing.madeFrom} />
         {changedSincePublished && (
           <p class="vm-note">
@@ -221,10 +226,12 @@ const byline =
                   : [{ text: category.label, href: `/gallery?category=${category.id}` }]),
                 { text: duration(published.durationSeconds) },
                 ...(audience === null ? [] : [{ text: audience }]),
+                { text: views(published.views) },
                 { text: `Published ${day(published.publishedAt)}` },
               ]
         }
         sources={view.story.sources}
+        countViews
       >
         <Fragment slot="actions">
           <StoryShare
@@ -235,6 +242,12 @@ const byline =
             page={{ href: `${base}/export` }}
             video={contentVideo(base, rights)}
             {...(fixtures ? { videoRehearsal: rehearsalOf(published?.id ?? id) } : {})}
+          />
+          <StoryVote
+            client:load
+            page={id}
+            vote={view.vote}
+            signIn={visitor === undefined ? signInUrl(env, base) : null}
           />
         </Fragment>
         <LicenseLine

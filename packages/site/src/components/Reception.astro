@@ -1,0 +1,39 @@
+---
+// How a story was received, as its owner alone is shown it (the
+// contract's MyStory.tally): its views, and its thumbs up and down,
+// each an icon and a number, read whole by a screen reader ("412
+// views, 14 thumbs up, 1 thumbs down"). Votes are the owner's to see
+// and no one else's, which `note` says beside them, on the story's own
+// page; My stories leaves the note to that page.
+import { Eye, ThumbsDown, ThumbsUp } from "lucide-react";
+import type { Tally } from "../contract/contract.ts";
+import { shortCount } from "../present.ts";
+
+interface Props {
+  readonly tally: Tally;
+  /** Says that the votes are seen only by the owner. */
+  readonly note?: boolean;
+}
+
+const { tally, note = false } = Astro.props;
+const items = [
+  { Icon: Eye, n: tally.views, one: "view", many: "views" },
+  { Icon: ThumbsUp, n: tally.up, one: "thumbs up", many: "thumbs up" },
+  { Icon: ThumbsDown, n: tally.down, one: "thumbs down", many: "thumbs down" },
+];
+---
+
+<p class="reception" data-note={note ? "" : undefined}>
+  {
+    items.map(({ Icon, n, one, many }, i) => (
+      <span class="reception-item">
+        <Icon aria-hidden="true" />
+        <span>{shortCount(n)}</span>
+        <span class="vm-visually-hidden">
+          {` ${n === 1 ? one : many}${i < items.length - 1 ? ", " : ""}`}
+        </span>
+      </span>
+    ))
+  }
+  {note && <span class="reception-note">Only you see the votes</span>}
+</p>

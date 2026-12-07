@@ -94,6 +94,11 @@ export interface ViewerOptions {
   readonly theme?: ThemeHost;
   readonly onReady?: () => void;
   /**
+   * The person started the story playing, by their own hand: said once,
+   * at the first Play, Replay or chapter, so a page can count a view.
+   */
+  readonly onPlay?: () => void;
+  /**
    * The server has a newer viewer build than this page runs: a scene may
    * need what this bundle lacks. A page that can reload does, and
    * returns true; otherwise the view says so.
@@ -342,6 +347,15 @@ export function startViewer(o: ViewerOptions): void {
 
   /** The user's own hand on the player: the poster goes. */
   const takeOver = () => store.set({ cover: null });
+  /** Whether the user has started it playing yet (onPlay). */
+  let pressedPlay = false;
+  /** The user starts it playing: said to the page once (onPlay). */
+  const starting = () => {
+    if (!pressedPlay) {
+      pressedPlay = true;
+      o.onPlay?.();
+    }
+  };
   /**
    * A press is the user's hand off the timeline: a scrub still open,
    * whose end never came, ends where it is, so the press does what the
@@ -362,6 +376,7 @@ export function startViewer(o: ViewerOptions): void {
       takeOver();
       endScrub();
       void narration.unlock();
+      starting();
       dispatch({ type: "start", head: p.head });
     },
     togglePlay: () => {
@@ -372,6 +387,9 @@ export function startViewer(o: ViewerOptions): void {
       takeOver();
       endScrub();
       void narration.unlock();
+      if (face(tr) !== "pause") {
+        starting();
+      }
       if (face(tr) === "replay" && tr.first < p.entries.length) {
         source.send({ kind: "replay", beat: p.entries[tr.first]!.id });
       }
@@ -408,6 +426,7 @@ export function startViewer(o: ViewerOptions): void {
       if (p !== undefined) {
         takeOver();
         void narration.unlock();
+        starting();
         source.send({ kind: "seek", beat: p.entries[i]!.id });
         dispatch({ type: "chapter", turn: i });
       }
