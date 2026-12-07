@@ -124,31 +124,23 @@ export const APP_URI = "ui://vizmode/scene.html";
 export const APP_MIME_TYPE = "text/html;profile=mcp-app";
 
 /**
- * Whether a client shows scenes in the conversation, from the MCP Apps
- * capability it advertises (ext-apps' getUiCapability of its
- * capabilities): the spec's negotiation, the only one it defines. A
- * client that renders MCP Apps says so, with the types it renders,
- * which must include the view's. Claude Desktop says so, for its chat
- * (`claude-ai`) and its agent mode; Claude Code 2.1.337 does not, nor
- * do Codex's CLI and Gemini CLI. A client's name is no guide: Codex's
- * CLI and the apps built on Codex give the same one, and only the apps
- * render. A client that renders
- * none gets no scene_show, and would show the view's hidden tools to
- * the model as ordinary ones, so it gets none of those either.
+ * Whether a client shows a scene's view in the conversation. Any MCP Apps
+ * capability it advertises counts, whatever types it lists: the spec
+ * renamed the view's type ("text/html+mcp" became APP_MIME_TYPE), and a
+ * host that renders views but names the older type, or none, must still
+ * get them, or the model is left with no way to show the scene. A client
+ * that advertises nothing of MCP Apps (a command-line one) shows none,
+ * unless its name is one known to render them (`renders`).
  */
 export function clientViews(
   ui: { readonly mimeTypes?: unknown } | undefined,
+  name?: string,
 ): boolean {
-  if (ui === undefined) {
-    return false;
-  }
-  // The spec requires the list; a host that leaves it out is taken at
-  // its word that it renders MCP Apps, of the one type there is.
-  return (
-    ui.mimeTypes === undefined ||
-    (Array.isArray(ui.mimeTypes) && ui.mimeTypes.includes(APP_MIME_TYPE))
-  );
+  return ui !== undefined || (name !== undefined && RENDERS_VIEWS.test(name));
 }
+
+/** Clients known to render MCP Apps views, by the name they give. */
+const RENDERS_VIEWS = /^(claude-ai|claude desktop|claude-desktop)$/i;
 
 /**
  * The session the tools work on, a way to reopen an earlier one, and a
