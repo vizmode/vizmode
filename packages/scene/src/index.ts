@@ -13,6 +13,7 @@ export * from "./flatten.ts";
 export * from "./gradient.ts";
 export * from "./geometry.ts";
 export * from "./guard.ts";
+export { ICON_KINDS, ICON_NAMES, resolveIcon } from "./icons.ts";
 export * from "./layout.ts";
 export * from "./link.ts";
 export * from "./lint.ts";
