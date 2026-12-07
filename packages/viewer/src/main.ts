@@ -43,8 +43,9 @@ startViewer({
       meta.setAttribute("content", story.description);
     }
   },
-  // A newer viewer on disk than this page runs: load it, once per build,
-  // so a build that failed half-way can't reload the page forever.
+  // A turn this page can't draw, with another viewer on disk: load it,
+  // once per build, so a build that failed half-way can't reload the
+  // page forever. After that, the bar says so.
   onStale: (build) => {
     if (sessionStorage.getItem("vizmode-reloaded-for") === build) {
       return false;
@@ -53,6 +54,8 @@ startViewer({
     location.reload();
     return true;
   },
+  staleNotice:
+    "This window is from an older VizMode and can't show part of this scene. Reload it to see all of it.",
   // In a browser window, the system's color scheme.
   theme: {
     current: () =>

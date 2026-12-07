@@ -132,6 +132,13 @@ export interface BeatEntry {
    */
   readonly audience?: Audience;
   /**
+   * The standard components the beat's scene uses and the props it gives
+   * each, as the build that committed it knows them. A view of an older
+   * build that lacks one can't draw the beat as committed, and says so.
+   * Absent from beats committed before it was kept.
+   */
+  readonly standardProps?: Readonly<Record<string, readonly string[]>>;
+  /**
    * The reply this version of the beat was committed in, counted from
    * 0 in the order `scene_show` opened them (SessionRecord.replies).
    * Absent when no reply had been opened, as where views don't render.
@@ -1328,6 +1335,7 @@ export class Session {
       carried: false,
       pending,
       warnings: [...changed, ...checked.warnings],
+      standard: checked.standard,
     };
     if (replaced === undefined) {
       return plan;
@@ -2724,6 +2732,7 @@ export class Session {
       scene: plan.folded.end.name,
       committed: new Date().toISOString(),
       lines: plan.folded.lines.map((l) => ({ id: l.id, text: l.text })),
+      ...(plan.standard === undefined ? {} : { standardProps: plan.standard }),
       ...this.#imagesNow(),
       ...this.#sourcesNow(),
       ...this.#cardNow(),
@@ -2791,6 +2800,7 @@ export class Session {
       scene: plan.folded.end.name,
       committed,
       lines: keepSpeech(old.lines, plan.folded.lines),
+      ...(plan.standard === undefined ? {} : { standardProps: plan.standard }),
       ...this.#imagesNow(),
       ...this.#sourcesNow(),
       ...this.#cardNow(),
@@ -4196,6 +4206,8 @@ interface Plan {
   /** Components it took, unnamed, as earlier checks left them. */
   readonly pending: readonly string[];
   readonly warnings: string[];
+  /** What it uses of the standard components (Checked's `standard`). */
+  readonly standard: Readonly<Record<string, readonly string[]>> | undefined;
 }
 
 interface Rejected {

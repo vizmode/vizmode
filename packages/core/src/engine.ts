@@ -25,6 +25,7 @@ import {
   nearestAlong,
   picksIn,
   refillLoopBudget,
+  standardProps,
   timingFromAlignment,
 } from "@vizmode/scene";
 import type { Tile } from "./film.ts";
@@ -292,16 +293,22 @@ export async function runReadout(
 }
 
 /** A validate job's work, wherever it runs. */
-export function runValidate(
+export async function runValidate(
   job: ValidateJob,
   library: (version: number) => Library,
   shaper: Shaper,
 ): Promise<Checked> {
-  return validateStates(job.folded, library(job.library), shaper, {
+  const lib = library(job.library);
+  const { folded } = job;
+  const checked = await validateStates(folded, lib, shaper, {
     ...(job.inMotion === undefined ? {} : { inMotion: job.inMotion }),
     ...(job.images === undefined ? {} : { images: job.images }),
     ...(job.audience === undefined ? {} : { audience: job.audience }),
   });
+  return {
+    ...checked,
+    standard: standardProps([folded.start, ...folded.states], lib),
+  };
 }
 
 /** A draw job's work, wherever it runs. */

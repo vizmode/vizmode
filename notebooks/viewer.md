@@ -778,3 +778,54 @@ What the bench leaves out:
 - sval and acorn, about 230 KB minified. They are needed only for stories with components, but `libraryFor` is synchronous, so splitting them means a chunk that playback waits on.
 - earth.ts, 135 KB.
 - zod and react-dom stay: components receive the whole `z`, and react-dom draws the player.
+
+## An older view warns only when it can't draw the story (2026-12-07)
+
+**The report.** The user saw an in-chat view in claude.ai say "VizMode was updated since this view opened; reopen Claude to see the scene as it is now". The notice sat over the scene's title, though the scene played fine.
+- **Why it showed.** claude.ai keeps a conversation's view page (the `ui://` resource) from when the chat first showed it. The old check compared the server's `state.build` with the page's `__VIZMODE_BUILD__`, so after every deploy, which happens several times a day, every older chat warned.
+- **Why the warning was wrong.** An older view draws any story that uses only what it knows exactly as a new view would.
+
+**Decided:**
+- **The warning.** A view warns only once it meets a turn its build can't draw as the server committed it, and only while the server runs another build (`viewer/src/stale.ts`). A build difference alone says nothing. A turn the same build can't draw is a fault, and goes to the server's log.
+- **What "can't draw" means.** Each check runs as a turn arrives or is replaced, and again for every turn after a replaced one (Playback's `#check`):
+  - a step its fold refuses, such as a step kind it doesn't know;
+  - a node whose component its library lacks;
+  - a prop of a standard component that the committing build knows and this build's component doesn't (below);
+  - a library version whose compiled code won't link here, such as code that calls a kit function at load. Before, that threw out of `Playback.add` and stopped the view. Now the turn draws with the standard components alone, and says why.
+  - **While it plays:** a node that fails as drawn, but only at the script's own values. A failure at a value the user set, or for want of a chunk that didn't load (`LOAD_FAILED`), doesn't count.
+- **Unknown props need the server's word.** A component's schema drops a prop it doesn't know without a word, and the server accepts a misspelled prop with a warning. So a view can't tell a prop its build lacks from one no build has. The server now lists what each turn uses:
+  - `runValidate` lists the standard components a beat's states use, with the props each is given that the component knows (scene's `standardProps`);
+  - the session keeps that list on the entry as `standardProps`;
+  - a view checks the list against its own standard components (`unknownUses`);
+  - a session's own component of a standard name is skipped, since its code comes whole from the server.
+
+  Turns committed before this have no list, and get the other checks.
+- **An unknown element kind** now fails as a render error in `flatten`, rather than drawing nothing without a word. The server's check therefore rejects a component that returns one.
+- **Never a broken state.** A turn shows what it can, as the viewer already handled failures: a node that fails is frozen at its last good marks or not drawn, and the rest is whole. The notice says part of the scene is missing.
+- **The state key is renamed** from `build` to `viewerBuild`, on all three servers (`scene_view_state`, the hosted `viewerState`, the local `/api/sessions/:id`). Views from before this read `build`, so once this is deployed, every view already cached in a conversation stops warning. The cost: those old views will never warn, even when they truly can't draw a turn. That is the trade asked for.
+- **Where it shows.** The notice is now a strip at the top of the player bar, above the controls, using the design system's attention note (`vm-note[data-tone=attention]`) with an Info icon. It never covers the scene. The in-chat view sizes itself (`autoResize`), so the host grows the frame to fit it. The old `.notice` over the scene is gone.
+- **What it says, by place:**
+  - in Claude: "This view is from an older VizMode and can't show part of this scene. Reopen the conversation to see all of it.";
+  - in the site's player: "This player is from an older VizMode and can't show part of this story. Reload the page to see all of it." The page is reloaded once per build first, as before;
+  - in a local browser window: "This window is from an older VizMode and can't show part of this scene. Reload it to see all of it." It reloads itself once per build first, as before, but no longer on a build difference alone.
+
+**Not verified:**
+- **Reopening.** Whether reopening a conversation in claude.ai fetches the current view page. If claude.ai keeps the page for the life of the conversation, the advice to reopen won't help. The wording would then have to point to a new conversation instead.
+- **The site player.** Its stale path has no e2e. It is the same `viewer.ts` code with its own wording.
+
+**Verified:**
+- **Unit tests** (`viewer/test/stale.test.ts`):
+  - a build difference alone says nothing;
+  - a turn it can't draw says so only against another build, and never when the server names none;
+  - known turns report nothing, with or without a list;
+  - an unknown component, a prop from the newer list, and an unknown step kind each report;
+  - a misspelled prop the server only warned about doesn't;
+  - Playback reports per turn as turns arrive and are replaced, for a component calling a kit function this build lacks (as drawn), and for a library version that won't link.
+- **Unit test** (`host-local/test/remote.test.ts`): the list is kept the same with the engine in process and elsewhere. A misspelled prop and the session's own component stay off it.
+- **E2E, app suite:**
+  - an AppBridge host whose answers name a newer viewer build plays a story of known features with no notice and no errors;
+  - with b2 using a `Hologram` component and Dot's `glow`, the bar says so, below the scene, and both dots draw.
+- **E2E, live suite:** a window with a newer build on disk:
+  - plays a known story with no reload and no notice;
+  - on a session holding an unknown component and prop, it reloads once, then the bar says so and the dot draws.
+- **Screenshots** of the in-chat view, desktop (960 px) and phone (390 px), in light and dark: `older-view-{desktop,phone}-{dark,light}.png` from the app e2e.

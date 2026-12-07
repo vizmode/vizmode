@@ -300,6 +300,8 @@ async function viewResource(client: Client): Promise<ViewResource> {
 async function appHost(
   session: string,
   viewport = { width: 1000, height: 760 },
+  /** Changes a tool's answer on its way to the view, as another server's would differ. */
+  answer?: (name: string, result: unknown) => unknown,
 ) {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-app-"));
   const transport = new StdioClientTransport({
@@ -323,7 +325,10 @@ async function appHost(
   await client.connect(transport);
   const host = await hostPage(
     await viewResource(client),
-    (params) => client.callTool(params),
+    async (params) => {
+      const result = await client.callTool(params);
+      return answer === undefined ? result : answer(params.name, result);
+    },
     viewport,
   );
 
@@ -389,6 +394,54 @@ function dotBeat(id: string, x: number, words: number) {
         add: { id, use: "Dot", props: { at: [x, 0], label: id } },
       },
     ],
+  };
+}
+
+/**
+ * Answers as a server of a newer build would, to a view that is older:
+ * its state names another viewer build, and with `newer`, its b2 uses
+ * what this build lacks, a component and a prop of Dot, as that build
+ * committed it.
+ */
+function olderServer(newer: boolean) {
+  return (name: string, result: unknown): unknown => {
+    const r = result as { structuredContent?: Record<string, unknown> };
+    const state = r.structuredContent;
+    if (
+      name !== "scene_view_state" ||
+      state === undefined ||
+      state.same === true
+    ) {
+      return result;
+    }
+    const beats = (state.beats as Record<string, unknown>[]).map((b) =>
+      !newer || b.id !== "b2"
+        ? b
+        : {
+            ...b,
+            beat: {
+              script: [
+                ...(b.beat as { script: unknown[] }).script.map((s) =>
+                  (s as { add?: { id?: string } }).add?.id === "b"
+                    ? {
+                        add: {
+                          id: "b",
+                          use: "Dot",
+                          props: { at: [2, 0], label: "b", glow: 0.6 },
+                        },
+                      }
+                    : s,
+                ),
+                { add: { id: "holo", use: "Hologram", props: { at: [0, 1] } } },
+              ],
+            },
+            standardProps: { Dot: ["at", "glow", "label"], Hologram: ["at"] },
+          },
+    );
+    return {
+      ...r,
+      structuredContent: { ...state, beats, viewerBuild: "a-newer-build" },
+    };
   };
 }
 
@@ -629,6 +682,86 @@ export default component({
       const errors = (await app.events()).filter((e) => e.kind === "error");
       assert.deepEqual(errors, [], "the view drew every part the beat names");
       assert.deepEqual(app.errors, []);
+    } finally {
+      await app.close();
+    }
+  });
+
+  void test("a view older than its server says nothing of it while it can draw the story", async () => {
+    // Claude keeps a conversation's view from when it first showed it;
+    // the server has been deployed since, as it is several times a day.
+    const app = await appHost("older-known", undefined, olderServer(false));
+    try {
+      const shown = await app.call("scene_show");
+      await app.call("scene_beat", dotBeat("a", -2, 5));
+      await app.call("scene_beat", dotBeat("b", 2, 5));
+      const view = await app.mount("reply", shown);
+      await app.until("b2 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b2"),
+      );
+      assert.equal(await view.locator(".bar-notice").count(), 0);
+      assert.deepEqual(
+        (await app.events()).filter((e) => e.kind === "error"),
+        [],
+      );
+      assert.deepEqual(app.errors, []);
+    } finally {
+      await app.close();
+    }
+  });
+
+  void test("a view older than its server, meeting a turn it can't draw, says so in its bar and draws the rest whole", async () => {
+    const app = await appHost("older-unknown", undefined, olderServer(true));
+    const { page } = app;
+    try {
+      const shown = await app.call("scene_show");
+      await app.call("scene_beat", dotBeat("a", -2, 5));
+      await app.call("scene_beat", dotBeat("b", 2, 5));
+      const view = await app.mount("reply", shown);
+      const notice = view.locator(".bar .bar-notice");
+      await notice.waitFor({ timeout: 10_000 });
+      assert.equal(
+        await notice.textContent(),
+        "This view is from an older VizMode and can't show part of this scene. Reopen the conversation to see all of it.",
+      );
+      await app.until("b2 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b2"),
+      );
+      // What it knows is drawn: both dots and their labels.
+      await view.waitForFunction(
+        () => document.querySelectorAll("svg.stage path").length >= 4,
+      );
+      assert.deepEqual(app.errors, []);
+      // In the bar, below the scene: none of the picture is covered.
+      const placed = async () => {
+        const frame = (await view.locator(".frame").boundingBox())!;
+        const box = (await notice.boundingBox())!;
+        assert.ok(box.y >= frame.y + frame.height - 0.5, "below the scene");
+        const viewer = (await view.locator(".viewer").boundingBox())!;
+        return viewer;
+      };
+      const frameEl = page.locator('iframe[name="reply"]');
+      for (const width of [960, 390]) {
+        await frameEl.evaluate((f, w) => {
+          (f as HTMLIFrameElement).style.width = `${w}px`;
+        }, width);
+        for (const theme of ["dark", "light"] as const) {
+          await app.theme("reply", theme);
+          await page.waitForTimeout(400);
+          const clip = await placed();
+          await page.screenshot({
+            path: app.shot(
+              `older-view-${width === 960 ? "desktop" : "phone"}-${theme}.png`,
+            ),
+            clip: {
+              x: clip.x,
+              y: clip.y,
+              width: clip.width,
+              height: clip.height,
+            },
+          });
+        }
+      }
     } finally {
       await app.close();
     }

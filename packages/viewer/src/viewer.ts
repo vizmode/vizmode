@@ -23,6 +23,7 @@ import { mayTypeset } from "./chunks/parts.ts";
 import { executionMode } from "./library.ts";
 import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
+import { tooOld } from "./stale.ts";
 import type { ShareAt } from "./relay.ts";
 import type { ShareService } from "./share.ts";
 import { siteName } from "./share.ts";
@@ -100,14 +101,17 @@ export interface ViewerOptions {
    */
   readonly onPlay?: () => void;
   /**
-   * The server has a newer viewer build than this page runs: a scene may
-   * need what this bundle lacks. A page that can reload does, and
-   * returns true; otherwise the view says so.
+   * The view met a turn it can't draw, and the server runs another
+   * viewer build, `build`, which may well draw it (stale.ts). A build
+   * difference alone never calls it. A page that can load that build
+   * does, and returns true; otherwise the view says so in its bar.
+   * Asked once per build.
    */
   readonly onStale?: (build: string) => boolean;
   /**
-   * What the view says when its build is stale and it could not reload:
-   * by default, in Claude, to reopen it.
+   * What the view says, in its bar, when it can't draw part of the
+   * story for being older than the server's build: by default, as in
+   * Claude, to reopen the conversation.
    */
   readonly staleNotice?: string;
   /** The story was named or renamed: a page shows it as its title. */
@@ -283,6 +287,14 @@ export function startViewer(o: ViewerOptions): void {
   };
   let playback: Playback | undefined;
   const libraries = new Map<number, LibraryVersion>();
+  /** The viewer build the server last said it runs. */
+  let serverBuild: string | undefined;
+  /** What of each turn this build can't draw, by turn. */
+  const unable = new Map<string, Set<string>>();
+  /** What has been told to the server's log already, as "turn what". */
+  const told = new Set<string>();
+  /** The build `onStale` was last asked about, so it is asked once each. */
+  let reloadedFor: string | undefined;
 
   /**
    * The play state (transport.ts): the one place that decides what each
@@ -673,6 +685,7 @@ export function startViewer(o: ViewerOptions): void {
           store.set({ status: PART_FAILED });
         }
       },
+      unable: noteUnable,
       position: (t, total, state) => {
         // The scrubber does not need every frame; ten updates a second read as smooth.
         const now = performance.now();
@@ -1399,20 +1412,63 @@ export function startViewer(o: ViewerOptions): void {
     const r = range(p);
     dispatch({ type: "remove", last: r.last, head: p.head });
     store.set({ ...turnsOf(p) });
+    // What it couldn't draw went with it.
+    if (unable.delete(id)) {
+      showStale();
+    }
   }
 
-  /** Notices a newer viewer build on the server than this page runs. */
+  /** Notes the server's build, which decides what a turn it can't draw means. */
   function checkBuild(state: SessionState): void {
-    if (state.build === undefined || state.build === __VIZMODE_BUILD__) {
+    serverBuild = state.viewerBuild;
+    showStale();
+  }
+
+  /**
+   * Takes what of a turn this build can't draw (Playback's `unable`).
+   * What reading the turn found is told to the server's log once,
+   * whatever the builds; a node failing as drawn is told as an error
+   * event already.
+   */
+  function noteUnable(beat: string, what: readonly string[], whole: boolean) {
+    const fresh = whole ? what.filter((w) => !told.has(`${beat} ${w}`)) : [];
+    for (const w of fresh) {
+      told.add(`${beat} ${w}`);
+    }
+    if (fresh.length > 0) {
+      source.report(
+        `${beat} can't be drawn by this view (build ${__VIZMODE_BUILD__}, the server's ${serverBuild ?? "unnamed"}): ${fresh.join("; ")}`,
+      );
+    }
+    const had = whole ? [] : [...(unable.get(beat) ?? [])];
+    const now = new Set([...had, ...what]);
+    if (now.size === 0) {
+      unable.delete(beat);
+    } else {
+      unable.set(beat, now);
+    }
+    showStale();
+  }
+
+  /**
+   * Says the view is too old for the story, in the bar, once it has met
+   * a turn it can't draw and the server runs another build (stale.ts).
+   * A page that can load the newer build does, once per build.
+   */
+  function showStale(): void {
+    if (!tooOld(serverBuild, __VIZMODE_BUILD__, unable.size)) {
+      if (store.get().notice !== null) {
+        store.set({ notice: null });
+      }
       return;
     }
-    if (o.onStale?.(state.build) !== true) {
-      store.set({
-        notice:
-          o.staleNotice ??
-          "VizMode was updated since this view opened; reopen Claude to see the scene as it is now",
-      });
+    if (reloadedFor !== serverBuild) {
+      reloadedFor = serverBuild;
+      if (o.onStale?.(serverBuild) === true) {
+        return;
+      }
     }
+    store.set({ notice: o.staleNotice ?? STALE_IN_CLAUDE });
   }
 
   function onMessage(p: Playback, m: ViewerMessage): void {
@@ -1531,6 +1587,14 @@ const CARD_GRACE = 4000;
  */
 const PART_FAILED =
   "Part of this story could not be loaded. Try again in a minute.";
+
+/**
+ * What a view in Claude says, in its bar, once it meets a turn its
+ * build can't draw while the server runs another (stale.ts): the
+ * conversation keeps the view from when it first showed it.
+ */
+const STALE_IN_CLAUDE =
+  "This view is from an older VizMode and can't show part of this scene. Reopen the conversation to see all of it.";
 
 /** A turn of its own for this viewer, whose lines take narration as it lands. */
 function copy(entry: BeatEntry): BeatEntry {

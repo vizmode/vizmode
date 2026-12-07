@@ -778,7 +778,7 @@ export default component({
     }
   });
 
-  void test("a page running an older viewer build reloads once, then says so", async () => {
+  void test("a page running an older viewer build says nothing while it draws the story, and meeting a turn it can't, reloads once, then says so in its bar", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
     const stamp = fileURLToPath(
       new URL("../../viewer/.build-id", import.meta.url),
@@ -813,15 +813,57 @@ export default component({
         }
       });
       await page.goto(`http://127.0.0.1:${port3}/s/stale`);
+      // A story of what this page knows plays as it would on any build.
       await page.waitForFunction(
-        () =>
-          document
-            .querySelector(".notice")
-            ?.textContent?.includes("VizMode was updated") === true,
+        () => document.querySelectorAll("svg.stage path").length > 0,
         null,
         { timeout: 15_000 },
       );
-      assert.equal(loads, 2, "reloaded once for the newer build, and no more");
+      await page.waitForTimeout(1500);
+      assert.equal(loads, 1, "no reload for a build difference alone");
+      assert.equal(await page.locator(".bar-notice").count(), 0);
+
+      // The same story, as a newer build committed it: a component and a
+      // prop this page does not know. Served from disk, as any session is.
+      const dir = path.join(home, "sessions");
+      const record = JSON.parse(
+        await fs.readFile(path.join(dir, "stale", "session.json"), "utf8"),
+      ) as { id: string; beats: Record<string, unknown>[] };
+      const b1 = record.beats[0]!;
+      record.id = "stale-newer";
+      record.beats[0] = {
+        ...b1,
+        beat: {
+          script: [
+            { say: "One dot." },
+            { add: { id: "d", use: "Dot", props: { glow: 0.5 } } },
+            { add: { id: "h", use: "Hologram" } },
+          ],
+        },
+        standardProps: { Dot: ["glow"], Hologram: [] },
+      };
+      await fs.mkdir(path.join(dir, "stale-newer"));
+      await fs.writeFile(
+        path.join(dir, "stale-newer", "session.json"),
+        JSON.stringify(record),
+      );
+      await page.goto(`http://127.0.0.1:${port3}/s/stale-newer`);
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector(".bar .bar-notice")
+            ?.textContent?.includes("This window is from an older VizMode") ===
+          true,
+        null,
+        { timeout: 15_000 },
+      );
+      assert.equal(loads, 3, "reloaded once for the newer build, and no more");
+      // The dot it knows is drawn as the turn plays.
+      await page.waitForFunction(
+        () => document.querySelectorAll("svg.stage path").length > 0,
+        null,
+        { timeout: 15_000 },
+      );
     } finally {
       await fs.writeFile(stamp, real);
       await browser.close();

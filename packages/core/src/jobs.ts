@@ -55,6 +55,12 @@ export interface ValidateJob {
 export interface Checked {
   readonly errors: string[];
   readonly warnings: string[];
+  /**
+   * The standard components the beat uses and the props it gives each
+   * that this build knows (scene's standardProps), which the beat's
+   * entry keeps for views of other builds.
+   */
+  readonly standard?: Readonly<Record<string, readonly string[]>>;
 }
 
 /**

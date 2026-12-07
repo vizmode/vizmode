@@ -230,8 +230,9 @@ export class RelaySource implements Source {
   }
 
   /**
-   * Tells the page around the frame that this viewer's build is older
-   * than the session's, so the page can load the newer one.
+   * Tells the page around the frame that this viewer met a turn it
+   * can't draw, and the session's build is another, so the page can
+   * load that one.
    */
   stale(build: string): void {
     this.#tell("stale", [build]);
@@ -441,7 +442,10 @@ export function serveRelay(
      * decides which it will open, and how. Without it, none opens.
      */
     readonly openLink?: (url: URL) => void;
-    /** The frame's viewer is older than the session's build. */
+    /**
+     * The frame's viewer met a turn it can't draw, and the session's
+     * build is `build`, not its own.
+     */
     readonly onStale?: (build: string) => void;
     /** The view has drawn the story. */
     readonly onPainted?: () => void;

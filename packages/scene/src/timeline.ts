@@ -161,6 +161,12 @@ export class Timeline {
     return this.chapters[index]!.schedule;
   }
 
+  /** Chapter `index` as folded, with the library it is drawn with. */
+  folded(index: number): { folded: Folded; library: Library } {
+    const c = this.chapters[index]!;
+    return { folded: c.folded, library: c.chapter.library };
+  }
+
   /** The notes chapter `index` plays, in seconds into it played alone. */
   notes(index: number): ScheduledNote[] {
     const c = this.chapters[index]!;
