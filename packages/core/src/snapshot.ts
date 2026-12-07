@@ -295,6 +295,9 @@ function describePlace(p: Place): string {
     const at = typeof p.origin === "string" ? p.origin : point(p.origin);
     return `origin at ${at}${offset}`;
   }
+  if ("on" in p) {
+    return `on ${p.on}${offset}`;
+  }
   if ("width" in p) {
     return `width ${value(p.width)}`;
   }

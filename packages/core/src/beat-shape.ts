@@ -90,6 +90,7 @@ const NODE_KEYS = [
 /** The keys of a placement, which go inside a node's "place". */
 const PLACE_KEYS = [
   "origin",
+  "on",
   "center",
   "beside",
   "side",

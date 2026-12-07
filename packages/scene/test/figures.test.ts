@@ -204,6 +204,175 @@ void suite("Person", () => {
     ]);
     assert.deepEqual(errors(f), []);
   });
+
+  void test("kneels, crouches and lies with its body resting on the ground, never through it", () => {
+    const standing = run([person()]).nodes.get("p")!.box;
+    const keys = (f: Frame): string[] =>
+      f.marks
+        .filter((m) => m.node === "p")
+        .map((m) => m.key)
+        .sort();
+    const stand = keys(run([person()]));
+    for (const pose of ["kneel", "crouch", "lie", "ride"]) {
+      for (const facing of ["front", "right", "left"]) {
+        const f = run([person({ pose, facing })]);
+        const what = `${pose} ${facing}`;
+        assert.deepEqual(errors(f), [], what);
+        assert.deepEqual(f.nodes.get("p")!.box, standing, what);
+        // Same parts, so a set between poses swings them rather than
+        // fading one drawing into another.
+        assert.deepEqual(keys(f), stand, what);
+        const body = boxOf([
+          ...marksOf(f, "p", "figure").filter(
+            (m) => !m.key.includes("/arm") && !m.key.includes("/hand"),
+          ),
+        ]);
+        assert.ok(
+          Math.abs(body.y0 - standing.y0) < 0.06,
+          `${what}: lowest at ${body.y0}, ground ${standing.y0}`,
+        );
+      }
+    }
+    // Lying, it stretches out along the ground past its box's sides, its
+    // head to the left facing right or the viewer, and to the right facing
+    // left.
+    for (const [facing, side] of [
+      ["right", -1],
+      ["front", -1],
+      ["left", 1],
+    ] as const) {
+      const f = run([person({ pose: "lie", facing })]);
+      const all = boxOf(marksOf(f, "p", "figure"));
+      assert.ok(all.x1 - all.x0 > 3, facing);
+      assert.ok(all.y1 - all.y0 < 1.1, facing);
+      const head = middle(boxOf(marksOf(f, "p", "head")));
+      assert.ok(Math.sign(head[0]) === side, facing);
+    }
+  });
+
+  void test("a set between poses keeps its feet on the ground and its body out of it", () => {
+    for (const [from, to] of [
+      ["stand", "sit"],
+      ["stand", "lie"],
+      ["lie", "stand"],
+      ["kneel", "crouch"],
+    ]) {
+      for (const t of [0.25, 0.5, 0.75]) {
+        const was = { pose: from, facing: "right" };
+        const now = { pose: to, facing: "right" };
+        const f = evaluateScene(
+          { name: "t", nodes: [person(now)], params: {}, camera: {} },
+          STANDARD_COMPONENTS,
+          shaper,
+          {
+            blend: new Map([["p", { from: was, t }]]),
+          },
+        );
+        const ground = run([person()]).nodes.get("p")!.box.y0;
+        const all = boxOf(marksOf(f, "p", "figure"));
+        assert.ok(
+          Math.abs(all.y0 - ground) < 0.06,
+          `${from} to ${to} at ${t}: lowest at ${all.y0}, ground ${ground}`,
+        );
+      }
+    }
+  });
+
+  void test("sits on what it is placed on: a mount's saddle facing either way, a shoulder, a seat", () => {
+    for (const facing of ["right", "left"]) {
+      const f = run([
+        {
+          id: "m",
+          use: "Quadruped",
+          props: { feet: "hooves", facing },
+          place: [{ center: [1, -1] }, { scale: 1.4 }],
+        },
+        { ...person({ pose: "ride", facing }), place: { on: "m" } },
+      ]);
+      assert.deepEqual(errors(f), [], facing);
+      const seat = f.nodes.get("p")!.anchors.seat!;
+      assert.ok(near(seat, f.nodes.get("m")!.anchors.saddle!, 1e-6), facing);
+      // The rider's legs over its mount, and the mount under the rider,
+      // are what riding is: neither is warned of as hidden.
+      assert.deepEqual(
+        f.issues.filter((i) => /hidden under/.test(i.message)),
+        [],
+        facing,
+      );
+    }
+    const f = run([
+      { id: "adult", use: "Person", props: {}, place: { center: [0, 0] } },
+      {
+        ...person({ age: "child", pose: "sit", joints: { lean: -14 } }),
+        place: { on: "adult.shoulderR" },
+      },
+      {
+        id: "bench",
+        use: "Box",
+        props: { width: 2, height: 1 },
+        place: { center: [4, -1] },
+      },
+      {
+        id: "q",
+        use: "Person",
+        props: { pose: "sit" },
+        place: { on: "bench" },
+      },
+    ]);
+    assert.deepEqual(errors(f), []);
+    assert.ok(
+      near(
+        f.nodes.get("p")!.anchors.seat!,
+        f.nodes.get("adult")!.anchors.shoulderR!,
+        1e-6,
+      ),
+    );
+    // Turning round, a mount and its rider narrow to their edges and
+    // widen facing the other way, the rider seated all the while.
+    for (const t of [0.2, 0.5, 0.8]) {
+      const turned = evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            {
+              id: "m",
+              use: "Quadruped",
+              props: { feet: "hooves", facing: "left" },
+              place: [{ center: [1, -1] }, { scale: 1.4 }],
+            },
+            { ...person({ pose: "ride", facing: "left" }), place: { on: "m" } },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        {
+          blend: new Map([
+            ["m", { from: { feet: "hooves", facing: "right" }, t }],
+            ["p", { from: { pose: "ride", facing: "right" }, t }],
+          ]),
+        },
+      );
+      assert.deepEqual(errors(turned), [], `turning at ${t}`);
+      const seat = turned.nodes.get("p")!.anchors.seat!;
+      const saddle = turned.nodes.get("m")!.anchors.saddle!;
+      assert.ok(near(seat, saddle, 1e-6), `seated at ${t}`);
+      const width = (node: string): number => {
+        const b = boxOf(turned.marks.filter((m) => m.node === node));
+        return b.x1 - b.x0;
+      };
+      assert.ok(width("m") < (t === 0.5 ? 0.6 : 3), `narrowed at ${t}`);
+    }
+    // On a node with no saddle, its seat goes on the middle of its top.
+    assert.ok(
+      near(
+        f.nodes.get("q")!.anchors.seat!,
+        f.nodes.get("bench")!.anchors.top!,
+        1e-6,
+      ),
+    );
+  });
 });
 
 const dog = (props: Record<string, unknown> = {}): SceneNode => ({
