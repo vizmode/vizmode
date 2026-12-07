@@ -8,6 +8,7 @@
 
 import type { ReactElement, ReactNode } from "react";
 import { AlertDialog, DropdownMenu } from "radix-ui";
+import { useClickToo } from "./click-too.ts";
 
 export interface MenuItem {
   readonly key: string;
@@ -25,9 +26,12 @@ export interface MenuProps {
 }
 
 export function Menu(props: MenuProps) {
+  const { open, onOpenChange, trigger } = useClickToo();
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger asChild>{props.trigger}</DropdownMenu.Trigger>
+    <DropdownMenu.Root modal={false} open={open} onOpenChange={onOpenChange}>
+      <DropdownMenu.Trigger asChild {...trigger}>
+        {props.trigger}
+      </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           className="vm-menu"
