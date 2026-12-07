@@ -51,8 +51,9 @@ const COPIES: readonly (readonly [string, string])[] = [
     "site.webmanifest",
   ].map((f) => [`brand/kit/favicon/${f}`, f] as const),
   ["brand/kit/png/social/vizmode-social-card-1200x630.png", "social-card.png"],
-  // The MCP server's icons, at the addresses brand/kit/README.md gives
-  // for its `serverInfo.icons` (#105).
+  // The MCP server's icon tiles, for a directory listing or a page that
+  // shows the server's mark. The server's own `serverInfo.icons` point
+  // at the copies on mcp.vizmode.ai, its own origin (#105).
   ...[
     "vizmode-mcp-icon-dark.svg",
     "vizmode-mcp-icon-light.svg",

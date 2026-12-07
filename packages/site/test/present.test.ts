@@ -8,10 +8,15 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
   MCP_ENDPOINT,
+  byWay,
   claudeCodeCommand,
   claudeConnectorLink,
+  claudeOrgConnectorLink,
   clients,
-  cursorLink,
+  codexCommand,
+  geminiCommand,
+  grokBuildLink,
+  textParts,
   vscodeLink,
 } from "../src/install/clients.ts";
 import {
@@ -89,13 +94,23 @@ void suite("wording", () => {
 });
 
 void suite("install links", () => {
-  void test("each names the one endpoint", () => {
-    const claude = new URL(claudeConnectorLink());
-    assert.equal(claude.searchParams.get("connectorUrl"), MCP_ENDPOINT);
-    const cursor = new URL(cursorLink());
-    assert.deepEqual(JSON.parse(atob(cursor.searchParams.get("config")!)), {
+  void test("each names the one endpoint, as its client documents", () => {
+    // Claude's: the URL percent-encoded, as Anthropic's example shows it.
+    assert.equal(
+      claudeConnectorLink(),
+      "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=VizMode&connectorUrl=https%3A%2F%2Fmcp.vizmode.ai",
+    );
+    const org = new URL(claudeOrgConnectorLink());
+    assert.equal(org.pathname, "/admin-settings/connectors");
+    assert.equal(org.searchParams.get("connectorUrl"), MCP_ENDPOINT);
+    // Grok Build's: the entry without its name, base64, under `config`.
+    const grok = new URL(grokBuildLink());
+    assert.equal(grok.protocol, "cursor:");
+    assert.equal(grok.searchParams.get("name"), "vizmode");
+    assert.deepEqual(JSON.parse(atob(grok.searchParams.get("config")!)), {
       url: MCP_ENDPOINT,
     });
+    // VS Code's: the entry with its name, as URL-encoded JSON.
     const vscode = vscodeLink();
     assert.deepEqual(
       JSON.parse(
@@ -105,19 +120,60 @@ void suite("install links", () => {
     );
     assert.equal(
       claudeCodeCommand(),
-      "claude mcp add --transport http vizmode https://mcp.vizmode.ai",
+      "claude mcp add --transport http --scope user vizmode https://mcp.vizmode.ai",
+    );
+    assert.equal(
+      codexCommand(),
+      "codex mcp add vizmode --url https://mcp.vizmode.ai",
+    );
+    assert.equal(
+      geminiCommand(),
+      "gemini mcp add --transport http vizmode https://mcp.vizmode.ai",
     );
   });
 
-  void test("every client is listed with steps, Claude first", () => {
+  void test("every client has a way, and the documentation it follows", () => {
     const all = clients();
     assert.equal(all[0]?.name, "Claude");
+    assert.equal(new Set(all.map((c) => c.id)).size, all.length);
     for (const c of all) {
-      assert.ok(c.steps.length > 0, c.id);
+      assert.ok(
+        c.link !== undefined ||
+          c.command !== undefined ||
+          (c.steps?.length ?? 0) > 0,
+        c.id,
+      );
+      assert.ok(c.source.startsWith("https://"), c.id);
     }
-    assert.ok(
-      all.some((c) => c.steps.some((s) => s.code === MCP_ENDPOINT)),
-      "the endpoint, to copy",
+    // A link opens a dialog that may not open, so its steps stand by.
+    for (const c of all.filter((c) => c.link !== undefined)) {
+      assert.ok((c.steps?.length ?? 0) > 0, `${c.id} has steps by hand`);
+    }
+  });
+
+  void test("the ways list each client once, quickest first", () => {
+    const ways = byWay();
+    assert.deepEqual(
+      ways.click.map((c) => c.id),
+      ["claude", "grok-build", "vscode"],
     );
+    assert.deepEqual(
+      ways.command.map((c) => c.id),
+      ["claude-code", "codex", "gemini-cli"],
+    );
+    // By hand: ChatGPT, which has no other way, first; any other AI last.
+    assert.deepEqual(
+      ways.hand.map((c) => c.id),
+      ["chatgpt", "claude", "grok-build", "vscode", "other"],
+    );
+  });
+
+  void test("code in a sentence is marked off by backticks", () => {
+    assert.deepEqual(textParts("Then run `/mcp` to sign in."), [
+      { code: false, text: "Then run " },
+      { code: true, text: "/mcp" },
+      { code: false, text: " to sign in." },
+    ]);
+    assert.deepEqual(textParts("`a`"), [{ code: true, text: "a" }]);
   });
 });

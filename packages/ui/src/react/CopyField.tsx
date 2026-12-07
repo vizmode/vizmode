@@ -30,6 +30,12 @@ export interface CopyFieldProps {
   readonly what?: string;
   /** Shows the text on one line, three, or whole (the default). */
   readonly lines?: 1 | 3;
+  /**
+   * Where a long text may wrap: anywhere (the default), or, for a
+   * command, only between its words, so no line breaks inside a flag
+   * after its hyphen. A word wider than the well still wraps inside.
+   */
+  readonly wrap?: "anywhere" | "words";
   /** What the field shows, if not the text itself: a link without its scheme. */
   readonly shown?: string;
   /** The button's word before it is pressed: "Copy" by default. */
@@ -52,6 +58,7 @@ export function CopyField({
   text,
   what,
   lines,
+  wrap = "anywhere",
   shown,
   label = "Copy",
   variant = "quiet",
@@ -135,7 +142,17 @@ export function CopyField({
           />
         ) : (
           <code ref={hold} className="vm-copy-text" data-lines={lines}>
-            {showing}
+            {wrap === "words"
+              ? showing.split(/(\s+)/).map((part, i) =>
+                  i % 2 === 1 || part === "" ? (
+                    part
+                  ) : (
+                    <span key={i} className="vm-copy-word">
+                      {part}
+                    </span>
+                  ),
+                )
+              : showing}
           </code>
         )}
         <button

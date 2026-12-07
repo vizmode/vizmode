@@ -173,6 +173,17 @@ for (const f of await fs.readdir(favicons)) {
   await fs.copyFile(path.join(favicons, f), path.join(pub, f));
 }
 
+// The server's icons, as its serverInfo lists them (SERVER_ICONS in
+// packages/core/src/tools.ts): from this origin, as the specification
+// asks of a server's icons.
+const uploads = path.join(root, "../../brand/kit/upload");
+await fs.mkdir(path.join(pub, "icons"), { recursive: true });
+for (const f of await fs.readdir(uploads)) {
+  if (f.startsWith("vizmode-mcp-icon-")) {
+    await fs.copyFile(path.join(uploads, f), path.join(pub, "icons", f));
+  }
+}
+
 /** The first 16 hex digits of a file's SHA-256. */
 async function digestOf(file: string): Promise<string> {
   return createHash("sha256")

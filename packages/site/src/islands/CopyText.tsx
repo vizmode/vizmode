@@ -14,13 +14,22 @@ export interface CopyTextProps {
   readonly lines?: 1;
   /** What it shows, if not the text: a link without its scheme. */
   readonly shown?: string;
+  /** A command or a config: it wraps only between its words. */
+  readonly command?: boolean;
 }
 
-export default function CopyText({ text, label, lines, shown }: CopyTextProps) {
+export default function CopyText({
+  text,
+  label,
+  lines,
+  shown,
+  command = false,
+}: CopyTextProps) {
   return (
     <CopyField
       text={text}
       what={label}
+      wrap={command ? "words" : "anywhere"}
       {...(lines === undefined ? {} : { lines })}
       {...(shown === undefined ? {} : { shown })}
     />

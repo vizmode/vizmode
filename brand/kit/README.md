@@ -9,20 +9,22 @@ Ready-to-use files for VizMode's mark. Pick a file from the first table to uploa
 | Google Auth Platform, Branding, App logo (the OAuth consent screen) | `upload/vizmode-oauth-google-120.png` | Google asks for a square image of 120 × 120 px in JPG, PNG or BMP, at most 1 MB ([Google Cloud help, "Manage OAuth App Branding"](https://support.google.com/cloud/answer/15549049)). The symbol sits inside the central 80%, so a round crop keeps all of it. |
 | GitHub, Settings, Developer settings, OAuth Apps, the VizMode app, Application logo | `upload/vizmode-oauth-github-512.png` | GitHub asks for PNG, JPG or GIF under 1 MB, at least 200 × 200 px, and shows it as a square logo inside a circular badge ([GitHub Docs, "Creating a custom badge for your OAuth app"](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-a-custom-badge-for-your-oauth-app)). After uploading, set **Badge background color** to `#191919`. |
 | GitHub organization `vizmode`, Settings, Profile picture | `upload/vizmode-github-org-avatar-500.png` | GitHub asks for PNG, JPG or GIF under 1 MB and smaller than 3000 × 3000 px, and recommends about 500 × 500 px ([GitHub Docs, "Profile reference"](https://docs.github.com/en/account-and-profile/reference/profile-reference)). GitHub documents this for profile pictures and gives no separate figure for organizations. GitHub rounds the corners itself. |
-| MCP server `icons`, in the server's `Implementation` (its `serverInfo`) | `upload/vizmode-mcp-icon-{dark,light}.svg`, `-48.png`, `-96.png` | The MCP specification of 2025-11-25 lets a server list icons, each with a `src` (an HTTPS URL or a `data:` URI), an optional `mimeType`, optional `sizes` such as `["48x48"]` or `["any"]` for SVG, and an optional `theme` of `light` or `dark`. Clients that show icons must support PNG and JPEG, and should support SVG and WebP ([MCP specification, Overview, `icons`](https://modelcontextprotocol.io/specification/2025-11-25/basic/index)). VizMode's server does not list icons yet. The example below shows the entry it would add. |
+| MCP server `icons`, in the server's `Implementation` (its `serverInfo`) | `upload/vizmode-mcp-icon-{dark,light}.svg`, `-48.png`, `-96.png` | The MCP specification of 2025-11-25 lets a server list icons, each with a `src` (an HTTPS URL or a `data:` URI), an optional `mimeType`, optional `sizes` such as `["48x48"]` or `["any"]` for SVG, and an optional `theme` of `light` or `dark`. Clients that show icons must support PNG and JPEG, and should support SVG and WebP ([MCP specification, Overview, `icons`](https://modelcontextprotocol.io/specification/2025-11-25/basic/index)). A later revision (2026-07-28) asks clients to check that an icon comes from the server's own origin, so VizMode's servers list these files at `https://mcp.vizmode.ai/icons/`, as below (`SERVER_ICONS` in `packages/core/src/tools.ts`). |
 | Cloudflare Workers | none | Workers have no app icon. Cloudflare Access can show a logo, by URL, on its login page and App Launcher ([Cloudflare One docs, "App Launcher customization"](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/app-launcher-customization/)), but VizMode does not use Access. If it ever does, link `png/icon/vizmode-icon-dark-256.png`. |
 | ElevenLabs workspace | none | ElevenLabs documents no workspace icon or logo upload. If one appears, `png/icon/vizmode-icon-dark-512.png` fits a square slot. |
 | Open Graph and social cards (`og:image`, `twitter:image`) | `png/social/vizmode-social-card-1200x630.png` | 1200 × 630, the size Open Graph cards are drawn at. |
 | A website's favicons and web app manifest | everything in `favicon/` | Copy the folder to the site's root. The tags are below. |
 
-An MCP server would list its icons like this, with the files served from its own origin:
+VizMode's servers list their icons like this, the dark tile first, as it reads on either ground for a client that ignores `theme`:
 
 ```json
 "icons": [
-  { "src": "https://vizmode.ai/icons/vizmode-mcp-icon-dark.svg", "mimeType": "image/svg+xml", "sizes": ["any"], "theme": "dark" },
-  { "src": "https://vizmode.ai/icons/vizmode-mcp-icon-dark-96.png", "mimeType": "image/png", "sizes": ["96x96"], "theme": "dark" },
-  { "src": "https://vizmode.ai/icons/vizmode-mcp-icon-light.svg", "mimeType": "image/svg+xml", "sizes": ["any"], "theme": "light" },
-  { "src": "https://vizmode.ai/icons/vizmode-mcp-icon-light-96.png", "mimeType": "image/png", "sizes": ["96x96"], "theme": "light" }
+  { "src": "https://mcp.vizmode.ai/icons/vizmode-mcp-icon-dark-96.png", "mimeType": "image/png", "sizes": ["96x96"], "theme": "dark" },
+  { "src": "https://mcp.vizmode.ai/icons/vizmode-mcp-icon-dark-48.png", "mimeType": "image/png", "sizes": ["48x48"], "theme": "dark" },
+  { "src": "https://mcp.vizmode.ai/icons/vizmode-mcp-icon-dark.svg", "mimeType": "image/svg+xml", "sizes": ["any"], "theme": "dark" },
+  { "src": "https://mcp.vizmode.ai/icons/vizmode-mcp-icon-light-96.png", "mimeType": "image/png", "sizes": ["96x96"], "theme": "light" },
+  { "src": "https://mcp.vizmode.ai/icons/vizmode-mcp-icon-light-48.png", "mimeType": "image/png", "sizes": ["48x48"], "theme": "light" },
+  { "src": "https://mcp.vizmode.ai/icons/vizmode-mcp-icon-light.svg", "mimeType": "image/svg+xml", "sizes": ["any"], "theme": "light" }
 ]
 ```
 
