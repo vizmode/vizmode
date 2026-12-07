@@ -28,6 +28,7 @@ import {
   readVerdict,
   sanitizeReason,
   systemPrompt,
+  verdictAnswer,
   verdictSchema,
   worstCaseMicros,
 } from "../src/reviewer/reviewer.ts";
@@ -132,6 +133,42 @@ void suite("what Claude is told", () => {
     assert.ok((json.match(/anyOf|\["integer","null"\]/g) ?? []).length <= 16);
   });
 
+  void test("the schema names every standard's finding, each required, so none can be left out", () => {
+    const schema = verdictSchema() as {
+      $defs: { finding: { required: string[] } };
+      properties: {
+        findings: {
+          additionalProperties: boolean;
+          required: string[];
+          properties: Record<string, { $ref: string; description: string }>;
+        };
+      };
+    };
+    const findings = schema.properties.findings;
+    assert.deepEqual(
+      findings.required,
+      STANDARDS.map((s) => s.id),
+    );
+    assert.deepEqual(
+      Object.keys(findings.properties),
+      STANDARDS.map((s) => s.id),
+    );
+    assert.equal(findings.additionalProperties, false);
+    // One shared definition: thirteen inline copies are a grammar the
+    // API refuses as too large.
+    for (const s of STANDARDS) {
+      assert.deepEqual(findings.properties[s.id], {
+        $ref: "#/$defs/finding",
+        description: `${s.id} ${s.name}.`,
+      });
+    }
+    assert.deepEqual(schema.$defs.finding.required, [
+      "finding",
+      "evidence",
+      "note",
+    ]);
+  });
+
   void test("the story arrives only in the tool result: its JSON first, then each picture after our own label", () => {
     const blocks = submissionContent({
       input: INPUT,
@@ -151,11 +188,16 @@ void suite("what Claude is told", () => {
 });
 
 void suite("checking a verdict", () => {
-  void test("takes a well-formed one, comparing enums without case", () => {
+  void test("takes a well-formed one, in the standards' order, comparing enums without case", () => {
+    const answer = verdictAnswer(
+      verdict({ items: items((id) => (id === "P6" ? "concern" : "clear")) }),
+    );
+    const findings = answer["findings"] as Record<string, unknown>;
+    const reversed = Object.fromEntries(Object.entries(findings).reverse());
     const read = readVerdict({
-      ...verdict(),
+      ...answer,
       recommendation: "Approve",
-      items: items().reverse(),
+      findings: reversed,
     });
     assert.ok("verdict" in read, JSON.stringify(read));
     assert.equal(read.verdict.recommendation, "approve");
@@ -163,23 +205,38 @@ void suite("checking a verdict", () => {
       read.verdict.items.map((i) => i.policy),
       STANDARDS.map((s) => s.id),
     );
+    assert.deepEqual(
+      read.verdict,
+      verdict({
+        items: items((id) => (id === "P6" ? "concern" : "clear")),
+      }),
+    );
   });
 
-  void test("refuses one missing a standard, with one twice, or too long", () => {
-    const missing = readVerdict({ ...verdict(), items: items().slice(1) });
+  void test("refuses one missing a standard, naming one that isn't, the old list, or too long", () => {
+    const answer = verdictAnswer(verdict());
+    const findings = answer["findings"] as Record<string, unknown>;
+    const { P13: _, ...noP13 } = findings;
+    const missing = readVerdict({ ...answer, findings: noP13 });
     assert.ok("error" in missing);
-    const twice = readVerdict({
-      ...verdict(),
-      items: [...items().slice(1), items()[1]!],
+    assert.match(missing.error, /missing P13/);
+    const unknown = readVerdict({
+      ...answer,
+      findings: { ...findings, P14: findings["P1"] },
     });
-    assert.ok("error" in twice);
+    assert.ok("error" in unknown);
+    assert.match(unknown.error, /unknown P14/);
+    const { findings: __, ...noFindings } = answer;
+    assert.ok("error" in readVerdict({ ...noFindings, items: items() }));
     assert.ok(
-      "error" in
-        readVerdict({ ...verdict(), maintainer_note: "x".repeat(2000) }),
+      "error" in readVerdict({ ...answer, findings: { ...findings, P2: [] } }),
     );
-    assert.ok("error" in readVerdict({ ...verdict(), urgent: "no" }));
     assert.ok(
-      "error" in readVerdict({ ...verdict(), suggested_category: "porn" }),
+      "error" in readVerdict({ ...answer, maintainer_note: "x".repeat(2000) }),
+    );
+    assert.ok("error" in readVerdict({ ...answer, urgent: "no" }));
+    assert.ok(
+      "error" in readVerdict({ ...answer, suggested_category: "porn" }),
     );
     assert.ok("error" in readVerdict("approve"));
   });
@@ -420,7 +477,9 @@ void suite("the call to Claude, replayed", () => {
   void test("reads the story through its tool, then answers a verdict as structured output", async () => {
     const { reviewer, sent } = replayed(CALLS_TOOL, {
       stop_reason: "end_turn",
-      content: [{ type: "text", text: JSON.stringify(verdict()) }],
+      content: [
+        { type: "text", text: JSON.stringify(verdictAnswer(verdict())) },
+      ],
     });
     const out = await reviewer.review(request);
     assert.ok(out.ok, JSON.stringify(out));
@@ -449,7 +508,9 @@ void suite("the call to Claude, replayed", () => {
   void test("a verdict given without reading the story is a failure", async () => {
     const { reviewer } = replayed({
       stop_reason: "end_turn",
-      content: [{ type: "text", text: JSON.stringify(verdict()) }],
+      content: [
+        { type: "text", text: JSON.stringify(verdictAnswer(verdict())) },
+      ],
     });
     const out = await reviewer.review(request);
     assert.equal(out.ok ? "ok" : out.kind, "no-read");
@@ -486,7 +547,10 @@ void suite("the call to Claude, replayed", () => {
           content: [
             {
               type: "text",
-              text: JSON.stringify({ ...verdict(), items: items().slice(2) }),
+              text: JSON.stringify({
+                ...verdictAnswer(verdict()),
+                findings: {},
+              }),
             },
           ],
         },

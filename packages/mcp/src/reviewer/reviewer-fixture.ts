@@ -6,7 +6,7 @@
  * - `FIXTURE:HOLD`: a hold, with a reason for the author;
  * - `FIXTURE:INJECT`: an approval that flags an instruction to it;
  * - `FIXTURE:REFUSE`: a refusal;
- * - `FIXTURE:INVALID`: a verdict missing its items;
+ * - `FIXTURE:INVALID`: a verdict missing a standard's finding;
  * - `FIXTURE:FAIL`: the API fails, every time;
  * - anything else: approved, every standard clear.
  *
@@ -94,7 +94,7 @@ export class FixtureReviewer implements Reviewer {
       return Promise.resolve({
         ok: false,
         kind: "invalid",
-        error: "items must be exactly one for each standard",
+        error: "findings must hold exactly P1 to P13; missing P13",
         usage: USAGE,
         model: this.model,
       });
