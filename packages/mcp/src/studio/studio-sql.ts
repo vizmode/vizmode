@@ -3,6 +3,7 @@
 import migration0001 from "../../migrations/studio/0001-initial.sql";
 import migration0002 from "../../migrations/studio/0002-client.sql";
 import migration0003 from "../../migrations/studio/0003-listing.sql";
+import migration0004 from "../../migrations/studio/0004-deleted.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import * as Studio from "./studio.ts";
@@ -11,6 +12,7 @@ const studioMigrations: readonly Migration[] = [
   { aspect: "studio", version: 1, name: "initial", sql: migration0001 },
   { aspect: "studio", version: 2, name: "client", sql: migration0002 },
   { aspect: "studio", version: 3, name: "listing", sql: migration0003 },
+  { aspect: "studio", version: 4, name: "deleted", sql: migration0004 },
 ];
 
 const STUDIO_COLUMNS = "studioId, createdAt, captionsOn, muted";
@@ -188,6 +190,44 @@ function deleteExplainer(
   });
 }
 
+/**
+ * Forgets an explainer the person deleted: its listing goes, and its
+ * name is kept as deleted. Conversations working on it keep it, so
+ * their next call is told (service.ts).
+ */
+function forgetExplainer(
+  storage: DurableObjectStorage,
+  ref: Studio.ExplainerRef,
+): void {
+  const sql = storage.sql;
+  storage.transactionSync(() => {
+    sql.exec(
+      "DELETE FROM Explainer WHERE studioId = ? AND storyId = ?",
+      ref.studioId,
+      ref.storyId,
+    );
+    sql.exec(
+      "INSERT OR IGNORE INTO Deleted (studioId, storyId, deletedAt) " +
+        "VALUES (?, ?, ?)",
+      ref.studioId,
+      ref.storyId,
+      Date.now(),
+    );
+  });
+}
+
+/** Whether the person deleted an explainer by this name. */
+function isDeleted(sql: SqlStorage, ref: Studio.ExplainerRef): boolean {
+  return (
+    first(
+      sql,
+      "SELECT deletedAt FROM Deleted WHERE studioId = ? AND storyId = ?",
+      ref.studioId,
+      ref.storyId,
+    ) !== undefined
+  );
+}
+
 function selectConversation(
   sql: SqlStorage,
   ref: Studio.ConversationRef,
@@ -240,6 +280,8 @@ export {
   listIdleEmpty,
   hasEmpty,
   deleteExplainer,
+  forgetExplainer,
+  isDeleted,
   selectConversation,
   upsertConversation,
 };

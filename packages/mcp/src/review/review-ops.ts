@@ -54,11 +54,14 @@ export async function importStory(env: Env, upload: Upload): Promise<Imported> {
       error: `"${title}" was imported already, as ${had.galleryId} (${had.state}); import it again only with --again`,
     };
   }
-  await putAssets(env.media, upload.assets);
   const curated = studio(env, CURATED);
   await curated.ensure(CURATED);
   const storyId = await curated.start();
   const ref = { storyId };
+  // Held for the new story before they are stored, as every story
+  // holds an asset before relying on it (asset/asset.ts).
+  await StoryClient.holdAssets(env, ref, CURATED, [...upload.assets.keys()]);
+  await putAssets(env.media, upload.assets);
   await StoryClient.fork(
     env,
     ref,

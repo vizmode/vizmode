@@ -1,5 +1,6 @@
 /** The Worker as Cloudflare loads it: its Durable Objects and its entry. */
 
+export { AssetDomain } from "./asset/asset-domain.ts";
 export { PublicDomain } from "./public/public-domain.ts";
 export { StoryDomain } from "./story/story-domain.ts";
 export { StudioDomain } from "./studio/studio-domain.ts";

@@ -44,6 +44,7 @@ import {
 import * as FeedbackOps from "../feedback/feedback-ops.ts";
 import type { StoredPage } from "../export/export-r2.ts";
 import * as ExportR2 from "../export/export-r2.ts";
+import * as MediaOps from "../media/media-ops.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import * as MediaSql from "../media/media-sql.ts";
 import * as PosterOps from "../poster/poster-ops.ts";
@@ -63,26 +64,30 @@ interface StoryContextAccess {
 
 /**
  * The session's store: the record in SQLite, assets in R2. Every asset
- * the session stores, and every one its record names, enters the
- * explainer's index of the assets it may serve (media-sql.ts). Its own
- * reads are not limited to the index: speech already made for the same
- * words, or a picture already stored, is found by content wherever it
- * came from, and is indexed once the record names it.
+ * the session stores, reads, or its record names is held in the asset
+ * registry for the story before it is stored, read or saved, so that
+ * no deletion of another story takes an asset this one is about to
+ * rely on (media-ops.ts); those it stores and its record names enter
+ * the explainer's index of the assets it may serve. Its reads are not
+ * limited to the index: speech already made for the same words, or a
+ * picture already stored, is found by content wherever it came from.
  */
 function storeOf(context: Story.Context): SessionStore {
   const ref = context.entity;
   return {
     load: () => Promise.resolve(StorySql.loadRecord(context.sql, ref)),
-    save: (record) => {
+    save: async (record) => {
+      await MediaOps.hold({ context }, MediaSql.recordKeys(record));
       StorySql.saveRecord(context.storage, record);
-      MediaSql.insertAssets(context.sql, ref, MediaSql.recordKeys(record));
-      return Promise.resolve();
     },
     putAsset: async (key, bytes, type) => {
-      MediaSql.insertAssets(context.sql, ref, [key]);
+      await MediaOps.hold({ context }, [key]);
       await MediaR2.putAsset(context.env.media, key, bytes, type);
     },
-    getAsset: (key) => MediaR2.getAsset(context.env.media, key),
+    getAsset: async (key) => {
+      await MediaOps.hold({ context }, [key], false);
+      return MediaR2.getAsset(context.env.media, key);
+    },
     appendEvent: (event) => {
       StorySql.appendEvent(context.sql, ref, event);
       return Promise.resolve();
@@ -262,7 +267,8 @@ function sourcesOf(record: SessionRecord): Publication.Source[] {
  * fork.ts), as its first content: refused for one that holds anything
  * already, so a fork never writes over a story. Every asset the copy
  * names enters the explainer's index (media-sql.ts) as the record is
- * saved, the copy's narration included, which is never spoken again.
+ * saved, the copy's narration included, which is never spoken again;
+ * each is held first, and the copy refused if one is gone (media-ops.ts).
  */
 export async function fork(
   access: StoryContextAccess,
@@ -283,6 +289,9 @@ export async function fork(
     created: context.entity.created,
     from,
   });
+  // Held, and found still stored, before the copy is saved: the story
+  // it came from may be being deleted.
+  await MediaOps.holdCopied(access, MediaSql.recordKeys(record));
   await storeOf(context).save(record);
   return record;
 }

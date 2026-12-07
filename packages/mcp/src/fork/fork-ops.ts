@@ -25,6 +25,7 @@ import type { ForkLink, ForkOrigin, PublicStory } from "@vizmode/core/hosted";
 import { base64, forkLink, transferKeys } from "@vizmode/core/hosted";
 import type { MediaOf } from "@vizmode/site/contract";
 import type { Env } from "../cloudflare.ts";
+import { COPY_GONE } from "../media/media-ops.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
@@ -52,11 +53,20 @@ async function shared(env: Env, shareId: string): Promise<Found | null> {
   if (found === null) {
     return null;
   }
-  const story = await StoryClient.publicStory(
-    env,
-    { storyId: found.storyId },
-    { studioId: found.studioId },
-  );
+  let story: PublicStory;
+  try {
+    story = await StoryClient.publicStory(
+      env,
+      { storyId: found.storyId },
+      { studioId: found.studioId },
+    );
+  } catch (err) {
+    // Its link outlived it by a moment, as it was being deleted.
+    if (StoryClient.isGone(err)) {
+      return null;
+    }
+    throw err;
+  }
   return {
     story,
     from: {
@@ -163,7 +173,19 @@ export async function startStory(
   }
   const storyId = await studio(env, person).start();
   if (found !== undefined) {
-    await StoryClient.fork(env, { storyId }, person, found.story, found.from);
+    try {
+      await StoryClient.fork(env, { storyId }, person, found.story, found.from);
+    } catch (err) {
+      // Its original was deleted between being found and being copied:
+      // the new story is left empty, and goes as empty ones do.
+      if (err instanceof Error && err.message.endsWith(COPY_GONE)) {
+        return {
+          error:
+            "from: the story at that link was deleted while it was being copied. Ask the user for the link again; it may be gone for good.",
+        };
+      }
+      throw err;
+    }
   }
   return { storyId };
 }

@@ -39,6 +39,9 @@
  *         the story's category, or set it as yours: the model sets one
  *         with "story": {"category"} and never changes yours
  *     vizmode reset [-s session]
+ *     vizmode delete <session> --yes
+ *         delete a session and everything in it, for good; without
+ *         --yes, say what that would delete
  *     vizmode film [-o sheet.png] [--beat b2] [--fps 4 | --frames 8]
  *                  [--from word] [--to word] [--sequence] [--columns 6]
  *                  [--param name=value ...] [-s session]
@@ -69,6 +72,7 @@ import { loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
 import { serve } from "./mcp.ts";
 import { LocalServer } from "./server.ts";
+import { sessionsDir } from "./store.ts";
 import { writeVideo } from "./video.ts";
 
 const { values, positionals } = parseArgs({
@@ -97,6 +101,7 @@ const { values, positionals } = parseArgs({
     captions: { type: "string" },
     name: { type: "string" },
     parts: { type: "string" },
+    yes: { type: "boolean" },
   },
 });
 
@@ -414,6 +419,10 @@ switch (command) {
     console.log(`reset ${sessionId}`);
     break;
   }
+  case "delete": {
+    await deleteSession(arg, values.yes === true);
+    break;
+  }
   case "category": {
     const session = await open();
     if (arg === undefined) {
@@ -434,7 +443,7 @@ switch (command) {
   }
   default:
     fail(
-      "usage: vizmode <beat|check|remove|frame|film|export|snapshot|library|category|reset> [options]",
+      "usage: vizmode <beat|check|remove|frame|film|export|snapshot|library|category|reset|delete> [options]",
     );
 }
 
@@ -513,6 +522,47 @@ function clock(seconds: number): string {
 }
 
 /** Settles a session request, or exits with what it found wrong. */
+/**
+ * `vizmode delete <session> --yes`: the session's folder, everything
+ * in it (its record, history, narration, pictures and what the viewer
+ * did), for good. A session's files are the person's own, so nothing
+ * else keeps a copy; feedback Claude filed about it stays in
+ * feedback.jsonl, the person's to clear. Without --yes it says what it
+ * would delete and deletes nothing.
+ */
+async function deleteSession(
+  name: string | undefined,
+  yes: boolean,
+): Promise<void> {
+  if (name === undefined || !/^[\w-]+$/.test(name)) {
+    fail(
+      'usage: vizmode delete <session> --yes, with the name a "session: ..." line gives',
+    );
+  }
+  const dir = path.join(sessionsDir(), name);
+  let record: { title?: unknown; beats?: unknown };
+  try {
+    record = JSON.parse(
+      await fs.readFile(path.join(dir, "session.json"), "utf8"),
+    ) as typeof record;
+  } catch {
+    fail(`no session named ${name} in ${sessionsDir()}`);
+  }
+  const beats = Array.isArray(record.beats) ? record.beats.length : 0;
+  const title =
+    typeof record.title === "string" && record.title !== ""
+      ? ` ("${record.title}")`
+      : "";
+  const what = `${name}${title}, ${beats} ${beats === 1 ? "beat" : "beats"}, at ${dir}`;
+  if (!yes) {
+    fail(
+      `this deletes ${what}, with its narration, pictures and history, for good: add --yes. A server with it open would write it again, so end that conversation first.`,
+    );
+  }
+  await fs.rm(dir, { recursive: true, force: true });
+  console.log(`deleted ${what}`);
+}
+
 async function orFail<T>(request: Promise<T>): Promise<T> {
   try {
     return await request;

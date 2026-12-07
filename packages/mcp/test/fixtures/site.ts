@@ -35,6 +35,7 @@ const STORY_METHODS = new Set([
   "setCategory",
   "publish",
   "unpublish",
+  "deleteStory",
 ]);
 
 export default class Site extends WorkerEntrypoint<Env> {

@@ -131,6 +131,21 @@ export class PublicDomain extends DurableObject<Env> {
     return PublicationOps.withdraw({ context: contextOf(this) }, owner);
   }
 
+  /**
+   * Forgets the story as it is deleted, for its own studio only: its
+   * link, so the link and every embed of it stop at once, and its
+   * submission, so its gallery page, its review and its row of the
+   * gallery's index go with it, and a fork of it credits it no more.
+   * What R2 kept of its submissions its StoryDomain deletes.
+   */
+  forget(owner: Owner): void {
+    const context = contextOf(this);
+    context.storage.transactionSync(() => {
+      ShareSql.deleteByStory(context.sql, owner);
+      PublicationSql.deleteByStory(context.sql, owner);
+    });
+  }
+
   gallery(query: GalleryQuery): GalleryPage {
     return PublicationOps.gallery({ context: contextOf(this) }, query);
   }
