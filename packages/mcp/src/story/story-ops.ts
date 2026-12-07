@@ -9,8 +9,10 @@
 import type { CategoryId } from "@vizmode/core/categories";
 import { isWebAddress } from "@vizmode/core/sources";
 import type {
+  ForkOrigin,
   Host,
   PrefsStore,
+  PublicStory,
   Session,
   SessionRecord,
   SessionStore,
@@ -24,7 +26,9 @@ import {
   RemoteEngine,
   SPEECH_CONCURRENCY,
   SpeechQueue,
+  forkedRecord,
   playedBeats,
+  publicStory,
   queuedSpeech,
   sharedTransport,
 } from "@vizmode/core/hosted";
@@ -48,6 +52,7 @@ import type * as Publication from "../publication/publication.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
+import { HttpError } from "../util/http.ts";
 import { SocketChannel } from "../viewer/viewer-ops.ts";
 import type * as Story from "./story.ts";
 import * as StorySql from "./story-sql.ts";
@@ -252,6 +257,41 @@ function sourcesOf(record: SessionRecord): Publication.Source[] {
   }));
 }
 
+/**
+ * Makes this new explainer a copy of a story's public form (core's
+ * fork.ts), as its first content: refused for one that holds anything
+ * already, so a fork never writes over a story. Every asset the copy
+ * names enters the explainer's index (media-sql.ts) as the record is
+ * saved, the copy's narration included, which is never spoken again.
+ */
+export async function fork(
+  access: StoryContextAccess,
+  story: PublicStory,
+  from: ForkOrigin,
+): Promise<SessionRecord> {
+  const { context } = access;
+  const c = StorySql.selectContents(context.sql, context.entity);
+  if (
+    c.everCommitted !== 0 ||
+    c.named !== 0 ||
+    c.beats + c.libraries + c.images + c.pending > 0
+  ) {
+    throw new HttpError(409, "a fork goes only into a new explainer");
+  }
+  const record = forkedRecord(story, {
+    id: context.entity.storyId,
+    created: context.entity.created,
+    from,
+  });
+  await storeOf(context).save(record);
+  return record;
+}
+
+/** The story's public form, as a fork copies it (core's fork.ts). */
+export function publicFormOf(record: SessionRecord): PublicStory {
+  return publicStory(record);
+}
+
 /** A story as submitted to the gallery, or what stops it, said for its author. */
 export type Submitted =
   | {
@@ -259,6 +299,8 @@ export type Submitted =
       readonly revision: string;
       readonly category: CategoryId;
       readonly entry: Publication.Entry;
+      /** Where the story was forked from, for the gallery's credit. */
+      readonly forkedFrom: ForkOrigin | null;
     }
   | { readonly ok: false; readonly problems: readonly string[] };
 
@@ -345,10 +387,19 @@ export async function submitted(
       ],
     };
   }
+  // What a fork of the gallery's story copies: this revision, as review
+  // saw it, never the story as it stands later.
+  await PublicationR2.putPublicStory(
+    context.env.media,
+    context.entity,
+    page.revision,
+    publicStory(record),
+  );
   return {
     ok: true,
     revision: page.revision,
     category: category.id,
+    forkedFrom: record.forkedFrom ?? null,
     entry: {
       title: record.title ?? "",
       description: record.description ?? "",

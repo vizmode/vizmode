@@ -11,14 +11,17 @@ import {
   CHECK_PRIMER,
   FILM_PRIMER,
   FRAME_PRIMER,
+  FROM_PRIMER,
   GET_PRIMER,
   GUIDE_PRIMER,
   LIBRARY_PRIMER,
+  NEW_PRIMER,
   REMOVE_PRIMER,
   RESET_PRIMER,
   SHOW_PRIMER,
   BEAT_PRIMER,
   TOPIC_PRIMER,
+  TRUST_PRIMER,
   manual,
 } from "./primer.ts";
 import type { SessionStore } from "./host.ts";
@@ -95,14 +98,34 @@ export function clientViews(
 }
 
 /**
- * The session the tools work on, and a way to reopen an earlier one: a
- * restarted server starts a fresh session, and a resumed conversation
- * reopens the one it was using.
+ * The session the tools work on, a way to reopen an earlier one, and a
+ * way to start another: a restarted server starts a fresh session, a
+ * resumed conversation reopens the one it was using, and a conversation
+ * that moves on to a new subject starts a new story, empty or copied
+ * from a shared one, keeping the one it was on.
  */
 export interface Sessions {
   readonly current: Session;
   /** Makes an existing session current; null when there is none by that name. */
   open(id: string): Promise<Session | null>;
+  /**
+   * Makes a new session current, empty, or copied from the story a
+   * fork names (fork.ts), and keeps the one that was current as it is.
+   * Rejects with an Error written for the model, naming the field, when
+   * the story cannot be copied; nothing is made then.
+   */
+  start(fork?: ForkRequest): Promise<Session>;
+}
+
+/** What scene_new asks to copy. */
+export interface ForkRequest {
+  /** The link the user pasted, or a bare id. */
+  readonly from: string;
+  /**
+   * Whether the user said they trust the story's author, which a host
+   * that would run the story's own components unsandboxed asks first.
+   */
+  readonly trust: boolean;
 }
 
 export interface ToolOptions {
@@ -426,6 +449,43 @@ export function registerTools(
             `reopened: ${s.record.beats.length} turns. New turns continue this scene.\n\n${await s.snapshot()}`,
           ),
         ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "scene_new",
+    {
+      title: "VizMode: start a new story",
+      description: NEW_PRIMER,
+      inputSchema: z.object({
+        from: z.string().min(1).optional().describe(FROM_PRIMER),
+        trust: z.boolean().optional().describe(TRUST_PRIMER),
+      }),
+    },
+    async ({ from, trust }) => {
+      let s: Session;
+      try {
+        s = await sessions.start(
+          from === undefined ? undefined : { from, trust: trust === true },
+        );
+      } catch (err) {
+        return { isError: true, content: [text(messageOf(err))] };
+      }
+      const origin = s.record.forkedFrom;
+      const beats = s.record.beats;
+      const what =
+        origin === undefined
+          ? "ok: a new story, empty, with no components of its own. Name it on its first beat."
+          : `ok: a new story, copied from ${origin.title === undefined ? "an untitled story" : `"${origin.title}"`}: ${beats.length} ${beats.length === 1 ? "beat" : "beats"} with their components and narration, now the user's own; the original does not change. To change a beat, send it whole with "replace": "${beats[0]?.id ?? "b1"}"; to go on, add beats after ${beats.at(-1)?.id ?? "the latest"}.`;
+      const kept =
+        " The story this conversation was on is kept as it was: scene_open reopens it by its session name.";
+      const where =
+        options.viewsRender?.() === true
+          ? " Call scene_show before this story's first beat in this reply, even if this reply called it already: each view shows one story, and earlier views keep showing theirs."
+          : "";
+      return {
+        content: [text(`${what}${kept}${where}\n\n${await s.snapshot()}`)],
       };
     },
   );
@@ -866,7 +926,7 @@ function committedWhat(
 }
 
 const EMPTY_HINT =
-  'The scene is empty. If this conversation used VizMode earlier (the server restarts empty when the app does), reopen that session with scene_open, named in the "session: ..." line of an earlier result (or the /s/<name> part of an earlier viewer link), instead of rebuilding it.';
+  'The scene is empty. If this conversation used VizMode earlier and the server restarted (it starts empty when the app does), reopen that session with scene_open, named in the "session: ..." line of an earlier result (or the /s/<name> part of an earlier viewer link), instead of rebuilding it. A story scene_new started is empty until its first beat.';
 
 /**
  * Pointers from errors to the guides that cover what they name: an error

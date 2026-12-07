@@ -12,7 +12,9 @@
 import { DurableObject } from "cloudflare:workers";
 import type { McpHttpHandler } from "@modelcontextprotocol/server";
 import type {
+  ForkOrigin,
   Host,
+  PublicStory,
   Session,
   SessionRecord,
   ViewerEvent,
@@ -143,6 +145,41 @@ export class StoryDomain extends DurableObject<Env> {
       throw new HttpError(404, "no such explainer");
     }
     return StoryOps.aboutOf(record);
+  }
+
+  /**
+   * The story's public form, as a fork copies it: asked by this
+   * Worker's fork (fork-ops.ts) for a story whose share link it found,
+   * naming the studio the link's row names.
+   */
+  publicStory(caller: Story.Caller): PublicStory {
+    const context = this.#check(caller);
+    const record = StorySql.loadRecord(context.sql, context.entity);
+    if (record === null) {
+      throw new HttpError(404, "no such explainer");
+    }
+    return StoryOps.publicFormOf(record);
+  }
+
+  /**
+   * Makes this new explainer a copy of a story's public form, for its
+   * own studio, which made it a moment before; the studio's listing
+   * learns of it before this answers.
+   */
+  async fork(
+    caller: Story.Caller,
+    form: PublicStory,
+    from: ForkOrigin,
+  ): Promise<void> {
+    const context = this.#check(caller);
+    // A session opened before the copy would hold the empty record.
+    this.#session = undefined;
+    this.#opened = undefined;
+    const record = await StoryOps.fork({ context }, form, from);
+    PosterOps.noteChange({ context });
+    await studio(this.env, context.entity).noteExplainer(
+      StoryOps.listingOf(record),
+    );
   }
 
   /** How many beats the story has committed. */

@@ -145,6 +145,12 @@ export class FileStore implements SessionStore {
     await fs.rm(path.join(this.dir, "events.jsonl"), { force: true });
   }
 
+  /** Deletes the session and everything in it, as a fork that failed leaves it. */
+  async remove(): Promise<void> {
+    await Promise.allSettled([SAVES.get(this.dir), APPENDS.get(this.dir)]);
+    await fs.rm(this.dir, { recursive: true, force: true });
+  }
+
   #asset(key: string): string {
     if (!/^[\w./-]+$/.test(key) || key.includes("..")) {
       throw new Error(`bad asset key "${key}"`);

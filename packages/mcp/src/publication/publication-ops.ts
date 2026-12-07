@@ -103,7 +103,22 @@ export function standings(
   );
 }
 
-function entryOf(val: Publication.Val): GalleryEntry {
+/**
+ * The original a fork credits, while it is still in the gallery: its
+ * gallery id and its title as the gallery shows it now.
+ */
+type Credit = (galleryId: string) => GalleryStory["forkedFrom"];
+
+/** Credits from the published stories at hand. */
+function creditAmong(published: readonly Publication.Val[]): Credit {
+  const titles = new Map(published.map((p) => [p.galleryId, p.entry.title]));
+  return (id) => {
+    const title = titles.get(id);
+    return title === undefined ? null : { id, title };
+  };
+}
+
+function entryOf(val: Publication.Val, credit: Credit): GalleryEntry {
   return {
     id: val.galleryId,
     title: val.entry.title,
@@ -114,8 +129,7 @@ function entryOf(val: Publication.Val): GalleryEntry {
     durationSeconds: val.entry.durationSeconds,
     sources: val.entry.sources,
     publishedAt: new Date(val.publishedAt ?? val.submittedAt).toISOString(),
-    // Forks are #102's; none is credited yet.
-    forkedFrom: null,
+    forkedFrom: val.forkedFrom === null ? null : credit(val.forkedFrom),
     narration: val.entry.narration,
   };
 }
@@ -126,9 +140,11 @@ export function gallery(
   query: GalleryQuery,
 ): GalleryPage {
   const { context } = access;
-  context.gallery ??= PublicationSql.listByState(context.sql, "published").map(
-    (val) => indexEntry(entryOf(val)),
-  );
+  if (context.gallery === undefined) {
+    const published = PublicationSql.listByState(context.sql, "published");
+    const credit = creditAmong(published);
+    context.gallery = published.map((val) => indexEntry(entryOf(val, credit)));
+  }
   return searchGallery(context.gallery, query);
 }
 
@@ -137,8 +153,18 @@ export function galleryStory(
   access: PublicationContextAccess,
   galleryId: string,
 ): GalleryStory | null {
-  const val = PublicationSql.selectByGalleryId(access.context.sql, galleryId);
-  return val?.state === "published" ? toStory(entryOf(val)) : null;
+  const { sql } = access.context;
+  const val = PublicationSql.selectByGalleryId(sql, galleryId);
+  if (val?.state !== "published") {
+    return null;
+  }
+  const credit: Credit = (id) => {
+    const original = PublicationSql.selectByGalleryId(sql, id);
+    return original?.state === "published"
+      ? { id, title: original.entry.title }
+      : null;
+  };
+  return toStory(entryOf(val, credit));
 }
 
 /** Where an approved story's snapshot is, or null for any other id. */

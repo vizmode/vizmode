@@ -113,6 +113,7 @@ void suite("vizmode serve over MCP", () => {
         "scene_get",
         "scene_guide",
         "scene_library",
+        "scene_new",
         "scene_open",
         "scene_remove_beat",
         "scene_reset",

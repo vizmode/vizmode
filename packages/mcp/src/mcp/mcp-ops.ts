@@ -32,7 +32,11 @@ import type { StoredPage } from "../export/export-r2.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import type * as Story from "../story/story.ts";
 import * as StoryClient from "../story/story-client.ts";
-import { ORIGIN_HEADER, VIEWS_HEADER } from "../story/story-client.ts";
+import {
+  NEW_HEADER,
+  ORIGIN_HEADER,
+  VIEWS_HEADER,
+} from "../story/story-client.ts";
 
 /** What the handler needs of the story serving it. */
 export interface McpStory {
@@ -53,12 +57,25 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
       const origin =
         requestInfo?.headers.get(ORIGIN_HEADER) ?? "http://localhost";
       const views = requestInfo?.headers.get(VIEWS_HEADER) === "1";
+      const made = requestInfo?.headers.get(NEW_HEADER) === session.record.id;
       const sessions: Sessions = {
         current: session,
         // The Worker routed a scene_open naming another explainer of the
         // person's to that one; any other name is not theirs.
         open: (id) =>
           Promise.resolve(id === session.record.id ? session : null),
+        // The Worker made a new explainer for a scene_new, copied from
+        // the story it names if it names one, and routed the call to it
+        // (service.ts, fork-ops.ts): this one is new already. A call it
+        // did not route so, as one in a batch behind another, made none.
+        start: () =>
+          made
+            ? Promise.resolve(session)
+            : Promise.reject(
+                new Error(
+                  "scene_new: no new story was made; call scene_new on its own, not in a batch with other calls",
+                ),
+              ),
       };
       // The lists never change while a client is connected, so no client
       // is invited to hold a stream open to hear that they did.
@@ -146,7 +163,14 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
  * process of its own.
  */
 export const SESSION_ARGUMENT =
-  'The explainer this call is for: the name on the "session:" line that heads every scene readout. Once you have one, pass it on every call, so this conversation keeps working on its own explainer; leave it out only before you have one, and a new explainer starts.';
+  'The explainer this call is for: the name on the "session:" line that heads every scene readout. Once you have one, pass it on every call, so this conversation keeps working on its own explainer, and after scene_new the new one\'s; leave it out only before you have one, and a new explainer starts.';
+
+/**
+ * The tool that leaves the explainer a conversation is on for a new
+ * one, which the Worker makes before the call reaches it: it takes no
+ * `session`, since it is for no explainer there is yet.
+ */
+export const NEW_STORY_TOOL = "scene_new";
 
 /**
  * Makes every tool registered on `server` take the explainer it is for
@@ -156,7 +180,8 @@ export const SESSION_ARGUMENT =
  * Worker routes a call by it (service.ts), so here it only has to be
  * this story's; it is taken out before the tool sees the arguments, so
  * a beat's own check never meets it. A tool that takes a `session` of
- * its own already, as scene_open and the view's tools do, keeps it.
+ * its own already, as scene_open and the view's tools do, keeps it, and
+ * scene_new, which the Worker sent to a new explainer, takes none.
  */
 function namingExplainers(server: McpServer, storyId: string): void {
   type Handler = (...args: unknown[]) => unknown;
@@ -208,7 +233,11 @@ function namingExplainers(server: McpServer, storyId: string): void {
         },
       );
     }
-    if (!(schema instanceof z.ZodObject) || "session" in schema.shape) {
+    if (
+      name === NEW_STORY_TOOL ||
+      !(schema instanceof z.ZodObject) ||
+      "session" in schema.shape
+    ) {
       return register(name, config, handler);
     }
     return register(

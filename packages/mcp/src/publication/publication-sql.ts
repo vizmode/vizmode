@@ -1,17 +1,24 @@
 /** The gallery's submissions in the PublicDomain's storage. */
 
 import migration0001 from "../../migrations/publication/0001-initial.sql";
+import migration0002 from "../../migrations/publication/0002-forked-from.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, rows } from "../util/sql.ts";
 import * as Publication from "./publication.ts";
 
 const publicationMigrations: readonly Migration[] = [
   { aspect: "publication", version: 1, name: "initial", sql: migration0001 },
+  {
+    aspect: "publication",
+    version: 2,
+    name: "forked-from",
+    sql: migration0002,
+  },
 ];
 
 const COLUMNS =
   "storyId, galleryId, studioId, state, category, submittedAt, " +
-  "decidedAt, publishedAt, reason, revision, entry";
+  "decidedAt, publishedAt, reason, revision, entry, forkedFrom";
 
 function selectPublication(
   sql: SqlStorage,
@@ -72,13 +79,13 @@ function upsertPublication(sql: SqlStorage, val: Publication.Val): void {
   sql.exec(
     "INSERT INTO Publication (" +
       COLUMNS +
-      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       "ON CONFLICT (storyId) DO UPDATE SET galleryId = excluded.galleryId, " +
       "studioId = excluded.studioId, state = excluded.state, " +
       "category = excluded.category, submittedAt = excluded.submittedAt, " +
       "decidedAt = excluded.decidedAt, publishedAt = excluded.publishedAt, " +
       "reason = excluded.reason, revision = excluded.revision, " +
-      "entry = excluded.entry",
+      "entry = excluded.entry, forkedFrom = excluded.forkedFrom",
     val.storyId,
     val.galleryId,
     val.studioId,
@@ -90,6 +97,7 @@ function upsertPublication(sql: SqlStorage, val: Publication.Val): void {
     val.reason,
     val.revision,
     JSON.stringify(val.entry),
+    val.forkedFrom,
   );
 }
 

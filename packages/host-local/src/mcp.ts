@@ -28,6 +28,7 @@ import {
 } from "@vizmode/core";
 import type { Sessions } from "@vizmode/core";
 import { writePage } from "./export.ts";
+import { forkInto, siteOrigin } from "./fork.ts";
 import { loadShaper } from "./fonts.ts";
 import { localHost, ttsFromEnv } from "./host.ts";
 import { LocalServer, VIEWER_DIST, log as logLine } from "./server.ts";
@@ -98,6 +99,45 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       logLine(
         `reopened session ${other} (${session.record.beats.length} turns)`,
       );
+      return session;
+    },
+    // A new story keeps the one before it on disk, as every session is,
+    // for scene_open to reopen; a fork is copied in before it opens.
+    async start(fork) {
+      const fresh = newSessionId();
+      if (fork !== undefined) {
+        await forkInto({ request: fork, id: fresh, site: siteOrigin() });
+      }
+      const host = hostFor(fresh);
+      let opened: Session;
+      try {
+        opened = await Session.open(fresh, host);
+        // A copy is read whole before it becomes current, so a story
+        // that does not draw here is refused rather than shown broken.
+        if (fork !== undefined) {
+          await opened.snapshot({ markSeen: false });
+        }
+      } catch (err) {
+        if (fork === undefined) {
+          throw err;
+        }
+        await new FileStore(fresh).remove();
+        throw new Error(
+          `from: the story was copied but does not open here: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+      session = opened;
+      server.attach(session);
+      logLine(
+        fork === undefined
+          ? `new session ${fresh}`
+          : `forked ${fork.from} into session ${fresh} (${session.record.beats.length} turns)`,
+      );
+      // A copy has beats to show already, so its window opens now
+      // rather than on the first beat committed.
+      if (fork !== undefined) {
+        void host.openViewer?.();
+      }
       return session;
     },
   };

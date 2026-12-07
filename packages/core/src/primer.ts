@@ -26,7 +26,8 @@ Colors: ink white gray blue teal green yellow gold orange red pink purple, each 
 WORKFLOW
 - While a scene is open, start each turn with scene_get: it returns the scene and what the user did in the viewer.
 - If a scene_show tool is available, call it once at the start of each reply that commits beats, before the first scene_beat: it opens the view in the conversation where all of this reply's beats play, in order. Not again in the same reply.
-- Name the story on its first beat with "story" (BEAT below), and rename it if the explainer's subject changes.
+- Name the story on its first beat with "story" (BEAT below).
+- One subject, one story. When the user moves on to a new subject, start a new story with scene_new, which keeps this one as it is (scene_open reopens it). A follow-up on the same subject, even a big turn, continues this story, in a new scene if the picture changes. When the user pastes a link to a VizMode story to build on, scene_new with "from": the link makes a copy of it, theirs to change or add to.
 - Each scene_beat commits one beat; a reply may commit several, one after another. Before committing a beat that adds or moves several things, run it through scene_check: it returns the same errors and warnings plus a picture of where the beat ends, and commits nothing. Fix what it shows, then commit with scene_beat.
 - Treat warnings as defects: a line through someone's text, a node crowding the edge, text too small. Each costs the viewer.
 - If a beat is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
@@ -165,7 +166,7 @@ export const TOPIC_PRIMER =
   "Leave it out for the manual, which lists the guides; or a guide's topic.";
 
 export const SHOW_PRIMER =
-  "Show the VizMode scene in this reply: opens one view in the conversation, which plays every beat you commit in this reply, in order, as each commits. Call it once at the start of each reply that will commit beats (new ones or replacements), before the first scene_beat, and not again in that reply. A reply that commits no beats doesn't call it. The view waits quietly until the first beat arrives, so call it before you plan the beat, not after. If the conversation's earlier scene needs reopening with scene_open, reopen it first.";
+  "Show the VizMode scene in this reply: opens one view in the conversation, which plays every beat you commit in this reply, in order, as each commits. Call it once at the start of each reply that will commit beats (new ones or replacements), before the first scene_beat, and not again in that reply. A reply that commits no beats doesn't call it. The view waits quietly until the first beat arrives, so call it before you plan the beat, not after. If the scene needs reopening with scene_open, or a new story starting with scene_new, do that first.";
 
 export const GET_PRIMER =
   "Read the open VizMode scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session's components, any issues, and what the user did in the viewer since you last looked (dragged sliders, clicks, replays). Call it at the start of every turn while a scene is open, and react to what the user did.";
@@ -186,4 +187,20 @@ export const LIBRARY_PRIMER =
   "List the components this session can use, standard and its own, with their props. Give a name to read that component's TypeScript source.";
 
 export const RESET_PRIMER =
-  'Start the VizMode session over: an empty scene and no components of its own, and the record of what the user did in the viewer is gone. Only when the user asks for a fresh start; to fix a beat, replace it (scene_beat with "replace").';
+  'Start the VizMode session over: an empty scene and no components of its own, and the record of what the user did in the viewer is gone. Only when the user asks to start this story over; for a new subject, scene_new starts a new story and keeps this one; to fix a beat, replace it (scene_beat with "replace").';
+
+/**
+ * scene_new's description: a new story in the same conversation, empty
+ * or copied from a shared one (#107, #102). One entry point for both,
+ * since a fork is a new story that starts from somewhere.
+ */
+export const NEW_PRIMER =
+  'Start a new VizMode story in this conversation and keep the current one as it is: scene_open reopens it by its session name. Use it when the user moves on to a new subject. A follow-up on the same subject, even a big turn, continues the current story instead, in a new scene if the picture changes. With "from", the new story begins as a copy of a shared or published one, from the link the user pasted: its beats, components, narration and sources, the user\'s own to change (scene_beat with "replace") or add to; the original never changes. Every readout after this names the new story\'s session.';
+
+/** What scene_new's "from" says. */
+export const FROM_PRIMER =
+  "The link to a VizMode story the user pasted, shared (…/shared/…) or in the gallery (…/gallery/…), to start from a copy of it. Leave it out for an empty story.";
+
+/** What scene_new's "trust" says. */
+export const TRUST_PRIMER =
+  "true only once the user has said they trust the author of the story in \"from\". Where its components of its own, code its author's Claude wrote, would run on the user's computer, scene_new asks for this first and says why; elsewhere it is not needed.";
