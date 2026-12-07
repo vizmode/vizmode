@@ -441,6 +441,12 @@ async function mcp(
     storyId = c.storyId;
     rendersViews = said ?? c.views;
   }
+  // A client known by name to render views always gets them, whatever a
+  // conversation stored: a check that once misread claude.ai's capability
+  // left its conversations marked "no views" (2026-12-07).
+  if (!rendersViews && client !== undefined && clientViews(undefined, client)) {
+    rendersViews = true;
+  }
   // The client and whether it is shown views: the evidence of what each
   // client advertises, as host-local logs it.
   console.log(
