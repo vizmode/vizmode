@@ -43,7 +43,7 @@ import {
   IsolateRasterizer,
   loaderTransport,
 } from "../engine/isolates.ts";
-import * as FeedbackOps from "../feedback/feedback-ops.ts";
+import * as FeedbackSink from "../feedback/feedback-sink.ts";
 import type { StoredPage } from "../export/export-r2.ts";
 import * as ExportOps from "../export/export-ops.ts";
 import * as ExportR2 from "../export/export-r2.ts";
@@ -201,7 +201,7 @@ export function hostOf(
       ? {}
       : { meter: UsageOps.speechMeter(access, env.VIZMODE_APP_ORIGIN) }),
     prefs: prefsOf(context),
-    feedback: FeedbackOps.sink({ context }, { record, client }),
+    feedback: FeedbackSink.sink({ context }, { record, client }),
     log: (line) => console.log(`vizmode ${context.entity.storyId}: ${line}`),
     viewerBuild: () => BUILDS.viewer,
   };

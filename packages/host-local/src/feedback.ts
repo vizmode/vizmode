@@ -1,6 +1,7 @@
 /**
- * Feedback as `vizmode feedback` prints it. The hosted service's lister
- * (packages/mcp/scripts/feedback.ts) prints with the same functions, so
+ * Feedback as `vizmode feedback` prints it. The hosted service's
+ * `review feedback` (packages/mcp/scripts/review.ts) prints with the
+ * same functions, so
  * a report reads the same whether it was filed on this computer or on
  * mcp.vizmode.ai.
  */

@@ -27,7 +27,10 @@
  *         the reports Claude filed with scene_feedback and not yet
  *         cleared, with their ids, oldest first, a page at a time (50
  *         unless --limit says); --since takes a span (7d, 12h, 30m) or
- *         a date, and --cursor the id a page's `more:` line gives
+ *         a date, and --cursor the id a page's `more:` line gives;
+ *         --state new (or acknowledged, escalated) as the hosted
+ *         service's `review feedback list` says it, the same as --new
+ *     vizmode feedback show <id> [--json]
  *     vizmode feedback ack <id> --yes
  *     vizmode feedback clear <id> (--issue <url> | --dismissed <why> |
  *                                  --escalated <why>) [--resolve] --yes

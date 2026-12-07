@@ -11,7 +11,6 @@
     "harness": "wrangler dev -c wrangler.harness.jsonc",
     "deploy:production": "node scripts/deploy.ts",
     "parity": "node scripts/parity.ts",
-    "feedback": "node scripts/feedback.ts",
     "review": "node scripts/review.ts",
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json"
   },

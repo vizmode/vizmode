@@ -649,3 +649,17 @@ Merged `0ed2d01`. The user: "We need a proper account page. the ability to delet
 - **Open:** #146, a grant made within ~60 s of deletion can escape a lagging KV list.
 
 **At merge:** account.e2e passed its test but failed as a file. Its proxy wrote the response head, then a failed body read made its catch write a head again (`ERR_HTTP_HEADERS_SENT`, unhandled). The same proxy pattern sat in deletion, import and fork. All four now read the body before the head, and destroy the reply if the head was already sent.
+
+## Feedback triage on the Worker: #114 (2026-12-07)
+
+Merged `532ab3b`.
+- **The index:** reports are indexed in a `feedback` aspect of PublicDomain (id, person, state, disposition). Bodies stay in R2 under `feedback/`.
+- **Routes:** under `/review/feedback` behind `VIZMODE_REVIEW_TOKEN`: list (keyset), show, acknowledge, clear (`issue`/`dismissed`/`escalated`), dispositions, backfill.
+  - Each step is one synchronous transaction, so concurrent runs take a report once.
+  - Clearing deletes the body and nulls the person.
+  - Nothing expires.
+- **One writer:** the earlier S3 path (needing an R2 key) is removed. This supersedes the 2026-12-06 note that an R2 API token was owed.
+- **Account deletion** turns a person's uncleared reports into anonymous `deleted` records.
+- **The CLI:** `pnpm --filter @vizmode/mcp review feedback list|show|ack|clear|dispositions|backfill`.
+- **The backfill** runs once after deploy, by the CLI. It indexes existing reports and deletes bodies only of reports already cleared; none had ever been cleared in production.
+- **Owed:** the scheduled triage task, planned with the user; the packages/mcp README has its exact calls.
