@@ -339,6 +339,10 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 - **Groundwork before money** (the user, 2026-12-06: "Lay the groundwork for a paid service"):
   - **Metering:** voiced characters, and what else costs, per person per month, counted where the cost is incurred.
   - **Plans and allowances:** a plan record per person, with configurable allowances: the free allowance and the paid fair-use ceiling from notebooks/costs.md. Past the allowance, new lines play silently with captions and the model is told why; never a broken story.
+  - **Usage tracking and rate limits** (the user: "efficient usage tracking and rate limiting too. Both presumably a good fit for the account DO"):
+    - **In PersonDomain:** usage counters per person per month in its own SQL, reported by story objects after costly work, in batches, never in a hot path's round-trip.
+    - **Limits on costly work** (speech, new stories, publishing, exports): a token bucket checked once, before the work, exact because the object is single-threaded, with limits written for the model.
+    - **Floods of cheap requests** (reads, page loads, sign-in): Cloudflare's rate-limiting binding at the edge, keyed by person or address, approximate by design.
   - **A billing seam:** an interface with a Stripe implementation (checkout, customer portal, signed webhooks), tested against Stripe's fixtures and off until keys exist.
   - **On the account page:** a Plan section showing usage, with the secondary line about keeping VizMode free for everyone.
   - **Waiting on the user:** the price, the free allowance, a Stripe account, and ElevenLabs' resale terms.
