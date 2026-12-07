@@ -158,11 +158,11 @@ void suite("validating timing", () => {
   void test("a change whose span runs in a blink is warned of", async () => {
     const blink = await check([
       { say: "Watch the value climb all the way to the top." },
-      { pulse: "code", at: "top", over: "line" },
+      { pulse: "code", at: "climb", over: "climb" },
     ]);
     assert.match(
       blink.warnings.join("\n"),
-      /step 2 .*runs 0\.\d s over "line", too quick to follow; start it at an earlier word, or let it run over a later one/,
+      /^step 2 \(pulse "code"\) in line l1 runs 0\.\d s over "climb", too quick to follow; give it "over": "line" to run to the line's end, or start it at an earlier word$/m,
     );
     const slow = await check([
       { say: "Watch the value climb all the way to the top." },
@@ -176,6 +176,24 @@ void suite("validating timing", () => {
     ]);
     assert.deepEqual(jump.errors, []);
     assert.doesNotMatch(jump.warnings.join("\n"), /too quick/);
+  });
+
+  void test("a change on a line's last word runs on long enough, unwarned", async () => {
+    // As reported (#152): every animate keyed to a line's last word
+    // was warned of, its span to the line's end a few tenths long.
+    const late = await checkBeat({
+      params: { x: { value: 0 } },
+      script: [
+        { add: { id: "dot", use: "Dot", props: { at: [{ $: "x" }, 0] } } },
+        { say: "Watch the value climb all the way to the top." },
+        { animate: "x", to: 1, at: "top" },
+        { pulse: "dot", at: "top", over: "line" },
+        { animate: "x", to: 0, at: "end" },
+        { say: "And back down." },
+      ],
+    });
+    assert.deepEqual(late.errors, []);
+    assert.doesNotMatch(late.warnings.join("\n"), /too quick/);
   });
 });
 
