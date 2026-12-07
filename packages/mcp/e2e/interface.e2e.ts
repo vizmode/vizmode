@@ -597,6 +597,18 @@ void suite(
               }
             }
 
+            // The home page's conversation, as a video greets whoever
+            // opens it: each reply's view rests at its own turn's start,
+            // under the turn's end, with Play, never Replay. Once, played:
+            // from that start, voiced and captioned, and Replay only at
+            // its end.
+            await tab.goto(`${SITE}/`);
+            await homeViews(
+              tab,
+              scheme === "dark" && width === "desktop",
+              (name, frame) => look(tab, at(name), frame),
+            );
+
             // A visitor's story page, its Share sheet, and its player.
             await tab.goto(`${SITE}/story/${publishedPage}`);
             await tab.locator(".player.loaded").waitFor({ timeout: 30_000 });
@@ -813,6 +825,81 @@ function playerFrame(page: Page): Frame {
   const frame = page.frames().find((f) => f.url().includes("/viewer/"));
   assert.ok(frame !== undefined, "the story's player");
   return frame;
+}
+
+/**
+ * The home page's conversation: each reply's view, brought into view,
+ * rests at the start of its own turn (the thumb at the left edge of the
+ * turn's span on the timeline) under a cover with Play, and its button
+ * says Play, not Replay. With `play`, the first view is played: from
+ * its turn's start, its caption showing, and at its end Replay.
+ * `look` audits and pictures each view's player, by name.
+ */
+async function homeViews(
+  page: Page,
+  play: boolean,
+  look: (name: string, frame: Frame) => Promise<void>,
+): Promise<void> {
+  const views = page.locator(".chat .view");
+  const n = await views.count();
+  assert.ok(n >= 1, "the home page's conversation has views");
+  const button = (f: Frame) =>
+    f.locator(".transport button").first().getAttribute("aria-label");
+  const head = (f: Frame) =>
+    f.evaluate(() => {
+      const thumb = document.querySelector(".slider-thumb");
+      const own = document.querySelector<HTMLElement>(".track-own");
+      return {
+        at:
+          Number(thumb?.getAttribute("aria-valuenow")) /
+          Number(thumb?.getAttribute("aria-valuemax")),
+        start: own === null ? 0 : parseFloat(own.style.left) / 100,
+        turn: /turn (\d+) of/.exec(
+          thumb?.getAttribute("aria-valuetext") ?? "",
+        )?.[1],
+      };
+    });
+  for (let i = 0; i < n; i++) {
+    const view = views.nth(i);
+    await view.scrollIntoViewIfNeeded();
+    await view.locator(".player.loaded").waitFor({ timeout: 30_000 });
+    const frame = await (
+      await view.locator("iframe").elementHandle()
+    )?.contentFrame();
+    assert.ok(frame !== null && frame !== undefined, `view ${i + 1}'s player`);
+    await frame.locator(".cover .start").waitFor({ timeout: 30_000 });
+    assert.equal(
+      await button(frame),
+      "Play (space)",
+      `view ${i + 1} opens on Play`,
+    );
+    const h = await head(frame);
+    assert.equal(h.turn, String(i + 1), `view ${i + 1} rests on its own turn`);
+    assert.ok(
+      Math.abs(h.at - h.start) < 0.005,
+      `view ${i + 1} rests at its turn's start: ${JSON.stringify(h)}`,
+    );
+    await look(`home-view-${i + 1}`, frame);
+    if (!play || i > 0) {
+      continue;
+    }
+    await frame.locator(".cover .start").click();
+    await frame.locator(".cover").waitFor({ state: "detached" });
+    await frame
+      .locator('.transport button[aria-label="Pause (space)"]')
+      .waitFor({ timeout: 10_000 });
+    await frame.locator(".caption").waitFor({ timeout: 10_000 });
+    const playing = await head(frame);
+    assert.ok(
+      playing.at > h.start && playing.turn === "1",
+      `it plays its turn from its start: ${JSON.stringify(playing)}`,
+    );
+    await look("home-view-1-playing", frame);
+    await frame
+      .locator('.transport button[aria-label="Replay (space)"]')
+      .waitFor({ timeout: 120_000 });
+    await look("home-view-1-end", frame);
+  }
 }
 
 /**

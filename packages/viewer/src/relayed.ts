@@ -168,8 +168,8 @@ function startVideo(): void {
  * around the frame answers its calls from the story's content
  * (packages/viewer's content-source.ts), which for a gallery story is
  * the revision review approved. As an exported page does, it rests at
- * the story's poster until played, or on its turn, and says once when
- * it has drawn, so the page can show it in place of its poster. It
+ * its start under the story's poster until played, or at its turn's
+ * start under the turn's end, and says once when it has drawn, so the page can show it in place of its poster. It
  * plays in the person's light or dark, and their captions and sound
  * are kept by the page around it.
  */
@@ -186,11 +186,12 @@ function startStory(q: URLSearchParams): void {
         mount: root(),
         source,
         pinned,
-        ...(pinned !== null
-          ? {}
-          : {
-              whole: state.poster === undefined ? {} : { poster: state.poster },
-            }),
+        // As a video does, under its poster: a turn's is its end, as
+        // the page's own picture of it is (packages/site's conversation.ts).
+        whole:
+          pinned !== null || state.poster === undefined
+            ? {}
+            : { poster: state.poster },
         ...parts,
         // The view may open nothing itself; the page around it decides.
         openLink: (url) => relay.open(url),

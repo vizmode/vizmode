@@ -19,18 +19,11 @@ import type { SessionState, Source } from "./source.ts";
 
 export class ContentSource implements Source {
   readonly #base: string;
-  readonly #played: boolean;
   #content: Promise<StoryContent> | undefined;
 
-  /**
-   * `base` is the story's path on the site (`/gallery/<id>`). `played`
-   * treats every turn as played already, so a view pinned to one turn
-   * rests on it rather than starting it by itself, as a reply's view in
-   * a conversation does.
-   */
-  constructor(base: string, o: { readonly played?: boolean } = {}) {
+  /** `base` is the story's path on the site (`/gallery/<id>`). */
+  constructor(base: string) {
     this.#base = base.replace(/\/+$/, "");
-    this.#played = o.played === true;
   }
 
   /** The story's content, fetched once. */
@@ -54,7 +47,7 @@ export class ContentSource implements Source {
       id: "story",
       beats: s.beats,
       libraries: s.libraries,
-      played: this.#played ? s.beats.map((b) => b.id) : [],
+      played: [],
       speech: s.beats.some((b) => b.lines.some((l) => l.audio !== undefined)),
       ...(s.title === undefined ? {} : { title: s.title }),
       ...(s.description === undefined ? {} : { description: s.description }),
