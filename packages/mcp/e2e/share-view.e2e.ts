@@ -2,14 +2,24 @@
  * Share from the in-chat view, through the whole local stack:
  * vizmode-mcp, vizmode-auth and the site as `pnpm build` built them,
  * the site behind a real port. A person commits a story through MCP,
- * as claude.ai does; a host page in Chrome mounts the view the service
- * serves, sandboxed as Claude sandboxes it, and the person presses
- * Share. The host is asked to open the story's own page on the site,
- * which opens with its share sheet showing, on a wide screen and on a
- * phone; signed out, sign-in comes back to the same page.
+ * as claude.ai does; a host page mounts the view the service serves,
+ * sandboxed as Claude sandboxes it (scripts only, an opaque origin, no
+ * network, no clipboard-write granted), and the person presses Share.
+ *
+ * The popover opens in the view: the link copies, the switch shares and
+ * unshares the story's one page for anyone, the embed code copies once
+ * there is something to embed, and More asks the host to open the
+ * story's page on the site, which opens with its share sheet showing;
+ * signed out, sign-in comes back to the same page. Copying is checked
+ * by pasting what the clipboard holds into the host page, in Chrome,
+ * which refuses the frame the clipboard API, and in WebKit, which
+ * allows it; and with both ways refused, the text is left selected with
+ * a line that says how to copy it.
  *
  * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
- * VIZMODE_SHOTS=<dir> keeps screenshots of the page as it lands.
+ * VIZMODE_SHOTS=<dir> keeps screenshots: the popover at the in-chat
+ * view's sizes, inline and fullscreen, desktop and phone, light and
+ * dark, and the site's page as it lands.
  */
 
 import assert from "node:assert/strict";
@@ -22,8 +32,13 @@ import { after, before, suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import type { Client } from "@modelcontextprotocol/client";
-import type { BrowserContext, Frame, Page } from "playwright-core";
-import { chromium } from "playwright-core";
+import type {
+  Browser as Chrome,
+  BrowserContext,
+  Frame,
+  Page,
+} from "playwright-core";
+import { chromium, webkit } from "playwright-core";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import { Browser, signInThroughStandin } from "../../auth/test/browser.ts";
@@ -77,32 +92,62 @@ const POLICY = [
 
 /**
  * The host: an AppBridge for one view in a sandboxed frame, forwarding
- * its tool calls, and keeping the links it is asked to open.
+ * its tool calls, keeping the links it is asked to open, and growing
+ * the frame to the height an inline view asks for, as Claude does. A
+ * textarea outside the frame is where a test pastes what was copied.
  */
 const HOST_SCRIPT = `
 import { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";
 window.opened = [];
-window.mount = async (html, policy, result, hostName = "test-host") => {
+window.mount = async (html, policy, result, o) => {
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts");
   frame.name = "view";
-  frame.style.cssText = "display:block;width:720px;height:480px;border:0";
+  let display = o.display;
+  frame.style.cssText = "display:block;border:0;width:" + o.width + "px;height:" + (display === "inline" ? 200 : o.height) + "px";
   frame.srcdoc = html.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">');
-  document.body.appendChild(frame);
+  document.body.style.background = o.theme === "light" ? "#ffffff" : "#262624";
+  document.body.prepend(frame);
   await new Promise((r) => frame.addEventListener("load", r, { once: true }));
-  const context = { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], theme: "dark" };
-  const bridge = new AppBridge(null, { name: hostName, version: "0" }, {
+  const context = {
+    displayMode: o.display,
+    availableDisplayModes: ["inline", "fullscreen"],
+    theme: o.theme,
+    ...(o.insets === undefined ? {} : { safeAreaInsets: o.insets }),
+  };
+  const bridge = new AppBridge(null, { name: o.hostName, version: "0" }, {
     openLinks: {}, serverTools: {}, updateModelContext: { text: {} },
   }, { hostContext: context });
-  window.context = (changed) => bridge.setHostContext({ ...context, ...changed });
+  window.context = (changed) => {
+    display = changed.displayMode ?? display;
+    if (display === "fullscreen") frame.style.height = o.height + "px";
+    return bridge.setHostContext({ ...context, ...changed });
+  };
   bridge.oncalltool = (params) => window.callTool(params);
   bridge.onupdatemodelcontext = async () => ({});
   bridge.onopenlink = async ({ url }) => { window.opened.push(url); return {}; };
+  bridge.onsizechange = ({ height }) => {
+    if (display === "inline" && height !== undefined) frame.style.height = height + "px";
+  };
   bridge.oninitialized = () => { bridge.sendToolResult(result); };
   await bridge.connect(new PostMessageTransport(frame.contentWindow, frame.contentWindow));
   return true;
 };
 `;
+
+/** How the host shows the view. */
+interface Mount {
+  readonly hostName?: string;
+  readonly display?: "inline" | "fullscreen";
+  readonly theme?: "light" | "dark";
+  /** The frame's width, and in fullscreen its height; inline, the view says. */
+  readonly width?: number;
+  readonly height?: number;
+  readonly insets?: Record<string, number>;
+  /** The page's viewport, and whether it is a phone's. */
+  readonly viewport?: { width: number; height: number };
+  readonly phone?: boolean;
+}
 
 /** A server on a free port of this machine, at the origin it names. */
 async function listening(): Promise<{ server: http.Server; origin: string }> {
@@ -145,6 +190,11 @@ function proxy(
       res.writeHead(r.status, out);
       res.end(Buffer.from(await r.arrayBuffer()));
     })().catch((err: unknown) => {
+      // A page still loading as the stack closes: its answer was begun.
+      if (res.headersSent) {
+        res.destroy();
+        return;
+      }
       res.writeHead(500);
       res.end(String(err));
     });
@@ -152,21 +202,32 @@ function proxy(
 }
 
 /**
- * A host page in Chrome, named `hostName` to the view, that mounts the
- * view for `shown`, a scene_show result, and forwards its tool calls to
+ * A host page in `browser` that mounts the view for `shown`, a
+ * scene_show result, as `o` says, and forwards its tool calls to
  * `client`, as Claude's host forwards them to the service.
  */
 async function openView(
-  chrome: import("playwright-core").Browser,
+  browser: Chrome,
   hostPort: http.Server,
   client: Client,
   html: string,
   shown: { content: unknown; structured: unknown },
-  hostName = "test-host",
+  o: Mount = {},
 ): Promise<{ host: Page; view: Frame; errors: string[] }> {
-  const host = await chrome.newPage({
-    viewport: { width: 760, height: 560 },
+  const mount = {
+    hostName: o.hostName ?? "test-host",
+    display: o.display ?? "inline",
+    theme: o.theme ?? "dark",
+    width: o.width ?? 720,
+    height: o.height ?? 480,
+    ...(o.insets === undefined ? {} : { insets: o.insets }),
+  };
+  const context = await browser.newContext({
+    viewport: o.viewport ?? { width: 760, height: 560 },
+    deviceScaleFactor: 2,
+    ...(o.phone === true ? { isMobile: true, hasTouch: true } : {}),
   });
+  const host = await context.newPage();
   const errors: string[] = [];
   host.on("pageerror", (e) => errors.push(e.message));
   await host.exposeFunction("callTool", (p: never) => client.callTool(p));
@@ -177,17 +238,17 @@ async function openView(
     () => typeof (window as { mount?: unknown }).mount === "function",
   );
   await host.evaluate(
-    ([h, policy, r, name]) =>
+    ([h, policy, r, m]) =>
       (
         window as unknown as {
           mount: (...a: unknown[]) => Promise<boolean>;
         }
-      ).mount(h, policy, r, name),
+      ).mount(h, policy, r, m),
     [
       html,
       POLICY,
       { content: shown.content, structuredContent: shown.structured },
-      hostName,
+      mount,
     ] as const,
   );
   const view = host.frame({ name: "view" })!;
@@ -197,6 +258,53 @@ async function openView(
     { timeout: 30000 },
   );
   return { host, view, errors };
+}
+
+/** What the clipboard holds, pasted into the host page outside the view. */
+async function pasted(host: Page): Promise<string> {
+  const box = host.locator("#paste");
+  await box.fill("");
+  await box.focus();
+  await host.keyboard.press("ControlOrMeta+V");
+  return box.inputValue();
+}
+
+/** Waits for the popover's field `name` to hold what the service said. */
+function filledIn(view: Frame, name: string) {
+  return view.waitForFunction(
+    (n) =>
+      (document.querySelector<HTMLInputElement>(
+        `.share input[aria-label="${n}"]`,
+      )?.value ?? "") !== "",
+    name,
+  );
+}
+
+/**
+ * The link the popover copies: the field shows it without its scheme,
+ * and names it whole as its title.
+ */
+async function linkIn(view: Frame): Promise<string> {
+  await filledIn(view, "Link");
+  const field = view.locator('.share input[aria-label="Link"]');
+  const url = (await field.getAttribute("title")) ?? "";
+  assert.equal(await field.inputValue(), url.replace(/^https?:\/\//, ""));
+  return url;
+}
+
+/** The view's Share button, once the story has a turn to share. */
+async function shareButton(view: Frame) {
+  const share = view.locator('.transport button[aria-label="Share"]');
+  await share.waitFor();
+  await view.waitForFunction(
+    () =>
+      !(
+        document.querySelector(
+          '.transport button[aria-label="Share"]',
+        ) as HTMLButtonElement
+      ).disabled,
+  );
+  return share;
 }
 
 /** Chrome, signed in on the site as `browser` is. */
@@ -312,7 +420,7 @@ void suite(
         }
         res.writeHead(200, { "content-type": "text/html" });
         res.end(
-          '<!doctype html><body style="margin:0"><script type="module" src="/host.js"></script></body>',
+          '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0"><textarea id="paste" style="display:block;width:300px;height:40px;margin-top:900px"></textarea><script type="module" src="/host.js"></script></body>',
         );
       });
       await new Promise<void>((r) => hostPort.listen(0, "127.0.0.1", r));
@@ -324,7 +432,7 @@ void suite(
       await harness?.close();
     });
 
-    void test("Share opens the story's own page with its share sheet showing, signed in or not", async () => {
+    void test("Share in the view: the link copies, the switch shares the story's page, the embed copies, and More opens the page on the site", async () => {
       const ada = await person(s, "ada@example.com", true, "claude-ai");
       const shown = await call(ada.client, "scene_show");
       assert.equal(shown.isError, false, shown.text);
@@ -338,11 +446,11 @@ void suite(
         uri: "ui://vizmode/scene.html",
       });
       const html = (resource.contents[0] as { text: string }).text;
+      const anyone = new Browser(s.fetch);
 
       const chrome = await chromium.launch({ channel: "chrome" });
       try {
-        // The view, in Claude's sandbox: Share asks the host to open
-        // the story's page on the site, and nothing else.
+        // The view, in Claude's sandbox.
         const { host, view, errors } = await openView(
           chrome,
           hostPort,
@@ -350,22 +458,104 @@ void suite(
           html,
           shown,
         );
-        const share = view.locator('.transport button[aria-label^="Share"]');
-        await share.waitFor();
-        const site = new URL(SITE);
-        assert.equal(
-          await share.getAttribute("aria-label"),
-          `Share on ${site.host}`,
-        );
-        await view.waitForFunction(
-          () =>
-            !(
-              document.querySelector(
-                '.transport button[aria-label^="Share"]',
-              ) as HTMLButtonElement
-            ).disabled,
-        );
+        const share = await shareButton(view);
         await share.click();
+        const field = (name: string) =>
+          view.locator(`.share input[aria-label="${name}"]`);
+        const url = await linkIn(view);
+        assert.match(url, new RegExp(`^${SITE}/story/[\\w-]{22}$`));
+        const page = url.split("/").pop()!;
+
+        // Private: the switch is off and says who can open it, there is
+        // nothing to embed, and the link opens nothing for anyone else.
+        const toggle = view.getByRole("switch", {
+          name: /Anyone with the link/,
+        });
+        const settled = (on: boolean) =>
+          view.waitForFunction((want) => {
+            const sw = document.querySelector(".share [role=switch]");
+            return (
+              sw?.getAttribute("aria-checked") === String(want) &&
+              sw.getAttribute("aria-busy") === "false"
+            );
+          }, on);
+        await settled(false);
+        await view.getByText("Off: only you can open it").waitFor();
+        assert.equal(await field("Embed").count(), 0);
+        assert.equal((await anyone.request(url)).status, 404);
+
+        // Copy: Chrome refuses a frame granted no clipboard-write the
+        // clipboard API, so the field's selection is copied.
+        const copyLink = view.getByRole("button", { name: "Copy the link" });
+        await copyLink.click();
+        await copyLink.getByText("Copied").waitFor();
+        assert.equal(await pasted(host), url);
+
+        // Shared: anyone with the link may watch, and the embed appears.
+        await toggle.click();
+        await settled(true);
+        await view.getByText("Can watch it, with each turn you add").waitFor();
+        assert.equal((await anyone.request(url)).status, 200);
+        await filledIn(view, "Embed");
+        const code = await field("Embed").inputValue();
+        assert.ok(
+          code.startsWith(`<iframe src="${SITE}/embed/${page}" `),
+          code,
+        );
+        const copyEmbed = view.getByRole("button", {
+          name: "Copy the embed code",
+        });
+        await copyEmbed.click();
+        await copyEmbed.getByText("Copied").waitFor();
+        assert.equal(await pasted(host), code);
+        // The embed page plays it for anyone.
+        assert.equal(
+          (await anyone.request(`${SITE}/embed/${page}`)).status,
+          200,
+        );
+
+        // Off again: the same address denies everyone else, and there
+        // is nothing to embed.
+        await toggle.click();
+        await settled(false);
+        assert.equal((await anyone.request(url)).status, 404);
+        assert.equal(await field("Embed").count(), 0);
+
+        // Neither way of copying allowed: the link is left selected,
+        // and a line says how to copy it.
+        await view.evaluate(() => {
+          Object.defineProperty(navigator.clipboard, "writeText", {
+            value: () =>
+              Promise.reject(new DOMException("blocked", "NotAllowedError")),
+          });
+          document.execCommand = () => false;
+        });
+        await copyLink.click();
+        await view
+          .locator(".share-hint")
+          .getByText(/^Press (⌘C|Ctrl\+C) to copy$/)
+          .waitFor();
+        assert.deepEqual(
+          await view.evaluate(() => {
+            const f = document.activeElement as HTMLInputElement;
+            return [
+              f.getAttribute("aria-label"),
+              f.value,
+              f.selectionStart,
+              f.selectionEnd === f.value.length,
+            ];
+          }),
+          ["Link", url, 0, true],
+        );
+        if (shots !== undefined) {
+          await host.locator("iframe[name=view]").screenshot({
+            path: path.join(shots, "view-copy-by-hand.png"),
+          });
+        }
+
+        // More: the host is asked to open the story's page on the site,
+        // its share sheet asked open, and the popover closes.
+        await view.getByRole("button", { name: /^More on / }).click();
         await host.waitForFunction(
           () => (window as { opened?: string[] }).opened?.length === 1,
         );
@@ -373,6 +563,7 @@ void suite(
           () => (window as unknown as { opened: string[] }).opened,
         );
         assert.deepEqual(opened, [`${SITE}/mine/${id}?share`]);
+        await view.locator(".share").waitFor({ state: "hidden" });
         assert.deepEqual(errors, []);
         const link = opened[0]!;
 
@@ -395,9 +586,17 @@ void suite(
             assert.match(page.url(), /\/story\/[\w-]{22}$/);
             if (shots !== undefined) {
               await page.waitForTimeout(400);
-              await page.screenshot({
-                path: path.join(shots, `landing-${kind}.png`),
+              // Straight from Chrome: Playwright's own screenshot of the
+              // story's page waits on something it never gets, though
+              // the page answers and draws.
+              const cdp = await context.newCDPSession(page);
+              const { data } = await cdp.send("Page.captureScreenshot", {
+                format: "png",
               });
+              fs.writeFileSync(
+                path.join(shots, `landing-${kind}.png`),
+                Buffer.from(data, "base64"),
+              );
             }
             // Closed, it stays closed on a reload.
             await page.keyboard.press("Escape");
@@ -429,6 +628,174 @@ void suite(
         await chrome.close();
       }
       await ada.client.close();
+      assert.deepEqual(refused(harness), []);
+    });
+
+    void test("WebKit, as Safari and the iPad's app frame the view: the clipboard API copies the link", async () => {
+      const cy = await person(s, "cy@example.com", true, "claude-ai");
+      const shown = await call(cy.client, "scene_show");
+      const id = shown.structured?.["session"] as string;
+      const committed = await call(cy.client, "scene_beat", {
+        ...BEAT,
+        session: id,
+      });
+      assert.equal(committed.isError, false, committed.text);
+      const html = (
+        (await cy.client.readResource({ uri: "ui://vizmode/scene.html" }))
+          .contents[0] as { text: string }
+      ).text;
+      const browser = await webkit.launch();
+      try {
+        const { host, view, errors } = await openView(
+          browser,
+          hostPort,
+          cy.client,
+          html,
+          shown,
+        );
+        // Which way copied, seen from inside the frame.
+        await view.evaluate(() => {
+          const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+          const w = window as unknown as { ways: string[] };
+          w.ways = [];
+          Object.defineProperty(navigator.clipboard, "writeText", {
+            value: (t: string) =>
+              write(t).then(() => {
+                w.ways.push("clipboard API");
+              }),
+          });
+        });
+        await (await shareButton(view)).click();
+        const url = await linkIn(view);
+        const copy = view.getByRole("button", { name: "Copy the link" });
+        await copy.click();
+        await copy.getByText("Copied").waitFor();
+        assert.deepEqual(
+          await view.evaluate(
+            () => (window as unknown as { ways: string[] }).ways,
+          ),
+          ["clipboard API"],
+        );
+        assert.equal(await pasted(host), url);
+        // WebKit reports each property of the host's window the
+        // interpreter (sval) tries as it copies the globals, though the
+        // view catches it: nothing of sharing's.
+        assert.deepEqual(
+          errors.filter((e) => !/^Blocked a frame at "null"/.test(e)),
+          [],
+        );
+      } finally {
+        await browser.close();
+      }
+      await cy.client.close();
+      assert.deepEqual(refused(harness), []);
+    });
+
+    void test("the popover fits the in-chat view at its real sizes, inline and fullscreen, desktop and phone, light and dark", async () => {
+      const di = await person(s, "di@example.com", true, "claude-ai");
+      const shown = await call(di.client, "scene_show");
+      const id = shown.structured?.["session"] as string;
+      const committed = await call(di.client, "scene_beat", {
+        ...BEAT,
+        session: id,
+      });
+      assert.equal(committed.isError, false, committed.text);
+      const html = (
+        (await di.client.readResource({ uri: "ui://vizmode/scene.html" }))
+          .contents[0] as { text: string }
+      ).text;
+      // claude.ai's sizes: the conversation's column on a desktop and on
+      // a phone, and its fullscreen, whose header and message box the
+      // view keeps clear of itself (insets.ts).
+      const sizes: readonly [string, Mount][] = [
+        [
+          "desktop-inline",
+          { viewport: { width: 1280, height: 900 }, width: 720 },
+        ],
+        [
+          "desktop-fullscreen",
+          {
+            viewport: { width: 1280, height: 800 },
+            width: 1280,
+            height: 800,
+            display: "fullscreen",
+            hostName: "Claude",
+          },
+        ],
+        [
+          "phone-inline",
+          { viewport: { width: 390, height: 844 }, width: 358, phone: true },
+        ],
+        [
+          "phone-fullscreen",
+          {
+            viewport: { width: 390, height: 844 },
+            width: 390,
+            height: 844,
+            display: "fullscreen",
+            hostName: "Claude",
+            phone: true,
+          },
+        ],
+      ];
+      const chrome = await chromium.launch({ channel: "chrome" });
+      try {
+        for (const state of ["private", "shared"] as const) {
+          if (state === "shared") {
+            const on = await call(di.client, "scene_view_set_sharing", {
+              session: id,
+              shared: true,
+            });
+            assert.equal(on.isError, false, on.text);
+          }
+          for (const [name, size] of sizes) {
+            for (const theme of ["dark", "light"] as const) {
+              const { host, view, errors } = await openView(
+                chrome,
+                hostPort,
+                di.client,
+                html,
+                shown,
+                { ...size, theme },
+              );
+              await (await shareButton(view)).click();
+              await linkIn(view);
+              if (state === "shared") {
+                await filledIn(view, "Embed");
+              }
+              // Wholly inside the frame, and nothing to scroll to.
+              const fit = await view.evaluate(() => {
+                const pop = document.querySelector(".share")!;
+                const r = pop.getBoundingClientRect();
+                return {
+                  inside:
+                    r.top >= 0 &&
+                    r.left >= 0 &&
+                    r.bottom <= innerHeight &&
+                    r.right <= innerWidth,
+                  scrolls: pop.scrollHeight > pop.clientHeight + 1,
+                  rect: [r.left, r.top, r.width, r.height],
+                  frame: [innerWidth, innerHeight],
+                };
+              });
+              const what = `${state} ${name} ${theme}: ${JSON.stringify(fit)}`;
+              assert.ok(fit.inside, what);
+              assert.equal(fit.scrolls, false, what);
+              if (shots !== undefined) {
+                await host.waitForTimeout(250);
+                await host.locator("iframe[name=view]").screenshot({
+                  path: path.join(shots, `view-${name}-${theme}-${state}.png`),
+                });
+              }
+              assert.deepEqual(errors, []);
+              await host.context().close();
+            }
+          }
+        }
+      } finally {
+        await chrome.close();
+      }
+      await di.client.close();
       assert.deepEqual(refused(harness), []);
     });
 
@@ -486,7 +853,7 @@ void suite(
           bo.client,
           html,
           shown,
-          "Claude",
+          { hostName: "Claude" },
         );
         assert.equal(await top(claude.view), "0px");
         await setContext(claude.host, { displayMode: "fullscreen" });

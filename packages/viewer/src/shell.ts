@@ -23,12 +23,12 @@ import {
 } from "@modelcontextprotocol/ext-apps/app-with-deps";
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
 import { FONT_FILES } from "@vizmode/scene";
-import { McpSource } from "./mcp-source.ts";
+import { McpSharing, McpSource } from "./mcp-source.ts";
 import { RelaySource } from "./relay.ts";
 import { hostInsets } from "./insets.ts";
 import type { Prefs } from "./prefs.ts";
 import { prefsMessage, readPrefsMessage } from "./prefs.ts";
-import { SITE_META, shareLabel, shareLink, siteOf } from "./share.ts";
+import { SITE_META, shareLink, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
 import { pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
@@ -47,15 +47,28 @@ const SITE = siteOf(
   document.querySelector(`meta[name="${SITE_META}"]`)?.getAttribute("content"),
 );
 
-/** Share for the session a tool result named, where the site holds it. */
+/**
+ * Share for a session, where the site holds it (share.ts). In Claude,
+ * `inChat`, the popover, through the service's own tools, signed in as
+ * the conversation's person; in a page of the site's own, a button that
+ * opens the story's page there, whose own share sheet does the rest.
+ */
 function shareFor(
   site: string | null,
   session: string,
-): { share?: { url: string; label: string } } {
-  const url = site === null ? null : shareLink(site, session);
-  return site === null || url === null
-    ? {}
-    : { share: { url, label: shareLabel(site) } };
+  inChat: boolean,
+): Pick<ViewerOptions, "share"> {
+  const page = site === null ? null : shareLink(site, session);
+  if (site === null || page === null) {
+    return {};
+  }
+  return {
+    share: {
+      site,
+      page,
+      ...(inChat ? { service: new McpSharing(app, session, site) } : {}),
+    },
+  };
 }
 
 /** The fonts, cut to the characters explanations use, carried as data URLs. */
@@ -177,7 +190,7 @@ app.ontoolresult = (result) => {
     openLink: (url) => void app.openLink({ url }),
     // The session is the one the server's own result named, never one a
     // story wrote; on the hosted service it is the story's id.
-    ...shareFor(SITE, r.session),
+    ...shareFor(SITE, r.session, true),
     fullscreen: {
       active: () => app.getHostContext()?.displayMode === "fullscreen",
       toggle: () => {
@@ -494,7 +507,7 @@ function startRelayed(q: URLSearchParams): void {
       : {}),
     // The site's own player is the story's site: Share opens the story's
     // page there, which the page around this frame allows.
-    ...shareFor(siteOf(server), session),
+    ...shareFor(siteOf(server), session, false),
   });
 }
 
