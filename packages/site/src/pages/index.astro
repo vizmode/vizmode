@@ -2,11 +2,10 @@
 // The home page, the same for everyone: prerendered at build.
 import Conversation from "../components/Conversation.astro";
 import InstallGuide from "../components/InstallGuide.astro";
-import PosterImage from "../components/PosterImage.tsx";
+import MoreStories from "../components/MoreStories.astro";
 import RunLocally from "../components/RunLocally.astro";
 import Layout from "../layouts/Layout.astro";
 import { CONVERSATION } from "../conversation.ts";
-import { FRAMES } from "../showcase.ts";
 
 export const prerender = true;
 
@@ -84,22 +83,24 @@ export const prerender = true;
     />
   </section>
 
-  <section class="frames" aria-labelledby="frames-heading">
-    <h2 id="frames-heading">More stories</h2>
-    <ul>
-      {
-        FRAMES.map((f) => (
-          <li>
-            <div class="poster">
-              <PosterImage src={f.src} width={480} height={270} />
-            </div>
-            <span class="small">{f.title}</span>
-          </li>
-        ))
-      }
-    </ul>
+  <section class="more-section" aria-labelledby="more-heading">
+    <h2 id="more-heading">More stories</h2>
+    <MoreStories server:defer>
+      {/* Their places, while the gallery is asked: the cards' own shapes. */}
+      <ul class="cards more-stories pending" slot="fallback" aria-hidden="true">
+        {
+          [0, 1, 2, 3].map(() => (
+            <li class="card compact">
+              <div class="poster" />
+              <span class="title-pending" />
+            </li>
+          ))
+        }
+      </ul>
+    </MoreStories>
     <p class="dim small">
-      Frames from stories Claude told when asked about each subject.{" "}
+      Stories people asked their AI to tell, then published for anyone to
+      watch.{" "}
       <a class="vm-link" href="/gallery">See the gallery</a>
     </p>
   </section>
@@ -231,30 +232,34 @@ export const prerender = true;
     }
   }
 
-  .frames h2 {
+  /* A row of the gallery's cards, compact: four across, two by two on a
+     narrow page. The island's own list and its stand-in share the grid,
+     so nothing moves when the cards arrive. */
+  .more-section h2 {
     margin-bottom: var(--vm-space-7);
   }
-  .frames ul {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--vm-space-5);
-    margin: 0 0 var(--vm-space-5);
-    padding: 0;
-    list-style: none;
-  }
-  .frames li {
-    display: grid;
-    align-content: start;
-    gap: var(--vm-space-3);
-    color: var(--vm-dim-text);
+  .more-section :global(.more-stories) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--vm-space-7) var(--vm-space-5);
+    margin-bottom: var(--vm-space-6);
   }
   @media (max-width: 960px) {
-    .frames ul {
+    .more-section :global(.more-stories) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .frames li:last-child {
-      display: none;
-    }
+  }
+  .more-section p {
+    margin: 0;
+  }
+  .pending .poster {
+    box-shadow: none;
+    background: color-mix(in oklab, var(--vm-ink) 6%, transparent);
+  }
+  .title-pending {
+    width: 70%;
+    height: 1em;
+    border-radius: var(--vm-radius-xs);
+    background: color-mix(in oklab, var(--vm-ink) 6%, transparent);
   }
 
   .add > .lede {
