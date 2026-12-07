@@ -1081,13 +1081,15 @@ const ICONS: Readonly<Record<string, Def>> = {
   child: {
     color: "ink",
     draw: () => [
+      // A whole small figure, not a bust: a big head over a short body,
+      // stubby arms held out and short legs.
       body(
         "body",
         d(
-          "M7.2 21.5 V16.6 C7.2 14.3 9.2 12.8 12 12.8 C14.8 12.8 16.8 14.3 16.8 16.6 V21.5 Z",
+          "M9.8 11.8 H14.2 C15.2 11.8 15.9 12.2 16.4 13 L18.9 16.6 C19.3 17.2 19.1 18 18.5 18.3 C17.9 18.6 17.3 18.4 16.9 17.8 L15.6 15.9 V21.3 C15.6 22 15.1 22.5 14.4 22.5 H13.6 C12.9 22.5 12.4 22 12.4 21.3 V18.9 H11.6 V21.3 C11.6 22 11.1 22.5 10.4 22.5 H9.6 C8.9 22.5 8.4 22 8.4 21.3 V15.9 L7.1 17.8 C6.7 18.4 6.1 18.6 5.5 18.3 C4.9 18 4.7 17.2 5.1 16.6 L7.6 13 C8.1 12.2 8.8 11.8 9.8 11.8 Z",
         ),
       ),
-      body("head", circle(12, 8, 4.2)),
+      body("head", circle(12, 6.3, 4.6)),
     ],
   },
   family: {
@@ -1346,8 +1348,16 @@ const ICONS: Readonly<Record<string, Def>> = {
     color: "ink",
     turn: 30,
     draw: () => [
-      solid("handle", box(11, 8, 2, 14.5, 1)),
-      body("head", box(4.5, 3, 15, 5.5, 1.2)),
+      solid("handle", box(10.7, 6, 2.6, 16.5, 1.3)),
+      // A claw hammer, not a mallet: a straight head across a stout
+      // handle, a squared striking face one side and a shorter split
+      // claw curving back toward the handle the other.
+      body(
+        "head",
+        d(
+          "M6.4 2.8 H7.6 C8.1 2.8 8.4 3.1 8.4 3.6 V3.8 H13.3 C15.4 3.8 17.2 4.8 18.2 6.6 C18.6 7.4 18.9 8.2 19 9.2 L17.9 8.3 L16.9 9.6 C16.6 8 15.4 7.2 14.4 7.4 C13.9 7.5 13.7 8.2 13.3 8.2 H8.4 C8.4 8.7 8.1 9 7.6 9 H6.4 C5.9 9 5.6 8.7 5.6 8.2 V3.6 C5.6 3.1 5.9 2.8 6.4 2.8 Z",
+        ),
+      ),
     ],
   },
   shovel: {
@@ -1487,24 +1497,17 @@ const ICONS: Readonly<Record<string, Def>> = {
   animal: {
     color: "ink",
     draw: () => [
-      {
-        key: "body",
-        union: [
-          box(3.4, 9.2, 15.6, 6.6, 3.3),
-          d("M14.6 10.6 L17.2 6.8 L20.8 8.8 L18.6 13.2 Z"),
-          ellipse(19.4, 8.4, 2.8, 2.4),
-          box(19, 8.2, 3.9, 3.1, 1.55),
-          d("M17.2 7.2 L17.4 3.8 L19.8 6.4 Z"),
-          d(
-            "M4.4 10.2 C2 10 1.3 12.2 1.6 14.8 L2.9 14.6 C2.7 12.8 3.1 11.8 4.6 12 Z",
-          ),
-          box(3.8, 13, 1.9, 8.5, 0.95),
-          box(8.4, 13, 1.9, 8.5, 0.95),
-          box(12.2, 13, 1.9, 8.5, 0.95),
-          box(16.8, 12, 1.9, 9.5, 0.95),
-        ],
-      },
-      solid("eye", circle(20, 7.7, 0.8)),
+      // No kind in particular: a level back, a head raised a little
+      // with a small round ear, and a short tail. The tail and legs are
+      // open strokes of the body's own outline, the legs in a front
+      // pair and a back pair under an open belly.
+      body(
+        "body",
+        d(
+          "M6.6 9.4 H15.2 C16 9.4 16.4 8.9 16.8 8.2 C16.9 6.8 17.4 5.6 18.3 5.6 C19 5.6 19.4 6.2 19.3 6.9 C20.4 7 21.4 7.6 21.9 8.6 C22.4 9.8 21.9 11 20.8 11.1 C19.8 11.2 19.1 11.5 18.7 12.1 C18.3 12.7 18.2 13.6 18.2 14.2 C18.2 14.8 17.8 15.2 17.2 15.2 H6.6 C5.4 15.2 4.8 14.2 4.8 12.6 V11.4 C4.8 10.2 5.5 9.4 6.6 9.4 Z M5 10.6 C3.6 11 2.8 12.4 2.8 14.4 M7 15.2 V21.2 M9.6 15.2 V21.2 M14.6 15.2 V21.2 M17.2 15.2 V21.2",
+        ),
+      ),
+      solid("eye", circle(20.2, 8.6, 0.8)),
     ],
   },
   bird: {
