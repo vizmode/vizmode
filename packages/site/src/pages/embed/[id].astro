@@ -11,7 +11,7 @@
 // once.
 import { embeddable, sharedUrl } from "../../embed.ts";
 import { siteEnv } from "../../env.ts";
-import { STORY_SANDBOX } from "../../security.ts";
+import { STORY_ALLOW, STORY_SANDBOX } from "../../security.ts";
 import { ServiceUnavailable, storiesOf } from "../../stories.ts";
 import "@vizmode/ui/tokens.css";
 import "@vizmode/ui/components.css";
@@ -70,6 +70,7 @@ const base = `/shared/${encodeURIComponent(id)}`;
           class="embed"
           data-play={`${base}/play#theme=dark`}
           data-sandbox={STORY_SANDBOX}
+          data-allow={STORY_ALLOW}
           data-title={title}
         >
           <img class="poster" src={`${base}/poster.png`} alt="" />
@@ -124,7 +125,7 @@ const base = `/shared/${encodeURIComponent(id)}`;
         frame = document.createElement("iframe");
         frame.title = `${el.dataset.title ?? "The story"}, playing`;
         frame.setAttribute("sandbox", el.dataset.sandbox ?? "");
-        frame.allow = "autoplay; fullscreen";
+        frame.allow = el.dataset.allow ?? "";
         frame.allowFullscreen = true;
         frame.addEventListener("load", () => {
           if (loading) loading.hidden = true;

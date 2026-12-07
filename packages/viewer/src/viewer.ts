@@ -75,7 +75,7 @@ export interface ViewerOptions {
    * the sources list. Without it, links open in a new tab.
    */
   readonly openLink?: (url: string) => void;
-  readonly fullscreen?: FullscreenHost;
+  readonly fullscreen?: FullscreenHost | undefined;
   /** Dark when absent: the scene's own palette. */
   readonly theme?: ThemeHost;
   readonly onReady?: () => void;
@@ -291,6 +291,16 @@ export function startViewer(o: ViewerOptions): void {
 
   /** The user's own hand on the player: the poster goes. */
   const takeOver = () => store.set({ cover: null });
+  /**
+   * A press is the user's hand off the timeline: a scrub still open,
+   * whose end never came, ends where it is, so the press does what the
+   * button says instead of waiting on a drag that is over.
+   */
+  const endScrub = () => {
+    if (tr?.phase === "scrubbing") {
+      actions.seeked();
+    }
+  };
 
   const actions: UiActions = {
     start: () => {
@@ -299,6 +309,7 @@ export function startViewer(o: ViewerOptions): void {
         return;
       }
       takeOver();
+      endScrub();
       void narration.unlock();
       dispatch({ type: "start", head: p.head });
     },
@@ -308,6 +319,7 @@ export function startViewer(o: ViewerOptions): void {
         return;
       }
       takeOver();
+      endScrub();
       void narration.unlock();
       if (face(tr) === "replay" && tr.first < p.entries.length) {
         source.send({ kind: "replay", beat: p.entries[tr.first]!.id });

@@ -6,7 +6,7 @@
 // Rendered on demand, never cached.
 import { siteEnv } from "../../env.ts";
 import { FIXTURE_PLAY_PATH } from "../../fixtures/paths.ts";
-import { STORY_SANDBOX } from "../../security.ts";
+import { STORY_ALLOW, STORY_SANDBOX } from "../../security.ts";
 import "@vizmode/ui/tokens.css";
 import { signInUrl, visitorOf } from "../../session.ts";
 
@@ -76,7 +76,7 @@ const frame = `/viewer/frame.html?relay&session=${id}&server=${encodeURIComponen
       id="viewer"
       title="The story, playing"
       sandbox={STORY_SANDBOX}
-      allow="autoplay; fullscreen"
+      allow={STORY_ALLOW}
       allowfullscreen
       data-src={frame}
       data-session={id}></iframe>

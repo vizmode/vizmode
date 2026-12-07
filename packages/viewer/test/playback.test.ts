@@ -394,6 +394,41 @@ void suite("Playback, reporting whether a turn was heard", () => {
   });
 });
 
+void suite("Playback, paused while a play waits for its voice", () => {
+  void test("the play never begins: it rests at its start, to go on from there", async () => {
+    const { p, clock, sent, tick, narration } = harness();
+    p.speech = true;
+    // The voice decodes slowly, as on a phone: the play waits for it.
+    let decoded = () => undefined as void;
+    narration.ready = () =>
+      new Promise<void>((r) => {
+        decoded = r;
+      });
+    p.add(
+      { ...B2, lines: B2.lines.map((l) => ({ ...l, audio: "voice" })) },
+      undefined,
+    );
+    const playing = p.play(0);
+    await settle();
+    p.pause();
+    decoded();
+    await playing;
+    clock.now = 2;
+    tick();
+    assert.equal(p.playing, false, "the pause held");
+    assert.ok(p.paused);
+    assert.deepEqual(p.head, { turn: 0, t: 0, end: false });
+    assert.deepEqual(
+      sent.map((e) => `${e.kind} ${e.beat}`),
+      ["pause b2"],
+    );
+    // Play from there starts the turn, with its voice.
+    narration.ready = () => Promise.resolve();
+    await p.play(0);
+    assert.ok(p.playing);
+  });
+});
+
 void suite("Playback, at a story's poster", () => {
   void test("shows the poster while it rests at the start, and plays the story from there", () => {
     const { p, clock, shown, positions, states, tick } = harness();

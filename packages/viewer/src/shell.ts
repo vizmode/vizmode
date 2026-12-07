@@ -28,6 +28,7 @@ import { RelaySource } from "./relay.ts";
 import { hostInsets } from "./insets.ts";
 import { SITE_META, shareLabel, shareLink, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
+import { pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
 import "./style.css";
 
@@ -302,15 +303,7 @@ function startRelayed(q: URLSearchParams): void {
     },
     // The view may open nothing itself; the page around it decides.
     openLink: (url) => relay.open(url),
-    fullscreen: {
-      active: () => document.fullscreenElement !== null,
-      toggle: () =>
-        void (document.fullscreenElement === null
-          ? document.documentElement.requestFullscreen()
-          : document.exitFullscreen()),
-      onChange: (callback) =>
-        document.addEventListener("fullscreenchange", callback),
-    },
+    fullscreen: pageFullscreen(),
     theme: {
       current: systemTheme,
       onChange: (callback) =>

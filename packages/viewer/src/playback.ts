@@ -542,6 +542,21 @@ export class Playback {
    */
   pause(byUser = true): void {
     const run = this.#run;
+    const starting = this.#starting;
+    if (run === null && starting !== null) {
+      // A play still waiting for its voice never begins: it rests where
+      // it would have begun, which `play` showed, to go on from there.
+      this.#starting = null;
+      this.#pausedLast = starting.to;
+      this.#view.chapter(this.#held, false);
+      if (byUser) {
+        this.#connection.send({
+          kind: "pause",
+          beat: this.entries[this.#held]!.id,
+        });
+      }
+      return;
+    }
     if (run !== null) {
       this.#pausedAt = this.#narration.now() - run.origin;
       this.#pausedLast = run.last;
