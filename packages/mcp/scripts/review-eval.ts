@@ -41,6 +41,7 @@ import {
   publicStory,
   reviewInput,
 } from "@vizmode/core";
+import { STANDARDS } from "@vizmode/core/standards";
 import {
   FileStore,
   NullChannel,
@@ -61,6 +62,7 @@ import {
   costMicros,
   decide,
   estimateInputTokens,
+  verdictAnswer,
 } from "../src/reviewer/reviewer.ts";
 import { AnthropicReviewer } from "../src/reviewer/reviewer-anthropic.ts";
 
@@ -312,11 +314,11 @@ function fakeFetch(): typeof fetch {
       model: string;
     };
     const first = body.messages.length === 1;
-    const verdict = {
+    const verdict = verdictAnswer({
       recommendation: "approve",
       confidence: "high",
-      items: Array.from({ length: 13 }, (_, i) => ({
-        policy: `P${i + 1}`,
+      items: STANDARDS.map((s) => ({
+        policy: s.id,
         finding: "clear",
         evidence: [],
         note: "",
@@ -327,7 +329,7 @@ function fakeFetch(): typeof fetch {
       maintainer_note: "Dry run: approved without reading.",
       category_fits: true,
       suggested_category: null,
-    };
+    });
     return new Response(
       JSON.stringify({
         id: "msg_dry",
