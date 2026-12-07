@@ -400,6 +400,7 @@ function mine(e: Studio.ExplainerVal, status: Status): MyStory {
             galleryId: p.state === "published" ? p.galleryId : null,
             reason: p.reason,
             license: p.license,
+            change: p.change,
           },
   };
 }
@@ -833,8 +834,8 @@ export async function publish(
     pictures: kept.pictures.length > 0,
     origin: weighed.origin,
   });
-  if (superseded !== null) {
-    await dropSnapshot(env, owner, superseded);
+  for (const revision of superseded) {
+    await dropSnapshot(env, owner, revision);
   }
   return done(env, personId, storyId);
 }
@@ -848,11 +849,11 @@ export async function unpublish(
   if (owner === null) {
     return refused(NOT_YOURS);
   }
-  const revision = await publicDomain(env).withdraw({
+  const revisions = await publicDomain(env).withdraw({
     storyId,
     studioId: personId,
   });
-  if (revision !== null) {
+  for (const revision of revisions) {
     await dropSnapshot(env, owner, revision);
   }
   return done(env, personId, storyId);

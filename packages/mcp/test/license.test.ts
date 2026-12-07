@@ -32,7 +32,7 @@ interface Ops {
   withdraw(
     access: Access,
     owner: { readonly storyId: string; readonly studioId: string },
-  ): string | null;
+  ): string[];
   galleryStory(
     access: Access,
     galleryId: string,
@@ -86,9 +86,16 @@ function def(over: Partial<Publication.Def> = {}): Publication.Def {
   };
 }
 
+/** The change a step must have left waiting. */
+function needed(change: Publication.Change | null): Publication.Change {
+  assert.ok(change !== null, "a change waits");
+  return change;
+}
+
 void suite("what a submission records of its license", () => {
   void test("the license, credit and when, and when its pictures were vouched for", () => {
     const { val } = Publication.submitted(
+      undefined,
       undefined,
       def({ pictures: true }),
       "g1",
@@ -97,7 +104,13 @@ void suite("what a submission records of its license", () => {
     assert.deepEqual(val.license, BY);
     assert.equal(val.licensedAt, 1000);
     assert.equal(val.picturesAt, 1000);
-    const plain = Publication.submitted(undefined, def(), "g1", 1000).val;
+    const plain = Publication.submitted(
+      undefined,
+      undefined,
+      def(),
+      "g1",
+      1000,
+    ).val;
     assert.equal(
       plain.picturesAt,
       null,
@@ -105,26 +118,35 @@ void suite("what a submission records of its license", () => {
     );
   });
 
-  void test("a revision published under a license keeps it: it was granted then", () => {
+  void test("content published under a license keeps it and its credit: they were granted then", () => {
     const published: Publication.Val = {
-      ...Publication.submitted(undefined, def(), "g1", 1000).val,
+      ...Publication.submitted(undefined, undefined, def(), "g1", 1000).val,
       state: "published",
       publishedAt: 1500,
     };
     const again = Publication.submitted(
       published,
-      def({ license: SA }),
+      undefined,
+      def({ license: { ...SA, credit: "Someone else" } }),
       "g2",
       2000,
-    ).val;
-    assert.deepEqual(again.license, BY);
-    assert.equal(again.licensedAt, 1000);
+    );
+    assert.deepEqual(again.val.license, BY);
+    assert.equal(again.val.licensedAt, 1000);
+    assert.equal(again.change, null, "nothing for review to see");
   });
 
-  void test("in review, or a new revision, takes the license just chosen", () => {
-    const waiting = Publication.submitted(undefined, def(), "g1", 1000).val;
+  void test("in review, or new content, takes the license just chosen; published, through review", () => {
+    const waiting = Publication.submitted(
+      undefined,
+      undefined,
+      def(),
+      "g1",
+      1000,
+    ).val;
     const changed = Publication.submitted(
       waiting,
+      undefined,
       def({ license: SA }),
       "g2",
       2000,
@@ -138,28 +160,38 @@ void suite("what a submission records of its license", () => {
     };
     const revised = Publication.submitted(
       published,
+      undefined,
       def({ revision: "r2", license: SA }),
       "g2",
       3000,
-    ).val;
-    assert.equal(revised.state, "in-review");
-    assert.deepEqual(revised.license, SA);
+    );
+    assert.equal(revised.val.state, "published");
+    assert.deepEqual(revised.val.license, BY, "the gallery's, until approved");
+    assert.equal(revised.change?.state, "in-review");
+    assert.deepEqual(revised.change?.license, SA);
+    assert.equal(revised.change?.licensedAt, 3000);
   });
 
-  void test("a row from before licenses has none, and gets one when its author submits it again", () => {
+  void test("a row from before licenses has none, and gets one through review when its author submits it again", () => {
     const old: Publication.Val = {
-      ...Publication.submitted(undefined, def(), "g1", 1000).val,
+      ...Publication.submitted(undefined, undefined, def(), "g1", 1000).val,
       license: null,
       licensedAt: null,
       state: "published",
       publishedAt: 1500,
     };
-    const again = Publication.submitted(old, def(), "g2", 2000).val;
-    assert.deepEqual(again.license, BY);
+    const again = Publication.submitted(old, undefined, def(), "g2", 2000);
+    assert.equal(again.val.license, null, "the gallery's, until approved");
+    assert.deepEqual(again.change?.license, BY);
+    assert.deepEqual(Publication.changedOf(old, needed(again.change)), [
+      "license",
+      "credit",
+    ]);
   });
 
   void test("its columns read back as written, a fork's original included", () => {
     const val = Publication.submitted(
+      undefined,
       undefined,
       def({ origin: { title: "The original", license: SA }, forkedFrom: "g0" }),
       "g1",
