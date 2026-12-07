@@ -50,6 +50,10 @@ The home page shows VizMode as what it is, a dialog: a reconstruction of a chat,
 
 The story is in `stories/`: the beats as written (`stories/beats/`) and the session the vizmode CLI committed them to, with its narration (`stories/sessions/protein-dialog/`). `scripts/assets.ts` writes the story's content and narration from that session into `public/stories/conversation/` (`story.json`, `assets/`), and draws each turn's end as the view's picture while it loads. Each view frames the site's player with `#relay&story&turn=b2`, which shows that one turn, resting on its end with Play to replay it, as a reply's view does in a chat. To change the story, edit a beat and commit it with `--replace` against a copy of the session (`VIZMODE_HOME=<dir> node packages/host-local/src/cli.ts beat stories/beats/b2.json --replace b2 -s protein-dialog`), and copy the session back. The words of the chat are in `src/conversation.ts`.
 
+## More stories on the home page
+
+Below the conversation, "More stories" is a row of gallery stories chosen by hand, as compact gallery cards (poster, length, title) linking to each story's page. It is part of the prerendered page and changes only with a deploy. The list is `FEATURED` in `src/featured.ts`, by gallery id, in order. After changing it, run `pnpm --filter @vizmode/site featured`: it reads each story's card from the live gallery's `/gallery.json` and its posters, dark and light, from `/gallery/<id>/poster.png`, refuses any id that isn't published, and writes `src/featured.json` and `featured/<id>.png` to commit. The build copies the posters to `/featured/` and never asks the gallery.
+
 ## Run it
 
 ```sh
@@ -72,7 +76,7 @@ Sign-in through the stand-in works from Chrome, except that vizmode-auth's pages
 
 **The fixtures** are the six stories whose frames are already public, in the README and the brand's mocks, and the owl pellet the user chose for the gallery: their metadata and narration are committed in `src/fixtures/stories.json`, their content, narration and exported pages are not (each is megabytes). `pnpm --filter @vizmode/site fixtures` writes them all from the sessions in `~/.vizmode/sessions`, and `pnpm dev` serves them; a computer without the sessions shows a note in the player instead.
 
-`scripts/assets.ts` gathers `public/` before every build: the favicons and social card from `brand/kit`, the MCP server icons at `/icons/`, story frames from `docs/images`, Inter and JetBrains Mono cut to WOFF2 under `/type/`, and the site's player, at `/viewer/<digest>/frame` (`scripts/player-build.ts`). `public/` is generated and ignored by git.
+`scripts/assets.ts` gathers `public/` before every build: the favicons and social card from `brand/kit`, the MCP server icons at `/icons/`, story frames from `docs/images`, the featured stories' posters from `featured/`, Inter and JetBrains Mono cut to WOFF2 under `/type/`, and the site's player, at `/viewer/<digest>/frame` (`scripts/player-build.ts`). `public/` is generated and ignored by git.
 
 `astro check` runs with this package's own TypeScript 6, since `@astrojs/check` needs TypeScript 5 or 6 and the workspace is on 7; `pnpm check` runs it. Unit tests are in `test/` and run with the workspace's `pnpm test`.
 

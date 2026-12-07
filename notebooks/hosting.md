@@ -761,3 +761,13 @@ Merged `c47ba4d`, then `865d92c` and `eab35af`.
 - **Also fixed on the way:**
   - `pnpm lint` failed on main, from an unnecessary assertion in packages/mcp's service.ts;
   - sharing.e2e read the live frame's `src` before the island had set it.
+
+## The home page's More stories: hand-picked, changed by deploy (2026-12-07)
+
+- **What was tried:** `c8a8e0f` made the row a server island asking the gallery for its top four by Popular at request time.
+- **The user rejected it:** "It should wait for a deploy. This is not a dynamic feature. It's a waste of an island." They also want a story they choose featured (a Riemann Hypothesis explainer, to come) in place of the sword slash.
+- **Now:** the row is part of the prerendered home page, with no island and no request-time query. It shows compact gallery cards (`StoryCard`, poster with length and title, linking to `/story/<page>`), four across and two by two on a phone.
+  - **The list:** `FEATURED` in `packages/site/src/featured.ts`, gallery ids in order: the sewing machine, the 6502, the Riemann hypothesis proof, scrambled eggs. The sword slash is out (the user asked for the Riemann story in its place), and the paper crane gave up the fourth place.
+  - **The data:** `pnpm --filter @vizmode/site featured` reads each card from production's `/gallery.json` and its posters from `/gallery/<id>/poster.png` and `poster-light.png`. It refuses, writing nothing, any id not in the gallery and names it. It writes `src/featured.json` and `featured/<id>.png`, which are committed. `scripts/assets.ts` copies the posters to `/featured/`, and the build never touches the network.
+  - **For these four,** production's light poster is byte for byte the dark one, as the gallery itself shows them.
+- **To change the row:** edit `FEATURED`, run the script, commit `src/featured.json` and `featured/`, and deploy. The site's unit test fails if a listed id lacks its card or posters.

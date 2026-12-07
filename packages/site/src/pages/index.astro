@@ -2,10 +2,11 @@
 // The home page, the same for everyone: prerendered at build.
 import Conversation from "../components/Conversation.astro";
 import InstallGuide from "../components/InstallGuide.astro";
-import MoreStories from "../components/MoreStories.astro";
 import RunLocally from "../components/RunLocally.astro";
 import Layout from "../layouts/Layout.astro";
 import { CONVERSATION } from "../conversation.ts";
+import { featuredStories } from "../featured.ts";
+import StoryCard from "../islands/StoryCard.tsx";
 
 export const prerender = true;
 
@@ -85,19 +86,14 @@ export const prerender = true;
 
   <section class="more-section" aria-labelledby="more-heading">
     <h2 id="more-heading">More stories</h2>
-    <MoreStories server:defer>
-      {/* Their places, while the gallery is asked: the cards' own shapes. */}
-      <ul class="cards more-stories pending" slot="fallback" aria-hidden="true">
-        {
-          [0, 1, 2, 3].map(() => (
-            <li class="card compact">
-              <div class="poster" />
-              <span class="title-pending" />
-            </li>
-          ))
-        }
-      </ul>
-    </MoreStories>
+    {/* Chosen by hand (featured.ts) and built into the page. */}
+    <ul class="cards more-stories">
+      {
+        featuredStories().map(({ story, poster }) => (
+          <StoryCard story={story} poster={poster} compact />
+        ))
+      }
+    </ul>
     <p class="dim small">
       Stories people asked their AI to tell, then published for anyone to
       watch.{" "}
@@ -233,33 +229,22 @@ export const prerender = true;
   }
 
   /* A row of the gallery's cards, compact: four across, two by two on a
-     narrow page. The island's own list and its stand-in share the grid,
-     so nothing moves when the cards arrive. */
+     narrow page. */
   .more-section h2 {
     margin-bottom: var(--vm-space-7);
   }
-  .more-section :global(.more-stories) {
+  .more-stories {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--vm-space-7) var(--vm-space-5);
     margin-bottom: var(--vm-space-6);
   }
   @media (max-width: 960px) {
-    .more-section :global(.more-stories) {
+    .more-stories {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   .more-section p {
     margin: 0;
-  }
-  .pending .poster {
-    box-shadow: none;
-    background: color-mix(in oklab, var(--vm-ink) 6%, transparent);
-  }
-  .title-pending {
-    width: 70%;
-    height: 1em;
-    border-radius: var(--vm-radius-xs);
-    background: color-mix(in oklab, var(--vm-ink) 6%, transparent);
   }
 
   .add > .lede {

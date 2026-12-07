@@ -53,6 +53,7 @@ import {
   STANDARDS_PRINCIPLE,
 } from "@vizmode/core/standards";
 import type { Outcome } from "@vizmode/site/contract";
+import { featuredStories } from "@vizmode/site/featured";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import type { Fetch } from "../../auth/test/browser.ts";
@@ -624,26 +625,48 @@ void suite(
               scheme === "dark" && width === "desktop",
               (name, frame) => look(tab, at(name), frame),
             );
-            // Its "More stories": the gallery's own, each a link to its
-            // story's page, and only what is published.
+            // Its "More stories": the featured stories, chosen by hand
+            // and built into the page, in order, each its compact
+            // gallery card linking to its story's page, its poster
+            // served by the site itself.
             const more = tab.locator("section.more-section");
             await more.scrollIntoViewIfNeeded();
-            await more
-              .locator("ul.more-stories:not(.pending) a.title")
-              .first()
-              .waitFor({ timeout: 30_000 });
-            const shown = await more
-              .locator("a.title")
-              .evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-            assert.ok(
-              shown.includes(`/story/${publishedPage}`),
-              `the published story among More stories: ${shown.join(", ")}`,
+            const cards = more.locator("ul.more-stories > li.card.compact");
+            const shown = await cards.evaluateAll((lis) =>
+              lis.map((li) => ({
+                title: li.querySelector("a.title")?.textContent ?? "",
+                href: li.querySelector("a.title")?.getAttribute("href") ?? "",
+                poster: li.querySelector("img")?.getAttribute("src") ?? "",
+                length: li.querySelector(".length")?.textContent ?? "",
+              })),
             );
-            assert.ok(
-              !shown.includes(`/story/${sharedPage}`) &&
-                !shown.includes(`/story/${unreadyPage}`),
-              `nothing unpublished among More stories: ${shown.join(", ")}`,
+            assert.deepEqual(
+              shown.map(({ title, href, poster }) => ({ title, href, poster })),
+              featuredStories().map(({ story, poster }) => ({
+                title: story.title,
+                href: `/story/${story.page}`,
+                poster,
+              })),
+              "More stories are the featured stories, in order",
             );
+            for (const { title, length } of shown) {
+              assert.match(length, /^Length \d+:\d\d$/, `${title}: its length`);
+            }
+            for (const img of await cards.locator("img").all()) {
+              await img.scrollIntoViewIfNeeded();
+              const width = await img.evaluate((el) => {
+                const i = el as HTMLImageElement;
+                return i.decode().then(
+                  () => i.naturalWidth,
+                  () => 0,
+                );
+              });
+              assert.ok(
+                width > 0,
+                `a poster shows: ${await img.getAttribute("src")}`,
+              );
+            }
+            await more.evaluate((el) => el.scrollIntoView({ block: "start" }));
             await look(tab, at("home-more-stories"));
 
             // A visitor's story page, its Share sheet, and its player.
