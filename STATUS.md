@@ -71,39 +71,49 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 
 ## In flight
 
-Updated 2026-12-06 at `c27a228`. Delegated agents work in worktrees, at most five at a time, and each merges after review. The record of every merge is in `notebooks/` (`hosting.md`, `viewer.md`, `scene.md`, `authoring.md`, `costs.md`).
+Updated 2026-12-06, night. Agents work in worktrees, three to five at a time, and each merges only after review of its pictures and tests. Every merge is recorded in `notebooks/`.
 
-**Live in production (deployed from main, after every merge below):**
-- **`https://mcp.vizmode.ai`:** the MCP endpoint at the root. A browser GET goes to vizmode.ai/mcp.
-- **`https://vizmode.ai`:** the site and web app: home, /mcp, gallery, a person's stories, shared stories, embeds and oEmbed, privacy and terms. vizmode-auth's sign-in and consent pages share the apex.
-- **Sharing and publishing (#101)** and **model-set categories.** Publishing waits for the maintainer's `pnpm --filter @vizmode/mcp review` until the review agent (#103) exists. The gallery is empty.
-- **Video downloads (#115),** made in the person's own browser.
-- **The play state machine:** the user never loses their place.
-- **Feedback triage (#114):** commands built and deployed. The R2 token for production writes and the scheduled task are still owed.
-- **The design pass:** a standard share sheet, four surface layers, roomier sign-in.
+**Live at vizmode.ai today:**
+- the single story page, with the visitor's and owner's Share and Delete;
+- the loaded player (one cached player, stories as data, the owner's live view);
+- keyset paging;
+- Creative Commons licensing;
+- Share inside the claude.ai view;
+- video downloads with the iPad fixes;
+- theme and captions memory;
+- the tap and fullscreen fixes;
+- the fullscreen fill layout with Claude's chrome kept clear;
+- gallery search on FTS5, with seven published stories.
 
-**Every deploy checks** the story documents are sandboxed in production. The edge's Web Analytics beacon runs only on public pages: private pages carry `no-transform`.
+**Running:**
+- correctness bugs (#130, #129, #131, #117, #118, #119);
+- warnings that cry wolf (#120, #121, #122, #132, #137);
+- whole-node opacity (dimmed figures and icons);
+- the My stories ⋯ menu on touch;
+- the design-system audit onto Radix, with enforcement.
 
-**Secrets** live in `~/.config/vizmode/secrets/` (README there): auth's, the ElevenLabs key, `astro-key` (a build input) and `review-token` (set on vizmode-mcp).
+**Tonight's order, after those:**
+1. **Authoring strictness and errors:** #133 (at words), #136 (anchors), #99, #116.
+2. **#134:** patching a beat.
+3. **#139:** clickable citations.
+4. **#135 and #138:** labels and helpers in components.
+5. **Figures:** #125, #124, #123, #126.
+6. **Maps and forms:** #127, #140, #128, #141.
+7. **#98 and #87.**
+8. **#28:** narration recovery in Safari, now testable through safaridriver in the simulator.
+9. **Hosted:** feedback triage inside the Worker (#114, no R2 key), and the standard library in cached chunks.
 
-**Owed by the user:**
-- the operator's legal name and the governing jurisdiction for the terms;
-- a lawyer's read of the terms;
-- an R2 API token for feedback triage;
-- decisions on ElevenLabs resale terms, the production plan and the price ($8 a month recommended, `notebooks/costs.md`).
+**Waiting on the user:**
+- a yes on the asset sweep (`review assets seal`, permanent; the backfill found all 19 stories' 405 files held);
+- confirmation on a real iPad of video downloads and of Share in claude.ai;
+- the operator's name and jurisdiction for the terms;
+- the lawyer's list in notebooks/hosting.md (licensing, terms);
+- decisions on ElevenLabs resale terms, the plan and the price.
 
-**Next in the backlog, in order:**
-- #102 (fork by pasting a share link) and #107 (a new story when the subject changes);
-- #103 (the review agent);
-- #108 (a generic Rig);
-- #109–#113 (authoring gaps);
-- #98, #99, #87;
-- #104 (pricing, later);
-- #105 (install links: the claude.ai link is untested).
-
-Untested: video on real phones, Firefox and Windows.
-
-On main at `c27a228`: 1500 unit tests pass, lint prints no warnings, and the sandbox, video, sharing and page browser tests pass.
+**Known open:**
+- one flaky fork test under load;
+- one license e2e video timeout in 16 runs;
+- the local server's open CORS header.
 
 ## Tree
 
