@@ -13,12 +13,18 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import type { Speech, TTSProvider } from "@vizmode/core";
 import { Session } from "@vizmode/core";
+import { build } from "esbuild";
+import type { Frame, Page } from "playwright-core";
 import { chromium } from "playwright-core";
+import { STORY_CSP, STORY_SANDBOX } from "../../site/src/security.ts";
 import { writePage } from "../src/export.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
@@ -373,4 +379,159 @@ void suite("an exported story", () => {
       await server.stop();
     }
   });
+
+  void test("framed as the site frames it, it plays in the system's theme, and the page keeps the person's captions", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const out = process.env.VIZMODE_E2E_OUT ?? home;
+    const s = await story(path.join(home, "sessions"), "framed");
+    const { file } = await writePage(s, path.join(home, "story.html"));
+    const play = await fs.readFile(file);
+    // The site's own keeper of the person's settings (packages/site's
+    // prefs.ts), bundled as the site bundles it.
+    const site = fileURLToPath(new URL("../../site/", import.meta.url));
+    const keeper = await build({
+      stdin: {
+        contents: `
+          import { keepPrefs } from "./src/prefs.ts";
+          for (const frame of document.querySelectorAll("iframe")) {
+            keepPrefs(frame);
+            frame.src = frame.dataset.src;
+          }`,
+        resolveDir: site,
+        loader: "ts",
+      },
+      bundle: true,
+      format: "esm",
+      write: false,
+      target: "es2022",
+    });
+    // Two players on one page, as the home page's conversation has.
+    const sitePage = `<!doctype html><meta charset="utf-8"><title>The site</title>
+<style>iframe{border:0;width:640px;height:404px;display:block}</style>
+<iframe id="a" sandbox="${STORY_SANDBOX}" allow="autoplay" data-src="/play#turn=b1"></iframe>
+<iframe id="b" sandbox="${STORY_SANDBOX}" allow="autoplay" data-src="/play#turn=b2"></iframe>
+<script type="module" src="/keeper.js"></script>`;
+    const server = http.createServer((req, res) => {
+      const at = new URL(req.url ?? "/", "http://site").pathname;
+      if (at === "/play") {
+        res.writeHead(200, {
+          "content-type": "text/html; charset=utf-8",
+          "content-security-policy": STORY_CSP,
+        });
+        res.end(play);
+      } else if (at === "/keeper.js") {
+        res.writeHead(200, { "content-type": "text/javascript" });
+        res.end(keeper.outputFiles[0]!.text);
+      } else {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        res.end(sitePage);
+      }
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const browser = await chromium.launch({ channel: "chrome" });
+    try {
+      const context = await browser.newContext({
+        viewport: { width: 700, height: 860 },
+        colorScheme: "light",
+      });
+      const page = await context.newPage();
+      await page.addInitScript(autoplayPolicy);
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`${origin}/`);
+      const [a, b] = await players(page);
+
+      // The system's light, then its dark, as it changes: no setting of
+      // the site's own holds a story dark.
+      for (const f of [a, b]) {
+        await f.waitForFunction(
+          () => document.documentElement.dataset.theme === "light",
+        );
+      }
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: path.join(out, "framed-light.png") });
+      await page.emulateMedia({ colorScheme: "dark" });
+      for (const f of [a, b]) {
+        await f.waitForFunction(
+          () => document.documentElement.dataset.theme === "dark",
+        );
+      }
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: path.join(out, "framed-dark.png") });
+
+      // Captions are on until the person turns them off. Turned off in
+      // one player, they go off in the other, and the page keeps them.
+      await captionsButton(a, "Hide captions").click();
+      await captionsButton(a, "Show captions").waitFor();
+      await captionsButton(b, "Show captions").waitFor();
+      assert.deepEqual(
+        JSON.parse(
+          (await page.evaluate(() => localStorage.getItem("vizmode-prefs"))) ??
+            "null",
+        ),
+        { captionsOn: false, muted: false },
+      );
+
+      // A new page, as every page of the site is: still off, in both.
+      await page.reload();
+      const [a2, b2] = await players(page);
+      await captionsButton(a2, "Show captions").waitFor();
+      await captionsButton(b2, "Show captions").waitFor();
+      // Played, it shows no captions, though its lines are spoken.
+      // The turn rests on its end, so its one button replays it.
+      await a2.click('.transport button[aria-label="Replay (space)"]');
+      await a2.waitForSelector('.transport button[aria-label="Pause (space)"]');
+      // A second into its one line, which runs nearly three, its voice
+      // started, and no caption.
+      await a2.waitForFunction(
+        () =>
+          (window as unknown as { started: { count: number } }).started.count >
+            0 && document.querySelector(".time")?.textContent === "0:01 / 0:11",
+        undefined,
+        { timeout: 5000 },
+      );
+      assert.equal(await a2.$(".caption"), null, "no captions, as chosen");
+      // Muted, nothing of it can be heard: its words show, and the
+      // button says why, without changing the choice.
+      await a2.click('.transport button[aria-label="Mute"]');
+      await captionsButton(a2, "Captions stay on while muted").waitFor();
+      await a2.waitForSelector(".caption", { timeout: 2000 });
+      assert.match(
+        (await a2.textContent(".caption")) ?? "",
+        /Here is a loss curve/,
+      );
+      await page.screenshot({ path: path.join(out, "framed-muted.png") });
+      await a2.click('.transport button[aria-label="Unmute"]');
+      await captionsButton(a2, "Show captions").waitFor();
+
+      // Turned back on, they stay on.
+      await captionsButton(b2, "Show captions").click();
+      await captionsButton(a2, "Hide captions").waitFor();
+      await page.reload();
+      const [a3] = await players(page);
+      await captionsButton(a3, "Hide captions").waitFor();
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      server.close();
+    }
+  });
 });
+
+/** The page's two story frames, once each has drawn its bar. */
+async function players(page: Page): Promise<[Frame, Frame]> {
+  const frames: Frame[] = [];
+  for (const id of ["a", "b"]) {
+    const handle = await page.waitForSelector(`iframe#${id}`);
+    const frame = await handle.contentFrame();
+    assert.ok(frame !== null);
+    await frame.waitForSelector(".transport");
+    frames.push(frame);
+  }
+  return [frames[0]!, frames[1]!];
+}
+
+function captionsButton(frame: Frame, label: string) {
+  return frame.locator(`.transport button[aria-label="${label}"]`);
+}

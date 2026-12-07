@@ -226,7 +226,11 @@ export type MediaOf =
  *
  * - `poster`: a PNG of the moment the story's `story.poster` names, or
  *   its last beat's end, 16:9, as vizmode-mcp draws posters already,
- *   with an ETag.
+ *   with an ETag. Drawn on the scene's dark ground.
+ * - `poster-light`: the same moment drawn as the player shows it in a
+ *   light theme, on white, for a light page. A story whose light poster
+ *   was never drawn (one published before there were any) answers with
+ *   its dark one, so a light page never shows a broken image.
  * - `play`: an HTML page that plays the whole story with its voice,
  *   as an exported story does (core's storyPage), needing nothing else.
  *   The site serves it under `Content-Security-Policy: sandbox
@@ -237,7 +241,7 @@ export type MediaOf =
  *   new story of its own (#102); a published story's as review saw it.
  *   Only for a shared or published story: null for a person's own.
  */
-export type MediaPart = "poster" | "play" | "fork";
+export type MediaPart = "poster" | "poster-light" | "play" | "fork";
 
 /**
  * The service. Gallery and share reads are public; every `personId`

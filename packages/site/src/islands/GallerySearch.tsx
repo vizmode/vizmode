@@ -20,6 +20,7 @@ import { Search } from "lucide-react";
 import type { CategoryId } from "../contract/categories.ts";
 import { CATEGORIES } from "../contract/categories.ts";
 import type { GalleryPage } from "../contract/contract.ts";
+import PosterImage from "../components/PosterImage.tsx";
 import { FRAMES } from "../showcase.ts";
 import StoryCard from "./StoryCard.tsx";
 
@@ -304,7 +305,7 @@ function Opening({ publishing }: { readonly publishing: boolean }) {
       <div className="opening-fan" aria-hidden="true">
         {fan.map((f) => (
           <div key={f.src} className="poster">
-            <img src={f.src} alt="" width={480} height={270} />
+            <PosterImage src={f.src} width={480} height={270} eager />
           </div>
         ))}
       </div>

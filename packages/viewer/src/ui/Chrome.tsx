@@ -34,6 +34,7 @@ import { useId, useMemo, useRef, useSyncExternalStore } from "react";
 import { DropdownMenu, Slider, Tooltip } from "radix-ui";
 import { snap, step, ticks } from "../timeline.ts";
 import { captionPieces } from "./caption.ts";
+import { captionShown, captionsForced } from "./store.ts";
 import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
 import type { Confidence } from "@vizmode/scene";
 import type { CaptionCite, Claim, StorySources } from "./sources.ts";
@@ -124,7 +125,7 @@ export function Overlay({
           </button>
         </div>
       ) : null}
-      {s.captionsOn && s.caption !== null ? (
+      {captionShown(s) && s.caption !== null ? (
         <Caption
           text={s.caption.text}
           word={s.caption.word}
@@ -191,13 +192,7 @@ export function PlayerBar({
             <span>{clock(s.position)}</span>
             <span className="time-total"> / {clock(s.total)}</span>
           </span>
-          <IconButton
-            label={s.captionsOn ? "Hide captions" : "Show captions"}
-            pressed={s.captionsOn}
-            onClick={() => actions.setCaptions(!s.captionsOn)}
-          >
-            {s.captionsOn ? <Captions /> : <CaptionsOff />}
-          </IconButton>
+          <CaptionsButton s={s} actions={actions} />
           {s.sources.items.length === 0 &&
           s.sources.firsthand.length === 0 ? null : (
             <SourcesMenu sources={s.sources} />
@@ -503,6 +498,58 @@ function DownloadMenu({
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
+  );
+}
+
+/**
+ * Captions on or off, as the person chooses, and kept. With no voice to
+ * hear, the story's words are the only way to follow it, so captions
+ * stay on and the button says why, without changing the choice.
+ */
+function CaptionsButton({
+  s,
+  actions,
+}: {
+  s: UiState;
+  actions: UiActions;
+}): ReactNode {
+  const forced = captionsForced(s);
+  if (forced !== null) {
+    const label =
+      forced === "muted"
+        ? "Captions stay on while muted"
+        : "Captions stay on: this story has no voice";
+    // On, and shown as on; it can't be turned off, which aria-disabled
+    // says while hover still shows why, as a disabled button would not.
+    return (
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <button
+            type="button"
+            className="icon-button held"
+            aria-label={label}
+            aria-pressed
+            aria-disabled
+          >
+            <Captions />
+          </button>
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content className="tooltip" side="top" sideOffset={6}>
+            {label}
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    );
+  }
+  return (
+    <IconButton
+      label={s.captionsOn ? "Hide captions" : "Show captions"}
+      pressed={s.captionsOn}
+      onClick={() => actions.setCaptions(!s.captionsOn)}
+    >
+      {s.captionsOn ? <Captions /> : <CaptionsOff />}
+    </IconButton>
   );
 }
 

@@ -44,8 +44,8 @@ export function stored(access: PosterContextAccess): Poster.Val | undefined {
 }
 
 /**
- * Draws the poster again if anything changed since it was drawn and
- * what it shows changed with it; otherwise leaves it. With no beats
+ * Draws the poster again, dark and light, if anything changed since it
+ * was drawn and what it shows changed with it; otherwise leaves it. With no beats
  * the story has no poster, and the one it had is removed.
  */
 export async function refresh(
@@ -80,10 +80,12 @@ export async function refresh(
   // builds on the one before) and the moment in it, as this engine
   // draws them. A beat's entry changes with its narration's timing and
   // when it is replaced; a reset makes all of them new.
+  // Both pictures, dark and light, share the stamp.
   const stamp = await digestOf(
     JSON.stringify({
       engine: BUILDS.engine,
       width: POSTER_WIDTH,
+      looks: ["dark", "light"],
       at: moment.at,
       beats: beats.slice(0, index + 1),
     }),
@@ -92,7 +94,9 @@ export async function refresh(
     return PosterSql.save(context.sql, had, seen);
   }
   const still = await session.posterFrame(POSTER_WIDTH);
+  const light = await session.posterFrame(POSTER_WIDTH, { light: true });
   await PosterR2.putPoster(context.env.media, ref, still.png, stamp);
+  await PosterR2.putPoster(context.env.media, ref, light.png, stamp, "light");
   return PosterSql.save(
     context.sql,
     {

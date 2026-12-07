@@ -9,6 +9,10 @@
  * and an empty frame must never show. Without script, a link opens the
  * player.
  *
+ * The story plays in the person's light or dark, as their system is
+ * set and as it changes, and its poster is the one drawn for that theme
+ * (poster.ts), so nothing flashes from one to the other when it starts.
+ *
  * The frame's sandbox matches the CSP the page is served with
  * (security.ts): the story runs in an opaque origin of its own, never
  * as vizmode.ai, and opens no window itself. A link it offers, it asks
@@ -17,10 +21,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { storyLink } from "../links.ts";
+import { LIGHT_MEDIA, lightPoster } from "../poster.ts";
+import { keepPrefs } from "../prefs.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../security.ts";
 
 export interface StoryPlayerProps {
   readonly src: string;
+  /** The dark poster; its light one sits beside it (poster.ts). */
   readonly poster: string;
   readonly title: string;
 }
@@ -30,15 +37,6 @@ export interface StoryPlayerProps {
  * before it is shown anyway: a page exported before it said so.
  */
 const QUIET_PAGE_MS = 2500;
-
-/**
- * The page to frame: the story on its own dark ground in both themes,
- * as its poster and every story picture on the site are drawn, so
- * nothing flashes from one to the other when it starts.
- */
-function framed(src: string): string {
-  return `${src}${src.includes("#") ? "&" : "#"}theme=dark`;
-}
 
 export default function StoryPlayer({ src, poster, title }: StoryPlayerProps) {
   const [mounted, setMounted] = useState(false);
@@ -66,6 +64,14 @@ export default function StoryPlayer({ src, poster, title }: StoryPlayerProps) {
     addEventListener("message", onMessage);
     return () => removeEventListener("message", onMessage);
   }, []);
+  // The person's captions and sound, which the frame can't keep: this
+  // page keeps them for it (prefs.ts). Set before the frame has loaded,
+  // which takes a task at least.
+  useEffect(
+    () =>
+      mounted && frame.current !== null ? keepPrefs(frame.current) : undefined,
+    [mounted],
+  );
   useEffect(() => {
     if (!loaded || painted || root.current === null) {
       return undefined;
@@ -85,17 +91,20 @@ export default function StoryPlayer({ src, poster, title }: StoryPlayerProps) {
   }, [loaded, painted]);
   return (
     <div ref={root} className={`player${painted ? " loaded" : ""}`}>
-      <img
-        className="player-poster"
-        src={poster}
-        alt=""
-        width={960}
-        height={540}
-      />
+      <picture>
+        <source srcSet={lightPoster(poster)} media={LIGHT_MEDIA} />
+        <img
+          className="player-poster"
+          src={poster}
+          alt=""
+          width={960}
+          height={540}
+        />
+      </picture>
       {mounted ? (
         <iframe
           ref={frame}
-          src={framed(src)}
+          src={src}
           title={`${title}, playing`}
           sandbox={STORY_SANDBOX}
           allow={STORY_ALLOW}
