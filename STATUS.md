@@ -71,50 +71,38 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 
 ## In flight
 
-Updated 2026-12-07, early morning. Agents work in worktrees, up to five at a time, and each merges only after review of its pictures and tests. Every merge is recorded in `notebooks/`.
+Updated 2026-12-07, morning. Agents work in worktrees, up to five at a time, and each merges only after review of its pictures and tests. Every merge is recorded in `notebooks/`.
 
 **Live at vizmode.ai:**
-- **Story pages:** the single story page, with the visitor's and owner's Share and Delete; the loaded player; keyset paging; Creative Commons licensing.
-- **Sharing:** Share inside the claude.ai view; video downloads; theme and captions memory; the fullscreen fill layout with Claude's chrome kept clear.
-- **The gallery:** search on FTS5, with seven published stories; ten shelves, now including World and society.
-- **Accounts:**
-  - the header account menu and the Account page;
-  - handles: neutral and generated, changeable, with 90-day redirects;
-  - public profiles at /@handle, with "Shared by @handle";
-  - account deletion, which cancels any subscription first;
-  - Plan and usage.
-- **Billing groundwork:** metering and hourly limits in PersonDomain; Stripe built but off until keys exist; production's monthly allowances an interim 1,000,000 characters.
-- **One design system** (Radix, tokens, `system.test`), with axe finding nothing.
-- **Tonight's authoring merges:**
-  - whole-node opacity;
-  - correctness fixes and quieter warnings;
-  - forgiving timing words, anchor rings, part-name and reach messages;
-  - patching a beat (`edits`);
-  - component helpers (labelAlong, between, sweep);
-  - figures (grounded poses, riding, small herds, young builds, moods);
-  - 34 icons;
-  - maps that travel, a Card, a rundown and ring markers;
-  - the scene-spanning scrubber;
-  - menus that open to a finger on iPad.
+- **Story pages and the player:** the single story page; the player split by weight (a 790 KB core, MathJax and fonts as cached chunks); clickable citations with a sources card.
+- **The gallery:** FTS5 search with ten shelves; votes, view counts, and Popular/Top/Newest ranking.
+- **Accounts:** handles and /@handle profiles; the Account page with Plan and usage; deletion (cancels any subscription first; a deleted account's surviving tokens are refused).
+- **Billing groundwork:** metering and hourly limits; Stripe built and off; production allowances an interim 1,000,000 characters.
+- **The site:** one design system with axe clean; install links verified against each client's docs (/mcp); server icons.
+- **Feedback triage** on the Worker (`review feedback …`); the six hosted reports so far are cleared to their issues.
+- **Authoring:**
+  - whole-node opacity and a Bundle node;
+  - patching beats (`edits`), forgiving timing words, anchor rings;
+  - component helpers, figures (poses, riding, young, moods) and 34 icons;
+  - maps that travel, Card and rundown, ring markers;
+  - a scene-spanning scrubber (`scrub` params);
+  - morphs about pivots;
+  - faults told plainly.
+- **The in-chat view:** playback events sent in order.
 
 **Running:**
-- morph turns about pivots (#98);
-- narration recovery in real Safari (#28), plus the silent-switch setting;
-- citations (#139), rebasing onto the design system;
-- feedback triage on the Worker (#114);
-- votes, view counts and gallery ranking (#143).
+- narration recovery in real Safari (#28);
+- how a Claude Code user on the hosted server finds their story;
+- taking in-chat-only code out of the site player.
 
 **Next:**
-1. the standard library in cached chunks;
-2. a grouping node (#142);
-3. MathJax fonts in the view (#144);
-4. a readout that never reads as an internal error (#145);
-5. the grant lag at deletion (#146);
-6. the two-player cache race (#147);
-7. icon polish (#148).
+1. the published-story review agent (#103, plan);
+2. directory listings (#105 research; needs the user's decisions).
 
 **Waiting on the user:**
-- **Stripe:** a test-mode account and keys, the price and the free allowance (steps in packages/auth/README.md, "Billing"). Creating the product, price and webhook needs the user's yes.
+- **Stripe:** a test-mode account and keys, the price and the free allowance (packages/auth/README.md, "Billing"). Creating the product, price and webhook needs the user's yes.
+- **Anthropic's connector directory:** its policy excludes text-to-speech without written permission. Ask Anthropic, or list a voiceless variant.
+- **OpenAI's directory:** forbids upgrade prompts, which VizMode's usage text gives.
 - **The asset sweep:** a yes on `review assets seal`, which is permanent.
 - **A real iPad:** confirming video downloads and Share in claude.ai.
 - **The terms:** the operator's name and jurisdiction, and the lawyer's list in notebooks/hosting.md.
