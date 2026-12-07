@@ -367,7 +367,11 @@ async function mcp(
   const initializing = message?.method === "initialize";
   // The client says what it renders when it initializes (2025), or on
   // every request (2026); a request that does not say leaves it.
-  const said = viewsSaid(message);
+  // A request claude.ai relays (its connector proxy's user agent) is
+  // shown in claude.ai, which renders views, whatever the agent inside
+  // names itself: its unified chat-and-Cowork agent connects as
+  // "claude-code" and advertises nothing of MCP Apps (seen 2026-12-07).
+  const said = relayedByClaudeAi(request) ? true : viewsSaid(message);
   // Its name likewise, kept with a 2025 conversation for the feedback
   // its explainer files later (feedback-sink.ts).
   let client = clientSaid(message);
@@ -444,13 +448,17 @@ async function mcp(
   // A client known by name to render views always gets them, whatever a
   // conversation stored: a check that once misread claude.ai's capability
   // left its conversations marked "no views" (2026-12-07).
-  if (!rendersViews && client !== undefined && clientViews(undefined, client)) {
+  if (
+    !rendersViews &&
+    (relayedByClaudeAi(request) ||
+      (client !== undefined && clientViews(undefined, client)))
+  ) {
     rendersViews = true;
   }
   // The client and whether it is shown views: the evidence of what each
   // client advertises, as host-local logs it.
   console.log(
-    `vizmode mcp ${message?.method ?? "?"} ${fresh !== undefined ? `new${fresh.from === undefined ? "" : " fork"} ` : named === undefined ? "" : `named ${named} `}studio ${ref.studioId} story ${storyId} client ${client ?? "?"} ${rendersViews ? "views" : "no views"}`,
+    `vizmode mcp ${message?.method ?? "?"} ${fresh !== undefined ? `new${fresh.from === undefined ? "" : " fork"} ` : named === undefined ? "" : `named ${named} `}studio ${ref.studioId} story ${storyId} client ${client ?? "?"} ${rendersViews ? "views" : "no views"} ${advertised(message)}`,
   );
   // The story's own route for MCP, inside the object; not a public path.
   const inner = new Request(new URL("/mcp", request.url), request);
@@ -583,6 +591,34 @@ function toolError(message: RpcMessage | undefined, text: string): Response {
  * or in every request's metadata (2026). A 2026 request that names its
  * client but advertises nothing renders nothing.
  */
+/**
+ * Whether claude.ai relayed the request: its connector proxy calls with
+ * the user agent "Claude-User", and everything it relays is shown in a
+ * claude.ai surface (the web, the apps), all of which render views.
+ */
+function relayedByClaudeAi(request: Request): boolean {
+  return /^Claude-User\b/.test(request.headers.get("user-agent") ?? "");
+}
+
+/**
+ * What the client said it renders, word for word and bounded, for the
+ * log line: the evidence when a client's views are in question.
+ */
+function advertised(message: RpcMessage | undefined): string {
+  const params = message?.params as
+    | { capabilities?: unknown; _meta?: Record<string, unknown> }
+    | undefined;
+  const caps =
+    message?.method === "initialize"
+      ? params?.capabilities
+      : params?._meta?.["io.modelcontextprotocol/clientCapabilities"];
+  if (caps === null || typeof caps !== "object") {
+    return "caps -";
+  }
+  const ui = getUiCapability(caps as Record<string, unknown>);
+  return `caps ${Object.keys(caps).join(",") || "none"} ui ${ui === undefined ? "-" : JSON.stringify(ui).slice(0, 120)}`;
+}
+
 function viewsSaid(message: RpcMessage | undefined): boolean | undefined {
   const params = message?.params as
     | {
