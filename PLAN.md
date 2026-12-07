@@ -323,6 +323,12 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 - **Popular,** the default, is Wilson decayed by age.
 - **Newest** stays.
 - **Search** ranks by relevance, with popularity breaking ties.
+- **View counts** (the user: "Stories should track a view count too"):
+  - **What counts:** a view is starting to play the story, once per visitor per story per day.
+  - **Cookieless dedup:** a one-way hash of address and browser with a daily secret salt that is thrown away, so nothing stored identifies anyone and days can't be linked.
+  - **Storage and display:** counted in batches beside the gallery entry. Shown to the owner, and publicly on gallery stories.
+  - **Ranking:** views weigh lightly in Popular, beneath votes.
+  - **The privacy page** says how.
 - **Pages hold still:** rankings are computed in snapshots every few minutes and a visitor pages through one, since shifting scores break keyset cursors.
 
 **One page per story.** The user, 2026-12-06: "there should just be one page for each story. If it's private and you're not the user, you get a 404. If it's public, you get the public player. If it's your story, you get additional buttons. This is standard stuff." Every story has one canonical URL. The owner sees its controls there, anyone else sees the public player if it is shared or published, and a private story is a 404 to anyone else. My stories is only the list. Older story URLs redirect.
