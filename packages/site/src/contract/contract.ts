@@ -205,6 +205,24 @@ export interface Publication {
    * they are credited by; null for one submitted before there were.
    */
   readonly license: StoryLicense | null;
+  /**
+   * What its author submitted since it was published, while review
+   * decides on it; null for none. Everyone else, and every copy made
+   * meanwhile, sees the version review approved until then.
+   */
+  readonly change: PublicationChange | null;
+}
+
+/**
+ * A change to a published story: in review, held for a person or
+ * declined, with the reason written for its author, and the license
+ * and credit it would be published under.
+ */
+export interface PublicationChange {
+  readonly state: Exclude<PublicationState, "published">;
+  readonly submittedAt: string;
+  readonly reason: string | null;
+  readonly license: StoryLicense | null;
 }
 
 /**

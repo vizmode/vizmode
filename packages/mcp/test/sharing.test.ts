@@ -603,7 +603,7 @@ void suite(
 
       // A beat added after approval stays out of the gallery: the gallery
       // plays what review saw, while the share link plays the story as it
-      // stands, and publishing again sends it back.
+      // stands, and publishing again sends the change to review.
       await replay(ada.client, [{ ...STEPS[2], session: id }]);
       await narrated(ada.browser, id);
       assert.equal(
@@ -637,9 +637,27 @@ void suite(
         "unreviewed narration through the gallery",
       );
       const resent = ok(await stories("publish", ada.id, id, LICENSED));
-      assert.equal(resent.publication?.state, "in-review");
-      assert.equal(await stories("galleryStory", gid), null);
-      assert.equal(await (await media({ gallery: gid }, "story")).json(), null);
+      assert.equal(resent.publication?.state, "published");
+      assert.equal(resent.publication?.change?.state, "in-review");
+      // The gallery goes on playing what review approved meanwhile.
+      assert.equal((await stories<GalleryStory>("galleryStory", gid)).beats, 2);
+      assert.deepEqual(
+        await linesOf(await media({ gallery: gid }, "story")),
+        mine.entry.narration,
+      );
+      assert.equal(
+        await (await asset({ gallery: gid }, unreviewed)).json(),
+        null,
+        "the change's narration, unreviewed",
+      );
+      const listedChange = await review("list");
+      assert.match(
+        listedChange.out,
+        new RegExp(
+          `^${gid}  in-review  math .* · a change to the published story: content, narration\\n`,
+          "m",
+        ),
+      );
       assert.equal((await review("approve", gid, "--yes")).code, 0);
       assert.equal((await stories<GalleryStory>("galleryStory", gid)).beats, 3);
       assert.match(

@@ -117,9 +117,12 @@ async function published(
   if (story === null) {
     return undefined;
   }
+  // Its category as it stands, which its author may change unreviewed
+  // and the kept form leaves out, and its license.
   const license = kept.license ?? undefined;
+  const form = { ...story, category: kept.category };
   return {
-    story: license === undefined ? story : { ...story, license },
+    story: license === undefined ? form : { ...form, license },
     from: {
       ...(story.title === undefined ? {} : { title: story.title }),
       gallery: galleryId,

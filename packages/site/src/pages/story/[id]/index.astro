@@ -75,9 +75,14 @@ if (own !== null && visitor !== undefined) {
     }
   }
 }
+// Changed since what the gallery shows, or since the changes waiting
+// on it were submitted.
 const changedSincePublished =
   own?.publication?.state === "published" &&
-  Date.parse(own.updatedAt) > Date.parse(own.publication.submittedAt);
+  Date.parse(own.updatedAt) >
+    Date.parse(
+      own.publication.change?.submittedAt ?? own.publication.submittedAt,
+    );
 const ownCategory = own?.category == null ? undefined : categoryOf(own.category);
 // The owner's totals, once anyone else could have watched it, or did.
 const ownReceived = own !== null && received(own);
@@ -181,8 +186,9 @@ const byline =
         {changedSincePublished && (
           <p class="vm-note">
             You've changed this story since the gallery's version was approved.
-            Everyone else still sees that version; publish it again to send the
-            change for review.
+            Everyone else still sees that version until review approves your
+            changes: to send them, choose Share, then Publish to the gallery,
+            then Submit changes.
           </p>
         )}
       </StoryView>

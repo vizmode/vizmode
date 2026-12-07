@@ -38,6 +38,7 @@ import {
   pageSize,
 } from "../util/keyset.ts";
 import * as Publication from "./publication.ts";
+import * as PublicationR2 from "./publication-r2.ts";
 import * as PublicationSql from "./publication-sql.ts";
 
 interface PublicationContextAccess {
@@ -56,6 +57,17 @@ export type CardPage = Omit<GalleryPage, "stories"> & {
   readonly stories: readonly Card[];
 };
 
+/**
+ * Where a change to a published story stands, as its owner is told:
+ * the gallery shows the version review approved meanwhile.
+ */
+export interface ChangeStanding {
+  readonly state: Publication.ChangeState;
+  readonly submittedAt: string;
+  readonly reason: string | null;
+  readonly license: StoryLicense | null;
+}
+
 /** What a submission says of itself to its owner and to review. */
 export interface Standing {
   readonly storyId: string;
@@ -66,9 +78,14 @@ export interface Standing {
   readonly reason: string | null;
   /** Its license and credit, as its author chose them; null on older rows. */
   readonly license: StoryLicense | null;
+  /** The change waiting on it while it is published; null for none. */
+  readonly change: ChangeStanding | null;
 }
 
-export function standingOf(val: Publication.Val): Standing {
+export function standingOf(
+  val: Publication.Val,
+  change: Publication.Change | null = null,
+): Standing {
   return {
     storyId: val.storyId,
     galleryId: val.galleryId,
@@ -77,6 +94,15 @@ export function standingOf(val: Publication.Val): Standing {
     submittedAt: new Date(val.submittedAt).toISOString(),
     reason: val.reason,
     license: val.license,
+    change:
+      change === null
+        ? null
+        : {
+            state: change.state,
+            submittedAt: new Date(change.submittedAt).toISOString(),
+            reason: change.reason,
+            license: change.license,
+          },
   };
 }
 
@@ -86,42 +112,96 @@ function newGalleryId(): string {
 }
 
 /**
+ * The digest of a published story's content (Publication.contentDigest)
+ * where its row, from before there were digests, has none: read from
+ * the snapshot review approved, its form and content, and kept. Those
+ * are what the public sees, so what it shows counts as approved, and
+ * the story submitted again unchanged waits for nothing. A row whose
+ * form was never kept stays without one, and so anything submitted
+ * again waits for review. Asked before `submit`, which can't wait.
+ */
+export async function digestApproved(
+  access: PublicationContextAccess,
+  ref: Publication.Ref,
+): Promise<void> {
+  const { context } = access;
+  const had = PublicationSql.select(context.sql, ref);
+  if (had?.state !== "published" || had.content !== null) {
+    return;
+  }
+  const media = context.env.media;
+  const form = await PublicationR2.getPublicStory(media, ref, had.revision);
+  const content =
+    form === null
+      ? null
+      : await PublicationR2.getContent(media, ref, had.revision);
+  if (form === null || content === null) {
+    return;
+  }
+  PublicationSql.setContent(
+    context.sql,
+    ref,
+    had.revision,
+    await Publication.contentDigest(form, content),
+  );
+}
+
+/**
+ * Writes a step's rows together, the story's and its change's, with no
+ * await between them, so the object commits them as one.
+ */
+function put(sql: SqlStorage, step: Publication.Step): void {
+  PublicationSql.upsert(sql, step.val);
+  PublicationSql.putChange(sql, step.val, step.change);
+}
+
+/**
  * Submits the story, or submits it again (Publication.submitted says
- * where it then stands). Answers its standing, and the revision whose
- * snapshot nothing needs any more, for the caller to delete.
+ * where it then stands). Answers its standing, and the revisions whose
+ * snapshots nothing needs any more, for the caller to delete.
  */
 export function submit(
   access: PublicationContextAccess,
   def: Publication.Def,
-): { readonly standing: Standing; readonly superseded: string | null } {
+): { readonly standing: Standing; readonly superseded: readonly string[] } {
   const { context } = access;
   const had = PublicationSql.select(context.sql, def);
-  let next: ReturnType<typeof Publication.submitted>;
+  const waiting = PublicationSql.selectChange(context.sql, def);
+  let next: Publication.Step;
   try {
-    next = Publication.submitted(had, def, newGalleryId(), Date.now());
+    next = Publication.submitted(had, waiting, def, newGalleryId(), Date.now());
   } catch (err) {
     throw new HttpError(403, (err as Error).message);
   }
-  PublicationSql.upsert(context.sql, next.val);
-  return { standing: standingOf(next.val), superseded: next.superseded };
+  put(context.sql, next);
+  return {
+    standing: standingOf(next.val, next.change),
+    superseded: next.superseded,
+  };
 }
 
 /**
  * Takes the story out of the gallery, or out of review: its submission
- * is gone, and so its gallery id finds nothing. Answers the revision
- * whose snapshot nothing needs any more, if it had one.
+ * is gone, and any change waiting on it, and so its gallery id finds
+ * nothing. Answers the revisions whose snapshots nothing needs any more.
  */
 export function withdraw(
   access: PublicationContextAccess,
   owner: { readonly storyId: string; readonly studioId: string },
-): string | null {
+): string[] {
   const { context } = access;
   const had = PublicationSql.select(context.sql, owner);
   if (had === undefined || had.studioId !== owner.studioId) {
-    return null;
+    return [];
   }
+  const waiting = PublicationSql.selectChange(context.sql, owner);
   PublicationSql.deleteByStory(context.sql, owner);
-  return had.revision;
+  return [
+    ...new Set([
+      had.revision,
+      ...(waiting === undefined ? [] : [waiting.revision]),
+    ]),
+  ];
 }
 
 /** The standing of each of these stories that has been submitted. */
@@ -129,8 +209,12 @@ export function standings(
   access: PublicationContextAccess,
   storyIds: readonly string[],
 ): Standing[] {
-  return PublicationSql.selectByStories(access.context.sql, storyIds).map(
-    standingOf,
+  const { sql } = access.context;
+  const changes = new Map(
+    PublicationSql.selectChanges(sql, storyIds).map((c) => [c.storyId, c]),
+  );
+  return PublicationSql.selectByStories(sql, storyIds).map((val) =>
+    standingOf(val, changes.get(val.storyId) ?? null),
   );
 }
 
@@ -358,7 +442,9 @@ export function galleryStory(
 
 /**
  * Where an approved story's snapshot is, and the license it is
- * published under, or null for any other id.
+ * published under, or null for any other id: the version review
+ * approved, never a change waiting on it. With its category as it
+ * stands, which its snapshot does not keep.
  */
 export function snapshotOf(
   access: PublicationContextAccess,
@@ -366,11 +452,17 @@ export function snapshotOf(
 ): {
   readonly storyId: string;
   readonly revision: string;
+  readonly category: CategoryId;
   readonly license: StoryLicense | null;
 } | null {
   const val = PublicationSql.selectByGalleryId(access.context.sql, galleryId);
   return val?.state === "published"
-    ? { storyId: val.storyId, revision: val.revision, license: val.license }
+    ? {
+        storyId: val.storyId,
+        revision: val.revision,
+        category: val.category,
+        license: val.license,
+      }
     : null;
 }
 
@@ -402,23 +494,54 @@ export function originalOf(
   };
 }
 
-/** What review reads of a submission: its standing and what it shows. */
+/**
+ * What review reads of what it decides on: a story's own submission,
+ * or the change waiting on a published one (`target`), with what it
+ * shows. For a change, its state, time, reason, license, revision and
+ * entry are the change's, and `changed` names what it shows the public
+ * that the published version does not.
+ */
 export interface Submission extends Standing {
   /** The studio's id, as feedback names a person; never an address. */
   readonly author: string;
   readonly revision: string;
   readonly publishedAt: string | null;
   readonly entry: Publication.Entry;
+  readonly target: Publication.Target;
+  /** For a change, Publication.changedOf; empty for a story's own. */
+  readonly changed: readonly string[];
 }
 
-function submissionOf(val: Publication.Val): Submission {
-  return {
-    ...standingOf(val),
+function submissionOf(
+  val: Publication.Val,
+  change: Publication.Change | null,
+  target: Publication.Target,
+): Submission {
+  const base = {
+    ...standingOf(val, change),
     author: val.studioId,
-    revision: val.revision,
     publishedAt:
       val.publishedAt === null ? null : new Date(val.publishedAt).toISOString(),
-    entry: val.entry,
+  };
+  if (target === "story" || change === null) {
+    return {
+      ...base,
+      revision: val.revision,
+      entry: val.entry,
+      target: "story",
+      changed: [],
+    };
+  }
+  return {
+    ...base,
+    state: change.state,
+    submittedAt: new Date(change.submittedAt).toISOString(),
+    reason: change.reason,
+    license: change.license,
+    revision: change.revision,
+    entry: change.entry,
+    target: "change",
+    changed: Publication.changedOf(val, change),
   };
 }
 
@@ -436,31 +559,45 @@ export interface SubmissionPage {
 }
 
 /**
- * One page of the submissions in a state, oldest submitted first, for
- * review: the first, or the one after the page whose `next` is
- * `cursor` (util/keyset.ts), which names the last submission shown. A
- * cursor of another state's list, or one that cannot be read, gives
- * the first page. A submission submitted again moves to the end of its
- * queue, as it waits again.
+ * One page of what is in a state, oldest submitted first, for review:
+ * stories' own submissions and changes waiting on published ones
+ * (PublicationSql.listByState). The first page, or the one after the
+ * page whose `next` is `cursor` (util/keyset.ts), which names the last
+ * one shown. A cursor of another state's list, or one that cannot be
+ * read, gives the first page. A submission submitted again moves to
+ * the end of its queue, as it waits again.
  */
 export function submissions(
   access: PublicationContextAccess,
   state: Publication.State,
   ask: { readonly cursor?: unknown; readonly limit?: unknown } = {},
 ): SubmissionPage {
+  const { sql } = access.context;
   const list = `review:${state}`;
   const at = decodeKeyset(ask.cursor, list, ["int", "id"] as const);
   const limit = pageSize(ask.limit, REVIEW_PAGE, MAX_REVIEW_PAGE);
   const found = PublicationSql.listByState(
-    access.context.sql,
+    sql,
     state,
     at === undefined ? undefined : { submittedAt: at[0], storyId: at[1] },
     limit + 1,
   );
   const page = found.slice(0, limit);
   const last = page.at(-1);
+  const ids = page.map((q) => q.storyId);
+  const vals = new Map(
+    PublicationSql.selectByStories(sql, ids).map((v) => [v.storyId, v]),
+  );
+  const changes = new Map(
+    PublicationSql.selectChanges(sql, ids).map((c) => [c.storyId, c]),
+  );
   return {
-    submissions: page.map(submissionOf),
+    submissions: page.flatMap((q) => {
+      const val = vals.get(q.storyId);
+      return val === undefined
+        ? []
+        : [submissionOf(val, changes.get(q.storyId) ?? null, q.target)];
+    }),
     next:
       found.length > limit && last !== undefined
         ? encodeKeyset(list, [last.submittedAt, last.storyId])
@@ -468,13 +605,28 @@ export function submissions(
   };
 }
 
-/** One submission by its gallery id, whatever its state, for review. */
+/**
+ * What review would decide on by a gallery id, whatever its state: the
+ * change waiting on the story while one waits, else the story's own
+ * submission (Publication.targetOf), unless `target` says which. Null
+ * for no such submission, or a change asked for where none is.
+ */
 export function submission(
   access: PublicationContextAccess,
   galleryId: string,
+  target?: Publication.Target,
 ): Submission | null {
-  const val = PublicationSql.selectByGalleryId(access.context.sql, galleryId);
-  return val === undefined ? null : submissionOf(val);
+  const { sql } = access.context;
+  const val = PublicationSql.selectByGalleryId(sql, galleryId);
+  if (val === undefined) {
+    return null;
+  }
+  const waiting = PublicationSql.selectChange(sql, val);
+  const on = Publication.targetOf(waiting, target);
+  if (on === "change" && waiting === undefined) {
+    return null;
+  }
+  return submissionOf(val, waiting ?? null, on);
 }
 
 /**
@@ -486,29 +638,35 @@ export function submissionTitled(
   studioId: string,
   title: string,
 ): Submission | null {
-  const val = PublicationSql.selectByStudioTitle(
-    access.context.sql,
-    studioId,
-    title,
-  );
-  return val === undefined ? null : submissionOf(val);
+  const { sql } = access.context;
+  const val = PublicationSql.selectByStudioTitle(sql, studioId, title);
+  return val === undefined
+    ? null
+    : submissionOf(val, PublicationSql.selectChange(sql, val) ?? null, "story");
 }
 
 /** Review's decision, or why it was refused, as a route answers it. */
 export type Decided =
-  | { readonly ok: true; readonly submission: Submission }
+  | {
+      readonly ok: true;
+      readonly submission: Submission;
+      /** Revisions whose snapshots nothing shows any more, to delete. */
+      readonly superseded: readonly string[];
+    }
   | { readonly ok: false; readonly status: 400 | 404; readonly error: string };
 
 /**
- * Review's decision on a submission; refused without a reason where one
- * is due. Answered rather than thrown, since an error's kind does not
- * survive the call from the route.
+ * Review's decision on a story, or on the change waiting on it
+ * (`target`, as `submission` resolves it); refused without a reason
+ * where one is due. Answered rather than thrown, since an error's kind
+ * does not survive the call from the route.
  */
 export function decide(
   access: PublicationContextAccess,
   galleryId: string,
   decision: Publication.Decision,
   reason: string | null,
+  target?: Publication.Target,
 ): Decided {
   const { context } = access;
   const had = PublicationSql.selectByGalleryId(context.sql, galleryId);
@@ -519,16 +677,32 @@ export function decide(
       error: `no submission has the gallery id ${galleryId}`,
     };
   }
-  let next: Publication.Val;
+  const waiting = PublicationSql.selectChange(context.sql, had);
+  const on = Publication.targetOf(waiting, target);
+  let next: Publication.Step;
   try {
-    next = Publication.decided(had, decision, reason, Date.now(), () =>
-      PublicationSql.nextPublishedSeq(context.sql),
+    next = Publication.judged(
+      had,
+      waiting,
+      on,
+      decision,
+      reason,
+      Date.now(),
+      () => PublicationSql.nextPublishedSeq(context.sql),
     );
   } catch (err) {
     return { ok: false, status: 400, error: (err as Error).message };
   }
-  PublicationSql.upsert(context.sql, next);
-  return { ok: true, submission: submissionOf(next) };
+  put(context.sql, next);
+  return {
+    ok: true,
+    submission: submissionOf(
+      next.val,
+      next.change,
+      on === "change" && next.change !== null ? "change" : "story",
+    ),
+    superseded: next.superseded,
+  };
 }
 
 export type { PublicationContextAccess as ContextAccess };

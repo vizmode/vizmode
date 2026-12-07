@@ -4,6 +4,8 @@
  * submission kept before contents were, made once from what it kept,
  * its public form or its page, then kept, so the stories published
  * then get the site's current player without being published again.
+ * And a story published before contents had digests: what it shows
+ * counts as approved, its digest read from what it kept.
  */
 
 import assert from "node:assert/strict";
@@ -15,7 +17,34 @@ import {
   storyContent,
   storyPage,
 } from "@vizmode/core/hosted";
+import * as Publication from "../src/publication/publication.ts";
 import * as PublicationR2 from "../src/publication/publication-r2.ts";
+import { applyAspectMigrations } from "../src/util/migrations.ts";
+import { memorySql } from "./sqlite.ts";
+
+// Loaded after sqlite.ts, which teaches Node to load their `.sql`.
+const PublicationSql = await import("../src/publication/publication-sql.ts");
+interface Access {
+  readonly context: {
+    readonly sql: SqlStorage;
+    readonly env: { readonly media: R2Bucket };
+  };
+}
+interface Ops {
+  digestApproved(access: Access, ref: Publication.Ref): Promise<void>;
+  submit(
+    access: Access,
+    def: Publication.Def,
+  ): {
+    readonly standing: {
+      readonly state: Publication.State;
+      readonly change: { readonly state: string } | null;
+    };
+  };
+}
+const PublicationOps = (await import(
+  new URL("../src/publication/publication-ops.ts", import.meta.url).href
+)) as Ops;
 
 /** As much of an R2 bucket as the submission's content uses. */
 class Bucket {
@@ -157,5 +186,144 @@ void suite("a submission's content", () => {
     );
     await PublicationR2.deleteSnapshot(media.asR2(), REF, REVISION);
     assert.equal(media.objects.size, 0);
+  });
+});
+
+void suite("a story published before digests", () => {
+  const ENTRY: Publication.Entry = {
+    title: "Gears",
+    description: "How two gears mesh.",
+    audience: "general",
+    beats: 1,
+    durationSeconds: 3,
+    sources: [],
+    narration: ["Two gears mesh."],
+  };
+  const STUDIO = "a".repeat(32);
+  const LICENSE = { id: "by", version: "4.0", credit: "Ada" } as const;
+  const POSTER = { beat: "b1", at: "end" } as const;
+
+  /**
+   * The gallery's storage as it stood before migration 7, with the gears
+   * published under the revision of their exported page, and the bucket
+   * holding what review approved then, its form with its category, as
+   * forms were kept; then migrated.
+   */
+  async function before() {
+    const { sql } = memorySql();
+    applyAspectMigrations(
+      sql,
+      PublicationSql.migrations.filter((m) => m.version < 7),
+    );
+    sql.exec(
+      "INSERT INTO Publication (storyId, galleryId, studioId, state, " +
+        "category, submittedAt, decidedAt, publishedAt, publishedSeq, " +
+        "revision, entry, license, licenseVersion, credit, licensedAt) " +
+        "VALUES (?, 'g1', ?, 'published', 'science', 100, 200, 200, 1, " +
+        "'page-revision-of-an-old-build', ?, 'by', '4.0', 'Ada', 100)",
+      REF.storyId,
+      STUDIO,
+      JSON.stringify(ENTRY),
+    );
+    const media = new Bucket();
+    const old = `publications/${REF.storyId}/page-revision-of-an-old-build`;
+    await media.put(
+      `${old}.fork.json`,
+      JSON.stringify({ ...publicStory(record()), category: "science" }),
+    );
+    await media.put(
+      `${old}.content.json`,
+      JSON.stringify(storyContent(record(), POSTER)),
+    );
+    applyAspectMigrations(sql, PublicationSql.migrations);
+    const access: Access = { context: { sql, env: { media: media.asR2() } } };
+    return { sql, access };
+  }
+
+  /** The story submitted again as StoryOps submits it: its digest is its revision. */
+  async function again(r: SessionRecord): Promise<Publication.Def> {
+    return {
+      storyId: REF.storyId,
+      studioId: STUDIO,
+      category: "science",
+      revision: await Publication.contentDigest(
+        publicStory(r),
+        storyContent(r, POSTER),
+      ),
+      entry: ENTRY,
+      forkedFrom: null,
+      license: LICENSE,
+      pictures: false,
+      origin: null,
+    };
+  }
+
+  void test("keeps everything it shows as approved: no row changes, and nothing waits", async () => {
+    const { sql } = await before();
+    const val = PublicationSql.select(sql, REF)!;
+    assert.equal(val.state, "published");
+    assert.equal(val.revision, "page-revision-of-an-old-build");
+    assert.equal(val.content, null);
+    assert.deepEqual(val.entry, ENTRY);
+    assert.deepEqual(val.license, LICENSE);
+    assert.equal(PublicationSql.selectChange(sql, REF), undefined);
+  });
+
+  void test("submitted again unchanged, after any number of deploys, waits for nothing", async () => {
+    const { sql, access } = await before();
+    await PublicationOps.digestApproved(access, REF);
+    const def = await again(record());
+    assert.equal(
+      PublicationSql.select(sql, REF)?.content,
+      def.revision,
+      "its digest, read from what review approved",
+    );
+    const { standing } = PublicationOps.submit(access, def);
+    assert.equal(standing.state, "published");
+    assert.equal(standing.change, null);
+    assert.equal(
+      PublicationSql.select(sql, REF)?.revision,
+      "page-revision-of-an-old-build",
+      "still shown from what review approved",
+    );
+  });
+
+  void test("submitted again changed, waits for review, and the gallery keeps what was approved", async () => {
+    const { sql, access } = await before();
+    await PublicationOps.digestApproved(access, REF);
+    const changed = record();
+    const def = await again({
+      ...changed,
+      sources: {
+        gears: { title: "Gears", url: "https://example.com/elsewhere" },
+      },
+    });
+    const { standing } = PublicationOps.submit(access, def);
+    assert.equal(standing.state, "published");
+    assert.equal(standing.change?.state, "in-review");
+    assert.equal(
+      PublicationSql.select(sql, REF)?.revision,
+      "page-revision-of-an-old-build",
+    );
+  });
+
+  void test("one whose form was never kept stays without a digest, so anything submitted again waits", async () => {
+    const { sql } = memorySql();
+    applyAspectMigrations(sql, PublicationSql.migrations);
+    sql.exec(
+      "INSERT INTO Publication (storyId, galleryId, studioId, state, " +
+        "category, submittedAt, publishedAt, publishedSeq, revision, entry) " +
+        "VALUES (?, 'g1', ?, 'published', 'science', 100, 200, 1, 'r', ?)",
+      REF.storyId,
+      STUDIO,
+      JSON.stringify(ENTRY),
+    );
+    const access: Access = {
+      context: { sql, env: { media: new Bucket().asR2() } },
+    };
+    await PublicationOps.digestApproved(access, REF);
+    assert.equal(PublicationSql.select(sql, REF)?.content, null);
+    const { standing } = PublicationOps.submit(access, await again(record()));
+    assert.equal(standing.change?.state, "in-review");
   });
 });

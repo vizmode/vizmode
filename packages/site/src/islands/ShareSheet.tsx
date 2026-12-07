@@ -23,7 +23,10 @@
  * name of theirs goes public unless they choose it, and any other
  * welcome; and, where the story shows pictures from outside VizMode,
  * that they have the right to publish them. One button, naming the license, confirms it
- * all, above a line that says the license can't be taken back.
+ * all, above a line that says the license can't be taken back. Once
+ * published, its author can submit their changes, which wait for review
+ * while the gallery shows the story as it was approved, and the sheet
+ * says so.
  *
  * Beside the button, on the story's page, More (StoryMore.tsx), and a
  * line that says where the story stands, so the page shows it without
@@ -41,6 +44,7 @@ import {
   LayoutGrid,
   Link2,
   Lock,
+  PencilLine,
   Share2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -318,17 +322,39 @@ function status(story: MyStory): string {
   return p === null || p.state === "declined"
     ? linked
     : p.state === "published"
-      ? `In the gallery, under ${shelf}`
+      ? `In the gallery, under ${shelf}${changeWords(p.change)}`
       : p.state === "held"
         ? `${linked} · held for review`
         : `${linked} · in review`;
 }
 
+/** Where a published story's changes stand, as the status line ends. */
+function changeWords(change: NonNullable<MyStory["publication"]>["change"]) {
+  switch (change?.state) {
+    case "in-review":
+      return " · changes in review";
+    case "held":
+      return " · changes held for review";
+    case "declined":
+      return " · changes not accepted";
+    case undefined:
+      return "";
+  }
+}
+
+/** A published story's state for its row, by where its changes stand. */
+const CHANGE_STATE = {
+  none: "Published",
+  "in-review": "Changes in review",
+  held: "Changes held",
+  declined: "Changes not accepted",
+} as const;
+
 /** The publication's state in a word or two, for its row. */
 function publishState(story: MyStory): string | null {
   switch (story.publication?.state) {
     case "published":
-      return "Published";
+      return CHANGE_STATE[story.publication.change?.state ?? "none"];
     case "in-review":
       return "In review";
     case "held":
@@ -520,13 +546,33 @@ interface PublishProps {
  * Publishing: the gallery lists a story for anyone to find, after a
  * review. Its state when submitted; otherwise what it still needs, or
  * the shelf, preset, and the one button.
+ *
+ * A published story can take its author's changes, which wait for
+ * review while the gallery shows it as it was approved: said plainly
+ * beside its state, with the reason when review held or declined them.
+ * Submitting changes keeps the license and credit it was published
+ * under, said as a fact, unless it has none, and then asks for them.
  */
 function Publish(props: PublishProps) {
   const { story, busy, category } = props;
   const p = story.publication;
   const shelf = (id: CategoryId) => categoryOf(id)?.label ?? id;
+  // Submitting changes to a published story, and whether it was just
+  // submitted again: a story answered anew by the service ends both
+  // the form and, unless nothing waits, the note that nothing did.
+  const [revising, setRevising] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [answered, setAnswered] = useState(story);
+  if (answered !== story) {
+    setAnswered(story);
+    setRevising(false);
+  }
+  const published = p?.state === "published";
+  const changing = published && revising;
+  // The license and credit changes keep: those it was published under.
+  const kept = changing ? (p?.license ?? null) : null;
 
-  if (p !== null && p.state !== "declined") {
+  if (p !== null && p.state !== "declined" && !changing) {
     const withdraw = (
       <button
         type="button"
@@ -564,9 +610,41 @@ function Publish(props: PublishProps) {
               ? (p.reason ?? "A person will look at it before it's listed.")
               : "It's listed once the review approves it."}
         </p>
+        {published && p.change !== null ? (
+          <ChangeNote change={p.change} />
+        ) : (
+          published &&
+          resent && (
+            <p className="vm-hint" role="status">
+              Nothing to review: the gallery already shows the story as it
+              stands.
+            </p>
+          )
+        )}
         {p.license !== null && <LicensedAs license={p.license} />}
+        {published && (
+          <p className="share-access">
+            <PencilLine aria-hidden />
+            <span>
+              {p.change === null
+                ? "Changed the story since?"
+                : "Changed it again since?"}
+            </span>
+            <button
+              type="button"
+              className="vm-text-button"
+              disabled={busy !== null}
+              onClick={() => {
+                setResent(false);
+                setRevising(true);
+              }}
+            >
+              Submit changes
+            </button>
+          </p>
+        )}
         <div className="confirm-actions">
-          {p.state === "published" && (
+          {published && (
             <a
               className="vm-button"
               data-size="sm"
@@ -616,10 +694,17 @@ function Publish(props: PublishProps) {
         </>
       ) : (
         <>
-          {p?.state !== "declined" && (
+          {changing ? (
             <p className="share-lead">
-              After a short review, anyone can find it in the gallery.
+              Your changes wait for review. Until they're approved, the gallery
+              keeps showing the story as it was approved.
             </p>
+          ) : (
+            p?.state !== "declined" && (
+              <p className="share-lead">
+                After a short review, anyone can find it in the gallery.
+              </p>
+            )
           )}
           <Select
             label="Category"
@@ -630,8 +715,14 @@ function Publish(props: PublishProps) {
             options={CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
             onValueChange={props.onCategory}
           />
-          <LicenseChoice {...props} />
-          <CreditField credit={props.credit} onCredit={props.onCredit} />
+          {kept !== null ? (
+            <LicensedAs license={kept} />
+          ) : (
+            <>
+              <LicenseChoice {...props} />
+              <CreditField credit={props.credit} onCredit={props.onCredit} />
+            </>
+          )}
           {props.publishing.pictures.length > 0 && (
             <PicturesConsent
               pictures={props.publishing.pictures}
@@ -649,25 +740,76 @@ function Publish(props: PublishProps) {
               creditOf(props.credit) === null ||
               (props.publishing.pictures.length > 0 && !props.pictures)
             }
-            onClick={() => props.onAct("publish")}
+            onClick={() => {
+              setResent(changing);
+              props.onAct("publish");
+            }}
           >
             {busy === "publish"
               ? "Submitting…"
-              : `${p?.state === "declined" ? "Submit again" : "Submit"} under ${licenseName(props.license)}`}
+              : changing
+                ? "Submit changes for review"
+                : `${p?.state === "declined" ? "Submit again" : "Submit"} under ${licenseName(props.license)}`}
           </button>
-          <p className="vm-hint publish-terms">
-            {licenseOf(props.license)?.attribution === false
-              ? "Once it's published, anyone may use it as CC0 allows, for good"
-              : `Once it's published, anyone may use it as ${licenseName(props.license)} allows, for good`}
-            : unpublishing takes it out of the gallery, not out of copies made
-            meanwhile.{" "}
-            <a className="vm-link" href="/terms#publishing">
-              Terms
-            </a>
-          </p>
+          {changing && (
+            <button
+              type="button"
+              className="vm-button publish-submit"
+              data-variant="quiet"
+              disabled={busy !== null}
+              onClick={() => setRevising(false)}
+            >
+              Cancel
+            </button>
+          )}
+          {kept === null && (
+            <p className="vm-hint publish-terms">
+              {licenseOf(props.license)?.attribution === false
+                ? "Once it's published, anyone may use it as CC0 allows, for good"
+                : `Once it's published, anyone may use it as ${licenseName(props.license)} allows, for good`}
+              : unpublishing takes it out of the gallery, not out of copies made
+              meanwhile.{" "}
+              <a className="vm-link" href="/terms#publishing">
+                Terms
+              </a>
+            </p>
+          )}
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Where a published story's changes stand, for its author: waiting,
+ * held or declined, each with the gallery's side of it, that everyone
+ * else still sees the story as it was approved.
+ */
+function ChangeNote(props: {
+  readonly change: NonNullable<NonNullable<MyStory["publication"]>["change"]>;
+}) {
+  const { change } = props;
+  return (
+    <div
+      className="vm-note"
+      data-tone={change.state === "declined" ? "attention" : undefined}
+      role="status"
+    >
+      <p>
+        <strong>
+          {change.state === "in-review"
+            ? "Your changes are waiting for review."
+            : change.state === "held"
+              ? "Your changes are held for a person."
+              : "Your changes weren't accepted."}
+        </strong>{" "}
+        {change.state !== "in-review" &&
+          `${change.reason ?? "The review did not say why."} `}
+        {change.state === "declined"
+          ? "The gallery still shows the story as it was approved."
+          : "Until they're approved, the gallery shows the story as it was approved."}
+      </p>
+    </div>
   );
 }
 
