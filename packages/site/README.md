@@ -99,6 +99,11 @@ interface StoryService {
     storyId: string,
     category: CategoryId,
   ): Promise<Outcome>;
+  rename(
+    personId: string,
+    storyId: string,
+    name: { title?: string; description?: string },
+  ): Promise<RenameOutcome>; // Outcome, with `unsent: string[]` when ok
   publish(
     personId: string,
     storyId: string,
@@ -143,7 +148,7 @@ type MediaOf =
 type Outcome = { ok: true; story: MyStory } | { ok: false; problems: string[] };
 ```
 
-`MyStory` carries `share: { shareId, sharedAt } | null` and `publication: { state: "in-review" | "held" | "published" | "declined", category, submittedAt, galleryId, reason } | null`: sharing and publishing are two operations, at the user's word, and undoing one leaves the other. It carries `category` and `categoryChosen` too: the model sets every story's category as it sets the title, so the share sheet offers it already chosen and `publish` needs no category; `setCategory`, or publishing in another, makes it the person's, which the model then keeps. The full types and their rules are in `src/contract/contract.ts`.
+`MyStory` carries `share: { shareId, sharedAt } | null` and `publication: { state: "in-review" | "held" | "published" | "declined", category, submittedAt, galleryId, reason } | null`: sharing and publishing are two operations, at the user's word, and undoing one leaves the other. It carries `category` and `categoryChosen` too: the model sets every story's category as it sets the title, so the share sheet offers it already chosen and `publish` needs no category; `setCategory`, or publishing in another, makes it the person's, which the model then keeps. `rename` does the same for the title and description, field by field: what the person changes is theirs, an emptied field is the model's again, and a story in the gallery or in review goes back to review with its new name while the gallery keeps the approved one. The full types and their rules are in `src/contract/contract.ts`.
 
 **Categories** (`categories.ts`, re-exported from `@vizmode/core/categories`, the one list the model's tools check against): nine shelves, one per story, set by the model and changeable by the author: Science; How things work; Computing; Math; Music and art; History; People and minds; Language and writing; Food, home and craft. They come from the subjects the test sessions' stories covered, so that none holds more than about a quarter of them and each name says what is on it. One shelf a story rather than tags: nine filters read at a glance, and search covers what a shelf can't. "How things work" stands apart from science because machines are among what VizMode shows best; "People and minds" because the user found it good at social concepts.
 

@@ -38,6 +38,7 @@
  */
 
 import {
+  CircleCheck,
   Code2,
   Download,
   Globe,
@@ -61,7 +62,16 @@ import {
 } from "@vizmode/ui/react";
 import type { CategoryId } from "../contract/categories.ts";
 import { CATEGORIES, categoryOf } from "../contract/categories.ts";
-import type { MyStory, Outcome, Publishing } from "../contract/contract.ts";
+import type {
+  MyStory,
+  Outcome,
+  Publishing,
+  RenameOutcome,
+} from "../contract/contract.ts";
+import {
+  STORY_DESCRIPTION_LIMIT,
+  STORY_TITLE_LIMIT,
+} from "../contract/naming.ts";
 import type { LicenseId } from "../contract/licenses.ts";
 import {
   CREDIT_LIMIT,
@@ -78,7 +88,8 @@ import {
   licenseName,
 } from "../license.ts";
 import type { Rehearsal } from "../fixtures/video.ts";
-import { publishRequirements } from "../present.ts";
+import { announceName, onName } from "../named.ts";
+import { VOICING, publishRequirements } from "../present.ts";
 import { storyPath, storyUrl } from "../story-paths.ts";
 import type { VideoDownload } from "../video.ts";
 import {
@@ -89,6 +100,7 @@ import {
   downloadsEnd,
   useSystemShare,
 } from "./share-parts.tsx";
+import { left, overBy } from "./RenameDialog.tsx";
 import StoryMore from "./StoryMore.tsx";
 import { useCanMakeVideo, useVideoJob } from "./VideoRow.tsx";
 
@@ -171,6 +183,30 @@ export default function ShareSheet(props: ShareSheetProps) {
   const [credit, setCredit] = useState(before?.credit ?? props.credit ?? "");
   const [pictures, setPictures] = useState(false);
   useEffect(forgetOldCredit, []);
+  // Renamed from More, or named by the model in the live session: the
+  // sheet speaks of the story by its name as it now stands (named.ts).
+  const id = props.story.id;
+  useEffect(
+    () =>
+      onName((named) => {
+        if ("story" in named) {
+          if (named.story.id === id) {
+            setStory(named.story);
+          }
+        } else if (named.id === id) {
+          setStory((s) => ({
+            ...s,
+            ...(named.title === undefined
+              ? {}
+              : { title: named.title, opening: null }),
+            ...(named.description === undefined
+              ? {}
+              : { description: named.description }),
+          }));
+        }
+      }),
+    [id],
+  );
   // Opened by the address once: a reload or a return to the page later
   // shows it as it is, closed.
   useEffect(() => {
@@ -562,6 +598,8 @@ function Publish(props: PublishProps) {
   // the form and, unless nothing waits, the note that nothing did.
   const [revising, setRevising] = useState(false);
   const [resent, setResent] = useState(false);
+  // What the person just named the story here, said once it's saved.
+  const [saved, setSaved] = useState<string | null>(null);
   const [answered, setAnswered] = useState(story);
   if (answered !== story) {
     setAnswered(story);
@@ -666,7 +704,9 @@ function Publish(props: PublishProps) {
   }
 
   const requirements = publishRequirements(story);
-  const ready = requirements.every((r) => r.met);
+  // A title and a description the person types here; lines without
+  // voice, submitting voices.
+  const named = story.title !== null && story.description !== null;
   const { licenses, madeFrom } = props.publishing;
   if (licenses.length === 0) {
     return (
@@ -692,13 +732,25 @@ function Publish(props: PublishProps) {
           </p>
         </div>
       )}
-      {!ready ? (
+      {story.beats === 0 ? (
+        <p className="share-lead">
+          There's nothing in this story yet. Once your assistant shows you
+          something in it, you can publish it here.
+        </p>
+      ) : !named ? (
         <>
           <p className="share-lead">Before it can be listed, it needs:</p>
           <Checklist label="What the gallery asks" items={requirements} />
+          <GalleryName story={story} onSaved={setSaved} />
         </>
       ) : (
         <>
+          {saved !== null && (
+            <p className="vm-field-status" data-tone="success" role="status">
+              <CircleCheck aria-hidden />
+              {saved}
+            </p>
+          )}
           {changing ? (
             <p className="share-lead">
               Your changes wait for review. Until they're approved, the gallery
@@ -739,6 +791,7 @@ function Publish(props: PublishProps) {
               onChange={props.onPictures}
             />
           )}
+          {story.voiced === false && <p className="vm-hint">{VOICING}</p>}
           <button
             type="button"
             className="vm-button publish-submit"
@@ -824,6 +877,132 @@ function ChangeNote(props: {
           </>
         )}
       </p>
+    </div>
+  );
+}
+
+/**
+ * The title and description a story lacks, typed in the publish step
+ * itself: a field for each missing one, empty, an untitled story's
+ * first line offered as the title's placeholder (a suggestion, not a
+ * value), and Save. Saved as a rename is (RenameDialog.tsx), so what
+ * the person types is theirs and the assistant never changes it; the
+ * sheet hears the story as it now stands (named.ts), and the form to
+ * submit it takes this one's place, headed by what was saved, ticked
+ * (`onSaved`).
+ */
+function GalleryName(props: {
+  readonly story: Pick<MyStory, "id" | "title" | "opening" | "description">;
+  readonly onSaved: (said: string) => void;
+}) {
+  const { story } = props;
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problems, setProblems] = useState<readonly string[]>([]);
+  const askTitle = story.title === null;
+  const askDescription = story.description === null;
+  const titleOver = overBy(title, STORY_TITLE_LIMIT, "title");
+  const descriptionOver = overBy(
+    description,
+    STORY_DESCRIPTION_LIMIT,
+    "description",
+  );
+  const ready =
+    (!askTitle || (title.trim() !== "" && titleOver === null)) &&
+    (!askDescription ||
+      (description.trim() !== "" && descriptionOver === null));
+
+  const save = () => {
+    const body = new FormData();
+    body.set("action", "rename");
+    if (askTitle) {
+      body.set("title", title);
+    }
+    if (askDescription) {
+      body.set("description", description);
+    }
+    setBusy(true);
+    setProblems([]);
+    fetch(`/mine/${story.id}`, {
+      method: "POST",
+      body,
+      headers: { accept: "application/json" },
+    })
+      .then((r) => r.json() as Promise<RenameOutcome>)
+      .then((outcome) => {
+        if (outcome.ok) {
+          props.onSaved(
+            askTitle && askDescription
+              ? "Title and description saved."
+              : askTitle
+                ? "Title saved."
+                : "Description saved.",
+          );
+          announceName({ story: outcome.story });
+        } else {
+          setProblems(outcome.problems);
+        }
+      })
+      .catch(() => setProblems([UNAVAILABLE]))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <div className="publish-name">
+      {askTitle && (
+        <TextField
+          label="Title"
+          value={title}
+          onValueChange={setTitle}
+          autoComplete="off"
+          {...(story.opening === null ? {} : { placeholder: story.opening })}
+          invalid={titleOver !== null}
+          {...(titleOver === null
+            ? {
+                hint:
+                  left(title, STORY_TITLE_LIMIT) ??
+                  "Shown on its page and in the gallery.",
+              }
+            : { status: titleOver })}
+        />
+      )}
+      {askDescription && (
+        <TextField
+          label="Description"
+          value={description}
+          onValueChange={setDescription}
+          lines={3}
+          autoComplete="off"
+          invalid={descriptionOver !== null}
+          {...(descriptionOver === null
+            ? {
+                hint:
+                  left(description, STORY_DESCRIPTION_LIMIT) ??
+                  "A sentence or two on what it explains.",
+              }
+            : { status: descriptionOver })}
+        />
+      )}
+      <p className="vm-hint">
+        What you type here is yours: your assistant won't change it.
+      </p>
+      {problems.length > 0 && (
+        <div className="vm-note" data-tone="attention" role="alert">
+          {problems.map((m) => (
+            <p key={m}>{m}</p>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        className="vm-button publish-submit"
+        data-variant="primary"
+        disabled={busy || !ready}
+        onClick={save}
+      >
+        {busy ? "Saving…" : "Save"}
+      </button>
     </div>
   );
 }

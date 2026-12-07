@@ -13,6 +13,7 @@
     "./embed": "./src/embed.ts",
     "./story-paths": "./src/story-paths.ts",
     "./licenses": "./src/contract/licenses.ts",
+    "./naming": "./src/contract/naming.ts",
     "./billing": "./src/contract/billing.ts",
     "./handles": "./src/contract/handles.ts"
   },

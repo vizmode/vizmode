@@ -23,6 +23,8 @@ import type {
 import { Session as SessionClass, openingOf } from "@vizmode/core/hosted";
 import type { CategoryId } from "@vizmode/core/categories";
 import { isCategoryId } from "@vizmode/core/categories";
+import type { StoryName } from "@vizmode/core/naming";
+import { nameProblems } from "@vizmode/core/naming";
 import type { Env } from "../cloudflare.ts";
 import * as AssetClient from "../asset/asset-client.ts";
 import * as EngineSql from "../engine/engine-sql.ts";
@@ -248,6 +250,27 @@ export class StoryDomain extends DurableObject<Env> {
     await studio(this.env, context.entity).noteExplainer(
       StoryOps.listingOf(session.record),
     );
+  }
+
+  /**
+   * Names the story as the person chose (core's Session.rename), which
+   * the model keeps from now on, and tells the studio's listing before
+   * answering. Says whether anything changed.
+   */
+  async rename(caller: Story.Caller, name: StoryName): Promise<boolean> {
+    const context = this.#check(caller);
+    const problems = nameProblems(name);
+    if (problems.length > 0) {
+      throw new HttpError(400, problems.join(" "));
+    }
+    const session = await this.#sessionOf(context);
+    const changed = await session.rename(name);
+    if (changed) {
+      await studio(this.env, context.entity).noteExplainer(
+        StoryOps.listingOf(session.record),
+      );
+    }
+    return changed;
   }
 
   /**

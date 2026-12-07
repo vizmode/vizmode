@@ -9,6 +9,7 @@
 
 export * from "./beat-shape.ts";
 export * from "./categories.ts";
+export * from "./naming.ts";
 export * from "./licenses.ts";
 export * from "./elevenlabs.ts";
 export * from "./speech.ts";

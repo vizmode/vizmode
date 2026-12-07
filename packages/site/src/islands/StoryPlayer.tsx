@@ -30,6 +30,7 @@ import { Connection } from "@vizmode/viewer/connection";
 import { ContentSource } from "@vizmode/viewer/content-source";
 import { serveRelay } from "@vizmode/viewer/relay";
 import { storyLink } from "../links.ts";
+import { announceName } from "../named.ts";
 import { LIGHT_MEDIA, lightPoster } from "../poster.ts";
 import { keepPrefs } from "../prefs.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../security.ts";
@@ -107,6 +108,8 @@ export default function StoryPlayer({
         : new RegExp(
             `^/api/sessions/${live}/export\\.(html|mp4)$|^/mine/${live}$`,
           );
+    // The name the live player last said the story has, as JSON.
+    let heard: string | null = null;
     // Answering before the player loads, so its first call is heard.
     const stopRelay = serveRelay(
       el,
@@ -115,6 +118,22 @@ export default function StoryPlayer({
         : new Connection(location.origin, live),
       {
         onPainted: () => setPainted(true),
+        // The owner's page follows the name the session gives the story,
+        // as the model names it or the owner renames it (named.ts): each
+        // change from the name the player first loaded. That first name
+        // is the page's own, or older, if the owner renamed the story
+        // while the player was loading, so it is never told.
+        ...(live === undefined
+          ? {}
+          : {
+              onStory: (name: { title?: string; description?: string }) => {
+                const said = JSON.stringify([name.title, name.description]);
+                if (heard !== null && said !== heard) {
+                  announceName({ id: live, ...name });
+                }
+                heard = said;
+              },
+            }),
         ...(countView === undefined || live !== undefined
           ? {}
           : { onPlaying: viewCounter(countView) }),

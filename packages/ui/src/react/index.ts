@@ -29,6 +29,7 @@ export { useClickToo } from "./click-too.ts";
 export type { ClickToo } from "./click-too.ts";
 export {
   ConfirmDialog,
+  FormDialog,
   Menu,
   MenuAction,
   MenuLabel,
@@ -36,6 +37,7 @@ export {
 } from "./dialogs.tsx";
 export type {
   ConfirmDialogProps,
+  FormDialogProps,
   MenuActionProps,
   MenuItem,
   MenuProps,

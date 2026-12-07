@@ -16,6 +16,7 @@
 
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { CategoryId } from "@vizmode/core/categories";
+import type { StoryName } from "@vizmode/core/naming";
 import type {
   Account,
   AccountOutcome,
@@ -31,6 +32,7 @@ import type {
   MyStoryPage,
   Outcome,
   PublishRequest,
+  RenameOutcome,
   SharedStory,
   StoryService,
   StoryView,
@@ -156,6 +158,14 @@ export class SiteRpc
       storyId,
       category,
     );
+  }
+
+  async rename(
+    personId: string,
+    storyId: string,
+    name: StoryName,
+  ): Promise<RenameOutcome> {
+    return SiteOps.rename(this.env, this.#person(personId), storyId, name);
   }
 
   async publish(

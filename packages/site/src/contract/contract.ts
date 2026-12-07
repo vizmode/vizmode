@@ -49,6 +49,7 @@
 
 import type { CategoryId } from "./categories.ts";
 import type { LicenseId, StoryLicense } from "./licenses.ts";
+import type { StoryName } from "./naming.ts";
 import type { GallerySort, Tally } from "./ranking.ts";
 
 export type { GallerySort, Tally } from "./ranking.ts";
@@ -405,6 +406,21 @@ export type Outcome =
   | { readonly ok: false; readonly problems: readonly string[] };
 
 /**
+ * A rename's answer: done, with the story as it now stands; or refused,
+ * with every reason written for the person. Done, a story in the
+ * gallery or in review has gone to review with its new name, unless
+ * `unsent` says why it could not yet, each reason written for them:
+ * empty when it went, or had no need to.
+ */
+export type RenameOutcome =
+  | {
+      readonly ok: true;
+      readonly story: MyStory;
+      readonly unsent: readonly string[];
+    }
+  | { readonly ok: false; readonly problems: readonly string[] };
+
+/**
  * A vote's answer: the person's vote as it now stands (null once
  * withdrawn), or why it was refused, written for them.
  */
@@ -595,6 +611,29 @@ export interface StoryService {
     storyId: string,
     category: CategoryId,
   ): Promise<Outcome>;
+  /**
+   * Names the story for the person: its title, its description, or both
+   * (StoryName; a field left out stays as it is). A field they change is
+   * theirs from now on, which the model's own naming never changes, as
+   * with a category they chose; emptied, it is gone, and the model's to
+   * name again. Refused past the limits the model has
+   * (STORY_TITLE_LIMIT, STORY_DESCRIPTION_LIMIT), and refused empty for
+   * a story in the gallery or in review, which must have both.
+   *
+   * A story in the gallery, or in review, goes to review again as it
+   * now stands, under the license and credit, and with the word on its
+   * pictures, it was last submitted with: the gallery keeps the name
+   * review approved until review approves the new one. Where it can't
+   * go yet (a line without voice, say), it is renamed all the same, and
+   * the answer says why (RenameOutcome's `unsent`). Held for a person,
+   * or declined, it is renamed only: what review holds, or declined, is
+   * what was submitted, and submitting again is the author's to choose.
+   */
+  rename(
+    personId: string,
+    storyId: string,
+    name: StoryName,
+  ): Promise<RenameOutcome>;
   /**
    * Submits the story for review in its category, or the one the
    * request chooses, under the license and credit the request names.
