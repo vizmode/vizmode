@@ -71,49 +71,54 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 
 ## In flight
 
-Updated 2026-12-06, night. Agents work in worktrees, three to five at a time, and each merges only after review of its pictures and tests. Every merge is recorded in `notebooks/`.
+Updated 2026-12-07, early morning. Agents work in worktrees, up to five at a time, and each merges only after review of its pictures and tests. Every merge is recorded in `notebooks/`.
 
-**Live at vizmode.ai today:**
-- the single story page, with the visitor's and owner's Share and Delete;
-- the loaded player (one cached player, stories as data, the owner's live view);
-- keyset paging;
-- Creative Commons licensing;
-- Share inside the claude.ai view;
-- video downloads with the iPad fixes;
-- theme and captions memory;
-- the tap and fullscreen fixes;
-- the fullscreen fill layout with Claude's chrome kept clear;
-- gallery search on FTS5, with seven published stories.
+**Live at vizmode.ai:**
+- **Story pages:** the single story page, with the visitor's and owner's Share and Delete; the loaded player; keyset paging; Creative Commons licensing.
+- **Sharing:** Share inside the claude.ai view; video downloads; theme and captions memory; the fullscreen fill layout with Claude's chrome kept clear.
+- **The gallery:** search on FTS5, with seven published stories; ten shelves, now including World and society.
+- **Accounts:**
+  - the header account menu and the Account page;
+  - handles: neutral and generated, changeable, with 90-day redirects;
+  - public profiles at /@handle, with "Shared by @handle";
+  - account deletion, which cancels any subscription first;
+  - Plan and usage.
+- **Billing groundwork:** metering and hourly limits in PersonDomain; Stripe built but off until keys exist; production's monthly allowances an interim 1,000,000 characters.
+- **One design system** (Radix, tokens, `system.test`), with axe finding nothing.
+- **Tonight's authoring merges:**
+  - whole-node opacity;
+  - correctness fixes and quieter warnings;
+  - forgiving timing words, anchor rings, part-name and reach messages;
+  - patching a beat (`edits`);
+  - component helpers (labelAlong, between, sweep);
+  - figures (grounded poses, riding, small herds, young builds, moods);
+  - 34 icons;
+  - maps that travel, a Card, a rundown and ring markers;
+  - the scene-spanning scrubber;
+  - menus that open to a finger on iPad.
 
 **Running:**
-- correctness bugs (#130, #129, #131, #117, #118, #119);
-- warnings that cry wolf (#120, #121, #122, #132, #137);
-- whole-node opacity (dimmed figures and icons);
-- the My stories ⋯ menu on touch;
-- the design-system audit onto Radix, with enforcement.
+- morph turns about pivots (#98);
+- narration recovery in real Safari (#28), plus the silent-switch setting;
+- citations (#139), rebasing onto the design system;
+- feedback triage on the Worker (#114);
+- votes, view counts and gallery ranking (#143).
 
-**Tonight's order, after those:**
-1. **Authoring strictness and errors:** #133 (at words), #136 (anchors), #99, #116.
-2. **#134:** patching a beat.
-3. **#139:** clickable citations.
-4. **#135 and #138:** labels and helpers in components.
-5. **Figures:** #125, #124, #123, #126.
-6. **Maps and forms:** #127, #140, #128, #141.
-7. **#98 and #87.**
-8. **#28:** narration recovery in Safari, now testable through safaridriver in the simulator.
-9. **Hosted:** feedback triage inside the Worker (#114, no R2 key), and the standard library in cached chunks.
+**Next:**
+1. the standard library in cached chunks;
+2. a grouping node (#142);
+3. MathJax fonts in the view (#144);
+4. a readout that never reads as an internal error (#145);
+5. the grant lag at deletion (#146);
+6. the two-player cache race (#147);
+7. icon polish (#148).
 
 **Waiting on the user:**
-- a yes on the asset sweep (`review assets seal`, permanent; the backfill found all 19 stories' 405 files held);
-- confirmation on a real iPad of video downloads and of Share in claude.ai;
-- the operator's name and jurisdiction for the terms;
-- the lawyer's list in notebooks/hosting.md (licensing, terms);
-- decisions on ElevenLabs resale terms, the plan and the price.
-
-**Known open:**
-- one flaky fork test under load;
-- one license e2e video timeout in 16 runs;
-- the local server's open CORS header.
+- **Stripe:** a test-mode account and keys, the price and the free allowance (steps in packages/auth/README.md, "Billing"). Creating the product, price and webhook needs the user's yes.
+- **The asset sweep:** a yes on `review assets seal`, which is permanent.
+- **A real iPad:** confirming video downloads and Share in claude.ai.
+- **The terms:** the operator's name and jurisdiction, and the lawyer's list in notebooks/hosting.md.
+- **ElevenLabs:** the resale terms.
 
 ## Tree
 
