@@ -5,9 +5,10 @@
  * sessions themselves say (title, narration, length) is read by
  * scripts/fixtures.ts into stories.json.
  *
- * Only these six: their frames are already public, in the README and
- * the brand's mocks. Other stories on the computer stay out, some of
- * them deliberately (brand/README.md's rule for public material).
+ * Only these seven: six whose frames are already public, in the README
+ * and the brand's mocks, and the owl pellet, which the user asked for
+ * in the gallery. Other stories on the computer stay out, some of them
+ * deliberately (brand/README.md's rule for public material).
  */
 
 import type { CategoryId } from "../contract/categories.ts";
@@ -59,9 +60,9 @@ export interface FixtureRecord {
 }
 
 /**
- * The fixture person made all six. Five are in the gallery, two of
+ * The fixture person made all seven. Six are in the gallery, two of
  * them shared by link too; the eggs are shared and waiting for review,
- * so the gallery holds five. A seventh, an untitled story with no
+ * so the gallery holds six. An eighth, an untitled story with no
  * voice, private, is made in service.ts. Sharing and publishing in
  * `pnpm dev` change these in memory, until the server restarts.
  */
@@ -126,6 +127,16 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
     renderPoster: true,
     createdAt: "2026-12-05T20:25:01Z",
     publishedAt: "2026-12-05T21:00:00Z",
+    mine: { publication: { state: "published" } },
+  },
+  {
+    session: "20261206-103441-2c1a",
+    slug: "how-an-owl-makes-a-pellet",
+    category: "science",
+    poster: "owl-pellet.png",
+    renderPoster: true,
+    createdAt: "2026-12-06T10:34:41Z",
+    publishedAt: "2026-12-06T11:10:00Z",
     mine: { publication: { state: "published" } },
   },
 ];

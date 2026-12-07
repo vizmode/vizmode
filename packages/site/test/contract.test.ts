@@ -113,12 +113,14 @@ void suite("search: how words are read", () => {
     ]);
   });
 
-  void test("drops common words only when others are left, and caps the terms", () => {
+  void test("drops common words, and caps the terms", () => {
     assert.deepEqual(queryTerms("how does a sewing machine work"), [
       "sewing",
       "machine",
     ]);
-    assert.deepEqual(queryTerms("how"), ["how"]);
+    // Nothing left to search for: the gallery lists everything.
+    assert.deepEqual(queryTerms("how"), []);
+    assert.deepEqual(queryTerms('"*() NEAR AND'), ["near"]);
     assert.deepEqual(queryTerms("cell cell CELL"), ["cell"]);
     assert.deepEqual(queryTerms("   "), []);
     assert.equal(queryTerms("a b c d e f g h i j k l").length, 8);
@@ -205,6 +207,40 @@ void suite("search: what matches", () => {
     assert.equal(two.stories.at(-1)?.id, "s00");
     const bad = searchGallery(many, { cursor: "../../etc" });
     assert.equal(bad.stories[0]?.id, "s29");
+  });
+
+  void test("pages by a keyset that holds still as stories are published", () => {
+    const at = (i: number) => `2026-12-05T00:${String(i).padStart(2, "0")}:00Z`;
+    const many = Array.from({ length: 10 }, (_, i) =>
+      indexEntry(entry({ id: `s${i}`, title: "Cell", publishedAt: at(i) })),
+    );
+    const one = searchGallery(many, { q: "cell", limit: 4 });
+    // Newer, and a better match, than everything shown.
+    const later = [
+      ...many,
+      indexEntry(entry({ id: "new", title: "Cell cell", publishedAt: at(30) })),
+    ];
+    const two = searchGallery(later, {
+      q: "cell",
+      limit: 4,
+      cursor: one.next!,
+    });
+    const three = searchGallery(later, {
+      q: "cell",
+      limit: 4,
+      cursor: two.next!,
+    });
+    assert.deepEqual(
+      [...one.stories, ...two.stories, ...three.stories].map((s) => s.id),
+      ["s9", "s8", "s7", "s6", "s5", "s4", "s3", "s2", "s1", "s0"],
+    );
+    assert.equal(two.total, 10, "counted as the first page found them");
+    assert.equal(searchGallery(later, { q: "cell" }).stories[0]?.id, "new");
+    // A cursor carried to another search starts it from the top.
+    assert.equal(
+      searchGallery(later, { q: "cel", cursor: one.next! }).stories[0]?.id,
+      "new",
+    );
   });
 });
 

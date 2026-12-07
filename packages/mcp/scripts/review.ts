@@ -14,6 +14,13 @@
  *     pnpm --filter @vizmode/mcp review decline <id> --reason "…" --yes
  *         a decision; a reason, required to hold or decline, is
  *         written for the story's author, who reads it on the site
+ *     pnpm --filter @vizmode/mcp review import <session> [--category id] [--again] --yes
+ *         a story on this computer (~/.vizmode/sessions/<session>, or
+ *         under VIZMODE_HOME), with its narration and pictures, into
+ *         the service's curated studio and its review, as any story
+ *         submitted; approve publishes it. Its category is the
+ *         session's own unless --category says one. A title imported
+ *         before is refused unless --again.
  *
  * It speaks to vizmode-mcp's review routes (src/review/review-api.ts):
  * production's, or with --local the local stack's (or --origin's),
@@ -28,6 +35,10 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { CATEGORY_IDS, isCategoryId } from "@vizmode/core/categories";
+import { publicStory, transferKeys } from "@vizmode/core";
+import { FileStore, sessionsDir } from "@vizmode/host-local";
+import { MAX_UPLOAD_BYTES } from "../src/review/review-upload.ts";
 import { ENV, readConfig, varOf } from "./production.ts";
 
 /** A submission as the routes answer (publication-ops.ts's Submission). */
@@ -63,6 +74,8 @@ export interface ReviewIo {
   readonly token: string;
   readonly out: (text: string) => void;
   readonly err: (text: string) => void;
+  /** Where local sessions are, for import; sessionsDir() unless said. */
+  readonly sessions?: string;
 }
 
 const USAGE = `usage: review [list] [--state in-review|held|published|declined] [--json]
@@ -71,6 +84,7 @@ const USAGE = `usage: review [list] [--state in-review|held|published|declined] 
        review approve <id> --yes
        review hold <id> --reason "…" --yes
        review decline <id> --reason "…" --yes
+       review import <session> [--category <id>] [--again] --yes
        (--local or --origin <url> for a local stack)
 `;
 
@@ -120,6 +134,9 @@ export async function runReview(
           : all.map(line).join(""),
     );
     return 0;
+  }
+  if (command === "import") {
+    return importSession(id, values, io);
   }
   if (id === undefined || !/^[\w-]{1,64}$/.test(id)) {
     io.err(`a gallery id, as list shows them\n${USAGE}`);
@@ -184,8 +201,117 @@ function parse(argv: readonly string[]) {
       yes: { type: "boolean" },
       local: { type: "boolean" },
       origin: { type: "string" },
+      category: { type: "string" },
+      again: { type: "boolean" },
     },
   });
+}
+
+/**
+ * `import`: a story on this computer, sent to the service and into
+ * review. Its public form (core's fork.ts) with every asset it names,
+ * as a fork carries them; the service checks it all again
+ * (src/review/review-upload.ts), makes it a story of its curated
+ * studio, and submits it.
+ */
+async function importSession(
+  name: string | undefined,
+  values: ReturnType<typeof parse>["values"],
+  io: ReviewIo,
+): Promise<number> {
+  if (name === undefined || !/^[\w-]{1,64}$/.test(name)) {
+    io.err(`a local session's name, as ~/.vizmode/sessions has them\n${USAGE}`);
+    return 2;
+  }
+  if (values.category !== undefined && !isCategoryId(values.category)) {
+    io.err(`--category: one of ${CATEGORY_IDS.join(", ")}\n`);
+    return 2;
+  }
+  if (values.yes !== true) {
+    io.err("import sends a story to the gallery's review: add --yes\n");
+    return 2;
+  }
+  const root = io.sessions ?? sessionsDir();
+  const store = new FileStore(name, root);
+  const record = await store.load();
+  if (record === null) {
+    io.err(`no session ${name} in ${root}\n`);
+    return 1;
+  }
+  const form = publicStory(record);
+  const category = values.category ?? form.category;
+  const problems = [
+    ...((form.title ?? "").trim() === "" ? ["it has no title"] : []),
+    ...((form.description ?? "").trim() === ""
+      ? ["it has no description"]
+      : []),
+    ...(category === undefined
+      ? [
+          `it has no category: add --category, one of ${CATEGORY_IDS.join(", ")}`,
+        ]
+      : []),
+    ...(form.beats.length === 0 ? ["it has no beats"] : []),
+    ...form.beats.flatMap((b) =>
+      b.lines
+        .filter((l) => l.audio === undefined)
+        .map((l) => `${b.id} ${l.id} has no voice`),
+    ),
+  ];
+  const assets: Record<string, { type: string; data: string }> = {};
+  for (const key of transferKeys(form)) {
+    const asset = await store.getAsset(key);
+    if (asset === null) {
+      problems.push(`its asset ${key} is missing`);
+    } else {
+      assets[key] = {
+        type: asset.type,
+        data: Buffer.from(asset.bytes).toString("base64"),
+      };
+    }
+  }
+  if (problems.length > 0) {
+    io.err(`${name} can't go to the gallery: ${problems.join("; ")}\n`);
+    return 1;
+  }
+  const body = JSON.stringify({
+    story: { ...form, assets },
+    category,
+    ...(values.again === true ? { again: true } : {}),
+  });
+  if (Buffer.byteLength(body) > MAX_UPLOAD_BYTES) {
+    io.err(
+      `${name} is ${Buffer.byteLength(body)} bytes with its narration and pictures, more than the ${MAX_UPLOAD_BYTES} an import takes\n`,
+    );
+    return 1;
+  }
+  const r = await io.fetch(`${io.origin}/review/import`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${io.token}`,
+      "content-type": "application/json",
+    },
+    body,
+  });
+  if (!r.ok) {
+    io.err(
+      r.status === 404
+        ? "refused: the review routes answer 404 to a wrong token, or where VIZMODE_REVIEW_TOKEN is not set\n"
+        : `refused (${r.status}): ${(await r.text()).trim()}\n`,
+    );
+    return 1;
+  }
+  const s = (await r.json()) as Submission;
+  io.out(line(s));
+  const where =
+    values.origin !== undefined
+      ? ` --origin ${values.origin}`
+      : values.local === true
+        ? " --local"
+        : "";
+  io.out(
+    `in review; to publish it: review approve ${s.galleryId} --yes${where}\n`,
+  );
+  return 0;
 }
 
 function line(s: Submission): string {
