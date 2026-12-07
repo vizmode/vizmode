@@ -24,6 +24,10 @@ import type {
   Rasterizer,
   Versions,
 } from "@vizmode/core/hosted";
+import lockupSvg from "../../../../brand/mark/lockup-dark.svg";
+import interDisplay from "../../../../brand/fonts/InterDisplay-SemiBold.woff2";
+import type { CardFacts } from "../card/card.ts";
+import cardCode from "../../dist/card.isolate.js";
 import compilerCode from "../../dist/compiler.isolate.js";
 import engineCode from "../../dist/engine.isolate.js";
 import builds from "../../dist/builds.txt";
@@ -50,6 +54,7 @@ export const BUILDS: {
   readonly raster: string;
   readonly compiler: string;
   readonly exporter: string;
+  readonly card: string;
   readonly viewer?: string;
 } = JSON.parse(builds) as typeof BUILDS;
 
@@ -80,6 +85,10 @@ interface RasterRpc {
 }
 interface ExporterRpc {
   page(template: ArrayBuffer, bundle: StoryBundle): Promise<Uint8Array>;
+  memory(): Promise<number>;
+}
+interface CarderRpc {
+  png(facts: CardFacts, poster: Uint8Array): Promise<Uint8Array>;
   memory(): Promise<number>;
 }
 interface CompilerRpc {
@@ -259,4 +268,44 @@ export class IsolateExporter {
     }
     return page;
   }
+}
+
+/** Counts the card isolates made, to name each new one. */
+let cardGeneration = 0;
+
+/**
+ * Draws a story's share card in the card isolate: fontkit with the
+ * site's faces, and resvg, with no network (card/entry.ts). One isolate
+ * draws every story's cards, replaced past the rasterizer's bound as
+ * resvg's memory grows.
+ */
+export async function drawCard(
+  loader: WorkerLoader,
+  facts: CardFacts,
+  poster: Uint8Array,
+): Promise<Uint8Array> {
+  const name = `card-${BUILDS.card}`;
+  const worker = loader.get(
+    cardGeneration === 0 ? name : `${name}-${cardGeneration}`,
+    () => ({
+      compatibilityDate: COMPATIBILITY_DATE,
+      mainModule: "card.js",
+      modules: {
+        "card.js": text(cardCode),
+        "resvg.wasm": { wasm: resvgWasm },
+        "lockup.svg": { text: lockupSvg },
+        "fonts/InterDisplay-SemiBold.woff2": { data: interDisplay },
+        "fonts/Inter-SemiBold.ttf": { data: interSemiBold },
+        "fonts/Inter-Regular.ttf": { data: interRegular },
+        "fonts/JetBrainsMono-Bold.ttf": { data: monoBold },
+      },
+      globalOutbound: null,
+    }),
+  );
+  const rpc = worker.getEntrypoint() as unknown as CarderRpc;
+  const png = await rpc.png(facts, poster);
+  if ((await rpc.memory()) > RASTER_RECYCLE_BYTES) {
+    cardGeneration++;
+  }
+  return png;
 }

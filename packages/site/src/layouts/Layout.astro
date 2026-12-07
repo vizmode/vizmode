@@ -1,8 +1,9 @@
 ---
-// Every page: the head (favicons and the social card from brand/kit),
-// the header with the lockup, the nav, the GitHub link and the account
-// island, and the footer.
+// Every page: the head (favicons, and the tags a link to it unfurls by,
+// social.ts), the header with the lockup, the nav, the GitHub link and
+// the account island, and the footer.
 import { pagePath } from "../routes.ts";
+import { SITE_CARD, SITE_CARD_ALT, socialTags } from "../social.ts";
 import Account from "../components/Account.astro";
 import Analytics from "../components/Analytics.astro";
 import GitHubMark from "../components/GitHubMark.astro";
@@ -18,16 +19,31 @@ interface Props {
   readonly description: string;
   /** Ask search engines to leave the page out: shared links, drafts. */
   readonly noindex?: boolean;
-  /** The social card's picture, as a path; the brand's card by default. */
-  readonly image?: string;
+  /**
+   * The picture a link to the page unfurls as (social.ts), as a path
+   * and what it shows; the site's card by default.
+   */
+  readonly image?: { readonly path: string; readonly alt: string };
+  /** A story's page: a video's, with its length where known (social.ts). */
+  readonly video?: { readonly seconds?: number };
 }
 
-const { title, description, noindex = false, image } = Astro.props;
+const { title, description, noindex = false, image, video } = Astro.props;
 const full = title === undefined ? "VizMode" : `${title} · VizMode`;
 const site = Astro.site ?? new URL("https://vizmode.ai");
 const path = pagePath(Astro.url.pathname);
 const canonical = new URL(path, site).toString();
-const card = new URL(image ?? "/social-card.png", site).toString();
+const social = socialTags({
+  type: video === undefined ? "website" : "video.other",
+  title: title ?? "VizMode",
+  description,
+  url: canonical,
+  image: {
+    url: new URL(image?.path ?? SITE_CARD, site).toString(),
+    alt: image?.alt ?? SITE_CARD_ALT,
+  },
+  ...(video?.seconds === undefined ? {} : { seconds: video.seconds }),
+});
 const current = (prefix: string) =>
   path === prefix || path.startsWith(`${prefix}/`) ? "page" : undefined;
 ---
@@ -50,13 +66,7 @@ const current = (prefix: string) =>
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" href="/type/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/type/InterDisplay-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="VizMode" />
-    <meta property="og:title" content={title ?? "VizMode"} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={card} />
-    <meta name="twitter:card" content="summary_large_image" />
+    {social.map((tag) => <meta {...tag} />)}
     <slot name="head" />
     <Analytics />
   </head>

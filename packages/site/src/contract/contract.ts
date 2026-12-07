@@ -564,8 +564,20 @@ export type MediaOf =
  *   narration and pictures inside, which a local VizMode copies into a
  *   new story of its own (#102); a published story's as review saw it.
  *   Only for a shared or published story: null for a person's own.
+ * - `card`: the story's share card, the 1200 × 630 PNG a link to its
+ *   page unfurls as (og:image): its poster framed as a player, with its
+ *   title, category and running time beside it, drawn once each time
+ *   one of those changes and kept, with an ETag. A published story's
+ *   shows what review approved. Null when it can't be drawn, and the
+ *   page offers the plain poster instead (story-page.ts).
  */
-export type MediaPart = "poster" | "poster-light" | "story" | "page" | "fork";
+export type MediaPart =
+  | "poster"
+  | "poster-light"
+  | "story"
+  | "page"
+  | "fork"
+  | "card";
 
 /**
  * The service. Gallery and share reads are public; every `personId`
