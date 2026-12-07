@@ -101,6 +101,34 @@ void suite("speech requests", () => {
     assert.ok(waits[0]! >= 3000, `${waits[0]}`);
   });
 
+  void test("the service failing for a moment, or a connection reset, is late, not lost", async () => {
+    const failures = [
+      new SpeechError("ElevenLabs answered 503: busy", 503),
+      new SpeechError("ElevenLabs answered 500: oops", 500),
+      new TypeError("fetch failed", {
+        cause: Object.assign(new Error("other side closed"), {
+          code: "UND_ERR_SOCKET",
+        }),
+      }),
+    ];
+    let tries = 0;
+    const tts: TTSProvider = {
+      voiceKey: "fake",
+      speak() {
+        const failure = failures[tries++];
+        return failure === undefined
+          ? Promise.resolve(speech)
+          : Promise.reject(failure);
+      },
+    };
+    const result = await queuedSpeech(tts, new SpeechQueue(1), noWait).speak(
+      "x",
+      {},
+    );
+    assert.equal(result, speech);
+    assert.equal(tries, 4);
+  });
+
   void test("other failures, and a line refused past its retries, fail as before", async () => {
     let calls = 0;
     const failing: TTSProvider = {

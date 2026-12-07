@@ -57,7 +57,9 @@ import { studio } from "../studio/studio-client.ts";
 import type { StoryMeter } from "../usage/usage-ops.ts";
 import * as UsageOps from "../usage/usage-ops.ts";
 import { publishRefused, publishUnvoiced } from "../usage/usage-text.ts";
+import * as NarrationOps from "../narration/narration-ops.ts";
 import { HttpError } from "../util/http.ts";
+import * as TestFaults from "../util/test-faults.ts";
 import { SocketChannel } from "../viewer/viewer-ops.ts";
 import type * as Story from "./story.ts";
 import * as StorySql from "./story-sql.ts";
@@ -78,6 +80,7 @@ interface StoryContextAccess {
  */
 function storeOf(context: Story.Context): SessionStore {
   const ref = context.entity;
+  const media = TestFaults.narrationMedia(context.env);
   return {
     load: () => Promise.resolve(StorySql.loadRecord(context.sql, ref)),
     save: async (record) => {
@@ -86,11 +89,11 @@ function storeOf(context: Story.Context): SessionStore {
     },
     putAsset: async (key, bytes, type) => {
       await MediaOps.hold({ context }, [key]);
-      await MediaR2.putAsset(context.env.media, key, bytes, type);
+      await MediaR2.putAsset(media, key, bytes, type);
     },
     getAsset: async (key) => {
       await MediaOps.hold({ context }, [key], false);
-      return MediaR2.getAsset(context.env.media, key);
+      return MediaR2.getAsset(media, key);
     },
     appendEvent: (event) => {
       StorySql.appendEvent(context.sql, ref, event);
@@ -129,6 +132,9 @@ function prefsOf(context: Story.Context): PrefsStore {
  */
 let speechQueue: SpeechQueue | undefined;
 function ttsOf(env: Env): TTSProvider | null {
+  if (TestFaults.testFault(env, "test-voice") !== undefined) {
+    return TestFaults.testVoice;
+  }
   const apiKey = env.ELEVENLABS_API_KEY;
   if (apiKey === undefined || apiKey === "" || env.VIZMODE_TTS === "off") {
     return null;
@@ -198,6 +204,15 @@ export function hostOf(
     ...(UsageOps.personOf(context) === null
       ? {}
       : { meter: UsageOps.speechMeter(access, env.VIZMODE_APP_ORIGIN) }),
+    // Lines a passing failure left silent are voiced again from the
+    // story's alarm, even after it was evicted (narration-ops.ts).
+    voiceLater: () => {
+      NarrationOps.later(
+        { context },
+        Date.now(),
+        TestFaults.testCount(env, "voice-retry-ms"),
+      ).catch((err: unknown) => console.error(err));
+    },
     prefs: prefsOf(context),
     feedback: FeedbackSink.sink({ context }, { record, client }),
     log: (line) => console.log(`vizmode ${context.entity.storyId}: ${line}`),
