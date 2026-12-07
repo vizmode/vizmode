@@ -227,7 +227,7 @@ void suite(
       assert.equal(held.publication?.prepared, false);
       assert.equal(
         held.publication?.reason,
-        "The story changed while it was being submitted. Submit it again once your assistant has finished.",
+        "The story changed while it was being submitted. Submit it again once your AI has finished.",
       );
       assert.deepEqual(await freezes(id), []);
       assert.deepEqual(await kept(id), []);
@@ -266,6 +266,27 @@ void suite(
       assert.equal(unchanged.publication?.state, "published");
       assert.deepEqual(await freezes(id), []);
       assert.deepEqual(await kept(id), files);
+
+      // Renamed while published, it goes to review again at once, as a
+      // change, kept in the background while the gallery keeps the
+      // approved name; the rename itself is what next wakes its story.
+      const renamed = await stories<{
+        readonly ok: boolean;
+        readonly story: MyStory;
+        readonly unsent: readonly string[];
+      }>("rename", ada.id, id, { title: "A lever, a fulcrum, a stone" });
+      assert.ok(renamed.ok, JSON.stringify(renamed));
+      assert.deepEqual(renamed.unsent, []);
+      assert.equal(renamed.story.publication?.state, "published");
+      assert.equal(renamed.story.publication?.change?.state, "in-review");
+      assert.equal(renamed.story.publication?.change?.prepared, false);
+      const change = await until(
+        id,
+        (m) => m.publication?.change?.prepared === true,
+      );
+      assert.equal(change.publication?.change?.state, "in-review");
+      assert.deepEqual(await freezes(id), []);
+      assert.equal((await kept(id)).length, 10, "the approved and the change");
       assert.deepEqual(refused(s.server), []);
     });
   },

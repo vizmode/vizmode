@@ -210,7 +210,7 @@ export default function RenameDialog(props: RenameDialogProps) {
         {...(titleStatus !== null
           ? {}
           : emptied(title)
-            ? { hint: "Left empty, your assistant names it again." }
+            ? { hint: "Left empty, your AI names it again." }
             : left(title, STORY_TITLE_LIMIT) === null
               ? {}
               : { hint: left(title, STORY_TITLE_LIMIT) })}
@@ -227,7 +227,7 @@ export default function RenameDialog(props: RenameDialogProps) {
           ? {}
           : {
               hint: emptied(description)
-                ? "Left empty, your assistant writes one again."
+                ? "Left empty, your AI writes one again."
                 : (left(description, STORY_DESCRIPTION_LIMIT) ??
                   "A sentence or two on what it explains."),
             })}

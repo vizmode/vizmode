@@ -35,6 +35,7 @@ import type { Stack } from "./stack.ts";
 import {
   LICENSED,
   MCP,
+  afterPrepared,
   built,
   call,
   person,
@@ -42,8 +43,8 @@ import {
   sessionOf,
   stack,
   until,
-  viewPage,
   viewer,
+  viewPage,
 } from "./stack.ts";
 
 const TOKEN = "review-token-for-the-tests-0123456789abcdef";
@@ -90,7 +91,7 @@ void suite(
         body: JSON.stringify(args),
       });
       assert.equal(r.status, 200, `${method}: ${r.status}`);
-      return (await r.json()) as T;
+      return afterPrepared(s, method, args, (await r.json()) as T);
     };
     const part = (...args: unknown[]) =>
       s.site("/stories/media", { method: "POST", body: JSON.stringify(args) });

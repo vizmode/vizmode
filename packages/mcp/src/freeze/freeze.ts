@@ -13,7 +13,7 @@ import type * as Story from "../story/story.ts";
 
 /** Why it was given up, as the author reads it: the story moved on. */
 const CHANGED =
-  "The story changed while it was being submitted. Submit it again once your assistant has finished.";
+  "The story changed while it was being submitted. Submit it again once your AI has finished.";
 
 /** Why it was given up, as the author reads it: every try failed. */
 const FAILED =

@@ -345,7 +345,8 @@ interface Publication {
 }
 
 /**
- * A story service call's answer, given back once what it submitted is
+ * A story service call's answer, given back once what it submitted, by
+ * publishing or renaming, is
  * kept for review: Submit answers at once, in review, and its story
  * keeps the snapshot review reads a moment after (freeze-ops.ts). A
  * test that reads or decides on the submission next waits for that,
@@ -359,7 +360,9 @@ export async function afterPrepared<T>(
   answer: T,
 ): Promise<T> {
   const told = answer as { ok?: boolean; story?: unknown };
-  if (method !== "publish" || told.ok !== true || !preparing(told.story)) {
+  // A rename of a story in review or published submits it again.
+  const submits = method === "publish" || method === "rename";
+  if (!submits || told.ok !== true || !preparing(told.story)) {
     return answer;
   }
   for (let i = 0; i < 400; i++) {
