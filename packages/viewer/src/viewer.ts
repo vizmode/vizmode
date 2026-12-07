@@ -134,6 +134,11 @@ export function startViewer(o: ViewerOptions): void {
    */
   let replyStarted = false;
   const root = el("div", o.inline === true ? "viewer inline" : "viewer");
+  // Framed in another page, as on the site, the page around it keeps
+  // clear of the device's edges (style.css).
+  if (window.self !== window.top) {
+    root.classList.add("framed");
+  }
   o.mount.appendChild(root);
   const frame = el("div", "frame");
   const stageHost = el("div", "stage-host");
