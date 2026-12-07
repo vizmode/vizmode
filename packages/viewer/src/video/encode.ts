@@ -29,7 +29,16 @@ import type {
   VideoSource,
 } from "@vizmode/core";
 import { VIDEO_RATE, mixBlock, videoOf, videoOptions } from "@vizmode/core";
-import type { Mp4Audio, Mp4Color, Mp4Sample, Mp4Video } from "./mp4.ts";
+import {
+  AHEAD,
+  Late,
+  SOUND,
+  pictureConfig,
+  seenWithin,
+  soundSupported,
+} from "./codec.ts";
+import { AvcSamples } from "./h264.ts";
+import type { Mp4Audio, Mp4Sample, Mp4Video } from "./mp4.ts";
 import { BT709, mp4 } from "./mp4.ts";
 
 /** A story as the page playing it holds it, with its narration's bytes. */
@@ -81,14 +90,10 @@ export async function videoUnsupported(
   ) {
     return "this browser cannot encode video; Chrome, Edge and Safari can";
   }
-  const picture = await VideoEncoder.isConfigSupported(
-    pictureConfig(o.width, height, o.fps),
-  ).catch(() => null);
-  if (picture?.supported !== true) {
+  if ((await pictureConfig(o.width, height, o.fps)) === null) {
     return "this browser cannot encode H.264 video at this size";
   }
-  const sound = await AudioEncoder.isConfigSupported(SOUND).catch(() => null);
-  if (sound?.supported !== true) {
+  if (!(await soundSupported())) {
     return "this browser cannot encode AAC sound; Chrome, Edge and Safari can";
   }
   return null;
@@ -155,71 +160,21 @@ export async function makeVideo(
   };
 }
 
-/** AAC at the rate the local video uses, in stereo. */
-const SOUND: AudioEncoderConfig = {
-  codec: "mp4a.40.2",
-  sampleRate: VIDEO_RATE,
-  numberOfChannels: 2,
-  bitrate: 160_000,
-};
-
-/**
- * H.264 High profile at the lowest level that holds the picture, so
- * every player that can show the size can play it.
- */
-function pictureConfig(
-  width: number,
-  height: number,
-  fps: number,
-): VideoEncoderConfig {
-  const blocks = Math.ceil(width / 16) * Math.ceil(height / 16);
-  const level =
-    LEVELS.find(
-      ([, frame, rate]) => blocks <= frame && blocks * fps <= rate,
-    )?.[0] ?? 0x34;
-  return {
-    codec: `avc1.6400${level.toString(16).padStart(2, "0")}`,
-    width,
-    height,
-    framerate: fps,
-    bitrate: bitrateFor(width, height),
-    bitrateMode: "variable",
-    latencyMode: "quality",
-    avc: { format: "avc" },
-  };
-}
-
-/** H.264 levels: the level, its largest frame and rate in macroblocks. */
-const LEVELS: readonly (readonly [number, number, number])[] = [
-  [0x1f, 3600, 108_000],
-  [0x28, 8192, 245_760],
-  [0x2a, 8704, 522_240],
-  [0x32, 22_080, 589_824],
-  [0x33, 36_864, 983_040],
-  [0x34, 36_864, 2_073_600],
-];
-
-/**
- * The bit rate the encoder aims for, 4 Mb/s at 1080p, scaled with the
- * picture. A story holds still for much of its length, so a whole video
- * averages about 1 Mb/s: measured, 12 to 13 MB for one and a half to
- * two and a half minutes, about twice the local video's size at the
- * same quality (x264 squeezes still pictures harder). Asking for less
- * barely shrinks it (2 Mb/s: 8% smaller).
- */
-function bitrateFor(width: number, height: number): number {
-  return Math.round((width * height * 4_000_000) / (1920 * 1080));
-}
-
 /** Keyframes every two seconds, so scrubbing in a player is quick. */
 const KEY_SECONDS = 2;
 
-/** Frames the encoder may hold before drawing waits for it. */
-const AHEAD = 6;
+/**
+ * Seconds, with the page in sight, an encoder may hold frames without
+ * giving any back before the video is given up: an encoder that has
+ * stopped answering would otherwise leave the progress bar standing
+ * forever.
+ */
+const STALL_SECONDS = 30;
 
 /**
  * Draws and encodes every frame, in order, into H.264 samples timed in
- * frames (a thousand units a frame).
+ * frames (a thousand units a frame), kept in the order the encoder gives
+ * them, which is the order a player decodes them in.
  */
 async function encodePicture(
   video: StoryVideo,
@@ -227,6 +182,10 @@ async function encodePicture(
 ): Promise<{ track: Mp4Video; drawn: number }> {
   const { width, height, fps } = video;
   const total = video.plan.frames;
+  const config = await pictureConfig(width, height, fps);
+  if (config === null) {
+    throw new Error("this browser cannot encode H.264 video at this size");
+  }
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -234,32 +193,32 @@ async function encodePicture(
   if (g === null) {
     throw new Error("the browser gave no canvas to draw the video's frames in");
   }
-  const samples: Mp4Sample[] = [];
-  let config: Uint8Array | null = null;
-  let color: Mp4Color = BT709;
-  // Set by the encoder's error callback, which the checks below can't see.
+  const track = new AvcSamples();
+  // Set by the encoder's callbacks, which the checks below can't see.
   const failure: { error: Error | null } = { error: null };
   const encoder = new VideoEncoder({
-    output: (chunk, meta) => {
+    output: (chunk) => {
+      if (failure.error !== null) {
+        return;
+      }
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
-      samples.push({
-        data,
-        time: Math.round((chunk.timestamp * fps) / 1e6) * 1000,
-        duration: 1000,
-        key: chunk.type === "key",
-      });
-      const description = meta?.decoderConfig?.description;
-      if (description !== undefined && config === null) {
-        config = bytesOf(description);
-        color = colorOf(meta?.decoderConfig?.colorSpace) ?? BT709;
+      try {
+        track.add(
+          data,
+          chunk.type === "key",
+          Math.round((chunk.timestamp * fps) / 1e6) * 1000,
+          1000,
+        );
+      } catch (err) {
+        failure.error = err instanceof Error ? err : new Error(String(err));
       }
     },
     error: (e) => {
       failure.error = e instanceof Error ? e : new Error(String(e));
     },
   });
-  encoder.configure(pictureConfig(width, height, fps));
+  encoder.configure(config);
   const image = new Image();
   let last = "";
   let drawn = 0;
@@ -302,7 +261,7 @@ async function encodePicture(
         });
       }
     }
-    await encoder.flush();
+    await answered(encoder.flush());
   } finally {
     if (encoder.state !== "closed") {
       encoder.close();
@@ -311,14 +270,24 @@ async function encodePicture(
   if (failure.error !== null) {
     throw failure.error;
   }
-  if (config === null) {
+  if (track.samples.length !== total) {
     throw new Error(
-      "the browser's video encoder gave no decoder configuration",
+      `the browser's video encoder gave back ${track.samples.length} of the video's ${total} frames`,
     );
   }
-  samples.sort((a, b) => a.time - b.time);
   return {
-    track: { width, height, timescale: fps * 1000, config, color, samples },
+    track: {
+      width,
+      height,
+      timescale: fps * 1000,
+      config: track.config(),
+      // Browsers report the colors of the frames they were given, not
+      // of the stream they made (Safari calls a limited-range stream
+      // full range), so the file says what HD video is and players
+      // assume, as the local videos do.
+      color: BT709,
+      samples: track.samples,
+    },
     drawn,
   };
 }
@@ -343,9 +312,22 @@ async function drawSvg(
 
 /** Settles once the encoder has taken a frame off its queue. */
 function dequeued(encoder: VideoEncoder | AudioEncoder): Promise<void> {
-  return new Promise((resolve) =>
-    encoder.addEventListener("dequeue", () => resolve(), { once: true }),
+  return answered(
+    new Promise((resolve) =>
+      encoder.addEventListener("dequeue", () => resolve(), { once: true }),
+    ),
   );
+}
+
+/** The encoder's promise, or a rejection if it doesn't settle in time. */
+function answered<T>(work: Promise<T>): Promise<T> {
+  return seenWithin(work, STALL_SECONDS).catch((err: unknown) => {
+    throw err instanceof Late
+      ? new Error(
+          "the browser's encoder stopped answering; this browser can't make the video",
+        )
+      : err;
+  });
 }
 
 function bytesOf(source: AllowSharedBufferSource): Uint8Array {
@@ -357,37 +339,6 @@ function bytesOf(source: AllowSharedBufferSource): Uint8Array {
         ) as ArrayBuffer,
       )
     : new Uint8Array((source as ArrayBuffer).slice(0));
-}
-
-/** The encoder's color space as an MP4 tags it, where it says. */
-function colorOf(space: VideoColorSpaceInit | undefined): Mp4Color | null {
-  if (space === undefined) {
-    return null;
-  }
-  const primaries = { bt709: 1, bt470bg: 5, smpte170m: 6, bt2020: 9 } as const;
-  const transfer = { bt709: 1, smpte170m: 6, iec61966_2_1: 13 } as const;
-  const matrix = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6 } as const;
-  const p =
-    space.primaries == null
-      ? undefined
-      : primaries[space.primaries as keyof typeof primaries];
-  const t =
-    space.transfer == null
-      ? undefined
-      : transfer[space.transfer as keyof typeof transfer];
-  const m =
-    space.matrix == null
-      ? undefined
-      : matrix[space.matrix as keyof typeof matrix];
-  if (p === undefined || t === undefined || m === undefined) {
-    return null;
-  }
-  return {
-    primaries: p,
-    transfer: t,
-    matrix: m,
-    fullRange: space.fullRange === true,
-  };
 }
 
 /** A line's decoded sound, and the sample of the story it starts at. */
@@ -528,7 +479,7 @@ async function encodeSound(
         await dequeued(encoder);
       }
     }
-    await encoder.flush();
+    await answered(encoder.flush());
   } finally {
     if (encoder.state !== "closed") {
       encoder.close();
@@ -592,7 +543,7 @@ async function primingOf(): Promise<number> {
     });
     encoder.encode(click);
     click.close();
-    await encoder.flush();
+    await answered(encoder.flush());
     encoder.close();
     if (config === undefined) {
       return 0;
@@ -619,7 +570,7 @@ async function primingOf(): Promise<number> {
     for (const chunk of chunks) {
       decoder.decode(chunk);
     }
-    await decoder.flush();
+    await answered(decoder.flush());
     decoder.close();
     const priming = found - at;
     return peak > 0.1 && priming >= 0 && priming <= 4 * AAC_FRAME ? priming : 0;
