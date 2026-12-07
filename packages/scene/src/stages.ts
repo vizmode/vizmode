@@ -285,6 +285,8 @@ const checklistProps = z.object({
   gap: z.number().nonnegative().default(0.24),
   color: colorSchema.default("blue"),
   done: colorSchema.default("green"),
+  /** Down the page, or "row": across it, as a rundown runs. */
+  direction: z.enum(["column", "row"]).default("column"),
 });
 
 type ChecklistProps = z.infer<typeof checklistProps>;
@@ -292,9 +294,12 @@ type ChecklistProps = z.infer<typeof checklistProps>;
 interface ChecklistRow {
   readonly name: string;
   readonly text: TextElement;
-  /** The row's center and height, from the list's center. */
+  /** The row's center and size, from the list's center. */
+  readonly x: number;
   readonly y: number;
+  readonly width: number;
   readonly height: number;
+  readonly badgeX: number;
   readonly badgeY: number;
 }
 
@@ -335,6 +340,9 @@ function checklistLayout(
     ),
   );
   const r = Math.max(p.size * 0.6, widest / 2 + p.size * 0.24);
+  if (p.direction === "row") {
+    return rundownLayout(p, ctx, names, r, numberSize);
+  }
   const indent = 2 * r + p.size * 0.6;
   const maxWidth =
     p.width === undefined ? undefined : Math.max(p.size * 2, p.width - indent);
@@ -370,8 +378,11 @@ function checklistLayout(
   return {
     rows: placed.map((row) => ({
       name: row.name,
+      x: 0,
       y: row.top - row.height / 2 + shift,
+      width,
       height: row.height,
+      badgeX: -width / 2 + r,
       badgeY: row.badgeY + shift,
       text: { ...row.text, at: [row.text.at![0], row.text.at![1] + shift] },
     })),
@@ -384,9 +395,74 @@ function checklistLayout(
   };
 }
 
+/**
+ * The steps left to right, as a rundown runs across a strip: each a
+ * badge with its text beside it, the badges level, and the gap between
+ * the highlight's reach at one step and at the next, so the highlight
+ * never touches a neighbor. With a width, the steps share it equally,
+ * their texts wrapping to fit, so the strip reads as even cells.
+ */
+function rundownLayout(
+  p: ChecklistProps,
+  ctx: RenderContext,
+  names: readonly string[],
+  r: number,
+  numberSize: number,
+): ChecklistLayout {
+  const n = p.steps.length;
+  const indent = 2 * r + p.size * 0.6;
+  const padX = p.size * 0.45;
+  const padY = p.size * 0.3;
+  const spacing = p.gap + 2 * padX;
+  const cell =
+    p.width === undefined
+      ? undefined
+      : Math.max(indent + p.size * 2, (p.width - (n - 1) * spacing) / n);
+  const maxWidth =
+    cell === undefined ? undefined : Math.max(p.size * 2, cell - indent);
+  const line = boxHeight(ctx.measure(label("1", { size: p.size })));
+  const mid = Math.max(r, line / 2);
+  const down = mid - line / 2;
+  const texts = p.steps.map((step) => {
+    const el = label(typeof step === "string" ? step : step.text, {
+      key: "text",
+      size: p.size,
+      align: "left",
+      ...(maxWidth === undefined ? {} : { maxWidth }),
+    });
+    return { el, box: ctx.measure(el) };
+  });
+  const widths = texts.map(({ box }) => cell ?? indent + boxWidth(box));
+  const heights = texts.map(({ box }) =>
+    Math.max(2 * r, down + boxHeight(box)),
+  );
+  const width = widths.reduce((s, w) => s + w, 0) + (n - 1) * spacing;
+  const height = Math.max(...heights);
+  // The badges stand in a line along the top, each text's first line
+  // level with its badge, as a wrapped step's is in a column.
+  const top = height / 2;
+  let left = -width / 2;
+  const rows = texts.map(({ el }, i) => {
+    const w = widths[i]!;
+    const row: ChecklistRow = {
+      name: names[i]!,
+      x: left + w / 2,
+      y: 0,
+      width: w,
+      height,
+      badgeX: left + r,
+      badgeY: top - mid,
+      text: topAt(el, left + indent, top - down, ctx),
+    };
+    left += w + spacing;
+    return row;
+  });
+  return { rows, width, height, r, numberSize, padX, padY };
+}
+
 export const Checklist = component({
   describe:
-    'Numbered steps, as in a how-to, with the step under way highlighted and a check on each step done, all set by one number: "current", the step under way (1 is the first, 0 before any, one past the last when all are done). Set "current" to move on: the highlight slides to the next row while the check draws in. The numbers sit in badges of one width, so they line up. Each step is a part, s1, s2, … (or its "name"), so "list.s3" can be focused, pulsed or connected to; a step may be "text" or {"text", "name"}. "width" wraps long steps.',
+    'Numbered steps, as in a how-to, with the step under way highlighted and a check on each step done, all set by one number: "current", the step under way (1 is the first, 0 before any, one past the last when all are done). Set "current" to move on: the highlight slides to the next row while the check draws in. The numbers sit in badges of one width, so they line up. Each step is a part, s1, s2, … (or its "name"), so "list.s3" can be focused, pulsed or connected to; a step may be "text" or {"text", "name"}. "width" wraps long steps. "direction": "row" runs the steps across in one strip, as a rundown or an agenda does, the highlight sliding along it; with a "width", they share it in equal cells.',
   props: checklistProps,
   arrivals: (props) => arrivalNames(props, "steps", "s"),
   render: (p, ctx) => {
@@ -408,14 +484,16 @@ export const Checklist = component({
     }
     if (g.width + 2 * g.padX > ROOM_WIDTH) {
       ctx.warn(
-        `it is ${round(g.width + 2 * g.padX)} wide, more than the frame's ${round(ROOM_WIDTH)}; give a "width" to wrap the longest steps`,
+        p.direction === "row"
+          ? `its ${n} steps run ${round(g.width + 2 * g.padX)} wide, more than the frame's ${round(ROOM_WIDTH)}; give "width": ${round(ROOM_WIDTH - 2 * g.padX - 0.1)} to share it out and wrap the steps, shorten them, or give a smaller "size"`
+          : `it is ${round(g.width + 2 * g.padX)} wide, more than the frame's ${round(ROOM_WIDTH)}; give a "width" to wrap the longest steps`,
         "steps",
       );
     }
     const accent = p.color;
     const c = Math.min(n + 1, Math.max(0, p.current));
     // The highlight rides between the rows as `current` runs between
-    // them, taking each row's height as it reaches it, and fades in
+    // them, taking each row's size as it reaches it, and fades in
     // before the first step and out after the last.
     const at = Math.min(n, Math.max(1, c));
     const lo = Math.floor(at);
@@ -423,24 +501,25 @@ export const Checklist = component({
     const f = at - lo;
     const a = g.rows[lo - 1]!;
     const b = g.rows[hi - 1]!;
+    const cx = lerp(a.x, b.x, f);
     const cy = lerp(a.y, b.y, f);
     const ch = lerp(a.height, b.height, f) + 2 * g.padY;
-    const cw = g.width + 2 * g.padX;
+    const cw = lerp(a.width, b.width, f) + 2 * g.padX;
     const out: Element[] = [
       {
         kind: "path",
         key: "highlight",
-        d: P.rect(-cw / 2, cy - ch / 2, cw, ch, Math.min(0.14, ch / 2)),
+        d: P.rect(cx - cw / 2, cy - ch / 2, cw, ch, Math.min(0.14, ch / 2)),
         fill: tint(accent, 0.2),
         stroke: null,
         opacity: c < 1 ? c : c > n ? n + 1 - c : 1,
       },
     ];
-    const x = -g.width / 2 + g.r;
     const stroke = Math.max(0.03, g.r * 0.09);
     g.rows.forEach((row, i) => {
       const s = stateOf(c, i + 1);
       const r = g.r;
+      const x = row.badgeX;
       const check: PathElement = {
         kind: "path",
         key: "check",
