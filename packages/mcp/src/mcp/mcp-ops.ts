@@ -139,6 +139,11 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
                 uri: APP_URI,
                 mimeType: RESOURCE_MIME_TYPE,
                 text: await shell(s.env),
+                // Asks the host to let the view's Share copy a link
+                // with the clipboard API (the frame's clipboard-write
+                // policy); without it the view falls back to the copy
+                // command, then a selected link (viewer's copy.ts).
+                _meta: { ui: { permissions: { clipboardWrite: {} } } },
               },
             ],
           }),
