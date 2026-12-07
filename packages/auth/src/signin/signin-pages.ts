@@ -129,6 +129,12 @@ export function workCardPage(o: {
   /** Who this browser is signed in as now, if anyone else. */
   readonly other: Account | null;
   readonly code: string;
+  /**
+   * The site's origin, where Continue lands: a browser holds a form's
+   * redirect to its page's form-action, and the site is another origin
+   * wherever it is not the issuer's own, as in local development.
+   */
+  readonly site: string;
 }): Response {
   const email = o.person.email;
   const heading =
@@ -145,6 +151,7 @@ export function workCardPage(o: {
       : `<div class="note with-icon" role="note">${ICONS.signedOut}<p><b>This browser is signed in as ${o.other.email === "" ? "another account" : breakableEmail(o.other.email)}</b><span>Continuing signs that account out here. Its stories stay as they are.</span></p></div>`;
   return page({
     title: email === "" ? "Open VizMode" : `Open VizMode as ${email}`,
+    formTargets: [new URL(o.site).origin],
     body: `${stateIcon("person")}
 <h1 class="title">${heading}</h1>
 <p class="lede">Your work account${at}, through your organization’s Claude.</p>

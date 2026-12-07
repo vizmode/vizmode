@@ -224,6 +224,13 @@ h3,
 .site-header nav .vm-avatar-button {
   margin-right: calc(-1 * var(--vm-space-1));
 }
+/* A work account's badge sits close beside the menu's button, as one
+   thing: which account this browser is in. */
+.account-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vm-space-2);
+}
 @media (max-width: 760px) {
   .site-header {
     height: 60px;

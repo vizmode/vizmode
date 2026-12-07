@@ -430,6 +430,12 @@ export class PersonDomain extends DurableObject<Env> {
     if (config === null) {
       return { ok: false, reason: BillingOps.BILLING_OFF };
     }
+    // No paid plan for a work account: its member could lose the
+    // account a card pays for, and its portal, the day they leave.
+    const who = initPersonDomain(this)?.entity;
+    if (who !== undefined && isWork(who)) {
+      return { ok: false, reason: "Work accounts have no paid plan." };
+    }
     const limited = this.#limitCheckout(personId);
     if (limited !== undefined) {
       return limited;

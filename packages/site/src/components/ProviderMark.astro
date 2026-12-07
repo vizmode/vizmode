@@ -1,7 +1,8 @@
 ---
 // The mark of the provider a person signed in with, beside its name on
 // their Account page: Google's "G" in its colors, GitHub's mark in the
-// ink, and for any other (the stand-in, in development) a plain key.
+// ink, a briefcase for a work account, and for any other (the stand-in,
+// in development) a plain key.
 import GitHubMark from "./GitHubMark.astro";
 
 interface Props {
@@ -34,6 +35,13 @@ const { provider } = Astro.props;
       </svg>
     ) : provider === "github" ? (
       <GitHubMark />
+    ) : provider === "claude" || provider === "organization" ? (
+      // A work account, which an organization's Claude connects: a
+      // briefcase, as the site says "work" everywhere else.
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+        <rect width="20" height="14" x="2" y="6" rx="2" />
+      </svg>
     ) : (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="7.5" cy="15.5" r="5.5" />

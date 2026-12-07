@@ -114,6 +114,7 @@ async function card(request: Request, env: Env): Promise<Response> {
     organization: await organizationOf(env, link.person),
     other: now?.person ?? null,
     code,
+    site: env.VIZMODE_SITE_ORIGIN,
   });
 }
 
