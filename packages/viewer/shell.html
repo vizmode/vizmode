@@ -18,7 +18,15 @@
       body[data-state="relayed"] #root {
         height: 100vh;
       }
+      /* Fullscreen, the page is the host's whole box, and the player
+         fills it inside the clearances below. */
+      html[data-display="fullscreen"] body,
+      html[data-display="fullscreen"] #root {
+        height: 100vh;
+        height: 100dvh;
+      }
       #root {
+        box-sizing: border-box;
         position: relative;
         font-family: var(--font-sans, system-ui, sans-serif);
         /* Clear of the host's own chrome over a fullscreen view; zero

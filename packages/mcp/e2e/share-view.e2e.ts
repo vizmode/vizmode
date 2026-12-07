@@ -494,6 +494,19 @@ void suite(
           const root = getComputedStyle(document.getElementById("root")!);
           return root.paddingTop === "72px" && root.paddingBottom === "80px";
         });
+        // And the player fits the room left: its bar ends above the
+        // message box, the scene starts below the header.
+        const fit = await claude.view.evaluate(() => {
+          const bar = document.querySelector(".controls-host")!;
+          const frame = document.querySelector(".viewer .frame")!;
+          return {
+            barBottom: bar.getBoundingClientRect().bottom,
+            sceneTop: frame.getBoundingClientRect().top,
+            height: innerHeight,
+          };
+        });
+        assert.ok(fit.barBottom <= fit.height - 80 + 0.5, JSON.stringify(fit));
+        assert.ok(fit.sceneTop >= 72 - 0.5, JSON.stringify(fit));
         assert.deepEqual([...said.errors, ...claude.errors], []);
       } finally {
         await chrome.close();
