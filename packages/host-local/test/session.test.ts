@@ -177,6 +177,44 @@ export default component({
     );
   });
 
+  void test("a component reworked beat after beat names each earlier beat once", async () => {
+    const { s } = await session();
+    const disc = (k: number) =>
+      COMPONENT.replace("circle(p.r", `circle(${k} * p.r`);
+    await s.submit({
+      library: { Disc: disc(1) },
+      script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
+    });
+    // The disc leaves before the component changes: b1 shows it, and
+    // b2 as it goes.
+    await s.submit({ script: [{ remove: "a" }] });
+    const notes = async (k: number) => {
+      const r = await s.submit({
+        library: { Disc: disc(k) },
+        script: [{ say: `Disc ${k}.` }],
+      });
+      assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+      return r.warnings.filter((w) => w.includes("changes in"));
+    };
+    assert.deepEqual(await notes(2), [
+      "Disc changes in b3: b1–b2 keep the Disc they were committed with; to change how b1–b2 draw it, replace b1 with the new Disc",
+    ]);
+    // b1 and b2 were out of step already, and were told so.
+    assert.deepEqual(await notes(3), []);
+    assert.deepEqual(await notes(4), []);
+    // Brought onto the latest Disc, b1 and b2 after it are in step, and
+    // are told again when the Disc changes.
+    const replaced = await s.submit({
+      replace: "b1",
+      library: { Disc: disc(4) },
+      script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
+    });
+    assert.ok(replaced.ok);
+    assert.deepEqual(await notes(5), [
+      "Disc changes in b6: b1–b2 keep the Disc they were committed with; to change how b1–b2 draw it, replace b1 with the new Disc",
+    ]);
+  });
+
   void test("reports compile errors with the component, line and column", async () => {
     const { s } = await session();
     const errors = errorsOf(

@@ -276,7 +276,7 @@ void suite("evaluateScene", () => {
     );
     assert.match(
       f.issues.map(formatIssue).join("\n"),
-      /node "tiny": text is 0\.1 units tall/,
+      /node "tiny": its text is 0\.1 units tall on screen, below the legible minimum of 0\.2; give it "size": 0\.2, or zoom in/,
     );
   });
 
@@ -1716,8 +1716,33 @@ void suite("evaluateScene", () => {
     );
     assert.match(
       f.issues.map(formatIssue).join("\n"),
-      /node "t": text is 0\.15 units tall on screen/,
+      /node "t": its text is 0\.15 units tall on screen, below the legible minimum of 0\.2; give it "size": 0\.4, or zoom in/,
     );
+  });
+
+  void test("a small figure's name is warned with the labelSize that keeps it readable", () => {
+    const person = (props: Record<string, unknown>) =>
+      run(
+        scene([
+          {
+            id: "ann",
+            use: "Person",
+            props: { label: "Ann", ...props },
+            place: { scale: 0.5 },
+          },
+        ]),
+      );
+    const small = person({});
+    assert.match(
+      small.issues.map(formatIssue).join("\n"),
+      /node "ann": its label is 0\.15 units tall on screen, below the legible minimum of 0\.2; give it "labelSize": 0\.4, or zoom in/,
+    );
+    // Given it, the name reads, and the figure's box makes room for it.
+    const sized = person({ labelSize: 0.4 });
+    assert.doesNotMatch(sized.issues.map(formatIssue).join("\n"), /units tall/);
+    const box = (f: Frame) => f.nodes.get("ann")!.box;
+    assert.ok(box(sized).y0 < box(small).y0 - 0.05);
+    near(box(sized).y1, box(small).y1);
   });
 
   void test("elements with depth draw farthest first, keeping their keys", () => {
@@ -1942,6 +1967,50 @@ void suite("components from the history and paper reports", () => {
       /its label "Outsider reads" wraps to 2 lines in a width of 2\.4; a width of 2\.85 keeps it from wrapping/,
     );
     assert.equal(rows("Outsider reads", 3).warnings, "");
+  });
+
+  void test("a Box given a height that holds its wrapped label says nothing of the wrap", () => {
+    const box = (props: Record<string, unknown>) => {
+      const f = run(scene([{ id: "b", use: "Box", props }]));
+      const bottoms = new Set(glyphs(f, "b").map((g) => Math.round(g.y0 * 4)));
+      return { rows: bottoms.size, warnings: warned(f).join("\n") };
+    };
+    // Two lines in a box made tall enough for two: made so on purpose.
+    const held = box({ label: "LDA immediate", width: 2.6, height: 1 });
+    assert.equal(held.rows, 2);
+    assert.equal(held.warnings, "");
+    // Too short for them, the lines run out of it: still warned, with
+    // the width that keeps the label on one line.
+    assert.match(
+      box({ label: "LDA immediate", width: 2.6, height: 0.6 }).warnings,
+      /its label "LDA immediate" wraps to 2 lines in a width of 2\.6; a width of 2\.9 keeps it from wrapping/,
+    );
+    // A caption under the two lines needs more than the height gives.
+    assert.match(
+      box({
+        label: "LDA immediate",
+        caption: "loads a byte",
+        width: 2.6,
+        height: 1,
+      }).warnings,
+      /its label "LDA immediate" wraps to 2 lines/,
+    );
+    // A label that breaks its own lines said where they break: one more
+    // is an accident, though the height holds it.
+    assert.match(
+      box({
+        label: "Tools\nRead · Edit · Bash · Grep · WebSearch",
+        size: 0.28,
+        width: 4.6,
+        height: 1.1,
+      }).warnings,
+      /wraps to 3 lines in a width of 4\.6/,
+    );
+    // With no height, the box grows, and the wrap is warned as before.
+    assert.match(
+      box({ label: "LDA immediate", width: 2.6 }).warnings,
+      /wraps to 2 lines/,
+    );
   });
 
   void test("a struck-through Text is crossed by a line of its own, and no line crosses it", () => {

@@ -97,6 +97,8 @@ const props = z.object({
   ground: z.boolean().optional(),
   color: z.string().optional(),
   accent: z.string().optional(),
+  /** One color outlining every part. */
+  outline: z.string().optional(),
   facing: z.enum(["front", "right", "left"]).optional(),
   pins: z.boolean().default(false),
 });
@@ -117,6 +119,8 @@ interface Built {
   readonly ground: boolean;
   readonly color: string;
   readonly accent: string;
+  /** One color outlining every part, in place of each part's own. */
+  readonly outline: string | null;
 }
 
 function boneError(name: string, message: string, prop: string): RenderError {
@@ -331,6 +335,7 @@ function built(p: Props): Built {
     ground: p.ground ?? plan?.ground ?? false,
     color: named(p.color ?? plan?.color ?? NEUTRAL, {}),
     accent: named(p.accent ?? plan?.accent ?? DARK, {}),
+    outline: p.outline === undefined ? null : named(p.outline, {}),
   };
 }
 
@@ -620,7 +625,8 @@ function drawRig(
   placed: ReadonlyMap<string, Placed>,
   pins: boolean,
 ): Element[] {
-  const outline = outlineFor(r.color);
+  const one = r.outline;
+  const outline = one === null ? outlineFor(r.color) : () => one;
   const layers = [...new Set(r.bones.map((b) => b.look.layer))].sort(
     (a, b) => a - b,
   );
@@ -802,8 +808,9 @@ function rigAnchors(
 
 export const Rig = component({
   describe:
-    'Anything with a body, drawn as bones that turn at their joints, each wearing a shape: a machine arm, a lamp, a creature of your own, or a ready body plan reshaped. plan: biped, quadruped, winged or legs (pairs: how many pairs of legs, 3 by default) gives a skeleton with named bones, poses and shapes. bones: {name: {from, length, angle, at, offset, shape, width, color, layer, mirror, min, max, foot}} adds bones or reshapes a plan\'s; null removes one and what hangs from it. A bone hangs from the end of "from" ("at" 0 to 1 moves it along; "offset" [along, across] shifts it), "angle" is its degrees from its parent\'s direction (a root\'s from +x), and with no "from" it is a root starting at its offset. shape: limb, taper, oval, box, ball, eye, spike, leaf, none; width a number or [root, end]; layer orders drawing (below 0 behind). poses: {name: {bone: degrees}}; pose names one and amount (0 to 1) carries it in from the first. joints adds degrees at any bone\'s joint; "rise" lifts the whole rig. reach puts a bone\'s end, or a plan\'s handL, footR, pawFront…, on a point, [x, y] in its own frame or a named one ("cup.top"), bending it and the bone above. stride counts a plan\'s walking steps and flap its wingbeats: animate a param 0 to 3 for three. ground: true stands it on its lowest feet ("foot": true marks them). color, accent; facing: right, left, or front (biped); pins: true draws each joint\'s pin. Anchors and keyed parts: every bone by name.',
+    'Anything with a body, drawn as bones that turn at their joints, each wearing a shape: a machine arm, a lamp, a creature of your own, or a ready body plan reshaped. plan: biped, quadruped, winged or legs (pairs: how many pairs of legs, 3 by default) gives a skeleton with named bones, poses and shapes. bones: {name: {from, length, angle, at, offset, shape, width, color, layer, mirror, min, max, foot}} adds bones or reshapes a plan\'s; null removes one and what hangs from it. A bone hangs from the end of "from" ("at" 0 to 1 moves it along; "offset" [along, across] shifts it), "angle" is its degrees from its parent\'s direction (a root\'s from +x), and with no "from" it is a root starting at its offset. shape: limb, taper, oval, box, ball, eye, spike, leaf, none; width a number or [root, end]; layer orders drawing (below 0 behind). poses: {name: {bone: degrees}}; pose names one and amount (0 to 1) carries it in from the first. joints adds degrees at any bone\'s joint; "rise" lifts the whole rig. reach puts a bone\'s end, or a plan\'s handL, footR, pawFront…, on a point, [x, y] in its own frame or a named one ("cup.top"), bending it and the bone above. stride counts a plan\'s walking steps and flap its wingbeats: animate a param 0 to 3 for three. ground: true stands it on its lowest feet ("foot": true marks them). color, accent; outline: one color ringing every part, such as a light one to set it off a dark ground; facing: right, left, or front (biped); pins: true draws each joint\'s pin. Anchors and keyed parts: every bone by name.',
   props,
+  fixes: { outline: "outline" },
   nodeProps: ["reach.*", "reach.*.to"],
   blends: ["pose", "amount", "joints", "reach", "poses"],
   render: (p: Props, ctx) => {
