@@ -340,3 +340,18 @@ Merged `580187b` (`packages/site`, Astro 7.4 on Workers; `packages/ui`, the shar
 **Deploying** needs `ASTRO_KEY`, generated into the secrets folder, set with `set-production-secrets.sh`. The site's custom domain replaces the apex's `AAAA 100::` placeholder, and auth's `/` route is dropped.
 
 1465 unit tests and 44 browser tests passed.
+
+### The site's first deploy (2026-12-06)
+
+The site went live at the apex. Its custom domain replaced the placeholder `AAAA 100::` record, and vizmode-auth's path routes still outrank it. `ASTRO_KEY` is a build input, not a Worker secret: it lives in `~/.config/vizmode/secrets/astro-key`, which `deploy:production` reads.
+
+**Production showed five things no local test could:**
+1. **Trailing slashes.** `/privacy`, `/terms` and `/mcp` redirected to slashed addresses. Google has the slashless ones registered, and mcp.vizmode.ai's browser redirect took two hops. The fix: `build.format: "file"` and `trailingSlash: "never"`, so static assets serve `privacy.html` at `/privacy`.
+2. **The story documents weren't sandboxed where they were served.** Static assets answer `/viewer/frame.html` with a redirect to `/viewer/frame`, and the `_headers` rules naming only `.html` never reached the documents. In production they carried the page CSP: no sandbox header, the network open, and `frame-ancestors 'self'`, which would have broken every embed. The iframe's own sandbox attribute held, so framed stories kept an opaque origin. The rules now end in a splat, and every deploy fetches the live documents and fails if one isn't sandboxed.
+3. **Web Analytics' automatic setup was on for the zone.** It injects the beacon into every HTML page at the edge, at a versioned path that the public CSP, naming the exact path, blocked.
+   - **Public pages** now allow the beacon's host. The automatic beacon is all the analytics we need, so `VIZMODE_WEB_ANALYTICS_TOKEN` stays empty.
+   - **Every page that counts no one** carries `Cache-Control: no-transform`, which the edge never injects into: vizmode-auth's pages, the site's private pages and the story documents. Verified live: the beacon is on `/`, `/privacy` and `/gallery`, and not on `/signin`, the frame or the stories.
+4. **Canonical links and the nav.** The file build gave canonical links and `og:url` as `/index.html` and `/privacy.html`, and the nav never marked `/mcp` as current. Fixed with `pagePath()`.
+5. **The gallery is empty in production**, as designed until #101.
+
+The live home, install page, gallery and privacy page have no console errors.
