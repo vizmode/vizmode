@@ -229,12 +229,15 @@ void suite(
       assert.equal(agentOf(await verdictOn(good.gid)).applied, true);
       assert.equal((await standing(good.id))?.state, "published");
 
-      const rude = await publish("FIXTURE:DECLINE");
-      const declined = agentOf(await verdictOn(rude.gid));
+      const selling = await publish("FIXTURE:DECLINE");
+      const declined = agentOf(await verdictOn(selling.gid));
       assert.equal(declined.decision, "decline");
-      const was = await standing(rude.id);
+      const was = await standing(selling.id);
       assert.equal(was?.state, "declined");
-      assert.match(was?.reason ?? "", /^The second chapter's narration/);
+      assert.match(
+        was?.reason ?? "",
+        /^The second chapter asks viewers to buy/,
+      );
 
       const unsure = await publish("FIXTURE:HOLD");
       await verdictOn(unsure.gid);

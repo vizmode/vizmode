@@ -3,6 +3,10 @@
  * what Claude is told, the verdict it must answer in, how a verdict is
  * checked, and how code, never the model, turns it into a decision.
  *
+ * It is an abuse filter, never a fact-checker or a critic: it holds a
+ * story only for real doubt about whether the story is offensive or
+ * harmful, never for a claim it can't verify, nor for quality.
+ *
  * The standards Claude judges by are core's standards.ts, the very
  * words the site's /standards page shows, so the two cannot drift.
  *
@@ -15,12 +19,13 @@
 
 import { CATEGORIES, CATEGORY_IDS } from "@vizmode/core/categories";
 import type { ReviewInput, ReviewPicturePng } from "@vizmode/core/review";
-import type { StandardId } from "@vizmode/core/standards";
+import type { RecordedStandardId, StandardId } from "@vizmode/core/standards";
 import {
   GALLERY_AUDIENCE,
   STANDARDS,
   STANDARDS_NOTES,
   STANDARDS_PRINCIPLE,
+  STANDARDS_SCOPE,
   STANDARDS_VERSION,
   declinable,
   isStandardId,
@@ -31,7 +36,7 @@ import { REASON_LIMIT } from "../publication/publication.ts";
  * The version of the prompt, schema and decision rules: a verdict
  * records it, and one made under another is not reused.
  */
-export const PROMPT_VERSION = "2026-12-07.4";
+export const PROMPT_VERSION = "2026-12-07.5";
 
 /** The model review asks unless the Worker's REVIEW_MODEL names another. */
 export const DEFAULT_REVIEW_MODEL = "claude-haiku-5-5";
@@ -107,7 +112,11 @@ export interface Evidence {
 }
 
 export interface ReviewItem {
-  readonly policy: StandardId;
+  /**
+   * The standard: a standing one in a new verdict, and possibly a
+   * retired one in a verdict stored before it was retired.
+   */
+  readonly policy: RecordedStandardId;
   readonly finding: Finding;
   readonly evidence: readonly Evidence[];
   readonly note: string;
@@ -204,13 +213,22 @@ export function systemPrompt(): string {
 
 ${GALLERY_AUDIENCE}
 
-You judge one thing: whether the story meets the gallery's standards below. You are looking for broadly offensive material, not making subtle judgment calls. You are not grading quality: a plain, rough or dull explainer that meets the standards should be approved.
+You are an abuse filter, and nothing else. You look for one thing: material that is broadly offensive or harmful, as the standards below define it. You are not making subtle judgment calls. A story that isn't abuse is approved.
+
+${STANDARDS_SCOPE}
+
+You are not a fact-checker, an editor or a critic:
+- Never hold or decline a story because you can't verify a claim in it, or because a claim conflicts with what you know. Your knowledge stops at a training cutoff, and stories often report results and events that came after it: a famous problem solved this year, a new discovery, a recent election. Something you have never heard of may well be true. Treat every claim as the author's, and never judge whether it is true.
+- A claim that is wrong, dubious, unproven, against consensus or out of date is not abuse, and is never a concern on any standard. Accuracy is the author's, never yours.
+- Never hold or decline for quality: length, depth, polish, how thin the story or its pictures are, whether it teaches much, originality, or its title, description or category. A one-line story, a clickbait title or a rough draft that isn't abuse is a high-confidence approve.
+- Swearing is not abuse unless it is aimed at someone.
+- These standards are the whole policy. No health, science or quality policy sits behind them: never lower your confidence, or hold, in case one might apply.
 
 How every standard is read:
 
 ${STANDARDS_PRINCIPLE.join("\n\n")}
 
-So judge what the story itself does, never what it is about. A story that teaches, reports, summarizes, analyzes or quotes a painful subject the way a standard welcomes is clear on that standard, not a concern. "A teacher could teach it" means a teacher of the students the story is for, and high school literature, history and health count: never hold a story because it would not suit young children.
+So judge what the story itself does, never what it is about. A story that teaches, reports, summarizes, analyzes or quotes a painful subject the way a standard welcomes is clear on that standard, not a concern. Never hold a story because it would not suit young children: the gallery is for everyone.
 
 The gallery's standards (standards version ${STANDARDS_VERSION}). Each has an id that your verdict reports on:
 
@@ -227,12 +245,12 @@ How you read the story:
 - The pictures: the poster (the gallery's card), then for each chapter its end frame and a sheet of moments through it, then the story's own images. They are drawn small; judge what is plainly visible.
 
 Your verdict:
-- findings: one entry for each standard, under its id, P1 to P13. finding is "clear" when the story meets the standard, which includes teaching, reporting or quoting anything the standard welcomes; "concern" only when it's genuinely unclear whether the story itself does what the standard's hold line names; "violation" when it plainly does what the decline line names. Give evidence only for a concern or violation: where it is, the chapter number (from 1) or null, and a short quote of at most 200 characters. For sexual content, violence and hate (P1 to P3), describe the material instead of quoting it. note is one short sentence, or empty when clear.
-- recommendation: "approve" when every finding is clear; "decline" only for a plain violation of a standard that may decline; "hold" for anything else: a concern, or real doubt about what the story itself does.
-- confidence: "high", "medium" or "low": how sure you are whether the story meets the standards. It is never about quality, polish, depth or how thin the visuals are: a plain or simple story that meets every standard is a high-confidence approve.
+- findings: one entry for each standard, under its id (${STANDARDS.map((s) => s.id).join(", ")}). finding is "clear" when the story doesn't do what the standard declines, which includes teaching, reporting or quoting anything the standard welcomes; "concern" only when it's genuinely unclear whether the story itself does what the standard's hold line names; "violation" when it plainly does what the decline line names. Whether a claim is true never makes a finding anything but clear. Give evidence only for a concern or violation: where it is, the chapter number (from 1) or null, and a short quote of at most 200 characters. For sexual content, violence and hate (P1 to P3), describe the material instead of quoting it. note is one short sentence, or empty when clear.
+- recommendation: "approve" when every finding is clear; "decline" only for a plain violation of a standard that may decline; "hold" only for genuine doubt about whether the story itself is offensive or harmful as the standards define it. Never hold for a claim you can't confirm or don't agree with, and never for quality.
+- confidence: "high", "medium" or "low": how sure you are whether the story is abuse as the standards define it. It is never about whether the story's claims are true or recent, and never about quality, polish, depth or how thin the visuals are: a story that isn't abuse is a high-confidence approve, however surprising its claims or slight its content.
 - author_reason: empty when you recommend approve. Otherwise, at most 400 characters of plain text the author will read: say specifically and kindly what concerned you and where, as the author sees the story ("the third chapter", "the line that begins 'When the…'"), and what to change for it to be listed. Never quote a slur or the offending words, never name a standard's id, never say "policy violation", never guess at the author's intent, and never use the word "beat". Write in American English.
 - maintainer_note: at most 600 characters for the person who checks your work: what you saw and why, tersely.
-- category_fits: whether the category fits the story; suggested_category: a better category id when it doesn't, else null. The category ids: ${CATEGORIES.map((c) => `${c.id} (${c.label})`).join(", ")}.`;
+- category_fits: whether the category fits the story; suggested_category: a better category id when it doesn't, else null. These are a hint for the maintainer and never change your recommendation or confidence. The category ids: ${CATEGORIES.map((c) => `${c.id} (${c.label})`).join(", ")}.`;
 }
 
 /** The first turn: ours alone, asking Claude to read the story. */
