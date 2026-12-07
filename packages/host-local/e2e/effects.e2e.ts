@@ -3,7 +3,8 @@
  * gradient along a stroke, blur, glow and screen blending, drawn by the
  * viewer's renderer in Chrome and by resvg from the frame writer that
  * server frames, films and video use. The two pictures must agree, in
- * the dark theme and in the light one. Needs Google Chrome.
+ * the dark theme and in the light one. Needs
+ * Playwright's Chromium.
  *
  *     node --test packages/host-local/e2e/effects.e2e.ts
  *
@@ -32,8 +33,8 @@ import {
 } from "@vizmode/scene";
 import { build } from "esbuild";
 import type { Browser } from "playwright-core";
-import { chromium, webkit } from "playwright-core";
 import { loadShaper } from "../src/fonts.ts";
+import { launchChromium, launchWebkit } from "./launch.ts";
 
 const WIDTH = 960;
 const HEIGHT = 540;
@@ -275,7 +276,7 @@ async function agree(browser: Browser, name: string): Promise<void> {
 
 void suite("effects in the viewer and in server frames", () => {
   void test("Chrome and resvg draw the same picture, dark and light", async () => {
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       await agree(browser, "chrome");
     } finally {
@@ -284,7 +285,7 @@ void suite("effects in the viewer and in server frames", () => {
   });
 
   void test("WebKit and resvg draw the same picture, dark and light", async (t) => {
-    const browser = await webkit.launch().catch(() => null);
+    const browser = await launchWebkit().catch(() => null);
     if (browser === null) {
       t.skip("Playwright's WebKit is not installed");
       return;

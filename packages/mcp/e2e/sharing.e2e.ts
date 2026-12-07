@@ -16,7 +16,6 @@ import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, suite, test } from "node:test";
-import { chromium } from "playwright-core";
 import type { StoryContent } from "@vizmode/core/story";
 import type { MyStory, Outcome } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
@@ -46,6 +45,7 @@ import {
   refused,
   viewPage,
 } from "../test/stack.ts";
+import { launchChromium } from "../../host-local/e2e/launch.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -387,7 +387,7 @@ void suite(
         res.end(`<!doctype html><title>elsewhere</title>${card.html}`);
       });
       const elsewhere = `http://127.0.0.1:${(outside.address() as AddressInfo).port}/`;
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium();
       try {
         const tab = await chrome.newPage();
         await tab.goto(elsewhere);
@@ -536,7 +536,7 @@ void suite(
 
       // In Chrome: the gallery's player is this build's, plays the
       // reviewed story, and makes its video from its own Download menu.
-      const viewing = await chromium.launch({ channel: "chrome" });
+      const viewing = await launchChromium();
       try {
         const context = await viewing.newContext({ acceptDownloads: true });
         const tab = await context.newPage();
@@ -586,7 +586,7 @@ void suite(
       // Its owner, on the same page, watches it live: the player follows
       // the story's session, a new turn appearing as it commits, and a
       // link's `?beat` pins it to that turn.
-      const watching = await chromium.launch({ channel: "chrome" });
+      const watching = await launchChromium();
       try {
         const context = await watching.newContext();
         await context.addCookies(
@@ -688,7 +688,7 @@ void suite(
       assert.ok(published !== undefined, "the first test publishes a story");
       const { gid, page } = published;
       const link = `${SITE}/story/${page}`;
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium();
       try {
         const context = await chrome.newContext({
           permissions: ["clipboard-read", "clipboard-write"],

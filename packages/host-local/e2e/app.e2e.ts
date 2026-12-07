@@ -3,7 +3,8 @@
  * the view runs in a sandboxed iframe with an opaque origin, under a
  * policy that allows no network at all and no generated code. A host
  * page drives it with the SDK's AppBridge and forwards its tool calls to
- * the real MCP server, as a host does. Needs Google Chrome.
+ * the real MCP server, as a host does. Needs
+ * Playwright's Chromium.
  *
  *     node --test packages/host-local/e2e/app.e2e.ts
  */
@@ -19,8 +20,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { build } from "esbuild";
-import type { Frame } from "playwright-core";
-import { chromium } from "playwright-core";
+import type { Frame, Page } from "playwright-core";
 import {
   built,
   call as hostedCall,
@@ -28,6 +28,7 @@ import {
   stack,
 } from "../../mcp/test/stack.ts";
 import { autoplayPolicy } from "./autoplay.ts";
+import { launchChromium } from "./launch.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
@@ -147,24 +148,31 @@ async function hostPage(
     }
   });
   await new Promise<void>((r) => hostServer.listen(0, "127.0.0.1", () => r()));
-  const browser = await chromium.launch({ channel: "chrome" });
-  const page = await browser.newPage({ viewport });
+  const browser = await launchChromium();
   const errors: string[] = [];
   const violations: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => {
-    if (/Content Security Policy|Refused to/.test(m.text())) {
-      violations.push(m.text());
-    }
-  });
-  // Tool calls from the view go to the real server, as a host forwards them.
-  await page.exposeFunction("callTool", callTool);
-  await page.goto(
-    `http://127.0.0.1:${(hostServer.address() as AddressInfo).port}/`,
-  );
-  await page.waitForFunction(
-    () => typeof (window as { mount?: unknown }).mount === "function",
-  );
+  let page: Page;
+  try {
+    page = await browser.newPage({ viewport });
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => {
+      if (/Content Security Policy|Refused to/.test(m.text())) {
+        violations.push(m.text());
+      }
+    });
+    // Tool calls from the view go to the real server, as a host forwards them.
+    await page.exposeFunction("callTool", callTool);
+    await page.goto(
+      `http://127.0.0.1:${(hostServer.address() as AddressInfo).port}/`,
+    );
+    await page.waitForFunction(
+      () => typeof (window as { mount?: unknown }).mount === "function",
+    );
+  } catch (e) {
+    await browser.close();
+    hostServer.close();
+    throw e;
+  }
 
   /** Mounts a view for a tool's result, below the others, and waits for it to start. */
   const mount = async (

@@ -1,5 +1,5 @@
 /**
- * Sign-in's and consent's pages in real browsers, Chrome and WebKit,
+ * Sign-in's and consent's pages in real browsers, Chromium and WebKit,
  * dark and light, at a desktop's width and a phone's, served with the
  * headers the Worker sends them with:
  *
@@ -24,8 +24,8 @@ import path from "node:path";
 import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import axe from "axe-core";
-import type { Browser, BrowserType, Page } from "playwright-core";
-import { chromium, webkit } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
+import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import {
   HTTPS_REDIRECT,
   LOOPBACK_REDIRECT,
@@ -440,16 +440,19 @@ async function formsLand(browser: Browser) {
 
 async function inEach(
   t: { skip: (message: string) => void },
-  type: BrowserType,
+  engine: Engine,
   run: (browser: Browser, engine: string) => Promise<void>,
 ) {
-  const engine = type === chromium ? "chrome" : "webkit";
-  const browser = await (
-    type === chromium ? chromium.launch({ channel: "chrome" }) : webkit.launch()
-  ).catch(() => null);
-  if (browser === null) {
-    t.skip(`${engine} is not installed`);
-    return;
+  let browser: Browser;
+  if (engine === "chromium") {
+    browser = await launchChromium();
+  } else {
+    const wk = await launchWebkit().catch(() => null);
+    if (wk === null) {
+      t.skip("Playwright's WebKit is not installed");
+      return;
+    }
+    browser = wk;
   }
   try {
     await run(browser, engine);
@@ -458,12 +461,16 @@ async function inEach(
   }
 }
 
+type Engine = "chromium" | "webkit";
+
 void suite("sign-in's and consent's pages in browsers", () => {
-  for (const type of [chromium, webkit]) {
-    const engine = type === chromium ? "Chrome" : "WebKit";
-    void test(`${engine}: every page loads within its CSP, and axe finds nothing`, (t) =>
-      inEach(t, type, lookAtEveryPage));
-    void test(`${engine}: Allow, Deny and the stand-in land where their forms are answered`, (t) =>
-      inEach(t, type, formsLand));
+  for (const [engine, name] of [
+    ["chromium", "Chromium"],
+    ["webkit", "WebKit"],
+  ] as const) {
+    void test(`${name}: every page loads within its CSP, and axe finds nothing`, (t) =>
+      inEach(t, engine, lookAtEveryPage));
+    void test(`${name}: Allow, Deny and the stand-in land where their forms are answered`, (t) =>
+      inEach(t, engine, formsLand));
   }
 });

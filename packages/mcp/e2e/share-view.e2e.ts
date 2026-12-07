@@ -41,7 +41,6 @@ import type {
   Frame,
   Page,
 } from "playwright-core";
-import { chromium, webkit } from "playwright-core";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import { Browser, signInThroughStandin } from "../../auth/test/browser.ts";
@@ -59,6 +58,7 @@ import {
   person,
   refused,
 } from "../test/stack.ts";
+import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -262,6 +262,7 @@ async function openView(
   };
   const context = await browser.newContext({
     viewport: o.viewport ?? { width: 760, height: 560 },
+    // Chromium is launched at this scale too: see launchChromium.
     deviceScaleFactor: 2,
     ...(o.phone === true ? { isMobile: true, hasTouch: true } : {}),
   });
@@ -486,7 +487,7 @@ void suite(
       const html = (resource.contents[0] as { text: string }).text;
       const anyone = new Browser(s.fetch);
 
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium({ scale: 2 });
       try {
         // The view, in Claude's sandbox.
         const { host, view, errors } = await openView(
@@ -684,7 +685,7 @@ void suite(
         (await cy.client.readResource({ uri: "ui://vizmode/scene.html" }))
           .contents[0] as { text: string }
       ).text;
-      const browser = await webkit.launch();
+      const browser = await launchWebkit();
       try {
         const { host, view, errors } = await openView(
           browser,
@@ -782,7 +783,7 @@ void suite(
           },
         ],
       ];
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium({ scale: 2 });
       try {
         for (const state of ["private", "shared"] as const) {
           if (state === "shared") {
@@ -874,7 +875,7 @@ void suite(
           { viewport: { width: 390, height: 844 }, width: 358, phone: true },
         ],
       ];
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium({ scale: 2 });
       try {
         for (const [name, size] of sizes) {
           for (const theme of ["dark", "light"] as const) {
@@ -968,7 +969,7 @@ void suite(
             ).context(c),
           changed,
         );
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium({ scale: 2 });
       try {
         // A host that says what its chrome covers is taken at its word,
         // in fullscreen only.

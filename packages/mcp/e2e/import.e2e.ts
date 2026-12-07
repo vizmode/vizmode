@@ -24,7 +24,6 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
-import { chromium } from "playwright-core";
 import type { Page } from "playwright-core";
 import type { GalleryPage } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
@@ -33,6 +32,7 @@ import { sessionsDir } from "../../host-local/src/store.ts";
 import { runReview } from "../scripts/review.ts";
 import { MODEL, VOICE, recordSession } from "../test/narration.ts";
 import { AUTH, MCP, authConfig, built, mcpConfig } from "../test/stack.ts";
+import { launchChromium } from "../../host-local/e2e/launch.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -312,7 +312,7 @@ void suite(
 
       // As a person sees it: a page of cards, then more, in place.
       const shots = process.env["VIZMODE_E2E_SHOTS"];
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium();
       try {
         for (const [name, viewport, colorScheme] of [
           ["desktop", { width: 1280, height: 900 }, "light"],
