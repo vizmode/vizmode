@@ -1,0 +1,231 @@
+/**
+ * Forking (#102) and new stories (#107): scene_new, which the Worker
+ * answers by making a new explainer in the caller's studio before the
+ * call reaches it (service.ts), copied from the story a pasted link
+ * names when it names one; and the public form of a shared or
+ * published story, which a local server reads over HTTPS to make its
+ * own copy (core's fork.ts).
+ *
+ * Who may copy what:
+ *
+ * - A link is the only thing a forker brings. It is looked up in the
+ *   PublicDomain, never trusted for whose story it is: a share link
+ *   copies the story as it stands while it is shared, a gallery id the
+ *   revision review approved while it is published. A story no link
+ *   reaches, private or unshared, can't be named, since a story's own
+ *   name is never a share or gallery id.
+ * - The copy is made server-side, into a new explainer of the forker's
+ *   own studio, from the original's record: no client says what it
+ *   holds, so it holds only assets its original held.
+ * - The public form carries nothing of where the story was made: not
+ *   its author, studio or name, nor what its viewers did (fork.ts).
+ */
+
+import type { ForkLink, ForkOrigin, PublicStory } from "@vizmode/core/hosted";
+import { base64, forkLink, transferKeys } from "@vizmode/core/hosted";
+import type { MediaOf } from "@vizmode/site/contract";
+import type { Env } from "../cloudflare.ts";
+import * as MediaR2 from "../media/media-r2.ts";
+import { publicDomain } from "../public/public-client.ts";
+import * as PublicationR2 from "../publication/publication-r2.ts";
+import { isPublicId } from "../share/share.ts";
+import * as StoryClient from "../story/story-client.ts";
+import type * as Studio from "../studio/studio.ts";
+import { studio } from "../studio/studio-client.ts";
+
+/** A story's public form, and where it came from, as a fork records it. */
+export interface Found {
+  readonly story: PublicStory;
+  readonly from: ForkOrigin;
+}
+
+/**
+ * The public form of the story a share id names, while it is shared:
+ * the story as it stands, read from its own StoryDomain as the studio
+ * on the link's row.
+ */
+async function shared(env: Env, shareId: string): Promise<Found | null> {
+  if (!isPublicId(shareId)) {
+    return null;
+  }
+  const found = await publicDomain(env).shared(shareId);
+  if (found === null) {
+    return null;
+  }
+  const story = await StoryClient.publicStory(
+    env,
+    { storyId: found.storyId },
+    { studioId: found.studioId },
+  );
+  return {
+    story,
+    from: {
+      ...(story.title === undefined ? {} : { title: story.title }),
+      share: shareId,
+      ...(found.galleryId === null ? {} : { gallery: found.galleryId }),
+    },
+  };
+}
+
+/**
+ * The public form of the story a gallery id names, while it is in the
+ * gallery: the revision review approved, kept as it was submitted.
+ * Undefined when it is published but has no form kept, as a story
+ * submitted before forks were.
+ */
+async function published(
+  env: Env,
+  galleryId: string,
+): Promise<Found | null | undefined> {
+  if (!isPublicId(galleryId)) {
+    return null;
+  }
+  const kept = await publicDomain(env).snapshotOf(galleryId);
+  if (kept === null) {
+    return null;
+  }
+  const story = await PublicationR2.getPublicStory(
+    env.media,
+    { storyId: kept.storyId },
+    kept.revision,
+  );
+  if (story === null) {
+    return undefined;
+  }
+  return {
+    story,
+    from: {
+      ...(story.title === undefined ? {} : { title: story.title }),
+      gallery: galleryId,
+    },
+  };
+}
+
+/** What a link finds: the story, or the reason for the model there is none. */
+type Lookup = Found | { readonly error: string };
+
+/** The story a link names, as a share or a gallery id, or why not. */
+async function lookUp(env: Env, link: ForkLink): Promise<Lookup> {
+  if (link.kind !== "gallery") {
+    const s = await shared(env, link.id);
+    if (s !== null) {
+      return s;
+    }
+    if (link.kind === "share") {
+      return {
+        error:
+          "from: no story is shared at that link: it may have been unshared, or never shared. Ask the user for the link again.",
+      };
+    }
+  }
+  const g = await published(env, link.id);
+  if (g === undefined) {
+    return {
+      error:
+        "from: that gallery story was published before stories could be copied, and can be copied once its author publishes it again.",
+    };
+  }
+  if (g === null) {
+    return {
+      error:
+        link.kind === "gallery"
+          ? "from: no story is in the gallery at that link: it may have been taken out of it. Ask the user for the link again."
+          : "from: no story is shared at that link: it may have been unshared, or never shared. Ask the user for the link again.",
+    };
+  }
+  return g;
+}
+
+/**
+ * scene_new, as the Worker answers it before routing the call: a new
+ * explainer in the person's studio, copied from the story `from` names
+ * if it names one. Answers the new explainer's name, or the reason,
+ * for the model, that nothing was made.
+ */
+export async function startStory(
+  env: Env,
+  person: Studio.Ref,
+  from: string | undefined,
+): Promise<{ readonly storyId: string } | { readonly error: string }> {
+  let found: Found | undefined;
+  if (from !== undefined) {
+    let link: ForkLink;
+    try {
+      link = forkLink(from, [env.VIZMODE_APP_ORIGIN]);
+    } catch (err) {
+      return { error: (err as Error).message };
+    }
+    const looked = await lookUp(env, link);
+    if ("error" in looked) {
+      return looked;
+    }
+    found = looked;
+  }
+  const storyId = await studio(env, person).start();
+  if (found !== undefined) {
+    await StoryClient.fork(env, { storyId }, person, found.story, found.from);
+  }
+  return { storyId };
+}
+
+/** The base64 written at a time: a multiple of three bytes, so pieces join. */
+const PIECE = 3 * 32 * 1024;
+
+/**
+ * A shared or published story's public form as JSON, with every asset
+ * it names inside, for a local server to copy (host-local's fork.ts);
+ * null for a link that finds none. The assets are those the story's
+ * own record names, read by key, and streamed one at a time, so a
+ * story's narration is never all in memory at once. Never cached: a
+ * story unshared or taken out of the gallery stops being copied at once.
+ */
+export async function serveForm(
+  env: Env,
+  of: MediaOf,
+): Promise<Response | null> {
+  let found: Found | null | undefined;
+  if ("gallery" in of && typeof of.gallery === "string") {
+    found = await published(env, of.gallery);
+  } else if ("share" in of && typeof of.share === "string") {
+    found = await shared(env, of.share);
+  }
+  if (found === null || found === undefined) {
+    return null;
+  }
+  const story = found.story;
+  const encoder = new TextEncoder();
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  const writer = writable.getWriter();
+  const write = (text: string) => writer.write(encoder.encode(text));
+  const written = (async () => {
+    const head = JSON.stringify({ ...story, assets: undefined });
+    await write(`${head.slice(0, -1)},"assets":{`);
+    let first = true;
+    for (const key of transferKeys(story)) {
+      const asset = await MediaR2.getAsset(env.media, key);
+      if (asset === null) {
+        continue;
+      }
+      await write(
+        `${first ? "" : ","}${JSON.stringify(key)}:{"type":${JSON.stringify(asset.type)},"data":"`,
+      );
+      for (let i = 0; i < asset.bytes.length; i += PIECE) {
+        await write(base64(asset.bytes.subarray(i, i + PIECE)));
+      }
+      await write(`"}`);
+      first = false;
+    }
+    await write("}}");
+    await writer.close();
+  })();
+  written.catch((err: unknown) => {
+    console.error(err);
+    void writer.abort(err).catch(() => undefined);
+  });
+  return new Response(readable, {
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+    },
+  });
+}

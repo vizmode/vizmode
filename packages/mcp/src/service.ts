@@ -41,9 +41,12 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import type { GrantProps } from "@vizmode/auth/service";
 import { clientViews } from "@vizmode/core/hosted";
 import type { Env } from "./cloudflare.ts";
+import * as ForkOps from "./fork/fork-ops.ts";
+import { NEW_STORY_TOOL } from "./mcp/mcp-ops.ts";
 import {
   CALLER_HEADER,
   CLIENT_HEADER,
+  NEW_HEADER,
   ORIGIN_HEADER,
   VIEWS_HEADER,
   story,
@@ -299,6 +302,10 @@ function moved(url: URL): Response {
  * An MCP request with a valid token: passed to the explainer it is
  * for. Which one that is, in order:
  *
+ * - For scene_new, a new explainer, made here before the call reaches
+ *   it, and copied from the shared or published story the call names
+ *   in `from`, if it names one (fork/fork-ops.ts). A 2025-protocol
+ *   conversation is switched to it.
  * - The explainer a tool call names in its `session` argument, if it
  *   is the person's. Every tool takes one here (mcp-ops.ts), and every
  *   readout begins with the name, so a conversation that has made one
@@ -362,17 +369,25 @@ async function mcp(
     ...(client === undefined ? {} : { client }),
   };
   const named = namedExplainer(message);
+  const fresh = newStory(message);
   let conversationId: string | undefined;
   let storyId: string;
   let rendersViews = said ?? false;
-  if (named !== undefined) {
-    if (!(await s.has(named))) {
+  if (fresh !== undefined || named !== undefined) {
+    if (fresh !== undefined) {
+      const made = await ForkOps.startStory(env, ref, fresh.from);
+      if ("error" in made) {
+        return toolError(message, made.error);
+      }
+      storyId = made.storyId;
+    } else if (named !== undefined && (await s.has(named))) {
+      storyId = named;
+    } else {
       return toolError(
         message,
         `no explainer of yours is named ${named}; leave "session" out to start a new one, or pass the name from a readout of this conversation's`,
       );
     }
-    storyId = named;
     if (given !== null) {
       await s.switchTo({ conversationId: given, storyId, ...asked });
       if (said === undefined || client === undefined) {
@@ -398,7 +413,7 @@ async function mcp(
     rendersViews = said ?? c.views;
   }
   console.log(
-    `vizmode mcp ${message?.method ?? "?"} ${named === undefined ? "" : `named ${named} `}studio ${ref.studioId} story ${storyId}`,
+    `vizmode mcp ${message?.method ?? "?"} ${fresh !== undefined ? `new${fresh.from === undefined ? "" : " fork"} ` : named === undefined ? "" : `named ${named} `}studio ${ref.studioId} story ${storyId}`,
   );
   // The story's own route for MCP, inside the object; not a public path.
   const inner = new Request(new URL("/mcp", request.url), request);
@@ -407,10 +422,15 @@ async function mcp(
   // Viewer and export links in its answers point at the app.
   inner.headers.set(ORIGIN_HEADER, env.VIZMODE_APP_ORIGIN);
   inner.headers.set(VIEWS_HEADER, rendersViews ? "1" : "0");
-  // Only this Worker names the client to a story, never the request.
+  // Only this Worker names the client to a story, never the request,
+  // and only it says the story is one it made for this scene_new.
   inner.headers.delete(CLIENT_HEADER);
   if (client !== undefined) {
     inner.headers.set(CLIENT_HEADER, client);
+  }
+  inner.headers.delete(NEW_HEADER);
+  if (fresh !== undefined) {
+    inner.headers.set(NEW_HEADER, storyId);
   }
   const answer = await story(env, { storyId }).fetch(inner);
   if (!initializing || conversationId === undefined || !answer.ok) {
@@ -440,6 +460,33 @@ async function firstMessage(request: Request): Promise<RpcMessage | undefined> {
     // Not JSON: the SDK answers it as it answers any malformed request.
     return undefined;
   }
+}
+
+/**
+ * What a scene_new call asks for, if the message is one: `from`, the
+ * link to copy, when it gives one, as text, so that one which is no
+ * link is refused before anything is made. Its `session`, if any, names
+ * the explainer it leaves, so it routes nothing.
+ */
+function newStory(
+  message: RpcMessage | undefined,
+): { readonly from: string | undefined } | undefined {
+  if (message?.method !== "tools/call") {
+    return undefined;
+  }
+  const params = message.params as
+    | { name?: unknown; arguments?: { from?: unknown } }
+    | undefined;
+  if (params?.name !== NEW_STORY_TOOL) {
+    return undefined;
+  }
+  const from = params.arguments?.from;
+  return {
+    from:
+      from === undefined || typeof from === "string"
+        ? from
+        : JSON.stringify(from),
+  };
 }
 
 /** The explainer a tool call names, if it names one. */

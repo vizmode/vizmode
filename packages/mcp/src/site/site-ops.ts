@@ -16,6 +16,7 @@
  */
 
 import type { CategoryId } from "@vizmode/core/categories";
+import type { ForkOrigin } from "@vizmode/core/hosted";
 import { isCategoryId } from "@vizmode/core/categories";
 import type {
   GalleryPage,
@@ -31,6 +32,7 @@ import type {
 } from "@vizmode/site/contract";
 import type { Env } from "../cloudflare.ts";
 import * as ExportR2 from "../export/export-r2.ts";
+import * as ForkOps from "../fork/fork-ops.ts";
 import * as PosterR2 from "../poster/poster-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
 import type { Status } from "../public/public-domain.ts";
@@ -115,7 +117,9 @@ export async function sharedStory(
 /**
  * A story's poster or page, for whoever may see it: a published one by
  * its gallery id (what review approved), a shared one by its link (the
- * story as it stands), the person's own by their studio.
+ * story as it stands), the person's own by their studio. Its public
+ * form, which a fork copies, only by a link: a person copies their own
+ * story by sharing it first.
  */
 export async function media(
   env: Env,
@@ -123,6 +127,9 @@ export async function media(
   part: MediaPart,
   ifNoneMatch: string | null = null,
 ): Promise<Response | null> {
+  if (part === "fork") {
+    return "personId" in of ? null : ForkOps.serveForm(env, of);
+  }
   if ("gallery" in of) {
     if (typeof of.gallery !== "string" || !isPublicId(of.gallery)) {
       return null;
@@ -383,6 +390,7 @@ export async function publish(
     category: submitted.category,
     revision: submitted.revision,
     entry: submitted.entry,
+    forkedFrom: await originalInGallery(env, submitted.forkedFrom),
   });
   if (superseded !== null) {
     await dropSnapshot(env, owner, superseded);
@@ -407,6 +415,29 @@ export async function unpublish(
     await dropSnapshot(env, owner, revision);
   }
   return done(env, personId, storyId);
+}
+
+/**
+ * The gallery id a fork credits: the original's when it was copied
+ * from the gallery or from a link to a story in it, or, copied from a
+ * link before its story was published, the gallery page that story
+ * has now. Null for a story begun by its author.
+ */
+async function originalInGallery(
+  env: Env,
+  origin: ForkOrigin | null,
+): Promise<string | null> {
+  if (origin === null) {
+    return null;
+  }
+  if (origin.gallery !== undefined) {
+    return origin.gallery;
+  }
+  if (origin.share === undefined || !isPublicId(origin.share)) {
+    return null;
+  }
+  const found = await publicDomain(env).shared(origin.share);
+  return found?.galleryId ?? null;
 }
 
 /** Deletes a snapshot nothing needs; failing leaves only an orphan in R2. */

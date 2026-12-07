@@ -1,12 +1,15 @@
 /**
  * What review saw of a submission, kept in R2 apart from the story:
  * its exported page and its poster as they were when submitted, under
- * the story and the revision they show. The gallery plays these, never
- * the story as it stands, so nothing reaches the gallery unreviewed.
- * The story's own export and poster (export-r2.ts, poster-r2.ts) are
- * copied here by its StoryDomain as it submits.
+ * the story and the revision they show, and its public form, which a
+ * fork of the gallery's story copies (core's fork.ts). The gallery
+ * plays these, never the story as it stands, so nothing reaches the
+ * gallery, or a fork of it, unreviewed. The story's own export and
+ * poster (export-r2.ts, poster-r2.ts) are copied here by its
+ * StoryDomain as it submits, and it writes its public form beside them.
  */
 
+import type { PublicStory } from "@vizmode/core/hosted";
 import type * as Story from "../story/story.ts";
 
 export type Part = "play" | "poster";
@@ -61,6 +64,37 @@ async function putSnapshot(
   return true;
 }
 
+/** Where a submission's public form is kept. */
+function formKey(ref: Story.Ref, revision: string): string {
+  return `publications/${ref.storyId}/${revision}.fork.json`;
+}
+
+/** Keeps the public form of the story as submitted, beside its page. */
+async function putPublicStory(
+  media: R2Bucket,
+  ref: Story.Ref,
+  revision: string,
+  form: PublicStory,
+): Promise<void> {
+  await media.put(formKey(ref, revision), JSON.stringify(form), {
+    httpMetadata: { contentType: "application/json" },
+  });
+}
+
+/**
+ * A submission's public form, or null where none was kept: a story
+ * submitted before forks were, which can't be forked until its author
+ * publishes it again.
+ */
+async function getPublicStory(
+  media: R2Bucket,
+  ref: Story.Ref,
+  revision: string,
+): Promise<PublicStory | null> {
+  const object = await media.get(formKey(ref, revision));
+  return object === null ? null : await object.json<PublicStory>();
+}
+
 async function deleteSnapshot(
   media: R2Bucket,
   ref: Story.Ref,
@@ -69,6 +103,7 @@ async function deleteSnapshot(
   await media.delete([
     objectKey(ref, revision, "play"),
     objectKey(ref, revision, "poster"),
+    formKey(ref, revision),
   ]);
 }
 
@@ -114,4 +149,10 @@ async function serveSnapshot(
   });
 }
 
-export { putSnapshot, deleteSnapshot, serveSnapshot };
+export {
+  putSnapshot,
+  deleteSnapshot,
+  serveSnapshot,
+  putPublicStory,
+  getPublicStory,
+};

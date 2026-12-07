@@ -57,6 +57,7 @@ import { captionAlignment, spokenForm, withLexicon } from "./pronounce.ts";
 import type { SourceEntry, Sources } from "./sources.ts";
 import { sourceLabel, unknownSources, withSources } from "./sources.ts";
 import { audienceAdvice } from "./audience.ts";
+import type { ForkOrigin } from "./fork.ts";
 import type { ImageEntry } from "./images.ts";
 import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
 import { base64 } from "./story.ts";
@@ -263,6 +264,11 @@ export interface SessionRecord {
    * sets one.
    */
   category?: StoryCategory;
+  /**
+   * The story this one was forked from, when it began as a copy of a
+   * shared or published one (fork.ts); absent for a story begun here.
+   */
+  forkedFrom?: ForkOrigin;
 }
 
 /** A story's category, and who chose it. */
@@ -2298,6 +2304,11 @@ export class Session {
       this.record.title === undefined
         ? 'story: untitled; name it with "story": {"title", "description", "category", "poster"} on a beat\n'
         : `story: "${this.record.title}"${this.record.description === undefined ? "" : ` · ${this.record.description}`}\n${posterLine(this.poster())}`;
+    const origin = this.record.forkedFrom;
+    const forked =
+      origin === undefined
+        ? ""
+        : `forked from: ${origin.title === undefined ? "an untitled story" : `"${origin.title}"`}, a copy that is this story's own; the original does not change\n`;
     const category = this.record.category;
     const shelf =
       category === undefined
@@ -2322,7 +2333,7 @@ export class Session {
       cited.length === 0
         ? ""
         : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}\n`;
-    return `session: ${this.record.id}\n${story}${shelf}${told}${said}${held}${sources}${body}`;
+    return `session: ${this.record.id}\n${story}${forked}${shelf}${told}${said}${held}${sources}${body}`;
   }
 
   /** The scene evaluated, where the engine runs in this process. */
@@ -2639,6 +2650,8 @@ export class Session {
     this.record.libraries = [];
     this.record.eventsSeen = 0;
     this.record.edits = [];
+    // Nothing of a story it was forked from is left to credit.
+    delete this.record.forkedFrom;
     const before = JSON.stringify(this.#pending);
     this.#pending = {};
     await this.#storePending(before);
