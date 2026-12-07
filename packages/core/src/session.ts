@@ -56,8 +56,11 @@ import type {
 } from "./jobs.ts";
 import { ASSET_HREF, sheetColumns } from "./jobs.ts";
 import type { TurnTimes } from "./order.ts";
-import type { Alignment, Host, SpeechGrant } from "./host.ts";
+import type { Alignment, Host, Speech, SpeechGrant } from "./host.ts";
+import { voiceRetryDelay } from "./retry.ts";
 import { speechCharacters } from "./speech.ts";
+import type { VoiceFailure, VoiceStep } from "./voicing.ts";
+import { voiceFailure, voiceLines } from "./voicing.ts";
 import { compileLibrary, resolveEdits } from "./library.ts";
 import { resolvePatch } from "./patch.ts";
 import { captionAlignment, spokenForm, withLexicon } from "./pronounce.ts";
@@ -655,6 +658,19 @@ export interface Film {
 /** The frames a film takes when not told. */
 const FILM_FRAMES = 8;
 
+/** The least time between voicing lines again because they were needed. */
+const REVOICE_MS = 30_000;
+
+/** How much speech made but not stored a session keeps to store later. */
+const MADE_KEPT = 32;
+
+/**
+ * How long a line's speech may take before the readout says it is
+ * still being voiced: a line lands in about a second (foundations.md),
+ * so one taking this long is waiting its turn or being retried.
+ */
+const SLOW_SPEECH_MS = 3000;
+
 /**
  * Rounds of answering a fold's questions before giving up: each round
  * answers every question the fold reached, so a fold needs a round for
@@ -671,6 +687,25 @@ export class Session {
   readonly #speech = new Map<string, Promise<void>>();
   /** Speech being admitted by the host's meter, which a readout waits for. */
   readonly #admitting = new Set<Promise<void>>();
+  /**
+   * Lines whose speech failed, by `beat/line`, until they are voiced:
+   * what the readout says of them, and whether they are tried again.
+   */
+  readonly #unvoiced = new Map<string, VoiceFailure>();
+  /**
+   * Speech made but not stored, by its key, when storing it failed: the
+   * next try stores it without asking for it again, so a line is never
+   * paid for twice. Kept in memory only, and only the latest few.
+   */
+  readonly #made = new Map<string, Speech>();
+  /** When lines began failing to be voiced for reasons that may pass. */
+  #failingSince: number | undefined;
+  /** The session's own timer to voice them again, without voiceLater. */
+  #voiceTimer: ReturnType<typeof setTimeout> | undefined;
+  /** When lines were last voiced again because they were needed. */
+  #revoicedAt = 0;
+  /** Lines whose speech is being made now, by `beat/line`, and since when. */
+  readonly #inFlight = new Map<string, number>();
   /** Where checks and pictures are evaluated; see engine.ts. */
   readonly #engine: Engine;
   /**
@@ -2712,9 +2747,11 @@ export class Session {
         library: this.#stored(entry.library),
       }),
     );
-    this.#after(faults, "speech", () =>
-      this.#speech.set(entry.id, this.#voice(entry)),
-    );
+    this.#after(faults, "speech", () => {
+      this.#speech.set(entry.id, this.#voice(entry));
+      // A later commit is when lines that failed may get their voice.
+      this.#voicePassing();
+    });
     return {
       ok: true,
       beat: entry.id,
@@ -2801,9 +2838,11 @@ export class Session {
         libraries: [...versions].map((v) => this.#stored(v)),
       });
     });
-    this.#after(faults, "speech", () =>
-      this.#speech.set(entry.id, this.#voice(entry)),
-    );
+    this.#after(faults, "speech", () => {
+      this.#speech.set(entry.id, this.#voice(entry));
+      // A later commit is when lines that failed may get their voice.
+      this.#voicePassing();
+    });
     return {
       ok: true,
       beat: entry.id,
@@ -2975,11 +3014,151 @@ export class Session {
   }
 
   /**
+   * Voices again, in the background, lines with no voice that may get
+   * it now, as when the story is played or opened: those whose speech
+   * failed for a reason that may pass, and those a session before this
+   * one left silent. Not while the meter says voice is paused, not
+   * lines known never to be voiced, and at most every half minute.
+   */
+  revoice(): void {
+    if (this.host.tts === null || this.host.meter?.note() !== undefined) {
+      return;
+    }
+    const owed = this.record.beats.some((b) =>
+      b.lines.some((l) => {
+        const failed = this.#unvoiced.get(`${b.id}/${l.id}`);
+        return (
+          l.audio === undefined &&
+          (failed === undefined ||
+            failed.committed !== b.committed ||
+            failed.passing)
+        );
+      }),
+    );
+    if (owed) {
+      this.#narrateSoon();
+    }
+  }
+
+  /** Voices again lines whose speech failed for a reason that may pass. */
+  #voicePassing(): void {
+    if (this.#failures().some((f) => f.passing)) {
+      this.#narrateSoon();
+    }
+  }
+
+  /** Narrates in the background, at most every REVOICE_MS. */
+  #narrateSoon(): void {
+    const now = Date.now();
+    if (now - this.#revoicedAt < REVOICE_MS) {
+      return;
+    }
+    this.#revoicedAt = now;
+    this.narrate().catch((err: unknown) => this.#fault("narration", err));
+  }
+
+  /**
+   * The failures of lines that still have no voice, in the beats as
+   * they stand; those of lines voiced, replaced or removed since are
+   * forgotten.
+   */
+  #failures(): VoiceFailure[] {
+    const out: VoiceFailure[] = [];
+    for (const [k, f] of this.#unvoiced) {
+      const beat = this.record.beats.find(
+        (b) => b.id === f.beat && b.committed === f.committed,
+      );
+      const line = beat?.lines.find((l) => l.id === f.line);
+      if (line === undefined || line.audio !== undefined) {
+        this.#unvoiced.delete(k);
+      } else {
+        out.push(f);
+      }
+    }
+    return out;
+  }
+
+  /**
+   * The readout's lines on narration: lines whose speech has taken
+   * longer than usual and is still being made (waiting its turn, or
+   * being retried), and lines whose speech failed (voicing.ts).
+   */
+  #voiceLines(): string[] {
+    const now = Date.now();
+    const slow = [...this.#inFlight]
+      .filter(([, since]) => now - since >= SLOW_SPEECH_MS)
+      .map(([k]) => {
+        const [beat = "", line = ""] = k.split("/");
+        return { beat, line };
+      });
+    return voiceLines(this.#failures(), slow);
+  }
+
+  /**
+   * After a beat's speech: lines left silent by a failure that may pass
+   * are voiced again later, by the host's wake (voiceLater) or, without
+   * one, by a timer of the session's own while it stays in memory, at
+   * longer and longer pauses for a day (voiceRetryDelay). Once none is
+   * left, the next failure starts afresh.
+   */
+  #voiceLater(): void {
+    if (!this.#failures().some((f) => f.passing)) {
+      this.#failingSince = undefined;
+      return;
+    }
+    if (this.host.voiceLater !== undefined) {
+      try {
+        this.host.voiceLater();
+      } catch (err) {
+        this.#fault("waking the session to voice lines again", err);
+      }
+      return;
+    }
+    const now = Date.now();
+    this.#failingSince ??= now;
+    if (this.#voiceTimer !== undefined) {
+      return;
+    }
+    const ms = voiceRetryDelay(now - this.#failingSince);
+    if (ms === undefined) {
+      // A day of failing: from now on, only when the lines are needed.
+      this.#failingSince = undefined;
+      return;
+    }
+    const timer = setTimeout(() => {
+      this.#voiceTimer = undefined;
+      this.narrate().catch((err: unknown) => this.#fault("narration", err));
+    }, ms);
+    // A process with nothing else to do may exit meanwhile.
+    (timer as { unref?: () => void }).unref?.();
+    this.#voiceTimer = timer;
+  }
+
+  /** Keeps speech made but not stored, the latest MADE_KEPT of it. */
+  #keepMade(key: string, speech: Speech): void {
+    this.#made.delete(key);
+    this.#made.set(key, speech);
+    for (const old of this.#made.keys()) {
+      if (this.#made.size <= MADE_KEPT) {
+        break;
+      }
+      this.#made.delete(old);
+    }
+  }
+
+  /**
    * Generates speech for a beat's lines, in parallel, and tells viewers
    * as each lands. Lines that already have audio, kept by a replacement,
    * are left as they are. Each line is spoken with the lines around it
    * as context, which for a replaced beat includes the first line of the
    * beat after it.
+   *
+   * A line whose speech fails plays with captions, and the readout says
+   * why (voicing.ts): one whose failure may pass is voiced again later
+   * (#voiceLater), and when next needed. Its characters are told to the
+   * meter only once its audio is stored, so a failed try costs the
+   * person nothing, and speech made but not stored is kept to store
+   * next time rather than asked for again.
    */
   async #speak(entry: BeatEntry): Promise<void> {
     const tts = this.host.tts;
@@ -3005,6 +3184,10 @@ export class Session {
       this.record.beats.some(
         (b) => b.id === entry.id && b.committed === entry.committed,
       );
+    const failed = (line: LineEntry, step: VoiceStep, err: unknown) => {
+      const at = { beat: entry.id, committed: entry.committed, line: line.id };
+      this.#unvoiced.set(`${at.beat}/${at.line}`, voiceFailure(at, step, err));
+    };
     const wanted = entry.lines.flatMap((line, i) =>
       line.audio === undefined
         ? [{ line, i, spoken: spokenForm(line.text, lexicon) }]
@@ -3021,6 +3204,7 @@ export class Session {
       void settled.then(() => this.#admitting.delete(settled));
     }
     let grant: SpeechGrant | undefined;
+    let unchecked = false;
     try {
       // Each line's key, and its speech if it was made before.
       const found = await Promise.all(
@@ -3029,7 +3213,7 @@ export class Session {
           const next = said(entry.lines[i + 1]?.text) ?? following;
           const key = `audio/${await digest([tts.voiceKey, previous ?? "", spoken.text, next ?? ""].join("\u0000") + paced)}`;
           let cached: Alignment | null = null;
-          let failed: Error | undefined;
+          let lookup: { readonly err: unknown } | undefined;
           try {
             const asset = await this.host.store.getAsset(`${key}.json`);
             cached =
@@ -3039,36 +3223,36 @@ export class Session {
                     new TextDecoder().decode(asset.bytes),
                   ) as Alignment);
           } catch (err) {
-            failed = err instanceof Error ? err : new Error(String(err));
+            lookup = { err };
           }
-          return { line, spoken, previous, next, key, cached, failed };
+          return { line, spoken, previous, next, key, cached, lookup };
         }),
       );
       // Only speech to be made is asked for: lines whose speech was
       // made before cost nothing, and play whatever the meter says.
+      const toMake = (f: (typeof found)[number]) =>
+        f.cached === null && f.lookup === undefined;
       const asked = found.reduce(
-        (n, f) =>
-          f.cached === null && f.failed === undefined
-            ? n + speechCharacters(f.spoken.text)
-            : n,
+        (n, f) => (toMake(f) ? n + speechCharacters(f.spoken.text) : n),
         0,
       );
       if (meter !== undefined && asked > 0) {
         try {
           grant = await meter.admit(asked);
         } catch (err) {
-          // Unchecked, nothing new is voiced; the lines play with captions.
+          // Unchecked, nothing new is voiced; the lines play with
+          // captions, and are voiced again once it can be checked.
+          unchecked = true;
           grant = {
             characters: 0,
             voiced: () => undefined,
             done: () => undefined,
           };
-          await this.host.store.appendEvent({
-            kind: "error",
-            beat: entry.id,
-            at: new Date().toISOString(),
-            message: `speech for beat ${entry.id} was not made: the voice allowance could not be checked (${err instanceof Error ? err.message : String(err)})`,
-          });
+          for (const f of found) {
+            if (toMake(f)) {
+              failed(f.line, "checking the voice allowance", err);
+            }
+          }
         }
       }
       admissionIn?.();
@@ -3078,7 +3262,7 @@ export class Session {
       let left = grant?.characters ?? Number.POSITIVE_INFINITY;
       const admitted = new Set<number>();
       for (const [n, f] of found.entries()) {
-        if (f.cached !== null || f.failed !== undefined) {
+        if (!toMake(f)) {
           continue;
         }
         const cost = speechCharacters(f.spoken.text);
@@ -3091,30 +3275,45 @@ export class Session {
       await Promise.all(
         found.map(async (f, n) => {
           const { line, spoken, previous, next, key } = f;
+          const k = `${entry.id}/${line.id}`;
+          let step: VoiceStep = "finding speech made before";
           try {
-            if (f.failed !== undefined) {
-              throw f.failed;
+            if (f.lookup !== undefined) {
+              throw f.lookup.err;
             }
             let alignment: Alignment;
             if (f.cached !== null) {
               alignment = f.cached;
             } else if (!admitted.has(n)) {
-              // Past what the meter admitted: captions, and the
-              // readout's voice line says why.
+              // Past what the meter admitted, or not checked: captions,
+              // and the readout's voice line says why. Past the grant,
+              // the meter's own line does, not an earlier failure.
+              if (!unchecked) {
+                this.#unvoiced.delete(k);
+              }
               return;
             } else {
-              const speech = await tts.speak(spoken.text, {
-                ...(previous === undefined ? {} : { previous }),
-                ...(next === undefined ? {} : { next }),
-                ...(speed === 1 ? {} : { speed }),
-              });
-              grant?.voiced(speechCharacters(spoken.text));
+              this.#inFlight.set(k, Date.now());
+              let speech = this.#made.get(key);
+              if (speech === undefined) {
+                step = "making the speech";
+                speech = await tts.speak(spoken.text, {
+                  ...(previous === undefined ? {} : { previous }),
+                  ...(next === undefined ? {} : { next }),
+                  ...(speed === 1 ? {} : { speed }),
+                });
+                this.#keepMade(key, speech);
+              }
+              step = "storing the audio";
               await this.host.store.putAsset(key, speech.audio, speech.type);
               await this.host.store.putAsset(
                 `${key}.json`,
                 new TextEncoder().encode(JSON.stringify(speech.alignment)),
                 "application/json",
               );
+              this.#made.delete(key);
+              // Counted once, now that it is stored and can play.
+              grant?.voiced(speechCharacters(spoken.text));
               alignment = speech.alignment;
             }
             // Nor is speech made before the lexicon changed how the line
@@ -3129,6 +3328,7 @@ export class Session {
             }
             line.audio = key;
             line.alignment = captionAlignment(line.text, spoken, alignment);
+            this.#unvoiced.delete(k);
             this.host.channel.broadcast({
               type: "line",
               beat: entry.id,
@@ -3137,13 +3337,11 @@ export class Session {
               alignment: line.alignment,
             });
           } catch (err) {
-            // Without audio the viewer shows captions on estimated timing.
-            await this.host.store.appendEvent({
-              kind: "error",
-              beat: entry.id,
-              at: new Date().toISOString(),
-              message: `speech for line ${line.id} failed: ${err instanceof Error ? err.message : String(err)}`,
-            });
+            // Without audio the viewer shows captions on estimated
+            // timing, and the readout says why (voicing.ts).
+            failed(line, step, err);
+          } finally {
+            this.#inFlight.delete(k);
           }
         }),
       );
@@ -3151,6 +3349,7 @@ export class Session {
       // A failure before the admission still lets the readout go on.
       admissionIn?.();
       grant?.done();
+      this.#voiceLater();
     }
     if (current()) {
       await this.host.store.save(this.record);
@@ -3259,10 +3458,14 @@ export class Session {
       this.record.title === undefined
         ? ""
         : line("poster", () => posterLine(this.poster()));
-    // Why new lines are silent, where voice is metered and paused.
+    // Why new lines are silent, where voice is metered and paused,
+    // and which lines are still being voiced, or never will be.
     const voice = line("voice", () => {
       const paused = this.host.meter?.note();
-      return paused === undefined ? "" : `voice: ${paused}`;
+      return [
+        ...(paused === undefined ? [] : [`voice: ${paused}`]),
+        ...this.#voiceLines(),
+      ].join("\n");
     });
     const forked = line("forked from", () => {
       const origin = this.record.forkedFrom;
@@ -3624,6 +3827,10 @@ export class Session {
       return;
     }
     await this.host.store.appendEvent(event);
+    // A play is when lines without voice are needed.
+    if (event.kind === "play" || event.kind === "replay") {
+      this.revoice();
+    }
   }
 
   /** Starts over: an empty scene and library. Viewers clear. */

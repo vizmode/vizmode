@@ -3,9 +3,11 @@
  * one on the scene's dark ground, and one as a light theme shows the
  * scene, on white, for a light page. Unlike narration and pictures, a
  * poster is the explainer's own, not content shared across explainers,
- * so it is keyed by the explainer.
+ * so it is keyed by the explainer. Its writes are tried again when R2
+ * fails for a reason that may pass (core's retry.ts).
  */
 
+import { retrying } from "@vizmode/core/hosted";
 import type * as Story from "../story/story.ts";
 
 /** Which of the two: the scene as authored, or as a light page shows it. */
@@ -22,14 +24,18 @@ async function putPoster(
   stamp: string,
   look: Look = "dark",
 ): Promise<void> {
-  await media.put(objectKey(ref, look), png, {
-    httpMetadata: { contentType: "image/png" },
-    customMetadata: { stamp },
-  });
+  await retrying(() =>
+    media.put(objectKey(ref, look), png, {
+      httpMetadata: { contentType: "image/png" },
+      customMetadata: { stamp },
+    }),
+  );
 }
 
 async function deletePoster(media: R2Bucket, ref: Story.Ref): Promise<void> {
-  await media.delete([objectKey(ref, "dark"), objectKey(ref, "light")]);
+  await retrying(() =>
+    media.delete([objectKey(ref, "dark"), objectKey(ref, "light")]),
+  );
 }
 
 /**

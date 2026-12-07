@@ -10,11 +10,13 @@
  * lines were refused and played silent. Requests now wait their turn in
  * a queue shared by the process, first come first served, so a beat's
  * first line is asked for first. A request refused for being one too
- * many, by this process or another, is tried again after a growing
- * pause.
+ * many, by this process or another, or failing for any other reason
+ * that may pass, is tried again after a growing pause (retry.ts).
  */
 
 import type { Speech, TTSProvider } from "./host.ts";
+import type { RetryOptions, RetryPolicy } from "./retry.ts";
+import { retrying } from "./retry.ts";
 
 /**
  * How many characters speaking `text` costs, as a speech service bills
@@ -90,71 +92,52 @@ export class SpeechQueue {
   }
 }
 
-export interface RetryOptions {
-  /** How many times a refused request is tried again. */
-  readonly retries?: number;
-  /** The first pause, in ms; each after doubles, up to `maxDelay`. */
-  readonly delay?: number;
-  readonly maxDelay?: number;
-  /** Waits; a test passes one that does not. */
-  readonly sleep?: (ms: number) => Promise<void>;
-  /** Spreads retries so processes refused together do not retry together. */
-  readonly random?: () => number;
-  /** Told of each retry, for a log. */
-  readonly onRetry?: (attempt: number, ms: number, err: SpeechError) => void;
-}
-
 /**
- * Whether a refusal will likely pass if asked again: too many requests
- * at once (429), or the service busy for the moment (503).
+ * Speech requests: up to seven tries within half a minute of pauses.
+ * A line's speech is made after its commit is answered, so this holds
+ * no answer; a frame or film at a word waits for it.
  */
-function transient(err: unknown): err is SpeechError {
-  return (
-    err instanceof SpeechError && (err.status === 429 || err.status === 503)
-  );
+export const SPEECH_RETRY: RetryPolicy = {
+  attempts: 7,
+  delay: 500,
+  maxDelay: 8000,
+  budget: 30_000,
+};
+
+export interface SpeechRetryOptions extends Omit<
+  RetryOptions,
+  "attempts" | "retry"
+> {
+  /** How many times a request that failed for a reason that may pass is tried again. */
+  readonly retries?: number;
 }
 
 /**
  * A speech service whose requests wait their turn in `queue` and are
- * tried again when refused for being too many. A request holds its
- * place while it waits to retry, so a process that is being refused
- * asks less often, not more. Other failures, and a request still
- * refused after its retries, fail as before: the line plays silent,
- * with captions.
+ * tried again when they fail for a reason that may pass (retry.ts's
+ * whenToRetry): too many at once (429, waiting out the service's
+ * Retry-After), the service's own failure (5xx), a connection reset.
+ * A request holds its place while it waits to retry, so a process that
+ * is being refused asks less often, not more. A request refused for
+ * what it asks (another 4xx) fails at once, and one still failing
+ * after its retries fails as before: the line plays with captions, and
+ * the session tries it again later (Session's voiceLater).
  */
 export function queuedSpeech(
   tts: TTSProvider,
   queue: SpeechQueue,
-  options: RetryOptions = {},
+  options: SpeechRetryOptions = {},
 ): TTSProvider {
-  const retries = options.retries ?? 8;
-  const delay = options.delay ?? 500;
-  const maxDelay = options.maxDelay ?? 8000;
-  const sleep =
-    options.sleep ??
-    ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-  const random = options.random ?? Math.random;
+  const { retries, ...rest } = options;
+  const policy: RetryOptions = {
+    ...SPEECH_RETRY,
+    ...rest,
+    ...(retries === undefined ? {} : { attempts: retries + 1 }),
+  };
   return {
     voiceKey: tts.voiceKey,
     speak(text, context): Promise<Speech> {
-      return queue.run(async () => {
-        for (let attempt = 1; ; attempt++) {
-          try {
-            return await tts.speak(text, context);
-          } catch (err) {
-            if (!transient(err) || attempt > retries) {
-              throw err;
-            }
-            const backoff = Math.min(maxDelay, delay * 2 ** (attempt - 1));
-            const ms = Math.max(
-              (err.retryAfter ?? 0) * 1000,
-              backoff * (0.75 + 0.5 * random()),
-            );
-            options.onRetry?.(attempt, ms, err);
-            await sleep(ms);
-          }
-        }
-      });
+      return queue.run(() => retrying(() => tts.speak(text, context), policy));
     },
   };
 }

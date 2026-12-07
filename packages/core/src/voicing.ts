@@ -1,0 +1,108 @@
+/**
+ * Lines whose speech failed, as a session keeps them: for the readout,
+ * which tells the model plainly which lines are still being voiced and
+ * which never will be, and for trying the passing failures again.
+ *
+ * A failure that may pass (retry.ts's whenToRetry) leaves its line
+ * silent, with captions, until the session voices it again on its own
+ * or when the line is next needed; nothing about the beat is wrong, so
+ * the model is told not to send it again. A failure that will not pass
+ * says so, with what failed, so the model can tell the user.
+ */
+
+import { whenToRetry } from "./retry.ts";
+
+/** The steps of making a line's speech, as the readout names them. */
+export type VoiceStep =
+  | "finding speech made before"
+  | "checking the voice allowance"
+  | "making the speech"
+  | "storing the audio";
+
+export interface VoiceFailure {
+  readonly beat: string;
+  /** The version of the beat it failed for (BeatEntry.committed). */
+  readonly committed: string;
+  readonly line: string;
+  /** Whether it may pass, so the line is voiced again on its own. */
+  readonly passing: boolean;
+  /** What failed, in words for the model: the step, and the error's own. */
+  readonly reason: string;
+}
+
+/** The most of an error's own words a readout repeats. */
+const SAID = 200;
+
+/** A line's failure at `step`, judged by whether it may pass. */
+export function voiceFailure(
+  at: {
+    readonly beat: string;
+    readonly committed: string;
+    readonly line: string;
+  },
+  step: VoiceStep,
+  err: unknown,
+): VoiceFailure {
+  const words = (err instanceof Error ? err.message : String(err))
+    .replace(/\s+/g, " ")
+    .trim();
+  const said = words.length > SAID ? `${words.slice(0, SAID - 1)}…` : words;
+  return {
+    ...at,
+    passing: whenToRetry(err) !== "never",
+    reason: `${step} failed${said === "" ? "" : `: ${said}`}`,
+  };
+}
+
+/** "b4 l1, l2; b5 l3", beats in the order given. */
+function which(
+  failures: readonly { readonly beat: string; readonly line: string }[],
+): string {
+  const byBeat = new Map<string, string[]>();
+  for (const f of failures) {
+    const lines = byBeat.get(f.beat) ?? [];
+    lines.push(f.line);
+    byBeat.set(f.beat, lines);
+  }
+  return [...byBeat]
+    .map(([beat, lines]) => `${beat} ${lines.join(", ")}`)
+    .join("; ");
+}
+
+/**
+ * The readout's lines for lines without voice yet: those whose speech
+ * is `slow`, still being made after longer than usual (waiting its
+ * turn, or being retried), then those whose speech failed, one line
+ * for each reason, those that may pass first.
+ */
+export function voiceLines(
+  failures: readonly VoiceFailure[],
+  slow: readonly { readonly beat: string; readonly line: string }[] = [],
+): string[] {
+  const making =
+    slow.length === 0
+      ? []
+      : [
+          `voice: still being voiced: ${which(slow)}. ${slow.length === 1 ? "It is" : "They are"} taking longer than usual, and ${slow.length === 1 ? "it plays" : "they play"} with captions until the voice lands. Nothing needs to be sent again.`,
+        ];
+  return [...making, ...failureLines(failures)];
+}
+
+function failureLines(failures: readonly VoiceFailure[]): string[] {
+  const groups = new Map<string, VoiceFailure[]>();
+  for (const f of failures) {
+    const k = `${f.passing ? 0 : 1}\u0000${f.reason}`;
+    const group = groups.get(k) ?? [];
+    group.push(f);
+    groups.set(k, group);
+  }
+  return [...groups]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([, group]) => {
+      const first = group[0]!;
+      const one = group.length === 1;
+      return first.passing
+        ? `voice: not voiced yet: ${which(group)} (${first.reason}). That may pass, so VizMode is voicing ${one ? "it" : "them"} again on its own, and ${one ? "it plays" : "they play"} with captions until then. Nothing needs to be sent again.`
+        : `voice: not voiced: ${which(group)} (${first.reason}). Trying again would not change that, so VizMode does not retry; ${one ? "the line plays" : "the lines play"} with captions.`;
+    });
+}

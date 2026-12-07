@@ -64,9 +64,10 @@ export async function exportPage(
       "the story has no beats yet, so there is nothing to export",
     );
   }
-  // Narration still being made lands in the page, as storyBundle waits
-  // for it; waiting first lets the revision see it.
-  await Promise.all(record.beats.map((b) => session.speech(b.id)));
+  // Narration still being made lands in the page, and lines a failure
+  // left silent are voiced now, where they can be; waiting first lets
+  // the revision see it.
+  await session.narrate();
   const revision = await revisionOf(session);
   const had = await ExportR2.headPage(context.env.media, ref);
   if (had?.revision === revision) {

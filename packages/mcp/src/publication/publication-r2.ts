@@ -29,7 +29,7 @@
  */
 
 import type { PublicStory, StoryContent } from "@vizmode/core/hosted";
-import { contentOfPage, publicContent } from "@vizmode/core/hosted";
+import { contentOfPage, publicContent, retrying } from "@vizmode/core/hosted";
 import type * as Publication from "./publication.ts";
 import { keptForm } from "./publication.ts";
 
@@ -42,8 +42,12 @@ function objectKey(ref: Publication.Ref, revision: string, part: Part): string {
   return `publications/${ref.storyId}/${revision}.${ending}`;
 }
 
-/** Copies an object of the story's to its submission's place. */
-async function keep(
+/**
+ * Copies an object of the story's to its submission's place: read and
+ * written again whole when R2 fails for a reason that may pass (core's
+ * retry.ts), since a body streamed into a put that failed is spent.
+ */
+function keep(
   media: R2Bucket,
   from: string,
   ref: Publication.Ref,
@@ -51,15 +55,17 @@ async function keep(
   part: Part,
   check?: (object: R2Object) => boolean,
 ): Promise<boolean> {
-  const object = await media.get(from);
-  if (object === null || (check !== undefined && !check(object))) {
-    await object?.body.cancel();
-    return false;
-  }
-  await media.put(objectKey(ref, revision, part), object.body, {
-    httpMetadata: object.httpMetadata ?? {},
+  return retrying(async () => {
+    const object = await media.get(from);
+    if (object === null || (check !== undefined && !check(object))) {
+      await object?.body.cancel();
+      return false;
+    }
+    await media.put(objectKey(ref, revision, part), object.body, {
+      httpMetadata: object.httpMetadata ?? {},
+    });
+    return true;
   });
-  return true;
 }
 
 /**
@@ -110,9 +116,12 @@ async function putPublicStory(
   revision: string,
   form: PublicStory,
 ): Promise<void> {
-  await media.put(formKey(ref, revision), JSON.stringify(keptForm(form)), {
-    httpMetadata: { contentType: "application/json" },
-  });
+  const body = JSON.stringify(keptForm(form));
+  await retrying(() =>
+    media.put(formKey(ref, revision), body, {
+      httpMetadata: { contentType: "application/json" },
+    }),
+  );
 }
 
 /**
@@ -134,13 +143,15 @@ async function deleteSnapshot(
   ref: Publication.Ref,
   revision: string,
 ): Promise<void> {
-  await media.delete([
-    objectKey(ref, revision, "play"),
-    objectKey(ref, revision, "poster"),
-    objectKey(ref, revision, "poster-light"),
-    formKey(ref, revision),
-    contentKey(ref, revision),
-  ]);
+  await retrying(() =>
+    media.delete([
+      objectKey(ref, revision, "play"),
+      objectKey(ref, revision, "poster"),
+      objectKey(ref, revision, "poster-light"),
+      formKey(ref, revision),
+      contentKey(ref, revision),
+    ]),
+  );
 }
 
 /** Where a submission's content is kept. */
@@ -160,8 +171,8 @@ async function hasSnapshot(
   revision: string,
 ): Promise<boolean> {
   const [content, form] = await Promise.all([
-    media.head(contentKey(ref, revision)),
-    media.head(formKey(ref, revision)),
+    retrying(() => media.head(contentKey(ref, revision))),
+    retrying(() => media.head(formKey(ref, revision))),
   ]);
   return content !== null && form !== null;
 }
@@ -173,9 +184,12 @@ async function putContent(
   revision: string,
   content: StoryContent,
 ): Promise<void> {
-  await media.put(contentKey(ref, revision), JSON.stringify(content), {
-    httpMetadata: { contentType: "application/json" },
-  });
+  const body = JSON.stringify(content);
+  await retrying(() =>
+    media.put(contentKey(ref, revision), body, {
+      httpMetadata: { contentType: "application/json" },
+    }),
+  );
 }
 
 /**
