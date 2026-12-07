@@ -436,8 +436,8 @@ void suite(
           lines,
         );
 
-        // A video waits for the Container (step 5), and nothing here
-        // writes to the user's computer.
+        // A video is made in the person's browser, from the story's page
+        // on the site, and nothing here writes to the user's computer.
         const video = await call(ada.client, "scene_export", {
           session: id,
           format: "video",
@@ -445,13 +445,15 @@ void suite(
         assert.equal(video.isError, true);
         assert.match(
           video.text,
-          /video export is not available on the hosted VizMode service yet/,
+          new RegExp(
+            `in the user's own browser.*/mine/${id}, where Share, then Video`,
+          ),
         );
         const mp4 = await ada.browser.request(
           `${MCP}/api/sessions/${id}/export.mp4`,
         );
         assert.equal(mp4.status, 501);
-        assert.match(await mp4.text(), /not available on the hosted/);
+        assert.match(await mp4.text(), /a video is made in the browser/);
         const pathed = await call(ada.client, "scene_export", {
           session: id,
           format: "html",

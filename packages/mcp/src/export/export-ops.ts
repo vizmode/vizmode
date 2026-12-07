@@ -30,12 +30,20 @@ interface ExportContextAccess {
 }
 
 /**
- * What scene_export answers when asked for a video, and a download of
- * one: the Container that makes videos is the hosted service's next
- * step.
+ * What a download of a video answers here: the hosted service makes no
+ * videos itself. The person's own browser makes them, from the story's
+ * page on the site (packages/site's video.ts).
  */
 export const VIDEO_UNAVAILABLE =
-  'video export is not available on the hosted VizMode service yet; export with format "html" for a standalone web page that plays the story with its voice, captions and controls, or make the video with VizMode run on the user\'s own computer';
+  "a video is made in the browser, from the story's page on VizMode's site: open the story there and choose Share, then Video";
+
+/**
+ * What scene_export answers when asked for a video: where the person
+ * makes it, since the video is drawn and encoded in their own browser.
+ */
+export function videoElsewhere(origin: string, storyId: string): string {
+  return `the hosted VizMode service makes a story's video in the user's own browser, not here: send the user to ${origin}/mine/${storyId}, where Share, then Video, makes and downloads the MP4 with the story's voice, sound and captions. For a file now, export with format "html": one web page that plays the story with its voice, captions and controls`;
+}
 
 /**
  * The story's page in R2, made now if the story changed since it was

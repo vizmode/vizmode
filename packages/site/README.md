@@ -14,6 +14,7 @@ The site and web app at `https://vizmode.ai`, the `vizmode` Worker: what VizMode
 | `/shared/<shareId>`, a share link, `noindex`                | on demand               | the player (`client:visible`), copy button                  |
 | `/mine`, the person's stories                               | on demand, never cached | none                                                        |
 | `/mine/<id>`, one of them                                   | on demand, never cached | the Share sheet (`client:load`)                             |
+| `/mine/<id>/play`, its page that plays it whole, sandboxed  | on demand, never cached | the story's own, in a sandboxed frame                       |
 | `/embed/<shareId>`, a shared story inside another site      | on demand, never cached | none: a small script loads the player on Play               |
 | `/oembed?url=…`, oEmbed's JSON for a shared story           | on demand               | none                                                        |
 | `/s/<id>`, a story in the viewer                            | the viewer's own page   | the viewer (packages/viewer)                                |
@@ -23,6 +24,7 @@ Every page's header shows who is signed in through a server island (`server:defe
 - **Search** is hydrated at once because it is what the gallery page is for. It asks `/gallery.json` as a person types and keeps the URL in step; without script, the form and the shelf links are plain GETs.
 - **The player** waits until its poster is in view: a story's page carries its whole story, voice included, and is megabytes.
 - **The Share sheet** holds everything about getting a story to others behind one button: the link, on or off, to copy; the embed code once there is a link; downloads; and, set apart, publishing to the gallery with its state, what it asks of a story, and the shelf. A popover on a wide screen and a sheet from the bottom on a phone (packages/ui's `Popsheet`, on Radix). Each change posts to the story's own page, which answers JSON.
+- **Video downloads** are made in the visitor's own browser (`src/video.ts`): the story's play page is framed out of sight with the same sandbox and CSP as any story, opened with `#video`, and asked by postMessage to draw and encode the whole story with WebCodecs (packages/viewer's `src/video/`); the MP4 comes back as bytes and is saved. A page offers it with a `VideoDownload` (`ownVideo`, `sharedVideo`, `galleryVideo`), and `downloadVideo` reports progress. Nothing is made on a server.
 
 The islands are React, built from the design system in packages/ui: its tokens (`tokens.css`), its components as plain CSS any page can use without script (`components.css`), and the same components in React on Radix (`@vizmode/ui/react`). `src/styles/site.css` holds only what is the site's own, and takes every value from a token.
 

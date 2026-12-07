@@ -6,8 +6,8 @@
  * - The link, on or off, to copy. Turning it off asks first, since it
  *   breaks the link and every embed of it at once.
  * - The embed code, once there is a link to embed.
- * - Downloads: the story as one web page, and as a video where the
- *   service makes one.
+ * - Downloads: the story as one web page, and as a video made in the
+ *   person's own browser (video.ts), with its progress.
  * - Publishing to the gallery, set apart: a different operation, with
  *   its own state, what it asks of a story, and the shelf to put it on.
  *
@@ -19,7 +19,7 @@
  * for.
  */
 
-import { Check, Film, Globe, Share2, X } from "lucide-react";
+import { Check, Globe, Share2, X } from "lucide-react";
 import { useState } from "react";
 import { CopyField, Popsheet, Select, SwitchRow } from "@vizmode/ui/react";
 import type { CategoryId } from "../contract/categories.ts";
@@ -27,6 +27,8 @@ import { CATEGORIES, categoryOf } from "../contract/categories.ts";
 import type { MyStory, Outcome } from "../contract/contract.ts";
 import { EMBED_SIZE, embedCode } from "../embed.ts";
 import { publishRequirements, titleOf } from "../present.ts";
+import type { VideoDownload } from "../video.ts";
+import { VideoDownloadButton } from "./VideoDownloadButton.tsx";
 
 export interface ShareSheetProps {
   readonly story: MyStory;
@@ -37,8 +39,8 @@ export interface ShareSheetProps {
    * can, the sheet says so and offers the download.
    */
   readonly sharing: boolean;
-  /** Whether the service makes the story as a video too. */
-  readonly video: boolean;
+  /** The story's video, where this browser can make one (video.ts). */
+  readonly videoDownload?: VideoDownload;
 }
 
 type Action = "share" | "unshare" | "publish" | "unpublish";
@@ -210,17 +212,11 @@ export default function ShareSheet(props: ShareSheetProps) {
                 <Globe aria-hidden />
                 Web page
               </a>
-              {props.video && (
-                <a
-                  className="vm-button"
-                  data-variant="quiet"
-                  data-size="sm"
-                  href={`/api/sessions/${story.id}/export.mp4`}
-                  download
-                >
-                  <Film aria-hidden />
-                  Video
-                </a>
+              {props.videoDownload !== undefined && (
+                <VideoDownloadButton
+                  video={props.videoDownload}
+                  onProblem={(m) => setProblems([m])}
+                />
               )}
             </div>
             <p className="vm-hint">
