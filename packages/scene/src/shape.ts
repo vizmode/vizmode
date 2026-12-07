@@ -11,6 +11,7 @@
 import * as fontkit from "fontkit";
 import type { Box } from "./geometry.ts";
 import { EMPTY_BOX, union } from "./geometry.ts";
+import { isDrawable } from "./font-files.ts";
 import type { Path } from "./path.ts";
 import { PathBuilder, parseSvgPath, transformPath } from "./path.ts";
 import type { FontFamily, FontWeight } from "./element.ts";
@@ -106,7 +107,7 @@ export class ShapeError extends Error {
  */
 export type FontFiles = Readonly<Record<string, Uint8Array>>;
 
-export { FONT_FILES } from "./font-files.ts";
+export { FONT_FILES, FONT_RANGES, isDrawable } from "./font-files.ts";
 
 export interface ShaperOptions {
   readonly fonts: FontFiles;
@@ -258,16 +259,19 @@ export class Shaper {
       face.unitsPerEm / 4;
     // A word as glyphs, each with the scale of the face it came from.
     const layout = (word: string): Piece[] => {
-      const segments: { face: fontkit.Font; text: string }[] = [];
+      // A face draws a character only if it has it and every viewer
+      // may draw it (FONT_RANGES), so the faces here, whole or cut to
+      // those ranges, lay out the same glyphs. `null`: none draws it.
+      const segments: { face: fontkit.Font | null; text: string }[] = [];
       for (const ch of word) {
         const cp = ch.codePointAt(0)!;
-        let from = face;
-        if (!face.hasGlyphForCodePoint(cp) && !INVISIBLE.test(ch)) {
-          const other = fallbacks.find((f) => f.hasGlyphForCodePoint(cp));
-          if (other === undefined) {
+        const draws = (f: fontkit.Font) =>
+          isDrawable(cp) && f.hasGlyphForCodePoint(cp);
+        let from: fontkit.Font | null = face;
+        if (!INVISIBLE.test(ch) && !draws(face)) {
+          from = fallbacks.find(draws) ?? null;
+          if (from === null) {
             missing.add(ch);
-          } else {
-            from = other;
           }
         }
         const last = segments.at(-1);
@@ -278,6 +282,22 @@ export class Shaper {
         }
       }
       return segments.flatMap(({ face: f, text: s }) => {
+        if (f === null) {
+          // What no face draws keeps the room of the face's empty box,
+          // as it would have in a face that lacks it, and draws nothing.
+          const box = face.getGlyph(0);
+          // One per code point, as a face lays out what it lacks.
+          return Array.from(s, () => ({
+            glyph: box,
+            pos: {
+              xAdvance: box.advanceWidth,
+              yAdvance: 0,
+              xOffset: 0,
+              yOffset: 0,
+            },
+            k,
+          }));
+        }
         const run = f.layout(s, features(f));
         const scale = o.size / f.unitsPerEm;
         return run.glyphs.map((glyph, i) => ({
@@ -292,7 +312,9 @@ export class Shaper {
       words: Piece[][];
       width: number;
     }[] = [];
-    for (const paragraph of text.split("\n")) {
+    // Composed, so a letter written with a combining accent draws as the
+    // one accented letter the fonts have: "e\u0301" as "é".
+    for (const paragraph of text.normalize("NFC").split("\n")) {
       let line = {
         words: [] as Piece[][],
         width: 0,

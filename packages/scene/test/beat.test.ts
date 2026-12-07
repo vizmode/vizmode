@@ -274,6 +274,55 @@ void suite("beats", () => {
     );
   });
 
+  void test("a carried node keeps the relations that still hold, its size among them", () => {
+    const prev: Scene = {
+      name: "one",
+      params: {},
+      camera: {},
+      nodes: [
+        { id: "plot", use: "Box", props: { label: "plot" } },
+        { id: "tree", use: "Box", props: { label: "tree" } },
+        {
+          id: "ann",
+          use: "Person",
+          place: [{ beside: "tree", side: "left" }, { scale: 0.8 }],
+        },
+        {
+          id: "bo",
+          use: "Person",
+          place: [{ beside: "ann" }, { scale: 0.8 }],
+        },
+        // Placed by an expression that reads a node left behind.
+        {
+          id: "mark",
+          use: "Dot",
+          place: { origin: { $: "@plot.top + [0, 0.5]" } },
+        },
+        {
+          id: "tag",
+          use: "Text",
+          props: { text: "t" },
+          place: [{ at: "top" }, { width: { $: "@plot.width" } }],
+        },
+      ],
+    };
+    const f = foldBeat(prev, {
+      scene: { name: "two", carry: ["ann", "bo", "mark", "tag"] },
+      script: [],
+    });
+    const placed = Object.fromEntries(
+      f.start.nodes.map((n) => [n.id, n.place]),
+    );
+    // The size stays; the relation to the tree, left behind, goes (#117).
+    assert.deepEqual(placed["ann"], { scale: 0.8 });
+    // Both relations hold to nodes that crossed.
+    assert.deepEqual(placed["bo"], [{ beside: "ann" }, { scale: 0.8 }]);
+    // An origin read from the plot, left behind, goes (#119).
+    assert.equal(placed["mark"], undefined);
+    assert.deepEqual(placed["tag"], { at: "top" });
+    assert.deepEqual(f.issues, []);
+  });
+
   void test("carries back a node from a scene before the one being left", () => {
     const one = foldBeat(EMPTY_SCENE, {
       scene: { name: "one" },

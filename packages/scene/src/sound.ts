@@ -45,6 +45,12 @@ export const HARMONIC_PARTIALS = 6;
 export const PLUCK_PARTIALS = 10;
 
 /**
+ * A square's harmonics when none are given, of which the odd sound:
+ * through the 15th, enough for its hollow, buzzing edge.
+ */
+export const SQUARE_PARTIALS = 15;
+
+/**
  * How far a scene's notes and Tones drop while the narration speaks:
  * about 8 dB, so every word is heard over them. The voice itself is
  * never turned down; it is what the listener follows.
@@ -55,7 +61,7 @@ export const DUCK = 0.4;
 export const DUCK_FALL = 0.06;
 export const DUCK_RISE = 0.25;
 
-export type Wave = "sine" | "harmonic" | "pluck";
+export type Wave = "sine" | "harmonic" | "pluck" | "square";
 export type Tuning = "equal" | "just";
 
 /** What a voice sounds like: its partials' amplitudes, and how loud. */
@@ -228,13 +234,21 @@ export function voiceOf(
   let amps: number[];
   if (partials === undefined || typeof partials === "number") {
     const n =
-      partials ?? (wave === "pluck" ? PLUCK_PARTIALS : HARMONIC_PARTIALS);
+      partials ??
+      (wave === "pluck"
+        ? PLUCK_PARTIALS
+        : wave === "square"
+          ? SQUARE_PARTIALS
+          : HARMONIC_PARTIALS);
     if (!Number.isInteger(n) || n < 1 || n > MAX_PARTIALS) {
       throw new SoundError(
         `"partials" is ${String(n)}; give a whole number of harmonics from 1 to ${MAX_PARTIALS}, or a list of their amplitudes`,
       );
     }
-    amps = Array.from({ length: n }, (_, k) => 1 / (k + 1));
+    // A square wave is its odd harmonics alone, each 1/k as loud.
+    amps = Array.from({ length: n }, (_, k) =>
+      wave === "square" && k % 2 === 1 ? 0 : 1 / (k + 1),
+    );
   } else {
     // A spec from JSON may hold anything here, whatever its type says.
     const list: readonly unknown[] = Array.isArray(partials) ? partials : [];
@@ -312,7 +326,7 @@ export interface ResolvedPlay {
 export function resolvePlay(spec: unknown): ResolvedPlay {
   if (typeof spec !== "object" || spec === null || Array.isArray(spec)) {
     throw new SoundError(
-      `"play" is an object: {"notes": ["C4", "G4"], "wave"?: "sine" | "harmonic" | "pluck"}`,
+      `"play" is an object: {"notes": ["C4", "G4"], "wave"?: "sine" | "harmonic" | "pluck" | "square"}`,
     );
   }
   const s = spec as Record<string, unknown>;
@@ -328,9 +342,14 @@ export function resolvePlay(spec: unknown): ResolvedPlay {
     );
   }
   const wave = s.wave ?? "harmonic";
-  if (wave !== "sine" && wave !== "harmonic" && wave !== "pluck") {
+  if (
+    wave !== "sine" &&
+    wave !== "harmonic" &&
+    wave !== "pluck" &&
+    wave !== "square"
+  ) {
     throw new SoundError(
-      `"wave" is ${JSON.stringify(wave)}; give "sine" (pure), "harmonic" (with overtones) or "pluck" (a plucked string)`,
+      `"wave" is ${JSON.stringify(wave)}; give "sine" (pure), "harmonic" (with overtones), "pluck" (a plucked string) or "square" (hollow and buzzing)`,
     );
   }
   const tuning = s.tuning ?? "equal";
