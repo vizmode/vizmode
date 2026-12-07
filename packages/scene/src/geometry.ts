@@ -197,6 +197,80 @@ export function lerpAngle(a: number, b: number, t: number): number {
   return a + delta * t;
 }
 
+/**
+ * Interpolates two matrices as a rigid motion and a change of shape:
+ * the turn from one to the other is made about the point it leaves in
+ * place, so a part turning about a hinge stays on it all the way, and
+ * the scale and shear each matrix gives in its own frame are blended.
+ * A move with no turn goes in a straight line.
+ */
+export function lerpRigid(m: Matrix, n: Matrix, t: number): Matrix {
+  const p = decompose(m);
+  const q = decompose(n);
+  const turn = lerpAngle(p.rotation, q.rotation, 1) - p.rotation;
+  const shape = {
+    sx: lerp(p.sx, q.sx, t),
+    sy: lerp(p.sy, q.sy, t),
+    shear: lerp(p.shear, q.shear, t),
+  };
+  if (Math.abs(turn) < 1e-6) {
+    return compose({
+      tx: lerp(p.tx, q.tx, t),
+      ty: lerp(p.ty, q.ty, t),
+      rotation: p.rotation + turn * t,
+      ...shape,
+    });
+  }
+  // The turn takes p's origin to q's: x ↦ R (x - p) + q. The point it
+  // leaves in place, c = R (c - p) + q, solves (I - R) c = q - R p.
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const rx = q.tx - (cos * p.tx - sin * p.ty);
+  const ry = q.ty - (sin * p.tx + cos * p.ty);
+  const k = 1 - cos;
+  const det = k * k + sin * sin;
+  const cx = (k * rx - sin * ry) / det;
+  const cy = (sin * rx + k * ry) / det;
+  // p's origin carried part of the way round c.
+  const a = turn * t;
+  const ca = Math.cos(a);
+  const sa = Math.sin(a);
+  const dx = p.tx - cx;
+  const dy = p.ty - cy;
+  return compose({
+    tx: cx + ca * dx - sa * dy,
+    ty: cy + sa * dx + ca * dy,
+    rotation: p.rotation + a,
+    ...shape,
+  });
+}
+
+/**
+ * The matrix of an element's placement: sized by `scale` and turned by
+ * `degrees` counter-clockwise about `pivot`, then moved by `at`.
+ */
+export function placeMatrix(
+  at: Vec | undefined,
+  pivot: Vec | undefined,
+  degrees: number | undefined,
+  size: number | Vec | undefined,
+): Matrix {
+  let m = IDENTITY;
+  if (at !== undefined) {
+    m = translate(at[0], at[1]);
+  }
+  const [px, py] = pivot ?? [0, 0];
+  m = multiply(m, translate(px, py));
+  if (degrees !== undefined && degrees !== 0) {
+    m = multiply(m, rotate((degrees * Math.PI) / 180));
+  }
+  if (size !== undefined) {
+    const s: Vec = typeof size === "number" ? [size, size] : size;
+    m = multiply(m, scale(s[0], s[1]));
+  }
+  return multiply(m, translate(-px, -py));
+}
+
 export function lerpMatrix(m: Matrix, n: Matrix, t: number): Matrix {
   const p = decompose(m);
   const q = decompose(n);
