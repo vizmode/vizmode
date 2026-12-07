@@ -116,7 +116,13 @@ export class StudioDomain extends DurableObject<Env> {
     StudioOps.noteExplainer({ context: required(this) }, note);
   }
 
-  /** One page of the person's explainers, newest first (studio-ops.ts). */
+  noteOpenings(
+    openings: readonly { readonly storyId: string; readonly opening: string }[],
+  ): void {
+    StudioOps.noteOpenings({ context: required(this) }, openings);
+  }
+
+  /** One page of the person's list, newest first (studio-ops.ts). */
   explainerPage(ask: StudioOps.PageAsk): StudioOps.ExplainerPage {
     return StudioOps.explainerPage({ context: required(this) }, ask);
   }
