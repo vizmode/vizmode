@@ -2,6 +2,7 @@
 // Every page: the head (favicons and the social card from brand/kit),
 // the header with the lockup, the nav, the GitHub link and the account
 // island, and the footer.
+import { pagePath } from "../routes.ts";
 import Account from "../components/Account.astro";
 import Analytics from "../components/Analytics.astro";
 import GitHubMark from "../components/GitHubMark.astro";
@@ -24,9 +25,9 @@ interface Props {
 const { title, description, noindex = false, image } = Astro.props;
 const full = title === undefined ? "VizMode" : `${title} · VizMode`;
 const site = Astro.site ?? new URL("https://vizmode.ai");
-const canonical = new URL(Astro.url.pathname, site).toString();
+const path = pagePath(Astro.url.pathname);
+const canonical = new URL(path, site).toString();
 const card = new URL(image ?? "/social-card.png", site).toString();
-const path = Astro.url.pathname;
 const current = (prefix: string) =>
   path === prefix || path.startsWith(`${prefix}/`) ? "page" : undefined;
 ---

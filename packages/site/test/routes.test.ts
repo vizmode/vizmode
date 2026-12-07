@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { isViewerApi, localPath } from "../src/routes.ts";
+import { isViewerApi, localPath, pagePath } from "../src/routes.ts";
 
 void suite("routes", () => {
   void test("the viewer's API, and nothing else of the site's", () => {
@@ -50,5 +50,13 @@ void suite("routes", () => {
     ]) {
       assert.equal(localPath(to, "/mine"), "/mine", String(to));
     }
+  });
+  void test("a prerendered page's address is the one people see", () => {
+    assert.equal(pagePath("/index.html"), "/");
+    assert.equal(pagePath("/"), "/");
+    assert.equal(pagePath("/privacy.html"), "/privacy");
+    assert.equal(pagePath("/mcp"), "/mcp");
+    assert.equal(pagePath("/gallery/abc"), "/gallery/abc");
+    assert.equal(pagePath("/stories/index.html"), "/stories/");
   });
 });
