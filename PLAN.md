@@ -310,6 +310,8 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 
 **The player is loaded, never frozen.** The user, 2026-12-06: "Why is the player frozen instead of loaded? That's a major oversight. It prevents it from being cached and prevents us from fixing bugs in the player." Every player on the site runs one static, long-cached player page and receives the story's content as data through the relay. Review freezes a story's content per revision, never the player. The self-contained export page is only the offline download.
 
+**The standard library ships in stable chunks, not per-story bundles.** Per-story tree shaking would give every story a unique bundle that nothing caches, so it was rejected; the user agreed (2026-12-06). The library splits into content-hashed chunks by family (math, 3D, music, maps, bodies, …), each loaded only when a story names it and cached once across all stories. In-chat views load the same chunks from vizmode.ai where the host honors a view's declared domains (`_meta.ui.csp`). This starts after the loaded player merges, beginning with a measure of what the player's core holds.
+
 **Downloads include video:** "What about downloading a video? That's an important feature too." Hosted stories get an MP4 download beside the web page, with the voice, the sound and the captions, as the local export already makes.
 
 **The model sets a story's category,** "the same way that it sets a title and description", proactively, for every story, shared or not, so publishing is painless. The person can override it.
