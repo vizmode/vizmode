@@ -40,6 +40,9 @@ export const prerender = false;
 const env = siteEnv();
 const id = Astro.params.id ?? "";
 const visitor = await visitorOf(env, Astro.request);
+// A work account neither publishes nor votes in the gallery: its sheet
+// has no Publish, and no story shows it a vote.
+const work = visitor?.account === "work";
 // The name publishing offers to credit the owner by: their account's
 // credit name, or their handle (the contract's Account). Asked only of
 // the owner's page, below.
@@ -133,6 +136,12 @@ const byline =
             ? "Try again in a minute."
             : "It may be private or deleted, or the link may be mistyped."}
         </p>
+        {!unavailable && visitor !== undefined && (
+          <p class="dim small">
+            If it’s a story of another account of yours, it opens only when
+            you’re signed in to that one.
+          </p>
+        )}
         <div class="empty-actions">
           {!unavailable && visitor === undefined && (
             <a class="vm-button" data-variant="primary" href={signInUrl(env, base)}>
@@ -192,6 +201,7 @@ const byline =
             openAtFirst={Astro.url.searchParams.has("share")}
             more
             button={view.story.beats === 0}
+            work={work}
             {...(fixtures ? { videoRehearsal: rehearsalOf(view.story.id) } : {})}
           />
         </Fragment>
@@ -265,12 +275,14 @@ const byline =
             video={contentVideo(base, rights)}
             {...(fixtures ? { videoRehearsal: rehearsalOf(published?.id ?? id) } : {})}
           />
-          <StoryVote
-            client:load
-            page={id}
-            vote={view.vote}
-            signIn={visitor === undefined ? signInUrl(env, base) : null}
-          />
+          {!work && (
+            <StoryVote
+              client:load
+              page={id}
+              vote={view.vote}
+              signIn={visitor === undefined ? signInUrl(env, base) : null}
+            />
+          )}
         </Fragment>
         <LicenseLine
           license={published?.license ?? null}

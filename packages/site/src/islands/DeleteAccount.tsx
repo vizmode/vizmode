@@ -16,6 +16,12 @@ import { UNAVAILABLE, postAccount } from "./account-post.ts";
 
 export interface DeleteAccountProps {
   readonly handle: string;
+  /**
+   * A work account's, which its organization's Claude connected: the
+   * words say what deleting it does, and that using VizMode in Claude
+   * again starts a new, empty one.
+   */
+  readonly work?: boolean;
 }
 
 /** Where the home page learns, once, that an account was just deleted. */
@@ -27,6 +33,7 @@ export default function DeleteAccount(props: DeleteAccountProps) {
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<readonly string[]>([]);
   const matches = typed.trim().replace(/^@/, "") === props.handle;
+  const work = props.work === true;
 
   const remove = () => {
     if (!matches || busy) {
@@ -54,7 +61,9 @@ export default function DeleteAccount(props: DeleteAccountProps) {
       <div className="vm-setting-text">
         <h3 className="vm-setting-name">Delete account</h3>
         <p className="vm-hint">
-          Deletes your stories, your handle and your sign-in, for good.
+          {work
+            ? "Deletes your work account, its stories and their links. Using VizMode in Claude again starts a new, empty account."
+            : "Deletes your stories, your handle and your sign-in, for good."}
         </p>
       </div>
       <div className="vm-setting-actions">
@@ -86,19 +95,43 @@ export default function DeleteAccount(props: DeleteAccountProps) {
         confirmDisabled={!matches}
         onConfirm={remove}
       >
-        <p>Everything of yours on VizMode is deleted at once:</p>
-        <ul className="vm-dialog-list">
-          <li>every story, with its links, embeds and gallery page;</li>
-          <li>
-            your handle, which no one else can take for {HANDLE_HOLD_DAYS} days;
-          </li>
-          <li>your sign-in, and every AI's access to VizMode;</li>
-          <li>your plan, with any subscription ended at once.</li>
-        </ul>
-        <p>
-          Copies others made of your published stories keep playing, with the
-          credit their license asks for. This can't be undone.
-        </p>
+        {work ? (
+          <>
+            <p>Everything of your work account's is deleted at once:</p>
+            <ul className="vm-dialog-list">
+              <li>every story, with its links and embeds;</li>
+              <li>
+                your handle, which no one else can take for {HANDLE_HOLD_DAYS}{" "}
+                days;
+              </li>
+              <li>
+                this browser's sign-in, and Claude's access to this account.
+              </li>
+            </ul>
+            <p>
+              Using VizMode in your organization's Claude again starts a new,
+              empty account. Copies others made from your links keep playing.
+              This can't be undone.
+            </p>
+          </>
+        ) : (
+          <>
+            <p>Everything of yours on VizMode is deleted at once:</p>
+            <ul className="vm-dialog-list">
+              <li>every story, with its links, embeds and gallery page;</li>
+              <li>
+                your handle, which no one else can take for {HANDLE_HOLD_DAYS}{" "}
+                days;
+              </li>
+              <li>your sign-in, and every AI's access to VizMode;</li>
+              <li>your plan, with any subscription ended at once.</li>
+            </ul>
+            <p>
+              Copies others made of your published stories keep playing, with
+              the credit their license asks for. This can't be undone.
+            </p>
+          </>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();

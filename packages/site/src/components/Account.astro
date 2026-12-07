@@ -29,6 +29,11 @@ if (visitor !== undefined) {
   visitor === undefined ? (
     <a href={signInUrl(env, "/mine")}>Sign in</a>
   ) : (
-    <AccountMenu client:load handle={handle} signOut={signOut(env)} />
+    <AccountMenu
+      client:load
+      handle={handle}
+      signOut={signOut(env)}
+      work={visitor.account === "work" ? { email: visitor.email } : null}
+    />
   )
 }

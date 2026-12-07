@@ -310,6 +310,7 @@ export const STATES: readonly State[] = [
         organization: null,
         other: null,
         code: CODE,
+        site: "http://localhost:4321",
       }),
   },
   {
@@ -320,6 +321,7 @@ export const STATES: readonly State[] = [
         organization: null,
         other: ada,
         code: CODE,
+        site: "http://localhost:4321",
       }),
   },
   {
@@ -330,6 +332,7 @@ export const STATES: readonly State[] = [
         organization: "Acme Corporation",
         other: null,
         code: CODE,
+        site: "http://localhost:4321",
       }),
   },
   { name: "error-link-used", render: problem(400, problems.siteLinkUsed()) },
