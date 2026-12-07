@@ -9,7 +9,7 @@ import { FOCUS_DIM, evaluateScene } from "../src/evaluate.ts";
 import type { Box } from "../src/geometry.ts";
 import { overlapArea, transformBox } from "../src/geometry.ts";
 import type { Frame, Mark } from "../src/mark.ts";
-import { formatIssue } from "../src/mark.ts";
+import { formatIssue, markBox } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import { Player } from "../src/player.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
@@ -563,22 +563,54 @@ void suite("focus and pulse on parts", () => {
     assert.ok(lit.every((m) => m.key.startsWith("code/l2/")));
   });
 
-  void test("focus on an unknown part or an anchor says what there is", () => {
-    const f = run(scene([organ], { focus: ["organ.cor", "organ.tip"] }));
-    const out = errors(f);
-    assert.ok(
-      out.includes(
-        'focus: "organ" has no part or keyed element "cor" (did you mean "core"?); it has anchors tip; keyed elements body, core, spots, s0, s1, s2',
-      ),
-      out.join("\n"),
+  void test("focus on an unknown part says what there is", () => {
+    const f = run(scene([organ], { focus: ["organ.cor"] }));
+    assert.deepEqual(errors(f), [
+      'focus: "organ" has no part or keyed element "cor" (did you mean "core"?); it has anchors tip; keyed elements body, core, spots, s0, s1, s2',
+    ]);
+  });
+
+  void test("focus on an anchor rings the point and keeps its node lit", () => {
+    const f = run(
+      scene([organ, { id: "other", use: "Box", place: { center: [4, 0] } }], {
+        focus: ["organ.tip"],
+      }),
     );
+    assert.deepEqual(errors(f), []);
+    const ring = f.marks.filter((m) => m.key === "organ/~ring/tip");
+    assert.equal(ring.length, 1);
+    assert.equal(ring[0]!.opacity, 1);
+    const tip = f.nodes.get("organ")!.anchors.tip!;
+    const box = markBox(ring[0]!);
     assert.ok(
-      out.some((e) =>
-        e.startsWith(
-          'focus: "organ.tip" is an anchor, a point with no drawing of its own',
-        ),
-      ),
-      out.join("\n"),
+      Math.abs((box.x0 + box.x1) / 2 - tip[0]) < 1e-9 &&
+        Math.abs((box.y0 + box.y1) / 2 - tip[1]) < 1e-9,
+      "centered on the anchor",
+    );
+    // The node the point is on stays lit; the rest of the scene dims.
+    const own = f.marks.filter((m) => m.node === "organ" && m !== ring[0]);
+    assert.ok(own.length > 0 && own.every((m) => m.opacity === 1));
+    const rest = f.marks.filter((m) => m.node === "other");
+    assert.ok(rest.length > 0 && rest.every((m) => m.opacity < 1));
+    // The ring is drawn over the node, not a part of it to name.
+    assert.equal(
+      f.marks.filter((m) => m.node === "organ" && m.key.includes("~ring"))
+        .length,
+      1,
+    );
+  });
+
+  void test("focus on a part and an anchor of one node lights the part and rings the point", () => {
+    const f = run(scene([organ], { focus: ["organ.core", "organ.tip"] }));
+    assert.deepEqual(errors(f), []);
+    assert.equal(f.marks.filter((m) => m.key === "organ/~ring/tip").length, 1);
+    const own = f.marks.filter(
+      (m) => m.node === "organ" && !m.key.includes("~ring"),
+    );
+    assert.ok(own.some((m) => m.opacity === 1));
+    assert.ok(
+      own.some((m) => m.opacity < 1),
+      "the rest of the node dims",
     );
   });
 
@@ -629,6 +661,35 @@ void suite("focus and pulse on parts", () => {
     };
     near(center(during)[0]!, center(after)[0]!);
     near(center(during)[1]!, center(after)[1]!);
+  });
+
+  void test("a pulse on an anchor rings the point while it runs", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: LIBRARY,
+      beat: {
+        script: [
+          { add: organ },
+          { say: "This is the tip." },
+          { pulse: "organ.tip", at: "tip" },
+        ],
+      },
+    });
+    const pulse = p.schedule(0).changes.at(-1)!;
+    const ring = (t: number) =>
+      p.frame(0, t, "alone").marks.filter((m) => m.key === "organ/~ring/tip");
+    const mid = ring((pulse.start + pulse.end) / 2);
+    assert.equal(mid.length, 1);
+    assert.equal(mid[0]!.opacity, 1);
+    const tip = p.end(0).nodes.get("organ")!.anchors.tip!;
+    const b = boxOf(mid);
+    near((b.x0 + b.x1) / 2, tip[0]);
+    near((b.y0 + b.y1) / 2, tip[1]);
+    // Swollen at its height past the ring a focus draws.
+    assert.ok(b.x1 - b.x0 > 2 * 0.26 * 1.2);
+    assert.deepEqual(ring(pulse.end + 0.5), []);
+    assert.deepEqual(ring(pulse.start - 0.01), []);
   });
 });
 

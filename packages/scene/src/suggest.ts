@@ -3,11 +3,18 @@
  * distance that says how near two strings are.
  */
 
-/** ` (did you mean "x"?)` when a near match exists. */
+/**
+ * ` (did you mean "x"?)` when a near match exists. The name itself is
+ * never suggested: a caller that lists it among the candidates found it
+ * there but could not use it, and saying it back helps no one.
+ */
 export function suggest(name: string, candidates: readonly string[]): string {
   let best: string | undefined;
   let bestDistance = Infinity;
   for (const c of candidates) {
+    if (c === name) {
+      continue;
+    }
     const d = editDistance(name.toLowerCase(), c.toLowerCase());
     if (d < bestDistance) {
       bestDistance = d;

@@ -62,13 +62,19 @@ export interface Timing {
    * `"end"`, or `"after"` the previous change ends. A word of another
    * line is written `"l2:gap"`. Defaults to the start of the line.
    *
+   * A word is matched as said, in any case. One not said exactly so
+   * matches the one word said with punctuation, a possessive or a
+   * plural ending added or taken away ("Nvidia" for "Nvidia's"), and is
+   * an error naming them when there are several.
+   *
    * A change to a list of nodes may give one word per node instead,
    * and they then arrive one by one, each on its own word.
    */
   readonly at?: string | readonly string[];
   /**
-   * How long it runs: `"line"` to the end of the line, or a word of the
-   * line to end with that word. Defaults to a short, natural duration.
+   * How long it runs: `"line"` (or `"end"`) to the end of the line, or
+   * a word of the line to end with that word. Defaults to a short,
+   * natural duration. A word is matched as `at`'s are.
    */
   readonly over?: string;
   readonly ease?: Ease;
@@ -2216,20 +2222,40 @@ function walkWords(
       !w.includes(":") &&
       !w.includes("#");
     let anchor: Anchor | undefined;
+    let word = w;
     if (plain && at !== null) {
-      const target = w.toLowerCase();
-      for (let l = at.line; l < order.length && anchor === undefined; l++) {
-        const line = order[l]!;
-        const from = l === at.line ? at.word : 0;
-        for (let i = from; i < line.words.length; i++) {
-          if (line.words[i]!.text === target) {
-            anchor = { kind: "word", line: line.id, word: i };
-            break;
+      const from = at;
+      const ahead = (target: string): Anchor | undefined => {
+        for (let l = from.line; l < order.length; l++) {
+          const line = order[l]!;
+          const i = line.words.findIndex(
+            (x, k) => (l > from.line || k >= from.word) && x.text === target,
+          );
+          if (i >= 0) {
+            return { kind: "word", line: line.id, word: i };
           }
+        }
+        return undefined;
+      };
+      anchor = ahead(w.toLowerCase());
+      // Said nowhere exactly so, ahead or in the current line, where it
+      // would be found alone: a looser form, if only one is said.
+      if (
+        anchor === undefined &&
+        current?.words.some((x) => x.text === w.toLowerCase()) !== true
+      ) {
+        const scope = order.slice(from.line);
+        if (current !== null && !scope.includes(current)) {
+          scope.push(current);
+        }
+        const forms = looseForms(w, scope);
+        if (forms.length === 1) {
+          word = forms[0]!;
+          anchor = ahead(word);
         }
       }
     }
-    anchor ??= resolveStart(w, current, previousChange, lines);
+    anchor ??= resolveStart(word, current, previousChange, lines);
     if (anchor.kind === "word") {
       const id = anchor.line;
       at = { line: order.findIndex((l) => l.id === id), word: anchor.word };
@@ -2253,11 +2279,15 @@ function resolveSpan(
   if (over === undefined) {
     return { kind: "default" };
   }
-  if (over === "line") {
-    if (current === null) {
-      return { kind: "default" };
-    }
-    return { kind: "line", line: current.id };
+  // "end" runs to the end of the line as "line" does, unless the line
+  // says the word "end", which it has always named.
+  const toEnd =
+    over === "line" ||
+    (over === "end" && current?.words.some((w) => w.text === "end") !== true);
+  if (toEnd) {
+    return current === null
+      ? { kind: "default" }
+      : { kind: "line", line: current.id };
   }
   const { line, word } = findWord(over, current, lines);
   return { kind: "word", line: line.id, word };
@@ -2330,9 +2360,50 @@ function findAmong(
       }
     }
   }
+  // Only a word written exactly as said resolves as it always has. A
+  // looser match is tried only where that found nothing, so no anchor
+  // that resolved before moves.
+  const forms = looseForms(text, lines).filter((f) => f !== target);
   if (seen > 0) {
+    // Counting the other forms too, the occurrence asked for may be
+    // there: say how to name it, rather than guess that it was meant.
+    const prefix = ref.endsWith(word) ? ref.slice(0, -word.length) : "";
+    const counts = new Map<string, number>();
+    let k = 0;
+    let named: string | undefined;
+    for (const line of lines) {
+      for (const w of line.words) {
+        if (w.text !== target && !forms.includes(w.text)) {
+          continue;
+        }
+        const n = (counts.get(w.text) ?? 0) + 1;
+        counts.set(w.text, n);
+        if (++k === occurrence) {
+          named = `${prefix}${w.text}${n > 1 ? `#${n}` : ""}`;
+        }
+      }
+    }
+    const also =
+      forms.length === 0
+        ? ""
+        : named === undefined
+          ? `; with ${quoteWords(forms)} counted too, it is said only ${k} times`
+          : `; it also says ${quoteWords(forms)}, and counting ${forms.length === 1 ? "that" : "those"} too, #${occurrence} is "${named}": write that to mean it`;
     throw new BeatError(
-      `"${ref}": ${where} has "${text}" only ${seen} time${seen === 1 ? "" : "s"}`,
+      `"${ref}": ${where} has "${text}" only ${seen} time${seen === 1 ? "" : "s"}${also}`,
+    );
+  }
+  if (forms.length === 1) {
+    return findAmong(
+      ref,
+      hash > 0 ? `${forms[0]}#${occurrence}` : forms[0]!,
+      lines,
+      where,
+    );
+  }
+  if (forms.length > 1) {
+    throw new BeatError(
+      `"${text}" is not a word of ${where}, which says ${forms.length === 2 ? "both " : ""}${quoteWords(forms)}; name the one you mean`,
     );
   }
   const words = [...new Set(lines.flatMap((l) => l.words.map((w) => w.text)))];
@@ -2343,6 +2414,65 @@ function findAmong(
   throw new BeatError(
     `"${text}" is not a word of ${where}${hint}.${one} Its words: ${words.join(", ")}`,
   );
+}
+
+/**
+ * A word as said or written, for a loose match: in lower case, curly
+ * apostrophes straight, punctuation around it gone, and a possessive's
+ * 's or plural's ' dropped, so "Nvidia's," reads "nvidia".
+ */
+function plainWord(word: string): string {
+  return word
+    .toLowerCase()
+    .replaceAll("’", "'")
+    .replace(/^[^\p{L}\p{N}_]+|[^\p{L}\p{N}_]+$/gu, "")
+    .replace(/'s$/u, "");
+}
+
+/** Whether one plain word is the other with a plural ending: s, es, ies for y. */
+function pluralOf(word: string, stem: string): boolean {
+  // Shorter stems are other words: "as" is not "a" twice.
+  if (stem.length < 3) {
+    return false;
+  }
+  return (
+    word === `${stem}s` ||
+    word === `${stem}es` ||
+    (stem.endsWith("y") && word === `${stem.slice(0, -1)}ies`)
+  );
+}
+
+/**
+ * The words of some lines a reference names loosely, each once, in the
+ * order first said: the same word in any case, with punctuation, a
+ * possessive or a plural ending added or taken away. "Nvidia" finds
+ * "Nvidia's", and "column" finds "columns".
+ */
+function looseForms(ref: string, lines: readonly Line[]): string[] {
+  const want = plainWord(ref);
+  if (want === "") {
+    return [];
+  }
+  const out: string[] = [];
+  for (const line of lines) {
+    for (const w of line.words) {
+      const have = plainWord(w.text);
+      if (
+        !out.includes(w.text) &&
+        (have === want || pluralOf(have, want) || pluralOf(want, have))
+      ) {
+        out.push(w.text);
+      }
+    }
+  }
+  return out;
+}
+
+function quoteWords(words: readonly string[]): string {
+  const q = words.map((w) => `"${w}"`);
+  return q.length === 1
+    ? q[0]!
+    : `${q.slice(0, -1).join(", ")} and ${q.at(-1)}`;
 }
 
 /** Folds a whole log of beats from an empty scene. */

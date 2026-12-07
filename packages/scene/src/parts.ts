@@ -40,12 +40,28 @@ export const BOX_POINT_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * What the keys of a ring a focus or a pulse draws round an anchor carry
+ * after the node id: "bob/~ring/fringe".
+ */
+export const RING_KEY = "~ring";
+
+/** Whether a mark is a ring round an anchor rather than a node's own drawing. */
+export function isRingMark(m: Mark): boolean {
+  return m.key.includes(`/${RING_KEY}/`);
+}
+
+/**
  * The element keys a mark's key path passes through, leaving out the
  * node's id, keys flatten made up, and a glyph's own key, which names
- * a letter rather than a piece of the drawing, as does its halo's.
+ * a letter rather than a piece of the drawing, as does its halo's. A
+ * ring round an anchor is drawn over the node but is none of its
+ * drawing, so it has none.
  */
 export function elementKeys(mark: Mark): string[] {
   const segments = mark.key.split("/").slice(1);
+  if (segments[0] === RING_KEY) {
+    return [];
+  }
   if (mark.glyph !== undefined || mark.halo === true) {
     segments.pop();
   }
@@ -379,6 +395,18 @@ function nearBackground(c: RGBA): boolean {
 export function marksBox(marks: readonly Mark[]): Box | undefined {
   const box = marks.reduce((b, m) => union(b, markBox(m)), EMPTY_BOX);
   return isEmpty(box) ? undefined : box;
+}
+
+/**
+ * Every keyed element name a node draws, each once, for suggesting the
+ * name an author meant: whole, where `elementNames` shortens runs.
+ */
+export function elementKeysOf(marks: readonly Mark[], node: string): string[] {
+  return [
+    ...new Set(
+      marks.filter((m) => m.node === node).flatMap((m) => elementKeys(m)),
+    ),
+  ];
 }
 
 /**

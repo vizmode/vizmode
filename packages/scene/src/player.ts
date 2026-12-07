@@ -48,7 +48,13 @@ import { applyChange, playOf, zoomOf } from "./beat.ts";
 import type { ImageTable, Library } from "./component.ts";
 import { arrangedItems } from "./component.ts";
 import type { Blend, Move } from "./evaluate.ts";
-import { evaluateScene, nameBox, partMarks } from "./evaluate.ts";
+import {
+  anchorRing,
+  evaluateScene,
+  isBareAnchor,
+  nameBox,
+  partMarks,
+} from "./evaluate.ts";
 import type { RGBA } from "./color.ts";
 import { lerpColor, parseColor } from "./color.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
@@ -623,10 +629,15 @@ export class Player extends Timeline {
       }
     }
     // Emphasis that changes nothing: drawn only while its step runs.
+    const pings: Mark[] = [];
     const swellAt = (name: string, q: number) => {
       const k = 1 + PULSE * Math.sin(Math.PI * q);
       const swell = pulseOf(name, targetFrame);
       if (swell === null) {
+        const ping = pingOf(name, q, targetFrame);
+        if (ping !== null) {
+          pings.push(ping);
+        }
         return;
       }
       const [cx, cy] = swell.center;
@@ -731,7 +742,7 @@ export class Player extends Timeline {
         }
       });
     }
-    marks.push(...screen);
+    marks.push(...pings, ...screen);
     let view = targetFrame.view;
     const camera = live.find(({ s }) => s.cue.camera === true);
     if (camera !== undefined) {
@@ -1647,6 +1658,36 @@ function captionAt(s: Schedule, t: number): PlayFrame["caption"] {
 
 /** How much a pulse swells a node at its height. */
 const PULSE = 0.12;
+
+/**
+ * The ring a pulse of an anchor draws, `q` of the way through: a point
+ * has nothing to swell, so the ring a focus would draw there comes in,
+ * swells as a pulsed node does but more, settles and goes. Null for any
+ * other name.
+ */
+function pingOf(name: string, q: number, frame: Frame): Mark | null {
+  const { node, part } = splitPart(name);
+  const info = frame.nodes.get(node);
+  if (
+    part === undefined ||
+    info === undefined ||
+    !isBareAnchor(node, part, info, frame.marks)
+  ) {
+    return null;
+  }
+  const k = Math.sin(Math.PI * q);
+  return anchorRing(
+    node,
+    part,
+    info.anchors[part]!,
+    info.fixed,
+    1 + PING * k,
+    Math.min(1, 3 * k),
+  );
+}
+
+/** How much a pulse swells the ring round an anchor at its height. */
+const PING = 0.4;
 
 /**
  * What a pulse swells, and about which point: a whole node about the
