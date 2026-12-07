@@ -124,6 +124,11 @@ export class Tones {
     }
   }
 
+  /** Whether any Tone has a voice, sounding or fading. */
+  get sounding(): boolean {
+    return this.#voices.size > 0;
+  }
+
   /** Fades every Tone out at once, as muting does. */
   silence(): void {
     for (const node of [...this.#voices.keys()]) {

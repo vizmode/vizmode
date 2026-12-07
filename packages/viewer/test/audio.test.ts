@@ -32,6 +32,15 @@ class FakeContext extends EventTarget {
     return Promise.resolve();
   }
 
+  /** How many times the page suspended it. */
+  suspended = 0;
+
+  suspend(): Promise<void> {
+    this.suspended++;
+    this.set("suspended");
+    return Promise.resolve();
+  }
+
   close(): Promise<void> {
     this.set("closed");
     return Promise.resolve();
@@ -144,9 +153,9 @@ const SAFARI =
 const CHROME =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
 
-function as(userAgent: string): void {
+function as(userAgent: string, extra: object = {}): void {
   Object.defineProperty(globalThis, "navigator", {
-    value: { userAgent },
+    value: { userAgent, ...extra },
     configurable: true,
   });
 }
@@ -273,6 +282,103 @@ void suite("Narration, when the audio is interrupted", () => {
     doc.dispatchEvent(new Event("visibilitychange"));
     assert.equal(n.locked, true);
     assert.match(n.describe(), /interrupted: the page was hidden for 120 s/);
+  });
+});
+
+void suite("Narration, idle", () => {
+  beforeEach(() => {
+    FakeContext.made = [];
+  });
+
+  /** Lets promise callbacks run, under mocked timers. */
+  const flush = async () => {
+    for (let i = 0; i < 5; i++) {
+      await Promise.resolve();
+    }
+  };
+
+  void test("asks iOS for a player's audio session, which the silent switch does not mute", () => {
+    const session = { type: "auto" };
+    as(SAFARI, { audioSession: session });
+    narration();
+    assert.equal(session.type, "playback");
+    // Elsewhere there is nothing to ask.
+    as(CHROME);
+    narration();
+  });
+
+  void test("in WebKit, sound idle for a while is suspended by the page, not taken for an interruption, and resumes for the next turn without a click", async (t) => {
+    as(SAFARI);
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { n, ctx } = narration();
+    const interrupted: string[] = [];
+    n.onInterrupted((why) => interrupted.push(why));
+    await n.unlock();
+    const c = ctx();
+    c.currentTime = 2;
+    await n.play([{ start: 0, end: 1, audio: "a" }], 0);
+    // Playing, it is never suspended, however long the turn.
+    t.mock.timers.tick(60_000);
+    assert.equal(c.suspended, 0);
+    // The turn over, sound idles a few seconds, then lets the device go.
+    n.stop();
+    t.mock.timers.tick(4000);
+    assert.equal(c.suspended, 0, "not between turns");
+    t.mock.timers.tick(2000);
+    assert.equal(c.suspended, 1);
+    assert.equal(c.state, "suspended");
+    assert.deepEqual(interrupted, [], "its own suspension");
+    assert.equal(n.locked, false, "no click is needed");
+    assert.equal(n.describe(), "suspended while idle");
+    // The next turn wakes it: the same context, no gesture.
+    c.currentTime = 10;
+    const played = n.play([{ start: 0, end: 1, audio: "a" }], 9.5);
+    await flush();
+    assert.equal(c.state, "running");
+    assert.deepEqual(await played, { sound: "on" });
+    assert.equal(FakeContext.made.length, 1);
+    assert.equal(n.locked, false);
+  });
+
+  void test("a muted turn wakes the clock the picture follows, and a ringing key keeps sound up", async (t) => {
+    as(CHROME);
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { n, ctx } = narration();
+    await n.unlock();
+    const c = ctx();
+    n.stop();
+    t.mock.timers.tick(6000);
+    assert.equal(c.state, "suspended");
+    n.muted = true;
+    void n.play([{ start: 0, end: 1, audio: "a" }], 0);
+    await flush();
+    assert.equal(c.state, "running", "muted, the picture still runs");
+    t.mock.timers.tick(60_000);
+    assert.equal(c.suspended, 1, "not while the muted turn runs");
+    n.muted = false;
+    n.stop();
+    t.mock.timers.tick(6000);
+    assert.equal(c.suspended, 2);
+    // A key pressed at rest wakes it, and it rests again once the note
+    // has rung out.
+    n.strike([440], voiceOf("sine", undefined, 0.3), false);
+    await flush();
+    assert.equal(c.state, "running");
+    t.mock.timers.tick(1000);
+    assert.equal(c.suspended, 2, "the note still rings");
+    t.mock.timers.tick(20_000);
+    assert.equal(c.suspended, 3);
+  });
+
+  void test("a fresh context is reported once it has started", async () => {
+    as(SAFARI);
+    const { n, ctx } = narration();
+    await n.unlock();
+    ctx().set("interrupted");
+    const reports: string[] = [];
+    n.onRenewed(() => reports.push(n.describe()));
+    await n.unlock();
+    assert.deepEqual(reports, ["running"]);
   });
 });
 
