@@ -29,11 +29,11 @@ if (visitor !== undefined) {
 const out = signOut(env);
 ---
 
-<Layout title="Your stories" description="The stories you made with VizMode." noindex>
+<Layout title="My stories" description="The stories you made with VizMode." noindex>
   {
     visitor === undefined ? (
       <div class="signin">
-        <h1 class="h2">Your stories</h1>
+        <h1 class="h2">My stories</h1>
         <p class="lede dim">
           Sign in to see the stories you made with VizMode, and to share them or
           publish them to the gallery. Use the account you connected your
@@ -52,7 +52,7 @@ const out = signOut(env);
     ) : (
       <>
         <header class="intro">
-          <h1 class="h2">Your stories</h1>
+          <h1 class="h2">My stories</h1>
           <form method="post" action={out.action} class="who dim small">
             <span>Signed in as {visitor.email}</span>
             <input type="hidden" name="return_to" value={out.returnTo} />
