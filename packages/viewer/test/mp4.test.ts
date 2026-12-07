@@ -178,6 +178,31 @@ void suite("mp4", () => {
     assert.deepEqual(u32s(bytes, stts[0]!, 4, 3), [1, 6, 1000]);
   });
 
+  void test("keeps frames in decode order, offsetting each to when it shows", () => {
+    // I0 P3 B1 B2, as an encoder that reorders gives them: the file must
+    // store them so, or the B frames decode before the P they lean on.
+    const input = story();
+    const bytes = mp4({
+      video: {
+        ...input.video,
+        samples: [0, 3000, 1000, 2000].map((t, i) =>
+          sample(t, 100 + i, i === 0),
+        ),
+      },
+    });
+    const boxes = read(bytes);
+    const stbl = "moov/trak/mdia/minf/stbl";
+    const stsz = boxes.get(`${stbl}/stsz`)![0]!;
+    assert.deepEqual(u32s(bytes, stsz, 8, 5), [4, 100, 101, 102, 103]);
+    const ctts = boxes.get(`${stbl}/ctts`)![0]!;
+    // Decode times 0, 1000, 2000, 3000, shifted a frame so none shows
+    // before it decodes: offsets 1000, 3000, 0, 0.
+    assert.deepEqual(u32s(bytes, ctts, 4, 7), [3, 1, 1000, 1, 3000, 2, 0]);
+    const elst = boxes.get("moov/trak/edts/elst")![0]!;
+    const [, , start] = u32s(bytes, elst, 4, 3);
+    assert.equal(start, 1000, "the track starts where its first frame shows");
+  });
+
   void test("writes captions as timed text, with empty samples between", () => {
     const bytes = mp4(story());
     const boxes = read(bytes);
