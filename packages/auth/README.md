@@ -49,7 +49,7 @@ A viewer on vizmode-mcp's origin is handed a session of its own:
 
 **The RPC** (`AuthRpc`) is what vizmode-mcp calls over its service binding: `validateToken`, `viewer`, `redeem` and `endViewer`. The binding names its caller in `props`, which only a Worker's own configuration can set, and every call checks it.
 
-**Rate limits**, per address: sign-in and `/authorize` 30 a minute, the token endpoint 60, registration 10, and Stripe's webhook 300.
+**Rate limits**, per address: sign-in and `/authorize` 30 a minute, the token endpoint 60 (but auto-connect's grant, limited per issuer), registration 10, and Stripe's webhook 300.
 
 ## Auto-connect
 
@@ -58,7 +58,8 @@ Auto-connect is Claude's name for Enterprise Managed Auth: a Claude Team or Ente
 - **The exchange.** Claude's client, `https://claude.ai/oauth/mcp-oauth-client-metadata/confidential_client`, posts a member's identity assertion (an ID-JAG) to `/oauth/token` with the JWT bearer grant, and authenticates with a client assertion signed by a key its metadata document's `jwks_uri` publishes (`private_key_jwt`). It gets VizMode's ordinary access token for vizmode-mcp, for an hour, with no refresh token. No other client may use the grant.
 - **The checks.** workers-oauth-provider's experimental `enterpriseManagedAuthorization` checks the assertion: `typ` `oauth-id-jag+jwt`, ES256 or RS256, the signature against the issuer's keys, `aud` this issuer, `client_id` the client, `sub`, times within 60 seconds of skew, a lifetime of at most 5 minutes, and `resource`. Then `src/ema/ema-ops.ts` spends the `jti` once in the issuer's `IssuerDomain`, checks a registered tenant ID, and finds or makes the member's account. A refusal names the check that failed, for the admin running Claude's connection test.
 - **Which issuers.** Any Claude-issued identity, `https://identity.anthropic.com/issuers/<id>`, matched exactly, with its keys from its own discovery document on identity.anthropic.com. So any organization turns auto-connect on by itself. An organization's own identity provider is trusted only once the maintainer registers its issuer: `pnpm --filter @vizmode/mcp review issuer add <url> --name "…" [--tenant <id>] --yes`.
-- **Accounts.** A member's account is the issuer's and the subject's (`provider` `claude` or `organization`, subject `<iss>#<sub>`), never joined to another by email. So an organization reaches only accounts its own assertions made. Each issuer may make 100 accounts at once, then 100 an hour.
+- **Accounts.** A member's account is keyed within its issuer: a Claude member's by their email, lower-cased (`provider` `claude`, subject `<iss>#<email>`, the latest `sub` kept beside it for diagnosis), as Claude's docs ask; an identity provider's member's by `sub` (`organization`, `<iss>#<sub>`). Never across issuers, and never joined to a Google or GitHub account. So an organization reaches only accounts its own assertions made. Each issuer may make 100 accounts at once, then 100 an hour.
+- **Limits.** The grant is limited per issuer, 600 exchanges a minute (`EMA_LIMIT`), once the client is known to be Claude's, and not per address, since every organization's exchanges come from Anthropic's few addresses. Other grants keep the per-address limit.
 - **Deletion.** A member never signs in to a browser, so they have no Account page. They write in, and the maintainer runs `review member find <email>` and `review member delete <person> --yes`.
 - **What admins enter.** In Claude's setup, choose Claude-issued and click Continue: nothing is needed in VizMode, and no tenant ID.
 

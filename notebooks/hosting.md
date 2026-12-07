@@ -791,12 +791,17 @@ Merged `c47ba4d`, then `865d92c` and `eab35af`.
 - **The claims, as the docs give them** (not yet seen from a real assertion): `iss`, `sub`, `email`, `aud` (an array of our issuer), `client_id`, `scope`, `aud_tenant`, `iat`, `exp` (45 s after `iat` in the example), `jti`; optionally `auth_time`, `amr`, `acr`; header `typ: oauth-id-jag+jwt`. No `resource` claim appears in Claude's example; the library accepts one and checks it.
 
 **The decisions:**
-1. **Accounts are never merged by email.** A member's account is keyed by issuer and subject: provider `claude` (a Claude issuer) or `organization` (an identity provider), subject `<iss>#<sub>`, person id the digest of both as for Google and GitHub. It is never joined to a Google or GitHub account, nor another issuer's, whatever the email. The email is kept for contact and lookup only. Claude's docs say to find a Claude-issued member "by `email`, not by `sub`", but that advice is for products whose workspaces already list their members; VizMode has none. We follow the MCP extension and the coordinator, and verify `sub`'s stability (below).
+1. **Accounts are never merged across issuers or with Google and GitHub.** A member's account is keyed within its issuer, the person id the digest of provider and subject as for Google and GitHub:
+   - **A Claude issuer's member** (provider `claude`): by their email, lower-cased with dots and plus tags kept (subject `<iss>#<email>`), as Claude's docs ask ("find the user by `email`, not by `sub`, which is opaque"). So a `sub` that changes cannot leave a member's stories in an account they no longer reach. The latest `sub` is kept beside it (Person's `assertedSubject`, migration person 0002) for diagnosis only. A Claude-issued assertion with no address is `invalid_grant`, saying so.
+   - **An identity provider's member** (provider `organization`): by `sub` (subject `<iss>#<sub>`), as the MCP extension asks ("the subject claim as the primary stable identifier"); the email, which an identity provider may leave out, is kept for contact only.
+   - Either way the issuer is in the key, so the same email under two organizations is two accounts, and neither is ever joined to a Google or GitHub account with that email.
+   - **Revised at review:** the first version keyed Claude members by `sub` too; the coordinator moved them to email, following Claude's docs.
 2. **Which issuers (revised by the coordinator):**
    - **Claude-issued:** any issuer of exactly the form `https://identity.anthropic.com/issuers/<id>` (`[A-Za-z0-9_-]{1,128}`, one segment), matched on the string as sent, never parsed, so an upper-case host, a port, an escape, a dot segment, a trailing slash or `/agents` are not Claude's. No registration. **Organizations self-serve:** an admin picks Claude-issued in claude.ai and continues; nothing is entered in VizMode, and no tenant ID.
    - **Why this is safe:** the docs say the issuer URL "belongs to the customer's Claude organization", its id "differs for each Claude organization", and "Claude issues and signs the assertion", naming "a current member of the issuer's Claude organization". The signature is checked against the keys from that issuer's own discovery on identity.anthropic.com, and, by decision 1, an issuer reaches only accounts its own assertions made. The docs' warning (anyone can put any address in `email`) is about signing in by email, which VizMode never does.
    - **IdP-managed (any other issuer):** trusted only once the maintainer registers it. A self-serve registration page for an organization's admin, and express admin setup (`ema_issuer:manage`), are follow-ups.
    - **Account creation per issuer:** 100 at once, then 100 an hour (2,400 a day), exact in the issuer's object. Past it, 429 `temporarily_unavailable` with `Retry-After`.
+   - **Exchanges per issuer, not per address (revised at review):** every organization's exchanges come from Anthropic's few egress addresses, so the JWT bearer grant skips the token endpoint's per-address limit (60 a minute). It is limited per issuer instead, 600 a minute (`EMA_LIMIT`, Workers rate limiting, keyed `ema <iss>`), enough for some 36,000 members of one organization exchanging hourly. The limit is taken once the client has authenticated as Claude's, so no one else can spend an organization's allowance by naming its issuer. Every other grant keeps its per-address limit.
 3. **Verify everything.** Most checks are the library's experimental `enterpriseManagedAuthorization` (Claude's docs: "Use the JWT validation built into your authorization server product … rather than writing your own signature verification"):
    - **The client:** only Claude's `/confidential_client`. Its `private_key_jwt` is verified against its metadata document's keys, the document fetched over https with `global_fetch_strictly_public` and cached as its headers say. The client assertion's `aud` may be our issuer or token endpoint. Its `jti` is marked in KV, best effort, by the library. Public clients may not use the grant.
    - **The issuer:** a Claude issuer by form, any other by registration, both before any fetch. Keys come from `<iss>/.well-known/openid-configuration`: no redirect followed, 64 KiB at most, `issuer` equal to `iss`, an https `jwks_uri`, which for a Claude issuer must be on identity.anthropic.com. It is cached per isolate for its max-age (60 s to an hour). Nothing the assertion names (`jku`, `x5u`, `jwk`) is used.
@@ -824,7 +829,9 @@ Merged `c47ba4d`, then `865d92c` and `eab35af`.
 - `auth/test/auto-connect.test.ts`, in workerd:
   - the metadata;
   - a good Claude-issued assertion (an hour, no refresh token), and the same member again, with and without `resource`, and with the token endpoint as the client assertion's `aud`;
-  - one subject at two issuers is two accounts;
+  - a Claude member is their email at their issuer: another case of the address is the same account, a new `sub` reaches the same account, and another address (a plus tag, a dot) another; the same email under another issuer is another account; a Claude-issued assertion with no or a malformed email is refused;
+  - an identity provider's member is their `sub`: a new email reaches the same account, another `sub` another, and an assertion with no email is accepted;
+  - 70 JWT bearer requests from one address are never answered 429, while the code grant from one address still is;
   - a replayed `jti`;
   - unknown and lookalike issuers, refused with no fetch;
   - wrong `aud`, expired and future assertions, a bad signature, a wrong `typ`, `alg: none`;
@@ -836,18 +843,19 @@ Merged `c47ba4d`, then `865d92c` and `eab35af`.
   - an identity provider trusted only while registered;
   - bad registrations refused;
   - a member deleted, with their tokens.
-- `auth/test/ema.test.ts`: the issuer form, discovery's checks and caching, jti spending, the 100-an-hour bucket, and the words of refusals.
+- `auth/test/ema.test.ts`: the issuer form, the account key of each kind, discovery's checks and caching, jti spending, the 100-an-hour bucket, the per-issuer limit's key, which requests skip the per-address limit, and the words of refusals.
 - `mcp/test/auto-connect.test.ts`: the full exchange, then `scene_beat` and `scene_get` through vizmode-mcp's MCP with the token; an identity provider registered and removed with the CLI; a member found by email and deleted, after which their token gets 401.
 
 **Only claude.ai's real test, after deploy, can verify:**
 - that a real Claude issuer's discovery document has `issuer` equal to the URL and its `jwks_uri` on identity.anthropic.com (inferred from `/agents`; if not, the test will say "puts its keys on …", a one-line change);
 - the assertion's real claims and `alg`;
-- **whether `sub` is stable per member.** Run the test twice, on different days, and compare `sub` in the decoded claims. If it changes, each exchange would make a new account, and decision 1 needs revisiting;
+- that a Claude-issued assertion always carries `email` (the docs' example and the consent text say so); without one it is refused;
 - that Claude's client assertion verifies against `https://claude.ai/v1/mcp/jwks` with `aud` our issuer;
 - how Claude treats a 429 from account creation.
 
 **Open:**
-- **The token endpoint's limit,** 60 a minute per address, counts every organization's exchanges from Anthropic's few egress addresses together. Each member exchanges about once an hour, so roughly 3,600 members active at once per address before refusals. Raise it, or key the JWT bearer grant's limit by issuer, before any large organization connects.
+- **Unauthenticated JWT bearer requests are not rate limited** (the coordinator: don't limit them per address). Each is refused at client authentication, which costs a cached metadata document, a cached key set and one signature check. If abuse shows, a high per-address ceiling on this grant alone is the remedy.
+- **A member who changes their Claude email** reaches a new, empty account under the new address; their old one stays until they ask for it to be deleted. That is the cost of keying by email, which Claude's docs choose.
 - **Members can't use the site:** the viewer, My stories or the Account page. A sign-in link minted over MCP is the likely way, and needs its own design.
 - **Removal lag:** a member removed from their organization keeps their current token for up to an hour, as the docs say of every connector. A member who deleted their account and uses VizMode again while their organization connects them gets a new, empty account.
 - **Listing:** the directory's Auto-connect label needs a Verified listing and setup documentation (the docs' launch checklist). Neither is done.

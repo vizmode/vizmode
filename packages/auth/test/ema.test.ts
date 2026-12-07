@@ -15,8 +15,15 @@ const { isClaudeIssuer, issuerProblem, kindOf } =
   await import("../src/issuer/issuer.ts");
 const { discover, discoveryUrl, forgetDiscoveries, readDiscovery, ttlOf } =
   await import("../src/ema/ema-discovery.ts");
-const { describe, exchange, mayUseGrant, trace } =
-  await import("../src/ema/ema-ops.ts");
+const {
+  accountKey,
+  describe,
+  exchange,
+  isJwtBearer,
+  limitIssuer,
+  mayUseGrant,
+  trace,
+} = await import("../src/ema/ema-ops.ts");
 const { CLAUDE_CLIENT } = await import("../src/ema/ema.ts");
 const ReplaySql = await import("../src/replay/replay-sql.ts");
 const MemberSql = await import("../src/member/member-sql.ts");
@@ -99,6 +106,96 @@ void suite("Claude's issuers", () => {
     assert.notEqual(
       await emailHash("alex+1@example.com"),
       await emailHash("alex@example.com"),
+    );
+  });
+});
+
+void suite("a member's account", () => {
+  void test("is a Claude member's email at their issuer, with the sub kept beside it", () => {
+    assert.deepEqual(
+      accountKey({ iss: ACME, sub: "s1", email: "Alex.B+x@Example.COM" }),
+      {
+        ok: true,
+        provider: "claude",
+        subject: `${ACME}#alex.b+x@example.com`,
+        email: "alex.b+x@example.com",
+        assertedSubject: "s1",
+      },
+    );
+    const other = accountKey({
+      iss: ACME,
+      sub: "s2",
+      email: "alex.b+x@example.com",
+    });
+    assert.equal(other.ok && other.subject, `${ACME}#alex.b+x@example.com`);
+    for (const email of [undefined, "", "alex", "a b@example.com", 7]) {
+      const r = accountKey({ iss: ACME, sub: "s1", email });
+      assert.equal(r.ok, false, String(email));
+      assert.match((r as { description: string }).description, /email/);
+    }
+  });
+
+  void test("is an identity provider's member's sub at their issuer, with or without an email", () => {
+    const okta = "https://acme.okta.example";
+    assert.deepEqual(
+      accountKey({ iss: okta, sub: "00u1", email: "Pat@acme.example" }),
+      {
+        ok: true,
+        provider: "organization",
+        subject: `${okta}#00u1`,
+        email: "Pat@acme.example",
+        assertedSubject: null,
+      },
+    );
+    assert.equal(accountKey({ iss: okta, sub: "00u1" }).ok, true);
+  });
+});
+
+void suite("limits", () => {
+  void test("an issuer's exchanges are limited by its own key, and refused as temporarily_unavailable", async () => {
+    const keys: string[] = [];
+    const limiter = (success: boolean): RateLimit => ({
+      limit: ({ key }: { key: string }) => {
+        keys.push(key);
+        return Promise.resolve({ success });
+      },
+    });
+    assert.equal(await limitIssuer(limiter(true), ACME), undefined);
+    const refused = await limitIssuer(limiter(false), ACME);
+    assert.equal(refused?.error, "temporarily_unavailable");
+    assert.equal(refused?.retryAfterSeconds, 60);
+    assert.deepEqual(keys, [`ema ${ACME}`, `ema ${ACME}`]);
+  });
+
+  void test("only the JWT bearer grant skips the per-address limit", async () => {
+    const form = (body: string, type = "application/x-www-form-urlencoded") =>
+      new Request("https://vizmode.ai/oauth/token", {
+        method: "POST",
+        headers: { "content-type": type },
+        body,
+      });
+    const bearer = form(
+      "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=x",
+    );
+    assert.equal(await isJwtBearer(bearer), true);
+    assert.equal(
+      await bearer.text(),
+      "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=x",
+      "left for the library",
+    );
+    assert.equal(
+      await isJwtBearer(form("grant_type=authorization_code")),
+      false,
+    );
+    assert.equal(await isJwtBearer(form("assertion=x")), false);
+    assert.equal(
+      await isJwtBearer(
+        form(
+          "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer",
+          "application/json",
+        ),
+      ),
+      false,
     );
   });
 });

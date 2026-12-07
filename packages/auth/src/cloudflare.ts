@@ -30,6 +30,8 @@ export interface Env {
   readonly REGISTER_LIMIT: RateLimit;
   /** Stripe's webhook, per address (billing/billing-routes.ts). */
   readonly WEBHOOK_LIMIT: RateLimit;
+  /** Auto-connect's exchanges, per issuer (ema/ema-ops.ts). */
+  readonly EMA_LIMIT: RateLimit;
 
   /** The issuer, an origin, whose routes are all this Worker's. */
   readonly VIZMODE_ISSUER: string;

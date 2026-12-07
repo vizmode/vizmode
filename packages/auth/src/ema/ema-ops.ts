@@ -26,7 +26,7 @@ import { person } from "../person/person-client.ts";
 import { personIdOf } from "../person/person-ops.ts";
 import type * as Person from "../person/person.ts";
 import type { Denial, Trace } from "./ema.ts";
-import { ALGORITHMS, CLAUDE_CLIENT } from "./ema.ts";
+import { ALGORITHMS, CLAUDE_CLIENT, JWT_BEARER } from "./ema.ts";
 import { discover } from "./ema-discovery.ts";
 
 /** The scope a token for vizmode-mcp carries (oauth/oauth.ts's SCOPE). */
@@ -61,6 +61,25 @@ export function mayUseGrant(client: Pick<ClientInfo, "clientId">): boolean {
 }
 
 /**
+ * The limit on one issuer's exchanges. They are not limited per
+ * address, since every organization's come from Anthropic's few.
+ */
+export async function limitIssuer(
+  limiter: RateLimit,
+  iss: string,
+): Promise<Denial | undefined> {
+  const { success } = await limiter.limit({ key: `ema ${iss}` });
+  return success
+    ? undefined
+    : {
+        error: "temporarily_unavailable",
+        description:
+          "this organization's members are connecting to VizMode faster than it accepts; try again in a minute",
+        retryAfterSeconds: 60,
+      };
+}
+
+/**
  * The issuer an assertion names, if VizMode trusts it, with where its
  * keys are. The `iss` is not yet verified: it only chooses the keys the
  * signature must then verify against, which come from the issuer's own
@@ -87,6 +106,12 @@ export async function trustedIssuers(
       });
     }
   }
+  // Per issuer, once the client is known to be Claude's, so no one
+  // else can spend an organization's allowance by naming its issuer.
+  const limited = await limitIssuer(env.EMA_LIMIT, iss);
+  if (limited !== undefined) {
+    return deny(request, limited);
+  }
   const found = await discover(iss);
   if (!found.ok) {
     return deny(request, {
@@ -97,12 +122,72 @@ export async function trustedIssuers(
   return { issuer: iss, jwksUri: found.value.jwksUri, algorithms: ALGORITHMS };
 }
 
+/** An address, as a Claude member's account is keyed by it. */
+const EMAIL = /^[^\s@]+@[^\s@]+$/;
+
+/**
+ * What a member's account is keyed by within its issuer, never across
+ * issuers:
+ *
+ * - **A Claude issuer's member:** their email, lower-cased and nothing
+ *   else (dots and plus tags kept), as claude.com's Enterprise Managed
+ *   Auth docs ask: "find the user by `email`, not by `sub`, which is
+ *   opaque". So a `sub` that changes cannot leave a member's stories in
+ *   an account they no longer reach. The `sub` is kept beside it, for
+ *   diagnosis only. An assertion without an address is refused.
+ * - **An identity provider's member:** its `sub`, as the MCP extension
+ *   asks ("the subject claim as the primary stable identifier").
+ *
+ * Either way the issuer is part of the key, so an organization reaches
+ * only the accounts its own assertions made, and no account is joined
+ * to one made with Google or GitHub, whatever its email.
+ */
+export function accountKey(claims: {
+  readonly iss: string;
+  readonly sub: string;
+  readonly email?: unknown;
+}):
+  | {
+      readonly ok: true;
+      readonly provider: "claude" | "organization";
+      readonly subject: string;
+      readonly email: string;
+      readonly assertedSubject: string | null;
+    }
+  | { readonly ok: false; readonly description: string } {
+  const { iss, sub } = claims;
+  const given = typeof claims.email === "string" ? claims.email : "";
+  if (kindOf(iss) === "organization") {
+    return {
+      ok: true,
+      provider: "organization",
+      subject: `${iss}#${sub}`,
+      email: given,
+      assertedSubject: null,
+    };
+  }
+  const email = given.toLowerCase();
+  if (!EMAIL.test(email)) {
+    return {
+      ok: false,
+      description:
+        "the assertion has no email claim with the member's address, which a Claude-issued assertion must carry: VizMode keys a member's account by it",
+    };
+  }
+  return {
+    ok: true,
+    provider: "claude",
+    subject: `${iss}#${email}`,
+    email,
+    assertedSubject: sub,
+  };
+}
+
 /**
  * Who a verified assertion signs in, and the token they get: the
  * account made for this issuer's subject, or one made now. Never
- * anyone else's, whatever the assertion's email says: accounts are
- * keyed by issuer and subject (person/person-ops.ts), so an issuer
- * reaches only the accounts its own assertions made.
+ * anyone else's: accounts are keyed within their issuer (accountKey),
+ * so an issuer reaches only the accounts its own assertions made.
  *
  * In order: the assertion's scope must allow VizMode's; the issuer's
  * object refuses an unregistered issuer, a tenant that does not match
@@ -124,6 +209,13 @@ export async function mapClaims(
   }
   const iss = claims.iss;
   const kind = kindOf(iss);
+  const key = accountKey(claims);
+  if (!key.ok) {
+    return deny(request, {
+      error: "invalid_grant",
+      description: key.description,
+    });
+  }
   try {
     const spent = await issuer(env, { issuer: iss }).spend({
       issuer: iss,
@@ -135,13 +227,13 @@ export async function mapClaims(
     if (!spent.ok) {
       return deny(request, refusal(spent.reason, iss));
     }
-    const email = typeof claims.email === "string" ? claims.email : "";
     const def: Person.Def = {
-      personId: await personIdOf(kind, `${iss}#${claims.sub}`),
-      provider: kind,
-      subject: `${iss}#${claims.sub}`,
-      email,
+      personId: await personIdOf(key.provider, key.subject),
+      provider: key.provider,
+      subject: key.subject,
+      email: key.email,
       name: null,
+      assertedSubject: key.assertedSubject,
     };
     const stub = person(env, def);
     let found = await stub.assert(def, false);
@@ -162,7 +254,7 @@ export async function mapClaims(
       await directory(env).recordMember({
         personId: found.personId,
         issuer: iss,
-        emailHash: await emailHash(email),
+        emailHash: await emailHash(key.email),
         createdAt: found.createdAt,
       });
       console.log(
@@ -316,6 +408,30 @@ export function describe(
     return `VizMode could not load the client's metadata document${typeof url === "string" ? `, ${url}` : ""}`;
   }
   return undefined;
+}
+
+/**
+ * Whether a token request is the JWT bearer grant, read from a copy of
+ * its form, so the request itself is left for the library to read.
+ */
+export async function isJwtBearer(request: Request): Promise<boolean> {
+  const type = request.headers.get("content-type") ?? "";
+  if (
+    request.method !== "POST" ||
+    type.split(";")[0]!.trim().toLowerCase() !==
+      "application/x-www-form-urlencoded"
+  ) {
+    return false;
+  }
+  try {
+    const form = await request.clone().formData();
+    return (
+      form.getAll("grant_type").every((g) => g === JWT_BEARER) &&
+      form.has("grant_type")
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -85,6 +85,15 @@
       "namespace_id": "1004",
       "simple": { "limit": 300, "period": 60 },
     },
+    // Auto-connect's exchanges, per issuer, not per address: they all
+    // come from Anthropic's few addresses (src/ema/). Each member
+    // exchanges about once an hour, so this is some 36,000 members of
+    // one organization at once.
+    {
+      "name": "EMA_LIMIT",
+      "namespace_id": "1005",
+      "simple": { "limit": 600, "period": 60 },
+    },
   ],
   // Migrations as text; the pages' fonts and drawings, which this Worker
   // serves itself (src/page/page-assets.ts), as bytes and text.
@@ -190,6 +199,11 @@
           "name": "WEBHOOK_LIMIT",
           "namespace_id": "1004",
           "simple": { "limit": 300, "period": 60 },
+        },
+        {
+          "name": "EMA_LIMIT",
+          "namespace_id": "1005",
+          "simple": { "limit": 600, "period": 60 },
         },
       ],
       // Workers Logs, every request kept: sign-in is rare enough that
