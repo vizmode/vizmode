@@ -710,6 +710,8 @@ export function drawAvian(
   b: AvianBuild,
   rootKey = "bird",
   who = "Avian",
+  /** Its strokes scale with it; the retired name keeps those it drew. */
+  scaleWidth = false,
 ): Element[] {
   const r = solve(b, who);
   const plumage = b.plumage;
@@ -825,6 +827,7 @@ export function drawAvian(
       {
         key: rootKey,
         trueColor: true,
+        ...(scaleWidth ? { scaleWidth: true } : {}),
         ...(b.facing === "left" ? { scale: [-1, 1] as Vec } : {}),
       },
       out,
@@ -1054,7 +1057,7 @@ export const Avian = component({
   props,
   fixes: { outline: "outline" },
   blends: ["pose", "amount"],
-  render: (p: Props, ctx) => drawAvian(buildIn(p, ctx)),
+  render: (p: Props, ctx) => drawAvian(buildIn(p, ctx), "bird", "Avian", true),
   anchors: (p: Props, ctx) => avianAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => avianBounds(buildOf(p)),
 });

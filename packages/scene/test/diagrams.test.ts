@@ -366,6 +366,27 @@ void suite("placing by origin", () => {
     );
     assert.match(errors(f).join("\n"), /"origin" puts the component's own 0,0/);
   });
+
+  void test("sets a node on another: its box's bottom on the other's top, following it, nudged by an offset", () => {
+    const f = run(
+      scene([
+        { id: "a", use: "Bar", place: { center: [2, -1] } },
+        { id: "b", use: "Bar", place: { on: "a", offset: [0.5, 0] } },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const a = f.nodes.get("a")!.box;
+    const b = f.nodes.get("b")!.box;
+    near(b.y0, a.y1);
+    near((b.x0 + b.x1) / 2, (a.x0 + a.x1) / 2 + 0.5);
+    const bad = run(
+      scene([
+        { id: "a", use: "Bar" },
+        { id: "b", use: "Bar", place: { on: 3 } as never },
+      ]),
+    );
+    assert.match(errors(bad).join("\n"), /"on" names the node/);
+  });
 });
 
 void suite("rotate", () => {

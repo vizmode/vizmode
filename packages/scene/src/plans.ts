@@ -18,6 +18,7 @@ import {
   JOINT_BONES,
   bipedSkeleton,
   bipedStride,
+  lengthsOf,
   poseFor,
 } from "./biped.ts";
 import type { Bone, Effector } from "./skeleton.ts";
@@ -81,6 +82,19 @@ export interface Plan {
   readonly color: string;
   readonly accent: string;
   readonly facing: RigFacing;
+  /** Named points on its bones, anchors beside each bone's own. */
+  readonly points?: Readonly<Record<string, BonePoint>>;
+}
+
+/**
+ * A point on a bone: `at` of the way along it, then `off` [along,
+ * across] in scene units, across to its left; so on a back running
+ * from rump to withers, across is up.
+ */
+export interface BonePoint {
+  readonly bone: string;
+  readonly at: number;
+  readonly off: readonly [number, number];
 }
 
 export const PLANS = ["biped", "quadruped", "winged", "legs"] as const;
@@ -116,6 +130,21 @@ function easeIn(count: number): number {
 }
 
 // ----- Two legs ---------------------------------------------------------------
+
+/**
+ * The turns of the feet in the poses where the shins leave the upright:
+ * facing out, kneeling or lying, each foot lies along its shin; in
+ * profile, the kneeling foot lies along the ground behind and the
+ * crouching ones stand flat.
+ */
+const FRONT_FEET: Readonly<Record<string, Record<string, number>>> = {
+  kneel: { footL: -80, footR: -80 },
+  lie: { footL: -80, footR: -80 },
+};
+const SIDE_FEET: Readonly<Record<string, Record<string, number>>> = {
+  kneel: { footL: 90 },
+  crouch: { footL: -48, footR: 48 },
+};
 
 /** Person's skeleton, its hands and feet as bones, and its poses. */
 function biped(facing: RigFacing): Plan {
@@ -181,13 +210,19 @@ function biped(facing: RigFacing): Plan {
     for (const [j, v] of Object.entries(p.joints)) {
       joints[JOINT_BONES[j as keyof typeof JOINT_BONES]] = v;
     }
+    // A foot turns as Person's shoe does: flat on the ground, or along a
+    // shin that lies along it.
+    Object.assign(joints, (front ? FRONT_FEET : SIDE_FEET)[name] ?? {});
+    const l = lengthsOf(p);
     poses[name] = {
       joints,
       lengths: {
-        upperArmL: p.upperL ?? 1,
-        upperArmR: p.upperR ?? 1,
-        thighL: p.thigh ?? 1,
-        thighR: p.thigh ?? 1,
+        upperArmL: l.upperL,
+        upperArmR: l.upperR,
+        thighL: l.thighL,
+        thighR: l.thighR,
+        ...(l.shinL === 1 ? {} : { shinL: l.shinL }),
+        ...(l.shinR === 1 ? {} : { shinR: l.shinR }),
       },
     };
   }
@@ -201,6 +236,8 @@ function biped(facing: RigFacing): Plan {
     color: "#9fb4c8",
     accent: "#4a5a78",
     facing,
+    // Under the hips, where it sits on something.
+    points: { seat: { bone: "hips", at: 0, off: [-b.legW / 2, 0] } },
   };
 }
 
@@ -401,6 +438,8 @@ function quadruped(): Plan {
     color: "#d9a066",
     accent: "#2a201c",
     facing: "right",
+    // On top of the back, behind the withers, where a rider sits.
+    points: { saddle: { bone: "back", at: 0.62, off: [0, 0.39] } },
   };
 }
 

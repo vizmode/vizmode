@@ -452,6 +452,9 @@ function malformed(place: Place): string | undefined {
   ) {
     return `${where}: "origin" puts the component's own 0,0 at a point: [x, y] numbers, a node id for its center, or "node.anchor" for one of its anchors or the center of one of its parts`;
   }
+  if ("on" in place && typeof place.on !== "string") {
+    return `${where}: "on" names the node, or the anchor of one ("adult.shoulderR"), that the node sits or stands on`;
+  }
   if ("beside" in place && "with" in place && typeof place.with !== "string") {
     return `${where}: "with" names the node or part, such as "pan.body", that the node lines up with along the side it is beside`;
   }
@@ -480,7 +483,8 @@ function malformed(place: Place): string | undefined {
   }
   if ("offset" in place && place.offset !== undefined) {
     // An edge moves along one axis; a point may move along both.
-    const point = "at" in place || "inside" in place || "origin" in place;
+    const point =
+      "at" in place || "inside" in place || "origin" in place || "on" in place;
     const ok = point
       ? Array.isArray(place.offset) &&
         place.offset.length === 2 &&
@@ -488,7 +492,7 @@ function malformed(place: Place): string | undefined {
       : isNumber(place.offset);
     if (!ok) {
       return point
-        ? `${where}: "offset" must be [dx, dy] numbers, the nudge from where "${"origin" in place ? "origin" : "inside" in place ? "inside" : "at"}" puts the node`
+        ? `${where}: "offset" must be [dx, dy] numbers, the nudge from where "${"origin" in place ? "origin" : "on" in place ? "on" : "inside" in place ? "inside" : "at"}" puts the node`
         : `${where}: "offset" must be a number, the distance from the aligned edge`;
     }
   }

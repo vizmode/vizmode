@@ -743,10 +743,11 @@ function evaluatePass(
             message: `is placed relative to "${t}", which is part of the node itself`,
           });
           broken.add(node.id);
-        } else if (base !== t || "along" in place) {
+        } else if (base !== t || "along" in place || "on" in place) {
           // A part's box is known only once its node is placed, so a
           // node placed against a part comes in a later layer, as does
-          // one that rides a path, which is known only once drawn.
+          // one that rides a path, which is known only once drawn, and
+          // one sat on another, on the anchor the other has for it.
           r.add(base);
           if (base !== t) {
             want(node.id, { name: t, how: "place" });
@@ -1199,10 +1200,15 @@ function evaluatePass(
               ? IDENTITY
               : turnAbout(own, angle);
       turns.set(id, turn);
+      // A node sat on another is placed by its seat, as one placed by
+      // its origin is by its 0,0.
+      const seat = placesOf(node).some((p) => "on" in p)
+        ? (anchors.seat ?? [(own.x0 + own.x1) / 2, own.y0])
+        : ([0, 0] as Vec);
       items.push({
         id,
         box: transformBox(turn, own),
-        origin: apply(turn, 0, 0),
+        origin: apply(turn, seat[0], seat[1]),
       });
     };
     for (const id of ids) {
@@ -1584,7 +1590,14 @@ function evaluatePass(
         origin: it.origin,
         places: (within.get(it.id) ?? solved.get(it.id) ?? []).map(
           (p): SolvedPlace =>
-            "along" in p ? { origin: alongs.get(it.id)!.point } : p,
+            "along" in p
+              ? { origin: alongs.get(it.id)!.point }
+              : "on" in p && typeof p.on === "string"
+                ? {
+                    origin: mountPoint(p.on, infos),
+                    ...(p.offset === undefined ? {} : { offset: p.offset }),
+                  }
+                : p,
         ),
       }));
     let entries = entriesOf();
@@ -1691,10 +1704,19 @@ function evaluatePass(
       const moved = new Map<Clip, Clip>();
       let placedMarks = d.marks.map((mark) => {
         const at = moveMark(mark, m, moved);
-        // Text scaled with its node is that much smaller on screen.
-        return mark.textSize === undefined
-          ? at
-          : { ...at, textSize: mark.textSize * t.s };
+        // Text scaled with its node is that much smaller on screen, and
+        // so is a stroke that scales with its drawing.
+        return mark.textSize !== undefined
+          ? { ...at, textSize: mark.textSize * t.s }
+          : mark.scaleWidth === true && t.s !== 1
+            ? {
+                ...at,
+                width: mark.width * t.s,
+                ...(mark.dash === null
+                  ? {}
+                  : { dash: mark.dash.map((x) => x * t.s) }),
+              }
+            : at;
       });
       if (located.has(id)) {
         placements.set(id, m);
@@ -2974,6 +2996,22 @@ function resolveRotate(r: number | Expression | undefined, env: Env): number {
  * number. An expression where none may go, such as in a node's name,
  * is left for the layout to refuse, saying why.
  */
+/**
+ * Where a node sat "on" another goes: the anchor or part named, or the
+ * other's "saddle", where a rider sits, or the middle of its top.
+ */
+function mountPoint(
+  name: string,
+  infos: ReadonlyMap<string, NodeInfo>,
+): string {
+  if (name.includes(".")) {
+    return name;
+  }
+  return infos.get(name)?.anchors.saddle === undefined
+    ? `${name}.top`
+    : `${name}.saddle`;
+}
+
 function resolvePlaces(node: SceneNode, env: Env): SolvedPlace[] {
   const list = Array.isArray(node.place);
   return placesOf(node).map((place, j) => {

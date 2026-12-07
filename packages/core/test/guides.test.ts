@@ -260,6 +260,19 @@ void suite("bodies", () => {
     );
   });
 
+  void test("riding and carrying are taught as one body placed on another (vizmode#124)", () => {
+    const figures = guideText("figures", STANDARD_COMPONENTS);
+    assert.match(
+      figures,
+      /"use": "Person", "props": \{"pose": "ride", "facing": "right"\}, "place": \{"on": "mount"\}/,
+    );
+    assert.match(figures, /"place": \{"on": "mom\.shoulderR"\}/);
+    assert.match(manual(STANDARD_COMPONENTS), /\{"on": id \| "id\.anchor"/);
+    // Moods by build, and a young one (vizmode#126, #123).
+    assert.match(figures, /with hooves or whiskers they close the eyes softly/);
+    assert.match(figures, /"age": "young" makes any build young/);
+  });
+
   void test("what teaches bodies names forms, never a species", () => {
     const figures = guideText("figures", STANDARD_COMPONENTS);
     // The guide's own words about bodies, and the bodies' descriptions.

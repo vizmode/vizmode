@@ -99,8 +99,21 @@ export type Facing = "front" | "left" | "right";
 export interface Foreshortened {
   readonly upperL: number;
   readonly upperR: number;
-  readonly thigh: number;
+  readonly thighL: number;
+  readonly thighR: number;
+  readonly shinL: number;
+  readonly shinR: number;
 }
+
+/** Every bone at its full length. */
+export const FULL_LENGTH: Foreshortened = {
+  upperL: 1,
+  upperR: 1,
+  thighL: 1,
+  thighR: 1,
+  shinL: 1,
+  shinR: 1,
+};
 
 // ----- Poses --------------------------------------------------------------
 
@@ -115,21 +128,39 @@ export const JOINTS = [
   "kneeR",
   "head",
   "lean",
+  "tilt",
 ] as const;
 
 export type Joint = (typeof JOINTS)[number];
 type Joints = Record<Joint, number>;
 
 /**
- * A pose: joint angles, and how long each upper segment looks. A limb
+ * A pose: joint angles, and how long each segment looks. A limb
  * pointing at the viewer looks shorter, which is the only way a figure
- * drawn flat can bring a hand to its chin or sit facing out.
+ * drawn flat can bring a hand to its chin, sit facing out or kneel.
+ * `thigh` shortens both thighs, and `thighL` or `thighR` one of them.
  */
 export interface BipedPose {
   readonly joints: Partial<Joints>;
   readonly upperL?: number;
   readonly upperR?: number;
   readonly thigh?: number;
+  readonly thighL?: number;
+  readonly thighR?: number;
+  readonly shinL?: number;
+  readonly shinR?: number;
+}
+
+/** How long a pose has each segment look, every one given. */
+export function lengthsOf(p: BipedPose): Foreshortened {
+  return {
+    upperL: p.upperL ?? 1,
+    upperR: p.upperR ?? 1,
+    thighL: p.thighL ?? p.thigh ?? 1,
+    thighR: p.thighR ?? p.thigh ?? 1,
+    shinL: p.shinL ?? 1,
+    shinR: p.shinR ?? 1,
+  };
 }
 
 /**
@@ -201,6 +232,65 @@ export const FRONT: Readonly<Record<string, BipedPose>> = {
     },
     upperR: 0.45,
   },
+  // On both knees: the thighs down, the shins along the ground behind
+  // and splayed out, away from the viewer, so they look short.
+  kneel: {
+    joints: {
+      armL: 12,
+      elbowL: -16,
+      armR: 12,
+      elbowR: -16,
+      legL: 6,
+      kneeL: 72,
+      legR: 6,
+      kneeR: 72,
+    },
+    shinL: 0.5,
+    shinR: 0.5,
+  },
+  // Squatting on the heels, the knees spread and toward the viewer, the
+  // forearms resting on them.
+  crouch: {
+    joints: {
+      armL: 30,
+      elbowL: -52,
+      armR: 30,
+      elbowR: -52,
+      legL: 56,
+      kneeL: -64,
+      legR: 56,
+      kneeR: -64,
+    },
+    upperL: 0.8,
+    upperR: 0.8,
+    thigh: 0.62,
+  },
+  // Stretched out on the ground, the head to the left of the picture.
+  lie: {
+    joints: {
+      tilt: 90,
+      armL: 6,
+      armR: 6,
+      legL: 7,
+      legR: -1,
+    },
+  },
+  // Astride: the legs either side of what it sits on, the knees bent.
+  ride: {
+    joints: {
+      armL: 24,
+      elbowL: -60,
+      armR: 24,
+      elbowR: -60,
+      legL: 42,
+      kneeL: -40,
+      legR: 42,
+      kneeR: -40,
+    },
+    upperL: 0.85,
+    upperR: 0.85,
+    thigh: 0.7,
+  },
 };
 
 /**
@@ -253,6 +343,60 @@ const SIDE: Readonly<Record<string, BipedPose>> = {
     },
     upperR: 0.5,
   },
+  // On the near knee, its shin along the ground behind; the far foot
+  // planted ahead, a hand on that knee.
+  kneel: {
+    joints: {
+      armL: 6,
+      elbowL: -10,
+      armR: 40,
+      elbowR: 30,
+      legL: 0,
+      kneeL: 90,
+      legR: 84,
+      kneeR: -84,
+    },
+  },
+  // Squatting on the heels, leaning over the knees.
+  crouch: {
+    joints: {
+      lean: -18,
+      head: 6,
+      armL: -62,
+      elbowL: -18,
+      armR: 50,
+      elbowR: 30,
+      legL: -104,
+      kneeL: 152,
+      legR: 104,
+      kneeR: -152,
+    },
+  },
+  // On the back, face up, the head behind it.
+  lie: {
+    joints: {
+      tilt: 90,
+      armL: 4,
+      armR: 4,
+      legL: 10,
+      legR: -10,
+    },
+  },
+  // Astride, the near leg down the side of what it sits on, the hands
+  // forward as if on reins.
+  ride: {
+    joints: {
+      lean: -4,
+      armL: -36,
+      elbowL: -58,
+      armR: 34,
+      elbowR: 58,
+      legL: -52,
+      kneeL: 70,
+      legR: 52,
+      kneeR: -70,
+    },
+  },
 };
 
 export const POSES = Object.keys(FRONT);
@@ -274,13 +418,18 @@ export function poseFor(name: string, facing: Facing): BipedPose {
       : k.endsWith("R")
         ? (`${k.slice(0, -1)}L` as Joint)
         : k;
-    mirrored[swapped] = k === "head" || k === "lean" ? -v : v;
+    mirrored[swapped] = k === "head" || k === "lean" || k === "tilt" ? -v : v;
   }
+  // Each side's lengths go to the other side.
+  const l = lengthsOf(right);
   return {
     joints: mirrored,
-    ...(right.upperR === undefined ? {} : { upperL: right.upperR }),
-    ...(right.upperL === undefined ? {} : { upperR: right.upperL }),
-    ...(right.thigh === undefined ? {} : { thigh: right.thigh }),
+    upperL: l.upperR,
+    upperR: l.upperL,
+    thighL: l.thighR,
+    thighR: l.thighL,
+    shinL: l.shinR,
+    shinR: l.shinL,
   };
 }
 
@@ -296,6 +445,7 @@ export const JOINT_BONES: Readonly<Record<Joint, string>> = {
   kneeR: "shinR",
   head: "head",
   lean: "torso",
+  tilt: "hips",
 };
 
 /** The points a reach moves on a biped, each the end of a limb. */
@@ -310,14 +460,13 @@ export const BIPED_EFFECTORS: Readonly<Record<string, Effector>> = {
 export function bipedSkeleton(
   b: BipedBuild,
   facing: Facing,
-  short: Foreshortened = { upperL: 1, upperR: 1, thigh: 1 },
+  short: Foreshortened = FULL_LENGTH,
 ): Skeleton {
   const side = facing !== "front";
   const shoulderX = b.shoulderX * (side ? 0.75 : 1);
   const hipX = b.hipX * (side ? 0.6 : 1);
   // The shoulder joint sits a little below the line of the shoulders.
   const armDrop = -b.armW * 0.45;
-  const thigh = b.thigh * short.thigh;
   const bones: Bone[] = [
     bone("hips", null, 0, 90),
     bone("torso", "hips", b.shoulders, 0),
@@ -331,19 +480,22 @@ export function bipedSkeleton(
       offset: [armDrop, -shoulderX],
     }),
     bone("forearmR", "upperArmR", b.fore, 0),
-    bone("thighL", "hips", thigh, 180, {
+    bone("thighL", "hips", b.thigh * short.thighL, 180, {
       along: 0,
       offset: [0, hipX],
       mirror: true,
       foot: true,
     }),
-    bone("shinL", "thighL", b.shin, 0, { mirror: true, foot: true }),
-    bone("thighR", "hips", thigh, 180, {
+    bone("shinL", "thighL", b.shin * short.shinL, 0, {
+      mirror: true,
+      foot: true,
+    }),
+    bone("thighR", "hips", b.thigh * short.thighR, 180, {
       along: 0,
       offset: [0, -hipX],
       foot: true,
     }),
-    bone("shinR", "thighR", b.shin, 0, { foot: true }),
+    bone("shinR", "thighR", b.shin * short.shinR, 0, { foot: true }),
   ];
   return { bones, effectors: BIPED_EFFECTORS };
 }

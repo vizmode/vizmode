@@ -83,6 +83,7 @@ Lay out sets of nodes with a Row, Column or Grid node, frame them with a Group, 
   {"center": [x, y]}   ← only when nothing else fits
   {"origin": [x, y] | id | "id.part" | {"$": "…"}, "offset"?: [dx, dy]}   ← puts the component's own 0,0 there, for a drawing made around a point or a label that follows one (guide: diagrams)
   {"along": "id.path", "param": "s", "orient"?: true}   ← rides a path another node draws, s from 0 to 1, staying on it as that node moves (guide: motion)
+  {"on": id | "id.anchor", "offset"?: [dx, dy]}   ← sits it on another, following it: a figure's seat on a body's saddle (a rider, guide: figures), or its bottom on the other's top
 One relation per axis. A node with no relation stays where its component draws it, which for most is centered on 0,0.
 
 EXPRESSIONS

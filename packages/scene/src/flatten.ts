@@ -125,6 +125,7 @@ interface Inherited {
   /** The clips of the groups above, outermost first, in node space. */
   readonly clip: readonly Clip[] | undefined;
   readonly trueColor: boolean;
+  readonly scaleWidth: boolean;
   readonly blur: number;
   readonly glow: number;
   readonly blend: "screen" | undefined;
@@ -147,6 +148,7 @@ const ROOT_STYLE: Inherited = {
   join: "round",
   clip: undefined,
   trueColor: false,
+  scaleWidth: false,
   blur: 0,
   glow: 0,
   blend: undefined,
@@ -466,6 +468,11 @@ export function flatten(
         }
         const filled = painted(fill, m, "fill");
         const stroked = painted(stroke, m, "stroke");
+        // A stroke that scales with its drawing, by the drawing's own
+        // transforms here, and by its node's where the node is placed.
+        const k = style.scaleWidth
+          ? Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]))
+          : 1;
         out.marks.push({
           key: keyPath,
           node,
@@ -473,14 +480,18 @@ export function flatten(
           matrix: m,
           fill: filled.color,
           stroke: stroked.color,
-          width: style.width,
-          dash: style.dash,
+          width: style.width * k,
+          dash:
+            k === 1 || style.dash === null
+              ? style.dash
+              : style.dash.map((d) => d * k),
           opacity: style.opacity,
           cap: style.cap,
           join: style.join,
           fixed: env.fixed,
           ...depthOf(style),
           ...(style.trueColor ? { trueColor: true } : {}),
+          ...(style.scaleWidth ? { scaleWidth: true as const } : {}),
           ...(style.clip === undefined ? {} : { clip: style.clip }),
           ...(filled.gradient === undefined
             ? {}
@@ -1330,6 +1341,7 @@ function inherit(parent: Inherited, s: Style, m: Matrix): Inherited {
     clip: parent.clip,
     depth: parent.depth,
     trueColor: s.trueColor ?? parent.trueColor,
+    scaleWidth: s.scaleWidth ?? parent.scaleWidth,
     blur:
       s.blur === undefined
         ? parent.blur
