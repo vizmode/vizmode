@@ -465,6 +465,11 @@ export class PublicDomain extends DurableObject<Env> {
     ShareOps.unshare({ context: contextOf(this) }, owner);
   }
 
+  /** How many of a studio's stories are shared by link now. */
+  sharedCount(studioId: string): number {
+    return ShareSql.countSharedOf(contextOf(this).sql, studioId);
+  }
+
   /** The story a link plays, or null once unshared or never made. */
   shared(shareId: string): Shared | null {
     const context = contextOf(this);

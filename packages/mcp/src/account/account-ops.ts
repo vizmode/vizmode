@@ -20,6 +20,7 @@ import type {
   HandleCheck,
   ProfileView,
 } from "@vizmode/site/contract";
+import type { MemberAccount } from "@vizmode/auth/service";
 import type { Env } from "../cloudflare.ts";
 import * as FeedbackR2 from "../feedback/feedback-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
@@ -131,6 +132,85 @@ export async function profile(
     handle,
     typeof cursor === "string" && cursor.length <= 200 ? cursor : undefined,
   );
+}
+
+/** A work account's deletion, as `review member delete` and retention ask it. */
+export type MemberDeletion =
+  | { readonly deleted: true }
+  | {
+      readonly deleted: false;
+      /** 409: not a work account; 503: stopped part way, run it again. */
+      readonly status: 409 | 503;
+      readonly problem: string;
+    };
+
+/**
+ * Deletes a work account, one auto-connect made: as the maintainer's
+ * `review member delete` does when a member or their organization asks,
+ * and as the account's own retention alarm in vizmode-auth does once
+ * it has gone unused for 180 days (MemberRpc). In the order the site's
+ * Account page deletes an account: their stories and everything this
+ * Worker keeps, then their sign-in (vizmode-auth), then a last sweep.
+ * Refused for any other account, whose person deletes it themselves.
+ */
+export async function deleteMember(
+  env: Env,
+  personId: string,
+): Promise<MemberDeletion> {
+  if (!(await env.AUTH.isMemberAccount(personId))) {
+    return {
+      deleted: false,
+      status: 409,
+      problem:
+        "not an account auto-connect made; its person deletes it on their Account page",
+    };
+  }
+  const first = await deleteAccount(env, personId);
+  if (!first.ok) {
+    return { deleted: false, status: 503, problem: first.problems.join(" ") };
+  }
+  if (!(await env.AUTH.closeMemberAccount(personId))) {
+    return {
+      deleted: false,
+      status: 503,
+      problem: "the sign-in was not deleted; run it again",
+    };
+  }
+  const after = await deleteAccount(env, personId);
+  return after.ok
+    ? { deleted: true }
+    : { deleted: false, status: 503, problem: after.problems.join(" ") };
+}
+
+/** One of an organization's accounts, with what it holds, for its proven admin. */
+export interface MemberSummary extends MemberAccount {
+  /** The stories My stories lists for them. */
+  readonly stories: number;
+  /** How many of those anyone with the link may watch now. */
+  readonly shared: number;
+}
+
+/**
+ * Every account an issuer's assertions made, with its email, when it
+ * was made and last used, and how many stories and shared links it
+ * has: what the organization's admin may have once proven (vizmode-
+ * auth's issuer-ops.ts), through the maintainer.
+ */
+export async function membersOf(
+  env: Env,
+  issuer: string,
+): Promise<MemberSummary[]> {
+  const accounts = await env.AUTH.issuerMembers(issuer);
+  const pd = publicDomain(env);
+  const out: MemberSummary[] = [];
+  for (const a of accounts) {
+    out.push({
+      ...a,
+      stories: await studio(env, { studioId: a.personId }).storyCount(),
+      shared: await pd.sharedCount(a.personId),
+    });
+  }
+  return out;
 }
 
 /** What deleting says when it stopped before it was done. */

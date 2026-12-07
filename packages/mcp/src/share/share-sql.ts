@@ -135,9 +135,21 @@ function selectStoriesOf(
   ).map((r) => r.storyId);
 }
 
+/** How many of a studio's stories anyone with the link may watch now. */
+function countSharedOf(sql: SqlStorage, studioId: string): number {
+  return (
+    rows<{ n: number }>(
+      sql,
+      "SELECT count(*) AS n FROM Share WHERE studioId = ? AND shared = 1",
+      studioId,
+    )[0]?.n ?? 0
+  );
+}
+
 export {
   shareMigrations as migrations,
   selectStoriesOf,
+  countSharedOf,
   selectShare as select,
   selectByStory,
   selectByStories,
