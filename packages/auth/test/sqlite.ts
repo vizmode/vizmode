@@ -46,17 +46,22 @@ export function memorySql(): { sql: SqlStorage } {
   const sql = {
     exec(query: string, ...bindings: unknown[]) {
       let all: Record<string, unknown>[] = [];
+      let rowsWritten = 0;
       if (bindings.length === 0 && isScript(query)) {
         db.exec(query);
       } else {
         const statement = db.prepare(query);
-        all =
-          statement.columns().length === 0
-            ? (statement.run(...(bindings as SQLInputValue[])), [])
-            : statement.all(...(bindings as SQLInputValue[]));
+        if (statement.columns().length === 0) {
+          rowsWritten = Number(
+            statement.run(...(bindings as SQLInputValue[])).changes,
+          );
+        } else {
+          all = statement.all(...(bindings as SQLInputValue[]));
+        }
       }
       let i = 0;
       return {
+        rowsWritten,
         next: () =>
           i < all.length
             ? { done: false, value: all[i++]! }

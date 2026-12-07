@@ -856,3 +856,92 @@ Production CPU time is not measured, since nothing is deployed. The isolate's wo
 Once deployed, check with each network's preview tool (LinkedIn's Post Inspector, Slack's unfurl in a test channel, Facebook's Sharing Debugger), and post a link on X.
 
 **Found on the way:** `license.e2e.ts` fails at "Back" in the share sheet after the phone-size viewport change, with the button detached from the DOM. It fails the same on `main` at `8a148ff` without this branch, so it isn't from this work. All other mcp e2e suites pass.
+
+## Auto-connect: an organization's members, by Claude's identity assertions (2026-12-07)
+
+- **The ask, verbatim:** "Can we add support for auto-connect for members of an org?" Then, on trust: "Any org will be able to self-service enable VizMode, right?" The coordinator answered yes for Claude-issued identities and revised the design to match (below).
+- **What claude.ai's connection test showed, failing:** a POST to `https://vizmode.ai/oauth/token` with `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer`, `client_id=https://claude.ai/oauth/mcp-oauth-client-metadata/confidential_client`, `private_key_jwt` with the client assertion's `aud` our issuer (`pkjwt_aud_variant: issuer`, falling back to the token endpoint on some errors). VizMode answered 400 `unsupported_grant_type`. The setup offers "Claude-issued" ("Claude signs each member's identity assertion. No identity provider needed.") and "IdP-managed", an issuer URL of the form `https://identity.anthropic.com/issuers/iss_<id>`, and an optional tenant ID.
+
+**Sources** (read 2026-12-07):
+- claude.com, [Enterprise Managed Auth for connectors](https://claude.com/docs/connectors/building/enterprise-managed-auth.md): the flow, the claims, the ten validation checks in order, the error codes, "find the user", express admin setup, and the cases to check before launch. The source of most decisions here.
+- claude.com, [Authentication for connectors](https://claude.com/docs/connectors/building/authentication.md): CIMD, and that Claude presents the `/confidential_client` document when our metadata lists `private_key_jwt` ("on Enterprise Managed Auth exchanges it can do this even when `none` isn't listed").
+- MCP, [Enterprise-Managed Authorization](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization) and its [specification](https://github.com/modelcontextprotocol/ext-auth/blob/main/specification/stable/enterprise-managed-authorization/2026-07-28/enterprise-managed-authorization.mdx) (SEP-990): `audience` is the AS's issuer; `resource` optional and if present the MCP server's; the token audience-restricted to it; support advertised as `urn:ietf:params:oauth:grant-profile:id-jag` in `authorization_grant_profiles_supported`; "use the subject claim as the primary stable identifier".
+- IETF, [draft-ietf-oauth-identity-assertion-authz-grant-06](https://www.ietf.org/archive/id/draft-ietf-oauth-identity-assertion-authz-grant-06.html) (ID-JAG): `sub` unique when scoped by `iss` (or `iss`+tenant); `aud_tenant`; `invalid_grant` for a failed check (§4.4.3).
+- RFC 7523 (the JWT bearer grant and JWT client authentication), RFC 7521 (assertion framework), RFC 8707 (resource), and the [Client ID Metadata Documents draft](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), as workers-oauth-provider 1.4 implements them (its `docs/advanced-configuration.md`, "Enterprise-managed authorization", experimental).
+
+**Observed, by fetching:**
+- `https://claude.ai/oauth/mcp-oauth-client-metadata/confidential_client` (`cache-control: public, max-age=300`): `token_endpoint_auth_method: private_key_jwt`, `token_endpoint_auth_signing_alg: ES256`, `jwks_uri: https://claude.ai/v1/mcp/jwks`, `grant_types` including the JWT bearer grant, redirect `https://claude.ai/api/mcp/auth_callback`. The public document is the same with `none` and no keys.
+- `https://claude.ai/v1/mcp/jwks` (`max-age=3600`): one P-256 key, `alg: ES256`, `use: sig`.
+- **No Claude issuer could be fetched:** none is published without an organization's id, and `identity.anthropic.com` is a static bucket answering 404 (`NoSuchKey`) elsewhere. Its sibling, `https://identity.anthropic.com/agents` (Claude Tag's issuer for every organization), has a minimal discovery document (`issuer`, `jwks_uri` at `/agents/jwks.json` on the same host, ES256) with `max-age=300`. The EMA docs say a Claude issuer's document "isn't a full OpenID Connect configuration", so only `issuer` and `jwks_uri` are read.
+- **The claims, as the docs give them** (not yet seen from a real assertion): `iss`, `sub`, `email`, `aud` (an array of our issuer), `client_id`, `scope`, `aud_tenant`, `iat`, `exp` (45 s after `iat` in the example), `jti`; optionally `auth_time`, `amr`, `acr`; header `typ: oauth-id-jag+jwt`. No `resource` claim appears in Claude's example; the library accepts one and checks it.
+
+**The decisions:**
+1. **Accounts are never merged across issuers or with Google and GitHub.** A member's account is keyed within its issuer, the person id the digest of provider and subject as for Google and GitHub:
+   - **A Claude issuer's member** (provider `claude`): by their email, lower-cased with dots and plus tags kept (subject `<iss>#<email>`), as Claude's docs ask ("find the user by `email`, not by `sub`, which is opaque"). So a `sub` that changes cannot leave a member's stories in an account they no longer reach. The latest `sub` is kept beside it (Person's `assertedSubject`, migration person 0002) for diagnosis only. A Claude-issued assertion with no address is `invalid_grant`, saying so.
+   - **An identity provider's member** (provider `organization`): by `sub` (subject `<iss>#<sub>`), as the MCP extension asks ("the subject claim as the primary stable identifier"); the email, which an identity provider may leave out, is kept for contact only.
+   - Either way the issuer is in the key, so the same email under two organizations is two accounts, and neither is ever joined to a Google or GitHub account with that email.
+   - **Revised at review:** the first version keyed Claude members by `sub` too; the coordinator moved them to email, following Claude's docs.
+2. **Which issuers (revised by the coordinator):**
+   - **Claude-issued:** any issuer of exactly the form `https://identity.anthropic.com/issuers/<id>` (`[A-Za-z0-9_-]{1,128}`, one segment), matched on the string as sent, never parsed, so an upper-case host, a port, an escape, a dot segment, a trailing slash or `/agents` are not Claude's. No registration. **Organizations self-serve:** an admin picks Claude-issued in claude.ai and continues; nothing is entered in VizMode, and no tenant ID.
+   - **Why this is safe:** the docs say the issuer URL "belongs to the customer's Claude organization", its id "differs for each Claude organization", and "Claude issues and signs the assertion", naming "a current member of the issuer's Claude organization". The signature is checked against the keys from that issuer's own discovery on identity.anthropic.com, and, by decision 1, an issuer reaches only accounts its own assertions made. The docs' warning (anyone can put any address in `email`) is about signing in by email, which VizMode never does.
+   - **IdP-managed (any other issuer):** trusted only once the maintainer registers it. A self-serve registration page for an organization's admin, and express admin setup (`ema_issuer:manage`), are follow-ups.
+   - **Account creation per issuer:** 100 at once, then 100 an hour (2,400 a day), exact in the issuer's object. Past it, 429 `temporarily_unavailable` with `Retry-After`.
+   - **Exchanges per issuer, not per address (revised at review):** every organization's exchanges come from Anthropic's few egress addresses, so the JWT bearer grant skips the token endpoint's per-address limit (60 a minute). It is limited per issuer instead, 600 a minute (`EMA_LIMIT`, Workers rate limiting, keyed `ema <iss>`), enough for some 36,000 members of one organization exchanging hourly. The limit is taken once the client has authenticated as Claude's, so no one else can spend an organization's allowance by naming its issuer. Every other grant keeps its per-address limit.
+3. **Verify everything.** Most checks are the library's experimental `enterpriseManagedAuthorization` (Claude's docs: "Use the JWT validation built into your authorization server product … rather than writing your own signature verification"):
+   - **The client:** only Claude's `/confidential_client`. Its `private_key_jwt` is verified against its metadata document's keys, the document fetched over https with `global_fetch_strictly_public` and cached as its headers say. The client assertion's `aud` may be our issuer or token endpoint. Its `jti` is marked in KV, best effort, by the library. Public clients may not use the grant.
+   - **The issuer:** a Claude issuer by form, any other by registration, both before any fetch. Keys come from `<iss>/.well-known/openid-configuration`: no redirect followed, 64 KiB at most, `issuer` equal to `iss`, an https `jwks_uri`, which for a Claude issuer must be on identity.anthropic.com. It is cached per isolate for its max-age (60 s to an hour). Nothing the assertion names (`jku`, `x5u`, `jwk`) is used.
+   - **The assertion:** `typ` `oauth-id-jag+jwt`; ES256 or RS256, never `none` or HMAC; signature; `aud` our issuer, as a string or one-element array; `client_id` the presenting client; `sub` present; `exp`, `iat`, `nbf` within 60 s of skew; at most 5 minutes from `iat` to `exp`; `resource`, if present in the request or the assertion, vizmode-mcp's (`invalid_target` otherwise); `authorization_details` and `cnf` refused; `scope`, if present, must include `explainers` (`invalid_scope`).
+   - **Replay:** each `jti` is spent once in the issuer's `IssuerDomain` (strongly consistent), kept until `exp` plus 2 minutes, after the library's own KV marker. A registered tenant ID must equal `aud_tenant`; for an unregistered Claude issuer `aud_tenant` is ignored, as the docs say it only chooses a workspace.
+   - **Errors:** every refusal is answered with the right code and a description naming the check that failed. The library answers its own as a generic "Invalid assertion", so `onError` rewrites them from its internal reason, and ours are carried on the request's trace and answered in place of the library's generic one. Each is logged with its reason; no stack, email or subject goes on the wire or in the log.
+4. **The tokens** are VizMode's ordinary ones: bound to `https://mcp.vizmode.ai`, scope `explainers`, an hour, no refresh token (as the docs ask), props `{personId, since}`. So vizmode-mcp is unchanged, and a deleted account's tokens are refused as before (oauth-grants.ts). The metadata now lists the JWT bearer grant in `grant_types_supported` and `authorization_grant_profiles_supported: [urn:ietf:params:oauth:grant-profile:id-jag]`, and already listed `private_key_jwt` and `none`.
+5. **Deletion, the Account page, the privacy policy:**
+   - **Members never sign in to a browser,** so they have no Account page. They write in, and the maintainer runs `review member find <email>` (the directory keeps a digest of each such account's email) and `review member delete <person> --yes`. That deletes, in order, their stories and everything vizmode-mcp keeps (billing first, through its hooks), their grants and person, the directory's entry, and a last sweep. It is refused for Google and GitHub accounts.
+   - **Account page:** labels added for the two providers, shown once members can sign in to a browser.
+   - **Privacy policy:** a new section, "If your organization connects you", says what Anthropic sends and what we keep. We keep no sign-in details. The Anthropic entry under "Who else handles it" points to it, retention says "until you ask us to", and deletion says how. The user reviews the copy.
+
+**Built** (packages/auth, one concern per directory):
+- `ema/`: the grant's options, trace and words;
+- `issuer/`: `IssuerDomain`, one per issuer, holding its registration;
+- `replay/`: spent jtis;
+- `member/`: the account bucket;
+- `directory/`: `DirectoryDomain`, the listing and the email index;
+- Durable Object migration `v2`;
+- PersonDomain's `assert`, `isAsserted` and `erase`;
+- AuthRpc's issuer and member calls for vizmode-mcp;
+- vizmode-mcp's `/review/issuers` and `/review/members` routes and the `review issuer …` and `review member …` commands.
+
+**Verified here** (keys made in the tests; every document a fixture; nothing reached the network):
+- `auth/test/auto-connect.test.ts`, in workerd:
+  - the metadata;
+  - a good Claude-issued assertion (an hour, no refresh token), and the same member again, with and without `resource`, and with the token endpoint as the client assertion's `aud`;
+  - a Claude member is their email at their issuer: another case of the address is the same account, a new `sub` reaches the same account, and another address (a plus tag, a dot) another; the same email under another issuer is another account; a Claude-issued assertion with no or a malformed email is refused;
+  - an identity provider's member is their `sub`: a new email reaches the same account, another `sub` another, and an assertion with no email is accepted;
+  - 70 JWT bearer requests from one address are never answered 429, while the code grant from one address still is;
+  - a replayed `jti`;
+  - unknown and lookalike issuers, refused with no fetch;
+  - wrong `aud`, expired and future assertions, a bad signature, a wrong `typ`, `alg: none`;
+  - one organization's key naming another's issuer;
+  - a foreign `resource` (`invalid_target`);
+  - a wrong `client_id`, and a scope without `explainers`;
+  - another authenticated client (`unauthorized_client`), a client assertion with an unpublished key or the wrong `aud`, and none at all (`invalid_client`);
+  - a registered tenant required and an unregistered one ignored;
+  - an identity provider trusted only while registered;
+  - bad registrations refused;
+  - a member deleted, with their tokens.
+- `auth/test/ema.test.ts`: the issuer form, the account key of each kind, discovery's checks and caching, jti spending, the 100-an-hour bucket, the per-issuer limit's key, which requests skip the per-address limit, and the words of refusals.
+- `mcp/test/auto-connect.test.ts`: the full exchange, then `scene_beat` and `scene_get` through vizmode-mcp's MCP with the token; an identity provider registered and removed with the CLI; a member found by email and deleted, after which their token gets 401.
+
+**Only claude.ai's real test, after deploy, can verify:**
+- that a real Claude issuer's discovery document has `issuer` equal to the URL and its `jwks_uri` on identity.anthropic.com (inferred from `/agents`; if not, the test will say "puts its keys on …", a one-line change);
+- the assertion's real claims and `alg`;
+- that a Claude-issued assertion always carries `email` (the docs' example and the consent text say so); without one it is refused;
+- that Claude's client assertion verifies against `https://claude.ai/v1/mcp/jwks` with `aud` our issuer;
+- how Claude treats a 429 from account creation.
+
+**Open:**
+- **Unauthenticated JWT bearer requests are not rate limited** (the coordinator: don't limit them per address). Each is refused at client authentication, which costs a cached metadata document, a cached key set and one signature check. If abuse shows, a high per-address ceiling on this grant alone is the remedy.
+- **A member who changes their Claude email** reaches a new, empty account under the new address; their old one stays until they ask for it to be deleted. That is the cost of keying by email, which Claude's docs choose.
+- **Members can't use the site:** the viewer, My stories or the Account page. A sign-in link minted over MCP is the likely way, and needs its own design.
+- **Removal lag:** a member removed from their organization keeps their current token for up to an hour, as the docs say of every connector. A member who deleted their account and uses VizMode again while their organization connects them gets a new, empty account.
+- **Listing:** the directory's Auto-connect label needs a Verified listing and setup documentation (the docs' launch checklist). Neither is done.
+- **Replay of client assertions** rests on the library's KV marker, which is best effort.
