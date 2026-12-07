@@ -16,6 +16,7 @@ import type {
   Audience,
   MadeFrom,
   Picture,
+  PublicationChange,
   PublicationState,
   Source,
 } from "../contract/contract.ts";
@@ -31,6 +32,8 @@ export interface FixtureState {
     readonly reason?: string;
     /** Its license; CC BY 4.0 credited to VizMode, as the curated stories are, unless said. */
     readonly license?: StoryLicense;
+    /** A change waiting on it while it is published; none unless said. */
+    readonly change?: PublicationChange;
   };
   /**
    * The story it was made from, as a copy credits it, and so the

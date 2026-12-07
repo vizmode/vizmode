@@ -30,6 +30,7 @@ import type {
   MyStory,
   MyStoryPage,
   Outcome,
+  PublicationChange,
   PublicationState,
   Picture,
   ProfileView,
@@ -86,6 +87,7 @@ interface Kept {
     submittedAt: string;
     reason: string | null;
     license: StoryLicense | null;
+    change: PublicationChange | null;
   } | null;
   /** The story it was made from, if it stands in for a copy. */
   readonly madeFrom: MadeFrom | null;
@@ -155,6 +157,7 @@ function keptOf(): Kept[] {
               submittedAt: f.publishedAt,
               reason: p.reason ?? null,
               license: p.license ?? CURATED,
+              change: p.change ?? null,
             },
       madeFrom: f.mine.madeFrom ?? null,
       pictures: f.mine.pictures ?? [],
@@ -509,8 +512,10 @@ export class FixtureStories implements StoryService {
       const category = k.category!.id;
       if (k.publication?.state === "published") {
         // Already in the gallery and unchanged here: only its shelf
-        // changes, and its license, granted already, stays.
+        // changes, and its license, granted already, stays; nothing
+        // waits for review.
         k.publication.category = category;
+        k.publication.change = null;
         return [];
       }
       k.publication = {
@@ -519,6 +524,7 @@ export class FixtureStories implements StoryService {
         submittedAt: new Date().toISOString(),
         reason: null,
         license,
+        change: null,
       };
       return [];
     });

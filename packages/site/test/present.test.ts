@@ -52,6 +52,7 @@ void suite("wording", () => {
       galleryId: null,
       reason: "It names a private person.",
       license: null,
+      change: null,
     };
     assert.deepEqual(
       statuses({ share, publication }).map((s) => [s.label, s.tone]),
@@ -60,6 +61,41 @@ void suite("wording", () => {
         ["Shared by link", "quiet"],
       ],
     );
+  });
+
+  void test("a published story's changes are said beside it while review decides", () => {
+    const published = {
+      state: "published" as const,
+      category: "science" as const,
+      submittedAt: "2026-12-06T00:00:00Z",
+      galleryId: "g1",
+      reason: null,
+      license: null,
+    };
+    const change = (state: "in-review" | "held" | "declined") => ({
+      state,
+      submittedAt: "2026-12-07T00:00:00Z",
+      reason: state === "in-review" ? null : "A link goes nowhere.",
+      license: null,
+    });
+    const shown = (c: ReturnType<typeof change> | null) =>
+      statuses({
+        share: null,
+        publication: { ...published, change: c },
+      }).map((s) => [s.label, s.tone]);
+    assert.deepEqual(shown(null), [["In the gallery", "cue"]]);
+    assert.deepEqual(shown(change("in-review")), [
+      ["In the gallery", "cue"],
+      ["Changes in review", "quiet"],
+    ]);
+    assert.deepEqual(shown(change("held")), [
+      ["In the gallery", "cue"],
+      ["Changes held for a person", "quiet"],
+    ]);
+    assert.deepEqual(shown(change("declined")), [
+      ["In the gallery", "cue"],
+      ["Changes not accepted", "attention"],
+    ]);
   });
 
   void test("says before publishing what a story still needs", () => {

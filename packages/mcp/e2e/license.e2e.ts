@@ -79,6 +79,14 @@ const STEPS: readonly Record<string, unknown>[] = [
   },
 ];
 
+/** A beat Ada adds once her story is published, and submits as a change. */
+const EDIT: Record<string, unknown> = {
+  script: [
+    { say: "A fourth dot waits for review before anyone sees it." },
+    { add: { id: "d", use: "Dot", props: { at: [4, 0] } } },
+  ],
+};
+
 const SA_DEED = "https://creativecommons.org/licenses/by-sa/4.0/";
 
 function has(command: string): boolean {
@@ -161,7 +169,7 @@ void suite(
       if (shots !== undefined) {
         fs.mkdirSync(shots, { recursive: true });
       }
-      const recorded = await recordNarration(STEPS);
+      const recorded = await recordNarration([...STEPS, EDIT]);
       ({ server: port, origin: SITE } = await listening());
       harness = createTestHarness({
         workers: [
@@ -547,6 +555,124 @@ void suite(
         assert.match(copyHtml, /Made from/);
         assert.match(copyHtml, new RegExp(`href="/gallery/${gid}"`));
         assert.match(copyHtml, /by Ada of the Dots,/);
+
+        // Ada adds a beat and submits her changes from her Share sheet:
+        // she is told they wait for review, and everyone else still sees
+        // the story as it was approved until review approves them.
+        await replay(ada.client, [{ ...EDIT, session: id }]);
+        await narrated(ada.browser, id);
+        const linesSeen = async () =>
+          (
+            (await (
+              await stranger.request(`${SITE}/story/${page}/story.json`)
+            ).json()) as { beats: { lines: { text: string }[] }[] }
+          ).beats.flatMap((b) => b.lines.map((l) => l.text));
+        const approvedLines = await linesSeen();
+        assert.equal(approvedLines.length, 2);
+        const again = await signedIn(chrome, ada.browser);
+        const changing = await again.newPage();
+        await changing.goto(`${SITE}/story/${page}`);
+        await openShare(changing);
+        await changing
+          .getByText("Publish to the gallery", { exact: true })
+          .click();
+        await changing
+          .getByRole("button", { name: "Submit changes", exact: true })
+          .click();
+        await changing
+          .getByText(
+            "Your changes wait for review. Until they're approved, the gallery keeps showing the story as it was approved.",
+          )
+          .waitFor();
+        await changing
+          .getByText(/Under CC BY-SA 4\.0, credited to Ada of the Dots\./)
+          .waitFor();
+        assert.equal(
+          await changing.getByRole("combobox", { name: "License" }).count(),
+          0,
+          "a change keeps the license it was published under",
+        );
+        await shot(changing, "publish-changes-step");
+        await changing
+          .getByRole("button", { name: "Submit changes for review" })
+          .click();
+        await changing
+          .getByText(
+            "Your changes are waiting for review. Until they're approved, the gallery shows the story as it was approved.",
+          )
+          .waitFor();
+        await changing.getByText("Published", { exact: true }).waitFor();
+        await shot(changing, "publish-changes-in-review");
+        // On a phone, as a sheet from the bottom.
+        await changing.setViewportSize({ width: 390, height: 844 });
+        await shot(changing, "publish-changes-in-review-phone");
+        await changing.setViewportSize({ width: 1280, height: 900 });
+        await changing.getByRole("button", { name: "Back" }).click();
+        await changing
+          .getByText("Changes in review", { exact: true })
+          .waitFor();
+        await shot(changing, "publish-changes-in-review-row");
+        assert.deepEqual(await linesSeen(), approvedLines, "still as approved");
+
+        // Review sees the change, and declines it with a reason she reads.
+        const listedChange = await review("list");
+        assert.match(
+          listedChange,
+          new RegExp(
+            `^${gid}  in-review  math .* · a change to the published story: content, narration`,
+            "m",
+          ),
+        );
+        await review(
+          "decline",
+          gid,
+          "--reason",
+          "The fourth dot covers the caption.",
+          "--yes",
+        );
+        await changing.reload();
+        await openShare(changing);
+        await changing
+          .getByText("Publish to the gallery", { exact: true })
+          .click();
+        await changing
+          .getByText(
+            "Your changes weren't accepted. The fourth dot covers the caption. The gallery still shows the story as it was approved.",
+          )
+          .waitFor();
+        await shot(changing, "publish-changes-declined");
+        assert.deepEqual(await linesSeen(), approvedLines);
+
+        // Submitted again and approved, the gallery shows the change.
+        await changing
+          .getByRole("button", { name: "Submit changes", exact: true })
+          .click();
+        await changing
+          .getByRole("button", { name: "Submit changes for review" })
+          .click();
+        await changing
+          .getByText("Your changes are waiting for review.", { exact: false })
+          .waitFor();
+        await review("approve", gid, "--yes");
+        assert.equal((await linesSeen()).length, 3, "approved");
+        await changing.reload();
+        await openShare(changing);
+        await changing
+          .getByText("Publish to the gallery", { exact: true })
+          .click();
+        await changing
+          .getByRole("button", { name: "Submit changes", exact: true })
+          .click();
+        await changing
+          .getByRole("button", { name: "Submit changes for review" })
+          .click();
+        await changing
+          .getByText(
+            "Nothing to review: the gallery already shows the story as it stands.",
+          )
+          .waitFor();
+        await shot(changing, "publish-changes-nothing-to-review");
+        await again.close();
       } finally {
         await chrome.close();
       }

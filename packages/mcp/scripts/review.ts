@@ -7,16 +7,25 @@
  *         (at most 200); a last line `more: …` gives the command for
  *         the next page, whose cursor names the last one shown. With
  *         --json, {"submissions": [...], "next": cursor or null}.
- *     pnpm --filter @vizmode/mcp review show <id> [--json]
- *         one submission: its card, its sources and every line it says
- *     pnpm --filter @vizmode/mcp review page <id> [-o story.html]
+ *         A published story whose author submitted it again with
+ *         anything the public sees changed is listed as a change, with
+ *         what it changes; the gallery shows the version approved
+ *         before until the change is approved.
+ *     pnpm --filter @vizmode/mcp review show <id> [--story] [--json]
+ *         one submission: its card, its sources and every line it says;
+ *         for a change, what it changes
+ *     pnpm --filter @vizmode/mcp review page <id> [--story] [-o story.html]
  *         its page as review sees it, to open in a browser; without -o,
  *         into a new temporary folder
- *     pnpm --filter @vizmode/mcp review approve <id> --yes
- *     pnpm --filter @vizmode/mcp review hold <id> --reason "…" --yes
- *     pnpm --filter @vizmode/mcp review decline <id> --reason "…" --yes
+ *     pnpm --filter @vizmode/mcp review approve <id> [--story] --yes
+ *     pnpm --filter @vizmode/mcp review hold <id> [--story] --reason "…" --yes
+ *     pnpm --filter @vizmode/mcp review decline <id> [--story] --reason "…" --yes
  *         a decision; a reason, required to hold or decline, is
- *         written for the story's author, who reads it on the site
+ *         written for the story's author, who reads it on the site.
+ *         Each is on the change waiting on a published story while one
+ *         waits (in review or held), else on the story; --story says
+ *         the published story itself, as to take it out of the gallery,
+ *         which drops its change too.
  *     pnpm --filter @vizmode/mcp review import <session> [--category id]
  *             [--license by|by-sa|by-nc|by-nc-sa|cc0] [--credit "…"] [--again] --yes
  *         a story on this computer (~/.vizmode/sessions/<session>, or
@@ -112,6 +121,13 @@ export interface Submission {
   } | null;
   readonly author: string;
   readonly revision: string;
+  /**
+   * Whether it is the story's own submission or the change waiting on
+   * its published version; absent from services before changes.
+   */
+  readonly target?: "story" | "change";
+  /** For a change, what it shows the public that the gallery does not. */
+  readonly changed?: readonly string[];
   readonly entry: {
     readonly title: string;
     readonly description: string;
@@ -159,11 +175,11 @@ interface ShardStatus {
 }
 
 const USAGE = `usage: review [list] [--state in-review|held|published|declined] [--limit 50] [--cursor <next>] [--json]
-       review show <id> [--json]
-       review page <id> [-o story.html]
-       review approve <id> --yes
-       review hold <id> --reason "…" --yes
-       review decline <id> --reason "…" --yes
+       review show <id> [--story] [--json]
+       review page <id> [--story] [-o story.html]
+       review approve <id> [--story] --yes
+       review hold <id> [--story] --reason "…" --yes
+       review decline <id> [--story] --reason "…" --yes
        review import <session> [--category <id>] [--license <id>] [--credit "…"] [--again] --yes
        review assets [status] [--json]
        review assets backfill --yes
@@ -260,8 +276,10 @@ export async function runReview(
     io.err(`a gallery id, as list shows them\n${USAGE}`);
     return 2;
   }
+  // The published story itself, not the change waiting on it.
+  const target = values.story === true ? "?target=story" : "";
   if (command === "show") {
-    const r = await call(`/${id}`);
+    const r = await call(`/${id}${target}`);
     if (!r.ok) {
       return refused(r);
     }
@@ -270,7 +288,7 @@ export async function runReview(
     return 0;
   }
   if (command === "page") {
-    const r = await call(`/${id}/play`);
+    const r = await call(`/${id}/play${target}`);
     if (!r.ok) {
       return refused(r);
     }
@@ -295,6 +313,7 @@ export async function runReview(
       body: JSON.stringify({
         decision: command,
         ...(values.reason === undefined ? {} : { reason: values.reason }),
+        ...(values.story === true ? { target: "story" } : {}),
       }),
     });
     if (!r.ok) {
@@ -328,6 +347,7 @@ const OPTIONS = {
   dismissed: { type: "string" },
   escalated: { type: "string" },
   resolve: { type: "boolean" },
+  story: { type: "boolean" },
 } as const;
 
 /** A report's id, as `review feedback list` shows them. */
@@ -916,7 +936,17 @@ async function importSession(
 
 function line(s: Submission): string {
   const why = s.reason === null ? "" : ` · ${s.reason}`;
-  return `${s.galleryId}  ${s.state}  ${s.category}  ${licensed(s)}  "${s.entry.title}"  submitted ${s.submittedAt}${why}\n`;
+  return `${s.galleryId}  ${s.state}  ${s.category}  ${licensed(s)}  "${s.entry.title}"  submitted ${s.submittedAt}${why}${changes(s)}\n`;
+}
+
+/**
+ * A change's mark, as a line ends: what it changes of the published
+ * version, which the gallery shows until it is approved.
+ */
+function changes(s: Submission): string {
+  return s.target === "change"
+    ? ` · a change to the published story: ${(s.changed ?? []).join(", ") || "nothing listed"}`
+    : "";
 }
 
 /** A submission's license as a line names it: "CC BY 4.0 by VizMode". */
@@ -933,6 +963,11 @@ function shown(s: Submission): string {
   const minutes = `${Math.floor(e.durationSeconds / 60)}:${String(e.durationSeconds % 60).padStart(2, "0")}`;
   return [
     `${s.galleryId}: ${s.state}${s.reason === null ? "" : ` (${s.reason})`}`,
+    ...(s.target === "change"
+      ? [
+          `a change to the published story, which the gallery shows until it is approved; it changes: ${(s.changed ?? []).join(", ")}`,
+        ]
+      : []),
     `title: ${e.title}`,
     `description: ${e.description}`,
     `category: ${s.category} · audience: ${e.audience} · ${e.beats} beats · ${minutes}`,
