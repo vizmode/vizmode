@@ -156,35 +156,34 @@ export function statuses(
 
 /** One thing a story needs before it can go to the gallery. */
 export interface Requirement {
+  /** Which it is, for the sheet to offer what meets it. */
+  readonly key: "title" | "description" | "voiced";
   readonly label: string;
   readonly met: boolean;
-  /** What to do about it, when it is not met. */
-  readonly help: string;
+  /** What to do about it, when it is not met and that needs saying. */
+  readonly help?: string;
 }
 
 /**
  * What the gallery asks of a story that has beats, each met or not, so
  * the share sheet can show the list whole rather than only what is
  * missing, each unmet one with what the person can do about it there
- * and then: a title or description they type beneath the list, and
- * lines without voice, which submitting voices. The service checks
- * again and has the last word.
+ * and then: a title or description, which the sheet offers to add in
+ * the story's Edit details dialog, and lines without voice, which
+ * submitting voices. The service checks again and has the last word.
  */
 export function publishRequirements(
   story: Pick<MyStory, "title" | "description" | "voiced">,
 ): Requirement[] {
   return [
+    { key: "title", label: "A title", met: story.title !== null },
     {
-      label: "A title",
-      met: story.title !== null,
-      help: "Type one below.",
-    },
-    {
+      key: "description",
       label: "A description",
       met: story.description !== null,
-      help: "Type one below.",
     },
     {
+      key: "voiced",
       label: "Narration on every line",
       met: story.voiced !== false,
       help: VOICING,

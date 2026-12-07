@@ -1,29 +1,32 @@
 /**
- * Renaming one of the person's stories: its title and its description,
- * in a dialog opened from More (StoryMore.tsx) on the story's page and
- * on its row in My stories (the design system's FormDialog).
+ * A story's details, its title and its description, edited by its
+ * owner in a dialog (the design system's FormDialog). It opens from
+ * More's "Edit details…" (StoryMore.tsx), on the story's page and on its
+ * row in My stories, and from the publish step, where a missing title or
+ * description is an item to add (ShareSheet.tsx), the dialog over the
+ * sheet, the person back on the step once it is saved.
  *
- * What the person changes is theirs: the assistant's own naming never
- * changes it afterward, as with a category they chose. A field left
- * empty goes back to the assistant, which names the story again, and
+ * What the person changes is theirs: the AI's own naming never changes
+ * it afterward, as with a category they chose, and the dialog says so.
+ * A field emptied goes back to the AI, which names the story again, and
  * the field says so; a story in the gallery, or in review, must keep
  * both, and the field says that instead. The limits are the model's own
  * (core's naming.ts), counted down near the end and refused past it.
  *
- * Renaming a story in the gallery sends it to review again, and the
+ * Changing a story in the gallery sends it to review again, and the
  * dialog says so in the Share sheet's words before anything is saved:
- * the gallery keeps the approved name until review approves the new
- * one. Where it couldn't be sent yet, the story is renamed all the same,
- * and the dialog stays to say why, with Done.
+ * the gallery keeps the approved details until review approves the new
+ * ones. Where it couldn't be sent yet, the details are saved all the
+ * same, and the dialog stays to say why, with Done.
  *
- * Saving posts to the story's own address (pages/mine/[id]), answered as
- * JSON; the service has the last word, and what it refuses comes back
- * in its own sentences, in the dialog. Saved, the page is told
- * (named.ts), so the heading, the Share sheet and My stories' row show
- * the new name at once.
+ * Saving posts to the story's own address (pages/mine/[id]) as a rename,
+ * answered as JSON; the service has the last word, and what it refuses
+ * comes back in its own sentences, in the dialog. Saved, the page is
+ * told (named.ts), so the heading, the Share sheet and My stories' row
+ * show the new details at once.
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { FormDialog, TextField } from "@vizmode/ui/react";
 import type { FieldStatus } from "@vizmode/ui/react";
 import type { MyStory, RenameOutcome } from "../contract/contract.ts";
@@ -40,23 +43,26 @@ const UNAVAILABLE =
 /** How near its limit a field starts to count down. */
 const COUNT_FROM = 20;
 
-export interface RenameDialogProps {
-  readonly story: Pick<MyStory, "id" | "title" | "description" | "publication">;
+export interface DetailsDialogProps {
+  readonly story: Pick<
+    MyStory,
+    "id" | "title" | "opening" | "description" | "publication"
+  >;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  /** The story as it now stands, once renamed. */
-  readonly onRenamed?: (story: MyStory) => void;
+  /** The story as it now stands, once saved. */
+  readonly onSaved?: (story: MyStory) => void;
+  /** The field that has the focus as it opens; the title. */
+  readonly focus?: "title" | "description";
+  /** Where the focus goes once it closes (FormDialog's). */
+  readonly returnFocus?: () => HTMLElement | null;
 }
 
 /**
  * Where a field stands against its limit: over it, in the attention
  * tone, with how far; or null.
  */
-export function overBy(
-  text: string,
-  limit: number,
-  what: string,
-): FieldStatus | null {
+function overBy(text: string, limit: number, what: string): FieldStatus | null {
   const over = text.trim().length - limit;
   return over > 0
     ? {
@@ -67,7 +73,7 @@ export function overBy(
 }
 
 /** How many characters are left, near the limit; null further off. */
-export function left(text: string, limit: number): string | null {
+function left(text: string, limit: number): string | null {
   const n = limit - text.trim().length;
   return n >= 0 && n <= COUNT_FROM
     ? `${n} ${n === 1 ? "character" : "characters"} left.`
@@ -83,7 +89,7 @@ function reviewWords(publication: MyStory["publication"]): string | null {
     case "published":
       return "Your changes wait for review. Until they're approved, the gallery keeps showing the story as it was approved.";
     case "in-review":
-      return "Review sees the new name. It's listed once the review approves it.";
+      return "Review sees your changes. It's listed once the review approves it.";
     case "held":
       return "It's held for a person, who sees it as you submitted it.";
     default:
@@ -91,13 +97,13 @@ function reviewWords(publication: MyStory["publication"]): string | null {
   }
 }
 
-export default function RenameDialog(props: RenameDialogProps) {
+export default function DetailsDialog(props: DetailsDialogProps) {
   const { story } = props;
   const [title, setTitle] = useState(story.title ?? "");
   const [description, setDescription] = useState(story.description ?? "");
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<readonly string[]>([]);
-  // Renamed, but not sent to review: why, until the dialog closes.
+  // Saved, but not sent to review: why, until the dialog closes.
   const [unsent, setUnsent] = useState<readonly string[]>([]);
   // Each opening starts from the story as it stands.
   const [wasOpen, setWasOpen] = useState(props.open);
@@ -130,6 +136,18 @@ export default function RenameDialog(props: RenameDialogProps) {
     (reviewed && emptied(description)
       ? { tone: "attention", text: GALLERY_NEEDS_NAME }
       : null);
+  // A field's line beneath: what emptying it does, where it had a value
+  // to empty; how much room is left, near the limit; or, for the
+  // description, what it's for.
+  const titleHint =
+    story.title !== null && emptied(title)
+      ? "Left empty, your AI names it again."
+      : left(title, STORY_TITLE_LIMIT);
+  const descriptionHint =
+    story.description !== null && emptied(description)
+      ? "Left empty, your AI writes one again."
+      : (left(description, STORY_DESCRIPTION_LIMIT) ??
+        "A sentence or two on what it explains.");
   const unchanged =
     title.trim() === (story.title ?? "") &&
     description.trim() === (story.description ?? "");
@@ -156,7 +174,7 @@ export default function RenameDialog(props: RenameDialogProps) {
           return;
         }
         announceName({ story: outcome.story });
-        props.onRenamed?.(outcome.story);
+        props.onSaved?.(outcome.story);
         if (outcome.unsent.length > 0) {
           setUnsent(outcome.unsent);
         } else {
@@ -167,15 +185,20 @@ export default function RenameDialog(props: RenameDialogProps) {
       .finally(() => setBusy(false));
   };
 
+  const returnFocus =
+    props.returnFocus === undefined ? {} : { returnFocus: props.returnFocus };
+  const titleId = useId();
+  const descriptionId = useId();
   if (unsent.length > 0) {
     return (
       <FormDialog
         open={props.open}
         onOpenChange={props.onOpenChange}
-        title="Story renamed"
+        title="Details saved"
         submit="Done"
         cancel={null}
         onSubmit={() => props.onOpenChange(false)}
+        {...returnFocus}
       >
         <div className="vm-note" data-tone="attention" role="status">
           <p>
@@ -194,44 +217,49 @@ export default function RenameDialog(props: RenameDialogProps) {
     <FormDialog
       open={props.open}
       onOpenChange={props.onOpenChange}
-      title="Rename story"
+      title="Edit details"
       submit="Save"
       busy={busy ? "Saving…" : null}
       submitDisabled={blocked}
       onSubmit={save}
+      {...returnFocus}
+      initialFocus={() =>
+        document.getElementById(
+          props.focus === "description" ? descriptionId : titleId,
+        )
+      }
     >
       <TextField
+        id={titleId}
         label="Title"
         value={title}
         onValueChange={setTitle}
         autoComplete="off"
+        {...(story.title === null && story.opening !== null
+          ? { placeholder: story.opening }
+          : {})}
         invalid={titleStatus !== null}
-        {...(titleStatus === null ? {} : { status: titleStatus })}
         {...(titleStatus !== null
-          ? {}
-          : emptied(title)
-            ? { hint: "Left empty, your AI names it again." }
-            : left(title, STORY_TITLE_LIMIT) === null
-              ? {}
-              : { hint: left(title, STORY_TITLE_LIMIT) })}
+          ? { status: titleStatus }
+          : titleHint === null
+            ? {}
+            : { hint: titleHint })}
       />
       <TextField
         label="Description"
         value={description}
         onValueChange={setDescription}
         lines={3}
+        id={descriptionId}
         autoComplete="off"
         invalid={descriptionStatus !== null}
-        {...(descriptionStatus === null ? {} : { status: descriptionStatus })}
-        {...(descriptionStatus !== null
-          ? {}
-          : {
-              hint: emptied(description)
-                ? "Left empty, your AI writes one again."
-                : (left(description, STORY_DESCRIPTION_LIMIT) ??
-                  "A sentence or two on what it explains."),
-            })}
+        {...(descriptionStatus === null
+          ? { hint: descriptionHint }
+          : { status: descriptionStatus })}
       />
+      <p className="vm-hint">
+        What you type here is yours: your AI won't change it.
+      </p>
       {review !== null && <p className="vm-hint">{review}</p>}
       {problems.length > 0 && (
         <div className="vm-note" data-tone="attention" role="alert">
