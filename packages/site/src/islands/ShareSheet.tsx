@@ -52,7 +52,7 @@ export default function ShareSheet(props: ShareSheetProps) {
   const [busy, setBusy] = useState<Action | null>(null);
   const [stopping, setStopping] = useState(false);
   const [category, setCategory] = useState<CategoryId>(
-    story.publication?.category ?? "science",
+    story.publication?.category ?? story.category ?? "science",
   );
 
   const act = (action: Action) => {

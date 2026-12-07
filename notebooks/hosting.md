@@ -355,3 +355,35 @@ The site went live at the apex. Its custom domain replaced the placeholder `AAAA
 5. **The gallery is empty in production**, as designed until #101.
 
 The live home, install page, gallery and privacy page have no console errors.
+
+## Sharing, publishing and categories (2026-12-06)
+
+Merged `b5a5e3b`, part of #101.
+
+**Categories the model sets.** The user: "the category should be set by the model where possible, the same way that it sets a title and description... even for things that are never shared."
+- **How:** `story.category` sits on a beat beside the title. The one list lives in `packages/core/src/categories.ts`, which the site re-exports.
+- **Until it's set,** every readout shows a `category: none; …` line listing the ids.
+- **A person's choice is never overwritten.** The model's later choice commits with a warning.
+- **Overriding:** `vizmode category` locally, or the share sheet hosted.
+
+**Sharing and the gallery:**
+- **`PublicDomain`** (a new DO class, migration v2) holds share links and submissions, so an id resolves without knowing whose story it names.
+- **A share plays the story as it stands.** Publishing snapshots the exported page and poster to `publications/<story>/<revision>`. Review and the gallery see that snapshot, so later edits never reach the gallery unreviewed.
+- **Publishing requires** a title, a description, a category, beats, and voice on every line.
+
+**Security:**
+- **Callers:** `SiteRpc` refuses callers without `caller: "vizmode"`.
+- **Ownership** is checked server-side three times.
+- **Ids:** share ids are 128 random bits and gallery ids 72.
+- **Shared and gallery reads** carry no person, email or story id.
+- **Attacks in `packages/mcp/test/sharing.test.ts`:** another person, no props, guessed and traversal ids, stale links, and bad review tokens.
+- **The e2e** shares, embeds on another site, unshares, publishes, approves and searches against the local stack.
+
+**Review until #103:** submissions wait in review; the maintainer runs `pnpm --filter @vizmode/mcp review` to approve, hold or decline. Its routes exist only while `VIZMODE_REVIEW_TOKEN` is set.
+
+**Bugs found on the way:**
+- **The hosted story store dropped `pronounce`, `sources` and `audience`** whenever a story's DO left memory. Migration 0004 fixes it.
+- **The site's service call used `.apply`,** which RPC takes as a remote method, so the site could never have reached the real service.
+- **The oEmbed thumbnail** gave the wrong size.
+
+1490 unit tests and the sharing, sandbox and page e2e passed after the merge.

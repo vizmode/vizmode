@@ -44,6 +44,9 @@ export async function serveMedia(
   if ("personId" in of) {
     // One person's own: never kept by a shared cache.
     headers.set("cache-control", "private, no-cache");
+  } else if ("share" in of) {
+    // Kept nowhere, so a story unshared stops showing everywhere at once.
+    headers.set("cache-control", "no-store");
   }
   return new Response(found.body, {
     status: found.status,

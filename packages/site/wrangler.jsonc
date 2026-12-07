@@ -19,18 +19,18 @@
     // Where the gallery and a person's stories come from (src/env.ts):
     // "fixtures" (src/fixtures/, six public stories), "viewer"
     // (vizmode-mcp's ViewerRpc: a person's own stories, nothing shared
-    // or published yet), or "service" (vizmode-mcp's SiteRpc, the
-    // whole of src/contract/contract.ts, over a STORIES binding added
-    // when it exists, #101).
+    // or published), or "service" (vizmode-mcp's SiteRpc, the whole of
+    // src/contract/contract.ts, over the STORIES binding below).
     "VIZMODE_STORIES": "fixtures",
     // Cloudflare Web Analytics' site token (src/analytics.ts), which is
     // public. Empty here, so local and test builds carry no beacon.
     "VIZMODE_WEB_ANALYTICS_TOKEN": "",
   },
-  // vizmode-auth, which says whose the session cookie of the apex is,
-  // and vizmode-mcp's ViewerRpc, which holds the stories and answers
-  // the viewer's API. The props name this Worker as the caller, which
-  // only a Worker's own configuration can say, and which each checks.
+  // vizmode-auth, which says whose the session cookie of the apex is;
+  // vizmode-mcp's ViewerRpc, which holds the stories and answers the
+  // viewer's API; and its SiteRpc, the story service (sharing, the
+  // gallery). The props name this Worker as the caller, which only a
+  // Worker's own configuration can say, and which each checks.
   "services": [
     {
       "binding": "AUTH",
@@ -42,6 +42,12 @@
       "binding": "VIEWER",
       "service": "vizmode-mcp",
       "entrypoint": "ViewerRpc",
+      "props": { "caller": "vizmode" },
+    },
+    {
+      "binding": "STORIES",
+      "service": "vizmode-mcp",
+      "entrypoint": "SiteRpc",
       "props": { "caller": "vizmode" },
     },
   ],
@@ -56,7 +62,7 @@
       "vars": {
         "VIZMODE_ORIGIN": "https://vizmode.ai",
         "VIZMODE_ISSUER": "https://vizmode.ai",
-        "VIZMODE_STORIES": "viewer",
+        "VIZMODE_STORIES": "service",
         // Filled in once the site exists in Cloudflare's dashboard
         // (Analytics & Logs, Web Analytics). Until then, no beacon.
         "VIZMODE_WEB_ANALYTICS_TOKEN": "",
@@ -82,6 +88,12 @@
           "binding": "VIEWER",
           "service": "vizmode-mcp",
           "entrypoint": "ViewerRpc",
+          "props": { "caller": "vizmode" },
+        },
+        {
+          "binding": "STORIES",
+          "service": "vizmode-mcp",
+          "entrypoint": "SiteRpc",
           "props": { "caller": "vizmode" },
         },
       ],

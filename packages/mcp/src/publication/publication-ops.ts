@@ -1,0 +1,230 @@
+/**
+ * The gallery: submitting a story, withdrawing it, review's decisions,
+ * and reading what is published, searched by the site's own semantics
+ * (search.ts) over the published entries held in memory.
+ *
+ * Every change of a submission is its owner's alone, as the studio
+ * named on its row; review's decisions come from the maintainer's
+ * routes (review-api.ts), which name no owner.
+ */
+
+import type { CategoryId } from "@vizmode/core/categories";
+import type {
+  GalleryEntry,
+  GalleryPage,
+  GalleryQuery,
+  GalleryStory,
+} from "@vizmode/site/contract";
+import { indexEntry, searchGallery, toStory } from "@vizmode/site/search";
+import type * as Public from "../public/public.ts";
+import { randomId } from "../share/share.ts";
+import { HttpError } from "../util/http.ts";
+import * as Publication from "./publication.ts";
+import * as PublicationSql from "./publication-sql.ts";
+
+interface PublicationContextAccess {
+  readonly context: Public.Context;
+}
+
+/** What a submission says of itself to its owner and to review. */
+export interface Standing {
+  readonly storyId: string;
+  readonly galleryId: string;
+  readonly state: Publication.State;
+  readonly category: CategoryId;
+  readonly submittedAt: string;
+  readonly reason: string | null;
+}
+
+export function standingOf(val: Publication.Val): Standing {
+  return {
+    storyId: val.storyId,
+    galleryId: val.galleryId,
+    state: val.state,
+    category: val.category,
+    submittedAt: new Date(val.submittedAt).toISOString(),
+    reason: val.reason,
+  };
+}
+
+/** A gallery id: 72 random bits, 12 characters, never the story's name. */
+function newGalleryId(): string {
+  return randomId(9);
+}
+
+/**
+ * Submits the story, or submits it again (Publication.submitted says
+ * where it then stands). Answers its standing, and the revision whose
+ * snapshot nothing needs any more, for the caller to delete.
+ */
+export function submit(
+  access: PublicationContextAccess,
+  def: Publication.Def,
+): { readonly standing: Standing; readonly superseded: string | null } {
+  const { context } = access;
+  const had = PublicationSql.select(context.sql, def);
+  let next: ReturnType<typeof Publication.submitted>;
+  try {
+    next = Publication.submitted(had, def, newGalleryId(), Date.now());
+  } catch (err) {
+    throw new HttpError(403, (err as Error).message);
+  }
+  PublicationSql.upsert(context.sql, next.val);
+  context.gallery = undefined;
+  return { standing: standingOf(next.val), superseded: next.superseded };
+}
+
+/**
+ * Takes the story out of the gallery, or out of review: its submission
+ * is gone, and so its gallery id finds nothing. Answers the revision
+ * whose snapshot nothing needs any more, if it had one.
+ */
+export function withdraw(
+  access: PublicationContextAccess,
+  owner: { readonly storyId: string; readonly studioId: string },
+): string | null {
+  const { context } = access;
+  const had = PublicationSql.select(context.sql, owner);
+  if (had === undefined || had.studioId !== owner.studioId) {
+    return null;
+  }
+  PublicationSql.deleteByStory(context.sql, owner);
+  context.gallery = undefined;
+  return had.revision;
+}
+
+/** The standing of each of these stories that has been submitted. */
+export function standings(
+  access: PublicationContextAccess,
+  storyIds: readonly string[],
+): Standing[] {
+  return PublicationSql.selectByStories(access.context.sql, storyIds).map(
+    standingOf,
+  );
+}
+
+function entryOf(val: Publication.Val): GalleryEntry {
+  return {
+    id: val.galleryId,
+    title: val.entry.title,
+    description: val.entry.description,
+    category: val.category,
+    audience: val.entry.audience,
+    beats: val.entry.beats,
+    durationSeconds: val.entry.durationSeconds,
+    sources: val.entry.sources,
+    publishedAt: new Date(val.publishedAt ?? val.submittedAt).toISOString(),
+    // Forks are #102's; none is credited yet.
+    forkedFrom: null,
+    narration: val.entry.narration,
+  };
+}
+
+/** One page of the gallery: approved stories only, searched as search.ts says. */
+export function gallery(
+  access: PublicationContextAccess,
+  query: GalleryQuery,
+): GalleryPage {
+  const { context } = access;
+  context.gallery ??= PublicationSql.listByState(context.sql, "published").map(
+    (val) => indexEntry(entryOf(val)),
+  );
+  return searchGallery(context.gallery, query);
+}
+
+/** An approved story's card, or null for any other id. */
+export function galleryStory(
+  access: PublicationContextAccess,
+  galleryId: string,
+): GalleryStory | null {
+  const val = PublicationSql.selectByGalleryId(access.context.sql, galleryId);
+  return val?.state === "published" ? toStory(entryOf(val)) : null;
+}
+
+/** Where an approved story's snapshot is, or null for any other id. */
+export function snapshotOf(
+  access: PublicationContextAccess,
+  galleryId: string,
+): { readonly storyId: string; readonly revision: string } | null {
+  const val = PublicationSql.selectByGalleryId(access.context.sql, galleryId);
+  return val?.state === "published"
+    ? { storyId: val.storyId, revision: val.revision }
+    : null;
+}
+
+/** What review reads of a submission: its standing and what it shows. */
+export interface Submission extends Standing {
+  /** The studio's id, as feedback names a person; never an address. */
+  readonly author: string;
+  readonly revision: string;
+  readonly publishedAt: string | null;
+  readonly entry: Publication.Entry;
+}
+
+function submissionOf(val: Publication.Val): Submission {
+  return {
+    ...standingOf(val),
+    author: val.studioId,
+    revision: val.revision,
+    publishedAt:
+      val.publishedAt === null ? null : new Date(val.publishedAt).toISOString(),
+    entry: val.entry,
+  };
+}
+
+/** Every submission in a state, oldest first, for review. */
+export function submissions(
+  access: PublicationContextAccess,
+  state: Publication.State,
+): Submission[] {
+  return PublicationSql.listByState(access.context.sql, state).map(
+    submissionOf,
+  );
+}
+
+/** One submission by its gallery id, whatever its state, for review. */
+export function submission(
+  access: PublicationContextAccess,
+  galleryId: string,
+): Submission | null {
+  const val = PublicationSql.selectByGalleryId(access.context.sql, galleryId);
+  return val === undefined ? null : submissionOf(val);
+}
+
+/** Review's decision, or why it was refused, as a route answers it. */
+export type Decided =
+  | { readonly ok: true; readonly submission: Submission }
+  | { readonly ok: false; readonly status: 400 | 404; readonly error: string };
+
+/**
+ * Review's decision on a submission; refused without a reason where one
+ * is due. Answered rather than thrown, since an error's kind does not
+ * survive the call from the route.
+ */
+export function decide(
+  access: PublicationContextAccess,
+  galleryId: string,
+  decision: Publication.Decision,
+  reason: string | null,
+): Decided {
+  const { context } = access;
+  const had = PublicationSql.selectByGalleryId(context.sql, galleryId);
+  if (had === undefined) {
+    return {
+      ok: false,
+      status: 404,
+      error: `no submission has the gallery id ${galleryId}`,
+    };
+  }
+  let next: Publication.Val;
+  try {
+    next = Publication.decided(had, decision, reason, Date.now());
+  } catch (err) {
+    return { ok: false, status: 400, error: (err as Error).message };
+  }
+  PublicationSql.upsert(context.sql, next);
+  context.gallery = undefined;
+  return { ok: true, submission: submissionOf(next) };
+}
+
+export type { PublicationContextAccess as ContextAccess };

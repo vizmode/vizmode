@@ -204,7 +204,8 @@ export function resourceMetadataUrl(origin: string): string {
  * static assets are looked in, each matched as a request would be:
  * MCP's endpoint (where a browser is sent on to the app), the
  * resource's metadata, the old endpoint, which redirects to the new
- * one, and the viewer's old paths, which redirect to the app.
+ * one, the viewer's old paths, which redirect to the app, and the
+ * gallery's review.
  */
 export const MCP_WORKER_PATHS = [
   "/",
@@ -213,6 +214,7 @@ export const MCP_WORKER_PATHS = [
   "/s/x",
   "/api/sessions/x",
   "/auth/callback",
+  "/review/submissions",
 ];
 
 /**
@@ -495,6 +497,10 @@ function siteProblems(s: Config, a: Config, m: Config): string[] {
   for (const [binding, service, entrypoint] of [
     ["AUTH", a.name, "AuthRpc"],
     ["VIEWER", m.name, "ViewerRpc"],
+    // The story service, which "service" serves the pages from.
+    ...(stories === "service"
+      ? ([["STORIES", m.name, "SiteRpc"]] as const)
+      : []),
   ] as const) {
     const b = (s.services ?? []).find((x) => x.binding === binding);
     const props = b?.props as { caller?: unknown } | undefined;

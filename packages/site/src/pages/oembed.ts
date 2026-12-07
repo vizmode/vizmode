@@ -60,8 +60,9 @@ export const GET: APIRoute = async ({ url }) => {
     }),
     {
       headers: {
-        // Short, since unsharing a story must break its embeds soon.
-        "cache-control": "public, max-age=300",
+        // Never kept: unsharing a story must break its embeds at once,
+        // and this answer says it is shared.
+        "cache-control": "no-store",
         "access-control-allow-origin": "*",
       },
     },

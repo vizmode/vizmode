@@ -464,7 +464,7 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.match(
         textOf(removed),
-        /^ok: removed b4; the viewer no longer shows it, and the next beat you commit becomes b4\.\n\nsession: edit\nstory: untitled[^\n]*\nscene "main" after b3 \(3 beats\)/,
+        /^ok: removed b4; the viewer no longer shows it, and the next beat you commit becomes b4\.\n\nsession: edit\nstory: untitled[^\n]*\ncategory: none; [^\n]*\nscene "main" after b3 \(3 beats\)/,
       );
     } finally {
       await client.close();

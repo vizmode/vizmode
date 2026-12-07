@@ -75,10 +75,15 @@ interface StoryService {
   myStory(personId: string, storyId: string): Promise<MyStory | null>;
   share(personId: string, storyId: string): Promise<Outcome>;
   unshare(personId: string, storyId: string): Promise<Outcome>;
+  setCategory(
+    personId: string,
+    storyId: string,
+    category: CategoryId,
+  ): Promise<Outcome>;
   publish(
     personId: string,
     storyId: string,
-    request: { category: CategoryId },
+    request: { category?: CategoryId },
   ): Promise<Outcome>;
   unpublish(personId: string, storyId: string): Promise<Outcome>;
 }
@@ -114,22 +119,24 @@ type MediaOf =
 type Outcome = { ok: true; story: MyStory } | { ok: false; problems: string[] };
 ```
 
-`MyStory` carries `share: { shareId, sharedAt } | null` and `publication: { state: "in-review" | "held" | "published" | "declined", category, submittedAt, galleryId, reason } | null`: sharing and publishing are two operations, at the user's word, and undoing one leaves the other. The full types and their rules are in `src/contract/contract.ts`.
+`MyStory` carries `share: { shareId, sharedAt } | null` and `publication: { state: "in-review" | "held" | "published" | "declined", category, submittedAt, galleryId, reason } | null`: sharing and publishing are two operations, at the user's word, and undoing one leaves the other. It carries `category` and `categoryChosen` too: the model sets every story's category as it sets the title, so the share sheet offers it already chosen and `publish` needs no category; `setCategory`, or publishing in another, makes it the person's, which the model then keeps. The full types and their rules are in `src/contract/contract.ts`.
 
-**Categories** (`categories.ts`): nine shelves, one per story, chosen by the author when publishing: Science; How things work; Computing; Math; Music and art; History; People and minds; Language and writing; Food, home and craft. They come from the subjects the test sessions' stories covered, so that none holds more than about a quarter of them and each name says what is on it. One shelf a story rather than tags: nine filters read at a glance, and search covers what a shelf can't. "How things work" stands apart from science because machines are among what VizMode shows best; "People and minds" because the user found it good at social concepts.
+**Categories** (`categories.ts`, re-exported from `@vizmode/core/categories`, the one list the model's tools check against): nine shelves, one per story, set by the model and changeable by the author: Science; How things work; Computing; Math; Music and art; History; People and minds; Language and writing; Food, home and craft. They come from the subjects the test sessions' stories covered, so that none holds more than about a quarter of them and each name says what is on it. One shelf a story rather than tags: nine filters read at a glance, and search covers what a shelf can't. "How things work" stands apart from science because machines are among what VizMode shows best; "People and minds" because the user found it good at social concepts.
 
 **Search** (`search.ts`): title (weight 8), description (4), category name (2), sources' titles and authors (2), and narration (1). Narration is searched because it is where a story names what it shows (the cell story says "mitochondria" only there), and it counts least because a word said in passing says little about what a story is about. On-screen text is left out: it repeats the narration, and reading it means evaluating the scene. Words are folded (accents, case, apostrophes); a term matches any word it begins, and a plural its singular; every term must match somewhere; common English words drop out of a query that has others. Without a query, newest first. With SQLite FTS5 the same is a five-column table with `unicode61 remove_diacritics 2`, prefix terms and bm25 weights 8, 4, 2, 2, 1. `searchGallery` implements it in memory, and vizmode-mcp may use it as is while the gallery fits in one object.
 
-## What vizmode-mcp must implement
+## What vizmode-mcp implements
 
-- **`SiteRpc`**, a named entrypoint implementing `StoryService`, refusing any binding whose props do not name the caller `vizmode` (as `ViewerRpc` does). The site binds it as `STORIES`, and `VIZMODE_STORIES=service` switches the pages to it; until then production runs with `viewer` (below).
-- **Share links**: `shareId`s random and unguessable, never the story's id (explainer names are not secret); sharing twice returns the same link; unsharing breaks it at once. The site serves them at `/shared/<shareId>`, the address the MCP side gives out for forking (#102).
-- **Gallery ids** that don't reveal the story's id, at `/gallery/<id>`.
-- **Publishing** refused unless the story has a title, a description, a committed beat, and audio on every line, with each refusal a sentence for the person. A submission goes to `in-review`; the review (planned) moves it to `published`, `held` or `declined` with a reason.
+vizmode-mcp's `src/site/` implements the contract, and its README says how.
+
+- **`SiteRpc`**, a named entrypoint implementing `StoryService`, refusing any binding whose props do not name the caller `vizmode` (as `ViewerRpc` does). The site binds it as `STORIES`, and `VIZMODE_STORIES=service`, production's, switches the pages to it.
+- **Share links**: `shareId`s of 128 random bits, never the story's id (explainer names are not secret); sharing twice returns the same link; unsharing breaks it at once, and nothing caches it (pages, player, poster and oEmbed are `no-store`). The site serves them at `/shared/<shareId>`, the address the MCP side gives out for forking (#102).
+- **Gallery ids** of 72 random bits, which don't reveal the story's id, at `/gallery/<id>`.
+- **Publishing** refused unless the story has a title, a description, a category, a committed beat, and audio on every line, with each refusal a sentence for the person. A submission goes to `in-review`, with its page and poster kept as review saw them; the maintainer's `review` script (until the review agent, #103) moves it to `published`, `held` or `declined` with a reason. The gallery plays what was approved: a story changed since leaves the gallery when it is published again, until approved again.
 - **`media`**: posters (PNG, 16:9) and player pages (an exported story, `storyPage`) for published, shared and own stories, null for anything the asker may not see. The site serves player pages under `Content-Security-Policy: sandbox allow-scripts` and frames them in a matching sandbox, because a story carries code Claude wrote, which must never run as vizmode.ai. The page must work there: no storage, no same-origin requests.
-- **Search and shelves** as above, with `counts` under the same query.
+- **Search and shelves** as above, with `counts` under the same query, by `searchGallery` over the published stories in one object.
 
-Until `SiteRpc` exists, `VIZMODE_STORIES=viewer` serves the contract from `ViewerRpc` (`src/viewer-stories.ts`): a person's own stories are real, the gallery is empty and says so, and sharing and publishing say they are not available yet and offer the story's exported page to download.
+`VIZMODE_STORIES=viewer` serves the contract from `ViewerRpc` alone (`src/viewer-stories.ts`): a person's own stories are real, the gallery is empty and says so, and sharing and publishing say they are not available and offer the story's exported page to download.
 
 ## Sign-in and the viewer
 

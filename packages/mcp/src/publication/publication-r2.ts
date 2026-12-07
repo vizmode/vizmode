@@ -1,0 +1,117 @@
+/**
+ * What review saw of a submission, kept in R2 apart from the story:
+ * its exported page and its poster as they were when submitted, under
+ * the story and the revision they show. The gallery plays these, never
+ * the story as it stands, so nothing reaches the gallery unreviewed.
+ * The story's own export and poster (export-r2.ts, poster-r2.ts) are
+ * copied here by its StoryDomain as it submits.
+ */
+
+import type * as Story from "../story/story.ts";
+
+export type Part = "play" | "poster";
+
+function objectKey(ref: Story.Ref, revision: string, part: Part): string {
+  return `publications/${ref.storyId}/${revision}.${part === "play" ? "html" : "png"}`;
+}
+
+/** Copies an object of the story's to its submission's place. */
+async function keep(
+  media: R2Bucket,
+  from: string,
+  ref: Story.Ref,
+  revision: string,
+  part: Part,
+  check?: (object: R2Object) => boolean,
+): Promise<boolean> {
+  const object = await media.get(from);
+  if (object === null || (check !== undefined && !check(object))) {
+    await object?.body.cancel();
+    return false;
+  }
+  await media.put(objectKey(ref, revision, part), object.body, {
+    httpMetadata: object.httpMetadata ?? {},
+  });
+  return true;
+}
+
+/**
+ * Keeps the story's page, which must show `revision`, and its poster.
+ * False if the page shows another revision by now: the story changed
+ * as it was submitted.
+ */
+async function putSnapshot(
+  media: R2Bucket,
+  ref: Story.Ref,
+  revision: string,
+  sources: { readonly page: string; readonly poster: string },
+): Promise<boolean> {
+  const page = await keep(
+    media,
+    sources.page,
+    ref,
+    revision,
+    "play",
+    (o) => o.customMetadata?.["revision"] === revision,
+  );
+  if (!page) {
+    return false;
+  }
+  await keep(media, sources.poster, ref, revision, "poster");
+  return true;
+}
+
+async function deleteSnapshot(
+  media: R2Bucket,
+  ref: Story.Ref,
+  revision: string,
+): Promise<void> {
+  await media.delete([
+    objectKey(ref, revision, "play"),
+    objectKey(ref, revision, "poster"),
+  ]);
+}
+
+/**
+ * A submission's page or poster, to be played or shown inline: never
+ * cached by anyone, since a story taken out of the gallery must stop
+ * playing at once; a poster asks again each time, with its ETag.
+ */
+async function serveSnapshot(
+  media: R2Bucket,
+  ref: Story.Ref,
+  revision: string,
+  part: Part,
+  ifNoneMatch: string | null = null,
+): Promise<Response | null> {
+  const key = objectKey(ref, revision, part);
+  if (part === "poster" && ifNoneMatch !== null) {
+    const head = await media.head(key);
+    if (head !== null && `"${head.etag}"` === ifNoneMatch) {
+      return new Response(null, {
+        status: 304,
+        headers: { etag: `"${head.etag}"`, "cache-control": "no-cache" },
+      });
+    }
+  }
+  const object = await media.get(key);
+  if (object === null) {
+    return null;
+  }
+  return new Response(object.body, {
+    headers:
+      part === "play"
+        ? {
+            "content-type": "text/html; charset=utf-8",
+            "content-length": String(object.size),
+            "cache-control": "no-store",
+          }
+        : {
+            "content-type": "image/png",
+            "cache-control": "no-cache",
+            etag: `"${object.etag}"`,
+          },
+  });
+}
+
+export { putSnapshot, deleteSnapshot, serveSnapshot };
