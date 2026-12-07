@@ -16,6 +16,18 @@
 
 import type { Speech, TTSProvider } from "./host.ts";
 
+/**
+ * How many characters speaking `text` costs, as a speech service bills
+ * them: by character, so a letter outside the basic plane is one.
+ */
+export function speechCharacters(text: string): number {
+  let n = 0;
+  for (const _ of text) {
+    n++;
+  }
+  return n;
+}
+
 /** A speech service's refusal, with what it said and when to try again. */
 export class SpeechError extends Error {
   /** The HTTP status. */

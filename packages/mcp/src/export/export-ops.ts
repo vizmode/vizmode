@@ -21,7 +21,10 @@ import type { Session } from "@vizmode/core/hosted";
 import { storyBundle, storyFileName } from "@vizmode/core/hosted";
 import { BUILDS, IsolateExporter } from "../engine/isolates.ts";
 import type * as Story from "../story/story.ts";
+import * as UsageOps from "../usage/usage-ops.ts";
+import { exportRefused } from "../usage/usage-text.ts";
 import { digestOf } from "../util/digest.ts";
+import { HttpError } from "../util/http.ts";
 import type { StoredPage } from "./export-r2.ts";
 import * as ExportR2 from "./export-r2.ts";
 
@@ -69,6 +72,12 @@ export async function exportPage(
   if (had?.revision === revision) {
     return had;
   }
+  // A page made afresh is costly work, limited and counted for the
+  // story's person; one made before downloads at once, whoever asks.
+  const admitted = await UsageOps.admit(access, { kind: "export", amount: 1 });
+  if (admitted.refusal !== null) {
+    throw new HttpError(429, exportRefused(admitted.refusal, Date.now()));
+  }
   const bundle = await storyBundle(session);
   let page: Uint8Array;
   try {
@@ -84,10 +93,13 @@ export async function exportPage(
       { cause: err },
     );
   }
-  return ExportR2.putPage(context.env.media, ref, page, {
+  const stored = await ExportR2.putPage(context.env.media, ref, page, {
     name: storyFileName(record.title, record.id, "html"),
     revision,
   });
+  UsageOps.record(access, "export", 1);
+  UsageOps.flushSoon(access);
+  return stored;
 }
 
 /**

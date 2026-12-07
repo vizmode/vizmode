@@ -31,6 +31,19 @@
     // here, so that no config wrangler could deploy carries it. The
     // code also requires a loopback issuer and a loopback request, so
     // a deployed Worker can never offer it (src/standin/).
+    //
+    // Each plan's voice a month, in characters (src/plan/plan.ts): the
+    // free allowance, about ten minutes of narration, and the paid
+    // plan's fair-use ceiling, about three hours, from the cost model
+    // (notebooks/costs.md). Past either, new lines play with captions.
+    "VIZMODE_FREE_VOICE_CHARS": "8600",
+    "VIZMODE_PAID_VOICE_CHARS": "150000",
+    // Stripe's price ids for the paid plan, monthly and yearly (empty:
+    // not offered). Billing stays off until the monthly price and both
+    // Stripe secrets, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, are
+    // set (src/billing/billing.ts, README.md).
+    "STRIPE_PRICE_MONTHLY": "",
+    "STRIPE_PRICE_YEARLY": "",
   },
   // The grant store: clients, grants and tokens, by hash, as
   // workers-oauth-provider keeps them.
@@ -57,6 +70,12 @@
       "namespace_id": "1003",
       "simple": { "limit": 10, "period": 60 },
     },
+    // Stripe's webhook, which checks a signature on every request.
+    {
+      "name": "WEBHOOK_LIMIT",
+      "namespace_id": "1004",
+      "simple": { "limit": 300, "period": 60 },
+    },
   ],
   // Migrations as text; the pages' fonts and drawings, which this Worker
   // serves itself (src/page/page-assets.ts), as bytes and text.
@@ -82,6 +101,12 @@
         "VIZMODE_ISSUER": "https://vizmode.ai",
         "VIZMODE_MCP_ORIGIN": "https://mcp.vizmode.ai",
         "VIZMODE_SITE_ORIGIN": "https://vizmode.ai",
+        "VIZMODE_FREE_VOICE_CHARS": "8600",
+        "VIZMODE_PAID_VOICE_CHARS": "150000",
+        // The price ids, once the product exists in Stripe (README.md,
+        // "Billing"). Empty, billing stays off.
+        "STRIPE_PRICE_MONTHLY": "",
+        "STRIPE_PRICE_YEARLY": "",
       },
       // Deploying fails while any of these is unset (README.md).
       "secrets": {
@@ -113,6 +138,9 @@
         { "pattern": "vizmode.ai/oauth/*", "zone_name": "vizmode.ai" },
         { "pattern": "vizmode.ai/signin*", "zone_name": "vizmode.ai" },
         { "pattern": "vizmode.ai/signout*", "zone_name": "vizmode.ai" },
+        // Stripe's webhook endpoint, registered in Stripe's dashboard as
+        // https://vizmode.ai/stripe/webhook (README.md, "Billing").
+        { "pattern": "vizmode.ai/stripe/webhook", "zone_name": "vizmode.ai" },
       ],
       // One origin only: the issuer's. A workers.dev address would be
       // a second origin for sign-in's cookies, with the wrong issuer.
@@ -139,6 +167,11 @@
           "name": "REGISTER_LIMIT",
           "namespace_id": "1003",
           "simple": { "limit": 10, "period": 60 },
+        },
+        {
+          "name": "WEBHOOK_LIMIT",
+          "namespace_id": "1004",
+          "simple": { "limit": 300, "period": 60 },
         },
       ],
       // Workers Logs, every request kept: sign-in is rare enough that

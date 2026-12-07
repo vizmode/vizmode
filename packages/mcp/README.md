@@ -115,7 +115,13 @@ pnpm --filter @vizmode/mcp review hold <id> --reason "…" --yes
 pnpm --filter @vizmode/mcp review decline <id> --reason "…" --yes
 pnpm --filter @vizmode/mcp review import <session> [--category <id>] [--license <id>] [--credit "…"] [--again] --yes
 pnpm --filter @vizmode/mcp review assets [status|backfill|seal] [--no-backfill] --yes  # Deleting a story
+pnpm --filter @vizmode/mcp review plan <person> [--json]                       # a plan and this month's usage
+pnpm --filter @vizmode/mcp review plan <person> --grant paid|none [--note "…"] --yes
 ```
+
+`plan` reads a person's plan and usage, by their id (as a feedback report names them, never an email), and `--grant` gives them the paid plan by hand or ends that grant, beside whatever Stripe says (vizmode-auth's README, "Usage, plans and billing").
+
+**Metering.** A person's costly work is admitted and counted in their `PersonDomain` in vizmode-auth (`src/usage/`): each beat's new voice is admitted once, through core's `SpeechMeter`, before it is spoken, and a story's first beat, a copy, a fresh export and a publication each once before the work. What a story did is kept in its own storage (`UsageOutbox`, migration `usage/0001`) and reported after the work, in batches; a report that fails is sent again by the story's alarm. Past an allowance, new lines play with captions and the readout says why, in a `voice:` line under the story's name.
 
 `list` shows a page of a state's submissions, oldest submitted first, 50 unless `--limit` says (at most 200); a last line `more: …` gives the command for the next, whose cursor names the last one shown, and `--json` prints `{"submissions", "next"}`. It reads the token from `VIZMODE_REVIEW_TOKEN`, or for production from `~/.config/vizmode/secrets/review-token`; `--local` (or `--origin <url>`) drives a local stack. A reason, required to hold or decline, is written for the story's author, who reads it on the site. Writes need `--yes`; a refusal exits 1, a usage error 2. To set the token up once: `openssl rand -hex 32 > ~/.config/vizmode/secrets/review-token`, then `pnpm exec wrangler secret put VIZMODE_REVIEW_TOKEN --env production` with that value.
 

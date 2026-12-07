@@ -141,6 +141,8 @@ const USAGE = `usage: review [list] [--state in-review|held|published|declined] 
        review assets [status] [--json]
        review assets backfill --yes
        review assets seal [--no-backfill] --yes
+       review plan <person> [--json]
+       review plan <person> --grant paid|none [--note "…"] --yes
        (--local or --origin <url> for a local stack)
 `;
 
@@ -215,6 +217,9 @@ export async function runReview(
   if (command === "assets") {
     return assets(id, values, io);
   }
+  if (command === "plan") {
+    return plan(id, values, io);
+  }
   if (id === undefined || !/^[\w-]{1,64}$/.test(id)) {
     io.err(`a gallery id, as list shows them\n${USAGE}`);
     return 2;
@@ -281,7 +286,77 @@ const OPTIONS = {
   credit: { type: "string" },
   again: { type: "boolean" },
   "no-backfill": { type: "boolean" },
+  grant: { type: "string" },
+  note: { type: "string" },
 } as const;
+
+/**
+ * `plan`: a person's plan and this month's usage, by their id (a
+ * feedback report's `person`, never an email); with `--grant paid`,
+ * the paid plan given by hand, and with `--grant none`, that grant
+ * ended. Stripe's own subscription is untouched either way.
+ */
+async function plan(
+  personId: string | undefined,
+  values: ReturnType<typeof parse>["values"],
+  io: ReviewIo,
+): Promise<number> {
+  if (personId === undefined || !/^[0-9a-f]{32}$/.test(personId)) {
+    io.err(`a person id: 32 hex digits\n${USAGE}`);
+    return 2;
+  }
+  const given = values.grant;
+  if (given !== undefined && given !== "paid" && given !== "none") {
+    io.err(`--grant: paid, or none to end a grant\n${USAGE}`);
+    return 2;
+  }
+  if (given !== undefined && values.yes !== true) {
+    io.err("a grant changes what the person may use: add --yes\n");
+    return 2;
+  }
+  const r = await io.fetch(`${io.origin}/review/plans/${personId}`, {
+    method: given === undefined ? "GET" : "POST",
+    headers: {
+      authorization: `Bearer ${io.token}`,
+      ...(given === undefined ? {} : { "content-type": "application/json" }),
+    },
+    ...(given === undefined
+      ? {}
+      : {
+          body: JSON.stringify({
+            grant: given === "paid" ? "paid" : null,
+            ...(values.note === undefined ? {} : { note: values.note }),
+          }),
+        }),
+  });
+  if (!r.ok) {
+    io.err(`refused (${r.status}): ${(await r.text()).trim()}\n`);
+    return 1;
+  }
+  const view = (await r.json()) as {
+    tier: string;
+    status: string | null;
+    granted: boolean;
+    usage: {
+      month: string;
+      voice: { used: number; held: number; allowance: number };
+      stories: number;
+      exports: number;
+      publications: number;
+    };
+  };
+  if (values.json === true) {
+    io.out(`${JSON.stringify(view, null, 2)}\n`);
+    return 0;
+  }
+  const u = view.usage;
+  io.out(
+    `${personId}: ${view.tier}${view.granted ? " (granted)" : ""}${view.status === null ? "" : `, Stripe ${view.status}`}\n` +
+      `${u.month}: voice ${u.voice.used} of ${u.voice.allowance} characters${u.voice.held > 0 ? ` (${u.voice.held} held)` : ""}, ` +
+      `${u.stories} stories, ${u.exports} exports, ${u.publications} published\n`,
+  );
+  return 0;
+}
 
 /** The most stories one backfill request names (review-api.ts). */
 const BACKFILL_BATCH = 100;

@@ -129,6 +129,7 @@ export const AUTH_PATHS = [
   "/signin/google/callback?code=x&state=y",
   "/signin/github/callback?code=x&state=y",
   "/signout",
+  "/stripe/webhook",
 ];
 
 /**
@@ -443,8 +444,72 @@ export function problems(
   if (binding?.service !== a.name) {
     out.push(`vizmode-mcp: AUTH must bind ${a.name}, the Worker deployed`);
   }
+  out.push(...billingProblems(a));
   out.push(...siteProblems(site.production, a, m));
   return out;
+}
+
+/** The Stripe secrets, which are secrets: never a var, never required. */
+export const BILLING_SECRETS = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"];
+
+/**
+ * vizmode-auth's plans and billing (its plan/ and billing/): each
+ * plan's monthly voice set, as whole numbers of characters; Stripe's
+ * price ids empty or price ids; and Stripe's keys never vars, and
+ * never required, since billing stays off until they exist.
+ */
+export function billingProblems(a: Config): string[] {
+  const out: string[] = [];
+  for (const name of ["VIZMODE_FREE_VOICE_CHARS", "VIZMODE_PAID_VOICE_CHARS"]) {
+    const value = varOf(a, name);
+    if (value === undefined || !/^\d+$/.test(value)) {
+      out.push(
+        `vizmode-auth: ${name} must be set to a whole number of characters`,
+      );
+    }
+  }
+  for (const name of ["STRIPE_PRICE_MONTHLY", "STRIPE_PRICE_YEARLY"]) {
+    const value = varOf(a, name);
+    if (value === undefined || !(value === "" || /^price_\w+$/.test(value))) {
+      out.push(
+        `vizmode-auth: ${name} must be a Stripe price id (price_…), or empty while billing is off`,
+      );
+    }
+  }
+  for (const name of BILLING_SECRETS) {
+    if (a.vars[name] !== undefined) {
+      out.push(
+        `vizmode-auth: ${name} is a var; it is a secret, set with \`wrangler secret put\``,
+      );
+    }
+    if (a.secrets?.required?.includes(name) === true) {
+      out.push(
+        `vizmode-auth: ${name} is required; billing is off until it is set, and a deploy without it must still succeed`,
+      );
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether billing will be on once deployed, and if not, what it lacks:
+ * the monthly price (a var) and both Stripe secrets, as the account has
+ * them. Billing off is not a problem: everyone is on the free plan.
+ */
+export function billingState(
+  a: Config,
+  secretsSet: readonly string[] | undefined,
+): { readonly on: boolean; readonly lacks: string[] } {
+  const lacks: string[] = [];
+  if (!/^price_\w+$/.test(varOf(a, "STRIPE_PRICE_MONTHLY") ?? "")) {
+    lacks.push("STRIPE_PRICE_MONTHLY");
+  }
+  for (const name of BILLING_SECRETS) {
+    if (secretsSet !== undefined && !secretsSet.includes(name)) {
+      lacks.push(name);
+    }
+  }
+  return { on: lacks.length === 0 && secretsSet !== undefined, lacks };
 }
 
 /**

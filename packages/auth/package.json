@@ -6,7 +6,8 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./service": "./src/service.ts"
+    "./service": "./src/service.ts",
+    "./usage": "./src/usage/usage.ts"
   },
   "scripts": {
     "dev": "node scripts/dev-vars.ts && wrangler dev --var VIZMODE_STANDIN:1",

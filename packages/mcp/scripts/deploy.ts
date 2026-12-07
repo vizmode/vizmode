@@ -51,6 +51,7 @@ import {
   ENV,
   WORKERS,
   astroKeyProblem,
+  billingState,
   problems,
   readAll,
   readConfig,
@@ -380,6 +381,21 @@ async function planOf(
   if (account !== undefined && missing.length > 0) {
     blockers.push(
       `${w.name} lacks ${missing.join(", ")}: in packages/${path.basename(w.dir)}, run \`pnpm exec wrangler secret put <NAME> --env ${ENV}\` for each (README.md)`,
+    );
+  }
+  if (w.name === "vizmode-auth") {
+    // Billing is off, and everyone on the free plan, until Stripe's
+    // keys and the monthly price exist; that is never a blocker.
+    const billing = billingState(
+      c,
+      account === undefined ? undefined : (account.secrets.get(w.name) ?? []),
+    );
+    lines.push(
+      billing.on
+        ? "Billing: on (Stripe's keys and the monthly price are set)"
+        : account === undefined
+          ? `Billing: on only if STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are set${billing.lacks.includes("STRIPE_PRICE_MONTHLY") ? "; off, since STRIPE_PRICE_MONTHLY is empty" : ""}`
+          : `Billing: off, everyone on the free plan (unset: ${billing.lacks.join(", ")}; README.md, "Billing")`,
     );
   }
   if (set.includes("VIZMODE_STANDIN")) {
