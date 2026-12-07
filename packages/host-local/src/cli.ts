@@ -18,9 +18,10 @@
  *     vizmode remove <b3> [-s session]   take back the latest beat
  *     vizmode frame [-o out.png] [--beat b2] [--step 3 | --at word]
  *                   [--param name=value ...] [--sweep name=v1,v2,... ...]
- *                   [--parts node,node,...] [-s session]
- *     vizmode poster [-o poster.png] [-s session]
- *         the moment that stands for the story, as a gallery would show it
+ *                   [--parts node,node,...] [--light] [-s session]
+ *     vizmode poster [-o poster.png] [--light] [-s session]
+ *         the moment that stands for the story, as a gallery would show it;
+ *         --light draws it as a light theme shows it, for a light page
  *     vizmode feedback [list] [--new] [--acknowledged] [--escalated]
  *                      [--since 7d] [--json]
  *         the reports Claude filed with scene_feedback and not yet
@@ -97,6 +98,7 @@ const { values, positionals } = parseArgs({
     captions: { type: "string" },
     name: { type: "string" },
     parts: { type: "string" },
+    light: { type: "boolean" },
   },
 });
 
@@ -247,6 +249,7 @@ switch (command) {
         ...(values.parts === undefined
           ? {}
           : { parts: values.parts.split(",") }),
+        ...(values.light === true ? { light: true } : {}),
       }),
     );
     const out = await outPath("frame.png");
@@ -262,6 +265,7 @@ switch (command) {
     const still = await orFail(
       session.posterFrame(
         values.width === undefined ? undefined : Number(values.width),
+        { light: values.light === true },
       ),
     );
     const out = await outPath("poster.png");

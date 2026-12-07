@@ -2,24 +2,41 @@
  * A story carried inside the page, as an exported page carries it: the
  * beats, components and narration are all here, so nothing is fetched,
  * nothing changes after the page opens, and what the user does is told
- * to no one.
+ * to no one, but for the captions and sound they choose, which a page
+ * framed on the site asks the page around it to keep.
  */
 
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
 import type { StoryBundle } from "@vizmode/core/story";
+import type { Prefs } from "./prefs.ts";
 import type { SessionState, Source } from "./source.ts";
+
+/**
+ * Where a page keeps the person's settings for the story it carries,
+ * when it can't keep them itself: a frame asks the page around it.
+ */
+export interface PrefsKeeper {
+  send(prefs: Prefs): void;
+  listen(onPrefs: (prefs: Prefs) => void): void;
+}
 
 export class StaticSource implements Source {
   readonly #story: StoryBundle;
   readonly #played: readonly string[];
+  readonly #prefs: PrefsKeeper | undefined;
 
   /**
    * `played` names turns to treat as played already, so a view of one
    * of them rests on it rather than starting it by itself.
    */
-  constructor(story: StoryBundle, played: readonly string[] = []) {
+  constructor(
+    story: StoryBundle,
+    played: readonly string[] = [],
+    prefs?: PrefsKeeper,
+  ) {
     this.#story = story;
     this.#played = played;
+    this.#prefs = prefs;
   }
 
   state(): Promise<SessionState> {
@@ -51,10 +68,26 @@ export class StaticSource implements Source {
     return Promise.resolve(`data:${asset.type};base64,${asset.data}`);
   }
 
-  /** Nothing ever arrives: the story is whole. */
-  listen(_onMessage: (m: ViewerMessage) => void, _onOpen: () => void): void {}
+  /**
+   * Nothing of the story ever arrives: it is whole. Only the person's
+   * settings may, from the page around the frame that keeps them.
+   */
+  listen(onMessage: (m: ViewerMessage) => void, _onOpen: () => void): void {
+    this.#prefs?.listen((p) =>
+      onMessage({ type: "prefs", captionsOn: p.captionsOn, muted: p.muted }),
+    );
+  }
 
-  send(_event: Omit<ViewerEvent, "at">): void {}
+  /** What the user does is told to no one, but the settings they chose are kept. */
+  send(event: Omit<ViewerEvent, "at">): void {
+    if (
+      event.kind === "prefs" &&
+      typeof event.captionsOn === "boolean" &&
+      typeof event.muted === "boolean"
+    ) {
+      this.#prefs?.send({ captionsOn: event.captionsOn, muted: event.muted });
+    }
+  }
 
   report(_message: string): void {}
 }

@@ -40,6 +40,11 @@ export interface FixtureStory {
   readonly poster: string;
   /** Whether scripts/fixtures.ts draws the poster; otherwise it is the README's frame. */
   readonly renderPoster?: boolean;
+  /**
+   * The beat whose end the README's frame shows, where that is not the
+   * story's poster, so its light picture shows the same moment.
+   */
+  readonly frameBeat?: string;
   readonly createdAt: string;
   readonly publishedAt: string;
   /** How the fixture person's list shows it. */
@@ -84,6 +89,7 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
     slug: "how-a-sewing-machine-works",
     category: "how-things-work",
     poster: "sewing-machine.png",
+    frameBeat: "b3",
     createdAt: "2026-12-05T18:31:57Z",
     publishedAt: "2026-12-05T19:05:00Z",
     mine: { publication: { state: "published" } },
@@ -93,6 +99,7 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
     slug: "how-the-6502-works",
     category: "computing",
     poster: "6502.png",
+    frameBeat: "b4",
     createdAt: "2026-12-05T19:37:55Z",
     publishedAt: "2026-12-05T20:10:00Z",
     mine: { shareId: "Lp7wX2cR9e", publication: { state: "published" } },
@@ -103,6 +110,7 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
     category: "computing",
     audience: "child",
     poster: "bloom.png",
+    frameBeat: "b5",
     createdAt: "2026-12-05T19:58:55Z",
     publishedAt: "2026-12-05T20:30:00Z",
     mine: { publication: { state: "published" } },
@@ -112,6 +120,7 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
     slug: "soft-scrambled-eggs",
     category: "food-home-and-craft",
     poster: "scrambled-eggs.png",
+    frameBeat: "b5",
     createdAt: "2026-12-05T19:17:29Z",
     publishedAt: "2026-12-05T19:50:00Z",
     mine: {

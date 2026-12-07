@@ -194,6 +194,11 @@ export interface DrawJob {
    */
   readonly parts?: readonly string[];
   /**
+   * Draws a tile alone as the viewer's light theme shows it: on white,
+   * its colors restated (scene's `onLight`). A sheet is always dark.
+   */
+  readonly light?: boolean;
+  /**
    * The session's pictures, for Image nodes. The drawing refers to each
    * by `ASSET_HREF` and its key rather than carrying its bytes, which
    * the session puts in before rasterizing: a job and its drawing stay

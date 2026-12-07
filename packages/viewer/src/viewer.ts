@@ -17,6 +17,8 @@ import { holdForTurnAbove, replyTimes } from "@vizmode/core/order";
 import type { Audience, PlayFrame } from "@vizmode/scene";
 import { Player, createShaper } from "@vizmode/scene";
 import { Narration } from "./audio.ts";
+import type { Prefs } from "./prefs.ts";
+import { loadPrefs, savePrefs } from "./prefs.ts";
 import { executionMode } from "./library.ts";
 import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
@@ -178,7 +180,7 @@ export function startViewer(o: ViewerOptions): void {
   const narration = new Narration((key) => source.audio(key));
   // Captions and sound as the user last left them, in this browser, until
   // the server says how they were last set in any view.
-  const prefs = loadPrefs();
+  const prefs = loadPrefs(storage);
   narration.muted = prefs.muted;
   store.set(prefs);
   /** Takes the settings another view chose, or the server kept. */
@@ -190,12 +192,15 @@ export function startViewer(o: ViewerOptions): void {
     if (now.captionsOn !== p.captionsOn || now.muted !== p.muted) {
       narration.muted = p.muted;
       store.set({ captionsOn: p.captionsOn, muted: p.muted });
-      savePrefs(p);
+      savePrefs(storage, p);
     }
   };
-  /** Keeps a change here, and tells the other views through the server. */
+  /**
+   * Keeps a change here, and tells the other views through the server,
+   * or, framed on the site, the page around the frame, which keeps it.
+   */
   const sharePrefs = (p: Prefs) => {
-    savePrefs(p);
+    savePrefs(storage, p);
     const p0 = playback;
     source.send({
       kind: "prefs",
@@ -535,6 +540,7 @@ export function startViewer(o: ViewerOptions): void {
     o.onStory?.(state);
     adoptPrefs(state.prefs);
     p.speech = state.speech;
+    store.set({ speech: hasVoice(state) });
     merge(p, state);
     ready = true;
     source.report(
@@ -1126,6 +1132,7 @@ export function startViewer(o: ViewerOptions): void {
     checkBuild(state);
     o.onStory?.(state);
     adoptPrefs(state.prefs);
+    store.set({ speech: hasVoice(state) });
     hear(state);
     merge(p, state);
     grew(p, state);
@@ -1225,16 +1232,31 @@ export function startViewer(o: ViewerOptions): void {
       if (now !== null) {
         store.set({ caption: null });
       }
-    } else if (now === null || now.text !== c.text || now.word !== c.word) {
-      store.set({
-        caption: {
-          text: c.text,
-          word: c.word,
-          ...(c.cite === undefined
-            ? {}
-            : { cite: captionCite(c.cite, sources.table) }),
-        },
-      });
+    } else {
+      // A line with no voice of its own, its narration never made or
+      // lost, is followed by its caption alone.
+      const p = playback;
+      const entry = p?.entries[p.current];
+      const silent =
+        entry !== undefined &&
+        entry.lines.find((l) => l.id === c.line)?.audio === undefined;
+      if (
+        now === null ||
+        now.text !== c.text ||
+        now.word !== c.word ||
+        (now.silent === true) !== silent
+      ) {
+        store.set({
+          caption: {
+            text: c.text,
+            word: c.word,
+            ...(c.cite === undefined
+              ? {}
+              : { cite: captionCite(c.cite, sources.table) }),
+            ...(silent ? { silent } : {}),
+          },
+        });
+      }
     }
   }
 
@@ -1265,36 +1287,22 @@ function el(tag: string, className: string): HTMLElement {
   return e;
 }
 
-/** The viewer's settings the user chooses, kept across visits. */
-interface Prefs {
-  readonly captionsOn: boolean;
-  readonly muted: boolean;
+/**
+ * This page's own storage, where it has one: a sandboxed view, in
+ * Claude or framed on the site, has none, and only reading it says so.
+ */
+function storage(): Storage | null {
+  return localStorage;
 }
-
-const PREFS_KEY = "vizmode-prefs";
 
 /**
- * Reads the user's settings. Storage can be missing or refused (a
- * sandboxed view inside Claude has none), so the defaults stand in.
+ * Whether the story has a voice to hear: a speech service to make it,
+ * or narration made before, as a session whose service is off now may
+ * still carry. Without either, captions are the only way to follow it.
  */
-function loadPrefs(): Prefs {
-  try {
-    const raw = JSON.parse(
-      localStorage.getItem(PREFS_KEY) ?? "{}",
-    ) as Partial<Prefs>;
-    return {
-      captionsOn: typeof raw.captionsOn === "boolean" ? raw.captionsOn : true,
-      muted: typeof raw.muted === "boolean" ? raw.muted : false,
-    };
-  } catch {
-    return { captionsOn: true, muted: false };
-  }
-}
-
-function savePrefs(prefs: Prefs): void {
-  try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-  } catch {
-    // No storage here: the settings last for this visit only.
-  }
+function hasVoice(state: SessionState): boolean {
+  return (
+    state.speech ||
+    state.beats.some((b) => b.lines.some((l) => l.audio !== undefined))
+  );
 }

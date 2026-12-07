@@ -239,12 +239,21 @@ void suite(
       const poster = await media({ share: shareId }, "poster");
       assert.equal(poster.status, 200);
       assert.equal(poster.headers.get("content-type"), "image/png");
-      await poster.arrayBuffer();
+      const dark = Buffer.from(await poster.arrayBuffer());
+      // The same moment drawn for a light page: another picture, and
+      // another ETag, so a browser never takes one for the other.
+      const lit = await media({ share: shareId }, "poster-light");
+      assert.equal(lit.status, 200);
+      assert.equal(lit.headers.get("content-type"), "image/png");
+      assert.notEqual(lit.headers.get("etag"), poster.headers.get("etag"));
+      const light = Buffer.from(await lit.arrayBuffer());
+      assert.deepEqual([...light.subarray(1, 4)], [0x50, 0x4e, 0x47]);
+      assert.ok(!light.equals(dark), "drawn light, not the dark one again");
 
       const off = ok(await stories("unshare", ada.id, id));
       assert.equal(off.share, null);
       assert.equal(await stories("sharedStory", shareId), null);
-      for (const part of ["play", "poster"]) {
+      for (const part of ["play", "poster", "poster-light"]) {
         const gone = await media({ share: shareId }, part);
         assert.equal(await gone.json(), null, `${part} once unshared`);
       }
@@ -281,7 +290,7 @@ void suite(
       assert.equal(await stories("myStory", eve.id, id), null);
       const eves = await stories<{ stories: MyStory[] }>("myStories", eve.id);
       assert.ok(!eves.stories.some((m) => m.id === id));
-      for (const part of ["play", "poster"]) {
+      for (const part of ["play", "poster", "poster-light"]) {
         const r = await media({ personId: eve.id, story: id }, part);
         assert.equal(await r.json(), null, `Eve's ${part} of Ada's story`);
       }
@@ -412,6 +421,16 @@ void suite(
       const play = await media({ gallery: gid }, "play");
       assert.equal(play.status, 200);
       assert.match(await play.text(), /Two dots and a third/);
+      // Review kept the poster dark and light, as submitted.
+      const posters = await Promise.all(
+        (["poster", "poster-light"] as const).map(async (part) => {
+          const r = await media({ gallery: gid }, part);
+          assert.equal(r.status, 200, part);
+          assert.equal(r.headers.get("content-type"), "image/png", part);
+          return Buffer.from(await r.arrayBuffer());
+        }),
+      );
+      assert.ok(!posters[0]!.equals(posters[1]!), "two pictures kept");
       assert.equal(
         (await stories<SharedStory>("sharedStory", shareId)).galleryId,
         gid,

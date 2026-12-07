@@ -377,6 +377,7 @@ export async function submitted(
       {
         page: ExportR2.pageKey(context.entity),
         poster: PosterR2.posterKey(context.entity),
+        posterLight: PosterR2.posterKey(context.entity, "light"),
       },
     ));
   if (!kept) {

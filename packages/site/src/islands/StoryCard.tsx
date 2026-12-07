@@ -4,6 +4,7 @@
  * never hydrated by itself.
  */
 
+import PosterImage from "../components/PosterImage.tsx";
 import { categoryOf } from "../contract/categories.ts";
 import type { GalleryStory } from "../contract/contract.ts";
 import { audienceLabel, duration } from "../present.ts";
@@ -20,13 +21,11 @@ export default function StoryCard({ story, eager = false }: StoryCardProps) {
   return (
     <li className="card">
       <div className="poster">
-        <img
+        <PosterImage
           src={`${href}/poster.png`}
-          alt=""
           width={480}
           height={270}
-          loading={eager ? "eager" : "lazy"}
-          decoding="async"
+          eager={eager}
         />
       </div>
       <a className="cover title" href={href}>

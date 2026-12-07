@@ -330,7 +330,7 @@ main > section + section {
 }
 
 /* A story's picture: a frame of the scene, on the scene's own ground,
-   which is dark in both themes, so only a hairline marks its edge. */
+   drawn in the page's theme (poster.ts), so a shadow marks its edge. */
 .poster {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -439,10 +439,13 @@ main > section + section {
 
 /* The player: the scene at 16:9 and the player's bar beneath it, as
    the exported page lays itself out, so it fills the frame exactly. A
-   story's ground is the scene's, dark in both themes. */
+   story plays in the page's theme, so its ground and bar, shown until
+   the player draws, are the player's own in each (packages/viewer's
+   style.css): white and its gray bar in light, the scene's dark in dark. */
 :root {
-  --vm-scene-ground: #191919;
-  --vm-scene-ink: #f1efe8;
+  --vm-scene-ground: light-dark(#ffffff, #191919);
+  --vm-scene-bar: light-dark(#f7f7f6, #1f1f1f);
+  --vm-scene-ink: light-dark(#222222, #f1efe8);
   --player-bar: 44px;
 }
 /* A phone's player is narrow enough that its bar takes two rows, the
@@ -459,7 +462,11 @@ main > section + section {
   padding-top: calc(56.25% + var(--player-bar));
   border-radius: var(--vm-radius-lg);
   overflow: hidden;
-  background: var(--vm-scene-ground);
+  background: linear-gradient(
+    to top,
+    var(--vm-scene-bar) var(--player-bar),
+    var(--vm-scene-ground) 0
+  );
   box-shadow: var(--vm-shadow-surface);
 }
 .player-poster,

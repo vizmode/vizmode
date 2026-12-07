@@ -472,6 +472,12 @@ body {
   background: transparent;
   cursor: default;
 }
+/* Captions held on, with no voice to hear: on, but not to be turned off. */
+.icon-button.held {
+  color: var(--dim);
+  background: transparent;
+  cursor: default;
+}
 .icon-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;

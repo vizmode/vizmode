@@ -12,7 +12,10 @@
 
 import { STORY_ELEMENT } from "@vizmode/core/story";
 import type { StoryPageData } from "@vizmode/core/story";
+import type { Prefs } from "./prefs.ts";
+import { prefsMessage, readPrefsMessage } from "./prefs.ts";
 import { StaticSource, decode } from "./static-source.ts";
+import type { PrefsKeeper } from "./static-source.ts";
 import { serveVideo } from "./video/frame.ts";
 import { VIDEO_FRAGMENT } from "./video/protocol.ts";
 import { startViewer } from "./viewer.ts";
@@ -61,9 +64,7 @@ if (story === null) {
   const light = matchMedia("(prefers-color-scheme: light)");
   const hash = new URLSearchParams(location.hash.slice(1));
   const asked = hash.get("turn");
-  // "#theme=dark" keeps the scene's own dark ground whatever the system
-  // says, as a page framing it beside a dark poster of it asks.
-  const fixed = hash.get("theme") === "dark" ? "dark" : null;
+  const framed = parent !== window;
   const turn =
     asked !== null && story.beats.some((b) => b.id === asked) ? asked : null;
   if (hash.has(VIDEO_FRAGMENT)) {
@@ -77,6 +78,11 @@ if (story === null) {
       source: new StaticSource(
         story,
         turn === null ? [] : story.beats.map((b) => b.id),
+        // Framed, as the site frames a story, the page has no storage of
+        // its own (an opaque origin): the page around it keeps the
+        // person's captions and sound, and says them once this has
+        // loaded. Opened alone, the viewer keeps them where it can.
+        framed ? parentKeeper() : undefined,
       ),
       // "#turn=b2" shows one turn of the story, as a reply's view in a
       // conversation does, playing from where the turn before it ended.
@@ -119,13 +125,43 @@ if (story === null) {
         onChange: (callback) =>
           document.addEventListener("fullscreenchange", callback),
       },
+      // The system's light or dark, live: on the site, in an embed on
+      // another site, and opened alone, as the person's own setting.
       theme: {
-        current: () => fixed ?? (light.matches ? "light" : "dark"),
-        onChange: (callback) =>
-          fixed === null
-            ? light.addEventListener("change", callback)
-            : undefined,
+        current: () => (light.matches ? "light" : "dark"),
+        onChange: (callback) => light.addEventListener("change", callback),
       },
     });
   }
+}
+
+/**
+ * The page around this frame, as keeper of the person's captions and
+ * sound (prefs.ts). It is heard from at once, before the viewer listens,
+ * since it says them as soon as this page has loaded; the last word is
+ * held for the viewer. Only the frame's own parent is heard, and only a
+ * message of exactly the prefs shape.
+ */
+function parentKeeper(): PrefsKeeper {
+  let last: Prefs | null = null;
+  let heard: ((prefs: Prefs) => void) | null = null;
+  addEventListener("message", (e: MessageEvent) => {
+    if (e.source !== parent) {
+      return;
+    }
+    const prefs = readPrefsMessage(e.data);
+    if (prefs !== null) {
+      last = prefs;
+      heard?.(prefs);
+    }
+  });
+  return {
+    send: (prefs) => parent.postMessage(prefsMessage(prefs), "*"),
+    listen: (onPrefs) => {
+      heard = onPrefs;
+      if (last !== null) {
+        onPrefs(last);
+      }
+    },
+  };
 }
