@@ -59,6 +59,7 @@ import {
   refused,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
+import { playerShare } from "./story-share.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -643,7 +644,12 @@ void suite(
             await page.keyboard.press("Escape");
             await sheet.waitFor({ state: "hidden" });
             await page.reload();
-            await page.getByRole("button", { name: "Share" }).waitFor();
+            // Its one Share is the player's, "Share" here on the site.
+            await playerShare(page).waitFor({ timeout: 30_000 });
+            assert.equal(
+              await page.getByRole("button", { name: /Share/ }).count(),
+              0,
+            );
             assert.equal(await page.locator(surface).count(), 0);
           } finally {
             await context.close();

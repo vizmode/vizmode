@@ -48,6 +48,7 @@ import {
   sessionOf,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
+import { openStoryShare } from "./story-share.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -852,7 +853,9 @@ void suite(
 
     void test("publishing a story with no description asks for one right there, and goes on to Submit once it is saved", async () => {
       const pat = await person(s, "pat@example.com", true, "claude-ai");
-      const chrome = await launchChromium();
+      // At the scale its contexts emulate: it presses the player's Share,
+      // inside the story's sandboxed frame (see launchChromium).
+      const chrome = await launchChromium({ scale: 2 });
       try {
         for (const colorScheme of ["light", "dark"] as const) {
           const at = (name: string) => `${name}-phone-${colorScheme}`;
@@ -905,11 +908,7 @@ void suite(
           await tab.goto(`${SITE}/mine/${id}`);
           await tab.waitForURL(/\/story\//);
           const sheet = tab.getByRole("dialog");
-          const share = tab.getByRole("button", { name: "Share", exact: true });
-          for (let i = 0; i < 20 && !(await sheet.isVisible()); i++) {
-            await share.click();
-            await sheet.waitFor({ timeout: 500 }).catch(() => undefined);
-          }
+          await openStoryShare(tab, sheet);
           await sheet
             .getByRole("button", { name: /^Publish to the gallery/ })
             .click();

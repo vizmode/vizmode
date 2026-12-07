@@ -2,7 +2,9 @@
  * Getting one of the person's stories to others, behind one Share
  * button, in the shape people know from other share sheets: a popover
  * on a wide screen, a sheet from the bottom on a phone (the design
- * system's Popsheet, on Radix).
+ * system's Popsheet, on Radix). That button is the player's own, in its
+ * bar, which opens this sheet beside it (share-asked.ts); only a story
+ * with no turn yet, which has no player, has one here instead.
  *
  * - First, the link and its Copy button; or, while the story is
  *   private, the one button that makes a link. Stopping sharing asks
@@ -35,7 +37,7 @@
  * asks to be submitted again, or one review decided on, shows so
  * without a reload.
  *
- * Beside the button, on the story's page, More (StoryMore.tsx), and a
+ * Under the player, on the story's page, More (StoryMore.tsx), and a
  * line that says where the story stands, so the page shows it without
  * opening the sheet. Each change is a form post to the
  * story's own page (pages/mine/[id]), answered as JSON; the service has
@@ -96,6 +98,7 @@ import {
 } from "../license.ts";
 import type { Rehearsal } from "../fixtures/video.ts";
 import { announceName, onName } from "../named.ts";
+import { backToPlayer, useAskedToShare } from "../share-asked.ts";
 import { VOICING, publishRequirements } from "../present.ts";
 import { storyPath, storyUrl } from "../story-paths.ts";
 import type { VideoDownload } from "../video.ts";
@@ -139,6 +142,12 @@ export interface ShareSheetProps {
   readonly openAtFirst?: boolean;
   /** With the More menu (StoryMore.tsx) beside Share: on the story's page. */
   readonly more?: boolean;
+  /**
+   * With a Share button of its own: only where the page has no player,
+   * a story with no turn yet. Otherwise the player's Share is the page's
+   * one, and opens this sheet beside it (share-asked.ts).
+   */
+  readonly button?: boolean;
 }
 
 type Action = "share" | "unshare" | "publish" | "unpublish";
@@ -309,6 +318,14 @@ export default function ShareSheet(props: ShareSheetProps) {
   // The story's page is its link: shared, anyone with it can watch.
   const link = story.share === null ? null : storyUrl(props.origin, story.page);
 
+  const openChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      go("main");
+    }
+  };
+  const anchor = useAskedToShare(open, openChange);
+
   return (
     <div className="share-bar">
       <div className="share-buttons">
@@ -316,18 +333,22 @@ export default function ShareSheet(props: ShareSheetProps) {
           title={TITLES[view]}
           {...(view === "main" ? {} : { onBack: () => go("main") })}
           open={open}
-          onOpenChange={(next) => {
-            setOpen(next);
-            if (!next) {
-              go("main");
-            }
-          }}
-          trigger={
-            <button type="button" className="vm-button">
-              <Share2 aria-hidden />
-              Share
-            </button>
-          }
+          onOpenChange={openChange}
+          {...(props.button === true
+            ? {
+                trigger: (
+                  <button type="button" className="vm-button">
+                    <Share2 aria-hidden />
+                    Share
+                  </button>
+                ),
+              }
+            : {
+                anchor,
+                side: "bottom",
+                align: "end",
+                returnFocus: backToPlayer,
+              })}
         >
           <div className="vm-surface-body" data-view={view}>
             {problems.length > 0 && (

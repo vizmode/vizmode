@@ -46,6 +46,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { openStoryShare, playerShare } from "./story-share.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -630,7 +631,10 @@ void suite(
         const tab = await context.newPage();
         await tab.goto(`${SITE}/s/${id}?beat=b1`);
         assert.equal(tab.url(), `${SITE}/story/${shareId}?beat=b1`);
-        const pinned = await tab.locator(".player iframe").getAttribute("src");
+        // The island gives the frame its address once it has hydrated.
+        const pinned = await tab
+          .locator(".player iframe[src]")
+          .getAttribute("src");
         assert.ok(
           pinned?.startsWith(`${player!.path}#relay&session=${id}&`) === true &&
             pinned.endsWith("&beat=b1"),
@@ -660,6 +664,55 @@ void suite(
           }
         }
         assert.equal(seen, 3, "the new turn, live, with no reload");
+
+        // The player's Share is the page's one: just "Share", since the
+        // owner is on the site already, and the page has no Share
+        // button of its own. It opens the page's sheet beside it.
+        await playerShare(tab).waitFor({ timeout: 30_000 });
+        assert.equal(
+          await inner
+            .locator('.transport button[aria-label^="Share on"]')
+            .count(),
+          0,
+        );
+        assert.equal(
+          await tab.getByRole("button", { name: /Share/ }).count(),
+          0,
+        );
+        const sheet = tab.getByRole("dialog", { name: "Share" });
+        await openStoryShare(tab, sheet);
+        // The owner's sheet whole: its link, and every row in it.
+        await sheet.getByRole("region", { name: "Link" }).waitFor();
+        for (const row of [/^Embed/, /^Download/, /^Publish to the gallery/]) {
+          await sheet.getByRole("button", { name: row }).waitFor();
+        }
+        const button = await playerShare(tab).boundingBox();
+        const opened = await sheet.boundingBox();
+        assert.ok(button !== null && opened !== null);
+        assert.ok(
+          Math.abs(opened.x + opened.width - (button.x + button.width)) <= 2,
+          `the sheet lines up with the player's Share: ${JSON.stringify({ button, opened })}`,
+        );
+        // Pressed again, it closes, as a button's popover does.
+        await playerShare(tab).click();
+        await sheet.waitFor({ state: "hidden" });
+        // A Share within half a second of a press in the player that
+        // closed the sheet is taken as that same press (share-asked.ts);
+        // a person's next press comes later.
+        await tab.waitForTimeout(600);
+        // In fullscreen, the player leaves it for the sheet to show.
+        await inner
+          .locator('.transport button[aria-label="Fullscreen"]')
+          .click();
+        await tab.waitForFunction(() => document.fullscreenElement !== null);
+        await playerShare(tab).click();
+        await sheet.waitFor();
+        assert.equal(
+          await tab.evaluate(() => document.fullscreenElement === null),
+          true,
+        );
+        await tab.keyboard.press("Escape");
+        await sheet.waitFor({ state: "hidden" });
         await context.close();
       } finally {
         await watching.close();
@@ -700,9 +753,14 @@ void suite(
         await tab
           .getByRole("heading", { name: "Three dots in a row" })
           .waitFor();
-        await tab.getByRole("button", { name: "Share", exact: true }).click();
+        // The player's Share, the page's one, opens the page's sheet.
+        await playerShare(tab).waitFor({ timeout: 30_000 });
+        assert.equal(
+          await tab.getByRole("button", { name: /Share/ }).count(),
+          0,
+        );
         const sheet = tab.getByRole("dialog", { name: "Share" });
-        await sheet.waitFor();
+        await openStoryShare(tab, sheet);
         // None of the owner's controls: no publishing, no stopping a link.
         assert.equal(
           await sheet.getByText("Publish to the gallery").count(),
