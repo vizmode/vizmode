@@ -61,7 +61,7 @@ import type { Vec } from "./geometry.ts";
 import { ribbon } from "./growth.ts";
 import { clamp, cycle, lerp } from "./kit.ts";
 import * as P from "./path.ts";
-import { checkReaches, reachPoints, reachProp } from "./posing.ts";
+import { checkReaches, reachPoints, reachProp, turning } from "./posing.ts";
 import { gaitPhase, twoBone } from "./skeleton.ts";
 import { suggest } from "./suggest.ts";
 
@@ -191,6 +191,33 @@ export interface Build {
   readonly eyes: number;
   readonly joints: Readonly<Record<string, number>>;
   readonly facing: "right" | "left";
+  /**
+   * How large it is drawn, against a grown animal of its build: a young
+   * one is smaller. 1 unless given.
+   */
+  readonly size?: number;
+  /**
+   * The ease a build that does not pant shows instead, 0 to 1: its eyes
+   * soften toward closed, shut in a smile from 0.7, and its mouth turns
+   * up. A relaxed or happy mood gives it to hooves and whiskers.
+   */
+  readonly content?: number;
+  /**
+   * While it turns round: how wide it is drawn, and the x it narrows to,
+   * the middle of the box it is laid out by, which its drawing's middle
+   * is moved onto.
+   */
+  readonly turn?: {
+    readonly squash: number;
+    readonly about: number;
+    readonly shift: number;
+  };
+  /**
+   * Its strokes, its legs and tail among them, widen and narrow as it
+   * is scaled, so a small one is a small animal rather than a blob.
+   * The retired names keep the strokes they drew.
+   */
+  readonly scaleWidth?: boolean;
 }
 
 /** The pose a set is moving a figure from, and how far it has come. */
@@ -684,6 +711,41 @@ function solve(b: Build): Skeleton {
   return b.legs === "short" ? solveShort(b) : solveLong(b);
 }
 
+/**
+ * The body between shoulder and hip: its middle, its half length and
+ * half depth, and how far it tips, in degrees.
+ */
+function bodyOf(
+  b: Build,
+  r: Skeleton,
+): { mid: Vec; rx: number; ry: number; tilt: number } {
+  const { shoulder, hip } = r;
+  const long = b.legs === "long";
+  const mid: Vec = [
+    (shoulder[0] + hip[0]) / 2,
+    (shoulder[1] + hip[1]) / 2 + (long ? 0.2 : 0.04),
+  ];
+  const span = Math.hypot(shoulder[0] - hip[0], shoulder[1] - hip[1]);
+  const tilt =
+    (Math.atan2(shoulder[1] - hip[1], shoulder[0] - hip[0]) * 180) / Math.PI;
+  return long
+    ? { mid, rx: span / 2 + 0.42, ry: 0.42 * b.girth, tilt }
+    : { mid, rx: span / 2 + 0.3, ry: 0.27 * b.girth, tilt };
+}
+
+/**
+ * Where a rider sits: on the top of the back, a little before its
+ * middle, as a saddle sits behind the withers. A boxy back is flatter,
+ * and so is higher there.
+ */
+function saddleOf(b: Build, r: Skeleton): Vec {
+  const { mid, rx, ry, tilt } = bodyOf(b, r);
+  const x = 0.16 * rx;
+  const e = b.legs === "long" ? 2 + 4 * b.boxy : 2;
+  const y = ry * (1 - Math.abs(x / rx) ** e) ** (1 / e);
+  return add(mid, turn([x, y], tilt));
+}
+
 // ----- Heads ----------------------------------------------------------------
 
 /**
@@ -846,10 +908,12 @@ function roundHead(
   );
   // The mouth: a line under the snout, opening into a pant.
   const pant = b.feeling.pant * (1 - u);
+  const soft = (b.content ?? 0) * (1 - u);
   const { phase } = cycle(b.lick);
   const flick =
     b.lick > 0 && phase < 0.4 ? Math.sin((Math.PI * phase) / 0.4) : 0;
-  const corner = hp([0.14 * sn, -0.17]);
+  // At ease, the back of the mouth turns up.
+  const corner = hp([0.14 * sn, -0.17 + 0.05 * soft]);
   const lip = hp([0.54 * sn, -0.18]);
   if (pant > 0.05) {
     const jaw = hp([0.5 * sn, -0.2 - 0.16 * pant]);
@@ -923,24 +987,42 @@ function roundHead(
       }),
     );
   }
-  const open = clamp(b.eyes);
+  // At ease, the eye softens toward closed, and happy, it shuts in a
+  // smile, an arc bowed up.
+  const open = clamp(b.eyes) * (1 - 0.8 * soft);
+  const beaming = soft > 0.7 && b.eyes > 0.3;
   const lookAway = 0.035 * white * h.k;
+  const pupil = add(eyeAt, [0.015 * h.k - lookAway, 0]);
   face.push(
-    open >= 1
-      ? circle(0.05 * h.k, {
-          key: "eye",
-          at: add(eyeAt, [0.015 * h.k - lookAway, 0]),
-          fill: DARK,
-          stroke: null,
-        })
-      : ellipse(0.05 * h.k, 0.05 * h.k * Math.max(0.1, open), {
-          key: "eye",
-          at: add(eyeAt, [0.015 * h.k - lookAway, 0]),
-          fill: DARK,
-          stroke: null,
-        }),
+    beaming
+      ? curve(
+          [
+            add(pupil, [-0.055 * h.k, -0.012 * h.k]),
+            add(pupil, [0, 0.032 * h.k]),
+            add(pupil, [0.055 * h.k, -0.012 * h.k]),
+          ],
+          // Pale on a dark coat, where a dark line would not show.
+          {
+            key: "eye",
+            color: isDark(fur) ? whiskerColor(fur) : DARK,
+            width: 0.03 * h.k,
+          },
+        )
+      : open >= 1
+        ? circle(0.05 * h.k, {
+            key: "eye",
+            at: pupil,
+            fill: DARK,
+            stroke: null,
+          })
+        : ellipse(0.05 * h.k, 0.05 * h.k * Math.max(0.1, open), {
+            key: "eye",
+            at: pupil,
+            fill: DARK,
+            stroke: null,
+          }),
   );
-  if (open > 0.4) {
+  if (open > 0.4 && !beaming) {
     face.push(
       circle(0.016 * h.k, {
         key: "glint",
@@ -1122,7 +1204,10 @@ function pointedHead(
       ]),
     );
   }
-  const open = Math.max(0.1, clamp(b.eyes));
+  const open = Math.max(
+    0.1,
+    clamp(b.eyes) * (1 - 0.8 * (b.content ?? 0) * (1 - r.u)),
+  );
   const white = clamp((r.u - 0.4) * 2.2);
   const eyeParts: Element[] = [];
   if (white > 0.02) {
@@ -1520,13 +1605,7 @@ function drawLong(b: Build, rootKey: string): Element[] {
   );
 
   // The body: an ellipse through shoulder and hip, a little above both.
-  const mid: Vec = [
-    (shoulder[0] + hip[0]) / 2,
-    (shoulder[1] + hip[1]) / 2 + 0.2,
-  ];
-  const span = Math.hypot(shoulder[0] - hip[0], shoulder[1] - hip[1]);
-  const tilt =
-    (Math.atan2(shoulder[1] - hip[1], shoulder[0] - hip[0]) * 180) / Math.PI;
+  const { mid, rx, ry, tilt } = bodyOf(b, r);
   const h = headFrame(b, r);
   const hk = (v: Vec): Vec => add(head, scaled(v, h.k));
   // The neck: from the chest up to the back of the head, broader at
@@ -1545,8 +1624,6 @@ function drawLong(b: Build, rootKey: string): Element[] {
       { key: "neck", ...filled(fur) },
     ),
   );
-  const rx = span / 2 + 0.42;
-  const ry = 0.42 * b.girth;
   // An oval body, or squared toward a box with a straight back and a
   // flat belly, as a cow's barrel.
   const shape = b.boxy > 0 ? boxBody(rx, ry, b.boxy) : P.ellipse(0, 0, rx, ry);
@@ -1659,16 +1736,7 @@ function drawLong(b: Build, rootKey: string): Element[] {
   } else {
     out.push(pointedHead(b, r, h, c, edge));
   }
-  return [
-    group(
-      {
-        key: rootKey,
-        trueColor: true,
-        ...(b.facing === "left" ? { scale: [-1, 1] as Vec } : {}),
-      },
-      out,
-    ),
-  ];
+  return rootGroup(b, rootKey, out);
 }
 
 /**
@@ -1771,15 +1839,7 @@ function drawShort(b: Build, rootKey: string): Element[] {
   );
 
   // The body: an egg between hip and shoulder, its belly paler.
-  const mid: Vec = [
-    (shoulder[0] + hip[0]) / 2,
-    (shoulder[1] + hip[1]) / 2 + 0.04,
-  ];
-  const span = Math.hypot(shoulder[0] - hip[0], shoulder[1] - hip[1]);
-  const tilt =
-    (Math.atan2(shoulder[1] - hip[1], shoulder[0] - hip[0]) * 180) / Math.PI;
-  const rx = span / 2 + 0.3;
-  const ry = 0.27 * b.girth;
+  const { mid, rx, ry, tilt } = bodyOf(b, r);
   // Rounder at the rump than at the chest.
   const egg = P.smooth(
     [
@@ -1852,16 +1912,7 @@ function drawShort(b: Build, rootKey: string): Element[] {
     out.push(...parts.behind, ...parts.face, ...parts.over);
   }
 
-  return [
-    group(
-      {
-        key: rootKey,
-        trueColor: true,
-        ...(b.facing === "left" ? { scale: [-1, 1] as Vec } : {}),
-      },
-      out,
-    ),
-  ];
+  return rootGroup(b, rootKey, out);
 }
 
 /** Where a short build's near forepaw is: on the ground, held up, or reached. */
@@ -1874,6 +1925,35 @@ function shortPaw(b: Build, shoulder: Vec, st: ShortStance, span: number): Vec {
         [shoulder[0] + st.paw[0], GROUND_SHORT + 0.04],
         span,
       );
+}
+
+/**
+ * The outermost group: the animal's true colors kept, turned over to
+ * face left, drawn at its size, and its strokes scaled with it.
+ */
+function rootGroup(b: Build, rootKey: string, out: Element[]): Element[] {
+  const k = b.size ?? 1;
+  const flip = b.facing === "left" ? -1 : 1;
+  const q = b.turn?.squash ?? 1;
+  return [
+    group(
+      {
+        key: rootKey,
+        trueColor: true,
+        ...(b.scaleWidth === true ? { scaleWidth: true } : {}),
+        ...(k === 1 && flip === 1 && q === 1
+          ? {}
+          : { scale: [flip * k * q, k] as Vec }),
+        ...(b.turn === undefined ? {} : { at: [turnedX(b.turn, 0), 0] as Vec }),
+      },
+      out,
+    ),
+  ];
+}
+
+/** Where an x of the figure's frame is drawn while it turns round. */
+function turnedX(turn: NonNullable<Build["turn"]>, x: number): number {
+  return turn.squash * (x + turn.shift) + (1 - turn.squash) * turn.about;
 }
 
 /** The drawing of a build, its outermost group keyed `rootKey`. */
@@ -1914,6 +1994,7 @@ export function quadrupedAnchors(b: Build): Record<string, Vec> {
   }
   out.tail = r.tail[r.tail.length - 1]!;
   out.rump = r.tailRoot;
+  out.saddle = saddleOf(b, r);
   if (b.legs === "short") {
     out.paw = shortPaw(b, r.shoulder, shortStance(b), 0.06);
   } else if (b.stride === 0 && b.reach.pawFront === undefined) {
@@ -1929,11 +2010,20 @@ export function quadrupedAnchors(b: Build): Record<string, Vec> {
     );
     out.paw = [at[0] + 0.06, at[1] - 0.015];
   }
-  return b.facing === "left"
-    ? Object.fromEntries(
-        Object.entries(out).map(([k, v]) => [k, [-v[0], v[1]] as Vec]),
-      )
-    : out;
+  const k = b.size ?? 1;
+  const flip = b.facing === "left" ? -1 : 1;
+  const round = b.turn;
+  return k === 1 && flip === 1 && round === undefined
+    ? out
+    : Object.fromEntries(
+        Object.entries(out).map(([name, v]) => {
+          const x = flip * k * v[0];
+          return [
+            name,
+            [round === undefined ? x : turnedX(round, x), k * v[1]] as Vec,
+          ];
+        }),
+      );
 }
 
 /**
@@ -1943,22 +2033,24 @@ export function quadrupedAnchors(b: Build): Record<string, Vec> {
 export function quadrupedBounds(
   b: Build,
 ): readonly [number, number, number, number] {
-  const box = b.legs === "short" ? BOX_SHORT : BOX_LONG;
+  const plan = b.legs === "short" ? BOX_SHORT : BOX_LONG;
   const long = b.legs === "long";
   const hs = b.headSize * b.snout - 1;
   // Each term is nothing for a build at its plan's own proportions.
   const grown: [number, number, number, number] = [
-    box[0] -
+    plan[0] -
       (long ? 0.6 : 0.3) * (b.length - 1) -
       (long ? 0.7 : 1.15) * (b.tailLength - 1),
     groundOf(b),
-    box[2] + (long ? 0.46 : 0) * (b.neck - 1) + (long ? 0.6 : 0.36) * hs,
-    box[3] +
+    plan[2] + (long ? 0.46 : 0) * (b.neck - 1) + (long ? 0.6 : 0.36) * hs,
+    plan[3] +
       (long ? 0.66 : 0) * (b.neck - 1) +
       (long ? 0.3 : 0.2) * (b.headSize - 1) +
       (b.horns === "none" ? 0 : long ? 0.2 : 0.1),
   ];
-  return b.facing === "left" ? mirrored(grown) : grown;
+  const k = b.size ?? 1;
+  const box = b.facing === "left" ? mirrored(grown) : grown;
+  return k === 1 ? box : [box[0] * k, box[1] * k, box[2] * k, box[3] * k];
 }
 
 // ----- Props ----------------------------------------------------------------
@@ -1994,6 +2086,8 @@ const props = z.object({
   horns: z.enum(HORNS).default("none"),
   markings: z.enum(MARKINGS).default("none"),
   udder: z.boolean().default(false),
+  /** A young one: smaller, a larger head, longer legs. */
+  age: z.enum(["adult", "young"]).default("adult"),
   proportions,
   color: z.string().default("tan"),
   /** A paler underside; true takes one from the coat. */
@@ -2070,17 +2164,47 @@ export function checkJoints(
  * and while a set moves its pose, the pose it left.
  */
 function buildIn(p: Props, ctx: RenderContext | undefined): Build {
-  const b = buildOf(p, ctx);
   const was = ctx?.between;
   if (was === undefined) {
-    return b;
+    return buildOf(p, ctx);
   }
   const from = was.from as Props;
+  // Turning round, it is drawn facing one way or the other, narrowed,
+  // its drawing's middle on the middle of the box it is laid out by.
+  const { facing, squash } = turning(from.facing, p.facing, was.t);
+  const b = buildOf({ ...p, facing }, ctx);
+  const middle = (box: readonly number[]): number => (box[0]! + box[2]!) / 2;
+  const about = middle(quadrupedBounds(buildOf(p)));
   return {
     ...b,
     from: { pose: from.pose, amount: from.amount, t: was.t },
+    ...(squash === 1
+      ? {}
+      : {
+          turn: { squash, about, shift: about - middle(quadrupedBounds(b)) },
+        }),
   };
 }
+
+/**
+ * A young animal against a grown one of its build: smaller, its head
+ * larger for its body, its legs longer, its body, face, neck and tail
+ * shorter, its legs slighter, and no horns or udder yet.
+ */
+const YOUNG = {
+  size: 0.62,
+  height: 1.12,
+  length: 0.78,
+  girth: 0.86,
+  neck: 0.85,
+  head: 1.32,
+  snout: 0.76,
+  tail: 0.6,
+  tailWidth: 0.85,
+  limbs: 0.82,
+  /** The share of a deep jaw it keeps. */
+  jaw: 0.5,
+} as const;
 
 function buildOf(p: Props, ctx?: RenderContext): Build {
   if (LONG[p.pose] === undefined) {
@@ -2089,7 +2213,38 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
   checkJoints(p.joints, "Quadruped");
   checkReaches(p.reach, PAWS, "a Quadruped");
   const coat = named(p.color, COATS);
-  const q = p.proportions;
+  const young = p.age === "young";
+  const given = p.proportions;
+  const q = young
+    ? {
+        ...given,
+        height: given.height * YOUNG.height,
+        length: given.length * YOUNG.length,
+        girth: given.girth * YOUNG.girth,
+        neck: given.neck * YOUNG.neck,
+        head: given.head * YOUNG.head,
+        snout: given.snout * YOUNG.snout,
+        tail: given.tail * YOUNG.tail,
+        tailWidth: given.tailWidth * YOUNG.tailWidth,
+        limbs: given.limbs * YOUNG.limbs,
+        jaw: 1 + (given.jaw - 1) * YOUNG.jaw,
+      }
+    : given;
+  const size = young ? YOUNG.size : 1;
+  // Paws on a round head without whiskers pant at ease; hooves and
+  // whiskers show their ease in their eyes, unless "pant" is given.
+  const mood = feelingOf(p.mood, p, "Quadruped");
+  const pants = p.feet === "paws" && !p.whiskers && p.head === "round";
+  const content = pants || p.pant !== undefined ? 0 : mood.pant;
+  const feeling = content === 0 ? mood : { ...mood, pant: 0 };
+  // A reach is given in the node's frame; the drawing is drawn at its
+  // size within it.
+  const reach = reachPoints(p.reach, ctx, p.facing === "left");
+  if (size !== 1) {
+    for (const [k, v] of Object.entries(reach)) {
+      reach[k] = [v[0] / size, v[1] / size];
+    }
+  }
   return {
     legs: p.legs,
     head: p.head,
@@ -2097,8 +2252,9 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
     tail: p.tail,
     feet: p.feet,
     whiskers: p.whiskers,
-    mane: p.mane,
-    horns: p.horns,
+    // A crest grows in young; a ruff comes with age.
+    mane: young && p.mane === "ruff" ? "none" : p.mane,
+    horns: young ? "none" : p.horns,
     markings: p.markings,
     height: q.height,
     length: q.length,
@@ -2115,7 +2271,7 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
     muzzle: q.muzzle,
     boxy: q.boxy,
     hock: q.hock,
-    udder: p.udder,
+    udder: p.udder && !young,
     muzzleColor:
       p.muzzleColor === undefined ? null : named(p.muzzleColor, COATS),
     coat,
@@ -2131,11 +2287,12 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
     accent:
       p.accent === undefined ? mix(coat, INK, 0.45) : named(p.accent, COATS),
     skin: named(p.skin, COATS),
-    feeling: feelingOf(p.mood, p, "Quadruped"),
+    feeling,
+    ...(content === 0 ? {} : { content }),
     pose: p.pose,
     amount: p.amount,
     from: null,
-    reach: reachPoints(p.reach, ctx, p.facing === "left"),
+    reach,
     stride: p.stride,
     wag: p.wag,
     lick: p.lick,
@@ -2143,16 +2300,18 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
     eyes: p.eyes,
     joints: p.joints,
     facing: p.facing,
+    ...(size === 1 ? {} : { size }),
+    scaleWidth: true,
   };
 }
 
 export const Quadruped = component({
   describe:
-    'A four-legged animal in profile, composed from its parts and proportions rather than named by kind. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose); ears: floppy, pointy, round; tail: brush, thin (bare and tapering), tuft (ending in a tuft), hair (a long fall of hair), stub; feet: paws or hooves; whiskers: true; mane: none, crest (along the neck), ruff (round the head); horns: none, short, curved; markings: none, spots, stripes. proportions scales height (leg length), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; boxy (0 to 1) squares the body toward a barrel with a straight back; hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. color: tan, golden, cream, brown, chestnut, black, gray, white or any color; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; outline: one color ringing every part, such as a light one to set it off a dark ground. mood: calm (the default), relaxed (at ease, panting), happy, alert, anxious, afraid; or drive unease (0 to 1: it sinks, ears pin back, tail tucks, the whites of its eyes show), alert (head, ears and tail up) and pant (mouth open), each winning over the mood. wag, lick and sniff count tail wags, tongue flicks and nose twitches: animate a param from 0 to 3 for three. eyes: 1 open, 0 shut. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in from standing. reach puts pawFront, pawBack, pawFrontFar or pawBackFar on a point, [x, y] or a named one ("ball"), the leg bending to it; stride counts the strides of a walk: animate a param from 0 to 4 for four. joints adds degrees to ears (back), tail (up) and head (up). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw. Keyed parts include head, ear, eye, mouth, nose, snout, whiskers, body, tail, legFront, legBack, mane, horns.',
+    'A four-legged animal in profile, composed from its parts and proportions rather than named by kind. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose); ears: floppy, pointy, round; tail: brush, thin (bare and tapering), tuft (ending in a tuft), hair (a long fall of hair), stub; feet: paws or hooves; whiskers: true; mane: none, crest (along the neck), ruff (round the head); horns: none, short, curved; markings: none, spots, stripes. proportions scales height (leg length), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; boxy (0 to 1) squares the body toward a barrel with a straight back; hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. age: adult or young (smaller, a larger head, longer legs). color: tan, golden, cream, brown, chestnut, black, gray, white or any color; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; outline: one color ringing every part, such as a light one to set it off a dark ground. mood: calm (the default), relaxed, happy, alert, anxious, afraid; relaxed and happy pant on paws without whiskers, and on hooves or whiskers close the eyes softly instead. Or drive unease (0 to 1: it sinks, ears pin back, tail tucks, the whites of its eyes show), alert (head, ears and tail up) and pant (mouth open, tongue out, on any build), each winning over the mood. wag, lick and sniff count tail wags, tongue flicks and nose twitches: animate a param from 0 to 3 for three. eyes: 1 open, 0 shut. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in from standing. reach puts pawFront, pawBack, pawFrontFar or pawBackFar on a point, [x, y] or a named one ("ball"), the leg bending to it; stride counts the strides of a walk: animate a param from 0 to 4 for four. joints adds degrees to ears (back), tail (up) and head (up). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw, saddle (where a rider sits: {"on": "mount"} in the place of what rides it). Keyed parts include head, ear, eye, mouth, nose, snout, whiskers, body, tail, legFront, legBack, mane, horns.',
   props,
   fixes: { outline: "outline" },
   nodeProps: ["reach.*"],
-  blends: ["pose", "amount"],
+  blends: ["pose", "amount", "facing"],
   render: (p: Props, ctx) => drawQuadruped(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => quadrupedAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => quadrupedBounds(buildOf(p)),

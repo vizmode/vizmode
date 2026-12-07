@@ -7,7 +7,7 @@ import { offered } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Blend } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
-import { formatIssue } from "../src/mark.ts";
+import { formatIssue, markBox } from "../src/mark.ts";
 import type { Frame } from "../src/mark.ts";
 import { PLANS } from "../src/plans.ts";
 import { rigPlaced } from "../src/rig.ts";
@@ -239,6 +239,32 @@ void suite("Rig", () => {
       assert.ok(f.nodes.get("r")!.anchors[part] !== undefined, part);
     }
     assert.ok(f.nodes.get("r")!.anchors.pawFront !== undefined);
+  });
+
+  void test("a biped sits on a four-legged plan's saddle, on top of its back, facing either way", () => {
+    for (const facing of ["right", "left"]) {
+      const f = run([
+        { ...rig({ plan: "quadruped", facing }), place: [{ scale: 1.5 }] },
+        {
+          id: "b",
+          use: "Rig",
+          props: { plan: "biped", pose: "ride", facing },
+          place: { on: "r" },
+        },
+      ]);
+      assert.deepEqual(errors(f), [], facing);
+      const mount = f.nodes.get("r")!;
+      const saddle = mount.anchors.saddle!;
+      const back = f.marks.filter(
+        (m) => m.node === "r" && m.key.endsWith("/back"),
+      );
+      const top = Math.max(...back.map((m) => markBox(m).y1));
+      assert.ok(Math.abs(saddle[1] - top) < 0.15, `${facing}: on the back`);
+      assert.ok(
+        near(f.nodes.get("b")!.anchors.seat!, saddle, 1e-6),
+        `${facing}: seated`,
+      );
+    }
   });
 
   void test("builds a body of its own bones, reaching for a node by name", () => {
@@ -685,8 +711,23 @@ void suite("the dressed plans, rebuilt", () => {
       placement: () => undefined,
       nodeInfo: () => undefined,
     } as never;
-    const round = (_k: string, v: unknown): unknown =>
-      typeof v === "number" ? Math.round(v * 1e8) / 1e8 : v;
+    // `scaleWidth` changes nothing at the scale these are drawn at: it
+    // widens their strokes only when the node is scaled. The anchors
+    // added since, for one body sitting on another, are new points, and
+    // move none that were there.
+    const added = new Set([
+      "scaleWidth",
+      "seat",
+      "shoulderL",
+      "shoulderR",
+      "saddle",
+    ]);
+    const round = (k: string, v: unknown): unknown =>
+      added.has(k)
+        ? undefined
+        : typeof v === "number"
+          ? Math.round(v * 1e8) / 1e8
+          : v;
     for (const [name, props, hash] of BEFORE) {
       const c = STANDARD_COMPONENTS.get(name)!;
       const p = c.props.parse(props);

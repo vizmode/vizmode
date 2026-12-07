@@ -176,6 +176,27 @@ export function warnMisses(
   }
 }
 
+/**
+ * Turning round. While a set changes the way a figure faces, it is drawn
+ * facing the old way and narrowing to its edge until halfway, then the
+ * new way, widening from it, as a flat figure turning about its upright
+ * would, so it turns in place rather than crumpling from one drawing
+ * into its mirror, and what sits on it turns with it. The facing to
+ * draw, and how wide to draw it: 1 at rest.
+ */
+export function turning<F>(
+  from: F,
+  to: F,
+  t: number,
+): { readonly facing: F; readonly squash: number } {
+  return from === to
+    ? { facing: to, squash: 1 }
+    : {
+        facing: t < 0.5 ? from : to,
+        squash: Math.max(0.05, Math.abs(1 - 2 * t)),
+      };
+}
+
 /** A reach's point as given: [x, y], a name, or an object's "to". */
 function targetOf(v: unknown): unknown {
   return typeof v === "object" && v !== null && !Array.isArray(v)

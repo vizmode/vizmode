@@ -192,7 +192,16 @@ export function lint(
   const opaque = new Opaque(marks, bounds, regions, dimmed);
   const covered = lintCovered(marks, bounds, runs, opaque, issues);
   lintCrossings(marks, bounds, runs, opaque, covered, backdrops, issues);
-  lintHidden(marks, bounds, opaque, covered, arranged, backdrops, issues);
+  lintHidden(
+    marks,
+    bounds,
+    opaque,
+    covered,
+    arranged,
+    backdrops,
+    mounted(scene),
+    issues,
+  );
   lintOutlines(marks, bounds, runs, regions, opaque, backdrops, issues);
   lintWrappedBoxes(scene, runs, infos, arranged, issues);
   lintWithin(scene, marks, bounds, regions, infos, issues);
@@ -2486,6 +2495,32 @@ function lintCovered(
 }
 
 /**
+ * The pairs of nodes one sits "on" the other, a rider and its mount, a
+ * child and the shoulder it sits on, as "a>b" both ways. Each is meant
+ * to cover part of the other, a rider's legs down its mount's side, or
+ * a child behind the head of the one carrying it, so neither is hidden
+ * by the other.
+ */
+function mounted(scene: Scene): Set<string> {
+  const out = new Set<string>();
+  for (const node of scene.nodes) {
+    for (const place of placesOf(node)) {
+      if (
+        typeof place === "object" &&
+        place !== null &&
+        "on" in place &&
+        typeof place.on === "string"
+      ) {
+        const other = splitPart(place.on).node;
+        out.add(`${node.id}>${other}`);
+        out.add(`${other}>${node.id}`);
+      }
+    }
+  }
+  return out;
+}
+
+/**
  * As a share of a node's outline: how much of it a later node's fill
  * must cover for the node to count as hidden. Less is an overlap, which
  * a figure often wants, a badge on a corner or one card over the next;
@@ -2520,6 +2555,7 @@ function lintHidden(
   covered: ReadonlySet<string>,
   arranged: ReadonlyMap<string, readonly string[]>,
   backdrops: ReadonlySet<string>,
+  together: ReadonlySet<string>,
   issues: Issue[],
 ): void {
   const fills = opaque.indices;
@@ -2556,6 +2592,7 @@ function lintHidden(
         j > own[0]! &&
         m.node !== node &&
         !held.has(m.node) &&
+        !together.has(`${m.node}>${node}`) &&
         (boxWidth(b) > SPOT || boxHeight(b) > SPOT) &&
         intersects(b, box)
       );
