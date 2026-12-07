@@ -38,13 +38,14 @@ interface Guide {
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes that draw on with a traveler riding them, markers that pulse: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes that draw on with a traveler riding them, markers that pulse: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
       "Column",
       "Grid",
       "Group",
+      "Bundle",
       "Cycle",
       "Quadrant",
       "Staircase",
@@ -153,7 +154,7 @@ Rather than adding boxes one at a time as the narration names them, show the dia
   {"focus": "check", "at": "validates"}   dims everything else; {"focus": null} brings it back
   {"pulse": "check", "at": "this"}   swells it and lets it settle
   {"flow": ["c1", "c2"], "at": "request", "over": "line"}   a packet runs along the connectors in order
-A focused layout keeps its items lit, and theirs. A flow may also pass through nodes and parts with no arrow drawn ("golgi.trans"), and carry a node's drawing instead of the dot (guide: motion).
+A focused layout or Bundle keeps what it holds lit, and theirs. A flow may also pass through nodes and parts with no arrow drawn ("golgi.trans"), and carry a node's drawing instead of the dot (guide: motion).
 
 PARTS DRAWN INSIDE A SHAPE
 Placing parts by hand inside an outline (organelles in a cell, rooms in a floor plan), declare the container on each part:
@@ -164,7 +165,11 @@ SETTING THINGS BACK
 A node's "opacity" fades it as one picture: a faded figure looks like the figure made fainter, its parts still covering one another, not a stack of see-through pieces. To set several nodes back together, as one layer, fade what holds them: a Row, Column, Grid or Group fades everything it arranges, and a node fades the nodes declared "within" it, all as one picture.
   {"set": "crowd", "opacity": 0.3, "at": "behind"}   a Row of figures steps back behind the one in front
   {"add": {"id": "glove", "use": "Icon", "props": {"name": "glove"}, "place": {"inside": "card"}, "within": "card"}}   fading "card" fades its icon with it
-What a focus leaves unlit dims the same way: a node as one picture, and a layout with nothing in focus as one picture with all it holds.
+Nodes placed freely, with no shape around them, such as a figure and its Callouts, go in a Bundle: it draws nothing, and holds them as one layer, each keeping its own place and id. Fade it or focus on it, and all it holds fades or lights as one picture; remove it, or carry it into the next scene, and all it holds goes too. "into" adds to it, and removing one of its nodes takes that one out.
+  {"add": {"id": "labeled", "use": "Bundle", "props": {"items": ["figure", "labels"]}}}
+  {"set": "labeled", "opacity": 0.25, "at": "back"}   the figure and its labels step back together, the leaders still covering the figure
+A Bundle takes no place: move what it holds. Its box is theirs, so a caption can sit below it, {"beside": "labeled", "side": "below"}.
+What a focus leaves unlit dims the same way: a node as one picture, and a layout or a Bundle with nothing in focus as one picture with all it holds.
 
 ORGANIC SHAPES AND SCATTERED PARTS
 Blob draws a smooth, closed, wobbly outline: a cell, a nucleus, a pond. Scatter strews dots through another node's shape, clear of the nodes it avoids, spread evenly but not in rows: ribosomes in the cytoplasm.
@@ -715,7 +720,7 @@ CAMERA
 A close-up crops what lies around its subject, and the check names what it crops in one line rather than warning of each. It still warns when the crop cuts through words, and when a node or part the camera focuses on runs past the edge.
 
 SCENES
-"scene": {"name": "…", "title"?: "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout or Group carries what it holds. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
+"scene": {"name": "…", "title"?: "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout, Group or Bundle carries what it holds. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
 "carry" also brings back a node from a scene before the one being left, as that scene ended, fading in with the cut; it keeps its id, so what you then do to it moves and morphs it. The readout lists the earlier scenes' nodes. Two scenes after the hourglass, the abstract's sentences fly into its bands:
   "scene": {"name": "miniature", "carry": ["s1", "s2", "hourglass"]}   ← s1 and s2 on screen now, the hourglass from two scenes back
   {"set": "s1", "place": {"inside": "hourglass.top"}, "at": "question"}

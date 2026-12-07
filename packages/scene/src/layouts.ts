@@ -190,6 +190,35 @@ export const Group = component({
   },
 });
 
+// ----- Bundle ---------------------------------------------------------------
+
+/**
+ * Nodes placed freely, held as one layer: a figure and its labels faded,
+ * dimmed, carried or removed together. It draws nothing and places
+ * nothing; its box is the box around what it holds, which it reads once
+ * they are placed, so others can be placed against it.
+ */
+export const Bundle = component({
+  describe:
+    'Holds other nodes as one layer and draws nothing: its "opacity" fades them all as one picture, with no overlap showing through, a focus on it lights them all, and removing or carrying it takes them along. For nodes placed freely, a figure and its Callouts; they keep their own places and ids. It takes no "place"; its box is theirs, to place others against.',
+  props: z.object({
+    items: z.array(z.string()),
+  }),
+  holds: "items",
+  nodeProps: ["items"],
+  render: () => [],
+  bounds: (p, ctx) => {
+    let box = EMPTY_BOX;
+    for (const id of p.items) {
+      const info = ctx.nodeInfo(id);
+      if (info !== undefined) {
+        box = union(box, info.box);
+      }
+    }
+    return isEmpty(box) ? [0, 0, 0, 0] : [box.x0, box.y0, box.x1, box.y1];
+  },
+});
+
 // ----- Cycle ----------------------------------------------------------------
 
 const cycleProps = z.object({

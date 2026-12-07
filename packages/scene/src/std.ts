@@ -28,7 +28,15 @@ import { Callouts } from "./callouts.ts";
 import { Dots, marker } from "./dots.ts";
 import { Code } from "./code.ts";
 import { Bar, Checklist, Scale, Timeline, Timer } from "./stages.ts";
-import { Bands, Cycle, Group, Quadrant, Staircase, line1d } from "./layouts.ts";
+import {
+  Bands,
+  Bundle,
+  Cycle,
+  Group,
+  Quadrant,
+  Staircase,
+  line1d,
+} from "./layouts.ts";
 import { Funnel } from "./funnel.ts";
 import { Graph } from "./graph.ts";
 import { Module, endPort, portRoute } from "./module.ts";
@@ -3765,6 +3773,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Column", Column],
   ["Grid", Grid],
   ["Group", Group],
+  ["Bundle", Bundle],
   ["Cycle", Cycle],
   ["Quadrant", Quadrant],
   ["Staircase", Staircase],
