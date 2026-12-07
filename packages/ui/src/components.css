@@ -374,6 +374,13 @@ input.vm-copy-text::placeholder {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* A command's word, kept whole on its line (CopyField's wrap="words"):
+   a line breaks between words, never after a flag's hyphen, and only a
+   word wider than the well wraps inside itself. */
+.vm-copy-word {
+  display: inline-block;
+  max-width: 100%;
+}
 .vm-copy .vm-button {
   flex: none;
 }
