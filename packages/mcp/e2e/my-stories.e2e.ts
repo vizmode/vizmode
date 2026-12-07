@@ -6,9 +6,11 @@
  * without repeating or skipping one while a story is begun and another
  * deleted between them; a later page opens as a page of its own where
  * no script runs; a cursor made up, cut short or another person's
- * starts from the first page and shows no one else's stories; and in
+ * starts from the first page and shows no one else's stories; in
  * Chrome, "More stories" adds the next page below the first, its rows'
- * More menus working.
+ * More menus working; and in WebKit, as on an iPad, a finger opens a
+ * row's More menu on the button and just beside it, on the first page
+ * and on the rows More stories added.
  *
  * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
  * VIZMODE_SHOTS=<dir> keeps screenshots of the list as it grows.
@@ -22,7 +24,8 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import type { Client } from "@modelcontextprotocol/client";
-import { chromium } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 import type { Deletion } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
@@ -132,6 +135,62 @@ async function begin(client: Client, n: number): Promise<string[]> {
     ids.push(sessionOf(made.text));
   }
   return ids;
+}
+
+/**
+ * Taps a row's More with a finger, on the button and then just beside
+ * it, and each time sees the tap open its menu and a second tap close
+ * it. Beside the button, the finger lands on the list: WebKit, as an
+ * iPad's Safari does, gives the tap's pointerdown to the list and moves
+ * its click onto the button, so only the click reaches it. `shot`
+ * keeps a screenshot of the menu a tap beside it opened.
+ */
+async function tapsOpen(tab: Page, row: Locator, shot?: string): Promise<void> {
+  const button = row.getByRole("button", { name: /^More for / });
+  await button.scrollIntoViewIfNeeded();
+  // Its island wakes as it comes into view (client:visible).
+  await button.evaluate(
+    (b) =>
+      new Promise<void>((resolve) => {
+        const island = b.closest("astro-island")!;
+        const awake = () => !island.hasAttribute("ssr");
+        if (awake()) {
+          resolve();
+          return;
+        }
+        new MutationObserver((_, watch) => {
+          if (awake()) {
+            watch.disconnect();
+            resolve();
+          }
+        }).observe(island, { attributes: true });
+      }),
+  );
+  const box = (await button.boundingBox())!;
+  const y = box.y + box.height / 2;
+  for (const [where, x] of [
+    ["on it", box.x + box.width / 2],
+    ["beside it", box.x + box.width + 4],
+  ] as const) {
+    const under = await tab.evaluate(
+      ([px, py]) => document.elementFromPoint(px!, py!)?.closest("button"),
+      [x, y],
+    );
+    assert.equal(under === null, where === "beside it", where);
+    await tab.touchscreen.tap(x, y);
+    await tab
+      .getByRole("menuitem", { name: "Delete story…" })
+      .waitFor({ timeout: 5000 })
+      .catch(() => assert.fail(`a tap ${where} opened no menu`));
+    if (shot !== undefined && where === "beside it") {
+      await tab.screenshot({ path: shot });
+    }
+    await tab.touchscreen.tap(x, y);
+    await tab
+      .getByRole("menu")
+      .waitFor({ state: "detached", timeout: 5000 })
+      .catch(() => assert.fail(`a second tap ${where} left the menu open`));
+  }
 }
 
 void suite(
@@ -364,6 +423,50 @@ void suite(
         }
       } finally {
         await chrome.close();
+      }
+
+      // In WebKit, with a finger, at an iPad's size: a row's More opens
+      // on the first page, and on a row More stories added.
+      const wk = await webkit.launch();
+      try {
+        const context = await wk.newContext({
+          viewport: { width: 1032, height: 1290 },
+          deviceScaleFactor: 2,
+          hasTouch: true,
+          // WebKit keeps a Secure (__Host-) cookie from plain-HTTP
+          // localhost, so Ada's goes with every request instead.
+          extraHTTPHeaders: {
+            cookie: [...ada.browser.cookies(AUTH)]
+              .map(([name, value]) => `${name}=${value}`)
+              .join("; "),
+          },
+        });
+        const tab = await context.newPage();
+        const errors: string[] = [];
+        tab.on("pageerror", (e) => errors.push(e.message));
+        await tab.goto(`${SITE}/mine`);
+        const rows = tab.locator("ul.mine > li");
+        assert.equal(await rows.count(), PAGE);
+        await tapsOpen(tab, rows.nth(1));
+        const more = tab.getByRole("link", { name: "More stories" });
+        await more.scrollIntoViewIfNeeded();
+        const at = (await more.boundingBox())!;
+        await tab.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
+        await tab.waitForFunction(
+          (n) => document.querySelectorAll("ul.mine > li").length > n,
+          PAGE,
+        );
+        await tapsOpen(
+          tab,
+          rows.last(),
+          shots === undefined
+            ? undefined
+            : path.join(shots, "mine-tapped-ipad.png"),
+        );
+        assert.deepEqual(errors, []);
+        await context.close();
+      } finally {
+        await wk.close();
       }
       await ada.client.close();
       await eve.client.close();
