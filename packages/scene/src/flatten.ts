@@ -38,14 +38,14 @@ import {
   intersects,
   multiply,
   overlapArea,
-  rotate,
+  placeMatrix,
   scale,
   transformBox,
   translate,
   union,
 } from "./geometry.ts";
 import type { Value } from "./expr.ts";
-import type { Clip, Mark, MarkGradient, NodeInfo } from "./mark.ts";
+import type { Clip, Joint, Mark, MarkGradient, NodeInfo } from "./mark.ts";
 import { HALO_SUFFIX, clippedBox, markBox, meanColor } from "./mark.ts";
 import { relativeGradient, resolveGradient } from "./gradient.ts";
 import { markLines } from "./region.ts";
@@ -124,6 +124,8 @@ interface Inherited {
   readonly join: LineJoin;
   /** The clips of the groups above, outermost first, in node space. */
   readonly clip: readonly Clip[] | undefined;
+  /** The innermost placed element above, for the marks' `joint`. */
+  readonly joint: Joint | undefined;
   readonly trueColor: boolean;
   readonly scaleWidth: boolean;
   readonly blur: number;
@@ -147,6 +149,7 @@ const ROOT_STYLE: Inherited = {
   cap: "round",
   join: "round",
   clip: undefined,
+  joint: undefined,
   trueColor: false,
   scaleWidth: false,
   blur: 0,
@@ -353,7 +356,12 @@ export function flatten(
         ...style,
         clip: [
           ...(style.clip ?? []),
-          { key: keyPath, path: window, matrix: m },
+          {
+            key: keyPath,
+            path: window,
+            matrix: m,
+            ...(style.joint === undefined ? {} : { joint: style.joint }),
+          },
         ],
       },
       depth,
@@ -391,6 +399,20 @@ export function flatten(
       }
     }
     const m = multiply(parent, placement(el));
+    // The element's own placement, kept for morphs.
+    const joint: Joint | undefined =
+      el.at === undefined &&
+      (el.rotate === undefined || el.rotate === 0) &&
+      el.scale === undefined
+        ? inherited.joint
+        : {
+            up: inherited.joint,
+            key: keyPath,
+            at: el.at,
+            pivot: el.pivot,
+            rotate: el.rotate,
+            scale: el.scale,
+          };
     if (el.kind === "use") {
       if (depth >= MAX_DEPTH) {
         throw new RenderError(`components nest deeper than ${MAX_DEPTH}`);
@@ -400,16 +422,20 @@ export function flatten(
         throw new RenderError(`uses unknown component "${el.component}"`);
       }
       const style = withDepth(
-        el.opacity === undefined
+        el.opacity === undefined && joint === inherited.joint
           ? inherited
-          : { ...inherited, opacity: inherited.opacity * el.opacity },
+          : {
+              ...inherited,
+              joint,
+              opacity: inherited.opacity * (el.opacity ?? 1),
+            },
         el.depth,
       );
       const elements = renderComponent(comp, el.component, el.props, node, env);
       walkList(elements, keyPath, m, style, depth + 1);
       return;
     }
-    const style = withDepth(inherit(inherited, el, m), el.depth);
+    const style = withDepth(inherit(inherited, el, m, joint), el.depth);
     switch (el.kind) {
       case "group": {
         let children = elementsOf(el.children);
@@ -430,6 +456,9 @@ export function flatten(
                       m,
                     ),
                     matrix: m,
+                    ...(style.joint === undefined
+                      ? {}
+                      : { joint: style.joint }),
                   },
                 ],
               };
@@ -494,6 +523,7 @@ export function flatten(
           ...(style.scaleWidth ? { scaleWidth: true as const } : {}),
           ...(el.keepClear === true ? { keepClear: true } : {}),
           ...(style.clip === undefined ? {} : { clip: style.clip }),
+          ...(style.joint === undefined ? {} : { joint: style.joint }),
           ...(filled.gradient === undefined
             ? {}
             : { fillGradient: filled.gradient }),
@@ -536,6 +566,7 @@ export function flatten(
           trueColor: true,
           image: el.asset,
           ...(style.clip === undefined ? {} : { clip: style.clip }),
+          ...(style.joint === undefined ? {} : { joint: style.joint }),
         });
         box = union(
           box,
@@ -580,6 +611,7 @@ export function flatten(
           trueColor: true,
           raster: { cols, rows, pixels, smooth: el.smooth ?? true },
           ...(style.clip === undefined ? {} : { clip: style.clip }),
+          ...(style.joint === undefined ? {} : { joint: style.joint }),
         });
         box = union(
           box,
@@ -608,7 +640,16 @@ export function flatten(
           el.valign ?? "baseline",
         );
         // Its marks, drawn where `gm` puts its shaped letters.
-        const draw = (gm: Matrix): void => {
+        const draw = (gm: Matrix, shift: Vec): void => {
+          // Its letters are set off from the element by `shift`.
+          const joint: Joint = {
+            up: style.joint,
+            key: `${keyPath}/`,
+            at: shift,
+            pivot: undefined,
+            rotate: undefined,
+            scale: undefined,
+          };
           const size = el.size ?? DEFAULT_TEXT_SIZE;
           const current = style.color ?? INK;
           const fill =
@@ -646,6 +687,7 @@ export function flatten(
                 halo: true,
                 ...(g.slot === undefined ? {} : { slot: g.slot }),
                 ...(style.clip === undefined ? {} : { clip: style.clip }),
+                joint,
               });
             }
           }
@@ -689,6 +731,7 @@ export function flatten(
               ...depthOf(style),
               ...(style.trueColor ? { trueColor: true } : {}),
               ...(style.clip === undefined ? {} : { clip: style.clip }),
+              joint,
               ...(own !== undefined || filled.gradient === undefined
                 ? {}
                 : { fillGradient: filled.gradient }),
@@ -714,6 +757,7 @@ export function flatten(
                 ...depthOf(style),
                 ...(style.trueColor ? { trueColor: true } : {}),
                 ...(style.clip === undefined ? {} : { clip: style.clip }),
+                joint,
                 ...(filled.gradient === undefined
                   ? {}
                   : { strokeGradient: filled.gradient }),
@@ -727,7 +771,7 @@ export function flatten(
           return;
         }
         const gm = multiply(m, translate(offset[0], offset[1]));
-        draw(gm);
+        draw(gm, offset);
         for (const [id, b] of Object.entries(shaped.parts)) {
           out.parts[id] ??= transformBox(gm, b);
         }
@@ -745,18 +789,16 @@ export function flatten(
     keyPath: string,
     m: Matrix,
     clip: readonly Clip[] | undefined,
-    draw: (gm: Matrix) => void,
+    draw: (gm: Matrix, shift: Vec) => void,
   ): void => {
     const where = keyPath.slice(node.length + 1);
     const n = besideNormal(beside, where);
     const ink = shapedInk(shaped);
     const choice = (side: 1 | -1): BesideChoice => {
-      const gm = multiply(
-        m,
-        translate(...besideOffset(ink, n, side, beside.gap)),
-      );
+      const shift = besideOffset(ink, n, side, beside.gap);
+      const gm = multiply(m, translate(...shift));
       const from = out.marks.length;
-      draw(gm);
+      draw(gm, shift);
       return {
         side,
         marks: out.marks.splice(from),
@@ -1204,10 +1246,6 @@ function parsePath(d: string) {
  * sizing it about its `pivot`.
  */
 export function placement(el: Element): Matrix {
-  let m = IDENTITY;
-  if (el.at !== undefined) {
-    m = translate(el.at[0], el.at[1]);
-  }
   const pivot: unknown = el.pivot;
   if (
     pivot !== undefined &&
@@ -1221,17 +1259,7 @@ export function placement(el: Element): Matrix {
       `pivot must be [x, y], the point in the element's own coordinates that rotate and scale turn it about; got ${JSON.stringify(pivot)}`,
     );
   }
-  const [px, py] = el.pivot ?? [0, 0];
-  m = multiply(m, translate(px, py));
-  if (el.rotate !== undefined && el.rotate !== 0) {
-    m = multiply(m, rotate((el.rotate * Math.PI) / 180));
-  }
-  if (el.scale !== undefined) {
-    const s: Vec =
-      typeof el.scale === "number" ? [el.scale, el.scale] : el.scale;
-    m = multiply(m, scale(s[0], s[1]));
-  }
-  return multiply(m, translate(-px, -py));
+  return placeMatrix(el.at, el.pivot, el.rotate, el.scale);
 }
 
 /**
@@ -1325,7 +1353,12 @@ function depthOf(style: Inherited): { depth?: number } {
   return style.depth === undefined ? {} : { depth: style.depth };
 }
 
-function inherit(parent: Inherited, s: Style, m: Matrix): Inherited {
+function inherit(
+  parent: Inherited,
+  s: Style,
+  m: Matrix,
+  joint: Joint | undefined,
+): Inherited {
   const blend = blendOf(s.blend);
   return {
     color: paintColor(s.color) ?? parent.color,
@@ -1342,6 +1375,7 @@ function inherit(parent: Inherited, s: Style, m: Matrix): Inherited {
       oneOf(s.join, JOINS, "join", "how a stroke turns its corners") ??
       parent.join,
     clip: parent.clip,
+    joint,
     depth: parent.depth,
     trueColor: s.trueColor ?? parent.trueColor,
     scaleWidth: s.scaleWidth ?? parent.scaleWidth,

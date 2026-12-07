@@ -702,3 +702,21 @@ Merged `538ff37` and `bb2719e`.
   - **The z fix:** marker-over-label warnings now name it.
 - **Sent back once:** the Card's roll jumbled all three ranks mid-change (the 1.67 s frame). Now each line rolls only within its own slot, split-flap style: old out by 60%, new in from 40%, staggered top-down. A rank whose wrapping changes crossfades out, then in.
 - **Replay:** 199 beats identical, with one intended warning rewording.
+
+## Morphs turn about pivots: #98 (2026-12-07)
+
+Merged `3b6a150`.
+- **The cause:** each mark's whole matrix was blended on its own, so its origin moved in a straight line while it turned about that origin. Measured mid-morph:
+  - a door 0.29 units off its hinge, and a chest lid 0.47;
+  - a nested arm folding backward through itself, its forearm turning the short way round 210°;
+  - a Person's hand 0.40 off the wrist (the guide's own pose plus mood example);
+  - a Rig forearm 0.19 off its elbow.
+- **The fix:**
+  - **Joint chains:** marks carry a `joint` chain (each placing element's at, rotate, scale and pivot), and a morph moves each element about its own pivot and composes them.
+  - **Whole nodes:** the node's own placement turns about its fixed point (`lerpRigid`).
+  - **Flat limbs:** for Person and Rig, which draw limbs as flat pieces, a pivot sitting on the same spot of a neighbor at both ends is held there throughout.
+- **Composes with turning in place:** turn-in-place and grounding are blends, untouched; a rider turning round films byte-for-byte as before.
+- **Cost:** morph frames rise from 0.56 to 0.96 ms for 16 figures, while morphing only.
+- **What I checked:**
+  - **The film:** the arm swings about a fixed shoulder instead of folding through itself.
+  - **The replay:** 199 end frames identical; 6 beats differ mid-transition, invisibly.

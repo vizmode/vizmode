@@ -6,7 +6,13 @@
 
 import type { RGBA } from "./color.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
-import { EMPTY_BOX, multiply, transformBox } from "./geometry.ts";
+import {
+  EMPTY_BOX,
+  IDENTITY,
+  multiply,
+  placeMatrix,
+  transformBox,
+} from "./geometry.ts";
 import type { LineCap, LineJoin } from "./element.ts";
 import type { Path } from "./path.ts";
 import { pathBounds, transformPath } from "./path.ts";
@@ -96,6 +102,14 @@ export interface Mark {
    * first: only what lies inside every one of them shows.
    */
   readonly clip?: readonly Clip[];
+  /**
+   * The innermost element that placed the mark, from which `up` leads
+   * to the others above it; none when nothing in its drawing moved it.
+   * `matrix` is its node's placement times theirs, so a morph can turn
+   * each of them about its own pivot, as the drawing between the two
+   * ends would, and a door on a hinge stays on it.
+   */
+  readonly joint?: Joint;
   /**
    * A gradient in place of the fill's flat color. `fill` then holds the
    * gradient's mean color, for whatever reads one color, and its alpha
@@ -252,6 +266,46 @@ export interface Clip {
   readonly key: string;
   readonly path: Path;
   readonly matrix: Matrix;
+  /** The innermost element that placed the group, as for a mark. */
+  readonly joint?: Joint;
+}
+
+/**
+ * An element's placement, as a mark keeps it for morphs: `at`, `rotate`
+ * and `scale` about `pivot`, as the element gave them. `key` is the
+ * element's key path, which begins the key of every mark it places (a
+ * text's, with a slash, stands for the letters it sets off), so two
+ * ends of a morph pair the same elements even where one end leaves an
+ * element unplaced.
+ */
+export interface Joint {
+  readonly up: Joint | undefined;
+  readonly key: string;
+  readonly at: Vec | undefined;
+  readonly pivot: Vec | undefined;
+  readonly rotate: number | undefined;
+  readonly scale: number | Vec | undefined;
+}
+
+/** A joint and those above it, outermost first. */
+export function jointsOf(j: Joint | undefined): Joint[] {
+  const out: Joint[] = [];
+  for (let k = j; k !== undefined; k = k.up) {
+    out.push(k);
+  }
+  return out.reverse();
+}
+
+/**
+ * What a joint and those above it place their marks by: the matrix
+ * that takes a mark from its own coordinates to its node's.
+ */
+export function jointMatrix(j: Joint | undefined): Matrix {
+  let m = IDENTITY;
+  for (const k of jointsOf(j)) {
+    m = multiply(m, placeMatrix(k.at, k.pivot, k.rotate, k.scale));
+  }
+  return m;
 }
 
 /**
