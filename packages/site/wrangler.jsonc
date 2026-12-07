@@ -51,6 +51,16 @@
       "props": { "caller": "vizmode" },
     },
   ],
+  // Requests per address, pages and reads, but not a story's own audio
+  // and pictures (src/limits.ts). The namespace id is this Worker's own
+  // numbering, not a resource id.
+  "ratelimits": [
+    {
+      "name": "PAGE_LIMIT",
+      "namespace_id": "3001",
+      "simple": { "limit": 600, "period": 60 },
+    },
+  ],
   "env": {
     // Production, on vizmode.ai. Bindings and vars are not inherited
     // from the top level, so each is named again here; vizmode-mcp's
@@ -95,6 +105,13 @@
           "service": "vizmode-mcp",
           "entrypoint": "SiteRpc",
           "props": { "caller": "vizmode" },
+        },
+      ],
+      "ratelimits": [
+        {
+          "name": "PAGE_LIMIT",
+          "namespace_id": "3001",
+          "simple": { "limit": 600, "period": 60 },
         },
       ],
       // Workers Logs, every request kept while traffic is a demo's.

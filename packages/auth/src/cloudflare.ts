@@ -14,6 +14,8 @@ export interface Env {
   readonly SIGNIN_LIMIT: RateLimit;
   readonly TOKEN_LIMIT: RateLimit;
   readonly REGISTER_LIMIT: RateLimit;
+  /** Stripe's webhook, per address (billing/billing-routes.ts). */
+  readonly WEBHOOK_LIMIT: RateLimit;
 
   /** The issuer, an origin, whose routes are all this Worker's. */
   readonly VIZMODE_ISSUER: string;
@@ -41,6 +43,23 @@ export interface Env {
   /** The GitHub OAuth app's id and secret (README.md). */
   readonly GITHUB_CLIENT_ID?: string;
   readonly GITHUB_CLIENT_SECRET?: string;
+
+  /**
+   * Each plan's voice for a month, in characters (plan/plan.ts): the
+   * free allowance, and the paid plan's fair-use ceiling.
+   */
+  readonly VIZMODE_FREE_VOICE_CHARS?: string;
+  readonly VIZMODE_PAID_VOICE_CHARS?: string;
+  /**
+   * Billing (billing/billing.ts), off until all three of the secret
+   * key, the webhook's signing secret and the monthly price exist.
+   * Two secrets, read here only and never sent anywhere but Stripe:
+   */
+  readonly STRIPE_SECRET_KEY?: string;
+  readonly STRIPE_WEBHOOK_SECRET?: string;
+  /** And the Stripe price ids, vars: monthly, and yearly if offered. */
+  readonly STRIPE_PRICE_MONTHLY?: string;
+  readonly STRIPE_PRICE_YEARLY?: string;
 
   /**
    * Set only by the tests: any fetch to the network fails, and says so

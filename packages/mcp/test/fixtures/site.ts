@@ -38,6 +38,11 @@ const STORY_METHODS = new Set([
   "publish",
   "unpublish",
   "deleteStory",
+  // The plan and billing (@vizmode/site/billing).
+  "plan",
+  "startCheckout",
+  "openPortal",
+  "forgetBilling",
 ]);
 
 export default class Site extends WorkerEntrypoint<Env> {

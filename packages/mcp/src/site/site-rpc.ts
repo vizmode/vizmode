@@ -31,6 +31,11 @@ import type {
   StoryService,
   StoryView,
 } from "@vizmode/site/contract";
+import type {
+  BillingLink,
+  BillingService,
+  PlanView,
+} from "@vizmode/site/billing";
 import type { Env } from "../cloudflare.ts";
 import { HttpError } from "../util/http.ts";
 import * as SiteOps from "./site-ops.ts";
@@ -43,7 +48,7 @@ const PERSON = /^[0-9a-f]{32}$/;
 
 export class SiteRpc
   extends WorkerEntrypoint<Env, { caller?: string }>
-  implements StoryService
+  implements StoryService, BillingService
 {
   #caller(): void {
     if (this.ctx.props.caller !== CALLER) {
@@ -164,5 +169,32 @@ export class SiteRpc
 
   async deleteStory(personId: string, storyId: string): Promise<Deletion> {
     return SiteOps.deleteStory(this.env, this.#person(personId), storyId);
+  }
+
+  // The plan and billing (@vizmode/site/billing), kept by the person's
+  // object in vizmode-auth, which alone holds Stripe's keys.
+
+  async plan(personId: string): Promise<PlanView> {
+    return this.env.AUTH.planOf(this.#person(personId));
+  }
+
+  async startCheckout(
+    personId: string,
+    interval?: "month" | "year",
+  ): Promise<BillingLink> {
+    return this.env.AUTH.checkout(
+      this.#person(personId),
+      interval === "year" ? "year" : "month",
+    );
+  }
+
+  async openPortal(personId: string): Promise<BillingLink> {
+    return this.env.AUTH.portal(this.#person(personId));
+  }
+
+  async forgetBilling(
+    personId: string,
+  ): Promise<{ readonly customer: boolean }> {
+    return this.env.AUTH.forgetBilling(this.#person(personId));
   }
 }

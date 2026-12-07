@@ -12,6 +12,7 @@ import type { Pair } from "../scripts/production.ts";
 import {
   AUTH_PATHS,
   astroKeyProblem,
+  billingState,
   mcpResource,
   problems,
   readAll,
@@ -97,6 +98,60 @@ void suite("production config", () => {
         p.includes("STORIES must bind vizmode-mcp#SiteRpc"),
       ),
     );
+  });
+
+  void test("keeps Stripe's keys secret and optional, its prices price ids, and the allowances numbers", () => {
+    const vars = (c: Record<string, Pair>) =>
+      c["vizmode-auth"]!.production.vars as Record<string, string>;
+    const asVar = configs();
+    vars(asVar)["STRIPE_SECRET_KEY"] = "sk_live_oops";
+    assert.ok(
+      problems(asVar).some((p) => p.includes("STRIPE_SECRET_KEY is a var")),
+    );
+    const required = configs();
+    required["vizmode-auth"]!.production.secrets = {
+      required: ["STRIPE_WEBHOOK_SECRET"],
+    };
+    assert.ok(
+      problems(required).some((p) =>
+        p.includes("STRIPE_WEBHOOK_SECRET is required"),
+      ),
+    );
+    const product = configs();
+    vars(product)["STRIPE_PRICE_MONTHLY"] = "prod_123";
+    assert.ok(
+      problems(product).some((p) => p.includes("STRIPE_PRICE_MONTHLY")),
+    );
+    const unset = configs();
+    delete vars(unset)["VIZMODE_FREE_VOICE_CHARS"];
+    vars(unset)["VIZMODE_PAID_VOICE_CHARS"] = "lots";
+    const found = problems(unset).filter((p) =>
+      p.includes("_VOICE_CHARS must be set"),
+    );
+    assert.equal(found.length, 2);
+    // A real price id passes.
+    const priced = configs();
+    vars(priced)["STRIPE_PRICE_MONTHLY"] = "price_1AbC";
+    assert.deepEqual(problems(priced), []);
+  });
+
+  void test("says whether billing will be on, which is never a problem", () => {
+    const c = configs()["vizmode-auth"]!.production;
+    assert.deepEqual(billingState(c, []), {
+      on: false,
+      lacks: [
+        "STRIPE_PRICE_MONTHLY",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+      ],
+    });
+    (c.vars as Record<string, string>)["STRIPE_PRICE_MONTHLY"] = "price_1AbC";
+    assert.deepEqual(
+      billingState(c, ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "OTHER"]),
+      { on: true, lacks: [] },
+    );
+    // Not logged in: the secrets are unknown, so it is not said to be on.
+    assert.equal(billingState(c, undefined).on, false);
   });
 
   void test("cannot set VIZMODE_STANDIN, as a var or a required secret", () => {
