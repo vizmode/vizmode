@@ -65,29 +65,57 @@ export const SERVER_INSTRUCTIONS =
  */
 export const DESCRIPTION_BUDGET = 900;
 
+/** Where the hosted server's icons are: its own origin (see SERVER_ICONS). */
+const ICONS = "https://mcp.vizmode.ai/icons";
+
 /**
  * The server's icons, as MCP clients show beside its name: the brand's
- * icon, served by the hosted endpoint. Clients must read PNG and should
- * read SVG, so both are given; the URLs are the public ones even for a
- * local server, which has no address a client could fetch from.
+ * MCP tile (brand/kit/upload), a dark tile for a dark theme and a light
+ * one for a light theme. Clients that show icons must read PNG and
+ * should read SVG, so each theme has both; the dark tile comes first,
+ * as it reads on either ground for a client that ignores `theme`.
+ *
+ * The specification asks a client to check that an icon comes from the
+ * server's own origin, so they are served by the hosted endpoint
+ * (packages/mcp/scripts/build.ts), not the site. The URLs are the public
+ * ones even for a local server, which has no address a client could
+ * fetch from.
  */
-export const SERVER_ICONS = [
+export const SERVER_ICONS = (["dark", "light"] as const).flatMap((theme) => [
   {
-    src: "https://mcp.vizmode.ai/favicon.svg",
+    src: `${ICONS}/vizmode-mcp-icon-${theme}-96.png`,
+    mimeType: "image/png",
+    sizes: ["96x96"],
+    theme,
+  },
+  {
+    src: `${ICONS}/vizmode-mcp-icon-${theme}-48.png`,
+    mimeType: "image/png",
+    sizes: ["48x48"],
+    theme,
+  },
+  {
+    src: `${ICONS}/vizmode-mcp-icon-${theme}.svg`,
     mimeType: "image/svg+xml",
     sizes: ["any"],
+    theme,
   },
-  {
-    src: "https://mcp.vizmode.ai/icon-192.png",
-    mimeType: "image/png",
-    sizes: ["192x192"],
-  },
-  {
-    src: "https://mcp.vizmode.ai/icon-512.png",
-    mimeType: "image/png",
-    sizes: ["512x512"],
-  },
-];
+]);
+
+/**
+ * What the server says of itself (its `serverInfo`), on every host: a
+ * name for programs, a title for people, what it does, its site, and
+ * its icons.
+ */
+export const SERVER_INFO = {
+  name: "vizmode",
+  title: "VizMode",
+  version: "0.0.0",
+  description:
+    "An MCP app that gives AI a visual medium: explanations as live, narrated, animated scenes.",
+  websiteUrl: "https://vizmode.ai",
+  icons: SERVER_ICONS,
+};
 
 /** The MCP App resource scene_show opens, one view for each reply. */
 export const APP_URI = "ui://vizmode/scene.html";
