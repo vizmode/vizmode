@@ -35,7 +35,7 @@ export interface Exchange {
 
 export const CONVERSATION: readonly Exchange[] = [
   {
-    ask: "How does a cell actually make a protein?",
+    ask: "Visually explain how a cell actually makes a protein.",
     turn: "b1",
     after: "The recipe never leaves the nucleus. Only the copy does.",
   },
