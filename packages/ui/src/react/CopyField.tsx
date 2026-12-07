@@ -13,12 +13,25 @@ export interface CopyFieldProps {
   readonly what: string;
   /** Shows the text on one line, three, or whole (the default). */
   readonly lines?: 1 | 3;
+  /** What the field shows, if not the text itself: a link without its scheme. */
+  readonly shown?: string;
+  /** The button's word before it is pressed: "Copy" by default. */
+  readonly label?: string;
+  /** The button's weight: quiet by default, primary where copying is the point. */
+  readonly variant?: "quiet" | "primary";
 }
 
 /** How long the button says "Copied". */
 const SAID_MS = 1800;
 
-export function CopyField({ text, what, lines }: CopyFieldProps) {
+export function CopyField({
+  text,
+  what,
+  lines,
+  shown,
+  label = "Copy",
+  variant = "quiet",
+}: CopyFieldProps) {
   const [copied, setCopied] = useState<boolean | null>(null);
   useEffect(() => {
     if (copied === null) {
@@ -36,12 +49,12 @@ export function CopyField({ text, what, lines }: CopyFieldProps) {
   return (
     <div className="vm-copy">
       <code className="vm-copy-text" data-lines={lines}>
-        {text}
+        {shown ?? text}
       </code>
       <button
         type="button"
         className="vm-button"
-        data-variant="quiet"
+        data-variant={variant}
         data-size="sm"
         onClick={copy}
         aria-label={`Copy ${what}`}
@@ -52,7 +65,7 @@ export function CopyField({ text, what, lines }: CopyFieldProps) {
             ? "Copied"
             : copied === false
               ? "Select and copy"
-              : "Copy"}
+              : label}
         </span>
       </button>
     </div>

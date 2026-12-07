@@ -5,6 +5,8 @@
 // shown as a screenshot, and in no assistant's own look: what makes it
 // read as a chat is the shape of one (bubbles, a reply under them, a
 // box to write the next question in), so it holds for any MCP client.
+// A plain title row names it as a chat with Claude using VizMode, with
+// no app's chrome.
 import type { Exchange } from "../conversation.ts";
 import { CONVERSATION_PAGE, turnPoster } from "../conversation.ts";
 import StoryPlayer from "../islands/StoryPlayer.tsx";
@@ -15,13 +17,26 @@ interface Props {
   readonly next?: string | undefined;
   /** Whether it continues a conversation shown above it. */
   readonly continues?: boolean;
+  /** The title row's words: what this is. */
+  readonly title: string;
   readonly label: string;
 }
 
-const { exchanges, next, continues = false, label } = Astro.props;
+const { exchanges, next, continues = false, title, label } = Astro.props;
 ---
 
 <figure class={`chat${continues ? " continues" : ""}`} aria-label={label}>
+  <header class="chat-head">
+    <span class="chat-title">{title}</span>
+    <span class="chat-app">
+      <svg viewBox="0 0 65 24" width="27" height="10" aria-hidden="true">
+        <rect x="0" y="17" width="23.5" height="7" rx="3.5" style="fill: var(--vm-ink)" />
+        <rect x="27" y="5" width="11" height="19" rx="5.5" style="fill: var(--vm-between)" />
+        <circle cx="53" cy="12" r="12" style="fill: var(--vm-cue)" />
+      </svg>
+      with VizMode
+    </span>
+  </header>
   <ol>
     {
       exchanges.map((x) => (
@@ -33,14 +48,6 @@ const { exchanges, next, continues = false, label } = Astro.props;
           <div class="reply">
             <p class="tool">Used VizMode</p>
             <div class="view">
-              <p class="view-head" aria-hidden="true">
-                <svg viewBox="0 0 65 24" width="27" height="10">
-                  <rect x="0" y="17" width="23.5" height="7" rx="3.5" style="fill: var(--vm-ink)" />
-                  <rect x="27" y="5" width="11" height="19" rx="5.5" style="fill: var(--vm-between)" />
-                  <circle cx="53" cy="12" r="12" style="fill: var(--vm-cue)" />
-                </svg>
-                VizMode
-              </p>
               <StoryPlayer
                 client:visible
                 src={`${CONVERSATION_PAGE}#turn=${x.turn}`}
@@ -75,10 +82,32 @@ const { exchanges, next, continues = false, label } = Astro.props;
      the reply's view the column's full width, its prose in a serif. */
   .chat {
     margin: 0;
-    padding: var(--vm-space-7) var(--vm-space-7) var(--vm-space-6);
+    padding: 0 var(--vm-space-7) var(--vm-space-6);
     border-radius: var(--vm-radius-xl);
-    background: light-dark(var(--vm-raised), var(--vm-ground));
-    box-shadow: var(--vm-shadow-overlay);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
+  }
+  /* The title row: what this is, and the app it uses, over a hairline
+     that runs the card's width. */
+  .chat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--vm-space-3);
+    margin: 0 calc(-1 * var(--vm-space-7)) var(--vm-space-6);
+    padding: var(--vm-space-3) var(--vm-space-7);
+    border-bottom: 1px solid var(--vm-line);
+  }
+  .chat-title {
+    font: 600 var(--vm-size-sm) / var(--vm-leading-snug) var(--vm-text);
+  }
+  .chat-app {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--vm-space-2);
+    font-size: var(--vm-size-xs);
+    color: var(--vm-dim-text);
+    white-space: nowrap;
   }
   ol {
     margin: 0;
@@ -100,18 +129,10 @@ const { exchanges, next, continues = false, label } = Astro.props;
   .tool {
     margin: 0 0 var(--vm-space-3);
     font-size: var(--vm-size-xs);
-    color: var(--vm-dim);
+    color: var(--vm-dim-text);
   }
   .tool::after {
     content: " ›";
-  }
-  .view-head {
-    display: flex;
-    align-items: center;
-    gap: var(--vm-space-2);
-    margin: 0 0 var(--vm-space-2);
-    font-size: var(--vm-size-xs);
-    color: var(--vm-dim);
   }
   .view :global(.player) {
     border-radius: var(--vm-radius-md);
@@ -128,9 +149,9 @@ const { exchanges, next, continues = false, label } = Astro.props;
     margin-top: var(--vm-space-7);
     padding: var(--vm-space-3) var(--vm-space-4) var(--vm-space-3) var(--vm-space-5);
     border-radius: var(--vm-radius-lg);
-    box-shadow: 0 0 0 1px var(--vm-line-strong);
-    background: color-mix(in oklab, var(--vm-ink) 3%, transparent);
-    color: var(--vm-dim);
+    background: var(--vm-overlay);
+    box-shadow: var(--vm-shadow-surface);
+    color: var(--vm-dim-text);
     font-size: var(--vm-size-ui);
   }
   .composer span {
@@ -147,8 +168,12 @@ const { exchanges, next, continues = false, label } = Astro.props;
   }
   @media (max-width: 760px) {
     .chat {
-      padding: var(--vm-space-5) var(--vm-space-4) var(--vm-space-4);
+      padding: 0 var(--vm-space-4) var(--vm-space-4);
       border-radius: var(--vm-radius-lg);
+    }
+    .chat-head {
+      margin: 0 calc(-1 * var(--vm-space-4)) var(--vm-space-5);
+      padding: var(--vm-space-3) var(--vm-space-4);
     }
     .ask {
       max-width: 90%;

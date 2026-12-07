@@ -6,6 +6,8 @@
  */
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { suite, test } from "node:test";
 import { formTarget } from "../src/authorize/consent.ts";
 import { STYLE } from "../src/page/page-style.ts";
@@ -350,6 +352,38 @@ void suite("the design system", () => {
           `${selector} { ${d[1]}: ${d[2]} }`,
         );
       }
+    }
+  });
+});
+
+void suite("the design system's tokens", () => {
+  void test("the colors the pages share with the site are the site's, in both themes", () => {
+    // packages/ui's tokens, each stated once as light-dark(light, dark).
+    const ui = fs.readFileSync(
+      path.join(import.meta.dirname, "../../ui/src/tokens.css"),
+      "utf8",
+    );
+    const at = STYLE.indexOf("@media (prefers-color-scheme: light)");
+    const dark = STYLE.slice(0, at);
+    const light = STYLE.slice(at);
+    const value = (css: string, name: string) =>
+      new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1]?.trim();
+    const color = String.raw`(#[0-9a-f]+|rgba\([^)]*\))`;
+    for (const name of [
+      "vm-page",
+      "vm-surface",
+      "vm-well",
+      "vm-line",
+      "vm-ink",
+      "vm-dim-text",
+      "vm-cue",
+    ]) {
+      const pair = new RegExp(
+        String.raw`--${name}:\s*light-dark\(${color},\s*${color}\);`,
+      ).exec(ui);
+      assert.ok(pair !== null, `${name} is in packages/ui`);
+      assert.equal(value(light, name), pair[1], `${name} light`);
+      assert.equal(value(dark, name), pair[2], `${name} dark`);
     }
   });
 });

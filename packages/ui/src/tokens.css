@@ -21,11 +21,24 @@
 }
 
 :root {
-  /* Grounds and surfaces, back to front. The grounds are Claude's own
-     conversation backgrounds, so nothing of VizMode's has a seam there. */
+  /* The brand's grounds and surfaces. The grounds are Claude's own
+     conversation backgrounds, so nothing of VizMode's has a seam there;
+     a story's frame and anything that must sit flush in Claude use them. */
   --vm-ground: light-dark(#ffffff, #191919);
   --vm-raised: light-dark(#f7f7f6, #1f1f1f);
   --vm-panel: light-dark(#ffffff, #262626);
+
+  /* Depth: the layers the interface is built from, back to front, each
+     its own tone in both themes. The page; a surface on it (a card, the
+     conversation, a player's frame, the sign-in card); an overlay above
+     it (a popover, a sheet, a menu); and a well sunk into any of them
+     (a field to copy from, code). In dark each layer is a step lighter;
+     in light the page is a warm gray and what comes forward is white,
+     told apart by its shadow. */
+  --vm-page: light-dark(#f5f5f3, #141414);
+  --vm-surface: light-dark(#ffffff, #1f1f1f);
+  --vm-overlay: light-dark(#ffffff, #2a2a2a);
+  --vm-well: light-dark(#f5f5f3, #0f0f0f);
   /* A control's resting fill, and the same under the pointer. */
   --vm-fill: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.05));
   --vm-fill-strong: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.09));
@@ -38,6 +51,9 @@
   /* Text */
   --vm-ink: light-dark(#24221d, #f1efe8);
   --vm-dim: light-dark(#777673, #9f9e99);
+  /* Dim for the interface's text: 4.5:1 or more on every layer, where
+     the brand's dim falls short of it on the light page's gray. */
+  --vm-dim-text: light-dark(#6f6e6a, #9f9e99);
 
   /* The symbol's three colors: the word, the in-between, the picture.
      The cue is the viewer's accent: the playhead, the current chapter,
@@ -100,13 +116,18 @@
   --vm-radius-xl: 16px;
   --vm-radius-pill: 999px;
 
-  /* Elevation: a hairline for things on the page, a lift for things
-     over it (menus, popovers, sheets). */
+  /* Elevation, one per layer: a hairline for a mark on the page, an edge
+     and a contact shadow for a surface, and for an overlay a firmer
+     edge, a lit top edge in dark, and a lift that reads in both themes. */
   --vm-shadow-hairline: 0 0 0 1px var(--vm-line);
+  --vm-shadow-surface:
+    0 0 0 1px light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.07)),
+    0 1px 3px light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.3));
   --vm-shadow-overlay:
-    0 0 0 1px var(--vm-line),
-    0 12px 32px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.45)),
-    0 2px 6px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.25));
+    0 0 0 1px light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.1)),
+    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.06)),
+    0 18px 48px light-dark(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.55)),
+    0 4px 12px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.3));
 
   /* Motion: quick, eased out, and none at all when the reader asks. */
   --vm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);

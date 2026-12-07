@@ -10,8 +10,19 @@ export interface CopyTextProps {
   readonly text: string;
   /** What is being copied, for a screen reader: "the endpoint". */
   readonly label: string;
+  /** On one line, cut short, rather than whole. */
+  readonly lines?: 1;
+  /** What it shows, if not the text: a link without its scheme. */
+  readonly shown?: string;
 }
 
-export default function CopyText({ text, label }: CopyTextProps) {
-  return <CopyField text={text} what={label} />;
+export default function CopyText({ text, label, lines, shown }: CopyTextProps) {
+  return (
+    <CopyField
+      text={text}
+      what={label}
+      {...(lines === undefined ? {} : { lines })}
+      {...(shown === undefined ? {} : { shown })}
+    />
+  );
 }

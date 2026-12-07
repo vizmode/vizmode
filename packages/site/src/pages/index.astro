@@ -5,18 +5,10 @@ import InstallGuide from "../components/InstallGuide.astro";
 import RunLocally from "../components/RunLocally.astro";
 import Layout from "../layouts/Layout.astro";
 import { CONVERSATION } from "../conversation.ts";
+import { FRAMES } from "../showcase.ts";
 
 export const prerender = true;
 
-// Frames of stories Claude sessions told while VizMode was being
-// tested, the ones already public in the README and the brand's mocks.
-const frames = [
-  { src: "/stories/sewing-machine.png", title: "How a sewing machine works" },
-  { src: "/stories/6502.png", title: "How the 6502 works" },
-  { src: "/stories/bloom.png", title: "How games make a sword slash" },
-  { src: "/stories/scrambled-eggs.png", title: "Soft scrambled eggs" },
-  { src: "/stories/paper-crane.png", title: "Folding a paper crane" },
-];
 ---
 
 <Layout description="VizMode gives AI assistants a visual medium: ask for an explanation and watch a live, narrated, animated scene, edited turn by turn as the conversation goes on.">
@@ -42,11 +34,11 @@ const frames = [
       <Conversation
         exchanges={CONVERSATION.slice(0, 1)}
         next={CONVERSATION[1]?.ask}
+        title="A chat with Claude"
         label="A conversation with an assistant that has VizMode: a question, and a reply that answers it in a narrated scene"
       />
       <p class="dim small chat-note">
-        A reconstruction of a chat. Each reply's view is a real VizMode story:
-        press play.
+        A reconstruction. Each view is a real VizMode story: press play.
       </p>
     </div>
   </section>
@@ -84,6 +76,7 @@ const frames = [
       exchanges={CONVERSATION.slice(1)}
       next="Ask a follow-up…"
       continues
+      title="The same chat, continued"
       label="The conversation continues: two follow-up questions, each answered by the next turn of the same scene"
     />
   </section>
@@ -92,7 +85,7 @@ const frames = [
     <h2 id="frames-heading">More stories</h2>
     <ul>
       {
-        frames.map((f) => (
+        FRAMES.map((f) => (
           <li>
             <div class="poster">
               <img src={f.src} alt="" width="480" height="270" loading="lazy" decoding="async" />
@@ -147,6 +140,18 @@ const frames = [
   .where {
     margin: var(--vm-space-6) 0 0;
   }
+  /* On a phone the button and the link cannot share a line: the button
+     takes the width, and the link sits centered under it, as one pair. */
+  @media (max-width: 560px) {
+    .actions {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--vm-space-4);
+    }
+    .actions .vm-link {
+      align-self: center;
+    }
+  }
   .chat-note {
     margin: var(--vm-space-4) var(--vm-space-1) 0;
   }
@@ -154,7 +159,7 @@ const frames = [
     .hero {
       grid-template-columns: 1fr;
       gap: var(--vm-space-8);
-      padding-top: var(--vm-space-4);
+      padding-top: var(--vm-space-7);
     }
   }
 
@@ -188,7 +193,7 @@ const frames = [
     display: block;
     margin-bottom: var(--vm-space-3);
     font: 600 var(--vm-size-sm)/1 var(--vm-mono);
-    color: var(--vm-cue);
+    color: var(--vm-dim-text);
   }
   .notes p {
     margin: var(--vm-space-2) 0 0;
@@ -218,7 +223,7 @@ const frames = [
   .frames li {
     display: grid;
     gap: var(--vm-space-3);
-    color: var(--vm-dim);
+    color: var(--vm-dim-text);
   }
   @media (max-width: 960px) {
     .frames ul {

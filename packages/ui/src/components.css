@@ -33,7 +33,7 @@
     opacity var(--vm-fast) var(--vm-ease);
 }
 .vm-button:hover {
-  border-color: var(--vm-dim);
+  border-color: var(--vm-dim-text);
   background: var(--vm-fill);
 }
 .vm-button[data-variant="primary"] {
@@ -85,7 +85,7 @@
   display: grid;
   gap: 6px;
   font: 600 var(--vm-size-xs) / var(--vm-leading-snug) var(--vm-text);
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .vm-input,
 .vm-select {
@@ -94,17 +94,17 @@
   padding: 0 var(--vm-space-3);
   border: 1px solid var(--vm-line-strong);
   border-radius: var(--vm-radius-md);
-  background: var(--vm-ground);
+  background: var(--vm-surface);
   color: var(--vm-ink);
   font: 400 var(--vm-size-input) / 1 var(--vm-text);
   transition: border-color var(--vm-fast) var(--vm-ease);
 }
 .vm-input:hover,
 .vm-select:hover {
-  border-color: var(--vm-dim);
+  border-color: var(--vm-dim-text);
 }
 .vm-input::placeholder {
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .vm-select {
   display: inline-flex;
@@ -124,21 +124,46 @@
 .vm-select svg {
   width: 16px;
   height: 16px;
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
   flex: none;
+}
+/* A field on one line, its label before its control. */
+.vm-field[data-layout="inline"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vm-space-3);
+  font-size: var(--vm-size-sm);
+}
+/* A quiet select: its value and a chevron, filled only on hover. */
+.vm-select[data-variant="quiet"] {
+  width: auto;
+  height: var(--vm-control-sm);
+  padding: 0 var(--vm-space-2) 0 var(--vm-space-3);
+  border-color: transparent;
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-fill);
+  font: 600 var(--vm-size-sm) / 1 var(--vm-text);
+}
+.vm-select[data-variant="quiet"]:hover {
+  border-color: transparent;
+  background: var(--vm-fill-strong);
+}
+.vm-select[data-placeholder] > span:first-child {
+  color: var(--vm-dim-text);
 }
 .vm-hint {
   margin: 0;
   font: 400 var(--vm-size-xs) / var(--vm-leading-snug) var(--vm-text);
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 
-/* A card: a surface on the page, raised by a shade and a hairline. */
+/* A card: a surface on the page, a layer forward of it. */
 .vm-card {
   padding: var(--vm-space-6);
   border-radius: var(--vm-radius-lg);
-  background: var(--vm-raised);
-  box-shadow: var(--vm-shadow-hairline);
+  background: var(--vm-surface);
+  box-shadow: var(--vm-shadow-surface);
 }
 
 /* Chips: a choice among a few, such as the gallery's categories. On is
@@ -170,7 +195,7 @@
     border-color var(--vm-fast) var(--vm-ease);
 }
 .vm-chip:hover {
-  border-color: var(--vm-dim);
+  border-color: var(--vm-dim-text);
 }
 .vm-chip[aria-pressed="true"],
 .vm-chip[aria-current="page"],
@@ -196,7 +221,7 @@
   border: 1px solid var(--vm-line-strong);
   border-radius: var(--vm-radius-pill);
   font: 600 var(--vm-size-xs) / 1 var(--vm-text);
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
   white-space: nowrap;
 }
 .vm-badge[data-tone="cue"] {
@@ -212,18 +237,19 @@
   border-color: color-mix(in oklab, var(--vm-success) 45%, transparent);
 }
 
-/* Notes: something to know before going on. */
+/* Notes: something to know before going on, tinted over whatever
+   layer they sit on. */
 .vm-note {
-  padding: 14px 18px;
+  padding: var(--vm-space-3) var(--vm-space-4);
   border-radius: var(--vm-radius-md);
-  background: var(--vm-raised);
-  box-shadow: var(--vm-shadow-hairline);
-  font-size: var(--vm-size-ui);
-  line-height: var(--vm-leading-body);
+  background: color-mix(in oklab, var(--vm-ink) 5%, transparent);
+  font-size: var(--vm-size-sm);
+  line-height: var(--vm-leading-snug);
 }
 .vm-note[data-tone="attention"] {
-  box-shadow: 0 0 0 1px
-    color-mix(in oklab, var(--vm-attention) 50%, transparent);
+  background: color-mix(in oklab, var(--vm-attention) 10%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--vm-attention) 35%, transparent);
 }
 .vm-note > :first-child {
   margin-top: 0;
@@ -239,8 +265,8 @@
   gap: var(--vm-space-2);
   padding: 5px 5px 5px 14px;
   border-radius: var(--vm-radius-md);
-  background: var(--vm-ground);
-  box-shadow: 0 0 0 1px var(--vm-line-strong);
+  background: var(--vm-well);
+  box-shadow: inset 0 0 0 1px var(--vm-line);
 }
 .vm-copy-text {
   flex: 1;
@@ -309,14 +335,14 @@
 .vm-popover,
 .vm-sheet {
   z-index: var(--vm-layer-overlay);
-  background: var(--vm-panel);
+  background: var(--vm-overlay);
   color: var(--vm-ink);
   box-shadow: var(--vm-shadow-overlay);
   font: 400 var(--vm-size-ui) / var(--vm-leading-body) var(--vm-text);
   outline: none;
 }
 .vm-popover {
-  width: min(400px, calc(100vw - 2 * var(--vm-space-4)));
+  width: min(368px, calc(100vw - 2 * var(--vm-space-4)));
   max-height: var(--radix-popover-content-available-height, 80vh);
   overflow: auto;
   border-radius: var(--vm-radius-xl);
@@ -348,9 +374,22 @@
   animation: vm-sheet-out var(--vm-base) var(--vm-ease);
 }
 /* A surface's heading, and its sections, divided by a hairline. */
+/* The head: a Back button when the contents have gone one level in,
+   the title, and on a sheet a Close button. */
+.vm-surface-head {
+  display: flex;
+  align-items: center;
+  gap: var(--vm-space-1);
+  min-height: var(--vm-control-sm);
+  padding: var(--vm-space-4) var(--vm-space-3) 0 var(--vm-space-5);
+}
+.vm-surface-head[data-back="true"] {
+  padding-left: var(--vm-space-2);
+}
 .vm-surface-title {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  padding: var(--vm-space-5) var(--vm-space-5) 0;
   font: 600 var(--vm-size-body) / var(--vm-leading-snug) var(--vm-text);
 }
 .vm-surface-section {
@@ -366,11 +405,167 @@
 .vm-surface-section:last-child {
   padding-bottom: var(--vm-space-5);
 }
+
+/* A button that is only its icon: Back, Close. */
+.vm-icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--vm-control-sm);
+  height: var(--vm-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vm-radius-pill);
+  background: transparent;
+  color: var(--vm-dim-text);
+  cursor: pointer;
+  transition:
+    background-color var(--vm-fast) var(--vm-ease),
+    color var(--vm-fast) var(--vm-ease);
+}
+.vm-icon-button:hover {
+  background: var(--vm-fill-strong);
+  color: var(--vm-ink);
+}
+.vm-icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* A button that reads as a link: a secondary act beside a line. */
+.vm-text-button {
+  flex: none;
+  margin: calc(-1 * var(--vm-space-1)) calc(-1 * var(--vm-space-2));
+  padding: var(--vm-space-1) var(--vm-space-2);
+  border: 0;
+  border-radius: var(--vm-radius-sm);
+  background: none;
+  color: var(--vm-ink);
+  font: 600 var(--vm-size-sm) / var(--vm-leading-snug) var(--vm-text);
+  text-decoration: underline;
+  text-decoration-color: var(--vm-line-strong);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.vm-text-button:hover {
+  text-decoration-color: currentColor;
+}
+
+/* A list of rows, as a menu or a share sheet lists what it offers: an
+   icon in its tile, a label with a line under it if it needs one, and
+   at the end where the row leads (a state, a chevron, a download). */
+.vm-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vm-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--vm-space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--vm-space-2) var(--vm-space-3);
+  border: 0;
+  border-radius: var(--vm-radius-md);
+  background: transparent;
+  color: var(--vm-ink);
+  font: 600 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--vm-fast) var(--vm-ease);
+}
+.vm-list-row:hover {
+  background: var(--vm-fill);
+}
+/* A row that is not itself a control, such as one with a Stop button. */
+.vm-list-row[data-static] {
+  cursor: default;
+}
+.vm-list-row[data-static]:hover {
+  background: transparent;
+}
+.vm-list-row:disabled,
+.vm-list-row[aria-disabled="true"] {
+  cursor: default;
+  background: transparent;
+  color: var(--vm-dim-text);
+}
+.vm-list-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--vm-control-sm);
+  height: var(--vm-control-sm);
+  border-radius: var(--vm-radius-md);
+  background: var(--vm-fill-strong);
+  color: var(--vm-ink);
+}
+.vm-list-row:disabled .vm-list-icon,
+.vm-list-row[aria-disabled="true"] .vm-list-icon {
+  color: var(--vm-dim-text);
+}
+.vm-list-icon[data-tone="success"] {
+  background: color-mix(in oklab, var(--vm-success) 16%, transparent);
+  color: var(--vm-success);
+}
+.vm-list-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.vm-list-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.vm-list-text .vm-hint {
+  font-weight: 400;
+}
+.vm-hint[data-tone="attention"] {
+  color: var(--vm-attention);
+}
+
+/* How far something long has got: a track and the cue's fill, which
+   eases forward as the work reports. */
+.vm-progress {
+  display: block;
+  height: 4px;
+  margin: 6px 0 4px;
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-fill-strong);
+  overflow: hidden;
+}
+.vm-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--vm-cue);
+  transition: width var(--vm-base) linear;
+}
+/* Loading and finishing have no measure of their own: a soft pulse. */
+.vm-progress:is([data-stage="loading"], [data-stage="finishing"]) > span {
+  animation: vm-pulse 1.2s var(--vm-ease) infinite alternate;
+}
+.vm-list-end {
+  display: flex;
+  align-items: center;
+  gap: var(--vm-space-1);
+  flex: none;
+  color: var(--vm-dim-text);
+  font: 400 var(--vm-size-sm) / 1 var(--vm-text);
+}
+.vm-list-end svg {
+  width: 16px;
+  height: 16px;
+}
 .vm-section-label {
   margin: 0;
   font: 600 var(--vm-size-xs) / 1 var(--vm-text);
   letter-spacing: 0.02em;
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .vm-switch-row {
   display: flex;
@@ -406,6 +601,11 @@
   animation: vm-fade-in var(--vm-fast) var(--vm-ease);
 }
 
+@keyframes vm-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
 @keyframes vm-fade-in {
   from {
     opacity: 0;
@@ -436,6 +636,9 @@
 
 /* Focus, the same everywhere: a cue ring, only for the keyboard. */
 .vm-button:focus-visible,
+.vm-icon-button:focus-visible,
+.vm-text-button:focus-visible,
+.vm-list-row:focus-visible,
 .vm-chip:focus-visible,
 .vm-switch:focus-visible,
 .vm-link:focus-visible,
@@ -448,12 +651,12 @@
 /* A list to choose from, such as a Select's options. */
 .vm-menu {
   z-index: var(--vm-layer-overlay);
-  min-width: var(--radix-select-trigger-width, 200px);
+  min-width: max(var(--radix-select-trigger-width, 0px), 200px);
   max-height: var(--radix-select-content-available-height, 60vh);
   overflow: auto;
   padding: var(--vm-space-1);
   border-radius: var(--vm-radius-md);
-  background: var(--vm-panel);
+  background: var(--vm-overlay);
   color: var(--vm-ink);
   box-shadow: var(--vm-shadow-overlay);
   font: 400 var(--vm-size-ui) / 1.2 var(--vm-text);

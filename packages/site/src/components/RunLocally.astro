@@ -65,10 +65,12 @@ import GitHubMark from "./GitHubMark.astro";
     gap: var(--vm-space-5);
     font-size: var(--vm-size-ui);
   }
-  ol :global(.copy) {
+  ol :global(.vm-copy) {
     margin-top: var(--vm-space-2);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
   }
   li::marker {
-    color: var(--vm-dim);
+    color: var(--vm-dim-text);
   }
 </style>

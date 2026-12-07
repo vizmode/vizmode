@@ -12,6 +12,7 @@ import { beats, day, titleOf } from "../../../present.ts";
 import { signInUrl, visitorOf } from "../../../session.ts";
 import { ServiceUnavailable, canShare, storiesOf } from "../../../stories.ts";
 import { ownVideo } from "../../../video.ts";
+import { rehearsalOf } from "../../../fixtures/video.ts";
 
 export const prerender = false;
 
@@ -117,6 +118,9 @@ if (story === null) {
             origin={new URL(env.VIZMODE_ORIGIN).origin}
             sharing={canShare(env)}
             videoDownload={ownVideo(story.id)}
+            {...(env.VIZMODE_STORIES === "fixtures"
+              ? { videoRehearsal: rehearsalOf(story.id) }
+              : {})}
           />
         </div>
       </div>
