@@ -11,6 +11,7 @@
 // once.
 import { embeddable, sharedUrl } from "../../embed.ts";
 import { siteEnv } from "../../env.ts";
+import { LIGHT_MEDIA, lightPoster } from "../../poster.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../../security.ts";
 import { ServiceUnavailable, storiesOf } from "../../stories.ts";
 import "@vizmode/ui/tokens.css";
@@ -49,7 +50,7 @@ const base = `/shared/${encodeURIComponent(id)}`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{story === null ? "VizMode" : `${title} · VizMode`}</title>
     <meta name="robots" content="noindex" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
@@ -68,12 +69,15 @@ const base = `/shared/${encodeURIComponent(id)}`;
       ) : (
         <main
           class="embed"
-          data-play={`${base}/play#theme=dark`}
+          data-play={`${base}/play`}
           data-sandbox={STORY_SANDBOX}
           data-allow={STORY_ALLOW}
           data-title={title}
         >
-          <img class="poster" src={`${base}/poster.png`} alt="" />
+          <picture>
+            <source srcset={lightPoster(`${base}/poster.png`)} media={LIGHT_MEDIA} />
+            <img class="poster" src={`${base}/poster.png`} alt="" />
+          </picture>
           <noscript>
             <a class="vm-button open" data-variant="primary" href={page} target="_blank" rel="noopener">
               Play on VizMode
@@ -90,6 +94,7 @@ const base = `/shared/${encodeURIComponent(id)}`;
     }
     <script>
       import { storyLink } from "../../links.ts";
+      import { keepPrefs } from "../../prefs.ts";
 
       /**
        * How long a loaded player in view may go without saying it has
@@ -131,6 +136,8 @@ const base = `/shared/${encodeURIComponent(id)}`;
           if (loading) loading.hidden = true;
           setTimeout(show, QUIET_PAGE_MS);
         });
+        // The visitor's captions and sound, which the frame can't keep.
+        keepPrefs(frame);
         frame.src = el.dataset.play ?? "";
         if (loading) loading.hidden = false;
         el.append(frame);
@@ -150,7 +157,8 @@ const base = `/shared/${encodeURIComponent(id)}`;
 </html>
 
 <style>
-  /* The scene's own ground, dark in both themes, as its poster is. */
+  /* The scene's own ground and bar, in the visitor's theme, as its poster
+     and the player are (site.css). */
   html,
   body {
     height: 100%;
@@ -158,6 +166,13 @@ const base = `/shared/${encodeURIComponent(id)}`;
     overflow: hidden;
     background: var(--vm-scene-ground);
     color: var(--vm-scene-ink);
+  }
+  .embed {
+    background: linear-gradient(
+      to top,
+      var(--vm-scene-bar) var(--player-bar),
+      var(--vm-scene-ground) 0
+    );
   }
   .embed,
   .gone {

@@ -15,6 +15,8 @@ import type {
   Shaper,
 } from "@vizmode/scene";
 import {
+  LIGHT,
+  LIGHT_BACKGROUND,
   Player,
   STANDARD_COMPONENTS,
   evaluateScene,
@@ -340,7 +342,13 @@ export async function runDraw(
     known.has(key) ? `${ASSET_HREF}${key}` : undefined;
   const svg =
     job.columns === undefined && tiles.length === 1
-      ? frameToSvg(tiles[0]!.frame, { width: job.width, images })
+      ? frameToSvg(tiles[0]!.frame, {
+          width: job.width,
+          images,
+          ...(job.light === true
+            ? { look: LIGHT, background: LIGHT_BACKGROUND }
+            : {}),
+        })
       : contactSheet(
           tiles,
           { width: job.width, columns: job.columns ?? tiles.length, images },

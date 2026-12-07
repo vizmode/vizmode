@@ -55,11 +55,26 @@ for (const f of FIXTURE_STORIES) {
   if (values.pages) {
     continue;
   }
+  await fs.mkdir(path.join(site, "fixtures/posters"), { recursive: true });
   if (f.renderPoster === true) {
     const poster = path.join(site, "fixtures/posters", `${f.slug}.png`);
-    await fs.mkdir(path.dirname(poster), { recursive: true });
     vizmode(["poster", "-o", poster, "--width", "960", "-s", f.session]);
   }
+  // Every fixture's poster for a light page (src/poster.ts), of the same
+  // moment as its dark one: the README's frame, where it is one.
+  const light = path.join(site, "fixtures/posters", `${f.slug}-light.png`);
+  vizmode([
+    ...(f.frameBeat === undefined
+      ? ["poster"]
+      : ["frame", "--beat", f.frameBeat]),
+    "-o",
+    light,
+    "--width",
+    "960",
+    "--light",
+    "-s",
+    f.session,
+  ]);
   // No speech: this only reads what is there.
   const session = await Session.open(
     f.session,

@@ -75,7 +75,12 @@ export class SiteRpc
 
   async media(of: MediaOf, part: MediaPart): Promise<Response | null> {
     this.#caller();
-    if (part !== "play" && part !== "poster" && part !== "fork") {
+    if (
+      part !== "play" &&
+      part !== "poster" &&
+      part !== "poster-light" &&
+      part !== "fork"
+    ) {
       return null;
     }
     if (typeof of !== "object" || of === null) {

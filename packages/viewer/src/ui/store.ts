@@ -24,9 +24,17 @@ export interface UiState {
     readonly word: number;
     /** Where the line's claim comes from and how sure it is, when it says. */
     readonly cite?: CaptionCite;
+    /** The line has no voice to hear: its caption shows whatever the setting. */
+    readonly silent?: boolean;
   } | null;
+  /** Whether the person wants captions: on unless they turned them off. */
   readonly captionsOn: boolean;
   readonly muted: boolean;
+  /**
+   * Whether the story has a voice at all: a speech service to make it,
+   * or narration it carries. Not a story with neither.
+   */
+  readonly speech: boolean;
   /** What the play button does, and so shows (transport.ts). */
   readonly face: Face;
   /**
@@ -89,6 +97,7 @@ export const INITIAL: UiState = {
   caption: null,
   captionsOn: true,
   muted: false,
+  speech: true,
   face: "play",
   prompt: null,
   replyEmpty: null,
@@ -159,4 +168,31 @@ export interface UiActions {
   toggleFullscreen(): void;
   /** Opens the story's page on the site, its share sheet open. */
   share(): void;
+}
+
+/**
+ * Why captions show whatever the person chose, if they do: nothing of
+ * the story can be heard, so its words are the only way to follow it.
+ * "silent" when the story has no voice (no speech service, or no audio
+ * in it), "muted" when the person muted the player. A device muted
+ * outside the browser can't be told, since no browser says, so it
+ * counts as sounding.
+ */
+export function captionsForced(
+  s: Pick<UiState, "speech" | "muted">,
+): "silent" | "muted" | null {
+  return !s.speech ? "silent" : s.muted ? "muted" : null;
+}
+
+/**
+ * Whether the line being said shows its caption: as the person chose,
+ * unless it can't be heard.
+ */
+export function captionShown(
+  s: Pick<UiState, "caption" | "captionsOn" | "speech" | "muted">,
+): boolean {
+  return (
+    s.caption !== null &&
+    (s.captionsOn || captionsForced(s) !== null || s.caption.silent === true)
+  );
 }

@@ -2,6 +2,7 @@
 // The home page, the same for everyone: prerendered at build.
 import Conversation from "../components/Conversation.astro";
 import InstallGuide from "../components/InstallGuide.astro";
+import PosterImage from "../components/PosterImage.tsx";
 import RunLocally from "../components/RunLocally.astro";
 import Layout from "../layouts/Layout.astro";
 import { CONVERSATION } from "../conversation.ts";
@@ -88,7 +89,7 @@ export const prerender = true;
         FRAMES.map((f) => (
           <li>
             <div class="poster">
-              <img src={f.src} alt="" width="480" height="270" loading="lazy" decoding="async" />
+              <PosterImage src={f.src} width={480} height={270} />
             </div>
             <span class="small">{f.title}</span>
           </li>

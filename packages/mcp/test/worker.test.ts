@@ -293,6 +293,55 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
+    void test("captions a person turns off in Claude's view stay off in their next view, and are theirs alone", async () => {
+      // Two conversations of Ada's, each with its own explainer, as a
+      // view in each reply of claude.ai reaches them; and Eve.
+      const ada = await person(s, "ada@example.com", false, "claude-ai");
+      const later = await person(s, "ada@example.com", false, "claude-ai");
+      const eve = await person(s, "eve@example.com", false, "claude-ai");
+      try {
+        const first = sessionOf(
+          (await call(ada.client, "scene_beat", BEAT)).text,
+        );
+        const second = sessionOf(
+          (await call(later.client, "scene_beat", BEAT)).text,
+        );
+        assert.notEqual(first, second);
+        const state = async (who: typeof ada, session: string) =>
+          (await call(who.client, "scene_view_state", { session })).structured;
+        // Captions are on until the person says otherwise.
+        assert.equal((await state(ada, first))?.["prefs"], undefined);
+        const sent = await call(ada.client, "scene_view_event", {
+          session: first,
+          kind: "prefs",
+          beat: "b1",
+          captionsOn: false,
+          muted: false,
+        });
+        assert.equal(sent.isError, false, sent.text);
+        // The next view, in another conversation, opens with them off.
+        assert.deepEqual((await state(later, second))?.["prefs"], {
+          captionsOn: false,
+          muted: false,
+        });
+        // Eve's are her own.
+        const eves = sessionOf(
+          (await call(eve.client, "scene_beat", BEAT)).text,
+        );
+        assert.equal((await state(eve, eves))?.["prefs"], undefined);
+        // And Claude reads nothing of them.
+        assert.doesNotMatch(
+          (await call(ada.client, "scene_get", { session: first })).text,
+          /prefs|caption/i,
+        );
+      } finally {
+        await ada.client.close();
+        await later.client.close();
+        await eve.client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
     void test("one person cannot reach another's explainer by its name, over MCP, the page, its API or its socket", async () => {
       const ada = await person(s, "ada@example.com");
       const eve = await person(s, "eve@example.com", true);

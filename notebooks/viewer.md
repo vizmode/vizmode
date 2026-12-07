@@ -507,3 +507,23 @@ Merged `79b19e7`. Both bugs were reproduced with real UIKit taps in iOS 26.5 Saf
 **Fullscreen in a frame:** `allow="fullscreen"`'s default allowlist is the frame's own address, which Safari compares with the sandboxed frame's opaque origin, so it never matched. `STORY_ALLOW = "autoplay *; fullscreen *"` grants the features without touching the sandbox. The button now appears only where `fullscreenEnabled` holds.
 
 1626 unit tests and the export, sandbox and app e2e passed.
+
+## Players follow the system theme; captions remember (2026-12-06)
+
+Merged `0884ca5`. The user asked: "Why don't the videos switch to light mode anymore?" and "Are you not storing whether or not the user wants captions on…"
+
+**Theme.** My earlier decision to keep every story dark on the site is reversed: players follow `prefers-color-scheme`, live.
+- **Posters** are drawn in both themes (`posterFrame(…, {light})`), served as `poster-light`, and chosen with `<picture>`. Migration `poster/0002` marks old posters stale, so their light versions are drawn on request.
+- **Fixtures** gained light posters matched to the same beats.
+
+**Captions.** Story frames are opaque-origin sandboxes with no localStorage, so the choice never stuck.
+- **On the site:** the page around the frames keeps the choice and relays it (`{vizmode:"prefs", captionsOn, muted}`, validated both ways), across the page's frames and tabs.
+- **In Claude's view:** the person's studio already kept it, and a workerd test now proves it.
+- **Forced on** when nothing can be heard: no voice in the story, a line without narration, or the player muted. The agent extended the user's "no voice" to the player's own mute, and I kept it. The stored choice is untouched.
+
+**A muted device:** no web API exposes system mute or the iPhone's silent switch.
+- **Worth trying:** on iOS, Web Audio is "ambient", so the silent switch silences narration while the player looks like it's playing. `navigator.audioSession.type = "playback"` should fix that. Untested on a real phone; queued.
+
+**Merge:** conflicts with the tap and fullscreen fixes and with deletion were resolved keeping both sides (STORY_ALLOW with the posters, `pageFullscreen()` with the theme, deletion's `yes` with `light`).
+
+1649 unit tests, plus the export, sandbox, app, share-view and sharing e2e, passed.

@@ -1,13 +1,18 @@
 /**
- * Posters in R2, one per explainer, replaced when it is drawn again.
- * Unlike narration and pictures, a poster is the explainer's own, not
- * content shared across explainers, so it is keyed by the explainer.
+ * Posters in R2, two per explainer, replaced when they are drawn again:
+ * one on the scene's dark ground, and one as a light theme shows the
+ * scene, on white, for a light page. Unlike narration and pictures, a
+ * poster is the explainer's own, not content shared across explainers,
+ * so it is keyed by the explainer.
  */
 
 import type * as Story from "../story/story.ts";
 
-function objectKey(ref: Story.Ref): string {
-  return `posters/${ref.storyId}.png`;
+/** Which of the two: the scene as authored, or as a light page shows it. */
+export type Look = "dark" | "light";
+
+function objectKey(ref: Story.Ref, look: Look = "dark"): string {
+  return `posters/${ref.storyId}${look === "light" ? "-light" : ""}.png`;
 }
 
 async function putPoster(
@@ -15,47 +20,60 @@ async function putPoster(
   ref: Story.Ref,
   png: Uint8Array,
   stamp: string,
+  look: Look = "dark",
 ): Promise<void> {
-  await media.put(objectKey(ref), png, {
+  await media.put(objectKey(ref, look), png, {
     httpMetadata: { contentType: "image/png" },
     customMetadata: { stamp },
   });
 }
 
 async function deletePoster(media: R2Bucket, ref: Story.Ref): Promise<void> {
-  await media.delete(objectKey(ref));
+  await media.delete([objectKey(ref, "dark"), objectKey(ref, "light")]);
 }
 
 /**
  * The poster as a page fetches it. Its address stays the same as it is
  * drawn again, so a browser asks each time, and its stamp answers
- * whether what it has is still current.
+ * whether what it has is still current. A light poster not drawn yet
+ * (a story last drawn before there were any) is answered with the dark
+ * one, so a light page never shows a broken image.
  */
 async function servePoster(
   media: R2Bucket,
   ref: Story.Ref,
   ifNoneMatch: string | null,
+  look: Look = "dark",
 ): Promise<Response> {
+  const key =
+    look === "light" && (await media.head(objectKey(ref, "light"))) === null
+      ? objectKey(ref, "dark")
+      : objectKey(ref, look);
   const headers = (object: R2Object) => ({
     "content-type": "image/png",
     "cache-control": "private, no-cache",
-    etag: etagOf(object),
+    etag: etagOf(object, key),
   });
   if (ifNoneMatch !== null) {
-    const head = await media.head(objectKey(ref));
-    if (head !== null && etagOf(head) === ifNoneMatch) {
+    const head = await media.head(key);
+    if (head !== null && etagOf(head, key) === ifNoneMatch) {
       return new Response(null, { status: 304, headers: headers(head) });
     }
   }
-  const object = await media.get(objectKey(ref));
+  const object = await media.get(key);
   if (object === null) {
     return new Response("no poster yet", { status: 404 });
   }
   return new Response(object.body, { headers: headers(object) });
 }
 
-function etagOf(object: R2Object): string {
-  return `"${object.customMetadata?.["stamp"] ?? object.etag}"`;
+/**
+ * A poster's ETag: its stamp, which the dark and light pictures share,
+ * so the light one's is marked apart and never taken for the dark.
+ */
+function etagOf(object: R2Object, key: string): string {
+  const stamp = object.customMetadata?.["stamp"] ?? object.etag;
+  return `"${stamp}${key.endsWith("-light.png") ? "-light" : ""}"`;
 }
 
 export { objectKey as posterKey, putPoster, deletePoster, servePoster };

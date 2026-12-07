@@ -5,6 +5,7 @@
  */
 
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import { suite, test } from "node:test";
 import {
   CATEGORIES,
@@ -22,7 +23,9 @@ import {
   searchGallery,
   words,
 } from "../src/contract/search.ts";
+import { FIXTURE_STORIES } from "../src/fixtures/catalog.ts";
 import { FixtureStories } from "../src/fixtures/service.ts";
+import { lightPoster } from "../src/poster.ts";
 
 function entry(over: Partial<GalleryEntry> & { id: string }): GalleryEntry {
   return {
@@ -384,5 +387,30 @@ void suite("the fixtures keep the contract's rules", () => {
     );
     const poster = await s.media({ gallery: "anatomy-of-a-cell" }, "poster");
     assert.equal(poster?.headers.get("location"), "/stories/cell.png");
+    const light = await s.media(
+      { gallery: "anatomy-of-a-cell" },
+      "poster-light",
+    );
+    assert.equal(light?.headers.get("location"), "/stories/cell-light.png");
+  });
+
+  void test("every fixture has a light poster of its own to copy", async () => {
+    const posters = new URL("../fixtures/posters/", import.meta.url);
+    for (const f of FIXTURE_STORIES) {
+      await fs.access(new URL(`${f.slug}-light.png`, posters));
+    }
+  });
+});
+
+void suite("posters for a light page", () => {
+  void test("sit beside the dark ones, named -light", () => {
+    assert.equal(
+      lightPoster("/shared/x/poster.png"),
+      "/shared/x/poster-light.png",
+    );
+    assert.equal(
+      lightPoster("/stories/conversation-b1.png"),
+      "/stories/conversation-b1-light.png",
+    );
   });
 });
