@@ -27,14 +27,14 @@ import type {
   VideoOptions,
   VideoProgress,
   VideoSource,
-} from "@vizmode/core";
+} from "@vizmode/core/video";
 import {
   VIDEO_RATE,
   cueText,
   mixBlock,
   videoOf,
   videoOptions,
-} from "@vizmode/core";
+} from "@vizmode/core/video";
 import {
   AHEAD,
   Late,

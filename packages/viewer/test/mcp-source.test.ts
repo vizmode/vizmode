@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import type { App } from "@modelcontextprotocol/ext-apps/app-with-deps";
+import type { App } from "@modelcontextprotocol/ext-apps";
 import { McpSource } from "../src/mcp-source.ts";
 
 /** A host whose calls take as long as `delay` says, logging arrivals. */

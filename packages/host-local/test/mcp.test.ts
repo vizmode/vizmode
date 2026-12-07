@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { DESCRIPTION_BUDGET } from "@vizmode/core";
@@ -599,6 +601,89 @@ void suite("vizmode serve over MCP", () => {
           `error: edits[0]: "old" is not in b1's JSON. The nearest text there, in step 2 (node "r2", place.gap), is "\\"gap\\":0.8". scene_get with "beat": "b1" shows it as committed`,
         ].join("\n"),
       );
+    } finally {
+      await client.close();
+    }
+  });
+
+  void test("hands the view its fonts and MathJax in pieces no host keeps out of the conversation", async (t) => {
+    const manifest = await fs
+      .readFile(
+        new URL("../../viewer/dist-chunks/manifest.json", import.meta.url),
+        "utf8",
+      )
+      .catch(() => null);
+    if (manifest === null) {
+      t.skip("run pnpm build");
+      return;
+    }
+    const files = Object.values(JSON.parse(manifest) as Record<string, string>);
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", "chunks", "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const client = new Client(
+      { name: "claude-ai", version: "0" },
+      {
+        capabilities: {
+          extensions: {
+            "io.modelcontextprotocol/ui": {
+              mimeTypes: ["text/html;profile=mcp-app"],
+            },
+          },
+        },
+      },
+    );
+    await client.connect(transport);
+    try {
+      const chunk = async (file: string, encoding: "gzip" | "identity") => {
+        const pieces: Buffer[] = [];
+        let size = Infinity;
+        for (let offset = 0; offset < size;) {
+          const r = await client.callTool({
+            name: "scene_view_chunk",
+            arguments: { file, offset, encoding },
+          });
+          assert.notEqual(r.isError, true, textOf(r));
+          // claude.ai keeps a result over about 150,000 characters out
+          // of the conversation, and the view would never see it.
+          assert.ok(JSON.stringify(r).length < 140_000);
+          const p = r.structuredContent as { size: number; data: string };
+          size = p.size;
+          const bytes = Buffer.from(p.data, "base64");
+          assert.ok(bytes.length > 0);
+          pieces.push(bytes);
+          offset += bytes.length;
+        }
+        const whole = Buffer.concat(pieces);
+        return encoding === "gzip" ? zlib.gunzipSync(whole) : whole;
+      };
+      for (const file of files) {
+        const bytes = await chunk(file, "gzip");
+        const digest = createHash("sha256")
+          .update(bytes)
+          .digest("hex")
+          .slice(0, 16);
+        assert.equal(file.split("-")[1]?.split(".")[0], digest, file);
+      }
+      assert.deepEqual(
+        await chunk(files[0]!, "identity"),
+        await chunk(files[0]!, "gzip"),
+      );
+      // A build's chunk this server lacks, and a name no chunk has.
+      const missing = await client.callTool({
+        name: "scene_view_chunk",
+        arguments: { file: "math-0000000000000000.js" },
+      });
+      assert.equal(missing.isError, true);
+      assert.match(textOf(missing), /no chunk math-0000000000000000\.js/);
+      const odd = await client.callTool({
+        name: "scene_view_chunk",
+        arguments: { file: "../shell.html" },
+      });
+      assert.equal(odd.isError, true);
     } finally {
       await client.close();
     }

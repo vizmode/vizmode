@@ -20,6 +20,7 @@ import { z } from "zod";
 import type { Session, SessionStore, Sessions } from "@vizmode/core/hosted";
 import {
   APP_URI,
+  CHUNK_FILE,
   SERVER_INFO,
   SERVER_INSTRUCTIONS,
   guardTools,
@@ -163,18 +164,34 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
                 uri: APP_URI,
                 mimeType: RESOURCE_MIME_TYPE,
                 text: await shell(s.env),
-                // Asks the host to let the view's Share copy a link
-                // with the clipboard API (the frame's clipboard-write
-                // policy); without it the view falls back to the copy
-                // command, then a selected link (viewer's copy.ts).
-                _meta: { ui: { permissions: { clipboardWrite: {} } } },
+                _meta: {
+                  ui: {
+                    // Asks the host to let the view's Share copy a link
+                    // with the clipboard API (the frame's clipboard-write
+                    // policy); without it the view falls back to the copy
+                    // command, then a selected link (viewer's copy.ts).
+                    permissions: { clipboardWrite: {} },
+                    // Asks the host to let the view fetch its fonts and
+                    // MathJax from the site, which serves and keeps them
+                    // (viewer's chat-chunks.ts); refused, the view gets
+                    // them through scene_view_chunk instead.
+                    csp: {
+                      connectDomains: [
+                        new URL(s.env.VIZMODE_APP_ORIGIN).origin,
+                      ],
+                    },
+                  },
+                },
               },
             ],
           }),
         );
         registerShowTool(server, sessions, APP_URI);
-        registerViewTools(server, sessions, (id) =>
-          otherStore(s.env, s.caller, id),
+        registerViewTools(
+          server,
+          sessions,
+          (id) => otherStore(s.env, s.caller, id),
+          (file) => viewerChunk(s.env, file),
         );
         // Sharing from the view, which a story has only here, on the
         // site this service names (share-tools.ts).
@@ -207,12 +224,13 @@ export const NEW_STORY_TOOL = "scene_new";
 
 /**
  * Tools that read nothing of an explainer: the manual and the guides,
- * the same for every story. A call to one that names no explainer makes
+ * and the view's fonts and MathJax, the same for every story. A call to one that names no explainer makes
  * none (service.ts), and is not told the name of the one that served
  * it, which is no explainer of its conversation's (#118).
  */
 export const EXPLAINER_FREE_TOOLS: ReadonlySet<string> = new Set([
   "scene_guide",
+  "scene_view_chunk",
 ]);
 
 /**
@@ -399,6 +417,22 @@ async function shell(env: Env): Promise<string> {
     throw new Error(`the viewer's shell is not built (${res.status})`);
   }
   return withSite(await res.text(), env.VIZMODE_APP_ORIGIN);
+}
+
+/**
+ * One of the viewer's chunks, its fonts or MathJax, for the view
+ * through scene_view_chunk: a static asset of this Worker's, beside the
+ * shell (scripts/build.ts), of this build only; the site keeps those of
+ * earlier builds, which a view reaches there. Null for one not here.
+ */
+async function viewerChunk(env: Env, file: string): Promise<Uint8Array | null> {
+  if (!CHUNK_FILE.test(file)) {
+    return null;
+  }
+  const res = await env.ASSETS.fetch(
+    new URL(`/viewer/lib/${file}`, env.VIZMODE_ORIGIN).toString(),
+  );
+  return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
 }
 
 /**

@@ -18,6 +18,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
   APP_URI,
+  CHUNK_FILE,
   SERVER_INFO,
   SERVER_INSTRUCTIONS,
   Session,
@@ -45,6 +46,21 @@ const SHELL_HTML = path.join(
   "dist-shell",
   "shell.html",
 );
+
+/** The viewer's chunks, its fonts and MathJax, which the shell does not carry. */
+const CHUNKS = path.join(path.dirname(VIEWER_DIST), "dist-chunks");
+
+/**
+ * One of the viewer's chunks, for the view through scene_view_chunk, by
+ * the file name core's CHUNK_FILE allows; null for one this build of
+ * the viewer does not have.
+ */
+async function viewerChunk(file: string): Promise<Uint8Array | null> {
+  if (!CHUNK_FILE.test(file)) {
+    return null;
+  }
+  return fs.readFile(path.join(CHUNKS, file)).catch(() => null);
+}
 
 export interface ServeOptions {
   /** Defaults to a new session named for this moment. */
@@ -159,10 +175,10 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
   // A failure that escapes a tool is answered in words, never with the
   // error's own; its stack goes to the error log.
   guardTools(mcp, logFault);
-  // In Claude Desktop and claude.ai, each reply that shows the scene
-  // renders as an MCP App that carries the whole viewer and gets the
-  // session through hidden view tools, since the host lets it reach
-  // nothing else.
+  // In Claude Desktop, each reply that shows the scene renders as an
+  // MCP App that carries the viewer and gets the session, and its fonts
+  // and MathJax, through hidden view tools, since the host lets it
+  // reach nothing else.
   registerAppResource(
     mcp,
     "VizMode scene",
@@ -230,7 +246,12 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
     if (apps) {
       views = true;
       registerShowTool(mcp, sessions, APP_URI);
-      registerViewTools(mcp, sessions, (other) => new FileStore(other));
+      registerViewTools(
+        mcp,
+        sessions,
+        (other) => new FileStore(other),
+        viewerChunk,
+      );
     }
   };
   await mcp.connect(new StdioServerTransport());

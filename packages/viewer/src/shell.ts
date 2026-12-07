@@ -3,10 +3,14 @@
  * `scene_show`, which plays the turns Claude commits in that reply.
  *
  * Hosts run it in a sandbox that may not reach any server and may not
- * generate code. So it carries the whole viewer and its fonts inside
- * itself, gets the session through the MCP connection (hidden view
- * tools the host forwards to the server), and runs session components
- * in an interpreter when it may not evaluate them.
+ * generate code. So it carries the viewer inside itself, gets the
+ * session through the MCP connection (hidden view tools the host
+ * forwards to the server), and runs session components in an
+ * interpreter when it may not evaluate them. Its fonts and MathJax are
+ * chunks apart from it, which it gets from the site where the host lets
+ * it, and through the host otherwise (chat-chunks.ts): the page a host
+ * relays to the device stays small, and MathJax comes only to a story
+ * that typesets.
  *
  * Conversations from before `scene_show` rendered a view for each
  * `scene_beat`; a host that shows those again gets a beat's result,
@@ -21,11 +25,10 @@
  */
 
 import "./frame.css";
-import {
-  App,
-  PostMessageTransport,
-} from "@modelcontextprotocol/ext-apps/app-with-deps";
+import { App, PostMessageTransport } from "@modelcontextprotocol/ext-apps";
 import type { ViewerEvent } from "@vizmode/core";
+import { chatChunks } from "./chat-chunks.ts";
+import { chunksFrom, shellParts } from "./chunks/loader.ts";
 import { McpSharing, McpSource } from "./mcp-source.ts";
 import { hostInsets } from "./insets.ts";
 import { SITE_META, siteOf } from "./share.ts";
@@ -65,6 +68,20 @@ app.onhostcontextchanged = () => {
   }
 };
 let started = false;
+
+/**
+ * How the view's chunks came, and how long each took, for the server's
+ * log: held until the view has a session to report under.
+ */
+const chunkNotes: string[] = [];
+let tellChunks: ((line: string) => void) | null = null;
+function noteChunk(line: string): void {
+  if (tellChunks === null) {
+    chunkNotes.push(line);
+  } else {
+    tellChunks(line);
+  }
+}
 
 /**
  * Keeps the view clear of what the host draws over it in fullscreen
@@ -135,6 +152,10 @@ app.ontoolresult = (result) => {
   const session = r.session;
   const source = withModelContext(new McpSource(app, session));
   reportHost(source);
+  tellChunks = (line) => source.report(line);
+  for (const line of chunkNotes.splice(0)) {
+    tellChunks(line);
+  }
   startViewer({
     mount: root,
     source,
@@ -238,4 +259,8 @@ if (query.has("relay")) {
 } else {
   await app.connect(new PostMessageTransport(window.parent, window.parent));
   fitHost();
+  // The fonts every story draws in, asked for now, while the host has
+  // yet to send the call's result; MathJax waits for a formula.
+  chunksFrom(chatChunks(app, SITE, noteChunk));
+  void shellParts.fonts().catch(() => undefined);
 }

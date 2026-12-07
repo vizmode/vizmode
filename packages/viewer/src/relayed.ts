@@ -5,10 +5,8 @@
  * made into a video. The site's player (player.ts) is only this; the
  * view in Claude (shell.ts) answers to it too, as it always has.
  *
- * The site's build (vite.player.config.ts) keeps the fonts and MathJax
- * apart, as chunks the page around the frame fetches
- * (shell-parts-relayed.ts); the view in Claude carries them inside
- * itself (shell-parts.ts).
+ * Framed so, the view gets its fonts and MathJax as chunks the page
+ * around the frame fetches for it (chunks/loader.ts).
  */
 
 import type { ViewerMessage } from "@vizmode/core";
@@ -21,15 +19,15 @@ import type { Source } from "./source.ts";
 import { pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
 import type { ViewerOptions } from "./viewer.ts";
-import { shellParts } from "./shell-parts.ts";
+import { chunksFrom, relayChunks, shellParts } from "./chunks/loader.ts";
 import { serveVideo } from "./video/frame.ts";
 import type { VideoReply } from "./video/protocol.ts";
 import { VIDEO_FRAGMENT } from "./video/protocol.ts";
 
 /**
- * The view's fonts and MathJax: inside it, in Claude (shell-parts.ts),
- * or, in the site's player, chunks the page around it fetches
- * (shell-parts-relayed.ts). MathJax loads once a story first typesets.
+ * The view's fonts and MathJax, as chunks (chunks/loader.ts): from the
+ * page around the frame here, and in Claude from the site or through
+ * the host (chat-chunks.ts). MathJax loads once a story first typesets.
  */
 export const parts = {
   fonts: () => shellParts.fonts(),
@@ -81,6 +79,7 @@ export function paramsOf(l: Location): URLSearchParams {
 
 /** Starts the view the address asks of a page of the site (`#relay&…`). */
 export function startRelayedView(q: URLSearchParams): void {
+  chunksFrom(relayChunks);
   void useChromeFonts();
   if (q.has(VIDEO_FRAGMENT)) {
     startVideo();
