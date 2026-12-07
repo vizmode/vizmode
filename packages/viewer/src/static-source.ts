@@ -22,20 +22,10 @@ export interface PrefsKeeper {
 
 export class StaticSource implements Source {
   readonly #story: StoryBundle;
-  readonly #played: readonly string[];
   readonly #prefs: PrefsKeeper | undefined;
 
-  /**
-   * `played` names turns to treat as played already, so a view of one
-   * of them rests on it rather than starting it by itself.
-   */
-  constructor(
-    story: StoryBundle,
-    played: readonly string[] = [],
-    prefs?: PrefsKeeper,
-  ) {
+  constructor(story: StoryBundle, prefs?: PrefsKeeper) {
     this.#story = story;
-    this.#played = played;
     this.#prefs = prefs;
   }
 
@@ -45,7 +35,7 @@ export class StaticSource implements Source {
       id: "story",
       beats: s.beats,
       libraries: s.libraries,
-      played: [...this.#played],
+      played: [],
       speech: Object.keys(s.audio).length > 0,
       ...(s.title === undefined ? {} : { title: s.title }),
       ...(s.description === undefined ? {} : { description: s.description }),

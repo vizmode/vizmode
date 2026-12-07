@@ -314,13 +314,13 @@ export class Playback {
   }
 
   /**
-   * Rests at the story's start, ready to play it through chapter `last`,
-   * and shows the moment that stands for it meanwhile: chapter `index`
-   * at `t` seconds into it, played alone. The scrubber reads the start,
-   * where play begins, as a video's does under its poster image.
+   * Rests at chapter `first`'s start, ready to play through chapter
+   * `last`, and shows the moment that stands for them meanwhile: chapter
+   * `index` at `t` seconds into it, played alone. The scrubber reads the
+   * start, where play begins, as a video's does under its poster image.
    */
-  poster(index: number, t: number, last: number): void {
-    this.cue(0);
+  poster(index: number, t: number, first: number, last: number): void {
+    this.cue(first);
     this.#pausedLast = last;
     this.#poster = { index, t };
   }

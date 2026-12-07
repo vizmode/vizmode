@@ -52,11 +52,6 @@ export interface StoryPlayerProps {
    */
   readonly live?: string;
   /**
-   * Whether the player shows one turn, as a reply's view in a
-   * conversation does, which rests on it rather than starting it.
-   */
-  readonly played?: boolean;
-  /**
    * The story's video, which the player's Download menu offers where
    * this browser can make one (video.ts); without it, no video there.
    */
@@ -85,7 +80,6 @@ export default function StoryPlayer({
   poster,
   title,
   live,
-  played = false,
   video,
   countView,
 }: StoryPlayerProps) {
@@ -114,7 +108,7 @@ export default function StoryPlayer({
     const stopRelay = serveRelay(
       el,
       live === undefined
-        ? new ContentSource(story, { played })
+        ? new ContentSource(story)
         : new Connection(location.origin, live),
       {
         onPainted: () => setPainted(true),
@@ -167,7 +161,7 @@ export default function StoryPlayer({
       stopRelay();
       stopPrefs?.();
     };
-  }, [mounted, story, player, live, played, video, countView]);
+  }, [mounted, story, player, live, video, countView]);
   useEffect(() => {
     if (!loaded || painted || root.current === null) {
       return undefined;

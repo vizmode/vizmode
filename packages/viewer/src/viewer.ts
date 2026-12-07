@@ -113,10 +113,14 @@ export interface ViewerOptions {
   readonly onStory?: (story: { title?: string; description?: string }) => void;
   readonly onError?: (message: string) => void;
   /**
-   * Plays the story whole, as an exported page does: it rests at its
-   * poster, under its name, until played; then it plays, and replays,
-   * from its first turn to its last. Without a poster, the last turn's
-   * end stands for it.
+   * Plays a finished story as a video plays, as an exported page and
+   * the site's players do: it rests at its start under its poster until
+   * played, then plays, and replays, from its first turn to its last.
+   * The story whole rests under its name, and without a poster its last
+   * turn's end stands for it. Pinned to one turn, as a reply's view in
+   * the site's conversation is, it rests at that turn's start under the
+   * turn's end, with no name: never at its end, as if played already,
+   * and never playing by itself.
    */
   readonly whole?: {
     readonly poster?: { readonly beat: string; readonly at: string };
@@ -746,7 +750,7 @@ export function startViewer(o: ViewerOptions): void {
     });
     tr = t;
     if (o.whole !== undefined) {
-      atPoster(p, o.whole.poster, state);
+      atPoster(p, r, o.whole.poster, pinned === null ? state : {});
     } else {
       for (const effect of effects) {
         apply(p, effect);
@@ -1080,26 +1084,33 @@ export function startViewer(o: ViewerOptions): void {
   }
 
   /**
-   * A story played whole waits at its poster, under its name, for the
-   * play that starts it from the beginning. It never plays by itself: a
-   * page that spoke the moment it opened would startle whoever opened
-   * it, and most browsers hold its sound until a click in any case. A
-   * poster whose word the story no longer says shows its beat's end.
+   * A finished story waits at its poster for the play that starts it
+   * from the beginning of its turns (`r`): the story whole under its
+   * name, a pinned turn under that turn's end alone. It never plays by
+   * itself: a page that spoke the moment it opened would startle
+   * whoever opened it, and most browsers hold its sound until a click
+   * in any case. A poster whose word the story no longer says shows its
+   * beat's end, and one outside the view's turns their last turn's end.
    */
   function atPoster(
     p: Playback,
+    r: { readonly first: number; readonly last: number },
     poster: { readonly beat: string; readonly at: string } | undefined,
     story: { readonly title?: string; readonly description?: string },
   ): void {
-    const last = p.entries.length - 1;
-    if (last < 0) {
-      store.set({ status: "this story has no turns" });
+    const { first, last } = r;
+    if (last < first) {
+      // A pinned turn the story lacks says so as the view opens.
+      if (pinned === null) {
+        store.set({ status: "this story has no turns" });
+      }
       return;
     }
-    const found =
+    const at =
       poster === undefined
         ? -1
         : p.entries.findIndex((e) => e.id === poster.beat);
+    const found = at >= first && at <= last ? at : -1;
     const index = found < 0 ? last : found;
     let t = p.player.moment(index, "end");
     if (poster !== undefined && found >= 0) {
@@ -1109,7 +1120,7 @@ export function startViewer(o: ViewerOptions): void {
         // The word is gone; the beat's end stands in.
       }
     }
-    p.poster(index, t, last);
+    p.poster(index, t, first, last);
     store.set({
       cover: {
         ...(story.title === undefined ? {} : { title: story.title }),

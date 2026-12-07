@@ -336,6 +336,12 @@ body {
 .cover .start {
   text-shadow: none;
 }
+/* A turn's cover, as in a conversation's reply: no words to keep
+   legible, so the picture is shown nearly as it is, the turn as it will
+   end, and only Play is lifted off it. */
+.cover.bare {
+  background: color-mix(in srgb, var(--vm-ground) 25%, transparent);
+}
 /* A small player has no room for the sentence. */
 @media (max-width: 600px) {
   .cover-description {

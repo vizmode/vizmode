@@ -120,7 +120,7 @@ void suite("a story page's prefs, kept by the page around it", () => {
 
   void test("a change goes to the keeper, and only a prefs change", () => {
     const sent: Prefs[] = [];
-    const source = new StaticSource(story, [], {
+    const source = new StaticSource(story, {
       send: (p) => sent.push(p),
       listen: () => undefined,
     });
@@ -132,7 +132,7 @@ void suite("a story page's prefs, kept by the page around it", () => {
 
   void test("what the keeper says reaches the viewer as a prefs message", () => {
     let say: ((p: Prefs) => void) | undefined;
-    const source = new StaticSource(story, [], {
+    const source = new StaticSource(story, {
       send: () => undefined,
       listen: (on) => (say = on),
     });

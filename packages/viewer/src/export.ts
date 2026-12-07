@@ -71,11 +71,8 @@ if (story === null) {
   } else {
     startViewer({
       mount: document.body,
-      // A turn shown in a conversation was played when its reply was
-      // written: it rests on its end, and Play replays it, never by itself.
       source: new StaticSource(
         story,
-        turn === null ? [] : story.beats.map((b) => b.id),
         // Framed, as the site frames a story, the page has no storage of
         // its own (an opaque origin): the page around it keeps the
         // person's captions and sound, and says them once this has
@@ -83,8 +80,9 @@ if (story === null) {
         framed ? parentKeeper() : undefined,
       ),
       // "#turn=b2" shows one turn of the story, as a reply's view in a
-      // conversation does, playing from where the turn before it ended.
-      // Without it the page plays the story whole.
+      // conversation does, playing from where the turn before it ended:
+      // as a video, it rests at the turn's start under the turn's end
+      // until played. Without it the page plays the story whole.
       pinned: turn,
       // A page framed by another, as the site frames a story, says once
       // when it has drawn, so the frame can show it in place of its poster:
@@ -107,11 +105,10 @@ if (story === null) {
             openLink: (url: string) =>
               parent.postMessage({ vizmode: "open", url }, "*"),
           }),
-      ...(turn !== null
-        ? {}
-        : {
-            whole: story.poster === undefined ? {} : { poster: story.poster },
-          }),
+      whole:
+        turn !== null || story.poster === undefined
+          ? {}
+          : { poster: story.poster },
       fonts: () => Promise.resolve(fonts),
       loadMathModule,
       loadMathEngine: math,
