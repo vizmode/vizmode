@@ -34,5 +34,6 @@ void suite("clientViews", () => {
     assert.equal(clientViews(undefined, "claude-ai"), true);
     assert.equal(clientViews(undefined, "claude.ai"), true);
     assert.equal(clientViews(undefined, "Claude Desktop"), true);
+    assert.equal(clientViews(undefined, "Anthropic/ClaudeAI"), true);
   });
 });
