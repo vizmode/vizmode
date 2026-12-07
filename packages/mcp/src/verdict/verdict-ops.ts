@@ -166,7 +166,9 @@ export interface Begun {
 
 /**
  * The submission a task names, if it is still in review at that
- * revision; null once it was decided, withdrawn or changed.
+ * revision, or held there and asked about again by the maintainer (a
+ * held story waits for a person, and a rerun is that person asking the
+ * agent); null once it was otherwise decided, withdrawn or changed.
  */
 export function begin(
   access: VerdictContextAccess,
@@ -174,7 +176,8 @@ export function begin(
 ): Begun | null {
   const sub = PublicationOps.submission(access, p.galleryId, p.target);
   if (
-    sub?.state !== "in-review" ||
+    (sub?.state !== "in-review" && !(p.rerun && sub?.state === "held")) ||
+    sub === null ||
     !sub.prepared ||
     sub.revision !== p.revision ||
     sub.target !== p.target
@@ -357,7 +360,7 @@ export function settle(
     s.params.target,
   );
   const still =
-    sub?.state === "in-review" &&
+    (sub?.state === "in-review" || (s.params.rerun && sub?.state === "held")) &&
     sub.revision === s.params.revision &&
     sub.target === s.params.target;
   if (sub === null) {
