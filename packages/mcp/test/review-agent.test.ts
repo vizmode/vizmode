@@ -284,7 +284,7 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("with the ceiling spent, a story is held without asking", async () => {
+    void test("with the ceiling spent, a story is held without asking, and a rerun decides it", async () => {
       assert.equal((await review("agent", "ceiling", "0", "--yes")).code, 0);
       const { id, gid } = await publish("Over the ceiling");
       const v = agentOf(await verdictOn(gid));
@@ -292,6 +292,17 @@ void suite(
       assert.equal(v.costMicros, 0);
       assert.equal((await standing(id))?.state, "held");
       assert.equal((await review("agent", "ceiling", "25", "--yes")).code, 0);
+
+      // Held unread, then asked again by the maintainer: the agent reads
+      // it this time and, in auto, decides it.
+      assert.equal((await review("rerun", gid, "--yes")).code, 0);
+      for (let i = 0; i < 300; i++) {
+        if ((await standing(id))?.state !== "held") {
+          break;
+        }
+        await new Promise((res) => setTimeout(res, 100));
+      }
+      assert.equal((await standing(id))?.state, "published");
     });
 
     void test("deleting the story deletes its verdicts and the pictures the agent saw", async () => {

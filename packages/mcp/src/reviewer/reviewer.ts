@@ -63,10 +63,10 @@ export const DEFAULT_CEILING_MICROS = 25_000_000;
 
 /**
  * Agent reviews one person may have in a day; past it, the maintainer's.
- * A guard against a flood, not a ration: at about $0.001 a review, 100
- * costs a dime, and 5 held a person's sixth story of a day unread.
+ * A guard against a flood, not a ration: at about $0.001 a review, 20
+ * cost two cents, and 5 held a person's sixth story of a day unread.
  */
-export const DAILY_REVIEWS_PER_PERSON = 100;
+export const DAILY_REVIEWS_PER_PERSON = 20;
 
 export type Finding = "clear" | "concern" | "violation";
 export type Recommendation = "approve" | "hold" | "decline";
