@@ -941,7 +941,150 @@ Once deployed, check with each network's preview tool (LinkedIn's Post Inspector
 **Open:**
 - **Unauthenticated JWT bearer requests are not rate limited** (the coordinator: don't limit them per address). Each is refused at client authentication, which costs a cached metadata document, a cached key set and one signature check. If abuse shows, a high per-address ceiling on this grant alone is the remedy.
 - **A member who changes their Claude email** reaches a new, empty account under the new address; their old one stays until they ask for it to be deleted. That is the cost of keying by email, which Claude's docs choose.
-- **Members can't use the site:** the viewer, My stories or the Account page. A sign-in link minted over MCP is the likely way, and needs its own design.
+- **Members can't use the site:** the viewer, My stories or the Account page. A sign-in link minted over MCP is the likely way, and needs its own design. Designed below ("Work accounts on the website").
 - **Removal lag:** a member removed from their organization keeps their current token for up to an hour, as the docs say of every connector. A member who deleted their account and uses VizMode again while their organization connects them gets a new, empty account.
 - **Listing:** the directory's Auto-connect label needs a Verified listing and setup documentation (the docs' launch checklist). Neither is done.
 - **Replay of client assertions** rests on the library's KV marker, which is best effort.
+
+## Work accounts on the website: auto-connect members on vizmode.ai (2026-12-07)
+
+**The ask, verbatim:** "Please have an sub-agent thoughtfully design how the website should work with auto-connect. Publishing to the gallery don't need to be available. Sharing with links should work though. Think through the enterprise security story and use cases, and craft a clean, simple approach." This entry is the design's reasoning. The decisions, flows, data model and order are in PLAN.md, "Work accounts on the website". Nothing is built.
+
+**Sources** (read 2026-12-07):
+- claude.com, [Enterprise Managed Auth for connectors](https://claude.com/docs/connectors/building/enterprise-managed-auth.md). Every claim below about what Claude sends and when comes from it:
+  - "When a user is removed from the customer's Claude organization, Claude stops signing Claude-issued assertions for them. Tokens you already issued stay valid, so the lifetime bounds how long that user keeps access."
+  - "A Claude-issued assertion names a current member of the issuer's Claude organization by the address of their Claude account."
+  - `aud_tenant`: "Administrators enter it in Claude for Claude-issued assertions … Claude doesn't check the value."
+  - `auth_time`, `amr` and `acr` are optional, and "a missing `amr` doesn't mean the user skipped multi-factor authentication".
+  - The example's claims carry no organization name.
+  - "An issuer URL isn't a secret."
+  - Setup and testing are done "signed in as an Owner or Primary Owner".
+- claude.com, [Open external links from MCP Apps](https://claude.com/docs/connectors/building/mcp-apps/external-links.md):
+  - `ui/open-link` shows an "Open external link" modal with the URL.
+  - Only a directory connector's "Allowed link URIs" skip it, and only "after a real user gesture".
+  - A bypassed request "doesn't indicate whether the browser actually opened the tab".
+- platform.claude.com, [Claude Platform OAuth](https://platform.claude.com/docs/en/manage-claude/oauth-apps/overview.md):
+  - a Beta Service;
+  - "how a customer approves your product to use their Claude organization", for Linked billing;
+  - only "the Admin or Billing role" approves.
+  - It signs no member in to a website.
+  - A web search for a "Sign in with Claude" for organizations' members found nothing else.
+- The code as it stands:
+  - packages/auth: `ema/`, `person/`, `session/`, `signin/`, `account/`, `service.ts`;
+  - packages/site: `session.ts`, `story-page.ts`, `media.ts`, `pages/s/[id].astro`, `pages/account.astro`, `pages/privacy.astro`, `islands/ShareSheet.tsx`;
+  - packages/viewer: `share.ts`, `ui/SharePopover.tsx`;
+  - packages/mcp: `mcp/share-tools.ts`, `viewer/viewer-signin.ts`.
+
+**Two facts from the code shaped the design:**
+- **The site's sign-in is the issuer's own session**, `__Host-vizmode-session` on the apex, which `/authorize` also reads (signin-flow.ts's `signedIn`). Any web session for a work account would therefore be able to approve a new OAuth client as that account. That client would be a personal Claude Code, say, with a 30-day refresh-token grant that no assertion renews and no removal ends. So the design makes `/authorize` and the viewer handoff treat a work account's session as signed out. Without that, a browser session would be a bridge out of the organization.
+- **`__Host-vizmode-viewer`** is vizmode-mcp's older viewer origin (viewer-signin.ts). The site no longer uses it, and the design doesn't either.
+
+**What the assertion proves, and what it doesn't:**
+- **It proves:** that Anthropic, signing for one Claude organization's issuer, says a current member of that organization, whose Claude account has this address, is using Claude now.
+- **It doesn't prove:**
+  - that the organization verified the address's domain;
+  - that the member used SSO or MFA (`amr` and `acr` are optional and passed through);
+  - the device;
+  - the organization's name;
+  - anything about the moment after it expires, about 45 seconds in Claude's example.
+- **So VizMode adds no assurance of its own.** A work session inherits whatever Claude's sign-in enforced, and only for as long as a recent assertion vouches for it. Membership can't be checked on demand: VizMode can't ask Anthropic, and the only signal is the next assertion, or its absence. Every bound below is a bound on how stale that proof may be.
+
+**The use cases, and what each needs:**
+- **An employee watches a story full size, finds it later, shares it with a colleague or a customer, or downloads it.** They need the owner's page, My stories, the share sheet and downloads, reachable from the conversation they are in.
+- **An admin wants to know what VizMode holds about members and how to remove it.** They need a list and deletion, on proof that they administer the connection. A plain account of what is kept goes in the privacy policy.
+- **A member leaves the company.** Access must end without VizMode being told. Their data must not linger, or pass to whoever gets their address next.
+- **A member also has a personal account.** The two must not mix, and the browser must always say which account it is in.
+
+**How a member reaches the site: the options compared.**
+
+| Option | For | Against | Verdict |
+|---|---|---|---|
+| A sign-in link made by the in-chat view (app-only tool), opening a short work session | Rests on the same proof as MCP access, a token at most an hour from an assertion; nothing for the member or admin to set up; no email; works for both kinds of issuer | A bearer link for its 5 minutes; the session outlives the proof by its length; needs a view | **Chosen** |
+| "Sign in with Claude" (OpenID Connect for organizations' members) | The site could check membership itself, at any time; revocation would be immediate | Not offered, as far as the docs show. Claude Platform OAuth is an organization-level billing approval by Admins, in beta | Replaces the links if it appears |
+| The organization's own SSO, per organization | The usual enterprise answer; real revocation | Only for organizations with an identity provider. Claude-issued organizations have none, by design, and an admin would have to set up VizMode in their IdP. This is a product for enterprises, not for a demo | Deferred; the registered IdP issuers are its natural start |
+| An email magic link to the member's work address | Familiar; works with no view | Email alone would grant access, which Claude's docs warn against ("Sign a user in by `email` only when…"). It bypasses membership, so a removed member with mail forwarding still gets in. It needs email sending, and the address then decides everything | Rejected |
+| Linking a Google or GitHub sign-in to the work account | One sign-in | A silent bridge between work and personal. It outlives membership. Notebook decision 1 already refused it | Rejected |
+| A model-visible tool that returns a sign-in link | Works in clients without a view | The model reads untrusted content, and a prompt injection could have it post the link to another connector | Rejected for now; revisit only for clients without views, with a link bound to something the model can't carry |
+| The site embedded in the view | No new sign-in | Third-party cookies in Claude's frame; and the view already plays the story | Rejected |
+
+**Why the link is shaped as it is:**
+- **App-only and made at the click.** Only the view, which runs our code, gets the link. The model never sees it. It exists only after a person's click.
+- **A confirm page before any sign-in:**
+  - **Prefetchers.** Chat apps and mail scanners fetch links. A GET that spent the code would burn it, or sign the scanner in.
+  - **Login CSRF.** An attacker could otherwise sign a victim's browser into the attacker's own work account.
+  - **Forwarding.** The card is where "Only continue if you opened this from Claude yourself" is said, and where switching away from another account in this browser is said.
+  - **The cost** is one click per 8 hours, and none while the same account is already signed in here.
+- **5 minutes and once.** It has to survive Claude's modal and a browser starting, and no more. A second redemption ends the session the first one opened, since one of the two presenters wasn't the member. This follows the authorization server's own rule for a reused code.
+- **The destination is bound when the link is made,** so the link can't be used to redirect anywhere.
+- **The code is in the query, not the fragment.** The auth pages run no script, which a fragment would need. The query is safe enough: the code is spent by POST, it is useless after 5 minutes, and the card sends `Referrer-Policy: no-referrer`.
+
+**Why 8 hours, anchored to the assertion:**
+- **The anchor.** The session ends 8 hours after the latest assertion for the person when the link was made, not 8 hours after the link. So a removed member keeps the site at most 8 hours past the last proof that they were a member, rather than up to an hour more.
+- **The length.** 8 hours is a working day, the common session limit in enterprise tools.
+- **Not 1 hour.** It would send members back to Claude mid-task.
+- **Not sliding,** extended by each new assertion. A cookie stolen from a member who keeps using Claude would then never die.
+- **Not 30 days,** a personal session's length. That would make the site outlive membership by a month.
+
+**Why one account per browser.** Two cookies, a switcher, and URLs that name the account (as Google's `/u/1/`) would make every page ask "which account?". The pages are simpler when the badge answers it. Switching costs a personal account a fresh Google or GitHub sign-in, which is rare, and the confirm card says so before it happens.
+
+**Sharing: the options weighed.**
+- **Anyone with the link** (chosen) is what sharing already is, and what "share a link with a customer" needs. The deliberate choice is the switch, off by default, whose hint names people outside the organization. Unsharing works at once, since shared parts are served `no-store` (media.ts).
+- **Only signed-in members of the same organization** fails its main audience. A colleague who never opened VizMode from Claude has no work session, and could get one only by going to Claude first. So it waits for a way to sign colleagues in from the site itself, which needs "Sign in with Claude" or SSO. With either, the rule is simple: a story's share gains a scope, `anyone` or `organization`, and an organization-scoped page checks the visitor's issuer.
+- **An organization policy** (links off, or only within the organization) needs an admin who can be told apart from a member. The Tenant ID proof gives that, so the policy can follow the admin page. Until then the maintainer can block an issuer, which is blunt.
+
+**The gallery, voting and billing:**
+- **Publishing:** an organization's members' work shouldn't become public, under a CC license, in one click, and Claude has no setting with which an organization could have allowed it.
+- **Votes:** a work account costs nothing to make. Any Team organization self-serves auto-connect, and an issuer may make 2,400 accounts a day (the account bucket), so votes from work accounts can't be trusted as ranking.
+- **A paid plan:** a member who loses the organization loses the account a subscription pays for, and with it the site's way to the customer portal.
+- **The cost of all three:** none to the user's stated wish, which said publishing need not be available.
+
+**Retention: why 180 days after the last assertion.**
+- **The current rule,** "until you ask us to", can't serve a member who left, or an organization that turned auto-connect off: nobody is left to ask.
+- **Dormancy is the only signal** of either.
+- **Why 180:**
+  - 30 days would delete the stories of a member on leave.
+  - 90 days is common in contracts for deletion after termination. But it also catches a member who uses VizMode once a quarter.
+  - 180 days keeps a quarterly user's stories and still ends in deletion. An admin who wants it sooner asks.
+- **The cost:** an unused account's shared links end with it. The Account page says so, and a member can download first.
+
+**Address reuse.**
+- **The case:** organizations sometimes give a departed employee's address to someone new. Keying Claude members by issuer and email (decision 1 of the auto-connect entry) means the successor's assertions would reach the predecessor's account.
+- **Defenses now:**
+  - deletion after 180 days of disuse;
+  - admins told, in the setup documentation and the privacy page, to delete a departing member's account;
+  - deletion by the member, before they leave.
+- **The stronger fix depends on a measurement.** If a Claude account's `sub` is stable, a known address arriving with a new `sub` is a new person: open a new account and leave the old one to deletion. Claude's docs call `sub` "opaque and optional to store", and they don't say whether it is stable. Enforcing it blind could lock members out of their own stories. So the design logs `sub` changes per issuer first, and decides on that evidence.
+
+**The admin's proof: a Tenant ID.**
+- **Why not express admin setup.** It authorizes through VizMode's own `/authorize`, where the admin would sign in with Google or GitHub. VizMode can't tell whether that person administers the Claude organization, so it doesn't fit Claude-issued organizations as they are.
+- **Why the Tenant ID works.** The Tenant ID field is in the organization's own auto-connect setup, so only someone who can edit that setup can make the organization's assertions carry a value. Claude passes it through unchecked as `aud_tenant`, and VizMode ignores `aud_tenant` for unregistered Claude issuers. So a one-time code entered there and seen in the next assertion proves control of the connection, without disturbing members.
+- **Unverified:**
+  - that editing the field doesn't interrupt connections;
+  - which roles can edit it;
+  - that a change reaches the next assertion promptly.
+
+**Threats:**
+
+| Threat | What stops it | What is left |
+|---|---|---|
+| A sign-in link stolen (screen share, synced history, the modal's URL copied) | 5 minutes, once, spent only by POST after the card; a second redemption ends the session it opened; the session lasts at most 8 h | A thief who redeems first, within 5 minutes, holds the site (not MCP) for at most 8 h; the member sees "already used" and can tell us |
+| A sign-in link forwarded by the member to a colleague | The card names the account and warns; the view never shows the link as text to copy | A colleague who ignores the warning is signed in as the member for at most 8 h |
+| A story's shared link forwarded | Working as designed: the switch says it reaches anyone; unsharing stops it at once | Copies already made (downloads, forks) stay, as for any shared story |
+| A removed member with a site session | The session ends 8 h after the last assertion; Claude stops signing assertions on removal; MCP ends within 1 h | Up to 8 h of read, share and download on the member's own stories, nobody else's |
+| A work session used to approve another client (a personal Claude Code) | `/authorize` and the handoff treat a work session as signed out | None |
+| Cross-organization access | Accounts are keyed within their issuer; pages check ownership by person; an issuer reaches only accounts its own assertions made | A story another organization shared by link is visible, as to anyone |
+| Address reuse after a member leaves | 180-day deletion; admin and member deletion; the `sub` log toward a stricter rule | Within 180 days, without offboarding, a successor reaches the old account |
+| Prompt injection exfiltrating access | Links are app-only and made at a click; no model-visible tool returns one | None known |
+| Login CSRF and session fixation | The card's POST, same-origin checked, `form-action 'self'`, no script | None |
+| Work accounts made in bulk to game the gallery | No publishing or voting by work accounts; the per-issuer account bucket | None for the gallery |
+| A cookie stolen by script on the site | `__Host-`, HttpOnly, Secure, SameSite=Lax; the site's CSP; 8 h | The same as for any session, and shorter |
+| An organization wanting access ended now | Removing the member or turning auto-connect off in Claude; the maintainer blocking the issuer, which ends sessions at once | Without our help, up to 8 h |
+
+**Could not verify** (each is a check in PLAN.md):
+- whether a Claude-issued `sub` is stable;
+- whether a real assertion carries an organization name;
+- whether `ui/open-link` keeps the user's gesture across an app-only tool's round trip;
+- whether Claude on iOS shows MCP App views (STATUS.md, Open);
+- whether Claude exchanges assertions when VizMode isn't used, which would make "last use" mean "last connected";
+- the Tenant ID proof's behavior;
+- whether a "Sign in with Claude" for members exists outside the public docs.
