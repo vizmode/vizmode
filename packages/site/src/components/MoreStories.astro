@@ -1,0 +1,39 @@
+---
+// The home page's "More stories", as a server island (server:defer): the
+// page is prerendered for everyone, and these are the gallery's own, as
+// it ranks them at request time. The top few by Popular, the gallery's
+// default order: only published stories are ever in it, a story taken
+// down leaves it at once, and it stays fresh as stories are published
+// and liked, with no list of ids to keep by hand. Each is its gallery
+// card, compact, linking to its story's page. Kept by shared caches a
+// minute, as the gallery's page is.
+import { siteEnv } from "../env.ts";
+import { galleryPage } from "../gallery.ts";
+import { DEFAULT_SORT } from "../contract/ranking.ts";
+import StoryCard from "../islands/StoryCard.tsx";
+
+/** How many: a row of four wide, two rows of two on a phone. */
+const MORE_STORIES = 4;
+
+const { page, unavailable } = await galleryPage(siteEnv(), {
+  q: "",
+  category: null,
+  sort: DEFAULT_SORT,
+  cursor: null,
+});
+Astro.response.headers.set(
+  "cache-control",
+  unavailable ? "no-store" : "public, max-age=60, stale-while-revalidate=600",
+);
+const stories = page.stories.slice(0, MORE_STORIES);
+---
+
+{
+  stories.length > 0 && (
+    <ul class="cards more-stories">
+      {stories.map((s) => (
+        <StoryCard story={s} compact />
+      ))}
+    </ul>
+  )
+}

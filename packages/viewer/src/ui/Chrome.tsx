@@ -86,15 +86,22 @@ export function Overlay({
           {s.status}
         </div>
       )}
-      {s.cover !== null || s.title === null ? null : (
-        // The view's heading, the story's name, which the cover shows
-        // while it is there, said and not shown once it plays.
+      {s.cover?.title !== undefined || s.title === null ? null : (
+        // The view's heading, the story's name, which a cover with a
+        // title shows while it is there, else said and not shown.
         <h1 className="vm-visually-hidden">{s.title}</h1>
       )}
       {s.cover === null ? null : (
         // The poster, dimmed, under the story's name: the picture shows
-        // through, and nothing of the scene's own reads as the title.
-        <div className="cover">
+        // through, and nothing of the scene's own reads as the title. A
+        // turn's cover has no name, only Play over the picture.
+        <div
+          className={
+            s.cover.title === undefined && s.cover.description === undefined
+              ? "cover bare"
+              : "cover"
+          }
+        >
           {s.cover.title === undefined ? null : (
             <h1 className="cover-title">{s.cover.title}</h1>
           )}

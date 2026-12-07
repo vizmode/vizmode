@@ -405,9 +405,10 @@ void suite("an exported story", () => {
 
   void test("a touch on the scrubber that ends where it began leaves the play button working", async () => {
     // As on vizmode.ai's home page, on a phone: one turn of the story,
-    // resting at its end, which is a turn boundary the scrubber snaps to.
-    // A finger on the thumb that drifts a pixel or two scrubs to that
-    // same boundary; then Replay, and later Play, must still answer.
+    // resting at its start under its end, as a video under its poster,
+    // which is a turn boundary the scrubber snaps to. A finger on the
+    // thumb that drifts a pixel or two scrubs to that same boundary;
+    // then Play, and later Play again, must still answer.
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
     const s = await story(path.join(home, "sessions"), "touched");
     const { file } = await writePage(s, path.join(home, "story.html"));
@@ -440,7 +441,15 @@ void suite("an exported story", () => {
         await touch(end, []);
       };
       const play = page.locator(".transport button").first();
-      await page.waitForSelector('.transport button[aria-label^="Replay"]');
+      await page.waitForSelector(
+        '.transport button[aria-label="Play (space)"]',
+      );
+      await page.locator(".cover .start").waitFor();
+      assert.match(
+        (await page.locator(".slider-thumb").getAttribute("aria-valuetext")) ??
+          "",
+        /, turn 2 of 2$/,
+      );
 
       await brush(2, "touchEnd");
       await play.tap();
@@ -684,8 +693,9 @@ void suite("an exported story", () => {
       await captionsButton(a2, "Show captions").waitFor();
       await captionsButton(b2, "Show captions").waitFor();
       // Played, it shows no captions, though its lines are spoken.
-      // The turn rests on its end, so its one button replays it.
-      await a2.click('.transport button[aria-label="Replay (space)"]');
+      // The turn rests at its start, as a video does, so its one button
+      // plays it.
+      await a2.click('.transport button[aria-label="Play (space)"]');
       await a2.waitForSelector('.transport button[aria-label="Pause (space)"]');
       // A second into its one line, which runs nearly three, its voice
       // started, and no caption.

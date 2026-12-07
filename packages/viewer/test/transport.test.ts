@@ -594,6 +594,34 @@ void suite("transport: a view opening", () => {
     assert.equal(t.phase, "finished");
     assert.equal(face(t), "replay");
   });
+
+  void test("one turn of a finished story rests at its own start, shows Play, and replays only at its end", () => {
+    // The home page's second reply: b2 of three, which no one has heard.
+    const [s, effects] = opening({
+      first: 1,
+      last: 1,
+      open: false,
+      played: -1,
+      focused: true,
+      sound: true,
+      above: false,
+      whole: true,
+    });
+    assert.equal(s.phase, "paused");
+    assert.equal(face(s), "play");
+    assert.deepEqual(effects, [{ do: "rest", head: endOf(0) }]);
+    const { s: t, effects: played } = run(
+      s,
+      { type: "press", head: at(1, 0) },
+      { type: "end", turn: 1, away: false },
+    );
+    assert.deepEqual(plays(played), [{ do: "play", head: at(1, 0), to: 1 }]);
+    assert.equal(t.phase, "finished");
+    assert.equal(face(t), "replay");
+    const [again] = step(t, { type: "press", head: endOf(1) });
+    assert.equal(again.phase, "playing");
+    assert.deepEqual(again.head, at(1, 0));
+  });
 });
 
 void suite("transport: the user's three reported sequences", () => {
