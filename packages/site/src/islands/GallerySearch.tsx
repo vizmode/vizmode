@@ -276,7 +276,7 @@ function Opening({ publishing }: { readonly publishing: boolean }) {
         </p>
         <p className="opening-actions">
           <a className="vm-button" data-variant="primary" href="/mcp">
-            Add to Claude, or another AI
+            Add to AI
           </a>
           <a className="vm-link" href="/">
             See one play
