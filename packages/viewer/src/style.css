@@ -94,6 +94,21 @@ body {
   flex: none;
 }
 
+/* A fullscreen view in a host: the bar along the bottom of the room the
+   host leaves clear, and the scene fitting the rest, not 16:9 from the
+   width, which ran under whatever the host draws over the bottom. */
+:root[data-display="fullscreen"] .viewer.inline {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 0;
+}
+:root[data-display="fullscreen"] .viewer.inline .frame {
+  aspect-ratio: auto;
+  flex: 1;
+  min-height: 0;
+}
+
 .stage-host {
   position: absolute;
   inset: 0;

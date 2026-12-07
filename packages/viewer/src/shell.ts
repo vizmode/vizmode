@@ -89,7 +89,12 @@ let started = false;
  * (insets.ts), as padding around the player, and nothing inline.
  */
 function fitHost(): void {
-  const insets = hostInsets(app.getHostContext(), app.getHostVersion()?.name);
+  const context = app.getHostContext();
+  const insets = hostInsets(context, app.getHostVersion()?.name);
+  // Fullscreen, the player fills the room the host gives it, less what
+  // covers it, rather than sizing itself from its width (style.css).
+  document.documentElement.dataset.display =
+    context?.displayMode === "fullscreen" ? "fullscreen" : "inline";
   const style = document.documentElement.style;
   for (const [side, px] of Object.entries(insets)) {
     style.setProperty(`--host-inset-${side}`, `${px}px`);
