@@ -108,4 +108,5 @@ On main at `c27a228`: 1500 unit tests pass, lint prints no warnings, and the san
 ## Tree
 
 - **Committed** on `main`, pushed to `origin` (github.com/vizmode/vizmode).
+- **Local only:** `packages/host-cf/`, the first Cloudflare spike, ignored by git and outside the workspace; superseded by `packages/mcp`.
 - **Local only:** a backup branch of the history before the cleanup. It holds what the cleanup removed, so it must never be pushed.
