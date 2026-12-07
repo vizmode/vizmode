@@ -19,3 +19,14 @@ export function isViewerApi(pathname: string): boolean {
 export function localPath(to: string | null, fallback: string): string {
   return to !== null && /^\/(?![/\\])[^\s\\]*$/.test(to) ? to : fallback;
 }
+
+/**
+ * A page's address as people see it. A prerendered page is built as a
+ * file (`build.format: "file"`), so while it renders Astro gives its
+ * path as /privacy.html or /index.html, while static assets serve it at
+ * /privacy and /.
+ */
+export function pagePath(pathname: string): string {
+  const bare = pathname.replace(/\.html$/, "").replace(/(^|\/)index$/, "$1");
+  return bare === "" ? "/" : bare;
+}
