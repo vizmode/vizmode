@@ -1,0 +1,540 @@
+/**
+ * Forking: a new story started from a copy of one shared by link or
+ * published to the gallery, which its new author then changes or adds
+ * to. The original never changes.
+ *
+ * What travels is a story's public form (PublicStory): what its shared
+ * page already shows, plus what editing it needs, and nothing of where
+ * it was made. The beats as committed, with their narration's audio by
+ * key, so nothing is voiced again; the component library with its
+ * TypeScript sources, so a component can be edited; the story's name,
+ * description, category, poster, lexicon, sources and audience; and the
+ * pictures the beats show. Never what viewers did, the replies that
+ * showed it, its edit history, components a check left pending,
+ * pictures no beat had, or where a picture came from, which may be a
+ * file on the author's computer.
+ *
+ * The hosted service copies a public form server-side, keys only,
+ * since its assets are one space of content keys. A local server reads
+ * one over HTTPS, its assets carried inside as base64.
+ *
+ * Pure: no Node or Workers APIs, so both hosts run the same rules.
+ */
+
+import type { Audience } from "@vizmode/scene/fold";
+import { AUDIENCES } from "@vizmode/scene/fold";
+import type { CategoryId } from "./categories.ts";
+import { isCategoryId } from "./categories.ts";
+import type { ImageEntry, ImageType } from "./images.ts";
+import type {
+  BeatEntry,
+  LibraryVersion,
+  LineEntry,
+  SessionRecord,
+} from "./session.ts";
+import type { SourceEntry } from "./sources.ts";
+
+/** The version of the public form this code writes and reads. */
+export const PUBLIC_STORY_FORMAT = 1;
+
+/** A story's public form: what a fork copies. */
+export interface PublicStory {
+  readonly format: typeof PUBLIC_STORY_FORMAT;
+  readonly title?: string;
+  readonly description?: string;
+  readonly category?: CategoryId;
+  readonly poster?: { readonly beat: string; readonly at?: string };
+  readonly pronounce?: Readonly<Record<string, string>>;
+  readonly sources?: Readonly<Record<string, SourceEntry>>;
+  readonly audience?: Audience;
+  readonly beats: readonly BeatEntry[];
+  /**
+   * Every library version up to the latest a beat renders with, sources
+   * and compiled code. A version no beat renders with is empty: its
+   * number is kept, since versions are counted, and its code is not,
+   * since nothing shown was made with it.
+   */
+  readonly libraries: readonly LibraryVersion[];
+  /** The pictures the latest beat had, by name; absent when none. */
+  readonly images?: Readonly<Record<string, ImageEntry>>;
+  /**
+   * The assets themselves, by key, base64: present only when the form
+   * travels to another computer (transferKeys says which).
+   */
+  readonly assets?: Readonly<Record<string, PublicAsset>>;
+}
+
+export interface PublicAsset {
+  readonly type: string;
+  readonly data: string;
+}
+
+/**
+ * Where a fork came from, as its record keeps it, so the gallery can
+ * credit the original. Only `gallery` is ever shown to anyone else, and
+ * only while the original is in the gallery; `share` is the link its
+ * author was given, kept to find a gallery page the original gets
+ * later. Never part of a public form: a fork of a fork names only the
+ * story it was copied from.
+ */
+export interface ForkOrigin {
+  readonly title?: string;
+  /** The original's gallery id, if it was published when copied. */
+  readonly gallery?: string;
+  /** The share link's id, if it was copied from one. */
+  readonly share?: string;
+}
+
+/** A story's public form, from its record. */
+export function publicStory(record: SessionRecord): PublicStory {
+  const used = new Set(record.beats.map((b) => b.library));
+  const top = Math.max(0, ...used);
+  const libraries = record.libraries
+    .slice(0, top)
+    .map((v): LibraryVersion =>
+      used.has(v.version)
+        ? { version: v.version, sources: v.sources, compiled: v.compiled }
+        : { version: v.version, sources: {}, compiled: {} },
+    );
+  const beats = record.beats.map((b): BeatEntry => ({
+    id: b.id,
+    beat: b.beat,
+    library: b.library,
+    scene: b.scene,
+    committed: b.committed,
+    lines: b.lines.map(publicLine),
+    ...(b.images === undefined ? {} : { images: b.images }),
+    ...(b.sources === undefined ? {} : { sources: b.sources }),
+    ...(b.audience === undefined ? {} : { audience: b.audience }),
+  }));
+  // The pictures a beat shows are those of its own table, which holds
+  // every picture the story had when the beat was committed: the latest
+  // beat's names them all, as an exported page carries them.
+  const shown = record.beats.at(-1)?.images ?? {};
+  const images: Record<string, ImageEntry> = {};
+  for (const [name, info] of Object.entries(shown)) {
+    const had = record.images?.[name];
+    if (had !== undefined && had.key === info.key) {
+      images[name] = {
+        key: had.key,
+        type: had.type,
+        width: had.width,
+        height: had.height,
+        bytes: had.bytes,
+        from: name,
+        added: had.added,
+      };
+    }
+  }
+  return {
+    format: PUBLIC_STORY_FORMAT,
+    ...(record.title === undefined ? {} : { title: record.title }),
+    ...(record.description === undefined
+      ? {}
+      : { description: record.description }),
+    ...(record.category === undefined ? {} : { category: record.category.id }),
+    ...(record.poster === undefined ? {} : { poster: record.poster }),
+    ...(record.pronounce === undefined ? {} : { pronounce: record.pronounce }),
+    ...(record.sources === undefined ? {} : { sources: record.sources }),
+    ...(record.audience === undefined ? {} : { audience: record.audience }),
+    beats,
+    libraries,
+    ...(Object.keys(images).length === 0 ? {} : { images }),
+  };
+}
+
+function publicLine(l: LineEntry): LineEntry {
+  return {
+    id: l.id,
+    text: l.text,
+    ...(l.audio === undefined ? {} : { audio: l.audio }),
+    ...(l.alignment === undefined ? {} : { alignment: l.alignment }),
+  };
+}
+
+/**
+ * The record of a new story copied from a public form: its beats,
+ * components, narration and the rest, as its own, committed when it
+ * was made. The category is the model's to change; the person who
+ * forked it has chosen none.
+ */
+export function forkedRecord(
+  story: PublicStory,
+  fork: {
+    readonly id: string;
+    readonly created: string;
+    readonly from: ForkOrigin;
+  },
+): SessionRecord {
+  return {
+    id: fork.id,
+    created: fork.created,
+    beats: story.beats.map((b) => ({
+      ...b,
+      committed: fork.created,
+      lines: b.lines.map(publicLine),
+    })),
+    libraries: story.libraries.map((v) => ({ ...v })),
+    eventsSeen: 0,
+    edits: [],
+    ...(story.title === undefined ? {} : { title: story.title }),
+    ...(story.description === undefined
+      ? {}
+      : { description: story.description }),
+    ...(story.category === undefined
+      ? {}
+      : { category: { id: story.category, by: "model" as const } }),
+    ...(story.poster === undefined ? {} : { poster: { ...story.poster } }),
+    ...(story.pronounce === undefined
+      ? {}
+      : { pronounce: { ...story.pronounce } }),
+    ...(story.sources === undefined ? {} : { sources: { ...story.sources } }),
+    ...(story.audience === undefined ? {} : { audience: story.audience }),
+    ...(story.images === undefined ? {} : { images: { ...story.images } }),
+    forkedFrom: fork.from,
+  };
+}
+
+/**
+ * The assets a public form names, to carry with it to another
+ * computer: each line's audio and the timing kept beside it (which
+ * lets an edit that leaves a line's words alone keep its voice), and
+ * each picture a beat shows.
+ */
+export function transferKeys(story: PublicStory): string[] {
+  const keys = new Set<string>();
+  for (const beat of story.beats) {
+    for (const line of beat.lines) {
+      if (line.audio !== undefined) {
+        keys.add(line.audio);
+        keys.add(`${line.audio}.json`);
+      }
+    }
+    for (const image of Object.values(beat.images ?? {})) {
+      keys.add(image.key);
+    }
+  }
+  return [...keys];
+}
+
+/** The components of its own a story carries: code its author's Claude wrote. */
+export function ownComponents(story: PublicStory): string[] {
+  const names = new Set<string>();
+  for (const v of story.libraries) {
+    for (const name of Object.keys(v.compiled)) {
+      names.add(name);
+    }
+  }
+  return [...names].sort();
+}
+
+/** A story a link names: by a share link, a gallery page, or a bare id of either. */
+export interface ForkLink {
+  readonly kind: "share" | "gallery" | "either";
+  readonly id: string;
+}
+
+/** A share or gallery id, as the site makes them: never a path or a pattern. */
+const PUBLIC_ID = /^[\w-]{1,64}$/;
+
+/**
+ * The story a link the user pasted names, read against the sites that
+ * serve VizMode's stories (`origins`, the first of which the errors
+ * name): `<site>/shared/<id>`, `<site>/embed/<id>` or
+ * `<site>/gallery/<id>`, with anything after the id, or the id alone.
+ * Throws an Error that names the field and says what to give.
+ */
+export function forkLink(text: string, origins: readonly string[]): ForkLink {
+  const given = text.trim();
+  const site = origins[0] ?? "https://vizmode.ai";
+  const refuse = (why: string) =>
+    new Error(
+      `from: "${given.slice(0, 200)}" ${why}; give the link the user pasted, to a shared story (${site}/shared/…) or a gallery story (${site}/gallery/…)`,
+    );
+  if (PUBLIC_ID.test(given)) {
+    return { kind: "either", id: given };
+  }
+  let url: URL;
+  try {
+    url = new URL(given);
+  } catch {
+    throw refuse("is not a link to a VizMode story");
+  }
+  const allowed = new Set(origins.flatMap(originsOf));
+  if (!allowed.has(url.origin)) {
+    throw refuse(`is not on ${site}, where VizMode's stories are`);
+  }
+  const m = /^\/(shared|embed|gallery)\/([^/]+)(?:\/.*)?$/.exec(url.pathname);
+  if (m === null || !PUBLIC_ID.test(m[2]!)) {
+    throw refuse("is not a link to a VizMode story");
+  }
+  return { kind: m[1] === "gallery" ? "gallery" : "share", id: m[2]! };
+}
+
+/** An origin, and its www. form or the one without, as the same site. */
+function originsOf(origin: string): string[] {
+  try {
+    const u = new URL(origin);
+    const other = u.hostname.startsWith("www.")
+      ? u.hostname.slice(4)
+      : `www.${u.hostname}`;
+    return [
+      u.origin,
+      `${u.protocol}//${other}${u.port === "" ? "" : `:${u.port}`}`,
+    ];
+  } catch {
+    return [];
+  }
+}
+
+/** A key, as a store keeps assets: no path out of its folder. */
+const ASSET_KEY = /^[\w][\w./-]{0,200}$/;
+
+const IMAGE_TYPES: ReadonlySet<string> = new Set<ImageType>([
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+]);
+
+/**
+ * A public form read from elsewhere, checked for its shape before
+ * anything is made of it: every field a record needs, of its type,
+ * library versions counted from 1, beats rendering with versions that
+ * exist, and asset keys a store accepts. What is not a story is
+ * refused with an Error saying what was wrong; the beats themselves
+ * are checked again when the session opens, as any record's are.
+ */
+export function readPublicStory(value: unknown): PublicStory {
+  const fail = (what: string): never => {
+    throw new Error(`the shared story is not one VizMode can copy: ${what}`);
+  };
+  const o = objectOr(value, () => fail("not a story"));
+  if (o["format"] !== PUBLIC_STORY_FORMAT) {
+    fail(
+      `it is in format ${JSON.stringify(o["format"])}, and this VizMode reads format ${PUBLIC_STORY_FORMAT}; update VizMode`,
+    );
+  }
+  const libraries = arrayOr(o["libraries"], () => fail("no libraries")).map(
+    (v, i): LibraryVersion => {
+      const lib = objectOr(v, () => fail(`library ${i + 1}`));
+      if (lib["version"] !== i + 1) {
+        fail(`library ${i + 1} is numbered ${String(lib["version"])}`);
+      }
+      return {
+        version: i + 1,
+        sources: stringsOr(lib["sources"], () => fail(`library ${i + 1}`)),
+        compiled: stringsOr(lib["compiled"], () => fail(`library ${i + 1}`)),
+      };
+    },
+  );
+  const beats = arrayOr(o["beats"], () => fail("no beats")).map(
+    (v, i): BeatEntry => {
+      const b = objectOr(v, () => fail(`beat ${i + 1}`));
+      const id = b["id"];
+      const library = b["library"];
+      if (
+        typeof id !== "string" ||
+        !/^b\d+$/.test(id) ||
+        typeof b["scene"] !== "string" ||
+        typeof b["committed"] !== "string" ||
+        typeof library !== "number" ||
+        !Number.isInteger(library) ||
+        library < 0 ||
+        library > libraries.length
+      ) {
+        return fail(`beat ${i + 1}`);
+      }
+      const lines = arrayOr(b["lines"], () => fail(`${id}'s lines`)).map(
+        (l): LineEntry => {
+          const line = objectOr(l, () => fail(`a line of ${id}`));
+          const audio = line["audio"];
+          if (
+            typeof line["id"] !== "string" ||
+            typeof line["text"] !== "string" ||
+            (audio !== undefined &&
+              (typeof audio !== "string" || !isAssetKey(audio)))
+          ) {
+            return fail(`a line of ${id}`);
+          }
+          const alignment = line["alignment"];
+          return {
+            id: line["id"],
+            text: line["text"],
+            ...(typeof audio === "string" ? { audio } : {}),
+            ...(alignment !== undefined && isAlignment(alignment)
+              ? { alignment }
+              : {}),
+          };
+        },
+      );
+      const images = b["images"];
+      if (images !== undefined) {
+        for (const info of Object.values(
+          objectOr(images, () => fail(`${id}'s pictures`)),
+        )) {
+          const key = objectOr(info, () => fail(`${id}'s pictures`))["key"];
+          if (typeof key !== "string" || !isAssetKey(key)) {
+            fail(`${id}'s pictures`);
+          }
+        }
+      }
+      const audience = b["audience"];
+      return {
+        id,
+        beat: objectOr(b["beat"], () =>
+          fail(`beat ${id}`),
+        ) as unknown as BeatEntry["beat"],
+        library,
+        scene: b["scene"],
+        committed: b["committed"],
+        lines,
+        ...(images === undefined
+          ? {}
+          : { images: images as NonNullable<BeatEntry["images"]> }),
+        ...(b["sources"] === undefined
+          ? {}
+          : {
+              sources: objectOr(b["sources"], () =>
+                fail(`${id}'s sources`),
+              ) as unknown as NonNullable<BeatEntry["sources"]>,
+            }),
+        ...(isAudience(audience) ? { audience } : {}),
+      };
+    },
+  );
+  const images: Record<string, ImageEntry> = {};
+  if (o["images"] !== undefined) {
+    for (const [name, v] of Object.entries(
+      objectOr(o["images"], () => fail("pictures")),
+    )) {
+      const e = objectOr(v, () => fail(`picture ${name}`));
+      if (
+        typeof e["key"] !== "string" ||
+        !isAssetKey(e["key"]) ||
+        typeof e["type"] !== "string" ||
+        !IMAGE_TYPES.has(e["type"]) ||
+        typeof e["width"] !== "number" ||
+        typeof e["height"] !== "number" ||
+        typeof e["bytes"] !== "number"
+      ) {
+        fail(`picture ${name}`);
+      }
+      images[name] = {
+        key: e["key"] as string,
+        type: e["type"] as ImageType,
+        width: e["width"] as number,
+        height: e["height"] as number,
+        bytes: e["bytes"] as number,
+        from: name,
+        added: typeof e["added"] === "string" ? e["added"] : "",
+      };
+    }
+  }
+  const assets: Record<string, PublicAsset> = {};
+  if (o["assets"] !== undefined) {
+    for (const [key, v] of Object.entries(
+      objectOr(o["assets"], () => fail("assets")),
+    )) {
+      const a = objectOr(v, () => fail(`asset ${key}`));
+      if (
+        !isAssetKey(key) ||
+        typeof a["type"] !== "string" ||
+        typeof a["data"] !== "string" ||
+        !/^[A-Za-z0-9+/]*={0,2}$/.test(a["data"])
+      ) {
+        fail(`asset ${key}`);
+      }
+      assets[key] = { type: a["type"] as string, data: a["data"] as string };
+    }
+  }
+  const poster = o["poster"];
+  const posterOf =
+    poster !== null &&
+    typeof poster === "object" &&
+    typeof (poster as { beat?: unknown }).beat === "string"
+      ? {
+          beat: (poster as { beat: string }).beat,
+          ...(typeof (poster as { at?: unknown }).at === "string"
+            ? { at: (poster as { at: string }).at }
+            : {}),
+        }
+      : undefined;
+  const sources =
+    o["sources"] === undefined
+      ? undefined
+      : Object.fromEntries(
+          Object.entries(objectOr(o["sources"], () => fail("sources"))).map(
+            ([id, s]) => {
+              const e = objectOr(s, () => fail(`source ${id}`));
+              if (typeof e["title"] !== "string") {
+                fail(`source ${id}`);
+              }
+              return [id, e as unknown as SourceEntry];
+            },
+          ),
+        );
+  return {
+    format: PUBLIC_STORY_FORMAT,
+    ...(typeof o["title"] === "string" ? { title: o["title"] } : {}),
+    ...(typeof o["description"] === "string"
+      ? { description: o["description"] }
+      : {}),
+    ...(isCategoryId(o["category"]) ? { category: o["category"] } : {}),
+    ...(posterOf === undefined ? {} : { poster: posterOf }),
+    ...(o["pronounce"] === undefined
+      ? {}
+      : { pronounce: stringsOr(o["pronounce"], () => fail("pronounce")) }),
+    ...(sources === undefined ? {} : { sources }),
+    ...(isAudience(o["audience"]) ? { audience: o["audience"] } : {}),
+    beats,
+    libraries,
+    ...(Object.keys(images).length === 0 ? {} : { images }),
+    ...(Object.keys(assets).length === 0 ? {} : { assets }),
+  };
+}
+
+/** Whether a string is an asset key a store takes: no way out of its folder. */
+export function isAssetKey(key: string): boolean {
+  return ASSET_KEY.test(key) && !key.includes("..");
+}
+
+function isAudience(value: unknown): value is Audience {
+  return (AUDIENCES as readonly unknown[]).includes(value);
+}
+
+function isAlignment(
+  value: unknown,
+): value is NonNullable<LineEntry["alignment"]> {
+  const a = value as { chars?: unknown; starts?: unknown; ends?: unknown };
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    Array.isArray(a.chars) &&
+    Array.isArray(a.starts) &&
+    Array.isArray(a.ends)
+  );
+}
+
+function objectOr(
+  value: unknown,
+  otherwise: () => never,
+): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : otherwise();
+}
+
+function arrayOr(value: unknown, otherwise: () => never): unknown[] {
+  return Array.isArray(value) ? value : otherwise();
+}
+
+function stringsOr(
+  value: unknown,
+  otherwise: () => never,
+): Record<string, string> {
+  const o = objectOr(value, otherwise);
+  return Object.values(o).every((v) => typeof v === "string")
+    ? (o as Record<string, string>)
+    : otherwise();
+}

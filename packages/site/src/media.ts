@@ -43,6 +43,10 @@ export async function serveMedia(
     // The service may send the page as a download (vizmode-mcp's export
     // is one), which a frame would save rather than play.
     headers.delete("content-disposition");
+  } else if (part === "fork") {
+    // Data for a program, never a document a browser runs.
+    headers.set("content-security-policy", "default-src 'none'; sandbox");
+    headers.set("x-content-type-options", "nosniff");
   }
   if ("personId" in of) {
     // One person's own: never kept by a shared cache.

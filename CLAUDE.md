@@ -50,4 +50,4 @@ pnpm e2e                   # the live loop in a real Chrome; speaks if ELEVENLAB
   - `export html`, the whole story as one web page that plays with no server;
   - `view`, which serves sessions on disk without MCP.
   - `feedback`, every report Claude filed with `scene_feedback`. Locally they stay in `~/.vizmode/feedback.jsonl` and reach no one unless shared; read them when working on VizMode.
-- `VIZMODE_HOME` moves the sessions directory. `VIZMODE_TTS=off` silences speech.
+- `VIZMODE_HOME` moves the sessions directory. `VIZMODE_TTS=off` silences speech. `VIZMODE_SITE` moves where `scene_new` copies shared stories from (vizmode.ai by default; https, or http on this computer).

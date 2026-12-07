@@ -224,8 +224,12 @@ export type MediaOf =
  *   The site serves it under `Content-Security-Policy: sandbox
  *   allow-scripts`, and frames it in a sandbox too, because a story
  *   carries code Claude wrote, which must never run as vizmode.ai.
+ * - `fork`: the story's public form as JSON (core's fork.ts), with its
+ *   narration and pictures inside, which a local VizMode copies into a
+ *   new story of its own (#102); a published story's as review saw it.
+ *   Only for a shared or published story: null for a person's own.
  */
-export type MediaPart = "poster" | "play";
+export type MediaPart = "poster" | "play" | "fork";
 
 /**
  * The service. Gallery and share reads are public; every `personId`
