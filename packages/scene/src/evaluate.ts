@@ -105,9 +105,11 @@ import {
   elementMarks,
   elementNames,
   groundOf,
+  isPick,
   marksBox,
   marksWithin,
   nodeNamesIn,
+  pickElement,
 } from "./parts.ts";
 import type {
   CameraDef,
@@ -714,6 +716,16 @@ function evaluatePass(
       for (const t of placeTargets(place)) {
         // "eq.lr" names a TeX term of node eq.
         const base = splitPart(t).node;
+        const named = splitPart(t).part;
+        if (named !== undefined && isPick(named)) {
+          issues.push({
+            severity: "error",
+            node: node.id,
+            message: `is placed relative to "${t}", but a "*" picks a part only in a name a node's props give, such as a Callouts label's "to" or a Connector's end; place it against one part by its name, such as "${base}.${named.replace("*", "0")}"`,
+          });
+          broken.add(node.id);
+          continue;
+        }
         if (!byId.has(base)) {
           issues.push({
             severity: "error",
@@ -949,10 +961,12 @@ function evaluatePass(
   // A node's ink is kept once it is placed; asked for before, there is
   // none yet, and none is kept.
   const inks = new Map<string, Ink>();
+  // What each picking name, "helix.r*", picked when its node was placed.
+  const picked = new Map<string, string>();
   const inkOf = (name: string): Ink | undefined => {
     let ink = inks.get(name);
     if (ink === undefined) {
-      ink = inkBy(name, infos, nodeMarks);
+      ink = inkBy(picked.get(name) ?? name, infos, nodeMarks);
       if (ink !== undefined) {
         inks.set(name, ink);
       }
@@ -1700,14 +1714,22 @@ function evaluatePass(
         info = { ...info, groups: own };
       }
       // Keyed elements that other nodes name become parts, boxed as
-      // drawn, unless a declared part or an anchor has the name.
+      // drawn, unless a declared part or an anchor has the name. A
+      // name that picks, "r*", becomes the one it picks now.
       const elements: Record<string, Box> = {};
       for (const name of wanted.get(id) ?? []) {
         if (
           info.parts[name] === undefined &&
           info.anchors[name] === undefined
         ) {
-          const box = elementMarks(placedMarks, id, name).reduce(
+          const key = isPick(name) ? pickElement(placedMarks, id, name) : name;
+          if (key === undefined) {
+            continue;
+          }
+          if (key !== name) {
+            picked.set(`${id}.${name}`, `${id}.${key}`);
+          }
+          const box = elementMarks(placedMarks, id, key).reduce(
             (b, mark) => union(b, exactMarkBox(mark)),
             EMPTY_BOX,
           );
@@ -2379,6 +2401,12 @@ function unresolved(
     info.component === "Math"
       ? `; to name a term, key it in the TeX with \\cssId{${part}}{…}`
       : "";
+  if (isPick(part)) {
+    return {
+      ...(ref.prop === undefined ? {} : { prop: ref.prop }),
+      message: `${what}, but no keyed element of "${node}" fits "${part}" and shows now ("*" stands for a number: "r*" picks among r0, r1, …); ${describeNames(info, marks.get(node) ?? [])}`,
+    };
+  }
   return {
     ...(ref.prop === undefined ? {} : { prop: ref.prop }),
     message: `${what}, but "${node}" has no part, anchor or keyed element "${part}"${suggest(part, names)}; ${describeNames(info, marks.get(node) ?? [])}${tex}`,
@@ -3173,6 +3201,42 @@ function resolveAlong(
     point,
     angle: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
   };
+}
+
+/**
+ * What the picking names the given nodes give in their node props pick
+ * in `frame`, the scene as it stands once the step naming them has
+ * happened: "helix.r*" to "helix.r7", the rung of r0, r1, … that shows
+ * most then (see pickElement). A session stores the picked name in the
+ * beat, so a label keeps to that part as it turns afterward, rather
+ * than leaping to another. A name that picks nothing is left out, for
+ * the evaluator to report as it reports any name it cannot find.
+ */
+export function picksIn(
+  scene: Scene,
+  frame: Frame,
+  library: Library,
+  ids: readonly string[],
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const node of scene.nodes) {
+    if (!ids.includes(node.id)) {
+      continue;
+    }
+    for (const path of library.get(node.use)?.nodeProps ?? []) {
+      for (const { value } of nodeNamesIn(node.props ?? {}, path)) {
+        const { node: target, part } = splitPart(value);
+        if (part === undefined || !isPick(part) || value in out) {
+          continue;
+        }
+        const key = pickElement(frame.marks, target, part);
+        if (key !== undefined) {
+          out[value] = `${target}.${key}`;
+        }
+      }
+    }
+  }
+  return out;
 }
 
 /**

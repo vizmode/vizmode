@@ -99,6 +99,22 @@ export interface NearestJob {
   readonly images?: ImageTable;
 }
 
+/**
+ * What the picking names in some nodes' props pick, "helix.r*" picking
+ * one of r0, r1, …: the scene as it stands once the step naming them
+ * has happened, drawn to see which part shows most.
+ */
+export interface PicksJob {
+  readonly scene: Scene;
+  readonly library: number;
+  /** The nodes the step adds or sets. */
+  readonly nodes: readonly string[];
+  readonly images?: ImageTable;
+}
+
+/** Each picking name, and the name it picked. */
+export type Picks = Readonly<Record<string, string>>;
+
 /** The value found, and how near the rider comes; or why there is none. */
 export type Nearest =
   | { readonly value: number; readonly distance: number }
@@ -173,6 +189,11 @@ export interface DrawJob {
   readonly width: number;
   readonly columns?: number;
   /**
+   * Nodes whose keyed elements, parts and anchors to list, where the
+   * first tile shows them: see `listParts`.
+   */
+  readonly parts?: readonly string[];
+  /**
    * The session's pictures, for Image nodes. The drawing refers to each
    * by `ASSET_HREF` and its key rather than carrying its bytes, which
    * the session puts in before rasterizing: a job and its drawing stay
@@ -193,6 +214,8 @@ export const ASSET_HREF = "vizmode-asset:";
 export interface Drawing {
   readonly svg: string;
   readonly issues: readonly (readonly Issue[])[];
+  /** The parts the job asked for, listed as the first tile shows them. */
+  readonly parts?: string;
 }
 
 /**
@@ -250,6 +273,8 @@ export interface Engine {
   differs(job: DiffersJob, libraries: Libraries): Promise<number>;
   /** Where a rider's param stops it nearest a point. */
   nearest(job: NearestJob, libraries: Libraries): Promise<Nearest>;
+  /** What the picking names in nodes' props pick. */
+  picks(job: PicksJob, libraries: Libraries): Promise<Picks>;
   readout(job: ReadoutJob, libraries: Libraries): Promise<string>;
   draw(job: DrawJob, libraries: Libraries): Promise<Drawing>;
   /**
@@ -281,6 +306,7 @@ export interface EngineCalls {
   warnings: WarningsJob;
   differs: DiffersJob;
   nearest: NearestJob;
+  picks: PicksJob;
   readout: ReadoutJob;
   draw: DrawJob;
 }
@@ -295,6 +321,7 @@ export interface EngineAnswers {
   warnings: string[][];
   differs: number;
   nearest: Nearest;
+  picks: Picks;
   readout: string;
   draw: Drawing;
 }
@@ -307,10 +334,11 @@ export function jobVersions(
     | WarningsJob
     | DiffersJob
     | NearestJob
+    | PicksJob
     | ReadoutJob,
 ): number[] {
   const out = new Set<number>();
-  if ("folded" in job || "param" in job) {
+  if ("folded" in job || "param" in job || "nodes" in job) {
     out.add(job.library);
   } else if ("states" in job) {
     for (const s of job.states) {

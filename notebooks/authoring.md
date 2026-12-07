@@ -373,3 +373,21 @@ What survived taught nothing about drawing, and its only example was a plot, a f
 - **The components guide** kept the new framing with the current rig names.
 
 This supersedes the earlier entry saying the core lives in scene_beat's description.
+
+## Five gaps from test sessions (2026-12-06)
+
+Merged `95832a0`, closing #109–#113. The one conflict was the manual's component sentence, where the Rig and Helix each added a name; both are kept.
+
+- **#112, Helix:** strands wound round an axis, with rungs, unzipping, cuts, marks and missing rungs, drawn in 3D with depth cuts and fog. The parting was reworked twice from the pictures.
+- **#111, Strands:** gain `fog`, a seamless gradient along each stroke. The default is 0, so stored stories are unchanged.
+- **#109, labels on parts that move or turn:**
+  - `*` in a node's names picks the part that shows most once its step has happened. The beat is stored with the pick, so the label holds to that part.
+  - Callouts take `approach`, and a leader that would run along a long line slants to 45° on its own.
+- **#110, every keyed part:** `"parts"` on scene_check and scene_frame lists each keyed element a node draws, with its middle, size and depth.
+- **#113, pictures at chosen words:** scene_check `"at"` draws the beat as up to 11 words begin, then its end. CHECK_PRIMER is at 876 of 900.
+
+**Verified:** all 199 stored beats, re-rendered and re-checked, are identical before and after.
+
+**Left:** no layout lint mid-motion (the `at` sheet showed two crowding labels the lint can't warn about), and `*` works only in props.
+
+1570 unit tests and the live and effects e2e passed.

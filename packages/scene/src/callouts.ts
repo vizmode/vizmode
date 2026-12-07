@@ -60,6 +60,12 @@ const labelSchema = z.object({
    * and go with what they name as a slider moves.
    */
   show: z.union([z.boolean(), z.number()]).optional(),
+  /**
+   * The angle in degrees the leader meets its part at, measured from
+   * the part's own length, so it holds as the part turns: 90 meets it
+   * square on, 45 slanting in. For a part longer than it is wide.
+   */
+  approach: z.number().min(15).max(90).optional(),
 });
 
 type Label = z.infer<typeof labelSchema>;
@@ -87,7 +93,15 @@ function shown(label: Label): number {
 /** A label's key: its own, or the name of the part it labels. */
 function labelKey(label: Pick<Label, "to" | "key">): string {
   const { node, part } = splitPart(label.to);
-  return label.key ?? part ?? node;
+  if (label.key !== undefined) {
+    return label.key;
+  }
+  if (part === undefined) {
+    return node;
+  }
+  // A name that picks, "r*", keys its label by its run's name, "r".
+  const run = part.replaceAll("*", "");
+  return run === "" ? part : run;
 }
 
 /** Room kept between two labels, one above the other. */
@@ -111,7 +125,7 @@ const CLEAR = 0.08;
 
 export const Callouts = component({
   describe:
-    'Labels for parts of a drawing, as in an anatomy figure: each label sits outside the drawing, beside the part it names, with a leader line to it, and labels never overlap. open: nodes or parts the leaders may cross, such as a cutaway they point into ("owl.inside"). labels: [{"to": "nucleus.nucleolus", "text": "nucleolus"}], where "to" names a part, anchor or keyed element of a node, or a whole node. around: the node or nodes whose drawing the labels stay outside (default: each label\'s own node); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below" to choose, otherwise the side the part is nearest. Each label is keyed by its part\'s name (or its "key"), so "focus": "labels.nucleolus" lights one. A label given "show": {"$": "s >= 3.3"} appears only while that holds (or fades by a number from 0 to 1), and the labels showing are laid out together, so labels come and go with a slider without overlapping. Labels keep off other nodes near the figure, and each leader leaves its part where it runs clear of the rest of the drawing and of other leaders, choosing the side too when side is "auto". Takes no place: it draws where its parts are.',
+    'Labels for parts of a drawing, as in an anatomy figure: each label sits outside the drawing, beside the part it names, with a leader line to it, and labels never overlap. open: nodes or parts the leaders may cross, such as a cutaway they point into ("owl.inside"). labels: [{"to": "nucleus.nucleolus", "text": "nucleolus"}], where "to" names a part, anchor or keyed element of a node, or a whole node; a "*" in it stands for a number and picks, of r0, r1, … ("helix.r*"), the one that shows most when the label does: the largest as drawn, and of those nearly as large the nearest, so a label on a turning drawing points at the part broadside and in front. around: the node or nodes whose drawing the labels stay outside (default: each label\'s own node); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below" to choose, otherwise the side the part is nearest. Each label is keyed by its part\'s name (or its "key"), so "focus": "labels.nucleolus" lights one. A label given "show": {"$": "s >= 3.3"} appears only while that holds (or fades by a number from 0 to 1), and the labels showing are laid out together, so labels come and go with a slider without overlapping. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting); the label slides along its side so its leader runs straight in at that angle, and a leader that would run along a line it points at, a rung or a wire, comes in at 45 on its own. Labels keep off other nodes near the figure, and each leader leaves its part where it runs clear of the rest of the drawing and of other leaders, choosing the side too when side is "auto". Takes no place: it draws where its parts are.',
   props: z.object({
     labels: z.array(labelSchema),
     around: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
@@ -188,7 +202,10 @@ export const Callouts = component({
         label.side === "auto"
           ? chooseSide(end, figure, w, h, p.gap, drawing)
           : label.side;
-      const want = start(side, end.point, figure, w, h, p.gap);
+      const level = start(side, end.point, figure, w, h, p.gap);
+      const slant = slanted(end, side, level, figure, label.approach);
+      const want =
+        slant === undefined ? level : slide(level, side, slant.along);
       (shown(label) > 0 ? placed : hidden).push({
         label,
         key,
@@ -199,6 +216,7 @@ export const Callouts = component({
         want,
         box: want,
         leader: [],
+        ...(slant === undefined ? {} : { slant }),
       });
     });
     const groups = new Map<string, Placed[]>();
@@ -232,7 +250,10 @@ export const Callouts = component({
       leaders.push(l.leader);
     }
     for (const l of hidden) {
-      l.leader = defaultLeader(l.end, l.side, l.box);
+      l.leader =
+        l.slant === undefined
+          ? defaultLeader(l.end, l.side, l.box)
+          : slantLeader(l, l.slant);
     }
     // In the order written, so a label keeps its place among its
     // siblings as others come and go.
@@ -266,6 +287,8 @@ interface Placed {
   box: Box;
   /** Its leader, from its part to its label, once its place is known. */
   leader: Vec[];
+  /** How its leader comes in at an angle to its part; see `slanted`. */
+  readonly slant?: Slant;
 }
 
 /**
@@ -738,6 +761,10 @@ function clearLeader(
   const first = defaultLeader(l.end, l.side, l.box);
   const cost = (points: readonly Vec[]) =>
     drawing.blockers(points, l.end).size + crossed(points, leaders);
+  if (l.slant !== undefined) {
+    // Its angle is chosen, so its way out is too.
+    return slantLeader(l, l.slant);
+  }
   let best = { points: first, cost: cost(first) };
   if (best.cost === 0 || l.end.box === undefined) {
     return best.points;
@@ -762,6 +789,285 @@ function clearLeader(
     }
   }
   return best.points;
+}
+
+/**
+ * A part's length across the page: where its middle is, the way it
+ * runs, and how far it reaches along that way and across it. Whether
+ * it draws only lines, as a rung or a wire does, rather than shapes.
+ */
+interface Axis {
+  readonly center: Vec;
+  readonly dir: Vec;
+  readonly along: number;
+  readonly across: number;
+  readonly lines: boolean;
+  /** How much of its length it draws: near 1 for a line, less for a row of specks. */
+  readonly covers: number;
+}
+
+/** How much longer than wide a part must be to have a way it runs. */
+const ELONGATED = 3;
+
+/** A leader closer than this to its part's own line runs along it. */
+const ALONG_DEGREES = 25;
+
+/** How little a line strays from straight, across its length, to be straight. */
+const STRAIGHT = 0.12;
+
+/** How long a line must be for a leader along it to read as more of it. */
+const LONG = 0.6;
+
+/** How much of its length a line draws, its gaps left out, to be a line. */
+const COVERS = 0.7;
+
+/** The angle a leader meets a line at when it would run along it. */
+const AUTO_APPROACH = 45;
+
+/**
+ * The way a labeled part runs, from the points of what it draws: the
+ * principal axis of its outline, when it is clearly longer than wide.
+ * Undefined for an anchor, a part with no drawing of its own, and a
+ * round or square part, which runs no way in particular.
+ */
+function axisOf(end: End): Axis | undefined {
+  if (end.ink === undefined || end.part === undefined) {
+    return undefined;
+  }
+  const xs: number[] = [];
+  const ys: number[] = [];
+  let lines = true;
+  let drawn = 0;
+  for (const m of end.ink.marks) {
+    if (m.text) {
+      continue;
+    }
+    lines &&= !m.area;
+    for (const run of m.lines) {
+      for (let i = 0; i + 1 < run.length; i += 2) {
+        xs.push(run[i]!);
+        ys.push(run[i + 1]!);
+        if (i >= 2) {
+          drawn += Math.hypot(run[i]! - run[i - 2]!, run[i + 1]! - run[i - 1]!);
+        }
+      }
+    }
+  }
+  if (xs.length < 2) {
+    return undefined;
+  }
+  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+  let xx = 0;
+  let xy = 0;
+  let yy = 0;
+  xs.forEach((x, i) => {
+    const dx = x - mx;
+    const dy = ys[i]! - my;
+    xx += dx * dx;
+    xy += dx * dy;
+    yy += dy * dy;
+  });
+  const theta = 0.5 * Math.atan2(2 * xy, xx - yy);
+  const dir: Vec = [Math.cos(theta), Math.sin(theta)];
+  let a0 = Infinity;
+  let a1 = -Infinity;
+  let c0 = Infinity;
+  let c1 = -Infinity;
+  xs.forEach((x, i) => {
+    const dx = x - mx;
+    const dy = ys[i]! - my;
+    const a = dx * dir[0] + dy * dir[1];
+    const c = -dx * dir[1] + dy * dir[0];
+    a0 = Math.min(a0, a);
+    a1 = Math.max(a1, a);
+    c0 = Math.min(c0, c);
+    c1 = Math.max(c1, c);
+  });
+  const along = a1 - a0;
+  const across = c1 - c0;
+  if (along < 0.15 || along < ELONGATED * Math.max(across, 1e-3)) {
+    return undefined;
+  }
+  // The middle of its length, on what it draws: a line's own point
+  // nearest there, so the dot sits on the line.
+  const mid: Vec = [
+    mx + dir[0] * (a0 + a1) * 0.5,
+    my + dir[1] * (a0 + a1) * 0.5,
+  ];
+  let center = mid;
+  if (lines) {
+    let best = Infinity;
+    for (const m of end.ink.marks) {
+      for (const run of m.lines) {
+        for (let i = 0; i + 3 < run.length; i += 2) {
+          const q = nearestOn(
+            mid,
+            [run[i]!, run[i + 1]!],
+            [run[i + 2]!, run[i + 3]!],
+          );
+          const d = Math.hypot(q[0] - mid[0], q[1] - mid[1]);
+          if (d < best) {
+            best = d;
+            center = q;
+          }
+        }
+      }
+    }
+  }
+  return { center, dir, along, across, lines, covers: drawn / along };
+}
+
+/** The point of segment ab nearest p. */
+function nearestOn(p: Vec, a: Vec, b: Vec): Vec {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const l2 = dx * dx + dy * dy;
+  const t =
+    l2 < 1e-12
+      ? 0
+      : Math.min(
+          1,
+          Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2),
+        );
+  return [a[0] + dx * t, a[1] + dy * t];
+}
+
+/**
+ * How a label's leader comes in at an angle to its part: from where on
+ * the part, and how far along its side the label moves so the leader
+ * runs straight in. When the angle would have it run along the side,
+ * it leaves at the angle as far as `elbow`, and turns there to run
+ * straight out to the label.
+ */
+interface Slant {
+  readonly from: Vec;
+  readonly along: number;
+  readonly elbow?: Vec;
+}
+
+/** The furthest a label slides along its side to meet its part at an angle. */
+const MAX_SLIDE = 2;
+
+/**
+ * The slant of a label's leader, from its "approach", or undefined when
+ * it has none and its plain leader would not run along the line it
+ * points at. A leader that leaves a rung, a wire or a strut along its
+ * own length reads as more of the line, so it comes in at
+ * AUTO_APPROACH degrees instead. Of the ways that meet the part at the
+ * angle and head out toward the label, it takes one heading well out,
+ * fanning away from the figure's middle, as a figure's leaders spread.
+ */
+function slanted(
+  end: End,
+  side: Side,
+  level: Box,
+  figure: Box,
+  approach: number | undefined,
+): Slant | undefined {
+  const axis = axisOf(end);
+  if (axis === undefined) {
+    return undefined;
+  }
+  const out = outward(side);
+  const alongDir = alongOf(side);
+  const cos = Math.abs(axis.dir[0] * out[0] + axis.dir[1] * out[1]);
+  let degrees = approach;
+  if (degrees === undefined) {
+    // Only a long straight line, drawn along its length: a leader may
+    // meet a curve, a wave or a coil end on without seeming to continue
+    // it, a short stroke under its dot is no more than the dot's own
+    // mark, and a row of specks is no line to continue.
+    if (
+      !axis.lines ||
+      axis.along < LONG ||
+      axis.covers < COVERS ||
+      axis.across > STRAIGHT * axis.along ||
+      cos < Math.cos((ALONG_DEGREES * Math.PI) / 180)
+    ) {
+      return undefined;
+    }
+    degrees = AUTO_APPROACH;
+  }
+  const c = axis.center;
+  const [fx, fy] = middle(figure);
+  const fan =
+    Math.sign((c[0] - fx) * alongDir[0] + (c[1] - fy) * alongDir[1]) || 1;
+  const r = (degrees * Math.PI) / 180;
+  let way: Vec | undefined;
+  let best = -Infinity;
+  for (const s of [1, -1]) {
+    for (const t of [1, -1]) {
+      const a: Vec = [axis.dir[0] * s, axis.dir[1] * s];
+      const cr = Math.cos(t * r);
+      const sr = Math.sin(t * r);
+      const d: Vec = [a[0] * cr - a[1] * sr, a[0] * sr + a[1] * cr];
+      const o = d[0] * out[0] + d[1] * out[1];
+      const g = d[0] * alongDir[0] + d[1] * alongDir[1];
+      if (o < -1e-6) {
+        continue;
+      }
+      // Heading well out first, then fanning outward.
+      const score = Math.min(o, 0.3) * 10 + (Math.sign(g) === fan ? 1 : 0) + o;
+      if (score > best) {
+        best = score;
+        way = d;
+      }
+    }
+  }
+  if (way === undefined) {
+    return undefined;
+  }
+  const from = axis.lines ? c : startOn(end, [c[0] + way[0], c[1] + way[1]]);
+  const o = way[0] * out[0] + way[1] * out[1];
+  const g = way[0] * alongDir[0] + way[1] * alongDir[1];
+  const { knee } = leaderPoints(side, level);
+  const across = (knee[0] - from[0]) * out[0] + (knee[1] - from[1]) * out[1];
+  const room = (v: number) => Math.max(-MAX_SLIDE, Math.min(MAX_SLIDE, v));
+  // How far along its side the leader starts from where the label,
+  // level with the part's middle, stands.
+  const offset =
+    (from[0] - end.point[0]) * alongDir[0] +
+    (from[1] - end.point[1]) * alongDir[1];
+  if (o >= 0.3 && across > 0) {
+    return { from, along: room(offset + (across / o) * g) };
+  }
+  // Square on to a part that runs out toward the label: out to the
+  // side a little first, then straight out.
+  const reach = Math.max(0.35, axis.across / 2 + 0.2);
+  const elbow: Vec = [from[0] + way[0] * reach, from[1] + way[1] * reach];
+  return { from, along: room(offset + g * reach), elbow };
+}
+
+/** The leader of a slanted label, to wherever its label stands now. */
+function slantLeader(l: Placed, slant: Slant): Vec[] {
+  const { touch, knee } = leaderPoints(l.side, l.box);
+  return slant.elbow === undefined
+    ? [slant.from, knee, touch]
+    : [slant.from, slant.elbow, knee, touch];
+}
+
+/** The way out from the figure on a side. */
+function outward(side: Side): Vec {
+  return side === "right"
+    ? [1, 0]
+    : side === "left"
+      ? [-1, 0]
+      : side === "above"
+        ? [0, 1]
+        : [0, -1];
+}
+
+/** The way along a side: up the left and right, rightward above and below. */
+function alongOf(side: Side): Vec {
+  return side === "right" || side === "left" ? [0, 1] : [1, 0];
+}
+
+/** A label's box moved `d` along its side. */
+function slide(b: Box, side: Side, d: number): Box {
+  return side === "right" || side === "left"
+    ? { ...b, y0: b.y0 + d, y1: b.y1 + d }
+    : { ...b, x0: b.x0 + d, x1: b.x1 + d };
 }
 
 /** How many segments of earlier leaders a leader crosses. */

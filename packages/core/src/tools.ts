@@ -238,10 +238,25 @@ const SWEEP = z
   .record(z.string(), z.array(z.union([z.number(), z.boolean()])))
   .optional();
 
-/** scene_check's input: a beat, and param values to draw its end at. */
+/** Nodes to list every keyed part of, with where each is drawn. */
+const PARTS = z.union([z.string(), z.array(z.string()).min(1)]).optional();
+
+/**
+ * scene_check's input: a beat, and param values to draw its end at, or
+ * words to draw it at, and nodes to list the parts of.
+ */
 const CHECK_INPUT = BEAT_INPUT.extend({
   sweep: SWEEP.describe(
     'Draw the beat\'s end at each of these param values, as one contact sheet: {"st": [3.5, 3.56, 3.8]}. Several params give every combination, up to 24 pictures.',
+  ),
+  at: z
+    .union([z.string(), z.array(z.string()).min(1)])
+    .optional()
+    .describe(
+      'Draw the beat as each of these words of its narration begins, then its end, as one contact sheet, to see its middle before committing: ["opens", "l2:cut"]. Words as a step\'s "at" names them; up to 11. Timed by an estimate of the narration. Not with "sweep".',
+    ),
+  parts: PARTS.describe(
+    'List every keyed element these nodes draw where the beat ends, each with the middle and size of what it draws (and depth, for 3D), and their anchors: "helix" or ["helix", "cell"]. For finding what to name, label and point at in a component.',
   ),
 });
 
@@ -383,16 +398,19 @@ export function registerTools(
         r.spoken === undefined
           ? ""
           : `Spoken as the story's "pronounce" says, captions as written:\n${r.spoken.map((l) => `  ${l}`).join("\n")}\n`
-      }${
-        r.sweep === undefined
-          ? "Its end:"
-          : `Its end at ${r.sweep.join("; ")}, left to right and top to bottom:`
+      }${r.parts === undefined ? "" : `Parts where it ends:\n${r.parts}\n`}${
+        r.moments !== undefined
+          ? `The beat at ${r.moments.join(", ")}, left to right and top to bottom, each labeled with its time, line and word, timed by an estimate of the narration:`
+          : r.sweep === undefined
+            ? "Its end:"
+            : `Its end at ${r.sweep.join("; ")}, left to right and top to bottom:`
       }`;
+      const plain = r.spoken === undefined && r.parts === undefined;
       return {
         content: [
           text(
             r.warnings.length === 0
-              ? `${ok}${r.spoken === undefined ? " " : "\n"}${end}`
+              ? `${ok}${plain ? " " : "\n"}${end}`
               : [
                   `ok, but fix these before committing:${pending}`,
                   ...r.warnings.map((w) => `warning: ${w}`),
@@ -513,10 +531,13 @@ export function registerTools(
         sweep: SWEEP.describe(
           'Draw the moment at each of these param values, as one contact sheet: {"k": [3, 7, 12]}. Several params give every combination, up to 24 pictures.',
         ),
+        parts: PARTS.describe(
+          'List every keyed element these nodes draw at the moment shown, each with the middle and size of what it draws (and depth, for 3D), and their anchors: "helix" or ["helix", "cell"]. To see which part of a turning drawing is where.',
+        ),
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ beat, step, at, params, sweep }) => {
+    async ({ beat, step, at, params, sweep, parts }) => {
       try {
         const still = await sessions.current.frame({
           // One picture at the view's width; a sheet at its own.
@@ -525,8 +546,18 @@ export function registerTools(
           ...(step === undefined ? {} : { step }),
           ...(at === undefined ? {} : { at }),
           ...(params === undefined ? {} : { params }),
+          ...(parts === undefined ? {} : { parts: [parts].flat() }),
         });
-        return { content: [text(`${still.label}.`), image(still.png)] };
+        return {
+          content: [
+            text(
+              still.parts === undefined
+                ? `${still.label}.`
+                : `${still.label}.\n${still.parts}`,
+            ),
+            image(still.png),
+          ],
+        };
       } catch (err) {
         return { isError: true, content: [text(messageOf(err))] };
       }

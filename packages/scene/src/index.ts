@@ -18,6 +18,7 @@ export * from "./lint.ts";
 export * from "./mark.ts";
 export * from "./morph.ts";
 export * from "./organic.ts";
+export { listParts } from "./parts.ts";
 export * as paths from "./path.ts";
 export type { Path, Subpath } from "./path.ts";
 export * from "./player.ts";
