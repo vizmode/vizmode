@@ -555,6 +555,57 @@ a.cover::after {
   text-underline-offset: 3px;
 }
 
+/* The gallery standards: each standard a surface, its three lines
+   labeled beside them on a wide screen and above them on a phone. */
+.standards {
+  display: grid;
+  gap: var(--vm-space-3);
+  margin: var(--vm-space-4) 0 var(--vm-space-6);
+}
+.standard {
+  padding: var(--vm-space-5) var(--vm-space-6);
+  border-radius: var(--vm-radius-lg);
+  background: var(--vm-surface);
+  box-shadow: var(--vm-shadow-surface);
+  scroll-margin-top: var(--vm-space-6);
+}
+.prose .standard h3 {
+  margin: 0 0 var(--vm-space-3);
+  font-size: var(--vm-size-lede);
+}
+.standard dl {
+  display: grid;
+  gap: var(--vm-space-2);
+  margin: 0;
+}
+.standard-row {
+  display: grid;
+  grid-template-columns: 10em 1fr;
+  gap: var(--vm-space-4);
+}
+.standard-row dt {
+  color: var(--vm-dim-text);
+  font-size: var(--vm-size-sm);
+  line-height: inherit;
+  padding-top: 0.15em;
+}
+.standard-row dd {
+  margin: 0;
+  color: var(--vm-ink);
+}
+.standard-row[data-tone="never"] dd {
+  color: var(--vm-dim-text);
+}
+@media (max-width: 560px) {
+  .standard {
+    padding: var(--vm-space-4) var(--vm-space-5);
+  }
+  .standard-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,0 +1,100 @@
+---
+// The gallery's standards: what belongs in the gallery, what is held for
+// a person, what is declined, how review works, and how to ask again.
+// Prerendered. The standards themselves are core's standards.ts, the
+// very words the review agent's prompt gives Claude (standards-page.ts),
+// so the page and the review can't drift; only the prose around them is
+// this page's own.
+import Layout from "../layouts/Layout.astro";
+import {
+  GALLERY_AUDIENCE,
+  STANDARDS,
+  STANDARDS_NOTES,
+  anchorOf,
+  rowsOf,
+  updatedOf,
+} from "../standards-page.ts";
+
+export const prerender = true;
+
+/** Where questions about a decision go, as the terms say. */
+const CONTACT_EMAIL = "vizmodeai@gmail.com";
+---
+
+<Layout
+  title="Gallery standards"
+  description="What belongs in VizMode's public gallery, what a person looks at first, what is declined, and how stories are reviewed."
+>
+  <article class="prose standards-page">
+    <h1>Gallery standards</h1>
+    <p class="updated">Last updated {updatedOf()}</p>
+
+    <p class="summary">{GALLERY_AUDIENCE}</p>
+
+    <p>
+      Every story published to the gallery is checked against these standards
+      before anyone else sees it. Each one says what is welcome, what a person
+      looks at first, and what is declined. Most stories meet all of them
+      without a second thought: they only explain something.
+    </p>
+
+    <h2>The standards</h2>
+    <div class="standards">
+      {
+        STANDARDS.map((s) => (
+          <section class="standard" id={anchorOf(s)} aria-labelledby={`${anchorOf(s)}-name`}>
+            <h3 id={`${anchorOf(s)}-name`}>{s.name}</h3>
+            <dl>
+              {rowsOf(s).map((row) => (
+                <div class="standard-row" data-tone={row.tone}>
+                  <dt>{row.label}</dt>
+                  <dd>{row.text}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))
+      }
+    </div>
+    {STANDARDS_NOTES.map((note) => <p>{note}</p>)}
+
+    <h2 id="review">How review works</h2>
+    <p>
+      When you publish a story, a Claude AI model, made by Anthropic, reads
+      everything the gallery would show and looks at pictures of every
+      chapter. It checks the story against these standards and recommends
+      what should happen to it.
+    </p>
+    <p>
+      Code, not the model, makes the decision. A story is listed only when
+      the model is confident it meets every standard. When the model is
+      unsure, sees something a person should look at, or finds words written
+      to it, the story is held for a person. If the review fails for any
+      reason, the story is held, never listed.
+    </p>
+    <p>
+      A person can look at any story and change any decision, in either
+      direction. For the review, Anthropic receives what the gallery would
+      show: the story's words, pictures of it, and the name it credits.
+      Nothing else about you is sent. The{" "}
+      <a href="/privacy">privacy policy</a> has the details.
+    </p>
+    <p>
+      Stories shared only by link aren't reviewed, since they aren't listed
+      anywhere, but the <a href="/terms">terms</a> still apply to them.
+    </p>
+
+    <h2 id="again">Held or declined</h2>
+    <p>
+      If your story is held or declined, its Share sheet says why, under
+      Publish, and My stories shows where it stands. A held story waits for
+      a person, who lists it or says what to change.
+    </p>
+    <p>
+      To ask again, change what the reason names and publish again. The new
+      version is reviewed from the start. If you think a decision is wrong,
+      write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and
+      say which story.
+    </p>
+  </article>
+</Layout>

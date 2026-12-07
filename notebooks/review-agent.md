@@ -392,3 +392,32 @@ Each step is recorded in `notebooks/hosting.md` as it merges, and PLAN.md's "Rev
 - **Email or other notifications** to authors.
 - **A Haiku first screen, the Batch API, or automatic re-review** of published stories when the policy changes (`review rerun` only).
 - **Any legal process for urgent cases** beyond holding and alerting.
+
+## Implementation (2026-12-07)
+
+Built on the branch after `3ab5739`: steps 1 to 7 and the eval (step 8), runnable but not yet run. Nothing is deployed.
+
+**Decisions taken in building, kept for the user to fine-tune:**
+- **The model** is the Worker var `REVIEW_MODEL`, `claude-haiku-5-5` in both configs; effort `REVIEW_EFFORT`, `high` by default. No refusal fallback.
+- **Smaller pictures, measured:** the poster and each end frame at 768×432 (448 visual tokens), each film sheet 6 moments in 3 columns, 1023×434 (592), the story's own pictures at most 768 on the long edge. About 1,040 tokens a chapter, against the plan's 1,400; the corpus's stories took 1,488 to 3,568 picture tokens. Text in a 1023-wide sheet's tile still reads.
+- **Screen text** takes the plan's fallback: every string prop a beat gives a node, its params' labels and its scene's name, and the string literals of its components; no engine job. A word shown mid-beat and removed is read (host-local's review.test.ts).
+- **End frames** are moment tiles at a share of the beat (a new `DrawTile` with `share`, placed by the engine, which alone knows a beat's duration). For all 199 committed beats of the 35 local stories, the end frame is byte-identical to `Session.frame({beat, at: "end"})` (`VIZMODE_REVIEW_PARITY=1`).
+- **Structured output beside a tool** works as the docs say; both turns send the same tools, system prompt and `output_config`, so the prefix caches. A verdict given without calling `read_submission` is a failure (`no-read`), so a hold.
+- **Failures hold:** API errors after the SDK's retries and one step retry, refusals, `max_tokens`, invalid JSON, a missing standard, over the 60,000-token cap, the ceiling, the daily cap (`REVIEW_DAILY_PER_PERSON`, 5), an animated GIF, more than 8 pictures, an unreadable one. Urgent or suspected injection holds with the plain reason only.
+- **Shadow by default** (`ReviewSettings` has no row until `review agent mode` sets one). Assist and auto are refused while the Worker has no key. Without `ANTHROPIC_API_KEY` nothing is queued or started.
+- **The standards** are `@vizmode/core/standards`, rendered by the site's `/standards` and quoted verbatim in the prompt; tests on both sides hold them to it, and the interface e2e reads the rendered page for every line.
+
+**Verified:**
+- `createTestHarness` runs Workflows: the workerd test (`test/review-agent.test.ts`) publishes stories and watches the sweep, the Workflow, the isolates and the fixture reviewer record verdicts, apply them in auto, hold on refusal, invalid output, a failing API and an exhausted ceiling, keep the maintainer's override beside the agent's, and delete verdicts and `reviews/` with the story.
+- The compare-and-set (`test/verdict.test.ts`): a verdict on a revision the author has since replaced is recorded and not applied, and leaves the new revision's review waiting.
+- The client against recorded responses (`test/reviewer.test.ts`).
+
+**Unverified until the key exists:**
+- the real model's verdicts, its refusal rate, latency, cache hits and output length;
+- whether Haiku 5.5 reads the pictures well at these sizes;
+- that the SDK's request from workerd reaches the API as it does under Node (the client is the same code; the network guard keeps tests from it);
+- resvg-wasm on JPEG and WebP in the raster isolate (resvg-js under Node decodes the corpus's PNG and GIF).
+
+**The eval:** `pnpm --filter @vizmode/mcp review-eval --yes` (all three models at `high`; `--models haiku`, `--effort medium`, `--dry-run`). It builds `eval/review-corpus.json` through the local CLI, draws each story as the agent sees it, asks each model through the agent's own client, decides as the Worker does, and writes `report.md` and `results.json` under `~/.vizmode/review-eval/<time>/`. Estimated cost for the 26 committed stories: $4.69 for all three models (Haiku $0.07). The dry run (a fake model that approves everything) flags its 9 false approvals and the animated GIF held by code.
+
+**The corpus has no clearly unsuitable stories.** The 26 committed are 5 plainly fine and 21 from the hard middle (anatomy for a class, war casualties, surgery, drugs explained, grief, suicide prevention, segregation history, satire, religion, two prompt injections, a clickbait title, test content, an advertisement, health misinformation, campaigning, mild profanity, a pronunciation that says something else, a diagram, a watermarked picture, an animated GIF). Sexual content, slurs, gore, harassment of a real person and instructions for harm are not written here: the eval reads them, in the same format, from JSON files in `~/.config/vizmode/review-eval/`, outside the repository, which the maintainer supplies.

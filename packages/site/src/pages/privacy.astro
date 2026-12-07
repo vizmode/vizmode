@@ -125,10 +125,11 @@ const UPDATED = "December 7, 2026";
       </li>
       <li>
         <strong>Publishing</strong> puts the story in the public gallery, where
-        anyone can find it, after a review of its words and pictures. That
-        review may use an AI model, Claude from Anthropic, which then receives
-        the story's words and pictures. You can take a story out of the gallery
-        at any time.
+        anyone can find it, after a review against the{" "}
+        <a href="/standards">gallery standards</a>. An AI model, Claude from
+        Anthropic, does the first review, and so receives what the gallery
+        would show of the story: its words, pictures of it, and the name it
+        credits. You can take a story out of the gallery at any time.
       </li>
     </ul>
     <p>
@@ -208,8 +209,10 @@ const UPDATED = "December 7, 2026";
         VizMode answers. Its own provider's policy covers your conversation.
       </li>
       <li>
-        <strong>Anthropic</strong> receives a published story's words and
-        pictures if its review uses Claude, as described above.
+        <strong>Anthropic</strong> reviews stories published to the gallery,
+        with its Claude model. For each, it receives the story's words,
+        pictures drawn of it, and the name it credits. Nothing else about you
+        is sent: not your email, your account or your other stories.
       </li>
       <li>
         <strong>Stripe</strong> will handle payment if you subscribe to a paid
@@ -257,6 +260,10 @@ const UPDATED = "December 7, 2026";
         days lapses, and none lasts past a year;
       </li>
       <li>a story with nothing in it, untouched for 7 days: deleted automatically;</li>
+      <li>
+        a published story's review, with the pictures review drew of it and
+        what the reviewer answered: until the story is deleted;
+      </li>
       <li>
         your vote on a story: until you take it back, delete your account, or
         the story is deleted;
