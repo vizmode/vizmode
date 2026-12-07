@@ -46,7 +46,12 @@ import type {
   Frame,
   Page,
 } from "playwright-core";
-import { STANDARDS } from "@vizmode/core/standards";
+import {
+  GALLERY_AUDIENCE,
+  STANDARDS,
+  STANDARDS_NOTES,
+  STANDARDS_PRINCIPLE,
+} from "@vizmode/core/standards";
 import type { Outcome } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
@@ -596,6 +601,13 @@ void suite(
                       assert.ok(text.includes(words), `${s.id}: ${words}`);
                     }
                   }
+                }
+                for (const words of [
+                  GALLERY_AUDIENCE,
+                  ...STANDARDS_PRINCIPLE,
+                  ...STANDARDS_NOTES,
+                ]) {
+                  assert.ok(text.includes(words), words);
                 }
               }
             }
