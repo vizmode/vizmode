@@ -36,6 +36,7 @@ import {
 } from "./session.ts";
 import { CATEGORY_IDS } from "./categories.ts";
 import { originLabel } from "./fork.ts";
+import { beatText } from "./patch.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
@@ -171,22 +172,27 @@ export interface ExportedStory {
   readonly video?: VideoFile;
 }
 
+/** One {"old", "new"} edit, to a component's source or a beat's JSON. */
+const EDIT = z.object({
+  old: z.string(),
+  new: z.string(),
+  all: z.boolean().optional(),
+});
+
 /** A beat as Claude sends it. The shape is checked in full by the session. */
 const BEAT_INPUT = z
   .object({
+    // Optional only so that a patch can leave it out: a beat with
+    // neither is refused by the session's own check, which says what
+    // to send.
     script: z
       .array(z.record(z.string(), z.unknown()))
+      .optional()
       .describe("The steps, in the order they happen."),
     library: z
       .record(
         z.string(),
-        z.union([
-          z.string(),
-          z.object({
-            edits: z.array(z.object({ old: z.string(), new: z.string() })),
-          }),
-          z.null(),
-        ]),
+        z.union([z.string(), z.object({ edits: z.array(EDIT) }), z.null()]),
       )
       .optional()
       .describe(
@@ -227,7 +233,13 @@ const BEAT_INPUT = z
       .string()
       .optional()
       .describe(
-        'A committed beat to put this one in place of, such as "b6", to fix it. Leave out to add a beat after the latest.',
+        'A committed beat to put this one in place of, such as "b6", to fix it: the whole beat, or "edits" to it. Leave out to add a beat after the latest.',
+      ),
+    edits: z
+      .array(EDIT)
+      .optional()
+      .describe(
+        'With "replace", instead of "script": changes to that beat\'s JSON as committed, so only what changes is sent: [{"old": "\\"gap\\": 0.4", "new": "\\"gap\\": 0.8"}]. Applied in order; each "old" is exact text and must occur once, or give "all": true for every place. Spacing outside strings is ignored. scene_get with "beat" shows the JSON. "library" and "story" may come too.',
       ),
   })
   // Unknown keys go through to the beat's own check, which names them
@@ -450,10 +462,21 @@ export function registerTools(
     {
       title: "VizMode: read the scene",
       description: GET_PRIMER,
+      inputSchema: z.object({
+        beat: z
+          .string()
+          .optional()
+          .describe(
+            'A committed beat, such as "b3": read its JSON as committed, which "edits" change, instead of the scene.',
+          ),
+      }),
       annotations: { readOnlyHint: true },
     },
-    async () => {
+    async ({ beat }) => {
       const s = sessions.current;
+      if (beat !== undefined) {
+        return committedBeat(s, beat);
+      }
       const out = await s.snapshot();
       return {
         content: [
@@ -517,7 +540,7 @@ export function registerTools(
       const what =
         origin === undefined
           ? "ok: a new story, empty, with no components of its own. Name it on its first beat."
-          : `ok: a new story, copied from ${originLabel(origin)}: ${beats.length} ${beats.length === 1 ? "beat" : "beats"} with their components and narration, now the user's own; the original does not change. To change a beat, send it whole with "replace": "${beats[0]?.id ?? "b1"}"; to go on, add beats after ${beats.at(-1)?.id ?? "the latest"}.`;
+          : `ok: a new story, copied from ${originLabel(origin)}: ${beats.length} ${beats.length === 1 ? "beat" : "beats"} with their components and narration, now the user's own; the original does not change. To change a beat, send "replace": "${beats[0]?.id ?? "b1"}" with "edits" to its JSON, which scene_get with "beat" shows, or the whole beat; to go on, add beats after ${beats.at(-1)?.id ?? "the latest"}.`;
       const kept =
         " The story this conversation was on is kept as it was: scene_open reopens it by its session name.";
       const where =
@@ -937,7 +960,43 @@ function megabytes(bytes: number): string {
   return `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
-/** What a commit did, as its result opens: "committed b3." */
+/**
+ * scene_get's answer for one beat: its JSON as committed, the text a
+ * patch's edits change, without its components, which scene_library
+ * reads.
+ */
+function committedBeat(
+  s: Session,
+  id: string,
+): { isError?: true; content: Content[] } {
+  const beats = s.record.beats;
+  const entry = beats.find((b) => b.id === id);
+  if (entry === undefined) {
+    return {
+      isError: true,
+      content: [
+        text(
+          beats.length === 0
+            ? `beat: nothing has been committed yet, so there is no beat "${id}"`
+            : `beat: there is no beat "${id}"; the beats are b1 to ${beats.at(-1)!.id}`,
+        ),
+      ],
+    };
+  }
+  const own = Object.keys(entry.beat.library ?? {});
+  const components =
+    own.length === 0
+      ? ""
+      : ` Its components (${own.join(", ")}) are not part of it: scene_library with a name reads one, and "library" edits change it.`;
+  return {
+    content: [
+      text(
+        `${id} as committed, one step per line, steps counted from 1. To change it, send scene_beat "replace": "${id}" with "edits": [{"old", "new"}] to this text.${components}\n\n${beatText(entry.beat)}`,
+      ),
+    ],
+  };
+}
+
 /**
  * Names the components a check left pending, or that a commit took
  * from one, so a component never joins the library unannounced.
@@ -955,6 +1014,7 @@ function pendingNote(
     : ` It took ${list} as last checked.`;
 }
 
+/** What a commit did, as its result opens: "committed b3." */
 function committedWhat(
   beat: string,
   replaced:
