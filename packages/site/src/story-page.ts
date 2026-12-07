@@ -14,11 +14,14 @@
  * A private story is not found for anyone but its owner, exactly as a
  * page id that names nothing is, signed in or not.
  *
- * Beneath the page, its bytes for the same person: /story/<page>/play,
- * /poster.png and /export (the web page to download). Beneath /shared/<page>, the same as
- * anyone but the owner sees them, whoever asks: what the embed page
- * frames and a local VizMode copies a story from, which no cookie may
- * change (pages/shared/[id]/).
+ * Beneath the page, its bytes for the same person: its content
+ * (/story/<page>/story.json) and its narration and pictures (/assets/),
+ * which the site's player plays (player.ts), /poster.png, and /export
+ * (the web page to download). The owner's player follows the story
+ * live instead, from its session. Beneath /shared/<page>, the same as
+ * anyone but the owner sees them, whoever asks: what the embed page's
+ * player plays and a local VizMode copies a story from, which no
+ * cookie may change (pages/shared/[id]/).
  *
  * The older addresses lead here: /shared/<id> was already the page's
  * id; /gallery/<id> and the owner's /mine/<id> and /s/<id> are looked
@@ -27,7 +30,7 @@
 
 import type { MediaOf, MediaPart, StoryView } from "./contract/contract.ts";
 import type { Env } from "./env.ts";
-import { serveMedia } from "./media.ts";
+import { serveAsset, serveMedia } from "./media.ts";
 import { visitorOf } from "./session.ts";
 import { ServiceUnavailable, storiesOf } from "./stories.ts";
 import { isPageId } from "./story-paths.ts";
@@ -83,6 +86,36 @@ export async function serveStoryPart(
   part: MediaPart,
   as: "visitor" | "anyone",
 ): Promise<Response> {
+  return served(env, request, page, as, (view, of) =>
+    serveMedia(env, of, part, { title: view.story.title }),
+  );
+}
+
+/**
+ * A narration or picture of a story page's story, by its key, for
+ * whoever asks or as anyone but the owner sees it, as serveStoryPart:
+ * only a key the story they may see names (media.ts).
+ */
+export async function serveStoryAsset(
+  env: Env,
+  request: Request,
+  page: string,
+  key: string,
+  as: "visitor" | "anyone",
+): Promise<Response> {
+  return served(env, request, page, as, (_view, of) =>
+    serveAsset(env, of, key),
+  );
+}
+
+/** What `serve` answers of the story as the asker may see it, or why not. */
+async function served(
+  env: Env,
+  request: Request,
+  page: string,
+  as: "visitor" | "anyone",
+  serve: (view: StoryView, of: MediaOf) => Promise<Response>,
+): Promise<Response> {
   const personId =
     as === "anyone"
       ? null
@@ -102,9 +135,7 @@ export async function serveStoryPart(
   if (view === null) {
     return text(404, "There is no such story here.");
   }
-  const response = await serveMedia(env, mediaOf(view, page, personId), part, {
-    title: view.story.title,
-  });
+  const response = await serve(view, mediaOf(view, page, personId));
   // The owner and everyone else get different bytes at one address.
   response.headers.append("vary", "cookie");
   return response;

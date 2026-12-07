@@ -94,9 +94,10 @@ export async function exportPage(
  * What the page shows, as a digest: the beats (with their narration
  * and pictures, by content key), the components they use, the story's
  * name, description and poster, and the builds of the viewer and the
- * fonts the page carries.
+ * fonts the page carries. Read from the session as the call is made,
+ * before it awaits anything.
  */
-async function revisionOf(session: Session): Promise<string> {
+export async function revisionOf(session: Session): Promise<string> {
   const record = session.record;
   const used = new Set(record.beats.map((b) => b.library));
   return digestOf(

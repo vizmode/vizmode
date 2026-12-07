@@ -2,10 +2,10 @@
  * Gathers the site's static files into public/, before every dev and
  * build: the favicon set and the social card from brand/kit, the
  * MCP server's icons, the story frames the home page and the fixtures
- * show, the fonts, cut to the characters a page can use, the viewer's
- * frame,
- * and the home page's conversation: its story's page and a picture of
- * each turn, made from the session in stories/ with the vizmode CLI.
+ * show, the fonts, cut to the characters a page can use, the site's
+ * player, and the home page's conversation: its story's content and
+ * narration, and a picture of each turn made from the session in
+ * stories/ with the vizmode CLI.
  *
  * They are copied rather than committed again so brand/ and docs/
  * stay the one place each file lives. public/ is therefore generated
@@ -17,16 +17,19 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { SessionRecord } from "@vizmode/core";
+import { contentKeys, storyContent } from "@vizmode/core/story";
 import subsetFont from "subset-font";
 import {
   CONVERSATION,
-  CONVERSATION_PAGE,
+  CONVERSATION_STORY,
   CONVERSATION_SESSION,
   turnPoster,
 } from "../src/conversation.ts";
 import { FIXTURE_STORIES } from "../src/fixtures/catalog.ts";
 import { lightPoster } from "../src/poster.ts";
 import { headersFile } from "../src/security.ts";
+import { SHELL_FILE, playerBuild } from "./player-build.ts";
 
 const site = fileURLToPath(new URL("../", import.meta.url));
 const repo = path.join(site, "../..");
@@ -155,15 +158,14 @@ for (const [from, to] of FONTS) {
   }
 }
 
-// The viewer for /s/<id>: the in-chat view's own build, one file that
-// carries its code, styles and fonts, as a sandboxed frame that may
-// reach nothing needs (src/viewer.ts). Deploy the site and vizmode-mcp
-// from one build, since a viewer says so when its build is not the one
-// vizmode-mcp's stories expect.
-const shell = path.join(repo, "packages/viewer/dist-shell/shell.html");
-try {
-  await fs.access(shell);
-} catch {
+// The site's one player (src/player.ts): the in-chat view's own build,
+// one file that carries its code, styles and fonts, as a sandboxed
+// frame that may reach nothing needs, at an address named by its
+// digest, so browsers keep it for good. Deploy the site and vizmode-mcp
+// from one build, since a person's own player says so when its build
+// is not the one vizmode-mcp's stories expect.
+const player = playerBuild(SHELL_FILE);
+if (player === null) {
   console.error(
     "vizmode site: the viewer is not built, so there is no player to serve; run `pnpm build` at the root first",
   );
@@ -171,26 +173,44 @@ try {
 }
 await fs.rm(path.join(pub, "viewer"), { recursive: true, force: true });
 await fs.rm(path.join(pub, "fonts"), { recursive: true, force: true });
-await fs.mkdir(path.join(pub, "viewer"), { recursive: true });
-await fs.copyFile(shell, path.join(pub, "viewer/frame.html"));
+await fs.mkdir(path.dirname(path.join(pub, player.file)), { recursive: true });
+await fs.copyFile(SHELL_FILE, path.join(pub, player.file));
 
-// The home page's conversation (src/conversation.ts): its story's page,
-// exported by the vizmode CLI from the session in stories/, and the end
-// of each turn as a picture for its view to show while the page loads.
-// Remade when the session or the viewer's export template changes. The
-// CLI runs on a copy of the session, so nothing it writes reaches git.
+// The home page's conversation (src/conversation.ts): its story's
+// content and narration, which the site's player plays a turn of in
+// each reply's view, from the session in stories/, and the end of each
+// turn as a picture for its view to show while the player loads, drawn
+// by the vizmode CLI. The CLI runs on a copy of the session, so nothing
+// it writes reaches git.
 const session = path.join(site, "stories/sessions", CONVERSATION_SESSION);
-const template = path.join(repo, "packages/viewer/dist-export/export.html");
-const page = path.join(pub, CONVERSATION_PAGE);
-const lastPoster = path.join(
-  pub,
-  lightPoster(turnPoster(CONVERSATION.at(-1)?.turn ?? "b1")),
+const story = path.join(pub, CONVERSATION_STORY);
+await fs.rm(path.join(pub, "stories/conversation.html"), { force: true });
+const record = JSON.parse(
+  await fs.readFile(path.join(session, "session.json"), "utf8"),
+) as SessionRecord;
+const content = storyContent(
+  record,
+  record.poster === undefined
+    ? undefined
+    : { beat: record.poster.beat, at: record.poster.at ?? "end" },
 );
-if (
-  (await newer(path.join(session, "session.json"), page)) ||
-  (await newer(template, page)) ||
-  (await newer(path.join(session, "session.json"), lastPoster))
-) {
+await fs.rm(story, { recursive: true, force: true });
+await fs.mkdir(story, { recursive: true });
+await fs.writeFile(path.join(story, "story.json"), JSON.stringify(content));
+for (const key of contentKeys(content)) {
+  const to = path.join(story, "assets", key);
+  await fs.mkdir(path.dirname(to), { recursive: true });
+  await fs.copyFile(path.join(session, "assets", key), to);
+}
+// The pictures, dark and light, are remade when the session changes, or
+// one is missing.
+const stale = await Promise.all(
+  CONVERSATION.flatMap(({ turn }) => [
+    turnPoster(turn),
+    lightPoster(turnPoster(turn)),
+  ]).map((p) => newer(path.join(session, "session.json"), path.join(pub, p))),
+);
+if (stale.some(Boolean)) {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-site-"));
   await fs.cp(session, path.join(home, "sessions", CONVERSATION_SESSION), {
     recursive: true,
@@ -210,8 +230,7 @@ if (
       process.exit(1);
     }
   };
-  await fs.mkdir(path.dirname(page), { recursive: true });
-  vizmode(["export", "html", "-o", page]);
+  await fs.mkdir(path.join(pub, "stories"), { recursive: true });
   // Each turn's end, dark and light, for the page's theme (src/poster.ts).
   for (const { turn } of CONVERSATION) {
     const poster = turnPoster(turn);

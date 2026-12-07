@@ -254,20 +254,15 @@ export class FixtureStories implements StoryService {
 
   /**
    * Redirects to the files `pnpm dev` serves: the README's frames under
-   * /stories/, and the exported pages under FIXTURE_PLAY_PATH. The draft
-   * has neither, as a story whose poster isn't drawn yet would not.
+   * /stories/, and each story's content under FIXTURE_PLAY_PATH. The draft has neither, as a story whose poster
+   * isn't drawn yet would not.
    */
   media(of: MediaOf, part: MediaPart): Promise<Response | null> {
-    // The fixtures are pages, not records: there is no form to copy.
+    // There is no form to copy: the fixtures keep no records.
     if (part === "fork") {
       return Promise.resolve(null);
     }
-    const k =
-      "gallery" in of
-        ? this.#published(of.gallery)
-        : "share" in of
-          ? this.#find((s) => s.page === of.share && s.sharedAt !== null)
-          : this.#find((s) => s.id === of.story);
+    const k = this.#of(of);
     if (k?.poster == null) {
       return Promise.resolve(null);
     }
@@ -276,10 +271,38 @@ export class FixtureStories implements StoryService {
         ? `/stories/${k.poster}`
         : part === "poster-light"
           ? lightPoster(`/stories/${k.poster}`)
-          : `${FIXTURE_PLAY_PATH}${k.id}.html`;
+          : part === "page"
+            ? `${FIXTURE_PLAY_PATH}${k.id}.html`
+            : `${FIXTURE_PLAY_PATH}${k.id}/story.json`;
     return Promise.resolve(
       new Response(null, { status: 302, headers: { location: to } }),
     );
+  }
+
+  /** Redirects to the asset among the story's files `pnpm dev` serves. */
+  asset(of: MediaOf, key: string): Promise<Response | null> {
+    const k = this.#of(of);
+    if (
+      k?.poster == null ||
+      !/^[\w][\w./-]{0,200}$/.test(key) ||
+      key.includes("..")
+    ) {
+      return Promise.resolve(null);
+    }
+    return Promise.resolve(
+      new Response(null, {
+        status: 302,
+        headers: { location: `${FIXTURE_PLAY_PATH}${k.id}/assets/${key}` },
+      }),
+    );
+  }
+
+  #of(of: MediaOf): Kept | undefined {
+    return "gallery" in of
+      ? this.#published(of.gallery)
+      : "share" in of
+        ? this.#find((s) => s.page === of.share && s.sharedAt !== null)
+        : this.#find((s) => s.id === of.story);
   }
 
   myStories(_personId: string, _cursor?: string): Promise<MyStoryPage> {

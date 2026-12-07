@@ -88,7 +88,7 @@ export class SiteRpc
   async media(of: MediaOf, part: MediaPart): Promise<Response | null> {
     this.#caller();
     if (
-      part !== "play" &&
+      part !== "story" &&
       part !== "page" &&
       part !== "poster" &&
       part !== "poster-light" &&
@@ -103,6 +103,17 @@ export class SiteRpc
       this.#person(of.personId);
     }
     return SiteOps.media(this.env, of, part);
+  }
+
+  async asset(of: MediaOf, key: string): Promise<Response | null> {
+    this.#caller();
+    if (typeof of !== "object" || of === null || typeof key !== "string") {
+      return null;
+    }
+    if ("personId" in of) {
+      this.#person(of.personId);
+    }
+    return SiteOps.asset(this.env, of, key);
   }
 
   async myStories(personId: string, cursor?: string): Promise<MyStoryPage> {

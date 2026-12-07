@@ -17,6 +17,7 @@ import type {
   PublicStory,
   Session,
   SessionRecord,
+  StoryContent,
   ViewerEvent,
 } from "@vizmode/core/hosted";
 import { Session as SessionClass } from "@vizmode/core/hosted";
@@ -142,6 +143,18 @@ export class StoryDomain extends DurableObject<Env> {
       return null;
     }
     return this.#export(context);
+  }
+
+  /**
+   * The story as it stands, as the site's player plays it, or null
+   * when it has no beats to play.
+   */
+  async content(caller: Story.Caller): Promise<StoryContent | null> {
+    const context = this.#check(caller);
+    if (StorySql.selectContents(context.sql, context.entity).beats === 0) {
+      return null;
+    }
+    return StoryOps.contentOf(await this.#sessionOf(context));
   }
 
   /** What a share link's page shows of the story besides the story. */

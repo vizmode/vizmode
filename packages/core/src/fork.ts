@@ -33,6 +33,8 @@ import type {
   SessionRecord,
 } from "./session.ts";
 import type { SourceEntry } from "./sources.ts";
+import type { StoryContent } from "./story.ts";
+import { storyContent } from "./story.ts";
 
 /** The version of the public form this code writes and reads. */
 export const PUBLIC_STORY_FORMAT = 1;
@@ -141,6 +143,21 @@ export function publicStory(record: SessionRecord): PublicStory {
     libraries,
     ...(Object.keys(images).length === 0 ? {} : { images }),
   };
+}
+
+/**
+ * What a player of a public form plays: its beats and the components
+ * they render with, its name, and its poster where the form names one
+ * of its beats. A word the beat no longer says leaves the player at
+ * the beat's end, as it does an exported page.
+ */
+export function publicContent(story: PublicStory): StoryContent {
+  const p = story.poster;
+  const poster =
+    p !== undefined && story.beats.some((b) => b.id === p.beat)
+      ? { beat: p.beat, at: p.at ?? "end" }
+      : undefined;
+  return storyContent(story, poster);
 }
 
 function publicLine(l: LineEntry): LineEntry {

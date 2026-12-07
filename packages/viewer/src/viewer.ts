@@ -38,6 +38,7 @@ import { START, face, opening, prompt, step } from "./transport.ts";
 import { UiStore } from "./ui/store.ts";
 import type { StorySources } from "./ui/sources.ts";
 import { captionCite, storySources } from "./ui/sources.ts";
+import type { PlayerVideo } from "./video/protocol.ts";
 
 /** A host that can show the player fullscreen, such as Claude Desktop. */
 export interface FullscreenHost {
@@ -111,6 +112,19 @@ export interface ViewerOptions {
    * page with its share sheet open (share.ts), and what the button says.
    */
   readonly share?: { readonly url: string; readonly label: string };
+  /**
+   * The story's video, made in this browser by the page around the view
+   * (relay.ts's VideoHost), which the Download menu then offers.
+   */
+  readonly video?: {
+    /**
+     * Whether the page can make one here, false until it says; from then
+     * on `onChange` hears where one stands.
+     */
+    able(onChange: (video: PlayerVideo) => void): Promise<boolean>;
+    start(): void;
+    stop(): void;
+  };
 }
 
 export function startViewer(o: ViewerOptions): void {
@@ -165,6 +179,14 @@ export function startViewer(o: ViewerOptions): void {
     downloads: o.downloads ?? null,
     share: o.share === undefined ? null : { label: o.share.label },
   });
+  o.video
+    ?.able((video) => store.set({ video }))
+    .then((able) => {
+      if (able && store.get().video === null) {
+        store.set({ video: { state: "ready" } });
+      }
+    })
+    .catch(() => undefined);
   o.fullscreen?.onChange(() =>
     store.set({ fullscreen: { active: o.fullscreen!.active() } }),
   );
@@ -408,6 +430,8 @@ export function startViewer(o: ViewerOptions): void {
         openLink(o.share.url);
       }
     },
+    makeVideo: () => o.video?.start(),
+    stopVideo: () => o.video?.stop(),
   };
 
   /** The turn on screen when a scrub began, until it ends. */

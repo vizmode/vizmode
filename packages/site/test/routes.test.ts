@@ -28,7 +28,7 @@ void suite("routes", () => {
       "/api/sessions/abc/other",
       "/api/sessions/a.b",
       "/api/gallery",
-      "/viewer/frame.html",
+      "/viewer/0123456789abcdef/frame",
       "/gallery.json",
     ]) {
       assert.ok(!isViewerApi(p), p);

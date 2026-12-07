@@ -16,6 +16,7 @@ import type {
   Session,
   SessionRecord,
   SessionStore,
+  StoryContent,
   TTSProvider,
   ViewerMessage,
 } from "@vizmode/core/hosted";
@@ -31,6 +32,7 @@ import {
   publicStory,
   queuedSpeech,
   sharedTransport,
+  storyContent,
 } from "@vizmode/core/hosted";
 import type { Audience } from "@vizmode/scene/fold";
 import type { Env } from "../cloudflare.ts";
@@ -43,6 +45,7 @@ import {
 } from "../engine/isolates.ts";
 import * as FeedbackOps from "../feedback/feedback-ops.ts";
 import type { StoredPage } from "../export/export-r2.ts";
+import * as ExportOps from "../export/export-ops.ts";
 import * as ExportR2 from "../export/export-r2.ts";
 import * as MediaOps from "../media/media-ops.ts";
 import * as MediaR2 from "../media/media-r2.ts";
@@ -301,6 +304,14 @@ export function publicFormOf(record: SessionRecord): PublicStory {
   return publicStory(record);
 }
 
+/**
+ * The story as it stands, as the site's player plays it (core's
+ * StoryContent): for its share link, and for its owner.
+ */
+export function contentOf(session: Session): StoryContent {
+  return storyContent(session.record, session.poster());
+}
+
 /** A story as submitted to the gallery, or what stops it, said for its author. */
 export type Submitted =
   | {
@@ -389,35 +400,50 @@ export async function submitted(
         posterLight: PosterR2.posterKey(context.entity, "light"),
       },
     ));
+  const changed = {
+    ok: false,
+    problems: [
+      "The story changed while it was being submitted. Publish it again once your assistant has finished.",
+    ],
+  } as const;
   if (!kept) {
-    return {
-      ok: false,
-      problems: [
-        "The story changed while it was being submitted. Publish it again once your assistant has finished.",
-      ],
-    };
+    return changed;
   }
-  // What a fork of the gallery's story copies: this revision, as review
-  // saw it, never the story as it stands later.
+  // What the gallery plays and a fork of it copies: this revision, as
+  // review saw it, never the story as it stands later. Both are read
+  // from the record as it is now, and kept only if it still shows the
+  // revision of the page kept for review.
+  const now = session.record;
+  const form = publicStory(now);
+  const content = storyContent(now, session.poster());
+  if ((await ExportOps.revisionOf(session)) !== page.revision) {
+    return changed;
+  }
   await PublicationR2.putPublicStory(
     context.env.media,
     context.entity,
     page.revision,
-    publicStory(record),
+    form,
+  );
+  await PublicationR2.putContent(
+    context.env.media,
+    context.entity,
+    page.revision,
+    content,
   );
   return {
     ok: true,
     revision: page.revision,
     category: category.id,
-    forkedFrom: record.forkedFrom ?? null,
+    forkedFrom: now.forkedFrom ?? null,
     entry: {
-      title: record.title ?? "",
-      description: record.description ?? "",
-      audience: record.audience ?? "general",
-      beats: record.beats.length,
+      title: now.title ?? "",
+      description: now.description ?? "",
+      audience: now.audience ?? "general",
+      beats: now.beats.length,
       durationSeconds: Math.round(await session.duration()),
-      sources: sourcesOf(record),
-      narration: record.beats.flatMap((b) => b.lines.map((l) => l.text)),
+      sources: sourcesOf(now),
+      narration: now.beats.flatMap((b) => b.lines.map((l) => l.text)),
     },
   };
 }

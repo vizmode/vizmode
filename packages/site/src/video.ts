@@ -3,46 +3,56 @@
  * browser.
  *
  * The site never runs a story's code as vizmode.ai (security.ts), and
- * neither does making its video: the story's player page, the one the
- * site frames to play it, is framed again out of sight, sandboxed and
- * with no network, and asked by postMessage to draw and encode the
- * whole story with its voice, sound and captions (packages/viewer's
- * video/). Only the finished file comes back, which becomes a download.
- * Nothing is made on a server, so a video costs the service nothing.
+ * neither does making its video: the site's player (player.ts) is framed
+ * out of sight, sandboxed and with no network, given the story through
+ * the relay as a player on the page is (a finished story's content, or
+ * a person's own story from its session), and asked by postMessage to
+ * draw and encode the whole story with its voice, sound and captions
+ * (packages/viewer's video/). Only the finished file comes back, which
+ * becomes a download. Nothing is made on a server, so a video costs the
+ * service nothing.
  *
  * A page offers it with a `VideoDownload`, plain data an island can be
- * given as a prop; `downloadVideo` does the rest, with progress.
+ * given as a prop. Two controls start one: the share sheet's Video row
+ * (islands/VideoRow.tsx) and a player's own Download menu, which asks
+ * the page through the relay (`relayVideo`). Either way the job is this
+ * module's, one at a time on the page, so each control shows the same
+ * progress and Stop, and the job outlives the control that started it.
  */
 
-import type { VideoStatus } from "@vizmode/viewer/video";
-import { VideoError, requestVideo, saveFile } from "@vizmode/viewer/video";
+import { Connection } from "@vizmode/viewer/connection";
+import { ContentSource } from "@vizmode/viewer/content-source";
+import type { VideoHost } from "@vizmode/viewer/relay";
+import type { PlayerVideo, VideoStatus } from "@vizmode/viewer/video";
+import {
+  VideoError,
+  canMakeVideo,
+  requestVideo,
+  saveFile,
+} from "@vizmode/viewer/video";
+import { PLAYER_PATH } from "./player.ts";
 import { STORY_SANDBOX } from "./security.ts";
 
 export type { VideoStatus };
 export { VideoError, canMakeVideo } from "@vizmode/viewer/video";
 
-/** What a page needs to offer a story's video: the page that plays it. */
-export interface VideoDownload {
-  /** The story's player page on this site, served under STORY_CSP. */
-  readonly page: string;
-}
-
-/** One of the signed-in person's own stories (pages/mine/[id]/play.ts). */
-export function ownVideo(storyId: string): VideoDownload {
-  return { page: `/mine/${encodeURIComponent(storyId)}/play` };
-}
-
 /**
- * A story as anyone but its owner sees it, by its page id: shared by
- * link or published (pages/shared/[id]/play.ts).
+ * What a page needs to offer a story's video: the site's player, and
+ * where the story is: a finished story's content (`/gallery/<id>`, a
+ * ContentSource's base), or one of the person's own by its session.
  */
-export function sharedVideo(page: string): VideoDownload {
-  return { page: `/shared/${encodeURIComponent(page)}/play` };
+export type VideoDownload =
+  | { readonly player: string; readonly content: string }
+  | { readonly player: string; readonly session: string };
+
+/** One of the signed-in person's own stories, from its session. */
+export function ownVideo(storyId: string): VideoDownload {
+  return { player: PLAYER_PATH, session: storyId };
 }
 
-/** A story in the gallery (pages/gallery/[id]/play.ts). */
-export function galleryVideo(galleryId: string): VideoDownload {
-  return { page: `/gallery/${encodeURIComponent(galleryId)}/play` };
+/** A shared or published story, from its content at `base`. */
+export function contentVideo(base: string): VideoDownload {
+  return { player: PLAYER_PATH, content: base };
 }
 
 export interface DownloadOptions {
@@ -61,8 +71,13 @@ export async function downloadVideo(
   video: VideoDownload,
   o: DownloadOptions = {},
 ): Promise<void> {
-  const file = await requestVideo(video.page, {
+  const relay =
+    "content" in video
+      ? new ContentSource(video.content)
+      : new Connection(location.origin, video.session);
+  const file = await requestVideo(video.player, {
     sandbox: STORY_SANDBOX,
+    relay,
     ...(o.onProgress === undefined ? {} : { onProgress: o.onProgress }),
     ...(o.signal === undefined ? {} : { signal: o.signal }),
   }).catch((error: unknown) => {
@@ -73,4 +88,129 @@ export async function downloadVideo(
         });
   });
   saveFile(file);
+}
+
+/** Where a story's video stands on this page. */
+export type VideoJob =
+  | { readonly state: "ready" }
+  | {
+      readonly state: "making";
+      readonly status: VideoStatus;
+      readonly stop: AbortController;
+    }
+  | { readonly state: "saved" }
+  | { readonly state: "failed"; readonly message: string };
+
+const READY: VideoJob = { state: "ready" };
+const FAILED = "The video could not be made. Try again in a minute.";
+
+/** Each story's job, by its key; at most one is making at a time. */
+const jobs = new Map<string, VideoJob>();
+const watchers = new Set<() => void>();
+
+function keyOf(video: VideoDownload): string {
+  return "content" in video
+    ? `content:${video.content}`
+    : `session:${video.session}`;
+}
+
+function set(key: string, job: VideoJob): void {
+  jobs.set(key, job);
+  for (const watch of watchers) {
+    watch();
+  }
+}
+
+/** Where this story's video stands. */
+export function videoJob(video: VideoDownload | undefined): VideoJob {
+  return video === undefined ? READY : (jobs.get(keyOf(video)) ?? READY);
+}
+
+/** Whether a video is being made on this page, of any story. */
+export function videoMaking(): boolean {
+  return [...jobs.values()].some((j) => j.state === "making");
+}
+
+/** Calls `onChange` on every change to any story's video. */
+export function watchVideos(onChange: () => void): () => void {
+  watchers.add(onChange);
+  return () => {
+    watchers.delete(onChange);
+  };
+}
+
+/**
+ * Starts the story's video, unless one is being made already; `make`
+ * makes it (a rehearsal, in the fixtures).
+ */
+export function startVideo(
+  video: VideoDownload,
+  make: (o: DownloadOptions) => Promise<void> = (o) => downloadVideo(video, o),
+): void {
+  if (videoMaking()) {
+    return;
+  }
+  const key = keyOf(video);
+  const stop = new AbortController();
+  set(key, {
+    state: "making",
+    status: { stage: "loading", fraction: 0 },
+    stop,
+  });
+  make({
+    signal: stop.signal,
+    onProgress: (status) => {
+      if (!stop.signal.aborted) {
+        set(key, { state: "making", status, stop });
+      }
+    },
+  }).then(
+    () => set(key, { state: "saved" }),
+    (error: unknown) =>
+      set(
+        key,
+        stop.signal.aborted
+          ? READY
+          : {
+              state: "failed",
+              message: error instanceof VideoError ? error.message : FAILED,
+            },
+      ),
+  );
+}
+
+/** Stops the story's video, if it is being made; it returns to ready. */
+export function stopVideo(video: VideoDownload): void {
+  const job = videoJob(video);
+  if (job.state === "making") {
+    job.stop.abort();
+  }
+}
+
+/** A job as a player's Download menu shows it (relay.ts). */
+function playerVideo(job: VideoJob): PlayerVideo {
+  return job.state === "making"
+    ? {
+        state: "making",
+        stage: job.status.stage,
+        fraction: job.status.fraction,
+      }
+    : job;
+}
+
+/**
+ * The story's video for a player on the page to offer in its own
+ * Download menu, through the relay: the same job as the share sheet's.
+ */
+export function relayVideo(video: VideoDownload): VideoHost {
+  return {
+    able: () => canMakeVideo(),
+    start: () => startVideo(video),
+    stop: () => stopVideo(video),
+    watch: (onChange) => {
+      const tell = () => onChange(playerVideo(videoJob(video)));
+      tell();
+      return watchVideos(tell);
+    },
+  };
 }

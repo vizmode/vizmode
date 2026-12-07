@@ -1,34 +1,44 @@
 /**
- * The story's own page, opened to make videos (`#video`): it loads the
- * story it carries into a player, as the viewer does, says it is
- * ready, and makes a video each time the page around it asks, sending
- * back progress and then the file. It draws nothing on screen and
- * plays nothing aloud.
+ * A page opened to make videos of a story: an exported page, with the
+ * story it carries (`#video`), or the site's player, with the story the
+ * page around it relays (`#relay&video`). It loads the story into a
+ * player, as the viewer does, says it is ready, and makes a video each
+ * time the page around it asks, sending back progress and then the
+ * file. It draws nothing on screen and plays nothing aloud.
  *
  * Only the window that framed it is answered, and nothing leaves but
  * the messages protocol.ts names: the page has no network, and the
  * bytes go to the page around it, which saves them.
  */
 
-import type { LibraryVersion } from "@vizmode/core";
+import type { BeatEntry, LibraryVersion } from "@vizmode/core";
 import { playerOf } from "@vizmode/core";
-import type { StoryPageData } from "@vizmode/core/story";
 import { storyFileName } from "@vizmode/core/story";
 import type { ImageTable } from "@vizmode/scene";
 import { createShaper } from "@vizmode/scene";
 import { libraryFor } from "../library.ts";
-import { StaticSource } from "../static-source.ts";
+import type { Source } from "../source.ts";
 import { makeVideo, videoUnsupported } from "./encode.ts";
 import type { VideoReply, VideoRequest } from "./protocol.ts";
+
+/** The story a video is made of: what a player plays. */
+export interface VideoStory {
+  readonly title?: string;
+  readonly description?: string;
+  readonly beats: readonly BeatEntry[];
+  readonly libraries: readonly LibraryVersion[];
+}
 
 export interface VideoPageOptions {
   readonly fonts: Readonly<Record<string, Uint8Array>>;
   readonly loadMathModule: (specifier: string) => Promise<unknown>;
+  /** Where the story's narration and pictures come from. */
+  readonly source: Pick<Source, "audio" | "image">;
 }
 
 /** Serves video requests from the window that framed this page. */
 export async function serveVideo(
-  story: StoryPageData,
+  story: VideoStory,
   o: VideoPageOptions,
 ): Promise<void> {
   const host = parent;
@@ -63,7 +73,7 @@ export async function serveVideo(
     shaper,
     table,
   );
-  const source = new StaticSource(story);
+  const { source } = o;
   const hrefs = new Map<string, string>();
   for (const { key } of Object.values(table)) {
     const href = await source.image(key).catch(() => null);

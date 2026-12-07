@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import {
   EMBED_CSP,
   STORY_ALLOW,
+  PLAYER_CACHE,
   STORY_CSP,
   STORY_SANDBOX,
   headersFile,
@@ -21,6 +22,8 @@ import {
   pageHeaders,
   withoutEdgeInjection,
 } from "../src/security.ts";
+import { sessionPlayer, storyPlayer } from "../src/player.ts";
+import { playerBuild } from "../scripts/player-build.ts";
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
 
@@ -99,21 +102,69 @@ void suite("the story sandbox", () => {
     assert.equal(page.match(/createElement\("iframe"\)/g)?.length, 1);
   });
 
-  void test("the static story documents are served under the story CSP alone", () => {
+  void test("the static story files are served under the story CSP alone", () => {
     const file = headersFile();
-    for (const route of ["/stories/*", "/viewer/frame*"]) {
-      assert.ok(
-        file.includes(
-          `${route}\n  ! content-security-policy\n  content-security-policy: ${STORY_CSP}\n  cache-control: no-transform\n`,
-        ),
-        route,
+    assert.ok(
+      file.includes(
+        `/stories/*\n  ! content-security-policy\n  content-security-policy: ${STORY_CSP}\n  cache-control: no-transform\n`,
+      ),
+      "/stories/*",
+    );
+    assert.ok(
+      file.includes(
+        `/viewer/*\n  ! content-security-policy\n  content-security-policy: ${STORY_CSP}\n  cache-control: ${PLAYER_CACHE}, no-transform\n`,
+      ),
+      "/viewer/*",
+    );
+  });
+
+  void test("the player is kept for good, at an address of its own digest", () => {
+    assert.equal(PLAYER_CACHE, "public, max-age=31536000, immutable");
+    const built = playerBuild();
+    if (built !== null) {
+      assert.match(built.path, /^\/viewer\/[0-9a-f]{16}\/frame$/);
+      assert.equal(`/${built.file}`, `${built.path}.html`);
+      // The rule that keeps it for good covers it, and covers nothing
+      // the site's own pages are served at.
+      assert.ok(built.path.startsWith("/viewer/"));
+    }
+  });
+
+  void test("every story page frames the site's one player, told only by the fragment", () => {
+    assert.match(storyPlayer(), /^[^?#]+#relay&story$/);
+    assert.match(storyPlayer({ turn: "b2" }), /^[^?#]+#relay&story&turn=b2$/);
+    // A turn is only ever a turn's id, never more of an address.
+    assert.equal(storyPlayer({ turn: "b2&x=1" }), storyPlayer());
+    assert.match(
+      sessionPlayer("abc", "https://vizmode.ai"),
+      /^[^?#]+#relay&session=abc&server=https%3A%2F%2Fvizmode\.ai$/,
+    );
+    // The owner's player, pinned to a turn as a link asks.
+    assert.match(
+      sessionPlayer("abc", "https://vizmode.ai", "b3"),
+      /^[^?#]+#relay&session=abc&server=https%3A%2F%2Fvizmode\.ai&beat=b3$/,
+    );
+    assert.equal(
+      sessionPlayer("abc", "https://vizmode.ai", "b3#x"),
+      sessionPlayer("abc", "https://vizmode.ai"),
+    );
+    for (const [file, text] of sources()) {
+      assert.doesNotMatch(
+        text,
+        /\/play\b[`"']/,
+        `${file} frames an exported page`,
       );
     }
   });
 
-  void test("the exported pages the Worker serves carry it too", () => {
+  void test("a story's data leaves as data no browser runs", () => {
     const media = fs.readFileSync(path.join(src, "media.ts"), "utf8");
-    assert.match(media, /headers\.set\("content-security-policy", STORY_CSP\)/);
+    assert.match(media, /const DATA_CSP = "default-src 'none'; sandbox";/);
+    assert.equal(
+      media.match(/headers\.set\("content-security-policy", DATA_CSP\)/g)
+        ?.length,
+      2,
+    );
   });
 });
 

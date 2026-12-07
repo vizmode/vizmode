@@ -45,6 +45,7 @@ import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { experimental_readRawConfig } from "wrangler";
+import { playerBuild } from "../../site/scripts/player-build.ts";
 import type { Config, Worker } from "./production.ts";
 import {
   ENV,
@@ -555,22 +556,40 @@ if (site !== undefined) {
       process.exitCode = 1;
     }
   }
-  // The story documents among the static files, where they are really
-  // served: static assets redirect a .html address, and only the
-  // production edge does, so no local test sees the document's own
-  // headers. Each must be sandboxed and reach nothing.
-  for (const p of ["/viewer/frame.html", "/stories/conversation.html"]) {
-    const r = await fetch(`${site}${p}`).catch(() => undefined);
+  // The site's player, where it is really served: static assets
+  // redirect a .html address, and only the production edge does, so no
+  // local test sees the document's own headers. It must be sandboxed
+  // and reach nothing, and be kept for good, since its address is its
+  // digest; and it must be this build's, the one every story page frames.
+  const player = playerBuild();
+  if (player === null) {
+    console.log("  the site's player: NOT BUILT");
+    process.exitCode = 1;
+  } else {
+    const r = await fetch(`${site}${player.path}`).catch(() => undefined);
     const csp = r?.headers.get("content-security-policy") ?? "";
+    const cache = r?.headers.get("cache-control") ?? "";
     const sealed =
       r?.ok === true &&
       csp.startsWith("sandbox allow-scripts;") &&
       csp.includes("connect-src 'none'") &&
       !csp.includes(",");
+    const kept = /\bimmutable\b/.test(cache) && /max-age=31536000/.test(cache);
     console.log(
-      `  ${site}${p}: ${sealed ? `sandboxed at ${r.url}` : `NOT SANDBOXED at ${r?.url ?? "nowhere"} (${r?.status ?? "unreachable"}): ${csp}`}`,
+      `  ${site}${player.path}: ${sealed ? `sandboxed at ${r.url}` : `NOT SANDBOXED at ${r?.url ?? "nowhere"} (${r?.status ?? "unreachable"}): ${csp}`}; ${kept ? "kept for good" : `NOT KEPT: cache-control ${cache}`}`,
     );
-    if (!sealed) {
+    if (!sealed || !kept) {
+      process.exitCode = 1;
+    }
+    // Every page that plays a story frames this build's player.
+    const home = await fetch(site)
+      .then((h) => h.text())
+      .catch(() => "");
+    const framed = home.includes(player.path);
+    console.log(
+      `  ${site}/: ${framed ? "frames this build's player" : `DOES NOT FRAME ${player.path}`}`,
+    );
+    if (!framed) {
       process.exitCode = 1;
     }
   }

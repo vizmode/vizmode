@@ -29,6 +29,7 @@ const STORY_METHODS = new Set([
   "sharedStory",
   "story",
   "media",
+  "asset",
   "myStories",
   "myStory",
   "share",
