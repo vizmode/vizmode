@@ -7,7 +7,9 @@
  * component list, a readout, a rejection, warnings and scene_show's
  * answer), and the two must match exactly, but for the `session`
  * argument the hosted service adds to every tool, the explainer's name
- * and the viewer's address.
+ * and the viewer's address. Tools only the view may call are no text
+ * the model reads: a host lists them to the view alone, and the hosted
+ * view has some the local one lacks (share-tools.ts).
  *
  * Needs `pnpm build` (the viewer, then this package's isolates).
  */
@@ -19,6 +21,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
+import { isToolVisibilityAppOnly } from "@modelcontextprotocol/ext-apps/app-bridge";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { DESCRIPTION_BUDGET } from "@vizmode/core";
 import type { Stack } from "./stack.ts";
@@ -71,7 +74,10 @@ interface Read {
  * does on the hosted service once a readout has named it.
  */
 async function readAll(client: Client, hosted: boolean): Promise<Read> {
-  const { tools } = await client.listTools();
+  // The model's tools, as a host lists them to it.
+  const tools = (await client.listTools()).tools.filter(
+    (t) => !isToolVisibilityAppOnly(t),
+  );
   const guide = tools.find((t) => t.name === "scene_guide");
   const topic = guide?.inputSchema.properties?.["topic"] as
     | { enum?: string[] }

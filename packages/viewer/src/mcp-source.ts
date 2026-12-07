@@ -8,6 +8,8 @@
 
 import type { App } from "@modelcontextprotocol/ext-apps/app-with-deps";
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
+import type { ShareService, Sharing } from "./share.ts";
+import { Refused, SHARE_TOOLS, embedOf, sharingOf } from "./share.ts";
 import type { SessionState, Source } from "./source.ts";
 
 /**
@@ -209,4 +211,59 @@ export class McpSource implements Source {
 function textOf(r: { content?: unknown }): string {
   const c = (r.content ?? []) as { type?: string; text?: string }[];
   return c.map((x) => x.text ?? "").join(" ") || "no answer";
+}
+
+/**
+ * Sharing the story through the hosted service's app-only tools
+ * (share.ts), which the host forwards signed in as the conversation's
+ * person. Whatever the service says is checked against the site the
+ * view's own page names before the view shows it.
+ */
+export class McpSharing implements ShareService {
+  readonly #app: App;
+  readonly #session: string;
+  readonly #site: string;
+
+  constructor(app: App, session: string, site: string) {
+    this.#app = app;
+    this.#session = session;
+    this.#site = site;
+  }
+
+  sharing(): Promise<Sharing> {
+    return this.#call(SHARE_TOOLS.sharing, {}, (r) => sharingOf(r, this.#site));
+  }
+
+  setShared(shared: boolean): Promise<Sharing> {
+    return this.#call(SHARE_TOOLS.setSharing, { shared }, (r) =>
+      sharingOf(r, this.#site),
+    );
+  }
+
+  embed(): Promise<string> {
+    return this.#call(SHARE_TOOLS.embed, {}, (r) => embedOf(r, this.#site));
+  }
+
+  /**
+   * A tool's answer read by `read`: a refusal rejects with the service's
+   * words, and an answer `read` cannot vouch for as if none came.
+   */
+  async #call<T>(
+    name: string,
+    args: Record<string, unknown>,
+    read: (structured: unknown) => T | null,
+  ): Promise<T> {
+    const r = await this.#app.callServerTool({
+      name,
+      arguments: { session: this.#session, ...args },
+    });
+    if (r.isError === true) {
+      throw new Refused(textOf(r));
+    }
+    const value = read(r.structuredContent);
+    if (value === null) {
+      throw new Error(`${name}: an answer the view does not take`);
+    }
+    return value;
+  }
 }

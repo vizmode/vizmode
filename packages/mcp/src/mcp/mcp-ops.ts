@@ -30,6 +30,7 @@ import type { Env } from "../cloudflare.ts";
 import { videoElsewhere } from "../export/export-ops.ts";
 import type { StoredPage } from "../export/export-r2.ts";
 import * as MediaR2 from "../media/media-r2.ts";
+import { registerShareTools } from "./share-tools.ts";
 import type * as Story from "../story/story.ts";
 import * as StoryClient from "../story/story-client.ts";
 import {
@@ -146,6 +147,9 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         registerViewTools(server, sessions, (id) =>
           otherStore(s.env, s.caller, id),
         );
+        // Sharing from the view, which a story has only here, on the
+        // site this service names (share-tools.ts).
+        registerShareTools(server, s);
       }
       return server;
     },
@@ -296,9 +300,9 @@ function guardingAssets(
 
 /**
  * The MCP App's page, a static asset (scripts/build.ts), naming the site
- * that holds this service's stories, where the view's Share button
- * opens a story's own page (packages/viewer's share.ts). The view takes
- * the site from here, never from anything a story wrote.
+ * that holds this service's stories, whose pages the view's Share links
+ * to and opens (packages/viewer's share.ts). The view takes the site
+ * from here, never from anything a story wrote.
  */
 async function shell(env: Env): Promise<string> {
   // A static asset of this Worker's, whatever origin links point at.
