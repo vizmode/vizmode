@@ -58,6 +58,19 @@ import * as ShareSql from "../share/share-sql.ts";
 import { HttpError } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
+import { agentConfigured, dailyCapOf } from "../reviewer/reviewer-env.ts";
+import type * as Verdict from "../verdict/verdict.ts";
+import { rerunIdOf } from "../verdict/verdict.ts";
+import type {
+  AgentStatus,
+  Begun,
+  Gate,
+  Settle,
+  Settled,
+} from "../verdict/verdict-ops.ts";
+import * as VerdictOps from "../verdict/verdict-ops.ts";
+import * as VerdictSql from "../verdict/verdict-sql.ts";
+import type { ReviewOutcome } from "../reviewer/reviewer.ts";
 import * as ViewOps from "../view/view-ops.ts";
 import * as ViewSql from "../view/view-sql.ts";
 import * as VoteOps from "../vote/vote-ops.ts";
@@ -262,8 +275,10 @@ export class PublicDomain extends DurableObject<Env> {
       const at = due.filter((d): d is number => d !== null);
       return at.length === 0 ? null : Math.min(...at);
     });
-    if (next !== null) {
-      await context.storage.setAlarm(Math.max(next, now + 1000));
+    const sweep = await sweepReviews(context, now);
+    const at = [next, sweep].filter((d): d is number => d !== null);
+    if (at.length > 0) {
+      await context.storage.setAlarm(Math.max(Math.min(...at), now + 1000));
     }
   }
 
@@ -363,6 +378,7 @@ export class PublicDomain extends DurableObject<Env> {
         RankSql.markChanged(context.sql, "scores");
         return true;
       }
+      VerdictSql.deleteByStudio(context.sql, studioId);
       HandleOps.forget({ context }, studioId);
       return false;
     });
@@ -526,7 +542,19 @@ export class PublicDomain extends DurableObject<Env> {
   }> {
     const context = contextOf(this);
     await PublicationOps.digestApproved({ context }, def);
-    return PublicationOps.submit({ context }, def);
+    const submitted = PublicationOps.submit({ context }, def);
+    if (
+      agentConfigured(context.env) &&
+      VerdictOps.request(
+        { context },
+        submitted.standing,
+        def.studioId,
+        Date.now(),
+      )
+    ) {
+      await alarmBy(context, Date.now());
+    }
+    return submitted;
   }
 
   withdraw(owner: Owner): string[] {
@@ -625,8 +653,159 @@ export class PublicDomain extends DurableObject<Env> {
       // Popular and Top list it from the next page of the gallery read.
       RankSql.markChanged(context.sql, "members");
     }
+    if (decided.ok) {
+      VerdictOps.recordMaintainer(
+        { context },
+        decided.submission,
+        decision,
+        decided.submission.reason,
+        Date.now(),
+      );
+    }
     return decided;
   }
+
+  // ---- The review agent (verdict/), for its Workflow and the maintainer. ----
+
+  /** The submission a review names, if still in review at its revision. */
+  reviewBegin(params: Verdict.TaskParams): Begun | null {
+    return VerdictOps.begin({ context: contextOf(this) }, params);
+  }
+
+  /** The verdict the model gave for exactly this input, to reuse. */
+  reviewReusable(digest: string): ReviewOutcome | null {
+    return VerdictOps.reusable({ context: contextOf(this) }, digest);
+  }
+
+  reviewGate(ask: {
+    readonly studioId: string;
+    readonly model: string;
+    readonly rerun: boolean;
+  }): Gate {
+    const context = contextOf(this);
+    return context.storage.transactionSync(() =>
+      VerdictOps.gate(
+        { context },
+        { ...ask, dailyCap: dailyCapOf(context.env) },
+        Date.now(),
+      ),
+    );
+  }
+
+  reviewSettle(settle: Settle): Settled {
+    const context = contextOf(this);
+    return context.storage.transactionSync(() =>
+      VerdictOps.settle({ context }, settle, Date.now()),
+    );
+  }
+
+  /** A submission's verdicts, newest first. */
+  reviewVerdicts(galleryId: string): Verdict.Val[] {
+    return VerdictOps.verdicts({ context: contextOf(this) }, galleryId);
+  }
+
+  /** The latest agent verdict of each, and every urgent one. */
+  reviewLatest(galleryIds: readonly string[]): {
+    readonly latest: Verdict.Val[];
+    readonly urgent: Verdict.Val[];
+  } {
+    const context = contextOf(this);
+    return {
+      latest: VerdictOps.latest({ context }, galleryIds),
+      urgent: VerdictOps.urgent({ context }),
+    };
+  }
+
+  reviewAgent(): AgentStatus & { readonly configured: boolean } {
+    const context = contextOf(this);
+    return {
+      ...VerdictOps.status({ context }, Date.now()),
+      configured: agentConfigured(context.env),
+    };
+  }
+
+  setReviewAgent(change: Partial<Verdict.Settings>): Verdict.Settings {
+    const context = contextOf(this);
+    return VerdictOps.setSettings({ context }, change, Date.now());
+  }
+
+  /**
+   * Asks the agent again about a submission, whatever its state, with
+   * no earlier verdict reused; null for no such submission.
+   */
+  async reviewRerun(galleryId: string): Promise<Verdict.Task | null> {
+    const context = contextOf(this);
+    const now = Date.now();
+    const task = VerdictOps.rerun(
+      { context },
+      galleryId,
+      rerunIdOf(galleryId, now),
+      now,
+    );
+    if (task !== null) {
+      await alarmBy(context, now);
+    }
+    return task;
+  }
+}
+
+/** How many submissions one sweep starts reviews of: createBatch's most. */
+const SWEEP_BATCH = 100;
+
+/**
+ * Starts a Workflow for each submission waiting for the agent, by its
+ * instance id, so a repeated sweep makes none twice: createBatch
+ * reports an id it has already as an error, which is taken as started.
+ * Answers when to sweep again: in a minute while any is left, else
+ * null. Nothing runs without a key, the Workflow, or in mode off.
+ */
+async function sweepReviews(
+  context: Public.Context,
+  now: number,
+): Promise<number | null> {
+  const workflow = context.env.REVIEW_WORKFLOW;
+  if (
+    workflow === undefined ||
+    !agentConfigured(context.env) ||
+    VerdictOps.settings({ context }).mode === "off"
+  ) {
+    return null;
+  }
+  const tasks = VerdictOps.waiting({ context }, SWEEP_BATCH);
+  if (tasks.length === 0) {
+    return null;
+  }
+  const result = await workflow.createBatch({
+    instances: tasks.map((t) => ({
+      id: t.instanceId,
+      params: {
+        storyId: t.storyId,
+        galleryId: t.galleryId,
+        target: t.target,
+        revision: t.revision,
+        rerun: t.rerun,
+      },
+    })),
+  });
+  const failed = new Set(
+    result.errors
+      // An id it has already: that review was started.
+      .filter((e) => !/already exists|10405/i.test(`${e.code} ${e.message}`))
+      .map((e) => e.index),
+  );
+  for (const e of result.errors) {
+    if (failed.has(e.index)) {
+      console.error(
+        `review: could not start ${tasks[e.index]?.instanceId}: ${e.code} ${e.message}`,
+      );
+    }
+  }
+  VerdictOps.started(
+    { context },
+    tasks.filter((_, i) => !failed.has(i)).map((t) => t.instanceId),
+    now,
+  );
+  return failed.size > 0 || tasks.length === SWEEP_BATCH ? now + 60_000 : null;
 }
 
 /** Sets the alarm for `at`, unless one is set sooner already. */
@@ -693,6 +872,7 @@ function migrations() {
     ...RankSql.migrations,
     ...HandleSql.migrations,
     ...FeedbackSql.migrations,
+    ...VerdictSql.migrations,
   ];
 }
 

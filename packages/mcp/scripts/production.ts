@@ -95,6 +95,9 @@ export function bindingNames(c: Config): string[] {
         `ratelimit:${b.name}=${b.namespace_id}:${b.simple.limit}/${b.simple.period}`,
     ),
     ...c.worker_loaders.map((b) => `loader:${b.binding}`),
+    ...(c.workflows ?? []).map(
+      (b) => `workflow:${b.binding}=${b.name}#${b.class_name}`,
+    ),
     ...Object.keys(c.vars).map((v) => `var:${v}`),
     ...(c.assets?.binding === undefined ? [] : [`assets:${c.assets.binding}`]),
   ].sort();
@@ -287,6 +290,8 @@ export const TEST_ONLY_VARS = [
   "VIZMODE_TEST_FIXTURES",
   "VIZMODE_EMPTY_IDLE_MS",
   "VIZMODE_RANK_EVERY_MS",
+  "VIZMODE_REVIEWER",
+  "VIZMODE_REVIEW_RETRY_MS",
 ] as const;
 
 /**

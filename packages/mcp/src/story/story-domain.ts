@@ -37,6 +37,7 @@ import * as PosterOps from "../poster/poster-ops.ts";
 import * as PosterR2 from "../poster/poster-r2.ts";
 import * as PosterSql from "../poster/poster-sql.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
+import * as VerdictR2 from "../verdict/verdict-r2.ts";
 import { studio } from "../studio/studio-client.ts";
 import { HttpError, toHttpErrorResponse } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
@@ -298,6 +299,7 @@ export class StoryDomain extends DurableObject<Env> {
     await ExportR2.deletePage(media, context.entity);
     await PosterR2.deletePoster(media, context.entity);
     await PublicationR2.deleteAllSnapshots(media, context.entity);
+    await VerdictR2.deleteReviews(media, context.entity.storyId);
     await AssetClient.releaseAssets(this.env, context.entity.storyId);
     // What the story did still counts for its person once it is gone;
     // a report that fails now is lost with the story, never retried.

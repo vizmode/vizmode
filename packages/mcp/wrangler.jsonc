@@ -22,6 +22,9 @@
     "VIZMODE_APP_ORIGIN": "http://localhost:8787",
     // vizmode-auth's issuer. In production, https://vizmode.ai.
     "VIZMODE_ISSUER": "http://localhost:8788",
+    // The model the gallery's review agent asks (src/reviewer/). It runs
+    // only with ANTHROPIC_API_KEY set, in .dev.vars locally.
+    "REVIEW_MODEL": "claude-haiku-5-5",
   },
   // vizmode-auth's RPC entrypoint. The props name this Worker as the
   // caller, which only a Worker's own configuration can say, and which
@@ -65,6 +68,15 @@
     { "tag": "v3", "new_sqlite_classes": ["AssetDomain"] },
   ],
   "r2_buckets": [{ "binding": "media", "bucket_name": "vizmode-media" }],
+  // The gallery's review agent: one instance per submitted revision,
+  // started by the PublicDomain's sweep (src/reviewer/review-workflow.ts).
+  "workflows": [
+    {
+      "name": "vizmode-review",
+      "binding": "REVIEW_WORKFLOW",
+      "class_name": "ReviewWorkflow",
+    },
+  ],
   "assets": {
     "directory": "./dist/public",
     "binding": "ASSETS",
@@ -104,8 +116,11 @@
         "VIZMODE_ORIGIN": "https://mcp.vizmode.ai",
         "VIZMODE_APP_ORIGIN": "https://vizmode.ai",
         "VIZMODE_ISSUER": "https://vizmode.ai",
+        "REVIEW_MODEL": "claude-haiku-5-5",
       },
-      // Deploying fails while it is unset: hosted scenes speak.
+      // Deploying fails while it is unset: hosted scenes speak. The
+      // review agent's ANTHROPIC_API_KEY is a secret too, and optional:
+      // without it the agent does not run.
       "secrets": { "required": ["ELEVENLABS_API_KEY"] },
       // The whole hostname, so a custom domain: the first deploy makes
       // its DNS record and certificate.
@@ -148,6 +163,13 @@
       // A bucket name, not an id: the first deploy creates it if the
       // account has none by that name, and later deploys find it.
       "r2_buckets": [{ "binding": "media", "bucket_name": "vizmode-media" }],
+      "workflows": [
+        {
+          "name": "vizmode-review",
+          "binding": "REVIEW_WORKFLOW",
+          "class_name": "ReviewWorkflow",
+        },
+      ],
       // Workers Logs, every request kept while traffic is a demo's;
       // lower head_sampling_rate once volume makes it cost. Query
       // strings are redacted, since /auth/callback's carries a code.
