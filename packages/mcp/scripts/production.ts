@@ -277,13 +277,15 @@ function httpsOrigin(value: string | undefined): URL | undefined {
 
 /**
  * Vars only the tests set, through wrangler's test harness: a deployed
- * Worker with any of them would refuse the network, or take faults or
- * fixtures from its configuration.
+ * Worker with any of them would refuse the network, take faults or
+ * fixtures from its configuration, or discard idle explainers within
+ * moments.
  */
 export const TEST_ONLY_VARS = [
   "VIZMODE_NO_NETWORK",
   "VIZMODE_TEST_FAULTS",
   "VIZMODE_TEST_FIXTURES",
+  "VIZMODE_EMPTY_IDLE_MS",
 ] as const;
 
 /**
