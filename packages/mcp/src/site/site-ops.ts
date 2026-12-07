@@ -19,6 +19,7 @@ import type { CategoryId } from "@vizmode/core/categories";
 import type { ForkOrigin } from "@vizmode/core/hosted";
 import { isCategoryId } from "@vizmode/core/categories";
 import type {
+  Deletion,
   GalleryPage,
   GalleryQuery,
   GalleryStory,
@@ -415,6 +416,22 @@ export async function unpublish(
     await dropSnapshot(env, owner, revision);
   }
   return done(env, personId, storyId);
+}
+
+/**
+ * Deletes the story, if it is the person's (the contract's
+ * deleteStory). Not yet built: refused, as the contract allows.
+ */
+export async function deleteStory(
+  env: Env,
+  personId: string,
+  storyId: string,
+): Promise<Deletion> {
+  const owner = await ownerOf(env, personId, storyId);
+  if (owner === null) {
+    return refused(NOT_YOURS);
+  }
+  return refused("Deleting a story is not available yet.");
 }
 
 /**
