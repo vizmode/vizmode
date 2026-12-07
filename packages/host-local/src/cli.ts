@@ -9,13 +9,16 @@
  *     vizmode beat <beat.json|->  [--replace b2] [-s session]
  *         validate and commit a beat, after the latest or in place of b2
  *     vizmode check <beat.json|-> [--replace b2] [-o end.png] [-s session]
- *                   [--sweep name=v1,v2,... ...]
+ *                   [--sweep name=v1,v2,... ... | --at word,word,...]
+ *                   [--parts node,node,...]
  *         validate only, and draw the end, or a sheet of the end at
- *         each swept param value
+ *         each swept param value, or of the beat as each word begins
+ *         and at its end; --parts lists every keyed part the nodes
+ *         draw where the beat ends
  *     vizmode remove <b3> [-s session]   take back the latest beat
  *     vizmode frame [-o out.png] [--beat b2] [--step 3 | --at word]
  *                   [--param name=value ...] [--sweep name=v1,v2,... ...]
- *                   [-s session]
+ *                   [--parts node,node,...] [-s session]
  *     vizmode poster [-o poster.png] [-s session]
  *         the moment that stands for the story, as a gallery would show it
  *     vizmode feedback [list] [--new] [--acknowledged] [--escalated]
@@ -93,6 +96,7 @@ const { values, positionals } = parseArgs({
     "no-open": { type: "boolean" },
     captions: { type: "string" },
     name: { type: "string" },
+    parts: { type: "string" },
   },
 });
 
@@ -191,18 +195,32 @@ switch (command) {
     const session = await open();
     const input = await readInput(arg);
     const result = await session.check(
-      values.sweep === undefined || typeof input !== "object" || input === null
+      typeof input !== "object" || input === null
         ? input
-        : { ...input, sweep: parseSweep(values.sweep) },
+        : {
+            ...input,
+            ...(values.sweep === undefined
+              ? {}
+              : { sweep: parseSweep(values.sweep) }),
+            ...(values.at === undefined ? {} : { at: values.at.split(",") }),
+            ...(values.parts === undefined
+              ? {}
+              : { parts: values.parts.split(",") }),
+          },
     );
     if (result.ok) {
       const out = await outPath("check.png");
       await fs.writeFile(out, result.png);
       console.log(
-        result.sweep === undefined
-          ? `ok: the beat would commit; its end is drawn in ${out}`
-          : `ok: the beat would commit; its end at ${result.sweep.join("; ")} is drawn in ${out}`,
+        result.moments !== undefined
+          ? `ok: the beat would commit; it is drawn at ${result.moments.join(", ")} in ${out}`
+          : result.sweep === undefined
+            ? `ok: the beat would commit; its end is drawn in ${out}`
+            : `ok: the beat would commit; its end at ${result.sweep.join("; ")} is drawn in ${out}`,
       );
+      if (result.parts !== undefined) {
+        console.log(result.parts);
+      }
     } else {
       for (const e of result.errors) {
         console.log(`error: ${e}`);
@@ -226,11 +244,17 @@ switch (command) {
         ...(values.sweep === undefined
           ? {}
           : { sweep: parseSweep(values.sweep) }),
+        ...(values.parts === undefined
+          ? {}
+          : { parts: values.parts.split(",") }),
       }),
     );
     const out = await outPath("frame.png");
     await fs.writeFile(out, still.png);
     console.log(`${out}: ${still.label}`);
+    if (still.parts !== undefined) {
+      console.log(still.parts);
+    }
     break;
   }
   case "poster": {

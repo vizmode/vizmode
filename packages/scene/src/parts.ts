@@ -61,6 +61,233 @@ export function elementMarks(
   return marks.filter((m) => m.node === node && elementKeys(m).includes(name));
 }
 
+/**
+ * Whether a name inside a node picks one of a numbered run of keyed
+ * elements, "r*" for one of r0, r1, …, rather than naming one.
+ */
+export function isPick(name: string): boolean {
+  return name.includes("*");
+}
+
+/**
+ * How near in size to the largest a numbered element must be to be
+ * picked for being nearer the viewer instead.
+ */
+const NEARLY_AS_LARGE = 0.85;
+
+/**
+ * The keyed element of a node a picking name stands for at this moment:
+ * of those whose key fits it, "*" standing for a number ("r*" fits r0
+ * and r12, "r*a" fits r3a), the one that shows most. That is the
+ * largest as drawn, by the longer sides of its pieces added up, its
+ * paint's opacity counted and pieces lying far apart counted down, and of those nearly as large the nearest the viewer, by
+ * depth, so in a turning drawing it is the part broadside and in front.
+ * Undefined when none fits, or none shows.
+ */
+export function pickElement(
+  marks: readonly Mark[],
+  node: string,
+  pattern: string,
+): string | undefined {
+  const fits = new RegExp(
+    `^${pattern
+      .split("*")
+      .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("\\d+")}$`,
+  );
+  const found = new Map<
+    string,
+    { box: Box; extent: number; shows: number; depth: number; count: number }
+  >();
+  for (const m of marks) {
+    if (m.node !== node) {
+      continue;
+    }
+    const key = elementKeys(m).find((k) => fits.test(k));
+    if (key === undefined) {
+      continue;
+    }
+    const paint = Math.max(
+      m.fill === null ? 0 : m.fill[3],
+      m.stroke === null || m.width <= 0 ? 0 : m.stroke[3],
+    );
+    const shows = paint * m.opacity;
+    const was = found.get(key) ?? {
+      box: EMPTY_BOX,
+      extent: 0,
+      shows: 0,
+      depth: 0,
+      count: 0,
+    };
+    const b = markBox(m);
+    found.set(key, {
+      box: shows > 0 ? union(was.box, b) : was.box,
+      // What it draws, piece by piece: a part pulled apart into pieces
+      // draws no more than it did whole, though its box spans the gap.
+      extent: was.extent + (shows > 0 ? Math.max(b.x1 - b.x0, b.y1 - b.y0) : 0),
+      shows: Math.max(was.shows, shows),
+      depth: was.depth + (m.depth ?? 0),
+      count: was.count + 1,
+    });
+  }
+  const scored = [...found]
+    .filter(([, f]) => f.shows > 0 && !isEmpty(f.box))
+    .map(([key, f]) => ({
+      key,
+      // Pieces spread wider than they draw, as a rung pulled apart in
+      // two, make a poor mark to point at: they count for less.
+      size:
+        f.extent *
+        Math.min(1, f.shows) *
+        Math.min(
+          1,
+          f.extent / Math.max(1e-9, f.box.x1 - f.box.x0, f.box.y1 - f.box.y0),
+        ),
+      depth: f.depth / f.count,
+      at: [(f.box.x0 + f.box.x1) / 2, (f.box.y0 + f.box.y1) / 2] as const,
+    }));
+  if (scored.length === 0) {
+    return undefined;
+  }
+  const largest = Math.max(...scored.map((s) => s.size));
+  const large = scored.filter((s) => s.size >= NEARLY_AS_LARGE * largest);
+  // Of those, the nearest; and of those about as near, as a drawing
+  // that repeats has several, the one nearest the run's middle, so the
+  // pick moves along the drawing as it turns rather than leaping
+  // from one end to the other.
+  const depths = large.map((s) => s.depth);
+  const nearest = Math.min(...depths);
+  const tie = 0.1 * (Math.max(...depths) - nearest) + 1e-6;
+  const cx = scored.reduce((sum, s) => sum + s.at[0], 0) / scored.length;
+  const cy = scored.reduce((sum, s) => sum + s.at[1], 0) / scored.length;
+  return large
+    .filter((s) => s.depth <= nearest + tie)
+    .sort(
+      (a, b) =>
+        Math.hypot(a.at[0] - cx, a.at[1] - cy) -
+          Math.hypot(b.at[0] - cx, b.at[1] - cy) || b.size - a.size,
+    )[0]!.key;
+}
+
+/** The most keyed elements a parts list gives one node, before it stops. */
+const LISTED = 160;
+
+/**
+ * Every name inside each node, with where it is drawn, for an author
+ * who wrote a component and wants to know what it draws: each keyed
+ * element in drawing order, with the middle and size of what it draws
+ * and its depth where it has one, nested keys indented under the key
+ * that holds them; then its declared parts and anchors. Positions are
+ * in the frame, as the readout's boxes are.
+ */
+export function listParts(
+  frame: {
+    readonly marks: readonly Mark[];
+    readonly nodes: ReadonlyMap<string, NodeInfo>;
+  },
+  ids: readonly string[],
+): string {
+  const n = (v: number) => String(Math.round(v * 100) / 100);
+  const out: string[] = [];
+  for (const id of ids) {
+    const info = frame.nodes.get(id);
+    if (info === undefined) {
+      out.push(
+        `"${id}": no such node is drawn here; the nodes are ${[...frame.nodes.keys()].join(", ") || "none"}`,
+      );
+      continue;
+    }
+    const found = new Map<
+      string,
+      {
+        depth: number;
+        box: Box;
+        shows: number;
+        depthSum: number;
+        depthCount: number;
+      }
+    >();
+    for (const m of frame.marks) {
+      if (m.node !== id) {
+        continue;
+      }
+      const keys = elementKeys(m);
+      const paint = Math.max(
+        m.fill === null ? 0 : m.fill[3],
+        m.stroke === null || m.width <= 0 ? 0 : m.stroke[3],
+      );
+      for (let depth = 0; depth < keys.length; depth++) {
+        // Each key under the keys that hold it, so a key used again
+        // under another, as each half of a rung is, lists in each place.
+        const path = keys.slice(0, depth + 1).join("/");
+        const was = found.get(path) ?? {
+          depth,
+          box: EMPTY_BOX,
+          shows: 0,
+          depthSum: 0,
+          depthCount: 0,
+        };
+        found.set(path, {
+          depth,
+          box: union(was.box, markBox(m)),
+          shows: Math.max(was.shows, paint * m.opacity),
+          depthSum: was.depthSum + (m.depth ?? 0),
+          depthCount: was.depthCount + (m.depth === undefined ? 0 : 1),
+        });
+      }
+    }
+    out.push(
+      `"${id}" (${info.component}): its keyed elements, in drawing order, each named "${id}.<key>", with the middle and size of what it draws in the 16×9 frame${[...found.values()].some((f) => f.depthCount > 0) ? ", and its depth (smaller is nearer)" : ""}:`,
+    );
+    if (found.size === 0) {
+      out.push(
+        "  none: key the elements of its drawing to name them, or name the whole node",
+      );
+    }
+    let listed = 0;
+    for (const [path, f] of found) {
+      if (listed === LISTED) {
+        out.push(`  … and ${found.size - LISTED} more`);
+        break;
+      }
+      listed++;
+      const key = path.split("/").at(-1)!;
+      const at = isEmpty(f.box)
+        ? "draws nothing"
+        : `at ${n((f.box.x0 + f.box.x1) / 2)},${n((f.box.y0 + f.box.y1) / 2)} size ${n(f.box.x1 - f.box.x0)}×${n(f.box.y1 - f.box.y0)}`;
+      const depth =
+        f.depthCount > 0 ? ` depth ${n(f.depthSum / f.depthCount)}` : "";
+      const hidden = f.shows <= 0 ? " (hidden: opacity 0)" : "";
+      out.push(`  ${"  ".repeat(f.depth)}${key}  ${at}${depth}${hidden}`);
+    }
+    // A keyed element another node names is boxed among the parts too;
+    // it is listed above already.
+    const keyed = new Set([...found.keys()].map((p) => p.split("/").at(-1)));
+    const parts = Object.entries(info.parts).filter(
+      ([name]) => !keyed.has(name),
+    );
+    if (parts.length > 0) {
+      out.push(
+        `  declared parts: ${parts
+          .map(
+            ([name, b]) =>
+              `${name} at ${n((b.x0 + b.x1) / 2)},${n((b.y0 + b.y1) / 2)} size ${n(b.x1 - b.x0)}×${n(b.y1 - b.y0)}`,
+          )
+          .join(" · ")}`,
+      );
+    }
+    const anchors = Object.entries(info.anchors).filter(
+      ([name]) => !BOX_POINT_NAMES.has(name),
+    );
+    if (anchors.length > 0) {
+      out.push(
+        `  anchors: ${anchors.map(([name, p]) => `${name} ${n(p[0])},${n(p[1])}`).join(" · ")}`,
+      );
+    }
+  }
+  return out.join("\n");
+}
+
 /** The marks of a node whose drawn middle lies inside a box. */
 export function marksWithin(
   marks: readonly Mark[],

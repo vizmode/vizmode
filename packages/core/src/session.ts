@@ -8,8 +8,10 @@ import type {
   AnimateStep,
   Audience,
   Beat,
+  Step,
   Folded,
   ImageTable,
+  Issue,
   Library,
   Line,
   ParamDef,
@@ -428,6 +430,13 @@ export type CheckResult =
       /** For a sweep, each picture's param values, in the sheet's order. */
       readonly sweep?: readonly string[];
       /**
+       * For pictures at words, each moment the sheet shows, in its
+       * order: the words asked for, then the end.
+       */
+      readonly moments?: readonly string[];
+      /** The parts asked for, listed where the beat ends. */
+      readonly parts?: string;
+      /**
        * The lines the voice would say otherwise than they read, as it
        * would say them, by the story's lexicon.
        */
@@ -492,6 +501,11 @@ export interface FrameOptions {
   readonly sweep?: unknown;
   /** In pixels. */
   readonly width?: number;
+  /**
+   * Nodes whose keyed elements, parts and anchors to list, as the
+   * picture shows them (the first picture of a sweep).
+   */
+  readonly parts?: readonly string[];
 }
 
 /** A picture of one moment, and which moment it is. */
@@ -499,6 +513,8 @@ export interface Still {
   readonly png: Uint8Array;
   /** `b1 after step 5 of 9 (camera)`, `b1 at "two" (2.31 s of 8.40 s)`. */
   readonly label: string;
+  /** The parts asked for, listed as the picture shows them. */
+  readonly parts?: string;
 }
 
 export interface FilmOptions {
@@ -696,6 +712,12 @@ export class Session {
    * picture is a contact sheet of the beat's end at each value, and the
    * warnings include those found only at some of them, so a mechanism
    * can be looked at in several positions before it is committed.
+   *
+   * With `"at": ["opens", "cut"]`, it is a sheet of the beat as each
+   * word begins, as the viewer would play it on estimated timing, and
+   * then its end, so a broken middle is seen before it is committed.
+   * `"parts": ["helix"]` lists every keyed element of those nodes, with
+   * where each is drawn, where the beat ends.
    */
   check(
     input: unknown,
@@ -705,9 +727,29 @@ export class Session {
       const before = JSON.stringify(this.#pending);
       try {
         let sweep: unknown;
+        let at: unknown;
+        let parts: unknown;
         let body = input;
-        if (typeof input === "object" && input !== null && "sweep" in input) {
-          ({ sweep, ...body } = input as Record<string, unknown>);
+        if (
+          typeof input === "object" &&
+          input !== null &&
+          ("sweep" in input || "at" in input || "parts" in input)
+        ) {
+          ({ sweep, at, parts, ...body } = input as Record<string, unknown>);
+        }
+        const words = checkWords(at);
+        const listed = partNames(parts);
+        const asked = [
+          ...("errors" in words ? words.errors : []),
+          ...("errors" in listed ? listed.errors : []),
+          ...(sweep !== undefined && "words" in words
+            ? [
+                `"at" and "sweep" each choose what the check draws; give one of them`,
+              ]
+            : []),
+        ];
+        if (asked.length > 0) {
+          return rejected(asked);
         }
         const fetched = await this.#fetchImages(body);
         if (fetched.length > 0) {
@@ -740,12 +782,36 @@ export class Session {
         const said = this.#spokenLines(v.folded.lines, body);
         const spoken = said.length === 0 ? {} : { spoken: said };
         const drawing = await this.#engine.draw(
-          { tiles: [end({})], width: options.width ?? 1280, images },
+          {
+            tiles: [end({})],
+            width: options.width ?? 1280,
+            images,
+            ...("names" in listed ? { parts: listed.names } : {}),
+          },
           libraries,
         );
+        const listing =
+          drawing.parts === undefined ? {} : { parts: drawing.parts };
+        if ("words" in words) {
+          return await this.#checkMoments(v, words.words, {
+            timeline,
+            end: end({}, "its end"),
+            had: drawing.issues[0]!,
+            images,
+            libraries,
+            extra: { ...spoken, ...listing },
+            audience: audienceOf(body) ?? this.record.audience,
+          });
+        }
         if (sweep === undefined) {
           const png = await this.#png(drawing.svg);
-          return { ok: true, warnings: v.warnings, png, ...spoken };
+          return {
+            ok: true,
+            warnings: v.warnings,
+            png,
+            ...spoken,
+            ...listing,
+          };
         }
         const tiles = sweepTiles(sweep, beatParams(v.folded));
         if ("errors" in tiles) {
@@ -784,6 +850,7 @@ export class Session {
           png: await this.#png(sheet.svg),
           sweep: tiles.tiles.map((t) => t.label),
           ...spoken,
+          ...listing,
         };
       } catch (err) {
         return { ok: false, errors: [internalError(err)], warnings: [] };
@@ -793,6 +860,85 @@ export class Session {
     });
     this.#queue = run.catch(() => undefined);
     return run;
+  }
+
+  /**
+   * A check's sheet of a beat at the words asked for, then at its end:
+   * each moment as the viewer plays it alone, on estimated timing,
+   * with what goes wrong only at some moment reported once, naming the
+   * words where it does.
+   */
+  async #checkMoments(
+    v: Plan,
+    words: readonly string[],
+    o: {
+      readonly timeline: Timeline;
+      readonly end: DrawTile;
+      readonly had: readonly Issue[];
+      readonly images: ImageTable;
+      readonly libraries: Libraries;
+      readonly extra: Partial<Extract<CheckResult, { ok: true }>>;
+      readonly audience: Audience | undefined;
+    },
+  ): Promise<CheckResult> {
+    const last = o.timeline.length - 1;
+    const tiles: DrawTile[] = [];
+    const errors: string[] = [];
+    for (const word of words) {
+      try {
+        const t = momentOf(word, v.folded, o.timeline, last, "at");
+        tiles.push({ chapter: v.index, t, mode: "alone" });
+      } catch (err) {
+        errors.push(err instanceof Error ? err.message : String(err));
+      }
+    }
+    if (errors.length > 0) {
+      return { ok: false, errors, warnings: v.warnings };
+    }
+    tiles.push(o.end);
+    const chapters: JobChapter[] = [
+      ...this.#chapters(v.index),
+      {
+        id: "check",
+        beat: v.beat,
+        library: v.version,
+        lines: v.folded.lines.map((l) => ({ id: l.id, text: l.text })),
+        ...(o.audience === undefined ? {} : { audience: o.audience }),
+      },
+    ];
+    const sheet = await this.#engine.draw(
+      {
+        chapters,
+        tiles,
+        width: 1600,
+        columns: sheetColumns(tiles.length),
+        images: o.images,
+      },
+      o.libraries,
+    );
+    const had = new Set(o.had.map(formatIssue));
+    const found = new Map<string, string[]>();
+    words.forEach((word, i) => {
+      for (const issue of sheet.issues[i]!) {
+        const line =
+          issue.severity === "error"
+            ? `it fails to draw: ${formatIssue(issue)}`
+            : formatIssue(issue);
+        if (!had.has(formatIssue(issue))) {
+          found.set(line, [...(found.get(line) ?? []), `"${word}"`]);
+        }
+      }
+    });
+    return {
+      ok: true,
+      warnings: [
+        ...v.warnings,
+        ...[...found].map(([line, at]) => `at ${at.join(", ")}: ${line}`),
+      ],
+      png: await this.#png(sheet.svg),
+      moments: [...words.map((w) => `"${w}"`), "its end"],
+      ...o.extra,
+    };
   }
 
   /**
@@ -913,7 +1059,7 @@ export class Session {
     if ("errors" in stopped) {
       return rejected(stopped.errors);
     }
-    beat = stopped.beat;
+    beat = await this.#picks(stopped.beat, index, version, fresh);
     const folded = await this.#folding(
       () => foldBeat(this.#sceneBefore(index), beat, library),
       fresh,
@@ -1246,6 +1392,66 @@ export class Session {
       : { beat: { ...beat, script: steps } };
   }
 
+  /**
+   * The beat with each name that picks, a label's "to": "helix.r*",
+   * given the part it picks: of r0, r1, …, the one that shows most as
+   * the scene stands once the step naming it has happened. The beat is
+   * stored with the name picked, "helix.r7", so the label keeps to that
+   * rung as the drawing turns afterward, and folds anywhere, as a beat
+   * whose author had chosen r7 by hand would.
+   */
+  async #picks(
+    beat: Beat,
+    index: number,
+    version: number,
+    fresh: readonly Fresh[],
+  ): Promise<Beat> {
+    const touched = (step: Step): string[] => {
+      if ("add" in step) {
+        return [step.add]
+          .flat()
+          .flatMap((n) => (typeof n === "string" ? [] : [n.id]));
+      }
+      if ("set" in step && step.props !== undefined) {
+        return [step.set].flat();
+      }
+      return [];
+    };
+    // Most beats have none: a step that names none is never drawn.
+    const naming = beat.script.flatMap((step, i) =>
+      touched(step).length > 0 && JSON.stringify(step).includes("*") ? [i] : [],
+    );
+    if (naming.length === 0) {
+      return beat;
+    }
+    const library = this.#libraryOf(version, fresh);
+    const steps = [...beat.script];
+    for (const i of naming) {
+      const scene = await this.#folding(
+        () =>
+          foldBeat(
+            this.#sceneBefore(index),
+            { ...beat, script: steps.slice(0, i + 1) },
+            library,
+          ).end,
+        fresh,
+      );
+      const picked = await this.#engine.picks(
+        {
+          scene,
+          library: version,
+          nodes: touched(steps[i]!),
+          images: this.images(),
+        },
+        this.#jobLibraries(fresh),
+      );
+      if (Object.keys(picked).length > 0) {
+        steps[i] = withPicks(steps[i]!, picked);
+      }
+    }
+    return { ...beat, script: steps };
+  }
+
   /** The id of the beat before `index`, if there is one. */
   #idBefore(index: number): string | undefined {
     return this.record.beats[index - 1]?.id;
@@ -1490,7 +1696,11 @@ export class Session {
    */
   #draw(
     tiles: readonly DrawTile[],
-    layout: { readonly width: number; readonly columns?: number },
+    layout: {
+      readonly width: number;
+      readonly columns?: number;
+      readonly parts?: readonly string[];
+    },
   ): Promise<Drawing> {
     const reach = Math.max(
       0,
@@ -2346,12 +2556,22 @@ export class Session {
    * it drew, in words a miscounted step or a misplaced word shows up in.
    */
   async frame(options: FrameOptions = {}): Promise<Still> {
+    const listed = partNames(options.parts);
+    if ("errors" in listed) {
+      throw new Error(listed.errors.join("\n"));
+    }
+    const list = "names" in listed ? { parts: listed.names } : {};
     if (options.sweep === undefined) {
       const { tile, label } = await this.#still(options);
       const drawing = await this.#draw([tile], {
         width: options.width ?? 1280,
+        ...list,
       });
-      return { png: await this.#png(drawing.svg), label };
+      return {
+        png: await this.#png(drawing.svg),
+        label,
+        ...(drawing.parts === undefined ? {} : { parts: drawing.parts }),
+      };
     }
     // The same sheet a check's sweep draws, of a committed beat: the
     // moment asked for, once for each combination of values.
@@ -2377,10 +2597,14 @@ export class Session {
     const drawing = await this.#draw(sheet, {
       width: options.width ?? 1600,
       columns: sheetColumns(sheet.length),
+      ...list,
     });
     return {
       png: await this.#png(drawing.svg),
       label: `${moment}${withParams(options.params)}, at each of ${tiles.tiles.map((t) => t.label).join("; ")}`,
+      ...(drawing.parts === undefined
+        ? {}
+        : { parts: `at ${tiles.tiles[0]!.label}:\n${drawing.parts}` }),
     };
   }
 
@@ -2905,6 +3129,36 @@ interface Later {
   readonly scene: string;
 }
 
+/**
+ * A step with the names its props give replaced by what they picked:
+ * "helix.r*" by "helix.r7". Only a whole string that is a picking name
+ * is replaced, wherever it stands in the props.
+ */
+function withPicks(step: Step, picked: Readonly<Record<string, string>>): Step {
+  const swap = (v: unknown): unknown =>
+    typeof v === "string"
+      ? (picked[v] ?? v)
+      : Array.isArray(v)
+        ? v.map(swap)
+        : typeof v === "object" && v !== null
+          ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, swap(x)]))
+          : v;
+  if ("add" in step) {
+    const items = [step.add]
+      .flat()
+      .map((n) =>
+        typeof n === "string" || n.props === undefined
+          ? n
+          : { ...n, props: swap(n.props) as typeof n.props },
+      );
+    return { ...step, add: Array.isArray(step.add) ? items : items[0]! };
+  }
+  if ("set" in step && step.props !== undefined) {
+    return { ...step, props: swap(step.props) as typeof step.props };
+  }
+  return step;
+}
+
 /** A beat validated where it would go, ready to store. */
 interface Plan {
   readonly ok: true;
@@ -2960,6 +3214,60 @@ function pendingLines(error: string, pending: readonly string[]): string {
 
 function rejected(errors: string[]): Rejected {
   return { ok: false, errors, warnings: [] };
+}
+
+/** The most words a check draws the beat at. */
+const MOMENTS_LIMIT = 11;
+
+/**
+ * The words a check is asked to draw the beat at: none, one word as a
+ * step's "at" names it, or a list of them.
+ */
+function checkWords(
+  at: unknown,
+): { words: readonly string[] } | { errors: string[] } | {} {
+  if (at === undefined) {
+    return {};
+  }
+  const usage = `at: a word of the beat's narration, as a step's "at" names it ("spiral", "spiral#2", "l2:spiral", "start", "end"), or a list of them, such as ["opens", "cut"]: the check draws the beat as each begins, then its end`;
+  const words = typeof at === "string" ? [at] : at;
+  if (
+    !Array.isArray(words) ||
+    words.length === 0 ||
+    !words.every((w) => typeof w === "string" && w !== "")
+  ) {
+    return { errors: [`${usage}; got ${JSON.stringify(at)}`] };
+  }
+  if (words.length > MOMENTS_LIMIT) {
+    return {
+      errors: [
+        `at: ${words.length} words; ask for at most ${MOMENTS_LIMIT}, and film the beat once it is committed to see more of its motion`,
+      ],
+    };
+  }
+  return { words: words as string[] };
+}
+
+/** The nodes a check or frame is asked to list the parts of. */
+function partNames(
+  parts: unknown,
+): { names: readonly string[] } | { errors: string[] } | {} {
+  if (parts === undefined) {
+    return {};
+  }
+  const names = typeof parts === "string" ? [parts] : parts;
+  if (
+    !Array.isArray(names) ||
+    names.length === 0 ||
+    !names.every((n) => typeof n === "string" && n !== "")
+  ) {
+    return {
+      errors: [
+        `parts: the id of a node, or a list of ids, such as ["helix"]: every keyed element each draws is listed with where it is drawn; got ${JSON.stringify(parts)}`,
+      ],
+    };
+  }
+  return { names: names as string[] };
 }
 
 function hasComponents(library: Readonly<Record<string, string>>): boolean {

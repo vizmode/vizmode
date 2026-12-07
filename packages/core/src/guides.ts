@@ -171,6 +171,8 @@ PARTS OF A NODE
   {"beside": "nucleus.pore", "side": "right"}   {"focus": "nucleus.nucleolus"}   {"pulse": "nucleus.nucleolus"}
 A focused part dims the rest of its own node too; a pulsed part swells about its own center. A name the node lacks is an error that lists what it has.
 A keyed element is a point and a box as drawn, under every group's scale, rotate and pivot: @kernel.plumule is its middle and @kernel.plumule.top its top, so nothing drawn inside a scaled group needs its anchors multiplied by hand.
+To see every name a node has and where each is drawn, ask: scene_check or scene_frame with "parts": "gear" lists each keyed element of the node, with the middle and size of what it draws (and its depth in 3D, smaller nearer), then its anchors. It is how to find what to name in a component, yours or a standard one.
+In a numbered run of parts, r0, r1, …, a "*" in a label's "to" or a Connector's end picks one for you: "helix.r*" is the one that shows most once the step that names it has happened, the largest as drawn and, of those nearly as large, the nearest, so on a turning drawing it is the rung broadside and in front. The beat is stored with the one picked ("helix.r7"), so the label keeps to that part as the drawing turns on. "r*a" picks among r0a, r1a, ….
 
 LABELING PARTS
 Label the parts of a drawing with one Callouts node, not a Text and an Arrow per label. Each label sits outside the drawing, level with its part where it can, with a leader to it, and labels keep clear of each other.
@@ -182,6 +184,8 @@ Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labe
 Labels that follow a param: give a label "show", computed, and it appears only while that holds, laid out with the labels showing, so labels come and go as a slider moves without overlapping; a number from 0 to 1 fades it. "to" names a node and is written out, so the list is too; compute "show" and "text" inside it:
   {"to": "egg.shell", "text": "shell", "show": {"$": "s >= 3.3"}}
 Notes take "show", "add" and "drop" the same way.
+A leader to a thin part meets it at an angle, so it is not read as more of the part: "approach": 90 meets a rung, wire or rod square on, 45 slanting, measured from the way the part runs, and the label slides along its side so the leader runs straight in. A leader that would run along a straight line it points at comes in at 45 without being asked.
+  {"to": "helix.r*", "text": "a rung", "approach": 60}
 A leader may cross the outline of the shape that holds its part, and a line drawn along that outline, open or closed: a membrane lining a shell, a crack along it. Leaders into a cutaway (guide: components) cross its window and what it is cut into without a warning. Where a leader must cross other parts by design, as one into a crowded cutaway crosses the parts beside its own, name them in "open", nodes or parts, and the leaders may cross them: {"use": "Callouts", "props": {"around": "owl", "open": ["owl.inside"], "labels": […]}}.
 
 CROSS-SECTIONS IN LAYERS
@@ -501,10 +505,18 @@ WHAT THE USER DID
 scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1", "clicked praise 6 times, leaving admiration at 0.9"). Answer it: explain what they found.`,
   },
   "3d": {
-    when: "anything three-dimensional: surfaces, point clouds, curves in space, solids, folded paper, rings and knots, fields; projecting it, ordering what is in front across nodes, strands that cross over and under, letting the user turn it",
-    components: ["Surface", "Points", "Axes3D", "Mesh", "Sheet", "Strands"],
+    when: "anything three-dimensional: surfaces, point clouds, curves in space, solids, folded paper, rings and knots, fields; projecting it, ordering what is in front across nodes, strands that cross over and under and fade with depth, strands wound round an axis with rungs between (a twisted ladder, a coil, a screw thread), letting the user turn it",
+    components: [
+      "Surface",
+      "Points",
+      "Axes3D",
+      "Mesh",
+      "Sheet",
+      "Strands",
+      "Helix",
+    ],
     body: String.raw`STANDARD 3D FIRST
-Most 3D needs no component of your own. Use these before writing one: Surface for z = f(x, y), Points for anything made of points (rings, spirals, spheres, clouds, a path of steps), Axes3D to show which way is which, Mesh for solids and sheets, Strands for lines that cross over and under. Write your own only for what they cannot draw, such as vector fields, or to compute a Mesh's faces (below).
+Most 3D needs no component of your own. Use these before writing one: Surface for z = f(x, y), Points for anything made of points (rings, spirals, spheres, clouds, a path of steps), Axes3D to show which way is which, Mesh for solids and sheets, Strands for lines that cross over and under, Helix for strands wound round one axis. Write your own only for what they cannot draw, such as vector fields, or to compute a Mesh's faces (below).
   {"add": {"id": "surf", "use": "Surface", "props": {"f": "amp * sin(x) * cos(y)", "x": [-3, 3], "y": [-3, 3], "grid": 32, "colormap": "diverging", "scale": 0.8}}}
   {"add": {"id": "ring", "use": "Points", "props": {"n": 24, "x": "cos(2 * PI * i / n) * (1 + h)", "y": "sin(2 * PI * i / n) * (1 - h)", "z": "0"}}}
   {"add": {"id": "axes", "use": "Axes3D", "props": {"length": [3.5, 3.5, 1.5], "labels": ["x", "y", "\\theta"]}}}
@@ -547,6 +559,16 @@ Strands draws lines that cross, cutting a gap in the one beneath at each crossin
   {"add": {"id": "knot", "use": "Strands", "props": {"strands": [{"key": "trefoil", "x": "sin(t) + 2 * sin(2 * t)", "y": "cos(t) - 2 * cos(2 * t)", "z": "-sin(3 * t)", "t": [0, 6.2832], "closed": true, "color": "gold"}], "width": 0.1}}}
   {"strands": [{"key": "upper", "points": [[-2, 0, 1], [0, 0.3, 0], [2, 0, 1]], "smooth": true}, …]}   ← a thread dipping under at its middle
 Its crossings are anchors x0, x1, …, to point at.
+Depth shows in the crossings only, unless you ask for more: "fog": 0.5 fades each strand along its length as it goes back, the farthest part by half, so the near side reads in front at a glance and the fading follows the view as the user turns it. A strand keeps its width all along; fog is the depth cue.
+
+WOUND ROUND AN AXIS: Helix
+Helix draws two strands wound round one axis with rungs between them, a twisted ladder, a twisted pair, a two-strand rope, or one strand ("strands": 1) with its rungs running to the axis, a coil, a spring, a screw thread ("rungs": 0). Where one part passes in front of another, the one behind is cut, and the far side fades (fog, 0.5). It lies along x; "rotate": 90 on the node stands it up. Animate "spin" to turn it about its own axis; "orbit": {"yaw": "spin"} lets the user turn it so. A little yaw (15) looks along it, showing its turns as loops.
+  {"params": {"spin": {"value": 0}, "open": {"value": 0, "min": 0, "max": 1}}}
+  {"add": {"id": "helix", "use": "Helix", "props": {"turns": 2, "rungs": 20, "spin": {"$": "spin"}, "colors": [["orange", "teal"], ["teal", "orange"]],
+           "unzip": {"from": 6, "to": 11, "open": {"$": "open"}}, "marks": [{"from": 8, "to": 10, "key": "site", "color": "red"}]}}}
+  {"animate": "open", "to": 1, "at": "apart", "over": "line"}
+Everything is placed by rung: rung 0 is the first, 7.5 lies between rungs 7 and 8. "unzip" parts the strands over a stretch, each rung splitting into its two halves; the parted stretch lies flat in the plane its strands face, turned toward you, so turning the helix turns it too. "cut": {"at": 8.5, "stagger": 2, "open": 0.8} cuts both strands, the second two rungs further on, leaving ends with half-rungs, and "open" moves the pieces apart. "marks" shade stretches; "colors" gives each rung a color, or a pair, one per half, repeating; "missing": [5, "7a"] draws a rung, or one half, absent, keeping its key.
+Keys: the strands "a" and "b", each rung r0, r1, … with its halves r0a and r0b, and marks by key: "helix.r7" for focus, pulse and Callouts, and "helix.r*" for whichever rung faces you (guide: diagrams). Anchors u0, u1, … are each rung's middle, @helix.at(7.5) any point between them, and "cut" where it is cut.
 
 TURNING IT
 Let the user orbit the drawing itself, rather than adding sliders for the camera: params for the angles, props that read them, and "orbit" on the node (on one node of a picture, the largest).
@@ -674,6 +696,7 @@ A dive into a cutaway, or a part inside one ({"zoom": "owl.gut"}), goes in throu
 
 CHECKING MOTION
 scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way. Each picture comes with a line naming the moment it shows, "b2 after step 5 of 9 (camera)" or "b2 at "two" (2.31 s of 9.80 s)"; steps count says too, so read it before judging the picture.
+To see a beat's middle before committing it, give scene_check "at": the words to draw it at, ["opens", "l2:cut"], and it returns a sheet of the beat as each word begins, timed by an estimate of the narration, then its end, with any error that only those moments show. After committing, film it.
 A machine driven by a param can be looked at in several positions before committing: scene_check with "sweep": {"st": [3.5, 3.56, 3.8]} returns a sheet of the beat's end at each value, with any warning only some of them show. Once committed, scene_frame takes the same "sweep", at any step or word of a beat: {"at": "folds", "sweep": {"k": [3, 7, 12]}}.`,
   },
   sound: {
@@ -990,7 +1013,7 @@ Code several components need, a palette, a projection, a helper, goes in a modul
 Edits, pending checks and scene_library work on modules as on components.
 
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode" and your own modules). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
-Use a standard component where one draws what you need, and draw the rest yourself. Ready-made: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh and Strands, a Belt for pulleys, for people, animals and things Person, Quadruped, Avian, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
+Use a standard component where one draws what you need, and draw the rest yourself. Ready-made: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh, Strands and Helix, a Belt for pulleys, for people, animals and things Person, Quadruped, Avian, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
   },
 };
 

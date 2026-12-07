@@ -35,9 +35,28 @@ void suite("guides", () => {
       "Mesh(",
       "Sheet(size=4",
       "Strands(strands:",
+      "Helix(turns=2",
     ]) {
       assert.ok(threeD.includes(name), `the 3d guide carries ${name}`);
     }
+  });
+
+  void test("the guides teach depth, picking parts, leaders' angles, the check's words and parts lists", () => {
+    const threeD = guideText("3d", STANDARD_COMPONENTS);
+    assert.match(threeD, /"fog": 0\.5 fades each strand along its length/);
+    assert.match(threeD, /A strand keeps its width all along/);
+    assert.match(threeD, /WOUND ROUND AN AXIS: Helix/);
+    const diagrams = guideText("diagrams", STANDARD_COMPONENTS);
+    assert.match(diagrams, /"parts": "gear" lists each keyed element/);
+    assert.match(diagrams, /"helix\.r\*" is the one that shows most/);
+    assert.match(
+      diagrams,
+      /"approach": 90 meets a rung, wire or rod square on/,
+    );
+    assert.match(
+      guideText("motion", STANDARD_COMPONENTS),
+      /give scene_check "at": the words to draw it at/,
+    );
   });
 
   void test("sound is taught in its own guide, indexed in the primer", () => {
