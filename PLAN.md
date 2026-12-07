@@ -323,7 +323,6 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 
 ## What this will not build (for now)
 
-- video export rendered on the server, if the person's own browser can make it (see the share sheet's downloads);
 - multi-user rooms;
 - WebGL;
 - a full lint suite beyond overlap, off-camera and minimum text size;
