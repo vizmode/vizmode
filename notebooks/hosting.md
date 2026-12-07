@@ -454,3 +454,29 @@ Merged `1221464`, part of #100. The user: "Is the gallery full text searchable? 
 **Fixed at merge:** gallery ids are base64url, so about 1 in 32 begins with `-`, which the review command read as an unknown option. The import e2e failed on one such id. Every word that names no option is now positional (`positionalsLast`, tested in both orders).
 
 1611 unit tests and the import, sharing, fork and sandbox e2e passed.
+
+## Deleting a story (2026-12-06)
+
+Merged `83b6cbf`. The user: "A user, of course, also needs to be able to delete their own stories."
+
+**What it is:**
+- **The method:** `deleteStory(personId, storyId)` on the site contract, with ownership checked server-side. Another person's, a missing and a deleted story all get the same answer.
+- **Immediate and permanent,** which the privacy page already promised.
+- **What goes:**
+  - the share and page row, the publication and its search row, so every link, embed and gallery page dies at once;
+  - the story's DO storage, exports, posters and publication snapshots;
+  - its studio listing, leaving a tombstone of only the name and time;
+  - every asset only it used.
+- **Each step is idempotent,** so deleting again finishes a failed run.
+
+**Shared assets:** R2 stores audio and pictures by content, shared by every story that uses them (forks, imports, cached speech).
+- **The registry:** a new `AssetDomain`, 16 shards by key, records which stories hold each key.
+- **Holding:** a story holds a key before it stores, reads or names it.
+- **Deleting:** only a shard deletes, and only when nothing holds the key, marking it in the same synchronous step, so no hold can slip in between.
+- **Older assets** are kept until the maintainer runs `pnpm --filter @vizmode/mcp review assets seal --yes` after the deploy. Owed.
+
+**The model** is told plainly when a conversation's story was deleted and to start one with scene_new. Locally, `vizmode delete <session> --yes`.
+
+**Privacy page:** one sentence corrected. A copy someone else's story still uses keeps playing.
+
+1633 unit tests and the deletion, sharing, fork and import e2e passed.

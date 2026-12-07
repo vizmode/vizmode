@@ -5,6 +5,7 @@
  */
 
 import type { ViewerPrefs } from "@vizmode/core/hosted";
+import { publicDomain } from "../public/public-client.ts";
 import * as StoryClient from "../story/story-client.ts";
 import type * as Studio from "./studio.ts";
 import * as StudioSql from "./studio-sql.ts";
@@ -20,37 +21,102 @@ export interface ConversationAsk {
   readonly views?: boolean;
   /** The client's name, known when it said it, as views are. */
   readonly client?: string;
+  /**
+   * Give the conversation a new explainer if the person deleted its
+   * own: for what reads nothing of one (lists, the view's page), never
+   * a tool call, which is told its story was deleted (service.ts).
+   */
+  readonly renew?: boolean;
 }
 
 /**
  * The conversation's explainer. One that has none, a new conversation,
  * gets a new explainer, made here: a studio makes its explainers, so
- * no explainer exists that no studio lists.
+ * no explainer exists that no studio lists. One whose explainer the
+ * person deleted keeps its name, and says so, unless asked to renew.
  */
 export async function conversation(
   access: StudioContextAccess,
   ask: ConversationAsk,
-): Promise<Studio.ConversationVal> {
+): Promise<Studio.ConversationAnswer> {
   const { context } = access;
-  const ref = {
-    studioId: context.entity.studioId,
-    conversationId: ask.conversationId,
-  };
+  const studioId = context.entity.studioId;
+  const ref = { studioId, conversationId: ask.conversationId };
   const had = StudioSql.selectConversation(context.sql, ref);
   if (had !== undefined) {
     const views = ask.views ?? had.views;
     const client = ask.client ?? had.client;
-    return views === had.views && client === had.client
-      ? had
-      : StudioSql.upsertConversation(context.sql, { ...had, views, client });
+    const deleted = StudioSql.isDeleted(context.sql, {
+      studioId,
+      storyId: had.storyId,
+    });
+    if (deleted && ask.renew === true) {
+      const storyId = await newExplainer(access);
+      const renewed = StudioSql.upsertConversation(context.sql, {
+        ...had,
+        storyId,
+        views,
+        client,
+      });
+      return { ...renewed, deleted: false };
+    }
+    const val =
+      views === had.views && client === had.client
+        ? had
+        : StudioSql.upsertConversation(context.sql, { ...had, views, client });
+    return { ...val, deleted };
   }
   const storyId = await newExplainer(access);
-  return StudioSql.upsertConversation(context.sql, {
+  const made = StudioSql.upsertConversation(context.sql, {
     ...ref,
     storyId,
     views: ask.views ?? false,
     client: ask.client ?? null,
   });
+  return { ...made, deleted: false };
+}
+
+/** Whether the person deleted an explainer by this name. */
+export function deleted(access: StudioContextAccess, storyId: string): boolean {
+  const { context } = access;
+  return StudioSql.isDeleted(context.sql, {
+    studioId: context.entity.studioId,
+    storyId,
+  });
+}
+
+/**
+ * Deletes one of the person's explainers, completely, as they asked on
+ * the site (site-ops.ts); false if they have none by that name. In
+ * order, so that a failure part way leaves it listed, for the person
+ * to delete again, and nothing public:
+ *
+ * 1. Its link and its submission go (the PublicDomain), so every link,
+ *    embed, gallery page and search of it stops at once.
+ * 2. The story deletes itself (StoryDomain's deleteStory): its storage,
+ *    its own files in R2, and the assets no other story holds.
+ * 3. The PublicDomain forgets it again, should a link have been made
+ *    while it was being deleted.
+ * 4. Its listing goes, and its name is kept as deleted, so that a
+ *    conversation still working on it is told so.
+ */
+export async function deleteStory(
+  access: StudioContextAccess,
+  storyId: string,
+): Promise<boolean> {
+  const { context } = access;
+  const studioId = context.entity.studioId;
+  const ref = { studioId, storyId };
+  if (StudioSql.selectExplainer(context.sql, ref) === undefined) {
+    return false;
+  }
+  const pd = publicDomain(context.env);
+  await pd.forget(ref);
+  await StoryClient.deleteStory(context.env, { storyId }, { studioId });
+  await pd.forget(ref);
+  StudioSql.forgetExplainer(context.storage, ref);
+  console.log(`vizmode studio ${studioId}: deleted ${storyId}`);
+  return true;
 }
 
 /**

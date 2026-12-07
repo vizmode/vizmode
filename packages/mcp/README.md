@@ -40,6 +40,28 @@ Local state (explainers, narration, pictures, posters, exported pages) lives und
 - **Assets.** Narration audio and pictures are stored once by content, across everyone's explainers. Each explainer keeps an index of the keys it holds (what it stored and what its record names), and its asset route and its view's asset tool serve only those.
 - **Empty explainers.** One that nothing was ever made in (no beat ever committed, no component, pending check, picture, narration or name) is discarded once nothing has reached it for a week; a call naming it afterwards is told to start anew.
 
+## Deleting a story
+
+A person deletes one of their stories on the site (the contract's `deleteStory`, through `SiteRpc`). It is immediate and for good; there is no recovery window, and the page asks first. Their studio does it, in an order that leaves the story listed, for them to delete again, if anything fails part way (`src/studio/studio-ops.ts`):
+
+1. **The PublicDomain forgets it:** its share link, so the link and every embed of it stop at once, and its submission, with its gallery page, review and row of the search index. A fork in the gallery credits it no longer.
+2. **The story deletes itself** (`StoryDomain.deleteStory`): it closes its viewers, refuses and waits out any speech, poster or export under way, deletes its exported page, poster and every submission's snapshot from R2, releases what it holds of the shared assets, and deletes its storage whole.
+3. **The PublicDomain forgets it again,** should a link have been made meanwhile.
+4. **The studio** drops it from the list and keeps its name as deleted, so an MCP call naming it, or a conversation still working on it, is told it was deleted (`deletedStory` in `src/service.ts`) until `scene_new` or `scene_open` moves on.
+
+**Assets are shared, so a story never deletes one itself.** R2 keeps narration and pictures by content, one copy for every story that says the same words or shows the same picture, forks included. The asset registry (`src/asset/`), sixteen `AssetDomain` shards by key, knows which stories hold each key. A story holds a key there before it stores the asset, before it reads one it may come to name, and before it saves a record naming one (`src/media/media-ops.ts`); a fork or an import also checks that what it holds is still stored. A shard deletes a key's objects (the asset and its `.json` timing) only when no story holds it, and a hold on a key waits while the shard looks at it or deletes it, so no story comes to hold a key the moment after its shard decided no one did. A deletion R2 fails is retried by the shard's alarm.
+
+**Narration stored before the registry** may be held by stories made before it, which never said so. A key first held while R2 already has it is `legacy` and kept until the registry is sealed. **Once, after deploying the registry,** the maintainer runs:
+
+```sh
+pnpm --filter @vizmode/mcp review assets             # its counts
+pnpm --filter @vizmode/mcp review assets seal --yes  # the backfill, then the seal
+```
+
+The seal first runs the backfill: it lists every `StoryDomain` through Cloudflare's API with the wrangler login, and has each story made before the registry hold every key of its index. Only if that reached every story does it seal the shards, clearing every `legacy` mark and deleting each asset no story holds, the narration of stories deleted before the seal included. `review assets backfill --yes` runs the backfill alone. A local stack whose stories were all made after the registry seals with `--no-backfill`.
+
+**Locally,** a session is the person's own folder: `vizmode delete <session> --yes` deletes it whole, and without `--yes` says what it would delete.
+
 ## What runs where
 
 - **The Worker** (`src/service.ts`) answers MCP at `/` and passes each request to the Durable Object it concerns. The origin is a protected resource on workers-oauth-provider's `OAuthResourceServer`: an unauthenticated MCP request gets a `401` pointing at `/.well-known/oauth-protected-resource`, and a token is checked by vizmode-auth, over the `AUTH` service binding, for this resource and no other. In production it serves no page of its own:
@@ -90,6 +112,7 @@ pnpm --filter @vizmode/mcp review approve <id> --yes
 pnpm --filter @vizmode/mcp review hold <id> --reason "…" --yes
 pnpm --filter @vizmode/mcp review decline <id> --reason "…" --yes
 pnpm --filter @vizmode/mcp review import <session> [--category <id>] [--again] --yes
+pnpm --filter @vizmode/mcp review assets [status|backfill|seal] [--no-backfill] --yes  # Deleting a story
 ```
 
 It reads the token from `VIZMODE_REVIEW_TOKEN`, or for production from `~/.config/vizmode/secrets/review-token`; `--local` (or `--origin <url>`) drives a local stack. A reason, required to hold or decline, is written for the story's author, who reads it on the site. Writes need `--yes`; a refusal exits 1, a usage error 2. To set the token up once: `openssl rand -hex 32 > ~/.config/vizmode/secrets/review-token`, then `pnpm exec wrangler secret put VIZMODE_REVIEW_TOKEN --env production` with that value.
@@ -190,6 +213,7 @@ Listing reads with either of two credentials. Acknowledging and clearing need R2
 
 ## Tests and measurements
 
+- `test/deletion.test.ts` deletes stories through `SiteRpc` and attacks it: another person, another Worker, no person, a missing story, deleting twice; a shared and published story, after which every link, page, gallery listing, search and review finds nothing, its rows, storage and search row are gone, and R2 holds nothing that was its alone; an original whose fork shares its narration, which the fork keeps playing; a conversation told its story was deleted; and narration stored before the registry, kept until the seal. `e2e/deletion.e2e.ts` does it through the built site's pages and an embed Chrome plays on another site.
 - `test/sharing.test.ts` drives sharing, publishing, review and the gallery through `SiteRpc` and the review routes, and attacks them: another person, another Worker, guessed and stale ids, and reads that must say nothing private. `test/gallery-search.test.ts` runs the gallery's search over Node's own SQLite (`test/sqlite.ts`): the index kept in step, ranking, hostile queries, pages that hold still as stories are approved, and counts. `test/import.test.ts` attacks the import. `e2e/import.e2e.ts` imports local stories into the local stack, approves them and finds them page by page, the owl pellet story too where this computer has it. `e2e/sharing.e2e.ts` (`pnpm e2e`) does it again through the built site's own pages, and Chrome plays the embed on another site's page and sees it stop once unshared. `e2e/share-view.e2e.ts` presses Share in the in-chat view, sandboxed as Claude sandboxes it, and lands on the story's own page with its share sheet showing, on a wide screen and a phone, and through sign-in when signed out; it also checks that a fullscreen view keeps clear of its host's chrome and that each view's report of its host reaches this Worker's log.
 - `pnpm test` at the root runs `test/worker.test.ts` and `test/exports.test.ts`, which drive this Worker and vizmode-auth together in workerd through wrangler's test harness (`test/stack.ts`), signing in with the MCP SDK's OAuth support through the stand-in, with a guard that fails any test that reaches the network. The export tests narrate from a recording, so that no voice is asked for. They need `pnpm build` first.
 - It also runs `test/production.test.ts`: the deploy script's checks on both production configs, as committed and with each mistake they exist to catch.

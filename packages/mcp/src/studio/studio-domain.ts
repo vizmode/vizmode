@@ -43,8 +43,18 @@ export class StudioDomain extends DurableObject<Env> {
     return initStudioContext(this, entity).entity;
   }
 
-  async conversation(ask: ConversationAsk): Promise<Studio.ConversationVal> {
+  async conversation(ask: ConversationAsk): Promise<Studio.ConversationAnswer> {
     return StudioOps.conversation({ context: required(this) }, ask);
+  }
+
+  /** Deletes one of the person's explainers; false if there is none. */
+  async deleteStory(storyId: string): Promise<boolean> {
+    return StudioOps.deleteStory({ context: required(this) }, storyId);
+  }
+
+  /** Whether the person deleted an explainer by this name. */
+  deleted(storyId: string): boolean {
+    return StudioOps.deleted({ context: required(this) }, storyId);
   }
 
   start(): Promise<string> {

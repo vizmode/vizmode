@@ -10,6 +10,10 @@
  *   POST /review/submissions/:galleryId         {"decision", "reason"?}
  *   POST /review/import                         {"story", "category"?, "again"?}
  *       a story from the maintainer's computer, into review (review-ops.ts)
+ *   GET  /review/assets                         the asset registry's counts
+ *   POST /review/assets/backfill                {"objects": [StoryDomain ids]}
+ *   POST /review/assets/seal
+ *       the registry's backfill and seal (asset/asset.ts, assetsRoute)
  *
  * Every request carries `Authorization: Bearer <VIZMODE_REVIEW_TOKEN>`,
  * a secret only the maintainer holds. Without the secret set (or set
@@ -18,6 +22,7 @@
  * else, and attempts without the token are rate limited by address.
  */
 
+import * as AssetClient from "../asset/asset-client.ts";
 import type { Env } from "../cloudflare.ts";
 import { publicDomain } from "../public/public-client.ts";
 import type * as Publication from "../publication/publication.ts";
@@ -88,6 +93,67 @@ async function importRoute(env: Env, request: Request): Promise<Response> {
   return json(imported.submission, 201);
 }
 
+const ASSETS_PREFIX = "/review/assets";
+
+/** The most stories one backfill request asks. */
+const BACKFILL_BATCH = 100;
+
+/** A Durable Object id, as Cloudflare's API lists a namespace's objects. */
+const OBJECT_ID = /^[0-9a-f]{64}$/;
+
+/**
+ * The asset registry, for the maintainer (asset/asset.ts): its counts;
+ * the backfill, which has each story made before the registry say what
+ * it holds, by its object's id as Cloudflare's API lists them; and the
+ * seal, run only once the backfill reached every story, after which no
+ * asset is legacy and each that no story holds is deleted.
+ */
+async function assetsRoute(
+  env: Env,
+  request: Request,
+  path: string,
+): Promise<Response> {
+  if (path === ASSETS_PREFIX) {
+    if (request.method !== "GET") {
+      throw new HttpError(405, "read the registry with GET");
+    }
+    return json(await AssetClient.assetStatus(env));
+  }
+  if (request.method !== "POST") {
+    throw new HttpError(405, "change the registry with POST");
+  }
+  if (path === `${ASSETS_PREFIX}/backfill`) {
+    const body = (await request.json().catch(() => null)) as {
+      objects?: unknown;
+    } | null;
+    const objects = body?.objects;
+    if (
+      !Array.isArray(objects) ||
+      objects.length > BACKFILL_BATCH ||
+      !objects.every((o) => typeof o === "string" && OBJECT_ID.test(o))
+    ) {
+      throw new HttpError(
+        400,
+        `objects: at most ${BACKFILL_BATCH} StoryDomain object ids`,
+      );
+    }
+    const held = [];
+    for (const object of objects as string[]) {
+      const stub = env.StoryDomain.get(env.StoryDomain.idFromString(object));
+      try {
+        held.push({ object, keys: await stub.holdAll() });
+      } catch (err) {
+        held.push({ object, error: String(err) });
+      }
+    }
+    return json(held);
+  }
+  if (path === `${ASSETS_PREFIX}/seal`) {
+    return json(await AssetClient.sealAssets(env));
+  }
+  throw new HttpError(404, "no such review path");
+}
+
 /** A request's body as text, refused past `limit` bytes as it arrives. */
 async function boundedText(request: Request, limit: number): Promise<string> {
   if (request.body === null) {
@@ -138,6 +204,9 @@ export async function serve(env: Env, request: Request): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === IMPORT_PATH) {
     return importRoute(env, request);
+  }
+  if (url.pathname.startsWith(ASSETS_PREFIX)) {
+    return assetsRoute(env, request, url.pathname);
   }
   const m = PATH.exec(url.pathname);
   if (m === null) {

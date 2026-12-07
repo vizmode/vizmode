@@ -14,6 +14,7 @@
 import { categoryOf, isCategoryId } from "../contract/categories.ts";
 import type { CategoryId } from "../contract/categories.ts";
 import type {
+  Deletion,
   GalleryEntry,
   GalleryPage,
   GalleryQuery,
@@ -112,6 +113,9 @@ function keptOf(): Kept[] {
   kept.push({ ...DRAFT });
   return kept;
 }
+
+/** What every refusal of a story that is not the person's says. */
+const NOT_YOURS = "There is no such story among yours.";
 
 function nonEmpty(text: string): string | null {
   return text.trim() === "" ? null : text;
@@ -243,10 +247,7 @@ export class FixtureStories implements StoryService {
   #change(storyId: string, change: (k: Kept) => string[]): Promise<Outcome> {
     const k = this.#find((s) => s.id === storyId);
     if (k === undefined) {
-      return Promise.resolve({
-        ok: false,
-        problems: ["There is no such story among yours."],
-      });
+      return Promise.resolve({ ok: false, problems: [NOT_YOURS] });
     }
     const problems = change(k);
     return Promise.resolve(
@@ -325,6 +326,20 @@ export class FixtureStories implements StoryService {
       k.publication = null;
       return [];
     });
+  }
+
+  /**
+   * Forgets the story, and with it its link and its gallery page, as
+   * the service deletes one: gone for every person here, since they
+   * all see the same stories, until the server restarts.
+   */
+  deleteStory(_personId: string, storyId: string): Promise<Deletion> {
+    const at = this.#kept.findIndex((k) => k.id === storyId);
+    if (at === -1) {
+      return Promise.resolve({ ok: false, problems: [NOT_YOURS] });
+    }
+    this.#kept.splice(at, 1);
+    return Promise.resolve({ ok: true });
   }
 }
 

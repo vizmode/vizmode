@@ -205,6 +205,14 @@ export type Outcome =
   | { readonly ok: false; readonly problems: readonly string[] };
 
 /**
+ * A deletion's answer: done, the story gone, or refused, with every
+ * reason written for the person, as an Outcome's are.
+ */
+export type Deletion =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly problems: readonly string[] };
+
+/**
  * Whose bytes `media` is asked for: a published story by its gallery
  * id, a shared one by its link's id, or one of the person's own.
  */
@@ -288,6 +296,23 @@ export interface StoryService {
   ): Promise<Outcome>;
   /** Takes it out of the gallery, or withdraws it from review. */
   unpublish(personId: string, storyId: string): Promise<Outcome>;
+  /**
+   * Deletes the story, completely, at once, and for good: there is no
+   * undo, so the page asks the person to confirm first. Gone with it
+   * are its beats, its history and what its viewers did; its place in
+   * the person's list; its link, so the link and every embed of it
+   * stop working; its gallery page and its review; and its exported
+   * page, its poster, and the narration and pictures no other story
+   * uses. Narration and pictures another story uses too (a fork of
+   * it, or the same words said in another) stay for that story, and a
+   * fork of it keeps playing, crediting nothing once it is gone.
+   * A conversation still working on it is told it was deleted.
+   *
+   * Refused, as every operation here is, for a story that is not the
+   * person's, with the same answer as for one that does not exist; a
+   * story deleted already is one that does not exist.
+   */
+  deleteStory(personId: string, storyId: string): Promise<Deletion>;
 }
 
 /** The most stories one page of the gallery holds. */

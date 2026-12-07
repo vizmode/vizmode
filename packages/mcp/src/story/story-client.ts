@@ -174,6 +174,45 @@ export async function dropSnapshot(
   await story(env, ref).dropSnapshot(caller, revision);
 }
 
+/** Holds assets for a new story before they are stored (review-ops.ts). */
+export async function holdAssets(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  keys: readonly string[],
+): Promise<void> {
+  await story(env, ref).holdAssets(caller, keys);
+}
+
+/**
+ * Deletes the story, completely (StoryDomain's deleteStory). Answers
+ * false where there is no story to delete: never made, or deleted
+ * already, which a deletion asked again after a failure finds.
+ */
+export async function deleteStory(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<boolean> {
+  try {
+    await story(env, ref).deleteStory(caller);
+    return true;
+  } catch (err) {
+    if (isGone(err)) {
+      return false;
+    }
+    throw err;
+  }
+}
+
+/**
+ * Whether an error from a story says it does not exist: its storage
+ * gone, as after a deletion. Over RPC an error keeps only its message.
+ */
+export function isGone(err: unknown): boolean {
+  return err instanceof Error && err.message.endsWith("no such explainer");
+}
+
 /** Discards the story if nothing was made in it and it lay idle. */
 export async function discardIfEmpty(
   env: Pick<Env, "StoryDomain">,

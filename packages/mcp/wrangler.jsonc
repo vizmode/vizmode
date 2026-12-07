@@ -53,12 +53,16 @@
       { "name": "StoryDomain", "class_name": "StoryDomain" },
       { "name": "StudioDomain", "class_name": "StudioDomain" },
       { "name": "PublicDomain", "class_name": "PublicDomain" },
+      { "name": "AssetDomain", "class_name": "AssetDomain" },
     ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["StoryDomain", "StudioDomain"] },
     // Share links and the gallery: one object for everyone (#101).
     { "tag": "v2", "new_sqlite_classes": ["PublicDomain"] },
+    // The asset registry, in shards: which stories hold each asset, so
+    // deleting a story deletes only what no other story holds.
+    { "tag": "v3", "new_sqlite_classes": ["AssetDomain"] },
   ],
   "r2_buckets": [
     {
@@ -153,6 +157,7 @@
           { "name": "StoryDomain", "class_name": "StoryDomain" },
           { "name": "StudioDomain", "class_name": "StudioDomain" },
           { "name": "PublicDomain", "class_name": "PublicDomain" },
+          { "name": "AssetDomain", "class_name": "AssetDomain" },
         ],
       },
       // A bucket name, not an id: the first deploy creates it if the

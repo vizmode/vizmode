@@ -120,6 +120,12 @@ interface ConversationRow {
   readonly updatedAt: number;
 }
 
+/** A conversation as the Worker routes it (service.ts). */
+interface ConversationAnswer extends ConversationVal {
+  /** Whether the person deleted its explainer since it last worked on it. */
+  readonly deleted: boolean;
+}
+
 function fromConversationRow(row: ConversationRow): ConversationVal {
   return { ...row, views: row.views !== 0 };
 }
@@ -145,5 +151,6 @@ export type {
   ConversationDef,
   ConversationVal,
   ConversationRow,
+  ConversationAnswer,
 };
 export { fromStudioRow as fromRow, fromConversationRow, fromExplainerRow };

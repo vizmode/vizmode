@@ -73,5 +73,10 @@ async function servePage(
   });
 }
 
+/** Deletes the story's page, as the story is deleted. */
+async function deletePage(media: R2Bucket, ref: Story.Ref): Promise<void> {
+  await media.delete(objectKey(ref));
+}
+
 export type { StoredPage };
-export { objectKey as pageKey, headPage, putPage, servePage };
+export { objectKey as pageKey, headPage, putPage, servePage, deletePage };
