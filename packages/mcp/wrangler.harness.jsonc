@@ -11,9 +11,15 @@
   "rules": [
     {
       "type": "Data",
-      "globs": ["**/*.isolate.js", "**/*.wasm.bin", "**/*.ttf", "**/*.otf"],
+      "globs": [
+        "**/*.isolate.js",
+        "**/*.wasm.bin",
+        "**/*.ttf",
+        "**/*.otf",
+        "**/*.woff2",
+      ],
       "fallthrough": false,
     },
-    { "type": "Text", "globs": ["**/*.txt"], "fallthrough": false },
+    { "type": "Text", "globs": ["**/*.txt", "**/*.svg"], "fallthrough": false },
   ],
 }

@@ -23,7 +23,7 @@
 import type { CategoryId } from "@vizmode/core/categories";
 import type { ForkOrigin } from "@vizmode/core/hosted";
 import { contentKeys, isAssetKey } from "@vizmode/core/hosted";
-import { isCategoryId } from "@vizmode/core/categories";
+import { categoryOf, isCategoryId } from "@vizmode/core/categories";
 import type { StoryName } from "@vizmode/core/naming";
 import { nameProblems } from "@vizmode/core/naming";
 import type { LicenseId } from "@vizmode/core/licenses";
@@ -57,6 +57,7 @@ import type {
 import { isVote } from "@vizmode/site/contract";
 import { GALLERY_NEEDS_NAME } from "@vizmode/site/naming";
 import { isGallerySort } from "@vizmode/site/ranking";
+import * as CardOps from "../card/card-ops.ts";
 import type { Env } from "../cloudflare.ts";
 import * as ExportR2 from "../export/export-r2.ts";
 import * as ForkOps from "../fork/fork-ops.ts";
@@ -251,6 +252,9 @@ export async function media(
   if (story === null) {
     return null;
   }
+  if (part === "card") {
+    return card(env, of, story, ifNoneMatch);
+  }
   if (story.kind === "published") {
     return part === "story"
       ? PublicationR2.serveContent(
@@ -295,6 +299,57 @@ export async function media(
     part === "poster-light" ? "light" : "dark",
   );
   return r.status === 404 ? null : r;
+}
+
+/**
+ * A story's share card (card-ops.ts), drawn if what it shows changed:
+ * a published story's from what review approved (its title, category,
+ * length and frozen poster), any other from the story as it stands.
+ * Null when it can't be drawn, and the page's picture is then the plain
+ * poster.
+ */
+async function card(
+  env: Env,
+  of: MediaOf,
+  story: Seen,
+  ifNoneMatch: string | null,
+): Promise<Response | null> {
+  if (story.kind === "published") {
+    const listed =
+      "gallery" in of ? await publicDomain(env).galleryStory(of.gallery) : null;
+    if (listed === null) {
+      return null;
+    }
+    const { ref, revision } = story;
+    return CardOps.serve(
+      env,
+      ref,
+      "gallery",
+      {
+        facts: {
+          title: listed.title,
+          category: categoryOf(listed.category)?.label ?? null,
+          seconds: listed.durationSeconds,
+        },
+        // A revision's poster is frozen with it, and never changes.
+        poster: revision,
+      },
+      () => PublicationR2.getPoster(env.media, ref, revision),
+      ifNoneMatch,
+    );
+  }
+  const { ref, caller } = story;
+  const source = await gone(StoryClient.cardSource(env, ref, caller));
+  return source === null
+    ? null
+    : CardOps.serve(
+        env,
+        ref,
+        "live",
+        source,
+        () => PosterR2.getPoster(env.media, ref),
+        ifNoneMatch,
+      );
 }
 
 /**

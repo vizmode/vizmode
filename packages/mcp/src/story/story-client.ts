@@ -9,6 +9,7 @@ import type {
   StoryContent,
   ViewerEvent,
 } from "@vizmode/core/hosted";
+import type { CardSource } from "../card/card.ts";
 import type { Env } from "../cloudflare.ts";
 import type { StoredPage } from "../export/export-r2.ts";
 import type * as Poster from "../poster/poster.ts";
@@ -91,6 +92,15 @@ export async function poster(
   caller: Story.Caller,
 ): Promise<Poster.Served | null> {
   return story(env, ref).poster(caller);
+}
+
+/** What the story's share card shows, or null when it has no poster. */
+export async function cardSource(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<CardSource | null> {
+  return story(env, ref).cardSource(caller);
 }
 
 /** The story's page in R2, current, or null when it has no beats. */
