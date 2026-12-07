@@ -1,134 +1,280 @@
 ---
-// How to add VizMode to each client, from install/clients.ts: the same
-// words on the home page and on /mcp.
-import { MCP_ENDPOINT, clients } from "../install/clients.ts";
+// How to add VizMode to an AI, from install/clients.ts, grouped by what
+// the person does: one click, where the client has a link that opens
+// its own dialog filled in; one command, for an agent in a terminal;
+// and by hand, in a client's settings, with the endpoint. /mcp shows
+// all of it. The home page (`brief`) shows the quickest ways and the
+// endpoint, and sends everyone else to /mcp for the steps.
+import { MCP_ENDPOINT, byWay, clients, textParts } from "../install/clients.ts";
 import CopyText from "../islands/CopyText.tsx";
+import OneClick from "./OneClick.tsx";
 
-const all = clients(MCP_ENDPOINT);
+interface Props {
+  /** The level of the ways' headings, under the page's own. */
+  readonly level: 2 | 3;
+  /** Only the quickest ways, and the endpoint: the home page's. */
+  readonly brief?: boolean;
+}
+
+const { level, brief = false } = Astro.props;
+const Heading = level === 2 ? "h2" : "h3";
+const ways = byWay(clients(MCP_ENDPOINT));
+// The home page and /mcp each have their own; only /mcp's are linked to.
+const id = (name: string) => (brief ? `get-${name}` : name);
 ---
 
 <div class="install">
-  <div class="endpoint">
-    <p class="eyebrow">The endpoint, for every client</p>
-    <CopyText client:visible text={MCP_ENDPOINT} label="the endpoint" />
-    <p class="dim small">
-      MCP over Streamable HTTP. You sign in with Google or GitHub the first
-      time a client connects.
+  <section class="click" aria-labelledby={id("one-click")}>
+    <Heading id={id("one-click")} class="way-title">One click</Heading>
+    <div class="surface">
+      <OneClick clients={ways.click} />
+    </div>
+    <p class="dim small aside">
+      Each opens the app’s own dialog with VizMode filled in, for you to
+      confirm. Then you sign in with Google or GitHub.
     </p>
-  </div>
-  <ul class="clients">
-    {
-      all.map((c) => (
-        <li class="client" id={c.id}>
-          <div class="client-head">
-            <h3>{c.name}</h3>
-            {c.link !== undefined && (
-              <a class="vm-button" data-size="sm" href={c.link.href}>
-                {c.link.label}
-              </a>
-            )}
-          </div>
-          <p class="dim small">{c.note}</p>
-          <ol>
-            {c.steps.map((s) => (
-              <li>
-                <span>{s.text}</span>
-                {s.code === MCP_ENDPOINT ? (
-                  <>
-                    {" "}
-                    <code class="inline">{s.code}</code>
-                  </>
-                ) : (
-                  s.code !== undefined && (
-                    <CopyText client:visible text={s.code} label={`the ${c.name} setup`} />
-                  )
-                )}
-              </li>
-            ))}
-          </ol>
-        </li>
-      ))
-    }
-  </ul>
-  <p class="dim small">
-    The one-click links for Claude, Cursor and VS Code are untested so far. If
-    one doesn't open its app, the steps beneath it do the same.
-  </p>
+  </section>
+
+  <section class="command" aria-labelledby={id("one-command")}>
+    <Heading id={id("one-command")} class="way-title">One command</Heading>
+    <ul class="surface commands">
+      {
+        ways.command.map((c) => (
+          <li id={brief ? undefined : c.id}>
+            <p class="who">
+              <span class="name">{c.name}</span>
+              <span class="dim small">{c.note}</span>
+            </p>
+            <CopyText
+              client:visible
+              text={c.command!.code}
+              label={`the ${c.name} command`}
+              command
+            />
+            <p class="dim small">
+              {textParts(c.command!.then).map((p) => (p.code ? <code>{p.text}</code> : p.text))}
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="endpoint" aria-labelledby={id("endpoint")}>
+    <Heading id={id("endpoint")} class="way-title">The endpoint</Heading>
+    <CopyText client:visible text={MCP_ENDPOINT} label="the endpoint" />
+    <p class="dim small aside">
+      For every AI: MCP over Streamable HTTP, with sign-in through Google or
+      GitHub.
+      {
+        brief && (
+          <>
+            {" "}
+            <a class="vm-link" href="/mcp#by-hand">
+              Steps for ChatGPT and others
+            </a>
+          </>
+        )
+      }
+    </p>
+  </section>
+
+  {
+    !brief && (
+      <section class="hand" aria-labelledby="by-hand">
+        <Heading id="by-hand" class="way-title">
+          By hand
+        </Heading>
+        <ul class="surface steps">
+          {ways.hand.map((c) => (
+            <li id={c.link === undefined ? c.id : `${c.id}-by-hand`}>
+              <div class="who">
+                <p class="name">{c.name}</p>
+                <p class="dim small">{c.note}</p>
+              </div>
+              <ol data-single={c.steps!.length === 1 ? "" : undefined}>
+                {c.steps!.map((s) => (
+                  <li>
+                    {textParts(s.text).map((p) => (p.code ? <code>{p.text}</code> : p.text))}
+                    {s.link !== undefined && (
+                      <>
+                        {" "}
+                        <a class="vm-link" href={s.link.href}>
+                          {s.link.label}
+                        </a>
+                      </>
+                    )}
+                    {s.code !== undefined && (
+                      <CopyText
+                        client:visible
+                        text={s.code}
+                        label={`the ${c.name} setup`}
+                        command
+                      />
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
 </div>
 
 <style>
+  /* Wide: one click and the endpoint beside the commands, then the
+     steps by hand across both. Narrow: one column, quickest first, the
+     endpoint just before the steps that use it. */
   .install {
     display: grid;
-    gap: var(--vm-space-7);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas:
+      "click command"
+      "endpoint command"
+      "hand hand";
+    grid-template-rows: auto 1fr auto;
+    gap: var(--vm-space-8) var(--vm-space-7);
+    align-items: start;
+  }
+  .click {
+    grid-area: click;
+  }
+  .command {
+    grid-area: command;
   }
   .endpoint {
-    max-width: 560px;
+    grid-area: endpoint;
   }
-  /* On the page, the endpoint's field is a surface, not a well. */
+  .hand {
+    grid-area: hand;
+  }
+  @media (max-width: 900px) {
+    .install {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "click" "command" "endpoint" "hand";
+      grid-template-rows: none;
+      gap: var(--vm-space-8);
+    }
+  }
+  section {
+    display: grid;
+    gap: var(--vm-space-3);
+    min-width: 0;
+  }
+  .way-title {
+    font: 600 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
+    color: var(--vm-dim-text);
+  }
+  .surface {
+    margin: 0;
+    padding: var(--vm-space-2);
+    border-radius: var(--vm-radius-lg);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
+    list-style: none;
+  }
+  .aside {
+    margin: 0 var(--vm-space-1);
+  }
+  .name {
+    margin: 0;
+    font: 600 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
+  }
+
+  /* Each command: whose it is, the command to copy, how to sign in. */
+  .commands > li {
+    display: grid;
+    gap: var(--vm-space-2-5);
+    padding: var(--vm-space-4);
+  }
+  .commands > li + li {
+    border-top: 1px solid var(--vm-line);
+  }
+  .commands p {
+    margin: 0;
+  }
+  .commands .who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--vm-space-3);
+  }
+
+  /* The endpoint's field is a surface on the page, not a well. */
   .endpoint :global(.vm-copy) {
-    margin-bottom: var(--vm-space-3);
     background: var(--vm-surface);
     box-shadow: var(--vm-shadow-surface);
   }
   .endpoint :global(.vm-copy-text) {
     font-size: var(--vm-size-ui);
   }
-  .clients {
+
+  /* By hand: each client's name beside its steps. */
+  .steps > li {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-    gap: var(--vm-space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    gap: var(--vm-space-2) var(--vm-space-6);
+    padding: var(--vm-space-4);
   }
-  @media (max-width: 760px) {
-    .clients {
-      grid-template-columns: 1fr;
+  .steps > li + li {
+    border-top: 1px solid var(--vm-line);
+  }
+  .steps .who p {
+    margin: 0;
+  }
+  @media (max-width: 900px) {
+    .steps > li {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
-  .client {
-    padding: var(--vm-space-5) var(--vm-space-6) var(--vm-space-6);
-    border-radius: var(--vm-radius-lg);
-    background: var(--vm-surface);
-    box-shadow: var(--vm-shadow-surface);
-    scroll-margin-top: 24px;
-  }
-  .client-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--vm-space-3);
-    min-height: var(--vm-control-sm);
-  }
-  .client > p {
-    margin: var(--vm-space-1) 0 var(--vm-space-4);
-  }
   ol {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--vm-space-2);
     margin: 0;
     padding-left: 1.25em;
-    display: grid;
-    gap: var(--vm-space-3);
     font-size: var(--vm-size-ui);
   }
-  ol :global(.vm-copy) {
-    margin-top: var(--vm-space-2);
-  }
-  /* A long command scrolls inside its box rather than widening the card. */
-  ol,
   ol > li {
     min-width: 0;
   }
-  ol {
-    grid-template-columns: minmax(0, 1fr);
+  /* One step is no sequence: unnumbered, its code given the width. */
+  ol[data-single] {
+    padding-left: 0;
+    list-style: none;
   }
-  li::marker {
+  ol :global(.vm-copy-field) {
+    margin-top: var(--vm-space-2);
+  }
+  ol > li::marker {
     color: var(--vm-dim-text);
   }
-  .inline {
-    padding: 1px var(--vm-space-2);
+
+  /* A phone: the rows keep the width for their text. */
+  @media (max-width: 560px) {
+    .surface {
+      padding: var(--vm-space-1);
+    }
+    .commands > li,
+    .steps > li {
+      padding: var(--vm-space-3);
+    }
+  }
+
+  code {
+    padding: 1px var(--vm-space-1);
     border-radius: var(--vm-radius-sm);
     background: var(--vm-well);
     box-shadow: inset 0 0 0 1px var(--vm-line);
+    font: 400 var(--vm-size-code) / 1 var(--vm-mono);
+    color: var(--vm-ink);
     white-space: nowrap;
+  }
+  section,
+  li[id] {
+    scroll-margin-top: 24px;
   }
 </style>

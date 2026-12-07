@@ -18,7 +18,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
   APP_URI,
-  SERVER_ICONS,
+  SERVER_INFO,
   SERVER_INSTRUCTIONS,
   Session,
   clientViews,
@@ -151,12 +151,9 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       .catch((err: unknown) => log(`voice warm-up failed: ${String(err)}`));
   }
 
-  const mcp = new McpServer(
-    { name: "vizmode", version: "0.0.0", icons: SERVER_ICONS },
-    {
-      instructions: SERVER_INSTRUCTIONS,
-    },
-  );
+  const mcp = new McpServer(SERVER_INFO, {
+    instructions: SERVER_INSTRUCTIONS,
+  });
   // In Claude Desktop and claude.ai, each reply that shows the scene
   // renders as an MCP App that carries the whole viewer and gets the
   // session through hidden view tools, since the host lets it reach

@@ -26,7 +26,7 @@ import GitHubMark from "./GitHubMark.astro";
         <li>
           <span>{s.text}</span>
           {s.code !== undefined && (
-            <CopyText client:visible text={s.code} label="the commands" />
+            <CopyText client:visible text={s.code} label="the commands" command />
           )}
         </li>
       ))
