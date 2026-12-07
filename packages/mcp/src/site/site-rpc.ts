@@ -17,6 +17,7 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { CategoryId } from "@vizmode/core/categories";
 import type {
+  Deletion,
   GalleryPage,
   GalleryQuery,
   GalleryStory,
@@ -130,5 +131,9 @@ export class SiteRpc
 
   async unpublish(personId: string, storyId: string): Promise<Outcome> {
     return SiteOps.unpublish(this.env, this.#person(personId), storyId);
+  }
+
+  async deleteStory(personId: string, storyId: string): Promise<Deletion> {
+    return SiteOps.deleteStory(this.env, this.#person(personId), storyId);
   }
 }

@@ -23,13 +23,17 @@ import { Session as SessionClass } from "@vizmode/core/hosted";
 import type { CategoryId } from "@vizmode/core/categories";
 import { isCategoryId } from "@vizmode/core/categories";
 import type { Env } from "../cloudflare.ts";
+import * as AssetClient from "../asset/asset-client.ts";
 import * as EngineSql from "../engine/engine-sql.ts";
 import type { StoredPage } from "../export/export-r2.ts";
 import * as ExportOps from "../export/export-ops.ts";
+import * as ExportR2 from "../export/export-r2.ts";
+import * as MediaOps from "../media/media-ops.ts";
 import * as MediaSql from "../media/media-sql.ts";
 import { mcpHandler } from "../mcp/mcp-ops.ts";
 import type * as Poster from "../poster/poster.ts";
 import * as PosterOps from "../poster/poster-ops.ts";
+import * as PosterR2 from "../poster/poster-r2.ts";
 import * as PosterSql from "../poster/poster-sql.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
 import { studio } from "../studio/studio-client.ts";
@@ -67,6 +71,9 @@ export class StoryDomain extends DurableObject<Env> {
     }
     applyAspectMigrations(this.ctx.storage.sql, migrations());
     const entity = StorySql.insert(this.ctx.storage.sql, def);
+    // Made after the asset registry: every key it comes to hold, it
+    // holds there first (media-ops.ts).
+    MediaSql.insertHeld(this.ctx.storage.sql, entity);
     return initStoryContext(this, entity).entity;
   }
 
@@ -218,6 +225,71 @@ export class StoryDomain extends DurableObject<Env> {
     });
   }
 
+  /**
+   * Holds assets for this new story before they are stored, as the
+   * maintainer's import (review-ops.ts) stores a story's before
+   * copying it here.
+   */
+  async holdAssets(
+    caller: Story.Caller,
+    keys: readonly string[],
+  ): Promise<void> {
+    const context = this.#check(caller);
+    await MediaOps.hold({ context }, keys);
+  }
+
+  /**
+   * Deletes the story, completely and at once, as its studio asks once
+   * its links are gone (studio-ops.ts): its viewers are closed; its
+   * exported page, poster and every submission's snapshot are deleted
+   * from R2; what it holds of the shared assets is released, and each
+   * asset no other story holds is deleted with it (asset/); and last
+   * its storage, the record, history, events and indexes, goes whole.
+   *
+   * Asked again after a failure part way, it finishes: each step can be
+   * done twice. Work of its session still under way (speech, a poster,
+   * an export) is refused from the first step, and waited for, so none
+   * of it lands after.
+   */
+  async deleteStory(caller: Story.Caller): Promise<void> {
+    const context = this.#check(caller);
+    context.deleted = true;
+    for (const ws of this.ctx.getWebSockets()) {
+      ws.close(1001, "this story was deleted");
+    }
+    await this.ctx.storage.deleteAlarm();
+    await Promise.allSettled([
+      ...context.holding,
+      this.#drawing,
+      this.#exporting,
+    ]);
+    // A story made before the registry says first what it held, so that
+    // what only it held is known, and deleted once the registry is sealed.
+    await MediaOps.holdAll({ context });
+    const media = this.env.media;
+    await ExportR2.deletePage(media, context.entity);
+    await PosterR2.deletePoster(media, context.entity);
+    await PublicationR2.deleteAllSnapshots(media, context.entity);
+    await AssetClient.releaseAssets(this.env, context.entity.storyId);
+    await this.ctx.storage.deleteAll();
+    this.#forget();
+  }
+
+  /**
+   * Holds every key of the story's index in the asset registry, for a
+   * story made before it: the maintainer's backfill asks each story
+   * (review-api.ts), reaching it by its object's id, before sealing
+   * the registry. Answers how many keys it held, or null for an object
+   * that holds no story.
+   */
+  async holdAll(): Promise<number | null> {
+    const context = initStoryDomain(this);
+    if (context === undefined) {
+      return null;
+    }
+    return MediaOps.holdAll({ context });
+  }
+
   /** Deletes what was kept of a submission that nothing needs any more. */
   async dropSnapshot(caller: Story.Caller, revision: string): Promise<void> {
     const context = this.#check(caller);
@@ -231,7 +303,8 @@ export class StoryDomain extends DurableObject<Env> {
   /**
    * Discards the explainer if nothing was ever made in it and nothing
    * has reached it for `idleMs`, as its studio's clean-up asks: its
-   * storage goes, and with nothing made in it, it has nothing in R2.
+   * storage goes, and with nothing made in it, it has nothing in R2 of
+   * its own, and holds no asset but what a refused copy may have.
    */
   async discardIfEmpty(
     caller: Story.Caller,
@@ -242,17 +315,26 @@ export class StoryDomain extends DurableObject<Env> {
     if (verdict !== "empty") {
       return verdict;
     }
+    context.deleted = true;
     for (const ws of this.ctx.getWebSockets()) {
       ws.close(1001, "this explainer is gone");
     }
     await this.ctx.storage.deleteAlarm();
+    await Promise.allSettled([...context.holding]);
+    // A copy refused part way may have held what it found gone.
+    await AssetClient.releaseAssets(this.env, context.entity.storyId);
     await this.ctx.storage.deleteAll();
+    this.#forget();
+    return "discarded";
+  }
+
+  /** Forgets everything in memory of a story whose storage is gone. */
+  #forget(): void {
     this.context = undefined;
     this.#host = undefined;
     this.#session = undefined;
     this.#mcp = undefined;
     this.#opened = undefined;
-    return "discarded";
   }
 
   /**
@@ -394,7 +476,7 @@ export class StoryDomain extends DurableObject<Env> {
   /** Draws the poster if it may have changed, one drawing at a time. */
   #drawPoster(): Promise<Poster.Val> {
     const context = initStoryDomain(this);
-    if (context === undefined) {
+    if (context === undefined || context.deleted) {
       return Promise.reject(new HttpError(404, "no such explainer"));
     }
     this.#drawing ??= this.#sessionOf(context)
@@ -407,6 +489,9 @@ export class StoryDomain extends DurableObject<Env> {
 
   /** Exports the story, one export at a time. */
   #export(context: Story.Context): Promise<StoredPage> {
+    if (context.deleted) {
+      return Promise.reject(new HttpError(404, "no such explainer"));
+    }
     this.#exporting ??= this.#sessionOf(context)
       .then((session) => ExportOps.exportPage({ context }, session))
       .finally(() => {
@@ -444,6 +529,8 @@ function initStoryContext(
     storage: domain.ctx.storage,
     sql: domain.ctx.storage.sql,
     entity,
+    deleted: false,
+    holding: new Set(),
   };
   return domain.context;
 }

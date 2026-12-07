@@ -7,6 +7,7 @@
  */
 
 import type {
+  Deletion,
   GalleryPage,
   GalleryStory,
   MediaOf,
@@ -23,6 +24,10 @@ import { PERSON_HEADER } from "./person.ts";
 /** What sharing and publishing answer until vizmode-mcp has them. */
 export const NOT_YET =
   "Sharing by link and publishing to the gallery are not available yet. For now, download the story as one web page from its player, and share that.";
+
+/** What deleting answers where the service behind is the viewer's alone. */
+export const NOT_YET_DELETE =
+  "Deleting a story is not available yet. Write to vizmodeai@gmail.com from the email you sign in with, and we will delete it for you.";
 
 function mine(e: ExplainerSummary): MyStory {
   return {
@@ -107,5 +112,9 @@ export class ViewerStories implements StoryService {
 
   unpublish(): Promise<Outcome> {
     return this.#notYet();
+  }
+
+  deleteStory(): Promise<Deletion> {
+    return Promise.resolve({ ok: false, problems: [NOT_YET_DELETE] });
   }
 }

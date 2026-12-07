@@ -20,12 +20,17 @@
  * more than one.
  */
 
-import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { FeedbackEntry } from "@vizmode/core";
 import type { MarkedState, TriageStore } from "@vizmode/host-local";
 import { runFeedback } from "@vizmode/host-local";
 import * as Feedback from "../src/feedback/feedback.ts";
+import {
+  API,
+  accountId,
+  givenAccount,
+  wranglerToken,
+} from "./cloudflare-api.ts";
 import { ENV, readConfig } from "./production.ts";
 import { r2Endpoint, s3Bucket } from "./r2-s3.ts";
 
@@ -109,8 +114,6 @@ export function bucketStore(
   };
 }
 
-const API = "https://api.cloudflare.com/client/v4";
-
 /** A bucket through Cloudflare's REST API, as the dashboard reads it. */
 export function restBucket(
   token: string,
@@ -164,47 +167,6 @@ export function restBucket(
 
 const here = fileURLToPath(new URL("../", import.meta.url));
 
-/** The login's token, as wrangler gives it; it is never printed. */
-function wranglerToken(): string {
-  const r = spawnSync("pnpm", ["exec", "wrangler", "auth", "token", "--json"], {
-    cwd: here,
-    encoding: "utf8",
-    env: { ...process.env, FORCE_COLOR: "0" },
-  });
-  const token =
-    r.status === 0
-      ? (JSON.parse(r.stdout) as { token?: string }).token
-      : undefined;
-  if (token === undefined) {
-    fail("wrangler is not logged in: run `pnpm exec wrangler login` first");
-  }
-  return token;
-}
-
-function givenAccount(): string | undefined {
-  const given = process.env["CLOUDFLARE_ACCOUNT_ID"];
-  return given === undefined || given === "" ? undefined : given;
-}
-
-async function accountId(token: string): Promise<string> {
-  const given = givenAccount();
-  if (given !== undefined) {
-    return given;
-  }
-  const r = await fetch(`${API}/accounts`, {
-    headers: { authorization: `Bearer ${token}` },
-  });
-  const accounts =
-    ((await r.json()) as { result?: { id: string; name: string }[] }).result ??
-    [];
-  if (accounts.length !== 1) {
-    fail(
-      `the login reaches ${accounts.length} accounts; set CLOUDFLARE_ACCOUNT_ID to one of ${accounts.map((a) => `${a.id} (${a.name})`).join(", ")}`,
-    );
-  }
-  return accounts[0]!.id;
-}
-
 function fail(message: string): never {
   console.error(`vizmode feedback: ${message}`);
   process.exit(1);
@@ -232,9 +194,16 @@ if (import.meta.main) {
       where,
     );
   } else {
-    const token = wranglerToken();
+    let token: string;
+    let account: string;
+    try {
+      token = wranglerToken();
+      account = await accountId(token);
+    } catch (err) {
+      fail((err as Error).message);
+    }
     store = bucketStore(
-      restBucket(token, await accountId(token), name),
+      restBucket(token, account, name),
       where,
       `acknowledging and clearing write through R2's S3 API, whose create-only writes keep two runs from both taking a report: set R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY to an R2 token's credentials with Object Read & Write on ${name}, and CLOUDFLARE_ACCOUNT_ID (README, Feedback)`,
     );

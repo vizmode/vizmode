@@ -61,6 +61,74 @@ void suite("the vizmode command", () => {
     }
   });
 
+  void test("delete takes a session's folder, whole, only with --yes, and nothing else", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cli-"));
+    const beat = path.join(home, "beat.json");
+    await fs.writeFile(
+      beat,
+      JSON.stringify({
+        story: { title: "One dot" },
+        script: [
+          { say: "A dot." },
+          { add: { id: "d", use: "Dot", props: { at: [0, 0] } } },
+        ],
+      }),
+    );
+    const env = { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" };
+    /** The command's exit code and what it printed. */
+    const vizmode = async (...args: string[]) => {
+      try {
+        const r = await run(process.execPath, [cli, ...args], { env });
+        return { code: 0, out: r.stdout, err: r.stderr };
+      } catch (err) {
+        const e = err as { code: number; stdout: string; stderr: string };
+        return { code: e.code, out: e.stdout, err: e.stderr };
+      }
+    };
+    assert.equal((await vizmode("beat", beat, "-s", "gone")).code, 0);
+    assert.equal((await vizmode("beat", beat, "-s", "kept")).code, 0);
+    const sessions = path.join(home, "sessions");
+    const exists = (p: string) =>
+      fs.stat(p).then(
+        () => true,
+        () => false,
+      );
+
+    // Without --yes, it says what it would delete, and deletes nothing.
+    const asked = await vizmode("delete", "gone");
+    assert.equal(asked.code, 2);
+    assert.match(
+      asked.err,
+      /^this deletes gone \("One dot"\), 1 beat, at .*sessions\/gone, with its narration, pictures and history, for good: add --yes/,
+    );
+    assert.ok(await exists(path.join(sessions, "gone", "session.json")));
+
+    const done = await vizmode("delete", "gone", "--yes");
+    assert.equal(done.code, 0, done.err);
+    assert.match(done.out, /^deleted gone \("One dot"\), 1 beat, at /);
+    assert.equal(await exists(path.join(sessions, "gone")), false);
+    assert.ok(await exists(path.join(sessions, "kept", "session.json")));
+
+    // Twice, or a name that is no session's or no name at all.
+    const again = await vizmode("delete", "gone", "--yes");
+    assert.equal(again.code, 2);
+    assert.match(again.err, /^no session named gone in /);
+    for (const bad of ["../kept", "..", "a/b", ""]) {
+      const r = await vizmode("delete", bad, "--yes");
+      assert.equal(r.code, 2, bad);
+      assert.match(r.err, /^usage: vizmode delete <session> --yes/, bad);
+    }
+    // A folder holding no session is not one to delete.
+    await fs.mkdir(path.join(sessions, "empty"));
+    assert.match(
+      (await vizmode("delete", "empty", "--yes")).err,
+      /^no session/,
+    );
+    assert.ok(await exists(path.join(sessions, "empty")));
+    assert.ok(await exists(path.join(sessions, "kept", "session.json")));
+    await fs.rm(home, { recursive: true });
+  });
+
   void test("exports a video into a temporary folder, with progress on stderr", async (t) => {
     if ((await findFfmpeg().catch(() => null)) === null) {
       t.skip("ffmpeg is not installed");

@@ -324,6 +324,11 @@ function moved(url: URL): Response {
  *   conversations started together on one explainer.
  * - Anything else (discovery, lists, the view's page): the person's
  *   default conversation, since these read nothing of an explainer.
+ *
+ * A tool call naming a story the person deleted, or made in a
+ * conversation whose story they deleted, is told so (deletedStory),
+ * and goes nowhere; the conversation keeps the name until scene_new or
+ * scene_open moves it on.
  */
 async function mcp(
   request: Request,
@@ -382,6 +387,8 @@ async function mcp(
       storyId = made.storyId;
     } else if (named !== undefined && (await s.has(named))) {
       storyId = named;
+    } else if (named !== undefined && (await s.deleted(named))) {
+      return toolError(message, deletedStory(named));
     } else {
       return toolError(
         message,
@@ -399,14 +406,30 @@ async function mcp(
   } else if (given !== null || initializing) {
     conversationId = given ?? crypto.randomUUID();
     const c = await s.conversation({ conversationId, ...asked });
-    storyId = c.storyId;
     rendersViews = c.views;
     client ??= c.client ?? undefined;
+    if (!c.deleted) {
+      storyId = c.storyId;
+    } else if (message?.method === "tools/call") {
+      // The person deleted the story this conversation was working on;
+      // it stays on that name, and is told, until scene_new or
+      // scene_open moves it.
+      return toolError(message, deletedStory(c.storyId));
+    } else {
+      // Lists and the view's page read nothing of a story.
+      storyId = (
+        await s.conversation({
+          conversationId: DEFAULT_CONVERSATION,
+          renew: true,
+        })
+      ).storyId;
+    }
   } else if (message?.method === "tools/call") {
     storyId = await s.start();
   } else {
     const c = await s.conversation({
       conversationId: DEFAULT_CONVERSATION,
+      renew: true,
       ...asked,
     });
     storyId = c.storyId;
@@ -511,6 +534,14 @@ function rpcError(
     id: message?.id ?? null,
     error: { code, message: text },
   });
+}
+
+/**
+ * What a tool call on a story the person deleted is told: what
+ * happened, that nothing brings it back, and how to go on.
+ */
+export function deletedStory(storyId: string): string {
+  return `session: the story ${storyId} was deleted by its owner on vizmode.ai, with everything in it; it can't be opened, changed or brought back, so don't retry it. To go on, start a new story with scene_new and use the session name its readout gives. If the user didn't expect this, tell them the story was deleted.`;
 }
 
 /** A tool's answer that it could not run, as the tool itself would give. */
