@@ -16,6 +16,18 @@
  * the bytes kept for that. The clock carries on across the swap, so the
  * picture never jumps.
  *
+ * A running context holds the audio output even in silence: Safari
+ * shows the page as playing sound, and holds the audio session and a
+ * "media playback" claim against idle sleep for as long as it runs. So
+ * a context with nothing to sound for a few seconds is suspended, and
+ * resumed, without a gesture, when sound is next wanted. That is the
+ * page's own suspension, never taken for an interruption.
+ *
+ * On iOS the page asks for the audio session of a player
+ * (`navigator.audioSession.type = "playback"`): Web Audio is otherwise
+ * "ambient" sound, which the silent switch mutes while the player looks
+ * as if it plays.
+ *
  * The same context plays the scene's own sounds: notes a turn plays,
  * scheduled with its lines from samples the shared synthesizer writes,
  * and Tones, which follow the picture frame by frame (tones.ts). The
@@ -93,6 +105,12 @@ const HIDDEN_TOO_LONG = 60_000;
 const RESUME_WAIT = 1000;
 
 /**
+ * How long sound may have nothing to do before its context is
+ * suspended, in ms: longer than a pause between turns of one reply.
+ */
+const PARK_AFTER = 5000;
+
+/**
  * WebKit, Safari's engine on every Apple device. Chromium and Firefox
  * carry "AppleWebKit" in their user agents too, but name themselves.
  */
@@ -146,6 +164,12 @@ export class Narration {
   #resuming = 0;
   /** The latest of them, until it settles. */
   #resumed: Promise<void> | null = null;
+  /** Whether the context is suspended by us, idle, to resume when wanted. */
+  #parked = false;
+  /** Until the context is suspended, idle. */
+  #parkTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Suspensions of ours under way: one meanwhile is not an interruption. */
+  #parking = 0;
   readonly #onUnlocked: (() => void)[] = [];
   readonly #onWaiting: (() => void)[] = [];
   readonly #onInterrupted: ((why: string) => void)[] = [];
@@ -154,6 +178,15 @@ export class Narration {
   /** `fetch` gets a narration asset's bytes by key, from wherever the viewer's source keeps them. */
   constructor(fetch: (key: string) => Promise<ArrayBuffer>) {
     this.#fetch = fetch;
+    // Set before any context sounds, which is when WebKit picks the
+    // session's category.
+    const session =
+      typeof navigator === "undefined"
+        ? undefined
+        : (navigator as { audioSession?: { type: string } }).audioSession;
+    if (session !== undefined) {
+      session.type = "playback";
+    }
     this.#ctx = this.#open();
     if (typeof document !== "undefined") {
       let hiddenAt: number | null = null;
@@ -240,7 +273,9 @@ export class Narration {
         (this.#webkit &&
           state === "suspended" &&
           from === "running" &&
-          this.#resuming === 0)
+          this.#resuming === 0 &&
+          this.#parking === 0 &&
+          !this.#parked)
       ) {
         this.#interrupt(`the audio output was ${state}`);
       }
@@ -261,10 +296,14 @@ export class Narration {
   /**
    * Whether sound can't play yet: browsers start audio suspended until
    * the page gets a click, and a context that was interrupted waits for
-   * one to be replaced.
+   * one to be replaced. One we suspended while idle is not locked: it
+   * resumes when sound is wanted.
    */
   get locked(): boolean {
-    return this.#ctx.state !== "running" || this.#interrupted !== null;
+    return (
+      (this.#ctx.state !== "running" && !this.#parked) ||
+      this.#interrupted !== null
+    );
   }
 
   /**
@@ -272,22 +311,92 @@ export class Narration {
    * one that was interrupted.
    */
   async unlock(): Promise<void> {
-    if (this.#interrupted !== null) {
-      this.#renew();
+    const renewed = this.#interrupted === null ? null : this.#renew();
+    this.#wake(false);
+    try {
+      await this.#resume();
+    } finally {
+      // Said once the fresh context has started, or failed to.
+      if (renewed !== null) {
+        for (const callback of this.#onRenewed) {
+          callback(renewed);
+        }
+      }
+      this.#idle();
     }
-    await this.#resume();
   }
 
   /**
    * Starts sound without a gesture, where that is safe: a page that has
    * had one may resume a context the browser suspended. Never in WebKit,
-   * whose resumed context may count time in silence.
+   * whose context resumed after the browser suspended it may count time
+   * in silence; one we suspended ourselves wakes when sound is wanted.
    */
   async resumeQuietly(): Promise<void> {
     if (this.#webkit || this.#interrupted !== null) {
       return;
     }
     await this.#resume();
+  }
+
+  /**
+   * Suspends the context once sound has had nothing to do for a while,
+   * so an idle page holds no audio device; checked again then.
+   */
+  #idle(): void {
+    if (this.#parkTimer !== null) {
+      clearTimeout(this.#parkTimer);
+    }
+    const timer = setTimeout(() => {
+      this.#parkTimer = null;
+      if (this.#busy()) {
+        this.#idle();
+        return;
+      }
+      if (
+        this.#ctx.state !== "running" ||
+        this.#interrupted !== null ||
+        this.#resuming > 0
+      ) {
+        return;
+      }
+      this.#parked = true;
+      this.#parking++;
+      void this.#ctx
+        .suspend()
+        .catch(() => {
+          this.#parked = false;
+        })
+        .finally(() => this.#parking--);
+    }, PARK_AFTER);
+    // A pending suspension keeps no process alive (tests run in Node).
+    (timer as { unref?: () => void }).unref?.();
+    this.#parkTimer = timer;
+  }
+
+  /** Whether anything sounds, or is scheduled to. */
+  #busy(): boolean {
+    return (
+      this.#playing !== null || this.#struck.size > 0 || this.#tones.sounding
+    );
+  }
+
+  /**
+   * Sound is wanted: no suspension is pending, and a context suspended
+   * while idle resumes, unless the gesture that wants it resumes it.
+   */
+  #wake(resume = true): void {
+    if (this.#parkTimer !== null) {
+      clearTimeout(this.#parkTimer);
+      this.#parkTimer = null;
+    }
+    if (!this.#parked) {
+      return;
+    }
+    this.#parked = false;
+    if (resume) {
+      void this.#resume().catch(() => undefined);
+    }
   }
 
   async #resume(): Promise<void> {
@@ -304,8 +413,11 @@ export class Narration {
     }
   }
 
-  /** Closes an interrupted context and opens a fresh one in its place. */
-  #renew(): void {
+  /**
+   * Closes an interrupted context and opens a fresh one in its place;
+   * returns why it was interrupted.
+   */
+  #renew(): string {
     const why = this.#interrupted ?? "renewed";
     const old = this.#ctx;
     const now = this.now();
@@ -317,14 +429,13 @@ export class Narration {
     this.#notes = new Map();
     this.#tones.reset();
     this.#interrupted = null;
+    this.#parked = false;
     void old.close().catch(() => undefined);
-    for (const callback of this.#onRenewed) {
-      callback(why);
-    }
     if (playing !== null) {
       // What was playing goes on, now with its sound.
       void this.play(playing.lines, playing.origin, playing.notes);
     }
+    return why;
   }
 
   /**
@@ -400,7 +511,13 @@ export class Narration {
           ? `, output ${sink === "" ? "default" : sink}`
           : `, output ${(sink as { type?: string }).type ?? "unknown"}`;
     const state = this.#ctx.state as string;
-    return `${state}${state === "running" ? "" : " until a click"}${this.#interrupted === null ? "" : ` (interrupted: ${this.#interrupted})`}${device}`;
+    const until =
+      state === "running"
+        ? ""
+        : this.#parked
+          ? " while idle"
+          : " until a click";
+    return `${state}${until}${this.#interrupted === null ? "" : ` (interrupted: ${this.#interrupted})`}${device}`;
   }
 
   /** Starts fetching and decoding a line's audio. */
@@ -454,6 +571,10 @@ export class Narration {
     notes: readonly PlayedNote[] = [],
   ): Promise<Sounding | null> {
     this.stop();
+    // The picture runs on this clock, muted or not, so a context
+    // suspended while idle resumes, and stays up while the chapter runs.
+    this.#wake();
+    this.#playing = { lines, origin, notes };
     if (this.#muted) {
       return lines.some((l) => l.audio !== undefined)
         ? { sound: "off", why: "the player is muted" }
@@ -461,7 +582,6 @@ export class Narration {
     }
     const sources: AudioBufferSourceNode[] = [];
     this.#sources = sources;
-    this.#playing = { lines, origin, notes };
     const ctx = this.#ctx;
     // Notes need no fetching: they are written here, and start first,
     // so a line still decoding below cannot hold them back.
@@ -567,6 +687,7 @@ export class Narration {
     const level = this.#music.gain;
     level.cancelScheduledValues(0);
     level.setValueAtTime(1, at);
+    this.#idle();
   }
 
   /**
@@ -645,6 +766,8 @@ export class Narration {
     // been allowed, or replace a context that lost it.
     if (this.locked) {
       void this.unlock();
+    } else {
+      this.#wake();
     }
     const ctx = this.#ctx;
     const hold = held ? PRESS_HOLD : TAP_HOLD;
@@ -662,6 +785,7 @@ export class Narration {
     this.#struck.add(struck);
     const release = releaseOf(voice);
     setTimeout(() => this.#struck.delete(struck), (hold + release) * 1000);
+    this.#idle();
     return () => {
       const now = ctx.currentTime;
       if (struck.done || ctx !== this.#ctx || now - at >= hold) {
@@ -705,5 +829,11 @@ export class Narration {
       return;
     }
     this.#tones.update(this.#ctx, this.#music, states, live);
+    if (this.#parked && this.#tones.sounding) {
+      // A Tone the user moves at rest: sound wakes for it, and is
+      // suspended again once it is quiet.
+      this.#wake();
+      this.#idle();
+    }
   }
 }
