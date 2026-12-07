@@ -266,6 +266,66 @@ void suite("an exported story", () => {
     }
   });
 
+  void test("a touch on the scrubber that ends where it began leaves the play button working", async () => {
+    // As on vizmode.ai's home page, on a phone: one turn of the story,
+    // resting at its end, which is a turn boundary the scrubber snaps to.
+    // A finger on the thumb that drifts a pixel or two scrubs to that
+    // same boundary; then Replay, and later Play, must still answer.
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const s = await story(path.join(home, "sessions"), "touched");
+    const { file } = await writePage(s, path.join(home, "story.html"));
+    const browser = await chromium.launch({ channel: "chrome" });
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 300 },
+        hasTouch: true,
+        isMobile: true,
+      });
+      await page.addInitScript(autoplayPolicy);
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`file://${file}#turn=b2`);
+      const cdp = await page.context().newCDPSession(page);
+      /** A finger on the thumb, drifting by `dx`, then lifted or cancelled. */
+      const brush = async (dx: number, end: "touchEnd" | "touchCancel") => {
+        const box = (await page.locator(".slider-thumb").boundingBox())!;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        const touch = (
+          type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel",
+          points: { x: number; y: number }[],
+        ) =>
+          cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+        await touch("touchStart", [{ x, y }]);
+        await page.waitForTimeout(40);
+        await touch("touchMove", [{ x: x + dx, y }]);
+        await page.waitForTimeout(40);
+        await touch(end, []);
+      };
+      const play = page.locator(".transport button").first();
+      await page.waitForSelector('.transport button[aria-label^="Replay"]');
+
+      await brush(2, "touchEnd");
+      await play.tap();
+      await page.waitForSelector('.transport button[aria-label^="Pause"]', {
+        timeout: 3000,
+      });
+
+      // Paused, then a scrub the system cancels: no finger lifts, and
+      // Radix ends no slide. Play must still play.
+      await play.tap();
+      await page.waitForSelector('.transport button[aria-label^="Play"]');
+      await brush(-30, "touchCancel");
+      await play.tap();
+      await page.waitForSelector('.transport button[aria-label^="Pause"]', {
+        timeout: 3000,
+      });
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+    }
+  });
+
   void test("the browser window's Download menu hands over the page", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
     const out = process.env.VIZMODE_E2E_OUT ?? home;

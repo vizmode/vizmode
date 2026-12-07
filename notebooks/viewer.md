@@ -492,3 +492,18 @@ Merged `0aebc9b`, part of #115. The user: "What about downloading a video? That'
 - **Every deploy now checks** that `/api/explainers` answers 401 JSON when signed out.
 
 **Still unexplained, with no repro:** the iPhone pause bug. The user reported that pausing a home-page story left only a restart. In emulated Chrome and WebKit, and in real Mobile Safari (iOS 26.5 simulator), every sequence resumes: the button, the picture, and scrubbing back from the end. Waiting on the user for the exact sequence.
+
+## Pause that stopped answering, and fullscreen in frames (2026-12-06)
+
+Merged `79b19e7`. Both bugs were reproduced with real UIKit taps in iOS 26.5 Safari in the simulators, driven headlessly through `safaridriver` (`platformName: iOS`, `safari:useSimulator`). The scripts are in the session scratchpad.
+
+**The user's report:** "as soon as I hit pause, I can't play it again", later "Sometimes the pause doesn't work in the iframe either... I can scrub, but the pause button won't work."
+- **My lead was wrong.** I guessed a tap toggled twice; it doesn't.
+- **The cause:** a scrub that never ended. Radix's Slider calls `onValueCommit` only when the value changed, and ignores `pointercancel`. A finger that settled where it began, common at a turn boundary, left the transport in `scrubbing`, which ignores every press.
+- **The fix:** a scrub ends on pointerup, pointercancel or lost capture, and any press ends an open scrub first.
+- **A second, rarer case fixed:** a pause while the voice was still decoding was dropped.
+- **Test:** an e2e with CDP touch events fails before the fix and passes after.
+
+**Fullscreen in a frame:** `allow="fullscreen"`'s default allowlist is the frame's own address, which Safari compares with the sandboxed frame's opaque origin, so it never matched. `STORY_ALLOW = "autoplay *; fullscreen *"` grants the features without touching the sandbox. The button now appears only where `fullscreenEnabled` holds.
+
+1626 unit tests and the export, sandbox and app e2e passed.

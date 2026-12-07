@@ -5,6 +5,7 @@
 
 import { FONT_FILES } from "@vizmode/scene";
 import { Connection } from "./connection.ts";
+import { pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
 import "./fonts.css";
 import "./style.css";
@@ -27,15 +28,7 @@ startViewer({
   mount: document.body,
   source: connection,
   // The browser's own fullscreen, of the whole player.
-  fullscreen: {
-    active: () => document.fullscreenElement !== null,
-    toggle: () =>
-      void (document.fullscreenElement === null
-        ? document.documentElement.requestFullscreen()
-        : document.exitFullscreen()),
-    onChange: (callback) =>
-      document.addEventListener("fullscreenchange", callback),
-  },
+  fullscreen: pageFullscreen(),
   // The story's name is the page's title.
   onStory: (story) => {
     if (story.title !== undefined) {
