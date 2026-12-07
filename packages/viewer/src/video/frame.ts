@@ -12,7 +12,7 @@
  */
 
 import type { BeatEntry, LibraryVersion } from "@vizmode/core";
-import { playerOf } from "@vizmode/core";
+import { playerOf } from "@vizmode/core/engine";
 import { storyFileName } from "@vizmode/core/story";
 import type { ImageTable } from "@vizmode/scene";
 import { createShaper } from "@vizmode/scene";

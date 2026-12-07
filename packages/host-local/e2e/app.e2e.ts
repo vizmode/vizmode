@@ -32,17 +32,30 @@ import { launchChromium } from "./launch.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
-/** What Desktop's sandbox allows: inline scripts and styles, data: images and fonts, nothing else. */
-const POLICY = [
-  "default-src 'none'",
-  "script-src 'unsafe-inline'",
-  "style-src 'unsafe-inline'",
-  "img-src data:",
-  "font-src data:",
-  "media-src data: blob:",
-  "connect-src 'none'",
-  "frame-src 'none'",
-].join("; ");
+/**
+ * What Desktop's sandbox allows: inline scripts and styles, data: images
+ * and fonts, nothing else; and the origins a resource declares it
+ * fetches from (`connectDomains`), where the host honors them, as
+ * claude.ai does.
+ */
+function policy(connect: readonly string[] = []): string {
+  return [
+    "default-src 'none'",
+    "script-src 'unsafe-inline'",
+    "style-src 'unsafe-inline'",
+    "img-src data:",
+    "font-src data:",
+    "media-src data: blob:",
+    `connect-src ${connect.length === 0 ? "'none'" : connect.join(" ")}`,
+    "frame-src 'none'",
+  ].join("; ");
+}
+
+/** The view's resource: its page, and the origins it asks to fetch from. */
+interface ViewResource {
+  readonly html: string;
+  readonly connect: readonly string[];
+}
 
 /**
  * The host side: an AppBridge talking to each view in an iframe, one
@@ -120,9 +133,14 @@ type CallTool = (params: {
  * is the view's resource.
  */
 async function hostPage(
-  html: string,
+  resource: ViewResource,
   callTool: CallTool,
   viewport = { width: 1000, height: 760 },
+  /**
+   * Answers what a view fetches from the origins its resource declares,
+   * as those origins would; without it, the host refuses them.
+   */
+  serve?: (url: string) => Promise<Response>,
 ) {
   const bundle = await build({
     stdin: {
@@ -162,6 +180,18 @@ async function hostPage(
     });
     // Tool calls from the view go to the real server, as a host forwards them.
     await page.exposeFunction("callTool", callTool);
+    if (serve !== undefined) {
+      for (const origin of resource.connect) {
+        await page.route(`${origin}/**`, async (route) => {
+          const res = await serve(route.request().url());
+          await route.fulfill({
+            status: res.status,
+            headers: Object.fromEntries(res.headers),
+            body: Buffer.from(await res.arrayBuffer()),
+          });
+        });
+      }
+    }
     await page.goto(
       `http://127.0.0.1:${(hostServer.address() as AddressInfo).port}/`,
     );
@@ -187,8 +217,8 @@ async function hostPage(
           }
         ).mount(h, policy, r, n),
       [
-        html,
-        POLICY,
+        resource.html,
+        policy(serve === undefined ? [] : resource.connect),
         {
           content: result.content,
           structuredContent: result.structuredContent,
@@ -238,7 +268,7 @@ async function hostPage(
 }
 
 /** The view's resource, read from the tool that declares it. */
-async function viewResource(client: Client): Promise<string> {
+async function viewResource(client: Client): Promise<ViewResource> {
   // The view hangs on scene_show alone: a beat never opens one.
   const { tools } = await client.listTools();
   const uriOf = (name: string) =>
@@ -251,7 +281,14 @@ async function viewResource(client: Client): Promise<string> {
   const uri = uriOf("scene_show");
   assert.equal(uri, "ui://vizmode/scene.html");
   const resource = await client.readResource({ uri });
-  return (resource.contents[0] as unknown as { text: string }).text;
+  const content = resource.contents[0] as unknown as {
+    text: string;
+    _meta?: { ui?: { csp?: { connectDomains?: string[] } } };
+  };
+  return {
+    html: content.text,
+    connect: content._meta?.ui?.csp?.connectDomains ?? [],
+  };
 }
 
 /**
@@ -1075,6 +1112,8 @@ interface Backend {
   plays(): Promise<string[]>;
   /** Waits until the plays include `last`. */
   until(last: string): Promise<string[]>;
+  /** What the views reported of how their chunks came, from the server's log. */
+  chunks(): Promise<string[]>;
   close(): Promise<void>;
 }
 
@@ -1083,6 +1122,7 @@ function backend(
   show: Backend["show"],
   beat: Backend["beat"],
   plays: Backend["plays"],
+  log: () => Promise<string>,
   close: Backend["close"],
 ): Backend {
   return {
@@ -1090,6 +1130,8 @@ function backend(
     show,
     beat,
     plays,
+    chunks: async () =>
+      [...(await log()).matchAll(/chunk [^"\\\n]+/g)].map((m) => m[0]),
     until: async (last) => {
       const deadline = Date.now() + 40_000;
       for (;;) {
@@ -1123,6 +1165,10 @@ async function localBackend(): Promise<Backend> {
       await app.call("scene_beat", b);
     },
     () => playsOf((p) => app.client.callTool(p), session),
+    () =>
+      fs
+        .readFile(path.join(app.home, "logs", "server.log"), "utf8")
+        .catch(() => ""),
     () => app.close(),
   );
 }
@@ -1133,13 +1179,17 @@ async function localBackend(): Promise<Backend> {
  * first readout gave, and whose views' calls name the one scene_show
  * gave them.
  */
-async function hostedBackend(): Promise<Backend> {
+async function hostedBackend(refusing = false): Promise<Backend> {
   const s = await stack();
   const { client } = await person(s, "ada@example.com", true, "claude-ai");
+  // The host honors the origins the resource declares, as claude.ai
+  // does, and they answer as the site would; or, `refusing`, it lets
+  // the view reach nothing, as a host may.
   const host = await hostPage(
     await viewResource(client),
     (params) => client.callTool(params),
     { width: 1000, height: 1300 },
+    refusing ? undefined : (url) => s.fetch(url),
   );
   let session: string | undefined;
   const named = () => (session === undefined ? {} : { session });
@@ -1156,6 +1206,7 @@ async function hostedBackend(): Promise<Backend> {
       assert.equal(r.isError, false, r.text);
     },
     () => playsOf((p) => client.callTool(p), session ?? ""),
+    () => Promise.resolve(JSON.stringify(s.server.getLogs())),
     async () => {
       await host.close();
       await client.close();
@@ -1209,6 +1260,71 @@ for (const [where, open] of [
           assert.ok(!buttons.includes("Replay (space)"), buttons.join(", "));
           assert.equal(buttons.at(-1), "Play (space)", buttons.join(", "));
           assert.deepEqual(b.host.errors, []);
+        } finally {
+          await b.close();
+        }
+      });
+
+      void test("the view gets its fonts apart from its page, and MathJax only with a formula", async () => {
+        // The page carries neither: the hosted view fetches them from
+        // the site its resource declares, and a local one, whose host
+        // lets it reach nothing, asks through the host.
+        const b = await open();
+        const way =
+          where === "the hosted service" ? "from the site" : "through the host";
+        try {
+          const view = await b.host.mount("reply", await b.show());
+          await b.beat(dotBeat("a", -3, 4));
+          await view.waitForFunction(
+            () => document.querySelectorAll("svg.stage path").length > 0,
+            null,
+            { timeout: 15_000 },
+          );
+          const before = await b.chunks();
+          assert.ok(
+            before.some((l) =>
+              new RegExp(
+                `^chunk fonts-[0-9a-f]{16}\\.bin ${way} in \\d+ ms`,
+              ).test(l),
+            ),
+            before.join("\n"),
+          );
+          assert.ok(
+            !before.some((l) => l.includes("math-")),
+            before.join("\n"),
+          );
+
+          await b.beat({
+            script: [
+              { say: "Euler's identity." },
+              {
+                add: {
+                  id: "f",
+                  use: "Math",
+                  props: { tex: "e^{i\\pi} + 1 = 0", size: 1 },
+                },
+              },
+            ],
+          });
+          // The formula is drawn once MathJax has come.
+          const deadline = Date.now() + 20_000;
+          let after = await b.chunks();
+          while (!after.some((l) => l.includes("math-"))) {
+            assert.ok(Date.now() < deadline, after.join("\n"));
+            await new Promise((r) => setTimeout(r, 250));
+            after = await b.chunks();
+          }
+          assert.ok(
+            after.some((l) =>
+              new RegExp(
+                `^chunk math-[0-9a-f]{16}\\.js ${way} in \\d+ ms`,
+              ).test(l),
+            ),
+            after.join("\n"),
+          );
+          assert.ok(!after.some((l) => / did not /.test(l)), after.join("\n"));
+          assert.deepEqual(b.host.errors, []);
+          assert.deepEqual(b.host.violations, []);
         } finally {
           await b.close();
         }
@@ -1354,3 +1470,53 @@ for (const [where, open] of [
     },
   );
 }
+
+void suite(
+  "MCP App on the hosted service, where the host refuses the site",
+  { skip: !built && "run pnpm build" },
+  () => {
+    void test("the view gets its fonts and MathJax through the host instead", async () => {
+      const b = await hostedBackend(true);
+      try {
+        const view = await b.host.mount("reply", await b.show());
+        await b.beat({
+          script: [
+            { say: "Euler's identity." },
+            {
+              add: {
+                id: "f",
+                use: "Math",
+                props: { tex: "e^{i\\pi} + 1 = 0", size: 1 },
+              },
+            },
+          ],
+        });
+        await view.waitForFunction(
+          () => document.querySelectorAll("svg.stage path").length > 0,
+          null,
+          { timeout: 20_000 },
+        );
+        const deadline = Date.now() + 20_000;
+        let lines = await b.chunks();
+        while (!lines.some((l) => / math-.* through the host in /.test(l))) {
+          assert.ok(Date.now() < deadline, lines.join("\n"));
+          await new Promise((r) => setTimeout(r, 250));
+          lines = await b.chunks();
+        }
+        // The site was tried once, and refused by the host's policy.
+        assert.ok(
+          lines.some((l) => /^chunk fonts-.* through the host in /.test(l)),
+          lines.join("\n"),
+        );
+        assert.equal(
+          lines.filter((l) => /the site did not serve it/.test(l)).length,
+          1,
+          lines.join("\n"),
+        );
+        assert.deepEqual(b.host.errors, []);
+      } finally {
+        await b.close();
+      }
+    });
+  },
+);

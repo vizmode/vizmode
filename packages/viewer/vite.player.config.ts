@@ -7,7 +7,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 // one HTML file, without the MCP App the view in Claude carries
 // (vite.shell.config.ts), and with its fonts and MathJax kept apart, in
 // the chunks scripts/build-chunks.ts builds first, which the page around
-// the player's frame fetches for it (shell-parts-relayed.ts).
+// the player's frame fetches for it (src/chunks/loader.ts).
 const manifest: unknown = JSON.parse(
   readFileSync(new URL("./dist-chunks/manifest.json", import.meta.url), "utf8"),
 );
@@ -24,10 +24,11 @@ export default defineConfig({
   },
   resolve: {
     alias: [
+      // No WOFF2 to decode: the fonts chunk holds TrueType and OpenType.
       {
-        find: /^\.\/shell-parts\.ts$/,
+        find: /^brotli\/decompress\.js$/,
         replacement: fileURLToPath(
-          new URL("./src/shell-parts-relayed.ts", import.meta.url),
+          new URL("./src/no-woff2.ts", import.meta.url),
         ),
       },
     ],

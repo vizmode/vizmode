@@ -265,11 +265,24 @@ void suite(
         storyContent(session.record, session.poster()),
       );
       const script = await siteScript();
+      // The player's fonts and MathJax, which it carries no more than
+      // the site's player does, served as the site serves them.
+      const chunks = path.join(here, "../../viewer/dist-chunks");
+      const lib = new Map<string, Buffer>();
+      for (const f of await fs.readdir(chunks)) {
+        if (f !== "manifest.json") {
+          lib.set(f, await fs.readFile(path.join(chunks, f)));
+        }
+      }
       server = http.createServer((req, res) => {
         const url = new URL(req.url ?? "/", "http://site");
         requests.push(url.pathname);
         const key = /^\/mine\/video\/assets\/(.+)$/.exec(url.pathname)?.[1];
-        if (url.pathname === "/viewer/frame") {
+        const chunk = /^\/viewer\/lib\/(.+)$/.exec(url.pathname)?.[1];
+        if (chunk !== undefined && lib.has(chunk)) {
+          res.writeHead(200, { "content-type": "application/octet-stream" });
+          res.end(lib.get(chunk));
+        } else if (url.pathname === "/viewer/frame") {
           res.writeHead(200, {
             "content-type": "text/html; charset=utf-8",
             "content-security-policy": STORY_CSP,
@@ -347,7 +360,8 @@ void suite(
           assert.equal(download.suggestedFilename(), "notes-on-a-bowl.mp4");
           // The frame is gone, and asked for nothing but its own page.
           assert.equal(await tab.$("iframe"), null);
-          // The player, the content, and its narration, from the page.
+          // The player, its chunks, the content, and its narration,
+          // from the page.
           assert.equal(requests[0], "/viewer/frame");
           assert.ok(requests.includes("/mine/video/story.json"));
           assert.ok(
@@ -356,6 +370,7 @@ void suite(
               .every(
                 (p) =>
                   p === "/mine/video/story.json" ||
+                  p.startsWith("/viewer/lib/") ||
                   p.startsWith("/mine/video/assets/"),
               ),
             requests.join(" "),

@@ -49,6 +49,7 @@ const VIEW_TOOLS = [
   "scene_show",
   "scene_view_state",
   "scene_view_asset",
+  "scene_view_chunk",
   "scene_view_event",
   "scene_view_report",
   "scene_view_sharing",

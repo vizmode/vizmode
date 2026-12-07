@@ -1336,6 +1336,57 @@ export function registerShowTool(
 const ASSET_CHUNK = 96 * 1024;
 
 /**
+ * One of the viewer's chunks, its fonts or MathJax, by file name, as
+ * packages/viewer's scripts/build-chunks.ts names them: a family and a
+ * digest of the bytes.
+ */
+export const CHUNK_FILE = /^[a-z][a-z0-9]*-[0-9a-f]{16}\.(?:js|bin)$/;
+
+/**
+ * Where a host reads the viewer's chunks for its in-chat view
+ * (scene_view_chunk), by file name: null for one it does not have.
+ */
+export type ViewerChunks = (file: string) => Promise<Uint8Array | null>;
+
+/**
+ * Chunks gzipped once, by file name, which is their digest and so names
+ * the same bytes for good; only a few, as a build has two.
+ */
+const gzipped = new Map<string, Promise<Uint8Array>>();
+
+async function gzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
+  const stream = new Blob([bytes])
+    .stream()
+    .pipeThrough(new CompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/** A chunk's bytes as the view asked for them, or null if the host has none. */
+async function chunkBytes(
+  chunks: ViewerChunks,
+  file: string,
+  encoding: "gzip" | "identity",
+): Promise<Uint8Array | null> {
+  if (encoding === "gzip") {
+    const kept = gzipped.get(file);
+    if (kept !== undefined) {
+      return kept;
+    }
+  }
+  const raw = await chunks(file);
+  if (raw === null || encoding === "identity") {
+    return raw;
+  }
+  const made = gzip(new Uint8Array(raw));
+  gzipped.set(file, made);
+  made.catch(() => gzipped.delete(file));
+  while (gzipped.size > 6) {
+    gzipped.delete(gzipped.keys().next().value!);
+  }
+  return made;
+}
+
+/**
  * Tools only the in-chat view calls, hidden from the model. Through them
  * the view gets everything it plays without any network of its own:
  * hosts like Claude Desktop let a view reach its server only this way.
@@ -1349,6 +1400,7 @@ export function registerViewTools(
   server: McpServer,
   sessions: Sessions,
   storeFor: (id: string) => SessionStore,
+  chunks?: ViewerChunks,
 ): void {
   const hidden = { ui: { visibility: ["app"] } };
   const storeOf = (id: string): SessionStore =>
@@ -1450,6 +1502,50 @@ export function registerViewTools(
       };
     },
   );
+  if (chunks !== undefined) {
+    // The view's fonts and MathJax, which it no longer carries inside
+    // itself, for a view that may reach no server (packages/viewer's
+    // chat-chunks.ts): gzipped unless it asks otherwise, in pieces of
+    // the size an asset comes in, so no answer nears the size a host
+    // keeps out of the conversation. A chunk is the same for every
+    // story, so the call names no session.
+    server.registerTool(
+      "scene_view_chunk",
+      {
+        title: "VizMode view: fonts and MathJax",
+        description:
+          "For the VizMode view only: a piece of the viewer's fonts or MathJax, base64.",
+        inputSchema: z.object({
+          file: z.string().regex(CHUNK_FILE),
+          offset: z.number().int().nonnegative().default(0),
+          encoding: z.enum(["gzip", "identity"]).default("gzip"),
+        }),
+        annotations: { readOnlyHint: true },
+        _meta: hidden,
+      },
+      async ({ file, offset, encoding }) => {
+        const bytes = await chunkBytes(chunks, file, encoding);
+        if (bytes === null) {
+          return {
+            isError: true,
+            content: [
+              text(
+                `no chunk ${file}: this server has another build of the viewer`,
+              ),
+            ],
+          };
+        }
+        return {
+          content: [text("ok")],
+          structuredContent: {
+            size: bytes.length,
+            offset,
+            data: base64(bytes.subarray(offset, offset + ASSET_CHUNK)),
+          },
+        };
+      },
+    );
+  }
   server.registerTool(
     "scene_view_event",
     {
