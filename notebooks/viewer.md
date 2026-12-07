@@ -658,3 +658,20 @@ Merged `e13a4b7`.
 - **The saving:** 43 KB brotli, not the ~100 KB estimated. ext-apps carries its own zod and MCP SDK, which brotli mostly matches against the player's own copy. Still, 532 KB less code is parsed, and first frames are 20–300 ms faster.
 - **Not moved:** zod (components receive the whole `z`), and sval and acorn (the site's CSP forbids eval too).
 - **A follow-up:** the core barrel pulls server tool schemas into both viewers (~1 KB).
+
+## Narration in real Safari, and pages that let go of the audio output: #28 part (2026-12-07)
+
+Merged `25a0579`.
+- **What was verified:** iPadOS Safari in the simulator, with real touches and an analyser on narration.
+  - A voiced story plays.
+  - About 10 minutes of idling never suspended the context (no iOS idle threshold).
+  - Another tab's audio mixes in.
+  - Backgrounding interrupts the turn, which pauses and reports, and the next tap opens a fresh context that resumes mid-line.
+  - A turn with no gesture waits on the Play prompt.
+- **What was fixed:** a running context holds the audio output even silent. Simulator Safari showed a finished story as "playing", and `pmset` showed WebKit media-playback assertions held for hours. With the iOS session set to "playback", it would also have silenced the person's other audio. The page now suspends its own context after 5 s with nothing to sound, never reported as an interruption, and resumes without a gesture.
+- **The silent switch:** `navigator.audioSession.type = "playback"` is set where it exists, now guarded, since a frame may be refused it.
+- **Not verified:** macOS Safari, which refuses WebDriver until "Allow remote automation" is on (the user's password).
+  - The original incident (a reload didn't help, a new window did) is unexplained. A suspect is Safari's per-tab mute.
+  - Real devices are needed for the silent switch and Mac sleep.
+- **The deploy probe** now retries the home page's framing for 30 s, since the edge may serve its cached copy a moment after a deploy.
+- **A test failing for environment reasons:** share-view's WebKit clipboard test fails at three commits including one that passed earlier, so the environment changed. It's being diagnosed.

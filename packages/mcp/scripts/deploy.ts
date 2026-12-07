@@ -618,11 +618,19 @@ if (site !== undefined) {
     if (!sealed || !kept) {
       process.exitCode = 1;
     }
-    // Every page that plays a story frames this build's player.
-    const home = await fetch(site)
-      .then((h) => h.text())
-      .catch(() => "");
-    const framed = home.includes(player.path);
+    // Every page that plays a story frames this build's player. The
+    // edge may serve its copy of the home page until it revalidates, a
+    // moment after the deploy, so this asks again for up to 30 seconds.
+    let framed = false;
+    for (let tries = 0; tries < 10 && !framed; tries += 1) {
+      if (tries > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 3_000));
+      }
+      const home = await fetch(site, { cache: "no-store" })
+        .then((h) => h.text())
+        .catch(() => "");
+      framed = home.includes(player.path);
+    }
     console.log(
       `  ${site}/: ${framed ? "frames this build's player" : `DOES NOT FRAME ${player.path}`}`,
     );

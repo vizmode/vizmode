@@ -1656,6 +1656,100 @@ export default component({
     }
   });
 
+  void test("sound idle lets the audio device go, and the next turn takes it back with no click", async (t) => {
+    if (process.env.ELEVENLABS_API_KEY === undefined) {
+      t.skip("needs narration audio: set ELEVENLABS_API_KEY");
+      return;
+    }
+    const engines = [
+      {
+        name: "idle-chrome",
+        launch: () => chromium.launch({ channel: "chrome" }),
+      },
+      { name: "idle-webkit", launch: () => webkit.launch() },
+    ];
+    for (const engine of engines) {
+      const browser = await engine.launch().catch(() => null);
+      if (browser === null) {
+        continue;
+      }
+      const live = await liveSession(engine.name, true);
+      const plays = (log: LoggedEvent[], beat: string) =>
+        log.filter((e) => e.kind === "play" && e.beat === beat);
+      try {
+        const page = await browser.newPage();
+        const errors: string[] = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        await page.addInitScript(autoplayPolicy);
+        await page.addInitScript(() => {
+          const w = window as unknown as { contexts: AudioContext[] };
+          w.contexts = [];
+          const Base = window.AudioContext;
+          window.AudioContext = class extends Base {
+            constructor(options?: AudioContextOptions) {
+              super(options);
+              w.contexts.push(this);
+            }
+          };
+        });
+        const states = () =>
+          page.evaluate(() =>
+            (window as unknown as { contexts: AudioContext[] }).contexts.map(
+              (c) => c.state as string,
+            ),
+          );
+        await page.goto(live.url);
+        await live.beat({
+          script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
+        });
+        await page.waitForSelector(".start", { timeout: 60_000 });
+        await press(page, ".start");
+        await live.until(
+          `${engine.name}: b1 never played with sound`,
+          (log) => plays(log, "b1").some((e) => e.sound === "on"),
+          60_000,
+        );
+        // The turn over, the page lets the device go a few seconds on,
+        // as its own suspension: no interruption, no prompt for a click.
+        const deadline = Date.now() + 30_000;
+        while ((await states()).at(-1) !== "suspended") {
+          assert.ok(
+            Date.now() < deadline,
+            `${engine.name}: never suspended: ${JSON.stringify(await states())}`,
+          );
+          await page.waitForTimeout(250);
+        }
+        assert.equal(await page.$(".start"), null, "no prompt for a click");
+        // The next turn, with no gesture, takes the same context back
+        // and is heard. Its line was spoken before, so its voice comes
+        // from the cache at once, as the turn starts.
+        await live.beat({
+          script: [{ say: "A dot." }, { set: "d", props: { at: [2, 0] } }],
+        });
+        const log = await live.until(
+          `${engine.name}: b2 never played`,
+          (l) => plays(l, "b2").some((e) => e.sound !== undefined),
+          60_000,
+        );
+        assert.deepEqual(
+          plays(log, "b2").map((e) => e.sound),
+          ["on"],
+          JSON.stringify(plays(log, "b2")),
+        );
+        assert.deepEqual(await states(), ["running"], "the same context");
+        const report = await fs.readFile(
+          path.join(live.home, "logs", "server.log"),
+          "utf8",
+        );
+        assert.doesNotMatch(report, /audio interrupted/);
+        assert.deepEqual(errors, []);
+      } finally {
+        await browser.close();
+        await live.client.close();
+      }
+    }
+  });
+
   void test("played notes start on their words once a click lets sound in", async () => {
     const live = await liveSession("notes");
     const browser = await chromium.launch({ channel: "chrome" });
