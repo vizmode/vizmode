@@ -30,6 +30,7 @@ import type {
   Outcome,
   PublishRequest,
   SharedStory,
+  StoryView,
 } from "@vizmode/site/contract";
 import type { Env } from "../cloudflare.ts";
 import * as ExportR2 from "../export/export-r2.ts";
@@ -147,7 +148,8 @@ export async function media(
           env.media,
           { storyId: kept.storyId },
           kept.revision,
-          part,
+          // The snapshot's page is both, while the player is that page.
+          part === "page" ? "play" : part,
           ifNoneMatch,
         );
   }
@@ -180,11 +182,15 @@ async function storyMedia(
   part: MediaPart,
   ifNoneMatch: string | null,
 ): Promise<Response | null> {
-  if (part === "play") {
+  if (part === "play" || part === "page") {
     if ((await gone(StoryClient.exportPage(env, ref, caller))) === null) {
       return null;
     }
-    return ExportR2.servePage(env.media, ref, "inline");
+    return ExportR2.servePage(
+      env.media,
+      ref,
+      part === "page" ? "download" : "inline",
+    );
   }
   if ((await gone(StoryClient.poster(env, ref, caller))) === null) {
     return null;
@@ -242,10 +248,11 @@ async function ownerOf(
       };
 }
 
-function mine(e: Studio.ExplainerVal, status: Status | undefined): MyStory {
-  const p = status?.publication ?? null;
+function mine(e: Studio.ExplainerVal, status: Status): MyStory {
+  const p = status.publication;
   return {
     id: e.storyId,
+    page: status.page,
     title: e.title,
     description: e.description,
     audience: e.audience ?? "general",
@@ -255,7 +262,7 @@ function mine(e: Studio.ExplainerVal, status: Status | undefined): MyStory {
     categoryChosen: e.categoryChosen,
     createdAt: new Date(e.createdAt).toISOString(),
     updatedAt: new Date(e.updatedAt).toISOString(),
-    share: status?.share ?? null,
+    share: status.share,
     publication:
       p === null
         ? null
@@ -304,7 +311,7 @@ export async function myStories(
     page.map((e) => e.storyId),
   );
   return {
-    stories: page.map((e) => mine(e, status.get(e.storyId))),
+    stories: page.map((e) => mine(e, status.get(e.storyId)!)),
     next:
       start + MY_PAGE < all.length
         ? `m${(start + MY_PAGE).toString(36)}`
@@ -322,7 +329,52 @@ export async function myStory(
     return null;
   }
   const status = await statuses(env, owner.caller, [storyId]);
-  return mine(owner.listed, status.get(storyId));
+  return mine(owner.listed, status.get(storyId)!);
+}
+
+/**
+ * A story's page as the person looking may see it (the contract's
+ * StoryView): its owner, always; anyone else, only what review approved
+ * while it is published, or the story as it stands while it is shared;
+ * otherwise null, as for an id that names no page at all.
+ */
+export async function story(
+  env: Env,
+  pageId: string,
+  personId: string | null,
+): Promise<StoryView | null> {
+  if (!isPublicId(pageId)) {
+    return null;
+  }
+  const found = await publicDomain(env).pageOf(pageId);
+  if (found === null) {
+    return null;
+  }
+  if (personId !== null && personId === found.studioId) {
+    const owner = await ownerOf(env, personId, found.storyId);
+    if (owner !== null) {
+      const [own, about] = await Promise.all([
+        myStory(env, personId, found.storyId),
+        StoryClient.about(env, owner.ref, owner.caller),
+      ]);
+      if (own !== null) {
+        return { access: "owner", story: own, sources: about.sources };
+      }
+    }
+  }
+  if (found.galleryId !== null) {
+    const card = await publicDomain(env).galleryStory(found.galleryId);
+    if (card !== null) {
+      return { access: "published", story: card };
+    }
+  }
+  if (found.shared) {
+    const shared = await sharedStory(env, found.page);
+    if (shared !== null) {
+      return { access: "shared", story: shared };
+    }
+  }
+  return null;
 }
 
 /** The story as it now stands, as an operation's answer. */

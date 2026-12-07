@@ -25,6 +25,7 @@ const METHODS = [
   "listGallery",
   "galleryStory",
   "sharedStory",
+  "story",
   "media",
   "myStories",
   "myStory",

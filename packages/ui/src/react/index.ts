@@ -19,6 +19,8 @@ export type {
   SelectProps,
   SwitchRowProps,
 } from "./controls.tsx";
+export { ConfirmDialog, Menu } from "./dialogs.tsx";
+export type { ConfirmDialogProps, MenuItem, MenuProps } from "./dialogs.tsx";
 export { useMediaQuery } from "./media.ts";
 export { Popsheet, SHEET_QUERY } from "./Popsheet.tsx";
 export type { PopsheetProps } from "./Popsheet.tsx";

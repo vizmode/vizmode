@@ -29,6 +29,7 @@ import { lightPoster } from "../src/poster.ts";
 
 function entry(over: Partial<GalleryEntry> & { id: string }): GalleryEntry {
   return {
+    page: `page-${over.id}`,
     title: "A story",
     description: "",
     category: "science",
@@ -296,6 +297,53 @@ void suite("the fixtures keep the contract's rules", () => {
     const unshared = await s.unshare(PERSON, id);
     assert.ok(unshared.ok);
     assert.equal(await s.sharedStory(link), null, "the link stops working");
+    const again = await s.share(PERSON, id);
+    assert.ok(again.ok);
+    assert.equal(again.story.share?.shareId, link, "the same link, back on");
+    assert.equal(link, again.story.page, "the link is the story's page");
+  });
+
+  void test("one page per story: its owner sees it always, anyone else only while it is shared or published", async () => {
+    const s = new FixtureStories();
+    const mine = await s.myStories(PERSON);
+    const pages = new Set(mine.stories.map((m) => m.page));
+    assert.equal(pages.size, mine.stories.length, "a page each");
+    for (const m of mine.stories) {
+      assert.match(m.page, /^[\w-]{10,64}$/);
+      const own = await s.story(m.page, PERSON);
+      assert.equal(own?.access, "owner", m.id);
+      const seen = await s.story(m.page, null);
+      const published = m.publication?.state === "published";
+      assert.equal(
+        seen?.access ?? null,
+        published ? "published" : m.share !== null ? "shared" : null,
+        m.id,
+      );
+    }
+    // A private story, to anyone else, is an id that names nothing.
+    const draft = mine.stories.find((m) => m.id === "untitled-draft")!;
+    assert.equal(draft.share, null);
+    assert.equal(await s.story(draft.page, null), null);
+    assert.equal(await s.story("no-such-page", null), null);
+    // Shared and published: what review approved, to anyone else.
+    const both = mine.stories.find(
+      (m) => m.share !== null && m.publication?.state === "published",
+    )!;
+    assert.equal((await s.story(both.page, null))?.access, "published");
+    await s.unpublish(PERSON, both.id);
+    assert.equal((await s.story(both.page, null))?.access, "shared");
+    await s.unshare(PERSON, both.id);
+    assert.equal(await s.story(both.page, null), null);
+  });
+
+  void test("deleting a story ends its page for everyone", async () => {
+    const s = new FixtureStories();
+    const story = (await s.myStory(PERSON, "anatomy-of-a-cell"))!;
+    assert.deepEqual(await s.deleteStory(PERSON, story.id), { ok: true });
+    assert.equal(await s.story(story.page, PERSON), null);
+    assert.equal(await s.story(story.page, null), null);
+    assert.equal(await s.myStory(PERSON, story.id), null);
+    assert.equal((await s.deleteStory(PERSON, story.id)).ok, false);
   });
 
   void test("publishing asks for a title, a description and a voice, and goes to review", async () => {

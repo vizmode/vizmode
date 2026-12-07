@@ -326,6 +326,9 @@ void suite(
 
       // Every way in finds nothing: the link, its page, poster and form,
       // the gallery page, card, search and shelf, the owner's own.
+      for (const who of [ada.id, eve.id, null]) {
+        assert.equal(await stories("story", shareId, who), null, String(who));
+      }
       assert.equal(await stories("sharedStory", shareId), null);
       assert.equal(await stories("galleryStory", gid), null);
       for (const part of ["play", "poster", "fork"]) {
@@ -425,6 +428,38 @@ void suite(
       });
       assert.equal(beat.isError, true);
       assert.match(beat.text, /was deleted by its owner/);
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("deleting a story whose link was turned off takes its page with it, for its owner too", async () => {
+      // Silent, so it asks for no voice.
+      const id = await replay(ada.client, [
+        { script: [{ add: { id: "a", use: "Dot", props: { at: [0, 0] } } }] },
+      ]);
+      // Its page is made when its owner first sees it, and kept when the
+      // link is turned off, which deletion must not leave behind.
+      const page = (await stories<MyStory>("myStory", ada.id, id)).page;
+      ok(await stories("share", ada.id, id));
+      ok(await stories("unshare", ada.id, id));
+      const rows = async () =>
+        (
+          (await rowsOf(
+            s,
+            "PublicDomain",
+            "public",
+            `SELECT count(*) AS n FROM Share WHERE storyId = '${id}'`,
+          )) as [{ n: number }]
+        )[0].n;
+      assert.equal(await rows(), 1);
+      assert.equal(
+        (await stories<{ access: string }>("story", page, ada.id)).access,
+        "owner",
+      );
+      assert.deepEqual(await deleted(ada, id), { ok: true });
+      assert.equal(await rows(), 0, "the page's row is gone");
+      for (const who of [ada.id, eve.id, null]) {
+        assert.equal(await stories("story", page, who), null, String(who));
+      }
       assert.deepEqual(refused(s.server), []);
     });
 

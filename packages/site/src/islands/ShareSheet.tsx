@@ -17,8 +17,9 @@
  * preset, with a quiet way to change it, never a choice the person has
  * to make first.
  *
- * Beside the button, a line says where the story stands, so the page
- * shows it without opening the sheet. Each change is a form post to the
+ * Beside the button, on the story's page, More (StoryMore.tsx), and a
+ * line that says where the story stands, so the page shows it without
+ * opening the sheet. Each change is a form post to the
  * story's own page (pages/mine/[id]), answered as JSON; the service has
  * the last word, and what it refuses comes back in its own sentences.
  * Hydrated on load (client:load): these controls are what the page is
@@ -27,7 +28,6 @@
 
 import {
   Check,
-  ChevronRight,
   Code2,
   Download,
   Globe,
@@ -37,7 +37,6 @@ import {
   Share2,
   X,
 } from "lucide-react";
-import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { CopyField, Popsheet, Select } from "@vizmode/ui/react";
 import type { CategoryId } from "../contract/categories.ts";
@@ -46,9 +45,18 @@ import type { MyStory, Outcome } from "../contract/contract.ts";
 import { embedCode } from "../embed.ts";
 import type { Rehearsal } from "../fixtures/video.ts";
 import { publishRequirements } from "../present.ts";
+import { storyPath, storyUrl } from "../story-paths.ts";
 import type { VideoDownload } from "../video.ts";
-import type { VideoJob } from "./VideoRow.tsx";
-import { VideoRow, useCanMakeVideo, useVideoJob } from "./VideoRow.tsx";
+import {
+  Downloads,
+  EmbedCode,
+  Row,
+  SystemShareRow,
+  downloadsEnd,
+  useSystemShare,
+} from "./share-parts.tsx";
+import StoryMore from "./StoryMore.tsx";
+import { useCanMakeVideo, useVideoJob } from "./VideoRow.tsx";
 
 export interface ShareSheetProps {
   readonly story: MyStory;
@@ -68,6 +76,8 @@ export interface ShareSheetProps {
    * button (`?share`), so the sheet is what they came for.
    */
   readonly openAtFirst?: boolean;
+  /** With the More menu (StoryMore.tsx) beside Share: on the story's page. */
+  readonly more?: boolean;
 }
 
 type Action = "share" | "unshare" | "publish" | "unpublish";
@@ -145,76 +155,76 @@ export default function ShareSheet(props: ShareSheetProps) {
       });
   };
 
-  const link =
-    story.share === null
-      ? null
-      : `${props.origin}/shared/${story.share.shareId}`;
+  // The story's page is its link: shared, anyone with it can watch.
+  const link = story.share === null ? null : storyUrl(props.origin, story.page);
 
   return (
     <div className="share-bar">
-      <Popsheet
-        title={TITLES[view]}
-        {...(view === "main" ? {} : { onBack: () => go("main") })}
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (!next) {
-            go("main");
+      <div className="share-buttons">
+        <Popsheet
+          title={TITLES[view]}
+          {...(view === "main" ? {} : { onBack: () => go("main") })}
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) {
+              go("main");
+            }
+          }}
+          trigger={
+            <button type="button" className="vm-button">
+              <Share2 aria-hidden />
+              Share
+            </button>
           }
-        }}
-        trigger={
-          <button type="button" className="vm-button">
-            <Share2 aria-hidden />
-            Share
-          </button>
-        }
-      >
-        <div className="share-sheet" data-view={view}>
-          {problems.length > 0 && (
-            <div className="vm-note" data-tone="attention" role="alert">
-              {problems.map((m) => (
-                <p key={m}>{m}</p>
-              ))}
-            </div>
-          )}
-          {view === "main" ? (
-            <Main
-              story={story}
-              link={link}
-              sharing={props.sharing}
-              video={props.videoDownload}
-              busy={busy}
-              stopping={stopping}
-              onStopping={setStopping}
-              onAct={act}
-              onGo={go}
-            />
-          ) : view === "embed" ? (
-            <Embed
-              story={story}
-              origin={props.origin}
-              busy={busy}
-              onAct={act}
-            />
-          ) : view === "download" ? (
-            <Downloads
-              story={story}
-              video={props.videoDownload}
-              {...(props.videoRehearsal === undefined
-                ? {}
-                : { rehearsal: props.videoRehearsal })}
-            />
-          ) : (
-            <Publish
-              story={story}
-              busy={busy}
-              category={category}
-              onCategory={setCategory}
-              onAct={act}
-            />
-          )}
-        </div>
-      </Popsheet>
+        >
+          <div className="share-sheet" data-view={view}>
+            {problems.length > 0 && (
+              <div className="vm-note" data-tone="attention" role="alert">
+                {problems.map((m) => (
+                  <p key={m}>{m}</p>
+                ))}
+              </div>
+            )}
+            {view === "main" ? (
+              <Main
+                story={story}
+                link={link}
+                sharing={props.sharing}
+                video={props.videoDownload}
+                busy={busy}
+                stopping={stopping}
+                onStopping={setStopping}
+                onAct={act}
+                onGo={go}
+                onShared={() => setOpen(false)}
+              />
+            ) : view === "embed" ? (
+              <Embed
+                story={story}
+                origin={props.origin}
+                busy={busy}
+                onAct={act}
+              />
+            ) : view === "download" ? (
+              <Downloads
+                page={{ href: `${storyPath(story.page)}/export` }}
+                video={props.videoDownload}
+                rehearsal={props.videoRehearsal}
+              />
+            ) : (
+              <Publish
+                story={story}
+                busy={busy}
+                category={category}
+                onCategory={setCategory}
+                onAct={act}
+              />
+            )}
+          </div>
+        </Popsheet>
+        {props.more === true && <StoryMore story={story} align="start" />}
+      </div>
       <p className="share-status" aria-live="polite">
         {status(story)}
       </p>
@@ -252,36 +262,6 @@ function publishState(story: MyStory): string | null {
   }
 }
 
-interface RowProps {
-  readonly icon: ReactNode;
-  readonly label: string;
-  /** What the row's end says: a state, or "Soon". */
-  readonly end?: string | null;
-  readonly disabled?: boolean;
-  readonly onClick: () => void;
-}
-
-/** A row that leads one level in. */
-function Row(props: RowProps) {
-  return (
-    <li>
-      <button
-        type="button"
-        className="vm-list-row"
-        disabled={props.disabled ?? false}
-        onClick={props.onClick}
-      >
-        <span className="vm-list-icon">{props.icon}</span>
-        <span className="vm-list-text">{props.label}</span>
-        <span className="vm-list-end">
-          {props.end}
-          {props.disabled !== true && <ChevronRight aria-hidden />}
-        </span>
-      </button>
-    </li>
-  );
-}
-
 interface MainProps {
   readonly story: MyStory;
   readonly link: string | null;
@@ -292,6 +272,7 @@ interface MainProps {
   readonly onStopping: (on: boolean) => void;
   readonly onAct: (a: Action) => void;
   readonly onGo: (v: View) => void;
+  readonly onShared: () => void;
 }
 
 /** The link first, then what is one level in. */
@@ -299,6 +280,7 @@ function Main(props: MainProps) {
   const { story, link, busy } = props;
   const job = useVideoJob(props.video);
   const able = useCanMakeVideo();
+  const system = useSystemShare(link);
   return (
     <>
       <section className="share-link" aria-label="Link">
@@ -383,6 +365,13 @@ function Main(props: MainProps) {
         )}
       </section>
       <ul className="vm-list share-more" aria-label="More ways to share">
+        {system && link !== null && (
+          <SystemShareRow
+            title={story.title ?? "A VizMode story"}
+            url={link}
+            onShared={props.onShared}
+          />
+        )}
         <Row
           icon={<Code2 aria-hidden />}
           label="Embed"
@@ -410,7 +399,10 @@ function Main(props: MainProps) {
   );
 }
 
-/** The embed code, which plays from the link, so needs one. */
+/**
+ * The embed code. An embed plays the story as anyone but its owner sees
+ * it, so it needs the story shared by link, or in the gallery.
+ */
 function Embed(props: {
   readonly story: MyStory;
   readonly origin: string;
@@ -418,7 +410,7 @@ function Embed(props: {
   readonly onAct: (a: Action) => void;
 }) {
   const { story } = props;
-  if (story.share === null) {
+  if (story.share === null && story.publication?.state !== "published") {
     return (
       <section className="share-pane">
         <p className="share-lead">
@@ -438,72 +430,12 @@ function Embed(props: {
     );
   }
   return (
-    <section className="share-pane">
-      <CopyField
-        text={embedCode(props.origin, {
-          shareId: story.share.shareId,
-          title: story.title,
-        })}
-        what="the embed code"
-        lines={3}
-        label="Copy code"
-        variant="primary"
-      />
-      <p className="vm-hint">
-        Fits the width of its column, with the player's bar beneath.
-      </p>
-    </section>
-  );
-}
-
-/** What the Download row says: what there is, or a video on its way. */
-function downloadsEnd(job: VideoJob, video: boolean): string {
-  return job.state === "making"
-    ? `Video ${Math.round(100 * job.status.fraction)}%`
-    : video
-      ? "Web page, video"
-      : "Web page";
-}
-
-/**
- * The story as files: one web page, and a video where this browser can
- * make one.
- */
-function Downloads(props: {
-  readonly story: MyStory;
-  readonly video: VideoDownload | undefined;
-  readonly rehearsal?: Rehearsal;
-}) {
-  const able = useCanMakeVideo();
-  return (
-    <ul className="vm-list share-pane" aria-label="Files">
-      <li>
-        <a
-          className="vm-list-row"
-          href={`/api/sessions/${props.story.id}/export.html`}
-          download
-        >
-          <span className="vm-list-icon">
-            <Globe aria-hidden />
-          </span>
-          <span className="vm-list-text">
-            Web page
-            <span className="vm-hint">Plays offline, voice and all</span>
-          </span>
-          <span className="vm-list-end">
-            <Download aria-label="Download" />
-          </span>
-        </a>
-      </li>
-      {able && props.video !== undefined && (
-        <VideoRow
-          video={props.video}
-          {...(props.rehearsal === undefined
-            ? {}
-            : { rehearsal: props.rehearsal })}
-        />
-      )}
-    </ul>
+    <EmbedCode
+      code={embedCode(props.origin, {
+        shareId: story.page,
+        title: story.title,
+      })}
+    />
   );
 }
 
@@ -564,14 +496,14 @@ function Publish(props: PublishProps) {
               : "It's listed once the review approves it."}
         </p>
         <div className="confirm-actions">
-          {p.state === "published" && p.galleryId !== null && (
+          {p.state === "published" && (
             <a
               className="vm-button"
               data-size="sm"
               data-variant="quiet"
-              href={`/gallery/${p.galleryId}`}
+              href={`/gallery?category=${p.category}`}
             >
-              View in the gallery
+              Browse {shelf(p.category)}
             </a>
           )}
           {withdraw}

@@ -44,6 +44,12 @@
 .vm-button[data-variant="primary"]:hover {
   opacity: 0.88;
 }
+/* The one act that can't be taken back, as a dialog confirms it: in the
+   attention tone, which holds 4.5:1 with the ground's color on it. */
+.vm-button[data-variant="primary"][data-tone="attention"] {
+  border-color: var(--vm-attention);
+  background: var(--vm-attention);
+}
 .vm-button[data-variant="quiet"] {
   border-color: transparent;
   background: var(--vm-fill);
@@ -55,6 +61,15 @@
   height: var(--vm-control-sm);
   padding: 0 14px;
   font-size: var(--vm-size-sm);
+}
+/* A button that is only its icon, as tall and as wide as its row's
+   buttons: More beside Share. Its name is its aria-label. */
+.vm-button[data-shape="icon"] {
+  width: var(--vm-control-md);
+  padding: 0;
+}
+.vm-button[data-shape="icon"][data-size="sm"] {
+  width: var(--vm-control-sm);
 }
 .vm-button:disabled,
 .vm-button[aria-disabled="true"] {
@@ -373,6 +388,47 @@
 .vm-sheet[data-state="closed"] {
   animation: vm-sheet-out var(--vm-base) var(--vm-ease);
 }
+/* A dialog that asks before what can't be undone: centered over a
+   scrim, as narrow as a sentence wants, its actions at its end. */
+.vm-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: var(--vm-layer-overlay);
+  display: grid;
+  gap: var(--vm-space-3);
+  width: min(420px, calc(100vw - 2 * var(--vm-space-5)));
+  max-height: 85dvh;
+  overflow: auto;
+  padding: var(--vm-space-6);
+  border-radius: var(--vm-radius-xl);
+  background: var(--vm-overlay);
+  color: var(--vm-ink);
+  box-shadow: var(--vm-shadow-overlay);
+  font: 400 var(--vm-size-ui) / var(--vm-leading-body) var(--vm-text);
+  transform: translate(-50%, -50%);
+  outline: none;
+  animation: vm-dialog-in var(--vm-base) var(--vm-ease);
+}
+.vm-dialog-title {
+  margin: 0;
+  font: 600 var(--vm-size-h3) / var(--vm-leading-snug) var(--vm-display);
+}
+.vm-dialog-body {
+  display: grid;
+  gap: var(--vm-space-2);
+  color: var(--vm-dim-text);
+}
+.vm-dialog-body p {
+  margin: 0;
+}
+.vm-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--vm-space-2);
+  margin-top: var(--vm-space-3);
+}
 /* A surface's heading, and its sections, divided by a hairline. */
 /* The head: a Back button when the contents have gone one level in,
    the title, and on a sheet a Close button. */
@@ -623,6 +679,12 @@
     transform: scale(0.97);
   }
 }
+@keyframes vm-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.98);
+  }
+}
 @keyframes vm-sheet-in {
   from {
     transform: translateY(100%);
@@ -672,6 +734,9 @@
   outline: none;
   cursor: default;
   user-select: none;
+}
+.vm-menu-item[data-icon] {
+  justify-content: flex-start;
 }
 .vm-menu-item[data-highlighted] {
   background: var(--vm-fill-strong);

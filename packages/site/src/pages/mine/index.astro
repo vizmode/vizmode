@@ -1,12 +1,17 @@
 ---
-// The signed-in person's own stories: rendered on demand, never cached.
+// The signed-in person's own stories, each leading to its page, with
+// its More menu (Delete) at the row's end: rendered on demand, never
+// cached. `?deleted` says, once, that a story was just deleted, by its
+// title where the page that deleted it left it (islands/StoryMore).
 import OwnPoster from "../../components/OwnPoster.astro";
 import type { MyStoryPage } from "../../contract/contract.ts";
 import { siteEnv } from "../../env.ts";
 import Layout from "../../layouts/Layout.astro";
 import { beats, day, statuses, titleOf } from "../../present.ts";
 import { signInUrl, signOut, visitorOf } from "../../session.ts";
+import StoryMore from "../../islands/StoryMore.tsx";
 import { ServiceUnavailable, storiesOf } from "../../stories.ts";
+import { storyPath } from "../../story-paths.ts";
 
 export const prerender = false;
 
@@ -27,6 +32,7 @@ if (visitor !== undefined) {
   }
 }
 const out = signOut(env);
+const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
 ---
 
 <Layout title="My stories" description="The stories you made with VizMode." noindex>
@@ -59,6 +65,11 @@ const out = signOut(env);
             <button class="vm-button" data-size="sm">Sign out</button>
           </form>
         </header>
+        {deleted && (
+          <p class="vm-note deleted" role="status" data-deleted>
+            Story deleted.
+          </p>
+        )}
         {unavailable ? (
           <div class="vm-note" data-tone="attention">
             <p>VizMode's story service did not answer. Try again in a minute.</p>
@@ -82,7 +93,7 @@ const out = signOut(env);
               <li>
                 <OwnPoster id={s.id} beats={s.beats} width={240} height={135} />
                 <div class="what">
-                  <a class="cover title" href={`/mine/${s.id}`}>
+                  <a class="cover title" href={storyPath(s.page)}>
                     {titleOf(s)}
                   </a>
                   {s.description !== null && <p class="description">{s.description}</p>}
@@ -91,10 +102,15 @@ const out = signOut(env);
                     <span>Changed {day(s.updatedAt)}</span>
                   </p>
                 </div>
-                <div class="status">
-                  {statuses(s).map((st) => (
-                    <span class="vm-badge" data-tone={st.tone === "quiet" ? undefined : st.tone}>{st.label}</span>
-                  ))}
+                <div class="side">
+                  <div class="status">
+                    {statuses(s).map((st) => (
+                      <span class="vm-badge" data-tone={st.tone === "quiet" ? undefined : st.tone}>{st.label}</span>
+                    ))}
+                  </div>
+                  <div class="row-more">
+                    <StoryMore client:visible story={s} size="sm" />
+                  </div>
                 </div>
               </li>
             ))}
@@ -111,6 +127,22 @@ const out = signOut(env);
     )
   }
 </Layout>
+
+<script>
+  import { DELETED_KEY } from "../../deleted.ts";
+
+  // Said once: the title the deleting page left, and no ?deleted to
+  // say it again on a reload.
+  const note = document.querySelector<HTMLElement>("[data-deleted]");
+  if (note !== null) {
+    const title = sessionStorage.getItem(DELETED_KEY);
+    sessionStorage.removeItem(DELETED_KEY);
+    if (title !== null) {
+      note.textContent = `Deleted “${title}.”`;
+    }
+    history.replaceState(history.state, "", location.pathname);
+  }
+</script>
 
 <style>
   .signin {
@@ -187,14 +219,33 @@ const out = signOut(env);
     justify-content: flex-end;
     gap: var(--vm-space-2);
   }
+  /* Where it stands, then More, at the row's end. */
+  .side {
+    display: flex;
+    align-items: center;
+    gap: var(--vm-space-4);
+  }
+  /* Above the row's cover link, so it opens its menu, not the story. */
+  .row-more {
+    position: relative;
+    z-index: 1;
+    margin-right: calc(-1 * var(--vm-space-2));
+  }
+  .deleted {
+    margin: 0 0 var(--vm-space-5);
+  }
   @media (max-width: 760px) {
     .mine li {
       grid-template-columns: 112px minmax(0, 1fr);
       gap: var(--vm-space-2) var(--vm-space-4);
       align-items: start;
     }
-    .status {
+    .side {
       grid-column: 2;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .status {
       justify-content: flex-start;
     }
   }

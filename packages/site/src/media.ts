@@ -4,6 +4,7 @@
  * with the sandbox CSP (security.ts), whatever the service sent.
  */
 
+import { storyFileName } from "@vizmode/core/story";
 import type { MediaOf, MediaPart } from "./contract/contract.ts";
 import type { Env } from "./env.ts";
 import { STORY_CSP } from "./security.ts";
@@ -20,6 +21,7 @@ export async function serveMedia(
   env: Env,
   of: MediaOf,
   part: MediaPart,
+  about: { readonly title: string | null } = { title: null },
 ): Promise<Response> {
   let found: Response | null;
   try {
@@ -43,6 +45,15 @@ export async function serveMedia(
     // The service may send the page as a download (vizmode-mcp's export
     // is one), which a frame would save rather than play.
     headers.delete("content-disposition");
+  } else if (part === "page") {
+    // Always a file to save, never a page that runs as this site; and
+    // under the story's sandbox should anything open it here anyway.
+    headers.set("content-security-policy", STORY_CSP);
+    headers.set("x-content-type-options", "nosniff");
+    if (!headers.has("content-disposition")) {
+      const name = storyFileName(about.title ?? undefined, "story", "html");
+      headers.set("content-disposition", `attachment; filename="${name}"`);
+    }
   } else if (part === "fork") {
     // Data for a program, never a document a browser runs.
     headers.set("content-security-policy", "default-src 'none'; sandbox");

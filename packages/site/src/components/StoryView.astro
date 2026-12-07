@@ -1,31 +1,37 @@
 ---
-// A story's page body: the player, then its name, what it explains,
-// its particulars and its sources, then the link to it. Shared by the
-// gallery's story pages and share links.
+// A story's page body (pages/story/[id]): the player, then its name,
+// what it explains and its particulars, the actions on it beneath them
+// (the "actions" slot: Share for everyone, and the owner's more), then
+// anything else of it (the default slot), and its sources beside.
 import type { Source } from "../contract/contract.ts";
-import CopyText from "../islands/CopyText.tsx";
 import StoryPlayer from "../islands/StoryPlayer.tsx";
 
 interface Props {
   readonly title: string;
   readonly description: string | null;
-  /** The site's own paths for its player page and poster. */
-  readonly play: string;
+  /** The site's own paths for its player page and poster; no player for a story with no beat. */
+  readonly play: string | null;
   readonly poster: string;
   /** Short particulars: its shelf, its length, its audience. */
   readonly meta: readonly { readonly text: string; readonly href?: string }[];
   readonly sources: readonly Source[];
-  /** The page's own address, to copy. */
-  readonly link: string;
 }
 
-const { title, description, play, poster, meta, sources, link } = Astro.props;
+const { title, description, play, poster, meta, sources } = Astro.props;
 ---
 
 <article class="story">
-  <StoryPlayer client:visible src={play} poster={poster} title={title} />
+  {
+    play === null ? (
+      <div class="player empty">
+        <p>Nothing to play yet. Ask your assistant to show you something, and it plays here.</p>
+      </div>
+    ) : (
+      <StoryPlayer client:visible src={play} poster={poster} title={title} />
+    )
+  }
   <div class="about">
-    <div>
+    <div class="head">
       <h1 class="h2">{title}</h1>
       {description !== null && <p class="lede">{description}</p>}
       <p class="meta">
@@ -39,52 +45,59 @@ const { title, description, play, poster, meta, sources, link } = Astro.props;
           )
         }
       </p>
+      <div class="actions">
+        <slot name="actions" />
+      </div>
       <slot />
     </div>
-    <aside>
-      {
-        sources.length > 0 && (
-          <div class="sources">
-            <h2 class="h3">Sources</h2>
-            <ul>
-              {sources.map((s) => (
-                <li>
-                  {s.url === undefined ? (
-                    <span>{s.title}</span>
-                  ) : (
-                    <a class="vm-link" href={s.url} rel="noopener noreferrer">
-                      {s.title}
-                    </a>
-                  )}
-                  {(s.by !== undefined || s.year !== undefined) && (
-                    <span class="dim">
-                      {" "}
-                      {[s.by, s.year].filter((x) => x !== undefined).join(", ")}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )
-      }
-      <div class="share">
-        <h2 class="h3">Link to this story</h2>
-        <CopyText
-          client:visible
-          text={link}
-          label="the link"
-          lines={1}
-          shown={link.replace(/^https?:\/\//, "")}
-        />
-      </div>
-    </aside>
+    {
+      sources.length > 0 && (
+        <aside class="sources">
+          <h2 class="h3">Sources</h2>
+          <ul>
+            {sources.map((s) => (
+              <li>
+                {s.url === undefined ? (
+                  <span>{s.title}</span>
+                ) : (
+                  <a class="vm-link" href={s.url} rel="noopener noreferrer">
+                    {s.title}
+                  </a>
+                )}
+                {(s.by !== undefined || s.year !== undefined) && (
+                  <span class="dim">
+                    {" "}
+                    {[s.by, s.year].filter((x) => x !== undefined).join(", ")}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )
+    }
   </div>
 </article>
 
 <style>
   .story {
     padding-top: var(--vm-space-6);
+  }
+  .empty {
+    display: grid;
+    place-items: center;
+  }
+  .empty p {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: var(--vm-space-6);
+    text-align: center;
+    color: var(--vm-scene-ink);
+    opacity: 0.7;
+    font-size: var(--vm-size-ui);
   }
   .about {
     display: grid;
@@ -98,11 +111,17 @@ const { title, description, play, poster, meta, sources, link } = Astro.props;
       gap: var(--vm-space-8);
     }
   }
+  .head {
+    min-width: 0;
+  }
   h1 {
     margin-bottom: var(--vm-space-4);
   }
   .lede {
     margin-bottom: var(--vm-space-4);
+  }
+  .meta {
+    margin-bottom: 0;
   }
   .meta a {
     color: var(--vm-dim-text);
@@ -110,12 +129,19 @@ const { title, description, play, poster, meta, sources, link } = Astro.props;
   .meta a:hover {
     color: var(--vm-ink);
   }
-  aside {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--vm-space-7);
-    align-content: start;
-    min-width: 0;
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--vm-space-3);
+    margin-top: var(--vm-space-5);
+  }
+  .actions:empty {
+    display: none;
+  }
+  .head > :global(* + .vm-note),
+  .head > :global(.dim) {
+    margin-top: var(--vm-space-5);
   }
   aside h2 {
     margin-bottom: var(--vm-space-3);
@@ -128,10 +154,4 @@ const { title, description, play, poster, meta, sources, link } = Astro.props;
   .sources li + li {
     margin-top: var(--vm-space-2);
   }
-  /* On the page, the link's field is a surface rather than a well. */
-  .share :global(.vm-copy) {
-    background: var(--vm-surface);
-    box-shadow: var(--vm-shadow-surface);
-  }
-
 </style>
