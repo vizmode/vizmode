@@ -1,9 +1,9 @@
 /**
  * A story's name changing on a page that shows it, told to the rest of
- * the page: the owner renamed it (StoryMore's Rename), and the page has
- * the story as it now stands; or the model named it, and the owner's
- * live player heard it from the session (StoryPlayer), with only what
- * the model set. The story page's heading and the browser's title, the
+ * the page: the owner edited its details (DetailsDialog.tsx), and the
+ * page has the story as it now stands; or the model named it, and the
+ * owner's live player heard it from the session (StoryPlayer), with only
+ * what the model set. The story page's heading and the browser's title, the
  * Share sheet, and My stories' row follow, without a reload.
  */
 

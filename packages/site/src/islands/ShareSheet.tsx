@@ -24,8 +24,12 @@
  * is their handle unless they set another on their Account page, so no
  * name of theirs goes public unless they choose it, and any other
  * welcome; and, where the story shows pictures from outside VizMode,
- * that they have the right to publish them. One button, naming the license, confirms it
- * all, above a line that says the license can't be taken back. Once
+ * that they have the right to publish them. One button, naming the
+ * license, confirms it all, above a line that says the license can't be
+ * taken back. A story without a title or a description lists what it
+ * needs first, each missing one with a button that opens the story's
+ * own Edit details dialog (DetailsDialog.tsx) over the sheet; saved, the
+ * item is ticked and Submit waits for nothing more. Once
  * published, its author can submit their changes, which wait for review
  * while the gallery shows the story as it was approved, and the sheet
  * says so.
@@ -47,7 +51,6 @@
  */
 
 import {
-  CircleCheck,
   Code2,
   Download,
   Globe,
@@ -57,7 +60,7 @@ import {
   PencilLine,
   Share2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CheckRow,
   Checklist,
@@ -69,18 +72,10 @@ import {
   Select,
   TextField,
 } from "@vizmode/ui/react";
+import type { ChecklistItem } from "@vizmode/ui/react";
 import type { CategoryId } from "../contract/categories.ts";
 import { CATEGORIES, categoryOf } from "../contract/categories.ts";
-import type {
-  MyStory,
-  Outcome,
-  Publishing,
-  RenameOutcome,
-} from "../contract/contract.ts";
-import {
-  STORY_DESCRIPTION_LIMIT,
-  STORY_TITLE_LIMIT,
-} from "../contract/naming.ts";
+import type { MyStory, Outcome, Publishing } from "../contract/contract.ts";
 import type { LicenseId } from "../contract/licenses.ts";
 import {
   CREDIT_LIMIT,
@@ -97,7 +92,7 @@ import {
   licenseName,
 } from "../license.ts";
 import type { Rehearsal } from "../fixtures/video.ts";
-import { announceName, onName } from "../named.ts";
+import { onName } from "../named.ts";
 import { backToPlayer, useAskedToShare } from "../share-asked.ts";
 import { VOICING, publishRequirements } from "../present.ts";
 import { storyPath, storyUrl } from "../story-paths.ts";
@@ -110,7 +105,7 @@ import {
   downloadsEnd,
   useSystemShare,
 } from "./share-parts.tsx";
-import { left, overBy } from "./RenameDialog.tsx";
+import DetailsDialog from "./DetailsDialog.tsx";
 import StoryMore from "./StoryMore.tsx";
 import { useCanMakeVideo, useVideoJob } from "./VideoRow.tsx";
 
@@ -683,6 +678,12 @@ interface PublishProps {
  * beside its state, with the reason when review held or declined them.
  * Submitting changes keeps the license and credit it was published
  * under, said as a fact, unless it has none, and then asks for them.
+ *
+ * A story without a title or a description says first what the gallery
+ * asks, met or not, and stays saying so, ticked, for the rest of the
+ * visit once they're added. Each missing one is added in the story's
+ * Edit details dialog, opened over the sheet from its item; the focus
+ * comes back to the step, on what's still missing, or on Submit.
  */
 function Publish(props: PublishProps) {
   const { story, busy, category } = props;
@@ -693,8 +694,15 @@ function Publish(props: PublishProps) {
   // the form and, unless nothing waits, the note that nothing did.
   const [revising, setRevising] = useState(false);
   const [resent, setResent] = useState(false);
-  // What the person just named the story here, said once it's saved.
-  const [saved, setSaved] = useState<string | null>(null);
+  // The details the gallery asks for, while any is missing: listed, and
+  // still listed, ticked, once added here. Which field the dialog opens
+  // on, what opened it, and, to a screen reader, what was just added.
+  const named = story.title !== null && story.description !== null;
+  const [listing] = useState(!named);
+  const [editing, setEditing] = useState<"title" | "description" | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const pane = useRef<HTMLElement>(null);
+  const [added, setAdded] = useState("");
   const [answered, setAnswered] = useState(story);
   if (answered !== story) {
     setAnswered(story);
@@ -800,10 +808,37 @@ function Publish(props: PublishProps) {
     );
   }
 
-  const requirements = publishRequirements(story);
-  // A title and a description the person types here; lines without
-  // voice, submitting voices.
-  const named = story.title !== null && story.description !== null;
+  const edit = (field: "title" | "description") => {
+    opener.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setEditing(field);
+  };
+  // Back from the dialog: on what opened it, if it's still there; else
+  // on what's still missing, or Submit.
+  const landing = (): HTMLElement | null =>
+    (opener.current?.isConnected === true ? opener.current : null) ??
+    pane.current?.querySelector<HTMLElement>(".vm-checklist button") ??
+    pane.current?.querySelector<HTMLElement>(
+      ".publish-submit:not(:disabled)",
+    ) ??
+    null;
+  // A missing title or description is added from its item; lines
+  // without voice, submitting voices.
+  const requirements: ChecklistItem[] = publishRequirements(story).map((r) =>
+    r.key === "voiced"
+      ? r
+      : {
+          ...r,
+          action: {
+            label: "Add",
+            name: r.key === "title" ? "Add a title" : "Add a description",
+            onSelect: () => edit(r.key === "title" ? "title" : "description"),
+          },
+        },
+  );
+  const listed = listing || !named;
   const { licenses, madeFrom } = props.publishing;
   if (licenses.length === 0) {
     return (
@@ -820,7 +855,7 @@ function Publish(props: PublishProps) {
     );
   }
   return (
-    <section className="share-pane">
+    <section className="share-pane" ref={pane}>
       {p?.state === "declined" && (
         <div className="vm-note" data-tone="attention">
           <p>
@@ -841,19 +876,28 @@ function Publish(props: PublishProps) {
           There's nothing in this story yet. Once your AI shows you something in
           it, you can publish it here.
         </p>
-      ) : !named ? (
-        <>
-          <p className="share-lead">Before it can be listed, it needs:</p>
-          <Checklist label="What the gallery asks" items={requirements} />
-          <GalleryName story={story} onSaved={setSaved} />
-        </>
       ) : (
         <>
-          {saved !== null && (
-            <p className="vm-field-status" data-tone="success" role="status">
-              <CircleCheck aria-hidden />
-              {saved}
-            </p>
+          {listed && (
+            <>
+              <p className="share-lead">Before it can be listed, it needs:</p>
+              <Checklist label="What the gallery asks" items={requirements} />
+              <p className="vm-visually-hidden" role="status">
+                {added}
+              </p>
+              <DetailsDialog
+                story={story}
+                open={editing !== null}
+                focus={editing ?? "title"}
+                onOpenChange={(open) => {
+                  if (!open) {
+                    setEditing(null);
+                  }
+                }}
+                onSaved={(saved) => setAdded(addedWords(story, saved))}
+                returnFocus={landing}
+              />
+            </>
           )}
           {changing ? (
             <p className="share-lead">
@@ -861,7 +905,8 @@ function Publish(props: PublishProps) {
               keeps showing the story as it was approved.
             </p>
           ) : (
-            !again && (
+            !again &&
+            !listed && (
               <p className="share-lead">
                 After a short review against the{" "}
                 <a className="vm-link" href="/standards">
@@ -895,13 +940,16 @@ function Publish(props: PublishProps) {
               onChange={props.onPictures}
             />
           )}
-          {story.voiced === false && <p className="vm-hint">{VOICING}</p>}
+          {story.voiced === false && !listed && (
+            <p className="vm-hint">{VOICING}</p>
+          )}
           <button
             type="button"
             className="vm-button publish-submit"
             data-variant="primary"
             disabled={
               busy !== null ||
+              !named ||
               category === null ||
               creditOf(props.credit) === null ||
               (props.publishing.pictures.length > 0 && !props.pictures)
@@ -996,129 +1044,22 @@ function ChangeNote(props: {
 }
 
 /**
- * The title and description a story lacks, typed in the publish step
- * itself: a field for each missing one, empty, an untitled story's
- * first line offered as the title's placeholder (a suggestion, not a
- * value), and Save. Saved as a rename is (RenameDialog.tsx), so what
- * the person types is theirs and the assistant never changes it; the
- * sheet hears the story as it now stands (named.ts), and the form to
- * submit it takes this one's place, headed by what was saved, ticked
- * (`onSaved`).
+ * What was just added of the details the gallery asks for, said to a
+ * screen reader as the dialog closes: the item's tick says it to the eye.
  */
-function GalleryName(props: {
-  readonly story: Pick<MyStory, "id" | "title" | "opening" | "description">;
-  readonly onSaved: (said: string) => void;
-}) {
-  const { story } = props;
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [problems, setProblems] = useState<readonly string[]>([]);
-  const askTitle = story.title === null;
-  const askDescription = story.description === null;
-  const titleOver = overBy(title, STORY_TITLE_LIMIT, "title");
-  const descriptionOver = overBy(
-    description,
-    STORY_DESCRIPTION_LIMIT,
-    "description",
-  );
-  const ready =
-    (!askTitle || (title.trim() !== "" && titleOver === null)) &&
-    (!askDescription ||
-      (description.trim() !== "" && descriptionOver === null));
-
-  const save = () => {
-    const body = new FormData();
-    body.set("action", "rename");
-    if (askTitle) {
-      body.set("title", title);
-    }
-    if (askDescription) {
-      body.set("description", description);
-    }
-    setBusy(true);
-    setProblems([]);
-    fetch(`/mine/${story.id}`, {
-      method: "POST",
-      body,
-      headers: { accept: "application/json" },
-    })
-      .then((r) => r.json() as Promise<RenameOutcome>)
-      .then((outcome) => {
-        if (outcome.ok) {
-          props.onSaved(
-            askTitle && askDescription
-              ? "Title and description saved."
-              : askTitle
-                ? "Title saved."
-                : "Description saved.",
-          );
-          announceName({ story: outcome.story });
-        } else {
-          setProblems(outcome.problems);
-        }
-      })
-      .catch(() => setProblems([UNAVAILABLE]))
-      .finally(() => setBusy(false));
-  };
-
-  return (
-    <div className="publish-name">
-      {askTitle && (
-        <TextField
-          label="Title"
-          value={title}
-          onValueChange={setTitle}
-          autoComplete="off"
-          {...(story.opening === null ? {} : { placeholder: story.opening })}
-          invalid={titleOver !== null}
-          {...(titleOver === null
-            ? {
-                hint:
-                  left(title, STORY_TITLE_LIMIT) ??
-                  "Shown on its page and in the gallery.",
-              }
-            : { status: titleOver })}
-        />
-      )}
-      {askDescription && (
-        <TextField
-          label="Description"
-          value={description}
-          onValueChange={setDescription}
-          lines={3}
-          autoComplete="off"
-          invalid={descriptionOver !== null}
-          {...(descriptionOver === null
-            ? {
-                hint:
-                  left(description, STORY_DESCRIPTION_LIMIT) ??
-                  "A sentence or two on what it explains.",
-              }
-            : { status: descriptionOver })}
-        />
-      )}
-      <p className="vm-hint">
-        What you type here is yours: your AI won't change it.
-      </p>
-      {problems.length > 0 && (
-        <div className="vm-note" data-tone="attention" role="alert">
-          {problems.map((m) => (
-            <p key={m}>{m}</p>
-          ))}
-        </div>
-      )}
-      <button
-        type="button"
-        className="vm-button publish-submit"
-        data-variant="primary"
-        disabled={busy || !ready}
-        onClick={save}
-      >
-        {busy ? "Saving…" : "Save"}
-      </button>
-    </div>
-  );
+function addedWords(
+  was: Pick<MyStory, "title" | "description">,
+  now: Pick<MyStory, "title" | "description">,
+): string {
+  const title = was.title === null && now.title !== null;
+  const description = was.description === null && now.description !== null;
+  return title && description
+    ? "Title and description added."
+    : title
+      ? "Title added."
+      : description
+        ? "Description added."
+        : "Details saved.";
 }
 
 /** The gallery standards, linked where review held or declined a story. */

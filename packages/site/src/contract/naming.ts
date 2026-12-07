@@ -1,6 +1,6 @@
 /**
  * A story's name as its person may set it, as core keeps it
- * (@vizmode/core's naming.ts): the same limits for the site's Rename
+ * (@vizmode/core's naming.ts): the same limits for the site's details
  * as for the model's naming, so neither takes what the other refuses.
  */
 
