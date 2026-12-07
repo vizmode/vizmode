@@ -1,8 +1,9 @@
 /**
  * Translucent nodes drawn alike everywhere: figures faded by their own
- * opacity, by a focus, and by the layout that holds them, drawn by the
- * viewer's renderer in Chrome and by resvg from the frame writer that
- * server frames, films and video use. Each faded node is one picture
+ * opacity, by a focus, by the layout that holds them, and with their
+ * labels by the Bundle that holds both, drawn by the viewer's renderer
+ * in Chrome and by resvg from the frame writer that server frames,
+ * films and video use. Each faded node is one picture
  * made fainter, so the two agree, and where a part covers another in
  * the solid figure, it covers it in the faded one too. Needs Google
  * Chrome.
@@ -93,6 +94,38 @@ const SCENE: Scene = {
   ],
 };
 
+/**
+ * A figure and its labels placed freely and held in a Bundle, set back
+ * as one picture, the leaders still covering the figure, beside a
+ * figure left solid.
+ */
+const BUNDLED: Scene = {
+  name: "bundled",
+  params: {},
+  camera: {},
+  nodes: [
+    person("f", "point", "teal", {
+      place: [{ center: [-3, -0.3] }, { height: 4.5 }],
+    }),
+    {
+      id: "labels",
+      use: "Callouts",
+      props: {
+        around: "f",
+        labels: [
+          { to: "f.head", text: "head", side: "left" },
+          { to: "f.torso", text: "torso", side: "right" },
+          { to: "f.footL", text: "foot", side: "left" },
+        ],
+      },
+    },
+    { id: "held", use: "Bundle", props: { items: ["f", "labels"] } },
+    person("g", "stand", "orange", {
+      place: [{ center: [3, -0.3] }, { height: 4.5 }],
+    }),
+  ],
+};
+
 /** A page running the viewer's renderer, with `draw(marks, view)`. */
 async function rendererPage(): Promise<{ url: string; close(): void }> {
   const bundle = await build({
@@ -161,11 +194,36 @@ void suite("translucent nodes in the viewer and in server frames", () => {
       (await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-opacity-")));
     await fs.mkdir(out, { recursive: true });
     const shaper = await loadShaper();
-    const frames: [string, Frame][] = [
-      ["faded", evaluateScene(SCENE, STANDARD_COMPONENTS, shaper)],
+    // Each frame, and how many groups at least it draws.
+    const frames: [string, Frame, number][] = [
+      ["faded", evaluateScene(SCENE, STANDARD_COMPONENTS, shaper), 4],
       [
         "focus",
         evaluateScene({ ...SCENE, focus: ["p3"] }, STANDARD_COMPONENTS, shaper),
+        4,
+      ],
+      [
+        "bundle",
+        evaluateScene(
+          {
+            ...BUNDLED,
+            nodes: BUNDLED.nodes.map((n) =>
+              n.id === "held" ? { ...n, opacity: 0.3 } : n,
+            ),
+          },
+          STANDARD_COMPONENTS,
+          shaper,
+        ),
+        1,
+      ],
+      [
+        "bundle-focus",
+        evaluateScene(
+          { ...BUNDLED, focus: ["g"] },
+          STANDARD_COMPONENTS,
+          shaper,
+        ),
+        1,
       ],
     ];
     const server = await rendererPage();
@@ -179,7 +237,7 @@ void suite("translucent nodes in the viewer and in server frames", () => {
       await page.waitForFunction(
         () => typeof (window as { draw?: unknown }).draw === "function",
       );
-      for (const [name, frame] of frames) {
+      for (const [name, frame, least] of frames) {
         assert.deepEqual(
           frame.issues.filter((i) => i.severity === "error"),
           [],
@@ -196,7 +254,7 @@ void suite("translucent nodes in the viewer and in server frames", () => {
         const groups = await page.evaluate(
           () => document.querySelectorAll("svg.stage g[opacity]").length,
         );
-        assert.ok(groups >= 4, `${name}: ${groups} groups`);
+        assert.ok(groups >= least, `${name}: ${groups} groups`);
         const shot = await page.screenshot({
           clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT },
         });

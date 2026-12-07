@@ -544,6 +544,10 @@ export class Player extends Timeline {
       return found;
     };
     const marks: Mark[] = [];
+    // A layer that goes or comes with its node, as a Bundle removed or
+    // added with what it holds: what it holds fades within it, as one.
+    const leaves = (layer: string) => !targetFrame.nodes.has(layer);
+    const arrives = (layer: string) => !doneFrame.nodes.has(layer);
     // Leaving nodes first, so what arrives draws over what goes.
     for (const [id, ms] of doneMarks) {
       if (!targetMarks.has(id)) {
@@ -559,7 +563,7 @@ export class Player extends Timeline {
             style === "auto" || style === "fade"
               ? p >= 1
                 ? null
-                : fadeNode(m, 1 - Math.max(0, p))
+                : fadeNode(m, 1 - Math.max(0, p), leaves)
               : exitMark(m, p, style, order.index(m), order.count);
           if (e !== null) {
             leaving.push(e);
@@ -568,10 +572,24 @@ export class Player extends Timeline {
         marks.push(...carryLabels(carryHeads(leaving, ms), ms));
       }
     }
+    // A node no change touches, drawn in the layer of one whose look
+    // changes, as a Bundle fading what it holds: it changes with that
+    // one, at its progress, rather than jumping to where it ends.
+    const inLayer = (ms: readonly Mark[], id: string): { p: number } | null => {
+      for (const l of ms[0]?.layers ?? []) {
+        const own = l.id === id ? undefined : progress.get(l.id);
+        if (own !== undefined && morphing.has(l.id)) {
+          return { p: own.p };
+        }
+      }
+      return null;
+    };
     for (const [id, ms] of targetMarks) {
       const pr = progress.get(id);
       const along =
-        pr === undefined && doneMarks.has(id) ? follow(id, new Set()) : null;
+        pr === undefined && doneMarks.has(id)
+          ? (follow(id, new Set()) ?? inLayer(ms, id))
+          : null;
       if (along !== null) {
         marks.push(
           ...tweenMarks(doneMarks.get(id)!, ms, along.p, "auto", this.#morphs),
@@ -588,7 +606,7 @@ export class Player extends Timeline {
             pr.style === "fade"
               ? q <= 0
                 ? null
-                : fadeNode(m, q)
+                : fadeNode(m, q, arrives)
               : enterMark(m, q, pr.style ?? "auto", index, count);
           if (e !== null) {
             arriving.push(e);
@@ -1707,10 +1725,12 @@ function pulseOf(
   }
   if (part === undefined) {
     const b = info.box;
+    // A Bundle draws nothing; what it holds swells, about their middle.
+    const held = info.holds === undefined ? null : new Set(info.holds);
     return {
       node,
       center: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2],
-      swells: (m) => m.node === node,
+      swells: (m) => m.node === node || held?.has(m.node) === true,
     };
   }
   // A set of a layout's items, as a grid's row, swells together about
@@ -1744,14 +1764,19 @@ function pulseOf(
 }
 
 /**
- * Which marks a shake or a flash of a name takes: a whole node's, or a
- * part's, as a pulse finds them. Null when the frame has no such name.
+ * Which marks a shake or a flash of a name takes: a whole node's, a
+ * Bundle's with all it holds, or a part's, as a pulse finds them. Null
+ * when the frame has no such name.
  */
 function emphasized(name: string, frame: Frame): ((m: Mark) => boolean) | null {
   const found = pulseOf(name, frame);
-  return found === null
-    ? null
-    : (m) => m.node === found.node && found.swells(m);
+  if (found === null) {
+    return null;
+  }
+  const held = frame.nodes.get(found.node)?.holds;
+  return (m) =>
+    (m.node === found.node || held?.includes(m.node) === true) &&
+    found.swells(m);
 }
 
 /** How far a shake moves a node at its height, in scene units. */

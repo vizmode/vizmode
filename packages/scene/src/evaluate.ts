@@ -26,6 +26,7 @@ import {
   arrangedItems,
   arrangedProp,
   describeIssues,
+  heldItems,
   niceStep,
   offered,
   z,
@@ -774,6 +775,16 @@ function evaluatePass(
         node: node.id,
         message: `is declared "within" itself; name the node whose shape it sits inside`,
       });
+    } else if (node.within !== undefined) {
+      const holder = byId.get(node.within)!;
+      const holds = library.get(holder.use)?.holds;
+      if (holds !== undefined) {
+        issues.push({
+          severity: "error",
+          node: node.id,
+          message: `is declared "within" "${holder.id}", a ${holder.use}, which draws no shape to sit inside; to hold "${node.id}" in it, list "${node.id}" in its "${holds}" instead`,
+        });
+      }
     }
     if (!library.has(node.use)) {
       issues.push({
@@ -837,6 +848,73 @@ function evaluatePass(
     }
     arranged.set(node.id, ok);
   }
+  // Holders (a Bundle) and the nodes they hold, as one layer each. The
+  // holder reads what it holds, through its node props, so it is placed
+  // after them; what it holds keeps its own places.
+  const held = new Map<string, string[]>();
+  const heldBy = new Map<string, string>();
+  for (const node of scene.nodes) {
+    const comp = library.get(node.use);
+    const list = heldItems(comp, node.props);
+    if (comp?.holds === undefined) {
+      continue;
+    }
+    const refuse = (message: string, prop?: string): void => {
+      issues.push({
+        severity: "error",
+        node: node.id,
+        ...(prop === undefined ? {} : { prop }),
+        message,
+      });
+      broken.add(node.id);
+    };
+    const what = `a ${node.use} holds the nodes in its "${comp.holds}" where their own places put them and draws nothing of its own`;
+    if (node.place !== undefined) {
+      refuse(
+        `takes no "place": ${what}, so there is nothing of it to place; place the nodes it holds, or place others against it`,
+      );
+    }
+    if (node.rotate !== undefined) {
+      refuse(`takes no "rotate": ${what}; rotate the nodes it holds instead`);
+    }
+    if (node.z !== undefined) {
+      refuse(
+        `takes no "z": ${what}, and they draw together where the first of them does; give the nodes it holds a "z" instead`,
+      );
+    }
+    const layout = arrangedBy.get(node.id);
+    if (layout !== undefined) {
+      refuse(
+        `is arranged by "${layout}", but ${what}, so a layout has nothing of it to move; put the nodes it holds in the layout, or put "${layout}" in the ${node.use}`,
+      );
+    }
+    const ok: string[] = [];
+    for (const item of list ?? []) {
+      // A name that is no node, or the holder itself, is reported as
+      // any node prop naming it is.
+      if (!byId.has(item) || item === node.id) {
+        continue;
+      }
+      const other = heldBy.get(item);
+      const by = arrangedBy.get(item);
+      const message = ok.includes(item)
+        ? `lists "${item}" twice`
+        : other !== undefined
+          ? `holds "${item}", which "${other}" holds already; a node belongs to one ${node.use}, so take it out of one of them, or put "${node.id}" in "${other}" to hold both`
+          : by !== undefined
+            ? `holds "${item}", which "${by}" arranges, and a layout's items go with it; hold "${by}" instead`
+            : undefined;
+      if (message !== undefined) {
+        refuse(message, comp.holds);
+        continue;
+      }
+      ok.push(item);
+      heldBy.set(item, node.id);
+    }
+    held.set(node.id, ok);
+  }
+  // Layouts and holders with what each holds, for a focus on one.
+  const holding = new Map<string, readonly string[]>([...arranged, ...held]);
   // A name read in whichever item an index picks is measured in every
   // item, since the index may move. It is not required of each, as a
   // name read directly is: an item the index never reaches need not
@@ -866,12 +944,25 @@ function evaluatePass(
       continue;
     }
     const dependents = dependentsOf(node.id, scene.nodes, reads, placedBy);
+    // A holder draws nothing to keep clear of.
     const others = scene.nodes
-      .filter((n) => n.id !== node.id && !keepsClear(n))
+      .filter((n) => n.id !== node.id && !keepsClear(n) && !held.has(n.id))
       .map((n) => n.id)
       .filter((id) => !dependents.has(id));
     neighborsOf.set(node.id, others);
     after.set(node.id, new Set([...reads.get(node.id)!, ...others]));
+  }
+  // Waiting for a neighbor only orders the nodes, so a wait that would
+  // close a loop through another node that keeps clear is dropped: a
+  // caption placed against each of two sets of Callouts, each set
+  // waiting for the other's caption. The two then do not see those.
+  for (const [id, others] of neighborsOf) {
+    const waiting = dependingOn(id, after, placedBy);
+    if (others.some((o) => waiting.has(o))) {
+      const kept = others.filter((o) => !waiting.has(o));
+      neighborsOf.set(id, kept);
+      after.set(id, new Set([...reads.get(id)!, ...kept]));
+    }
   }
   const layers = layer(scene.nodes, after, placedBy, issues, broken);
 
@@ -913,8 +1004,8 @@ function evaluatePass(
     }
     groups.set(id, own);
   }
-  // A focus dims everything else; a layout in focus brings its items,
-  // and the items of layouts among them, and so does a set of them it
+  // A focus dims everything else; a layout or a holder in focus brings
+  // what it holds, and what those hold in turn, and so does a set a layout
   // names ("table.row2"); a part in focus ("nucleus.nucleolus") keeps
   // only its own marks of its node lit.
   const focused =
@@ -924,7 +1015,7 @@ function evaluatePass(
           scene.focus.flatMap((name) => {
             const { node, part } = splitPart(name);
             if (part === undefined) {
-              return [node, ...membersOf(node, arranged)];
+              return [node, ...membersOf(node, holding)];
             }
             return groups.get(node)?.[part] ?? [];
           }),
@@ -1742,6 +1833,9 @@ function evaluatePass(
       if (own !== undefined) {
         info = { ...info, groups: own };
       }
+      if (held.has(id)) {
+        info = { ...info, holds: membersOf(id, holding) };
+      }
       // Keyed elements that other nodes name become parts, boxed as
       // drawn, unless a declared part or an anchor has the name. A
       // name that picks, "r*", becomes the one it picks now.
@@ -1850,7 +1944,7 @@ function evaluatePass(
   // Each node is drawn as one picture at its opacity, and a layout, or
   // a node others are "within", as one picture over all it holds
   // (composite.ts).
-  const holders = layerHolders(scene.nodes, arrangedBy, byId);
+  const holders = layerHolders(scene.nodes, arrangedBy, heldBy, byId);
   const translucent = layerMarks(nodeMarks, bare, dimmed, {
     holders,
     opacities,
@@ -1881,6 +1975,7 @@ function evaluatePass(
       const t = tier(n);
       return { n, i, tier: t, depth: t === 1 ? depth(n.id) : 0 };
     })
+    .filter(({ n }) => !held.has(n.id))
     .sort(
       (a, b) =>
         (a.n.z ?? 0) - (b.n.z ?? 0) ||
@@ -1888,12 +1983,17 @@ function evaluatePass(
         a.depth - b.depth ||
         a.i - b.i,
     );
+  // A holder, a Bundle, draws nothing, so its layer draws where the
+  // first node it holds does, at that node's z.
+  const { nodes: ordered, zOf } = withHolders(
+    order.map(({ n }) => n),
+    held,
+    holding,
+    heldBy,
+    byId,
+  );
   const marks = inDrawOrder(
-    gathered(
-      order.map(({ n }) => n),
-      translucent,
-      holders,
-    ),
+    gathered(ordered, translucent, holders, zOf),
     (id) => nodeMarks.get(id) ?? [],
   );
   // Citation badges draw over their nodes but are not part of them, so
@@ -2178,6 +2278,41 @@ function dependentsOf(
   return out;
 }
 
+/**
+ * The nodes that come after a node, directly or through others, by what
+ * each waits for (`after`) or is placed by.
+ */
+function dependingOn(
+  id: string,
+  after: ReadonlyMap<string, ReadonlySet<string>>,
+  placedBy: ReadonlyMap<string, ReadonlySet<string>>,
+): Set<string> {
+  const waits = new Map<string, string[]>();
+  for (const edges of [after, placedBy]) {
+    for (const [n, deps] of edges) {
+      for (const d of deps) {
+        let list = waits.get(d);
+        if (list === undefined) {
+          list = [];
+          waits.set(d, list);
+        }
+        list.push(n);
+      }
+    }
+  }
+  const out = new Set<string>();
+  const todo = [id];
+  while (todo.length > 0) {
+    for (const n of waits.get(todo.pop()!) ?? []) {
+      if (!out.has(n) && n !== id) {
+        out.add(n);
+        todo.push(n);
+      }
+    }
+  }
+  return out;
+}
+
 /** A node rendered, before the layer it is in is solved. */
 interface Drawn {
   readonly marks: Mark[];
@@ -2398,15 +2533,43 @@ function flattenVersions(
 function layerHolders(
   nodes: readonly SceneNode[],
   arrangedBy: ReadonlyMap<string, string>,
+  heldBy: ReadonlyMap<string, string>,
   byId: ReadonlyMap<string, SceneNode>,
 ): Map<string, string> {
   const holders = new Map<string, string>();
+  const within = (n: SceneNode): string | undefined =>
+    n.within !== undefined && n.within !== n.id && byId.has(n.within)
+      ? n.within
+      : undefined;
+  // Whether a node is in a holder's layer already, by what holds it.
+  const inside = (id: string, holder: string): boolean => {
+    const seen = new Set<string>();
+    for (let at: string | undefined = id; at !== undefined;) {
+      if (at === holder) {
+        return true;
+      }
+      if (seen.has(at)) {
+        return false;
+      }
+      seen.add(at);
+      const n = byId.get(at);
+      at =
+        arrangedBy.get(at) ??
+        heldBy.get(at) ??
+        (n === undefined ? undefined : within(n));
+    }
+    return false;
+  };
   for (const n of nodes) {
+    const box = within(n);
+    const bundle = heldBy.get(n.id);
+    // A part declared within a shape that the same holder holds stays
+    // in that shape's layer, inside the holder's.
     const holder =
       arrangedBy.get(n.id) ??
-      (n.within !== undefined && n.within !== n.id && byId.has(n.within)
-        ? n.within
-        : undefined);
+      (bundle !== undefined && (box === undefined || !inside(box, bundle))
+        ? bundle
+        : box);
     if (holder !== undefined) {
       holders.set(n.id, holder);
     }
@@ -2558,6 +2721,7 @@ function gathered(
   nodes: readonly SceneNode[],
   translucent: ReadonlySet<string>,
   holders: ReadonlyMap<string, string>,
+  zOf: (n: SceneNode) => number,
 ): SceneNode[] {
   if (translucent.size === 0) {
     return [...nodes];
@@ -2575,7 +2739,7 @@ function gathered(
     out.push(n);
     placed.add(n.id);
     for (const item of held.get(n.id) ?? []) {
-      if ((item.z ?? 0) === z && !placed.has(item.id)) {
+      if (zOf(item) === z && !placed.has(item.id)) {
         pull(item, z);
       }
     }
@@ -2585,7 +2749,7 @@ function gathered(
       continue;
     }
     if (translucent.has(n.id)) {
-      pull(n, n.z ?? 0);
+      pull(n, zOf(n));
     } else {
       out.push(n);
       placed.add(n.id);
@@ -2595,17 +2759,77 @@ function gathered(
 }
 
 /**
- * Every node a layout holds: the nodes it arranges, and theirs in turn
- * when they are layouts too.
+ * Nodes in draw order with each holder put in just before the first
+ * node it holds, directly or through what it holds, outer holders
+ * first, so its layer can be drawn as one run from there; and the z
+ * each node draws at, a holder's being that first node's. A holder
+ * that holds nothing drawn goes last.
+ */
+function withHolders(
+  nodes: readonly SceneNode[],
+  held: ReadonlyMap<string, readonly string[]>,
+  holding: ReadonlyMap<string, readonly string[]>,
+  heldBy: ReadonlyMap<string, string>,
+  byId: ReadonlyMap<string, SceneNode>,
+): { nodes: SceneNode[]; zOf: (n: SceneNode) => number } {
+  if (held.size === 0) {
+    return { nodes: [...nodes], zOf: (n) => n.z ?? 0 };
+  }
+  const at = new Map(nodes.map((n, i) => [n.id, i]));
+  const nesting = (id: string): number => {
+    let d = 0;
+    const seen = new Set([id]);
+    for (let h = heldBy.get(id); h !== undefined && !seen.has(h);) {
+      seen.add(h);
+      d++;
+      h = heldBy.get(h);
+    }
+    return d;
+  };
+  const first = new Map<string, number>();
+  for (const id of held.keys()) {
+    const firsts = membersOf(id, holding)
+      .map((m) => at.get(m))
+      .filter((i): i is number => i !== undefined);
+    first.set(id, firsts.length === 0 ? nodes.length : Math.min(...firsts));
+  }
+  const holders = [...held.keys()].sort(
+    (a, b) => first.get(a)! - first.get(b)! || nesting(a) - nesting(b),
+  );
+  const out: SceneNode[] = [];
+  const zs = new Map<string, number>();
+  let k = 0;
+  for (let i = 0; i <= nodes.length; i++) {
+    while (k < holders.length && first.get(holders[k]!)! === i) {
+      const id = holders[k++]!;
+      out.push(byId.get(id)!);
+      zs.set(id, nodes[i]?.z ?? 0);
+    }
+    if (i < nodes.length) {
+      out.push(nodes[i]!);
+    }
+  }
+  return { nodes: out, zOf: (n) => zs.get(n.id) ?? n.z ?? 0 };
+}
+
+/**
+ * Every node a layout or a holder holds: the nodes it arranges or holds,
+ * and theirs in turn when they are layouts or holders too.
  */
 export function membersOf(
   id: string,
   arranged: ReadonlyMap<string, readonly string[]>,
+  seen: Set<string> = new Set([id]),
 ): string[] {
-  return (arranged.get(id) ?? []).flatMap((m) => [
-    m,
-    ...membersOf(m, arranged),
-  ]);
+  // A loop, each holding the other, is reported where it is found; it
+  // is followed round once here.
+  return (arranged.get(id) ?? []).flatMap((m) => {
+    if (seen.has(m)) {
+      return [];
+    }
+    seen.add(m);
+    return [m, ...membersOf(m, arranged, seen)];
+  });
 }
 
 /**

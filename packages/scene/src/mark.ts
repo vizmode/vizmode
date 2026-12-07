@@ -403,6 +403,11 @@ export interface NodeInfo {
    * the nodes each stands for, with what layouts among them hold.
    */
   readonly groups?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * For a holder, a Bundle: the nodes it holds, with what those hold,
+   * which a pulse, shake or flash of it takes with it.
+   */
+  readonly holds?: readonly string[];
   /** Present when the user can click the node to change a param. */
   readonly click?: ClickHandle;
   /** Present when the user can click the node, or its keys, to sound them. */
