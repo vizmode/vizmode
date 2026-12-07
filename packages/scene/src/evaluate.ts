@@ -78,6 +78,7 @@ import type {
   Clip,
   Frame,
   Issue,
+  Layer,
   Mark,
   NodeInfo,
   ParamHandle,
@@ -135,6 +136,7 @@ import {
 } from "./scene.ts";
 import type { Shaper } from "./shape.ts";
 import { PendingError } from "./shape.ts";
+import { OPAQUE } from "./composite.ts";
 import { inDrawOrder } from "./space.ts";
 import { suggest } from "./suggest.ts";
 
@@ -929,6 +931,9 @@ function evaluatePass(
   const focusedParts = new Map<string, string[]>();
   // The marks a focus dims, and by how much, for the lint.
   const dimmed = new Map<Mark, number>();
+  // Each drawn mark's own opacity, before its node's and a focus's, and
+  // what the focus dims it by, for drawing nodes as layers.
+  const bare = new Map<Mark, { opacity: number; dim: number }>();
   for (const name of scene.focus ?? []) {
     const { node, part } = splitPart(name);
     if (part !== undefined) {
@@ -1784,6 +1789,7 @@ function evaluatePass(
           if (dim !== 1) {
             dimmed.set(out, dim);
           }
+          bare.set(out, { opacity: mark.opacity, dim });
           return out;
         }),
       );
@@ -1798,12 +1804,29 @@ function evaluatePass(
     }
   }
 
+  // Each node is drawn as one picture at its opacity, and a layout, or
+  // a node others are "within", as one picture over all it holds
+  // (composite.ts).
+  const holders = layerHolders(scene.nodes, arrangedBy, byId);
+  const translucent = layerMarks(nodeMarks, bare, dimmed, {
+    holders,
+    opacities,
+    focus: focused !== null,
+    lit: (id) =>
+      focused === null ||
+      focused.has(id) ||
+      focusedParts.has(id) ||
+      byId.get(id)?.fixed === true,
+  });
+
   // Draw order: by z, then by the order nodes were added, except that
   // what holds other nodes draws behind every other node of its z, so
   // a frame or a band never covers a node, not even one passing over it
   // on its way somewhere else. Backdrops, such as bands across a stack,
-  // come first, then layouts, the outer before the inner. Nodes that
-  // share a 3D space draw as one, by depth (space.ts).
+  // come first, then layouts, the outer before the inner. A translucent
+  // holder draws all it holds of its z with it, as one picture, where
+  // the holder draws. Nodes that share a 3D space draw as one, by depth
+  // (space.ts).
   const depth = (id: string): number => {
     const holder = arrangedBy.get(id);
     return holder === undefined ? 0 : depth(holder) + 1;
@@ -1823,7 +1846,11 @@ function evaluatePass(
         a.i - b.i,
     );
   const marks = inDrawOrder(
-    order.map(({ n }) => n),
+    gathered(
+      order.map(({ n }) => n),
+      translucent,
+      holders,
+    ),
     (id) => nodeMarks.get(id) ?? [],
   );
   // Citation badges draw over their nodes but are not part of them, so
@@ -2312,6 +2339,210 @@ function flattenVersions(
     box = union(box, own);
   });
   return { ...out, box };
+}
+
+/**
+ * What holds each node as a layer: the layout that arranges it, or else
+ * the node it is declared "within". A loop of "within" is broken where
+ * it is found, as it holds nothing.
+ */
+function layerHolders(
+  nodes: readonly SceneNode[],
+  arrangedBy: ReadonlyMap<string, string>,
+  byId: ReadonlyMap<string, SceneNode>,
+): Map<string, string> {
+  const holders = new Map<string, string>();
+  for (const n of nodes) {
+    const holder =
+      arrangedBy.get(n.id) ??
+      (n.within !== undefined && n.within !== n.id && byId.has(n.within)
+        ? n.within
+        : undefined);
+    if (holder !== undefined) {
+      holders.set(n.id, holder);
+    }
+  }
+  for (const id of [...holders.keys()]) {
+    const seen = new Set([id]);
+    for (let h = holders.get(id); h !== undefined; h = holders.get(h)) {
+      if (h === id) {
+        holders.delete(id);
+        break;
+      }
+      if (seen.has(h)) {
+        break;
+      }
+      seen.add(h);
+    }
+  }
+  return holders;
+}
+
+/** What `layerMarks` reads of the scene. */
+interface Layering {
+  /** What holds each node as a layer (`layerHolders`). */
+  readonly holders: ReadonlyMap<string, string>;
+  readonly opacities: ReadonlyMap<string, number>;
+  /** Whether a focus is set. */
+  readonly focus: boolean;
+  /** Whether a focus lights a node, in whole or in part. */
+  readonly lit: (id: string) => boolean;
+}
+
+/**
+ * Gives each node's marks the layers they are drawn in (`Mark.layers`):
+ * the nodes that hold it (`layerHolders`), outermost first, then the
+ * node. A node that holds others is a layer over everything it holds,
+ * so its opacity reaches them, and then a layer over its own drawing
+ * alone. A focus that leaves such a node and all it holds unlit dims
+ * it there, once, as one picture; otherwise it dims each node it
+ * leaves unlit, as one picture, and the unlit parts of a node lit in
+ * part. Each mark's opacity becomes its own times its layers'. Returns
+ * the holders that are translucent layers, whose nodes draw together
+ * (`gathered`).
+ */
+function layerMarks(
+  nodeMarks: Map<string, Mark[]>,
+  bare: ReadonlyMap<Mark, { readonly opacity: number; readonly dim: number }>,
+  dimmed: Map<Mark, number>,
+  scene: Layering,
+): Set<string> {
+  const { holders, opacities } = scene;
+  const opacity = (id: string) => opacities.get(id) ?? 1;
+  const held = new Map<string, string[]>();
+  for (const [id, holder] of holders) {
+    held.set(holder, [...(held.get(holder) ?? []), id]);
+  }
+  // Whether a focus leaves a node and everything it holds unlit.
+  const darkness = new Map<string, boolean>();
+  const dark = (id: string): boolean => {
+    let d = darkness.get(id);
+    if (d === undefined) {
+      d =
+        scene.focus &&
+        !scene.lit(id) &&
+        (held.get(id) ?? []).every((item) => dark(item));
+      darkness.set(id, d);
+    }
+    return d;
+  };
+  // Whether a holder around the node is dark, which dims it already.
+  const inDark = (id: string): boolean => {
+    const holder = holders.get(id);
+    return holder !== undefined && (dark(holder) || inDark(holder));
+  };
+  // A holder's layer over all it holds, and the layers around it.
+  const over = new Map<string, Layer>();
+  const layerOver = (id: string): Layer => {
+    let l = over.get(id);
+    if (l === undefined) {
+      const dims = dark(id) && !inDark(id);
+      l = { id, opacity: opacity(id) * (dims ? FOCUS_DIM : 1) };
+      over.set(id, l);
+    }
+    return l;
+  };
+  const chains = new Map<string, readonly Layer[]>();
+  const around = (id: string): readonly Layer[] => {
+    let c = chains.get(id);
+    if (c === undefined) {
+      const holder = holders.get(id);
+      c = holder === undefined ? [] : [...around(holder), layerOver(holder)];
+      chains.set(id, c);
+    }
+    return c;
+  };
+  const translucent = new Set<string>();
+  for (const [id, marks] of nodeMarks) {
+    const outer = around(id);
+    const holds = held.has(id);
+    const shaded = inDark(id);
+    if (holds && layerOver(id).opacity < OPAQUE) {
+      translucent.add(id);
+    }
+    // The layers by how much a focus dims the mark itself, shared by
+    // the marks that share it.
+    const stacks = new Map<number, readonly Layer[]>();
+    const stackFor = (dim: number): readonly Layer[] => {
+      let s = stacks.get(dim);
+      if (s === undefined) {
+        s = holds
+          ? [
+              ...outer,
+              layerOver(id),
+              { id, opacity: shaded || dark(id) ? 1 : dim },
+            ]
+          : [...outer, { id, opacity: opacity(id) * (shaded ? 1 : dim) }];
+        stacks.set(dim, s);
+      }
+      return s;
+    };
+    nodeMarks.set(
+      id,
+      marks.map((m) => {
+        const b = bare.get(m);
+        if (b === undefined) {
+          return m;
+        }
+        const layers = stackFor(b.dim);
+        let all = b.opacity;
+        for (const l of layers) {
+          all *= l.opacity;
+        }
+        const out: Mark = { ...m, opacity: all, layers };
+        if (dimmed.delete(m) || shaded) {
+          dimmed.set(out, FOCUS_DIM);
+        }
+        return out;
+      }),
+    );
+  }
+  return translucent;
+}
+
+/**
+ * Nodes in draw order, with each translucent holder followed at once by
+ * everything it holds of its z, so its layer is one run of marks and
+ * draws as one picture. The rest keep their places.
+ */
+function gathered(
+  nodes: readonly SceneNode[],
+  translucent: ReadonlySet<string>,
+  holders: ReadonlyMap<string, string>,
+): SceneNode[] {
+  if (translucent.size === 0) {
+    return [...nodes];
+  }
+  const held = new Map<string, SceneNode[]>();
+  for (const n of nodes) {
+    const holder = holders.get(n.id);
+    if (holder !== undefined) {
+      held.set(holder, [...(held.get(holder) ?? []), n]);
+    }
+  }
+  const out: SceneNode[] = [];
+  const placed = new Set<string>();
+  const pull = (n: SceneNode, z: number): void => {
+    out.push(n);
+    placed.add(n.id);
+    for (const item of held.get(n.id) ?? []) {
+      if ((item.z ?? 0) === z && !placed.has(item.id)) {
+        pull(item, z);
+      }
+    }
+  };
+  for (const n of nodes) {
+    if (placed.has(n.id)) {
+      continue;
+    }
+    if (translucent.has(n.id)) {
+      pull(n, n.z ?? 0);
+    } else {
+      out.push(n);
+      placed.add(n.id);
+    }
+  }
+  return out;
 }
 
 /**

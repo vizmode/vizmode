@@ -26,7 +26,7 @@ import {
   transformBox,
   translate,
 } from "./geometry.ts";
-import type { Clip, Mark, MarkGradient, RasterData } from "./mark.ts";
+import type { Clip, Layer, Mark, MarkGradient, RasterData } from "./mark.ts";
 import { HALO_SUFFIX, haloOf, moveMark } from "./mark.ts";
 import { HALO_WIDTH } from "./flatten.ts";
 import { cropAlong, lerpGradient } from "./gradient.ts";
@@ -86,6 +86,7 @@ export function morphMark(
     strokeGradient: _s,
     blur: _b,
     glow: _g,
+    layers: _l,
     ...rest
   } = b;
   return {
@@ -99,6 +100,7 @@ export function morphMark(
     stroke: lerpPaint(a.stroke, b.stroke, t),
     width: lerp(a.width, b.width, t),
     opacity: lerp(a.opacity, b.opacity, t),
+    ...morphLayers(a.layers, b.layers, t),
     ...morphEffects(a, b, t),
     ...(a.raster === undefined || b.raster === undefined
       ? {}
@@ -125,6 +127,42 @@ function mixRasters(a: RasterData, b: RasterData, t: number): RasterData {
     pixels[i] = Math.round(a.pixels[i]! + (b.pixels[i]! - a.pixels[i]!) * t);
   }
   return { ...b, pixels };
+}
+
+/**
+ * The layers of a morphing mark, their opacities blended, so a node
+ * fading to an opacity fades as one picture all the way. Layers that
+ * differ in which they are, as when a node joins a layout, change over
+ * halfway; the mark's own opacity blends throughout.
+ */
+function morphLayers(
+  a: readonly Layer[] | undefined,
+  b: readonly Layer[] | undefined,
+  t: number,
+): { layers?: readonly Layer[] } {
+  if (a === b) {
+    return b === undefined ? {} : { layers: b };
+  }
+  const same =
+    a !== undefined &&
+    b !== undefined &&
+    a.length === b.length &&
+    a.every((l, i) => l.id === b[i]!.id);
+  if (!same) {
+    const layers = t < 0.5 ? a : b;
+    return layers === undefined ? {} : { layers };
+  }
+  // Unchanged, they stay the list the node's other marks share.
+  if (b.every((l, i) => l.opacity === a[i]!.opacity)) {
+    return { layers: b };
+  }
+  return {
+    layers: b.map((l, i) =>
+      l.opacity === a[i]!.opacity
+        ? l
+        : { id: l.id, opacity: lerp(a[i]!.opacity, l.opacity, t) },
+    ),
+  };
 }
 
 /**

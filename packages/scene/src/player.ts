@@ -101,6 +101,7 @@ import type { ToneState } from "./sound.ts";
 import { noteNumber } from "./sound.ts";
 import { canonicalNote, pitchClassName } from "./music.ts";
 import type { Shaper } from "./shape.ts";
+import { fadeNode } from "./composite.ts";
 import type { Arrival } from "./tween.ts";
 import type { Holds, PlayMode } from "./timeline.ts";
 import { NO_HOLDS, Timeline } from "./timeline.ts";
@@ -544,14 +545,16 @@ export class Player extends Timeline {
         const p = pr?.p ?? 1;
         const leaving: Mark[] = [];
         const order = writeOrder(ms);
+        const style = pr?.style ?? "auto";
         for (const m of ms) {
-          const e = exitMark(
-            m,
-            p,
-            pr?.style ?? "auto",
-            order.index(m),
-            order.count,
-          );
+          // What leaves by fading, as a node does unless told otherwise,
+          // fades as one picture.
+          const e =
+            style === "auto" || style === "fade"
+              ? p >= 1
+                ? null
+                : fadeNode(m, 1 - Math.max(0, p))
+              : exitMark(m, p, style, order.index(m), order.count);
           if (e !== null) {
             leaving.push(e);
           }
@@ -574,7 +577,13 @@ export class Player extends Timeline {
         const entering = entries(ms, pr.p, arrival);
         for (const m of ms) {
           const { t: q, index, count } = entering.get(m)!;
-          const e = enterMark(m, q, pr.style ?? "auto", index, count);
+          // A node told to fade in fades in as one picture.
+          const e =
+            pr.style === "fade"
+              ? q <= 0
+                ? null
+                : fadeNode(m, q)
+              : enterMark(m, q, pr.style ?? "auto", index, count);
           if (e !== null) {
             arriving.push(e);
           }
@@ -827,18 +836,13 @@ export class Player extends Timeline {
       if (kind === "cut") {
         continue;
       }
+      // Each node goes as one picture.
       if (kind === "slide") {
-        out.push({
-          ...moveMark(m, translate(-16 * q, 0)),
-          opacity: m.opacity * (1 - q),
-        });
+        out.push(fadeNode(moveMark(m, translate(-16 * q, 0)), 1 - q));
       } else if (kind === "zoom") {
-        out.push({
-          ...moveMark(m, scale(1 + q)),
-          opacity: m.opacity * (1 - q),
-        });
+        out.push(fadeNode(moveMark(m, scale(1 + q)), 1 - q));
       } else {
-        out.push({ ...m, opacity: m.opacity * (1 - q) });
+        out.push(fadeNode(m, 1 - q));
       }
     }
     const prevByNode = groupByNode(prev.marks);
@@ -851,7 +855,7 @@ export class Player extends Timeline {
       const old = prevByNode.get(id);
       out.push(
         ...(old === undefined
-          ? ms.map((m) => ({ ...m, opacity: m.opacity * r }))
+          ? ms.map((m) => fadeNode(m, r))
           : tweenMarks(old, ms, p, "fade", this.#morphs)),
       );
     }
@@ -1045,7 +1049,12 @@ function zoomThrough(
           ? ramp(depth, 0.03, 0.28)
           : ramp(depth, 0.45, 0.95);
     if (fade < 1) {
-      marks.push({ ...m, opacity: m.opacity * (1 - fade) });
+      // The node dived into gives way part by part; the rest go whole.
+      marks.push(
+        m.node !== target
+          ? fadeNode(m, 1 - fade)
+          : { ...m, opacity: m.opacity * (1 - fade) },
+      );
     }
   }
   const outerByNode = groupByNode(outer.marks);
@@ -1058,7 +1067,7 @@ function zoomThrough(
     let own = outerByNode.get(id);
     if (own === undefined) {
       if (appear > 0) {
-        marks.push(...ms.map((m) => ({ ...m, opacity: m.opacity * appear })));
+        marks.push(...ms.map((m) => fadeNode(m, appear)));
       }
       continue;
     }

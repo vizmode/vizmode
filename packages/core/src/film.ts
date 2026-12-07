@@ -69,6 +69,7 @@ export function contactSheet(
       frameToSvg(tile.frame, {
         width: tileW,
         ids: `t${i}`,
+        nested: true,
         ...(options.images === undefined ? {} : { images: options.images }),
       }).replace(
         /^<svg [^>]*>/,
