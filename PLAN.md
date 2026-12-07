@@ -306,6 +306,15 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 
 **The share sheet follows the pattern people know** (the user, 2026-12-06, on the first one: "way too big", "too big and complicated", "pretty out of the norm", because "People are used to share sheets"). It should be compact: the link and copy first, with embed, download and publish behind tabs or one level down, never all stacked at once.
 
+**Published stories carry a Creative Commons license.** The user, 2026-12-06: "All published stories should be accompanied by a Creative Commons license. Please thoughtfully and diligently integrate that into the flow." Decided:
+- **The choice:** publishing offers the licenses that allow adaptation (CC BY 4.0 by default, BY-SA, BY-NC, BY-NC-SA, or CC0), never NoDerivatives, since forking is the gallery's purpose.
+- **The record:** the author confirms the license and a credit name (the account's name by default, a pseudonym allowed), and the publication records license, version and time.
+- **Where it shows:** the story page, embeds and oEmbed, and both downloads (a notice in the web page, metadata in the MP4).
+- **Forks:** a fork shows its origin's credit and license; ShareAlike and NonCommercial carry forward, and publishing a fork enforces them.
+- **Outside pictures:** the author confirms rights to them, and sources stay listed.
+- **Existing stories:** the seven published so far become CC BY 4.0, credited to VizMode.
+- **For counsel:** whether AI output carries copyright for a license to attach to, and whether ElevenLabs' terms allow CC on generated voice.
+
 **One page per story.** The user, 2026-12-06: "there should just be one page for each story. If it's private and you're not the user, you get a 404. If it's public, you get the public player. If it's your story, you get additional buttons. This is standard stuff." Every story has one canonical URL. The owner sees its controls there, anyone else sees the public player if it is shared or published, and a private story is a 404 to anyone else. My stories is only the list. Older story URLs redirect.
 
 **The player is loaded, never frozen.** The user, 2026-12-06: "Why is the player frozen instead of loaded? That's a major oversight. It prevents it from being cached and prevents us from fixing bugs in the player." Every player on the site runs one static, long-cached player page and receives the story's content as data through the relay. Review freezes a story's content per revision, never the player. The self-contained export page is only the offline download.
