@@ -65,10 +65,15 @@ const out = signOut(env);
           </div>
         ) : page === null || page.stories.length === 0 ? (
           <div class="empty-state">
-            <p>You haven't made a story yet.</p>
-            <p class="small">
+            <h2 class="h3">No stories yet</h2>
+            <p>
               Ask Claude, or another AI, to explain something with VizMode, and the story
               appears here.
+            </p>
+            <p class="actions">
+              <a class="vm-button" data-variant="primary" href="/mcp">
+                Add to Claude, or another AI
+              </a>
             </p>
           </div>
         ) : (
@@ -130,11 +135,14 @@ const out = signOut(env);
     align-items: center;
     gap: var(--vm-space-4);
   }
+  /* The list is one surface, its stories rows on it. */
   .mine {
     margin: 0;
-    padding: 0;
+    padding: var(--vm-space-2) var(--vm-space-5);
     list-style: none;
-    border-top: 1px solid var(--vm-line);
+    border-radius: var(--vm-radius-lg);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
   }
   .mine li {
     position: relative;
@@ -142,8 +150,10 @@ const out = signOut(env);
     grid-template-columns: 160px minmax(0, 1fr) auto;
     gap: var(--vm-space-6);
     align-items: center;
-    padding: var(--vm-space-5) 0;
-    border-bottom: 1px solid var(--vm-line);
+    padding: var(--vm-space-4) 0;
+  }
+  .mine li + li {
+    border-top: 1px solid var(--vm-line);
   }
   .title {
     font-weight: 600;
@@ -162,7 +172,7 @@ const out = signOut(env);
   .description {
     margin: 2px 0 var(--vm-space-2);
     font-size: var(--vm-size-sm);
-    color: var(--vm-dim);
+    color: var(--vm-dim-text);
     display: -webkit-box;
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;

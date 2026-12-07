@@ -5,16 +5,18 @@ VizMode's design system: the one place a color, a size, a space, a radius, a sha
 ## What it holds
 
 - **`src/tokens.css`**: the tokens. Colors restate `brand/tokens.css`, each written once for both themes with `light-dark()`. A page follows the system's color scheme, or the one it sets with `data-theme="light"` or `"dark"`. `test/tokens.test.ts` holds the colors to the brand's.
+  - Depth: four layers, each its own tone in both themes, with an elevation for each. The page (`--vm-page`); a surface on it (`--vm-surface`: a card, the conversation, a player's frame, the sign-in card); an overlay above it (`--vm-overlay`: a popover, a sheet, a menu); and a well sunk into any of them (`--vm-well`: a field to copy from). In dark each layer is a step lighter; in light the page is a warm gray and what comes forward is white, told apart by its shadow. Dim text takes `--vm-dim-text`, which holds 4.5:1 on every layer.
   - Type: faces, sizes from 13 to 56, leading.
   - Space, on a 4px grid.
   - Control heights, radii, elevation, motion (none under reduced motion), and layers.
 - **`src/components.css`**: the components as plain CSS, for a page with no script.
   - Buttons, links, fields, cards, chips, badges and notes.
-  - A field to copy from, and a switch.
-  - The surfaces that float over a page: popover, sheet, tooltip and menu.
+  - A field to copy from, a switch, an icon button and a button that reads as a link.
+  - A list of rows, as a menu or a share sheet lists what it offers.
+  - The surfaces that float over a page: popover, sheet, tooltip and menu, with a head that carries Back and Close.
   - State is read from attributes that both Radix and plain HTML set (`aria-pressed`, `aria-current`, `data-state`, `disabled`), never from a class of its own.
 - **`src/react`** (`@vizmode/ui/react`): the same components in React on Radix, carrying the same classes, so a control looks the same whether script drew it or the server did.
-  - `Popsheet`: a popover on a wide screen, a bottom sheet on a phone.
+  - `Popsheet`: a popover on a wide screen, a bottom sheet on a phone, with a Back button when its contents go one level in.
   - `CopyField`, `SwitchRow`, `Select`, `Chips` and `ChipLinks`, and `Tip`.
 
 ## Using it

@@ -66,6 +66,8 @@ The grounds are `#191919` and `#ffffff`, Claude's own conversation backgrounds, 
 
 Every pair above passes WCAG AA for body text.
 
+The site and sign-in are built in layers, each its own tone, in `tokens.css` beside the grounds: the page, a surface on it, an overlay above it, and a well sunk into any of them. Dark runs `#141414`, `#1f1f1f`, `#2a2a2a` and `#0f0f0f`; light runs a warm gray page, `#f5f5f3`, with white surfaces and overlays. On that gray the dim tone measures 4.2 : 1, so the interface's dim text takes `--vm-dim-text`, `#6f6e6a`, at 4.7 : 1. A scene keeps its ground.
+
 The scene's nine hues (blue, teal, green, yellow, gold, orange, red, pink, purple) belong to what Claude draws. The site, the chrome and the mark's word never use them. All nine pass AA on the dark ground. On white, as `onLight` restates them, teal, green and gold measure 4.15 to 4.17 and yellow 3.53. Use them there for large text only, at 24 px or 19 px bold, or take the darker text tones in `tokens.css`.
 
 ## Type

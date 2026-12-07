@@ -70,7 +70,13 @@ const { title, description, play, poster, meta, sources, link } = Astro.props;
       }
       <div class="share">
         <h2 class="h3">Link to this story</h2>
-        <CopyText client:visible text={link} label="the link" />
+        <CopyText
+          client:visible
+          text={link}
+          label="the link"
+          lines={1}
+          shown={link.replace(/^https?:\/\//, "")}
+        />
       </div>
     </aside>
   </div>
@@ -99,7 +105,7 @@ const { title, description, play, poster, meta, sources, link } = Astro.props;
     margin-bottom: var(--vm-space-4);
   }
   .meta a {
-    color: var(--vm-dim);
+    color: var(--vm-dim-text);
   }
   .meta a:hover {
     color: var(--vm-ink);
@@ -121,6 +127,11 @@ const { title, description, play, poster, meta, sources, link } = Astro.props;
   }
   .sources li + li {
     margin-top: var(--vm-space-2);
+  }
+  /* On the page, the link's field is a surface rather than a well. */
+  .share :global(.vm-copy) {
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
   }
 
 </style>
