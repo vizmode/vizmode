@@ -35,7 +35,7 @@ void suite("beat shape", () => {
       [],
     );
     assert.deepEqual(check([{ play: ["C4"] }]), [
-      'script[0].play: {"notes": ["C4", "G4"], "wave"?: "sine" | "harmonic" | "pluck", "pulse"?: id or ids}; a list inside "notes" is a chord (guide: sound)',
+      'script[0].play: {"notes": ["C4", "G4"], "wave"?: "sine" | "harmonic" | "pluck" | "square", "pulse"?: id or ids}; a list inside "notes" is a chord (guide: sound)',
     ]);
     assert.deepEqual(check([{ play: { notes: ["C4"] }, duration: 1 }]), [
       'script[0] (play): unknown key "duration" (beats have no seconds; use "at" a word of the line and "over" a span)',

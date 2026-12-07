@@ -152,7 +152,10 @@ void suite("vizmode serve over MCP", () => {
         name: "scene_check",
         arguments: beat,
       });
-      assert.match(textOf(check), /^ok: the beat would commit/);
+      assert.match(
+        textOf(check),
+        /^ok: the beat would commit with no warnings \(checked as the first beat\)\./,
+      );
       assert.ok(
         ((check.content ?? []) as Content[]).some((c) => c.type === "image"),
       );
@@ -177,6 +180,41 @@ void suite("vizmode serve over MCP", () => {
       assert.match(
         textOf(await client.callTool({ name: "scene_get", arguments: {} })),
         /\nstory: "A dot"\nposter: b1 at "dot"\n/,
+      );
+      // A check after a rejected beat, as when the two are sent together,
+      // says what it was checked after, and that the rejected beat is
+      // not in the scene.
+      const refused = await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          script: [{ say: "Nothing." }, { add: { id: "x", use: "Nope" } }],
+        },
+      });
+      assert.equal(refused.isError, true);
+      const after = await client.callTool({
+        name: "scene_check",
+        arguments: {
+          script: [
+            { say: "The dot moves." },
+            { set: "dot", props: { at: [2, 1] } },
+          ],
+        },
+      });
+      assert.match(
+        textOf(after),
+        /^ok: the beat would commit with no warnings \(checked after b1, the latest committed; the latest scene_beat was rejected, so none of it is in the scene\)\./,
+      );
+      const replaced = await client.callTool({
+        name: "scene_check",
+        arguments: {
+          ...beat,
+          replace: "b1",
+          script: [{ say: "Nope." }, { pulse: "zzz" }],
+        },
+      });
+      assert.match(
+        textOf(replaced),
+        /^would be rejected \(checked in place of b1; the latest scene_beat was rejected, so none of it is in the scene\):/,
       );
       // Some clients show a model only the structured result, so it
       // carries the warnings, the note and the readout too.
@@ -430,7 +468,7 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.match(
         textOf(check),
-        /^ok: the beat would replace b2 with no warnings, and the beats after it still work with it\. Its end:/,
+        /^ok: the beat would replace b2 with no warnings, and the beats after it still work with it \(checked in place of b2, after b1\)\. Its end:/,
       );
       const replaced = await client.callTool({
         name: "scene_beat",

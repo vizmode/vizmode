@@ -397,7 +397,7 @@ export interface ClickDef {
  */
 export interface ClickPlay {
   readonly notes?: string | number | readonly (string | number)[];
-  readonly wave?: "sine" | "harmonic" | "pluck";
+  readonly wave?: "sine" | "harmonic" | "pluck" | "square";
   readonly partials?: number | readonly number[];
   readonly gain?: number;
   readonly tuning?: "equal" | "just";
