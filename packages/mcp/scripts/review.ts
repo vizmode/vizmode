@@ -17,13 +17,17 @@
  *     pnpm --filter @vizmode/mcp review decline <id> --reason "…" --yes
  *         a decision; a reason, required to hold or decline, is
  *         written for the story's author, who reads it on the site
- *     pnpm --filter @vizmode/mcp review import <session> [--category id] [--again] --yes
+ *     pnpm --filter @vizmode/mcp review import <session> [--category id]
+ *             [--license by|by-sa|by-nc|by-nc-sa|cc0] [--credit "…"] [--again] --yes
  *         a story on this computer (~/.vizmode/sessions/<session>, or
  *         under VIZMODE_HOME), with its narration and pictures, into
  *         the service's curated studio and its review, as any story
  *         submitted; approve publishes it. Its category is the
- *         session's own unless --category says one. A title imported
- *         before is refused unless --again.
+ *         session's own unless --category says one. It is published
+ *         under CC BY 4.0 credited to VizMode unless --license and
+ *         --credit say otherwise; a session copied from a published
+ *         story follows that story's license. A title imported before
+ *         is refused unless --again.
  *     pnpm --filter @vizmode/mcp review assets [status] [--json]
  *     pnpm --filter @vizmode/mcp review assets backfill --yes
  *     pnpm --filter @vizmode/mcp review assets seal [--no-backfill] --yes
@@ -51,6 +55,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { CATEGORY_IDS, isCategoryId } from "@vizmode/core/categories";
+import {
+  LICENSE_IDS,
+  creditOf,
+  isLicenseId,
+  licenseOf,
+  readStoryLicense,
+} from "@vizmode/core/licenses";
 import { publicStory, transferKeys } from "@vizmode/core";
 import { FileStore, sessionsDir } from "@vizmode/host-local";
 import { MAX_UPLOAD_BYTES } from "../src/review/review-upload.ts";
@@ -66,6 +77,12 @@ export interface Submission {
   readonly submittedAt: string;
   readonly publishedAt: string | null;
   readonly reason: string | null;
+  /** Its license and the name it credits; null on rows from before. */
+  readonly license: {
+    readonly id: string;
+    readonly version: string;
+    readonly credit: string;
+  } | null;
   readonly author: string;
   readonly revision: string;
   readonly entry: {
@@ -120,7 +137,7 @@ const USAGE = `usage: review [list] [--state in-review|held|published|declined] 
        review approve <id> --yes
        review hold <id> --reason "…" --yes
        review decline <id> --reason "…" --yes
-       review import <session> [--category <id>] [--again] --yes
+       review import <session> [--category <id>] [--license <id>] [--credit "…"] [--again] --yes
        review assets [status] [--json]
        review assets backfill --yes
        review assets seal [--no-backfill] --yes
@@ -260,6 +277,8 @@ const OPTIONS = {
   local: { type: "boolean" },
   origin: { type: "string" },
   category: { type: "string" },
+  license: { type: "string" },
+  credit: { type: "string" },
   again: { type: "boolean" },
   "no-backfill": { type: "boolean" },
 } as const;
@@ -446,6 +465,14 @@ async function importSession(
     io.err(`--category: one of ${CATEGORY_IDS.join(", ")}\n`);
     return 2;
   }
+  if (values.license !== undefined && !isLicenseId(values.license)) {
+    io.err(`--license: one of ${LICENSE_IDS.join(", ")}\n`);
+    return 2;
+  }
+  if (values.credit !== undefined && creditOf(values.credit) === null) {
+    io.err("--credit: a name of 1 to 80 characters\n");
+    return 2;
+  }
   if (values.yes !== true) {
     io.err("import sends a story to the gallery's review: add --yes\n");
     return 2;
@@ -492,9 +519,28 @@ async function importSession(
     io.err(`${name} can't go to the gallery: ${problems.join("; ")}\n`);
     return 1;
   }
+  // A copy of a published story says so, and follows its license.
+  const origin = record.forkedFrom;
+  const license =
+    origin?.license === undefined
+      ? undefined
+      : readStoryLicense(origin.license);
   const body = JSON.stringify({
     story: { ...form, assets },
     category,
+    ...(values.license === undefined ? {} : { license: values.license }),
+    ...(values.credit === undefined ? {} : { credit: values.credit }),
+    ...(origin === undefined
+      ? {}
+      : {
+          forkedFrom: {
+            ...(origin.title === undefined ? {} : { title: origin.title }),
+            ...(origin.gallery === undefined
+              ? {}
+              : { gallery: origin.gallery }),
+            ...(license === undefined ? {} : { license }),
+          },
+        }),
     ...(values.again === true ? { again: true } : {}),
   });
   if (Buffer.byteLength(body) > MAX_UPLOAD_BYTES) {
@@ -535,7 +581,16 @@ async function importSession(
 
 function line(s: Submission): string {
   const why = s.reason === null ? "" : ` · ${s.reason}`;
-  return `${s.galleryId}  ${s.state}  ${s.category}  "${s.entry.title}"  submitted ${s.submittedAt}${why}\n`;
+  return `${s.galleryId}  ${s.state}  ${s.category}  ${licensed(s)}  "${s.entry.title}"  submitted ${s.submittedAt}${why}\n`;
+}
+
+/** A submission's license as a line names it: "CC BY 4.0 by VizMode". */
+function licensed(s: Submission): string {
+  const l = s.license;
+  if (l === null || l === undefined) {
+    return "no license";
+  }
+  return `${licenseOf(l.id, l.version)?.name ?? `${l.id} ${l.version}`} by ${l.credit}`;
 }
 
 function shown(s: Submission): string {
@@ -547,6 +602,7 @@ function shown(s: Submission): string {
     `description: ${e.description}`,
     `category: ${s.category} · audience: ${e.audience} · ${e.beats} beats · ${minutes}`,
     `submitted ${s.submittedAt} by ${s.author}${s.publishedAt === null ? "" : ` · published ${s.publishedAt}`}`,
+    `license: ${licensed(s)}`,
     ...(e.sources.length === 0
       ? []
       : [

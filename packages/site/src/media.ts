@@ -4,12 +4,15 @@
  * its public form, a narration, a picture) leaves as data no browser
  * runs, and its page as a file to save, under the story's sandbox,
  * whatever the service sent: only the site's player runs a story, in
- * its sandbox (security.ts).
+ * its sandbox (security.ts). A published story's page to download
+ * carries its license (licensed-page.ts).
  */
 
 import { storyFileName } from "@vizmode/core/story";
 import type { MediaOf, MediaPart } from "./contract/contract.ts";
 import type { Env } from "./env.ts";
+import type { PageLicense } from "./license.ts";
+import { licensedPage } from "./licensed-page.ts";
 import { STORY_CSP } from "./security.ts";
 import { ServiceUnavailable, storiesOf } from "./stories.ts";
 
@@ -54,7 +57,11 @@ export async function serveMedia(
   env: Env,
   of: MediaOf,
   part: MediaPart,
-  about: { readonly title: string | null } = { title: null },
+  about: {
+    readonly title: string | null;
+    /** A published story's license, which its page to download carries. */
+    readonly license?: PageLicense;
+  } = { title: null },
 ): Promise<Response> {
   const found = await answered(() => storiesOf(env).media(of, part));
   if (!found.ok && found.status !== 304 && found.status !== 302) {
@@ -82,7 +89,9 @@ export async function serveMedia(
     // Kept nowhere, so a story unshared stops showing everywhere at once.
     headers.set("cache-control", "no-store");
   }
-  return rebuilt(found, headers);
+  return part === "page" && about.license !== undefined
+    ? licensedPage(rebuilt(found, headers), about.license)
+    : rebuilt(found, headers);
 }
 
 /**

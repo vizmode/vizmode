@@ -78,7 +78,15 @@ export class ViewerStories implements StoryService {
       return null;
     }
     const own = await this.myStory(personId, page);
-    return own === null ? null : { access: "owner", story: own, sources: [] };
+    // This source publishes nothing, so there is nothing to weigh.
+    return own === null
+      ? null
+      : {
+          access: "owner",
+          story: own,
+          sources: [],
+          publishing: { madeFrom: null, licenses: [], pictures: [] },
+        };
   }
 
   /** A person's own poster or exported page, through the viewer API. */

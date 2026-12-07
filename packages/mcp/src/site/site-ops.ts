@@ -13,23 +13,39 @@
  * - A share link or gallery id is the only thing a stranger brings.
  *   It is looked up, never trusted for whose story it is: the
  *   PublicDomain's row says, and only what the page needs is answered.
+ * - Publishing names a license and a credit, checked here against the
+ *   fixed set and against what the story may take: a copy follows its
+ *   original's license (core's licenses.ts), which this weighs from
+ *   the copy's own record and the original's row, never from the
+ *   request.
  */
 
 import type { CategoryId } from "@vizmode/core/categories";
 import type { ForkOrigin } from "@vizmode/core/hosted";
 import { contentKeys, isAssetKey } from "@vizmode/core/hosted";
 import { isCategoryId } from "@vizmode/core/categories";
+import type { LicenseId } from "@vizmode/core/licenses";
+import {
+  CREDIT_LIMIT,
+  LICENSE_IDS,
+  adaptationLicenses,
+  creditOf,
+  isLicenseId,
+  licenseOf,
+} from "@vizmode/core/licenses";
 import type {
   Deletion,
   GalleryPage,
   GalleryQuery,
   GalleryStory,
+  MadeFrom,
   MediaOf,
   MediaPart,
   MyStory,
   MyStoryPage,
   Outcome,
   PublishRequest,
+  Publishing,
   SharedStory,
   StoryView,
 } from "@vizmode/site/contract";
@@ -40,6 +56,7 @@ import * as MediaR2 from "../media/media-r2.ts";
 import * as PosterR2 from "../poster/poster-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
 import type { Status } from "../public/public-domain.ts";
+import type * as Publication from "../publication/publication.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
 import { isPublicId } from "../share/share.ts";
 import * as StoryClient from "../story/story-client.ts";
@@ -121,6 +138,34 @@ export async function sharedStory(
     audience: about.audience,
     sources: about.sources,
     galleryId: found.galleryId,
+    madeFrom: await creditedOriginal(env, about.forkedFrom),
+  };
+}
+
+/**
+ * What a copy shared by link credits of its original: a link while it
+ * is in the gallery, and the license and credit it was copied under.
+ * Null where there is neither, as a published copy's forkedFrom is.
+ */
+async function creditedOriginal(
+  env: Env,
+  origin: Omit<ForkOrigin, "share"> | null,
+): Promise<MadeFrom | null> {
+  if (origin === null) {
+    return null;
+  }
+  const live =
+    origin.gallery === undefined || !isPublicId(origin.gallery)
+      ? null
+      : await publicDomain(env).galleryStory(origin.gallery);
+  const license = origin.license ?? null;
+  if (live === null && license === null) {
+    return null;
+  }
+  return {
+    id: live?.id ?? null,
+    title: live?.title ?? origin.title ?? null,
+    license,
   };
 }
 
@@ -347,6 +392,7 @@ function mine(e: Studio.ExplainerVal, status: Status): MyStory {
             submittedAt: p.submittedAt,
             galleryId: p.state === "published" ? p.galleryId : null,
             reason: p.reason,
+            license: p.license,
           },
   };
 }
@@ -426,12 +472,18 @@ export async function story(
   if (personId !== null && personId === found.studioId) {
     const owner = await ownerOf(env, personId, found.storyId);
     if (owner !== null) {
-      const [own, about] = await Promise.all([
+      const [own, about, publishing] = await Promise.all([
         myStory(env, personId, found.storyId),
         StoryClient.about(env, owner.ref, owner.caller),
+        publishingOf(env, owner),
       ]);
       if (own !== null) {
-        return { access: "owner", story: own, sources: about.sources };
+        return {
+          access: "owner",
+          story: own,
+          sources: about.sources,
+          publishing,
+        };
       }
     }
   }
@@ -514,19 +566,147 @@ export async function setCategory(
   return done(env, personId, storyId);
 }
 
+/**
+ * What a story's original, if it is a copy, allows it: the licenses it
+ * may be published under (core's adaptationLicenses), the original as
+ * the gallery will credit it, and the gallery page it has. The license
+ * the copy recorded as it was made wins, since it was granted then and
+ * can't be taken back; one copied before it was published takes the
+ * license it has now. A copy of the person's own story is theirs to
+ * license as they like; a copy of someone else's that was never
+ * published has no license to publish it under, so none is allowed.
+ */
+export async function weighOriginal(
+  env: Env,
+  studioId: string,
+  from: ForkOrigin | null,
+): Promise<{
+  readonly licenses: readonly LicenseId[];
+  readonly origin: Publication.Origin | null;
+  readonly galleryId: string | null;
+  readonly live: boolean;
+}> {
+  if (from === null) {
+    return {
+      licenses: LICENSE_IDS,
+      origin: null,
+      galleryId: null,
+      live: false,
+    };
+  }
+  const pd = publicDomain(env);
+  const galleryId = await originalInGallery(env, from);
+  const original =
+    galleryId === null || !isPublicId(galleryId)
+      ? null
+      : await pd.originalOf(galleryId);
+  const page =
+    original === null && from.share !== undefined && isPublicId(from.share)
+      ? await pd.pageOf(from.share)
+      : null;
+  const whose = original?.studioId ?? page?.studioId ?? null;
+  const license = from.license ?? original?.license ?? null;
+  const origin = { title: from.title ?? original?.title ?? null, license };
+  const live = original?.published === true;
+  if (whose === studioId) {
+    return { licenses: LICENSE_IDS, origin, galleryId, live };
+  }
+  return {
+    licenses: license === null ? [] : adaptationLicenses(license.id),
+    origin,
+    galleryId,
+    live,
+  };
+}
+
+/** What the owner's Share sheet needs to publish the story (the contract's Publishing). */
+async function publishingOf(
+  env: Env,
+  owner: { readonly ref: Story.Ref; readonly caller: Story.Caller },
+): Promise<Publishing> {
+  const kept = await StoryClient.publishing(env, owner.ref, owner.caller);
+  const weighed = await weighOriginal(
+    env,
+    owner.caller.studioId,
+    kept.forkedFrom,
+  );
+  const o = weighed.origin;
+  return {
+    madeFrom:
+      o === null || (!weighed.live && o.license === null)
+        ? null
+        : {
+            id: weighed.live ? weighed.galleryId : null,
+            title: o.title,
+            license: o.license,
+          },
+    licenses: weighed.licenses,
+    pictures: kept.pictures,
+  };
+}
+
+/** The names of licenses, as a refusal lists them: "CC BY 4.0 or CC BY-SA 4.0". */
+function namesOf(ids: readonly LicenseId[]): string {
+  const names = ids.map((id) => licenseOf(id)?.name ?? id);
+  return names.length <= 1
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+}
+
 export async function publish(
   env: Env,
   personId: string,
   storyId: string,
   request: PublishRequest,
 ): Promise<Outcome> {
-  const asked = (request as { category?: unknown } | undefined)?.category;
+  const given = (request ?? {}) as {
+    category?: unknown;
+    license?: unknown;
+    credit?: unknown;
+    pictures?: unknown;
+  };
+  const asked = given.category;
   if (asked !== undefined && !isCategoryId(asked)) {
     return refused("Choose one of the gallery's categories.");
+  }
+  if (!isLicenseId(given.license)) {
+    return refused(
+      "Choose the Creative Commons license to publish it under: CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA or CC0.",
+    );
+  }
+  const chosen = licenseOf(given.license)!;
+  const credit =
+    typeof given.credit === "string" ? creditOf(given.credit) : null;
+  if (credit === null) {
+    return refused(
+      `Say the name to credit you by: your own, or any you like, up to ${CREDIT_LIMIT} characters.`,
+    );
   }
   const owner = await ownerOf(env, personId, storyId);
   if (owner === null) {
     return refused(NOT_YOURS);
+  }
+  const kept = await StoryClient.publishing(env, owner.ref, owner.caller);
+  const weighed = await weighOriginal(env, personId, kept.forkedFrom);
+  if (weighed.licenses.length === 0) {
+    return refused(
+      "This story is a copy of someone else's that was shared by link and never published, so it has no license to publish it under. It can be published once its original is.",
+    );
+  }
+  if (!weighed.licenses.includes(chosen.id)) {
+    const from = weighed.origin?.license;
+    const theirs =
+      from === undefined || from === null
+        ? undefined
+        : licenseOf(from.id, from.version);
+    return refused(
+      `Its original is published under ${theirs?.name ?? "a license"}, which carries to copies: publish it under ${namesOf(weighed.licenses)}.`,
+    );
+  }
+  if (kept.pictures.length > 0 && given.pictures !== true) {
+    return refused(
+      "Say that you have the right to publish the pictures it shows from outside VizMode.",
+    );
   }
   // A shelf other than the story's is the person's choice from now on.
   if (asked !== undefined && asked !== owner.listed.category) {
@@ -542,7 +722,10 @@ export async function publish(
     category: submitted.category,
     revision: submitted.revision,
     entry: submitted.entry,
-    forkedFrom: await originalInGallery(env, submitted.forkedFrom),
+    forkedFrom: weighed.galleryId,
+    license: { id: chosen.id, version: chosen.version, credit },
+    pictures: kept.pictures.length > 0,
+    origin: weighed.origin,
   });
   if (superseded !== null) {
     await dropSnapshot(env, owner, superseded);

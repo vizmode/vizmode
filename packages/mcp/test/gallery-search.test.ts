@@ -47,7 +47,13 @@ interface Ops {
   galleryStory(
     access: Access,
     galleryId: string,
-  ): { readonly forkedFrom: { id: string; title: string } | null } | null;
+  ): {
+    readonly forkedFrom: {
+      id: string | null;
+      title: string | null;
+      license: unknown;
+    } | null;
+  } | null;
   reindex(access: Access): number;
   submissions(
     access: Access,
@@ -93,6 +99,9 @@ function def(told: Told = {}, storyId = `story-${++made}`): Publication.Def {
     category: told.category ?? "science",
     revision: `r-${made}`,
     forkedFrom: told.forkedFrom ?? null,
+    license: { id: "by", version: "4.0", credit: "VizMode" },
+    pictures: false,
+    origin: null,
     entry: {
       title: told.title ?? "A story",
       description: told.description ?? "What it explains.",
@@ -273,7 +282,11 @@ void suite("the index follows every decision", () => {
     const original = publish({ title: "The original" });
     const fork = publish({ title: "The fork", forkedFrom: original });
     const card = page({ q: "fork" }).stories[0];
-    assert.deepEqual(card?.forkedFrom, { id: original, title: "The original" });
+    assert.deepEqual(card?.forkedFrom, {
+      id: original,
+      title: "The original",
+      license: null,
+    });
     PublicationOps.decide(access, original, "hold", "Wait.");
     assert.equal(page({ q: "fork" }).stories[0]?.forkedFrom, null);
     assert.equal(PublicationOps.galleryStory(access, fork)?.forkedFrom, null);

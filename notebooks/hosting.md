@@ -549,3 +549,36 @@ Merged `cbdec0f`. The user: "Any list needs to be paginated. I have strong patte
 **Left, with reasons:** no MCP tool lists stories; one-time backfills; per-shard asset maintenance; category counts.
 
 1682 unit tests, plus the my-stories, sharing, deletion, import and sandbox e2e, passed.
+
+## Creative Commons licenses for published stories (2026-12-06)
+
+Merged `54f9301`. The user: "All published stories should be accompanied by a Creative Commons license. Please thoughtfully and diligently integrate that into the flow." It follows the design in PLAN.md.
+
+**Publishing:**
+- **The choice:** CC BY 4.0 by default, BY-SA, BY-NC, BY-NC-SA or CC0, each with a plain line and its deed. Never NoDerivatives.
+- **The credit name:** the account's by default, and any name allowed.
+- **Outside pictures:** a checkbox for them, with their origins listed to the owner.
+- **The button** names the license, and the fine print says the grant can't be taken back.
+- **Recorded** in publication migration 0005: license, version, credit, the time of confirmation, the time pictures were vouched for, and the fork origin.
+- **The seven curated stories** became CC BY 4.0, credited "VizMode".
+
+**Where it shows:**
+- the visitor's story page, with `rel="license"`;
+- the gallery card;
+- the embed and oEmbed (`author_name`, `license`, `license_url`);
+- the web page download (a notice strip, added as it streams);
+- the MP4 (artist, copyright and LICENSE tags, written in the page by `video/rights.ts`);
+- the model's fork readout;
+- the terms (`#publishing`) and the privacy page (the credit name is shown).
+
+**Fork rules,** after Creative Commons' compatibility chart: SA allows only the same license; NC allows NC; BY allows anything but CC0; CC0 allows anything.
+
+**Decided by the agent, kept by me:**
+- a copy of a story only shared by link can't be published;
+- a copy keeps its original's credit after the original leaves.
+
+**For counsel:** AI output's copyrightability (would CC0 be more honest?), ElevenLabs' terms for CC voice, keeping a deleted original's credit, and whether a checkbox is enough for outside pictures.
+
+**Flake to watch:** once in 16 runs a visitor's MP4 didn't finish within 4 minutes. The test now reports the video row's own error.
+
+1752 unit tests and the license, sharing, fork, deletion, import, share-view and sandbox e2e passed.

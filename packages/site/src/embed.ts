@@ -9,10 +9,16 @@
  * or taking it out of the gallery, breaks every embed at once.
  *
  * Here are the code a person copies to embed one, and what /oembed
- * answers for one, so other sites can embed a link pasted into them.
+ * answers for one, so other sites can embed a link pasted into them. A
+ * published story's answer names its author, as they asked to be
+ * credited (`author_name`), and its Creative Commons license
+ * (`license`, `license_url`, as Flickr's oEmbed names them); a story
+ * only shared by link has neither, since it was given no license.
  */
 
 import type { SharedStory, StoryService } from "./contract/contract.ts";
+import type { StoryLicense } from "./contract/licenses.ts";
+import { licenseFor } from "./contract/licenses.ts";
 import { isPageId } from "./story-paths.ts";
 
 /**
@@ -74,6 +80,17 @@ export interface OEmbed {
   readonly thumbnail_url: string;
   readonly thumbnail_width: number;
   readonly thumbnail_height: number;
+  /** A published story's author, by the name they are credited by. */
+  readonly author_name?: string;
+  /** A published story's license, by its short name: "CC BY 4.0". */
+  readonly license?: string;
+  /** Its license's deed. */
+  readonly license_url?: string;
+}
+
+/** A story an embed plays, and a published one's license. */
+export interface Embeddable extends Pick<SharedStory, "shareId" | "title"> {
+  readonly license: StoryLicense | null;
 }
 
 /**
@@ -100,7 +117,8 @@ export function fitEmbed(
 
 export function oembed(
   origin: string,
-  story: Pick<SharedStory, "shareId" | "title">,
+  story: Pick<SharedStory, "shareId" | "title"> &
+    Partial<Pick<Embeddable, "license">>,
   limits: {
     readonly maxwidth?: number | undefined;
     readonly maxheight?: number | undefined;
@@ -122,7 +140,18 @@ export function oembed(
     ).toString(),
     thumbnail_width: POSTER_SIZE.width,
     thumbnail_height: POSTER_SIZE.height,
+    ...licensed(story.license ?? null),
   };
+}
+
+/** What an oEmbed answer says of a license, if the story has one. */
+function licensed(
+  license: StoryLicense | null,
+): Pick<OEmbed, "author_name" | "license" | "license_url"> {
+  const l = license === null ? undefined : licenseFor(license);
+  return license === null || l === undefined
+    ? {}
+    : { author_name: license.credit, license: l.name, license_url: l.deed };
 }
 
 /**
@@ -156,12 +185,16 @@ export function pageIdOf(url: string | null, origin: string): string | null {
 export async function embeddable(
   stories: Pick<StoryService, "story">,
   page: string,
-): Promise<Pick<SharedStory, "shareId" | "title"> | null> {
+): Promise<Embeddable | null> {
   if (!isPageId(page)) {
     return null;
   }
   const view = await stories.story(page, null);
   return view === null || view.access === "owner"
     ? null
-    : { shareId: page, title: view.story.title };
+    : {
+        shareId: page,
+        title: view.story.title,
+        license: view.access === "published" ? view.story.license : null,
+      };
 }

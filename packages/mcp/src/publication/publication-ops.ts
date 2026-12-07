@@ -10,11 +10,14 @@
 
 import type { CategoryId } from "@vizmode/core/categories";
 import { isCategoryId } from "@vizmode/core/categories";
+import type { StoryLicense } from "@vizmode/core/licenses";
+import { readStoryLicense } from "@vizmode/core/licenses";
 import type {
   GalleryEntry,
   GalleryPage,
   GalleryQuery,
   GalleryStory,
+  MadeFrom,
 } from "@vizmode/site/contract";
 import {
   decodeCursor,
@@ -54,6 +57,8 @@ export interface Standing {
   readonly category: CategoryId;
   readonly submittedAt: string;
   readonly reason: string | null;
+  /** Its license and credit, as its author chose them; null on older rows. */
+  readonly license: StoryLicense | null;
 }
 
 export function standingOf(val: Publication.Val): Standing {
@@ -64,6 +69,7 @@ export function standingOf(val: Publication.Val): Standing {
     category: val.category,
     submittedAt: new Date(val.submittedAt).toISOString(),
     reason: val.reason,
+    license: val.license,
   };
 }
 
@@ -125,7 +131,30 @@ export function standings(
  * The original a fork credits, while it is still in the gallery: its
  * gallery id and its title as the gallery shows it now.
  */
-type Credit = (galleryId: string) => GalleryStory["forkedFrom"];
+type Credit = (
+  galleryId: string,
+) => { readonly id: string; readonly title: string } | null;
+
+/**
+ * What a fork credits of its original: a link while the original is in
+ * the gallery (`live`), and the title, license and credit it was
+ * copied under for as long as there is one to keep (Publication.Origin).
+ * Null where there is neither, as for a story begun by its author.
+ */
+function madeFrom(
+  origin: Publication.Origin | null,
+  live: { readonly id: string; readonly title: string } | null,
+): MadeFrom | null {
+  const license = origin?.license ?? null;
+  if (live === null && license === null) {
+    return null;
+  }
+  return {
+    id: live?.id ?? null,
+    title: live?.title ?? origin?.title ?? null,
+    license,
+  };
+}
 
 function entryOf(
   val: Publication.Val,
@@ -141,7 +170,11 @@ function entryOf(
     durationSeconds: val.entry.durationSeconds,
     sources: val.entry.sources,
     publishedAt: new Date(val.publishedAt ?? val.submittedAt).toISOString(),
-    forkedFrom: val.forkedFrom === null ? null : credit(val.forkedFrom),
+    license: val.license,
+    forkedFrom: madeFrom(
+      val.origin,
+      val.forkedFrom === null ? null : credit(val.forkedFrom),
+    ),
     narration: val.entry.narration,
   };
 }
@@ -159,10 +192,18 @@ function cardOf(row: PublicationSql.CardRow): Card {
     durationSeconds: card.durationSeconds,
     sources: card.sources,
     publishedAt: new Date(row.publishedAt).toISOString(),
-    forkedFrom:
+    license:
+      readStoryLicense({
+        id: row.license,
+        version: row.licenseVersion,
+        credit: row.credit,
+      }) ?? null,
+    forkedFrom: madeFrom(
+      Publication.originColumn(row.origin),
       row.forkedFrom === null || row.forkedTitle === null
         ? null
         : { id: row.forkedFrom, title: row.forkedTitle },
+    ),
   };
 }
 
@@ -252,15 +293,50 @@ export function galleryStory(
   return toStory(entryOf(val, credit));
 }
 
-/** Where an approved story's snapshot is, or null for any other id. */
+/**
+ * Where an approved story's snapshot is, and the license it is
+ * published under, or null for any other id.
+ */
 export function snapshotOf(
   access: PublicationContextAccess,
   galleryId: string,
-): { readonly storyId: string; readonly revision: string } | null {
+): {
+  readonly storyId: string;
+  readonly revision: string;
+  readonly license: StoryLicense | null;
+} | null {
   const val = PublicationSql.selectByGalleryId(access.context.sql, galleryId);
   return val?.state === "published"
-    ? { storyId: val.storyId, revision: val.revision }
+    ? { storyId: val.storyId, revision: val.revision, license: val.license }
     : null;
+}
+
+/**
+ * A fork's original as publishing the fork weighs it (site-ops.ts):
+ * whose it is, and the license it is published under now, if it is
+ * published; null for a gallery id that names no submission.
+ */
+export function originalOf(
+  access: PublicationContextAccess,
+  galleryId: string,
+): {
+  readonly studioId: string;
+  readonly title: string;
+  readonly published: boolean;
+  /** Its license while it is published; null otherwise. */
+  readonly license: StoryLicense | null;
+} | null {
+  const val = PublicationSql.selectByGalleryId(access.context.sql, galleryId);
+  if (val === undefined) {
+    return null;
+  }
+  const published = val.state === "published";
+  return {
+    studioId: val.studioId,
+    title: val.entry.title,
+    published,
+    license: published ? val.license : null,
+  };
 }
 
 /** What review reads of a submission: its standing and what it shows. */

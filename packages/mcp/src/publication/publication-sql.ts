@@ -11,6 +11,7 @@ import migration0001 from "../../migrations/publication/0001-initial.sql";
 import migration0002 from "../../migrations/publication/0002-forked-from.sql";
 import migration0003 from "../../migrations/publication/0003-search.sql";
 import migration0004 from "../../migrations/publication/0004-queue.sql";
+import migration0005 from "../../migrations/publication/0005-license.sql";
 import { ftsColumnQuery, ftsMatch, prepareFtsContent } from "../util/fts.ts";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
@@ -26,11 +27,13 @@ const publicationMigrations: readonly Migration[] = [
   },
   { aspect: "publication", version: 3, name: "search", sql: migration0003 },
   { aspect: "publication", version: 4, name: "queue", sql: migration0004 },
+  { aspect: "publication", version: 5, name: "license", sql: migration0005 },
 ];
 
 const COLUMNS =
   "storyId, galleryId, studioId, state, category, submittedAt, " +
-  "decidedAt, publishedAt, publishedSeq, reason, revision, entry, forkedFrom";
+  "decidedAt, publishedAt, publishedSeq, reason, revision, entry, forkedFrom, " +
+  "license, licenseVersion, credit, licensedAt, picturesAt, origin";
 
 function selectPublication(
   sql: SqlStorage,
@@ -112,17 +115,21 @@ function listByState(
  * then, so no caller can leave the two apart.
  */
 function upsertPublication(sql: SqlStorage, val: Publication.Val): void {
+  const columns = Publication.licenseColumns(val);
   sql.exec(
     "INSERT INTO Publication (" +
       COLUMNS +
-      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       "ON CONFLICT (storyId) DO UPDATE SET galleryId = excluded.galleryId, " +
       "studioId = excluded.studioId, state = excluded.state, " +
       "category = excluded.category, submittedAt = excluded.submittedAt, " +
       "decidedAt = excluded.decidedAt, publishedAt = excluded.publishedAt, " +
       "publishedSeq = excluded.publishedSeq, " +
       "reason = excluded.reason, revision = excluded.revision, " +
-      "entry = excluded.entry, forkedFrom = excluded.forkedFrom",
+      "entry = excluded.entry, forkedFrom = excluded.forkedFrom, " +
+      "license = excluded.license, licenseVersion = excluded.licenseVersion, " +
+      "credit = excluded.credit, licensedAt = excluded.licensedAt, " +
+      "picturesAt = excluded.picturesAt, origin = excluded.origin",
     val.storyId,
     val.galleryId,
     val.studioId,
@@ -136,6 +143,12 @@ function upsertPublication(sql: SqlStorage, val: Publication.Val): void {
     val.revision,
     JSON.stringify(val.entry),
     val.forkedFrom,
+    columns.license,
+    columns.licenseVersion,
+    columns.credit,
+    val.licensedAt,
+    val.picturesAt,
+    columns.origin,
   );
   if (val.state === "published") {
     indexSearch(sql, val);
@@ -254,6 +267,11 @@ interface CardRow {
   readonly forkedFrom: string | null;
   /** The original's title while it is published; otherwise null. */
   readonly forkedTitle: string | null;
+  readonly license: string | null;
+  readonly licenseVersion: string | null;
+  readonly credit: string | null;
+  /** For a fork, the original as it was submitted (Publication.Origin), JSON. */
+  readonly origin: string | null;
   /** How well it matched, lower first (scoreSql); null without terms. */
   readonly score: number | null;
 }
@@ -276,7 +294,9 @@ const CARD =
   "p.galleryId AS galleryId, p.category AS category, " +
   "p.publishedAt AS publishedAt, p.publishedSeq AS publishedSeq, " +
   "json_remove(p.entry, '$.narration') AS card, p.forkedFrom AS forkedFrom, " +
-  "json_extract(o.entry, '$.title') AS forkedTitle";
+  "json_extract(o.entry, '$.title') AS forkedTitle, " +
+  "p.license AS license, p.licenseVersion AS licenseVersion, " +
+  "p.credit AS credit, p.origin AS origin";
 
 /** The original a card credits, joined while it is still published. */
 const CREDIT =
@@ -381,7 +401,8 @@ function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
       " WHERE " +
       where.join(" AND ") +
       ") SELECT galleryId, category, publishedAt, publishedSeq, card, " +
-      "forkedFrom, forkedTitle, score FROM scored" +
+      "forkedFrom, forkedTitle, license, licenseVersion, credit, origin, " +
+      "score FROM scored" +
       after +
       " ORDER BY score, publishedSeq DESC LIMIT ?",
     match,

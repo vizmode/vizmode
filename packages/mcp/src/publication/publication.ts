@@ -8,6 +8,11 @@
  * reaches the gallery again only through review: publishing it again
  * submits the new revision, and takes the old one out meanwhile.
  *
+ * Each submission carries the Creative Commons license its author chose
+ * as they submitted it, and the name to credit them by (core's
+ * licenses.ts): granted to everyone once it is published, so a story
+ * published again unchanged keeps the license it was published under.
+ *
  * States, as the site's contract names them: in review until a
  * decision; held for a person, or declined, each with a reason written
  * for the author; published once approved. Review is the maintainer's,
@@ -15,6 +20,8 @@
  */
 
 import type { CategoryId } from "@vizmode/core/categories";
+import type { StoryLicense } from "@vizmode/core/licenses";
+import { readStoryLicense } from "@vizmode/core/licenses";
 import type { Audience } from "@vizmode/scene/fold";
 
 export type State = "in-review" | "held" | "published" | "declined";
@@ -42,6 +49,17 @@ export interface Entry {
   readonly narration: readonly string[];
 }
 
+/**
+ * The story a fork was made from, as the gallery credits it: kept as
+ * the fork was submitted, so the credit outlasts the original's place
+ * in the gallery for as long as its license asks for one.
+ */
+export interface Origin {
+  readonly title: string | null;
+  /** Its license and credit when it was copied; null if it had none. */
+  readonly license: StoryLicense | null;
+}
+
 interface PublicationRef {
   readonly storyId: string;
 }
@@ -57,9 +75,19 @@ interface PublicationDef extends PublicationRef {
    * as long as it is still there.
    */
   readonly forkedFrom: string | null;
+  /**
+   * The license the author chose and the name they are credited by
+   * (core's licenses.ts), checked by the caller against what the story
+   * may take; null only on rows submitted before there were licenses.
+   */
+  readonly license: StoryLicense | null;
+  /** Whether the author said they may publish its outside pictures. */
+  readonly pictures: boolean;
+  /** For a fork, the story it was made from, as the gallery credits it. */
+  readonly origin: Origin | null;
 }
 
-interface PublicationVal extends PublicationDef {
+interface PublicationVal extends Omit<PublicationDef, "pictures"> {
   /** The gallery's id for it, kept across resubmissions; not the story's. */
   readonly galleryId: string;
   readonly state: State;
@@ -72,6 +100,13 @@ interface PublicationVal extends PublicationDef {
    */
   readonly publishedSeq: number | null;
   readonly reason: string | null;
+  /** When the author confirmed its license and credit. */
+  readonly licensedAt: number | null;
+  /**
+   * When the author said they have the right to publish the pictures it
+   * shows from outside VizMode; null where they were not asked.
+   */
+  readonly picturesAt: number | null;
 }
 
 interface PublicationRow {
@@ -88,14 +123,51 @@ interface PublicationRow {
   readonly revision: string;
   readonly entry: string;
   readonly forkedFrom: string | null;
+  readonly license: string | null;
+  readonly licenseVersion: string | null;
+  readonly credit: string | null;
+  readonly licensedAt: number | null;
+  readonly picturesAt: number | null;
+  readonly origin: string | null;
 }
 
 function fromRow(row: PublicationRow): PublicationVal {
+  const { license: id, licenseVersion: version, credit, origin, ...rest } = row;
   return {
-    ...row,
+    ...rest,
     state: row.state as State,
     category: row.category as CategoryId,
     entry: JSON.parse(row.entry) as Entry,
+    license: readStoryLicense({ id, version, credit }) ?? null,
+    origin: originColumn(origin),
+  };
+}
+
+/** An origin as its column keeps it (JSON), its license checked as any is. */
+function originColumn(column: string | null): Origin | null {
+  const value: unknown = column === null ? null : JSON.parse(column);
+  if (value === null || typeof value !== "object") {
+    return null;
+  }
+  const o = value as { title?: unknown; license?: unknown };
+  return {
+    title: typeof o.title === "string" ? o.title : null,
+    license: readStoryLicense(o.license) ?? null,
+  };
+}
+
+/** The columns a val's license and origin are kept in. */
+function licenseColumns(val: PublicationVal): {
+  readonly license: string | null;
+  readonly licenseVersion: string | null;
+  readonly credit: string | null;
+  readonly origin: string | null;
+} {
+  return {
+    license: val.license?.id ?? null,
+    licenseVersion: val.license?.version ?? null,
+    credit: val.license?.credit ?? null,
+    origin: val.origin === null ? null : JSON.stringify(val.origin),
   };
 }
 
@@ -105,6 +177,10 @@ function fromRow(row: PublicationRow): PublicationVal {
  * published included; a new revision, or one declined, goes to review,
  * keeping its gallery id. `superseded` is a revision whose snapshot is
  * no longer needed.
+ *
+ * The license is the one just chosen, confirmed `now`, except on a
+ * revision published already under one: that was granted to everyone
+ * as it was published, and stays.
  */
 function submitted(
   had: PublicationVal | undefined,
@@ -115,24 +191,34 @@ function submitted(
   if (had !== undefined && had.studioId !== def.studioId) {
     throw new Error("this story is another person's");
   }
+  const { pictures, ...given } = def;
+  const licensed = {
+    license: def.license,
+    licensedAt: def.license === null ? null : now,
+    picturesAt: pictures ? now : null,
+  };
   if (
     had !== undefined &&
     had.revision === def.revision &&
     had.state !== "declined"
   ) {
+    const granted = had.state === "published" && had.license !== null;
     return {
       val: {
         ...had,
         category: def.category,
         entry: def.entry,
         forkedFrom: def.forkedFrom,
+        origin: def.origin,
+        ...(granted ? {} : licensed),
       },
       superseded: null,
     };
   }
   return {
     val: {
-      ...def,
+      ...given,
+      ...licensed,
       galleryId: had?.galleryId ?? galleryId,
       state: "in-review",
       submittedAt: now,
@@ -201,4 +287,4 @@ export type {
   PublicationVal as Val,
   PublicationRow as Row,
 };
-export { fromRow, submitted, decided };
+export { fromRow, licenseColumns, originColumn, submitted, decided };

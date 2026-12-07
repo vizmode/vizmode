@@ -202,6 +202,53 @@ void suite("an upload is read and checked before anything is made", () => {
     await refusedWith(u, /more than/);
   });
 
+  void test("a curated story is CC BY 4.0, credited to VizMode, unless the import says otherwise", async () => {
+    const plain = await readUpload(await upload());
+    assert.equal(plain.license, "by");
+    assert.equal(plain.credit, "VizMode");
+    assert.equal(plain.forkedFrom, null);
+    const chosen = await readUpload({
+      ...(await upload()),
+      license: "by-nc-sa",
+      credit: " The   Owl Club ",
+      forkedFrom: {
+        title: "Owls",
+        gallery: "g1",
+        license: { id: "by-sa", version: "4.0", credit: "Ada" },
+        share: "never-sent-on",
+      },
+    });
+    assert.equal(chosen.license, "by-nc-sa");
+    assert.equal(chosen.credit, "The Owl Club");
+    assert.deepEqual(chosen.forkedFrom, {
+      title: "Owls",
+      gallery: "g1",
+      license: { id: "by-sa", version: "4.0", credit: "Ada" },
+    });
+    await refusedWith(
+      { ...(await upload()), license: "by-nd" },
+      /^license: one of/,
+    );
+    await refusedWith({ ...(await upload()), credit: "" }, /^credit:/);
+    await refusedWith(
+      {
+        ...(await upload()),
+        forkedFrom: { license: { id: "by-nd", version: "4.0", credit: "A" } },
+      },
+      /^forkedFrom\.license/,
+    );
+    // A form's own license is never read as the import's.
+    const told = await upload();
+    const own = await readUpload({
+      ...told,
+      story: {
+        ...told.story,
+        license: { id: "cc0", version: "1.0", credit: "X" },
+      },
+    });
+    assert.equal("license" in own.form, false);
+  });
+
   void test("again is read only as true", async () => {
     assert.equal(
       (await readUpload({ ...(await upload()), again: true })).again,
@@ -401,7 +448,7 @@ void suite(
       );
       assert.equal(sent.code, 0, sent.err);
       const gid =
-        /^([\w-]{12}) {2}in-review {2}science {2}"How a barn owl hunts"/m.exec(
+        /^([\w-]{12}) {2}in-review {2}science {2}CC BY 4\.0 by VizMode {2}"How a barn owl hunts"/m.exec(
           sent.out,
         )?.[1];
       assert.ok(gid !== undefined, sent.out);
@@ -460,6 +507,11 @@ void suite(
       assert.deepEqual(byTitle.counts, { science: 1 });
       const card = byTitle.stories[0]!;
       assert.equal(card.forkedFrom, null, "it credits nothing");
+      assert.deepEqual(card.license, {
+        id: "by",
+        version: "4.0",
+        credit: "VizMode",
+      });
       assert.deepEqual(card.sources, [
         { title: "Owl Pages", by: "The Owl Pages" },
       ]);

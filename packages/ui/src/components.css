@@ -345,6 +345,25 @@
   transform: translateX(16px);
 }
 
+/* A checkbox and what it affirms, read as one: the box in the cue's
+   color, its words beside it, the whole line its target. */
+.vm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vm-space-2);
+  font: 400 var(--vm-size-sm) / var(--vm-leading-snug) var(--vm-text);
+  color: var(--vm-ink);
+  cursor: pointer;
+}
+.vm-check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--vm-cue);
+  cursor: pointer;
+}
+
 /* What floats over the page: a popover beside its button, a sheet from
    the bottom of a phone's screen, a tooltip. */
 .vm-popover,

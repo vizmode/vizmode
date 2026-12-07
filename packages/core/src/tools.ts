@@ -35,6 +35,7 @@ import {
   sharedTransport,
 } from "./session.ts";
 import { CATEGORY_IDS } from "./categories.ts";
+import { originLabel } from "./fork.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
@@ -495,7 +496,7 @@ export function registerTools(
       const what =
         origin === undefined
           ? "ok: a new story, empty, with no components of its own. Name it on its first beat."
-          : `ok: a new story, copied from ${origin.title === undefined ? "an untitled story" : `"${origin.title}"`}: ${beats.length} ${beats.length === 1 ? "beat" : "beats"} with their components and narration, now the user's own; the original does not change. To change a beat, send it whole with "replace": "${beats[0]?.id ?? "b1"}"; to go on, add beats after ${beats.at(-1)?.id ?? "the latest"}.`;
+          : `ok: a new story, copied from ${originLabel(origin)}: ${beats.length} ${beats.length === 1 ? "beat" : "beats"} with their components and narration, now the user's own; the original does not change. To change a beat, send it whole with "replace": "${beats[0]?.id ?? "b1"}"; to go on, add beats after ${beats.at(-1)?.id ?? "the latest"}.`;
       const kept =
         " The story this conversation was on is kept as it was: scene_open reopens it by its session name.";
       const where =

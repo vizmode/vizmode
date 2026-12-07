@@ -10,7 +10,13 @@
 //   JSON; without script, back to the story's page, or to My stories
 //   once deleted.
 import { isCategoryId } from "../../../contract/categories.ts";
-import type { Deletion, MyStory, Outcome } from "../../../contract/contract.ts";
+import type {
+  Deletion,
+  MyStory,
+  Outcome,
+  PublishRequest,
+} from "../../../contract/contract.ts";
+import { isLicenseId } from "../../../contract/licenses.ts";
 import { siteEnv } from "../../../env.ts";
 import Layout from "../../../layouts/Layout.astro";
 import { signInUrl, visitorOf } from "../../../session.ts";
@@ -44,6 +50,19 @@ if (Astro.request.method === "POST") {
     ok: false,
     problems: ["Choose one of the gallery's categories."],
   };
+  // Publishing's license, credit and word on its pictures, passed on as
+  // given: the service checks each and says what is wrong.
+  const license = form.get("license");
+  const credit = form.get("credit");
+  const publishing = (
+    asked: PublishRequest["category"],
+  ): PublishRequest =>
+    ({
+      ...(asked === undefined ? {} : { category: asked }),
+      license: isLicenseId(license) ? license : "",
+      credit: typeof credit === "string" ? credit : "",
+      pictures: form.get("pictures") === "yes",
+    }) as PublishRequest;
   let outcome: Outcome | Deletion;
   try {
     outcome = !validId
@@ -62,9 +81,9 @@ if (Astro.request.method === "POST") {
                   : badCategory
                 : action === "publish"
                   ? category === undefined
-                    ? await stories.publish(visitor.personId, id, {})
+                    ? await stories.publish(visitor.personId, id, publishing(undefined))
                     : isCategoryId(category)
-                      ? await stories.publish(visitor.personId, id, { category })
+                      ? await stories.publish(visitor.personId, id, publishing(category))
                       : badCategory
                   : { ok: false, problems: ["That is not something this page can do."] };
   } catch (error) {

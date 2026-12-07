@@ -434,7 +434,13 @@ void suite(
       }
 
       // Publish: in review, out of the gallery, until approved.
-      const sent = done(await act(browser, id, { action: "publish" }));
+      const sent = done(
+        await act(browser, id, {
+          action: "publish",
+          license: "by",
+          credit: "Ada",
+        }),
+      );
       assert.equal(sent.publication?.state, "in-review");
       assert.equal(sent.publication?.category, "math");
       const before = (await (
@@ -452,7 +458,7 @@ void suite(
         });
       assert.equal(await review("list"), 0, out);
       const gid =
-        /^([\w-]{12}) {2}in-review {2}math {2}"Three dots in a row"/m.exec(
+        /^([\w-]{12}) {2}in-review {2}math {2}CC BY 4\.0 by Ada {2}"Three dots in a row"/m.exec(
           out,
         )?.[1];
       assert.ok(gid !== undefined, out);
