@@ -4,7 +4,8 @@
  * must key the same parts and draw the same picture, or a beat the
  * check accepted names a part the view does not have (#130). This
  * renders the same scenes with both, over symbol-only, emoji,
- * non-Latin and mixed text.
+ * non-Latin and mixed text; and typesets the same formulas with
+ * MathJax's every glyph file and with only a player's (#144).
  */
 
 import assert from "node:assert/strict";
@@ -13,6 +14,7 @@ import { suite, test } from "node:test";
 import type { Component, Frame, Scene, SceneNode } from "@vizmode/scene";
 import {
   FONT_FILES,
+  MATH_FONT_FILES,
   STANDARD_COMPONENTS,
   component,
   createShaper,
@@ -26,6 +28,7 @@ import {
 import { FONT_SOURCE, cutFonts } from "../scripts/cut-fonts.ts";
 
 const whole = await createShaper({
+  loadMathEngine: () => import("@vizmode/scene/math-engine"),
   fonts: Object.fromEntries(
     await Promise.all(
       Object.entries(FONT_FILES).map(
@@ -40,6 +43,7 @@ const whole = await createShaper({
 });
 const cuts = await cutFonts();
 const cut = await createShaper({
+  loadMathEngine: () => import("@vizmode/scene/math-engine"),
   fonts: Object.fromEntries(
     Object.entries(FONT_FILES).map(([face, file]) => [face, cuts.get(file)!]),
   ),
@@ -190,5 +194,92 @@ void suite("the server and the in-chat view shape text alike", () => {
       assert.ok(names.includes("combining"));
       assert.doesNotMatch(warned, /U\+0301/);
     }
+  });
+});
+
+/**
+ * Formulas: the server's check typesets with every MathJax glyph file
+ * at hand; a player carries only its math chunk's (src/chunks/math.ts).
+ * Both typeset only what MATH_FONT_FILES draws, so a formula the check
+ * accepts draws the same in the player, and one the player can't draw
+ * the check refuses with the same message (#144).
+ */
+const FORMULAS: readonly string[] = [
+  String.raw`\frac{a}{b} + \sqrt[3]{x^2}`,
+  String.raw`\mathbb{R} \mathcal{F} \mathfrak{g} \mathscr{L}`,
+  String.raw`\mathbf{x} \boldsymbol{\alpha} \Gamma \hbar \ell`,
+  String.raw`\left\langle x \right\rangle \overbrace{a+b}^{n}`,
+  String.raw`\Rightarrow \hookrightarrow \leadsto \oint \bigoplus`,
+  String.raw`\text{café} \mathit{word}`,
+  String.raw`\mathsf{Ab9} \mathtt{code} \textsf{y}`,
+  // Each needs a file no player carries.
+  String.raw`\text{Привет}`,
+  String.raw`\text{שלום}`,
+  String.raw`\mathtt{\text{é}}`,
+];
+
+/** What typesetting `tex` comes to once nothing is pending. */
+async function typeset(
+  shaper: typeof whole,
+  tex: string,
+): Promise<{ glyphs: string } | { refused: string }> {
+  for (let tries = 0; tries < 8; tries++) {
+    try {
+      return { glyphs: JSON.stringify(shaper.math(tex, 1, true)) };
+    } catch (err) {
+      const ready = (err as { ready?: Promise<unknown> }).ready;
+      if (ready === undefined) {
+        return { refused: (err as Error).message };
+      }
+      await ready;
+    }
+  }
+  throw new Error(`${tex} never settled`);
+}
+
+void suite("the server and every player typeset math alike", () => {
+  void test("the math chunk carries exactly the glyph files the shaper allows", async () => {
+    const source = await fs.readFile(
+      new URL("../src/chunks/math.ts", import.meta.url),
+      "utf8",
+    );
+    const listed = /dynamic\/\{([^}]+)\}\.js/.exec(source)?.[1]?.split(",");
+    assert.deepEqual([...(listed ?? [])].sort(), [...MATH_FONT_FILES].sort());
+  });
+
+  void test("a formula draws the same, or is refused the same, in both", async () => {
+    const asked: string[] = [];
+    // A player: only its chunk's files, MathJax loaded with the first formula.
+    const player = await createShaper({
+      loadMathEngine: () => import("@vizmode/scene/math-engine"),
+      lazyMath: true,
+      loadMathModule: (specifier) => {
+        const name = specifier.split("/").pop()!.replace(/\.js$/, "");
+        asked.push(name);
+        return MATH_FONT_FILES.includes(name)
+          ? import(specifier)
+          : Promise.reject(new Error(`the player does not carry ${name}`));
+      },
+      fonts: Object.fromEntries(
+        Object.entries(FONT_FILES).map(([face, file]) => [
+          face,
+          cuts.get(file)!,
+        ]),
+      ),
+    });
+    for (const tex of FORMULAS) {
+      const server = await typeset(whole, tex);
+      assert.deepEqual(await typeset(player, tex), server, tex);
+    }
+    for (const tex of FORMULAS.slice(-3)) {
+      const r = await typeset(whole, tex);
+      assert.ok("refused" in r, `${tex}: ${JSON.stringify(r)}`);
+      assert.match(r.refused, /players don't carry/);
+    }
+    // The player never so much as asked for a file it does not carry.
+    assert.deepEqual(
+      asked.filter((name) => !MATH_FONT_FILES.includes(name)),
+      [],
+    );
   });
 });

@@ -23,12 +23,11 @@ import { startViewer } from "./viewer.ts";
 import "./ui/style.ts";
 
 /**
- * MathJax's glyph files for the common alphabets and symbols, as the
- * in-chat view carries them; rarer ones are left out.
+ * MathJax and its glyph files for the common alphabets and symbols, as
+ * every player carries them (chunks/math.ts): inside the page, run once
+ * the story first typesets a formula.
  */
-const MATH_FONTS = import.meta.glob(
-  "../node_modules/@mathjax/mathjax-newcm-font/mjs/svg/dynamic/{double-struck,calligraphic,fraktur,script,arrows,marrows,symbols,shapes,mshapes,accents,variants,math,latin}.js",
-);
+const math = () => import("./chunks/math.ts");
 
 // The template itself carries an empty element: no story.
 const data = document.getElementById(STORY_ELEMENT)?.textContent ?? "";
@@ -53,15 +52,8 @@ if (story === null) {
       void font.load().catch(() => undefined);
     }
   }
-  const loadMathModule = (specifier: string) => {
-    const name = specifier.split("/").pop()!;
-    const key = Object.keys(MATH_FONTS).find((k) => k.endsWith(`/${name}`));
-    return key === undefined
-      ? Promise.reject(
-          new Error(`the page does not carry the glyphs in ${name}`),
-        )
-      : MATH_FONTS[key]!();
-  };
+  const loadMathModule = async (specifier: string) =>
+    (await math()).loadMathModule(specifier);
   const light = matchMedia("(prefers-color-scheme: light)");
   const hash = new URLSearchParams(location.hash.slice(1));
   const asked = hash.get("turn");
@@ -73,6 +65,7 @@ if (story === null) {
     void serveVideo(story, {
       fonts,
       loadMathModule,
+      loadMathEngine: math,
       source: new StaticSource(story),
     });
   } else {
@@ -121,6 +114,7 @@ if (story === null) {
           }),
       fonts: () => Promise.resolve(fonts),
       loadMathModule,
+      loadMathEngine: math,
       fullscreen: pageFullscreen(),
       // The system's light or dark, live: on the site, in an embed on
       // another site, and opened alone, as the person's own setting.

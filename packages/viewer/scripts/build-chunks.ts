@@ -1,0 +1,87 @@
+/**
+ * Builds the site player's chunks (src/chunks/parts.ts) into
+ * dist-chunks/, each named by its family and a digest of its bytes, so
+ * a browser keeps each for good and for every story, across every build
+ * of the player that leaves its bytes alone:
+ *
+ * - `math-<digest>.js`: MathJax and its common glyph files
+ *   (src/chunks/math.ts), as a script that leaves its exports in a
+ *   global of its own, which the player runs as its own inline script,
+ *   since its frame may load no script from anywhere;
+ * - `fonts-<digest>.bin`: the faces text is drawn in, cut as the in-chat
+ *   view's are (scripts/subset-fonts.ts, run first), packed into one
+ *   file (src/chunks/fonts.ts).
+ *
+ * `manifest.json` names them, for the player's build
+ * (vite.player.config.ts) and the site, which serves them beside the
+ * player (packages/site's scripts/assets.ts).
+ *
+ *     node scripts/build-chunks.ts
+ */
+
+import { createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { FONT_FILES } from "@vizmode/scene/font-files";
+import { build } from "vite";
+import { packFonts } from "../src/chunks/fonts.ts";
+import type { ChunkManifest } from "../src/chunks/parts.ts";
+import { chunkGlobal } from "../src/chunks/parts.ts";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const out = path.join(root, "dist-chunks");
+const work = path.join(out, ".work");
+
+/** The file name a chunk's bytes are served by: its family and digest. */
+function named(family: string, bytes: Uint8Array, ext: string): string {
+  const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+  return `${family}-${digest}.${ext}`;
+}
+
+await fs.rm(out, { recursive: true, force: true });
+await fs.mkdir(out, { recursive: true });
+
+// MathJax: one classic script, everything it imports inlined, minified.
+await build({
+  configFile: false,
+  root,
+  logLevel: "warn",
+  build: {
+    outDir: work,
+    emptyOutDir: true,
+    target: "es2022",
+    minify: true,
+    lib: {
+      entry: path.join(root, "src/chunks/math.ts"),
+      formats: ["iife"],
+      name: chunkGlobal("math"),
+      fileName: () => "math.js",
+    },
+  },
+});
+const math = new Uint8Array(await fs.readFile(path.join(work, "math.js")));
+await fs.rm(work, { recursive: true, force: true });
+
+// The fonts, packed.
+const faces: Record<string, Uint8Array> = {};
+for (const [face, file] of Object.entries(FONT_FILES)) {
+  faces[face] = new Uint8Array(
+    await fs.readFile(path.join(root, "src/fonts-subset", file)),
+  );
+}
+const fonts = packFonts(faces);
+
+const manifest: ChunkManifest = {
+  math: named("math", math, "js"),
+  fonts: named("fonts", fonts, "bin"),
+};
+await fs.writeFile(path.join(out, manifest.math), math);
+await fs.writeFile(path.join(out, manifest.fonts), fonts);
+await fs.writeFile(
+  path.join(out, "manifest.json"),
+  `${JSON.stringify(manifest, null, 2)}\n`,
+);
+console.log(
+  `chunks: ${manifest.math} (${math.length} bytes), ${manifest.fonts} (${fonts.length} bytes)`,
+);
