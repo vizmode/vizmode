@@ -491,8 +491,25 @@ void suite("evaluateScene", () => {
     );
     assert.deepEqual(errors(f), [
       'node "a": place {"at":"top","offset":1}: "offset" must be [dx, dy] numbers, the nudge from where "at" puts the node',
-      'node "b": place {"align":"left","with":"a","offset":[1,2]}: "offset" must be a number, the distance from the aligned edge',
+      'node "b": place {"align":"left","with":"a","offset":[1,2]}: "offset" beside "align" must be a number, the distance from the aligned edge',
     ]);
+    // An offset in a relation of its own has nothing to nudge from: it
+    // belongs inside the "at" relation, whatever it was given as.
+    for (const offset of [[0, 0.3], 0.3]) {
+      const lone = run(
+        scene([
+          {
+            id: "c",
+            use: "Dot",
+            place: [{ at: "left", margin: 1.2 }, { offset }] as never,
+          },
+        ]),
+      );
+      assert.match(
+        errors(lone).join("\n"),
+        /"offset" nudges the node from where the rest of its own relation puts it, so it has nothing to nudge from here: put "offset": \[dx, dy\] inside the "at" relation/,
+      );
+    }
   });
 
   void test("a Plot draws its curves only from and to the x given, and clips them to y", () => {
@@ -1100,8 +1117,44 @@ void suite("evaluateScene", () => {
           { a: { value: 1, min: 0, max: 2 } },
         ),
       ).join("\n"),
-      /drag: no anchor "nope"; it has .*pt/,
+      /drag: "p" has no anchor, part or keyed element "nope"; .*anchors origin, pt;/,
     );
+  });
+
+  void test("a node can be dragged by a keyed element of its drawing, held by its middle", () => {
+    const Track = component({
+      props: z.object({ o: z.number().default(0) }),
+      render: (p) => [
+        circle(0.2, { key: "marker", at: [-2 + 4 * p.o, 0], fill: "teal" }),
+      ],
+    });
+    const library = new Map([...STANDARD_COMPONENTS, ["Track", Track]]);
+    const f = (anchor: string) =>
+      run(
+        scene(
+          [
+            {
+              id: "t",
+              use: "Track",
+              props: { o: { $: "o" } },
+              drag: { param: "o", anchor },
+            },
+          ],
+          { params: { o: { value: 0.25, min: 0, max: 1 } } },
+        ),
+        library,
+      );
+    const ok = f("marker");
+    assert.deepEqual(errors(ok), []);
+    assert.equal(ok.nodes.get("t")!.drag!.anchor, "marker");
+    // Its middle as drawn, where the frame put it: the circle's center.
+    const box = ok.nodes.get("t")!.box;
+    const [x, y] = ok.nodes.get("t")!.anchors.marker!;
+    near(y, (box.y0 + box.y1) / 2);
+    near(x, box.x0 + 0.2);
+    assert.deepEqual(errors(f("markr")), [
+      'node "t": prop "drag.anchor": drag: "t" has no anchor, part or keyed element "markr" (did you mean "marker"?); give a point of the box (center, top, …), or it has keyed elements marker',
+    ]);
   });
 
   void test("a node can be clicked to add to, set, flip or restart a param", () => {
