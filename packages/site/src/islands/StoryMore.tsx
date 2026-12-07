@@ -123,12 +123,16 @@ export default function StoryMore({
         }}
         title="Delete this story?"
         confirm="Delete"
+        destructive
         busy={busy ? "Deleting…" : null}
         onConfirm={remove}
       >
         <p>
           <strong>{name}</strong> will be deleted, with everything in it.
           {consequences(shared, story.publication?.state)}
+          {shared || story.publication?.state === "published"
+            ? " Copies others made from it keep playing."
+            : ""}
         </p>
         <p>This can't be undone.</p>
         {problems.length > 0 && (

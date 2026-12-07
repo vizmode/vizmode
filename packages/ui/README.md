@@ -19,7 +19,7 @@ VizMode's design system: the one place a color, a size, a space, a radius, a sha
 - **`src/react`** (`@vizmode/ui/react`): the same components in React on Radix, carrying the same classes, so a control looks the same whether script drew it or the server did.
   - `Popsheet`: a popover on a wide screen, a bottom sheet on a phone, with a Back button when its contents go one level in.
   - `CopyField`, `SwitchRow`, `Select`, `Chips` and `ChipLinks`, and `Tip`.
-  - `Menu`, the overflow people know (More, three dots), and `ConfirmDialog`, on Radix's AlertDialog, with Cancel focused first.
+  - `Menu`, the overflow people know (More, three dots), and `ConfirmDialog`, on Radix's AlertDialog, with Cancel focused first and, for what destroys, its action in the attention tone (`data-tone="attention"` on a primary button).
 
 ## Using it
 
