@@ -40,6 +40,7 @@ import type {
 } from "react";
 import { useId, useMemo, useRef, useSyncExternalStore } from "react";
 import { DropdownMenu, Slider, Tooltip } from "radix-ui";
+import { useClickToo } from "@vizmode/ui/react/click-too";
 import { snap, step, ticks } from "../timeline.ts";
 import { captionPieces } from "./caption.ts";
 import { captionShown, captionsForced } from "./store.ts";
@@ -400,11 +401,16 @@ function TurnsMenu({
   windowUrl: string | null;
   actions: UiActions;
 }): ReactNode {
+  const menu = useClickToo();
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root open={menu.open} onOpenChange={menu.onOpenChange}>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
-          <DropdownMenu.Trigger className="icon-button" aria-label="Chapters">
+          <DropdownMenu.Trigger
+            className="icon-button"
+            aria-label="Chapters"
+            {...menu.trigger}
+          >
             <ListVideo />
           </DropdownMenu.Trigger>
         </Tooltip.Trigger>
@@ -490,8 +496,9 @@ function DownloadMenu({
   const fraction = video?.state === "making" ? video.fraction : 0;
   const label =
     making === null ? "Download" : `Download: making the video, ${making}`;
+  const menu = useClickToo();
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root open={menu.open} onOpenChange={menu.onOpenChange}>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
           <DropdownMenu.Trigger
@@ -499,6 +506,7 @@ function DownloadMenu({
             aria-label={label}
             disabled={disabled}
             style={{ "--made": fraction } as CSSProperties}
+            {...menu.trigger}
           >
             <Download />
           </DropdownMenu.Trigger>
@@ -775,11 +783,16 @@ function ConfidenceMark({ confidence }: { confidence: Confidence }): ReactNode {
  * first-hand, and what the marks mean.
  */
 function SourcesMenu({ sources }: { sources: StorySources }): ReactNode {
+  const menu = useClickToo();
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root open={menu.open} onOpenChange={menu.onOpenChange}>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
-          <DropdownMenu.Trigger className="icon-button" aria-label="Sources">
+          <DropdownMenu.Trigger
+            className="icon-button"
+            aria-label="Sources"
+            {...menu.trigger}
+          >
             <BookOpen />
           </DropdownMenu.Trigger>
         </Tooltip.Trigger>
