@@ -581,10 +581,21 @@ export class SceneControls {
                 Math.abs(s.value - c.value) <= c.step / 2,
             )
           : undefined;
+      // Between two poles, it says which end the value lies toward.
+      const poles = c.kind === "slider" ? c.poles : undefined;
+      const toward =
+        poles === undefined
+          ? ""
+          : `, on a scale from ${poles[0]} to ${poles[1]}`;
       if (stop?.label !== undefined) {
         live.el.setAttribute(
           "aria-valuetext",
-          `${stepped(c.value, c.step)}, ${stop.label}`,
+          `${stepped(c.value, c.step)}, ${stop.label}${toward}`,
+        );
+      } else if (poles !== undefined) {
+        live.el.setAttribute(
+          "aria-valuetext",
+          `${stepped(c.value, c.step)}${toward}`,
         );
       } else {
         live.el.removeAttribute("aria-valuetext");

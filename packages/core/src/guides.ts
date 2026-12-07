@@ -473,7 +473,7 @@ A Raster colors every cell by a value: a formula in x and y, or "values", rows o
 Colormaps: "viridis" and "magma" for amounts, low to high; "diverging" for signed values, light at zero. Give "range": without it the colors rescale to each moment's values, so a field that cools never looks cooler. @heat.probe is a point given in the data's x and y, to mark or point at; a Colorbar "marker" reading a param shows a value on the bar. A grid of 100 by 100 animates smoothly; more cells cost frame time.`,
   },
   interaction: {
-    when: "letting the user change things: sliders and their named stops, switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, a measure the story runs on that the user drags to move through it across scenes, reacting to what they did; the same thing side by side under different params, a counterfactual or a before and after",
+    when: "letting the user change things: sliders and their named stops, a scale between two named opposites with a neutral middle (a rating from disagree to agree, where someone stands between two extremes), switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, a measure the story runs on that the user drags to move through it across scenes, reacting to what they did; the same thing side by side under different params, a counterfactual or a before and after",
     components: ["Slider", "Toggle", "Button"],
     body: String.raw`WHEN
 Make something interactive only where moving it teaches: the user tries a learning rate and sees it diverge. Most of a scene should just play. And prefer the thing itself to a widget beside it: drag the point on the curve, orbit the 3D drawing; a Slider is for a quantity with nothing on screen to grab.
@@ -515,6 +515,12 @@ NAMED STOPS
 "stops" marks landmarks on a Slider's track, named ones labeled under it; the thumb snaps to a stop dragged near it, and Page Up and Page Down step between them:
   {"use": "Slider", "props": {"param": "fold", "stops": [{"value": 0.4, "label": "square base"}, {"value": 1, "label": "bird base"}]}}
 "snap": true lands it only on its stops: it moves freely under the finger, so whatever reads the param turns smoothly, and settles on the nearest stop when let go; the arrow keys go stop to stop. The number at its right end can go: "readout": "stop" shows the name of the stop it rests on, "none" nothing, and {"text": {"$": "names[key]"}} whatever you compute.
+
+BETWEEN TWO POLES
+"poles" turns a Slider into a scale between two opposites: the low end's name under its left end, the high end's under its right, each lit as the thumb leans its way. A tick marks the neutral middle and the stretch from it to the thumb is colored, so the user sees how far, and which way, they lean; no number shows unless "readout" asks for one. Declare the param's range with the neutral value in the middle:
+  {"params": {"view": {"value": 0, "min": -1, "max": 1, "label": "I would move for the right job"}}}
+  {"add": {"id": "q1", "use": "Slider", "props": {"param": "view", "poles": ["disagree", "agree"], "width": 6}}}
+A rating of five points is the same with "stops" and "snap": a range of 1 to 5, "stops": [1, 2, 3, 4, 5], "snap": true. "mid" moves the neutral tick to another value, and false takes it away, for a scale with no middle. Several scales in a Column make a profile; the param reads where each one stands, and scene_get reports what the user set. Long names wrap to two lines under their half of the track; past that, widen it. To show where someone stands without letting the user move it, animate the param and leave the slider be: the thumb follows.
 
 A PARAM THE STORY RUNS ON
 When the story moves through a measure of its own, such as the hours since something happened, the years of a history or the stages of a process, declare it "scrub": true and let the script carry it forward through the turns and scenes:
@@ -864,6 +870,10 @@ To sit one body on another, place it "on" it: its seat goes on the other's saddl
   {"add": [{"id": "mount", "use": "Quadruped", "props": {"feet": "hooves", "tail": "hair", "proportions": {"height": 1.5, "neck": 1.6, "snout": 2, "jaw": 1.7}}, "place": [{"center": [0, -1]}, {"scale": 1.4}]},
            {"id": "rider", "use": "Person", "props": {"pose": "ride", "facing": "right"}, "place": {"on": "mount"}}]}
 A child rides on a shoulder the same way, added after the adult, leaning out clear of their head: {"id": "kid", "use": "Person", "props": {"age": "child", "pose": "sit", "joints": {"lean": -14}}, "place": {"on": "mom.shoulderR"}} (on shoulderL, a lean of 14).
+"age" is years: 8 is a child, 25 grown, and from the thirties on the figure ages, the hair graying at the temples and then all over, lines coming to the face, the hairline climbing, and from about 60 a stoop that shows best in profile. Set it again and the figure ages or grows young smoothly over the change; "child" and "adult" still work, as 7 and 30:
+  {"add": {"id": "ana", "use": "Person", "props": {"age": 20, "facing": "right", "hair": "long", "label": "Ana"}}}
+  {"set": "ana", "props": {"age": 45}, "at": "later", "over": "line"}
+Hair grays from its "hairColor", so give the color it was.
 For a change that follows a param, drive numbers: "amount" (0 to 1) carries the figure from standing into its pose, "face" sets smile (-1 to 1), mouth, brows, raise and eyes over the mood's, and "joints" adds degrees to any joint.
   "props": {"pose": "hug", "amount": {"$": "close"}, "face": {"smile": {"$": "2 * close - 1"}}}
 "reach" puts a hand or a foot on a point, {"reach": {"handR": "box.top"}}, and "stride" counts the steps of a walk, as on a Rig.

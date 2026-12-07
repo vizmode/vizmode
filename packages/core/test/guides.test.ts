@@ -274,6 +274,30 @@ void suite("bodies", () => {
     assert.match(figures, /"age": "young" makes any build young/);
   });
 
+  void test("a person's age in years is taught with a set that ages them (vizmode#151)", () => {
+    const figures = guideText("figures", STANDARD_COMPONENTS);
+    assert.match(figures, /"age" is years: 8 is a child, 25 grown/);
+    assert.match(
+      figures,
+      /\{"set": "ana", "props": \{"age": 45\}, "at": "later", "over": "line"\}/,
+    );
+    assert.match(figures, /Person\(.*age="adult"/);
+  });
+
+  void test("a scale between two poles is taught as a Slider's poles (vizmode#150)", () => {
+    const interaction = guideText("interaction", STANDARD_COMPONENTS);
+    assert.equal(guideFor("Slider"), "interaction");
+    assert.match(interaction, /^BETWEEN TWO POLES$/m);
+    assert.match(
+      interaction,
+      /"use": "Slider", "props": \{"param": "view", "poles": \["disagree", "agree"\], "width": 6\}/,
+    );
+    assert.match(
+      interaction,
+      /poles\?: \[string, string\], mid\?: boolean\|number/,
+    );
+  });
+
   void test("what teaches bodies names forms, never a species", () => {
     const figures = guideText("figures", STANDARD_COMPONENTS);
     // The guide's own words about bodies, and the bodies' descriptions.

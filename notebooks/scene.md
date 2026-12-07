@@ -733,3 +733,44 @@ Merged `1443b89`.
 - **What I checked:**
   - **The picture:** on the bundled figure, the leaders cover the hand, while the figure faded node by node shows through.
   - **The replay:** 199 beats identical.
+
+## A scale between two poles, and a person's age in years: #150, #151 (2026-12-07)
+
+Both come from one hosted report: a story about traits built its own two-pole scale, and a beat about change from 20 to 45 had to write the age in a tag.
+
+- **#150, Slider `poles`, not a new form:**
+  - **Why a prop:** the plan's "extend first". Slider already has the drag, the keys, the stops, snapping and the events that reach the model ("set view -0.2 → 0.6"). A new form would have copied all of it. `Scale` was taken by the stages bar, and a bipolar marker that isn't interactive is the same Slider with its param animated.
+  - **What `poles` changes:**
+    - the two names hang under the track's ends, wrapped to two lines within their half;
+    - each name lights as the thumb leans its way;
+    - a neutral tick stands at the middle, and the colored stretch runs from it to the thumb rather than from the left end, which read as "amount";
+    - no number shows unless `readout` asks.
+  - **`mid`:** moves the tick to a value, `false` removes it (no stretch then), and `true` gives any Slider one.
+  - **The model and the reader:** the control carries `poles`, and a screen reader hears "0.6, on a scale from disagree to agree".
+  - **The check:** a wrong shape, an empty name and a `mid` outside the range are errors naming the prop. Names too long for half the track even on two lines are warned about once, with the width that fits.
+  - **Forms, not subjects:** the guide's example is a rating from disagree to agree; a five-point rating is `stops` and `snap`.
+- **#151, Person `age` in years:**
+  - **The words stay exact:** `"child"` and `"adult"` draw as before. Years reach the same builds at 7 and from 18 to 30.
+  - **Growing up:** a toddler build at 2 and under, the child at 7, the adult at 18, blended between (`aging.ts`).
+  - **Aging, each sign a smooth ramp of the years:**
+    - gray at the temples from 32 (a radial gradient on the cap, lighter at its sides; side curls salted on curly hair);
+    - the whole head gray from 46, then white from 72;
+    - lines from 35: pouches under the eyes, a crease at their corners, folds from nose to mouth, and the forehead as the hairline leaves room;
+    - the hairline climbing from 50;
+    - a stoop from 58. In profile it is a pose: the back forward, the head back up, the arms brought round and the knees giving. Facing the viewer a forward bend would read as a sideways lean, so it shows as a shorter neck and back and foreshortened thighs. It is less sitting or kneeling, and none lying down.
+  - **Blending:** `age` is one of the props Person blends itself, so a set from 20 to 45 draws every year between. Words blend as their years. Pose and age set together blend together.
+  - **No new parts when young:** the new parts (lines, gradients) appear only past 30, so younger figures have no new parts.
+- **Changed behavior:** a set between "child" and "adult" now grows the figure through the years between, where it used to morph between two drawings. Only the middle of such a transition changes.
+- **What I checked:**
+  - **Identity:** hashes of 405 Person prop sets (every pose, facing and hair, with no age, "adult" and "child") and 18 Slider sets, drawing, box, anchors and issues, are identical before and after.
+  - **The pictures, light and dark:**
+    - the scales at several values, with long and short names;
+    - the five ages, front and profile;
+    - the 20-to-45 set, filmed and close up.
+  - **Changes after looking:**
+    - The first temples were separate streaks, which read as stripes on the face in profile; they became the cap's gradient.
+    - The long back hair grayed too fast.
+    - The crow's feet looked like whiskers; they became a pouch and one crease.
+    - In profile, the stoop's arms hung back, so they were brought forward.
+    - 45 was too faint to read, so the temples came earlier and wider.
+    - Graying curls looked like ear muffs, so they became a graded salt.
