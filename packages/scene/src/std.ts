@@ -2779,6 +2779,97 @@ function sliderStops(
   return out;
 }
 
+/** The size of a Slider's pole names, and the gap kept between the two. */
+const POLE_TEXT = 0.24;
+const POLE_GAP = 0.3;
+
+/** How far a pole's name, wrapped, may run: two lines. */
+const POLE_LINES = 2;
+
+/**
+ * A Slider between two poles: the names of its ends, and its neutral
+ * value, where its tick stands and from which its colored stretch runs
+ * to the thumb. Without poles a Slider has a neutral value only if
+ * "mid" gives one; with them, the middle of its range unless "mid"
+ * moves it or is false.
+ */
+function sliderPoles(
+  p: {
+    readonly poles?: readonly [string, string] | undefined;
+    readonly mid?: boolean | number | undefined;
+  },
+  def: ValueParam,
+  name: string,
+): { poles?: readonly [string, string]; neutral?: number } {
+  const min = def.min!;
+  const max = def.max!;
+  if (p.poles !== undefined) {
+    p.poles.forEach((pole, i) => {
+      if (pole.trim() === "") {
+        throw new RenderError(
+          `"poles" names the slider's two ends, low then high, such as ["disagree", "agree"]; its ${i === 0 ? "first (low)" : "second (high)"} name is empty`,
+          "poles",
+        );
+      }
+    });
+  }
+  const mid = p.mid ?? p.poles !== undefined;
+  if (typeof mid === "number" && !(mid >= min && mid <= max)) {
+    throw new RenderError(
+      `"mid" is ${mid}, outside "${name}"'s range, ${min} to ${max}; give a value within it, or true for the middle, ${(min + max) / 2}`,
+      "mid",
+    );
+  }
+  const neutral =
+    mid === true ? (min + max) / 2 : mid === false ? undefined : mid;
+  return {
+    ...(p.poles === undefined ? {} : { poles: p.poles }),
+    ...(neutral === undefined ? {} : { neutral }),
+  };
+}
+
+/** Where a Slider's pole names hang: below its named stops, if it has any. */
+function poleDrop(stops: readonly z.infer<typeof sliderStop>[] | undefined) {
+  return (stops ?? []).some(
+    (s) => typeof s !== "number" && s.label !== undefined,
+  )
+    ? STOP_DROP + STOP_TEXT * 1.25 + 0.1
+    : STOP_DROP;
+}
+
+/** A pole's name, wrapped to its half of the track. */
+function poleText(
+  label: string,
+  side: "low" | "high",
+  width: number,
+  y: number,
+  color: string,
+): TextElement {
+  return text(label, {
+    key: side,
+    size: POLE_TEXT,
+    color,
+    at: [side === "low" ? 0 : width, y],
+    align: side === "low" ? "left" : "right",
+    valign: "top",
+    maxWidth: Math.max(0.5, width / 2 - POLE_GAP / 2),
+  });
+}
+
+/** How far below the track a Slider's pole names reach, wrapped. */
+function polesDepth(
+  poles: readonly [string, string],
+  width: number,
+  ctx: RenderContext,
+): number {
+  let tallest = 0;
+  for (const label of poles) {
+    const b = ctx.measure(poleText(label, "low", width, 0, "ink"));
+    tallest = Math.max(tallest, b.y1 - b.y0);
+  }
+  return tallest;
+}
+
 /** What a Slider shows at its right end: its value, or something else. */
 const sliderReadout = z.union([
   z.enum(["number", "stop", "none"]),
@@ -2814,7 +2905,7 @@ function sliderPlay(play: unknown): ResolvedChord | undefined {
 
 const Slider = component({
   describe:
-    'A slider the user drags to set a number param, drawn and placed like any node; it appears and leaves with the script, and its thumb moves when the param animates. The range, step and label come from the param\'s declaration ("min", "max" required). "stops" marks values on the track as ticks, named ones labeled beneath it, and the thumb snaps to a stop dragged near it: [{"value": 0.3, "label": "square base"}, 0.5]. "snap": true lands it only on a stop, though it moves freely while dragged, so a param read between stops turns smoothly under the finger and settles on one. "readout" is what shows at its right end: "number" (default), "stop" (the name of the stop it rests on), "none", or {"text": …}, which may be an expression. "play": {"notes": […]} sounds a chord each time the user lets the thumb land, its notes read at the new value. Anchors: start and end of the track, and thumb.',
+    'A slider the user drags to set a number param, drawn and placed like any node; it appears and leaves with the script, and its thumb moves when the param animates. The range, step and label come from the param\'s declaration ("min", "max" required). "stops" marks values on the track as ticks, named ones labeled beneath it, and the thumb snaps to a stop dragged near it: [{"value": 0.3, "label": "square base"}, 0.5]. "snap": true lands it only on a stop, though it moves freely while dragged, so a param read between stops turns smoothly under the finger and settles on one. "poles": ["low end", "high end"] names its two ends beneath them, a scale between two opposites, each name lit as the thumb leans its way; it then has a tick at the middle and colors from there to the thumb, and shows no number unless "readout" asks. "mid" moves that neutral tick to a value, true puts it at the middle on any slider, false takes it away. "readout" is what shows at its right end: "number" (default without poles), "stop" (the name of the stop it rests on), "none", or {"text": …}, which may be an expression. "play": {"notes": […]} sounds a chord each time the user lets the thumb land, its notes read at the new value. Anchors: start and end of the track, thumb, and mid when it has one.',
   props: z.object({
     param: z.string(),
     /** Overrides the param's own label. */
@@ -2824,7 +2915,16 @@ const Slider = component({
     stops: z.array(sliderStop).optional(),
     /** Lands only on a stop, moving freely while dragged. */
     snap: z.boolean().default(false),
-    readout: sliderReadout.default("number"),
+    /** The names of its low and high ends, a scale between two poles. */
+    poles: z
+      .tuple([z.string(), z.string()], {
+        error: `"poles" names the two ends, low then high, as a list of two: ["disagree", "agree"]`,
+      })
+      .optional(),
+    /** Its neutral tick: true at the middle of the range, a value, or false for none. */
+    mid: z.union([z.boolean(), z.number()]).optional(),
+    /** "number" unless it has poles, then "none". */
+    readout: sliderReadout.optional(),
     /** A chord sounded where the thumb lands, as a click's "play" is written. */
     play: z.unknown().optional(),
   }),
@@ -2839,6 +2939,9 @@ const Slider = component({
     const above = SLIDER_THUMB + 0.1;
     sliderPlay(p.play);
     const listed = sliderStops(p.stops, def, p.param);
+    const { poles, neutral } = sliderPoles(p, def, p.param);
+    const readoutMode = p.readout ?? (poles === undefined ? "number" : "none");
+    const xOf = (n: number) => ((n - min) / (max - min)) * p.width;
     const stops = stopMarks(
       listed,
       v,
@@ -2850,7 +2953,7 @@ const Slider = component({
     // What shows at the right end, and everything it might show, so the
     // label keeps clear of the widest whatever the thumb does.
     const readout = (n: number): string => {
-      const r = p.readout;
+      const r = readoutMode;
       if (r === "none") {
         return "";
       }
@@ -2871,14 +2974,14 @@ const Slider = component({
         "snap",
       );
     }
-    if (p.readout === "stop" && !listed.some((s) => s.label !== undefined)) {
+    if (readoutMode === "stop" && !listed.some((s) => s.label !== undefined)) {
       ctx.warn(
         `"readout": "stop" shows the name of the stop the thumb rests on, and none of its stops has a name; give them labels, or leave "readout" out`,
         "readout",
       );
     }
     const possible =
-      p.readout === "stop"
+      readoutMode === "stop"
         ? [
             min,
             max,
@@ -2904,7 +3007,7 @@ const Slider = component({
       return b.x1 - b.x0;
     };
     const room =
-      p.readout === "none"
+      readoutMode === "none"
         ? p.width
         : p.width -
           Math.max(...possible.map((n) => widthOf(readout(n)))) -
@@ -2925,6 +3028,49 @@ const Slider = component({
         "label",
       );
     }
+    // Between two poles: the tick at the neutral value, the stretch
+    // colored from it to the thumb, and each end's name, lit as the
+    // thumb leans toward it.
+    const xm = neutral === undefined ? undefined : xOf(neutral);
+    const between: Element[] = [];
+    if (poles !== undefined) {
+      const y = -poleDrop(p.stops);
+      const center = neutral ?? (min + max) / 2;
+      const lean = (end: number) =>
+        end === center
+          ? 0
+          : Math.min(1, Math.max(0, (v - center) / (end - center)));
+      const lit = (t: number) => mix("gray", "ink", 0.15 + 0.85 * t);
+      between.push(
+        poleText(poles[0], "low", p.width, y, lit(lean(min))),
+        poleText(poles[1], "high", p.width, y, lit(lean(max))),
+      );
+      // Each name has half the track, on up to two lines; past that the
+      // two would run into each other, as the box is fixed.
+      const half = Math.max(0.5, p.width / 2 - POLE_GAP / 2);
+      let wide = 0;
+      const long = poles.filter((pole) => {
+        const b = ctx.measure(poleText(pole, "low", p.width, 0, "ink"));
+        if (
+          b.x1 - b.x0 <= half + 1e-6 &&
+          b.y1 - b.y0 <= POLE_TEXT * 1.3 * POLE_LINES
+        ) {
+          return false;
+        }
+        const one = ctx.measure(text(pole, { size: POLE_TEXT }));
+        wide = Math.max(
+          wide,
+          Math.ceil(((one.x1 - one.x0) / POLE_LINES + POLE_GAP / 2) * 20) / 10,
+        );
+        return true;
+      });
+      if (long.length > 0) {
+        ctx.warn(
+          `${long.map((pole) => `"${pole}"`).join(" and ")} ${long.length === 1 ? "is" : "are"} too long for half the track, even on ${POLE_LINES} lines, so the poles' names run into each other; widen the slider ("width": ${Math.max(wide, p.width + 0.5)}) or shorten ${long.length === 1 ? "it" : "them"}`,
+          "poles",
+        );
+      }
+    }
     return [
       line([0, 0], [p.width, 0], {
         key: "track",
@@ -2933,12 +3079,29 @@ const Slider = component({
         cap: "round",
       }),
       ...stops.ticks,
-      line([0, 0], [Math.max(x, 1e-3), 0], {
-        key: "range",
-        color: p.color,
-        width: SLIDER_TRACK,
-        cap: "round",
-      }),
+      xm === undefined
+        ? null
+        : line([xm, -0.17], [xm, 0.17], {
+            key: "mid",
+            color: "gray-light",
+            width: 0.035,
+            cap: "round",
+          }),
+      xm === undefined
+        ? poles === undefined
+          ? line([0, 0], [Math.max(x, 1e-3), 0], {
+              key: "range",
+              color: p.color,
+              width: SLIDER_TRACK,
+              cap: "round",
+            })
+          : null
+        : line([xm, 0], [Math.abs(x - xm) < 1e-3 ? xm + 1e-3 : x, 0], {
+            key: "range",
+            color: p.color,
+            width: SLIDER_TRACK,
+            cap: "round",
+          }),
       circle(SLIDER_THUMB, {
         key: "thumb",
         at: [x, 0],
@@ -2946,7 +3109,7 @@ const Slider = component({
         stroke: null,
       }),
       shown === "" ? null : labelText(shown),
-      p.readout === "none"
+      readoutMode === "none"
         ? null
         : text(readout(v), {
             key: "value",
@@ -2957,28 +3120,44 @@ const Slider = component({
             valign: "bottom",
           }),
       ...stops.labels,
+      ...between,
     ];
   },
   // A fixed box, so the value's changing width never moves a neighbor;
-  // named stops hang their labels below it.
-  bounds: (p) => [
+  // named stops hang their labels below it, and pole names below those.
+  bounds: (p, ctx) => [
     -SLIDER_THUMB,
-    (p.stops ?? []).some((s) => typeof s !== "number" && s.label !== undefined)
-      ? -(STOP_DROP + STOP_TEXT * 1.25)
-      : -SLIDER_THUMB,
+    p.poles !== undefined
+      ? -(poleDrop(p.stops) + polesDepth(p.poles, p.width, ctx))
+      : (p.stops ?? []).some(
+            (s) => typeof s !== "number" && s.label !== undefined,
+          )
+        ? -(STOP_DROP + STOP_TEXT * 1.25)
+        : -SLIDER_THUMB,
     p.width + SLIDER_THUMB,
     SLIDER_THUMB + 0.1 + CONTROL_TEXT * 1.25,
   ],
   anchors: (p, ctx) => {
     const { def, value } = controlParam(ctx, p.param, "slider");
-    const v = typeof value === "number" ? value : def.min!;
-    const t = Math.min(1, Math.max(0, (v - def.min!) / (def.max! - def.min!)));
-    return { start: [0, 0], end: [p.width, 0], thumb: [t * p.width, 0] };
+    const min = def.min!;
+    const max = def.max!;
+    const v = typeof value === "number" ? value : min;
+    const t = Math.min(1, Math.max(0, (v - min) / (max - min)));
+    const { neutral } = sliderPoles(p, def, p.param);
+    return {
+      start: [0, 0],
+      end: [p.width, 0],
+      thumb: [t * p.width, 0],
+      ...(neutral === undefined
+        ? {}
+        : { mid: [((neutral - min) / (max - min)) * p.width, 0] }),
+    };
   },
   control: (p, ctx) => {
     const { def, value } = controlParam(ctx, p.param, "slider");
     const stops = sliderStops(p.stops, def, p.param);
     const play = sliderPlay(p.play);
+    const { poles } = sliderPoles(p, def, p.param);
     return {
       kind: "slider",
       param: p.param,
@@ -2989,6 +3168,7 @@ const Slider = component({
       label: p.label ?? def.label ?? p.param,
       ...(stops.length === 0 ? {} : { stops }),
       ...(p.snap && stops.length > 0 ? { snap: true } : {}),
+      ...(poles === undefined ? {} : { poles }),
       ...(play === undefined
         ? {}
         : {
