@@ -6,8 +6,9 @@
  * below the scene, so nothing ever covers the picture or its captions:
  * one play button (pause, play on, or replay the finished story), mute,
  * a scrubber over the whole story, captions, the chapters, downloads in
- * a browser window, and fullscreen. A scene's own controls are nodes of the scene, drawn
- * with it (see controls.ts).
+ * a browser window, Share for a story the site holds, and fullscreen. A
+ * scene's own controls are nodes of the scene, drawn with it (see
+ * controls.ts).
  */
 
 import {
@@ -24,6 +25,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Share2,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -154,8 +156,8 @@ export function PlayerBar({
       <div className="bar">
         <div className="transport" role="toolbar" aria-label="Playback">
           {/* As video players order them: play and volume, the timeline,
-              then captions, chapters, downloading, and fullscreen at the
-              far edge. The play button says what pressing it does: Pause,
+              then captions, chapters, downloading, sharing, and
+              fullscreen at the far edge. The play button says what pressing it does: Pause,
               Play (which goes on from where the story is), or Replay,
               once the story is finished (transport.ts). */}
           <IconButton
@@ -184,8 +186,10 @@ export function PlayerBar({
             {s.muted ? <VolumeX /> : <Volume2 />}
           </IconButton>
           <Scrubber s={s} actions={actions} />
+          {/* The length gives way first in a narrow bar (style.css). */}
           <span className="time">
-            {clock(s.position)} / {clock(s.total)}
+            <span>{clock(s.position)}</span>
+            <span className="time-total"> / {clock(s.total)}</span>
           </span>
           <IconButton
             label={s.captionsOn ? "Hide captions" : "Show captions"}
@@ -209,6 +213,17 @@ export function PlayerBar({
               downloads={s.downloads}
               disabled={s.turns.length === 0}
             />
+          )}
+          {s.share === null ? null : (
+            // Sharing is the site's: this opens the story's own page
+            // there, its share sheet open, so the button names the site.
+            <IconButton
+              label={s.share.label}
+              disabled={s.turns.length === 0}
+              onClick={() => actions.share()}
+            >
+              <Share2 />
+            </IconButton>
           )}
           {s.fullscreen === null ? null : (
             <IconButton
@@ -479,11 +494,13 @@ function DownloadMenu({
 function IconButton({
   label,
   pressed,
+  disabled,
   onClick,
   children,
 }: {
   label: string;
   pressed?: boolean;
+  disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 }): ReactNode {
@@ -495,6 +512,7 @@ function IconButton({
           className="icon-button"
           aria-label={label}
           {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
+          {...(disabled === undefined ? {} : { disabled })}
           onClick={onClick}
         >
           {children}

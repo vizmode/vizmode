@@ -294,7 +294,12 @@ function guardingAssets(
   server.registerTool = patched as unknown as typeof server.registerTool;
 }
 
-/** The MCP App's page, a static asset (scripts/build.ts). */
+/**
+ * The MCP App's page, a static asset (scripts/build.ts), naming the site
+ * that holds this service's stories, where the view's Share button
+ * opens a story's own page (packages/viewer's share.ts). The view takes
+ * the site from here, never from anything a story wrote.
+ */
 async function shell(env: Env): Promise<string> {
   // A static asset of this Worker's, whatever origin links point at.
   const res = await env.ASSETS.fetch(
@@ -303,7 +308,22 @@ async function shell(env: Env): Promise<string> {
   if (!res.ok) {
     throw new Error(`the viewer's shell is not built (${res.status})`);
   }
-  return res.text();
+  return withSite(await res.text(), env.VIZMODE_APP_ORIGIN);
+}
+
+/**
+ * The meta tag the view reads its site from, packages/viewer's
+ * SITE_META; test/worker.test.ts holds the two to one name.
+ */
+const SITE_META = "vizmode-site";
+
+/** The page with the site's origin in its head, for the view to read. */
+function withSite(html: string, site: string): string {
+  const origin = new URL(site).origin;
+  return html.replace(
+    "<head>",
+    `<head><meta name="${SITE_META}" content="${origin}">`,
+  );
 }
 
 /**

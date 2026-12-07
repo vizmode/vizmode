@@ -26,6 +26,8 @@
 
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
+import { APP_URI } from "@vizmode/core/hosted";
+import { SITE_META, shareLink, siteOf } from "@vizmode/viewer/share";
 import { Browser, signInThroughStandin } from "../../auth/test/browser.ts";
 import type { SignIn } from "./oauth-client.ts";
 import { TestOAuthProvider, connectSignedIn } from "./oauth-client.ts";
@@ -920,6 +922,26 @@ void suite(
         assert.ok(
           exported.text.includes(`${APP}/api/sessions/${id}/export.html`),
           exported.text,
+        );
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("the in-chat view names the app as its site, where Share takes a story", async () => {
+      const { client } = await person(s, "site@example.com", true, "claude-ai");
+      try {
+        const resource = await client.readResource({ uri: APP_URI });
+        const html = (resource.contents[0] as { text: string }).text;
+        const named = new RegExp(
+          `<meta name="${SITE_META}" content="([^"]*)">`,
+        ).exec(html)?.[1];
+        // Read as the view reads it.
+        assert.equal(siteOf(named), APP);
+        assert.equal(
+          shareLink(siteOf(named)!, "s-abc"),
+          `${APP}/mine/s-abc?share`,
         );
       } finally {
         await client.close();

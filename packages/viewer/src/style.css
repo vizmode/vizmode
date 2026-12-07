@@ -415,10 +415,24 @@ body {
     margin: 0 6px;
     height: 22px;
   }
+  /* The time is the one thing here that gives: past the room the buttons
+     leave, the story's length wraps onto a line that is cut off, and the
+     moment stays. So the buttons never wrap, however many a story has. */
   .time {
+    display: flex;
+    flex-wrap: wrap;
+    /* No width of its own when the row is laid out, so it never pushes a
+       button onto a line of its own; it fills what is left. */
+    flex: 1 1 0;
     min-width: 0;
-    margin: 0 auto 0 6px;
+    height: 16px;
+    overflow: hidden;
+    line-height: 16px;
+    margin: 0 0 0 6px;
     text-align: left;
+  }
+  .time-total {
+    white-space: pre;
   }
 }
 
@@ -443,6 +457,13 @@ body {
 .icon-button:hover,
 .icon-button[data-state="open"] {
   background: var(--faint);
+}
+/* Nothing to download or share yet: the story has no turns. */
+.icon-button:disabled {
+  color: var(--dim);
+  opacity: 0.5;
+  background: transparent;
+  cursor: default;
 }
 .icon-button:focus-visible {
   outline: 2px solid var(--accent);

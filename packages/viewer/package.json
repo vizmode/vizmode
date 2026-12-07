@@ -9,6 +9,7 @@
     "./package.json": "./package.json",
     "./relay": "./src/relay.ts",
     "./connection": "./src/connection.ts",
+    "./share": "./src/share.ts",
     "./video": "./src/video/client.ts"
   },
   "scripts": {

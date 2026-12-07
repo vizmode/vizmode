@@ -38,7 +38,7 @@ import {
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CopyField, Popsheet, Select } from "@vizmode/ui/react";
 import type { CategoryId } from "../contract/categories.ts";
 import { CATEGORIES, categoryOf } from "../contract/categories.ts";
@@ -63,6 +63,11 @@ export interface ShareSheetProps {
   readonly videoDownload?: VideoDownload;
   /** In the fixtures, a rehearsal of making it (fixtures/video.ts). */
   readonly videoRehearsal?: Rehearsal;
+  /**
+   * Open as the page loads: the person came from a viewer's Share
+   * button (`?share`), so the sheet is what they came for.
+   */
+  readonly openAtFirst?: boolean;
 }
 
 type Action = "share" | "unshare" | "publish" | "unpublish";
@@ -84,9 +89,21 @@ export default function ShareSheet(props: ShareSheetProps) {
   const [busy, setBusy] = useState<Action | null>(null);
   const [stopping, setStopping] = useState(false);
   const [view, setView] = useState<View>("main");
+  const [open, setOpen] = useState(props.openAtFirst === true);
   const [category, setCategory] = useState<CategoryId | null>(
     story.publication?.category ?? story.category ?? null,
   );
+  // Opened by the address once: a reload or a return to the page later
+  // shows it as it is, closed.
+  useEffect(() => {
+    if (props.openAtFirst === true && location.search !== "") {
+      history.replaceState(
+        history.state,
+        "",
+        `${location.pathname}${location.hash}`,
+      );
+    }
+  }, [props.openAtFirst]);
 
   const go = (next: View) => {
     setView(next);
@@ -138,8 +155,10 @@ export default function ShareSheet(props: ShareSheetProps) {
       <Popsheet
         title={TITLES[view]}
         {...(view === "main" ? {} : { onBack: () => go("main") })}
-        onOpenChange={(open) => {
-          if (!open) {
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) {
             go("main");
           }
         }}

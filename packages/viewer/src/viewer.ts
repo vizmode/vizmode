@@ -104,6 +104,11 @@ export interface ViewerOptions {
   };
   /** Where the story downloads from, in a browser window the server serves. */
   readonly downloads?: { readonly html: string; readonly video: string };
+  /**
+   * Where Share goes, for a story with a page on VizMode's site: that
+   * page with its share sheet open (share.ts), and what the button says.
+   */
+  readonly share?: { readonly url: string; readonly label: string };
 }
 
 export function startViewer(o: ViewerOptions): void {
@@ -151,6 +156,7 @@ export function startViewer(o: ViewerOptions): void {
     fullscreen:
       o.fullscreen === undefined ? null : { active: o.fullscreen.active() },
     downloads: o.downloads ?? null,
+    share: o.share === undefined ? null : { label: o.share.label },
   });
   o.fullscreen?.onChange(() =>
     store.set({ fullscreen: { active: o.fullscreen!.active() } }),
@@ -370,6 +376,16 @@ export function startViewer(o: ViewerOptions): void {
       }
     },
     toggleFullscreen: () => o.fullscreen?.toggle(),
+    share: () => {
+      if (o.share === undefined) {
+        return;
+      }
+      if (openLink === undefined) {
+        window.open(o.share.url, "_blank", "noopener");
+      } else {
+        openLink(o.share.url);
+      }
+    },
   };
 
   /** The turn on screen when a scrub began, until it ends. */
