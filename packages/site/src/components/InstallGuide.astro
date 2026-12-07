@@ -23,7 +23,7 @@ const all = clients(MCP_ENDPOINT);
           <div class="client-head">
             <h3>{c.name}</h3>
             {c.link !== undefined && (
-              <a class="vm-button" data-size="sm" data-variant="primary" href={c.link.href}>
+              <a class="vm-button" data-size="sm" href={c.link.href}>
                 {c.link.label}
               </a>
             )}
@@ -64,10 +64,13 @@ const all = clients(MCP_ENDPOINT);
   .endpoint {
     max-width: 560px;
   }
-  .endpoint :global(.copy) {
+  /* On the page, the endpoint's field is a surface, not a well. */
+  .endpoint :global(.vm-copy) {
     margin-bottom: var(--vm-space-3);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
   }
-  .endpoint :global(pre) {
+  .endpoint :global(.vm-copy-text) {
     font-size: var(--vm-size-ui);
   }
   .clients {
@@ -86,8 +89,8 @@ const all = clients(MCP_ENDPOINT);
   .client {
     padding: var(--vm-space-5) var(--vm-space-6) var(--vm-space-6);
     border-radius: var(--vm-radius-lg);
-    background: var(--vm-raised);
-    box-shadow: var(--vm-shadow-hairline);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
     scroll-margin-top: 24px;
   }
   .client-head {
@@ -107,9 +110,8 @@ const all = clients(MCP_ENDPOINT);
     gap: var(--vm-space-3);
     font-size: var(--vm-size-ui);
   }
-  ol :global(.copy) {
+  ol :global(.vm-copy) {
     margin-top: var(--vm-space-2);
-    background: var(--vm-ground);
   }
   /* A long command scrolls inside its box rather than widening the card. */
   ol,
@@ -120,13 +122,13 @@ const all = clients(MCP_ENDPOINT);
     grid-template-columns: minmax(0, 1fr);
   }
   li::marker {
-    color: var(--vm-dim);
+    color: var(--vm-dim-text);
   }
   .inline {
     padding: 1px var(--vm-space-2);
     border-radius: var(--vm-radius-sm);
-    background: var(--vm-ground);
-    box-shadow: var(--vm-shadow-hairline);
+    background: var(--vm-well);
+    box-shadow: inset 0 0 0 1px var(--vm-line);
     white-space: nowrap;
   }
 </style>

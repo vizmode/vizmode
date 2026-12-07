@@ -50,26 +50,41 @@ export function SwitchRow(props: SwitchRowProps) {
 
 export interface SelectProps<T extends string> {
   readonly label: string;
-  readonly value: T;
+  /** The chosen value, or null for none yet, which shows the placeholder. */
+  readonly value: T | null;
   readonly options: readonly { readonly value: T; readonly label: string }[];
   readonly onValueChange: (value: T) => void;
   /** Also posts with a form, under this name. */
   readonly name?: string;
+  /** What it says while nothing is chosen. */
+  readonly placeholder?: string;
+  /** Its label above it (the default), or beside it on one line. */
+  readonly layout?: "stacked" | "inline";
+  /** A quiet select is its value and a chevron, for a choice made already. */
+  readonly variant?: "quiet";
 }
 
 /** A labeled select, its options in a menu over the page. */
 export function Select<T extends string>(props: SelectProps<T>) {
   const id = useId();
   return (
-    <div className="vm-field">
+    <div className="vm-field" data-layout={props.layout}>
       <label htmlFor={id}>{props.label}</label>
       <RadixSelect.Root
-        value={props.value}
+        value={props.value ?? ""}
         onValueChange={(v) => props.onValueChange(v as T)}
         {...(props.name === undefined ? {} : { name: props.name })}
       >
-        <RadixSelect.Trigger id={id} className="vm-select">
-          <RadixSelect.Value />
+        <RadixSelect.Trigger
+          id={id}
+          className="vm-select"
+          data-variant={props.variant}
+        >
+          <RadixSelect.Value
+            {...(props.placeholder === undefined
+              ? {}
+              : { placeholder: props.placeholder })}
+          />
           <RadixSelect.Icon asChild>
             <ChevronDown aria-hidden />
           </RadixSelect.Icon>
@@ -79,6 +94,7 @@ export function Select<T extends string>(props: SelectProps<T>) {
             className="vm-menu"
             position="popper"
             sideOffset={6}
+            align={props.layout === "inline" ? "end" : "start"}
           >
             <RadixSelect.Viewport>
               {props.options.map((o) => (

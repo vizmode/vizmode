@@ -5,6 +5,7 @@ import { siteEnv } from "../../env.ts";
 import { askedOf, galleryPage } from "../../gallery.ts";
 import GallerySearch from "../../islands/GallerySearch.tsx";
 import Layout from "../../layouts/Layout.astro";
+import { canShare } from "../../stories.ts";
 
 export const prerender = false;
 
@@ -37,6 +38,7 @@ Astro.response.headers.set(
     q={asked.q}
     category={asked.category}
     unavailable={unavailable}
+    publishing={canShare(siteEnv())}
   />
 </Layout>
 
@@ -56,7 +58,9 @@ Astro.response.headers.set(
     height: 48px;
     padding: 0 var(--vm-space-4) 0 44px;
     border-radius: var(--vm-radius-pill);
-    background: var(--vm-raised);
+    background: var(--vm-surface);
+    border-color: transparent;
+    box-shadow: var(--vm-shadow-surface);
   }
   :global(.search-icon) {
     position: absolute;
@@ -65,7 +69,7 @@ Astro.response.headers.set(
     transform: translateY(-50%);
     width: 18px;
     height: 18px;
-    color: var(--vm-dim);
+    color: var(--vm-dim-text);
   }
   :global(.shelves) {
     margin: var(--vm-space-5) 0 0;
@@ -80,5 +84,72 @@ Astro.response.headers.set(
   :global(.more) {
     margin: var(--vm-space-8) 0 0;
     text-align: center;
+  }
+  /* The gallery before anything is in it: a fan of real frames beside
+     what it will hold. */
+  :global(.opening) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--vm-space-9);
+    padding: var(--vm-space-9);
+    border-radius: var(--vm-radius-xl);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
+  }
+  :global(.opening-fan) {
+    position: relative;
+    aspect-ratio: 16 / 10;
+  }
+  :global(.opening-fan .poster) {
+    position: absolute;
+    width: 64%;
+    box-shadow: var(--vm-shadow-overlay);
+  }
+  :global(.opening-fan .poster:nth-child(1)) {
+    left: 0;
+    top: 8%;
+    transform: rotate(-6deg);
+  }
+  :global(.opening-fan .poster:nth-child(2)) {
+    right: 0;
+    top: 2%;
+    transform: rotate(5deg);
+  }
+  :global(.opening-fan .poster:nth-child(3)) {
+    left: 18%;
+    bottom: 2%;
+  }
+  :global(.opening-words) {
+    display: grid;
+    justify-items: start;
+    gap: var(--vm-space-4);
+    max-width: 440px;
+  }
+  :global(.opening-words p) {
+    margin: 0;
+  }
+  :global(.opening-words h2) {
+    font: 600 var(--vm-size-h3) / 1.2 var(--vm-display);
+    letter-spacing: -0.01em;
+  }
+  :global(.opening-words .opening-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--vm-space-3) var(--vm-space-6);
+    margin-top: var(--vm-space-2);
+  }
+  @media (max-width: 900px) {
+    :global(.opening) {
+      grid-template-columns: 1fr;
+      gap: var(--vm-space-7);
+      padding: var(--vm-space-6);
+    }
+    :global(.opening-fan) {
+      max-width: 520px;
+      width: 100%;
+      justify-self: center;
+    }
   }
 </style>
