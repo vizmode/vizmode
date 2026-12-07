@@ -642,30 +642,49 @@ function hairShape(
   }
   const k = r / 0.34;
   const o = filled(color, edge);
+  // Turned to one side, the hair over the face's side of the head
+  // hides in dark hair but shows once it grays: a lock hooked down
+  // past the brow, long hair wrapped under the chin. As it grays, the
+  // hair there draws back, so it frames the face rather than ringing
+  // it. Facing the viewer, nothing moves.
+  const tidy = dir === 0 ? 0 : age.temples;
   // The cap: over the top of the head, from one temple to the other,
   // with a fringe across the forehead. Turned away from the way the
   // figure faces, so the face shows.
+  const a0 = -12 + (dir > 0 ? 44 * tidy : 0);
+  const a1 = 192 - (dir < 0 ? 44 * tidy : 0);
   const cap: Vec[] = [];
   for (let i = 0; i <= 12; i++) {
-    const a = ((-12 + (204 * i) / 12) * Math.PI) / 180;
+    const a = ((a0 + ((a1 - a0) * i) / 12) * Math.PI) / 180;
     cap.push([1.08 * r * Math.cos(a), 1.08 * r * Math.sin(a)]);
   }
   // Back from the left temple to the right, along the hairline, which
   // climbs with the years, most in the middle.
   const up = age.recede * r;
+  // The hairline's end on the face's side climbs above the brow.
+  const temple = (x: number, y: number): Vec => [
+    x + (Math.sign(x) * 0.7 * r - x) * tidy,
+    y + (0.62 * r - y) * tidy,
+  ];
   const fringe: Vec[] = [
-    [-0.9 * r, 0.2 * r + 0.1 * up],
+    dir < 0
+      ? temple(-0.9 * r, 0.2 * r + 0.1 * up)
+      : [-0.9 * r, 0.2 * r + 0.1 * up],
     [-0.55 * r, 0.5 * r + 0.2 * up],
     [-0.1 * r, 0.42 * r + 0.24 * up],
     [0.35 * r, 0.56 * r + 0.2 * up],
-    [0.9 * r, 0.22 * r + 0.1 * up],
+    dir > 0
+      ? temple(0.9 * r, 0.22 * r + 0.1 * up)
+      : [0.9 * r, 0.22 * r + 0.1 * up],
   ];
   const shift = -dir * 0.08 * k;
-  // Gray comes in at the temples first: the cap lightens out from the
-  // crown, most at its sides, where it meets the face.
+  // Gray comes in at the temples first. Facing the viewer the cap
+  // lightens out from the crown, most at its sides, where it meets the
+  // face; turned, a gradient would read as a shine, so streaks of
+  // silver run back along the side of the head instead (below).
   const silver = mix(color, WHITE_HAIR, 0.85 * age.temples);
   const capFill: Opts =
-    age.temples === 0
+    age.temples === 0 || dir !== 0
       ? o
       : {
           ...o,
@@ -675,24 +694,95 @@ function hairShape(
             [0.92, silver],
           ]),
         };
+  const capAt: Vec = [shift, 0.02 * k];
   const capPath = curve([...cap, ...fringe], {
     key: "hairCap",
     closed: true,
-    at: [shift, 0.02 * k],
+    at: capAt,
     rotate: dir * 8,
     ...capFill,
   });
+  // Gray hair turned to one side keeps the look of hair, not of a
+  // cap: a few locks drawn in it, from the crown back.
+  const strands = dir !== 0 && age.gray > 0;
+  const lock = (
+    key: string,
+    pts: readonly Vec[],
+    at: Vec,
+    rotate = 0,
+    paint: Opts = { color: edge, width: EDGE * 0.8, opacity: 0.55 * age.gray },
+  ) =>
+    curve(
+      pts.map(([x, y]): Vec => [dir * x * r, y * r]),
+      { key, at, rotate, ...paint },
+    );
+  // Turned, the temples gray as streaks back from the hairline, which
+  // fade into the rest as all of it grays.
+  const streak = dir === 0 ? 0 : age.temples * (1 - age.gray);
+  const streaks =
+    streak === 0
+      ? []
+      : (
+          [
+            [
+              [-0.2, 0.6],
+              [-0.52, 0.56],
+              [-0.8, 0.34],
+            ],
+            [
+              [-0.3, 0.74],
+              [-0.62, 0.67],
+              [-0.9, 0.48],
+            ],
+          ] satisfies Vec[][]
+        ).map((pts, i) =>
+          lock(`temple${i + 1}`, pts, capAt, dir * 8, {
+            color: mix(color, WHITE_HAIR, 0.62),
+            width: EDGE * 1.1,
+            opacity: streak,
+          }),
+        );
+  const capLocks = [
+    ...streaks,
+    ...(strands
+      ? [
+          lock(
+            "strand1",
+            [
+              [0.55, 0.8],
+              [0.05, 0.97],
+              [-0.5, 0.82],
+              [-0.85, 0.45],
+            ],
+            capAt,
+            dir * 8,
+          ),
+          lock(
+            "strand2",
+            [
+              [0.25, 0.62],
+              [-0.25, 0.72],
+              [-0.68, 0.35],
+            ],
+            capAt,
+            dir * 8,
+          ),
+        ]
+      : []),
+  ];
   if (style === "short") {
-    return { back: [], front: [capPath] };
+    return { back: [], front: [capPath, ...capLocks] };
   }
   if (style === "long") {
-    const back = rect(2.3 * r, 1.9 * r, {
+    const backAt: Vec = [shift * 1.5 - dir * 0.3 * r * tidy, -0.25 * r];
+    const back = rect((2.3 - 0.6 * tidy) * r, 1.9 * r, {
       key: "hairBack",
       radius: 0.9 * r,
-      at: [shift * 1.5, -0.25 * r],
+      at: backAt,
       // Lightening out from the same crown as the cap, so the two read
-      // as one head of hair.
-      ...(age.temples === 0
+      // as one head of hair; turned, it hangs behind, as dark as the
+      // crown until all of it grays.
+      ...(age.temples === 0 || dir !== 0
         ? o
         : {
             ...o,
@@ -703,7 +793,29 @@ function hairShape(
             ]),
           }),
     });
-    return { back: [back], front: [capPath] };
+    // Its locks fall down the back of the head.
+    const backLocks = strands
+      ? [
+          lock(
+            "lock1",
+            [
+              [-0.55, 0.2],
+              [-0.7, -0.35],
+              [-0.6, -0.8],
+            ],
+            backAt,
+          ),
+          lock(
+            "lock2",
+            [
+              [-0.2, -0.55],
+              [-0.3, -0.9],
+            ],
+            backAt,
+          ),
+        ]
+      : [];
+    return { back: [back, ...backLocks], front: [capPath, ...capLocks] };
   }
   if (style === "bun") {
     const bun = circle(0.42 * r, {
@@ -711,13 +823,16 @@ function hairShape(
       at: [-dir * 0.45 * r, 1.12 * r],
       ...o,
     });
-    return { back: [bun], front: [capPath] };
+    return { back: [bun], front: [capPath, ...capLocks] };
   }
   // Curly: a ring of curls over the top and sides, those at the sides
   // graying first.
   const curls: Element[] = [];
+  // Turned, the curls on the face's side climb above the brow.
+  const c0 = -10 + (dir > 0 ? 50 * tidy : 0);
+  const c1 = 190 - (dir < 0 ? 50 * tidy : 0);
   for (let i = 0; i < 9; i++) {
-    const a = ((-10 + (200 * i) / 8) * Math.PI) / 180;
+    const a = ((c0 + ((c1 - c0) * i) / 8) * Math.PI) / 180;
     // From the lowest curl on each side up: salt through the pepper,
     // less of it each curl higher.
     const tint = [0.55, 0.4, 0.2][Math.min(i, 8 - i)] ?? 0;
@@ -778,10 +893,13 @@ function drawLines(
       ),
     );
     if (dir === 0 || s === dir) {
+      // Turned, the near eye sits close to the head's edge, so its
+      // crease is shorter, to stay on the face.
+      const [c0, c1] = dir === 0 ? [0.075, 0.115] : [0.05, 0.08];
       out.push(
         line(
-          [x + s * 0.075 * k, -0.008 * k],
-          [x + s * 0.115 * k, -0.028 * k],
+          [x + s * c0 * k, -0.008 * k],
+          [x + s * c1 * k, -0.028 * k],
           o(`crow${side}`, eye * 0.8),
         ),
       );
@@ -809,11 +927,18 @@ function drawLines(
   const brow = smoothstep((amount - 0.15) / 0.85) * (0.35 + 0.65 * recede);
   if (brow > 0) {
     for (const [i, y] of [0.25, 0.3].entries()) {
+      // Within the head at its height, turned or not.
+      const half = Math.sqrt(Math.max(0, (0.95 * r) ** 2 - (y * k) ** 2));
+      const x0 = Math.max(-0.1 * k, -half - dx);
+      const x1 = Math.min(0.1 * k, half - dx);
+      if (x1 - x0 < 0.04 * k) {
+        continue;
+      }
       out.push(
         path(
           new P.PathBuilder()
-            .moveTo(-0.1 * k, 0)
-            .quadTo(0, 0.014 * k, 0.1 * k, 0)
+            .moveTo(x0, 0)
+            .quadTo((x0 + x1) / 2, 0.07 * (x1 - x0), x1, 0)
             .build(),
           { ...o(`forehead${i + 1}`, brow), at: [dx, y * k] },
         ),
@@ -824,7 +949,13 @@ function drawLines(
 }
 
 /** The face, in the head's own frame. */
-function drawFace(f: Face, r: number, dir: number, brow: string): Element[] {
+function drawFace(
+  f: Face,
+  r: number,
+  dir: number,
+  brow: string,
+  tidy = 0,
+): Element[] {
   const k = r / 0.34;
   const dx = dir * 0.11 * k;
   const out: Element[] = [];
@@ -869,7 +1000,9 @@ function drawFace(f: Face, r: number, dir: number, brow: string): Element[] {
   for (const s of [-1, 1] as const) {
     const y = (0.13 + 0.05 * f.raise) * k;
     const inner: Vec = [dx + s * 0.055 * k, y + 0.045 * k * f.brows];
-    const outer: Vec = [dx + s * 0.19 * k, y - 0.01 * k * f.brows];
+    // Turned, the near brow keeps inside the head as its hair grays.
+    const reach = s === dir ? 0.19 - 0.05 * tidy : 0.19;
+    const outer: Vec = [dx + s * reach * k, y - 0.01 * k * f.brows];
     out.push(
       line(inner, outer, {
         key: s < 0 ? "browL" : "browR",
@@ -1096,7 +1229,13 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
         mix(skin, edgeOf(skin), 0.75),
       ),
       ...hair.front,
-      ...drawFace(face, b.r, g.dir, edgeOf(hairColor)),
+      ...drawFace(
+        face,
+        b.r,
+        g.dir,
+        edgeOf(hairColor),
+        g.dir === 0 ? 0 : g.aging.temples,
+      ),
     ],
   );
   const body: Element[] = [
