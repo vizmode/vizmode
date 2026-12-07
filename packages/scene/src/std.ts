@@ -6,7 +6,13 @@
 import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
 import type { Component, RenderContext, SliderStop } from "./component.ts";
 import { suggest } from "./evaluate.ts";
-import { RenderError, messageOf } from "./flatten.ts";
+import {
+  DEFAULT_TEXT_SIZE,
+  DEFAULT_WIDTH,
+  RenderError,
+  messageOf,
+  placement,
+} from "./flatten.ts";
 import type { ResolvedChord } from "./sound.ts";
 import { SoundError, resolveChord } from "./sound.ts";
 import type { ValueParam } from "./scene.ts";
@@ -39,6 +45,7 @@ import { Stem, bend, hairs, ribbon } from "./growth.ts";
 import { Tone } from "./tone.ts";
 import { component, niceStep, setStandardLibrary, z } from "./component.ts";
 import {
+  between,
   clamp,
   cycle,
   lerp,
@@ -79,6 +86,7 @@ import { Rig } from "./rig.ts";
 import { along, linear, radial } from "./gradient.ts";
 import { Liquid, Particles, particles } from "./matter.ts";
 import { Trail, echoes, trail } from "./trail.ts";
+import { sweep } from "./sweep.ts";
 import { Spans } from "./spans.ts";
 import { Table } from "./table.ts";
 import { Dial } from "./dial.ts";
@@ -100,7 +108,7 @@ import type {
   TextElement,
   UseElement,
 } from "./element.ts";
-import { elementsOf, madeBy } from "./element.ts";
+import { elementsOf, madeBy, makerOf } from "./element.ts";
 import type { Value } from "./expr.ts";
 import { evaluate as evalExpr, formatNumber, parse } from "./expr.ts";
 import type { Box as Extent, Vec } from "./geometry.ts";
@@ -196,17 +204,32 @@ export function arc(
   );
 }
 
+/** How an arrow made in code is labeled; see `arrow`. */
+interface ArrowLabel {
+  label?: string | number;
+  labelSide?: "auto" | "left" | "right";
+  labelSize?: number;
+}
+
 /**
  * An arrow from one point to another, as a group keyed `shaft` and
  * `head` (and `tail` when double). `bend` curves it: the sideways
- * offset of its middle as a fraction of its length.
+ * offset of its middle as a fraction of its length. `label` is text
+ * keyed `label` beside its middle, as the Arrow node's: outside the
+ * bend, and on a straight arrow on whichever side the rest of the
+ * drawing leaves clearer, unless `labelSide` says "left" or "right" of
+ * travel.
  */
 export function arrow(
   from: Vec,
   to: Vec,
-  opts: Opts & { head?: number; bend?: number; double?: boolean } = {},
+  opts: Opts & {
+    head?: number;
+    bend?: number;
+    double?: boolean;
+  } & ArrowLabel = {},
 ): GroupElement {
-  const { head, bend, double, ...style } = opts;
+  const { head, bend, double, label, labelSide, labelSize, ...style } = opts;
   const dx = to[0] - from[0];
   const dy = to[1] - from[1];
   const length = Math.hypot(dx, dy);
@@ -245,7 +268,176 @@ export function arrow(
   if (double === true) {
     children.push(arrowHead("tail", tail, [-startDir[0], -startDir[1]], size));
   }
+  if (label !== undefined) {
+    const sizeOf = labelSize ?? ARROW_LABEL_SIZE;
+    const side =
+      labelSide === "left"
+        ? 1
+        : labelSide === "right"
+          ? -1
+          : labelSide === undefined || labelSide === "auto"
+            ? Math.sign(k)
+            : undefined;
+    if (side === undefined) {
+      throw new TypeError(
+        `arrow()'s labelSide is "auto", "left" or "right" of travel; got ${JSON.stringify(labelSide)}`,
+      );
+    }
+    // The middle of the curve, which `mid` is, where it runs parallel
+    // to the line between the ends.
+    children.push(
+      text(label, {
+        key: "label",
+        size: sizeOf,
+        at: mid,
+        align: "center",
+        valign: "middle",
+        beside: {
+          normal: unit([-dy, dx]),
+          side: side as 1 | -1 | 0,
+          gap: besideGap(style.width, sizeOf),
+        },
+      }),
+    );
+  }
   return madeBy({ kind: "group", ...style, children }, "arrow");
+}
+
+/** An arrow's label size when not given: the Arrow node's. */
+const ARROW_LABEL_SIZE = 0.32;
+
+/**
+ * How far text set beside a line keeps clear of its middle: half the
+ * line's width, and a little room in proportion to the text.
+ */
+function besideGap(width: number | undefined, size: number): number {
+  return (width ?? DEFAULT_WIDTH) / 2 + 0.15 * size;
+}
+
+/** What labelAlong takes besides its line, place and text. */
+type LabelAlongOptions = Omit<
+  TextElement,
+  | "kind"
+  | "text"
+  | "at"
+  | "align"
+  | "valign"
+  | "beside"
+  | "rotate"
+  | "scale"
+  | "pivot"
+> & {
+  /** Left or right of the line's direction; omitted, the clearer side. */
+  side?: "left" | "right";
+  /** Room between the line and the text's letters. */
+  gap?: number;
+};
+
+/**
+ * A label beside a line, `t` of the way along it by length (0 at its
+ * start, 0.5 its middle), its letters clear of the line: on the side
+ * `side` names, "left" or "right" of the line's direction, or else on
+ * whichever side the rest of the component's drawing leaves clearer.
+ * The line is a list of points, or an element drawn beside the label:
+ * line(), polyline(), curve(), arc(), path() or arrow(). The label is
+ * keyed after the line, "vLabel" beside a line keyed "v", unless given
+ * a key.
+ *
+ *     const v = arrow([0, 0], [2, 1], { key: "v" });
+ *     return [v, labelAlong(v, 0.6, "v", { size: 0.36 })];
+ */
+export function labelAlong(
+  line: unknown,
+  t: number,
+  value: string | number,
+  opts: LabelAlongOptions = {},
+): TextElement {
+  const { side, gap, ...style } = opts;
+  if (typeof t !== "number" || !Number.isFinite(t)) {
+    throw new TypeError(
+      `labelAlong(line, t, text): t is how far along the line the label sits, 0 to 1; got ${JSON.stringify(t)}`,
+    );
+  }
+  if (side !== undefined && side !== "left" && side !== "right") {
+    throw new TypeError(
+      `labelAlong's side is "left" or "right" of the line's direction, or left out for the clearer side; got ${JSON.stringify(side)}`,
+    );
+  }
+  const { d, key, width } = alongTarget(line);
+  const where = P.tangentAt(d, Math.min(1, Math.max(0, t)));
+  if (where === null) {
+    throw new TypeError(
+      "labelAlong(line, t, text): the line draws nothing to set the label beside",
+    );
+  }
+  const size = style.size ?? DEFAULT_TEXT_SIZE;
+  return text(value, {
+    key: key === undefined ? "label" : `${key}Label`,
+    ...style,
+    at: where.at,
+    align: "center",
+    valign: "middle",
+    beside: {
+      normal: [-where.dir[1], where.dir[0]],
+      side: side === "left" ? 1 : side === "right" ? -1 : 0,
+      gap: gap ?? besideGap(width, size),
+    },
+  });
+}
+
+/** The path a label goes beside, where it is drawn, its key and its width. */
+function alongTarget(line: unknown): {
+  d: Path;
+  key: string | undefined;
+  width: number | undefined;
+} {
+  const shape =
+    "labelAlong(line, t, text): the line is a list of [x, y] points, or an element made by line(), polyline(), curve(), arc(), path() or arrow()";
+  if (
+    Array.isArray(line) &&
+    line.every(
+      (v) =>
+        Array.isArray(v) &&
+        v.length === 2 &&
+        v.every((n) => typeof n === "number" && Number.isFinite(n)),
+    )
+  ) {
+    if (line.length < 2) {
+      throw new TypeError(`${shape}; it has fewer than 2 points`);
+    }
+    return { d: P.polyline(line as Vec[]), key: undefined, width: undefined };
+  }
+  const el = line as Element | null;
+  if (el?.kind === "path") {
+    const d = typeof el.d === "string" ? P.parseSvgPath(el.d) : el.d;
+    return {
+      d: P.transformPath(d, placement(el)),
+      key: el.key,
+      width: el.width,
+    };
+  }
+  if (el?.kind === "group") {
+    const shaft = el.children.find(
+      (c): c is PathElement => c.kind === "path" && c.key === "shaft",
+    );
+    if (shaft !== undefined) {
+      const d = typeof shaft.d === "string" ? P.parseSvgPath(shaft.d) : shaft.d;
+      return {
+        d: P.transformPath(P.transformPath(d, placement(shaft)), placement(el)),
+        key: el.key,
+        width: el.width,
+      };
+    }
+  }
+  throw new TypeError(`${shape}; got ${describeTarget(line)}`);
+}
+
+function describeTarget(v: unknown): string {
+  if (typeof v === "object" && v !== null && "kind" in v) {
+    const maker = makerOf(v as Element);
+    return maker === undefined ? `a ${String(v.kind)} element` : `${maker}()`;
+  }
+  return JSON.stringify(v) ?? String(v);
 }
 
 /** An arrowhead's size, from its tip back, when not given. */
@@ -3628,6 +3820,7 @@ export const VIZMODE_MODULE = Object.freeze({
   arc,
   arrow,
   text,
+  labelAlong,
   math,
   group,
   cutaway,
@@ -3642,6 +3835,7 @@ export const VIZMODE_MODULE = Object.freeze({
   smoothstep,
   remap,
   window,
+  between,
   ease,
   wrap,
   cycle,
@@ -3656,6 +3850,7 @@ export const VIZMODE_MODULE = Object.freeze({
   radial,
   along,
   trail,
+  sweep,
   echoes,
   particles,
   raster,

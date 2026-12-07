@@ -147,6 +147,22 @@ export interface TextElement extends Style, Placement {
   /** A line struck through each line of the text, in its color. */
   readonly strike?: boolean;
   readonly halo?: Halo;
+  /** Sets the text beside a line through `at`; made by labelAlong(). */
+  readonly beside?: Beside;
+}
+
+/**
+ * Where text beside a line goes, as labelAlong() and arrow()'s label
+ * give it: the line runs through the text's `at`, square to `normal`,
+ * and the text's ink keeps `gap` clear of it, on the side `normal`
+ * points to (side 1), the other (-1), or whichever the rest of the
+ * node's drawing leaves clearer (0), chosen once all of it is drawn.
+ */
+export interface Beside {
+  /** The line's left normal: a unit vector in the text's parent coordinates. */
+  readonly normal: Vec;
+  readonly side: 1 | -1 | 0;
+  readonly gap: number;
 }
 
 /**
@@ -303,6 +319,7 @@ export const ELEMENT_KEYS: Readonly<
     "leading",
     "strike",
     "halo",
+    "beside",
     ...STYLE_KEYS,
     ...PLACEMENT_KEYS,
   ],
@@ -355,6 +372,7 @@ export const ARGUMENT_KEYS: ReadonlySet<string> = new Set([
   "pixels",
   "component",
   "props",
+  "beside",
 ]);
 
 /**

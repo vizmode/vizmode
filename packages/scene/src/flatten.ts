@@ -18,6 +18,7 @@ import type {
 } from "./component.ts";
 import { describeIssues, random } from "./component.ts";
 import type {
+  Beside,
   BlendMode,
   ClipShape,
   Element,
@@ -34,7 +35,9 @@ import type { Box, Matrix, Vec } from "./geometry.ts";
 import {
   EMPTY_BOX,
   IDENTITY,
+  intersects,
   multiply,
+  overlapArea,
   rotate,
   scale,
   transformBox,
@@ -45,6 +48,7 @@ import type { Value } from "./expr.ts";
 import type { Clip, Mark, MarkGradient, NodeInfo } from "./mark.ts";
 import { HALO_SUFFIX, clippedBox, markBox, meanColor } from "./mark.ts";
 import { relativeGradient, resolveGradient } from "./gradient.ts";
+import { markLines } from "./region.ts";
 import type { ParamDef } from "./scene.ts";
 import type { Path } from "./path.ts";
 import {
@@ -591,113 +595,125 @@ export function flatten(
           el.align ?? "left",
           el.valign ?? "baseline",
         );
-        const gm = multiply(m, translate(offset[0], offset[1]));
-        const size = el.size ?? DEFAULT_TEXT_SIZE;
-        const current = style.color ?? INK;
-        const fill =
-          style.fill === undefined || style.fill === "current"
-            ? current
-            : style.fill;
-        const stroke =
-          style.stroke === "current" ? current : (style.stroke ?? null);
-        const termColors =
-          el.kind === "math" && el.colors !== undefined ? el.colors : undefined;
-        const textSize =
-          size * Math.sqrt(Math.abs(gm[0] * gm[3] - gm[1] * gm[2]));
-        // Every halo before every letter: a letter's halo reaches past
-        // its ink into its neighbor's, and drawn between the two it
-        // would cut into the letter before.
-        const halo = haloColor(el.halo);
-        if (halo !== null) {
+        // Its marks, drawn where `gm` puts its shaped letters.
+        const draw = (gm: Matrix): void => {
+          const size = el.size ?? DEFAULT_TEXT_SIZE;
+          const current = style.color ?? INK;
+          const fill =
+            style.fill === undefined || style.fill === "current"
+              ? current
+              : style.fill;
+          const stroke =
+            style.stroke === "current" ? current : (style.stroke ?? null);
+          const termColors =
+            el.kind === "math" && el.colors !== undefined
+              ? el.colors
+              : undefined;
+          const textSize =
+            size * Math.sqrt(Math.abs(gm[0] * gm[3] - gm[1] * gm[2]));
+          // Every halo before every letter: a letter's halo reaches past
+          // its ink into its neighbor's, and drawn between the two it
+          // would cut into the letter before.
+          const halo = haloColor(el.halo);
+          if (halo !== null) {
+            for (const g of shaped.glyphs) {
+              out.marks.push({
+                key: `${keyPath}/${g.key}${HALO_SUFFIX}`,
+                node,
+                path: g.path,
+                matrix: gm,
+                fill: null,
+                stroke: halo,
+                width: textSize * HALO_WIDTH,
+                dash: null,
+                opacity: style.opacity,
+                cap: "round",
+                join: "round",
+                fixed: env.fixed,
+                ...depthOf(style),
+                halo: true,
+                ...(style.clip === undefined ? {} : { clip: style.clip }),
+              });
+            }
+          }
+          // A gradient on text spans the whole text, as one picture its
+          // letters cut out, not each letter on its own.
+          const filled = painted(fill, gm, "fill");
+          const stroked = painted(stroke, gm, "stroke");
+          const extra = {
+            ...(stroked.gradient === undefined
+              ? {}
+              : { strokeGradient: stroked.gradient }),
+            ...effects(style),
+          };
           for (const g of shaped.glyphs) {
+            const term =
+              termColors === undefined
+                ? undefined
+                : termColor(g.key, termColors);
+            const own =
+              term !== undefined
+                ? term
+                : g.color === undefined
+                  ? undefined
+                  : texColor(g.color, filled.color);
             out.marks.push({
-              key: `${keyPath}/${g.key}${HALO_SUFFIX}`,
+              key: `${keyPath}/${g.key}`,
               node,
               path: g.path,
               matrix: gm,
-              fill: null,
-              stroke: halo,
-              width: textSize * HALO_WIDTH,
+              fill: own ?? filled.color,
+              stroke: stroked.color,
+              width: style.width,
               dash: null,
               opacity: style.opacity,
-              cap: "round",
-              join: "round",
-              fixed: env.fixed,
-              ...depthOf(style),
-              halo: true,
-              ...(style.clip === undefined ? {} : { clip: style.clip }),
-            });
-          }
-        }
-        // A gradient on text spans the whole text, as one picture its
-        // letters cut out, not each letter on its own.
-        const filled = painted(fill, gm, "fill");
-        const stroked = painted(stroke, gm, "stroke");
-        const extra = {
-          ...(stroked.gradient === undefined
-            ? {}
-            : { strokeGradient: stroked.gradient }),
-          ...effects(style),
-        };
-        for (const g of shaped.glyphs) {
-          const term =
-            termColors === undefined ? undefined : termColor(g.key, termColors);
-          const own =
-            term !== undefined
-              ? term
-              : g.color === undefined
-                ? undefined
-                : texColor(g.color, filled.color);
-          out.marks.push({
-            key: `${keyPath}/${g.key}`,
-            node,
-            path: g.path,
-            matrix: gm,
-            fill: own ?? filled.color,
-            stroke: stroked.color,
-            width: style.width,
-            dash: null,
-            opacity: style.opacity,
-            cap: style.cap,
-            join: style.join,
-            glyph: g.text,
-            textSize,
-            fixed: env.fixed,
-            ...depthOf(style),
-            ...(style.trueColor ? { trueColor: true } : {}),
-            ...(style.clip === undefined ? {} : { clip: style.clip }),
-            ...(own !== undefined || filled.gradient === undefined
-              ? {}
-              : { fillGradient: filled.gradient }),
-            ...extra,
-          });
-        }
-        if (el.kind === "text" && el.strike === true) {
-          const struck = strikePath(shaped, size, el.leading ?? 1.3);
-          if (struck !== null) {
-            out.marks.push({
-              key: `${keyPath}/strike`,
-              node,
-              path: struck,
-              matrix: gm,
-              fill: null,
-              stroke: filled.color,
-              width: size * STRIKE_WIDTH,
-              dash: null,
-              opacity: style.opacity,
-              cap: "butt",
+              cap: style.cap,
               join: style.join,
+              glyph: g.text,
+              textSize,
               fixed: env.fixed,
               ...depthOf(style),
               ...(style.trueColor ? { trueColor: true } : {}),
               ...(style.clip === undefined ? {} : { clip: style.clip }),
-              ...(filled.gradient === undefined
+              ...(own !== undefined || filled.gradient === undefined
                 ? {}
-                : { strokeGradient: filled.gradient }),
-              ...effects(style),
+                : { fillGradient: filled.gradient }),
+              ...extra,
             });
           }
+          if (el.kind === "text" && el.strike === true) {
+            const struck = strikePath(shaped, size, el.leading ?? 1.3);
+            if (struck !== null) {
+              out.marks.push({
+                key: `${keyPath}/strike`,
+                node,
+                path: struck,
+                matrix: gm,
+                fill: null,
+                stroke: filled.color,
+                width: size * STRIKE_WIDTH,
+                dash: null,
+                opacity: style.opacity,
+                cap: "butt",
+                join: style.join,
+                fixed: env.fixed,
+                ...depthOf(style),
+                ...(style.trueColor ? { trueColor: true } : {}),
+                ...(style.clip === undefined ? {} : { clip: style.clip }),
+                ...(filled.gradient === undefined
+                  ? {}
+                  : { strokeGradient: filled.gradient }),
+                ...effects(style),
+              });
+            }
+          }
+        };
+        if (el.kind === "text" && el.beside !== undefined) {
+          setBeside(el.beside, shaped, keyPath, m, style.clip, draw);
+          return;
         }
+        const gm = multiply(m, translate(offset[0], offset[1]));
+        draw(gm);
         for (const [id, b] of Object.entries(shaped.parts)) {
           out.parts[id] ??= transformBox(gm, b);
         }
@@ -706,8 +722,265 @@ export function flatten(
       }
     }
   };
+  // Text set beside a line (labelAlong): on the side asked for, or,
+  // left to choose, drawn on both sides and kept out of the marks until
+  // the whole drawing is flattened and the clearer side is known.
+  const setBeside = (
+    beside: Beside,
+    shaped: Shaped,
+    keyPath: string,
+    m: Matrix,
+    clip: readonly Clip[] | undefined,
+    draw: (gm: Matrix) => void,
+  ): void => {
+    const where = keyPath.slice(node.length + 1);
+    const n = besideNormal(beside, where);
+    const ink = shapedInk(shaped);
+    const choice = (side: 1 | -1): BesideChoice => {
+      const gm = multiply(
+        m,
+        translate(...besideOffset(ink, n, side, beside.gap)),
+      );
+      const from = out.marks.length;
+      draw(gm);
+      return {
+        side,
+        marks: out.marks.splice(from),
+        box: clippedBox(transformBox(gm, shaped.box), clip),
+        ink: transformBox(gm, ink),
+        normal: transformVector(m, [n[0] * side, n[1] * side]),
+      };
+    };
+    if (beside.side !== 0) {
+      const c = choice(beside.side);
+      out.marks.push(...c.marks);
+      box = union(box, c.box);
+      return;
+    }
+    pending.push({ index: out.marks.length, choices: [choice(1), choice(-1)] });
+  };
+  const pending: { index: number; choices: [BesideChoice, BesideChoice] }[] =
+    [];
   walkList(elementsOf(rendered), node, IDENTITY, ROOT_STYLE, 0);
+  if (pending.length > 0) {
+    // Each label against the drawing and the labels placed before it,
+    // then put in where it was drawn, the last first so the earlier
+    // places stand.
+    const placed: Mark[] = [];
+    const chosen = pending.map((p) => {
+      const c = clearerSide(p.choices, out.marks, placed);
+      placed.push(...c.marks);
+      box = union(box, c.box);
+      return c;
+    });
+    for (let i = pending.length - 1; i >= 0; i--) {
+      out.marks.splice(pending[i]!.index, 0, ...chosen[i]!.marks);
+    }
+  }
   return { ...out, box };
+}
+
+/** One side text beside a line may take, drawn there. */
+interface BesideChoice {
+  readonly side: 1 | -1;
+  readonly marks: Mark[];
+  /** Its layout box, in node space. */
+  readonly box: Box;
+  /** The box of its letters' ink, in node space. */
+  readonly ink: Box;
+  /** The way it stands off the line, in node space. */
+  readonly normal: Vec;
+}
+
+/** A Beside's normal, checked: component code is untyped at run time. */
+function besideNormal(beside: Beside, where: string): Vec {
+  const n = (beside as { normal?: unknown }).normal;
+  if (
+    !Array.isArray(n) ||
+    n.length !== 2 ||
+    !n.every((v) => typeof v === "number" && Number.isFinite(v)) ||
+    Math.hypot(Number(n[0]), Number(n[1])) < 1e-9 ||
+    ![1, -1, 0].includes(beside.side) ||
+    !(typeof beside.gap === "number" && Number.isFinite(beside.gap))
+  ) {
+    throw new RenderError(
+      `text "${where}" is set beside a line it cannot follow; make it with labelAlong(line, t, text)`,
+    );
+  }
+  const [x, y] = n as [number, number];
+  const l = Math.hypot(x, y);
+  return [x / l, y / l];
+}
+
+/** The box of a shaped text's letters, or its layout box when it has none. */
+function shapedInk(shaped: Shaped): Box {
+  const ink = shaped.glyphs.reduce(
+    (b, g) => union(b, pathBounds(g.path)),
+    EMPTY_BOX,
+  );
+  return ink.x0 <= ink.x1 ? ink : shaped.box;
+}
+
+/**
+ * Where text whose letters cover `ink` goes beside a line through its
+ * origin with left normal `n`: centered on the normal, out on `side`
+ * until its ink is `gap` clear of the line. How far the box reaches
+ * toward the line depends on which way the line runs: half its height
+ * beside a level line, half its width beside an upright one.
+ */
+function besideOffset(ink: Box, n: Vec, side: 1 | -1, gap: number): Vec {
+  const reach =
+    (Math.abs(n[0]) * (ink.x1 - ink.x0)) / 2 +
+    (Math.abs(n[1]) * (ink.y1 - ink.y0)) / 2;
+  const away = reach + Math.max(0, gap);
+  return [
+    n[0] * side * away - (ink.x0 + ink.x1) / 2,
+    n[1] * side * away - (ink.y0 + ink.y1) / 2,
+  ];
+}
+
+function transformVector(m: Matrix, v: Vec): Vec {
+  return [m[0] * v[0] + m[2] * v[1], m[1] * v[0] + m[3] * v[1]];
+}
+
+/**
+ * The side of a line that leaves its text clearer of what else is
+ * drawn: letters crossed, strokes run through it, and fills under it
+ * all count against a side. Marks at opacity 0 count as well, so a
+ * part fading in does not push the label across mid-fade. On a tie,
+ * the side above the line, or right of an upright one.
+ */
+function clearerSide(
+  choices: readonly [BesideChoice, BesideChoice],
+  marks: readonly Mark[],
+  placed: readonly Mark[],
+): BesideChoice {
+  const [a, b] = choices;
+  const ca = clutter(a.ink, marks, placed);
+  const cb = clutter(b.ink, marks, placed);
+  if (Math.abs(ca - cb) > 1e-6) {
+    return ca < cb ? a : b;
+  }
+  const lean = (c: BesideChoice) =>
+    Math.abs(c.normal[1]) > 0.05 ? c.normal[1] : c.normal[0];
+  return lean(a) >= lean(b) ? a : b;
+}
+
+/** How much of what is drawn lies in a label's room. */
+function clutter(
+  ink: Box,
+  marks: readonly Mark[],
+  placed: readonly Mark[],
+): number {
+  const pad = 0.12 * Math.max(ink.x1 - ink.x0, ink.y1 - ink.y0, 0.1);
+  const room: Box = {
+    x0: ink.x0 - pad,
+    y0: ink.y0 - pad,
+    x1: ink.x1 + pad,
+    y1: ink.y1 + pad,
+  };
+  const area = (room.x1 - room.x0) * (room.y1 - room.y0);
+  const diagonal = Math.hypot(room.x1 - room.x0, room.y1 - room.y0);
+  let cost = 0;
+  for (const mk of [...marks, ...placed]) {
+    const paints =
+      (mk.fill !== null && mk.fill[3] > 0) ||
+      (mk.stroke !== null && mk.stroke[3] > 0 && mk.width > 0);
+    if (!paints || mk.halo === true) {
+      continue;
+    }
+    const mb = markBox(mk);
+    if (!intersects(mb, room)) {
+      continue;
+    }
+    if (mk.glyph !== undefined) {
+      cost += (4 * overlapArea(mb, room)) / area;
+      continue;
+    }
+    const lines = markLines(mk);
+    if (mk.stroke !== null && mk.stroke[3] > 0 && mk.width > 0) {
+      let run = 0;
+      for (const l of lines) {
+        for (let i = 2; i + 1 < l.length; i += 2) {
+          run += clippedLength(l[i - 2]!, l[i - 1]!, l[i]!, l[i + 1]!, room);
+        }
+      }
+      cost += run / diagonal;
+    }
+    if (mk.fill !== null && mk.fill[3] > 0) {
+      // The share of the room the fill covers, sampled on a grid.
+      let covered = 0;
+      for (let i = 0; i < 5; i++) {
+        for (let j = 0; j < 3; j++) {
+          const x = room.x0 + ((i + 0.5) / 5) * (room.x1 - room.x0);
+          const y = room.y0 + ((j + 0.5) / 3) * (room.y1 - room.y0);
+          let w = 0;
+          for (const l of lines) {
+            w += windingAt(l, x, y);
+          }
+          if (w !== 0) {
+            covered++;
+          }
+        }
+      }
+      cost += (2 * covered) / 15;
+    }
+  }
+  return cost;
+}
+
+/** The length of the segment from (x0, y0) to (x1, y1) inside a box. */
+function clippedLength(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  b: Box,
+): number {
+  // Liang–Barsky: the segment's parameter range inside each slab.
+  let t0 = 0;
+  let t1 = 1;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  for (const [p, q] of [
+    [-dx, x0 - b.x0],
+    [dx, b.x1 - x0],
+    [-dy, y0 - b.y0],
+    [dy, b.y1 - y0],
+  ] as const) {
+    if (p === 0) {
+      if (q < 0) {
+        return 0;
+      }
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) {
+      t0 = Math.max(t0, r);
+    } else {
+      t1 = Math.min(t1, r);
+    }
+  }
+  return t1 > t0 ? (t1 - t0) * Math.hypot(dx, dy) : 0;
+}
+
+/** The winding number of a closed polyline around a point. */
+function windingAt(r: Float64Array, x: number, y: number): number {
+  let w = 0;
+  for (let i = 2; i + 1 < r.length; i += 2) {
+    const ax = r[i - 2]!;
+    const ay = r[i - 1]!;
+    const bx = r[i]!;
+    const by = r[i + 1]!;
+    if (ay <= y) {
+      if (by > y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) > 0) {
+        w++;
+      }
+    } else if (by <= y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) < 0) {
+      w--;
+    }
+  }
+  return w;
 }
 
 /**
@@ -717,7 +990,7 @@ export function flatten(
 const MAKER_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   rect: ["radius"],
   curve: ["closed"],
-  arrow: ["head", "bend", "double"],
+  arrow: ["head", "bend", "double", "label", "labelSide", "labelSize"],
   blob: ["seed", "wobble", "points"],
 };
 

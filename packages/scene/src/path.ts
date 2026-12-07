@@ -859,6 +859,52 @@ export function reversePath(path: Path): Path {
   });
 }
 
+/**
+ * The point `t` of the way along a path by length, and the unit
+ * direction the path runs there. Null for a path with no segment.
+ */
+export function tangentAt(
+  path: Path,
+  t: number,
+): { readonly at: Vec; readonly dir: Vec } | null {
+  const first = path.find((sub) => sub.pts.length >= 8);
+  if (first === undefined) {
+    return null;
+  }
+  const u = Math.max(0, Math.min(1, t));
+  const trimmed = u <= 0 ? [] : trimPath(path, u);
+  const last = trimmed.findLast((sub) => sub.pts.length >= 8);
+  // The direction leaving a path's start, or reaching its end: toward
+  // or from the nearest point that differs from it, as at a cusp, or
+  // where a trim ends on a segment's start, the next does not.
+  const heading = (p: readonly number[], end: boolean): Vec | null => {
+    const n = p.length;
+    const [ox, oy] = end ? [p[n - 2]!, p[n - 1]!] : [p[0]!, p[1]!];
+    const order: number[] = [];
+    for (let i = end ? n - 4 : 2; end ? i >= 0 : i < n; i += end ? -2 : 2) {
+      order.push(i);
+    }
+    for (const i of order) {
+      const dx = end ? ox - p[i]! : p[i]! - ox;
+      const dy = end ? oy - p[i + 1]! : p[i + 1]! - oy;
+      const l = Math.hypot(dx, dy);
+      if (l > 1e-9) {
+        return [dx / l, dy / l];
+      }
+    }
+    return null;
+  };
+  if (last === undefined) {
+    const dir = heading(first.pts, false);
+    return dir === null ? null : { at: [first.pts[0]!, first.pts[1]!], dir };
+  }
+  const p = last.pts;
+  const dir = heading(p, true);
+  return dir === null
+    ? null
+    : { at: [p[p.length - 2]!, p[p.length - 1]!], dir };
+}
+
 /** The point at parameter `t` along the arc length of a path. */
 export function pointAt(path: Path, t: number): Vec | null {
   const trimmed = trimPath(path, Math.max(0, Math.min(1, t)));
