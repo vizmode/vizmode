@@ -111,6 +111,11 @@ async function hostScript(): Promise<string> {
       listen: (_m, open) => open(),
       send: () => {},
       report: () => {},
+    }, {
+      // What the frame asked the page to open, for the test to read.
+      openLink: (url) => {
+        window.opened = [...(window.opened ?? []), url.href];
+      },
     });
     frame.src = frame.dataset.src;
   `;
@@ -276,6 +281,38 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
     assert.ok(tab.url().endsWith("/s/probe"), `the tab stayed: ${tab.url()}`);
     assert.deepEqual(authorize, [], "no request reached the consent page");
     await tab.screenshot({ path: path.join(out, "sandboxed-viewer.png") });
+    await tab.close();
+  });
+
+  void test("Share asks the page around the frame to open the story's own page on the site", async () => {
+    const tab: Page = await browser.newPage({
+      viewport: { width: 960, height: 600 },
+    });
+    await tab.goto(`${origin}/s/probe`);
+    let frame: Frame | undefined;
+    for (let i = 0; i < 100 && frame === undefined; i++) {
+      frame = tab
+        .frames()
+        .find((f: Frame) => f.url().includes("/viewer/frame.html"));
+      await tab.waitForTimeout(50);
+    }
+    assert.ok(frame !== undefined, "the frame");
+    const share = frame.locator(
+      '.transport button[aria-label^="Share on "]:not([disabled])',
+    );
+    await share.waitFor({ timeout: 15_000 });
+    assert.equal(
+      await share.getAttribute("aria-label"),
+      `Share on ${new URL(origin).host}`,
+    );
+    await share.click();
+    await tab.waitForFunction(
+      () => (window as { opened?: string[] }).opened !== undefined,
+    );
+    assert.deepEqual(
+      await tab.evaluate(() => (window as { opened?: string[] }).opened),
+      [`${origin}/mine/probe?share`],
+    );
     await tab.close();
   });
 

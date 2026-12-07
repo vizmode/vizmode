@@ -25,9 +25,31 @@ import type { ViewerEvent } from "@vizmode/core";
 import { FONT_FILES } from "@vizmode/scene";
 import { McpSource } from "./mcp-source.ts";
 import { RelaySource } from "./relay.ts";
+import { hostInsets } from "./insets.ts";
+import { SITE_META, shareLabel, shareLink, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
 import { startViewer } from "./viewer.ts";
 import "./style.css";
+
+/**
+ * The site whose service sent this view, named in the page itself by
+ * the hosted service, and read before any story's code runs here; none
+ * from a local server (share.ts).
+ */
+const SITE = siteOf(
+  document.querySelector(`meta[name="${SITE_META}"]`)?.getAttribute("content"),
+);
+
+/** Share for the session a tool result named, where the site holds it. */
+function shareFor(
+  site: string | null,
+  session: string,
+): { share?: { url: string; label: string } } {
+  const url = site === null ? null : shareLink(site, session);
+  return site === null || url === null
+    ? {}
+    : { share: { url, label: shareLabel(site) } };
+}
 
 /** The fonts, cut to the characters explanations use, carried as data URLs. */
 const FONTS = import.meta.glob<string>("./fonts-subset/*", {
@@ -51,7 +73,8 @@ const app = new App(
   { autoResize: true },
 );
 
-// The host has one context-change handler; fullscreen and theme share it.
+// The host has one context-change handler; fullscreen, theme and the
+// room the host's chrome takes share it.
 const contextChanged: (() => void)[] = [];
 app.onhostcontextchanged = () => {
   for (const f of contextChanged) {
@@ -59,6 +82,44 @@ app.onhostcontextchanged = () => {
   }
 };
 let started = false;
+
+/**
+ * Keeps the view clear of what the host draws over it in fullscreen
+ * (insets.ts), as padding around the player, and nothing inline.
+ */
+function fitHost(): void {
+  const insets = hostInsets(app.getHostContext(), app.getHostVersion()?.name);
+  const style = document.documentElement.style;
+  for (const [side, px] of Object.entries(insets)) {
+    style.setProperty(`--host-inset-${side}`, `${px}px`);
+  }
+}
+contextChanged.push(fitHost);
+
+/**
+ * Tells the server log, once when the view starts and once when it
+ * first goes fullscreen, which host this is and what room it said its
+ * own chrome takes, so the Claude fallback in insets.ts can be checked
+ * against what claude.ai really sends.
+ */
+function reportHost(source: Source): void {
+  const describe = (when: string) => {
+    const host = app.getHostVersion();
+    const context = app.getHostContext();
+    const insets = hostInsets(context, host?.name);
+    source.report(
+      `host ${when}: ${host?.name ?? "unnamed"} ${host?.version ?? ""}; platform ${context?.platform ?? "unsaid"}; display ${context?.displayMode ?? "unsaid"}; safeAreaInsets ${JSON.stringify(context?.safeAreaInsets ?? null)}; kept clear ${JSON.stringify(insets)}`,
+    );
+  };
+  describe("at start");
+  let told = app.getHostContext()?.displayMode === "fullscreen";
+  contextChanged.push(() => {
+    if (!told && app.getHostContext()?.displayMode === "fullscreen") {
+      told = true;
+      describe("in fullscreen");
+    }
+  });
+}
 
 app.ontoolresult = (result) => {
   const r = (result.structuredContent ?? {}) as {
@@ -84,6 +145,7 @@ app.ontoolresult = (result) => {
   started = true;
   document.body.dataset.state = "loading";
   const source = withModelContext(new McpSource(app, r.session));
+  reportHost(source);
   startViewer({
     mount: root,
     source,
@@ -101,6 +163,9 @@ app.ontoolresult = (result) => {
         : MATH_FONTS[key]!();
     },
     openLink: (url) => void app.openLink({ url }),
+    // The session is the one the server's own result named, never one a
+    // story wrote; on the hosted service it is the story's id.
+    ...shareFor(SITE, r.session),
     fullscreen: {
       active: () => app.getHostContext()?.displayMode === "fullscreen",
       toggle: () => {
@@ -205,6 +270,7 @@ if (query.has("relay")) {
   startRelayed(query);
 } else {
   await app.connect(new PostMessageTransport(window.parent, window.parent));
+  fitHost();
 }
 
 /**
@@ -274,6 +340,9 @@ function startRelayed(q: URLSearchParams): void {
           },
         }
       : {}),
+    // The site's own player is the story's site: Share opens the story's
+    // page there, which the page around this frame allows.
+    ...shareFor(siteOf(server), session),
   });
 }
 

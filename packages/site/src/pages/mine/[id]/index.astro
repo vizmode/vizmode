@@ -1,7 +1,9 @@
 ---
 // One of the person's stories, with its Share sheet: rendered on demand,
 // never cached. The sheet's changes post here and are answered as JSON;
-// a post without script redirects back to this page.
+// a post without script redirects back to this page. `?share` opens the
+// sheet as the page loads, for the viewer's Share button, through
+// sign-in when the person is signed out (packages/viewer's share.ts).
 import OwnPoster from "../../../components/OwnPoster.astro";
 import { isCategoryId } from "../../../contract/categories.ts";
 import type { MyStory, Outcome } from "../../../contract/contract.ts";
@@ -20,10 +22,11 @@ const env = siteEnv();
 const id = Astro.params.id ?? "";
 const here = `/mine/${id}`;
 const validId = /^[\w-]{1,64}$/.test(id);
+const sharing = Astro.request.method === "GET" && Astro.url.searchParams.has("share");
 Astro.response.headers.set("cache-control", "private, no-store");
 const visitor = await visitorOf(env, Astro.request);
 if (visitor === undefined) {
-  return Astro.redirect(signInUrl(env, here));
+  return Astro.redirect(signInUrl(env, sharing ? `${here}?share` : here));
 }
 const stories = storiesOf(env);
 const unavailableProblem = "VizMode's story service did not answer. Try again in a minute.";
@@ -118,6 +121,7 @@ if (story === null) {
             origin={new URL(env.VIZMODE_ORIGIN).origin}
             sharing={canShare(env)}
             videoDownload={ownVideo(story.id)}
+            openAtFirst={sharing}
             {...(env.VIZMODE_STORIES === "fixtures"
               ? { videoRehearsal: rehearsalOf(story.id) }
               : {})}

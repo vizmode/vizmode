@@ -72,6 +72,11 @@ export interface UiState {
   } | null;
   /** Where the story downloads from, in a browser window the server serves. */
   readonly downloads: { readonly html: string; readonly video?: string } | null;
+  /**
+   * Present for a story with a page on VizMode's site, where it is
+   * shared: what the Share button says.
+   */
+  readonly share: { readonly label: string } | null;
   /** The story's sources and the claims citing them; empty when it cites none. */
   readonly sources: StorySources;
   /** Who the story is told to, when not a general audience: captions grow for a child. */
@@ -98,6 +103,7 @@ export const INITIAL: UiState = {
   windowUrl: null,
   cover: null,
   downloads: null,
+  share: null,
   sources: { items: [], firsthand: [], table: {} },
   audience: null,
 };
@@ -151,4 +157,6 @@ export interface UiActions {
   /** A param settled: the end of a drag, a key press, or a flip. */
   commitParam(name: string, value: number | boolean): void;
   toggleFullscreen(): void;
+  /** Opens the story's page on the site, its share sheet open. */
+  share(): void;
 }
