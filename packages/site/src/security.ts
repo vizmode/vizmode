@@ -38,6 +38,19 @@ import {
 /** The only sandbox token a story's frame has. */
 export const STORY_SANDBOX = "allow-scripts";
 
+/**
+ * The browser features a story's frame may use: sound before a click
+ * where the browser allows it, and fullscreen. This grants features, not
+ * sandbox tokens, so the sandbox stays as it is. Each feature is granted
+ * to any origin (`*`) because the frame's origin is opaque. With the
+ * default allowlist, Safari matches the grant against that opaque
+ * origin instead of the address the frame loads, finds no match, and
+ * denies the feature: in iPadOS and iOS Safari 26.5, a framed story had
+ * `document.fullscreenEnabled` false, and the fullscreen button did
+ * nothing.
+ */
+export const STORY_ALLOW = "autoplay *; fullscreen *";
+
 /** A story's document's CSP: sandboxed, and reaching nothing. */
 export const STORY_CSP = [
   `sandbox ${STORY_SANDBOX}`,

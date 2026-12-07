@@ -278,6 +278,18 @@ function Scrubber({
   const keep = (e: PointerEvent) => {
     shift.current = e.shiftKey;
   };
+  // A scrub ends when the pointer lets go, however it lets go: lifted,
+  // cancelled by the system, or its capture lost. Radix commits only a
+  // value that changed, so a scrub that ended where it began (a touch on
+  // the thumb, snapped back to the turn boundary it rested on) was never
+  // ended, and the play button, waiting for it, did nothing.
+  const scrubbing = useRef(false);
+  const release = () => {
+    if (scrubbing.current) {
+      scrubbing.current = false;
+      actions.seeked();
+    }
+  };
   const onKeyDown = (e: KeyboardEvent) => {
     const t = at.current;
     const by = (direction: 1 | -1): number =>
@@ -315,9 +327,13 @@ function Scrubber({
       value={[Math.min(s.position, total)]}
       onPointerDown={keep}
       onPointerMove={keep}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
       onKeyDown={onKeyDown}
       onValueChange={([t]) => {
         if (t !== undefined) {
+          scrubbing.current = true;
           // A boundary pulls within a few pixels of the pointer, at any
           // width of the bar; Shift lets go of it altogether.
           const width = root.current?.getBoundingClientRect().width ?? 0;
@@ -325,7 +341,6 @@ function Scrubber({
           actions.seek(shift.current ? t : snap(tl, t, radius));
         }
       }}
-      onValueCommit={() => actions.seeked()}
     >
       <Slider.Track className="slider-track">
         {own === undefined ? null : (

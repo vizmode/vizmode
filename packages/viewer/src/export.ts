@@ -15,6 +15,7 @@ import type { StoryPageData } from "@vizmode/core/story";
 import { StaticSource, decode } from "./static-source.ts";
 import { serveVideo } from "./video/frame.ts";
 import { VIDEO_FRAGMENT } from "./video/protocol.ts";
+import { pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
 import "./style.css";
 
@@ -110,15 +111,7 @@ if (story === null) {
           }),
       fonts: () => Promise.resolve(fonts),
       loadMathModule,
-      fullscreen: {
-        active: () => document.fullscreenElement !== null,
-        toggle: () =>
-          void (document.fullscreenElement === null
-            ? document.documentElement.requestFullscreen()
-            : document.exitFullscreen()),
-        onChange: (callback) =>
-          document.addEventListener("fullscreenchange", callback),
-      },
+      fullscreen: pageFullscreen(),
       theme: {
         current: () => fixed ?? (light.matches ? "light" : "dark"),
         onChange: (callback) =>

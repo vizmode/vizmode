@@ -17,7 +17,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { storyLink } from "../links.ts";
-import { STORY_SANDBOX } from "../security.ts";
+import { STORY_ALLOW, STORY_SANDBOX } from "../security.ts";
 
 export interface StoryPlayerProps {
   readonly src: string;
@@ -98,7 +98,7 @@ export default function StoryPlayer({ src, poster, title }: StoryPlayerProps) {
           src={framed(src)}
           title={`${title}, playing`}
           sandbox={STORY_SANDBOX}
-          allow="autoplay; fullscreen"
+          allow={STORY_ALLOW}
           allowFullScreen
           onLoad={() => setLoaded(true)}
         />
