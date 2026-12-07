@@ -159,6 +159,12 @@ Placing parts by hand inside an outline (organelles in a cell, rooms in a floor 
   {"add": {"id": "mito1", "use": "Mitochondrion", "props": {…}, "within": "membrane"}}
 It moves nothing. The check warns when a part pokes out of the container's filled shape, and when two parts within it overlap. {"set": "mito1", "within": null} drops it.
 
+SETTING THINGS BACK
+A node's "opacity" fades it as one picture: a faded figure looks like the figure made fainter, its parts still covering one another, not a stack of see-through pieces. To set several nodes back together, as one layer, fade what holds them: a Row, Column, Grid or Group fades everything it arranges, and a node fades the nodes declared "within" it, all as one picture.
+  {"set": "crowd", "opacity": 0.3, "at": "behind"}   a Row of figures steps back behind the one in front
+  {"add": {"id": "glove", "use": "Icon", "props": {"name": "glove"}, "place": {"inside": "card"}, "within": "card"}}   fading "card" fades its icon with it
+What a focus leaves unlit dims the same way: a node as one picture, and a layout with nothing in focus as one picture with all it holds.
+
 ORGANIC SHAPES AND SCATTERED PARTS
 Blob draws a smooth, closed, wobbly outline: a cell, a nucleus, a pond. Scatter strews dots through another node's shape, clear of the nodes it avoids, spread evenly but not in rows: ribosomes in the cytoplasm.
   {"add": [{"id": "cell", "use": "Blob", "props": {"rx": 5, "ry": 3.2, "seed": 4, "fill": "#1d2e33", "color": "teal"}},

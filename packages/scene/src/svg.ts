@@ -8,6 +8,7 @@
 import { BACKGROUND, formatColor } from "./color.ts";
 import type { Box, Matrix } from "./geometry.ts";
 import {
+  EMPTY_BOX,
   FRAME_HEIGHT,
   FRAME_WIDTH,
   isEmpty,
@@ -16,7 +17,10 @@ import {
   scale,
   transformBox,
   translate,
+  union,
 } from "./geometry.ts";
+import type { LayerGroup } from "./composite.ts";
+import { groupChain, layerGroups, opacityWithin } from "./composite.ts";
 import type { Clip, Frame, Mark, View } from "./mark.ts";
 import { clippedBox, hasEffects } from "./mark.ts";
 import type { Look } from "./effects.ts";
@@ -45,6 +49,12 @@ export interface SvgOptions {
    * theme does; give it a light background too.
    */
   readonly look?: Look;
+  /**
+   * Drawn inside another picture, as a film's tile is in its sheet,
+   * which limits where translucent layers can be drawn as groups
+   * (`safeGroups`).
+   */
+  readonly nested?: boolean;
 }
 
 /** The matrix from scene space to screen pixels for a camera view. */
@@ -132,9 +142,9 @@ export function markToSvg(
   }
   // Translucency is written on the paint, not as the element's opacity:
   // resvg composites an element's opacity in a layer of its own, and
-  // some combinations of those layers in a nested picture (a film's
-  // tiles) panic it, which aborts the process. For a mark with only a
-  // fill or only a stroke the result is the same.
+  // layers placed far apart inside one another panic it (`safeGroups`),
+  // which aborts the process. For a mark with only a fill or only a
+  // stroke the result is the same. A translucent node is a group.
   if (mark.opacity < 1) {
     const o = round(Math.max(0, mark.opacity));
     if (mark.fill !== null) {
@@ -249,73 +259,144 @@ export function frameToSvg(
   const clips = new SvgClips(ids);
   const body: string[] = [];
   let effects = 0;
+  // Where each mark may show on the picture, found before any is
+  // written: whether a translucent layer is drawn as a group turns on
+  // the room its marks take (`safeGroups`).
+  const shown: { mark: Mark; screen: Matrix; zoom: number; room: Box }[] = [];
   for (const mark of frame.marks) {
     if (mark.opacity <= 0) {
       continue;
     }
     const zoom = mark.fixed ? 1 : frame.view.zoom;
     const screen = mark.fixed ? fixed : scene;
-    // Marks with effects go through the writer the viewer uses too.
-    // Pictures carry none, so they are always drawn as pictures.
-    const effect = hasEffects(mark);
-    const draw = (): string =>
-      effect
-        ? effectToSvg(
-            mark,
-            screen,
-            px * zoom,
-            `${ids}fx${effects++}`,
-            look,
-            viewport,
-          )
-        : markToSvg(mark, screen, px * zoom, viewport, options.images, look);
-    if (mark.clip === undefined) {
-      body.push(draw());
-      continue;
-    }
-    // A mark its clips hide wholly is left out, like one off the
-    // picture, which spares resvg an empty layer for it to paint. Its
+    // A mark wholly off the picture, or wholly hidden by its clips, is
+    // left out, which spares resvg an empty layer for it to paint. Its
     // stroke counts: half of it reaches past the path it follows.
     const half =
       (mark.stroke === null ? 0 : mark.width / 2) + effectReach(mark);
     const drawn = transformBox(mark.matrix, pathBounds(mark.path));
-    const shown = clippedBox(
-      {
-        x0: drawn.x0 - half,
-        y0: drawn.y0 - half,
-        x1: drawn.x1 + half,
-        y1: drawn.y1 + half,
-      },
-      mark.clip,
-    );
-    const onScreen = transformBox(screen, shown);
+    const whole = {
+      x0: drawn.x0 - half,
+      y0: drawn.y0 - half,
+      x1: drawn.x1 + half,
+      y1: drawn.y1 + half,
+    };
+    const inScene = clippedBox(whole, mark.clip);
+    const box = transformBox(screen, inScene);
     if (
-      isEmpty(shown) ||
-      onScreen.x1 < 0 ||
-      onScreen.x0 > width ||
-      onScreen.y1 < 0 ||
-      onScreen.y0 > height
+      isEmpty(inScene) ||
+      !(box.x1 >= 0 && box.x0 <= width && box.y1 >= 0 && box.y0 <= height)
     ) {
       continue;
     }
-    const svg = draw();
-    const id = svg === "" ? "" : clips.id(mark.clip, screen);
-    if (id !== "") {
-      // A plain mark or a picture is one element, which takes the clip;
-      // a mark with effects may be several, and its defs, so a group
-      // around them takes it.
-      body.push(
-        effect
-          ? `<g clip-path="url(#${id})">${svg}</g>`
-          : svg.replace(/^<(path|g)([ >])/, `<$1 clip-path="url(#${id})"$2`),
-      );
-    }
+    // resvg sizes a clipped mark's layer by all of it, clip or none.
+    shown.push({ mark, screen, zoom, room: transformBox(screen, whole) });
   }
+  const groups = layerGroups(shown.map((s) => s.mark));
+  const safe = safeGroups(
+    groups,
+    shown.map((s) => s.room),
+    viewport,
+    options.nested === true,
+  );
+  // The groups open where the last mark was written, outermost first.
+  let open: readonly LayerGroup[] = [];
+  shown.forEach(({ mark: whole, screen, zoom }, i) => {
+    const chain = groupChain(groups[i]!, (g) => safe.has(g));
+    const within = opacityWithin(whole, chain);
+    const mark =
+      within === whole.opacity ? whole : { ...whole, opacity: within };
+    // Marks with effects go through the writer the viewer uses too.
+    // Pictures carry none, so they are always drawn as pictures.
+    const effect = hasEffects(mark);
+    const svg = effect
+      ? effectToSvg(
+          mark,
+          screen,
+          px * zoom,
+          `${ids}fx${effects++}`,
+          look,
+          viewport,
+        )
+      : markToSvg(mark, screen, px * zoom, viewport, options.images, look);
+    const clip =
+      svg === "" || mark.clip === undefined ? "" : clips.id(mark.clip, screen);
+    if (svg === "" || (mark.clip !== undefined && clip === "")) {
+      return;
+    }
+    // A group opens only around a mark that draws, so none is empty.
+    let k = 0;
+    while (k < open.length && k < chain.length && open[k] === chain[k]) {
+      k++;
+    }
+    body.push("</g>".repeat(open.length - k));
+    for (const g of chain.slice(k)) {
+      body.push(`<g opacity="${round(g.opacity)}">`);
+    }
+    open = chain;
+    // A plain mark or a picture is one element, which takes the clip;
+    // a mark with effects may be several, and its defs, so a group
+    // around them takes it.
+    body.push(
+      clip === ""
+        ? svg
+        : effect
+          ? `<g clip-path="url(#${clip})">${svg}</g>`
+          : svg.replace(/^<(path|g)([ >])/, `<$1 clip-path="url(#${clip})"$2`),
+    );
+  });
+  body.push("</g>".repeat(open.length));
   if (clips.defs.length > 0) {
     parts.push(`<defs>${clips.defs.join("")}</defs>`);
   }
   parts.push(...body, "</svg>");
   return parts.join("");
+}
+
+/**
+ * The groups resvg can be given safely. resvg 2.6 draws a group that
+ * has an opacity, a clip or a filter into a picture of its own, the
+ * size of what it holds, placed against the group around it, and it
+ * panics (geom.rs's fit_to_rect) when such a picture inside another
+ * starts more than twice the canvas's width right of the other's
+ * corner, or twice its height below it. What is drawn starts on the
+ * picture, so a group whose marks start no further than three quarters
+ * of the picture above or left of it keeps every picture inside it in
+ * reach. One whose marks reach further, as a figure seen close up
+ * may, is drawn without its group, each mark at its whole opacity.
+ *
+ * A picture nested in another, as a film's tile is in its sheet, is
+ * itself such a picture, the size of all it holds; then, when anything
+ * in it reaches that far, no group is drawn at all.
+ */
+function safeGroups(
+  groups: readonly (LayerGroup | null)[],
+  rooms: readonly Box[],
+  viewport: Box,
+  nested: boolean,
+): Set<LayerGroup> {
+  const near = (b: Box) =>
+    b.x0 >= viewport.x0 - 0.75 * (viewport.x1 - viewport.x0) &&
+    b.y0 >= viewport.y0 - 0.75 * (viewport.y1 - viewport.y0);
+  const room = new Map<LayerGroup, Box>();
+  let all = EMPTY_BOX;
+  groups.forEach((group, i) => {
+    const b = rooms[i]!;
+    all = union(all, b);
+    for (let g = group; g !== null; g = g.parent) {
+      room.set(g, union(room.get(g) ?? EMPTY_BOX, b));
+    }
+  });
+  const safe = new Set<LayerGroup>();
+  if (nested && !near(all)) {
+    return safe;
+  }
+  for (const [g, b] of room) {
+    if (near(b)) {
+      safe.add(g);
+    }
+  }
+  return safe;
 }
 
 function round(v: number): number {

@@ -5,6 +5,7 @@
 
 import type {
   Clip,
+  LayerGroup,
   Look,
   Mark,
   MarkGradient,
@@ -19,9 +20,12 @@ import {
   effectToSvg,
   gradientsOnly,
   formatColor,
+  groupChain,
   hasEffects,
+  layerGroups,
   multiply,
   onLight,
+  opacityWithin,
   paths,
   rasterHref,
   screenMatrix,
@@ -62,6 +66,12 @@ export class Renderer {
    */
   readonly #gradients = new Map<string, SVGGradientElement>();
   #order: string[] = [];
+  /**
+   * The groups of translucent layers, by key (composite.ts), and the key
+   * of the group each mark in `#order` was drawn in, "" for none.
+   */
+  readonly #groups = new Map<string, SVGGElement>();
+  #within: string[] = [];
   #width = 0;
   #height = 0;
   /** What was drawn last, to draw again at a new size. */
@@ -174,6 +184,9 @@ export class Renderer {
     const order: string[] = [];
     const clips = new FrameClips();
     const gradients = new Set<string>();
+    // The marks that draw, and their clips, found first: translucent
+    // layers are drawn as groups of them (composite.ts).
+    const drawn: { mark: Mark; clip: string }[] = [];
     for (const mark of marks) {
       if (mark.opacity <= 0.001 || seen.has(mark.key)) {
         continue;
@@ -187,6 +200,14 @@ export class Renderer {
       }
       seen.add(mark.key);
       order.push(mark.key);
+      drawn.push({ mark, clip });
+    }
+    const groups = layerGroups(drawn.map((d) => d.mark));
+    drawn.forEach(({ mark: whole, clip }, i) => {
+      // Inside its groups, a mark is drawn at its own opacity.
+      const within = opacityWithin(whole, groupChain(groups[i]!));
+      const mark =
+        within === whole.opacity ? whole : { ...whole, opacity: within };
       // A picture that has just arrived takes its placeholder's place.
       const href =
         mark.raster !== undefined
@@ -198,7 +219,7 @@ export class Renderer {
         const el = this.#element(mark.key, "picture");
         const m = multiply(mark.fixed ? fixed : scene, mark.matrix);
         this.#picture(el, mark, m, href, clip);
-        continue;
+        return;
       }
       const zoom = mark.fixed ? 1 : view.zoom;
       if (hasEffects(mark) && !gradientsOnly(mark)) {
@@ -218,7 +239,7 @@ export class Renderer {
           state.svg = svg;
         }
         this.#set(el, "clip-path", clip);
-        continue;
+        return;
       }
       const el = this.#element(mark.key, "path");
       const m = multiply(mark.fixed ? fixed : scene, mark.matrix);
@@ -281,11 +302,24 @@ export class Renderer {
         mark.opacity >= 0.999 ? "1" : mark.opacity.toFixed(3),
       );
       this.#set(el, "clip-path", clip);
-    }
+    });
     for (const [key, el] of this.#nodes) {
       if (!seen.has(key)) {
         el.remove();
         this.#nodes.delete(key);
+      }
+    }
+    const used = new Set<string>();
+    for (const g of groups) {
+      for (let at = g; at !== null && !used.has(at.key); at = at.parent) {
+        used.add(at.key);
+        this.#set(this.#group(at.key), "opacity", at.opacity.toFixed(3));
+      }
+    }
+    for (const [key, el] of this.#groups) {
+      if (!used.has(key)) {
+        el.remove();
+        this.#groups.delete(key);
       }
     }
     for (const [slot, el] of this.#clips) {
@@ -300,16 +334,48 @@ export class Renderer {
         this.#gradients.delete(slot);
       }
     }
-    // Re-append only when the draw order changed.
+    // Re-append only when the draw order changed, or the groups marks
+    // are drawn in.
+    const within = groups.map((g) => g?.key ?? "");
     if (
       order.length !== this.#order.length ||
-      order.some((k, i) => k !== this.#order[i])
+      order.some(
+        (k, i) => k !== this.#order[i] || within[i] !== this.#within[i],
+      )
     ) {
-      for (const key of order) {
-        this.#layer.appendChild(this.#nodes.get(key)!);
-      }
+      let open: readonly LayerGroup[] = [];
+      order.forEach((key, i) => {
+        const chain = groupChain(groups[i]!);
+        let k = 0;
+        while (k < open.length && k < chain.length && open[k] === chain[k]) {
+          k++;
+        }
+        for (let j = k; j < chain.length; j++) {
+          const parent =
+            j === 0 ? this.#layer : this.#groups.get(chain[j - 1]!.key)!;
+          parent.appendChild(this.#groups.get(chain[j]!.key)!);
+        }
+        open = chain;
+        const parent =
+          chain.length === 0
+            ? this.#layer
+            : this.#groups.get(chain.at(-1)!.key)!;
+        parent.appendChild(this.#nodes.get(key)!);
+      });
       this.#order = order;
+      this.#within = within;
     }
+  }
+
+  /** The element of a translucent layer's group, kept from frame to frame. */
+  #group(key: string): SVGGElement {
+    let el = this.#groups.get(key);
+    if (el === undefined) {
+      el = document.createElementNS(SVG, "g");
+      this.#attrs.set(el, new Map());
+      this.#groups.set(key, el);
+    }
+    return el;
   }
 
   /**

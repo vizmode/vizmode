@@ -27,7 +27,22 @@ export interface Mark {
   /** Stroke width in scene units, unaffected by `matrix`. */
   readonly width: number;
   readonly dash: readonly number[] | null;
+  /**
+   * How opaque the mark is, all told: its own opacity times that of
+   * every layer it is drawn in.
+   */
   readonly opacity: number;
+  /**
+   * The layers the mark is drawn in, outermost first: what holds its
+   * node, the layout that arranges it or the node it is declared
+   * within, and then its node. A renderer draws the marks of a layer
+   * together as one picture and lays that over what is beneath at the
+   * layer's opacity, so a faded figure looks like the figure made
+   * fainter, not a stack of see-through parts. Inside its layers, a
+   * mark is drawn at its own opacity, `opacity` with theirs taken out
+   * (`opacityWithin`).
+   */
+  readonly layers?: readonly Layer[];
   readonly cap: LineCap;
   readonly join: LineJoin;
   /** For glyphs, the text they render. Morphs match glyphs by it. */
@@ -90,6 +105,18 @@ export interface Mark {
    * cutaway goes through it.
    */
   readonly opening?: "window" | "rim";
+}
+
+/**
+ * A node drawn as one picture at an opacity: on its own, or over
+ * everything it holds. A node that holds others is a layer twice over:
+ * once over all it holds, and again, inside that, over its own drawing
+ * alone, which a focus can dim while it lights what the node holds.
+ */
+export interface Layer {
+  /** The node's id. */
+  readonly id: string;
+  readonly opacity: number;
 }
 
 /**
