@@ -449,7 +449,7 @@ A Raster colors every cell by a value: a formula in x and y, or "values", rows o
 Colormaps: "viridis" and "magma" for amounts, low to high; "diverging" for signed values, light at zero. Give "range": without it the colors rescale to each moment's values, so a field that cools never looks cooler. @heat.probe is a point given in the data's x and y, to mark or point at; a Colorbar "marker" reading a param shows a value on the bar. A grid of 100 by 100 animates smoothly; more cells cost frame time.`,
   },
   interaction: {
-    when: "letting the user change things: sliders and their named stops, switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, reacting to what they did; the same thing side by side under different params, a counterfactual or a before and after",
+    when: "letting the user change things: sliders and their named stops, switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, a measure the story runs on that the user drags to move through it across scenes, reacting to what they did; the same thing side by side under different params, a counterfactual or a before and after",
     components: ["Slider", "Toggle", "Button"],
     body: String.raw`WHEN
 Make something interactive only where moving it teaches: the user tries a learning rate and sees it diverge. Most of a scene should just play. And prefer the thing itself to a widget beside it: drag the point on the curve, orbit the 3D drawing; a Slider is for a quantity with nothing on screen to grab.
@@ -491,6 +491,14 @@ NAMED STOPS
 "stops" marks landmarks on a Slider's track, named ones labeled under it; the thumb snaps to a stop dragged near it, and Page Up and Page Down step between them:
   {"use": "Slider", "props": {"param": "fold", "stops": [{"value": 0.4, "label": "square base"}, {"value": 1, "label": "bird base"}]}}
 "snap": true lands it only on its stops: it moves freely under the finger, so whatever reads the param turns smoothly, and settles on the nearest stop when let go; the arrow keys go stop to stop. The number at its right end can go: "readout": "stop" shows the name of the stop it rests on, "none" nothing, and {"text": {"$": "names[key]"}} whatever you compute.
+
+A PARAM THE STORY RUNS ON
+When the story moves through a measure of its own, such as the hours since something happened, the years of a history or the stages of a process, declare it "scrub": true and let the script carry it forward through the turns and scenes:
+  {"params": {"since": {"value": 0, "min": 0, "max": 24, "label": "hours", "scrub": true}}}
+  {"animate": "since", "to": 6, "over": "line", "ease": "linear"}
+It only ever rises, so each value names one moment. A Slider, drag or click on it moves the story to the moment it first holds the value asked for, in whichever scene, rather than setting it: the user drags to 12 and sees what the story shows at 12. Its control reaches only as far as it stays on screen, so carry it into each scene it should span. Prefer a drawing of the measure that the user grabs:
+  {"add": {"id": "dial", "use": "Scale", "props": {"stages": [{"label": "early", "to": 6}, {"label": "late", "to": 24}], "value": {"$": "since"}}, "drag": {"param": "since", "anchor": "marker"}}}
+  and in each later beat that opens a scene: "scene": {"name": "after", "carry": ["dial"]}
 
 CLICKING, AND PARAMS THAT DRAIN
 "click" on any node lets the user click it to change a param: "add" an amount (the param needs min and max), "set" a value, or "toggle" a true/false param. Paired with a param that relaxes, it lets the user feel a treadmill instead of setting a value:
