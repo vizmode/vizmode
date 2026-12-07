@@ -119,6 +119,10 @@ async function readAll(client: Client, hosted: boolean): Promise<Read> {
   await call("scene_check", WARN);
   await call("scene_beat", WARN);
   await call("scene_get");
+  // A new story, and a link that names none: the new story's name is
+  // its own, so only the first readout's is the conversation's handle.
+  await call("scene_new");
+  await call("scene_new", { from: "not a link" });
   return {
     instructions: client.getInstructions(),
     tools: tools.map((t) => ({ ...t })),
@@ -126,11 +130,17 @@ async function readAll(client: Client, hosted: boolean): Promise<Read> {
   };
 }
 
-/** An answer without the explainer's name and the viewer's address. */
+/**
+ * An answer without the explainers' names (the conversation's, and any
+ * other a readout names, as a new story's) and the viewer's address.
+ */
 function normalized(text: string, session: string | undefined): string {
   const named =
     session === undefined ? text : text.replaceAll(session, "<session>");
-  return named.replace(/https?:\/\/(localhost|127\.0\.0\.1):\d+/g, "<origin>");
+  return named
+    .replace(/^session: (?!<session>)[\w-]+$/gm, "session: <other>")
+    .replace(/https?:\/\/(localhost|127\.0\.0\.1):\d+/g, "<origin>")
+    .replace(/https:\/\/vizmode\.ai/g, "<origin>");
 }
 
 type Schema = {
@@ -141,14 +151,18 @@ type Schema = {
 /**
  * A hosted tool as the local server lists it, where it has no `session`
  * argument of its own: the hosted service adds one to every tool
- * (mcp-ops.ts), naming the explainer a call is for.
+ * (mcp-ops.ts), naming the explainer a call is for, but scene_new,
+ * which is for no explainer there is yet.
  */
 function withoutSession(
   tool: Record<string, unknown>,
   local: Record<string, unknown>,
 ): Record<string, unknown> {
   const { $schema: _, ...schema } = tool["inputSchema"] as Schema;
-  if ((local["inputSchema"] as Schema).properties?.["session"] !== undefined) {
+  if (
+    tool["name"] === "scene_new" ||
+    (local["inputSchema"] as Schema).properties?.["session"] !== undefined
+  ) {
     return { ...tool, inputSchema: schema };
   }
   const { session, ...properties } = schema.properties ?? {};

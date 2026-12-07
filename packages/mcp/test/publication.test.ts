@@ -27,6 +27,7 @@ const DEF: Publication.Def = {
   category: "math",
   revision: "r1",
   entry: ENTRY,
+  forkedFrom: null,
 };
 
 function submitted(

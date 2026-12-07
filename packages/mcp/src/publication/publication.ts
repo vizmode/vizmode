@@ -51,6 +51,12 @@ interface PublicationDef extends PublicationRef {
   readonly category: CategoryId;
   readonly revision: string;
   readonly entry: Entry;
+  /**
+   * The gallery id of the story this one was forked from, if that was
+   * in the gallery when this was submitted: the gallery credits it for
+   * as long as it is still there.
+   */
+  readonly forkedFrom: string | null;
 }
 
 interface PublicationVal extends PublicationDef {
@@ -75,6 +81,7 @@ interface PublicationRow {
   readonly reason: string | null;
   readonly revision: string;
   readonly entry: string;
+  readonly forkedFrom: string | null;
 }
 
 function fromRow(row: PublicationRow): PublicationVal {
@@ -108,7 +115,12 @@ function submitted(
     had.state !== "declined"
   ) {
     return {
-      val: { ...had, category: def.category, entry: def.entry },
+      val: {
+        ...had,
+        category: def.category,
+        entry: def.entry,
+        forkedFrom: def.forkedFrom,
+      },
       superseded: null,
     };
   }

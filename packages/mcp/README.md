@@ -95,9 +95,11 @@ It reads the token from `VIZMODE_REVIEW_TOKEN`, or for production from `~/.confi
 
 ## Conversations and explainers
 
-Every tool here takes a `session` argument: the name of the explainer the call is for, which every readout begins with. A call that names one of the person's explainers goes to it. This is how the 2026 protocol, which Claude Code speaks, carries state across calls: it has no sessions, so the server mints a handle and the model passes it back. Neither the token nor the protocol could tell two conversations apart: one grant serves every conversation of a client, and Claude Code sends no conversation id.
+Every tool here but `scene_new` takes a `session` argument: the name of the explainer the call is for, which every readout begins with. A call that names one of the person's explainers goes to it. This is how the 2026 protocol, which Claude Code speaks, carries state across calls: it has no sessions, so the server mints a handle and the model passes it back. Neither the token nor the protocol could tell two conversations apart: one grant serves every conversation of a client, and Claude Code sends no conversation id.
 
 A call that names none goes to the conversation's explainer when the client has an MCP session (the 2025 protocol, whose `initialize` gets a session id from this Worker), and otherwise starts a new explainer: it is a conversation's first call, and its answer names the explainer for the calls after it. So two Claude Code conversations at once each keep their own. `scene_open` checks a name is the person's, and moves a 2025 conversation to it.
+
+`scene_new` starts a new explainer in the person's studio before the call reaches it, and moves a 2025 conversation to it; the one it leaves stays as it is. Given `from`, a link to a shared or gallery story (or a bare share or gallery id), the Worker looks the link up in the PublicDomain and copies that story's public form (core's `fork.ts`) into the new explainer, server-side: a share link copies the story as it stands while it is shared, a gallery id the revision review approved. The copy's narration keys enter its asset index, so nothing is voiced again, and it records where it came from, so the gallery credits the original while that is in the gallery. A story no link reaches, private or unshared, can't be named. The site serves the same public form, with its audio and pictures inside, at `/shared/<id>/fork.json` and `/gallery/<id>/fork.json`, for a local server to copy.
 
 ## Deploy to production
 

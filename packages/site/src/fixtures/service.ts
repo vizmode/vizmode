@@ -206,6 +206,10 @@ export class FixtureStories implements StoryService {
    * has neither, as a story whose poster isn't drawn yet would not.
    */
   media(of: MediaOf, part: MediaPart): Promise<Response | null> {
+    // The fixtures are pages, not records: there is no form to copy.
+    if (part === "fork") {
+      return Promise.resolve(null);
+    }
     const k =
       "gallery" in of
         ? this.#published(of.gallery)

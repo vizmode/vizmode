@@ -414,3 +414,24 @@ The designer worked from screenshots at a true 2×, desktop, iPad and phone, in 
 axe (WCAG AA) found nothing on any page, in either theme, at either width.
 
 **Open, as the designer flagged:** a menu over a popover in dark is told apart only by its shadow, and light-mode cue and attention text must stay off the gray page.
+
+## Forking and new stories (2026-12-06)
+
+Merged `378173e`, closing #102 and #107. The user wanted to "fork a story into a new session by simply pasting a link into a session", and asked whether a session could start a new story when the subject changes.
+
+**One tool, `scene_new({from?, trust?})`:**
+- **No `from`:** a new, empty story. The previous one stays and `scene_open` reopens it.
+- **With `from`** (a share or gallery link): the new story starts as a copy of that one.
+- **Hosted,** the copy is made server-side from the original's own record. A gallery id copies only the reviewed revision.
+- **Locally,** `vizmode serve` reads `https://vizmode.ai/{shared,gallery}/<id>/fork.json`.
+- **What is copied:** beats, line audio (never voiced again), components with their sources, pictures, and story metadata.
+- **What is never copied:** events, history, or the author's ids.
+- **Credit:** `forkedFrom` credits the original's gallery page while it stays published.
+
+**Decided by the agent, kept by me:** a local fork of a story with its own components asks once for `trust: true` after the user says they trust the author. Local components run in `node:vm` and the localhost viewer, which are no sandbox against a hostile author. Hosted forks never ask, because components run in sandboxed isolates.
+
+**Found, still open:**
+- **The local server sends `access-control-allow-origin: *`,** so code in the local viewer could read other local sessions. Pre-existing; to fix.
+- **`packages/mcp/test/fork.test.ts`, "a fork credits a gallery page its original gets after it was copied",** failed once in five runs, only under the load of three agents. Its error wasn't captured; to harden.
+
+1517 unit tests and the fork, sharing and sandbox e2e passed.

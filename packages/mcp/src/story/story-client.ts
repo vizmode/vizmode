@@ -1,7 +1,12 @@
 /** Reaching an explainer's StoryDomain from the Worker or its studio. */
 
 import type { CategoryId } from "@vizmode/core/categories";
-import type { SessionRecord, ViewerEvent } from "@vizmode/core/hosted";
+import type {
+  ForkOrigin,
+  PublicStory,
+  SessionRecord,
+  ViewerEvent,
+} from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
 import type { StoredPage } from "../export/export-r2.ts";
 import type * as Poster from "../poster/poster.ts";
@@ -105,6 +110,27 @@ export function about(
   return answer as Promise<About>;
 }
 
+/** The story's public form, as a fork copies it. */
+export function publicStory(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<PublicStory> {
+  const answer: unknown = story(env, ref).publicStory(caller);
+  return answer as Promise<PublicStory>;
+}
+
+/** Makes a new explainer of the caller's a copy of a story's public form. */
+export async function fork(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  form: PublicStory,
+  from: ForkOrigin,
+): Promise<void> {
+  await story(env, ref).fork(caller, form, from);
+}
+
 /** How many beats the story has committed. */
 export async function beats(
   env: Pick<Env, "StoryDomain">,
@@ -161,3 +187,5 @@ export const ORIGIN_HEADER = "x-vizmode-origin";
 export const VIEWS_HEADER = "x-vizmode-views";
 /** The MCP client's name, when the request or its conversation says it. */
 export const CLIENT_HEADER = "x-vizmode-client";
+/** The story's own name, when the Worker made it for this scene_new. */
+export const NEW_HEADER = "x-vizmode-new";
