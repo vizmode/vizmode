@@ -2,7 +2,7 @@
 
 **Phase: building.** The user approved the plan on 2026-12-05.
 
-- **Done:** steps 1 to 7, and most of step 8.
+- **Done:** steps 1 to 8, and the hosted service is live at vizmode.ai (see In flight).
   - **Claude Code:** the local loop works end to end. `vizmode serve` is the stdio MCP server. A browser window follows the session and plays every turn as one continuous video, so a turn arriving mid-play follows on instead of cutting in.
   - **Claude Desktop:** works. Each committed turn renders as an MCP App carrying the whole viewer, with no network. Turns from one reply play in order across their views, keyed on the views' own open, play and ended events.
   - **The player:**
@@ -71,46 +71,41 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 
 ## In flight
 
-At most five agents in worktrees; each merges after review. Issues being worked carry the "in progress" label; merged ones close from their merge commits.
+Updated 2026-12-06 at `c27a228`. Delegated agents work in worktrees, at most five at a time, and each merges after review. The record of every merge is in `notebooks/` (`hosting.md`, `viewer.md`, `scene.md`, `authoring.md`, `costs.md`).
 
-**Merged on 2026-12-06** (each recorded in `notebooks/scene.md` or `notebooks/hosting.md`):
-- procedural audio (a synthesizer, `play` steps, Tone nodes, ElevenLabs queueing);
-- hosted step 1: the engine seam and the workerd measurements;
-- staged structures (#5, #4, #66, #46, #6);
-- expressions (#40, #54, #43, #9, #42);
-- outlines (#65, #56, #17, #18);
-- the WebKit fix: the limiter joins the output only once the audio context runs;
-- check gaps and text placement (#16, #63, #64, #49);
-- graph layout and layout gaps (#25, #60, #76, #15, #70, #74, #71, and part of #48);
-- people and things (#58, #59, #2, #61, #57);
-- motion (#13, #52, #12, #35, #14, #8, #11, #37);
-- interaction (#73, #36, #53);
-- effects (#31, #32, #33, #34, #1, #3);
-- documents and code (#41, #68, #69, #23);
-- hosted step 2: `vizmode-mcp` serves MCP locally under `wrangler dev`, and Claude Code drove it end to end. Nothing is deployed (part of #29);
-- authoring (#39, #67, #72, #27, #10);
-- plots, maps and music (#45, #44, #62, #75), after one round of fixes;
-- depth and 3D (#50, #26, #19), and controls that no longer force a layout every frame;
-- drill-down, counterfactuals, Dial and fill (#22, #7, #20, #48), and the check now rejects a picture broken partway through an animation;
-- hosted step 3: `vizmode-auth`, sign-in, owned explainers and a session handle per conversation. Nothing is deployed, and the user must create the OAuth apps first (`packages/auth/README.md`; part of #29);
-- raster, sources, code links and audience (#21, #47, #24, #38);
-- lint at zero, which found two text bugs (Code columns, narration timing).
+**Live in production (deployed from main, after every merge below):**
+- **`https://mcp.vizmode.ai`:** the MCP endpoint at the root. A browser GET goes to vizmode.ai/mcp.
+- **`https://vizmode.ai`:** the site and web app: home, /mcp, gallery, a person's stories, shared stories, embeds and oEmbed, privacy and terms. vizmode-auth's sign-in and consent pages share the apex.
+- **Sharing and publishing (#101)** and **model-set categories.** Publishing waits for the maintainer's `pnpm --filter @vizmode/mcp review` until the review agent (#103) exists. The gallery is empty.
+- **Video downloads (#115),** made in the person's own browser.
+- **The play state machine:** the user never loses their place.
+- **Feedback triage (#114):** commands built and deployed. The R2 token for production writes and the scheduled task are still owed.
+- **The design pass:** a standard share sheet, four surface layers, roomier sign-in.
 
-On main at `85e6a2e`, 1020 unit tests and 21 browser tests pass, and lint prints no warnings. Browser runs under a load average above about 100 have failed on timing alone.
+**Every deploy checks** the story documents are sandboxed in production. The edge's Web Analytics beacon runs only on public pages: private pages carry `no-transform`.
 
-**Building:**
-- hosted step 4: HTML export and posters in Workers, cleanup of empty explainers, and #77 (an asset key must belong to its explainer, needed before any deploy);
-- folding and growth (#51, #55).
+**Secrets** live in `~/.config/vizmode/secrets/` (README there): auth's, the ElevenLabs key, `astro-key` (a build input) and `review-token` (set on vizmode-mcp).
 
-**Left in the backlog:**
-- #28 (Safari, which needs a person);
-- #29's later steps (5, the video Container; 6, the Astro app);
-- #30 (sharing and a gallery, after hosting).
+**Owed by the user:**
+- the operator's legal name and the governing jurisdiction for the terms;
+- a lawyer's read of the terms;
+- an R2 API token for feedback triage;
+- decisions on ElevenLabs resale terms, the production plan and the price ($8 a month recommended, `notebooks/costs.md`).
 
-New issues come from the user's test sessions.
+**Next in the backlog, in order:**
+- #102 (fork by pasting a share link) and #107 (a new story when the subject changes);
+- #103 (the review agent);
+- #108 (a generic Rig);
+- #109–#113 (authoring gaps);
+- #98, #99, #87;
+- #104 (pricing, later);
+- #105 (install links: the claude.ai link is untested).
+
+Untested: video on real phones, Firefox and Windows.
+
+On main at `c27a228`: 1500 unit tests pass, lint prints no warnings, and the sandbox, video, sharing and page browser tests pass.
 
 ## Tree
 
 - **Committed** on `main`, pushed to `origin` (github.com/vizmode/vizmode).
 - **Local only:** a backup branch of the history before the cleanup. It holds what the cleanup removed, so it must never be pushed.
-- **Local only:** `packages/host-cf/`, the Cloudflare spike. It is ignored by git and excluded from the pnpm workspace until step 9 commits it on purpose, so installs leave the lockfile alone.
