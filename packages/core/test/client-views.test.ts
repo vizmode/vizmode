@@ -1,7 +1,7 @@
 /**
- * Whether a client shows scenes in the conversation: by the MCP Apps
- * capability it advertises (ext-apps' getUiCapability of it), never by
- * its name.
+ * Whether a client shows scenes in the conversation: by any MCP Apps
+ * capability it advertises (ext-apps' getUiCapability of it), whatever
+ * types it lists, or by a name known to render them.
  */
 
 import assert from "node:assert/strict";
@@ -21,10 +21,16 @@ void suite("clientViews", () => {
     assert.equal(clientViews({}), true);
   });
 
-  void test("one that advertises nothing, or only other types, shows none", () => {
+  void test("one that advertises MCP Apps under the older type, or any other, still shows them", () => {
+    assert.equal(clientViews({ mimeTypes: ["text/html+mcp"] }), true);
+    assert.equal(clientViews({ mimeTypes: [] }), true);
+    assert.equal(clientViews({ mimeTypes: ["text/html"] }), true);
+  });
+
+  void test("one that advertises nothing shows none, unless its name renders views", () => {
     assert.equal(clientViews(undefined), false);
-    assert.equal(clientViews({ mimeTypes: [] }), false);
-    assert.equal(clientViews({ mimeTypes: ["text/html"] }), false);
-    assert.equal(clientViews({ mimeTypes: APP_MIME_TYPE }), false);
+    assert.equal(clientViews(undefined, "claude-code"), false);
+    assert.equal(clientViews(undefined, "codex-mcp-client"), false);
+    assert.equal(clientViews(undefined, "claude-ai"), true);
   });
 });

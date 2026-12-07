@@ -221,7 +221,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
     const caps = mcp.server.getClientCapabilities();
     const client = mcp.server.getClientVersion();
     const ui = getUiCapability(caps);
-    const apps = clientViews(ui);
+    const apps = clientViews(ui, client?.name);
     // What it said, word for word: the evidence of what each client
     // advertises, which decides whether it is shown views.
     logLine(

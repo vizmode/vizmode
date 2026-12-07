@@ -585,7 +585,10 @@ function viewsSaid(message: RpcMessage | undefined): boolean | undefined {
       }
     | undefined;
   if (message?.method === "initialize") {
-    return clientViews(getUiCapability(params?.capabilities ?? {}));
+    return clientViews(
+      getUiCapability(params?.capabilities ?? {}),
+      clientSaid(message),
+    );
   }
   const meta = params?._meta;
   const caps = meta?.["io.modelcontextprotocol/clientCapabilities"];
@@ -593,7 +596,7 @@ function viewsSaid(message: RpcMessage | undefined): boolean | undefined {
   if (caps === undefined && info === undefined) {
     return undefined;
   }
-  return clientViews(getUiCapability(caps ?? {}));
+  return clientViews(getUiCapability(caps ?? {}), clientSaid(message));
 }
 
 /**
