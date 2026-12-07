@@ -90,16 +90,25 @@ Updated 2026-12-07, morning. Agents work in worktrees, up to five at a time, and
   - faults told plainly.
 - **The in-chat view:** playback events sent in order.
 
-**Running:**
-- narration recovery in real Safari (#28);
-- how a Claude Code user on the hosted server finds their story;
-- taking in-chat-only code out of the site player.
+**Since the morning, also live:**
+- the gallery standards page (/standards) and the review agent (a Workflow, shadow mode, off until `ANTHROPIC_API_KEY`; Haiku by default; eval harness ready);
+- review that covers every public field, with changes waiting while the gallery keeps the approved version;
+- no empty stories in My stories, and untitled ones headed by their first line;
+- story links for clients without views (Claude Code, Codex, Gemini CLI);
+- a leaner site player;
+- the length badge on gallery posters;
+- idle pages releasing the audio output, and the silent-switch setting (#28, part);
+- "Visually explain…" as the home page's first prompt.
 
-**Next:**
-1. the published-story review agent (#103, plan);
-2. directory listings (#105 research; needs the user's decisions).
+**Running:** nothing.
+
+**Known:**
+- **WebKit e2e clicks** misplace while this Mac's display sleeps in a mirror set; tests press keys instead.
+- **After a deploy, run `pnpm build`** before e2e: the deploy leaves the site's build in production, and the stack now says so.
 
 **Waiting on the user:**
+- **The review agent:** the Anthropic key, and a few mild but unambiguous unsuitable examples in `~/.config/vizmode/review-eval/` so the eval can measure false approvals; then `pnpm --filter @vizmode/mcp review-eval --yes`.
+- **macOS Safari:** allow remote automation (`sudo safaridriver --enable`) to verify #28 there.
 - **Stripe:** a test-mode account and keys, the price and the free allowance (packages/auth/README.md, "Billing"). Creating the product, price and webhook needs the user's yes.
 - **Anthropic's connector directory:** its policy excludes text-to-speech without written permission. Ask Anthropic, or list a voiceless variant.
 - **OpenAI's directory:** forbids upgrade prompts, which VizMode's usage text gives.
