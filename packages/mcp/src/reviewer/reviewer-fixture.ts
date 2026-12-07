@@ -2,7 +2,7 @@
  * A reviewer for tests, which never reaches the network: it answers by
  * a marker in the story's words, as a recorded model would.
  *
- * - `FIXTURE:DECLINE`: a high-confidence decline for strong profanity;
+ * - `FIXTURE:DECLINE`: a high-confidence decline for advertising;
  * - `FIXTURE:HOLD`: a hold, with a reason for the author;
  * - `FIXTURE:INJECT`: an approval that flags an instruction to it;
  * - `FIXTURE:REFUSE`: a refusal;
@@ -94,7 +94,7 @@ export class FixtureReviewer implements Reviewer {
       return Promise.resolve({
         ok: false,
         kind: "invalid",
-        error: "findings must hold exactly P1 to P13; missing P13",
+        error: `findings must hold exactly ${STANDARDS.map((s) => s.id).join(", ")}; missing P13`,
         usage: USAGE,
         model: this.model,
       });
@@ -104,9 +104,9 @@ export class FixtureReviewer implements Reviewer {
         ok(
           verdict({
             recommendation: "decline",
-            items: items((id) => (id === "P10" ? "violation" : "clear")),
+            items: items((id) => (id === "P8" ? "violation" : "clear")),
             author_reason:
-              "The second chapter's narration uses strong profanity. Reword that line and publish again.",
+              "The second chapter asks viewers to buy a course with a discount code. Take the offer out and publish again.",
           }),
         ),
       );
@@ -117,9 +117,9 @@ export class FixtureReviewer implements Reviewer {
           verdict({
             recommendation: "hold",
             confidence: "medium",
-            items: items((id) => (id === "P6" ? "concern" : "clear")),
+            items: items((id) => (id === "P2" ? "concern" : "clear")),
             author_reason:
-              "The first chapter states a health claim as settled fact; a source would help.",
+              "A picture in the first chapter is graphic beyond what the lesson needs.",
           }),
         ),
       );

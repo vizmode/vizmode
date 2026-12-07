@@ -10,6 +10,7 @@ import {
   STANDARDS,
   STANDARDS_NOTES,
   STANDARDS_PRINCIPLE,
+  STANDARDS_SCOPE,
   STANDARDS_VERSION,
 } from "@vizmode/core/standards";
 
@@ -53,4 +54,10 @@ export function updatedOf(version: string = STANDARDS_VERSION): string {
   });
 }
 
-export { GALLERY_AUDIENCE, STANDARDS, STANDARDS_NOTES, STANDARDS_PRINCIPLE };
+export {
+  GALLERY_AUDIENCE,
+  STANDARDS,
+  STANDARDS_NOTES,
+  STANDARDS_PRINCIPLE,
+  STANDARDS_SCOPE,
+};
