@@ -19,6 +19,7 @@ import type {
   MyStory,
   MyStoryPage,
   Outcome,
+  StoryView,
 } from "@vizmode/site/contract";
 import { runReview } from "../scripts/review.ts";
 import {
@@ -32,6 +33,7 @@ import {
 } from "./narration.ts";
 import type { Stack } from "./stack.ts";
 import {
+  LICENSED,
   MCP,
   RING,
   built,
@@ -347,10 +349,10 @@ void suite(
       }
     });
 
-    void test("a gallery story is copied as review approved it, and the gallery credits the original while it is there", async () => {
+    void test("a gallery story is copied as review approved it, and the gallery credits the original, linked while it is there", async () => {
       const adas = await replay(ada.client, STEPS.slice(0, 2));
       await narrated(ada.browser, adas);
-      ok(await stories("publish", ada.id, adas, {}));
+      ok(await stories("publish", ada.id, adas, LICENSED));
       // In review, it can't be copied by its gallery id: it has none yet.
       const listed = await review("list", "--json");
       const gid = (JSON.parse(listed.out) as Listed).submissions.find(
@@ -374,27 +376,35 @@ void suite(
         from: `${MCP}/gallery/${gid}`,
       });
       assert.equal(copied.isError, false, copied.text);
-      assert.match(copied.text, /copied from "A ring of names": 2 beats/);
+      assert.match(
+        copied.text,
+        /copied from "A ring of names", by A test author under CC BY 4\.0: 2 beats/,
+      );
       assert.doesNotMatch(copied.text, /red dot/);
       const copy = sessionOf(copied.text);
 
       // Eve publishes her copy, which review approves: its page credits
       // Ada's, until Ada's leaves the gallery.
       await narrated(eve.browser, copy);
-      ok(await stories("publish", eve.id, copy, {}));
+      ok(await stories("publish", eve.id, copy, LICENSED));
       const theirs = (
         JSON.parse((await review("list", "--json")).out) as Listed
       ).submissions.find((x) => x.storyId === copy)!.galleryId;
       assert.equal((await review("approve", theirs, "--yes")).code, 0);
       const card = await stories<GalleryStory>("galleryStory", theirs);
-      assert.deepEqual(card.forkedFrom, { id: gid, title: "A ring of names" });
+      const credit = {
+        id: gid,
+        title: "A ring of names",
+        license: { id: "by", version: "4.0", credit: "A test author" },
+      };
+      assert.deepEqual(card.forkedFrom, credit);
       const listing = await stories<{ stories: GalleryStory[] }>(
         "listGallery",
         { q: "ring" },
       );
       assert.deepEqual(
         listing.stories.find((g) => g.id === theirs)?.forkedFrom,
-        { id: gid, title: "A ring of names" },
+        credit,
       );
       assert.equal(
         (await stories<GalleryStory>("galleryStory", gid)).forkedFrom,
@@ -402,10 +412,10 @@ void suite(
         "the original credits no one",
       );
       ok(await stories("unpublish", ada.id, adas));
-      assert.equal(
+      assert.deepEqual(
         (await stories<GalleryStory>("galleryStory", theirs)).forkedFrom,
-        null,
-        "no credit to a story no longer in the gallery",
+        { ...credit, id: null },
+        "no link to a story no longer in the gallery, and still its credit, as its license asks",
       );
       // And no copy of it, by its gallery id, any more.
       const late = await call(eve.client, "scene_new", {
@@ -423,19 +433,169 @@ void suite(
         from: `${MCP}/shared/${shareId}`,
       });
       const copy = sessionOf(copied.text);
-      ok(await stories("publish", ada.id, adas, {}));
+      ok(await stories("publish", ada.id, adas, LICENSED));
       const list = (JSON.parse((await review("list", "--json")).out) as Listed)
         .submissions;
       const gid = list.find((x) => x.storyId === adas)!.galleryId;
       assert.equal((await review("approve", gid, "--yes")).code, 0);
-      ok(await stories("publish", eve.id, copy, {}));
+      ok(await stories("publish", eve.id, copy, LICENSED));
       const again = (JSON.parse((await review("list", "--json")).out) as Listed)
         .submissions;
       const theirs = again.find((x) => x.storyId === copy)!.galleryId;
       assert.equal((await review("approve", theirs, "--yes")).code, 0);
       assert.deepEqual(
         (await stories<GalleryStory>("galleryStory", theirs)).forkedFrom,
-        { id: gid, title: "A ring of names" },
+        {
+          id: gid,
+          title: "A ring of names",
+          // Copied before it was published, it follows the license it has now.
+          license: { id: "by", version: "4.0", credit: "A test author" },
+        },
+      );
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    /** Publishes one of Ada's stories under a license, approved; its gallery id. */
+    const published = async (license: string, credit = "Ada") => {
+      const id = await replay(ada.client, STEPS.slice(0, 1));
+      await narrated(ada.browser, id);
+      ok(await stories("publish", ada.id, id, { license, credit }));
+      const gid = (
+        JSON.parse((await review("list", "--json")).out) as Listed
+      ).submissions.find((x) => x.storyId === id)!.galleryId;
+      assert.equal((await review("approve", gid, "--yes")).code, 0);
+      return { id, gid };
+    };
+    /** A copy of a story, made by a person from a link; its id. */
+    const copyOf = async (who: typeof eve, link: string) => {
+      const copied = await call(who.client, "scene_new", { from: link });
+      assert.equal(copied.isError, false, copied.text);
+      const copy = sessionOf(copied.text);
+      await narrated(who.browser, copy);
+      return { copy, text: copied.text };
+    };
+    /** What a copy's owner may publish it under, as their Share sheet asks. */
+    const allowed = async (who: typeof eve, copy: string) => {
+      const mine = await stories<MyStory>("myStory", who.id, copy);
+      const view = await stories<StoryView>("story", mine.page, who.id);
+      assert.equal(view.access, "owner");
+      return view.access === "owner" ? view.publishing : null;
+    };
+    const refusal = async (who: typeof eve, copy: string, license: string) => {
+      const o = await stories<Outcome>("publish", who.id, copy, {
+        license,
+        credit: "Eve",
+      });
+      assert.equal(o.ok, false, `${license} is refused`);
+      return o.ok ? "" : o.problems.join(" ");
+    };
+
+    void test("a copy follows its original's license: ShareAlike keeps it, NonCommercial carries, CC0 asks nothing", async () => {
+      // ShareAlike: only the same license.
+      const sa = await published("by-sa");
+      const { copy: saCopy, text } = await copyOf(
+        eve,
+        `${MCP}/gallery/${sa.gid}`,
+      );
+      assert.match(
+        text,
+        /copied from "A ring of names", by Ada under CC BY-SA 4\.0:/,
+      );
+      const saWeighed = await allowed(eve, saCopy);
+      assert.deepEqual(saWeighed?.licenses, ["by-sa"]);
+      assert.deepEqual(saWeighed?.madeFrom, {
+        id: sa.gid,
+        title: "A ring of names",
+        license: { id: "by-sa", version: "4.0", credit: "Ada" },
+      });
+      assert.match(
+        await refusal(eve, saCopy, "by"),
+        /Its original is published under CC BY-SA 4\.0, which carries to copies: publish it under CC BY-SA 4\.0\./,
+      );
+      await refusal(eve, saCopy, "cc0");
+      const saSent = ok(
+        await stories("publish", eve.id, saCopy, {
+          license: "by-sa",
+          credit: "Eve",
+        }),
+      );
+      assert.deepEqual(saSent.publication?.license, {
+        id: "by-sa",
+        version: "4.0",
+        credit: "Eve",
+      });
+
+      // NonCommercial: either NonCommercial license, nothing commercial.
+      const nc = await published("by-nc");
+      const { copy: ncCopy } = await copyOf(eve, `${MCP}/gallery/${nc.gid}`);
+      assert.deepEqual((await allowed(eve, ncCopy))?.licenses, [
+        "by-nc",
+        "by-nc-sa",
+      ]);
+      for (const license of ["by", "by-sa", "cc0"]) {
+        await refusal(eve, ncCopy, license);
+      }
+      ok(
+        await stories("publish", eve.id, ncCopy, {
+          license: "by-nc-sa",
+          credit: "Eve",
+        }),
+      );
+
+      // CC0: anything, CC0 included.
+      const zero = await published("cc0");
+      const { copy: zeroCopy } = await copyOf(
+        eve,
+        `${MCP}/gallery/${zero.gid}`,
+      );
+      assert.deepEqual((await allowed(eve, zeroCopy))?.licenses, [
+        "by",
+        "by-sa",
+        "by-nc",
+        "by-nc-sa",
+        "cc0",
+      ]);
+      ok(
+        await stories("publish", eve.id, zeroCopy, {
+          license: "cc0",
+          credit: "Eve",
+        }),
+      );
+
+      // The license recorded when copied holds after the original leaves.
+      ok(await stories("unpublish", ada.id, sa.id));
+      assert.deepEqual((await allowed(eve, saCopy))?.licenses, ["by-sa"]);
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a copy of someone else's story only shared by link can't be published; a copy of one's own can", async () => {
+      const id = await replay(ada.client, STEPS.slice(0, 1));
+      await narrated(ada.browser, id);
+      const shareId = ok(await stories("share", ada.id, id)).share!.shareId;
+      const link = `${MCP}/shared/${shareId}`;
+
+      const { copy: eves, text } = await copyOf(eve, link);
+      assert.match(
+        text,
+        /copied from "A ring of names": /,
+        "no license to name",
+      );
+      assert.deepEqual((await allowed(eve, eves))?.licenses, []);
+      for (const license of ["by", "cc0"]) {
+        assert.match(
+          await refusal(eve, eves, license),
+          /shared by link and never published, so it has no license to publish it under/,
+        );
+      }
+
+      // Ada's own copy of her own story is hers to license as she likes.
+      const { copy: adas } = await copyOf(ada, link);
+      assert.equal((await allowed(ada, adas))?.licenses.length, 5);
+      ok(
+        await stories("publish", ada.id, adas, {
+          license: "cc0",
+          credit: "Ada",
+        }),
       );
       assert.deepEqual(refused(s.server), []);
     });

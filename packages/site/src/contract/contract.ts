@@ -36,6 +36,11 @@
  * anyone can find it. Either can exist without the other, and undoing
  * one leaves the other as it was.
  *
+ * Every published story carries a Creative Commons license its author
+ * chose as they published it, crediting them by the name they gave
+ * (licenses.ts says which licenses, and how a copy's follows its
+ * original's). A story only shared by link carries none.
+ *
  * Everything here crosses a service binding, so it is plain data
  * (strings, numbers, booleans, arrays and records) or a Response,
  * which Workers RPC carries with its body streamed. Times are ISO 8601
@@ -43,6 +48,7 @@
  */
 
 import type { CategoryId } from "./categories.ts";
+import type { LicenseId, StoryLicense } from "./licenses.ts";
 
 /** Who a story is told to, as its `story.audience` says (core). */
 export type Audience = "child" | "general" | "expert";
@@ -53,6 +59,22 @@ export interface Source {
   readonly by?: string;
   readonly year?: string;
   readonly url?: string;
+}
+
+/**
+ * The story another was made from (a fork, #102), as the copy credits
+ * it: what its license asks of the copy, and a link while there is one.
+ */
+export interface MadeFrom {
+  /** Its title, as the gallery shows it now or as it was copied. */
+  readonly title: string | null;
+  /** Its gallery id while it is in the gallery, to link to; null once not. */
+  readonly id: string | null;
+  /**
+   * The license it was published under when it was copied, and whom it
+   * credits; null for one copied while it was not published.
+   */
+  readonly license: StoryLicense | null;
 }
 
 /**
@@ -81,10 +103,16 @@ export interface GalleryStory {
   /** When review approved it; the gallery lists newest first. */
   readonly publishedAt: string;
   /**
-   * The gallery story this one was forked from (#102), if that is
-   * still in the gallery, so its page can credit the original.
+   * Its license, and the name its author is credited by; null only for
+   * a story published before stories had licenses, and not since.
    */
-  readonly forkedFrom: { readonly id: string; readonly title: string } | null;
+  readonly license: StoryLicense | null;
+  /**
+   * The story this one was forked from (#102), so its page can credit
+   * the original: while that is in the gallery, or for as long as its
+   * license asks to be credited; otherwise null.
+   */
+  readonly forkedFrom: MadeFrom | null;
 }
 
 /**
@@ -136,6 +164,8 @@ export interface SharedStory {
   readonly sources: readonly Source[];
   /** The gallery page too, if the story is also published. */
   readonly galleryId: string | null;
+  /** The story it was made from, as a published one's forkedFrom. */
+  readonly madeFrom: MadeFrom | null;
 }
 
 /**
@@ -154,6 +184,11 @@ export interface Publication {
   readonly galleryId: string | null;
   /** Why it was declined or held, written for the author. */
   readonly reason: string | null;
+  /**
+   * The license its author chose as they submitted it, and the name
+   * they are credited by; null for one submitted before there were.
+   */
+  readonly license: StoryLicense | null;
 }
 
 /**
@@ -202,6 +237,37 @@ export interface MyStory {
 }
 
 /**
+ * A picture a story shows that came from outside VizMode, as its owner
+ * sees it: its name, and where it came from (a file's name, or the
+ * address it was fetched from), which only its owner ever sees.
+ */
+export interface Picture {
+  readonly name: string;
+  readonly from: string;
+}
+
+/**
+ * What publishing asks of a story beyond what MyStory says, for its
+ * owner's Share sheet.
+ */
+export interface Publishing {
+  /** The story it was made from, if it is a copy. */
+  readonly madeFrom: MadeFrom | null;
+  /**
+   * The licenses it may be published under, in LICENSES' order: all of
+   * them for a story of its own, fewer for a copy whose original's
+   * license carries forward, and none for a copy of someone else's
+   * story that was never published, which granted no license to.
+   */
+  readonly licenses: readonly LicenseId[];
+  /**
+   * The pictures it shows from outside VizMode, which its author must
+   * have the right to publish: publishing asks them to say so.
+   */
+  readonly pictures: readonly Picture[];
+}
+
+/**
  * A story's page, as the person looking may see it (`story`):
  *
  * - `owner`: their own, as it stands, with its controls, and the
@@ -215,6 +281,7 @@ export type StoryView =
       readonly access: "owner";
       readonly story: MyStory;
       readonly sources: readonly Source[];
+      readonly publishing: Publishing;
     }
   | { readonly access: "published"; readonly story: GalleryStory }
   | { readonly access: "shared"; readonly story: SharedStory };
@@ -230,12 +297,20 @@ export interface MyStoryPage {
 }
 
 /**
- * What publishing asks of the author: nothing, where the story has its
- * category already. A category given that differs from the story's is
+ * What publishing asks of the author, in one deliberate step: the
+ * license, one of those Publishing.licenses allows; the name to credit
+ * them by (creditOf), their account's name or any other; and, where
+ * the story shows pictures from outside VizMode, that they have the
+ * right to publish them. The category goes without saying where the
+ * story has one already; one given that differs from the story's is
  * the person's choice, kept as setCategory keeps it.
  */
 export interface PublishRequest {
   readonly category?: CategoryId;
+  readonly license: LicenseId;
+  readonly credit: string;
+  /** The author has the right to publish the story's outside pictures. */
+  readonly pictures?: boolean;
 }
 
 /**
@@ -360,9 +435,14 @@ export interface StoryService {
   ): Promise<Outcome>;
   /**
    * Submits the story for review in its category, or the one the
-   * request chooses. Refused unless it has a title, a description, a
-   * category, a committed beat, and voice on every line (published
-   * stories are always voiced). Review sees the story as it is now,
+   * request chooses, under the license and credit the request names.
+   * Refused unless it has a title, a description, a category, a
+   * committed beat, and voice on every line (published stories are
+   * always voiced); unless the license is one Publishing allows and
+   * the credit a name creditOf keeps; and, where it shows pictures from
+   * outside VizMode, unless the author says they may publish them.
+   * The license is granted to everyone once review approves it, and
+   * stays with every copy made while it is published. Review sees the story as it is now,
    * and the gallery shows what review approved: a story changed since
    * leaves the gallery when it is published again, until review
    * approves the change. Publishing again unchanged changes only the
@@ -384,7 +464,9 @@ export interface StoryService {
    * page, its poster, and the narration and pictures no other story
    * uses. Narration and pictures another story uses too (a fork of
    * it, or the same words said in another) stay for that story, and a
-   * fork of it keeps playing, crediting nothing once it is gone.
+   * fork of it keeps playing, linking to it no more, but still giving
+   * the credit and license it was copied under, which its license asks
+   * of every copy.
    * A conversation still working on it is told it was deleted.
    *
    * Refused, as every operation here is, for a story that is not the

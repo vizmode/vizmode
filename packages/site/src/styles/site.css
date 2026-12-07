@@ -603,6 +603,45 @@ main > section + section {
 .publish-submit {
   width: 100%;
 }
+/* The license: its choice on one line, what it means beneath. */
+.publish-license {
+  display: grid;
+  gap: var(--vm-space-2);
+}
+.publish-fixed {
+  font: 600 var(--vm-size-sm) / 1 var(--vm-text);
+  color: var(--vm-ink);
+}
+.publish-pictures {
+  display: grid;
+  gap: var(--vm-space-2);
+}
+.publish-picture-list {
+  display: grid;
+  gap: var(--vm-space-1);
+  margin: 0;
+  padding: 0 0 0 calc(16px + var(--vm-space-2));
+  list-style: none;
+  font-size: var(--vm-size-sm);
+}
+.publish-picture-list li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--vm-space-2);
+  min-width: 0;
+}
+.publish-picture-note {
+  padding-left: calc(16px + var(--vm-space-2));
+}
+.publish-picture-list .vm-hint {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.publish-terms {
+  text-align: center;
+}
 .requirements {
   display: grid;
   gap: var(--vm-space-3);

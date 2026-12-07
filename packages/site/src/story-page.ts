@@ -30,10 +30,11 @@
 
 import type { MediaOf, MediaPart, StoryView } from "./contract/contract.ts";
 import type { Env } from "./env.ts";
+import type { PageLicense } from "./license.ts";
 import { serveAsset, serveMedia } from "./media.ts";
 import { visitorOf } from "./session.ts";
 import { ServiceUnavailable, storiesOf } from "./stories.ts";
-import { isPageId } from "./story-paths.ts";
+import { isPageId, storyUrl } from "./story-paths.ts";
 
 export { isPageId, storyPath, storyUrl } from "./story-paths.ts";
 
@@ -87,8 +88,37 @@ export async function serveStoryPart(
   as: "visitor" | "anyone",
 ): Promise<Response> {
   return served(env, request, page, as, (view, of) =>
-    serveMedia(env, of, part, { title: view.story.title }),
+    serveMedia(env, of, part, {
+      title: view.story.title,
+      ...(part === "page" ? licenseOfView(env, view, page) : {}),
+    }),
   );
+}
+
+/**
+ * What a published story's page to download carries of its license, as
+ * anyone but its owner downloads it: the license review approved it
+ * under, and the original it was made from.
+ */
+function licenseOfView(
+  env: Env,
+  view: StoryView,
+  page: string,
+): { readonly license?: PageLicense } {
+  if (view.access !== "published" || view.story.license === null) {
+    return {};
+  }
+  const origin = new URL(env.VIZMODE_ORIGIN).origin;
+  return {
+    license: {
+      title: view.story.title,
+      url: storyUrl(origin, page),
+      license: view.story.license,
+      publishedAt: view.story.publishedAt,
+      madeFrom: view.story.forkedFrom,
+      origin,
+    },
+  };
 }
 
 /**

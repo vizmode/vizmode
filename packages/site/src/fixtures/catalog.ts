@@ -14,9 +14,12 @@
 import type { CategoryId } from "../contract/categories.ts";
 import type {
   Audience,
+  MadeFrom,
+  Picture,
   PublicationState,
   Source,
 } from "../contract/contract.ts";
+import type { StoryLicense } from "../contract/licenses.ts";
 
 /** Where a fixture stands in the fixture person's own list. */
 export interface FixtureState {
@@ -25,7 +28,16 @@ export interface FixtureState {
   readonly publication?: {
     readonly state: PublicationState;
     readonly reason?: string;
+    /** Its license; CC BY 4.0 credited to VizMode, as the curated stories are, unless said. */
+    readonly license?: StoryLicense;
   };
+  /**
+   * The story it was made from, as a copy credits it, and so the
+   * licenses it may take: a stand-in, since no fixture is really a copy.
+   */
+  readonly madeFrom?: MadeFrom;
+  /** Pictures from outside VizMode it shows, as its owner sees them: stand-ins. */
+  readonly pictures?: readonly Picture[];
 }
 
 export interface FixtureStory {
@@ -126,6 +138,10 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
     mine: {
       shareId: "Hs4nB6yJ0a",
       publication: { state: "in-review" },
+      pictures: [
+        { name: "pan", from: "https://example.org/photos/nonstick-pan.jpg" },
+        { name: "whisk", from: "whisk.jpg" },
+      ],
     },
   },
   {
@@ -136,7 +152,17 @@ export const FIXTURE_STORIES: readonly FixtureStory[] = [
     renderPoster: true,
     createdAt: "2026-12-05T20:25:01Z",
     publishedAt: "2026-12-05T21:00:00Z",
-    mine: { publication: { state: "published" } },
+    mine: {
+      publication: {
+        state: "published",
+        license: { id: "by-sa", version: "4.0", credit: "VizMode" },
+      },
+      madeFrom: {
+        title: "A crane in twelve folds",
+        id: null,
+        license: { id: "by-sa", version: "4.0", credit: "origamist42" },
+      },
+    },
   },
   {
     session: "20261206-103441-2c1a",

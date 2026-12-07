@@ -240,15 +240,68 @@ export interface About {
   readonly description: string | null;
   readonly audience: Audience;
   readonly sources: readonly Publication.Source[];
+  /**
+   * The story it was copied from, as a copy credits it: its title, its
+   * gallery id if it had one, and the license it was copied under. Never
+   * the link it was copied by, which was given to the copy's author.
+   */
+  readonly forkedFrom: Omit<ForkOrigin, "share"> | null;
 }
 
 export function aboutOf(record: SessionRecord): About {
+  const origin = record.forkedFrom;
   return {
     title: record.title ?? null,
     description: record.description ?? null,
     audience: record.audience ?? "general",
     sources: sourcesOf(record),
+    forkedFrom:
+      origin === undefined
+        ? null
+        : {
+            ...(origin.title === undefined ? {} : { title: origin.title }),
+            ...(origin.gallery === undefined
+              ? {}
+              : { gallery: origin.gallery }),
+            ...(origin.license === undefined
+              ? {}
+              : { license: origin.license }),
+          },
   };
+}
+
+/**
+ * What publishing weighs of a story besides what it shows, for its
+ * owner alone: where it was copied from, whole, and the pictures it
+ * shows from outside VizMode, by name and where each came from.
+ */
+export interface Publishing {
+  readonly forkedFrom: ForkOrigin | null;
+  readonly pictures: readonly {
+    readonly name: string;
+    readonly from: string;
+  }[];
+}
+
+export function publishingOf(record: SessionRecord): Publishing {
+  return {
+    forkedFrom: record.forkedFrom ?? null,
+    pictures: picturesOf(record),
+  };
+}
+
+/**
+ * The pictures a published story would show: those its public form
+ * carries, the latest beat's (core's fork.ts), each with where its
+ * record says it came from.
+ */
+function picturesOf(
+  record: SessionRecord,
+): { readonly name: string; readonly from: string }[] {
+  return Object.keys(publicStory(record).images ?? {}).map((name) => ({
+    name,
+    from: record.images?.[name]?.from ?? name,
+  }));
 }
 
 /**
@@ -321,6 +374,8 @@ export type Submitted =
       readonly entry: Publication.Entry;
       /** Where the story was forked from, for the gallery's credit. */
       readonly forkedFrom: ForkOrigin | null;
+      /** How many pictures from outside VizMode it shows. */
+      readonly pictures: number;
     }
   | { readonly ok: false; readonly problems: readonly string[] };
 
@@ -436,6 +491,7 @@ export async function submitted(
     revision: page.revision,
     category: category.id,
     forkedFrom: now.forkedFrom ?? null,
+    pictures: picturesOf(now).length,
     entry: {
       title: now.title ?? "",
       description: now.description ?? "",

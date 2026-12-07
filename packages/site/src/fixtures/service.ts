@@ -19,17 +19,29 @@ import type {
   GalleryPage,
   GalleryQuery,
   GalleryStory,
+  MadeFrom,
   MediaOf,
   MediaPart,
   MyStory,
   MyStoryPage,
   Outcome,
   PublicationState,
+  Picture,
   PublishRequest,
+  Publishing,
   SharedStory,
   StoryService,
   StoryView,
 } from "../contract/contract.ts";
+import type { StoryLicense } from "../contract/licenses.ts";
+import {
+  CREDIT_LIMIT,
+  LICENSE_IDS,
+  adaptationLicenses,
+  creditOf,
+  isLicenseId,
+  licenseOf,
+} from "../contract/licenses.ts";
 import { indexEntry, searchGallery, toStory } from "../contract/search.ts";
 import { lightPoster } from "../poster.ts";
 import { FIXTURE_STORIES } from "./catalog.ts";
@@ -56,8 +68,16 @@ interface Kept {
     category: GalleryStory["category"];
     submittedAt: string;
     reason: string | null;
+    license: StoryLicense | null;
   } | null;
+  /** The story it was made from, if it stands in for a copy. */
+  readonly madeFrom: MadeFrom | null;
+  /** Its pictures from outside VizMode, as its owner sees them. */
+  readonly pictures: readonly Picture[];
 }
+
+/** What the curated stories are published under, as the fixtures are. */
+const CURATED: StoryLicense = { id: "by", version: "4.0", credit: "VizMode" };
 
 /** A story only begun: two beats, no title, no voice. */
 const DRAFT: Kept = {
@@ -80,6 +100,8 @@ const DRAFT: Kept = {
   page: "Xr2dK9wLq4bNz7cV1mT0aE",
   sharedAt: null,
   publication: null,
+  madeFrom: null,
+  pictures: [],
 };
 
 function keptOf(): Kept[] {
@@ -112,7 +134,10 @@ function keptOf(): Kept[] {
               // As the story stands: nothing changed since it was sent.
               submittedAt: f.publishedAt,
               reason: p.reason ?? null,
+              license: p.license ?? CURATED,
             },
+      madeFrom: f.mine.madeFrom ?? null,
+      pictures: f.mine.pictures ?? [],
     });
   }
   kept.push({ ...DRAFT });
@@ -169,7 +194,8 @@ export class FixtureStories implements StoryService {
       durationSeconds: r.durationSeconds,
       sources: r.sources,
       publishedAt: k.publishedAt,
-      forkedFrom: null,
+      license: k.publication!.license,
+      forkedFrom: k.madeFrom,
       narration: r.narration,
     };
   }
@@ -225,6 +251,22 @@ export class FixtureStories implements StoryService {
       audience: k.record.audience,
       sources: k.record.sources,
       galleryId: k.publication?.state === "published" ? k.id : null,
+      madeFrom: k.madeFrom,
+    };
+  }
+
+  /** What publishing asks of a story, as the service weighs it. */
+  #publishing(k: Kept): Publishing {
+    const from = k.madeFrom?.license ?? null;
+    return {
+      madeFrom: k.madeFrom,
+      licenses:
+        k.madeFrom === null
+          ? LICENSE_IDS
+          : from === null
+            ? []
+            : adaptationLicenses(from.id),
+      pictures: k.pictures,
     };
   }
 
@@ -239,6 +281,7 @@ export class FixtureStories implements StoryService {
         access: "owner",
         story: this.#mine(k),
         sources: k.record.sources,
+        publishing: this.#publishing(k),
       });
     }
     if (k.publication?.state === "published") {
@@ -368,6 +411,39 @@ export class FixtureStories implements StoryService {
       if (asked !== undefined && !isCategoryId(asked)) {
         return ["Choose one of the gallery's categories."];
       }
+      if (!isLicenseId(request.license)) {
+        return [
+          "Choose the Creative Commons license to publish it under: CC BY, CC BY-SA, CC BY-NC, CC BY-NC-SA or CC0.",
+        ];
+      }
+      const credit =
+        typeof request.credit === "string" ? creditOf(request.credit) : null;
+      if (credit === null) {
+        return [
+          `Say the name to credit you by: your own, or any you like, up to ${CREDIT_LIMIT} characters.`,
+        ];
+      }
+      const allowed = this.#publishing(k).licenses;
+      if (!allowed.includes(request.license)) {
+        return allowed.length === 0
+          ? [
+              "This story is a copy of someone else's that was shared by link and never published, so it has no license to publish it under. It can be published once its original is.",
+            ]
+          : [
+              `Its original's license carries to copies: publish it under ${allowed.map((id) => licenseOf(id)?.name ?? id).join(" or ")}.`,
+            ];
+      }
+      if (k.pictures.length > 0 && request.pictures !== true) {
+        return [
+          "Say that you have the right to publish the pictures it shows from outside VizMode.",
+        ];
+      }
+      const chosen = licenseOf(request.license)!;
+      const license: StoryLicense = {
+        id: chosen.id,
+        version: chosen.version,
+        credit,
+      };
       if (asked !== undefined && asked !== k.category?.id) {
         k.category = { id: asked, chosen: true };
       }
@@ -377,7 +453,8 @@ export class FixtureStories implements StoryService {
       }
       const category = k.category!.id;
       if (k.publication?.state === "published") {
-        // Already in the gallery and unchanged here: only its shelf changes.
+        // Already in the gallery and unchanged here: only its shelf
+        // changes, and its license, granted already, stays.
         k.publication.category = category;
         return [];
       }
@@ -386,6 +463,7 @@ export class FixtureStories implements StoryService {
         category,
         submittedAt: new Date().toISOString(),
         reason: null,
+        license,
       };
       return [];
     });

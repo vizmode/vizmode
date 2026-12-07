@@ -33,7 +33,16 @@ import {
   seed,
 } from "./narration.ts";
 import type { Stack } from "./stack.ts";
-import { MCP, built, call, person, refused, stack, viewPage } from "./stack.ts";
+import {
+  LICENSED,
+  MCP,
+  built,
+  call,
+  person,
+  refused,
+  stack,
+  viewPage,
+} from "./stack.ts";
 
 /** The maintainer's token, as the Worker's secret holds it. */
 const TOKEN = "review-token-for-the-tests-0123456789abcdef";
@@ -220,6 +229,7 @@ void suite(
         "audience",
         "description",
         "galleryId",
+        "madeFrom",
         "shareId",
         "sources",
         "title",
@@ -395,8 +405,8 @@ void suite(
         ["share"],
         ["unshare"],
         ["unpublish"],
-        ["publish", {}],
-        ["publish", { category: "math" }],
+        ["publish", LICENSED],
+        ["publish", { category: "math", ...LICENSED }],
         ["setCategory", "history"],
       ] as const) {
         assert.deepEqual(
@@ -476,7 +486,7 @@ void suite(
       const id = await replay(ada.client, STEPS.slice(0, 2));
       await narrated(ada.browser, id);
       const shareId = ok(await stories("share", ada.id, id)).share!.shareId;
-      const sent = ok(await stories("publish", ada.id, id, {}));
+      const sent = ok(await stories("publish", ada.id, id, LICENSED));
       assert.equal(sent.publication?.state, "in-review");
       assert.equal(sent.publication?.category, "math", "the model's, unasked");
       assert.equal(sent.publication?.galleryId, null);
@@ -530,6 +540,7 @@ void suite(
         "durationSeconds",
         "forkedFrom",
         "id",
+        "license",
         "page",
         "publishedAt",
         "sources",
@@ -623,7 +634,7 @@ void suite(
         null,
         "unreviewed narration through the gallery",
       );
-      const resent = ok(await stories("publish", ada.id, id, {}));
+      const resent = ok(await stories("publish", ada.id, id, LICENSED));
       assert.equal(resent.publication?.state, "in-review");
       assert.equal(await stories("galleryStory", gid), null);
       assert.equal(await (await media({ gallery: gid }, "story")).json(), null);
@@ -650,7 +661,7 @@ void suite(
       assert.equal(state.publication?.state, "declined");
       assert.equal(state.publication?.reason, "Off topic.");
       // After a decline, publishing asks again.
-      const asked = ok(await stories("publish", ada.id, id, {}));
+      const asked = ok(await stories("publish", ada.id, id, LICENSED));
       assert.equal(asked.publication?.state, "in-review");
       assert.equal(asked.publication?.reason, null);
 
@@ -667,7 +678,7 @@ void suite(
       // A story with no beat, untitled and with no category.
       const empty = (await call(eve.client, "scene_get")).text;
       const id = /^session: ([\w-]+)$/m.exec(empty)![1]!;
-      const nothing = await stories<Outcome>("publish", eve.id, id, {});
+      const nothing = await stories<Outcome>("publish", eve.id, id, LICENSED);
       assert.deepEqual(nothing, {
         ok: false,
         problems: ["The story has no beats yet: there is nothing to show."],
@@ -684,7 +695,7 @@ void suite(
       });
       assert.equal(bare.isError, false, bare.text);
       await narrated(eve.browser, id);
-      const missing = await stories<Outcome>("publish", eve.id, id, {});
+      const missing = await stories<Outcome>("publish", eve.id, id, LICENSED);
       assert.equal(missing.ok, false);
       if (!missing.ok) {
         assert.deepEqual(missing.problems, [
@@ -700,6 +711,83 @@ void suite(
         ok: false,
         problems: ["Choose one of the gallery's categories."],
       });
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("publishing names a Creative Commons license and a credit, checked here, and granted once published", async () => {
+      const id = await replay(ada.client, STEPS.slice(0, 1));
+      await narrated(ada.browser, id);
+      const problem = async (request: unknown) => {
+        const o = await stories<Outcome>("publish", ada.id, id, request);
+        assert.equal(o.ok, false, JSON.stringify(request));
+        return o.ok ? "" : o.problems.join(" ");
+      };
+      // Whatever a page sends, only a license of the set and a fair name.
+      for (const request of [
+        {},
+        { credit: "Ada" },
+        { license: "by-nd", credit: "Ada" },
+        { license: "by-nc-nd", credit: "Ada" },
+        { license: "BY", credit: "Ada" },
+        { license: ["by"], credit: "Ada" },
+      ]) {
+        assert.match(
+          await problem(request),
+          /^Choose the Creative Commons license to publish it under/,
+        );
+      }
+      for (const credit of ["", "   ", "x".repeat(81), "Ada‮ecalevol", 42]) {
+        assert.match(
+          await problem({ license: "by", credit }),
+          /^Say the name to credit you by/,
+        );
+      }
+      assert.equal(
+        (await stories<MyStory>("myStory", ada.id, id)).publication,
+        null,
+        "nothing was submitted",
+      );
+
+      const sent = ok(
+        await stories("publish", ada.id, id, {
+          license: "by-sa",
+          credit: "  Ada   of the Tests ",
+        }),
+      );
+      const license = {
+        id: "by-sa",
+        version: "4.0",
+        credit: "Ada of the Tests",
+      };
+      assert.deepEqual(sent.publication?.license, license);
+      const gid =
+        sent.publication?.galleryId ??
+        (
+          JSON.parse((await review("list", "--json")).out) as SubmissionPage
+        ).submissions.find((x) => x.storyId === id)!.galleryId;
+      const shown = await review("show", gid);
+      assert.match(shown.out, /^license: CC BY-SA 4\.0 by Ada of the Tests$/m);
+      assert.equal((await review("approve", gid, "--yes")).code, 0);
+      assert.deepEqual(
+        (await stories<GalleryStory>("galleryStory", gid)).license,
+        license,
+      );
+      const listed = await stories<GalleryPage>("listGallery", {});
+      assert.deepEqual(
+        listed.stories.find((g) => g.id === gid)?.license,
+        license,
+      );
+
+      // Published again unchanged, it keeps the license it was granted under.
+      const again = ok(
+        await stories("publish", ada.id, id, {
+          license: "cc0",
+          credit: "Someone",
+        }),
+      );
+      assert.deepEqual(again.publication?.license, license);
+      assert.equal(again.publication?.state, "published");
+      ok(await stories("unpublish", ada.id, id));
       assert.deepEqual(refused(s.server), []);
     });
 
@@ -769,7 +857,7 @@ void suite(
               body: JSON.stringify(args),
             })
           ).json()) as Outcome;
-        const refusedOutcome = await ask("publish", personId, id, {});
+        const refusedOutcome = await ask("publish", personId, id, LICENSED);
         assert.deepEqual(refusedOutcome, {
           ok: false,
           problems: [

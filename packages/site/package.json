@@ -8,7 +8,8 @@
   "exports": {
     "./contract": "./src/contract/contract.ts",
     "./search": "./src/contract/search.ts",
-    "./categories": "./src/contract/categories.ts"
+    "./categories": "./src/contract/categories.ts",
+    "./licenses": "./src/contract/licenses.ts"
   },
   "scripts": {
     "dev": "node scripts/assets.ts && astro dev",

@@ -7,8 +7,13 @@
 // as an id that names nothing. `?share` opens the owner's sheet as the
 // page loads (the in-chat view's Share comes here). Rendered on
 // demand, never kept by a cache: who is looking decides what it shows.
+// A published story shows its Creative Commons license and whom it
+// credits (LicenseLine), in its head too, and its video says them; a
+// copy shows the story it was made from, with that story's credit.
+import LicenseLine from "../../../components/LicenseLine.astro";
 import StoryView from "../../../components/StoryView.astro";
 import { categoryOf } from "../../../contract/categories.ts";
+import { licenseFor } from "../../../contract/licenses.ts";
 import type { StoryView as View } from "../../../contract/contract.ts";
 import { embedCode } from "../../../embed.ts";
 import { siteEnv } from "../../../env.ts";
@@ -16,6 +21,7 @@ import { rehearsalOf } from "../../../fixtures/video.ts";
 import ShareSheet from "../../../islands/ShareSheet.tsx";
 import StoryShare from "../../../islands/StoryShare.tsx";
 import Layout from "../../../layouts/Layout.astro";
+import { videoRights } from "../../../license.ts";
 import { audienceLabel, beats, day, duration, titleOf } from "../../../present.ts";
 import { signInUrl, visitorOf } from "../../../session.ts";
 import { storyPath, storyUrl, viewOf } from "../../../story-page.ts";
@@ -61,6 +67,13 @@ const ownCategory = own?.category == null ? undefined : categoryOf(own.category)
 const published = view?.access === "published" ? view.story : null;
 const category = published === null ? undefined : categoryOf(published.category);
 const audience = view === null || view.access === "owner" ? null : audienceLabel(view.story.audience);
+const license = published?.license == null ? undefined : licenseFor(published.license);
+const rights =
+  published?.license == null
+    ? undefined
+    : videoRights(published.license, published.publishedAt, published.forkedFrom);
+// The owner's, once published: the license it went out under.
+const ownLicense = own?.publication?.state === "published" ? own.publication.license : null;
 ---
 
 {
@@ -121,6 +134,8 @@ const audience = view === null || view.access === "owner" ? null : audienceLabel
           <ShareSheet
             client:load
             story={view.story}
+            publishing={view.publishing}
+            accountName={visitor?.name ?? null}
             origin={origin}
             sharing={canShare(env)}
             videoDownload={ownVideo(view.story.id)}
@@ -129,6 +144,7 @@ const audience = view === null || view.access === "owner" ? null : audienceLabel
             {...(fixtures ? { videoRehearsal: rehearsalOf(view.story.id) } : {})}
           />
         </Fragment>
+        <LicenseLine license={ownLicense} madeFrom={view.publishing.madeFrom} />
         {changedSincePublished && (
           <p class="vm-note">
             You've changed this story since the gallery's version was approved.
@@ -152,10 +168,17 @@ const audience = view === null || view.access === "owner" ? null : audienceLabel
         href={oembed}
         title={title}
       />
+      {published?.license != null && license !== undefined && (
+        <Fragment slot="head">
+          <link rel="license" href={license.deed} />
+          <meta name="author" content={published.license.credit} />
+        </Fragment>
+      )}
       <StoryView
         title={title}
         description={description}
         story={base}
+        rights={rights}
         poster={`${base}/poster.png`}
         meta={
           published === null
@@ -178,19 +201,14 @@ const audience = view === null || view.access === "owner" ? null : audienceLabel
             link={link}
             embed={embedCode(origin, { shareId: id, title })}
             page={{ href: `${base}/export` }}
-            video={contentVideo(base)}
+            video={contentVideo(base, rights)}
             {...(fixtures ? { videoRehearsal: rehearsalOf(published?.id ?? id) } : {})}
           />
         </Fragment>
-        {published?.forkedFrom != null && (
-          <p class="dim small">
-            Made from{" "}
-            <a class="vm-link" href={`/gallery/${published.forkedFrom.id}`}>
-              {published.forkedFrom.title}
-            </a>
-            .
-          </p>
-        )}
+        <LicenseLine
+          license={published?.license ?? null}
+          madeFrom={view.access === "shared" ? view.story.madeFrom : view.story.forkedFrom}
+        />
       </StoryView>
     </Layout>
   )

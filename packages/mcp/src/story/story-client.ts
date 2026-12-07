@@ -13,7 +13,7 @@ import type { StoredPage } from "../export/export-r2.ts";
 import type * as Poster from "../poster/poster.ts";
 import type * as Story from "./story.ts";
 import type { StoryDomain } from "./story-domain.ts";
-import type { About, Submitted } from "./story-ops.ts";
+import type { About, Publishing, Submitted } from "./story-ops.ts";
 
 /** The story's Durable Object, by its id. */
 export function story(
@@ -119,6 +119,16 @@ export function about(
 ): Promise<About> {
   const answer: unknown = story(env, ref).about(caller);
   return answer as Promise<About>;
+}
+
+/** What publishing weighs of the story, for its owner. */
+export function publishing(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<Publishing> {
+  const answer: unknown = story(env, ref).publishing(caller);
+  return answer as Promise<Publishing>;
 }
 
 /** The story's public form, as a fork copies it. */
