@@ -372,8 +372,10 @@ void suite(
         // The person's list of explainers points at it.
         const list = (await (
           await ada.browser.request(`${MCP}/api/explainers`)
-        ).json()) as { id: string; poster: string | null; beats: number }[];
-        const listed = list.find((e) => e.id === id);
+        ).json()) as {
+          explainers: { id: string; poster: string | null; beats: number }[];
+        };
+        const listed = list.explainers.find((e) => e.id === id);
         assert.equal(listed?.poster, `/api/sessions/${id}/poster.png`);
         assert.equal(listed?.beats, 3);
       } finally {
@@ -440,8 +442,8 @@ void suite(
           (
             (await (
               await ada.browser.request(`${MCP}/api/explainers`)
-            ).json()) as { id: string }[]
-          ).map((e) => e.id);
+            ).json()) as { explainers: { id: string }[] }
+          ).explainers.map((e) => e.id);
         let ids = await listed();
         for (let i = 0; i < 200 && ids.includes(empty); i++) {
           await new Promise((r) => setTimeout(r, 50));

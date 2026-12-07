@@ -10,6 +10,7 @@ import { FIELD_WEIGHTS } from "@vizmode/site/search";
 import migration0001 from "../../migrations/publication/0001-initial.sql";
 import migration0002 from "../../migrations/publication/0002-forked-from.sql";
 import migration0003 from "../../migrations/publication/0003-search.sql";
+import migration0004 from "../../migrations/publication/0004-queue.sql";
 import { ftsColumnQuery, ftsMatch, prepareFtsContent } from "../util/fts.ts";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
@@ -24,6 +25,7 @@ const publicationMigrations: readonly Migration[] = [
     sql: migration0002,
   },
   { aspect: "publication", version: 3, name: "search", sql: migration0003 },
+  { aspect: "publication", version: 4, name: "queue", sql: migration0004 },
 ];
 
 const COLUMNS =
@@ -71,17 +73,36 @@ function selectByStories(
   ).map(Publication.fromRow);
 }
 
-/** Every submission in a state, oldest submitted first. */
+/** A submission's place in its state's queue (listByState). */
+interface QueuePlace {
+  readonly submittedAt: number;
+  readonly storyId: string;
+}
+
+/**
+ * One page of the submissions in a state, oldest submitted first, at
+ * most `limit`, after `after` (the last one a page showed); the story
+ * settles ties, so the order is total. Read along PublicationQueue.
+ */
 function listByState(
   sql: SqlStorage,
   state: Publication.State,
+  after: QueuePlace | undefined,
+  limit: number,
 ): Publication.Val[] {
+  const keyset =
+    after === undefined ? "" : " AND (submittedAt, storyId) > (?, ?)";
+  const params = after === undefined ? [] : [after.submittedAt, after.storyId];
   return rows<Publication.Row>(
     sql,
     "SELECT " +
       COLUMNS +
-      " FROM Publication WHERE state = ? ORDER BY submittedAt, storyId",
+      " FROM Publication WHERE state = ?" +
+      keyset +
+      " ORDER BY submittedAt, storyId LIMIT ?",
     state,
+    ...params,
+    limit,
   ).map(Publication.fromRow);
 }
 
@@ -411,7 +432,7 @@ function selectGalleryTop(sql: SqlStorage): number {
   ).top;
 }
 
-export type { CardRow, GalleryAsk };
+export type { CardRow, GalleryAsk, QueuePlace };
 export {
   publicationMigrations as migrations,
   selectPublication as select,
