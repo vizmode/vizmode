@@ -538,6 +538,54 @@ void suite("MCP App", () => {
     }
   });
 
+  void test("the view draws and pulses texts made only of symbols, as the check that accepted them did", async () => {
+    const app = await appHost("symbols");
+    try {
+      const shown = await app.call("scene_show");
+      // The check shapes with the whole fonts, the view with the fonts
+      // it carries; both must have these parts (#130).
+      const beat = {
+        library: {
+          Hud: `import { component, z, text } from "vizmode";
+export default component({
+  props: z.object({ lives: z.number() }),
+  render: (p) => [
+    text("\\u2665".repeat(p.lives), { key: "lives", size: 0.6, at: [0, 1], fill: "red" }),
+    text("\\u2665", { key: "drop", size: 0.5, at: [2.5, 1], fill: "pink" }),
+    text("\\u2605 Score 12", { key: "score", size: 0.5, at: [0, 0] }),
+  ],
+});`,
+        },
+        script: [
+          { say: "Three lives, a falling heart, and the score." },
+          { add: { id: "game", use: "Hud", props: { lives: 3 } } },
+          { pulse: "game.lives", at: "lives" },
+          { pulse: "game.drop", at: "heart" },
+          { pulse: "game.score", at: "score" },
+        ],
+      };
+      const checked = await app.call("scene_check", beat);
+      assert.match(
+        JSON.stringify(checked.content),
+        /ok: the beat would commit with no warnings/,
+      );
+      await app.call("scene_beat", beat);
+      const view = await app.mount("reply", shown);
+      await app.until("b1 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b1"),
+      );
+      await view.waitForFunction(
+        () => document.querySelectorAll("svg.stage path").length >= 5,
+      );
+      await app.page.screenshot({ path: app.shot("app-symbols.png") });
+      const errors = (await app.events()).filter((e) => e.kind === "error");
+      assert.deepEqual(errors, [], "the view drew every part the beat names");
+      assert.deepEqual(app.errors, []);
+    } finally {
+      await app.close();
+    }
+  });
+
   void test("a key in the reply's view sounds its note, never pausing, and reaches the model's context", async () => {
     const app = await appHost("keys");
     const { page } = app;

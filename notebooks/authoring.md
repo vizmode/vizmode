@@ -391,3 +391,24 @@ Merged `95832a0`, closing #109–#113. The one conflict was the manual's compone
 **Left:** no layout lint mid-motion (the `at` sheet showed two crowding labels the lint can't warn about), and `*` works only in props.
 
 1570 unit tests and the live and effects e2e passed.
+
+## Correctness from test sessions: #129–#131, #117–#119 (2026-12-06)
+
+Merged `c6b910e`.
+- **#130, ♥ lost its key in the in-chat view:**
+  - **Cause:** the view's fonts were cut to a fixed range list that omitted U+2600–26FF, and Cyrillic, combining marks and more, so the view marked those characters missing while the server drew them.
+  - **The fix:**
+    - one list, `FONT_RANGES` / `isDrawable` (scene/font-files.ts), cuts the view's fonts (viewer/scripts/cut-fonts.ts) and bounds what the shaper draws anywhere;
+    - dingbats and circled numbers were added (+43 kB);
+    - text is NFC-normalized before shaping.
+  - **The test:** `font-parity.test.ts` asserts identical keys, SVG, boxes and issues with the whole and the cut fonts.
+- **#129, "internal error" on a play-step mistake:**
+  - **The fix:** an unguarded `playOf` is now guarded, and each step's checks run in a catch that turns a BeatError into a step-numbered message. A sweep of ~3,300 malformed beats then found `camera.center: "a"` committed and then crashed the readout; camera steps are now checked in beat-shape.ts.
+  - **Also:** a square wave was added.
+- **#131:** check's readout says what it checked against ("checked after b4, the latest committed"; "the latest scene_beat was rejected, so none of it is in the scene").
+- **#117, #119:** carried nodes keep their sizes; each relation to a node left behind is dropped on its own, including expression reads (`relationNodes`).
+- **#118:** scene_guide with no session no longer makes a story (`EXPLAINER_FREE_TOOLS`).
+- **Replay:** of the 35 stored sessions, one changed, as intended: a dog keeps its 0.8 scale.
+- **Follow-ups:** #144 (MathJax fonts in the view), #145 (a committed beat must never read as an internal error).
+
+1777 unit tests and the live, app, export, raster and opacity e2e passed.

@@ -25,7 +25,7 @@ import {
   manual,
 } from "./primer.ts";
 import type { SessionStore } from "./host.ts";
-import type { Session, ViewerEvent } from "./session.ts";
+import type { CheckBasis, Session, ViewerEvent } from "./session.ts";
 import {
   beatsStamp,
   playbackTimes,
@@ -288,6 +288,25 @@ function text(t: string): Content {
   return { type: "text", text: t };
 }
 
+/**
+ * What a check ran against, for its readout: calls sent together may
+ * run after a rejection the author has not read yet, and a check that
+ * silently skips the rejected beat passes what will not fit.
+ */
+function checkedAgainst(basis: CheckBasis): string {
+  const where =
+    basis.replacing !== undefined
+      ? `in place of ${basis.replacing}${basis.after === null ? "" : `, after ${basis.after}`}`
+      : basis.after === null
+        ? "as the first beat"
+        : `after ${basis.after}, the latest committed`;
+  const lost =
+    basis.lastRejected === true
+      ? "; the latest scene_beat was rejected, so none of it is in the scene"
+      : "";
+  return `checked ${where}${lost}`;
+}
+
 function image(png: Uint8Array): Content {
   return { type: "image", data: base64(png), mimeType: "image/png" };
 }
@@ -375,13 +394,15 @@ export function registerTools(
     async (beat) => {
       const r = await sessions.current.check(beat, { width: 1024 });
       const pending = pendingNote(sessions.current.pending(), "pending");
+      const against =
+        r.basis === undefined ? "" : ` (${checkedAgainst(r.basis)})`;
       if (!r.ok) {
         return {
           isError: true,
           content: [
             text(
               [
-                `would be rejected:${pending}`,
+                `would be rejected${against}:${pending}`,
                 ...r.errors.map((e) => `error: ${e}`),
                 ...guideHints(r.errors, sessions.current),
                 ...r.warnings.map((w) => `warning: ${w}`),
@@ -392,8 +413,8 @@ export function registerTools(
       }
       const ok = `${
         beat.replace === undefined
-          ? "ok: the beat would commit with no warnings."
-          : `ok: the beat would replace ${beat.replace} with no warnings, and the beats after it still work with it.`
+          ? `ok: the beat would commit with no warnings${against}.`
+          : `ok: the beat would replace ${beat.replace} with no warnings, and the beats after it still work with it${against}.`
       }${pending}`;
       const end = `${
         r.spoken === undefined
@@ -413,7 +434,7 @@ export function registerTools(
             r.warnings.length === 0
               ? `${ok}${plain ? " " : "\n"}${end}`
               : [
-                  `ok, but fix these before committing:${pending}`,
+                  `ok, but fix these before committing${against}:${pending}`,
                   ...r.warnings.map((w) => `warning: ${w}`),
                   end,
                 ].join("\n"),

@@ -28,6 +28,7 @@ import type {
   Version,
 } from "./scene.ts";
 import { parseColor } from "./color.ts";
+import { dependencies, isExpression, parse } from "./expr.ts";
 import { suggest } from "./suggest.ts";
 import type { PlaySpec } from "./sound.ts";
 import { SoundError, resolvePlay } from "./sound.ts";
@@ -603,14 +604,25 @@ export function openScene(
       }
     }
   }
-  // A carried node keeps its placement only if what it is placed against crossed too.
+  // A carried node keeps each relation of its placement whose nodes
+  // crossed too, by name or read in an expression ("@plot.marker"), and
+  // drops the rest: one against a node left behind has nothing to hold
+  // to. Its size, {"scale": 0.8}, holds to nothing, so it stays.
   const kept = new Set(carried.map((n) => n.id));
   const nodes = carried.map((n) => {
-    const places = n.place === undefined ? [] : asList(n.place);
-    const ok = places.every((p) =>
-      placeTargets(p).every((r) => kept.has(r.split(".")[0]!)),
+    if (n.place === undefined) {
+      return n;
+    }
+    const places = asList(n.place);
+    const holding = places.filter((p) =>
+      relationNodes(p).every((id) => kept.has(id)),
     );
-    return ok ? n : withoutPlace(n);
+    if (holding.length === places.length) {
+      return n;
+    }
+    return holding.length === 0
+      ? withoutPlace(n)
+      : { ...n, place: holding.length === 1 ? holding[0]! : holding };
   });
   return {
     name: opening.name,
@@ -683,6 +695,30 @@ function sceneTitle(
     return null;
   }
   return { ...had, props: { ...had.props, text } };
+}
+
+/**
+ * The nodes a relation holds to: those it names, and those its
+ * expressions read, as an origin at {"$": "@plot.marker"} reads plot.
+ */
+function relationNodes(place: Place): string[] {
+  const out = placeTargets(place).map((name) => splitPart(name).node);
+  const walk = (v: unknown): void => {
+    if (isExpression(v)) {
+      try {
+        out.push(...dependencies(parse(v.$)).nodes);
+      } catch {
+        // A relation that does not parse holds to nothing it names;
+        // evaluating it says what is wrong with it.
+      }
+    } else if (Array.isArray(v)) {
+      v.forEach(walk);
+    } else if (typeof v === "object" && v !== null) {
+      Object.values(v).forEach(walk);
+    }
+  };
+  walk(place);
+  return out;
 }
 
 function withoutPlace(n: SceneNode): SceneNode {

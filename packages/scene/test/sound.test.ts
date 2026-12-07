@@ -113,6 +113,30 @@ void suite("voices", () => {
     assert.deepEqual(voiceOf("harmonic", [2, 0, 2], 1).partials, [0.5, 0, 0.5]);
   });
 
+  void test("a square is its odd harmonics, each 1/k as loud", () => {
+    const v = voiceOf("square", undefined, 0.3);
+    assert.equal(v.partials.length, 15);
+    const odd = [1, 3, 5, 7, 9, 11, 13, 15].map((k) => 1 / k);
+    const sum = odd.reduce((s, a) => s + a, 0);
+    v.partials.forEach((a, i) => {
+      const k = i + 1;
+      assert.ok(
+        Math.abs(a - (k % 2 === 1 ? 1 / k / sum : 0)) < 1e-12,
+        `harmonic ${k}`,
+      );
+    });
+    // Played, it swings between two levels, as a square does.
+    const samples = renderNote({ freq: 220, voice: v, held: 0.5 }, 44_100);
+    const mid = samples.subarray(4410, 4410 + 200);
+    const peak = Math.max(...mid.map(Math.abs));
+    const near = mid.filter((x) => Math.abs(x) > 0.6 * peak).length;
+    assert.ok(near / mid.length > 0.6, `${near} of ${mid.length} near the top`);
+    assert.equal(
+      resolvePlay({ notes: ["C4"], wave: "square" }).voice.wave,
+      "square",
+    );
+  });
+
   void test("a voice that cannot be says why", () => {
     assert.throws(() => voiceOf("sine", 4, 0.3), /a sine has one partial/);
     assert.throws(() => voiceOf("harmonic", 40, 0.3), /from 1 to 32/);
@@ -345,8 +369,8 @@ void suite("a play step's spec", () => {
       /give "root": "C4"/,
     );
     assert.throws(
-      wrong({ notes: ["C4"], wave: "square" }),
-      /"wave" is "square"/,
+      wrong({ notes: ["C4"], wave: "triangle" }),
+      /"wave" is "triangle"/,
     );
     assert.throws(wrong({}), /needs "notes"/);
     assert.throws(wrong("C4"), SoundError);
