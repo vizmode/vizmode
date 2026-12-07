@@ -650,3 +650,11 @@ Merged `8f1a842`.
 ## In-chat playback events in true order (2026-12-07)
 
 Found by the votes agent while chasing an intermittent hosted app.e2e failure. The in-chat view sent each playback event as its own `scene_view_event` call, and the hosted server stamps arrival time, so under load Claude could read "play b2" before "ended b1". Main failed 6 of 6 loaded runs. `McpSource.send` now chains calls; a call unanswered for 10 s stops holding the rest. The site's player was never affected: it uses one ordered socket, with browser timestamps.
+
+## The site's player carries no in-chat code (2026-12-07)
+
+Merged `e13a4b7`.
+- **The split:** the site's player now has its own entry, `player.ts`, which starts only the relayed view; the relay code moved to `relayed.ts`. `shell.ts` is only the in-chat MCP App, and still handles `#relay` for the video e2e.
+- **The saving:** 43 KB brotli, not the ~100 KB estimated. ext-apps carries its own zod and MCP SDK, which brotli mostly matches against the player's own copy. Still, 532 KB less code is parsed, and first frames are 20–300 ms faster.
+- **Not moved:** zod (components receive the whole `z`), and sval and acorn (the site's CSP forbids eval too).
+- **A follow-up:** the core barrel pulls server tool schemas into both viewers (~1 KB).

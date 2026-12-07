@@ -234,7 +234,7 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
     const script = await hostScript();
     const story = await storyScript();
     const frame = await fs.readFile(
-      path.join(viewer, "dist-player/shell.html"),
+      path.join(viewer, "dist-player/player.html"),
     );
     server = http.createServer((req, res) => {
       const url = new URL(req.url ?? "/", "http://site");

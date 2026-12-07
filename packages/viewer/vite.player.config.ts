@@ -3,10 +3,11 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
-// The site's player: the MCP App shell's code in one HTML file, as
-// vite.shell.config.ts builds it, but with its fonts and MathJax kept
-// apart, in the chunks scripts/build-chunks.ts builds first, which the
-// page around the player's frame fetches for it (shell-parts-relayed.ts).
+// The site's player (src/player.ts): the view as the site frames it, in
+// one HTML file, without the MCP App the view in Claude carries
+// (vite.shell.config.ts), and with its fonts and MathJax kept apart, in
+// the chunks scripts/build-chunks.ts builds first, which the page around
+// the player's frame fetches for it (shell-parts-relayed.ts).
 const manifest: unknown = JSON.parse(
   readFileSync(new URL("./dist-chunks/manifest.json", import.meta.url), "utf8"),
 );
@@ -36,6 +37,6 @@ export default defineConfig({
     outDir: "dist-player",
     emptyOutDir: true,
     target: "es2022",
-    rollupOptions: { input: "shell.html" },
+    rollupOptions: { input: "player.html" },
   },
 });
