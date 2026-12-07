@@ -220,11 +220,14 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
   mcp.server.oninitialized = () => {
     const caps = mcp.server.getClientCapabilities();
     const client = mcp.server.getClientVersion();
-    const apps = getUiCapability(caps) !== undefined;
+    const ui = getUiCapability(caps);
+    const apps = clientViews(ui);
+    // What it said, word for word: the evidence of what each client
+    // advertises, which decides whether it is shown views.
     logLine(
-      `client ${client?.name ?? "?"} ${client?.version ?? ""} ${apps ? "renders MCP Apps" : "does not say it renders MCP Apps"}`,
+      `client ${client?.name ?? "?"} ${client?.version ?? ""} ${apps ? "renders MCP Apps" : "does not say it renders MCP Apps"}${ui === undefined ? "" : ` (${JSON.stringify(ui).slice(0, 200)})`}`,
     );
-    if (clientViews(client, apps)) {
+    if (apps) {
       views = true;
       registerShowTool(mcp, sessions, APP_URI);
       registerViewTools(mcp, sessions, (other) => new FileStore(other));

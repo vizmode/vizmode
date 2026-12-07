@@ -203,7 +203,7 @@ void suite(
         s,
         "words@example.com",
         true,
-        CLAUDE_AI.name,
+        "claude-ai",
       );
       try {
         hosted = await readAll(client, true);

@@ -26,6 +26,57 @@ import {
 import type { Browser, Fetch } from "../../auth/test/browser.ts";
 import { signInThroughStandin } from "../../auth/test/browser.ts";
 
+/** The MCP Apps capability, as a client that renders them advertises it. */
+const RENDERS_APPS = {
+  extensions: {
+    "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] },
+  },
+};
+
+/**
+ * What real clients say of themselves as they connect: their name and
+ * the capabilities they advertise, which decide whether the server shows
+ * them views (core's clientViews).
+ */
+export const CLIENTS = {
+  /**
+   * Claude Code 2.1.337 in a terminal: no MCP Apps, as VizMode's local
+   * server logs it ("client claude-code 2.1.337 does not say it renders
+   * MCP Apps").
+   */
+  "claude-code": { name: "claude-code", capabilities: {} },
+  /**
+   * Claude Desktop's chat and claude.ai, which render MCP Apps and say
+   * so, as the local server logs it ("client claude-ai 0.1.0 renders
+   * MCP Apps").
+   */
+  "claude-ai": { name: "claude-ai", capabilities: RENDERS_APPS },
+  /**
+   * Codex's CLI in a terminal (codex-rs/codex-mcp/src/rmcp_client.rs,
+   * mcp_initialize_request_params): elicitation, and no extensions.
+   */
+  codex: { name: "codex-mcp-client", capabilities: { elicitation: {} } },
+  /**
+   * An app built on Codex whose front end renders MCP Apps: the same
+   * name as the CLI, with the extension its front end declared
+   * (codex-rs/protocol's MCP_APP_UI_EXTENSION_ID).
+   */
+  "codex-app": {
+    name: "codex-mcp-client",
+    capabilities: { elicitation: {}, ...RENDERS_APPS },
+  },
+  /**
+   * Gemini CLI (packages/core/src/tools/mcp-client.ts): roots, and no
+   * extensions.
+   */
+  "gemini-cli": {
+    name: "gemini-cli-mcp-client",
+    capabilities: { roots: { listChanged: true } },
+  },
+} as const;
+
+export type ClientName = keyof typeof CLIENTS;
+
 /** Where this client's authorization codes are sent; nothing listens. */
 export const REDIRECT_URI = "http://127.0.0.1:33418/callback";
 
@@ -135,7 +186,8 @@ export async function connectSignedIn(
   o: SignIn & {
     /** 2026: no MCP sessions, as Claude Code speaks; else 2025's. */
     readonly modern?: boolean;
-    readonly name?: string;
+    /** The client it connects as; Claude Code by default. */
+    readonly client?: ClientName;
     /** Signed in already: reuse its client and tokens. */
     readonly provider?: TestOAuthProvider;
   },
@@ -158,12 +210,16 @@ export async function connectSignedIn(
     authProvider: provider,
     ...(fetch === undefined ? {} : { fetch }),
   };
+  const as = CLIENTS[o.client ?? "claude-code"];
   const make = () =>
     new Client(
-      { name: o.name ?? "claude-code", version: "0" },
-      o.modern === true
-        ? { versionNegotiation: { mode: { pin: "2026-07-28" } } }
-        : {},
+      { name: as.name, version: "0" },
+      {
+        capabilities: structuredClone(as.capabilities),
+        ...(o.modern === true
+          ? { versionNegotiation: { mode: { pin: "2026-07-28" } } }
+          : {}),
+      },
     );
   const first = make();
   try {
