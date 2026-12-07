@@ -513,3 +513,7 @@ On `worktree-agent-a81410ffd9b471f14`, on top of `66b194c` (keyed parts at any o
   - **Kept:** a test pins the wrap to the width.
 
 The full unit suite passed: 2359 tests, 1 skipped. Of the host-local e2e suite, 54 of 57 passed and 2 were skipped. The one failure is "in WebKit, sound cut off mid-turn pauses, and a click brings a fresh context". It fails the same way with these changes reverted and with main's tones.ts, so it was already failing before either branch. The page's contexts end as closed then running, as they should; only the server log's "a fresh context replaced one" line is missing when the test reads it.
+
+## No beat insertion (2026-12-07)
+
+Asked whether an agent could add an intro before b1 of a finished story, the user first prioritized insertion (#155), then decided against it: "We shouldn't support insertion." The reason: "It's better for the agent to have to recreate it to ensure that it's seamless." A story is one continuous telling, each beat starting where the last ended and its narration building on what came before; a beat added afterward can satisfy every check and still read as a patch. To add an opening, the agent recreates the story. The insertion agent was stopped before committing anything, and #155 is closed as not planned.
