@@ -262,6 +262,7 @@ async function openView(
   };
   const context = await browser.newContext({
     viewport: o.viewport ?? { width: 760, height: 560 },
+    // Chromium is launched at this scale too: see launchChromium.
     deviceScaleFactor: 2,
     ...(o.phone === true ? { isMobile: true, hasTouch: true } : {}),
   });
@@ -486,7 +487,7 @@ void suite(
       const html = (resource.contents[0] as { text: string }).text;
       const anyone = new Browser(s.fetch);
 
-      const chrome = await launchChromium();
+      const chrome = await launchChromium({ scale: 2 });
       try {
         // The view, in Claude's sandbox.
         const { host, view, errors } = await openView(
@@ -782,7 +783,7 @@ void suite(
           },
         ],
       ];
-      const chrome = await launchChromium();
+      const chrome = await launchChromium({ scale: 2 });
       try {
         for (const state of ["private", "shared"] as const) {
           if (state === "shared") {
@@ -874,7 +875,7 @@ void suite(
           { viewport: { width: 390, height: 844 }, width: 358, phone: true },
         ],
       ];
-      const chrome = await launchChromium();
+      const chrome = await launchChromium({ scale: 2 });
       try {
         for (const [name, size] of sizes) {
           for (const theme of ["dark", "light"] as const) {
@@ -968,7 +969,7 @@ void suite(
             ).context(c),
           changed,
         );
-      const chrome = await launchChromium();
+      const chrome = await launchChromium({ scale: 2 });
       try {
         // A host that says what its chrome covers is taken at its word,
         // in fullscreen only.
