@@ -45,6 +45,7 @@ import type {
   Page,
 } from "playwright-core";
 import { chromium } from "playwright-core";
+import { STANDARDS } from "@vizmode/core/standards";
 import type { Outcome } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
@@ -573,6 +574,7 @@ void suite(
               ["home", "/"],
               ["gallery", "/gallery"],
               ["mcp", "/mcp"],
+              ["standards", "/standards"],
               ["privacy", "/privacy"],
               ["terms", "/terms"],
               ["not-found", "/no-such-page"],
@@ -580,6 +582,17 @@ void suite(
             ] as const) {
               await tab.goto(`${SITE}${where}`);
               await look(tab, at(name));
+              if (name === "standards") {
+                // The page shows the very words review judges by.
+                const text = await tab.locator("main").innerText();
+                for (const s of STANDARDS) {
+                  for (const words of [s.name, s.welcome, s.held, s.declined]) {
+                    if (words !== null) {
+                      assert.ok(text.includes(words), `${s.id}: ${words}`);
+                    }
+                  }
+                }
+              }
             }
 
             // A visitor's story page, its Share sheet, and its player.

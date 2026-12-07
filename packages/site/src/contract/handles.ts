@@ -98,6 +98,7 @@ export const RESERVED: ReadonlySet<string> = new Set([
   "sign-out",
   "signup",
   "sign-up",
+  "standards",
   "standin",
   "stories",
   "story",
