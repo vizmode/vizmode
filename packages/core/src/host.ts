@@ -213,6 +213,12 @@ export interface Host {
   openViewer?(): Promise<void>;
   /** Records a diagnostic line, such as what a viewer could not do. */
   log?(line: string): void;
+  /**
+   * Records a fault in VizMode, its stack included, on the server's
+   * error log, for VizMode's developers; the model is told in words,
+   * apart (faults.ts). Without it, faults go to `log`.
+   */
+  fault?(line: string): void;
   /** The id of the viewer build on disk now, for viewers to compare. */
   viewerBuild?(): string | undefined;
   /**

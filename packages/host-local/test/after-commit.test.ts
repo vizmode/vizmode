@@ -195,7 +195,8 @@ void suite("a committed beat is never answered as a failure", () => {
       `f${counter}`,
       new Proxy(base, {
         get(target, key, receiver) {
-          if (key === "faults" && saved > 1) {
+          // One save stores the beat and its story together (#149).
+          if (key === "faults" && saved > 0) {
             throw new Error("the host broke after the commit");
           }
           if (key === "store") {

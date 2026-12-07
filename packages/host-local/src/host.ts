@@ -89,6 +89,8 @@ export interface LocalHostOptions {
   readonly root?: string;
   readonly openViewer?: () => Promise<void>;
   readonly log?: (line: string) => void;
+  /** The error log a fault in VizMode goes to, stack and all. */
+  readonly fault?: (line: string) => void;
 }
 
 export function localHost(o: LocalHostOptions): Host {
@@ -105,6 +107,7 @@ export function localHost(o: LocalHostOptions): Host {
     images: new WebImages(),
     ...(o.openViewer === undefined ? {} : { openViewer: o.openViewer }),
     ...(o.log === undefined ? {} : { log: o.log }),
+    ...(o.fault === undefined ? {} : { fault: o.fault }),
     viewerBuild,
   };
 }

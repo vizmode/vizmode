@@ -4,6 +4,7 @@ export * from "./licenses.ts";
 export * from "./elevenlabs.ts";
 export * from "./speech.ts";
 export * from "./engine.ts";
+export * from "./faults.ts";
 export type * from "./host.ts";
 export * from "./library.ts";
 export * from "./manifest.ts";
