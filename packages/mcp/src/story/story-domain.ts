@@ -44,6 +44,9 @@ import { guardNetwork } from "../util/net.ts";
 import * as ViewerOps from "../viewer/viewer-ops.ts";
 import type * as Story from "./story.ts";
 import { CALLER_HEADER, CLIENT_HEADER } from "./story-client.ts";
+import * as UsageOps from "../usage/usage-ops.ts";
+import * as UsageSql from "../usage/usage-sql.ts";
+import { storyRefused } from "../usage/usage-text.ts";
 import * as StoryOps from "./story-ops.ts";
 import * as StorySql from "./story-sql.ts";
 
@@ -58,6 +61,8 @@ export class StoryDomain extends DurableObject<Env> {
   #drawing: Promise<Poster.Val> | undefined;
   /** An export being made, likewise. */
   #exporting: Promise<StoredPage> | undefined;
+  /** Whether starting this story was admitted (mcp-ops.ts). */
+  #storyAdmitted = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -294,6 +299,11 @@ export class StoryDomain extends DurableObject<Env> {
     await PosterR2.deletePoster(media, context.entity);
     await PublicationR2.deleteAllSnapshots(media, context.entity);
     await AssetClient.releaseAssets(this.env, context.entity.storyId);
+    // What the story did still counts for its person once it is gone;
+    // a report that fails now is lost with the story, never retried.
+    await UsageOps.flush({ context }).catch((err: unknown) =>
+      console.error(err),
+    );
     await this.ctx.storage.deleteAll();
     this.#forget();
   }
@@ -385,6 +395,39 @@ export class StoryDomain extends DurableObject<Env> {
           holdsAsset: (key) =>
             MediaSql.holdsAsset(context.sql, context.entity, key),
           exportPage: () => this.#export(context),
+          startsStory: async () => {
+            const c = StorySql.selectContents(context.sql, context.entity);
+            if (c.everCommitted !== 0) {
+              return { first: false };
+            }
+            // Admitted once, however often a first beat is refused and
+            // tried again, while the object stays in memory.
+            if (!this.#storyAdmitted) {
+              const admitted = await UsageOps.admit(
+                { context },
+                { kind: "story", amount: 1 },
+              );
+              if (admitted.refusal !== null) {
+                return {
+                  first: true,
+                  refused: storyRefused(
+                    admitted.refusal,
+                    Date.now(),
+                    "scene_beat",
+                  ),
+                };
+              }
+              this.#storyAdmitted = true;
+            }
+            return { first: true };
+          },
+          startedStory: () => {
+            const c = StorySql.selectContents(context.sql, context.entity);
+            if (c.everCommitted !== 0) {
+              UsageOps.record({ context }, "story", 1);
+              UsageOps.flushSoon({ context });
+            }
+          },
         });
         return await this.#mcp.fetch(request);
       }
@@ -401,11 +444,17 @@ export class StoryDomain extends DurableObject<Env> {
     }
   }
 
-  /** The poster's alarm, a moment after a change: draws it if it changed. */
+  /**
+   * The poster's alarm, a moment after a change: draws it if it
+   * changed. It also sends again any usage report that failed
+   * (usage-ops.ts).
+   */
   override async alarm(): Promise<void> {
-    if (initStoryDomain(this) === undefined) {
+    const context = initStoryDomain(this);
+    if (context === undefined) {
       return;
     }
+    UsageOps.flushSoon({ context });
     try {
       await this.#drawPoster();
     } catch (error) {
@@ -530,6 +579,7 @@ function migrations() {
     ...EngineSql.migrations,
     ...MediaSql.migrations,
     ...PosterSql.migrations,
+    ...UsageSql.migrations,
   ];
 }
 

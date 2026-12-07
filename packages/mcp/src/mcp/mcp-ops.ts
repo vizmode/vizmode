@@ -48,6 +48,17 @@ export interface McpStory {
   holdsAsset(key: string): boolean;
   /** The story's page in R2, made now if it changed (export-ops.ts). */
   exportPage(): Promise<StoredPage>;
+  /**
+   * Before a beat is tried: whether it would start the story, which
+   * is a new story made, and if so, whether the person may start one
+   * now; a refusal is said for the model (usage-ops.ts).
+   */
+  startsStory(): Promise<{
+    readonly first: boolean;
+    readonly refused?: string;
+  }>;
+  /** After a story's first beat was tried: counts it if it committed. */
+  startedStory(): void;
 }
 
 /** The MCP handler of one story, made once per object in memory. */
@@ -98,6 +109,7 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
               () => false,
             ),
       );
+      admittingStories(server, s);
       registerTools(server, sessions, {
         viewerUrl: (id, beat) =>
           `${origin}/s/${id}${beat === undefined ? "" : `?beat=${beat}`}`,
@@ -310,6 +322,45 @@ function guardingAssets(
         };
       }
       return handler(args, extra);
+    });
+  };
+  server.registerTool = patched as unknown as typeof server.registerTool;
+}
+
+/**
+ * Makes a story's first beat a new story made: admitted against the
+ * person's limit on new stories before it is tried, refused with the
+ * limit's words if they are past it, and counted once it commits. A
+ * story copied by scene_new is admitted as it is copied (fork-ops.ts),
+ * and comes here with beats committed already. Registered before the
+ * tools, so it wraps scene_beat as it registers.
+ */
+function admittingStories(server: McpServer, s: McpStory): void {
+  type Handler = (...args: unknown[]) => unknown;
+  const register = server.registerTool.bind(server) as unknown as (
+    name: string,
+    config: unknown,
+    handler: Handler,
+  ) => unknown;
+  const patched = (name: string, config: unknown, handler: Handler) => {
+    if (name !== "scene_beat") {
+      return register(name, config, handler);
+    }
+    return register(name, config, async (...args: unknown[]) => {
+      const start = await s.startsStory();
+      if (start.refused !== undefined) {
+        return {
+          isError: true,
+          content: [{ type: "text" as const, text: start.refused }],
+        };
+      }
+      try {
+        return await handler(...args);
+      } finally {
+        if (start.first) {
+          s.startedStory();
+        }
+      }
     });
   };
   server.registerTool = patched as unknown as typeof server.registerTool;

@@ -56,6 +56,9 @@ import type * as Publication from "../publication/publication.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
+import type { StoryMeter } from "../usage/usage-ops.ts";
+import * as UsageOps from "../usage/usage-ops.ts";
+import { publishRefused, publishUnvoiced } from "../usage/usage-text.ts";
 import { HttpError } from "../util/http.ts";
 import { SocketChannel } from "../viewer/viewer-ops.ts";
 import type * as Story from "./story.ts";
@@ -193,6 +196,10 @@ export function hostOf(
       memo: sqlMemo(context.sql),
     }),
     tts: ttsOf(env),
+    // A person's voice is metered against their plan (usage-ops.ts).
+    ...(UsageOps.personOf(context) === null
+      ? {}
+      : { meter: UsageOps.speechMeter(access, env.VIZMODE_APP_ORIGIN) }),
     prefs: prefsOf(context),
     feedback: FeedbackOps.sink({ context }, { record, client }),
     log: (line) => console.log(`vizmode ${context.entity.storyId}: ${line}`),
@@ -349,6 +356,9 @@ export async function fork(
   // it came from may be being deleted.
   await MediaOps.holdCopied(access, MediaSql.recordKeys(record));
   await storeOf(context).save(record);
+  // A copy is a story made, counted once, as a first beat counts.
+  UsageOps.record(access, "story", 1);
+  UsageOps.flushSoon(access);
   return record;
 }
 
@@ -406,10 +416,15 @@ export function publishProblems(session: Session): string[] {
   const missing = unvoiced(record);
   if (missing > 0) {
     const lines = missing === 1 ? "1 line has" : `${missing} lines have`;
+    // Asked again as it is voiced: a plan changed since may voice it now.
+    const paused = (session.host.meter as StoryMeter | undefined)?.refusal();
     if (session.host.tts === null) {
       problems.push(
         `Gallery stories are always voiced, and ${lines} no voice, which VizMode cannot make right now. Try again later.`,
       );
+    } else if (paused !== undefined) {
+      void session.narrate();
+      problems.push(publishUnvoiced(lines, paused));
     } else {
       void session.narrate();
       problems.push(
@@ -437,6 +452,14 @@ export async function submitted(
   const problems = publishProblems(session);
   if (problems.length > 0) {
     return { ok: false, problems };
+  }
+  // Publishing has its limit, checked once a story is ready for it.
+  const admitted = await UsageOps.admit(access, { kind: "publish", amount: 1 });
+  if (admitted.refusal !== null) {
+    return {
+      ok: false,
+      problems: [publishRefused(admitted.refusal, Date.now())],
+    };
   }
   const page = await current.page();
   await current.poster();
@@ -486,6 +509,8 @@ export async function submitted(
     page.revision,
     content,
   );
+  UsageOps.record(access, "publish", 1);
+  UsageOps.flushSoon(access);
   return {
     ok: true,
     revision: page.revision,

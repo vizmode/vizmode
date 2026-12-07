@@ -11,6 +11,7 @@
 
 import { env as cloudflareEnv } from "cloudflare:workers";
 import type { StoryService } from "./contract/contract.ts";
+import type { RateLimiter } from "./limits.ts";
 
 /**
  * Who is signed in, as vizmode-auth's `AuthRpc.siteVisitor` answers it
@@ -88,6 +89,8 @@ export interface Env {
   readonly VIZMODE_WEB_ANALYTICS_TOKEN?: string;
   /** The static files (public/), as the adapter binds them. */
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
+  /** Requests per address, at the edge (limits.ts). */
+  readonly PAGE_LIMIT?: RateLimiter;
 }
 
 /** The Worker's environment, for the request being served. */

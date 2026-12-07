@@ -9,6 +9,7 @@ import { defineMiddleware } from "astro:middleware";
 import { siteEnv } from "./env.ts";
 import { analyticsAllowed } from "./analytics.ts";
 import { headersFor, withoutEdgeInjection } from "./security.ts";
+import { limited } from "./limits.ts";
 import { isViewerApi } from "./routes.ts";
 import { serveViewerApi } from "./viewer.ts";
 
@@ -28,6 +29,14 @@ async function responseParts(
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const env = siteEnv();
+  const flood = await limited(
+    env.PAGE_LIMIT,
+    context.request,
+    context.url.pathname,
+  );
+  if (flood !== undefined) {
+    return flood;
+  }
   if (isViewerApi(context.url.pathname)) {
     return serveViewerApi(env, context.request);
   }

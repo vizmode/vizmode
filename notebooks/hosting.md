@@ -582,3 +582,44 @@ Merged `54f9301`. The user: "All published stories should be accompanied by a Cr
 **Flake to watch:** once in 16 runs a visitor's MP4 didn't finish within 4 minutes. The test now reports the video row's own error.
 
 1752 unit tests and the license, sharing, fork, deletion, import, share-view and sandbox e2e passed.
+
+## Usage, limits and billing groundwork (2026-12-06)
+
+Merged `45b7c27` (#104, part). The user: "Lay the groundwork for a paid service", "efficient usage tracking and rate limiting too. Both presumably a good fit for the account DO", "You can start designing and implementing the Stripe integration."
+
+**In PersonDomain** (vizmode-auth), three new aspects:
+- **usage/:** `UsageMonth`, holds, per-story report dedup, `LimitBucket`.
+- **plan/:** one row per person, paid only when `active`/`trialing` or granted by the maintainer.
+- **billing/:** Stripe event ids kept for 60 days.
+
+StoryDomain keeps a numbered usage outbox and reports in batches after the work, retried from its alarm.
+
+**Metering:**
+- **Voice** is counted where speech is made: core's `#speak` asks an optional `SpeechMeter` once per beat for only the speech it will make. It voices in order up to the grant and leaves the rest silent with captions. Narration made before is reused free.
+- **Also counted:** stories made (once per story), fresh exports and publications.
+- **Not metered:** videos, which are made in the browser at no server cost.
+
+**Limits:**
+- **Hourly token buckets per person,** exact since the object runs one request at a time: voice 24,000 characters, 30 new stories, 30 exports, 10 publications, 10 checkouts and portals.
+- **At the edge,** Cloudflare's Rate Limiting binding allows 600 page requests per minute per address. Story media is exempt, since a classroom shares one address.
+
+**Stripe:**
+- **Checkout and portal** are Stripe-hosted.
+- **The webhook** (`POST vizmode.ai/stripe/webhook`) verifies `Stripe-Signature` with WebCrypto's constant-time verify, a 5-minute tolerance and any `v1`. Each event is applied once, a newer snapshot wins, and an ended subscription is never revived.
+- **Switching on:** billing turns on only when the secret key, the webhook secret and a monthly price id all exist. Until then the webhook answers 404.
+- **Account deletion** calls `forgetBilling`, which deletes the Stripe customer and cancels at once.
+- **The maintainer** can grant a plan with `review plan <person> --grant paid --yes`.
+
+**My change at merge:**
+- **The cause:** the branch set production's free allowance to 8,600 characters (costs.md's recommendation) while no one can upgrade. That would silence test sessions mid-story, and the free allowance is the user's decision, not yet made.
+- **The change:** production now sets both allowances to an interim 1,000,000 characters (about 19 hours of narration), so usage is counted from now and nothing goes silent. Setting the real allowance is one var.
+
+**Also from the agent:** an undisposed RPC result returned to a Durable Object blocked eviction; `usage-ops.admit` now copies and disposes it.
+
+**Open:**
+- the global monthly budget on free voice, which costs.md calls the key guardrail (it needs a global counter);
+- the privacy page naming Stripe;
+- ElevenLabs' resale terms;
+- a story deleted mid-speech undercounts that beat.
+
+**The user's morning steps** are in packages/auth/README.md, "Billing": the product and price, the portal, the webhook (events and API version pinned), a restricted key, and the secrets.

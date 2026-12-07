@@ -49,7 +49,54 @@ A viewer on vizmode-mcp's origin is handed a session of its own:
 
 **The RPC** (`AuthRpc`) is what vizmode-mcp calls over its service binding: `validateToken`, `viewer`, `redeem` and `endViewer`. The binding names its caller in `props`, which only a Worker's own configuration can set, and every call checks it.
 
-**Rate limits**, per address: sign-in and `/authorize` 30 a minute, the token endpoint 60, and registration 10.
+**Rate limits**, per address: sign-in and `/authorize` 30 a minute, the token endpoint 60, registration 10, and Stripe's webhook 300.
+
+## Usage, plans and billing
+
+Each person's `PersonDomain` also keeps what they use of VizMode's costly work, their plan, and what Stripe said of their billing. Stripe is the source of truth for billing; the person's object is the source of truth for what they may use.
+
+**Usage** (`src/usage/`), per person, per calendar month (UTC), in the object's own SQLite (`UsageMonth`):
+
+- **Voice:** characters spoken, exactly, counted where speech is made (core's `#speak`, through vizmode-mcp's `SpeechMeter`). Speech found already made costs nothing.
+- **Stories made:** a story's first committed beat, or a copy made by `scene_new`, counted once per story.
+- **Exports:** pages made afresh. A page unchanged since its last export downloads without being made again, and is not counted.
+- **Publications:** stories submitted to the gallery.
+
+Videos are made in the person's own browser and cost the service nothing, so they are not metered.
+
+**Admitting and reporting.** vizmode-mcp asks `AuthRpc.admitWork` once before the work, and the object answers exactly, since it serves one request at a time. Voice is admitted up to what is left of the month's allowance, less what other stories hold. What it admits is held (`UsageHold`, expiring after 15 minutes) until the story reports what it spoke. A story keeps what it did in its own storage and reports it with `AuthRpc.reportUsage` after the work, in batches. Each entry is numbered, so a report sent twice counts once (`UsageSource`), and a report that fails is sent again by the story's alarm.
+
+**Limits on costly work** (`src/usage/usage-limit.ts`) are token buckets per person and kind, checked in the same admission. Each per hour:
+
+| Work                         | Burst, and per hour |
+| ---------------------------- | ------------------- |
+| Voice                        | 24,000 characters   |
+| New stories                  | 30                  |
+| Pages exported afresh        | 30                  |
+| Publications                 | 10                  |
+| Checkouts and portals opened | 10                  |
+
+**Plans** (`src/plan/`): free, or paid while Stripe says the subscription is `active` or `trialing`, or while the maintainer granted it by hand. Past due, unpaid, cancelled, incomplete and paused all fall back to the free allowance.
+
+- **The allowances** are vars: `VIZMODE_FREE_VOICE_CHARS` (8,600, about ten minutes of narration) and `VIZMODE_PAID_VOICE_CHARS` (150,000, the paid plan's fair-use ceiling, about three hours). Both come from the cost model in `notebooks/costs.md`.
+- **Past an allowance, nothing breaks.** New lines play with captions, narration already made plays as before, and the readout tells the model why in one line, with what the user can do. The texts are in vizmode-mcp's `src/usage/usage-text.ts`.
+- **The maintainer** reads a plan with `pnpm --filter @vizmode/mcp review plan <person>` and grants or ends the paid plan with `--grant paid|none --yes`.
+
+**Billing** (`src/billing/`) is Stripe, off until its keys exist:
+
+- **Checkout** is a Stripe-hosted Checkout Session in subscription mode. Card details never reach VizMode.
+  - The person's Stripe customer is made at their first checkout, with their verified email, and with their id in the customer's metadata, under an idempotency key. It is kept on their plan, so the link runs both ways.
+  - The session names the person as `client_reference_id` and in the subscription's metadata, which is how each later event finds them.
+- **The customer portal** (Stripe's) handles cards, invoices and cancelling.
+- **The webhook,** `POST /stripe/webhook` on the issuer, exists only while billing is on.
+  - **Verification.** It checks `Stripe-Signature` as Stripe documents the scheme: HMAC-SHA256 of `t.body` with the endpoint's secret, compared in constant time by WebCrypto's verify, any `v1` matching, other schemes ignored, and a five-minute tolerance.
+  - **Applying.** A verified event goes to the person its object names, where it is applied once by its id (`StripeEvent`).
+  - **Events acted on:** `checkout.session.completed`, `customer.subscription.created`, `.updated` and `.deleted`, `invoice.paid` and `invoice.payment_failed`.
+  - **Order.** A subscription's snapshot is applied unless a newer one was, and an ended subscription is never revived, so out-of-order deliveries are safe. Invoices only mark a failed payment, and the subscription's own events set the status.
+  - **Who it can touch.** An event for someone who never signed in, or naming another customer than the person's, changes nothing.
+- **Deleting an account** must first call `AuthRpc.forgetBilling` (or the site's `SiteRpc.forgetBilling`). It deletes the person's Stripe customer, which cancels any subscription at once, then forgets the link and the events. It throws, changing nothing, if the person has a customer and Stripe can't be asked, so no account is deleted while still being charged.
+- **The site's calls** are on vizmode-mcp's `SiteRpc`: `plan`, `startCheckout`, `openPortal` and `forgetBilling`, typed in `@vizmode/site/billing`. Checkout and the portal return to `/account` on the site.
+- **Only verified webhooks and the maintainer change a plan.** No client call does, and every usage count is the person's own, from the Worker that did the work, never from a request.
 
 ## The pages
 
@@ -108,6 +155,7 @@ Otherwise its routes answer 404 and sign-in does not offer it. No committed conf
 - `vizmode.ai/oauth/*`
 - `vizmode.ai/signin*`
 - `vizmode.ai/signout*`
+- `vizmode.ai/stripe/webhook`
 
 A route's pattern is matched against the query too, so each path that takes one ends in `*`. Every other path on the apex is the site's: `/` (once this Worker's own page, until the site existed), `/mcp`, `/gallery`, `/privacy` and `/terms` among them. Until the site is deployed, those requests reach the empty origin of the apex's placeholder DNS record and get a Cloudflare error page. `/privacy` and `/terms` are registered with Google's consent screen (#88), so they must be served before Google reviews it.
 
@@ -148,3 +196,26 @@ pnpm exec wrangler secret put GITHUB_CLIENT_SECRET --env production
 ```
 
 Production's two keys are new ones, not those in `.dev.vars`. Before the first deploy the Worker does not exist, and the first `secret put` asks to create it as an empty Worker that answers nothing: say yes. Never set `VIZMODE_STANDIN`; the deploy script refuses a Worker that has it.
+
+### Billing
+
+Billing is off until three things exist: the secrets `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, and the var `STRIPE_PRICE_MONTHLY`. Until then nobody is offered paying, the webhook route answers 404, and everyone is on the free plan unless the maintainer granted otherwise. Neither secret is in `secrets.required`, so a deploy without them succeeds; the deploy script says on its plan whether billing will be on. Start in test mode, with test keys, and switch every value to live ones together.
+
+1. **The product and its price,** in Stripe's dashboard: a product "VizMode" with a recurring monthly price (and a yearly one, if offered). Put the price ids (`price_…`) in `wrangler.jsonc`'s `env.production.vars`, `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY` (empty if none). The deploy checks refuse anything else there.
+2. **The customer portal,** in Stripe's dashboard (Settings, Billing, Customer portal): turn it on, with cancelling and updating payment methods allowed, and its return link the site's `https://vizmode.ai/account`.
+3. **The webhook endpoint:**
+   - **Where:** in Stripe's dashboard (Workbench, Webhooks), a destination for your account's events at `https://vizmode.ai/stripe/webhook`.
+   - **Payload:** snapshot events, at API version `2026-11-18.endive`, the version `src/billing/stripe.ts` pins.
+   - **Events:** only `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid` and `invoice.payment_failed`.
+   - **Its signing secret** (`whsec_…`) is `STRIPE_WEBHOOK_SECRET`.
+4. **The secret key:** a restricted key (`rk_…`) is enough and safer than the full secret key. Give it write access to Customers, Checkout Sessions, and Customer portal; and read access to Subscriptions and Prices. It is `STRIPE_SECRET_KEY`.
+5. **Keep both secrets** in `~/.config/vizmode/secrets/`, beside the others and outside the repo, as `stripe-secret-key` and `stripe-webhook-secret`. Set them here:
+
+```sh
+pnpm exec wrangler secret put STRIPE_SECRET_KEY --env production      # from stripe-secret-key
+pnpm exec wrangler secret put STRIPE_WEBHOOK_SECRET --env production  # from stripe-webhook-secret
+```
+
+6. **Deploy** with `pnpm --filter @vizmode/mcp deploy:production`. Its plan's "Billing:" line should say on.
+
+**Trying it locally** in test mode: put a test key and the secret `stripe listen --forward-to localhost:8788/stripe/webhook` prints in `.dev.vars`, a test price id in the top-level `STRIPE_PRICE_MONTHLY` (not committed), and run `pnpm dev`. The tests need none of this: they sign fixture events with a test secret and fake Stripe's API (`test/billing.test.ts`, `test/usage.test.ts`, and vizmode-mcp's `test/billing.test.ts`).

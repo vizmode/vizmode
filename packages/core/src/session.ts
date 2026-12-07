@@ -53,7 +53,8 @@ import type {
 } from "./jobs.ts";
 import { ASSET_HREF, sheetColumns } from "./jobs.ts";
 import type { TurnTimes } from "./order.ts";
-import type { Alignment, Host } from "./host.ts";
+import type { Alignment, Host, SpeechGrant } from "./host.ts";
+import { speechCharacters } from "./speech.ts";
 import { compileLibrary, resolveEdits } from "./library.ts";
 import { resolvePatch } from "./patch.ts";
 import { captionAlignment, spokenForm, withLexicon } from "./pronounce.ts";
@@ -598,6 +599,8 @@ export class Session {
   readonly record: SessionRecord;
   readonly #libraries = new Map<number, Library>();
   readonly #speech = new Map<string, Promise<void>>();
+  /** Speech being admitted by the host's meter, which a readout waits for. */
+  readonly #admitting = new Set<Promise<void>>();
   /** Where checks and pictures are evaluated; see engine.ts. */
   readonly #engine: Engine;
   /**
@@ -2529,66 +2532,153 @@ export class Session {
       this.record.beats.some(
         (b) => b.id === entry.id && b.committed === entry.committed,
       );
-    await Promise.all(
-      entry.lines.map(async (line, i) => {
-        if (line.audio !== undefined) {
-          return;
-        }
-        const spoken = spokenForm(line.text, lexicon);
-        const previous = i === 0 ? prior : said(entry.lines[i - 1]!.text);
-        const next = said(entry.lines[i + 1]?.text) ?? following;
-        const key = `audio/${await digest([tts.voiceKey, previous ?? "", spoken.text, next ?? ""].join("\u0000") + paced)}`;
+    const wanted = entry.lines.flatMap((line, i) =>
+      line.audio === undefined
+        ? [{ line, i, spoken: spokenForm(line.text, lexicon) }]
+        : [],
+    );
+    // Where voice is metered, the readout answering this beat's commit
+    // waits until its admission is in, so it can say why its lines are
+    // silent (snapshot).
+    const meter = this.host.meter;
+    let admissionIn: (() => void) | undefined;
+    if (meter !== undefined && wanted.length > 0) {
+      const settled = new Promise<void>((resolve) => (admissionIn = resolve));
+      this.#admitting.add(settled);
+      void settled.then(() => this.#admitting.delete(settled));
+    }
+    let grant: SpeechGrant | undefined;
+    try {
+      // Each line's key, and its speech if it was made before.
+      const found = await Promise.all(
+        wanted.map(async ({ line, i, spoken }) => {
+          const previous = i === 0 ? prior : said(entry.lines[i - 1]!.text);
+          const next = said(entry.lines[i + 1]?.text) ?? following;
+          const key = `audio/${await digest([tts.voiceKey, previous ?? "", spoken.text, next ?? ""].join("\u0000") + paced)}`;
+          let cached: Alignment | null = null;
+          let failed: Error | undefined;
+          try {
+            const asset = await this.host.store.getAsset(`${key}.json`);
+            cached =
+              asset === null
+                ? null
+                : (JSON.parse(
+                    new TextDecoder().decode(asset.bytes),
+                  ) as Alignment);
+          } catch (err) {
+            failed = err instanceof Error ? err : new Error(String(err));
+          }
+          return { line, spoken, previous, next, key, cached, failed };
+        }),
+      );
+      // Only speech to be made is asked for: lines whose speech was
+      // made before cost nothing, and play whatever the meter says.
+      const asked = found.reduce(
+        (n, f) =>
+          f.cached === null && f.failed === undefined
+            ? n + speechCharacters(f.spoken.text)
+            : n,
+        0,
+      );
+      if (meter !== undefined && asked > 0) {
         try {
-          let alignment: Alignment;
-          const cached = await this.host.store.getAsset(`${key}.json`);
-          if (cached !== null) {
-            alignment = JSON.parse(
-              new TextDecoder().decode(cached.bytes),
-            ) as Alignment;
-          } else {
-            const speech = await tts.speak(spoken.text, {
-              ...(previous === undefined ? {} : { previous }),
-              ...(next === undefined ? {} : { next }),
-              ...(speed === 1 ? {} : { speed }),
-            });
-            await this.host.store.putAsset(key, speech.audio, speech.type);
-            await this.host.store.putAsset(
-              `${key}.json`,
-              new TextEncoder().encode(JSON.stringify(speech.alignment)),
-              "application/json",
-            );
-            alignment = speech.alignment;
-          }
-          // Nor is speech made before the lexicon changed how the line
-          // is said; the change speaks it again.
-          if (
-            !current() ||
-            spokenForm(line.text, this.record.pronounce ?? {}).text !==
-              spoken.text ||
-            audienceSettings(this.record.audience).speed !== speed
-          ) {
-            return;
-          }
-          line.audio = key;
-          line.alignment = captionAlignment(line.text, spoken, alignment);
-          this.host.channel.broadcast({
-            type: "line",
-            beat: entry.id,
-            line: line.id,
-            audio: key,
-            alignment: line.alignment,
-          });
+          grant = await meter.admit(asked);
         } catch (err) {
-          // Without audio the viewer shows captions on estimated timing.
+          // Unchecked, nothing new is voiced; the lines play with captions.
+          grant = {
+            characters: 0,
+            voiced: () => undefined,
+            done: () => undefined,
+          };
           await this.host.store.appendEvent({
             kind: "error",
             beat: entry.id,
             at: new Date().toISOString(),
-            message: `speech for line ${line.id} failed: ${err instanceof Error ? err.message : String(err)}`,
+            message: `speech for beat ${entry.id} was not made: the voice allowance could not be checked (${err instanceof Error ? err.message : String(err)})`,
           });
         }
-      }),
-    );
+      }
+      admissionIn?.();
+      // What is admitted is spent on the lines in their order, so a
+      // beat past it is voiced up to a line and silent after, never
+      // silent between two voiced lines.
+      let left = grant?.characters ?? Number.POSITIVE_INFINITY;
+      const admitted = new Set<number>();
+      for (const [n, f] of found.entries()) {
+        if (f.cached !== null || f.failed !== undefined) {
+          continue;
+        }
+        const cost = speechCharacters(f.spoken.text);
+        if (cost > left) {
+          break;
+        }
+        left -= cost;
+        admitted.add(n);
+      }
+      await Promise.all(
+        found.map(async (f, n) => {
+          const { line, spoken, previous, next, key } = f;
+          try {
+            if (f.failed !== undefined) {
+              throw f.failed;
+            }
+            let alignment: Alignment;
+            if (f.cached !== null) {
+              alignment = f.cached;
+            } else if (!admitted.has(n)) {
+              // Past what the meter admitted: captions, and the
+              // readout's voice line says why.
+              return;
+            } else {
+              const speech = await tts.speak(spoken.text, {
+                ...(previous === undefined ? {} : { previous }),
+                ...(next === undefined ? {} : { next }),
+                ...(speed === 1 ? {} : { speed }),
+              });
+              grant?.voiced(speechCharacters(spoken.text));
+              await this.host.store.putAsset(key, speech.audio, speech.type);
+              await this.host.store.putAsset(
+                `${key}.json`,
+                new TextEncoder().encode(JSON.stringify(speech.alignment)),
+                "application/json",
+              );
+              alignment = speech.alignment;
+            }
+            // Nor is speech made before the lexicon changed how the line
+            // is said; the change speaks it again.
+            if (
+              !current() ||
+              spokenForm(line.text, this.record.pronounce ?? {}).text !==
+                spoken.text ||
+              audienceSettings(this.record.audience).speed !== speed
+            ) {
+              return;
+            }
+            line.audio = key;
+            line.alignment = captionAlignment(line.text, spoken, alignment);
+            this.host.channel.broadcast({
+              type: "line",
+              beat: entry.id,
+              line: line.id,
+              audio: key,
+              alignment: line.alignment,
+            });
+          } catch (err) {
+            // Without audio the viewer shows captions on estimated timing.
+            await this.host.store.appendEvent({
+              kind: "error",
+              beat: entry.id,
+              at: new Date().toISOString(),
+              message: `speech for line ${line.id} failed: ${err instanceof Error ? err.message : String(err)}`,
+            });
+          }
+        }),
+      );
+    } finally {
+      // A failure before the admission still lets the readout go on.
+      admissionIn?.();
+      grant?.done();
+    }
     if (current()) {
       await this.host.store.save(this.record);
     }
@@ -2596,7 +2686,11 @@ export class Session {
 
   /** The compact outline Claude reads: scene, params, library, warnings, new events. */
   async snapshot(options: { markSeen?: boolean } = {}): Promise<string> {
+    // A beat committed just now is being admitted for speech; its
+    // answer says whether the readout has a voice line.
+    const admitting = [...this.#admitting];
     const scene = await this.#folding(() => this.scene());
+    await Promise.all(admitting);
     const log = await this.host.store.readEvents();
     const events = log.slice(this.record.eventsSeen);
     if (options.markSeen !== false && events.length > 0) {
@@ -2651,7 +2745,10 @@ export class Session {
       cited.length === 0
         ? ""
         : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}\n`;
-    return `session: ${this.record.id}\n${story}${forked}${shelf}${told}${said}${held}${sources}${body}`;
+    // Why new lines are silent, where voice is metered and paused.
+    const paused = this.host.meter?.note();
+    const voice = paused === undefined ? "" : `voice: ${paused}\n`;
+    return `session: ${this.record.id}\n${story}${voice}${forked}${shelf}${told}${said}${held}${sources}${body}`;
   }
 
   /** The scene evaluated, where the engine runs in this process. */

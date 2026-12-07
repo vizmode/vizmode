@@ -36,6 +36,8 @@ import { isPublicId } from "../share/share.ts";
 import * as StoryClient from "../story/story-client.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
+import { isPerson } from "../usage/usage-ops.ts";
+import { storyRefused } from "../usage/usage-text.ts";
 
 /** A story's public form, and where it came from, as a fork records it. */
 export interface Found {
@@ -185,6 +187,19 @@ export async function startStory(
       return looked;
     }
     found = looked;
+    // A copy is a new story made, limited as new stories are; a story
+    // started empty is admitted at its first beat (mcp-ops.ts).
+    if (isPerson(person.studioId)) {
+      const admitted = await env.AUTH.admitWork(person.studioId, {
+        kind: "story",
+        amount: 1,
+      });
+      if (admitted.refusal !== null) {
+        return {
+          error: storyRefused(admitted.refusal, Date.now(), "scene_new"),
+        };
+      }
+    }
   }
   const storyId = await studio(env, person).start();
   if (found !== undefined) {

@@ -19,3 +19,10 @@ GOOGLE_CLIENT_SECRET=
 # offer GitHub.
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
+
+# Billing (README.md, "Billing"): a Stripe test-mode secret key
+# (sk_test_…) and the signing secret `stripe listen` prints (whsec_…).
+# Billing stays off unless both are set and wrangler.jsonc's
+# STRIPE_PRICE_MONTHLY names a price. Never a live key here.
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
