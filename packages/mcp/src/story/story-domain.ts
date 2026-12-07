@@ -31,6 +31,8 @@ import * as EngineSql from "../engine/engine-sql.ts";
 import type { StoredPage } from "../export/export-r2.ts";
 import * as ExportOps from "../export/export-ops.ts";
 import * as ExportR2 from "../export/export-r2.ts";
+import * as FreezeOps from "../freeze/freeze-ops.ts";
+import * as FreezeSql from "../freeze/freeze-sql.ts";
 import * as MediaOps from "../media/media-ops.ts";
 import * as MediaSql from "../media/media-sql.ts";
 import { mcpHandler } from "../mcp/mcp-ops.ts";
@@ -64,6 +66,8 @@ export class StoryDomain extends DurableObject<Env> {
   #drawing: Promise<Poster.Val> | undefined;
   /** An export being made, likewise. */
   #exporting: Promise<StoredPage> | undefined;
+  /** Snapshots being kept (freeze-ops.ts), one drain at a time. */
+  #preparing: Promise<void> | undefined;
   /** Whether starting this story was admitted (mcp-ops.ts). */
   #storyAdmitted = false;
 
@@ -274,17 +278,50 @@ export class StoryDomain extends DurableObject<Env> {
   }
 
   /**
-   * The story as it stands, submitted for the gallery: its page and
-   * poster kept apart for review, and the gallery's fields; or what
-   * stops it, said for its author.
+   * The story as it stands, submitted for the gallery, at once: the
+   * gallery's fields and the revision its snapshot is to be kept under;
+   * or what stops it, said for its author. Its snapshot is kept once
+   * the submission is recorded (prepare).
    */
   async submit(caller: Story.Caller): Promise<StoryOps.Submitted> {
     const context = this.#check(caller);
     const session = await this.#sessionOf(context);
-    return StoryOps.submitted({ context }, session, {
-      page: () => this.#export(context),
-      poster: () => this.poster(caller),
-    });
+    return StoryOps.submitted({ context }, session);
+  }
+
+  /**
+   * Keeps the snapshot of a submission just recorded, in the
+   * background, and tells PublicDomain once it has (freeze-ops.ts):
+   * answers as soon as it is asked for. Asked again for the same
+   * revision, as a submission submitted twice is, it is kept once.
+   */
+  async prepare(caller: Story.Caller, revision: string): Promise<void> {
+    const context = this.#check(caller);
+    const now = Date.now();
+    FreezeOps.request({ context }, revision, now);
+    if (
+      StoryOps.testFaults(this.env).faults?.includes("prepare-waits") === true
+    ) {
+      return;
+    }
+    await this.#alarmBy(now);
+  }
+
+  /**
+   * Keeps the snapshot as `prepare` does, but answers once it has been
+   * tried: for the maintainer's import (review-ops.ts), which shows the
+   * submission ready for review. A try that failed is tried again later.
+   */
+  async prepareNow(caller: Story.Caller, revision: string): Promise<void> {
+    const context = this.#check(caller);
+    FreezeOps.request({ context }, revision, Date.now());
+    // A drain under way may have looked for work before this was asked.
+    await this.#prepareDue(context);
+    await this.#prepareDue(context);
+    const next = FreezeOps.nextDue({ context });
+    if (next !== null) {
+      await this.#alarmBy(next);
+    }
   }
 
   /**
@@ -324,6 +361,7 @@ export class StoryDomain extends DurableObject<Env> {
       ...context.holding,
       this.#drawing,
       this.#exporting,
+      this.#preparing,
     ]);
     // A story made before the registry says first what it held, so that
     // what only it held is known, and deleted once the registry is sealed.
@@ -358,9 +396,14 @@ export class StoryDomain extends DurableObject<Env> {
     return MediaOps.holdAll({ context });
   }
 
-  /** Deletes what was kept of a submission that nothing needs any more. */
+  /**
+   * Deletes what was kept of a submission that nothing needs any more,
+   * and keeps none of it from now on: one being kept as this is asked
+   * is deleted once PublicDomain says nothing wants it (freeze-ops.ts).
+   */
   async dropSnapshot(caller: Story.Caller, revision: string): Promise<void> {
     const context = this.#check(caller);
+    FreezeOps.drop({ context }, revision);
     await PublicationR2.deleteSnapshot(
       this.env.media,
       context.entity,
@@ -480,9 +523,10 @@ export class StoryDomain extends DurableObject<Env> {
   }
 
   /**
-   * The poster's alarm, a moment after a change: draws it if it
-   * changed. It also sends again any usage report that failed
-   * (usage-ops.ts).
+   * The alarm: keeps the snapshots of submissions due (freeze-ops.ts),
+   * and is set again for the next one due; and, a moment after a
+   * change, draws the poster if it changed. It also sends again any
+   * usage report that failed (usage-ops.ts).
    */
   override async alarm(): Promise<void> {
     const context = initStoryDomain(this);
@@ -490,6 +534,8 @@ export class StoryDomain extends DurableObject<Env> {
       return;
     }
     UsageOps.flushSoon({ context });
+    // Each failure is the drain's to retry, at its own time.
+    await this.#prepareDue(context);
     try {
       await this.#drawPoster();
     } catch (error) {
@@ -497,6 +543,36 @@ export class StoryDomain extends DurableObject<Env> {
       // same way. The next change, or a page asking, tries again.
       console.error(error);
     }
+    const next = FreezeOps.nextDue({ context });
+    if (next !== null && !context.deleted) {
+      await this.#alarmBy(next);
+    }
+  }
+
+  /** Sets the alarm for `at`, unless one is set sooner already. */
+  async #alarmBy(at: number): Promise<void> {
+    const set = await this.ctx.storage.getAlarm();
+    if (set === null || set > at) {
+      await this.ctx.storage.setAlarm(at);
+    }
+  }
+
+  /** Keeps every snapshot due (FreezeOps.drain), one drain at a time. */
+  #prepareDue(context: Story.Context): Promise<void> {
+    this.#preparing ??= FreezeOps.drain(
+      { context },
+      {
+        session: () => this.#sessionOf(context),
+        page: () => this.#export(context),
+        poster: () => this.#drawPoster(),
+      },
+      FreezeOps.toldOf({ context }),
+    )
+      .catch((error: unknown) => console.error(error))
+      .finally(() => {
+        this.#preparing = undefined;
+      });
+    return this.#preparing;
   }
 
   /** A viewer's event or diagnostic, waking the object if it slept. */
@@ -615,6 +691,7 @@ function migrations() {
     ...MediaSql.migrations,
     ...PosterSql.migrations,
     ...UsageSql.migrations,
+    ...FreezeSql.migrations,
   ];
 }
 

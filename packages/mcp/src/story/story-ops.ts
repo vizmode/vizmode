@@ -45,16 +45,13 @@ import {
   loaderTransport,
 } from "../engine/isolates.ts";
 import * as FeedbackSink from "../feedback/feedback-sink.ts";
-import type { StoredPage } from "../export/export-r2.ts";
-import * as ExportOps from "../export/export-ops.ts";
-import * as ExportR2 from "../export/export-r2.ts";
+import { CHANGED } from "../freeze/freeze.ts";
+import * as FreezeOps from "../freeze/freeze-ops.ts";
 import * as MediaOps from "../media/media-ops.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import * as MediaSql from "../media/media-sql.ts";
 import * as PosterOps from "../poster/poster-ops.ts";
-import * as PosterR2 from "../poster/poster-r2.ts";
-import * as Publication from "../publication/publication.ts";
-import * as PublicationR2 from "../publication/publication-r2.ts";
+import type * as Publication from "../publication/publication.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
 import type { StoryMeter } from "../usage/usage-ops.ts";
@@ -216,7 +213,7 @@ export function hostOf(
  * only where the tests' network guard is on, which no deployed Worker
  * has.
  */
-function testFaults(env: Env): { faults?: readonly string[] } {
+export function testFaults(env: Env): { faults?: readonly string[] } {
   const named = env.VIZMODE_TEST_FAULTS;
   if (env.VIZMODE_NO_NETWORK === undefined || named === undefined) {
     return {};
@@ -460,19 +457,16 @@ export function publishProblems(session: Session): string[] {
 }
 
 /**
- * Submits the story as it stands: its page and poster made current
- * and kept apart for review (publication-r2.ts), and the gallery's
- * fields read from it. `page` and `poster` make the story's own current.
+ * Submits the story as it stands, at once: the gallery's fields read
+ * from it, and the digest of what it shows (Publication.contentDigest),
+ * the revision its snapshot is to be kept under. Nothing is made or
+ * copied here: once the submission is recorded, the story keeps its
+ * snapshot in the background (StoryDomain's prepare, freeze-ops.ts).
  */
 export async function submitted(
   access: StoryContextAccess,
   session: Session,
-  current: {
-    readonly page: () => Promise<StoredPage>;
-    readonly poster: () => Promise<unknown>;
-  },
 ): Promise<Submitted> {
-  const { context } = access;
   const problems = publishProblems(session);
   if (problems.length > 0) {
     return { ok: false, problems };
@@ -485,51 +479,16 @@ export async function submitted(
       problems: [publishRefused(admitted.refusal, Date.now())],
     };
   }
-  const page = await current.page();
-  await current.poster();
-  const changed = {
-    ok: false,
-    problems: [
-      "The story changed while it was being submitted. Publish it again once your assistant has finished.",
-    ],
-  } as const;
+  const durationSeconds = Math.round(await session.duration());
   // What the gallery plays and a fork of it copies: the story as it is
-  // now, as review sees it, never the story as it stands later. Read
-  // from the record once, with the revision of its page, which must be
-  // the page made above, and kept under the digest of what it shows
-  // (Publication.contentDigest), so nothing kept under it ever changes.
+  // now, read from the record once, with nothing awaited between.
   const now = session.record;
-  const shows = ExportOps.revisionOf(session);
+  const shown = FreezeOps.shownOf(session);
   const category = now.category;
-  const form = publicStory(now);
-  const content = storyContent(now, session.poster());
-  if (
-    category === undefined ||
-    unvoiced(now) !== 0 ||
-    (await shows) !== page.revision
-  ) {
-    return changed;
+  if (category === undefined || unvoiced(now) !== 0) {
+    return { ok: false, problems: [CHANGED] };
   }
-  const revision = await Publication.contentDigest(form, content);
-  const media = context.env.media;
-  if (!(await PublicationR2.hasSnapshot(media, context.entity, revision))) {
-    const kept = await PublicationR2.putSnapshot(
-      media,
-      context.entity,
-      revision,
-      {
-        page: ExportR2.pageKey(context.entity),
-        pageRevision: page.revision,
-        poster: PosterR2.posterKey(context.entity),
-        posterLight: PosterR2.posterKey(context.entity, "light"),
-      },
-    );
-    if (!kept) {
-      return changed;
-    }
-    await PublicationR2.putPublicStory(media, context.entity, revision, form);
-    await PublicationR2.putContent(media, context.entity, revision, content);
-  }
+  const { revision } = await shown;
   UsageOps.record(access, "publish", 1);
   UsageOps.flushSoon(access);
   return {
@@ -543,7 +502,7 @@ export async function submitted(
       description: now.description ?? "",
       audience: now.audience ?? "general",
       beats: now.beats.length,
-      durationSeconds: Math.round(await session.duration()),
+      durationSeconds,
       sources: sourcesOf(now),
       narration: now.beats.flatMap((b) => b.lines.map((l) => l.text)),
     },

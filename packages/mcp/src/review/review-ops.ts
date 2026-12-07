@@ -94,7 +94,7 @@ export async function importStory(env: Env, upload: Upload): Promise<Imported> {
       error: `the story was copied as ${storyId}, and could not be submitted: ${submitted.problems.join(" ")}`,
     };
   }
-  const { standing } = await pd.submit({
+  const { standing, prepare } = await pd.submit({
     storyId,
     studioId: CURATED.studioId,
     category: submitted.category,
@@ -106,6 +106,10 @@ export async function importStory(env: Env, upload: Upload): Promise<Imported> {
     pictures: false,
     origin: weighed.origin,
   });
+  // Ready for the maintainer to approve as the import answers.
+  if (prepare) {
+    await StoryClient.prepareNow(env, ref, CURATED, submitted.revision);
+  }
   const submission = (await pd.submission(
     standing.galleryId,
   )) as Submission | null;

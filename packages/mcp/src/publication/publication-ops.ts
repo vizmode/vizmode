@@ -66,6 +66,8 @@ export interface ChangeStanding {
   readonly submittedAt: string;
   readonly reason: string | null;
   readonly license: StoryLicense | null;
+  /** Whether its snapshot is kept (Publication.Val's `prepared`). */
+  readonly prepared: boolean;
 }
 
 /** What a submission says of itself to its owner and to review. */
@@ -78,6 +80,12 @@ export interface Standing {
   readonly reason: string | null;
   /** Its license and credit, as its author chose them; null on older rows. */
   readonly license: StoryLicense | null;
+  /**
+   * Whether its snapshot is kept (Publication.Val's `prepared`): false
+   * for a moment after it is submitted, and on one held because its
+   * story could not keep it.
+   */
+  readonly prepared: boolean;
   /** The change waiting on it while it is published; null for none. */
   readonly change: ChangeStanding | null;
   /**
@@ -103,6 +111,7 @@ export function standingOf(
     reason: val.reason,
     license: val.license,
     vouched: latest.picturesAt !== null,
+    prepared: val.prepared,
     change:
       change === null
         ? null
@@ -111,6 +120,7 @@ export function standingOf(
             submittedAt: new Date(change.submittedAt).toISOString(),
             reason: change.reason,
             license: change.license,
+            prepared: change.prepared,
           },
   };
 }
@@ -164,15 +174,27 @@ function put(sql: SqlStorage, step: Publication.Step): void {
   PublicationSql.putChange(sql, step.val, step.change);
 }
 
+/** A submission recorded: where it stands, and what its caller does next. */
+export interface Submitted {
+  readonly standing: Standing;
+  /** Revisions whose snapshots nothing needs any more, for the caller to delete. */
+  readonly superseded: readonly string[];
+  /**
+   * Whether the revision submitted waits to be prepared, for the caller
+   * to ask its story to keep its snapshot (StoryDomain's prepare).
+   */
+  readonly prepare: boolean;
+}
+
 /**
  * Submits the story, or submits it again (Publication.submitted says
- * where it then stands). Answers its standing, and the revisions whose
- * snapshots nothing needs any more, for the caller to delete.
+ * where it then stands), at once: its snapshot is kept after, in the
+ * background, and until then review neither reads nor decides on it.
  */
 export function submit(
   access: PublicationContextAccess,
   def: Publication.Def,
-): { readonly standing: Standing; readonly superseded: readonly string[] } {
+): Submitted {
   const { context } = access;
   const had = PublicationSql.select(context.sql, def);
   const waiting = PublicationSql.selectChange(context.sql, def);
@@ -183,10 +205,88 @@ export function submit(
     throw new HttpError(403, (err as Error).message);
   }
   put(context.sql, next);
+  const named = next.change?.revision === def.revision ? next.change : next.val;
   return {
     standing: standingOf(next.val, next.change),
     superseded: next.superseded,
+    prepare:
+      named.revision === def.revision &&
+      named.state === "in-review" &&
+      !named.prepared,
   };
+}
+
+/**
+ * Records that the story kept the snapshot of `revision`: the
+ * submission or change that names it is prepared, if it waits in
+ * review (Publication.prepared). Answers whether either names it, so
+ * its snapshot is to stay, and whether review may now read one.
+ */
+export function prepared(
+  access: PublicationContextAccess,
+  owner: { readonly storyId: string; readonly studioId: string },
+  revision: string,
+): { readonly wanted: boolean; readonly ready: boolean } {
+  const { context } = access;
+  const had = PublicationSql.select(context.sql, owner);
+  if (had === undefined || had.studioId !== owner.studioId) {
+    return { wanted: false, ready: false };
+  }
+  const next = Publication.prepared(
+    had,
+    PublicationSql.selectChange(context.sql, owner),
+    revision,
+  );
+  if (next === undefined) {
+    return { wanted: false, ready: false };
+  }
+  if (next.ready) {
+    put(context.sql, { ...next, superseded: [] });
+  }
+  return { wanted: next.wanted, ready: next.ready };
+}
+
+/**
+ * Records that the story could not keep the snapshot of `revision`:
+ * the submission or change that names it, if it waits in review
+ * unprepared, is held with `reason`, for its author to read and
+ * submit it again (Publication.unprepared). Answers whether one was.
+ */
+export function unprepared(
+  access: PublicationContextAccess,
+  owner: { readonly storyId: string; readonly studioId: string },
+  revision: string,
+  reason: string,
+): boolean {
+  const { context } = access;
+  const had = PublicationSql.select(context.sql, owner);
+  if (had === undefined || had.studioId !== owner.studioId) {
+    return false;
+  }
+  const next = Publication.unprepared(
+    had,
+    PublicationSql.selectChange(context.sql, owner),
+    revision,
+    reason,
+  );
+  if (next === undefined) {
+    return false;
+  }
+  put(context.sql, next);
+  return true;
+}
+
+/**
+ * What waits in review to be prepared, submitted at `before` or
+ * earlier, oldest first: for PublicDomain's alarm, to ask each story
+ * again should the first ask be lost.
+ */
+export function preparing(
+  access: PublicationContextAccess,
+  before: number,
+  limit: number,
+): PublicationSql.Preparing[] {
+  return PublicationSql.selectPreparing(access.context.sql, before, limit);
 }
 
 /**
@@ -547,6 +647,7 @@ function submissionOf(
     submittedAt: new Date(change.submittedAt).toISOString(),
     reason: change.reason,
     license: change.license,
+    prepared: change.prepared,
     revision: change.revision,
     entry: change.entry,
     target: "change",
@@ -662,7 +763,11 @@ export type Decided =
       /** Revisions whose snapshots nothing shows any more, to delete. */
       readonly superseded: readonly string[];
     }
-  | { readonly ok: false; readonly status: 400 | 404; readonly error: string };
+  | {
+      readonly ok: false;
+      readonly status: 400 | 404 | 409;
+      readonly error: string;
+    };
 
 /**
  * Review's decision on a story, or on the change waiting on it
@@ -688,6 +793,7 @@ export function decide(
   }
   const waiting = PublicationSql.selectChange(context.sql, had);
   const on = Publication.targetOf(waiting, target);
+  const shown = on === "change" ? waiting : had;
   let next: Publication.Step;
   try {
     next = Publication.judged(
@@ -700,7 +806,13 @@ export function decide(
       () => PublicationSql.nextPublishedSeq(context.sql),
     );
   } catch (err) {
-    return { ok: false, status: 400, error: (err as Error).message };
+    // Still being prepared, it can be decided on in a moment.
+    const preparing = shown?.state === "in-review" && !shown.prepared;
+    return {
+      ok: false,
+      status: preparing ? 409 : 400,
+      error: (err as Error).message,
+    };
   }
   put(context.sql, next);
   return {

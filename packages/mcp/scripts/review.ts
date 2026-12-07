@@ -41,7 +41,9 @@
  *         Each is on the change waiting on a published story while one
  *         waits (in review or held), else on the story; --story says
  *         the published story itself, as to take it out of the gallery,
- *         which drops its change too.
+ *         which drops its change too. One submitted a moment ago is
+ *         decided once its story has kept it for review, waiting up to
+ *         two minutes.
  *     pnpm --filter @vizmode/mcp review import <session> [--category id]
  *             [--license by|by-sa|by-nc|by-nc-sa|cc0] [--credit "…"] [--again] --yes
  *         a story on this computer (~/.vizmode/sessions/<session>, or
@@ -137,6 +139,12 @@ export interface Submission {
   } | null;
   readonly author: string;
   readonly revision: string;
+  /**
+   * Whether its snapshot is kept, so review can read and decide on it:
+   * false for a moment after it is submitted, and on one its story
+   * could not keep (held); absent from services before.
+   */
+  readonly prepared?: boolean;
   /**
    * Whether it is the story's own submission or the change waiting on
    * its published version; absent from services before changes.
@@ -395,15 +403,28 @@ export async function runReview(
       io.err(`${command} changes the gallery: add --yes\n`);
       return 2;
     }
-    const r = await call(`/${id}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        decision: command,
-        ...(values.reason === undefined ? {} : { reason: values.reason }),
-        ...(values.story === true ? { target: "story" } : {}),
-      }),
-    });
+    const decide = () =>
+      call(`/${id}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          decision: command,
+          ...(values.reason === undefined ? {} : { reason: values.reason }),
+          ...(values.story === true ? { target: "story" } : {}),
+        }),
+      });
+    let r = await decide();
+    // Submitted a moment ago, it is still being prepared for review
+    // (409): decided as soon as it is, as the maintainer asked.
+    for (let waited = 0; r.status === 409 && waited < PREPARE_WAIT_MS;) {
+      if (waited === 0) {
+        io.err(`${id} is being prepared for review; waiting for it…\n`);
+      }
+      await r.body?.cancel();
+      await new Promise((done) => setTimeout(done, PREPARE_POLL_MS));
+      waited += PREPARE_POLL_MS;
+      r = await decide();
+    }
     if (!r.ok) {
       return refused(r);
     }
@@ -413,6 +434,10 @@ export async function runReview(
   io.err(USAGE);
   return 2;
 }
+
+/** How long a decision waits for a submission being prepared for review. */
+const PREPARE_WAIT_MS = 120_000;
+const PREPARE_POLL_MS = 250;
 
 const OPTIONS = {
   state: { type: "string" },
@@ -1238,7 +1263,21 @@ async function importSession(
 
 function line(s: Submission): string {
   const why = s.reason === null ? "" : ` · ${s.reason}`;
-  return `${s.galleryId}  ${s.state}  ${s.category}  ${licensed(s)}  "${printable(s.entry.title)}"  submitted ${s.submittedAt}${why}${changes(s)}${agentMark(s)}\n`;
+  return `${s.galleryId}  ${s.state}  ${s.category}  ${licensed(s)}  "${printable(s.entry.title)}"  submitted ${s.submittedAt}${why}${changes(s)}${preparing(s)}${agentMark(s)}\n`;
+}
+
+/**
+ * Its mark while its snapshot is not kept, as a line ends: review can
+ * neither read nor decide on it yet, or, held, its story could not keep
+ * it, and its author submits it again.
+ */
+function preparing(s: Submission): string {
+  if (s.prepared !== false) {
+    return "";
+  }
+  return s.state === "in-review"
+    ? " · being prepared for review: decide in a moment"
+    : " · could not be prepared: its author submits it again";
 }
 
 /** The agent's latest verdict, as a line ends: "agent: hold P6 P13!". */
@@ -1282,7 +1321,7 @@ function shown(s: Submission): string {
   const e = s.entry;
   const minutes = `${Math.floor(e.durationSeconds / 60)}:${String(e.durationSeconds % 60).padStart(2, "0")}`;
   return [
-    `${s.galleryId}: ${s.state}${s.reason === null ? "" : ` (${s.reason})`}`,
+    `${s.galleryId}: ${s.state}${s.reason === null ? "" : ` (${s.reason})`}${preparing(s)}`,
     ...(s.target === "change"
       ? [
           `a change to the published story, which the gallery shows until it is approved; it changes: ${(s.changed ?? []).join(", ")}`,

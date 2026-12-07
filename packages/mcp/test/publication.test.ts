@@ -51,6 +51,7 @@ function publishedVal(over: Partial<Publication.Val> = {}): Publication.Val {
     ...submitted(undefined).val,
     galleryId: "g1",
     state: "published",
+    prepared: true,
     publishedAt: 500,
     publishedSeq: 7,
     ...over,
@@ -88,6 +89,7 @@ void suite("a submission's standing", () => {
         ...submitted(undefined).val,
         galleryId: "g1",
         state,
+        prepared: true,
         publishedAt: state === "published" ? 500 : null,
         reason: state === "held" ? "Checking." : null,
       };
@@ -144,6 +146,7 @@ void suite("a submission's standing", () => {
     const first = submitted(published, { revision: "r2" }).change!;
     const held: Publication.Change = {
       ...first,
+      prepared: true,
       state: "held",
       reason: "Checking a fact.",
     };
@@ -309,10 +312,13 @@ void suite("a submission's standing", () => {
 
   void test("an approved change takes the gallery's place, keeping its place in it, and frees the version it replaces", () => {
     const published = publishedVal();
-    const waiting = submitted(published, {
-      revision: "r2",
-      entry: { ...ENTRY, sources: [ELEMENTS] },
-    }).change!;
+    const waiting = {
+      ...submitted(published, {
+        revision: "r2",
+        entry: { ...ENTRY, sources: [ELEMENTS] },
+      }).change!,
+      prepared: true,
+    };
     const { val, change, superseded } = Publication.judged(
       published,
       waiting,
@@ -335,7 +341,10 @@ void suite("a submission's standing", () => {
 
   void test("a held or declined change leaves the gallery's as it was, with a reason for the author", () => {
     const published = publishedVal();
-    const waiting = submitted(published, { revision: "r2" }).change!;
+    const waiting = {
+      ...submitted(published, { revision: "r2" }).change!,
+      prepared: true,
+    };
     for (const decision of ["hold", "decline"] as const) {
       assert.throws(
         () =>
@@ -398,6 +407,165 @@ void suite("a submission's standing", () => {
     assert.equal(again.publishedSeq, 42);
     assert.equal(again.publishedAt, 2000);
     assert.equal(given, 42, "no place was used up");
+  });
+});
+
+void suite("preparing a submission for review", () => {
+  void test("a submission waits in review unprepared until its story keeps its snapshot, and only then may review decide", () => {
+    const { val } = submitted(undefined);
+    assert.equal(val.state, "in-review");
+    assert.equal(val.prepared, false);
+    for (const [decision, reason] of [
+      ["approve", null],
+      ["hold", "Why."],
+      ["decline", "Why."],
+    ] as const) {
+      assert.throws(
+        () =>
+          Publication.judged(val, undefined, "story", decision, reason, 2, seq),
+        /still being prepared/,
+      );
+    }
+    // Another revision's snapshot changes nothing, and nothing wants it.
+    const other = Publication.prepared(val, undefined, "r0")!;
+    assert.deepEqual(
+      [other.ready, other.wanted, other.val.prepared],
+      [false, false, false],
+    );
+    const kept = Publication.prepared(val, undefined, "r1")!;
+    assert.deepEqual(
+      [kept.ready, kept.wanted, kept.val.prepared],
+      [true, true, true],
+    );
+    assert.equal(kept.val.state, "in-review");
+    // Told twice, it is prepared once.
+    const twice = Publication.prepared(kept.val, undefined, "r1")!;
+    assert.deepEqual([twice.ready, twice.wanted], [false, true]);
+    const approved = Publication.judged(
+      kept.val,
+      undefined,
+      "story",
+      "approve",
+      null,
+      2,
+      seq,
+    );
+    assert.equal(approved.val.state, "published");
+    assert.equal(Publication.prepared(undefined, undefined, "r1"), undefined);
+  });
+
+  void test("submitted again unchanged while it is prepared, it keeps its place; only new content is prepared anew", () => {
+    const first = submitted(undefined).val;
+    const again = submitted(first, { category: "history" });
+    assert.equal(again.val.state, "in-review");
+    assert.equal(again.val.prepared, false);
+    assert.equal(again.val.submittedAt, first.submittedAt, "its place kept");
+    assert.deepEqual(again.superseded, []);
+    // Its content kept, a new license makes a new submission whose
+    // snapshot is kept already, since it shows the same.
+    const kept = { ...first, prepared: true };
+    const relicensed = submitted(kept, {
+      license: { id: "by-sa", version: "4.0", credit: "Ada" },
+    });
+    assert.equal(relicensed.val.prepared, true);
+    assert.deepEqual(relicensed.superseded, []);
+    const changed = submitted(kept, { revision: "r2" });
+    assert.equal(changed.val.prepared, false);
+    assert.deepEqual(changed.superseded, ["r1"]);
+  });
+
+  void test("given up, it is held with the reason for its author, and submitted again it waits to be prepared anew", () => {
+    const val = submitted(undefined).val;
+    assert.equal(
+      Publication.unprepared(val, undefined, "r0", "Why."),
+      undefined,
+    );
+    const held = Publication.unprepared(
+      val,
+      undefined,
+      "r1",
+      "The story changed.",
+    )!;
+    assert.equal(held.val.state, "held");
+    assert.equal(held.val.reason, "The story changed.");
+    assert.equal(held.val.prepared, false);
+    assert.equal(Publication.failed(held.val), true);
+    assert.throws(
+      () =>
+        Publication.judged(
+          held.val,
+          undefined,
+          "story",
+          "approve",
+          null,
+          2,
+          seq,
+        ),
+      /could not be prepared/,
+    );
+    // A snapshot kept after it was given up changes nothing.
+    const late = Publication.prepared(held.val, undefined, "r1")!;
+    assert.equal(late.ready, false);
+    assert.equal(late.val.state, "held");
+    // Given up once only.
+    assert.equal(
+      Publication.unprepared(held.val, undefined, "r1", "Again."),
+      undefined,
+    );
+    const again = submitted(held.val);
+    assert.equal(again.val.state, "in-review");
+    assert.equal(again.val.prepared, false);
+    assert.equal(again.val.reason, null);
+    assert.equal(again.val.galleryId, val.galleryId);
+    // Held by review, its snapshot kept, it stays held submitted again unchanged.
+    const reviewed: Publication.Val = {
+      ...val,
+      prepared: true,
+      state: "held",
+      reason: "A person looks first.",
+    };
+    assert.equal(Publication.failed(reviewed), false);
+    assert.equal(submitted(reviewed).val.state, "held");
+  });
+
+  void test("a change to a published story is prepared, or given up, while the gallery keeps the version review approved", () => {
+    const published = publishedVal();
+    const change = needed(submitted(published, { revision: "r2" }).change);
+    assert.equal(change.prepared, false);
+    assert.throws(
+      () =>
+        Publication.judged(
+          published,
+          change,
+          "change",
+          "approve",
+          null,
+          2,
+          seq,
+        ),
+      /still being prepared/,
+    );
+    const kept = Publication.prepared(published, change, "r2")!;
+    assert.equal(kept.ready, true);
+    assert.equal(kept.val, published);
+    assert.equal(kept.change?.prepared, true);
+    // The approved version's snapshot is wanted too, and kept already.
+    const approvedOne = Publication.prepared(published, change, "r1")!;
+    assert.deepEqual([approvedOne.ready, approvedOne.wanted], [false, true]);
+    // The same content under a new title shares the approved snapshot.
+    const renamed = submitted(published, {
+      entry: { ...ENTRY, title: "A story, renamed" },
+    });
+    assert.equal(needed(renamed.change).revision, "r1");
+    assert.equal(needed(renamed.change).prepared, true);
+
+    const held = Publication.unprepared(published, change, "r2", "Why.")!;
+    assert.equal(held.val, published, "the gallery keeps what it shows");
+    assert.equal(needed(held.change).state, "held");
+    assert.equal(needed(held.change).reason, "Why.");
+    const again = submitted(published, { revision: "r2" }, held.change!);
+    assert.equal(needed(again.change).state, "in-review");
+    assert.equal(needed(again.change).prepared, false);
   });
 });
 

@@ -18,6 +18,7 @@ import type {
 import type * as Verdict from "../src/verdict/verdict.ts";
 import { applyAspectMigrations } from "../src/util/migrations.ts";
 import { memorySql } from "./sqlite.ts";
+import { preparedAtOnce } from "./prepared.ts";
 
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`.
 const PublicationSql = await import("../src/publication/publication-sql.ts");
@@ -77,6 +78,7 @@ interface VerdictOpsT {
   ): boolean;
   waiting(access: Access, limit: number): Verdict.Task[];
   started(access: Access, ids: readonly string[], now: number): void;
+  begin(access: Access, params: Verdict.TaskParams): unknown;
   setSettings(
     access: Access,
     change: Partial<Verdict.Settings>,
@@ -114,9 +116,18 @@ interface VerdictOpsT {
     };
   };
 }
-const PublicationOps = (await import(
+/** The ops as the Worker has them: a submission waits to be prepared. */
+const Unprepared = (await import(
   new URL("../src/publication/publication-ops.ts", import.meta.url).href
-)) as PublicationOpsT;
+)) as PublicationOpsT & {
+  prepared(
+    access: Access,
+    owner: { readonly storyId: string; readonly studioId: string },
+    revision: string,
+  ): { readonly wanted: boolean; readonly ready: boolean };
+  standings(access: Access, storyIds: readonly string[]): Standing[];
+};
+const PublicationOps = preparedAtOnce(Unprepared as PublicationOpsT);
 const VerdictOps = (await import(
   new URL("../src/verdict/verdict-ops.ts", import.meta.url).href
 )) as VerdictOpsT;
@@ -235,6 +246,28 @@ function settle(task: Verdict.Task, outcome: ReviewOutcome | null = OUTCOME) {
 }
 
 void suite("the review agent's records", () => {
+  void test("a submission goes to the agent only once its snapshot is kept, and the agent reads none before", () => {
+    const d = def("rev-p", "being-prepared");
+    const { standing } = Unprepared.submit(access, d);
+    assert.equal(VerdictOps.request(access, standing, STUDIO, NOW), false);
+    assert.deepEqual(VerdictOps.waiting(access, 10), []);
+    const asked: Verdict.TaskParams = {
+      storyId: d.storyId,
+      galleryId: standing.galleryId,
+      target: "story",
+      revision: "rev-p",
+      rerun: false,
+    };
+    assert.equal(VerdictOps.begin(access, asked), null, "nothing to read yet");
+    assert.deepEqual(Unprepared.prepared(access, d, "rev-p"), {
+      wanted: true,
+      ready: true,
+    });
+    const now = Unprepared.standings(access, [d.storyId])[0]!;
+    assert.equal(VerdictOps.request(access, now, STUDIO, NOW), true);
+    assert.notEqual(VerdictOps.begin(access, asked), null);
+  });
+
   void test("a revision waits once, however often it is asked; a new revision replaces it", () => {
     const { standing, task } = submit("rev-a", "s1");
     assert.equal(task.instanceId, `r-${standing.galleryId}-rev-a`);

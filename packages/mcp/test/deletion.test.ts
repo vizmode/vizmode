@@ -47,6 +47,7 @@ import {
   person,
   refused,
   sessionOf,
+  afterPrepared,
   stack,
   viewPage,
 } from "./stack.ts";
@@ -119,7 +120,7 @@ void suite(
         body: JSON.stringify(args),
       });
       assert.equal(r.status, 200, `${method}: ${r.status}`);
-      return (await r.json()) as T;
+      return afterPrepared(s, method, args, (await r.json()) as T);
     };
     /** A media call's answer: its status, and null as JSON for none. */
     const media = async (...args: unknown[]) => {
