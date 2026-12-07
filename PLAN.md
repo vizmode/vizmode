@@ -304,6 +304,12 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 - **Publishing** submits a story to the gallery. Published stories must always be voiced.
 - **Review:** published stories are "reviewed by a simple Claude agent running in Cloudflare". It is planned, not built yet: it reads the story's text and pictures and approves, rejects, or holds for a person, and the gallery shows only approved stories.
 
+**The share sheet follows the pattern people know** (the user, 2026-12-06, on the first one: "way too big", "too big and complicated", "pretty out of the norm", because "People are used to share sheets"). It should be compact: the link and copy first, with embed, download and publish behind tabs or one level down, never all stacked at once.
+
+**Downloads include video:** "What about downloading a video? That's an important feature too." Hosted stories get an MP4 download beside the web page, with the voice, the sound and the captions, as the local export already makes.
+
+**The model sets a story's category,** "the same way that it sets a title and description", proactively, for every story, shared or not, so publishing is painless. The person can override it.
+
 **Forking:** "fork a story into a new session by simply pasting a link into a session". A teacher takes an existing story and changes or adds a beat or two.
 - **The MCP side:** a pasted share link is enough for Claude to start a new story from a copy of it (beats, libraries, sources, poster, story metadata; audio carried over, not re-voiced).
 - **Locally,** a fork reads a shared story's public form; hosted, the copy is made server-side into the person's studio.
@@ -317,7 +323,7 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 
 ## What this will not build (for now)
 
-- video export;
+- video export rendered on the server, if the person's own browser can make it (see the share sheet's downloads);
 - multi-user rooms;
 - WebGL;
 - a full lint suite beyond overlap, off-camera and minimum text size;
