@@ -435,7 +435,7 @@ void suite("Playback, at a story's poster", () => {
     p.add(B1, undefined);
     p.add(B2, undefined);
     const t = p.player.moment(1, "right");
-    p.poster(1, t, 1);
+    p.poster(1, t, 0, 1);
     tick();
     assert.deepEqual(shown.at(-1), p.player.frame(1, t, "alone").marks);
     assert.equal(positions.at(-1), 0, "the scrubber at the start");
@@ -456,12 +456,34 @@ void suite("Playback, at a story's poster", () => {
     const { p, shown, positions, tick } = harness();
     p.add(B1, undefined);
     p.add(B2, undefined);
-    p.poster(1, p.player.moment(1, "end"), 1);
+    p.poster(1, p.player.moment(1, "end"), 0, 1);
     tick();
     p.seek(0.4);
     tick();
     assert.deepEqual(shown.at(-1), p.player.frame(0, 0.4, "sequence").marks);
     assert.equal(positions.at(-1), 0.4);
+  });
+
+  void test("one turn rests at its own start under its end, and plays from that start", () => {
+    // A reply's view on the site's home page: the second turn alone.
+    const { p, shown, positions, states, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    p.poster(1, p.player.moment(1, "end"), 1, 1);
+    tick();
+    assert.deepEqual(
+      shown.at(-1),
+      p.player.frame(1, p.player.moment(1, "end"), "alone").marks,
+    );
+    const start = p.timeline().spans[1]!.start;
+    assert.equal(positions.at(-1), start, "the scrubber at the turn's start");
+    assert.equal(states.at(-1), "paused");
+    assert.deepEqual(p.head, { turn: 1, t: 0, end: false });
+    p.resume();
+    tick();
+    assert.ok(p.playing);
+    assert.equal(p.current, 1);
+    assert.deepEqual(shown.at(-1), p.player.frame(1, 0, "alone").marks);
   });
 });
 

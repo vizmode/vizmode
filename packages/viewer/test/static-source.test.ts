@@ -1,8 +1,8 @@
 /**
- * An exported page's source: the story it carries, and, for a page
- * showing one turn as a reply's view does (`#turn=`), which turns count
- * as played already, so that view rests on its turn rather than
- * starting it by itself.
+ * An exported page's source: the story it carries, none of it played.
+ * A page showing one turn as a reply's view does (`#turn=`) counts
+ * nothing as played either: it rests at its turn's start, under its
+ * turn's end, as a video rests under its poster (viewer.ts's `whole`).
  */
 
 import assert from "node:assert/strict";
@@ -18,15 +18,10 @@ const story = {
 } as unknown as StoryBundle;
 
 void suite("StaticSource", () => {
-  void test("a whole story has played nothing yet", async () => {
+  void test("a story has played nothing yet", async () => {
     const state = await new StaticSource(story).state();
     assert.deepEqual(state.played, []);
     assert.equal(state.title, "A story");
     assert.equal(state.speech, false);
-  });
-
-  void test("a turn shown in a conversation counts its turns as played", async () => {
-    const state = await new StaticSource(story, ["b1", "b2"]).state();
-    assert.deepEqual(state.played, ["b1", "b2"]);
   });
 });

@@ -52,7 +52,10 @@ export const CONVERSATION: readonly Exchange[] = [
   },
 ];
 
-/** A turn's picture, its end, as the view rests on it. */
+/**
+ * A turn's picture, its end, which its view shows over the turn's start
+ * until played, as a video shows its poster.
+ */
 export function turnPoster(turn: string): string {
   return `/stories/conversation-${turn}.png`;
 }
