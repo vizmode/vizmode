@@ -31,7 +31,12 @@ interface R2Bucket {
     },
   ): Promise<R2Object>;
   delete(keys: string | string[]): Promise<void>;
-  list(options?: { prefix?: string; cursor?: string }): Promise<{
+  list(options?: {
+    prefix?: string;
+    cursor?: string;
+    limit?: number;
+    include?: ("httpMetadata" | "customMetadata")[];
+  }): Promise<{
     objects: R2Object[];
     truncated: boolean;
     cursor?: string;

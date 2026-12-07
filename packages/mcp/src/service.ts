@@ -368,7 +368,7 @@ async function mcp(
   // every request (2026); a request that does not say leaves it.
   const said = viewsSaid(message);
   // Its name likewise, kept with a 2025 conversation for the feedback
-  // its explainer files later (feedback-ops.ts).
+  // its explainer files later (feedback-sink.ts).
   let client = clientSaid(message);
   const asked = {
     ...(said === undefined ? {} : { views: said }),

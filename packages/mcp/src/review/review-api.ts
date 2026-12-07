@@ -19,16 +19,37 @@
  *   GET  /review/plans/:personId                 a person's plan and usage
  *   POST /review/plans/:personId                 {"grant": "paid" | null, "note"?}
  *       the paid plan granted by hand, or the grant ended (planRoute)
+ *   GET  /review/feedback?state=new[&cursor=&limit=]
+ *       one page of a state's feedback reports (new, acknowledged or
+ *       escalated), oldest filed first, each with its content:
+ *       {"reports", "next", "backfilled"} (feedback-ops.ts, feedbackRoute)
+ *   GET  /review/feedback/dispositions[?cursor=&limit=]
+ *       one page of the records of reports cleared or escalated, the
+ *       newest first, never with a word of a report: {"records", "next"}
+ *   GET  /review/feedback/:reportId             one, whatever its state
+ *   POST /review/feedback/:reportId/acknowledge
+ *   POST /review/feedback/:reportId/clear
+ *       {"disposition": "issue", "issue": url}, or {"disposition":
+ *       "dismissed" | "escalated", "reason"}, with "resolve": true to
+ *       clear an escalated report; each answers the step's outcome, 409
+ *       when the report has gone past the step, 404 when there is none
+ *   POST /review/feedback/backfill              {"phase"?, "cursor"?}
+ *       one page of the backfill, which indexes what R2 holds that the
+ *       index lacks: {"indexed", "applied", "deleted", "next"}, `next`
+ *       the body of the next call, or null once it is done
  *
  * Every request carries `Authorization: Bearer <VIZMODE_REVIEW_TOKEN>`,
  * a secret only the maintainer holds. Without the secret set (or set
  * too short to be one), none of this exists: every path answers 404.
  * A wrong token answers 404 too, so the routes say nothing to anyone
  * else, and attempts without the token are rate limited by address.
+ * A feedback report's content, which may quote a person's story, is
+ * answered to that token and to nothing else.
  */
 
 import * as AssetClient from "../asset/asset-client.ts";
 import type { Env } from "../cloudflare.ts";
+import * as Feedback from "../feedback/feedback.ts";
 import { publicDomain } from "../public/public-client.ts";
 import type * as Publication from "../publication/publication.ts";
 import type { Decided, Submission } from "../publication/publication-ops.ts";
@@ -218,6 +239,171 @@ async function planRoute(
   return json(await env.AUTH.grantPlan(personId, grant, note));
 }
 
+const FEEDBACK_PREFIX = "/review/feedback";
+
+const FEEDBACK_PATH = /^\/review\/feedback\/([^/]+)(?:\/(acknowledge|clear))?$/;
+
+/** The largest body a feedback route reads: a disposition is a few lines. */
+const FEEDBACK_BODY = 8 * 1024;
+
+/** The longest R2 cursor the backfill carries back. */
+const MAX_R2_CURSOR = 1024;
+
+/**
+ * Triage of the feedback Claude files (feedback-ops.ts, in the
+ * PublicDomain): its lists, one report, its steps, and the backfill.
+ */
+async function feedbackRoute(
+  env: Env,
+  request: Request,
+  url: URL,
+): Promise<Response> {
+  const pd = publicDomain(env);
+  const path = url.pathname;
+  if (path === FEEDBACK_PREFIX) {
+    if (request.method !== "GET") {
+      throw new HttpError(405, "list reports with GET");
+    }
+    const state = url.searchParams.get("state") ?? "new";
+    if (!Feedback.LISTED.includes(state as Feedback.State)) {
+      throw new HttpError(400, `state: one of ${Feedback.LISTED.join(", ")}`);
+    }
+    return json(
+      await pd.feedbackReports(state as Feedback.State, pageAsk(url)),
+    );
+  }
+  if (path === `${FEEDBACK_PREFIX}/dispositions`) {
+    if (request.method !== "GET") {
+      throw new HttpError(405, "list dispositions with GET");
+    }
+    return json(await pd.feedbackDispositions(pageAsk(url)));
+  }
+  if (path === `${FEEDBACK_PREFIX}/backfill`) {
+    if (request.method !== "POST") {
+      throw new HttpError(405, "run the backfill with POST");
+    }
+    const body = await feedbackBody(request);
+    const phase = body["phase"] ?? "reports";
+    const cursor = body["cursor"] ?? null;
+    if (
+      (phase !== "reports" && phase !== "records") ||
+      (cursor !== null &&
+        (typeof cursor !== "string" ||
+          cursor === "" ||
+          cursor.length > MAX_R2_CURSOR))
+    ) {
+      throw new HttpError(
+        400,
+        'phase: "reports" or "records"; cursor: the one the last call answered',
+      );
+    }
+    const step: Feedback.BackfillStep =
+      typeof cursor === "string" ? { phase, cursor } : { phase };
+    return json(await pd.backfillFeedback(step));
+  }
+  const m = FEEDBACK_PATH.exec(path);
+  if (m === null) {
+    throw new HttpError(404, "no such review path");
+  }
+  const reportId = decoded(m[1]!);
+  if (!Feedback.isReportId(reportId)) {
+    return json({ ok: false, error: "there is no such report" }, 404);
+  }
+  const action = m[2];
+  if (action === undefined) {
+    if (request.method !== "GET") {
+      throw new HttpError(405, "read a report with GET");
+    }
+    const view = await pd.feedbackReport(reportId);
+    return view === null
+      ? json({ ok: false, id: reportId, error: "there is no such report" }, 404)
+      : json(view);
+  }
+  if (request.method !== "POST") {
+    throw new HttpError(405, `${action} with POST`);
+  }
+  if (action === "acknowledge") {
+    return outcome(await pd.acknowledgeFeedback(reportId));
+  }
+  const body = await feedbackBody(request);
+  const how = dispositionOf(body);
+  const resolve = body["resolve"];
+  if (resolve !== undefined && typeof resolve !== "boolean") {
+    throw new HttpError(400, "resolve: true or false");
+  }
+  if (how.disposition === "escalated" && resolve === true) {
+    throw new HttpError(400, "resolve goes with a final issue or dismissed");
+  }
+  return outcome(await pd.clearFeedback(reportId, how, resolve === true));
+}
+
+/** The disposition a clear asks for, or a 400 saying what is wrong. */
+function dispositionOf(body: Record<string, unknown>): Feedback.Disposition {
+  const disposition = body["disposition"];
+  const note = disposition === "issue" ? body["issue"] : body["reason"];
+  if (
+    (disposition !== "issue" &&
+      disposition !== "dismissed" &&
+      disposition !== "escalated") ||
+    typeof note !== "string"
+  ) {
+    throw new HttpError(
+      400,
+      'disposition: "issue" with "issue", its URL, or "dismissed" or "escalated" with "reason"',
+    );
+  }
+  const how: Feedback.Disposition =
+    disposition === "issue"
+      ? { disposition, issue: note }
+      : { disposition, reason: note };
+  const problem = Feedback.dispositionProblem(how);
+  if (problem !== undefined) {
+    throw new HttpError(400, problem);
+  }
+  return how;
+}
+
+/** A step's outcome: 200 if taken, 409 if past it, 404 if no report. */
+function outcome(o: Feedback.Outcome): Response {
+  return json(o, o.ok ? 200 : o.state === undefined ? 404 : 409);
+}
+
+/** A feedback route's JSON body: an object, at most FEEDBACK_BODY bytes. */
+async function feedbackBody(
+  request: Request,
+): Promise<Record<string, unknown>> {
+  const text = await boundedText(request, FEEDBACK_BODY);
+  let value: unknown;
+  try {
+    value = text === "" ? {} : JSON.parse(text);
+  } catch {
+    throw new HttpError(400, "the body is not JSON");
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new HttpError(400, "the body is a JSON object");
+  }
+  return value as Record<string, unknown>;
+}
+
+/** A list's cursor and limit, as its query gives them. */
+function pageAsk(url: URL): { cursor?: string; limit?: number } {
+  const cursor = url.searchParams.get("cursor");
+  const limit = Number(url.searchParams.get("limit") ?? Number.NaN);
+  return {
+    ...(cursor === null ? {} : { cursor }),
+    ...(Number.isFinite(limit) ? { limit } : {}),
+  };
+}
+
+/** A path segment, percent-decoded; "" when it cannot be. */
+function decoded(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return "";
+  }
+}
+
 /** Answers a request under /review/, for the maintainer alone. */
 export async function serve(env: Env, request: Request): Promise<Response> {
   // Only attempts without the token count against the limit: the
@@ -239,6 +425,12 @@ export async function serve(env: Env, request: Request): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === IMPORT_PATH) {
     return importRoute(env, request);
+  }
+  if (
+    url.pathname === FEEDBACK_PREFIX ||
+    url.pathname.startsWith(`${FEEDBACK_PREFIX}/`)
+  ) {
+    return feedbackRoute(env, request, url);
   }
   if (url.pathname.startsWith(ASSETS_PREFIX)) {
     return assetsRoute(env, request, url.pathname);

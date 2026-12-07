@@ -64,22 +64,7 @@
     // deleting a story deletes only what no other story holds.
     { "tag": "v3", "new_sqlite_classes": ["AssetDomain"] },
   ],
-  "r2_buckets": [
-    {
-      "binding": "media",
-      "bucket_name": "vizmode-media",
-      // The local bucket over the S3 API as well, at
-      // /cdn-cgi/local/r2/s3, so the tests can drive the feedback
-      // script's S3 client (scripts/r2-s3.ts) against it. These keys
-      // open only the local bucket.
-      "local_dev": {
-        "experimental_s3_credentials": {
-          "accessKeyId": "vizmode-local",
-          "secretAccessKey": "vizmode-local-secret",
-        },
-      },
-    },
-  ],
+  "r2_buckets": [{ "binding": "media", "bucket_name": "vizmode-media" }],
   "assets": {
     "directory": "./dist/public",
     "binding": "ASSETS",

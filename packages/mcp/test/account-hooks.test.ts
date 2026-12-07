@@ -66,7 +66,10 @@ function envRecording(
       closeStories: () => left-- > 0,
       wipe: () => undefined,
     }),
-    PublicDomain: stub("public", { forgetStudio: () => false }),
+    PublicDomain: stub("public", {
+      forgetStudio: () => false,
+      forgetFeedbackOf: () => 0,
+    }),
     media: {
       list: () => {
         asked.push("media.list");
@@ -95,6 +98,7 @@ void suite("deleting an account's close hooks", () => {
       "studio.closeStories",
       "studio.closeStories",
       "public.forgetStudio",
+      "public.forgetFeedbackOf",
       "media.list",
       "studio.wipe",
     ]);
@@ -130,6 +134,7 @@ void suite("deleting an account's close hooks", () => {
       "studio.closeStories",
       "studio.closeStories",
       "public.forgetStudio",
+      "public.forgetFeedbackOf",
       "media.list",
       "studio.wipe",
     ]);
