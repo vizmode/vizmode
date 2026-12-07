@@ -348,6 +348,31 @@ void suite("the fixtures keep the contract's rules", () => {
     }
   });
 
+  void test("deleting a story takes its link and gallery page with it, once", async () => {
+    const s = new FixtureStories();
+    const id = "anatomy-of-a-cell";
+    const shared = await s.share(PERSON, id);
+    assert.ok(shared.ok);
+    const link = shared.story.share!.shareId;
+    assert.ok((await s.galleryStory(id)) !== null, "published to begin with");
+
+    assert.deepEqual(await s.deleteStory(PERSON, id), { ok: true });
+    assert.equal(await s.myStory(PERSON, id), null);
+    assert.ok(!(await s.myStories(PERSON)).stories.some((m) => m.id === id));
+    assert.equal(await s.sharedStory(link), null, "the link stops working");
+    assert.equal(await s.galleryStory(id), null);
+    assert.ok(!(await s.listGallery({})).stories.some((g) => g.id === id));
+    assert.equal(await s.media({ share: link }, "play"), null);
+    assert.equal(await s.media({ gallery: id }, "poster"), null);
+
+    const again = await s.deleteStory(PERSON, id);
+    assert.deepEqual(again, {
+      ok: false,
+      problems: ["There is no such story among yours."],
+    });
+    assert.deepEqual(await s.deleteStory(PERSON, "nope"), again);
+  });
+
   void test("answers a story that is not there as not found", async () => {
     const s = new FixtureStories();
     assert.equal(await s.myStory(PERSON, "nope"), null);

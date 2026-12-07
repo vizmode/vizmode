@@ -33,6 +33,7 @@ const METHODS = [
   "setCategory",
   "publish",
   "unpublish",
+  "deleteStory",
 ] as const satisfies readonly (keyof StoryService)[];
 
 /** Each method of a service, its failures turned into ServiceUnavailable. */
