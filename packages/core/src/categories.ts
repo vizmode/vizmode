@@ -21,10 +21,13 @@
  * because machines are among what VizMode shows best, and people
  * looking for one think "how does it work", not "physics". "People and
  * minds" is there because the user found VizMode good at social
- * concepts. "World and society" came tenth, when a test session's story of
+ * concepts. "News and society" came tenth, when a test session's story of
  * the day's news had nowhere to go but History: current events aren't
  * history, and how a government or an economy runs is neither history
- * nor a mind (issue #141).
+ * nor a mind (issue #141). It was first labeled "World and society",
+ * until a nightly news story was still filed under History: with "News"
+ * in its name, the AI and the reader both find it. The id kept its
+ * first name, since stories and links carry it.
  *
  * One category a story, not tags: a filter of ten is read at a glance
  * and every story sits on exactly one shelf, while tags need curating
@@ -66,8 +69,8 @@ export const CATEGORIES = [
   },
   {
     id: "world-and-society",
-    label: "World and society",
-    blurb: "News, government, economics and how societies run.",
+    label: "News and society",
+    blurb: "Current events, government, economics and how societies run.",
   },
   {
     id: "people-and-minds",
