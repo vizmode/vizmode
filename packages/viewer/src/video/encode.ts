@@ -28,7 +28,13 @@ import type {
   VideoProgress,
   VideoSource,
 } from "@vizmode/core";
-import { VIDEO_RATE, mixBlock, videoOf, videoOptions } from "@vizmode/core";
+import {
+  VIDEO_RATE,
+  cueText,
+  mixBlock,
+  videoOf,
+  videoOptions,
+} from "@vizmode/core";
 import {
   AHEAD,
   Late,
@@ -134,7 +140,9 @@ export async function makeVideo(
   const bytes = mp4({
     video: picture.track,
     ...(audio === undefined ? {} : { audio }),
-    ...(video.captions === "soft" ? { captions: plan.cues } : {}),
+    ...(video.captions === "soft"
+      ? { captions: plan.cues.map((c) => ({ ...c, text: cueText(c) })) }
+      : {}),
     ...(video.title === undefined ? {} : { title: video.title }),
     ...(video.description === undefined
       ? {}

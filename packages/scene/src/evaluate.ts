@@ -126,6 +126,7 @@ import type {
 import {
   COMPUTED_PLACE_KEYS,
   buttonRefusal,
+  citationOf,
   clockRefusal,
   derivedRefusal,
   isClock,
@@ -3783,6 +3784,7 @@ function place(
   scale: number,
 ): NodeInfo {
   const box = transformBox(m, d.box);
+  const cite = citationOf(node.cite, node.confidence);
   const anchors: Record<string, Vec> = {};
   for (const name of BOX_POINTS) {
     anchors[name] = boxPoint(box, name)!;
@@ -3805,6 +3807,7 @@ function place(
     ...(d.control === undefined ? {} : { control: d.control }),
     ...(d.sound === undefined ? {} : { sound: d.sound }),
     ...(d.link === undefined ? {} : { link: d.link }),
+    ...(cite === undefined ? {} : { cite }),
   };
 }
 

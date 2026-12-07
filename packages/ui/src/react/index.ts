@@ -50,6 +50,8 @@ export type {
 export { List, ListRow } from "./List.tsx";
 export type { ListRowProps } from "./List.tsx";
 export { useMediaQuery } from "./media.ts";
+export { Panel } from "./Panel.tsx";
+export type { PanelProps } from "./Panel.tsx";
 export { Popover, Popsheet, SHEET_QUERY } from "./Popsheet.tsx";
 export type { PopoverProps, PopsheetProps } from "./Popsheet.tsx";
 export type { OutsidePress } from "./outside.ts";

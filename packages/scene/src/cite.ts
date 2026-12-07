@@ -42,6 +42,15 @@ export function isCiteMark(m: Mark): boolean {
 }
 
 /**
+ * Where a node's badge sits, for a box in scene space: its center over
+ * the box's top right corner, a little outside it, so it reads as the
+ * node's without covering what the node draws there, and its radius.
+ */
+export function citeBadge(box: Box): { cx: number; cy: number; r: number } {
+  return { cx: box.x1 + R * 0.4, cy: box.y1 + R * 0.4, r: R };
+}
+
+/**
  * The badge for a node's citation, at the top right corner of its box,
  * or none when the node cites nothing.
  */
@@ -51,10 +60,7 @@ export function citeMarks(node: SceneNode, box: Box, opacity: number): Mark[] {
     return [];
   }
   const look = LOOK[cite.confidence];
-  // Over the corner, a little outside it, so it reads as the node's
-  // without covering what the node draws there.
-  const cx = box.x1 + R * 0.4;
-  const cy = box.y1 + R * 0.4;
+  const { cx, cy } = citeBadge(box);
   const ring = parseColor(look.ring);
   const ground = parseColor(BACKGROUND);
   const base = {

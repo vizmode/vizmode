@@ -9,8 +9,9 @@
  * one play button (pause, play on, or replay the finished story), mute,
  * a scrubber over the whole story (Scrubber.tsx), captions, the
  * chapters, downloads in a browser window, Share for a story the site
- * holds (SharePopover.tsx), and fullscreen. A scene's own controls are
- * nodes of the scene, drawn with it (see controls.ts).
+ * holds (SharePopover.tsx), and fullscreen. A story that asks closes
+ * on a card of its sources, over its last picture. A scene's own
+ * controls are nodes of the scene, drawn with it (see controls.ts).
  */
 
 import {
@@ -39,10 +40,13 @@ import { useMemo, useSyncExternalStore } from "react";
 import {
   IconButton,
   IconToggle,
+  List,
+  ListRow,
   Menu,
   MenuAction,
   MenuLabel,
   MenuSeparator,
+  Panel,
   Progress,
   TipProvider,
 } from "@vizmode/ui/react";
@@ -51,7 +55,12 @@ import { captionShown, captionsForced } from "./store.ts";
 import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
 import type { PlayerVideo } from "../video/protocol.ts";
 import type { Confidence } from "@vizmode/scene";
-import type { CaptionCite, Claim, StorySources } from "./sources.ts";
+import type {
+  CaptionCite,
+  Claim,
+  SourceItem,
+  StorySources,
+} from "./sources.ts";
 import { CONFIDENCE_WORDS } from "./sources.ts";
 import { Scrubber, clock } from "./Scrubber.tsx";
 import { SharePopover } from "./SharePopover.tsx";
@@ -76,6 +85,11 @@ export function Overlay({
         <div className="status" aria-live="polite">
           {s.status}
         </div>
+      )}
+      {s.cover !== null || s.title === null ? null : (
+        // The view's heading, the story's name, which the cover shows
+        // while it is there, said and not shown once it plays.
+        <h1 className="vm-visually-hidden">{s.title}</h1>
       )}
       {s.cover === null ? null : (
         // The poster, dimmed, under the story's name: the picture shows
@@ -146,7 +160,84 @@ export function Overlay({
           {...(s.caption.cite === undefined ? {} : { cite: s.caption.cite })}
         />
       ) : null}
+      {s.sourcesCard ? (
+        // Its Close button names itself in a tip, as the bar's do.
+        <TipProvider>
+          <SourcesCard
+            items={s.sources.items}
+            onClose={() => actions.closeSourcesCard()}
+          />
+        </TipProvider>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * The card a story may close on, over its last picture, dimmed: every
+ * source it cites, numbered as its captions mark them, each a link
+ * where it is online. Closed, it shows the picture, and it comes back
+ * the next time the story plays to its end. It scrolls where the view
+ * is small. A press outside it only closes it, as over the scene a
+ * press would play the story again.
+ */
+function SourcesCard({
+  items,
+  onClose,
+}: {
+  items: readonly SourceItem[];
+  onClose: () => void;
+}): ReactNode {
+  return (
+    <>
+      <div className="sources-card-dim" aria-hidden />
+      <Panel
+        open
+        onOpenChange={(open) => {
+          if (!open) {
+            onClose();
+          }
+        }}
+        title="Sources"
+        closeLabel="Close the sources"
+        className="sources-card"
+        outsidePress="closes"
+      >
+        <List label="The story's sources" className="sources-card-list">
+          {items
+            .filter((item) => item.n !== undefined)
+            .map((item) => (
+              <ListRow
+                key={item.id}
+                icon={<span className="source-n">{item.n}</span>}
+                label={item.title}
+                hint={<SourceHint item={item} />}
+                {...(item.url === undefined
+                  ? {}
+                  : {
+                      href: item.url,
+                      newTab: true,
+                      end: <ExternalLink aria-label="opens a page" />,
+                    })}
+              />
+            ))}
+        </List>
+      </Panel>
+    </>
+  );
+}
+
+/** Beneath a source's title: its author, year and note, and its address. */
+function SourceHint({ item }: { item: SourceItem }): ReactNode {
+  return (
+    <>
+      {item.byline === "" ? null : (
+        <span className="source-byline">{item.byline}</span>
+      )}
+      {item.address === undefined ? null : (
+        <span className="source-address">{item.address}</span>
+      )}
+    </>
   );
 }
 
@@ -482,8 +573,8 @@ function CaptionsToggle({
 
 /**
  * A line's caption, its words lit as they are said, and after it, when
- * the line cites, how sure it is and its sources, each a link where it
- * has one. Nothing of it is spoken.
+ * the line cites, how sure it is and a footnote mark for each source,
+ * [1], [2], a link where the source is online. Nothing of it is spoken.
  */
 function Caption({
   text,
@@ -498,40 +589,70 @@ function Caption({
   cite?: CaptionCite;
 }): ReactNode {
   const pieces = useMemo(() => captionPieces(text), [text]);
+  const piece = (p: (typeof pieces)[number], i: number): ReactNode =>
+    p.space ? (
+      p.text
+    ) : (
+      <span key={i} className={p.word <= word ? "said" : undefined}>
+        {p.text}
+      </span>
+    );
+  // The citation keeps to the line's last word: a line never ends with
+  // its marks wrapped alone below it.
+  const last = cite === undefined ? -1 : pieces.findLastIndex((p) => !p.space);
   return (
     <div className={large ? "caption large" : "caption"}>
-      {pieces.map((p, i) =>
-        p.space ? (
-          p.text
-        ) : (
-          <span key={i} className={p.word <= word ? "said" : undefined}>
-            {p.text}
+      {cite === undefined || last < 0 ? (
+        pieces.map(piece)
+      ) : (
+        <>
+          {pieces.slice(0, last).map(piece)}
+          <span className="caption-end">
+            {piece(pieces[last]!, last)}
+            <CaptionMarks cite={cite} />
           </span>
-        ),
+          {pieces.slice(last + 1).map((p, i) => piece(p, last + 1 + i))}
+        </>
       )}
-      {cite === undefined ? null : (
-        <span className="cite">
-          <ConfidenceMark confidence={cite.confidence} />
-          {cite.refs.map((r, i) =>
+    </div>
+  );
+}
+
+/**
+ * How sure a line is, and a footnote mark for each of its sources: a
+ * link, opening the source without pausing, where it is online, and a
+ * quiet number where it is not.
+ */
+function CaptionMarks({ cite }: { cite: CaptionCite }): ReactNode {
+  return (
+    <span className="cite">
+      <ConfidenceMark confidence={cite.confidence} />
+      {cite.refs.length === 0 ? null : (
+        <sup className="marks">
+          {cite.refs.map((r) =>
             r.url === undefined ? (
-              <span key={i}>{r.label}</span>
+              <span key={r.n} className="mark" title={r.title}>
+                [{r.n}]
+              </span>
             ) : (
-              // A link in the caption opens the source without pausing:
-              // the click stops here rather than reaching the scene.
+              // The click stops here rather than reaching the scene.
               <a
-                key={i}
+                key={r.n}
+                className="mark"
                 href={r.url}
                 target="_blank"
                 rel="noopener noreferrer"
+                title={r.title}
+                aria-label={`Source ${r.n}, ${r.title}: opens a page`}
                 onClick={(e) => e.stopPropagation()}
               >
-                {r.label}
+                [{r.n}]
               </a>
             ),
           )}
-        </span>
+        </sup>
       )}
-    </div>
+    </span>
   );
 }
 
@@ -568,8 +689,9 @@ function ConfidenceMark({ confidence }: { confidence: Confidence }): ReactNode {
 }
 
 /**
- * The story's sources: each with its author, year and a link, and the
- * claims that cite it with how sure each is; then the claims checked
+ * The story's sources, by their footnote numbers: each with its title,
+ * author, year and address, a link where it is online, and the claims
+ * that cite it with how sure each is; then the claims checked
  * first-hand, and what the marks mean.
  */
 function SourcesMenu({ sources }: { sources: StorySources }): ReactNode {
@@ -588,16 +710,18 @@ function SourcesMenu({ sources }: { sources: StorySources }): ReactNode {
       {sources.items.map((item) => (
         <MenuAction
           key={item.id}
+          // Its footnote number, as the captions mark it; a source the
+          // story never cites has none.
+          icon={
+            <span className="source-n">
+              {item.n === undefined ? "" : `[${item.n}]`}
+            </span>
+          }
           {...(item.url === undefined ? {} : { href: item.url, newTab: true })}
         >
           <span className="source">
-            <span className="source-head">
-              <span className="source-label">{item.label}</span>
-              <span className="source-title">{item.title}</span>
-              {item.note === undefined ? null : (
-                <span className="source-note">{item.note}</span>
-              )}
-            </span>
+            <span className="source-title">{item.title}</span>
+            <SourceHint item={item} />
             <Claims claims={item.claims} />
           </span>
         </MenuAction>
