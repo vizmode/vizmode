@@ -829,11 +829,13 @@ function playerFrame(page: Page): Frame {
 
 /**
  * The home page's conversation: each reply's view, brought into view,
- * rests at the start of its own turn (the thumb at the left edge of the
- * turn's span on the timeline) under a cover with Play, and its button
- * says Play, not Replay. With `play`, the first view is played: from
- * its turn's start, its caption showing, and at its end Replay.
- * `look` audits and pictures each view's player, by name.
+ * rests at the start of its own turn under a cover with Play, and its
+ * button says Play, not Replay. Its start is the thumb at the head of
+ * the turn's span on the timeline, past any scene cut there, which a
+ * turn played alone skips: within its first tenth, never at its end.
+ * With `play`, the first view is played: from its turn's start, its
+ * caption showing, and at its end Replay. `look` audits and pictures
+ * each view's player, by name.
  */
 async function homeViews(
   page: Page,
@@ -854,6 +856,7 @@ async function homeViews(
           Number(thumb?.getAttribute("aria-valuenow")) /
           Number(thumb?.getAttribute("aria-valuemax")),
         start: own === null ? 0 : parseFloat(own.style.left) / 100,
+        width: own === null ? 1 : parseFloat(own.style.width) / 100,
         turn: /turn (\d+) of/.exec(
           thumb?.getAttribute("aria-valuetext") ?? "",
         )?.[1],
@@ -876,7 +879,7 @@ async function homeViews(
     const h = await head(frame);
     assert.equal(h.turn, String(i + 1), `view ${i + 1} rests on its own turn`);
     assert.ok(
-      Math.abs(h.at - h.start) < 0.005,
+      h.at >= h.start - 0.001 && h.at - h.start < h.width / 10,
       `view ${i + 1} rests at its turn's start: ${JSON.stringify(h)}`,
     );
     await look(`home-view-${i + 1}`, frame);
@@ -891,7 +894,9 @@ async function homeViews(
     await frame.locator(".caption").waitFor({ timeout: 10_000 });
     const playing = await head(frame);
     assert.ok(
-      playing.at > h.start && playing.turn === "1",
+      playing.at > h.at &&
+        playing.at - h.at < h.width / 2 &&
+        playing.turn === "1",
       `it plays its turn from its start: ${JSON.stringify(playing)}`,
     );
     await look("home-view-1-playing", frame);
