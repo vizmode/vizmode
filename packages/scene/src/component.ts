@@ -304,6 +304,14 @@ export interface ComponentSpec<P> {
    */
   readonly arranges?: string;
   /**
+   * Makes the component a holder: the prop that lists the nodes it
+   * holds as one layer, without placing them. They keep their own
+   * places, and the holder's opacity and a focus on it reach them as
+   * one picture; removing or carrying it takes them along. A node
+   * belongs to one holder or layout, and a holder takes no place.
+   */
+  readonly holds?: string;
+  /**
    * For a layout: props besides `arranges` that say how its items are
    * arranged rather than how it looks, such as a graph's edges. A
    * change to them, like one to its items, reflows the layout: caught
@@ -498,6 +506,31 @@ export function arrangedItems(
     }
   }
   return out;
+}
+
+/**
+ * What a holder's props list as the nodes it holds (`holds`), as names;
+ * undefined for a node that holds none that way, or whose list is not one.
+ */
+export function heldItems(
+  comp: ComponentSpec<unknown> | undefined,
+  props: Readonly<Record<string, unknown>> | undefined,
+): string[] | undefined {
+  const list = comp?.holds === undefined ? undefined : props?.[comp.holds];
+  return Array.isArray(list)
+    ? list.filter((x): x is string => typeof x === "string")
+    : undefined;
+}
+
+/**
+ * The nodes a node takes along across a scene cut: the items a layout
+ * arranges, or those a holder holds.
+ */
+export function memberItems(
+  comp: ComponentSpec<unknown> | undefined,
+  props: Readonly<Record<string, unknown>> | undefined,
+): unknown[] | undefined {
+  return arrangedItems(comp, props) ?? heldItems(comp, props);
 }
 
 /** The prop at the head of a layout's `arranges`, which a set replaces. */

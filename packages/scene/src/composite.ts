@@ -195,8 +195,16 @@ const chains = new WeakMap<LayerGroup, readonly LayerGroup[]>();
  * the mark, so the node fades as one picture; a mark in no layer fades
  * by itself. A part arriving in a node that stays fades by itself, as
  * `enterMark` has it, inside the node's picture.
+ *
+ * `whole` says which layers come or go whole with the node, as a
+ * Bundle removed with all it holds does: the outermost of them fades
+ * instead, so what it holds fades as one picture together.
  */
-export function fadeNode(m: Mark, k: number): Mark {
+export function fadeNode(
+  m: Mark,
+  k: number,
+  whole?: (layer: string) => boolean,
+): Mark {
   if (k >= 1) {
     return m;
   }
@@ -211,6 +219,12 @@ export function fadeNode(m: Mark, k: number): Mark {
   }
   if (layers[i]!.id !== m.node) {
     i = layers.length - 1;
+  }
+  if (whole !== undefined) {
+    const outer = layers.findIndex((l) => whole(l.id));
+    if (outer >= 0 && outer < i) {
+      i = outer;
+    }
   }
   return {
     ...m,

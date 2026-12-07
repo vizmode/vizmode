@@ -720,3 +720,16 @@ Merged `3b6a150`.
 - **What I checked:**
   - **The film:** the arm swings about a fixed shoulder instead of folding through itself.
   - **The replay:** 199 end frames identical; 6 beats differ mid-transition, invisibly.
+
+## A Bundle holds freely placed nodes as one layer: #142 (2026-12-07)
+
+Merged `1443b89`.
+- **The node:** `{"use": "Bundle", "props": {"items": [...]}}` draws nothing and holds its items as one layer. Opacity fades them as one picture, a focus lights them all, remove or carry takes them along, `into` adds, and its box is theirs. (`Group` was taken by the titled frame.)
+- **Why `items`, not `within`:** membership is declared on the Bundle because that's one list, and `items` is the word layouts use. Reusing `within` would change its meaning in stored stories.
+- **Refused:** a Bundle takes no place, rotate or z. Moving held nodes through it needs a transform others depend on, and the errors say to move what it holds.
+- **Two general fixes it needed:**
+  - a node held by something fading now fades with it instead of jumping to its end;
+  - a wait that would close a cycle between neighbors (two Callouts each with a node placed against it) is dropped, since waiting is only an ordering hint.
+- **What I checked:**
+  - **The picture:** on the bundled figure, the leaders cover the hand, while the figure faded node by node shows through.
+  - **The replay:** 199 beats identical.
