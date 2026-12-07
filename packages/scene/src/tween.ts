@@ -15,19 +15,36 @@ import { lerpColor } from "./color.ts";
 import type { Matrix } from "./geometry.ts";
 import type { Vec } from "./geometry.ts";
 import {
+  IDENTITY,
   apply,
   invert,
   lerp,
+  lerpAngle,
   lerpMatrix,
+  lerpRigid,
   meanScale,
   multiply,
+  placeMatrix,
   rotate,
   scale,
   transformBox,
   translate,
 } from "./geometry.ts";
-import type { Clip, Layer, Mark, MarkGradient, RasterData } from "./mark.ts";
-import { HALO_SUFFIX, haloOf, moveMark } from "./mark.ts";
+import type {
+  Clip,
+  Joint,
+  Layer,
+  Mark,
+  MarkGradient,
+  RasterData,
+} from "./mark.ts";
+import {
+  HALO_SUFFIX,
+  haloOf,
+  jointMatrix,
+  jointsOf,
+  moveMark,
+} from "./mark.ts";
 import { HALO_WIDTH } from "./flatten.ts";
 import { cropAlong, lerpGradient } from "./gradient.ts";
 import type { Aligned } from "./morph.ts";
@@ -93,9 +110,7 @@ export function morphMark(
     ...rest,
     ...(clip === undefined ? {} : { clip }),
     path,
-    matrix: sameMatrix(a.matrix, b.matrix)
-      ? b.matrix
-      : lerpMatrix(a.matrix, b.matrix, t),
+    matrix: morphMatrix(a, b, t),
     fill: lerpPaint(a.fill, b.fill, t),
     stroke: lerpPaint(a.stroke, b.stroke, t),
     width: lerp(a.width, b.width, t),
@@ -228,13 +243,341 @@ function morphClips(
         ca.path === cb.path
           ? cb.path
           : lerpAligned(cache.aligned(ca.path, cb.path), t),
-      matrix: lerpMatrix(ca.matrix, cb.matrix, t),
+      matrix: morphMatrix(ca, cb, t),
     };
   });
 }
 
 function sameMatrix(m: Matrix, n: Matrix): boolean {
   return m.every((v, i) => v === n[i]);
+}
+
+/**
+ * Where a morphing mark or clip is at progress `t`. Each element that
+ * placed it, as `joint` keeps them, is placed between its two ends: its
+ * `at` moved, and its turn and scale made about its own pivot. So a
+ * door turns about its hinge and a forearm bends at its elbow as the
+ * upper arm swings, rather than every piece sliding straight across.
+ * What placed the node itself, its matrix with theirs taken out, turns
+ * about the point the turn leaves in place, so the node moves whole.
+ */
+export function morphMatrix(
+  a: { readonly matrix: Matrix; readonly joint?: Joint },
+  b: { readonly matrix: Matrix; readonly joint?: Joint },
+  t: number,
+): Matrix {
+  if (sameMatrix(a.matrix, b.matrix)) {
+    return b.matrix;
+  }
+  if (a.joint === undefined && b.joint === undefined) {
+    return lerpRigid(a.matrix, b.matrix, t);
+  }
+  const ja = jointMatrix(a.joint);
+  const jb = jointMatrix(b.joint);
+  // An element sized to nothing has no inverse: blend as a whole.
+  if (Math.abs(determinant(ja)) < 1e-12 || Math.abs(determinant(jb)) < 1e-12) {
+    return lerpMatrix(a.matrix, b.matrix, t);
+  }
+  const na = multiply(a.matrix, invert(ja));
+  const nb = multiply(b.matrix, invert(jb));
+  return multiply(lerpRigid(na, nb, t), lerpJoints(a.joint, b.joint, t));
+}
+
+function determinant(m: Matrix): number {
+  return m[0] * m[3] - m[1] * m[2];
+}
+
+/**
+ * The placements of two chains, element by element, at progress `t`.
+ * An element placed at one end only is unplaced at the other: at the
+ * origin, unturned, at scale 1, about the pivot it has.
+ */
+function lerpJoints(
+  a: Joint | undefined,
+  b: Joint | undefined,
+  t: number,
+): Matrix {
+  const as = jointsOf(a);
+  const bs = jointsOf(b);
+  let m = IDENTITY;
+  let i = 0;
+  let k = 0;
+  // Both chains place the same mark, so each key begins the mark's,
+  // and the shorter is the element further out.
+  while (i < as.length || k < bs.length) {
+    const la = as[i]?.key.length ?? Infinity;
+    const lb = bs[k]?.key.length ?? Infinity;
+    const x = la <= lb ? as[i++] : undefined;
+    const y = lb <= la ? bs[k++] : undefined;
+    m = multiply(m, lerpJoint(x, y, t));
+  }
+  return m;
+}
+
+function lerpJoint(
+  a: Joint | undefined,
+  b: Joint | undefined,
+  t: number,
+): Matrix {
+  if (a !== undefined && (b === undefined || sameJoint(a, b))) {
+    if (b === undefined) {
+      return placeMatrix(
+        lerpVec(a.at, undefined, t),
+        a.pivot,
+        lerpDegrees(a.rotate ?? 0, 0, t),
+        lerpScale(a.scale, undefined, t),
+      );
+    }
+    return placeMatrix(a.at, a.pivot, a.rotate, a.scale);
+  }
+  const y = b!;
+  return placeMatrix(
+    lerpVec(a?.at, y.at, t),
+    a?.pivot === undefined || y.pivot === undefined
+      ? (y.pivot ?? a?.pivot)
+      : lerpVec(a.pivot, y.pivot, t),
+    lerpDegrees(a?.rotate ?? 0, y.rotate ?? 0, t),
+    lerpScale(a?.scale, y.scale, t),
+  );
+}
+
+function sameJoint(a: Joint, b: Joint): boolean {
+  return (
+    a === b ||
+    (a.rotate === b.rotate &&
+      sameVec(a.at, b.at) &&
+      sameVec(a.pivot, b.pivot) &&
+      (typeof a.scale === "number" || typeof b.scale === "number"
+        ? a.scale === b.scale
+        : sameVec(a.scale, b.scale)))
+  );
+}
+
+function sameVec(a: Vec | undefined, b: Vec | undefined): boolean {
+  return a === b || (a?.[0] === b?.[0] && a?.[1] === b?.[1]);
+}
+
+function lerpVec(a: Vec | undefined, b: Vec | undefined, t: number): Vec {
+  const [ax, ay] = a ?? [0, 0];
+  const [bx, by] = b ?? [0, 0];
+  return [lerp(ax, bx, t), lerp(ay, by, t)];
+}
+
+function lerpScale(
+  a: number | Vec | undefined,
+  b: number | Vec | undefined,
+  t: number,
+): Vec {
+  const [ax, ay] = typeof a === "number" ? [a, a] : (a ?? [1, 1]);
+  const [bx, by] = typeof b === "number" ? [b, b] : (b ?? [1, 1]);
+  return [lerp(ax, bx, t), lerp(ay, by, t)];
+}
+
+/**
+ * A mark in both frames: its two ends, where it is in the output, and
+ * the matrix its own morph gives it.
+ */
+interface Joined {
+  readonly a: Mark;
+  readonly b: Mark;
+  readonly at: number;
+  readonly now: Matrix;
+}
+
+/**
+ * Where a piece is joined to another: the mark whose pivot is the
+ * joint, the pivot in the mark's own coordinates, and where it is at
+ * the morph's start.
+ */
+interface Hinge {
+  readonly piece: number;
+  readonly mark: number;
+  readonly pivot: Vec;
+  readonly at: Vec;
+}
+
+/**
+ * Above this many pairs of a mark and a piece its joint might be on, a
+ * morph leaves each mark where its own morph puts it.
+ */
+const JOINT_SEARCH = 40_000;
+
+/**
+ * Keeps joined, all through a morph, what is joined at both of its ends.
+ *
+ * Marks that move as one between the two ends, as a limb's outline and
+ * fill, or a door and its handle, are one piece, and move as the first
+ * of them does. A mark turns about its pivot; where that point lies on
+ * the same spot of another piece at both ends, as a forearm's elbow on
+ * the end of its upper arm or a hand on its wrist, it is the joint
+ * between them, and the mark's piece is kept on that spot of the other
+ * all the way. So a figure drawn piece by piece, each placed at its
+ * joint, bends at its joints rather than coming apart, as one drawn in
+ * nested groups does. Pieces joined to nothing go as their own morphs
+ * take them, and a ring of pieces joined only to each other starts from
+ * its first. The matrices it changes, by pair; undefined where it
+ * leaves one.
+ */
+function keepJoined(
+  pairs: readonly Joined[],
+  t: number,
+): (Matrix | undefined)[] {
+  const out: (Matrix | undefined)[] = Array.from(pairs, () => undefined);
+  if (pairs.length < 2 || t <= 0 || t >= 1) {
+    return out;
+  }
+  // Each mark's motion from one end to the other; marks that share one
+  // are a piece.
+  const motions = pairs.map(({ a, b }): Matrix | undefined =>
+    Math.abs(determinant(a.matrix)) < 1e-12 ||
+    Math.abs(determinant(b.matrix)) < 1e-12
+      ? undefined
+      : multiply(b.matrix, invert(a.matrix)),
+  );
+  const pieces = new Map<string, number[]>();
+  motions.forEach((d, i) => {
+    const key =
+      d === undefined ? `#${i}` : d.map((v) => Math.round(v * 1e6)).join(",");
+    const piece = pieces.get(key);
+    if (piece === undefined) {
+      pieces.set(key, [i]);
+    } else {
+      piece.push(i);
+    }
+  });
+  const bodies = [...pieces.values()];
+  const bodyOf: number[] = [];
+  bodies.forEach((members, k) => {
+    for (const i of members) {
+      bodyOf[i] = k;
+    }
+  });
+  // Each piece moved as its first mark's morph moves it.
+  const placed: Matrix[] = pairs.map((p) => p.now);
+  for (const [first, ...rest] of bodies) {
+    if (rest.length > 0 && motions[first!] !== undefined) {
+      const lead = pairs[first!]!;
+      const back = invert(lead.a.matrix);
+      for (const i of rest) {
+        placed[i] = multiply(lead.now, multiply(back, pairs[i]!.a.matrix));
+      }
+    }
+  }
+  // The joints: a mark's pivot that another piece's motion carries to
+  // where the mark's own motion takes it.
+  const children: { i: number; pivot: Vec }[] = [];
+  pairs.forEach((p, i) => {
+    const pivot = pivotOf(p);
+    if (pivot !== undefined && motions[i] !== undefined) {
+      children.push({ i, pivot });
+    }
+  });
+  // Each piece's joints, by the piece it is joined to.
+  const joints = new Map<number, Hinge[]>();
+  const joined = new Set<number>();
+  if (children.length * bodies.length <= JOINT_SEARCH) {
+    for (const { i, pivot } of children) {
+      const own = bodyOf[i]!;
+      const { a, b } = pairs[i]!;
+      const wa = apply(a.matrix, pivot[0], pivot[1]);
+      const wb = apply(b.matrix, pivot[0], pivot[1]);
+      const tolerance = 1e-6 * Math.max(1, Math.abs(wb[0]), Math.abs(wb[1]));
+      bodies.forEach((members, k) => {
+        const d = motions[members[0]!];
+        if (k === own || d === undefined) {
+          return;
+        }
+        const [x, y] = apply(d, wa[0], wa[1]);
+        if (
+          Math.abs(x - wb[0]) <= tolerance &&
+          Math.abs(y - wb[1]) <= tolerance
+        ) {
+          const list = joints.get(k);
+          const joint = { piece: own, mark: i, at: wa, pivot };
+          if (list === undefined) {
+            joints.set(k, [joint]);
+          } else {
+            list.push(joint);
+          }
+          joined.add(own);
+        }
+      });
+    }
+  }
+  // Out from the pieces joined to nothing, along the joints, each piece
+  // moved to keep its joint where its parent now has that spot.
+  if (joined.size > 0) {
+    const seen = new Set<number>();
+    const queue: number[] = [];
+    const visit = (k: number) => {
+      seen.add(k);
+      queue.push(k);
+    };
+    bodies.forEach((_, k) => {
+      if (!joined.has(k)) {
+        visit(k);
+      }
+    });
+    for (let next = 0; next < queue.length || seen.size < bodies.length;) {
+      if (next === queue.length) {
+        visit(bodies.findIndex((_, k) => !seen.has(k)));
+      }
+      const parent = queue[next++]!;
+      const lead = bodies[parent]![0]!;
+      for (const joint of joints.get(parent) ?? []) {
+        if (seen.has(joint.piece)) {
+          continue;
+        }
+        const [lx, ly] = apply(
+          invert(pairs[lead]!.a.matrix),
+          joint.at[0],
+          joint.at[1],
+        );
+        const [tx, ty] = apply(placed[lead]!, lx, ly);
+        const [px, py] = apply(
+          placed[joint.mark]!,
+          joint.pivot[0],
+          joint.pivot[1],
+        );
+        const shift = translate(tx - px, ty - py);
+        for (const i of bodies[joint.piece]!) {
+          placed[i] = multiply(shift, placed[i]!);
+        }
+        visit(joint.piece);
+      }
+    }
+  }
+  pairs.forEach((p, i) => {
+    if (!sameMatrix(placed[i]!, p.now)) {
+      out[i] = placed[i];
+    }
+  });
+  return out;
+}
+
+/**
+ * The point a mark turns about, in its own coordinates: the pivot of
+ * the element that placed it, when it is the same at both ends.
+ */
+function pivotOf({ a, b }: Joined): Vec | undefined {
+  const ja = a.joint;
+  const jb = b.joint;
+  if (
+    ja === undefined ||
+    jb === undefined ||
+    ja.key !== jb.key ||
+    !sameVec(ja.pivot, jb.pivot)
+  ) {
+    return undefined;
+  }
+  return ja.pivot ?? [0, 0];
+}
+
+/** Degrees between two turns, the shorter way round, as a matrix blends. */
+function lerpDegrees(a: number, b: number, t: number): number {
+  return (
+    (lerpAngle((a * Math.PI) / 180, (b * Math.PI) / 180, t) * 180) / Math.PI
+  );
 }
 
 /** Paint that blends, fading in or out when one side has none. */
@@ -554,6 +897,7 @@ export function tweenMarks(
     inRoll(m) ? plans.get(textOf(m.key)) : undefined;
   const out: Mark[] = [];
   const now = new Map<Mark, Mark>();
+  const pairs: Joined[] = [];
   for (const m of to) {
     const prev = rolled.get(m) ?? fromByKey.get(m.key);
     const plan = planOf(m);
@@ -565,6 +909,11 @@ export function tweenMarks(
         cache,
       );
       now.set(prev, morphed);
+      // Letters changing in place go at their own pace, apart from the
+      // pieces of a drawing.
+      if (plan === undefined && morphed !== prev && morphed !== m) {
+        pairs.push({ a: prev, b: m, at: out.length, now: morphed.matrix });
+      }
       out.push(morphed);
     } else if (plan !== undefined) {
       const e = enterMark(m, plan.entering(t), plan.style);
@@ -583,6 +932,16 @@ export function tweenMarks(
       if (e !== null) {
         out.push(e);
       }
+    }
+  }
+  const joined = keepJoined(pairs, t);
+  for (let i = 0; i < pairs.length; i++) {
+    const matrix = joined[i];
+    if (matrix !== undefined) {
+      const { a, at } = pairs[i]!;
+      const kept = { ...out[at]!, matrix };
+      out[at] = kept;
+      now.set(a, kept);
     }
   }
   const follow = follower(now);
