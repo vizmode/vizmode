@@ -35,6 +35,8 @@ export type Control =
        * settles on the nearest; the arrow keys go stop to stop.
        */
       readonly snap?: boolean;
+      /** The names of its low and high ends, for a screen reader. */
+      readonly poles?: readonly [string, string];
       /** What the user hears when the thumb lands, at the value it shows. */
       readonly play?: {
         readonly freqs: readonly number[];
