@@ -120,17 +120,34 @@ export const SERVER_INFO = {
 /** The MCP App resource scene_show opens, one view for each reply. */
 export const APP_URI = "ui://vizmode/scene.html";
 
+/** The MCP App type the view is (ext-apps' RESOURCE_MIME_TYPE). */
+export const APP_MIME_TYPE = "text/html;profile=mcp-app";
+
 /**
- * Whether a client shows scenes in the conversation. One that says it
- * renders MCP Apps does; so, as far as is known, does any client but
- * Claude Code, which renders none, and would show the view's hidden
- * tools to the model as ordinary ones.
+ * Whether a client shows scenes in the conversation, from the MCP Apps
+ * capability it advertises (ext-apps' getUiCapability of its
+ * capabilities): the spec's negotiation, the only one it defines. A
+ * client that renders MCP Apps says so, with the types it renders,
+ * which must include the view's. Claude Desktop says so, for its chat
+ * (`claude-ai`) and its agent mode; Claude Code 2.1.337 does not, nor
+ * do Codex's CLI and Gemini CLI. A client's name is no guide: Codex's
+ * CLI and the apps built on Codex give the same one, and only the apps
+ * render. A client that renders
+ * none gets no scene_show, and would show the view's hidden tools to
+ * the model as ordinary ones, so it gets none of those either.
  */
 export function clientViews(
-  client: { readonly name?: string } | undefined,
-  rendersApps: boolean,
+  ui: { readonly mimeTypes?: unknown } | undefined,
 ): boolean {
-  return rendersApps || !/claude-code/i.test(client?.name ?? "");
+  if (ui === undefined) {
+    return false;
+  }
+  // The spec requires the list; a host that leaves it out is taken at
+  // its word that it renders MCP Apps, of the one type there is.
+  return (
+    ui.mimeTypes === undefined ||
+    (Array.isArray(ui.mimeTypes) && ui.mimeTypes.includes(APP_MIME_TYPE))
+  );
 }
 
 /**
@@ -173,6 +190,15 @@ export interface ToolOptions {
    * only once the client has said what it renders.
    */
   viewsRender?(): boolean;
+  /**
+   * Where the user watches a story when nothing shows it to them by
+   * itself: no view in the conversation, and no window the host opens
+   * on their computer. The hosted service gives one to a client that
+   * renders no views: the story's page, which opens for its owner alone
+   * and follows the story as beats commit. Asked at each answer, as
+   * `viewsRender` is; absent, or undefined, where the story shows itself.
+   */
+  storyLink?(session: string): string | undefined;
   /**
    * Writes the story as a file the user can keep and share, when the
    * host can: a standalone web page or a video, at `path` or a place of
@@ -400,15 +426,21 @@ export function registerTools(
       }
       // Committed: from here on, whatever fails, the answer says so.
       try {
-        const url = options.viewerUrl(sessions.current.record.id, r.beat);
+        const id = sessions.current.record.id;
+        const url = options.viewerUrl(id, r.beat);
+        const committed = `${committedWhat(r.beat, r.replaced)}${pendingNote(r.pending, "it took")}`;
+        const link = options.storyLink?.(id);
         // Where views render, the beat plays in the view scene_show
         // opened. A reply that forgot to open one has its beats played
         // by the view above, so the note asks for one now, for the rest.
-        const where =
-          options.viewsRender?.() === true
-            ? " It plays in the view this reply's scene_show opened; if this reply has not called scene_show, call it now, before the next beat."
-            : "";
-        const note = `${committedWhat(r.beat, r.replaced)}${pendingNote(r.pending, "it took")}${where} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`;
+        // Where nothing shows the story by itself, the story's first
+        // beat hands the model its page, to give the user once.
+        const note =
+          link === undefined
+            ? `${committed}${options.viewsRender?.() === true ? " It plays in the view this reply's scene_show opened; if this reply has not called scene_show, call it now, before the next beat." : ""} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`
+            : r.beat === "b1" && r.replaced === undefined
+              ? `${committed} ${NO_VIEW} In chat, write one short sentence that gives the user its link, once in this conversation, and nothing else: no recap of the scene or its narration, no mention of checks, no list of next steps. ${PAGE_LINK}${link}`
+              : `${committed} It plays on the story's page, at the link the user was given, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`;
         const faults = faultNote(r.beat, "committed", r.faults);
         return {
           content: [
@@ -555,10 +587,20 @@ export function registerTools(
           ],
         };
       }
+      // A story with beats shows nothing by itself here; one with none
+      // gives its link with its first beat.
+      const link =
+        s.record.beats.length === 0
+          ? undefined
+          : options.storyLink?.(s.record.id);
+      const where =
+        link === undefined
+          ? ""
+          : ` ${NO_VIEW} Unless you gave the user this story's link earlier in this conversation, give it to them now in one short sentence. ${PAGE_LINK}${link}`;
       return {
         content: [
           text(
-            `reopened: ${s.record.beats.length} turns. New turns continue this scene.\n\n${await s.snapshot()}`,
+            `reopened: ${s.record.beats.length} turns. New turns continue this scene.${where}\n\n${await s.snapshot()}`,
           ),
         ],
       };
@@ -599,10 +641,16 @@ export function registerTools(
             : `ok: a new story, copied from ${originLabel(origin)}: ${beats.length} ${beats.length === 1 ? "beat" : "beats"} with their components and narration, now the user's own; the original does not change. To change a beat, send "replace": "${beats[0]?.id ?? "b1"}" with "edits" to its JSON, which scene_get with "beat" shows, or the whole beat; to go on, add beats after ${beats.at(-1)?.id ?? "the latest"}.`;
         const kept =
           " The story this conversation was on is kept as it was: scene_open reopens it by its session name.";
+        // A copy has beats already, so its link comes now rather than
+        // with a first beat; an empty story's comes with its first.
+        const link =
+          beats.length === 0 ? undefined : options.storyLink?.(s.record.id);
         const where =
           options.viewsRender?.() === true
             ? " Call scene_show before this story's first beat in this reply, even if this reply called it already: each view shows one story, and earlier views keep showing theirs."
-            : "";
+            : link === undefined
+              ? ""
+              : ` ${NO_VIEW} Give the user its link now in one short sentence. ${PAGE_LINK}${link}`;
         return {
           content: [text(`${what}${kept}${where}\n\n${await s.snapshot()}`)],
         };
@@ -1205,6 +1253,16 @@ function afterCommit(
     ],
   };
 }
+
+/**
+ * What a readout tells the model where nothing shows the story by
+ * itself (ToolOptions.storyLink), before it hands over the link.
+ */
+const NO_VIEW =
+  "This client shows no view of the story, so the user watches it on the story's own page, which opens only for them, signed in to VizMode, and plays each beat as it commits.";
+
+/** The words before the story's link, which ends the line it is on. */
+const PAGE_LINK = "The link: ";
 
 const EMPTY_HINT =
   'The scene is empty. If this conversation used VizMode earlier and the server restarted (it starts empty when the app does), reopen that session with scene_open, named in the "session: ..." line of an earlier result (or the /s/<name> part of an earlier viewer link), instead of rebuilding it. A story scene_new started is empty until its first beat.';
