@@ -8,11 +8,11 @@ import { GITHUB_URL } from "../install/clients.ts";
 export const prerender = true;
 
 /** Who runs the hosted service: a person's or a company's legal name. */
-const OPERATOR = "[Operator's legal name]";
+const OPERATOR = "VizMode LLC";
 /** Where questions and requests go. */
 const CONTACT_EMAIL = "vizmodeai@gmail.com";
 /** The law that governs these terms, and where disputes are heard. */
-const JURISDICTION = "[governing jurisdiction]";
+const JURISDICTION = "the State of California";
 const UPDATED = "December 7, 2026";
 ---
 
@@ -27,7 +27,7 @@ const UPDATED = "December 7, 2026";
     <p>
       These terms cover VizMode's hosted service: vizmode.ai, the MCP endpoint
       at mcp.vizmode.ai, and the stories made through them. It is run by{" "}
-      <strong>{OPERATOR}</strong> ("we"). By signing in or using the service,
+      {OPERATOR} ("we"). By signing in or using the service,
       you agree to these terms and to our <a href="/privacy">privacy policy</a>.
       VizMode's source code is separate: it is open source under{" "}
       <a href={`${GITHUB_URL}/blob/main/LICENSE`}>the MIT license</a>, and you
@@ -190,7 +190,7 @@ const UPDATED = "December 7, 2026";
 
     <h2>Governing law</h2>
     <p>
-      These terms are governed by the laws of <strong>{JURISDICTION}</strong>,
+      These terms are governed by the laws of {JURISDICTION},
       and disputes are heard in its courts, unless the law where you live
       gives you the right to bring them there.
     </p>
