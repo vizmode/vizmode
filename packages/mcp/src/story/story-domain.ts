@@ -33,6 +33,8 @@ import * as ExportOps from "../export/export-ops.ts";
 import * as ExportR2 from "../export/export-r2.ts";
 import * as FreezeOps from "../freeze/freeze-ops.ts";
 import * as FreezeSql from "../freeze/freeze-sql.ts";
+import * as NarrationOps from "../narration/narration-ops.ts";
+import * as NarrationSql from "../narration/narration-sql.ts";
 import * as MediaOps from "../media/media-ops.ts";
 import * as MediaSql from "../media/media-sql.ts";
 import { mcpHandler } from "../mcp/mcp-ops.ts";
@@ -166,7 +168,11 @@ export class StoryDomain extends DurableObject<Env> {
     if (StorySql.selectContents(context.sql, context.entity).beats === 0) {
       return null;
     }
-    return StoryOps.contentOf(await this.#sessionOf(context));
+    const session = await this.#sessionOf(context);
+    // The site's player loading the story is a play: lines without
+    // voice are voiced again, where they can be.
+    session.revoice();
+    return StoryOps.contentOf(session);
   }
 
   /** What a share link's page shows of the story besides the story. */
@@ -536,6 +542,7 @@ export class StoryDomain extends DurableObject<Env> {
     UsageOps.flushSoon({ context });
     // Each failure is the drain's to retry, at its own time.
     await this.#prepareDue(context);
+    await this.#voiceDue(context);
     try {
       await this.#drawPoster();
     } catch (error) {
@@ -543,9 +550,33 @@ export class StoryDomain extends DurableObject<Env> {
       // same way. The next change, or a page asking, tries again.
       console.error(error);
     }
-    const next = FreezeOps.nextDue({ context });
-    if (next !== null && !context.deleted) {
-      await this.#alarmBy(next);
+    const next = [
+      FreezeOps.nextDue({ context }),
+      NarrationOps.nextDue({ context }),
+    ].filter((at) => at !== null);
+    if (next.length > 0 && !context.deleted) {
+      await this.#alarmBy(Math.min(...next));
+    }
+  }
+
+  /**
+   * Voices again, if it is time, lines a failure that may pass left
+   * silent (narration-ops.ts): the whole story is narrated, which
+   * voices every line still without voice, and the next try is set by
+   * any failure it meets. Never thrown on, since the alarm would only
+   * try again at once.
+   */
+  async #voiceDue(context: Story.Context): Promise<void> {
+    if (context.deleted || !NarrationOps.take({ context }, Date.now())) {
+      return;
+    }
+    try {
+      const session = await this.#sessionOf(context);
+      await session.narrate();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      NarrationOps.settle({ context });
     }
   }
 
@@ -646,6 +677,12 @@ export class StoryDomain extends DurableObject<Env> {
       );
       this.#session = opening.then((s) => {
         this.#opened = s.record;
+        // Opening is when lines without voice are needed: those a
+        // failure left silent, before this object or after, are voiced
+        // now (narration.ts).
+        if (!context.deleted) {
+          s.revoice();
+        }
         return s;
       });
       // A session that failed to open is opened again next time.
@@ -692,6 +729,7 @@ function migrations() {
     ...PosterSql.migrations,
     ...UsageSql.migrations,
     ...FreezeSql.migrations,
+    ...NarrationSql.migrations,
   ];
 }
 

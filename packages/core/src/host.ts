@@ -209,6 +209,15 @@ export interface Host {
   readonly tts: TTSProvider | null;
   /** What new speech is admitted against, where voice is metered. */
   readonly meter?: SpeechMeter;
+  /**
+   * Wakes the session later to voice again lines whose speech failed
+   * for a reason that may pass, for a host that can wake a session no
+   * longer in memory (the hosted service's alarm). It is told each time
+   * such a failure leaves lines silent, chooses when by retry.ts's
+   * voiceRetryDelay, and then calls Session.narrate. Without it, the
+   * session tries again on a timer of its own while it is in memory.
+   */
+  voiceLater?(): void;
   /** Opens or focuses a viewer for the session, when the host can. */
   openViewer?(): Promise<void>;
   /** Records a diagnostic line, such as what a viewer could not do. */

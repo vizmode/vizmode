@@ -2,7 +2,15 @@
  * Narration audio and pictures in R2, by the content key core gives
  * each (`audio/<digest>`, an image's digest), so that one line spoken
  * in two explainers, or a fork of one, is stored once.
+ *
+ * Every call is tried again when R2 fails for a reason that may pass
+ * (core's retry.ts), as puts did with "Please look at
+ * https://www.cloudflarestatus.com … (10043)" during an R2 incident.
+ * Each is a read, or a write of content under its own key, so doing it
+ * twice does no harm.
  */
+
+import { retrying } from "@vizmode/core/hosted";
 
 /** Where an asset lives in the bucket. */
 function objectKey(key: string): string {
@@ -13,19 +21,22 @@ async function getAsset(
   media: R2Bucket,
   key: string,
 ): Promise<{ bytes: Uint8Array; type: string } | null> {
-  const object = await media.get(objectKey(key));
-  if (object === null) {
-    return null;
-  }
-  return {
-    bytes: new Uint8Array(await object.arrayBuffer()),
-    type: object.httpMetadata?.contentType ?? "application/octet-stream",
-  };
+  // Read whole within the try, so a body cut off is tried again too.
+  return retrying(async () => {
+    const object = await media.get(objectKey(key));
+    if (object === null) {
+      return null;
+    }
+    return {
+      bytes: new Uint8Array(await object.arrayBuffer()),
+      type: object.httpMetadata?.contentType ?? "application/octet-stream",
+    };
+  });
 }
 
 /** Whether the bucket holds an asset by this key. */
 async function hasAsset(media: R2Bucket, key: string): Promise<boolean> {
-  return (await media.head(objectKey(key))) !== null;
+  return (await retrying(() => media.head(objectKey(key)))) !== null;
 }
 
 async function putAsset(
@@ -34,9 +45,11 @@ async function putAsset(
   bytes: Uint8Array,
   type: string,
 ): Promise<void> {
-  await media.put(objectKey(key), bytes, {
-    httpMetadata: { contentType: type },
-  });
+  await retrying(() =>
+    media.put(objectKey(key), bytes, {
+      httpMetadata: { contentType: type },
+    }),
+  );
 }
 
 /**
@@ -49,13 +62,13 @@ async function deleteAssets(
   keys: readonly string[],
 ): Promise<void> {
   if (keys.length > 0) {
-    await media.delete(keys.map(objectKey));
+    await retrying(() => media.delete(keys.map(objectKey)));
   }
 }
 
 /** An asset as a viewer fetches it: immutable, since its key is its content. */
 async function serveAsset(media: R2Bucket, key: string): Promise<Response> {
-  const object = await media.get(objectKey(key));
+  const object = await retrying(() => media.get(objectKey(key)));
   if (object === null) {
     return new Response("not found", { status: 404 });
   }

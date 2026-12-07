@@ -1,5 +1,6 @@
 /** Reaching the asset registry's shards (asset.ts) from this Worker. */
 
+import { retrying } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
 import * as Asset from "./asset.ts";
 import type { AssetDomain } from "./asset-domain.ts";
@@ -27,20 +28,30 @@ function allShards(): number[] {
   return Array.from({ length: Asset.SHARDS }, (_, n) => n);
 }
 
-/** Holds the keys for the story, each in its shard, before it relies on them. */
+/**
+ * Holds the keys for the story, each in its shard, before it relies on
+ * them. A shard's answer that failed for a reason that may pass (core's
+ * retry.ts: a reset, R2 failing as the shard looks a key up) is asked
+ * again, through a stub made afresh, as one that threw may be broken:
+ * holding twice holds once.
+ */
 export async function holdAssets(
   env: Pick<Env, "AssetDomain">,
   storyId: string,
   keys: Iterable<string>,
 ): Promise<void> {
   await Promise.all(
-    [...byShard(keys)].map(([n, ks]) => shard(env, n).hold(storyId, ks)),
+    [...byShard(keys)].map(([n, ks]) =>
+      retrying(() => shard(env, n).hold(storyId, ks)),
+    ),
   );
 }
 
 /**
  * Releases what the story holds, everywhere, or only `keys`; each asset
- * no story holds any more is deleted by its shard.
+ * no story holds any more is deleted by its shard. Asked again, as a
+ * hold is, when a shard fails for a reason that may pass: what was
+ * released already is not released twice.
  */
 export async function releaseAssets(
   env: Pick<Env, "AssetDomain">,
@@ -49,8 +60,10 @@ export async function releaseAssets(
 ): Promise<Asset.Released> {
   const asks =
     keys === undefined
-      ? allShards().map((n) => shard(env, n).release(storyId))
-      : [...byShard(keys)].map(([n, ks]) => shard(env, n).release(storyId, ks));
+      ? allShards().map((n) => retrying(() => shard(env, n).release(storyId)))
+      : [...byShard(keys)].map(([n, ks]) =>
+          retrying(() => shard(env, n).release(storyId, ks)),
+        );
   const answers = (await Promise.all(asks)) as Asset.Released[];
   return answers.reduce(
     (sum, r) => ({
