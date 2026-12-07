@@ -26,6 +26,32 @@ export const built = fs.existsSync(
   new URL("../dist/builds.txt", import.meta.url),
 );
 
+/**
+ * A deploy builds the site for production into the same folder the
+ * tests run it from, and that build sends sign-in to vizmode.ai, which
+ * the tests' network guard then refuses with a puzzling error. Said
+ * plainly instead, before any test runs on it.
+ */
+const siteBuild = new URL(
+  "../../site/dist/server/wrangler.json",
+  import.meta.url,
+);
+if (fs.existsSync(siteBuild)) {
+  const vars = (
+    JSON.parse(fs.readFileSync(siteBuild, "utf8")) as {
+      vars?: Record<string, unknown>;
+    }
+  ).vars;
+  if (
+    typeof vars?.["VIZMODE_ISSUER"] === "string" &&
+    vars["VIZMODE_ISSUER"].startsWith("https://")
+  ) {
+    throw new Error(
+      `the site's build is production's, left by a deploy (VIZMODE_ISSUER ${vars["VIZMODE_ISSUER"]}); run pnpm build before the tests`,
+    );
+  }
+}
+
 /** The origins the configs name, as local development has them. */
 export const MCP = "http://localhost:8787";
 export const AUTH = "http://localhost:8788";
