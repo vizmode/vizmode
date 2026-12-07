@@ -10,32 +10,38 @@
 
 import PosterImage from "../components/PosterImage.tsx";
 import { categoryOf } from "../contract/categories.ts";
-import type { GalleryStory } from "../contract/contract.ts";
+import type { CompactStory, GalleryStory } from "../contract/contract.ts";
 import { cardLicense } from "../license.ts";
 import { audienceLabel, duration, views } from "../present.ts";
 import { storyPath } from "../story-paths.ts";
 
-export interface StoryCardProps {
-  readonly story: GalleryStory;
+interface CardOptions {
   /** Whether the first row's posters load at once, the rest lazily. */
   readonly eager?: boolean;
-  /** The poster and the title alone. */
-  readonly compact?: boolean;
+  /**
+   * Where its dark poster is served, the light one beside it; the
+   * gallery's own by default.
+   */
+  readonly poster?: string;
 }
 
-export default function StoryCard({
-  story,
-  eager = false,
-  compact = false,
-}: StoryCardProps) {
-  const href = storyPath(story.page);
-  const audience = audienceLabel(story.audience);
-  const license = cardLicense(story.license);
+export type StoryCardProps = CardOptions &
+  (
+    | { readonly story: GalleryStory; readonly compact?: false }
+    | {
+        readonly story: CompactStory;
+        /** The poster and the title alone. */
+        readonly compact: true;
+      }
+  );
+
+export default function StoryCard(props: StoryCardProps) {
+  const { story, eager = false } = props;
   return (
-    <li className={compact ? "card compact" : "card"}>
+    <li className={props.compact === true ? "card compact" : "card"}>
       <div className="poster">
         <PosterImage
-          src={`/gallery/${story.id}/poster.png`}
+          src={props.poster ?? `/gallery/${story.id}/poster.png`}
           width={480}
           height={270}
           eager={eager}
@@ -45,22 +51,29 @@ export default function StoryCard({
           {duration(story.durationSeconds)}
         </span>
       </div>
-      <a className="cover title" href={href}>
+      <a className="cover title" href={storyPath(story.page)}>
         {story.title}
       </a>
-      {!compact && (
-        <>
-          <p className="description">{story.description}</p>
-          <div className="meta">
-            <span>{categoryOf(story.category)?.label}</span>
-            {audience !== null && <span>{audience}</span>}
-            {story.views > 0 && <span>{views(story.views)}</span>}
-            {license !== undefined && (
-              <span title={license.title}>{license.code}</span>
-            )}
-          </div>
-        </>
-      )}
+      {props.compact !== true && <Details story={props.story} />}
     </li>
+  );
+}
+
+/** A full card's line on the story, and its shelf, views and license. */
+function Details({ story }: { readonly story: GalleryStory }) {
+  const audience = audienceLabel(story.audience);
+  const license = cardLicense(story.license);
+  return (
+    <>
+      <p className="description">{story.description}</p>
+      <div className="meta">
+        <span>{categoryOf(story.category)?.label}</span>
+        {audience !== null && <span>{audience}</span>}
+        {story.views > 0 && <span>{views(story.views)}</span>}
+        {license !== undefined && (
+          <span title={license.title}>{license.code}</span>
+        )}
+      </div>
+    </>
   );
 }

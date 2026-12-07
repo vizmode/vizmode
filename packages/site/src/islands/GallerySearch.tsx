@@ -350,11 +350,10 @@ export default function GallerySearch(props: GallerySearchProps) {
  * published yet.
  */
 function Opening({ publishing }: { readonly publishing: boolean }) {
-  const fan = [FRAMES[4], FRAMES[1], FRAMES[0]].filter((f) => f !== undefined);
   return (
     <section className="opening" aria-labelledby="opening-title">
       <div className="opening-fan" aria-hidden="true">
-        {fan.map((f) => (
+        {FRAMES.map((f) => (
           <div key={f.src} className="poster">
             <PosterImage src={f.src} width={480} height={270} eager />
           </div>

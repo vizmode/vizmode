@@ -15,13 +15,15 @@
     "./licenses": "./src/contract/licenses.ts",
     "./naming": "./src/contract/naming.ts",
     "./billing": "./src/contract/billing.ts",
-    "./handles": "./src/contract/handles.ts"
+    "./handles": "./src/contract/handles.ts",
+    "./featured": "./src/featured.ts"
   },
   "scripts": {
     "dev": "node scripts/assets.ts && astro dev",
     "build": "node scripts/assets.ts && astro build",
     "preview": "astro preview",
     "fixtures": "node scripts/fixtures.ts",
+    "featured": "node scripts/featured.ts",
     "check": "astro check"
   },
   "dependencies": {

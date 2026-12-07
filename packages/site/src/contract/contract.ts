@@ -127,6 +127,16 @@ export interface GalleryStory {
 }
 
 /**
+ * What a compact gallery card shows: the poster, its length, and the
+ * title, linking to its page. The home page's featured stories keep
+ * only this (featured.ts).
+ */
+export type CompactStory = Pick<
+  GalleryStory,
+  "id" | "page" | "title" | "durationSeconds"
+>;
+
+/**
  * What a search of the gallery looks at besides the card: the words
  * the story says. vizmode-mcp indexes these and never sends them; the
  * fixtures carry them so search.ts can run over them.
