@@ -37,6 +37,9 @@ export interface StoryPage {
 
 /** The session's whole story as one standalone page. */
 export async function exportPage(session: Session): Promise<StoryPage> {
+  // An export is when lines without voice are needed: those a failure
+  // left silent are voiced now, where they can be.
+  await session.narrate();
   const bundle = await storyBundle(session);
   let template: string;
   try {

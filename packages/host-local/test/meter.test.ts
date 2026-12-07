@@ -181,11 +181,14 @@ void suite("metered speech", () => {
     assert.equal(r.ok, true);
     await s.speech("b1");
     assert.deepEqual(tts.spoken, []);
-    // Said in the very readout that answers the commit.
+    // Said in the very readout that answers the commit, as a failure
+    // that may pass, so the lines are voiced again later.
     assert.ok(r.ok);
-    assert.match(
+    assert.ok(
+      r.snapshot.includes(
+        "\nvoice: not voiced yet: b1 l1, l2, l3 (checking the voice allowance failed: the ledger is unreachable). That may pass, so VizMode is voicing them again on its own, and they play with captions until then. Nothing needs to be sent again.\n",
+      ),
       r.snapshot,
-      /speech for beat b1 was not made: the voice allowance could not be checked/,
     );
   });
 

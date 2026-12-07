@@ -3,9 +3,12 @@
  * revision of the story it was made from, so that asking again for an
  * unchanged story serves it rather than making it again, and so that
  * the page streams to a download from R2 instead of through a Durable
- * Object's memory.
+ * Object's memory. Its head and put are tried again when R2 fails for a
+ * reason that may pass (core's retry.ts); a page put twice is the same
+ * page.
  */
 
+import { retrying } from "@vizmode/core/hosted";
 import type * as Story from "../story/story.ts";
 
 function objectKey(ref: Story.Ref): string {
@@ -23,7 +26,7 @@ async function headPage(
   media: R2Bucket,
   ref: Story.Ref,
 ): Promise<StoredPage | undefined> {
-  const head = await media.head(objectKey(ref));
+  const head = await retrying(() => media.head(objectKey(ref)));
   const name = head?.customMetadata?.["name"];
   const revision = head?.customMetadata?.["revision"];
   if (head === null || name === undefined || revision === undefined) {
@@ -38,10 +41,12 @@ async function putPage(
   html: Uint8Array,
   page: Omit<StoredPage, "bytes">,
 ): Promise<StoredPage> {
-  const object = await media.put(objectKey(ref), html, {
-    httpMetadata: { contentType: "text/html; charset=utf-8" },
-    customMetadata: { name: page.name, revision: page.revision },
-  });
+  const object = await retrying(() =>
+    media.put(objectKey(ref), html, {
+      httpMetadata: { contentType: "text/html; charset=utf-8" },
+      customMetadata: { name: page.name, revision: page.revision },
+    }),
+  );
   return { ...page, bytes: object.size };
 }
 
