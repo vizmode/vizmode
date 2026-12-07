@@ -14,6 +14,7 @@ import {
   circle,
   group,
   polygon,
+  rect,
   text,
 } from "../src/std.ts";
 
@@ -569,6 +570,57 @@ void suite("lint", () => {
 });
 
 void suite("text against text, outlines, and boxes", () => {
+  void test("text turned with its slab is held to the slab as if neither were turned", () => {
+    const Slab = component({
+      props: z.object({
+        angle: z.number(),
+        length: z.number(),
+        thick: z.number(),
+      }),
+      render: (p) =>
+        group({ key: "slab", rotate: p.angle }, [
+          rect(p.length, p.thick, {
+            key: "body",
+            fill: "#2f5d62",
+            stroke: "#7fb7be",
+            width: 0.03,
+          }),
+          text("a leaning slab", {
+            key: "label",
+            size: 0.34,
+            align: "center",
+            valign: "middle",
+          }),
+        ]),
+    });
+    const library = new Map([...STANDARD_COMPONENTS, ["Slab", Slab]]);
+    const slab = (angle: number, length: number, thick: number) =>
+      run(
+        scene([{ id: "s", use: "Slab", props: { angle, length, thick } }]),
+        library,
+      );
+    // The label's ink, unturned, sizes the slabs.
+    const ink = union(glyphBoxes(slab(0, 6, 2), "s"));
+    const long = ink.x1 - ink.x0;
+    const tall = ink.y1 - ink.y0;
+    for (const angle of [0, 30, 45, 70, 90]) {
+      // Room to spare at the ends and the sides: said nothing of, where
+      // the turned letters' boxes reach past the slab at 30°.
+      assert.doesNotMatch(
+        warnings(slab(angle, long + 0.2, tall + 0.1)),
+        /past the edge/,
+        `${angle}°`,
+      );
+      // Too short by 0.4: said, where at 70° and 90° the turned line's
+      // box stood taller than the slab and none was found to hold it.
+      assert.match(
+        warnings(slab(angle, long - 0.4, tall + 0.1)),
+        /node "s": its text "a leaning slab" runs 0\.2\d? past the edge of "s\.body", the shape it sits in; shorten it, make it smaller, or widen the shape/,
+        `${angle}°`,
+      );
+    }
+  });
+
   void test("a title drawn down over a sentence's capitals is overlap, however thin", () => {
     // Long lines crossing in a band: too little of either box for the
     // area measure, yet letter on letter.

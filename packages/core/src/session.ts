@@ -1344,6 +1344,11 @@ export class Session {
    * draws, says nothing: each beat's states are drawn with both
    * versions and compared. Nothing when the beat makes no new version
    * or changes no component an earlier beat drew.
+   *
+   * Only news is told: a beat already drawn differently by the version
+   * this one builds on was out of step before it, and was named when
+   * that happened, so a component reworked beat after beat does not
+   * name the same early beat at every commit.
    */
   async #changedComponents(
     index: number,
@@ -1358,19 +1363,26 @@ export class Session {
     );
     const libraries = this.#jobLibraries(fresh);
     const images = this.images();
+    const differs = (
+      b: { library: number; states: readonly Scene[] },
+      library: number,
+    ): Promise<number> =>
+      this.#engine.differs(
+        {
+          states: b.states.map((scene) => ({ scene, library: b.library })),
+          library,
+          images,
+        },
+        libraries,
+      );
     const notes: string[] = [];
     for (const { name, via, drew, carried } of changes) {
       const shown: string[] = [];
       for (const b of drew) {
-        const at = await this.#engine.differs(
-          {
-            states: b.states.map((scene) => ({ scene, library: b.library })),
-            library: version,
-            images,
-          },
-          libraries,
-        );
-        if (at >= 0) {
+        if (
+          (await differs(b, version)) >= 0 &&
+          (b.library === base || (await differs(b, base)) < 0)
+        ) {
           shown.push(b.id);
         }
       }

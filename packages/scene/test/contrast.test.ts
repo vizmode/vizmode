@@ -138,4 +138,100 @@ void suite("the contrast check", () => {
   void test("leaves a drawing's own shading to its author", () => {
     assert.deepEqual(faint(run([{ id: "s", use: "Shaded" }])), []);
   });
+
+  /** A slate wall, mid-dark, behind figures. */
+  const wall: SceneNode = {
+    id: "room",
+    use: "Shape",
+    props: {
+      points: [
+        [-7, -4],
+        [7, -4],
+        [7, 4],
+        [-7, 4],
+      ],
+      closed: true,
+      fill: "#3b4256",
+      color: "#3b4256",
+    },
+  };
+
+  void test("judges a figure's limbs by their fill, the darker rim under each being its edge", () => {
+    // Light clothes read on the slate wall, though the outline darkened
+    // from them does not: once warned of as "ann.thighLEdge" and the rest.
+    const light = run([
+      wall,
+      {
+        id: "ann",
+        use: "Person",
+        // Hair darker than the wall's own slate would be judged by its
+        // fill, as it should; blonde keeps this to the limbs.
+        props: {
+          color: "#e8d9b0",
+          pants: "#c9b98a",
+          hairColor: "blonde",
+          pose: "walk",
+        },
+      },
+    ]);
+    assert.deepEqual(faint(light), []);
+    assert.deepEqual(
+      faint(run([wall, { id: "rex", use: "Quadruped", props: {} }])).filter(
+        (w) => /Edge|tailFill|legFrontFill|legBackFill/.test(w),
+      ),
+      [],
+    );
+  });
+
+  void test("names the outline that sets a dark figure off a dark ground, and the outline does", () => {
+    const kit = (props: Record<string, unknown>) =>
+      faint(
+        run([
+          wall,
+          {
+            id: "kit",
+            use: "Person",
+            props: { color: "#3a4458", pants: "#333a4c", ...props },
+          },
+        ]),
+      );
+    const lost = kit({});
+    assert.equal(lost.length, 1);
+    // Named by the parts one sees, the fills, not the rims beneath them.
+    assert.match(lost[0]!, /^kit: "kit\.thighL", "kit\.shinL" and /);
+    assert.doesNotMatch(lost[0]!, /Edge/);
+    assert.match(
+      lost[0]!,
+      /or give "kit" an "outline" that stands out from both, such as "#f4efe6"$/,
+    );
+    assert.deepEqual(kit({ outline: "#f4efe6" }), []);
+    // Every figure takes one.
+    const warned: string[] = [];
+    for (const use of ["Quadruped", "Avian", "Rig"]) {
+      const dark = (props: Record<string, unknown>) =>
+        faint(
+          run([
+            wall,
+            {
+              id: "it",
+              use,
+              props: {
+                color: "#2f3446",
+                ...(use === "Rig" ? { plan: "quadruped" } : {}),
+                ...props,
+              },
+            },
+          ]),
+        );
+      // Where a part is lost, the warning names the outline, and the
+      // outline it suggests finds it.
+      const plain = dark({});
+      if (plain.length > 0) {
+        warned.push(use);
+        assert.match(plain.join("\n"), /give "it" an "outline"/, use);
+      }
+      assert.deepEqual(dark({ outline: "#f4efe6" }), [], use);
+    }
+    assert.ok(warned.length > 0);
+  });
 });

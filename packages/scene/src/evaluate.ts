@@ -1896,6 +1896,7 @@ function evaluatePass(
       issues,
       dimmed,
       options.minTextSize,
+      library,
     );
   }
   const frame: Frame = {

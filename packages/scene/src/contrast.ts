@@ -105,6 +105,7 @@ export function lintContrast(
   backdrops: ReadonlySet<string>,
   hidden: (i: number, x: number, y: number) => boolean,
   issues: Issue[],
+  outlineProp: (node: string) => string | undefined = () => undefined,
 ): void {
   const fills: number[] = [];
   marks.forEach((m, i) => {
@@ -120,10 +121,13 @@ export function lintContrast(
   if (fills.length === 0) {
     return;
   }
+  const rims = rimsOf(marks);
+  const outlines = new Set(rims.values());
+  const patched = patchesOf(marks, bounds, rims);
   const found: Measured[] = [];
   marks.forEach((m, i) => {
     const b = bounds[i]!;
-    if (!judged(m, b, infos, backdrops)) {
+    if (outlines.has(i) || !judged(m, b, infos, backdrops)) {
       return;
     }
     const under = fills.filter(
@@ -137,7 +141,17 @@ export function lintContrast(
     if (under.length === 0) {
       return;
     }
-    const measured = measure(m, i, under, marks, bounds, regions, hidden);
+    const rim = rims.get(i) ?? patched.get(i);
+    const measured = measure(
+      m,
+      i,
+      rim === undefined ? undefined : marks[rim]!,
+      under,
+      marks,
+      bounds,
+      regions,
+      hidden,
+    );
     if (
       measured !== undefined &&
       measured.ratio < FAINT_CONTRAST &&
@@ -170,10 +184,16 @@ export function lintContrast(
       parts.length <= 4
         ? quoteAll(parts)
         : `${quoteAll(parts.slice(0, 3))} and ${parts.length - 3} more of its parts`;
+    // A drawing whose parts are outlined by a prop is fixed by it.
+    const prop = outlineProp(m.node);
+    const ring =
+      prop === undefined
+        ? "give the part an outline of a color that stands out from both"
+        : `give "${m.node}" an "${prop}" that stands out from both, such as "${hex(standsOut(worst.own, worst.ground))}"`;
     issues.push({
       severity: "warning",
       node: m.node,
-      message: `${shown} ${parts.length === 1 ? "is" : "are"} drawn over ${under} in a color too close to it to be seen apart (${hex(worst.own)} on ${hex(worst.ground)}, a contrast of ${worst.ratio.toFixed(1)}:1); make the part or what it lies on lighter or darker, to 3:1 or more, or give the part an outline of a color that stands out from both`,
+      message: `${shown} ${parts.length === 1 ? "is" : "are"} drawn over ${under} in a color too close to it to be seen apart (${hex(worst.own)} on ${hex(worst.ground)}, a contrast of ${worst.ratio.toFixed(1)}:1); make the part or what it lies on lighter or darker, to 3:1 or more, or ${ring}`,
       measure: {
         subject: `contrast ${m.node} over ${marks[list[0]!.over]!.node}`,
         // Many faint parts are worse than one: of the states a beat
@@ -225,6 +245,7 @@ function judged(
 function measure(
   m: Mark,
   i: number,
+  rim: Mark | undefined,
   under: readonly number[],
   marks: readonly Mark[],
   bounds: readonly Box[],
@@ -236,9 +257,14 @@ function measure(
   // What it shows at its edge: its fill, its outline, or both, a cream
   // face ringed in brown on a tawny head, which reads by its fill
   // though its ring is close to the head's color; a line alone is all
-  // edge. It is judged at full strength, as it is once it has faded
-  // in, for a part on its way in is not yet meant to be seen.
-  const paints = [...(filled ? [m.fill] : []), ...(edge ? [m.stroke] : [])];
+  // edge, unless a wider line beneath rims it, as a limb is drawn. It
+  // is judged at full strength, as it is once it has faded in, for a
+  // part on its way in is not yet meant to be seen.
+  const paints = [
+    ...(filled ? [m.fill] : []),
+    ...(edge ? [m.stroke] : []),
+    ...(rim?.stroke == null ? [] : [rim.stroke]),
+  ];
   const region = filled ? regions.of(i) : null;
   const samples: {
     ratio: number;
@@ -345,6 +371,100 @@ function measure(
     own: mid.shown,
     ground: mid.ground,
   };
+}
+
+/**
+ * Rims drawn under a part: the same path, of the same node, drawn
+ * before it and stroked wider than it, as a figure's limbs and tails
+ * are drawn, a wide line under a narrower one, and a rig's bones, each
+ * shape stroked under its fill. The pair is one part, and what shows of
+ * the rim is the part's edge, so the part is judged by whichever of the
+ * two stands out more, and the rim is not judged apart from it: a tan
+ * leg's darker edge on a dark ground is lost, and the leg reads by its
+ * tan. Returns the rim of each part that has one, by mark index.
+ */
+function rimsOf(marks: readonly Mark[]): Map<number, number> {
+  const shapes = new Map<string, number[]>();
+  marks.forEach((m, i) => {
+    if (m.glyph === undefined) {
+      const key = `${m.node}|${m.matrix.join(",")}|${m.path
+        .map((sub) => `${sub.closed ? "z" : ""}${sub.pts.join(",")}`)
+        .join(";")}`;
+      shapes.set(key, [...(shapes.get(key) ?? []), i]);
+    }
+  });
+  const stroked = (m: Mark): number =>
+    m.stroke !== null && m.stroke[3] > 0 ? m.width : 0;
+  const rims = new Map<number, number>();
+  for (const same of shapes.values()) {
+    for (const [n, i] of same.entries()) {
+      // The narrower drawn after, nearest first: what it rims.
+      const rimmed = same
+        .slice(n + 1)
+        .find((j) => stroked(marks[j]!) < stroked(marks[i]!));
+      if (rimmed !== undefined && !rims.has(rimmed)) {
+        rims.set(rimmed, i);
+      }
+    }
+  }
+  return rims;
+}
+
+/** A light and a dark to ring a part with: a paper white and a near black. */
+const RINGS: readonly RGBA[] = [parseColor("#f4efe6"), parseColor("#1a1614")];
+
+/** Of the rings, the one that stands out more from both colors. */
+function standsOut(part: RGBA, ground: RGBA): RGBA {
+  const least = (c: RGBA) => Math.min(contrast(c, part), contrast(c, ground));
+  return RINGS.reduce((a, b) => (least(b) > least(a) ? b : a));
+}
+
+/**
+ * Fills that patch a seam in an outlined part of their own drawing: a
+ * fill with no outline, in the color of an outlined part of the same
+ * node drawn before it and overlapping it, as a snout's fill is laid
+ * over where the snout's outline meets the head. It is one shape with
+ * that part, which shows by its outline, so the patch is judged with
+ * that outline too: once given an outline that stands out, a dark
+ * animal's snout was still said to be lost by the sliver of its patch.
+ * Returns, by mark index, the part whose outline each patch takes.
+ */
+function patchesOf(
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  rims: ReadonlyMap<number, number>,
+): Map<number, number> {
+  const patches = new Map<number, number>();
+  marks.forEach((m, i) => {
+    if (
+      m.fill === null ||
+      m.fill[3] === 0 ||
+      (m.stroke !== null && m.stroke[3] > 0 && m.width > 0) ||
+      rims.has(i)
+    ) {
+      return;
+    }
+    const b = bounds[i]!;
+    for (let j = i - 1; j >= 0; j--) {
+      const o = marks[j]!;
+      const c = bounds[j]!;
+      if (
+        o.node === m.node &&
+        o.fill !== null &&
+        o.stroke !== null &&
+        o.width >= EDGE &&
+        oklabDistance(o.fill, m.fill) < SAME &&
+        c.x0 <= b.x1 &&
+        b.x0 <= c.x1 &&
+        c.y0 <= b.y1 &&
+        b.y0 <= c.y1
+      ) {
+        patches.set(i, j);
+        return;
+      }
+    }
+  });
+  return patches;
 }
 
 /** `top` laid over `under` at `a`, as opaque paint. */

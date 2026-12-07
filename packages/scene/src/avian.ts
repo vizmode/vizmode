@@ -49,6 +49,7 @@ import {
   group,
   line,
   mix,
+  named,
   path,
   polygon,
   turn,
@@ -67,9 +68,16 @@ const SCLERA = "#fbfaf7";
 /** Where the feet stand: the bottom of the layout box. */
 const GROUND = -0.95;
 
-/** Parts filled and outlined as the bird's back has them outlined. */
+/**
+ * Parts filled and outlined as the bird's back has them outlined, or in
+ * the one outline color given for the whole bird.
+ */
 function filledFor(b: AvianBuild) {
-  return filledWith(EDGE, outlineFor(b.plumage.back));
+  const one = b.outline;
+  return filledWith(
+    EDGE,
+    one === undefined ? outlineFor(b.plumage.back) : () => one,
+  );
 }
 
 // ----- The build ------------------------------------------------------------
@@ -111,6 +119,8 @@ export interface AvianBuild {
   readonly talons: boolean;
   readonly markings: (typeof BIRD_MARKINGS)[number];
   readonly plumage: Plumage;
+  /** One color outlining every part, in place of each part's own. */
+  readonly outline?: string;
   readonly pose: string;
   /** How far from perched into the pose, 0 to 1. */
   readonly amount: number;
@@ -961,6 +971,8 @@ const props = z.object({
   /** The back and wings; the rest follow from it unless given. */
   color: z.string().default("#7a6858"),
   plumage: colors,
+  /** One color outlining every part. */
+  outline: z.string().optional(),
   pose: z.string().default("perch"),
   /** How far from perched into the pose, 0 to 1. */
   amount: z.number().default(1),
@@ -1021,6 +1033,7 @@ function buildOf(p: Props): AvianBuild {
     talons: p.talons,
     markings: p.markings,
     plumage: plumageFrom(p.plumage.back ?? p.color, p.plumage),
+    ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
     pose: p.pose,
     amount: p.amount,
     from: null,
@@ -1037,8 +1050,9 @@ function buildOf(p: Props): AvianBuild {
 
 export const Avian = component({
   describe:
-    'A bird in profile, composed from its parts and proportions rather than named by kind. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat; tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. posture: degrees the body leans up when perched (26 by default, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1. color is its back and wings; plumage gives breast, face, legs and beak colors, each taken from the back unless given. pose: perch, peck, fly; amount (0 to 1) carries it in from perched. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp. perch: true draws a branch under its feet. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly. Keyed parts include head, beak, eye, wing, tail, body, breast, leg. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird in profile, composed from its parts and proportions rather than named by kind. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat; tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. posture: degrees the body leans up when perched (26 by default, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1. color is its back and wings; plumage gives breast, face, legs and beak colors, each taken from the back unless given; outline: one color ringing every part, such as a light one to set it off a dark ground. pose: perch, peck, fly; amount (0 to 1) carries it in from perched. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp. perch: true draws a branch under its feet. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly. Keyed parts include head, beak, eye, wing, tail, body, breast, leg. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
+  fixes: { outline: "outline" },
   blends: ["pose", "amount"],
   render: (p: Props, ctx) => drawAvian(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => avianAnchors(buildIn(p, ctx)),

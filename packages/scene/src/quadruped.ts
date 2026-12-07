@@ -168,6 +168,8 @@ export interface Build {
   /** The muzzle's own color, or the coat's. */
   readonly muzzleColor: string | null;
   readonly coat: string;
+  /** One color outlining every part, in place of each part's own. */
+  readonly outline?: string;
   /** A paler underside, or none. */
   readonly belly: string | null;
   /** Markings, a mane, a tuft or a hair tail. */
@@ -718,6 +720,16 @@ interface Colors {
   readonly earFur: string;
 }
 
+/**
+ * Each part's outline color: one given for the whole animal, or the
+ * part's own color darkened, lightened on a dark coat. Lines inside the
+ * drawing, a brow, the rim of an eye's white, keep the part's own.
+ */
+function ringOf(b: Build): (fill: string) => string {
+  const one = b.outline;
+  return one === undefined ? outlineFor(b.coat) : () => one;
+}
+
 /** Whiskers a shade off the coat: paler on a dark one, so they show. */
 function whiskerColor(coat: string): string {
   return isDark(coat) ? mix(coat, "#e8e0d4", 0.6) : mix(coat, "#7d7672", 0.6);
@@ -735,7 +747,7 @@ function roundHead(
   c: Colors,
   edge: number,
 ): { behind: Element[]; face: Element[]; over: Element[] } {
-  const filled = filledWith(edge, outlineFor(b.coat));
+  const filled = filledWith(edge, ringOf(b));
   const sn = b.snout;
   const deep = Math.sqrt(sn);
   const hp = (v: Vec): Vec => roundPoint(h, v);
@@ -884,7 +896,10 @@ function roundHead(
       ...tilt,
       at: hp([0.6 * sn - 0.06 * (sn - 1), -0.02 + 0.012 * tw]),
       fill: NOSE,
-      stroke: null,
+      // It caps the snout, so an outline given the animal rings it too.
+      ...(b.outline === undefined
+        ? { stroke: null }
+        : { stroke: b.outline, width: edge * 0.8 }),
     }),
   );
   if (b.whiskers) {
@@ -1004,7 +1019,7 @@ function horns(b: Build, h: HeadFrame, edge: number): Element {
     return path(P.smooth(ribbon(pts, [0.13 * k, 0.09 * k, 0.03 * k]), true), {
       key: "horns",
       fill: HORN,
-      stroke: outlineFor(b.coat)(HORN),
+      stroke: ringOf(b)(HORN),
       width: edge,
     });
   }
@@ -1026,7 +1041,7 @@ function horns(b: Build, h: HeadFrame, edge: number): Element {
         {
           key,
           fill: key === "hornFar" ? mix(HORN, DARK, 0.2) : HORN,
-          stroke: outlineFor(b.coat)(HORN),
+          stroke: ringOf(b)(HORN),
           width: edge,
         },
       );
@@ -1045,7 +1060,7 @@ function pointedHead(
   c: Colors,
   edge: number,
 ): Element {
-  const filled = filledWith(edge, outlineFor(b.coat));
+  const filled = filledWith(edge, ringOf(b));
   const K = h.k;
   const unit = b.legs === "long" ? 1.5 : 1;
   const R = 0.2 * K;
@@ -1146,7 +1161,7 @@ function pointedHead(
       key: "nose",
       at: [s + 0.005 * unit, (0.005 + 0.012 * tw) * unit],
       fill: b.skin,
-      stroke: outlineFor(b.coat)(b.skin),
+      stroke: ringOf(b)(b.skin),
       width: edge * 0.8,
     }),
   );
@@ -1259,7 +1274,7 @@ function coatPattern(
  * thin taper, a thin tail ending in a tuft, a fall of hair, or a stub.
  */
 function drawTail(b: Build, r: Skeleton, coat: string, edge: number): Element {
-  const filled = filledWith(edge, outlineFor(b.coat));
+  const filled = filledWith(edge, ringOf(b));
   const pts = r.tail;
   const long = b.legs === "long";
   const width = (long ? 0.15 : 0.06) * b.tailWidth;
@@ -1268,7 +1283,7 @@ function drawTail(b: Build, r: Skeleton, coat: string, edge: number): Element {
       return group({ key: "tail" }, [
         curve(pts, {
           key: "tailEdge",
-          color: outlineFor(b.coat)(coat),
+          color: ringOf(b)(coat),
           width: width + 2 * edge,
         }),
         curve(pts, { key: "tailFill", color: coat, width }),
@@ -1394,7 +1409,7 @@ function longLeg(
   edge: number,
   hock = 0,
 ): Element {
-  const filled = filledWith(edge, outlineFor(b.coat));
+  const filled = filledWith(edge, ringOf(b));
   let pts: Vec[];
   let end: Vec;
   if (hock > 0) {
@@ -1418,7 +1433,7 @@ function longLeg(
   return group({ key }, [
     path(P.polyline(pts), {
       key: `${key}Edge`,
-      color: outlineFor(b.coat)(fur),
+      color: ringOf(b)(fur),
       width: width + 2 * edge,
     }),
     path(P.polyline(pts), { key: `${key}Fill`, color: fur, width }),
@@ -1444,7 +1459,7 @@ function longLeg(
 function drawLong(b: Build, rootKey: string): Element[] {
   const r = solveLong(b);
   const edge = EDGE_LONG;
-  const filled = filledWith(edge, outlineFor(b.coat));
+  const filled = filledWith(edge, ringOf(b));
   const { shoulder, hip, head, st } = r;
   const fur = b.coat;
   const c: Colors = {
@@ -1691,14 +1706,14 @@ function ruff(b: Build, h: HeadFrame, edge: number): Element {
   }
   return path(P.smooth(pts, true), {
     key: "mane",
-    ...filledWith(edge, outlineFor(b.coat))(b.accent),
+    ...filledWith(edge, ringOf(b))(b.accent),
   });
 }
 
 function drawShort(b: Build, rootKey: string): Element[] {
   const r = solveShort(b);
   const edge = EDGE_SHORT;
-  const filled = filledWith(edge, outlineFor(b.coat));
+  const filled = filledWith(edge, ringOf(b));
   const { st, shoulder, hip } = r;
   const ground = r.ground;
   const coat = b.coat;
@@ -1987,6 +2002,8 @@ const props = z.object({
   accent: z.string().optional(),
   skin: z.string().default(SKIN),
   muzzleColor: z.string().optional(),
+  /** One color outlining every part. */
+  outline: z.string().optional(),
   mood: z.string().default("calm"),
   unease: z.number().optional(),
   alert: z.number().optional(),
@@ -2102,6 +2119,7 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
     muzzleColor:
       p.muzzleColor === undefined ? null : named(p.muzzleColor, COATS),
     coat,
+    ...(p.outline === undefined ? {} : { outline: named(p.outline, COATS) }),
     belly:
       p.belly === true
         ? mix(coat, "#fbf6ee", 0.55)
@@ -2130,8 +2148,9 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
 
 export const Quadruped = component({
   describe:
-    'A four-legged animal in profile, composed from its parts and proportions rather than named by kind. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose); ears: floppy, pointy, round; tail: brush, thin (bare and tapering), tuft (ending in a tuft), hair (a long fall of hair), stub; feet: paws or hooves; whiskers: true; mane: none, crest (along the neck), ruff (round the head); horns: none, short, curved; markings: none, spots, stripes. proportions scales height (leg length), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; boxy (0 to 1) squares the body toward a barrel with a straight back; hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. color: tan, golden, cream, brown, chestnut, black, gray, white or any color; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle. mood: calm (the default), relaxed (at ease, panting), happy, alert, anxious, afraid; or drive unease (0 to 1: it sinks, ears pin back, tail tucks, the whites of its eyes show), alert (head, ears and tail up) and pant (mouth open), each winning over the mood. wag, lick and sniff count tail wags, tongue flicks and nose twitches: animate a param from 0 to 3 for three. eyes: 1 open, 0 shut. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in from standing. reach puts pawFront, pawBack, pawFrontFar or pawBackFar on a point, [x, y] or a named one ("ball"), the leg bending to it; stride counts the strides of a walk: animate a param from 0 to 4 for four. joints adds degrees to ears (back), tail (up) and head (up). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw. Keyed parts include head, ear, eye, mouth, nose, snout, whiskers, body, tail, legFront, legBack, mane, horns.',
+    'A four-legged animal in profile, composed from its parts and proportions rather than named by kind. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose); ears: floppy, pointy, round; tail: brush, thin (bare and tapering), tuft (ending in a tuft), hair (a long fall of hair), stub; feet: paws or hooves; whiskers: true; mane: none, crest (along the neck), ruff (round the head); horns: none, short, curved; markings: none, spots, stripes. proportions scales height (leg length), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; boxy (0 to 1) squares the body toward a barrel with a straight back; hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. color: tan, golden, cream, brown, chestnut, black, gray, white or any color; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; outline: one color ringing every part, such as a light one to set it off a dark ground. mood: calm (the default), relaxed (at ease, panting), happy, alert, anxious, afraid; or drive unease (0 to 1: it sinks, ears pin back, tail tucks, the whites of its eyes show), alert (head, ears and tail up) and pant (mouth open), each winning over the mood. wag, lick and sniff count tail wags, tongue flicks and nose twitches: animate a param from 0 to 3 for three. eyes: 1 open, 0 shut. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in from standing. reach puts pawFront, pawBack, pawFrontFar or pawBackFar on a point, [x, y] or a named one ("ball"), the leg bending to it; stride counts the strides of a walk: animate a param from 0 to 4 for four. joints adds degrees to ears (back), tail (up) and head (up). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw. Keyed parts include head, ear, eye, mouth, nose, snout, whiskers, body, tail, legFront, legBack, mane, horns.',
   props,
+  fixes: { outline: "outline" },
   nodeProps: ["reach.*"],
   blends: ["pose", "amount"],
   render: (p: Props, ctx) => drawQuadruped(buildIn(p, ctx)),
