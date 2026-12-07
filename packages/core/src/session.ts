@@ -429,7 +429,23 @@ export type ViewerMessage =
       readonly description?: string;
     };
 
-export type CheckResult =
+/**
+ * What a check was checked against: the beats as they stood when it
+ * ran, which calls sent together may have changed under it.
+ */
+export interface CheckBasis {
+  /** The beat it would follow; null when it would be the first. */
+  readonly after: string | null;
+  /** The beat it would replace, when it replaces one. */
+  readonly replacing?: string;
+  /**
+   * The latest beat submitted was rejected, with none committed since,
+   * so what it would have added is not in the scene checked.
+   */
+  readonly lastRejected?: true;
+}
+
+export type CheckResult = (
   | {
       readonly ok: true;
       readonly warnings: readonly string[];
@@ -453,7 +469,11 @@ export type CheckResult =
       readonly ok: false;
       readonly errors: readonly string[];
       readonly warnings: readonly string[];
-    };
+    }
+) & {
+  /** What it was checked against; every check from `check` has it. */
+  readonly basis?: CheckBasis;
+};
 
 export type SubmitResult =
   | {
@@ -585,6 +605,8 @@ export class Session {
    */
   #pending: Record<string, string> = {};
   #queue: Promise<unknown> = Promise.resolve();
+  /** The latest beat submitted was rejected, and none committed since. */
+  #lastRejected = false;
 
   private constructor(host: Host, record: SessionRecord) {
     this.host = host;
@@ -703,9 +725,12 @@ export class Session {
     const run = this.#queue.then(async (): Promise<SubmitResult> => {
       const before = JSON.stringify(this.#pending);
       try {
-        return await this.#submit(input);
+        const result = await this.#submit(input);
+        this.#lastRejected = !result.ok;
+        return result;
       } catch (err) {
         // Whatever a beat contains, the answer is a verdict, never a crash.
+        this.#lastRejected = true;
         return { ok: false, errors: [internalError(err)], warnings: [] };
       } finally {
         await this.#storePending(before);
@@ -736,142 +761,174 @@ export class Session {
     options: { width?: number } = {},
   ): Promise<CheckResult> {
     const run = this.#queue.then(async (): Promise<CheckResult> => {
-      const before = JSON.stringify(this.#pending);
-      try {
-        let sweep: unknown;
-        let at: unknown;
-        let parts: unknown;
-        let body = input;
-        if (
-          typeof input === "object" &&
-          input !== null &&
-          ("sweep" in input || "at" in input || "parts" in input)
-        ) {
-          ({ sweep, at, parts, ...body } = input as Record<string, unknown>);
-        }
-        const words = checkWords(at);
-        const listed = partNames(parts);
-        const asked = [
-          ...("errors" in words ? words.errors : []),
-          ...("errors" in listed ? listed.errors : []),
-          ...(sweep !== undefined && "words" in words
-            ? [
-                `"at" and "sweep" each choose what the check draws; give one of them`,
-              ]
-            : []),
-        ];
-        if (asked.length > 0) {
-          return rejected(asked);
-        }
-        const fetched = await this.#fetchImages(body);
-        if (fetched.length > 0) {
-          return rejected(fetched);
-        }
-        const v = await this.#plan(body);
-        if (!v.ok) {
-          return v;
-        }
-        // Its clocks, and its relaxing params, read as at the beat's
-        // end, on estimated timing.
-        const timeline = await this.#folding(() => {
-          const t = this.#timeline(v.index);
-          t.push({ id: "check", beat: v.beat, library: v.library });
-          return t;
-        }, v.fresh);
-        const last = timeline.length - 1;
-        const clocks = timeline.timed(last, timeline.schedule(last).duration);
-        const end = (
-          params: Readonly<Record<string, number | boolean>>,
-          label?: string,
-        ): DrawTile => ({
-          state: v.folded.end,
-          library: v.version,
-          params: { ...clocks, ...params },
-          ...(label === undefined ? {} : { label }),
-        });
-        const libraries = this.#jobLibraries(v.fresh);
-        const images = this.images();
-        const said = this.#spokenLines(v.folded.lines, body);
-        const spoken = said.length === 0 ? {} : { spoken: said };
-        const drawing = await this.#engine.draw(
-          {
-            tiles: [end({})],
-            width: options.width ?? 1280,
-            images,
-            ...("names" in listed ? { parts: listed.names } : {}),
-          },
-          libraries,
-        );
-        const listing =
-          drawing.parts === undefined ? {} : { parts: drawing.parts };
-        if ("words" in words) {
-          return await this.#checkMoments(v, words.words, {
-            timeline,
-            end: end({}, "its end"),
-            had: drawing.issues[0]!,
-            images,
-            libraries,
-            extra: { ...spoken, ...listing },
-            audience: audienceOf(body) ?? this.record.audience,
-          });
-        }
-        if (sweep === undefined) {
-          const png = await this.#png(drawing.svg);
-          return {
-            ok: true,
-            warnings: v.warnings,
-            png,
-            ...spoken,
-            ...listing,
-          };
-        }
-        const tiles = sweepTiles(sweep, beatParams(v.folded));
-        if ("errors" in tiles) {
-          return { ok: false, errors: tiles.errors, warnings: v.warnings };
-        }
-        const sheet = await this.#engine.draw(
-          {
-            tiles: tiles.tiles.map((t) => end(t.params, t.label)),
-            width: 1600,
-            columns: sheetColumns(tiles.tiles.length),
-            images,
-          },
-          libraries,
-        );
-        // What only some values show, said once with every value that
-        // shows it; what the beat's own end shows is already reported.
-        const had = new Set(drawing.issues[0]!.map(formatIssue));
-        const found = new Map<string, string[]>();
-        tiles.tiles.forEach((tile, i) => {
-          for (const issue of sheet.issues[i]!) {
-            const line =
-              issue.severity === "error"
-                ? `it fails to draw: ${formatIssue(issue)}`
-                : formatIssue(issue);
-            if (!had.has(formatIssue(issue))) {
-              found.set(line, [...(found.get(line) ?? []), tile.label]);
-            }
-          }
-        });
-        return {
-          ok: true,
-          warnings: [
-            ...v.warnings,
-            ...[...found].map(([line, at]) => `at ${at.join("; ")}: ${line}`),
-          ],
-          png: await this.#png(sheet.svg),
-          sweep: tiles.tiles.map((t) => t.label),
-          ...spoken,
-          ...listing,
-        };
-      } catch (err) {
-        return { ok: false, errors: [internalError(err)], warnings: [] };
-      } finally {
-        await this.#storePending(before);
-      }
+      const basis = this.#basis(input);
+      return { ...(await this.#check(input, options)), basis };
     });
     this.#queue = run.catch(() => undefined);
     return run;
+  }
+
+  /**
+   * What a check is checked against, as the beats stand when it runs:
+   * calls sent together, a beat and then a check, may run in an order,
+   * or with a rejection, that the author did not expect.
+   */
+  #basis(input: unknown): CheckBasis {
+    const beats = this.record.beats;
+    const replace =
+      typeof input === "object" && input !== null && "replace" in input
+        ? input.replace
+        : undefined;
+    const index = beats.findIndex((b) => b.id === replace);
+    const lost = this.#lastRejected ? ({ lastRejected: true } as const) : {};
+    if (index >= 0) {
+      return {
+        after: beats[index - 1]?.id ?? null,
+        replacing: beats[index]!.id,
+        ...lost,
+      };
+    }
+    return { after: beats.at(-1)?.id ?? null, ...lost };
+  }
+
+  /** The check itself, in its turn in the queue; see check. */
+  async #check(
+    input: unknown,
+    options: { width?: number },
+  ): Promise<CheckResult> {
+    const before = JSON.stringify(this.#pending);
+    try {
+      let sweep: unknown;
+      let at: unknown;
+      let parts: unknown;
+      let body = input;
+      if (
+        typeof input === "object" &&
+        input !== null &&
+        ("sweep" in input || "at" in input || "parts" in input)
+      ) {
+        ({ sweep, at, parts, ...body } = input as Record<string, unknown>);
+      }
+      const words = checkWords(at);
+      const listed = partNames(parts);
+      const asked = [
+        ...("errors" in words ? words.errors : []),
+        ...("errors" in listed ? listed.errors : []),
+        ...(sweep !== undefined && "words" in words
+          ? [
+              `"at" and "sweep" each choose what the check draws; give one of them`,
+            ]
+          : []),
+      ];
+      if (asked.length > 0) {
+        return rejected(asked);
+      }
+      const fetched = await this.#fetchImages(body);
+      if (fetched.length > 0) {
+        return rejected(fetched);
+      }
+      const v = await this.#plan(body);
+      if (!v.ok) {
+        return v;
+      }
+      // Its clocks, and its relaxing params, read as at the beat's
+      // end, on estimated timing.
+      const timeline = await this.#folding(() => {
+        const t = this.#timeline(v.index);
+        t.push({ id: "check", beat: v.beat, library: v.library });
+        return t;
+      }, v.fresh);
+      const last = timeline.length - 1;
+      const clocks = timeline.timed(last, timeline.schedule(last).duration);
+      const end = (
+        params: Readonly<Record<string, number | boolean>>,
+        label?: string,
+      ): DrawTile => ({
+        state: v.folded.end,
+        library: v.version,
+        params: { ...clocks, ...params },
+        ...(label === undefined ? {} : { label }),
+      });
+      const libraries = this.#jobLibraries(v.fresh);
+      const images = this.images();
+      const said = this.#spokenLines(v.folded.lines, body);
+      const spoken = said.length === 0 ? {} : { spoken: said };
+      const drawing = await this.#engine.draw(
+        {
+          tiles: [end({})],
+          width: options.width ?? 1280,
+          images,
+          ...("names" in listed ? { parts: listed.names } : {}),
+        },
+        libraries,
+      );
+      const listing =
+        drawing.parts === undefined ? {} : { parts: drawing.parts };
+      if ("words" in words) {
+        return await this.#checkMoments(v, words.words, {
+          timeline,
+          end: end({}, "its end"),
+          had: drawing.issues[0]!,
+          images,
+          libraries,
+          extra: { ...spoken, ...listing },
+          audience: audienceOf(body) ?? this.record.audience,
+        });
+      }
+      if (sweep === undefined) {
+        const png = await this.#png(drawing.svg);
+        return {
+          ok: true,
+          warnings: v.warnings,
+          png,
+          ...spoken,
+          ...listing,
+        };
+      }
+      const tiles = sweepTiles(sweep, beatParams(v.folded));
+      if ("errors" in tiles) {
+        return { ok: false, errors: tiles.errors, warnings: v.warnings };
+      }
+      const sheet = await this.#engine.draw(
+        {
+          tiles: tiles.tiles.map((t) => end(t.params, t.label)),
+          width: 1600,
+          columns: sheetColumns(tiles.tiles.length),
+          images,
+        },
+        libraries,
+      );
+      // What only some values show, said once with every value that
+      // shows it; what the beat's own end shows is already reported.
+      const had = new Set(drawing.issues[0]!.map(formatIssue));
+      const found = new Map<string, string[]>();
+      tiles.tiles.forEach((tile, i) => {
+        for (const issue of sheet.issues[i]!) {
+          const line =
+            issue.severity === "error"
+              ? `it fails to draw: ${formatIssue(issue)}`
+              : formatIssue(issue);
+          if (!had.has(formatIssue(issue))) {
+            found.set(line, [...(found.get(line) ?? []), tile.label]);
+          }
+        }
+      });
+      return {
+        ok: true,
+        warnings: [
+          ...v.warnings,
+          ...[...found].map(([line, at]) => `at ${at.join("; ")}: ${line}`),
+        ],
+        png: await this.#png(sheet.svg),
+        sweep: tiles.tiles.map((t) => t.label),
+        ...spoken,
+        ...listing,
+      };
+    } catch (err) {
+      return { ok: false, errors: [internalError(err)], warnings: [] };
+    } finally {
+      await this.#storePending(before);
+    }
   }
 
   /**
@@ -2292,7 +2349,11 @@ export class Session {
   remove(beat: string): Promise<RemoveResult> {
     const run = this.#queue.then(async (): Promise<RemoveResult> => {
       try {
-        return await this.#remove(beat);
+        const result = await this.#remove(beat);
+        if (result.ok) {
+          this.#lastRejected = false;
+        }
+        return result;
       } catch (err) {
         return { ok: false, errors: [internalError(err)] };
       }
@@ -2885,6 +2946,7 @@ export class Session {
 
   /** Starts over: an empty scene and library. Viewers clear. */
   async reset(): Promise<void> {
+    this.#lastRejected = false;
     this.record.beats = [];
     this.record.libraries = [];
     this.record.eventsSeen = 0;
@@ -3375,6 +3437,11 @@ function notLatest(id: string, beats: readonly BeatEntry[]): string {
 }
 
 function internalError(err: unknown): string {
+  // A BeatError is written for the model: its message is the verdict,
+  // wherever it was thrown from.
+  if (err instanceof BeatError) {
+    return err.message;
+  }
   const message =
     err instanceof Error ? (err.stack ?? err.message) : String(err);
   return `internal error in VizMode while checking this beat (a bug, not your mistake): ${message.split("\n").slice(0, 3).join(" | ")}. Try expressing the change another way.`;

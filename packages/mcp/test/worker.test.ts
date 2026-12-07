@@ -217,6 +217,79 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
+    void test("a mistake in a beat is an ordinary rejection, as locally, never an internal error", async () => {
+      const { client } = await person(s, "lin@example.com");
+      try {
+        const committed = await call(client, "scene_beat", BEAT);
+        assert.equal(committed.isError, false, committed.text);
+        const line = { say: "And a note sounds." };
+        const cases: [Record<string, unknown>, RegExp][] = [
+          [
+            { play: { notes: ["C4"], wave: "triangle" } },
+            /^error: step 2 \(play C4\): play: "wave" is "triangle"; give "sine"/m,
+          ],
+          [{ play: { notes: ["zzz"] } }, /play: "zzz" is not a note/],
+          [{ camera: { center: "a" } }, /camera\.center: a point, \[x, y\]/],
+        ];
+        for (const [step, message] of cases) {
+          for (const tool of ["scene_check", "scene_beat"]) {
+            const r = await call(client, tool, { script: [line, step] });
+            assert.equal(r.isError, true, `${tool}: ${r.text}`);
+            assert.match(r.text, message, `${tool}: ${r.text}`);
+            assert.doesNotMatch(
+              r.text,
+              /internal error|a bug, not your mistake|\.js:\d+|\.ts:\d+/,
+              `${tool}: ${r.text}`,
+            );
+          }
+        }
+        // The square wave plays.
+        const square = await call(client, "scene_check", {
+          script: [line, { play: { notes: ["C4"], wave: "square" } }],
+        });
+        assert.equal(square.isError, false, square.text);
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a guide read naming no explainer makes none and names none", async () => {
+      const { client, browser } = await person(s, "guide@example.com", true);
+      try {
+        const id = sessionOf((await call(client, "scene_new")).text);
+        await viewPage(browser, `/s/${id}`);
+        const token = browser.cookie(MCP, "__Host-vizmode-viewer") ?? "";
+        const personId = token.split(".")[0]!;
+        const explainers = async () =>
+          (
+            (await (
+              await s.site(`/rpc/explainers?person=${personId}&story=${id}`)
+            ).json()) as { explainers: { id: string }[] }
+          ).explainers
+            .map((e) => e.id)
+            .sort();
+        const before = await explainers();
+        assert.ok(before.includes(id));
+        for (const args of [{ topic: "diagrams" }, {}]) {
+          const guide = await call(client, "scene_guide", args);
+          assert.equal(guide.isError, false, guide.text);
+          assert.doesNotMatch(guide.text, /^session: /m, "it names none");
+        }
+        assert.deepEqual(await explainers(), before, "it made none");
+        // Named, it reaches that explainer, as every call does.
+        const named = await call(client, "scene_guide", {
+          topic: "diagrams",
+          session: id,
+        });
+        assert.equal(named.isError, false, named.text);
+        assert.deepEqual(await explainers(), before);
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
     void test("each conversation has its explainer, and scene_open moves one to another of the person's", async () => {
       const ada = await person(s, "ada@example.com");
       const two = await connectSignedIn(MCP_URL, {

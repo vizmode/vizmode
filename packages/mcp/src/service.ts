@@ -42,7 +42,7 @@ import type { GrantProps } from "@vizmode/auth/service";
 import { clientViews } from "@vizmode/core/hosted";
 import type { Env } from "./cloudflare.ts";
 import * as ForkOps from "./fork/fork-ops.ts";
-import { NEW_STORY_TOOL } from "./mcp/mcp-ops.ts";
+import { EXPLAINER_FREE_TOOLS, NEW_STORY_TOOL } from "./mcp/mcp-ops.ts";
 import {
   CALLER_HEADER,
   CLIENT_HEADER,
@@ -322,8 +322,9 @@ function moved(url: URL): Response {
  *   explainer. It is a conversation's first call, or one that forgot
  *   the name; sending it to the person's latest would join two
  *   conversations started together on one explainer.
- * - Anything else (discovery, lists, the view's page): the person's
- *   default conversation, since these read nothing of an explainer.
+ * - Anything else (discovery, lists, the view's page, and the guides,
+ *   EXPLAINER_FREE_TOOLS): the person's default conversation, since
+ *   these read nothing of an explainer.
  *
  * A tool call naming a story the person deleted, or made in a
  * conversation whose story they deleted, is told so (deletedStory),
@@ -424,7 +425,7 @@ async function mcp(
         })
       ).storyId;
     }
-  } else if (message?.method === "tools/call") {
+  } else if (message?.method === "tools/call" && !explainerFree(message)) {
     storyId = await s.start();
   } else {
     const c = await s.conversation({
@@ -510,6 +511,12 @@ function newStory(
         ? from
         : JSON.stringify(from),
   };
+}
+
+/** Whether a tool call is to a tool that reads nothing of an explainer. */
+function explainerFree(message: RpcMessage): boolean {
+  const name = (message.params as { name?: unknown } | undefined)?.name;
+  return typeof name === "string" && EXPLAINER_FREE_TOOLS.has(name);
 }
 
 /** The explainer a tool call names, if it names one. */

@@ -138,8 +138,8 @@ void suite("a node the user plays", () => {
       /a Keyboard played key by key sounds each key pressed, and changes no param/,
     );
     assert.match(
-      fails({ play: { wave: "square" as "sine" } }, "Keyboard"),
-      /click\.play: "wave" is "square"; give "sine"/,
+      fails({ play: { wave: "triangle" as "sine" } }, "Keyboard"),
+      /click\.play: "wave" is "triangle"; give "sine"/,
     );
     assert.match(
       fails({ play: { notes: [["C4", "E4"]] as never } }),

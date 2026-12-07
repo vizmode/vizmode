@@ -182,6 +182,16 @@ export const SESSION_ARGUMENT =
 export const NEW_STORY_TOOL = "scene_new";
 
 /**
+ * Tools that read nothing of an explainer: the manual and the guides,
+ * the same for every story. A call to one that names no explainer makes
+ * none (service.ts), and is not told the name of the one that served
+ * it, which is no explainer of its conversation's (#118).
+ */
+export const EXPLAINER_FREE_TOOLS: ReadonlySet<string> = new Set([
+  "scene_guide",
+]);
+
+/**
  * Makes every tool registered on `server` take the explainer it is for
  * as `session`, the handle by which a conversation names its explainer
  * when its client has no MCP session (the 2026 protocol's way: state
@@ -255,7 +265,9 @@ function namingExplainers(server: McpServer, storyId: string): void {
       (args: unknown, extra: unknown) => {
         const { session: given, ...rest } = args as Record<string, unknown>;
         if (given === undefined) {
-          return named(handler(rest, extra));
+          return EXPLAINER_FREE_TOOLS.has(name)
+            ? handler(rest, extra)
+            : named(handler(rest, extra));
         }
         return given === storyId ? handler(rest, extra) : elsewhere(given);
       },

@@ -22,6 +22,7 @@ import type {
   Shaper,
 } from "@vizmode/scene";
 import {
+  BeatError,
   CAPTION_ROOM,
   EDGE_ROOM,
   EMPTY_BOX,
@@ -152,7 +153,8 @@ export async function validateStates(
   let previous: Scene = folded.start;
   let latest: Frame | undefined;
   const script = folded.script;
-  for (let i = 0; i < folded.states.length; i++) {
+  // What a step itself must satisfy, beyond its state drawing cleanly.
+  const checkStep = async (i: number): Promise<void> => {
     const state = folded.states[i]!;
     const step = script[i]!;
     // The parts a remove takes away must be in the drawing it takes
@@ -201,8 +203,8 @@ export async function validateStates(
               : undefined;
     // A note a whole node does not draw swells its key in another
     // octave: say so, as the picture then shows another note.
-    if ("play" in step) {
-      const play = playOf(step);
+    const play = "play" in step ? playIn(step) : undefined;
+    if (play !== undefined) {
       const frame = (latest ??= await settle(state, library, shaper, base));
       const shown = new Set<string>();
       play.pulses.forEach((names, k) => {
@@ -251,6 +253,20 @@ export async function validateStates(
       for (const issue of tag.issues) {
         const line = `${describeStep(step, i)}: label: ${issue.message}`;
         (issue.severity === "error" ? errors : tagWarnings).push(line);
+      }
+    }
+  };
+  for (let i = 0; i < folded.states.length; i++) {
+    try {
+      await checkStep(i);
+    } catch (err) {
+      // A mistake in a step is the author's, said by the step, never a
+      // crash; when the step failed in the fold, the fold has said it.
+      if (!(err instanceof BeatError)) {
+        throw err;
+      }
+      if (!folded.issues.some((issue) => issue.step === i)) {
+        errors.push(`${describeStep(script[i]!, i)}: ${err.message}`);
       }
     }
   }
@@ -745,14 +761,21 @@ function animationsOf(folded: Folded): Animation[] {
   return out;
 }
 
+/**
+ * A play step's notes, or none when they do not resolve: the fold has
+ * already rejected the step, saying what is wrong with them.
+ */
+function playIn(step: PlayStep): ReturnType<typeof playOf> | undefined {
+  try {
+    return playOf(step);
+  } catch {
+    return undefined;
+  }
+}
+
 /** The names a play step pulses with its notes; none if it is wrong. */
 function pulsesOf(step: PlayStep): string[] {
-  try {
-    return [...new Set(playOf(step).pulses.flat())];
-  } catch {
-    // The fold already reported what is wrong with it.
-    return [];
-  }
+  return [...new Set(playIn(step)?.pulses.flat() ?? [])];
 }
 
 /**

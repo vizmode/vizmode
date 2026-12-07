@@ -722,7 +722,7 @@ Notes are names ("C4" is middle C, "G#3", "Bb2"), frequencies in Hz (440), or ra
     {"play": {"notes": [["C4", "E4", "G4"], ["F4", "A4", "C5"], ["G4", "B4", "D5"]]}, "at": ["one", "four", "five"]}
   "pulse" swells a node as its note sounds: one per entry of "notes", or one for all.
     {"play": {"notes": ["C4", "E4", "G4"], "pulse": ["keyC", "keyE", "keyG"]}, "at": ["c", "e", "g"]}
-Voice: "wave": "harmonic" (the default, with overtones, which make consonance and roughness audible), "sine" (pure, for beating and single frequencies) or "pluck" (a plucked string). "partials": 8 sets how many overtones, or [1, 0, 0.33, 0, 0.2] each one's amplitude. "gain": 0 to 1, 0.3 by default.
+Voice: "wave": "harmonic" (the default, with overtones, which make consonance and roughness audible), "sine" (pure, for beating and single frequencies), "pluck" (a plucked string) or "square" (odd harmonics only: hollow and buzzing). "partials": 8 sets how many overtones, or [1, 0, 0.33, 0, 0.2] each one's amplitude. "gain": 0 to 1, 0.3 by default.
 Tuning is equal temperament from A4 = 440. "tuning": "just" with a "root" tunes each name by a small whole-number ratio to the root (E4 5/4 and G4 3/2 above C4, F#4 45/32). To hear the difference, play one and then the other:
   {"play": {"notes": ["C4", "E4"]}, "at": "tempered"}
   {"play": {"notes": ["C4", "E4"], "tuning": "just", "root": "C4"}, "at": "just"}

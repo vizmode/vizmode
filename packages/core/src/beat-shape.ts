@@ -847,11 +847,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       }
       break;
     case "camera":
-      if (!isObject(step.camera)) {
-        errors.push(
-          `${where}.camera: {"focus"?: id or ids, "zoom"?, "center"?: [x, y], "rotate"?}`,
-        );
-      }
+      errors.push(...cameraErrors(step.camera, `${where}.camera`));
       break;
     case "focus":
       if (step.focus !== null && !isIdList(step.focus)) {
@@ -933,7 +929,7 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       // problem can name the note.
       if (!isObject(step.play)) {
         errors.push(
-          `${where}.play: {"notes": ["C4", "G4"], "wave"?: "sine" | "harmonic" | "pluck", "pulse"?: id or ids}; a list inside "notes" is a chord (guide: sound)`,
+          `${where}.play: {"notes": ["C4", "G4"], "wave"?: "sine" | "harmonic" | "pluck" | "square", "pulse"?: id or ids}; a list inside "notes" is a chord (guide: sound)`,
         );
       }
       break;
@@ -949,6 +945,49 @@ const MAX_SHAKE = 1;
 
 function isOneOf(v: Json, options: readonly string[]): boolean {
   return typeof v === "string" && options.includes(v);
+}
+
+/**
+ * A camera step's problems. The scene keeps a camera as written, and
+ * every picture, lint and readout after it reads its values as they
+ * are, so a center that is not a point must stop here.
+ */
+function cameraErrors(camera: Json, where: string): string[] {
+  if (!isObject(camera)) {
+    return [
+      `${where}: {"focus"?: id or ids, "zoom"?, "center"?: [x, y], "pad"?, "rotate"?}`,
+    ];
+  }
+  const finite = (v: Json) => typeof v === "number" && Number.isFinite(v);
+  const errors: string[] = [];
+  const known = ["focus", "zoom", "center", "pad", "rotate"];
+  for (const key of Object.keys(camera).filter((k) => !known.includes(k))) {
+    errors.push(
+      `${where}.${key}: a camera has no "${key}"; it takes ${known.join(", ")}`,
+    );
+  }
+  const { focus, zoom, center, pad, rotate } = camera;
+  if (focus !== undefined && !isIdList(focus)) {
+    errors.push(`${where}.focus: a node id or a part of one, or a list`);
+  }
+  if (zoom !== undefined && !(finite(zoom) && (zoom as number) > 0)) {
+    errors.push(
+      `${where}.zoom: a number above 0; 1 shows the whole frame, 2 half of it`,
+    );
+  }
+  if (
+    center !== undefined &&
+    !(Array.isArray(center) && center.length === 2 && center.every(finite))
+  ) {
+    errors.push(`${where}.center: a point, [x, y]`);
+  }
+  if (pad !== undefined && !(finite(pad) && (pad as number) >= 0)) {
+    errors.push(`${where}.pad: a number, 0 or more`);
+  }
+  if (rotate !== undefined && !finite(rotate)) {
+    errors.push(`${where}.rotate: a number of degrees`);
+  }
+  return errors;
 }
 
 function isIdList(v: Json): boolean {
