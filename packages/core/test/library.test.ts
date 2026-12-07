@@ -74,6 +74,49 @@ void suite("edits to a committed component", () => {
     );
   });
 
+  void test("quote the nearest text when an old text is missing, and name the edit that changed it", () => {
+    const [changed] = errorsOf(
+      resolveEdits(
+        {
+          Lockstitch: {
+            edits: [
+              { old: 'LO = "teal"', new: 'LO = "green"' },
+              { old: 'const LO = "teal";', new: 'const LO = "blue";' },
+            ],
+          },
+        },
+        SOURCES,
+      ),
+    );
+    assert.equal(
+      changed,
+      `library.Lockstitch.edits[1]: "old" is not in Lockstitch's source as edit 0 leaves it; edit 0 changed it. The nearest text there now is "const LO = \\"green\\";". scene_library with "name": "Lockstitch" shows the committed source`,
+    );
+    const [typo] = errorsOf(
+      resolveEdits(
+        { Lockstitch: { edits: [{ old: "eye: { t: 'eye'", new: "" }] } },
+        SOURCES,
+      ),
+    );
+    assert.equal(
+      typo,
+      `library.Lockstitch.edits[0]: "old" is not in Lockstitch's source. The nearest text there is "eye: { t: \\"eye\\"". scene_library with "name": "Lockstitch" shows the committed source`,
+    );
+  });
+
+  void test("change every place an old text occurs when all are asked for", () => {
+    const r = resolveEdits(
+      { Lockstitch: { edits: [{ old: "const", new: "let", all: true }] } },
+      SOURCES,
+    );
+    assert.ok("library" in r);
+    assert.equal(
+      (r.library as Record<string, string>).Lockstitch!.match(/\blet\b/g)
+        ?.length,
+      3,
+    );
+  });
+
   void test("refuse an old text that occurs more than once", () => {
     const [twice] = errorsOf(
       resolveEdits(
@@ -83,7 +126,7 @@ void suite("edits to a committed component", () => {
     );
     assert.equal(
       twice,
-      `library.Lockstitch.edits[0]: "old" occurs 3 times in Lockstitch's source; include more of the code around it, so it names one place`,
+      `library.Lockstitch.edits[0]: "old" occurs 3 times in Lockstitch's source; include more of the code around it, so it names one place, or give "all": true to change every one`,
     );
   });
 
@@ -111,7 +154,7 @@ void suite("edits to a committed component", () => {
     assert.deepEqual(errors, [
       `library.Lockstitch.edits[0]: "old" is empty; give the text to replace, enough of it to occur once`,
       `library.Other: give the whole TypeScript source as a string, or {"edits": [{"old": "exact text", "new": "its replacement"}, …]} to change the committed Other`,
-      `library.Third.edits[0]: {"old": "exact text of the source", "new": "what replaces it"}`,
+      `library.Third.edits[0]: {"old": "exact text of the source", "new": "what replaces it"}, and "all": true to change every place "old" occurs`,
     ]);
   });
 });

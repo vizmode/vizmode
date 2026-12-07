@@ -1032,7 +1032,7 @@ Detail that a camera step brings arrives while the camera moves in.
 CHANGING A COMMITTED COMPONENT
 To change a few lines of one, send edits instead of the whole source:
   "library": {"Lockstitch": {"edits": [{"old": "at: [-1.3, 2.3]", "new": "at: [-1.6, 2.3]"}]}}
-Each "old" must occur exactly once in the source as the edits before it leave it. scene_library with its name shows the committed source. Send the whole source when most of it changes.
+Each "old" must occur exactly once in the source as the edits before it leave it, or give "all": true to change every place it occurs. An edit that misses quotes the nearest text there is, and names the earlier edit that changed it. scene_library with its name shows the committed source. Send the whole source when most of it changes.
 A component you are still writing needs its whole source only once: scene_check keeps what it was sent as pending, so the next check sends edits, and the scene_beat that commits leaves the component out and gets it as last checked:
   scene_check  {"library": {"Gear": "…whole source…"}, "script": […]}
   scene_check  {"library": {"Gear": {"edits": [{"old": "teeth: 12", "new": "teeth: 16"}]}}, "script": […]}
