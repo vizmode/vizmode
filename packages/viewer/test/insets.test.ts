@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
+  CLAUDE_COMPOSER,
   CLAUDE_HEADER,
   NO_INSETS,
   hostInsets,
@@ -34,20 +35,34 @@ void suite("host insets", () => {
       ),
       { top: 56, right: 4, bottom: 90, left: 4 },
     );
-    // Claude's own, when it says, over the fallback.
+  });
+
+  void test("fullscreen in Claude, each side keeps the larger of the device's safe area and Claude's own chrome", () => {
+    // A device's safe areas are smaller than Claude's chrome over them.
     assert.deepEqual(
       hostInsets(
         {
           displayMode: "fullscreen",
-          safeAreaInsets: { top: 64, right: 0, bottom: 0, left: 0 },
+          safeAreaInsets: { top: 24, right: 0, bottom: 20, left: 0 },
         },
         "Claude",
-      ).top,
-      64,
+      ),
+      { top: CLAUDE_HEADER, right: 0, bottom: CLAUDE_COMPOSER, left: 0 },
+    );
+    // A host that reports more than Claude's chrome is honored.
+    assert.deepEqual(
+      hostInsets(
+        {
+          displayMode: "fullscreen",
+          safeAreaInsets: { top: 100, right: 8, bottom: 120, left: 8 },
+        },
+        "Claude",
+      ),
+      { top: 100, right: 8, bottom: 120, left: 8 },
     );
   });
 
-  void test("fullscreen in Claude with no top inset, the view keeps clear of its header", () => {
+  void test("fullscreen in Claude with no insets, the view keeps clear of its header and message box", () => {
     for (const safeAreaInsets of [
       undefined,
       { top: 0, right: 0, bottom: 0, left: 0 },
@@ -60,7 +75,7 @@ void suite("host insets", () => {
           },
           "claude-ai",
         ),
-        { top: CLAUDE_HEADER, right: 0, bottom: 0, left: 0 },
+        { top: CLAUDE_HEADER, right: 0, bottom: CLAUDE_COMPOSER, left: 0 },
       );
     }
   });

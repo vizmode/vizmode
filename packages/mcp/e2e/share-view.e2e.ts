@@ -489,11 +489,11 @@ void suite(
         );
         assert.equal(await top(claude.view), "0px");
         await setContext(claude.host, { displayMode: "fullscreen" });
-        await claude.view.waitForFunction(
-          () =>
-            getComputedStyle(document.getElementById("root")!).paddingTop ===
-            "72px",
-        );
+        // Its header over the top, and its message box over the bottom.
+        await claude.view.waitForFunction(() => {
+          const root = getComputedStyle(document.getElementById("root")!);
+          return root.paddingTop === "72px" && root.paddingBottom === "80px";
+        });
         assert.deepEqual([...said.errors, ...claude.errors], []);
       } finally {
         await chrome.close();
