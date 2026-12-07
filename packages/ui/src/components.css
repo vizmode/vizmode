@@ -1,7 +1,9 @@
 /* VizMode's components, as CSS a page can use with no script: buttons,
    links, fields, cards, chips, badges, notes, a field to copy from, and
    the surfaces that float over a page (popover, sheet, tooltip). Every
-   value comes from tokens.css, which must be loaded first.
+   value comes from a surface's tokens, loaded first: the site's
+   (tokens.css), or the player's own (packages/viewer's ui/tokens.css),
+   which name the same tokens in Claude's palette.
 
    The React components in src/react build on Radix and carry these same
    classes, so a control looks the same whether a script drew it or the
@@ -18,9 +20,9 @@
   justify-content: center;
   gap: var(--vm-space-2);
   height: var(--vm-control-md);
-  padding: 0 18px;
+  padding: 0 var(--vm-space-4);
   border: 1px solid var(--vm-line-strong);
-  border-radius: var(--vm-radius-pill);
+  border-radius: var(--vm-radius-control);
   background: transparent;
   color: var(--vm-ink);
   font: 600 var(--vm-size-ui) / 1 var(--vm-text);
@@ -59,7 +61,7 @@
 }
 .vm-button[data-size="sm"] {
   height: var(--vm-control-sm);
-  padding: 0 14px;
+  padding: 0 var(--vm-space-3);
   font-size: var(--vm-size-sm);
 }
 /* A button that is only its icon, as tall and as wide as its row's
@@ -98,7 +100,7 @@
 /* Fields: a label over its control, with a hint beneath if it needs one. */
 .vm-field {
   display: grid;
-  gap: 6px;
+  gap: var(--vm-space-1-5);
   font: 600 var(--vm-size-xs) / var(--vm-leading-snug) var(--vm-text);
   color: var(--vm-dim-text);
 }
@@ -194,9 +196,9 @@
 .vm-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--vm-space-1-5);
   height: var(--vm-control-sm);
-  padding: 0 14px;
+  padding: 0 var(--vm-space-3);
   border: 1px solid var(--vm-line-strong);
   border-radius: var(--vm-radius-pill);
   background: transparent;
@@ -230,9 +232,9 @@
 .vm-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--vm-space-1-5);
   height: 24px;
-  padding: 0 10px;
+  padding: 0 var(--vm-space-2-5);
   border: 1px solid var(--vm-line-strong);
   border-radius: var(--vm-radius-pill);
   font: 600 var(--vm-size-xs) / 1 var(--vm-text);
@@ -278,7 +280,8 @@
   display: flex;
   align-items: flex-start;
   gap: var(--vm-space-2);
-  padding: 5px 5px 5px 14px;
+  padding: var(--vm-space-1) var(--vm-space-1) var(--vm-space-1)
+    var(--vm-space-3);
   border-radius: var(--vm-radius-md);
   background: var(--vm-well);
   box-shadow: inset 0 0 0 1px var(--vm-line);
@@ -287,7 +290,7 @@
   flex: 1;
   min-width: 0;
   /* Margins, not padding, so a clamped text ends on a whole line. */
-  margin: 6px 0;
+  margin: var(--vm-space-1-5) 0;
   padding: 0;
   font: 400 var(--vm-size-code) / 1.5 var(--vm-mono);
   font-variant-ligatures: none;
@@ -296,10 +299,22 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.vm-copy-text[data-lines="1"] {
+/* On one line, a read-only field: the well is its box. */
+input.vm-copy-text {
+  height: calc(var(--vm-control-sm) - 2 * var(--vm-space-1-5));
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   white-space: nowrap;
-  overflow: hidden;
   text-overflow: ellipsis;
+  outline: none;
+}
+input.vm-copy-text::placeholder {
+  color: var(--vm-dim-text);
+}
+/* Its focus is the well's, as the whole of it is the field. */
+.vm-copy:has(input.vm-copy-text:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--vm-cue);
 }
 .vm-copy-text[data-lines="3"] {
   display: -webkit-box;
@@ -309,6 +324,46 @@
 }
 .vm-copy .vm-button {
   flex: none;
+}
+/* Fields to copy listed one under another, each named before its well
+   (as a switch's row can be), so the wells line up. */
+.vm-copy-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--vm-space-1);
+}
+.vm-copy-field[data-named] {
+  grid-template-columns: var(--vm-lead-width) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--vm-space-1-5);
+}
+.vm-copy-field[data-named] .vm-copy-hint {
+  grid-column: 2;
+}
+.vm-copy-hint {
+  margin: 0;
+}
+
+/* What leads a row: an icon, and on a wide pointer's screen a short
+   name beside it. A phone shows the icon alone, leaving the room to the
+   field, whose text is never under 16px there. */
+.vm-row-lead {
+  display: flex;
+  align-items: center;
+  gap: var(--vm-space-1-5);
+  min-width: 0;
+  color: var(--vm-dim-text);
+  font: 400 var(--vm-size-xs) / var(--vm-leading-snug) var(--vm-text);
+}
+.vm-row-lead svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+@media (pointer: coarse) {
+  .vm-row-lead-text {
+    display: none;
+  }
 }
 
 /* A switch: on is the cue. */
@@ -336,8 +391,8 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  background: var(--vm-switch-thumb);
+  box-shadow: var(--vm-shadow-thumb);
   transform: translateX(2px);
   transition: transform var(--vm-base) var(--vm-ease);
 }
@@ -345,23 +400,135 @@
   transform: translateX(16px);
 }
 
-/* A checkbox and what it affirms, read as one: the box in the cue's
-   color, its words beside it, the whole line its target. */
+/* A checkbox and what it affirms, read as one: the box, checked in the
+   cue's color, its words beside it, and the words its target too. */
 .vm-check {
   display: flex;
   align-items: flex-start;
   gap: var(--vm-space-2);
   font: 400 var(--vm-size-sm) / var(--vm-leading-snug) var(--vm-text);
   color: var(--vm-ink);
+}
+.vm-check label {
   cursor: pointer;
 }
-.vm-check input {
+.vm-checkbox {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--vm-check-size);
+  height: var(--vm-check-size);
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--vm-dim-text);
+  border-radius: var(--vm-radius-xs);
+  background: transparent;
+  color: var(--vm-ground);
+  cursor: pointer;
+  transition:
+    background-color var(--vm-fast) var(--vm-ease),
+    border-color var(--vm-fast) var(--vm-ease);
+}
+.vm-checkbox:hover {
+  border-color: var(--vm-ink);
+}
+.vm-checkbox[data-state="checked"] {
+  border-color: var(--vm-cue);
+  background: var(--vm-cue);
+}
+.vm-checkbox-mark svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+
+/* A field whose value is a fact, not a choice, on one line. */
+.vm-field-value {
+  font: 600 var(--vm-size-sm) / 1 var(--vm-text);
+  color: var(--vm-ink);
+}
+
+/* A field with an icon at its start, as a search has. */
+.vm-input-wrap {
+  position: relative;
+  display: block;
+}
+.vm-input-icon {
+  position: absolute;
+  left: var(--vm-space-3);
+  top: 50%;
+  display: flex;
+  color: var(--vm-dim-text);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.vm-input-icon svg {
+  width: var(--vm-icon-md);
+  height: var(--vm-icon-md);
+}
+.vm-field[data-icon] .vm-input {
+  padding-left: calc(var(--vm-space-3) + var(--vm-icon-md) + var(--vm-space-2));
+}
+/* The one thing a page asks for, as the gallery's search is: larger,
+   round, a surface on the page. */
+.vm-field[data-size="lg"] .vm-input {
+  height: var(--vm-control-lg);
+  border-color: transparent;
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-surface);
+  box-shadow: var(--vm-shadow-surface);
+}
+.vm-field[data-size="lg"] .vm-input-icon {
+  left: var(--vm-space-4);
+}
+.vm-field[data-size="lg"][data-icon] .vm-input {
+  padding-left: calc(
+    var(--vm-space-4) + var(--vm-icon-md) + var(--vm-space-2-5)
+  );
+}
+
+/* What something still needs: each item met, in the success tone, or
+   not yet, in the attention tone, with how to meet it beneath. */
+.vm-checklist {
+  display: grid;
+  gap: var(--vm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 600 var(--vm-size-sm) / var(--vm-leading-snug) var(--vm-text);
+}
+.vm-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vm-space-2);
+}
+.vm-checklist li > span {
+  display: grid;
+  gap: 2px;
+}
+.vm-checklist svg {
   flex: none;
   width: 16px;
   height: 16px;
-  margin: 2px 0 0;
-  accent-color: var(--vm-cue);
-  cursor: pointer;
+  margin-top: 2px;
+}
+.vm-checklist [data-met="true"] svg {
+  color: var(--vm-success);
+}
+.vm-checklist [data-met="false"] svg {
+  color: var(--vm-attention);
+}
+
+/* What only a screen reader says: a button's context, a field's label
+   the page already shows. */
+.vm-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* What floats over the page: a popover beside its button, a sheet from
@@ -375,8 +542,21 @@
   font: 400 var(--vm-size-ui) / var(--vm-leading-body) var(--vm-text);
   outline: none;
 }
+/* A popover's contents, when they are one column with no head. */
+.vm-surface-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--vm-stack);
+  padding: var(--vm-inset);
+}
+.vm-surface-body p {
+  margin: 0;
+}
+.vm-surface-head + .vm-surface-body {
+  padding-top: var(--vm-space-4);
+}
 .vm-popover {
-  width: min(368px, calc(100vw - 2 * var(--vm-space-4)));
+  width: min(var(--vm-popover-width), calc(100vw - 2 * var(--vm-space-2)));
   max-height: var(--radix-popover-content-available-height, 80vh);
   overflow: auto;
   border-radius: var(--vm-radius-xl);
@@ -481,30 +661,58 @@
   padding-bottom: var(--vm-space-5);
 }
 
-/* A button that is only its icon: Back, Close. */
+/* A button that is only its icon: Back and Close on a surface, and the
+   player's controls along its bar, where the icons are the ink. Open,
+   as a menu's button is while its menu shows, it keeps its fill. */
 .vm-icon-button {
+  position: relative;
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: var(--vm-control-sm);
-  height: var(--vm-control-sm);
+  width: var(--vm-icon-button);
+  height: var(--vm-icon-button);
   padding: 0;
   border: 0;
-  border-radius: var(--vm-radius-pill);
+  border-radius: var(--vm-radius-control);
   background: transparent;
-  color: var(--vm-dim-text);
+  color: var(--vm-icon-ink);
   cursor: pointer;
   transition:
     background-color var(--vm-fast) var(--vm-ease),
     color var(--vm-fast) var(--vm-ease);
 }
-.vm-icon-button:hover {
+.vm-icon-button:hover,
+.vm-icon-button[data-state="open"] {
   background: var(--vm-fill-strong);
   color: var(--vm-ink);
 }
 .vm-icon-button svg {
   width: 18px;
   height: 18px;
+  stroke-width: var(--vm-icon-stroke);
+}
+/* Nothing to act on yet. */
+.vm-icon-button:disabled {
+  opacity: 0.45;
+  background: transparent;
+  cursor: default;
+}
+/* Held where it is, for a reason its tooltip gives: shown, not offered. */
+.vm-icon-button[data-held] {
+  color: var(--vm-dim-text);
+  background: transparent;
+  cursor: default;
+}
+/* At work on something long: the cue, and how far, as a line beneath. */
+.vm-icon-button[data-busy] {
+  color: var(--vm-cue);
+}
+.vm-icon-button > .vm-progress {
+  position: absolute;
+  left: var(--vm-space-1-5);
+  right: var(--vm-space-1-5);
+  bottom: var(--vm-space-1);
+  margin: 0;
 }
 
 /* A button that reads as a link: a secondary act beside a line. */
@@ -604,24 +812,30 @@
 }
 
 /* How far something long has got: a track and the cue's fill, which
-   eases forward as the work reports. */
+   eases forward as the work reports (Progress.tsx). Thin, under a small
+   button whose name says how far. */
 .vm-progress {
+  position: relative;
   display: block;
   height: 4px;
-  margin: 6px 0 4px;
+  margin: var(--vm-space-1-5) 0 var(--vm-space-1);
   border-radius: var(--vm-radius-pill);
-  background: var(--vm-fill-strong);
+  background: var(--vm-progress-track);
   overflow: hidden;
 }
-.vm-progress > span {
+.vm-progress[data-size="sm"] {
+  height: 2px;
+}
+.vm-progress-fill {
   display: block;
+  width: 100%;
   height: 100%;
   border-radius: inherit;
   background: var(--vm-cue);
-  transition: width var(--vm-base) linear;
+  transition: transform var(--vm-base) linear;
 }
 /* Loading and finishing have no measure of their own: a soft pulse. */
-.vm-progress:is([data-stage="loading"], [data-stage="finishing"]) > span {
+.vm-progress[data-pending] > .vm-progress-fill {
   animation: vm-pulse 1.2s var(--vm-ease) infinite alternate;
 }
 .vm-list-end {
@@ -648,14 +862,26 @@
   justify-content: space-between;
   gap: var(--vm-space-4);
 }
+/* Led by an icon, its label in line with the fields named above it. */
+.vm-switch-row[data-icon] {
+  display: grid;
+  grid-template-columns: var(--vm-lead-width) minmax(0, 1fr) auto;
+  gap: var(--vm-space-1-5);
+}
 .vm-switch-label {
   display: grid;
   gap: 2px;
+  min-width: 0;
   font: 600 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
   cursor: pointer;
 }
 .vm-switch-label .vm-hint {
+  /* Its line kept, so a hint that changes moves nothing. */
+  min-height: 1lh;
   font-weight: 400;
+}
+.vm-switch[aria-busy="true"] {
+  opacity: 0.7;
 }
 
 /* The sheet's handle: a sign it can be dismissed downward. */
@@ -668,10 +894,10 @@
 }
 .vm-tooltip {
   z-index: calc(var(--vm-layer-overlay) + 1);
-  padding: 5px 9px;
+  padding: var(--vm-space-1) var(--vm-space-2);
   border-radius: var(--vm-radius-sm);
-  background: var(--vm-ink);
-  color: var(--vm-ground);
+  background: var(--vm-tooltip-ground);
+  color: var(--vm-tooltip-ink);
   font: 600 var(--vm-size-xs) / 1.2 var(--vm-text);
   animation: vm-fade-in var(--vm-fast) var(--vm-ease);
 }
@@ -722,6 +948,7 @@
 .vm-list-row:focus-visible,
 .vm-chip:focus-visible,
 .vm-switch:focus-visible,
+.vm-checkbox:focus-visible,
 .vm-link:focus-visible,
 .vm-input:focus-visible,
 .vm-select:focus-visible {
@@ -729,11 +956,16 @@
   outline-offset: 2px;
 }
 
-/* A list to choose from, such as a Select's options. */
+/* A list to choose from, such as a Select's options, and a menu of
+   actions behind a button. */
 .vm-menu {
   z-index: var(--vm-layer-overlay);
-  min-width: max(var(--radix-select-trigger-width, 0px), 200px);
-  max-height: var(--radix-select-content-available-height, 60vh);
+  min-width: max(var(--radix-select-trigger-width, 0px), var(--vm-menu-width));
+  max-width: min(var(--vm-menu-max-width), calc(100vw - 2 * var(--vm-space-2)));
+  max-height: var(
+    --radix-select-content-available-height,
+    var(--radix-dropdown-menu-content-available-height, 60vh)
+  );
   overflow: auto;
   padding: var(--vm-space-1);
   border-radius: var(--vm-radius-md);
@@ -748,14 +980,17 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--vm-space-3);
-  padding: var(--vm-space-2) 10px;
+  padding: var(--vm-space-2) var(--vm-space-2-5);
   border-radius: var(--vm-radius-sm);
+  color: var(--vm-ink);
+  text-decoration: none;
   outline: none;
   cursor: default;
   user-select: none;
 }
 .vm-menu-item[data-icon] {
   justify-content: flex-start;
+  gap: var(--vm-space-2);
 }
 .vm-menu-item[data-highlighted] {
   background: var(--vm-fill-strong);
@@ -764,8 +999,41 @@
   color: var(--vm-cue);
   font-weight: 600;
 }
+/* The line for what is showing now: the cue, on its tint. */
+.vm-menu-item[aria-current="true"] {
+  background: var(--vm-cue-soft);
+  color: var(--vm-cue-text);
+  font-weight: 600;
+}
+.vm-menu-item[aria-current="true"][data-highlighted] {
+  background: var(--vm-cue-softer);
+}
+/* A line that says how something stands, and can't be chosen. */
+.vm-menu-item[data-disabled] {
+  background: transparent;
+}
 .vm-menu-item svg {
   width: 15px;
   height: 15px;
   flex: none;
+  stroke-width: var(--vm-icon-stroke);
+}
+.vm-menu-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.vm-menu-text .vm-hint {
+  font-weight: 400;
+}
+.vm-menu-label {
+  padding: var(--vm-space-1-5) var(--vm-space-2) var(--vm-space-1);
+  color: var(--vm-dim-text);
+  font: 400 var(--vm-size-xs) / var(--vm-leading-snug) var(--vm-text);
+}
+.vm-menu-separator {
+  height: 1px;
+  margin: var(--vm-space-1);
+  background: var(--vm-line);
 }

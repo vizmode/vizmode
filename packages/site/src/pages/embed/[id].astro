@@ -99,7 +99,7 @@ const credit =
               Play on VizMode
             </a>
           </noscript>
-          <span class="loading" role="status" hidden>
+          <span class="player-loading" role="status" hidden>
             Loading the story…
           </span>
           <a
@@ -128,7 +128,7 @@ const credit =
       const QUIET_PAGE_MS = 2500;
 
       const root = document.querySelector<HTMLElement>("main.embed");
-      const loading = root?.querySelector<HTMLElement>(".loading");
+      const loading = root?.querySelector<HTMLElement>(".player-loading");
       let frame: HTMLIFrameElement | null = null;
 
       const show = () => root?.classList.add("playing");
@@ -246,20 +246,15 @@ const credit =
   .embed.playing .poster {
     opacity: 0;
   }
-  .loading,
+  /* The player's own "Loading the story…" (site.css), and the way to
+     play it where no script runs, in the same place. */
   .open {
     position: absolute;
     left: 50%;
     top: calc(50% - var(--player-bar) / 2);
     transform: translate(-50%, -50%);
   }
-  .loading {
-    padding: var(--vm-space-2) 14px;
-    border-radius: var(--vm-radius-pill);
-    background: color-mix(in oklab, var(--vm-scene-ground) 80%, transparent);
-    font-size: var(--vm-size-sm);
-  }
-  .embed.playing .loading {
+  .embed.playing .player-loading {
     display: none;
   }
   /* VizMode's name, small, in the corner: the way to the story's page. */
@@ -268,7 +263,7 @@ const credit =
     z-index: 1;
     top: var(--vm-space-2);
     right: var(--vm-space-2);
-    padding: var(--vm-space-1) 10px;
+    padding: var(--vm-space-1) var(--vm-space-2-5);
     border-radius: var(--vm-radius-pill);
     background: color-mix(in oklab, var(--vm-scene-ground) 70%, transparent);
     color: var(--vm-scene-ink);

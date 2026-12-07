@@ -16,7 +16,7 @@
 
 import { Code2, Download, Share2 } from "lucide-react";
 import { useState } from "react";
-import { CopyField, Popsheet } from "@vizmode/ui/react";
+import { CopyField, List, Popsheet } from "@vizmode/ui/react";
 import type { Rehearsal } from "../fixtures/video.ts";
 import type { VideoDownload } from "../video.ts";
 import type { WebPage } from "./share-parts.tsx";
@@ -76,20 +76,20 @@ export default function StoryShare(props: StoryShareProps) {
         </button>
       }
     >
-      <div className="share-sheet" data-view={view}>
+      <div className="vm-surface-body" data-view={view}>
         {view === "main" ? (
           <>
             <section className="share-link" aria-label="Link">
               <CopyField
                 text={props.link}
                 shown={props.link.replace(/^https?:\/\//, "")}
-                what="the link"
+                name="Link"
                 lines={1}
                 label="Copy link"
                 variant="primary"
               />
             </section>
-            <ul className="vm-list share-more" aria-label="More ways to share">
+            <List label="More ways to share" className="share-rows">
               {system && (
                 <SystemShareRow
                   title={props.title}
@@ -108,7 +108,7 @@ export default function StoryShare(props: StoryShareProps) {
                 end={downloadsEnd(job, able && props.video !== undefined)}
                 onClick={() => setView("download")}
               />
-            </ul>
+            </List>
           </>
         ) : view === "embed" ? (
           <EmbedCode code={props.embed} />

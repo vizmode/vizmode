@@ -19,7 +19,8 @@
  * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
  * VIZMODE_SHOTS=<dir> keeps screenshots: the popover at the in-chat
  * view's sizes, inline and fullscreen, desktop and phone, light and
- * dark, and the site's page as it lands.
+ * dark, and the site's page as it lands. At each of those, axe-core
+ * (WCAG 2.2 AA and best practices) finds nothing wrong in the view.
  */
 
 import assert from "node:assert/strict";
@@ -43,6 +44,7 @@ import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import { Browser, signInThroughStandin } from "../../auth/test/browser.ts";
 import type { Fetch } from "../../auth/test/browser.ts";
+import { audit } from "../test/axe.ts";
 import type { Stack } from "../test/stack.ts";
 import {
   AUTH,
@@ -486,7 +488,9 @@ void suite(
 
         // Copy: Chrome refuses a frame granted no clipboard-write the
         // clipboard API, so the field's selection is copied.
-        const copyLink = view.getByRole("button", { name: "Copy the link" });
+        const copyLink = view.getByRole("button", {
+          name: /^Cop(y|ied) the link$/,
+        });
         await copyLink.click();
         await copyLink.getByText("Copied").waitFor();
         assert.equal(await pasted(host), url);
@@ -503,7 +507,7 @@ void suite(
           code,
         );
         const copyEmbed = view.getByRole("button", {
-          name: "Copy the embed code",
+          name: /^Cop(y|ied) the embed code$/,
         });
         await copyEmbed.click();
         await copyEmbed.getByText("Copied").waitFor();
@@ -532,7 +536,7 @@ void suite(
         });
         await copyLink.click();
         await view
-          .locator(".share-hint")
+          .locator(".vm-copy-hint")
           .getByText(/^Press (⌘C|Ctrl\+C) to copy$/)
           .waitFor();
         assert.deepEqual(
@@ -667,7 +671,9 @@ void suite(
         });
         await (await shareButton(view)).click();
         const url = await linkIn(view);
-        const copy = view.getByRole("button", { name: "Copy the link" });
+        const copy = view.getByRole("button", {
+          name: /^Cop(y|ied) the link$/,
+        });
         await copy.click();
         await copy.getByText("Copied").waitFor();
         assert.deepEqual(
@@ -781,6 +787,14 @@ void suite(
               const what = `${state} ${name} ${theme}: ${JSON.stringify(fit)}`;
               assert.ok(fit.inside, what);
               assert.equal(fit.scrolls, false, what);
+              // And axe finds nothing wrong in the view with it open.
+              assert.deepEqual(
+                (await audit(view)).map(
+                  (v) => `${v.id}: ${v.help} at ${JSON.stringify(v.nodes)}`,
+                ),
+                [],
+                `axe, ${what}`,
+              );
               if (shots !== undefined) {
                 await host.waitForTimeout(250);
                 await host.locator("iframe[name=view]").screenshot({

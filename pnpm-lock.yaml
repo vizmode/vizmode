@@ -329,6 +329,9 @@ importers:
       '@vizmode/viewer':
         specifier: workspace:*
         version: link:../viewer
+      axe-core:
+        specifier: ^4.14.1
+        version: 4.14.1
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
