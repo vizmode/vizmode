@@ -632,3 +632,29 @@ Merged `411c987`, closing #108. The user asked: "Can't we just have generic rig 
 **Seen in the renders:** a target beyond a limb's reach stops the limb short with no warning. The guide's own example reaches its target. The follow-up is filed: an out-of-reach target should warn the model.
 
 1543 unit tests and the live and raster e2e passed.
+
+## Translucent nodes draw as one picture (2026-12-06)
+
+Merged `5ca6bf9`. The user, on dimmed figures: "Translucent people look a bit odd… it seems to be per layer rather than per element"; and on an icon: "is there a notion of layers or layer components whose opacity can be controlled as a whole?"
+
+**The cause:** `evaluate.ts` multiplied a node's opacity, and focus's dim, into every primitive, and both renderers applied it per path. So joints showed through limbs, an Icon's strokes through each other, and a container's opacity reached nothing it held.
+
+**The fix:**
+- **Layers on marks:** every mark carries `layers`, the nodes holding it.
+- **One grouping plan** (`composite.ts`) for both renderers: each translucent layer is one `<g opacity>`, and single-shape groups are dropped, so solid nodes cost nothing.
+- **Layers reach what they hold:** layouts and `within` act as layers.
+- **Focus** dims each unlit node as one picture.
+- **Transitions** blend layer opacity (`morphLayers`), and fades are whole-node.
+
+**A resvg crash guard:** resvg 2.6.2 crashes on a translucent group nested more than about twice the canvas size from its outer group's corner (the old film crash). `safeGroups` falls back to per-primitive drawing there.
+
+**Results:**
+- **Frame time:** within noise in Chrome with 16 to 24 figures. Evaluation costs up to +0.37 ms.
+- **No golden image changed.**
+- **Chrome and resvg agree** within 0.16% of pixels.
+
+**Follow-up:** #142, a plain grouping node.
+
+**At merge:** live.e2e's captions-across-reload test predated the no-voice rule (captions held on when there's no voice), and it runs with speech off. It now holds sound across a reload and between windows, and checks the held-captions label. Remembering captions off, with a voice, is export.e2e's test.
+
+1765 unit tests and the raster, effects, export, live and opacity e2e passed.
