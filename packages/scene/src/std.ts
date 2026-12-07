@@ -245,6 +245,27 @@ export function arrow(
   const size = head ?? headFor(length, double === true);
   const children: Element[] = [];
   if (length < 1e-9) {
+    // An arrow of no length draws nothing, but keeps its keyed pieces,
+    // at its point and of no size, so that it is still a part to name,
+    // pulse and focus while a param holds it at zero: a shaft with flat
+    // ends, which paints nothing where a round end would paint a dot,
+    // and heads with no area.
+    children.push(
+      {
+        kind: "path",
+        key: "shaft",
+        d: new P.PathBuilder()
+          .moveTo(to[0], to[1])
+          .lineTo(to[0], to[1])
+          .build(),
+        fill: null,
+        cap: "butt",
+      },
+      arrowHead("head", to, [1, 0], 0),
+    );
+    if (double === true) {
+      children.push(arrowHead("tail", to, [-1, 0], 0));
+    }
     return madeBy({ kind: "group", ...style, children }, "arrow");
   }
   const k = bend ?? 0;
