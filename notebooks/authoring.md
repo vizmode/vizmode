@@ -475,3 +475,41 @@ Merged `6c59b4d` and `4fa2a26`.
   - **Every tool guarded:** `guardTools` wraps every tool, and a test calls each with a session that throws, asserting no frames leak.
   - **One save:** the story's fields are saved with the beat in one save, or rolled back with it.
 - **A flaky test, open:** app.e2e's hosted turn-order tests ("play b2" logged before "ended b1") fail intermittently under heavy load, on main without any of tonight's branches too. The votes agent is finding the root cause.
+
+## A last-word change runs long enough, a Plot's curves against its own labels, and Checklist width: #152, #153, #154 (2026-12-07)
+
+On `worktree-agent-a81410ffd9b471f14`, on top of `66b194c` (keyed parts at any opacity, a struck Tone).
+- **#152, "too quick to follow" on every animate keyed to a line's last word:**
+  - **The cause:** an animate runs over its line unless told otherwise, so it ends at the line's end. Started on the last word, or `"at": "end"`, that leaves 0.25–0.45 s, so the value jumped and the check warned. The warning said to "run over a later one", and the last word has no later word to give.
+  - **The choice:** fix the timing, not only the words. A span that ends at a line's end now runs at least as long as a change given no span (`DEFAULT_DURATION`, 0.9 s), on into the pause and the next line. That covers `"over": "line"`, the animate default, `"end"`, and "over" the line's last word.
+    - **The rule:** naming the line's end never makes a change shorter than leaving it alone.
+    - **Where it lives:** `toLineEnd` in schedule.ts, resolved late against the line's real audio, as every span is. Beats still hold no seconds, and the model needn't know.
+  - **Why not just reword the warning:** that would have kept every author learning the workaround one step at a time. With the floor, the right thing happens unasked.
+  - **The warning that remains** is for a span over a word inside a line. It now names the line and gives the fix that always works: `step 2 (pulse "code") in line l1 runs 0.4 s over "climb", too quick to follow; give it "over": "line" to run to the line's end, or start it at an earlier word`.
+  - **Overlap:** a change carried into the next line hands off smoothly to one there on the same param. The later animate starts from the in-between value, which settles continuously as the first finishes.
+  - **The primer** says it in one clause: `"over": "line" (run to the line's end; begun on its last words, on past it, long enough to see)`.
+  - **What I checked:**
+    - **The film:** an 8-unit slide keyed to "across" crossed in about 0.35 s (3 frames) before and 0.9 s (7 frames) after.
+    - **The replay:** of 199 stored beats, 4 changes in 3 beats now end 0.02–0.38 s later. No beat got longer, both stored "too quick" warnings are gone, and errors are identical.
+- **#153, a Plot's own curve through one of its points' labels:**
+  - **The cause:** `lintCrossings` skips a line and a text of the same node, and a Plot's curves and its point labels are one node's drawing.
+  - **The fix:** `crossedLabels`, in Plot's render beside `struckNumbers`. It checks each point label against each curve and line of the same Plot, as the lint judges a crossing between nodes:
+    - through the label's box, shrunk by 18% of its line height;
+    - or through the ink of two of its letters. The letter boxes are computed from prefix advances and match the drawn glyphs within 0.005.
+  - **Not warned, by design:**
+    - **A curve through the point itself.** Its label sits on that curve, and the curve must leave the dot somewhere. It counts only past the label's stand-off (the dot's radius, the gap, and half the text size), and only by a letter it strikes.
+    - **A curve ending at the point**, as at a curve's `to`.
+    - **A curve's own label.** `curveLabels` already places it clear of every curve.
+  - **The message** suggests the first of above, right, below and left where nothing crosses, or else says to move the point or end the curves with `from` or `to`. A node keeps one warning per prop, so every crossed label goes in one warning. The replay caught this: a second point's crossing was being dropped.
+  - **What I checked:**
+    - **The pictures:** the reported log-log case warns, and its suggested `"labelSide": "right"` is clear. A point at a curve's `to` end, a point starting a curve, and a curve's label are quiet.
+    - **The replay:** new warnings on 5 beats in 2 stories, each looked at. All were real: curves through the "d" of "width: P", the "on" of "prediction", "relief", and "then fades".
+    - **One false alarm, fixed:** a first version also flagged "reading z" beside a peak, its curve passing under the "e" in the descender band. That is what made a curve through its own point count by letters only.
+  - **Cost:** it runs in render, so on every frame of a drag too. Clear labels cost nothing measurable. A crossed one costs about 0.35 ms a frame, for the side search and letter ink: a Plot with two went from 1.1 to 1.8 ms.
+- **#154, Checklist `width: 9.5` wrapping at about 6:** not reproduced.
+  - **The measurement:** with three fixed long steps, the widest wrapped line is 5.3 at width 6, 8.6 at 9.5, and 9.6 at 11. Each is within `width` minus the badge column (0.65 at the default size), short only by the next word.
+  - **The pictures:** at each width the steps wrap at a ruler drawn `width` long.
+  - **The report's story** (the Riemann proof, gallery `C4SLxUeJcGmi`) ends with width 11 and shorter steps. Its step "Find numbers divisible by the right primes" wraps at 7.9 at width 9.5 because "primes" would run past 8.8, so "about 6" was likely judged by eye.
+  - **Kept:** a test pins the wrap to the width.
+
+The full unit suite passed: 2359 tests, 1 skipped. Of the host-local e2e suite, 54 of 57 passed and 2 were skipped. The one failure is "in WebKit, sound cut off mid-turn pauses, and a click brings a fresh context". It fails the same way with these changes reverted and with main's tones.ts, so it was already failing before either branch. The page's contexts end as closed then running, as they should; only the server log's "a fresh context replaced one" line is missing when the test reads it.

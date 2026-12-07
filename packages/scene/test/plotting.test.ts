@@ -580,6 +580,103 @@ void suite("Plot readings, axes, asymptotes and bars", () => {
     near(a[1], at(1.5, 1.125)[1], 1e-9);
   });
 
+  void test("warns where one of its own curves runs through a point's label (#153)", () => {
+    // As reported: a log-log Plot whose dashed curve ran through the
+    // label of a point at x = 18, and nothing said so.
+    const crossed = run([
+      {
+        id: "p",
+        use: "Plot",
+        props: {
+          x: [1, 100],
+          y: [1, 1000],
+          xLog: true,
+          yLog: true,
+          width: 9,
+          height: 5.5,
+          f: [
+            { f: "x^1.5", name: "fast" },
+            { f: "3*x", dash: [0.12, 0.08] },
+          ],
+          lines: [{ from: [1, 70], to: [100, 70] }],
+          points: { m: { x: 18, y: 40, label: "grows with m" } },
+        },
+      },
+    ]);
+    assert.deepEqual(errors(crossed), []);
+    assert.deepEqual(
+      warnings(crossed).filter((w) => w.includes("grows with m")),
+      [
+        'node "p": prop "points": point "m"\'s label "grows with m" is crossed by curve "fast", curve f[1] and lines[0]; give it "labelSide": "right", which is clear, or move the point',
+      ],
+    );
+    // A label beside the end of the curve its point sits on, and a
+    // curve's own label at its end, are clear by design.
+    const clear = run([
+      {
+        id: "p",
+        use: "Plot",
+        props: {
+          x: [0, 4],
+          y: [0, 2],
+          f: [
+            { f: "x / 2", name: "up", to: 3, label: "climbs" },
+            { f: "2 - x / 2", name: "down", from: 1 },
+          ],
+          points: {
+            end: { x: 3, on: "up", label: "here", labelSide: "right" },
+            top: { x: 1, on: "down", label: "starts", labelSide: "above" },
+            low: { x: 0.3, y: 1.8, label: "quiet" },
+          },
+        },
+      },
+    ]);
+    assert.deepEqual(errors(clear), []);
+    assert.deepEqual(warnings(clear), []);
+    // A curve through its own point passes the near end of the label
+    // beside it, by design, as at a peak; running on through a letter
+    // of it, as up a flank, it strikes it.
+    const bell = (label: Record<string, unknown>) =>
+      plot({
+        f: [{ f: "1.6 * exp(-2 * (x - 2)^2)", name: "bell" }],
+        points: { a: { on: "bell", ...label } },
+      });
+    assert.deepEqual(
+      warnings(bell({ x: 2, label: "reading z", labelSide: "right" })),
+      [],
+    );
+    assert.deepEqual(warnings(bell({ x: 2.5, label: "width: P" })), [
+      'node "p": prop "points": point "a"\'s label "width: P" is crossed by curve "bell"; give it "labelSide": "right", which is clear, or move the point',
+    ]);
+    // Every crossed label is named, in the one warning the prop keeps.
+    const two = plot({
+      f: "x / 2",
+      points: {
+        a: { x: 1, y: 0.4, label: "first label" },
+        b: { x: 3, y: 1.4, label: "second label" },
+      },
+    });
+    const both = warnings(two).filter((w) => w.includes("is crossed by"));
+    assert.equal(both.length, 1);
+    assert.match(
+      both[0]!,
+      /point "a"'s label "first label" is crossed by curve f; .*; point "b"'s label "second label" is crossed by curve f; /,
+    );
+    // When no side is clear, it says to move the point.
+    const boxed = plot({
+      f: ["0.75", "1.05"],
+      lines: [
+        { from: [1.5, 0], to: [1.5, 2] },
+        { from: [2.5, 0], to: [2.5, 2] },
+      ],
+      points: { mid: { x: 2, y: 0.9, label: "hemmed in on all sides" } },
+    });
+    assert.match(
+      warnings(boxed).join("\n"),
+      /point "mid"'s label "hemmed in on all sides" is crossed by curve f\[1\], lines\[0\] and lines\[1\]; no side of the point is clear, so move the point, or end the curves before it with "from" or "to"$/m,
+    );
+  });
+
   void test("says why a point cannot sit on a curve", () => {
     const curves = [
       {

@@ -15,6 +15,7 @@ import type { PlayFrame } from "../src/player.ts";
 import { Player } from "../src/player.ts";
 import type { Place, Scene, SceneNode } from "../src/scene.ts";
 import { EMPTY_SCENE, clockRate, paramValue } from "../src/scene.ts";
+import { DEFAULT_DURATION } from "../src/schedule.ts";
 import { STANDARD_COMPONENTS, group, line, rect } from "../src/std.ts";
 
 const shaper = await testShaper();
@@ -158,7 +159,12 @@ void suite("through several values (#52)", () => {
       change.stages!.map((s) => s.start),
       [word("turn"), word("edge"), word("other")],
     );
-    assert.equal(change.stages!.at(-1)!.end, line.end);
+    // The last runs to the line's end, and on past it when the rest of
+    // the line is shorter than a change given no span (#152).
+    assert.equal(
+      change.stages!.at(-1)!.end,
+      Math.max(line.end, word("other") + DEFAULT_DURATION),
+    );
     const x = (t: number) => nodeCenter(p.frame(0, t, "alone"), "dot")[0]!;
     assert.ok(Math.abs(x(word("edge")) - 1) < 1e-6);
     assert.ok(Math.abs(x(word("other")) - 2) < 1e-6);

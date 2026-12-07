@@ -19,6 +19,7 @@ import {
   releaseOf,
   renderNote,
   resolvePlay,
+  ringOf,
   voiceOf,
 } from "../src/sound.ts";
 
@@ -310,6 +311,119 @@ void suite("Tones, rendered offline", () => {
     assert.ok(near(2 * step) < 0.05, "it starts from silence");
     assert.ok(near(4 * step) > 0.4);
     assert.ok(out.subarray(6 * step).every((x) => x === 0));
+  });
+
+  void test("a plucked Tone is struck as it comes and dies away by itself, its higher partials first", () => {
+    const voice = voiceOf("pluck", undefined, 1);
+    const states = (k: number) =>
+      k >= 0 && k <= 120
+        ? [
+            {
+              node: "t",
+              freq: 220,
+              partials: voice.partials,
+              gain: 0.5,
+              pluck: true as const,
+            },
+          ]
+        : [];
+    const out = new Float32Array(4 * RATE);
+    new ToneRenderer(RATE, 30, states).render(out, 0);
+    const at = (s: number) => out.subarray(s * RATE, (s + 0.2) * RATE);
+    const early = at(0);
+    const late = at(1);
+    const later = at(3);
+    // The fundamental falls by e^-1 over the string's ring, measured
+    // over 0.2 s windows a second apart.
+    const fall = energy(late, 220) / energy(early, 220);
+    const ring = ringOf(220);
+    close(fall, Math.exp(-1 / ring), 0.05);
+    assert.ok(energy(later, 220) < 0.1 * energy(early, 220));
+    // Its fourth harmonic, from the start, falls faster than its first.
+    assert.ok(
+      energy(late, 880) / energy(early, 880) < 0.5 * fall,
+      `${energy(late, 880) / energy(early, 880)} against ${fall}`,
+    );
+    // Struck from silence, without a click: the attack is a few ms.
+    assert.equal(out[0], 0);
+    const peak = Math.max(...out.subarray(0, 0.05 * RATE).map(Math.abs));
+    assert.ok(peak > 0.2, `${peak}`);
+    assert.ok(
+      Math.max(...out.subarray(0, 20).map(Math.abs)) < 0.05,
+      "it rises over its attack",
+    );
+  });
+
+  void test("a plucked Tone's gain back to 0 stops it, and rising again strikes it again", () => {
+    const partials = voiceOf("pluck", 4, 1).partials;
+    // Sounding from moment 0, silent at 45 to 59, and back at 60.
+    const states = (k: number) => [
+      {
+        node: "t",
+        freq: 330,
+        partials,
+        gain: k >= 45 && k < 60 ? 0 : 0.5,
+        pluck: true as const,
+      },
+    ];
+    const out = new Float32Array(3 * RATE);
+    new ToneRenderer(RATE, 30, states).render(out, 0);
+    const window = (s: number) => out.subarray(s * RATE, s * RATE + 0.1 * RATE);
+    const first = energy(window(0.02), 330);
+    const fading = energy(window(1.35), 330);
+    assert.ok(fading < 0.4 * first, `${fading} against ${first}`);
+    // Damped: nothing while the gain is 0.
+    assert.ok(window(1.55).every((x) => x === 0));
+    // Struck again, as loud as the first time.
+    const again = energy(window(2.02), 330);
+    close(again / first, 1, 0.1);
+  });
+
+  void test("a plucked Tone renders the same block by block as at once", () => {
+    const partials = voiceOf("pluck", undefined, 1).partials;
+    const states = (k: number) => [
+      {
+        node: "p",
+        freq: 200 + 2 * k,
+        partials,
+        gain: k % 20 < 12 ? 0.4 : 0,
+        pluck: true as const,
+      },
+    ];
+    const whole = new Float32Array(30000);
+    new ToneRenderer(RATE, 30, states).render(whole, 0);
+    const pieces = new Float32Array(30000);
+    const r = new ToneRenderer(RATE, 30, states);
+    for (let from = 0; from < 30000; from += 1234) {
+      r.render(pieces.subarray(from, Math.min(30000, from + 1234)), from);
+    }
+    assert.deepEqual(pieces, whole);
+  });
+
+  void test("a pluck's level is the synthesizer's: a played pluck and a plucked Tone agree", () => {
+    const voice = voiceOf("pluck", 6, 0.5);
+    const note = renderNote({ freq: 196, voice, held: 3 }, RATE);
+    const states = (k: number) =>
+      k >= 0 && k <= 90
+        ? [
+            {
+              node: "t",
+              freq: 196,
+              partials: voice.partials,
+              gain: 0.5,
+              pluck: true as const,
+            },
+          ]
+        : [];
+    const tone = new Float32Array(2 * RATE);
+    new ToneRenderer(RATE, 30, states).render(tone, 0);
+    for (const s of [0.1, 0.8, 1.6]) {
+      const a = note.subarray(s * RATE, (s + 0.1) * RATE);
+      const b = tone.subarray(s * RATE, (s + 0.1) * RATE);
+      for (const f of [196, 392, 784]) {
+        close(energy(b, f) / energy(a, f), 1, 0.02);
+      }
+    }
   });
 
   void test("rendering is the same block by block as at once", () => {

@@ -489,11 +489,13 @@ function malformed(place: Place): string | undefined {
       ? Array.isArray(place.offset) &&
         place.offset.length === 2 &&
         place.offset.every(isNumber)
-      : isNumber(place.offset);
+      : "align" in place && isNumber(place.offset);
     if (!ok) {
       return point
         ? `${where}: "offset" must be [dx, dy] numbers, the nudge from where "${"origin" in place ? "origin" : "on" in place ? "on" : "inside" in place ? "inside" : "at"}" puts the node`
-        : `${where}: "offset" must be a number, the distance from the aligned edge`;
+        : "align" in place
+          ? `${where}: "offset" beside "align" must be a number, the distance from the aligned edge`
+          : `${where}: "offset" nudges the node from where the rest of its own relation puts it, so it has nothing to nudge from here: put "offset": [dx, dy] inside the "at" relation, {"at": "left", "margin": 1.2, "offset": [0, 0.3]} (or "inside", "origin" or "on"), or give a number beside "align", the distance from the aligned edge`;
     }
   }
   return undefined;

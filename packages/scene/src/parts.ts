@@ -292,8 +292,9 @@ export function listParts(
           .join(" · ")}`,
       );
     }
+    // A keyed element a drag holds is an anchor too; it is listed above.
     const anchors = Object.entries(info.anchors).filter(
-      ([name]) => !BOX_POINT_NAMES.has(name),
+      ([name]) => !BOX_POINT_NAMES.has(name) && !keyed.has(name),
     );
     if (anchors.length > 0) {
       out.push(

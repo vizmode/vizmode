@@ -61,7 +61,7 @@ Steps:
   {"shake": id | [ids] | true}   {"flash": id | [ids] | true, "color"?}   ← a jolt, or a flash, of nodes or with true the whole picture (guide: motion)
 Timing has no seconds. A change happens during the most recent say before it, starting with that line; changes before the first say happen at the start.
   "at": a word of the line ("gap", "gap#2" for its second occurrence, "l3:gap" for another line), "start", "end", or "after" (when the previous change ends)
-  "over": "line" (run to the line's end) or a word (end with that word). animate runs over its line unless told otherwise.
+  "over": "line" (run to the line's end; begun on its last words, on past it, long enough to see) or a word (end with that word). animate runs over its line unless told otherwise.
   "style" for add and remove: "fade"|"draw"|"grow"|"write"|"roll"|"none"; on a set, "roll" rolls a label's changed characters up into place and "fade" crossfades them where they stand. "ease": "smooth"|"linear"|"in"|"out"|"snap".
   A list of nodes may come one by one: "stagger": true spreads them evenly, or "at": ["dread", "body", "home"] gives each its own word, in order; a layout in the list takes no word (guide: motion).
   A step can name only nodes already added: focus, pulse, set or remove a node after the step that adds it.

@@ -245,6 +245,27 @@ export function arrow(
   const size = head ?? headFor(length, double === true);
   const children: Element[] = [];
   if (length < 1e-9) {
+    // An arrow of no length draws nothing, but keeps its keyed pieces,
+    // at its point and of no size, so that it is still a part to name,
+    // pulse and focus while a param holds it at zero: a shaft with flat
+    // ends, which paints nothing where a round end would paint a dot,
+    // and heads with no area.
+    children.push(
+      {
+        kind: "path",
+        key: "shaft",
+        d: new P.PathBuilder()
+          .moveTo(to[0], to[1])
+          .lineTo(to[0], to[1])
+          .build(),
+        fill: null,
+        cap: "butt",
+      },
+      arrowHead("head", to, [1, 0], 0),
+    );
+    if (double === true) {
+      children.push(arrowHead("tail", to, [-1, 0], 0));
+    }
     return madeBy({ kind: "group", ...style, children }, "arrow");
   }
   const k = bend ?? 0;
@@ -2049,6 +2070,19 @@ const Plot = component({
         color,
       });
     });
+    crossedLabels(
+      p,
+      Object.keys(p.points).filter(
+        (name) => !outside.includes(name) && !off.includes(name),
+      ),
+      (name) => {
+        const pt = placed.get(name) as { x: number; y: number };
+        return a.map(pt.x, pt.y);
+      },
+      curves,
+      lines,
+      ctx,
+    );
     // Asymptotes and bars only when given, so a plot without them
     // draws as it always has.
     const asymptotes =
@@ -2269,6 +2303,190 @@ function struckNumbers(
       );
     }
   }
+}
+
+/** The sides a point's label may take, in the order one is suggested. */
+const LABEL_SIDES = ["above", "right", "below", "left"] as const;
+
+/**
+ * Warns where one of a Plot's own curves or lines runs through one of
+ * its points' labels, as a dashed curve did through "grows with m" on
+ * a log-log Plot (#153). The lint between nodes cannot see it, both
+ * being one node's drawing; the Plot draws both, and never means a
+ * curve to strike a label. A crossing is judged as the lint judges
+ * one between nodes, and a curve through the point itself may graze
+ * the label's near end, where it leaves the point. Every crossed label
+ * is named, with a side where nothing crosses when there is one. A
+ * curve's own label is placed clear of every curve already, and is not
+ * checked.
+ */
+function crossedLabels(
+  p: PlotProps,
+  shown: readonly string[],
+  at: (name: string) => Vec,
+  curves: readonly PathElement[],
+  lines: readonly PathElement[],
+  ctx: RenderContext,
+): void {
+  const entries = curvesOf(p);
+  const strokes = [
+    ...curves.map((el, i) => {
+      const name = entries[i]?.name;
+      return {
+        el,
+        name:
+          name !== undefined
+            ? `curve "${name}"`
+            : `curve ${Array.isArray(p.f) ? `f[${i}]` : "f"}`,
+        curve: true,
+      };
+    }),
+    ...lines.map((el) => ({
+      el,
+      name: String(el.key).replace(/^line(\d+)$/, "lines[$1]"),
+      curve: false,
+    })),
+  ].flatMap(({ el, name, curve }) =>
+    typeof el.d === "string" || el.width === 0
+      ? []
+      : [{ name, curve, half: (el.width ?? 0.035) / 2, pts: samplePath(el.d) }],
+  );
+  if (strokes.length === 0) {
+    return;
+  }
+  const found: string[] = [];
+  for (const name of shown) {
+    const pt = p.points[name]!;
+    if (pt.label === undefined) {
+      continue;
+    }
+    const dot = dotProps.parse({
+      at: at(name),
+      r: pt.r,
+      color: pt.color,
+      label: pt.label,
+    });
+    const off = dot.r + 0.12 * (dot.size / 0.32);
+    // A curve through the point leaves it on some side, and passes the
+    // near end of a label beside it as it does: the label sits on its
+    // curve by design. So such a curve counts only past the label's
+    // stand-off from the point, and only by a letter it strikes, not
+    // by the room about them.
+    const [cx, cy] = dot.at;
+    const reach = off + dot.size / 2;
+    const own = strokes.map(({ half, pts }) => {
+      const through = pts.some(
+        ([x, y]) => Math.hypot(x - cx, y - cy) <= dot.r + half,
+      );
+      return {
+        through,
+        pts: through
+          ? pts.filter(([x, y]) => Math.hypot(x - cx, y - cy) > reach)
+          : pts,
+      };
+    });
+    // What crosses the label on a side, as the lint between nodes would
+    // judge it: running through its box, shrunk a little, or through
+    // the ink of two of its letters, as a curve along the tops of the
+    // tall ones does.
+    const crossing = (side: (typeof LABEL_SIDES)[number]) => {
+      const el = dotLabel(dot, side, off);
+      const b = ctx.measure(el);
+      const rows = pt.label!.split("\n").length;
+      const iy = ((b.y1 - b.y0) / rows) * 0.18;
+      const ix = Math.min((b.x1 - b.x0) * 0.04, iy);
+      let letters: Extent[] | undefined;
+      return strokes.filter(({ half }, s) => {
+        const { through, pts } = own[s]!;
+        const near = pts.filter(
+          ([x, y]) =>
+            x + half > b.x0 &&
+            x - half < b.x1 &&
+            y + half > b.y0 &&
+            y - half < b.y1,
+        );
+        if (
+          (!through || rows > 1) &&
+          near.some(
+            ([x, y]) =>
+              x + half > b.x0 + ix &&
+              x - half < b.x1 - ix &&
+              y + half > b.y0 + iy &&
+              y - half < b.y1 - iy,
+          )
+        ) {
+          return true;
+        }
+        if (near.length === 0 || rows > 1) {
+          return false;
+        }
+        letters ??= letterInk(el, b, ctx);
+        const inside = (l: Extent) =>
+          near.some(
+            ([x, y]) =>
+              x + half - LETTER_TOUCH > l.x0 &&
+              x - half + LETTER_TOUCH < l.x1 &&
+              y + half - LETTER_TOUCH > l.y0 &&
+              y - half + LETTER_TOUCH < l.y1,
+          );
+        // Touching one letter is a line meeting the label it points at,
+        // as the lint has it; past the stand-off, a curve from the
+        // point through a letter strikes it.
+        return letters.filter(inside).length >= (through ? 1 : 2);
+      });
+    };
+    const hit = crossing(pt.labelSide);
+    if (hit.length === 0) {
+      continue;
+    }
+    const names = hit.map((s) => s.name);
+    const listed =
+      names.length === 1
+        ? names[0]!
+        : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
+    const clear = LABEL_SIDES.find(
+      (side) => side !== pt.labelSide && crossing(side).length === 0,
+    );
+    found.push(
+      `point "${name}"'s label ${JSON.stringify(pt.label)} is crossed by ${listed}; ${
+        clear !== undefined
+          ? `give it "labelSide": "${clear}", which is clear, or move the point`
+          : `no side of the point is clear, so move the point, or ${hit.some((s) => s.curve) ? `end the curves before it with "from" or "to"` : "move the lines"}`
+      }`,
+    );
+  }
+  // One warning names them all, since a node keeps one warning a prop.
+  if (found.length > 0) {
+    ctx.warn(found.join("; "), "points");
+  }
+}
+
+/** How far a stroke may reach into a letter's ink and only touch it. */
+const LETTER_TOUCH = 0.02;
+
+/**
+ * The ink of each letter of a one-line text, where it is drawn: each
+ * set after the advance of those before it. Kerning moves a letter by
+ * less than a hundredth of a unit, which a touch forgives.
+ */
+function letterInk(el: TextElement, box: Extent, ctx: RenderContext): Extent[] {
+  const chars = Array.from(el.text);
+  const y = el.at?.[1] ?? 0;
+  const out: Extent[] = [];
+  for (const [k, ch] of chars.entries()) {
+    if (ch.trim() === "") {
+      continue;
+    }
+    const before = chars.slice(0, k).join("");
+    const advance =
+      before === ""
+        ? 0
+        : boxWidth(ctx.measure({ ...el, text: before, align: "left" }));
+    out.push(
+      ctx.ink({ ...el, text: ch, align: "left", at: [box.x0 + advance, y] }),
+    );
+  }
+  return out;
 }
 
 const CURVE_LABEL_SIZE = 0.3;
