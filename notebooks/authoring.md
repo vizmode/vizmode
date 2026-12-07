@@ -452,3 +452,16 @@ Merged `cf1b56c`.
 - **Library edits** share `edits.ts`: a miss quotes the nearest text and the edit that changed it.
 - **Accepted additions:** the agent's own `"all": true` (several box widths was the cited failure) and `scene_get`'s `beat`.
 - **Replay:** all 199 stored beats round-trip through a no-change patch. 1821 tests passed.
+
+## Component helpers: #135, #138 (2026-12-06)
+
+Merged `d8d8bd8`.
+- **`labelAlong(line, t, text, opts)`:** resolved at flatten, so it sees the whole drawing. With no side given, it takes the clearer side by letters crossed, stroke length and fill coverage. It's keyed after the line.
+  - **A known trade-off:** an unsided label on a line a param turns can jump sides, and the guide says to give `side` there.
+- **`arrow()`** takes `label`, `labelSide` and `labelSize`, the label sitting outside its bend. Unlike the Arrow node's left default, a straight arrow's "auto" label picks the clearer side.
+- **`between(s, a, b, fade)`:** smoothsteps centered on each end, so adjacent phases sum to exactly 1. ±Infinity leaves an end open.
+- **`sweep(t, route, width)`** returns `{at, angle, passed, distance}`, and `passed` ends straight across the blade (mitered corners).
+- **Guide pointers:** computed gradient stops, trails of computed points, and fit and fill against bounds.
+- **What I checked:**
+  - **The pictures:** ten vectors labeled clear at every angle; a painted area ending exactly under a blade through two turns.
+  - **The replay:** 199/199 beats identical (end frame, film and check).
