@@ -30,7 +30,7 @@ import { FIXTURE_STORIES } from "../src/fixtures/catalog.ts";
 import { lightPoster } from "../src/poster.ts";
 import { headersFile } from "../src/security.ts";
 import { placeChunks } from "./chunks.ts";
-import { SHELL_FILE, playerBuild } from "./player-build.ts";
+import { PLAYER_FILE, playerBuild } from "./player-build.ts";
 
 const site = fileURLToPath(new URL("../", import.meta.url));
 const repo = path.join(site, "../..");
@@ -160,15 +160,15 @@ for (const [from, to] of FONTS) {
   }
 }
 
-// The site's one player (src/player.ts): the in-chat view's code, one
-// file, at an address named by its digest, so browsers keep it for
+// The site's one player (src/player.ts): the in-chat view's code
+// without the MCP App, one file, at an address named by its digest, so browsers keep it for
 // good; and its chunks (scripts/chunks.ts), its fonts and MathJax, which
 // the page around its sandboxed frame fetches for it, each at an
 // address named by its own digest, with those an earlier deploy still
 // serves for pages made before it. Deploy the site and vizmode-mcp
 // from one build, since a person's own player says so when its build
 // is not the one vizmode-mcp's stories expect.
-const player = playerBuild(SHELL_FILE);
+const player = playerBuild(PLAYER_FILE);
 if (player === null) {
   console.error(
     "vizmode site: the viewer is not built, so there is no player to serve; run `pnpm build` at the root first",
@@ -178,7 +178,7 @@ if (player === null) {
 await fs.rm(path.join(pub, "viewer"), { recursive: true, force: true });
 await fs.rm(path.join(pub, "fonts"), { recursive: true, force: true });
 await fs.mkdir(path.dirname(path.join(pub, player.file)), { recursive: true });
-await fs.copyFile(SHELL_FILE, path.join(pub, player.file));
+await fs.copyFile(PLAYER_FILE, path.join(pub, player.file));
 await placeChunks(pub);
 
 // The home page's conversation (src/conversation.ts): its story's

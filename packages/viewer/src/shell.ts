@@ -13,33 +13,31 @@
  * and the view is pinned to that turn, as it was then. A rejected beat
  * of that time renders nothing.
  *
- * VizMode's own site frames the same view, under the same sandbox, and
- * hosts it itself through relay.ts (`?relay`, startRelayed below). The
- * site's build of it (vite.player.config.ts) keeps its fonts and
- * MathJax apart, as chunks the page around it fetches
- * (shell-parts-relayed.ts); this view in Claude carries them inside
- * itself (shell-parts.ts).
+ * Framed by a page of VizMode's own site instead (`#relay`), it plays
+ * as the site's player does (relayed.ts). The site serves its own
+ * build of that alone, player.ts, which carries none of this file's
+ * MCP App: the connection to a host, and the libraries it brings, are
+ * of no use on the site and would only slow its player's start.
  */
 
+import "./frame.css";
 import {
   App,
   PostMessageTransport,
 } from "@modelcontextprotocol/ext-apps/app-with-deps";
-import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
+import type { ViewerEvent } from "@vizmode/core";
 import { McpSharing, McpSource } from "./mcp-source.ts";
-import { RelaySource } from "./relay.ts";
 import { hostInsets } from "./insets.ts";
-import type { Prefs } from "./prefs.ts";
-import { prefsMessage, readPrefsMessage } from "./prefs.ts";
-import { SITE_META, shareLink, siteOf } from "./share.ts";
+import { SITE_META, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
-import { pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
-import type { ViewerOptions } from "./viewer.ts";
-import { shellParts } from "./shell-parts.ts";
-import { serveVideo } from "./video/frame.ts";
-import type { VideoReply } from "./video/protocol.ts";
-import { VIDEO_FRAGMENT } from "./video/protocol.ts";
+import {
+  paramsOf,
+  parts,
+  shareFor,
+  startRelayedView,
+  systemTheme,
+} from "./relayed.ts";
 import "./ui/style.ts";
 
 /**
@@ -50,41 +48,6 @@ import "./ui/style.ts";
 const SITE = siteOf(
   document.querySelector(`meta[name="${SITE_META}"]`)?.getAttribute("content"),
 );
-
-/**
- * Share for a session, where the site holds it (share.ts). In Claude,
- * `inChat`, the popover, through the service's own tools, signed in as
- * the conversation's person; in a page of the site's own, a button that
- * opens the story's page there, whose own share sheet does the rest.
- */
-function shareFor(
-  site: string | null,
-  session: string,
-  inChat: boolean,
-): Pick<ViewerOptions, "share"> {
-  const page = site === null ? null : shareLink(site, session);
-  if (site === null || page === null) {
-    return {};
-  }
-  return {
-    share: {
-      site,
-      page,
-      ...(inChat ? { service: new McpSharing(app, session, site) } : {}),
-    },
-  };
-}
-
-/**
- * The view's fonts and MathJax: inside it, in Claude (shell-parts.ts),
- * or, in the site's player, chunks the page around it fetches
- * (shell-parts-relayed.ts). MathJax loads once a story first typesets.
- */
-const parts = {
-  fonts: () => shellParts.fonts(),
-  loadMathModule: (specifier: string) => shellParts.loadMathModule(specifier),
-  loadMathEngine: () => shellParts.loadMathEngine(),
-};
 
 const root = document.getElementById("root")!;
 const app = new App(
@@ -169,7 +132,8 @@ app.ontoolresult = (result) => {
   }
   started = true;
   document.body.dataset.state = "loading";
-  const source = withModelContext(new McpSource(app, r.session));
+  const session = r.session;
+  const source = withModelContext(new McpSource(app, session));
   reportHost(source);
   startViewer({
     mount: root,
@@ -180,8 +144,9 @@ app.ontoolresult = (result) => {
     ...parts,
     openLink: (url) => void app.openLink({ url }),
     // The session is the one the server's own result named, never one a
-    // story wrote; on the hosted service it is the story's id.
-    ...shareFor(SITE, r.session, true),
+    // story wrote; on the hosted service it is the story's id. Share
+    // works through the service's own tools.
+    ...shareFor(SITE, session, (site) => new McpSharing(app, session, site)),
     fullscreen: {
       active: () => app.getHostContext()?.displayMode === "fullscreen",
       toggle: () => {
@@ -269,282 +234,8 @@ function withModelContext(source: Source): Source {
 
 const query = paramsOf(location);
 if (query.has("relay")) {
-  void useChromeFonts();
-  if (query.has(VIDEO_FRAGMENT)) {
-    startVideo();
-  } else if (query.has("story")) {
-    startStory(query);
-  } else {
-    startRelayed(query);
-  }
+  startRelayedView(query);
 } else {
   await app.connect(new PostMessageTransport(window.parent, window.parent));
   fitHost();
-}
-
-/**
- * What the page around the frame says in its address: in the fragment
- * (`#relay&story`), which leaves the address the browser caches the
- * same for every story, or in the query, as pages before it did.
- */
-function paramsOf(l: Location): URLSearchParams {
-  const q = new URLSearchParams(l.search);
-  for (const [k, v] of new URLSearchParams(l.hash.slice(1))) {
-    q.append(k, v);
-  }
-  return q;
-}
-
-/**
- * The player's own controls in the scene's sans, from the fonts this
- * page carries, as an exported page sets them: on the site there is no
- * host to say which font its views use.
- */
-async function useChromeFonts(): Promise<void> {
-  const faces = await shellParts.fonts().catch(() => null);
-  if (faces === null) {
-    // The scene says so; the controls keep the system's sans.
-    return;
-  }
-  for (const [face, weight] of [
-    ["sans-regular", "400"],
-    ["sans-semibold", "600"],
-  ] as const) {
-    const bytes = faces[face];
-    if (bytes !== undefined) {
-      const font = new FontFace("Inter", new Uint8Array(bytes), { weight });
-      document.fonts.add(font);
-      void font.load().catch(() => undefined);
-    }
-  }
-  document.documentElement.style.setProperty("--font-sans", "Inter");
-}
-
-/**
- * The story's video, which the page around the frame makes in this
- * browser when the Download menu asks (relay.ts's VideoHost), where
- * the page offers it.
- */
-function videoOf(relay: RelaySource): NonNullable<ViewerOptions["video"]> {
-  return {
-    able: (onChange) => relay.videoAble(onChange),
-    start: () => relay.makeVideo(),
-    stop: () => relay.stopVideo(),
-  };
-}
-
-/**
- * A player framed out of sight to make a video of the story the page
- * around it relays (`#relay&video`, video/client.ts), as an exported
- * page does of the story it carries.
- */
-function startVideo(): void {
-  const relay = new RelaySource();
-  document.body.dataset.state = "relayed";
-  relay
-    .state()
-    .then(async (state) =>
-      serveVideo(state, {
-        fonts: await shellParts.fonts(),
-        loadMathModule: parts.loadMathModule,
-        loadMathEngine: parts.loadMathEngine,
-        source: relay,
-      }),
-    )
-    .catch((error: unknown) =>
-      parent.postMessage(
-        {
-          vizmode: "video-unsupported",
-          reason: `the story did not load (${String(error)})`,
-        } satisfies VideoReply,
-        "*",
-      ),
-    );
-}
-
-/**
- * A finished story on VizMode's site (`#relay&story`): a shared or
- * published one, an embed of one, or a turn of the home page's
- * conversation (`&turn=b2`). Every player on the site is this one
- * static page, so a fix to it reaches every story at once; the page
- * around the frame answers its calls from the story's content
- * (packages/viewer's content-source.ts), which for a gallery story is
- * the revision review approved. As an exported page does, it rests at
- * the story's poster until played, or on its turn, and says once when
- * it has drawn, so the page can show it in place of its poster. It
- * plays in the person's light or dark, and their captions and sound
- * are kept by the page around it.
- */
-function startStory(q: URLSearchParams): void {
-  const relay = new RelaySource();
-  const source = withPageKeptPrefs(relay);
-  const turn = q.get("turn");
-  document.body.dataset.state = "relayed";
-  relay.state().then(
-    (state) => {
-      const pinned =
-        turn !== null && state.beats.some((b) => b.id === turn) ? turn : null;
-      startViewer({
-        mount: root,
-        source,
-        pinned,
-        ...(pinned !== null
-          ? {}
-          : {
-              whole: state.poster === undefined ? {} : { poster: state.poster },
-            }),
-        ...parts,
-        // The view may open nothing itself; the page around it decides.
-        openLink: (url) => relay.open(url),
-        onStory: (story) => relay.story(story),
-        video: videoOf(relay),
-        // Only once drawn: a frame out of sight may not draw for a while.
-        onReady: () =>
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => relay.painted()),
-          ),
-        // The page counts a view of the story as it starts playing.
-        onPlay: () => relay.playing(),
-        fullscreen: pageFullscreen(),
-        // The system's light or dark, live, as the site's posters are.
-        theme: {
-          current: systemTheme,
-          onChange: (callback) =>
-            matchMedia("(prefers-color-scheme: light)").addEventListener(
-              "change",
-              callback,
-            ),
-        },
-      });
-    },
-    (error: unknown) => {
-      document.body.dataset.state = "error";
-      root.textContent =
-        "This story could not be loaded. Try again in a minute.";
-      relay.report(`the story did not load: ${String(error)}`);
-    },
-  );
-}
-
-/**
- * The same view inside a page of VizMode's own site, which frames it as
- * Claude does, sandboxed with an opaque origin and a CSP that lets it
- * reach nothing (packages/site's security.ts). The page around it is
- * the host: it answers the view's calls by postMessage (relay.ts), opens
- * the links the view asks it to, and names the session and its own
- * origin in the frame's address (`#relay&session=…&server=…`), and the
- * turn a link pins it to (`&beat=b3`), as the local window's `?beat`.
- * It follows the session live, as its assistant commits to it.
- */
-function startRelayed(q: URLSearchParams): void {
-  const relay = new RelaySource();
-  const session = q.get("session") ?? "";
-  const server = q.get("server") ?? "";
-  const beat = q.get("beat");
-  document.body.dataset.state = "relayed";
-  startViewer({
-    mount: root,
-    source: relay,
-    pinned: beat !== null && /^b\d+$/.test(beat) ? beat : null,
-    ...parts,
-    // The view may open nothing itself; the page around it decides.
-    openLink: (url) => relay.open(url),
-    // The site makes the video in this browser; its server makes none.
-    video: videoOf(relay),
-    fullscreen: pageFullscreen(),
-    theme: {
-      current: systemTheme,
-      onChange: (callback) =>
-        matchMedia("(prefers-color-scheme: light)").addEventListener(
-          "change",
-          callback,
-        ),
-    },
-    onStory: (story) => relay.story(story),
-    // Only once drawn: the page shows the frame in place of its poster.
-    onReady: () =>
-      requestAnimationFrame(() => requestAnimationFrame(() => relay.painted())),
-    // A newer viewer than this one: the page loads it, once per build
-    // (it says so with `reloaded`), and after that the view says so.
-    onStale: (build) => {
-      if (q.get("reloaded") === build) {
-        return false;
-      }
-      relay.stale(build);
-      return true;
-    },
-    staleNotice:
-      "VizMode was updated since this page opened; reload the page to see the scene as it is now",
-    // The page made the file; its links open through the page around it.
-    ...(/^https?:\/\//.test(server) && /^[\w-]+$/.test(session)
-      ? {
-          downloads: {
-            html: `${server}/api/sessions/${session}/export.html`,
-            video: `${server}/api/sessions/${session}/export.mp4`,
-          },
-        }
-      : {}),
-    // The site's own player is the story's site: Share opens the story's
-    // page there, which the page around this frame allows.
-    ...shareFor(siteOf(server), session, false),
-  });
-}
-
-/**
- * A finished story's source, with the person's captions and sound kept
- * by the page around the frame (prefs.ts), since the frame, an opaque
- * origin, can keep nothing: the page says them as the frame loads and
- * when they change elsewhere, and hears what the person sets here. Only
- * the frame's own parent is heard, and only the fixed prefs message;
- * the last word is held for the viewer, which listens later.
- */
-function withPageKeptPrefs(source: Source): Source {
-  let last: Prefs | null = null;
-  let heard: ((m: ViewerMessage) => void) | null = null;
-  const tell = (on: (m: ViewerMessage) => void, p: Prefs) =>
-    on({ type: "prefs", captionsOn: p.captionsOn, muted: p.muted });
-  addEventListener("message", (e: MessageEvent) => {
-    if (e.source !== parent) {
-      return;
-    }
-    const prefs = readPrefsMessage(e.data);
-    if (prefs !== null) {
-      last = prefs;
-      if (heard !== null) {
-        tell(heard, prefs);
-      }
-    }
-  });
-  return {
-    state: () => source.state(),
-    audio: (key) => source.audio(key),
-    image: (key) => source.image(key),
-    listen: (onMessage, onOpen) => {
-      heard = onMessage;
-      source.listen(onMessage, onOpen);
-      if (last !== null) {
-        tell(onMessage, last);
-      }
-    },
-    send: (event) => {
-      if (
-        event.kind === "prefs" &&
-        typeof event.captionsOn === "boolean" &&
-        typeof event.muted === "boolean"
-      ) {
-        parent.postMessage(
-          prefsMessage({ captionsOn: event.captionsOn, muted: event.muted }),
-          "*",
-        );
-        return;
-      }
-      source.send(event);
-    },
-    report: (message) => source.report(message),
-    expect: (on) => source.expect?.(on),
-  };
-}
-
-function systemTheme(): "light" | "dark" {
-  return matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
