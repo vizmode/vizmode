@@ -55,6 +55,7 @@ import { ASSET_HREF, sheetColumns } from "./jobs.ts";
 import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host } from "./host.ts";
 import { compileLibrary, resolveEdits } from "./library.ts";
+import { resolvePatch } from "./patch.ts";
 import { captionAlignment, spokenForm, withLexicon } from "./pronounce.ts";
 import type { SourceEntry, Sources } from "./sources.ts";
 import { sourceLabel, unknownSources, withSources } from "./sources.ts";
@@ -809,6 +810,11 @@ export class Session {
       ) {
         ({ sweep, at, parts, ...body } = input as Record<string, unknown>);
       }
+      const patched = this.#unpatch(body);
+      if ("errors" in patched) {
+        return rejected(patched.errors);
+      }
+      body = patched.input;
       const words = checkWords(at);
       const listed = partNames(parts);
       const asked = [
@@ -1029,6 +1035,16 @@ export class Session {
     } catch (err) {
       this.host.log?.(`pending components were not stored: ${String(err)}`);
     }
+  }
+
+  /**
+   * A patch, `"replace"` with `"edits"` to the beat it names, as the
+   * whole beat it stands for (patch.ts); any other input as it came.
+   */
+  #unpatch(input: unknown): { input: unknown } | { errors: string[] } {
+    return resolvePatch(input, this.record.beats, (id) =>
+      noBeatToReplace(id, this.record.beats),
+    );
   }
 
   /**
@@ -1797,7 +1813,12 @@ export class Session {
     return this.#engine.draw(job, this.#jobLibraries());
   }
 
-  async #submit(input: unknown): Promise<SubmitResult> {
+  async #submit(sent: unknown): Promise<SubmitResult> {
+    const patched = this.#unpatch(sent);
+    if ("errors" in patched) {
+      return rejected(patched.errors);
+    }
+    const input = patched.input;
     const fetched = await this.#fetchImages(input);
     if (fetched.length > 0) {
       return rejected(fetched);
@@ -3445,7 +3466,7 @@ function notLatest(id: string, beats: readonly BeatEntry[]): string {
   const latest = after.at(-1)!;
   const rest =
     after.length === 1 ? `${latest} builds` : `${after[0]} to ${latest} build`;
-  return `${id} is not the latest beat, and only the latest can be removed: ${rest} on it. To fix ${id}, replace it: scene_beat with "replace": "${id}" and the whole beat. To take beats back, remove them one at a time from the latest, ${latest}.`;
+  return `${id} is not the latest beat, and only the latest can be removed: ${rest} on it. To fix ${id}, replace it: scene_beat with "replace": "${id}" and the whole beat, or "edits" to it. To take beats back, remove them one at a time from the latest, ${latest}.`;
 }
 
 function internalError(err: unknown): string {
