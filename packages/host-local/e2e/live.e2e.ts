@@ -1163,7 +1163,12 @@ export default component({
     }
   });
 
-  void test("captions and sound stay as the user left them, across a reload", async () => {
+  // With no speech service (VIZMODE_TTS off) a story has no voice, and
+  // its captions stay on whatever the stored choice: so this test holds
+  // the sound setting across a reload and between windows, and that the
+  // captions button says why it is held. Remembering captions off, with
+  // a voice, is export.e2e.ts's two-frame test.
+  void test("sound stays as the user left it across a reload, and captions held on say why", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
     const port = await freePort();
     const transport = new StdioClientTransport({
@@ -1184,13 +1189,12 @@ export default component({
       });
       const page = await browser.newPage();
       await page.goto(`http://127.0.0.1:${port}/s/prefs`);
-      await page.click('.transport button[aria-label="Hide captions"]');
-      await page.click('.transport button[aria-label="Mute"]');
-      await page.reload();
       await page.waitForSelector(
-        '.transport button[aria-label="Show captions"]',
+        '.transport button[aria-label="Captions stay on: this story has no voice"]',
         { timeout: 10_000 },
       );
+      await page.click('.transport button[aria-label="Mute"]');
+      await page.reload();
       await page.waitForSelector('.transport button[aria-label="Unmute"]', {
         timeout: 10_000,
       });
@@ -1200,15 +1204,13 @@ export default component({
       const elsewhere = await browser.newContext();
       const other = await elsewhere.newPage();
       await other.goto(`http://127.0.0.1:${port}/s/prefs`);
-      await other.waitForSelector(
-        '.transport button[aria-label="Show captions"]',
-        { timeout: 10_000 },
-      );
-      await page.click('.transport button[aria-label="Show captions"]');
-      await other.waitForSelector(
-        '.transport button[aria-label="Hide captions"]',
-        { timeout: 10_000 },
-      );
+      await other.waitForSelector('.transport button[aria-label="Unmute"]', {
+        timeout: 10_000,
+      });
+      await page.click('.transport button[aria-label="Unmute"]');
+      await other.waitForSelector('.transport button[aria-label="Mute"]', {
+        timeout: 10_000,
+      });
     } finally {
       await browser.close();
       await client.close();
