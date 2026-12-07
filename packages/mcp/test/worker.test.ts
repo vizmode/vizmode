@@ -565,11 +565,11 @@ void suite(
           ).json();
 
         const list = (await rpc("explainers", personId)) as {
-          id: string;
-          page: string;
-          poster: string | null;
-        }[];
-        const mine = list.find((e) => e.id === id);
+          explainers: { id: string; page: string; poster: string | null }[];
+          next: string | null;
+        };
+        assert.equal(list.next, null, "one page holds them all");
+        const mine = list.explainers.find((e) => e.id === id);
         assert.deepEqual(
           { page: mine?.page, poster: mine?.poster },
           { page: `/s/${id}`, poster: `/api/sessions/${id}/poster.png` },

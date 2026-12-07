@@ -75,9 +75,15 @@ export class StudioDomain extends DurableObject<Env> {
     StudioOps.noteExplainer({ context: required(this) }, note);
   }
 
-  explainers(): Studio.ExplainerVal[] {
+  /** One page of the person's explainers, newest first (studio-ops.ts). */
+  explainerPage(ask: StudioOps.PageAsk): StudioOps.ExplainerPage {
+    return StudioOps.explainerPage({ context: required(this) }, ask);
+  }
+
+  /** The person's explainer with something to show that changed last. */
+  latest(): Studio.ExplainerVal | null {
     const context = required(this);
-    return StudioSql.listExplainers(context.sql, context.entity);
+    return StudioSql.selectLatestShown(context.sql, context.entity) ?? null;
   }
 
   /** One of the person's explainers, as their list shows it, or null. */

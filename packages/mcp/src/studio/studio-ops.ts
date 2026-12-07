@@ -7,6 +7,12 @@
 import type { ViewerPrefs } from "@vizmode/core/hosted";
 import { publicDomain } from "../public/public-client.ts";
 import * as StoryClient from "../story/story-client.ts";
+import {
+  decodeKeyset,
+  encodeKeyset,
+  listScope,
+  pageSize,
+} from "../util/keyset.ts";
 import type * as Studio from "./studio.ts";
 import * as StudioSql from "./studio-sql.ts";
 
@@ -182,6 +188,62 @@ export function noteExplainer(
   });
 }
 
+/** How many explainers a page lists unless asked for fewer. */
+export const LIST_PAGE = 48;
+
+/** The most explainers one page lists, whatever is asked. */
+export const MAX_LIST_PAGE = 100;
+
+/** What a page of the person's explainers is asked for. */
+export interface PageAsk {
+  /** Opaque, from the page before's `next`; none for the first page. */
+  readonly cursor?: string;
+  /** At most this many, up to MAX_LIST_PAGE; LIST_PAGE if not said. */
+  readonly limit?: number;
+}
+
+/** One page of the person's explainers. */
+export interface ExplainerPage {
+  readonly explainers: readonly Studio.ExplainerVal[];
+  /** The cursor of the next page, or null on the last. */
+  readonly next: string | null;
+}
+
+/**
+ * One page of the person's explainers, newest first: by when each was
+ * begun, then by name (studio-sql.ts). The cursor names the last
+ * explainer shown (util/keyset.ts), and is the person's alone: a
+ * cursor of another person's list, or one that cannot be read, starts
+ * from the first page, and either way only this studio's rows are
+ * read. A story begun after the first page is shown on a first page
+ * again, never pushing one already shown onto the next.
+ */
+export function explainerPage(
+  access: StudioContextAccess,
+  ask: PageAsk,
+): ExplainerPage {
+  const { context } = access;
+  const list = listScope("explainers", context.entity.studioId);
+  const at = decodeKeyset(ask.cursor, list, ["int", "id"] as const);
+  const limit = pageSize(ask.limit, LIST_PAGE, MAX_LIST_PAGE);
+  // One more than the page, to know whether another follows.
+  const found = StudioSql.selectExplainerPage(
+    context.sql,
+    context.entity,
+    at === undefined ? undefined : { createdAt: at[0], storyId: at[1] },
+    limit + 1,
+  );
+  const explainers = found.slice(0, limit);
+  const last = explainers.at(-1);
+  return {
+    explainers,
+    next:
+      found.length > limit && last !== undefined
+        ? encodeKeyset(list, [last.createdAt, last.storyId])
+        : null,
+  };
+}
+
 export function prefs(access: StudioContextAccess): ViewerPrefs | null {
   const { captionsOn, muted } = access.context.entity;
   return captionsOn === null || muted === null ? null : { captionsOn, muted };
@@ -244,46 +306,100 @@ async function scheduleSweep(access: StudioContextAccess): Promise<void> {
   }
 }
 
+/** How many explainers the clean-up reads from its listing at once. */
+const SWEEP_BATCH = 25;
+
+/**
+ * The most explainers one run of the clean-up asks about, each a call
+ * to its own object: a person with more idle than this has the rest
+ * asked about by the runs that follow, SWEEP_AGAIN_MS apart.
+ */
+export const SWEEP_RUN = 100;
+
+/** How soon a run that stopped at SWEEP_RUN is followed by the next. */
+const SWEEP_AGAIN_MS = 1000;
+
+/** Where a run that stopped at SWEEP_RUN left off, in the studio's storage. */
+const SWEEP_AT = "sweep-at";
+
 /**
  * Discards the person's explainers that nothing was made in and that
  * lay idle (EMPTY_IDLE_MS), on the studio's alarm. The listing only
  * nominates: each explainer decides for itself, from its own storage,
  * and keeps anything holding a beat ever committed, a component, a
- * pending check, a picture, narration or a name (story-ops.ts). Then
- * the alarm is set again while any explainer is still empty.
+ * pending check, a picture, narration or a name (story-ops.ts).
+ *
+ * The listing is read a batch at a time, longest idle first, and a run
+ * asks about SWEEP_RUN at most: past that, it keeps its place and the
+ * next run, a moment later, starts there, so one that keeps every
+ * explainer it asks about still reaches the end. At the end, the
+ * alarm is set again while any explainer is still empty.
  */
 export async function sweep(access: StudioContextAccess): Promise<void> {
   const { context } = access;
-  const studioId = context.entity.studioId;
   const idle = emptyIdleMs(context.env);
-  for (const e of StudioSql.listIdleEmpty(
-    context.sql,
-    context.entity,
-    Date.now() - idle,
-  )) {
-    try {
-      const verdict = await StoryClient.discardIfEmpty(
-        context.env,
-        e,
-        { studioId },
-        idle,
-      );
-      if (verdict === "discarded") {
-        StudioSql.deleteExplainer(context.storage, e);
-        console.log(`vizmode studio ${studioId}: discarded ${e.storyId}`);
-      }
-    } catch (err) {
-      // An explainer whose storage went before its listing did (the
-      // clean-up stopped between the two) is listed no longer.
-      if (String(err).includes("no such explainer")) {
-        StudioSql.deleteExplainer(context.storage, e);
-      } else {
-        console.error(err);
-      }
+  const before = Date.now() - idle;
+  let after = await context.storage.get<StudioSql.IdlePlace>(SWEEP_AT);
+  let asked = 0;
+  for (;;) {
+    const batch = StudioSql.listIdleEmpty(
+      context.sql,
+      context.entity,
+      before,
+      after,
+      SWEEP_BATCH,
+    );
+    for (const e of batch) {
+      await sweepOne(access, e, idle);
+    }
+    asked += batch.length;
+    const last = batch.at(-1);
+    after =
+      last === undefined || batch.length < SWEEP_BATCH
+        ? undefined
+        : { updatedAt: last.updatedAt, storyId: last.storyId };
+    if (after === undefined || asked >= SWEEP_RUN) {
+      break;
     }
   }
+  if (after !== undefined) {
+    await context.storage.put(SWEEP_AT, after);
+    await context.storage.setAlarm(Date.now() + SWEEP_AGAIN_MS);
+    return;
+  }
+  await context.storage.delete(SWEEP_AT);
   if (StudioSql.hasEmpty(context.sql, context.entity)) {
     await context.storage.setAlarm(Date.now() + Math.min(idle, SWEEP_EVERY_MS));
+  }
+}
+
+/** Asks one idle, empty explainer whether it may go, and forgets it if so. */
+async function sweepOne(
+  access: StudioContextAccess,
+  e: Studio.ExplainerVal,
+  idle: number,
+): Promise<void> {
+  const { context } = access;
+  const studioId = context.entity.studioId;
+  try {
+    const verdict = await StoryClient.discardIfEmpty(
+      context.env,
+      e,
+      { studioId },
+      idle,
+    );
+    if (verdict === "discarded") {
+      StudioSql.deleteExplainer(context.storage, e);
+      console.log(`vizmode studio ${studioId}: discarded ${e.storyId}`);
+    }
+  } catch (err) {
+    // An explainer whose storage went before its listing did (the
+    // clean-up stopped between the two) is listed no longer.
+    if (String(err).includes("no such explainer")) {
+      StudioSql.deleteExplainer(context.storage, e);
+    } else {
+      console.error(err);
+    }
   }
 }
 

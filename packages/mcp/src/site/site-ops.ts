@@ -46,6 +46,7 @@ import * as StoryClient from "../story/story-client.ts";
 import type * as Story from "../story/story.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
+import type { ExplainerPage } from "../studio/studio-ops.ts";
 
 /** How many of a person's stories one page lists. */
 export const MY_PAGE = 48;
@@ -362,12 +363,12 @@ async function statuses(
   return new Map((all as Status[]).map((s) => [s.storyId, s]));
 }
 
-/** A cursor: where the next page starts, opaque to the site. */
-function decodeCursor(cursor: string | undefined): number {
-  const m = /^m([0-9a-z]{1,8})$/.exec(cursor ?? "");
-  return m === null ? 0 : parseInt(m[1]!, 36);
-}
-
+/**
+ * One page of the person's stories, newest first, read by their studio
+ * a page at a time (studio-ops.ts's explainerPage): the cursor names
+ * the last story shown, and is opaque to the site. Only this page's
+ * stories are read, and only their links and submissions asked for.
+ */
 export async function myStories(
   env: Env,
   personId: string,
@@ -376,20 +377,18 @@ export async function myStories(
   const person: Studio.Ref = { studioId: personId };
   const s = studio(env, person);
   await s.ensure(person);
-  const all = (await s.explainers()) as unknown as Studio.ExplainerVal[];
-  const start = decodeCursor(cursor);
-  const page = all.slice(start, start + MY_PAGE);
+  const page = (await s.explainerPage({
+    ...(typeof cursor === "string" ? { cursor } : {}),
+    limit: MY_PAGE,
+  })) as unknown as ExplainerPage;
   const status = await statuses(
     env,
     person,
-    page.map((e) => e.storyId),
+    page.explainers.map((e) => e.storyId),
   );
   return {
-    stories: page.map((e) => mine(e, status.get(e.storyId)!)),
-    next:
-      start + MY_PAGE < all.length
-        ? `m${(start + MY_PAGE).toString(36)}`
-        : null,
+    stories: page.explainers.map((e) => mine(e, status.get(e.storyId)!)),
+    next: page.next,
   };
 }
 

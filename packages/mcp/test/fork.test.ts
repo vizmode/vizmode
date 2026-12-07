@@ -45,6 +45,11 @@ import {
 
 const TOKEN = "review-token-for-the-fork-tests-0123456789abcdef";
 
+/** A page of review's list, as `review list --json` prints it. */
+interface Listed {
+  readonly submissions: { storyId: string; galleryId: string }[];
+}
+
 const STEPS: readonly Record<string, unknown>[] = [
   {
     story: {
@@ -348,9 +353,9 @@ void suite(
       ok(await stories("publish", ada.id, adas, {}));
       // In review, it can't be copied by its gallery id: it has none yet.
       const listed = await review("list", "--json");
-      const gid = (
-        JSON.parse(listed.out) as { storyId: string; galleryId: string }[]
-      ).find((x) => x.storyId === adas)!.galleryId;
+      const gid = (JSON.parse(listed.out) as Listed).submissions.find(
+        (x) => x.storyId === adas,
+      )!.galleryId;
       const early = await call(eve.client, "scene_new", {
         from: `${MCP}/gallery/${gid}`,
       });
@@ -378,11 +383,8 @@ void suite(
       await narrated(eve.browser, copy);
       ok(await stories("publish", eve.id, copy, {}));
       const theirs = (
-        JSON.parse((await review("list", "--json")).out) as {
-          storyId: string;
-          galleryId: string;
-        }[]
-      ).find((x) => x.storyId === copy)!.galleryId;
+        JSON.parse((await review("list", "--json")).out) as Listed
+      ).submissions.find((x) => x.storyId === copy)!.galleryId;
       assert.equal((await review("approve", theirs, "--yes")).code, 0);
       const card = await stories<GalleryStory>("galleryStory", theirs);
       assert.deepEqual(card.forkedFrom, { id: gid, title: "A ring of names" });
@@ -422,17 +424,13 @@ void suite(
       });
       const copy = sessionOf(copied.text);
       ok(await stories("publish", ada.id, adas, {}));
-      const list = JSON.parse((await review("list", "--json")).out) as {
-        storyId: string;
-        galleryId: string;
-      }[];
+      const list = (JSON.parse((await review("list", "--json")).out) as Listed)
+        .submissions;
       const gid = list.find((x) => x.storyId === adas)!.galleryId;
       assert.equal((await review("approve", gid, "--yes")).code, 0);
       ok(await stories("publish", eve.id, copy, {}));
-      const again = JSON.parse((await review("list", "--json")).out) as {
-        storyId: string;
-        galleryId: string;
-      }[];
+      const again = (JSON.parse((await review("list", "--json")).out) as Listed)
+        .submissions;
       const theirs = again.find((x) => x.storyId === copy)!.galleryId;
       assert.equal((await review("approve", theirs, "--yes")).code, 0);
       assert.deepEqual(

@@ -120,15 +120,52 @@ async function states(store: TriageStore): Promise<Map<string, MarkedState>> {
   return out;
 }
 
+/** How many reports or dispositions a page holds unless asked. */
+export const TRIAGE_PAGE = 50;
+
+/** The most one page holds, whatever is asked. */
+export const MAX_TRIAGE_PAGE = 500;
+
+/** A page's length: what was asked, from 1 to MAX_TRIAGE_PAGE. */
+function pageLimit(asked: number | undefined): number {
+  const n =
+    asked !== undefined && Number.isFinite(asked)
+      ? Math.floor(asked)
+      : TRIAGE_PAGE;
+  return Math.max(1, Math.min(n, MAX_TRIAGE_PAGE));
+}
+
+/** Report ids in the order they were filed: by code point, as keys sort. */
+function byId(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Which reports a list asks for. */
+export interface ReportQuery {
+  /** Those in these states; all but cleared ones when absent. */
+  readonly states?: ReadonlySet<ReportState>;
+  /** Those filed at or after this time. */
+  readonly since?: number;
+  /** Those after this report, the last one a page showed. */
+  readonly after?: string;
+}
+
+/** One page of reports, and the cursor to the next: its last report's id. */
+export interface ReportPage {
+  readonly reports: TriagedReport[];
+  readonly next: string | null;
+}
+
 /**
- * The reports still kept, oldest first, in the given states (all but
- * cleared ones when none are given) and filed at or after `since`.
- * Only those are fetched.
+ * The reports a query asks for, oldest first, at most `limit`, and
+ * whether more follow. Only their ids and states are listed (a listing
+ * a thousand at a time); only the reports shown are fetched.
  */
-export async function listReports(
+async function selectReports(
   store: TriageStore,
-  o: { states?: ReadonlySet<ReportState>; since?: number } = {},
-): Promise<TriagedReport[]> {
+  o: ReportQuery,
+  limit: number,
+): Promise<ReportPage> {
   const known = await states(store);
   const wanted = (await store.reportIds())
     .map((id): { id: string; state: ReportState } => ({
@@ -139,18 +176,95 @@ export async function listReports(
       (r) =>
         r.state !== "cleared" &&
         (o.states === undefined || o.states.has(r.state)) &&
-        (o.since === undefined || filedAt(r.id) >= o.since),
-    );
-  const reports = await inBatches(wanted, async (r) => {
+        (o.since === undefined || filedAt(r.id) >= o.since) &&
+        (o.after === undefined || r.id > o.after),
+    )
+    .sort((a, b) => byId(a.id, b.id));
+  const chosen = wanted.slice(0, limit);
+  const reports = await inBatches(chosen, async (r) => {
     const entry = await store.report(r.id);
     return entry === null ? null : { ...entry, id: r.id, state: r.state };
   });
-  return reports
-    .filter((r) => r !== null)
-    .sort((a, b) => a.id.localeCompare(b.id));
+  return {
+    reports: reports.filter((r) => r !== null),
+    next: wanted.length > limit ? chosen.at(-1)!.id : null,
+  };
 }
 
-/** Every disposition recorded at or after `since`, oldest first. */
+/**
+ * One page of the reports still kept, oldest first: in the given
+ * states (all but cleared ones when none are given), filed at or after
+ * `since`, after `after`, at most `limit` (TRIAGE_PAGE unless said, at
+ * most MAX_TRIAGE_PAGE). A page's cursor is its last report's id, so a
+ * report filed, acknowledged or cleared between pages moves no other.
+ */
+export function reportPage(
+  store: TriageStore,
+  o: ReportQuery & { readonly limit?: number } = {},
+): Promise<ReportPage> {
+  return selectReports(store, o, pageLimit(o.limit));
+}
+
+/**
+ * Every report a query asks for, oldest first, however many: for a
+ * caller that means to read them all. The commands read a page.
+ */
+export async function listReports(
+  store: TriageStore,
+  o: ReportQuery = {},
+): Promise<TriagedReport[]> {
+  return (await selectReports(store, o, Number.POSITIVE_INFINITY)).reports;
+}
+
+/** One page of dispositions, and the cursor to the next. */
+export interface DispositionPage {
+  readonly records: DispositionRecord[];
+  readonly next: string | null;
+}
+
+/**
+ * One page of the dispositions recorded, newest report first, after
+ * the report `after`, the last one a page showed: at most `limit`
+ * records are read (TRIAGE_PAGE unless said). With `since`, only those
+ * recorded at or after it are shown, so a page may show fewer than it
+ * read; `next` still leads on.
+ */
+export async function dispositionPage(
+  store: TriageStore,
+  o: {
+    readonly since?: number;
+    readonly after?: string;
+    readonly limit?: number;
+  } = {},
+): Promise<DispositionPage> {
+  const limit = pageLimit(o.limit);
+  const cleared = new Set(await store.markIds("cleared"));
+  const open = (await store.markIds("escalated")).filter(
+    (id) => !cleared.has(id),
+  );
+  const wanted = [
+    ...[...cleared].map((id) => ["cleared", id] as const),
+    ...open.map((id) => ["escalated", id] as const),
+  ]
+    .filter(([, id]) => o.after === undefined || id < o.after)
+    .sort(([, a], [, b]) => byId(b, a));
+  const chosen = wanted.slice(0, limit);
+  const records = await inBatches(chosen, ([state, id]) =>
+    store.readMark(state, id),
+  );
+  return {
+    records: records
+      .filter((r): r is DispositionRecord => r !== null)
+      .filter((r) => o.since === undefined || Date.parse(r.at) >= o.since),
+    next: wanted.length > limit ? chosen.at(-1)![1] : null,
+  };
+}
+
+/**
+ * Every disposition recorded at or after `since`, oldest first, read
+ * whole: for a caller that means to read them all. The command reads a
+ * page (dispositionPage).
+ */
 export async function listDispositions(
   store: TriageStore,
   since?: number,
@@ -318,13 +432,15 @@ export interface FeedbackIO {
 }
 
 export const USAGE = `usage:
-  feedback [list] [--new] [--acknowledged] [--escalated] [--since 7d] [--json]
+  feedback [list] [--new] [--acknowledged] [--escalated] [--since 7d] [--limit 50] [--cursor <id>] [--json]
   feedback ack <id> --yes [--json]
   feedback clear <id> --issue <url> --yes [--json]
   feedback clear <id> --dismissed "<reason>" --yes [--json]
   feedback clear <id> --escalated "<reason>" --yes [--json]
   feedback clear <id> (--issue <url> | --dismissed "<reason>") --resolve --yes [--json]
-  feedback dispositions [--since 7d] [--json]`;
+  feedback dispositions [--since 7d] [--limit 50] [--cursor <id>] [--json]
+list and dispositions show a page, 50 unless --limit says; a last line
+"more: … --cursor <id>" (on stderr with --json) reads the next.`;
 
 /**
  * Runs one feedback command, as `vizmode feedback` and the hosted
@@ -386,6 +502,8 @@ async function list(
       escalated: { type: "boolean" },
       since: { type: "string" },
       json: { type: "boolean" },
+      limit: { type: "string" },
+      cursor: { type: "string" },
     },
   });
   const from = since(values.since);
@@ -395,15 +513,20 @@ async function list(
   if (positionals.length > 0) {
     return usage(`list takes no ${JSON.stringify(positionals[0])}`);
   }
+  const paging = pagingOf(values, usage);
+  if (typeof paging === "number") {
+    return paging;
+  }
   const chosen = (["new", "acknowledged", "escalated"] as const).filter(
     (s) => values[s] === true,
   );
-  const reports = await listReports(store, {
+  const page = await reportPage(store, {
     ...(chosen.length === 0 ? {} : { states: new Set(chosen) }),
     ...(from === undefined ? {} : { since: from }),
+    ...paging,
   });
   io.out(
-    reports
+    page.reports
       .map((r) =>
         values.json === true
           ? `${JSON.stringify(r)}\n`
@@ -411,7 +534,47 @@ async function list(
       )
       .join(""),
   );
+  more(page.next, values.json === true, io);
   return 0;
+}
+
+/** `--limit` and `--cursor` as a page asks for them, or a usage error's code. */
+function pagingOf(
+  values: { readonly limit?: string; readonly cursor?: string },
+  usage: Usage,
+): { limit?: number; after?: string } | number {
+  const limit = values.limit === undefined ? undefined : Number(values.limit);
+  if (
+    limit !== undefined &&
+    !(Number.isInteger(limit) && limit > 0 && limit <= MAX_TRIAGE_PAGE)
+  ) {
+    return usage(`--limit: a whole number from 1 to ${MAX_TRIAGE_PAGE}`);
+  }
+  if (values.cursor !== undefined && !REPORT_ID.test(values.cursor)) {
+    return usage(
+      "--cursor: the report id a page's last line `more: … --cursor <id>` gave",
+    );
+  }
+  return {
+    ...(limit === undefined ? {} : { limit }),
+    ...(values.cursor === undefined ? {} : { after: values.cursor }),
+  };
+}
+
+/**
+ * Says how to read the next page, when there is one: after the page's
+ * lines, or on stderr with --json, whose output is one JSON line each.
+ */
+function more(next: string | null, json: boolean, io: FeedbackIO): void {
+  if (next === null) {
+    return;
+  }
+  const line = `more: run it again with --cursor ${next}\n`;
+  if (json) {
+    io.err(line);
+  } else {
+    io.out(line);
+  }
 }
 
 async function dispositions(
@@ -426,6 +589,8 @@ async function dispositions(
     options: {
       since: { type: "string" },
       json: { type: "boolean" },
+      limit: { type: "string" },
+      cursor: { type: "string" },
     },
   });
   const from = since(values.since);
@@ -435,9 +600,16 @@ async function dispositions(
   if (positionals.length > 0) {
     return usage(`dispositions takes no ${JSON.stringify(positionals[0])}`);
   }
-  const records = await listDispositions(store, from);
+  const paging = pagingOf(values, usage);
+  if (typeof paging === "number") {
+    return paging;
+  }
+  const page = await dispositionPage(store, {
+    ...(from === undefined ? {} : { since: from }),
+    ...paging,
+  });
   io.out(
-    records
+    page.records
       .map((r) =>
         values.json === true
           ? `${JSON.stringify(r)}\n`
@@ -445,6 +617,7 @@ async function dispositions(
       )
       .join(""),
   );
+  more(page.next, values.json === true, io);
   return 0;
 }
 

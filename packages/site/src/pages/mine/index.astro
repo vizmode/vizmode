@@ -3,6 +3,12 @@
 // its More menu (Delete) at the row's end: rendered on demand, never
 // cached. `?deleted` says, once, that a story was just deleted, by its
 // title where the page that deleted it left it (islands/StoryMore).
+//
+// Newest first, a page at a time: "More stories" adds the next page
+// below the last, as the gallery's does, and opens it as a page of its
+// own (`?cursor`) where no script runs. The cursor is the service's,
+// and names the last story shown, so a story begun or deleted
+// meanwhile never makes a page repeat or skip one.
 import OwnPoster from "../../components/OwnPoster.astro";
 import type { MyStoryPage } from "../../contract/contract.ts";
 import { siteEnv } from "../../env.ts";
@@ -20,9 +26,11 @@ Astro.response.headers.set("cache-control", "private, no-store");
 const visitor = await visitorOf(env, Astro.request);
 let page: MyStoryPage | null = null;
 let unavailable = false;
+// A later page, as "More stories" opens it where no script runs.
+const cursor = Astro.url.searchParams.get("cursor") ?? undefined;
+const later = visitor !== undefined && cursor !== undefined;
 if (visitor !== undefined) {
   try {
-    const cursor = Astro.url.searchParams.get("cursor") ?? undefined;
     page = await storiesOf(env).myStories(visitor.personId, cursor);
   } catch (error) {
     if (!(error instanceof ServiceUnavailable)) {
@@ -70,10 +78,17 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
             Story deleted.
           </p>
         )}
+        {later && !unavailable && (
+          <p class="back dim small">
+            <a class="vm-link" href="/mine">Back to your newest stories</a>
+          </p>
+        )}
         {unavailable ? (
           <div class="vm-note" data-tone="attention">
             <p>VizMode's story service did not answer. Try again in a minute.</p>
           </div>
+        ) : later && (page === null || page.stories.length === 0) ? (
+          <p class="dim">No more stories.</p>
         ) : page === null || page.stories.length === 0 ? (
           <div class="empty-state">
             <h2 class="h3">No stories yet</h2>
@@ -90,7 +105,7 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
         ) : (
           <ul class="mine">
             {page.stories.map((s) => (
-              <li>
+              <li data-story={s.id}>
                 <OwnPoster id={s.id} beats={s.beats} width={240} height={135} />
                 <div class="what">
                   <a class="cover title" href={storyPath(s.page)}>
@@ -99,7 +114,7 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
                   {s.description !== null && <p class="description">{s.description}</p>}
                   <p class="meta">
                     <span>{beats(s.beats)}</span>
-                    <span>Changed {day(s.updatedAt)}</span>
+                    <span>Made {day(s.createdAt)}</span>
                   </p>
                 </div>
                 <div class="side">
@@ -116,9 +131,13 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
             ))}
           </ul>
         )}
-        {page?.next != null && (
+        {page?.next != null && page.stories.length > 0 && (
           <p class="more">
-            <a class="vm-button" href={`/mine?cursor=${encodeURIComponent(page.next)}`}>
+            <a
+              class="vm-button"
+              href={`/mine?cursor=${encodeURIComponent(page.next)}`}
+              data-more
+            >
               More stories
             </a>
           </p>
@@ -141,6 +160,62 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
       note.textContent = `Deleted “${title}.”`;
     }
     history.replaceState(history.state, "", location.pathname);
+  }
+
+  // "More stories" adds the next page below the last: the page the
+  // link opens, rendered by the server as this one was, its rows moved
+  // in (their More menus wake as this page's do), and the link then
+  // leads past them, or goes. Focus lands on the first story added. A
+  // page that does not come opens as the link would without script.
+  const list = document.querySelector<HTMLUListElement>("ul.mine");
+  const more = document.querySelector<HTMLAnchorElement>("a[data-more]");
+  if (list !== null && more !== null) {
+    let busy = false;
+    more.addEventListener("click", (event) => {
+      if (
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (busy) {
+        return;
+      }
+      busy = true;
+      more.setAttribute("aria-disabled", "true");
+      list.setAttribute("aria-busy", "true");
+      const href = more.href;
+      void fetch(href, { headers: { accept: "text/html" } })
+        .then(async (r) => {
+          if (!r.ok) {
+            throw new Error(String(r.status));
+          }
+          const next = new DOMParser().parseFromString(await r.text(), "text/html");
+          const rows = [...next.querySelectorAll<HTMLLIElement>("ul.mine > li")];
+          for (const row of rows) {
+            list.append(document.adoptNode(row));
+          }
+          const after = next.querySelector<HTMLAnchorElement>("a[data-more]");
+          if (after === null) {
+            more.closest(".more")?.remove();
+          } else {
+            more.setAttribute("href", after.getAttribute("href") ?? href);
+          }
+          rows[0]?.querySelector<HTMLAnchorElement>("a.title")?.focus();
+        })
+        .catch(() => {
+          location.assign(href);
+        })
+        .finally(() => {
+          busy = false;
+          more.removeAttribute("aria-disabled");
+          list.removeAttribute("aria-busy");
+        });
+    });
   }
 </script>
 
@@ -252,5 +327,8 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
   .more {
     margin-top: var(--vm-space-7);
     text-align: center;
+  }
+  .back {
+    margin: 0 0 var(--vm-space-5);
   }
 </style>

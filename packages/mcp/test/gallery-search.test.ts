@@ -49,6 +49,14 @@ interface Ops {
     galleryId: string,
   ): { readonly forkedFrom: { id: string; title: string } | null } | null;
   reindex(access: Access): number;
+  submissions(
+    access: Access,
+    state: Publication.State,
+    ask?: { cursor?: unknown; limit?: unknown },
+  ): {
+    readonly submissions: readonly { storyId: string; galleryId: string }[];
+    readonly next: string | null;
+  };
 }
 const opsUrl = new URL(
   "../src/publication/publication-ops.ts",
@@ -615,5 +623,80 @@ void suite("category counts", () => {
       "music-and-art": 1,
       math: 1,
     });
+  });
+});
+
+void suite("review's list, a page at a time", () => {
+  const queue = (
+    state: Publication.State,
+    ask: { cursor?: unknown; limit?: unknown } = {},
+  ) => PublicationOps.submissions(access, state, ask);
+  const every = (
+    state: Publication.State,
+    limit: number,
+    between: () => void = () => undefined,
+  ): string[] => {
+    const out: string[] = [];
+    let cursor: string | undefined;
+    for (let n = 0; n < 1000; n++) {
+      const p = queue(state, {
+        limit,
+        ...(cursor === undefined ? {} : { cursor }),
+      });
+      out.push(...p.submissions.map((s) => s.galleryId));
+      if (p.next === null) {
+        return out;
+      }
+      cursor = p.next;
+      between();
+    }
+    throw new Error("the pages never ended");
+  };
+
+  void test("follows to the end, oldest first, holding still as submissions come and are decided", () => {
+    // Named so that, submitted in one millisecond, they keep this order.
+    const waiting = Array.from({ length: 11 }, (_, i) =>
+      submit({ title: `Waiting ${i}` }, `w-${String(i).padStart(3, "0")}`),
+    );
+    const all = queue("in-review", { limit: 100 }).submissions.map(
+      (s) => s.galleryId,
+    );
+    assert.deepEqual(new Set(all), new Set(waiting));
+    assert.deepEqual(every("in-review", 3), all);
+    const added: string[] = [];
+    let page = 0;
+    const pages = every("in-review", 3, () => {
+      added.push(submit({ title: "Late" }, `z-${added.length}`));
+      // One already shown is decided between pages.
+      PublicationOps.decide(access, all[page++ * 3]!, "approve", null);
+    });
+    assert.deepEqual(pages.slice(0, all.length), all, "none skipped");
+    assert.deepEqual(pages.slice(all.length), added, "the late, after");
+    assert.equal(new Set(pages).size, pages.length, "none twice");
+  });
+
+  void test("a cursor of another state, or one it cannot read, starts from the first page", () => {
+    for (let i = 0; i < 5; i++) {
+      publish({ title: `Published ${i}` });
+      submit({ title: `Waiting ${i}` });
+    }
+    const top = queue("in-review", { limit: 2 }).submissions;
+    const published = queue("published", { limit: 2 }).next!;
+    for (const cursor of [published, "", "junk", published.slice(0, -2), 7]) {
+      assert.deepEqual(
+        queue("in-review", { limit: 2, cursor }).submissions,
+        top,
+        String(cursor),
+      );
+    }
+  });
+
+  void test("a page is at most review's longest, whatever is asked", () => {
+    for (let i = 0; i < 210; i++) {
+      submit({ title: `Waiting ${i}` });
+    }
+    assert.equal(queue("in-review").submissions.length, 50);
+    assert.equal(queue("in-review", { limit: 5000 }).submissions.length, 200);
+    assert.equal(queue("in-review", { limit: 0 }).submissions.length, 1);
   });
 });
