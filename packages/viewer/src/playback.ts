@@ -19,7 +19,13 @@ import type {
   Player,
   Vec,
 } from "@vizmode/scene";
-import { isClock, relaxOf, relaxed, timingFromAlignment } from "@vizmode/scene";
+import {
+  fadeNode,
+  isClock,
+  relaxOf,
+  relaxed,
+  timingFromAlignment,
+} from "@vizmode/scene";
 import type { Narration, Sounding } from "./audio.ts";
 import type { Source } from "./source.ts";
 import { libraryFor } from "./library.ts";
@@ -1075,7 +1081,7 @@ export class Playback {
     for (const node of failed) {
       const good = this.#lastGood.get(node);
       if (good !== undefined) {
-        out.push(...good.map((m) => ({ ...m, opacity: m.opacity * 0.55 })));
+        out.push(...good.map((m) => fadeNode(m, 0.55)));
       }
       const issue = frame.issues.find((i) => i.node === node)!;
       const key = `${node}:${issue.message}`;
