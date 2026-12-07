@@ -8,7 +8,8 @@
  * it was made. The beats as committed, with their narration's audio by
  * key, so nothing is voiced again; the component library with its
  * TypeScript sources, so a component can be edited; the story's name,
- * description, category, poster, lexicon, sources and audience; and the
+ * description, category, poster, lexicon, sources, the confidence its
+ * citations take, whether it closes on a sources card, and audience; and the
  * pictures the beats show. Never what viewers did, the replies that
  * showed it, its edit history, components a check left pending,
  * pictures no beat had, or where a picture came from, which may be a
@@ -21,8 +22,8 @@
  * Pure: no Node or Workers APIs, so both hosts run the same rules.
  */
 
-import type { Audience } from "@vizmode/scene/fold";
-import { AUDIENCES } from "@vizmode/scene/fold";
+import type { Audience, Confidence } from "@vizmode/scene/fold";
+import { AUDIENCES, CONFIDENCES } from "@vizmode/scene/fold";
 import type { CategoryId } from "./categories.ts";
 import { isCategoryId } from "./categories.ts";
 import type { ImageEntry, ImageType } from "./images.ts";
@@ -50,6 +51,8 @@ export interface PublicStory {
   readonly poster?: { readonly beat: string; readonly at?: string };
   readonly pronounce?: Readonly<Record<string, string>>;
   readonly sources?: Readonly<Record<string, SourceEntry>>;
+  readonly confidence?: Confidence;
+  readonly sourcesCard?: true;
   readonly audience?: Audience;
   readonly beats: readonly BeatEntry[];
   /**
@@ -137,6 +140,7 @@ export function publicStory(record: SessionRecord): PublicStory {
     lines: b.lines.map(publicLine),
     ...(b.images === undefined ? {} : { images: b.images }),
     ...(b.sources === undefined ? {} : { sources: b.sources }),
+    ...(b.sourcesCard === true ? { sourcesCard: true as const } : {}),
     ...(b.audience === undefined ? {} : { audience: b.audience }),
   }));
   // The pictures a beat shows are those of its own table, which holds
@@ -168,6 +172,10 @@ export function publicStory(record: SessionRecord): PublicStory {
     ...(record.poster === undefined ? {} : { poster: record.poster }),
     ...(record.pronounce === undefined ? {} : { pronounce: record.pronounce }),
     ...(record.sources === undefined ? {} : { sources: record.sources }),
+    ...(record.confidence === undefined
+      ? {}
+      : { confidence: record.confidence }),
+    ...(record.sourcesCard === true ? { sourcesCard: true as const } : {}),
     ...(record.audience === undefined ? {} : { audience: record.audience }),
     beats,
     libraries,
@@ -238,6 +246,8 @@ export function forkedRecord(
       ? {}
       : { pronounce: { ...story.pronounce } }),
     ...(story.sources === undefined ? {} : { sources: { ...story.sources } }),
+    ...(story.confidence === undefined ? {} : { confidence: story.confidence }),
+    ...(story.sourcesCard === true ? { sourcesCard: true } : {}),
     ...(story.audience === undefined ? {} : { audience: story.audience }),
     ...(story.images === undefined ? {} : { images: { ...story.images } }),
     ...(fork.from === null ? {} : { forkedFrom: fork.from }),
@@ -454,6 +464,7 @@ export function readPublicStory(value: unknown): PublicStory {
                 fail(`${id}'s sources`),
               ) as unknown as NonNullable<BeatEntry["sources"]>,
             }),
+        ...(b["sourcesCard"] === true ? { sourcesCard: true as const } : {}),
         ...(isAudience(audience) ? { audience } : {}),
       };
     },
@@ -542,6 +553,10 @@ export function readPublicStory(value: unknown): PublicStory {
       ? {}
       : { pronounce: stringsOr(o["pronounce"], () => fail("pronounce")) }),
     ...(sources === undefined ? {} : { sources }),
+    ...(CONFIDENCES.includes(o["confidence"] as Confidence)
+      ? { confidence: o["confidence"] as Confidence }
+      : {}),
+    ...(o["sourcesCard"] === true ? { sourcesCard: true as const } : {}),
     ...(isAudience(o["audience"]) ? { audience: o["audience"] } : {}),
     beats,
     libraries,

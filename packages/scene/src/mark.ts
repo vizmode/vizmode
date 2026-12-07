@@ -19,6 +19,7 @@ import { pathBounds, transformPath } from "./path.ts";
 import type { Control, Sound } from "./component.ts";
 import type { Value } from "./expr.ts";
 import type { Voice } from "./sound.ts";
+import type { Citation } from "./scene.ts";
 
 export interface Mark {
   /** Unique in the frame: the node id, then element keys, joined by "/". */
@@ -411,6 +412,11 @@ export interface NodeInfo {
    * repository. Opened beside the scene, never in its place.
    */
   readonly link?: string;
+  /**
+   * Where the node's claim comes from, when it says: its badge then
+   * opens the first of its sources that is online (cite.ts).
+   */
+  readonly cite?: Citation;
 }
 
 /**

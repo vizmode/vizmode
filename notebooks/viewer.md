@@ -617,3 +617,16 @@ Merged `40e7e3c`.
 - **What holds:** every moment reachable is a narrated, already-checked one, so there's never a broken state and timing stays late-bound. The control is a scene node, carried into the scenes it spans, so videos show the marker riding along.
 - **What I checked:** on the owl story, dragging to hour 12 lands on the pellet waiting in the "out" scene with its caption, at desktop and phone sizes.
 - **Replay:** 199 beats identical.
+
+## Citations a viewer can tap: #139 (2026-12-07)
+
+Merged `1f63672`.
+- **Footnote marks:** cited captions carry raised marks [1], [2] in order of first citation. A mark with an http(s) source opens it (open-link in Claude, a new tab with noopener elsewhere); others are dim.
+- **The sources card:** `"story": {"sourcesCard": true}` ends a story on a card of every source.
+  - **On screen:** it shows once the story has played to its end, built on a new system `Panel` (a non-modal Radix Dialog that never takes the focus).
+  - **In a video:** it's held after the last line with every address written out.
+- **Node badges:** declined the whole-node link and the drawn ↗ (it would take the pause tap, and means nothing in stills or video). A cited node's confidence badge becomes the link instead.
+- **Default confidence:** a story-level default, `"story": {"confidence": …}`.
+- **The guide** says beats' sources merge into the story's.
+- **Sent back once:** it was built before the design-system merge, so it was rebuilt on its components, passing system.test with no allowlist additions. The card and marks are in the share-view axe e2e.
+- **Accepted addition:** a visually hidden `<h1>` naming the story while it plays (axe's page-has-heading-one failed during playback).

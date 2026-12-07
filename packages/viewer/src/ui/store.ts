@@ -95,6 +95,17 @@ export interface UiState {
   readonly share: { readonly site: string; readonly inView: boolean } | null;
   /** The story's sources and the claims citing them; empty when it cites none. */
   readonly sources: StorySources;
+  /**
+   * Whether the card of the story's sources shows over its end: the
+   * story asked for one, played to its end, and the person has not
+   * closed it since.
+   */
+  readonly sourcesCard: boolean;
+  /**
+   * The story's name, when it has one: the view's heading for a screen
+   * reader once the cover, which shows it, is gone.
+   */
+  readonly title: string | null;
   /** Who the story is told to, when not a general audience: captions grow for a child. */
   readonly audience: Audience | null;
 }
@@ -122,7 +133,15 @@ export const INITIAL: UiState = {
   downloads: null,
   video: null,
   share: null,
-  sources: { items: [], firsthand: [], table: {} },
+  sources: {
+    items: [],
+    firsthand: [],
+    table: {},
+    numbers: new Map(),
+    card: false,
+  },
+  sourcesCard: false,
+  title: null,
   audience: null,
 };
 
@@ -195,6 +214,8 @@ export interface UiActions {
   /** Has the page around the view make the story's video, or stop it. */
   makeVideo(): void;
   stopVideo(): void;
+  /** Closes the sources card over the story's end. */
+  closeSourcesCard(): void;
 }
 
 /**

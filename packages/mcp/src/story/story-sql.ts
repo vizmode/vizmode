@@ -16,6 +16,7 @@ import migration0002 from "../../migrations/story/0002-pending.sql";
 import migration0003 from "../../migrations/story/0003-lifetime.sql";
 import migration0004 from "../../migrations/story/0004-story-fields.sql";
 import migration0005 from "../../migrations/story/0005-forked-from.sql";
+import migration0006 from "../../migrations/story/0006-citations.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import type * as Story from "./story.ts";
@@ -26,6 +27,7 @@ const storyMigrations: readonly Migration[] = [
   { aspect: "story", version: 3, name: "lifetime", sql: migration0003 },
   { aspect: "story", version: 4, name: "story-fields", sql: migration0004 },
   { aspect: "story", version: 5, name: "forked-from", sql: migration0005 },
+  { aspect: "story", version: 6, name: "citations", sql: migration0006 },
 ];
 
 interface StoryRow {
@@ -42,6 +44,8 @@ interface StoryRow {
   readonly audience: string | null;
   readonly category: string | null;
   readonly forkedFrom: string | null;
+  readonly confidence: string | null;
+  readonly sourcesCard: number | null;
 }
 
 function selectStory(sql: SqlStorage): Story.Val | undefined {
@@ -75,7 +79,7 @@ function loadRecord(sql: SqlStorage, ref: Story.Ref): SessionRecord | null {
     sql,
     "SELECT storyId, studioId, created, title, description, poster, " +
       "eventsSeen, replies, pronounce, sources, audience, category, " +
-      "forkedFrom " +
+      "forkedFrom, confidence, sourcesCard " +
       "FROM Story WHERE storyId = ?",
     ref.storyId,
   );
@@ -151,6 +155,14 @@ function loadRecord(sql: SqlStorage, ref: Story.Ref): SessionRecord | null {
     ...(row.audience === null
       ? {}
       : { audience: row.audience as NonNullable<SessionRecord["audience"]> }),
+    ...(row.confidence === null
+      ? {}
+      : {
+          confidence: row.confidence as NonNullable<
+            SessionRecord["confidence"]
+          >,
+        }),
+    ...(row.sourcesCard === 1 ? { sourcesCard: true } : {}),
     ...(row.category === null
       ? {}
       : {
@@ -192,8 +204,9 @@ function saveRecord(
     sql.exec(
       "UPDATE Story SET title = ?, description = ?, poster = ?, " +
         "eventsSeen = ?, replies = ?, pronounce = ?, sources = ?, " +
-        "audience = ?, category = ?, forkedFrom = ?, " +
-        "everCommitted = MAX(everCommitted, ?) WHERE storyId = ?",
+        "audience = ?, category = ?, forkedFrom = ?, confidence = ?, " +
+        "sourcesCard = ?, everCommitted = MAX(everCommitted, ?) " +
+        "WHERE storyId = ?",
       record.title ?? null,
       record.description ?? null,
       record.poster === undefined ? null : JSON.stringify(record.poster),
@@ -206,6 +219,8 @@ function saveRecord(
       record.forkedFrom === undefined
         ? null
         : JSON.stringify(record.forkedFrom),
+      record.confidence ?? null,
+      record.sourcesCard === true ? 1 : null,
       record.beats.length > 0 ? 1 : 0,
       id,
     );

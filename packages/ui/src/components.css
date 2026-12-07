@@ -690,6 +690,23 @@ input.vm-copy-text::placeholder {
   gap: var(--vm-space-2);
   margin-top: var(--vm-space-3);
 }
+/* A panel a surface shows by itself (Panel.tsx): an overlay's ground
+   and depth, as a popover's, where the surface places it. */
+.vm-panel {
+  z-index: var(--vm-layer-overlay);
+  overflow: auto;
+  border-radius: var(--vm-radius-xl);
+  background: var(--vm-overlay);
+  color: var(--vm-ink);
+  box-shadow: var(--vm-shadow-overlay);
+  font: 400 var(--vm-size-ui) / var(--vm-leading-body) var(--vm-text);
+  outline: none;
+  animation: vm-pop-in var(--vm-base) var(--vm-ease);
+}
+.vm-panel > .vm-surface-head {
+  padding-top: var(--vm-space-2);
+  padding-right: var(--vm-space-2);
+}
 /* A surface's heading, and its sections, divided by a hairline. */
 /* The head: a Back button when the contents have gone one level in,
    the title, and on a sheet a Close button. */
