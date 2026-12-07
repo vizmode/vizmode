@@ -1348,13 +1348,14 @@ const ICONS: Readonly<Record<string, Def>> = {
     color: "ink",
     turn: 30,
     draw: () => [
-      solid("handle", box(11, 6, 2, 16.5, 1)),
-      // A claw hammer, not a mallet: a narrow head with a squared face
-      // at one end and a claw curving back toward the handle at the other.
+      solid("handle", box(10.7, 6, 2.6, 16.5, 1.3)),
+      // A claw hammer, not a mallet: a straight head across a stout
+      // handle, a squared striking face one side and a shorter split
+      // claw curving back toward the handle the other.
       body(
         "head",
         d(
-          "M18.6 3.5 C19.1 3.5 19.4 3.8 19.4 4.3 V8.5 C19.4 9 19.1 9.3 18.6 9.3 H16.6 C16.1 9.3 15.8 9 15.8 8.5 V8.3 H7.8 C5.8 8.3 4.2 8.8 3 9.8 C4 6.2 6.2 4.5 8.8 4.5 H15.8 V4.3 C15.8 3.8 16.1 3.5 16.6 3.5 Z",
+          "M6.4 2.8 H7.6 C8.1 2.8 8.4 3.1 8.4 3.6 V3.8 H13.3 C15.4 3.8 17.2 4.8 18.2 6.6 C18.6 7.4 18.9 8.2 19 9.2 L17.9 8.3 L16.9 9.6 C16.6 8 15.4 7.2 14.4 7.4 C13.9 7.5 13.7 8.2 13.3 8.2 H8.4 C8.4 8.7 8.1 9 7.6 9 H6.4 C5.9 9 5.6 8.7 5.6 8.2 V3.6 C5.6 3.1 5.9 2.8 6.4 2.8 Z",
         ),
       ),
     ],
@@ -1496,16 +1497,17 @@ const ICONS: Readonly<Record<string, Def>> = {
   animal: {
     color: "ink",
     draw: () => [
-      // No kind in particular: a level back, a head held low with a
-      // small round ear, a tail hanging, and its legs in two pairs.
-      // Outlined, not a union, so the gaps between thin legs stay open.
+      // No kind in particular: a level back, a head raised a little
+      // with a small round ear, and a short tail. The tail and legs are
+      // open strokes of the body's own outline, the legs in a front
+      // pair and a back pair under an open belly.
       body(
         "body",
         d(
-          "M7.6 8.8 H15.2 C16.2 8.8 16.8 8.2 17.2 7.4 C17.1 6.3 17.6 5.4 18.4 5.4 C19.2 5.4 19.6 6.1 19.5 6.9 C20.6 7.1 21.6 7.8 22.1 8.8 C22.6 10 22.1 11.3 20.9 11.4 C19.9 11.5 19.2 11.8 18.8 12.4 C18.5 12.9 18.4 13.6 18.4 14.2 L18.8 20.9 C18.8 21.2 18.6 21.4 18.3 21.4 H18.1 C17.8 21.4 17.6 21.2 17.6 20.9 V16 C17.6 15.7 17.3 15.4 17 15.4 H15.8 C15.5 15.4 15.2 15.7 15.2 16 V20.9 C15.2 21.2 15 21.4 14.7 21.4 H14.5 C14.2 21.4 14 21.2 14 20.9 V16 C14 15.7 13.7 15.4 13.4 15.4 H10.6 C10.3 15.4 10 15.7 10 16 V20.9 C10 21.2 9.8 21.4 9.5 21.4 H9.3 C9 21.4 8.8 21.2 8.8 20.9 V16 C8.8 15.7 8.5 15.4 8.2 15.4 H7 C6.7 15.4 6.4 15.7 6.4 16 V20.9 C6.4 21.2 6.2 21.4 5.9 21.4 H5.7 C5.4 21.4 5.2 21.2 5.2 20.9 L5.6 12.4 C5.5 11.6 5.3 11 5 10.6 C4 11.4 3.2 12.6 2.9 14.2 L2.1 14 C2.4 11.6 3.6 9.4 5.6 9 C6.2 8.9 6.9 8.8 7.6 8.8 Z",
+          "M6.6 9.4 H15.2 C16 9.4 16.4 8.9 16.8 8.2 C16.9 6.8 17.4 5.6 18.3 5.6 C19 5.6 19.4 6.2 19.3 6.9 C20.4 7 21.4 7.6 21.9 8.6 C22.4 9.8 21.9 11 20.8 11.1 C19.8 11.2 19.1 11.5 18.7 12.1 C18.3 12.7 18.2 13.6 18.2 14.2 C18.2 14.8 17.8 15.2 17.2 15.2 H6.6 C5.4 15.2 4.8 14.2 4.8 12.6 V11.4 C4.8 10.2 5.5 9.4 6.6 9.4 Z M5 10.6 C3.6 11 2.8 12.4 2.8 14.4 M7 15.2 V21.2 M9.6 15.2 V21.2 M14.6 15.2 V21.2 M17.2 15.2 V21.2",
         ),
       ),
-      solid("eye", circle(20.2, 8.9, 0.8)),
+      solid("eye", circle(20.2, 8.6, 0.8)),
     ],
   },
   bird: {
