@@ -2,7 +2,9 @@
  * My stories, a page at a time, through the whole local stack:
  * vizmode-mcp, vizmode-auth and the site as `pnpm build` built them,
  * the site behind a real port with the real story service. A person
- * has more stories than one page holds. Their pages follow one another
+ * has more stories than one page holds, and more begun that nothing
+ * was ever shown in, which the list never shows; an untitled story is
+ * listed by what it says first. Their pages follow one another
  * without repeating or skipping one while a story is begun and another
  * deleted between them; a later page opens as a page of its own where
  * no script runs; a cursor made up, cut short or another person's
@@ -126,16 +128,66 @@ async function mine(
   };
 }
 
-/** Begins `n` new stories in the conversation; answers their names, oldest first. */
-async function begin(client: Client, n: number): Promise<string[]> {
+/**
+ * Begins `n` new stories in the conversation, each with its first beat
+ * and a title; answers their names, oldest first. Each first beat is a
+ * new story against the person's hourly limit, which a page and more
+ * of them is past, so `refill` gives the limit back, as an hour would.
+ */
+async function begin(
+  client: Client,
+  n: number,
+  refill: () => Promise<void>,
+): Promise<string[]> {
   const ids: string[] = [];
   for (let i = 0; i < n; i++) {
+    if (i % 20 === 0) {
+      await refill();
+    }
     const made = await call(client, "scene_new");
     assert.equal(made.isError, false, made.text);
-    ids.push(sessionOf(made.text));
+    const id = sessionOf(made.text);
+    await firstBeat(client, id, `Story ${String(i + 1)}`);
+    ids.push(id);
   }
   return ids;
 }
+
+/**
+ * Gives the person whose story this is their hourly limit on new
+ * stories back, as an hour would: their buckets, in vizmode-auth's
+ * PersonDomain, empty, are full (usage-limit.ts).
+ */
+async function refillOf(harness: TestHarness, storyId: string): Promise<void> {
+  const story = await harness
+    .getWorker("vizmode-mcp")
+    .getDurableObjectStorage("StoryDomain", { name: storyId });
+  const [row] = await story.exec<{ studioId: string }>(
+    "SELECT studioId FROM Story",
+  );
+  const person = await harness
+    .getWorker("vizmode-auth")
+    .getDurableObjectStorage("PersonDomain", { name: row!.studioId });
+  await person.exec("DELETE FROM LimitBucket");
+}
+
+/** Commits a story's first beat: titled, unless `title` is null. */
+async function firstBeat(
+  client: Client,
+  session: string,
+  title: string | null,
+  say = "One dot, alone on the page.",
+): Promise<void> {
+  const beat = await call(client, "scene_beat", {
+    session,
+    ...(title === null ? {} : { story: { title } }),
+    script: [{ say }, { add: { id: "a", use: "Dot", props: {} } }],
+  });
+  assert.match(beat.text, /committed b1/, beat.text);
+}
+
+/** What an untitled story's first line says (core's openingOf). */
+const UNTITLED_SAYS = "Why does bread rise? Start with one yeast cell.";
 
 /**
  * Taps a row's More with a finger, on the button and then just beside
@@ -268,23 +320,44 @@ void suite(
 
     void test("pages hold still while stories come and go, cursors never cross people, and More stories adds the next page", async () => {
       const ada = await person(s, "ada@example.com", true, "claude-ai");
-      // What connecting began, if anything; her conversation's own
-      // story; then more, to two more than a page.
+      // Connecting lists nothing; nor does her conversation's own story
+      // until its first beat, untitled, after which it is listed by what
+      // it says first; then more, to two more than a page, and among
+      // them some begun that nothing was ever shown in.
       const before = (await mine(ada.browser, SITE)).stories;
+      assert.deepEqual(before, [], "connecting began nothing to list");
       const own = sessionOf((await call(ada.client, "scene_get")).text);
-      const made = [own, ...(await begin(ada.client, PAGE + 1))];
+      assert.deepEqual((await mine(ada.browser, SITE)).stories, []);
+      await firstBeat(ada.client, own, null, UNTITLED_SAYS);
+      const listedOwn = await mine(ada.browser, SITE);
+      assert.deepEqual(listedOwn.stories, [own]);
+      assert.match(
+        listedOwn.html,
+        />\s*Why does bread rise\? Start with one yeast cell\s*</,
+        "listed by what it says first",
+      );
+      assert.doesNotMatch(listedOwn.html, /Untitled story/);
+      const blank: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        blank.push(sessionOf((await call(ada.client, "scene_new")).text));
+      }
+      const refill = () => refillOf(harness, own);
+      const made = [own, ...(await begin(ada.client, PAGE + 1, refill))];
       const older = before.filter((id) => !made.includes(id));
       const newest = [...[...made].reverse(), ...older];
 
       const first = await mine(ada.browser, SITE);
       assert.equal(first.status, 200);
       assert.deepEqual(first.stories, newest.slice(0, PAGE), "newest first");
+      for (const id of blank) {
+        assert.ok(!first.html.includes(id), `never shown, never listed: ${id}`);
+      }
       assert.ok(first.more !== null, "More stories");
       assert.ok(first.more.length < 260, first.more);
       assert.doesNotMatch(first.html, /Back to your newest stories/);
 
       // Between the pages: a story begun, and one still to come deleted.
-      const [added] = await begin(ada.client, 1);
+      const [added] = await begin(ada.client, 1, refill);
       const gone = made[0]!;
       const deleted = await ada.browser.request(`${SITE}/mine/${gone}`, {
         method: "POST",
@@ -308,6 +381,9 @@ void suite(
       );
       assert.equal(second.more, null, "the last page");
       assert.match(second.html, /Back to your newest stories/);
+      for (const id of blank) {
+        assert.ok(!second.html.includes(id), `never listed: ${id}`);
+      }
       const seen = [...first.stories, ...second.stories];
       assert.equal(new Set(seen).size, seen.length, "none twice");
       assert.ok(!seen.includes(added!), "a story begun meanwhile waits");
@@ -339,6 +415,7 @@ void suite(
       // nothing of Ada's.
       const eve = await person(s, "eve@example.com", true, "claude-ai");
       const hers = sessionOf((await call(eve.client, "scene_get")).text);
+      await firstBeat(eve.client, hers, "Eve's");
       const eves = await mine(eve.browser, SITE, first.more);
       assert.equal(eves.status, 200);
       assert.ok(eves.stories.includes(hers));
@@ -376,6 +453,11 @@ void suite(
           await tab.goto(`${SITE}/mine`);
           const rows = tab.locator("ul.mine > li");
           assert.equal(await rows.count(), PAGE);
+          if (shots !== undefined) {
+            await tab.screenshot({
+              path: path.join(shots, `mine-top-${kind}.png`),
+            });
+          }
           const more = tab.getByRole("link", { name: "More stories" });
           await more.scrollIntoViewIfNeeded();
           if (shots !== undefined) {
@@ -470,6 +552,93 @@ void suite(
       }
       await ada.client.close();
       await eve.client.close();
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("an untitled story is listed and headed by what it says first, and a story nothing was shown in is not listed", async () => {
+      const una = await person(s, "una@example.com", true, "claude-ai");
+      const said =
+        "Every loaf of bread you have ever eaten rose because of a single-celled fungus, breathing.";
+      const untitled = sessionOf((await call(una.client, "scene_get")).text);
+      await firstBeat(una.client, untitled, null, said);
+      const titled = sessionOf((await call(una.client, "scene_new")).text);
+      await firstBeat(una.client, titled, "How sourdough starters work");
+      const blank = sessionOf((await call(una.client, "scene_new")).text);
+      const page = await mine(una.browser, SITE);
+      assert.deepEqual(page.stories, [titled, untitled]);
+      assert.ok(!page.html.includes(blank));
+      const heading =
+        "Every loaf of bread you have ever eaten rose because of a…";
+      assert.ok(page.html.includes(heading), "headed by its first line");
+      assert.doesNotMatch(page.html, /Untitled story/);
+
+      const chrome = await chromium.launch({ channel: "chrome" });
+      try {
+        for (const [kind, viewport] of [
+          ["desktop", { width: 1280, height: 900 }],
+          ["phone", { width: 390, height: 844 }],
+        ] as const) {
+          for (const colorScheme of ["light", "dark"] as const) {
+            const context = await chrome.newContext({
+              viewport,
+              deviceScaleFactor: 2,
+              colorScheme,
+            });
+            await context.addCookies(
+              [...una.browser.cookies(AUTH)].map(([name, value]) => ({
+                name,
+                value,
+                domain: "localhost",
+                path: "/",
+                secure: true,
+                httpOnly: true,
+                sameSite: "Lax" as const,
+              })),
+            );
+            const tab = await context.newPage();
+            const errors: string[] = [];
+            tab.on("pageerror", (e) => errors.push(e.message));
+            await tab.goto(`${SITE}/mine`);
+            const rows = tab.locator("ul.mine > li");
+            assert.equal(await rows.count(), 2);
+            const link = rows.nth(1).locator("a.title");
+            assert.equal((await link.textContent())?.trim(), heading);
+            if (shots !== undefined) {
+              await tab.screenshot({
+                path: path.join(
+                  shots,
+                  `mine-untitled-${kind}-${colorScheme}.png`,
+                ),
+              });
+            }
+            // Its own page, as its owner sees it, is headed the same.
+            await link.click();
+            await tab.waitForURL(/\/story\//);
+            // Its player loaded, for the picture.
+            await tab
+              .getByText("Loading the story")
+              .waitFor({ state: "hidden", timeout: 15_000 })
+              .catch(() => undefined);
+            assert.equal(
+              (await tab.locator("h1").first().textContent())?.trim(),
+              heading,
+            );
+            if (shots !== undefined) {
+              await tab.screenshot({
+                path: path.join(
+                  shots,
+                  `story-untitled-${kind}-${colorScheme}.png`,
+                ),
+              });
+            }
+            assert.deepEqual(errors, []);
+            await context.close();
+          }
+        }
+      } finally {
+        await chrome.close();
+      }
+      await una.client.close();
       assert.deepEqual(refused(s.server), []);
     });
   },

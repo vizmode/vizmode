@@ -3,8 +3,10 @@ import { suite, test } from "node:test";
 import type { BeatEntry } from "../src/session.ts";
 import type { StoryBundle, StoryPageData } from "../src/story.ts";
 import {
+  OPENING_MAX,
   STORY_ELEMENT,
   UNTITLED,
+  openingOf,
   storyFileName,
   storyPage,
   storyText,
@@ -176,5 +178,37 @@ void suite("an exported story's file name", () => {
     );
     assert.equal(storyFileName("⟨ψ|ψ⟩", "s2", "mp4"), "vizmode-s2.mp4");
     assert.ok(storyFileName("a".repeat(100), "s", "html").length <= 65);
+  });
+});
+
+void suite("what an untitled story says first", () => {
+  const said = (...lines: string[][]) =>
+    openingOf(lines.map((l) => ({ lines: l.map((text) => ({ text })) })));
+
+  void test("is its first line of narration, without its closing period", () => {
+    assert.equal(said(["Two dots meet.", "They part."]), "Two dots meet");
+    assert.equal(
+      said([], ["", "  Why  does\nbread rise?  "]),
+      "Why does bread rise?",
+    );
+    assert.equal(said(["Wait for it..."]), "Wait for it...");
+    assert.equal(said(["Rises!"]), "Rises!");
+  });
+
+  void test("is cut at a word, with an ellipsis, when it is long", () => {
+    const long =
+      "Every loaf of bread you have ever eaten rose because of a single-celled fungus, breathing.";
+    const cut = said([long]);
+    assert.ok(cut.length <= OPENING_MAX, cut);
+    assert.equal(
+      cut,
+      "Every loaf of bread you have ever eaten rose because of a…",
+    );
+    assert.equal(said(["x".repeat(200)]), `${"x".repeat(OPENING_MAX - 1)}…`);
+  });
+
+  void test("is nothing for a story that says nothing", () => {
+    assert.equal(said(), "");
+    assert.equal(said([], [" "]), "");
   });
 });

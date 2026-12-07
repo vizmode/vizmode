@@ -57,6 +57,12 @@ interface ExplainerNote {
   readonly categoryChosen: boolean;
   /** Whether every line of narration has its audio. */
   readonly voiced: boolean;
+  /**
+   * What it says first, which stands in for a title it lacks: its first
+   * line of narration, trimmed (core's openingOf); '' for a
+   * story with no narration.
+   */
+  readonly opening: string;
 }
 
 interface ExplainerVal extends ExplainerRef {
@@ -68,8 +74,19 @@ interface ExplainerVal extends ExplainerRef {
   readonly categoryChosen: boolean;
   /** Null for a story listed before its studio was told. */
   readonly voiced: boolean | null;
+  /**
+   * ExplainerNote's; null for a story listed before its studio was
+   * told it, until its story next says.
+   */
+  readonly opening: string | null;
+  /** When it was begun, by a conversation or scene_new. */
   readonly createdAt: number;
   readonly updatedAt: number;
+  /**
+   * When it first had a beat to show, from which on the person's list
+   * shows it; null while nothing was ever shown in it.
+   */
+  readonly listedAt: number | null;
 }
 
 interface ExplainerRow extends ExplainerRef {
@@ -80,8 +97,10 @@ interface ExplainerRow extends ExplainerRef {
   readonly category: string | null;
   readonly categoryChosen: number | null;
   readonly voiced: number | null;
+  readonly opening: string | null;
   readonly createdAt: number;
   readonly updatedAt: number;
+  readonly listedAt: number | null;
 }
 
 function fromExplainerRow(row: ExplainerRow): ExplainerVal {
@@ -103,8 +122,12 @@ interface ConversationRef extends StudioRef {
 }
 
 interface ConversationDef extends ConversationRef {
-  /** The explainer the conversation is working on now. */
-  readonly storyId: string;
+  /**
+   * The explainer the conversation is working on now; null before its
+   * first tool call that works on one, since most conversations a
+   * client begins by connecting never call one (studio-ops.ts).
+   */
+  readonly storyId: string | null;
   /** Whether its client shows scenes in the conversation (MCP Apps). */
   readonly views: boolean;
   /** Its client's name, such as claude-ai; null until a request says. */
@@ -127,13 +150,27 @@ interface ConversationRow {
 }
 
 /** A conversation as the Worker routes it (service.ts). */
-interface ConversationAnswer extends ConversationVal {
+interface ConversationAnswer extends Omit<ConversationVal, "storyId"> {
+  /**
+   * The explainer to send the request to: the conversation's own, or,
+   * for a request that works on none from a conversation that has none
+   * yet, the person's default conversation's.
+   */
+  readonly storyId: string;
   /** Whether the person deleted its explainer since it last worked on it. */
   readonly deleted: boolean;
 }
 
+/**
+ * A conversation's row, its explainer '' while it has none: the column
+ * was made NOT NULL before conversations could begin without one.
+ */
 function fromConversationRow(row: ConversationRow): ConversationVal {
-  return { ...row, views: row.views !== 0 };
+  return {
+    ...row,
+    storyId: row.storyId === "" ? null : row.storyId,
+    views: row.views !== 0,
+  };
 }
 
 interface StudioContext {

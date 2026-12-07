@@ -29,6 +29,7 @@ import { after, before, suite, test } from "node:test";
 import { APP_URI } from "@vizmode/core/hosted";
 import { SITE_META, shareLink, siteOf } from "@vizmode/viewer/share";
 import { Browser, signInThroughStandin } from "../../auth/test/browser.ts";
+import { rowsOf } from "./narration.ts";
 import type { SignIn } from "./oauth-client.ts";
 import { TestOAuthProvider, connectSignedIn } from "./oauth-client.ts";
 import type { Stack } from "./stack.ts";
@@ -261,13 +262,17 @@ void suite(
         await viewPage(browser, `/s/${id}`);
         const token = browser.cookie(MCP, "__Host-vizmode-viewer") ?? "";
         const personId = token.split(".")[0]!;
+        // Every explainer the studio made, listed or not.
         const explainers = async () =>
           (
-            (await (
-              await s.site(`/rpc/explainers?person=${personId}&story=${id}`)
-            ).json()) as { explainers: { id: string }[] }
-          ).explainers
-            .map((e) => e.id)
+            await rowsOf(
+              s,
+              "StudioDomain",
+              personId,
+              "SELECT storyId FROM Explainer",
+            )
+          )
+            .map((e) => String(e["storyId"]))
             .sort();
         const before = await explainers();
         assert.ok(before.includes(id));
@@ -286,6 +291,132 @@ void suite(
         assert.deepEqual(await explainers(), before);
       } finally {
         await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a conversation makes its explainer with its first tool call, and the person's list shows it from its first beat", async () => {
+      // Claude on the web, which begins a conversation as it connects,
+      // for every chat with VizMode on.
+      const una = await person(s, "una@example.com", false, "claude-ai");
+      const other = await person(s, "una@example.com", false, "claude-ai");
+      try {
+        await una.client.listTools();
+        await una.client.readResource({ uri: APP_URI });
+        await other.client.listTools();
+        const guide = await call(other.client, "scene_guide", {
+          topic: "diagrams",
+        });
+        assert.equal(guide.isError, false, guide.text);
+        await viewPage(una.browser, "/");
+        const token = una.browser.cookie(MCP, "__Host-vizmode-viewer") ?? "";
+        const personId = token.split(".")[0]!;
+        const made = async () =>
+          (
+            await rowsOf(
+              s,
+              "StudioDomain",
+              personId,
+              "SELECT storyId FROM Explainer",
+            )
+          ).map((e) => String(e["storyId"]));
+        const listed = async () =>
+          (
+            (await (
+              await s.site(`/rpc/explainers?person=${personId}`)
+            ).json()) as {
+              explainers: {
+                id: string;
+                title: string | null;
+                opening: string | null;
+              }[];
+            }
+          ).explainers;
+        // Two conversations begun, and only the one explainer that
+        // serves what reads nothing of one.
+        assert.equal((await made()).length, 1, "none of their own yet");
+        const conversations = await rowsOf(
+          s,
+          "StudioDomain",
+          personId,
+          "SELECT storyId FROM Conversation WHERE conversationId <> 'default'",
+        );
+        assert.deepEqual(
+          conversations.map((c) => c["storyId"]),
+          ["", ""],
+        );
+        // A first tool call gives one its own, which the list does not
+        // show while nothing is in it.
+        const own = sessionOf((await call(una.client, "scene_get")).text);
+        assert.equal((await made()).length, 2);
+        assert.ok((await made()).includes(own));
+        assert.deepEqual(await listed(), [], "nothing to show, nothing listed");
+        // Its first beat, untitled: listed, by what it says first.
+        const beat = await call(una.client, "scene_beat", {
+          script: [
+            { say: "Two dots meet in the middle." },
+            { add: { id: "a", use: "Dot", props: {} } },
+          ],
+        });
+        assert.match(beat.text, /committed b1/, beat.text);
+        assert.match(
+          beat.text,
+          /^story: untitled; name it with "story"/m,
+          "the readout asks for a title",
+        );
+        let shown = await listed();
+        for (let i = 0; i < 100 && shown.length === 0; i++) {
+          await new Promise((r) => setTimeout(r, 50));
+          shown = await listed();
+        }
+        assert.deepEqual(shown, [
+          {
+            ...shown[0]!,
+            id: own,
+            title: null,
+            opening: "Two dots meet in the middle",
+          },
+        ]);
+        // A story listed before its studio kept openings is asked, once,
+        // by My stories, which leaves when it changed as it was.
+        const before = await rowsOf(
+          s,
+          "StudioDomain",
+          personId,
+          `SELECT updatedAt FROM Explainer WHERE storyId = '${own}'`,
+        );
+        await rowsOf(
+          s,
+          "StudioDomain",
+          personId,
+          `UPDATE Explainer SET opening = NULL WHERE storyId = '${own}'`,
+        );
+        const page = (await (
+          await s.site("/stories/myStories", {
+            method: "POST",
+            body: JSON.stringify([personId]),
+          })
+        ).json()) as { stories: { id: string; opening: string | null }[] };
+        assert.deepEqual(
+          page.stories.map((m) => [m.id, m.opening]),
+          [[own, "Two dots meet in the middle"]],
+        );
+        assert.deepEqual(
+          await rowsOf(
+            s,
+            "StudioDomain",
+            personId,
+            `SELECT opening, updatedAt FROM Explainer WHERE storyId = '${own}'`,
+          ),
+          [{ ...before[0], opening: "Two dots meet in the middle" }],
+        );
+        // The views a conversation's client said it shows, as it began,
+        // are its still.
+        const tools = (await una.client.listTools()).tools.map((t) => t.name);
+        assert.ok(tools.includes("scene_show"), tools.join(", "));
+      } finally {
+        await una.client.close();
+        await other.client.close();
       }
       assert.deepEqual(refused(s.server), []);
     });

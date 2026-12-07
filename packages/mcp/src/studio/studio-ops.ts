@@ -20,6 +20,13 @@ interface StudioContextAccess {
   readonly context: Studio.Context;
 }
 
+/**
+ * The conversation of a client that names none, for what is not a tool
+ * call (service.ts), and whose explainer serves what reads nothing of
+ * one for a conversation that has none yet.
+ */
+export const DEFAULT_CONVERSATION = "default";
+
 /** What a request says of its conversation, as the Worker read it. */
 export interface ConversationAsk {
   readonly conversationId: string;
@@ -33,13 +40,29 @@ export interface ConversationAsk {
    * a tool call, which is told its story was deleted (service.ts).
    */
   readonly renew?: boolean;
+  /**
+   * Whether the request works on the conversation's own explainer, as a
+   * tool call does, unless it is a guide's; true unless said. Only such
+   * a request gives a conversation that has none its explainer.
+   */
+  readonly binds?: boolean;
 }
 
 /**
- * The conversation's explainer. One that has none, a new conversation,
- * gets a new explainer, made here: a studio makes its explainers, so
- * no explainer exists that no studio lists. One whose explainer the
- * person deleted keeps its name, and says so, unless asked to renew.
+ * The conversation's explainer, to send its request to.
+ *
+ * A conversation that has none, a new one, gets one, made here, with
+ * its first request that works on one (`binds`): a studio makes its
+ * explainers, so no explainer exists that no studio lists. Until then
+ * it is recorded with none, keeping what its client said as it began,
+ * and what it asks is served by the person's default conversation's
+ * explainer: a client begins a conversation as it connects, as Claude
+ * on the web and Claude Desktop do for every chat with VizMode on, and
+ * most never call a tool. Each began an explainer of its own before,
+ * which stayed empty.
+ *
+ * One whose explainer the person deleted keeps its name, and says so,
+ * unless asked to renew.
  */
 export async function conversation(
   access: StudioContextAccess,
@@ -49,7 +72,29 @@ export async function conversation(
   const studioId = context.entity.studioId;
   const ref = { studioId, conversationId: ask.conversationId };
   const had = StudioSql.selectConversation(context.sql, ref);
-  if (had !== undefined) {
+  if (had?.storyId === null && ask.binds === false) {
+    const views = ask.views ?? had.views;
+    const client = ask.client ?? had.client;
+    const val =
+      views === had.views && client === had.client
+        ? had
+        : StudioSql.upsertConversation(context.sql, { ...had, views, client });
+    return { ...val, storyId: await defaultExplainer(access), deleted: false };
+  }
+  if (had?.storyId === null) {
+    const storyId = await newExplainer(access);
+    // Another request of the conversation's may have given it one
+    // meanwhile; that one stays, and this one, empty, is never listed.
+    const now = StudioSql.selectConversation(context.sql, ref);
+    const val = StudioSql.upsertConversation(context.sql, {
+      ...had,
+      storyId: now?.storyId ?? storyId,
+      views: ask.views ?? now?.views ?? had.views,
+      client: ask.client ?? now?.client ?? had.client,
+    });
+    return { ...val, storyId: val.storyId ?? storyId, deleted: false };
+  }
+  if (had !== undefined && had.storyId !== null) {
     const views = ask.views ?? had.views;
     const client = ask.client ?? had.client;
     const deleted = StudioSql.isDeleted(context.sql, {
@@ -64,13 +109,22 @@ export async function conversation(
         views,
         client,
       });
-      return { ...renewed, deleted: false };
+      return { ...renewed, storyId, deleted: false };
     }
     const val =
       views === had.views && client === had.client
         ? had
         : StudioSql.upsertConversation(context.sql, { ...had, views, client });
-    return { ...val, deleted };
+    return { ...val, storyId: had.storyId, deleted };
+  }
+  if (ask.binds === false) {
+    const made = StudioSql.upsertConversation(context.sql, {
+      ...ref,
+      storyId: null,
+      views: ask.views ?? false,
+      client: ask.client ?? null,
+    });
+    return { ...made, storyId: await defaultExplainer(access), deleted: false };
   }
   const storyId = await newExplainer(access);
   const made = StudioSql.upsertConversation(context.sql, {
@@ -79,7 +133,21 @@ export async function conversation(
     views: ask.views ?? false,
     client: ask.client ?? null,
   });
-  return { ...made, deleted: false };
+  return { ...made, storyId, deleted: false };
+}
+
+/**
+ * The default conversation's explainer, which serves what reads nothing
+ * of one for a conversation that has none: made once, and again only
+ * after the clean-up discards it or the person deletes it.
+ */
+async function defaultExplainer(access: StudioContextAccess): Promise<string> {
+  return (
+    await conversation(access, {
+      conversationId: DEFAULT_CONVERSATION,
+      renew: true,
+    })
+  ).storyId;
 }
 
 /** Whether the person deleted an explainer by this name. */
@@ -142,10 +210,9 @@ export async function closeStories(
   access: StudioContextAccess,
 ): Promise<boolean> {
   const { context } = access;
-  const batch = StudioSql.selectExplainerPage(
+  const batch = StudioSql.selectNewest(
     context.sql,
     context.entity,
-    undefined,
     CLOSE_BATCH,
   );
   for (const e of batch) {
@@ -237,7 +304,8 @@ export async function switchTo(
 
 /**
  * Notes what an explainer's listing shows as it changes: its name,
- * length, description, audience, category and voice.
+ * length, description, audience, category, voice and opening; and lists
+ * it once it has a beat.
  */
 export function noteExplainer(
   access: StudioContextAccess,
@@ -247,6 +315,24 @@ export function noteExplainer(
     studioId: access.context.entity.studioId,
     ...note,
   });
+}
+
+/**
+ * Notes what each of the person's stories listed before their studio
+ * kept openings says first, as the list asked them (site-ops.ts).
+ */
+export function noteOpenings(
+  access: StudioContextAccess,
+  openings: readonly { readonly storyId: string; readonly opening: string }[],
+): void {
+  const { context } = access;
+  for (const o of openings) {
+    StudioSql.updateOpening(context.sql, {
+      studioId: context.entity.studioId,
+      storyId: o.storyId,
+      opening: o.opening,
+    });
+  }
 }
 
 /** How many explainers a page lists unless asked for fewer. */
@@ -271,13 +357,18 @@ export interface ExplainerPage {
 }
 
 /**
- * One page of the person's explainers, newest first: by when each was
- * begun, then by name (studio-sql.ts). The cursor names the last
- * explainer shown (util/keyset.ts), and is the person's alone: a
- * cursor of another person's list, or one that cannot be read, starts
- * from the first page, and either way only this studio's rows are
- * read. A story begun after the first page is shown on a first page
- * again, never pushing one already shown onto the next.
+ * One page of the person's list, newest first: only the explainers
+ * that ever had a beat to show, by when each first had one, then by
+ * name (studio-sql.ts). An explainer nothing was ever shown in is not
+ * the person's to see: a conversation began it, and may never use it.
+ * The cursor names the last explainer shown (util/keyset.ts), and is
+ * the person's alone: a cursor of another person's list, or one that
+ * cannot be read, starts from the first page, and either way only this
+ * studio's rows are read. A story first shown after the first page is
+ * shown on a first page again, never pushing one already shown onto
+ * the next. A cursor from before the list kept when each was first
+ * shown names the same place, since those listed then are placed by
+ * when they were begun.
  */
 export function explainerPage(
   access: StudioContextAccess,
@@ -288,10 +379,10 @@ export function explainerPage(
   const at = decodeKeyset(ask.cursor, list, ["int", "id"] as const);
   const limit = pageSize(ask.limit, LIST_PAGE, MAX_LIST_PAGE);
   // One more than the page, to know whether another follows.
-  const found = StudioSql.selectExplainerPage(
+  const found = StudioSql.selectListedPage(
     context.sql,
     context.entity,
-    at === undefined ? undefined : { createdAt: at[0], storyId: at[1] },
+    at === undefined ? undefined : { listedAt: at[0], storyId: at[1] },
     limit + 1,
   );
   const explainers = found.slice(0, limit);
@@ -299,8 +390,8 @@ export function explainerPage(
   return {
     explainers,
     next:
-      found.length > limit && last !== undefined
-        ? encodeKeyset(list, [last.createdAt, last.storyId])
+      found.length > limit && last?.listedAt != null
+        ? encodeKeyset(list, [last.listedAt, last.storyId])
         : null,
   };
 }
@@ -326,7 +417,8 @@ export function savePrefs(
  * four bytes of it, since names are one space across everyone's
  * explainers. The name is not a secret: every route that takes one
  * checks it is the caller's. The story is made before the studio
- * lists it, so a listed explainer always exists.
+ * records it, so a recorded explainer always exists; the person's list
+ * shows it from its first beat.
  */
 async function newExplainer(access: StudioContextAccess): Promise<string> {
   const { context } = access;
@@ -340,18 +432,24 @@ async function newExplainer(access: StudioContextAccess): Promise<string> {
 
 /**
  * How long an explainer that nothing was made in is kept after anything
- * last reached it: a week. A conversation's first call makes one (a
- * call naming no explainer starts one, service.ts), and so does a
- * client that only connects, so many stay empty: the conversation
- * looked something up and moved on, or its first beat was refused and
- * its retry named nothing. Kept a week, one resumed days later still
- * finds its explainer; past that, a call naming it is told to leave the
- * name out, and starts anew, which loses nothing, since it held nothing.
+ * last reached it: a day. A conversation's first tool call makes one (a
+ * call naming no explainer starts one, service.ts), and so does
+ * scene_new, so many stay empty: the conversation looked something up
+ * and moved on, or its retry of a refused first beat named nothing.
+ * The person never sees one (explainerPage). Every request to an
+ * explainer reaches it, so one a conversation is working in is never
+ * idle, and one holding anything at all, a component or a check
+ * waiting to commit, is kept however long it waits (story-ops.ts's
+ * emptiness). Past a day, a call naming it is told to leave the name
+ * out, and starts anew, which loses nothing, since it held nothing.
  */
-export const EMPTY_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
+export const EMPTY_IDLE_MS = 24 * 60 * 60 * 1000;
 
-/** How often the clean-up looks again while any explainer is empty. */
-const SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
+/**
+ * How often the clean-up looks again while any explainer is empty: an
+ * empty explainer goes within EMPTY_IDLE_MS and this of going idle.
+ */
+const SWEEP_EVERY_MS = 6 * 60 * 60 * 1000;
 
 /** The idle time, which only the tests shorten (cloudflare.ts). */
 function emptyIdleMs(env: Studio.Context["env"]): number {
@@ -359,11 +457,17 @@ function emptyIdleMs(env: Studio.Context["env"]): number {
   return Number.isFinite(given) && given > 0 ? given : EMPTY_IDLE_MS;
 }
 
-/** Sets the clean-up's alarm for when a new explainer could first go. */
+/**
+ * Sets the clean-up's alarm for when a new explainer could first go,
+ * unless it is set sooner: one set for later, by a longer idle time
+ * before, is brought forward.
+ */
 async function scheduleSweep(access: StudioContextAccess): Promise<void> {
   const { storage, env } = access.context;
-  if ((await storage.getAlarm()) === null) {
-    await storage.setAlarm(Date.now() + emptyIdleMs(env));
+  const at = Date.now() + emptyIdleMs(env);
+  const set = await storage.getAlarm();
+  if (set === null || set > at) {
+    await storage.setAlarm(at);
   }
 }
 
@@ -386,9 +490,11 @@ const SWEEP_AT = "sweep-at";
 /**
  * Discards the person's explainers that nothing was made in and that
  * lay idle (EMPTY_IDLE_MS), on the studio's alarm. The listing only
- * nominates: each explainer decides for itself, from its own storage,
- * and keeps anything holding a beat ever committed, a component, a
- * pending check, a picture, narration or a name (story-ops.ts).
+ * nominates those never listed: each explainer decides for itself, from
+ * its own storage, and keeps anything holding a beat ever committed, a
+ * component, a pending check, a picture, narration or a name
+ * (story-ops.ts). One that committed a beat is listed, should its
+ * listing not say so: it showed one before its studio kept when.
  *
  * The listing is read a batch at a time, longest idle first, and a run
  * asks about SWEEP_RUN at most: past that, it keeps its place and the
@@ -452,6 +558,8 @@ async function sweepOne(
     if (verdict === "discarded") {
       StudioSql.deleteExplainer(context.storage, e);
       console.log(`vizmode studio ${studioId}: discarded ${e.storyId}`);
+    } else if (verdict === "shown") {
+      StudioSql.markListed(context.sql, e);
     }
   } catch (err) {
     // An explainer whose storage went before its listing did (the

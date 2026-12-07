@@ -380,13 +380,14 @@ function mine(e: Studio.ExplainerVal, status: Status): MyStory {
     id: e.storyId,
     page: status.page,
     title: e.title,
+    opening: e.title !== null || e.opening === "" ? null : e.opening,
     description: e.description,
     audience: e.audience ?? "general",
     beats: e.beats,
     voiced: e.voiced,
     category: e.category,
     categoryChosen: e.categoryChosen,
-    createdAt: new Date(e.createdAt).toISOString(),
+    createdAt: new Date(e.listedAt ?? e.createdAt).toISOString(),
     updatedAt: new Date(e.updatedAt).toISOString(),
     share: status.share,
     tally: status.tally,
@@ -421,7 +422,10 @@ async function statuses(
  * One page of the person's stories, newest first, read by their studio
  * a page at a time (studio-ops.ts's explainerPage): the cursor names
  * the last story shown, and is opaque to the site. Only this page's
- * stories are read, and only their links and submissions asked for.
+ * stories are read, and only their links and submissions asked for,
+ * and what the untitled ones listed before their studio kept it say
+ * first (withOpenings). A story nothing was ever shown in is not one
+ * of the person's stories yet, and is not listed.
  */
 export async function myStories(
   env: Env,
@@ -435,15 +439,57 @@ export async function myStories(
     ...(typeof cursor === "string" ? { cursor } : {}),
     limit: MY_PAGE,
   })) as unknown as ExplainerPage;
-  const status = await statuses(
-    env,
-    person,
-    page.explainers.map((e) => e.storyId),
-  );
+  const [status, explainers] = await Promise.all([
+    statuses(
+      env,
+      person,
+      page.explainers.map((e) => e.storyId),
+    ),
+    withOpenings(env, person, page.explainers),
+  ]);
   return {
-    stories: page.explainers.map((e) => mine(e, status.get(e.storyId)!)),
+    stories: explainers.map((e) => mine(e, status.get(e.storyId)!)),
     next: page.next,
   };
+}
+
+/**
+ * The explainers, each untitled one that its studio does not know the
+ * opening of, as stories listed before it kept them, asked for it, and
+ * the studio told: once each, since the story tells its studio itself
+ * whenever it changes after. One that cannot say keeps none.
+ */
+async function withOpenings(
+  env: Env,
+  person: Studio.Ref,
+  explainers: readonly Studio.ExplainerVal[],
+): Promise<Studio.ExplainerVal[]> {
+  const asked = await Promise.all(
+    explainers.map(async (e) =>
+      e.title !== null || e.opening !== null
+        ? e
+        : {
+            ...e,
+            opening: await StoryClient.opening(
+              env,
+              { storyId: e.storyId },
+              person,
+            ).catch(() => null),
+          },
+    ),
+  );
+  const told = asked.flatMap((e, i) =>
+    e.opening !== null && explainers[i]!.opening === null
+      ? [{ storyId: e.storyId, opening: e.opening }]
+      : [],
+  );
+  if (told.length > 0) {
+    // Not told, they are asked again next time; the page is shown now.
+    await studio(env, person)
+      .noteOpenings(told)
+      .catch((err: unknown) => console.error(err));
+  }
+  return asked;
 }
 
 export async function myStory(
@@ -455,8 +501,11 @@ export async function myStory(
   if (owner === null) {
     return null;
   }
-  const status = await statuses(env, owner.caller, [storyId]);
-  return mine(owner.listed, status.get(storyId)!);
+  const [status, [listed]] = await Promise.all([
+    statuses(env, owner.caller, [storyId]),
+    withOpenings(env, owner.caller, [owner.listed]),
+  ]);
+  return mine(listed!, status.get(storyId)!);
 }
 
 /**

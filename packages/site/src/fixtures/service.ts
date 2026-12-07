@@ -11,6 +11,7 @@
  * until the server restarts.
  */
 
+import { openingOf } from "@vizmode/core/story";
 import { categoryOf, isCategoryId } from "../contract/categories.ts";
 import type { CategoryId } from "../contract/categories.ts";
 import type {
@@ -109,7 +110,10 @@ const DRAFT: Kept = {
     description: "",
     audience: "general",
     sources: [],
-    narration: [],
+    narration: [
+      "Bread rises because yeast breathes out gas.",
+      "Every bubble in a loaf began as one breath.",
+    ],
     beats: 2,
     durationSeconds: 31,
     voiced: false,
@@ -251,6 +255,12 @@ export class FixtureStories implements StoryService {
       id: k.id,
       page: k.page,
       title: nonEmpty(r.title),
+      opening:
+        nonEmpty(r.title) === null
+          ? nonEmpty(
+              openingOf([{ lines: r.narration.map((text) => ({ text })) }]),
+            )
+          : null,
       description: nonEmpty(r.description),
       audience: r.audience,
       beats: r.beats,

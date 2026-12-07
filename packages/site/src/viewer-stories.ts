@@ -46,6 +46,7 @@ function mine(e: ExplainerSummary): MyStory {
     id: e.id,
     page: e.id,
     title: e.title,
+    opening: e.title === null ? e.opening : null,
     description: null,
     audience: "general",
     beats: e.beats,

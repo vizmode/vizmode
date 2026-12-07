@@ -438,21 +438,40 @@ void suite(
           false,
         );
         await viewPage(ada.browser, `/s/${committed}`);
+        const token = ada.browser.cookie(MCP, "__Host-vizmode-viewer") ?? "";
+        const personId = token.split(".")[0]!;
+        // What the person's list shows, and every explainer the studio
+        // keeps, listed or not.
         const listed = async () =>
           (
             (await (
               await ada.browser.request(`${MCP}/api/explainers`)
             ).json()) as { explainers: { id: string }[] }
           ).explainers.map((e) => e.id);
-        let ids = await listed();
+        const studioKeeps = async () =>
+          (
+            await rowsOf(
+              s,
+              "StudioDomain",
+              personId,
+              "SELECT storyId FROM Explainer",
+            )
+          ).map((e) => String(e["storyId"]));
+        let ids = await studioKeeps();
         for (let i = 0; i < 200 && ids.includes(empty); i++) {
           await new Promise((r) => setTimeout(r, 50));
-          ids = await listed();
+          ids = await studioKeeps();
         }
         assert.ok(!ids.includes(empty), "the empty one is gone");
         for (const kept of [committed, pending, reset]) {
           assert.ok(ids.includes(kept), `${kept} is kept`);
         }
+        // The list shows what ever showed a beat, a reset one too, and
+        // never what a beat was only checked in.
+        const shown = await listed();
+        assert.ok(shown.includes(committed));
+        assert.ok(shown.includes(reset), "reset, but once shown");
+        assert.ok(!shown.includes(pending), "checked, never shown");
         const named = await call(ada.client, "scene_get", { session: empty });
         assert.equal(named.isError, true);
         assert.match(named.text, /no explainer of yours is named/);
