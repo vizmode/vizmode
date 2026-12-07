@@ -12,7 +12,8 @@
     "deploy:production": "node scripts/deploy.ts",
     "parity": "node scripts/parity.ts",
     "feedback": "node scripts/feedback.ts",
-    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json"
+    "review": "node scripts/review.ts",
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json"
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "^1.4.0",
@@ -21,6 +22,7 @@
     "@resvg/resvg-wasm": "^2.6.2",
     "@vizmode/core": "workspace:*",
     "@vizmode/scene": "workspace:*",
+    "@vizmode/site": "workspace:*",
     "harfbuzzjs": "^1.6.1",
     "sucrase": "^3.35.1",
     "zod": "^4.6.7"
@@ -34,6 +36,7 @@
     "@vizmode/host-local": "workspace:*",
     "@vizmode/viewer": "workspace:*",
     "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.2",
     "wrangler": "^4.171.0"
   }
 }

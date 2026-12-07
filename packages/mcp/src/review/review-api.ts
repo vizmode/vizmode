@@ -1,0 +1,134 @@
+/**
+ * The gallery's review, by the maintainer, until an agent does it
+ * (#103): the submissions waiting, what each shows, and the decision
+ * on each. scripts/review.ts is its client.
+ *
+ *   GET  /review/submissions?state=in-review   the submissions in a state
+ *   GET  /review/submissions/:galleryId         one, whatever its state
+ *   GET  /review/submissions/:galleryId/play    its page, as review sees it
+ *   GET  /review/submissions/:galleryId/poster.png
+ *   POST /review/submissions/:galleryId         {"decision", "reason"?}
+ *
+ * Every request carries `Authorization: Bearer <VIZMODE_REVIEW_TOKEN>`,
+ * a secret only the maintainer holds. Without the secret set (or set
+ * too short to be one), none of this exists: every path answers 404.
+ * A wrong token answers 404 too, so the routes say nothing to anyone
+ * else, and attempts are rate limited by address.
+ */
+
+import type { Env } from "../cloudflare.ts";
+import { publicDomain } from "../public/public-client.ts";
+import type * as Publication from "../publication/publication.ts";
+import type { Decided, Submission } from "../publication/publication-ops.ts";
+import * as PublicationR2 from "../publication/publication-r2.ts";
+import { isPublicId } from "../share/share.ts";
+import { HttpError, json } from "../util/http.ts";
+import { authorized } from "./review-token.ts";
+
+export const REVIEW_PREFIX = "/review/";
+
+const STATES: readonly Publication.State[] = [
+  "in-review",
+  "held",
+  "published",
+  "declined",
+];
+
+const DECISIONS: readonly Publication.Decision[] = [
+  "approve",
+  "hold",
+  "decline",
+];
+
+const PATH =
+  /^\/review\/submissions(?:\/([\w-]{1,64})(\/play|\/poster\.png)?)?$/;
+
+/** Answers a request under /review/, for the maintainer alone. */
+export async function serve(env: Env, request: Request): Promise<Response> {
+  const { success } = await env.SIGNIN_LIMIT.limit({
+    key: `review ${request.headers.get("cf-connecting-ip") ?? "unknown"}`,
+  });
+  if (!success) {
+    throw new HttpError(429, "too many requests; wait a minute");
+  }
+  if (
+    !(await authorized(
+      env.VIZMODE_REVIEW_TOKEN,
+      request.headers.get("authorization"),
+    ))
+  ) {
+    throw new HttpError(404, "not found");
+  }
+  const url = new URL(request.url);
+  const m = PATH.exec(url.pathname);
+  if (m === null) {
+    throw new HttpError(404, "no such review path");
+  }
+  const [, galleryId, part] = m;
+  const pd = publicDomain(env);
+  if (galleryId === undefined) {
+    if (request.method !== "GET") {
+      throw new HttpError(405, "list submissions with GET");
+    }
+    const state = url.searchParams.get("state") ?? "in-review";
+    if (!STATES.includes(state as Publication.State)) {
+      throw new HttpError(400, `state: one of ${STATES.join(", ")}`);
+    }
+    return json(await pd.submissions(state as Publication.State));
+  }
+  if (!isPublicId(galleryId)) {
+    throw new HttpError(404, "no such submission");
+  }
+  if (request.method === "POST" && part === undefined) {
+    const body = (await request.json().catch(() => null)) as {
+      decision?: unknown;
+      reason?: unknown;
+    } | null;
+    const decision = body?.decision;
+    if (!DECISIONS.includes(decision as Publication.Decision)) {
+      throw new HttpError(400, `decision: one of ${DECISIONS.join(", ")}`);
+    }
+    const reason = typeof body?.reason === "string" ? body.reason : null;
+    const decided = (await pd.decide(
+      galleryId,
+      decision as Publication.Decision,
+      reason,
+    )) as Decided;
+    if (!decided.ok) {
+      throw new HttpError(decided.status, decided.error);
+    }
+    return json(decided.submission);
+  }
+  if (request.method !== "GET") {
+    throw new HttpError(405, "decide with POST, read with GET");
+  }
+  const found = (await pd.submission(galleryId)) as Submission | null;
+  if (found === null) {
+    throw new HttpError(404, "no such submission");
+  }
+  if (part === undefined) {
+    return json(found);
+  }
+  const served = await PublicationR2.serveSnapshot(
+    env.media,
+    { storyId: found.storyId },
+    found.revision,
+    part === "/play" ? "play" : "poster",
+  );
+  if (served === null) {
+    throw new HttpError(404, "its snapshot is gone");
+  }
+  if (part !== "/play") {
+    return served;
+  }
+  // A story's page runs code Claude wrote: never as this origin, and
+  // only ever as a file the maintainer opens.
+  const headers = new Headers(served.headers);
+  headers.set("content-security-policy", "sandbox allow-scripts");
+  headers.set(
+    "content-disposition",
+    `attachment; filename="${galleryId}.html"`,
+  );
+  headers.set("x-content-type-options", "nosniff");
+  return new Response(served.body, { headers });
+}

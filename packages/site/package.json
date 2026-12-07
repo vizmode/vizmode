@@ -20,6 +20,7 @@
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/react": "^7.1.9",
+    "@vizmode/core": "workspace:*",
     "@vizmode/ui": "workspace:*",
     "@vizmode/viewer": "workspace:*",
     "astro": "^7.4.14",
@@ -34,7 +35,6 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vizmode/auth": "workspace:*",
-    "@vizmode/core": "workspace:*",
     "@vizmode/host-local": "workspace:*",
     "subset-font": "^2.10.0",
     "typescript": "~6.0.3",

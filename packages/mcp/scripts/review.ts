@@ -1,0 +1,272 @@
+/**
+ * The gallery's review, by hand, until the review agent (#103) does it:
+ *
+ *     pnpm --filter @vizmode/mcp review [list] [--state in-review] [--json]
+ *         the submissions in a state (in-review, held, published,
+ *         declined), oldest first
+ *     pnpm --filter @vizmode/mcp review show <id> [--json]
+ *         one submission: its card, its sources and every line it says
+ *     pnpm --filter @vizmode/mcp review page <id> [-o story.html]
+ *         its page as review sees it, to open in a browser; without -o,
+ *         into a new temporary folder
+ *     pnpm --filter @vizmode/mcp review approve <id> --yes
+ *     pnpm --filter @vizmode/mcp review hold <id> --reason "…" --yes
+ *     pnpm --filter @vizmode/mcp review decline <id> --reason "…" --yes
+ *         a decision; a reason, required to hold or decline, is
+ *         written for the story's author, who reads it on the site
+ *
+ * It speaks to vizmode-mcp's review routes (src/review/review-api.ts):
+ * production's, or with --local the local stack's (or --origin's),
+ * with the maintainer's token from VIZMODE_REVIEW_TOKEN or, for
+ * production, ~/.config/vizmode/secrets/review-token. The token is the
+ * Worker's VIZMODE_REVIEW_TOKEN secret; nothing is reachable without it.
+ * Writes need --yes. Exits 1 when a request is refused, 2 on usage.
+ */
+
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { ENV, readConfig, varOf } from "./production.ts";
+
+/** A submission as the routes answer (publication-ops.ts's Submission). */
+export interface Submission {
+  readonly storyId: string;
+  readonly galleryId: string;
+  readonly state: string;
+  readonly category: string;
+  readonly submittedAt: string;
+  readonly publishedAt: string | null;
+  readonly reason: string | null;
+  readonly author: string;
+  readonly revision: string;
+  readonly entry: {
+    readonly title: string;
+    readonly description: string;
+    readonly audience: string;
+    readonly beats: number;
+    readonly durationSeconds: number;
+    readonly sources: readonly {
+      readonly title: string;
+      readonly by?: string;
+      readonly year?: string;
+      readonly url?: string;
+    }[];
+    readonly narration: readonly string[];
+  };
+}
+
+export interface ReviewIo {
+  readonly fetch: (url: string, init?: RequestInit) => Promise<Response>;
+  readonly origin: string;
+  readonly token: string;
+  readonly out: (text: string) => void;
+  readonly err: (text: string) => void;
+}
+
+const USAGE = `usage: review [list] [--state in-review|held|published|declined] [--json]
+       review show <id> [--json]
+       review page <id> [-o story.html]
+       review approve <id> --yes
+       review hold <id> --reason "…" --yes
+       review decline <id> --reason "…" --yes
+       (--local or --origin <url> for a local stack)
+`;
+
+/** Runs one command; answers the exit code. */
+export async function runReview(
+  argv: readonly string[],
+  io: ReviewIo,
+): Promise<number> {
+  let parsed: ReturnType<typeof parse>;
+  try {
+    parsed = parse(argv);
+  } catch (err) {
+    io.err(`${(err as Error).message}\n${USAGE}`);
+    return 2;
+  }
+  const { values, positionals } = parsed;
+  const [command = "list", id] = positionals;
+  const call = (route: string, init: RequestInit = {}) =>
+    io.fetch(`${io.origin}/review/submissions${route}`, {
+      ...init,
+      headers: {
+        ...(init.headers as Record<string, string> | undefined),
+        authorization: `Bearer ${io.token}`,
+      },
+    });
+  const refused = async (r: Response) => {
+    io.err(
+      r.status === 404 && id === undefined
+        ? "refused: the review routes answer 404 to a wrong token, or where VIZMODE_REVIEW_TOKEN is not set\n"
+        : `refused (${r.status}): ${(await r.text()).trim()}\n`,
+    );
+    return 1;
+  };
+  if (command === "list") {
+    const r = await call(
+      `?state=${encodeURIComponent(values.state ?? "in-review")}`,
+    );
+    if (!r.ok) {
+      return refused(r);
+    }
+    const all = (await r.json()) as Submission[];
+    io.out(
+      values.json === true
+        ? `${JSON.stringify(all, null, 2)}\n`
+        : all.length === 0
+          ? `none ${values.state ?? "in-review"}\n`
+          : all.map(line).join(""),
+    );
+    return 0;
+  }
+  if (id === undefined || !/^[\w-]{1,64}$/.test(id)) {
+    io.err(`a gallery id, as list shows them\n${USAGE}`);
+    return 2;
+  }
+  if (command === "show") {
+    const r = await call(`/${id}`);
+    if (!r.ok) {
+      return refused(r);
+    }
+    const s = (await r.json()) as Submission;
+    io.out(values.json === true ? `${JSON.stringify(s, null, 2)}\n` : shown(s));
+    return 0;
+  }
+  if (command === "page") {
+    const r = await call(`/${id}/play`);
+    if (!r.ok) {
+      return refused(r);
+    }
+    const file =
+      values.out ??
+      path.join(
+        await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-review-")),
+        `${id}.html`,
+      );
+    await fs.writeFile(file, new Uint8Array(await r.arrayBuffer()));
+    io.out(`${file}\n`);
+    return 0;
+  }
+  if (command === "approve" || command === "hold" || command === "decline") {
+    if (values.yes !== true) {
+      io.err(`${command} changes the gallery: add --yes\n`);
+      return 2;
+    }
+    const r = await call(`/${id}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        decision: command,
+        ...(values.reason === undefined ? {} : { reason: values.reason }),
+      }),
+    });
+    if (!r.ok) {
+      return refused(r);
+    }
+    io.out(line((await r.json()) as Submission));
+    return 0;
+  }
+  io.err(USAGE);
+  return 2;
+}
+
+function parse(argv: readonly string[]) {
+  return parseArgs({
+    args: [...argv],
+    allowPositionals: true,
+    options: {
+      state: { type: "string" },
+      json: { type: "boolean" },
+      out: { type: "string", short: "o" },
+      reason: { type: "string" },
+      yes: { type: "boolean" },
+      local: { type: "boolean" },
+      origin: { type: "string" },
+    },
+  });
+}
+
+function line(s: Submission): string {
+  const why = s.reason === null ? "" : ` · ${s.reason}`;
+  return `${s.galleryId}  ${s.state}  ${s.category}  "${s.entry.title}"  submitted ${s.submittedAt}${why}\n`;
+}
+
+function shown(s: Submission): string {
+  const e = s.entry;
+  const minutes = `${Math.floor(e.durationSeconds / 60)}:${String(e.durationSeconds % 60).padStart(2, "0")}`;
+  return [
+    `${s.galleryId}: ${s.state}${s.reason === null ? "" : ` (${s.reason})`}`,
+    `title: ${e.title}`,
+    `description: ${e.description}`,
+    `category: ${s.category} · audience: ${e.audience} · ${e.beats} beats · ${minutes}`,
+    `submitted ${s.submittedAt} by ${s.author}${s.publishedAt === null ? "" : ` · published ${s.publishedAt}`}`,
+    ...(e.sources.length === 0
+      ? []
+      : [
+          "sources:",
+          ...e.sources.map(
+            (src) =>
+              `  ${src.title}${src.by === undefined ? "" : `, ${src.by}`}${src.year === undefined ? "" : ` (${src.year})`}${src.url === undefined ? "" : ` <${src.url}>`}`,
+          ),
+        ]),
+    "narration:",
+    ...e.narration.map((l, i) => `  ${i + 1}. ${l}`),
+    "",
+  ].join("\n");
+}
+
+/** The local stack's vizmode-mcp, as `pnpm dev` runs it. */
+const LOCAL = "http://localhost:8787";
+
+async function tokenFor(local: boolean): Promise<string> {
+  const given = process.env["VIZMODE_REVIEW_TOKEN"];
+  if (given !== undefined && given !== "") {
+    return given;
+  }
+  if (!local) {
+    const file = path.join(
+      os.homedir(),
+      ".config",
+      "vizmode",
+      "secrets",
+      "review-token",
+    );
+    const text = await fs.readFile(file, "utf8").catch(() => "");
+    if (text.trim() !== "") {
+      return text.trim();
+    }
+  }
+  console.error(
+    "vizmode review: set VIZMODE_REVIEW_TOKEN to the maintainer's token (for production, or keep it in ~/.config/vizmode/secrets/review-token)",
+  );
+  process.exit(2);
+}
+
+if (import.meta.main) {
+  const argv = process.argv.slice(2);
+  let flags: ReturnType<typeof parse>["values"];
+  try {
+    flags = parse(argv).values;
+  } catch (err) {
+    console.error(`${(err as Error).message}\n${USAGE}`);
+    process.exit(2);
+  }
+  const local = flags.local === true || flags.origin !== undefined;
+  const here = fileURLToPath(new URL("../", import.meta.url));
+  const origin =
+    flags.origin ??
+    (local ? LOCAL : varOf(readConfig(here, ENV), "VIZMODE_ORIGIN"));
+  if (origin === undefined) {
+    console.error("vizmode review: production's config names no origin");
+    process.exit(2);
+  }
+  process.exitCode = await runReview(argv, {
+    fetch: (url, init) => fetch(url, init),
+    origin: origin.replace(/\/$/, ""),
+    token: await tokenFor(local),
+    out: (text) => process.stdout.write(text),
+    err: (text) => process.stderr.write(text),
+  });
+}

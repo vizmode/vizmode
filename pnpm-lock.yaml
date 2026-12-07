@@ -295,6 +295,9 @@ importers:
       '@vizmode/scene':
         specifier: workspace:*
         version: link:../scene
+      '@vizmode/site':
+        specifier: workspace:*
+        version: link:../site
       harfbuzzjs:
         specifier: ^1.6.1
         version: 1.6.4
@@ -329,6 +332,9 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      playwright-core:
+        specifier: ^1.65.2
+        version: 1.65.2
       wrangler:
         specifier: ^4.171.0
         version: 4.171.0(@cloudflare/workers-types@5.20261203.1)(@types/node@26.6.11)
@@ -366,6 +372,9 @@ importers:
       '@astrojs/react':
         specifier: ^7.1.9
         version: 7.1.9(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(yaml@2.9.1))
+      '@vizmode/core':
+        specifier: workspace:*
+        version: link:../core
       '@vizmode/ui':
         specifier: workspace:*
         version: link:../ui
@@ -403,9 +412,6 @@ importers:
       '@vizmode/auth':
         specifier: workspace:*
         version: link:../auth
-      '@vizmode/core':
-        specifier: workspace:*
-        version: link:../core
       '@vizmode/host-local':
         specifier: workspace:*
         version: link:../host-local
@@ -494,7 +500,7 @@ importers:
         version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(yaml@2.9.1)
       vite-plugin-singlefile:
         specifier: ^2.3.4
-        version: 2.3.4(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2))
+        version: 2.3.4(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(yaml@2.9.1))
 
 packages:
 
@@ -7408,7 +7414,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  vite-plugin-singlefile@2.3.4(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)):
+  vite-plugin-singlefile@2.3.4(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(yaml@2.9.1)):
     dependencies:
       picomatch: 4.0.7
       vite: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(yaml@2.9.1)

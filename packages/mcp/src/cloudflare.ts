@@ -5,6 +5,7 @@
  */
 
 import type { AuthRpc } from "@vizmode/auth/service";
+import type { PublicDomain } from "./public/public-domain.ts";
 import type { StoryDomain } from "./story/story-domain.ts";
 import type { StudioDomain } from "./studio/studio-domain.ts";
 
@@ -34,6 +35,8 @@ export interface Env {
   readonly StoryDomain: DurableObjectNamespace<StoryDomain>;
   /** One per person: their explainers, settings and conversations. */
   readonly StudioDomain: DurableObjectNamespace<StudioDomain>;
+  /** One for everyone: share links and the gallery (public/). */
+  readonly PublicDomain: DurableObjectNamespace<PublicDomain>;
   /** Loads the engine, rasterizer and compiler isolates. */
   readonly LOADER: WorkerLoader;
   /** The viewer's page and assets, and the fonts (dist/public). */
@@ -42,6 +45,12 @@ export interface Env {
   readonly media: R2Bucket;
   /** A secret, in `.dev.vars` locally; read here and never sent on. */
   readonly ELEVENLABS_API_KEY?: string;
+  /**
+   * A secret: the maintainer's token for the gallery's review routes
+   * (review/review-api.ts). Unset, or shorter than 32 characters, and
+   * the routes do not exist.
+   */
+  readonly VIZMODE_REVIEW_TOKEN?: string;
   /** "off" silences speech, as VIZMODE_TTS does locally. */
   readonly VIZMODE_TTS?: string;
   readonly VIZMODE_VOICE?: string;

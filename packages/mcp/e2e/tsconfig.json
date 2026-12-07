@@ -1,0 +1,12 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "include": [
+    "./**/*.ts",
+    "../../scene/src/**/*.d.ts",
+    "../../viewer/src/subset-font.d.ts"
+  ],
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": ["node"]
+  }
+}

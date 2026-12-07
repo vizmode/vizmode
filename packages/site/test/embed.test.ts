@@ -84,8 +84,8 @@ void suite("oembed", () => {
       width: 960,
       height: 600,
       thumbnail_url: "https://vizmode.ai/shared/Qd3vK8mTz1/poster.png",
-      thumbnail_width: 960,
-      thumbnail_height: 540,
+      thumbnail_width: 1280,
+      thumbnail_height: 720,
     });
   });
 

@@ -1,7 +1,7 @@
 /**
  * The story service the pages use, by VIZMODE_STORIES (env.ts): the
- * fixtures in development, vizmode-mcp's ViewerRpc until it has
- * sharing and publishing, and its SiteRpc after.
+ * fixtures in development, vizmode-mcp's SiteRpc in production, or its
+ * ViewerRpc alone, which shares and publishes nothing.
  *
  * A call that fails, because vizmode-mcp is down or a method is missing,
  * becomes a ServiceUnavailable, which the pages show as such rather
@@ -30,6 +30,7 @@ const METHODS = [
   "myStory",
   "share",
   "unshare",
+  "setCategory",
   "publish",
   "unpublish",
 ] as const satisfies readonly (keyof StoryService)[];
@@ -40,8 +41,14 @@ function guarded(service: StoryService): StoryService {
   for (const name of METHODS) {
     out[name] = async (...args: unknown[]) => {
       try {
-        const call = service[name] as (...a: unknown[]) => Promise<unknown>;
-        return await call.apply(service, args);
+        // Called as a method, never through `.apply`: on a service
+        // binding, `service[name]` is a stub whose every property is a
+        // remote call, `apply` included.
+        const methods = service as unknown as Record<
+          string,
+          (...a: unknown[]) => Promise<unknown>
+        >;
+        return await methods[name]!(...args);
       } catch (error) {
         console.error(`vizmode stories: ${name}`, error);
         throw new ServiceUnavailable(name);

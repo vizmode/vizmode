@@ -19,8 +19,8 @@ import type { SharedStory, StoryService } from "./contract/contract.ts";
  */
 export const EMBED_SIZE = { width: 960, height: 600 } as const;
 
-/** A poster's size, as the story service draws them. */
-export const POSTER_SIZE = { width: 960, height: 540 } as const;
+/** A poster's size, as the story service draws them (vizmode-mcp's POSTER_WIDTH). */
+export const POSTER_SIZE = { width: 1280, height: 720 } as const;
 
 /** What a story is called where it has no title. */
 const UNTITLED = "A VizMode story";

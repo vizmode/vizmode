@@ -52,10 +52,13 @@
     "bindings": [
       { "name": "StoryDomain", "class_name": "StoryDomain" },
       { "name": "StudioDomain", "class_name": "StudioDomain" },
+      { "name": "PublicDomain", "class_name": "PublicDomain" },
     ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["StoryDomain", "StudioDomain"] },
+    // Share links and the gallery: one object for everyone (#101).
+    { "tag": "v2", "new_sqlite_classes": ["PublicDomain"] },
   ],
   "r2_buckets": [
     {
@@ -83,6 +86,7 @@
       "/api/*",
       "/auth/*",
       "/.well-known/*",
+      "/review/*",
     ],
     "html_handling": "none",
     "not_found_handling": "none",
@@ -148,6 +152,7 @@
         "bindings": [
           { "name": "StoryDomain", "class_name": "StoryDomain" },
           { "name": "StudioDomain", "class_name": "StudioDomain" },
+          { "name": "PublicDomain", "class_name": "PublicDomain" },
         ],
       },
       // A bucket name, not an id: the first deploy creates it if the

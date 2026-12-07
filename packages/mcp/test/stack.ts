@@ -96,6 +96,17 @@ export async function stack(
               service: "vizmode-mcp",
               entrypoint: "ViewerRpc",
             },
+            {
+              binding: "STORIES",
+              service: "vizmode-mcp",
+              entrypoint: "SiteRpc",
+              props: { caller: "vizmode" },
+            },
+            {
+              binding: "STRANGER_STORIES",
+              service: "vizmode-mcp",
+              entrypoint: "SiteRpc",
+            },
           ],
         },
       },

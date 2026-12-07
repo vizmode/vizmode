@@ -18,6 +18,8 @@ import type {
   ViewerEvent,
 } from "@vizmode/core/hosted";
 import { Session as SessionClass } from "@vizmode/core/hosted";
+import type { CategoryId } from "@vizmode/core/categories";
+import { isCategoryId } from "@vizmode/core/categories";
 import type { Env } from "../cloudflare.ts";
 import * as EngineSql from "../engine/engine-sql.ts";
 import type { StoredPage } from "../export/export-r2.ts";
@@ -27,6 +29,8 @@ import { mcpHandler } from "../mcp/mcp-ops.ts";
 import type * as Poster from "../poster/poster.ts";
 import * as PosterOps from "../poster/poster-ops.ts";
 import * as PosterSql from "../poster/poster-sql.ts";
+import * as PublicationR2 from "../publication/publication-r2.ts";
+import { studio } from "../studio/studio-client.ts";
 import { HttpError, toHttpErrorResponse } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
@@ -129,6 +133,62 @@ export class StoryDomain extends DurableObject<Env> {
       return null;
     }
     return this.#export(context);
+  }
+
+  /** What a share link's page shows of the story besides the story. */
+  about(caller: Story.Caller): StoryOps.About {
+    const context = this.#check(caller);
+    const record = StorySql.loadRecord(context.sql, context.entity);
+    if (record === null) {
+      throw new HttpError(404, "no such explainer");
+    }
+    return StoryOps.aboutOf(record);
+  }
+
+  /** How many beats the story has committed. */
+  beats(caller: Story.Caller): number {
+    const context = this.#check(caller);
+    return StorySql.selectContents(context.sql, context.entity).beats;
+  }
+
+  /**
+   * Sets the category as the person chose it, which the model keeps
+   * from now on, and tells the studio's listing before answering.
+   */
+  async setCategory(caller: Story.Caller, id: CategoryId): Promise<void> {
+    const context = this.#check(caller);
+    if (!isCategoryId(id)) {
+      throw new HttpError(400, "not a category");
+    }
+    const session = await this.#sessionOf(context);
+    await session.setCategory(id);
+    await studio(this.env, context.entity).noteExplainer(
+      StoryOps.listingOf(session.record),
+    );
+  }
+
+  /**
+   * The story as it stands, submitted for the gallery: its page and
+   * poster kept apart for review, and the gallery's fields; or what
+   * stops it, said for its author.
+   */
+  async submit(caller: Story.Caller): Promise<StoryOps.Submitted> {
+    const context = this.#check(caller);
+    const session = await this.#sessionOf(context);
+    return StoryOps.submitted({ context }, session, {
+      page: () => this.#export(context),
+      poster: () => this.poster(caller),
+    });
+  }
+
+  /** Deletes what was kept of a submission that nothing needs any more. */
+  async dropSnapshot(caller: Story.Caller, revision: string): Promise<void> {
+    const context = this.#check(caller);
+    await PublicationR2.deleteSnapshot(
+      this.env.media,
+      context.entity,
+      revision,
+    );
   }
 
   /**

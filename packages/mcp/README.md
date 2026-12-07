@@ -70,6 +70,29 @@ Every call names the signed-in person by their person id, which `ViewerRpc` take
 
 The viewer's own code is the app's to serve, from `@vizmode/viewer`'s build. Viewer and export links in readouts point at `VIZMODE_APP_ORIGIN`.
 
+## Sharing, the gallery and review (#101)
+
+`SiteRpc` (`src/site/`) implements the site's story service, its contract in `@vizmode/site/contract`, for a binding whose props name the app, as `ViewerRpc` is: the gallery, links, and a person's own stories with their share and publish operations.
+
+- **Who may do what.** Every operation on a person's story first asks their studio whether the story is theirs, and answers a story that is not as one that does not exist. The `PublicDomain` then refuses a change to a row of any other studio, and the story's `StoryDomain` a call for any studio but its own. A stranger brings only a share or gallery id, which is looked up, never trusted for whose story it names.
+- **`PublicDomain`** (`src/public/`), one for everyone, holds the share links (`src/share/`) and the gallery's submissions (`src/publication/`), and searches the published ones in memory with the site's own `searchGallery`.
+- **A share link** is 128 random bits, never derived from the story's name. Its page, player and poster are the story as it stands, served `no-store`, so unsharing, which deletes the row, stops every page and embed at once. A shared story's card says only its title, description, audience and sources.
+- **Publishing** requires a title, a description, a category, a beat and voice on every line, and kicks off speech for any line without it. It keeps the story's page and poster as they are under `publications/<story>/<revision>` in R2, which is what review sees and the gallery plays: a story changed after approval stays in the gallery as approved until it is published again, when it goes back to review. Withdrawing deletes the submission and its snapshot.
+- **Categories.** The model sets each story's category with `"story": {"category"}`, as it sets the title, and the person may choose another (`setCategory`, or publishing in another), which the model then keeps. The record and the studio's listing keep it.
+
+**Review**, by the maintainer until the review agent (#103), through the routes under `/review/` (`src/review/`). They exist only while the Worker's `VIZMODE_REVIEW_TOKEN` secret is set (32 characters or more), and answer 404 to anything without it as a bearer token:
+
+```sh
+pnpm --filter @vizmode/mcp review [list] [--state in-review|held|published|declined] [--json]
+pnpm --filter @vizmode/mcp review show <id> [--json]       # the card, sources and every line
+pnpm --filter @vizmode/mcp review page <id> [-o story.html] # the page review sees, to open
+pnpm --filter @vizmode/mcp review approve <id> --yes
+pnpm --filter @vizmode/mcp review hold <id> --reason "…" --yes
+pnpm --filter @vizmode/mcp review decline <id> --reason "…" --yes
+```
+
+It reads the token from `VIZMODE_REVIEW_TOKEN`, or for production from `~/.config/vizmode/secrets/review-token`; `--local` (or `--origin <url>`) drives a local stack. A reason, required to hold or decline, is written for the story's author, who reads it on the site. Writes need `--yes`; a refusal exits 1, a usage error 2. To set the token up once: `openssl rand -hex 32 > ~/.config/vizmode/secrets/review-token`, then `pnpm exec wrangler secret put VIZMODE_REVIEW_TOKEN --env production` with that value.
+
 ## Conversations and explainers
 
 Every tool here takes a `session` argument: the name of the explainer the call is for, which every readout begins with. A call that names one of the person's explainers goes to it. This is how the 2026 protocol, which Claude Code speaks, carries state across calls: it has no sessions, so the server mints a handle and the model passes it back. Neither the token nor the protocol could tell two conversations apart: one grant serves every conversation of a client, and Claude Code sends no conversation id.
@@ -162,6 +185,7 @@ Listing reads with either of two credentials. Acknowledging and clearing need R2
 
 ## Tests and measurements
 
+- `test/sharing.test.ts` drives sharing, publishing, review and the gallery through `SiteRpc` and the review routes, and attacks them: another person, another Worker, guessed and stale ids, and reads that must say nothing private. `e2e/sharing.e2e.ts` (`pnpm e2e`) does it again through the built site's own pages, and Chrome plays the embed on another site's page and sees it stop once unshared.
 - `pnpm test` at the root runs `test/worker.test.ts` and `test/exports.test.ts`, which drive this Worker and vizmode-auth together in workerd through wrangler's test harness (`test/stack.ts`), signing in with the MCP SDK's OAuth support through the stand-in, with a guard that fails any test that reaches the network. The export tests narrate from a recording, so that no voice is asked for. They need `pnpm build` first.
 - It also runs `test/production.test.ts`: the deploy script's checks on both production configs, as committed and with each mistake they exist to catch.
 - `node scripts/exports.ts` exports every story on disk, from copies of `~/.vizmode`, the hosted way and the local way, which must make the same page byte for byte; `--out <dir>` keeps the pages and posters.
