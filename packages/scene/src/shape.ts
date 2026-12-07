@@ -38,6 +38,12 @@ export interface ShapedGlyph {
   readonly path: Path;
   /** A color TeX gave this glyph with `\color`, as written. */
   readonly color?: string;
+  /**
+   * The line a letter of text stands on, from its descent to its ascent
+   * in the shaped run's coordinates: the window a letter that rolls is
+   * seen through, so it never crosses into the line above or below.
+   */
+  readonly slot?: readonly [number, number];
 }
 
 /** A shaped run of text or a typeset formula, in scene units. */
@@ -340,8 +346,11 @@ export class Shaper {
     const counts = new Map<string, number>();
     const glyphs: ShapedGlyph[] = [];
     const lineStep = o.size * o.leading;
+    const ascent = (face.ascent / face.unitsPerEm) * o.size;
+    const descent = (face.descent / face.unitsPerEm) * o.size;
     lines.forEach((line, row) => {
       const y = -row * lineStep;
+      const slot = [y + descent, y + ascent] as const;
       let x =
         o.align === "left"
           ? 0
@@ -366,14 +375,17 @@ export class Shaper {
               x + pos.xOffset * gk,
               y + pos.yOffset * gk,
             ]);
-            glyphs.push({ key: glyphKey(chars, counts), text: chars, path });
+            glyphs.push({
+              key: glyphKey(chars, counts),
+              text: chars,
+              path,
+              slot,
+            });
           }
           x += pos.xAdvance * gk;
         }
       });
     });
-    const ascent = (face.ascent / face.unitsPerEm) * o.size;
-    const descent = (face.descent / face.unitsPerEm) * o.size;
     const box: Box = {
       x0: 0,
       y0: -(lines.length - 1) * lineStep + descent,

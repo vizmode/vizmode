@@ -612,6 +612,7 @@ export class Player extends Timeline {
             pr.style ?? "auto",
             this.#morphs,
             arrival,
+            pr.style === "roll" || pr.style === "fade",
           ),
         );
       } else {

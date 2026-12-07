@@ -492,6 +492,7 @@ export function flatten(
           ...depthOf(style),
           ...(style.trueColor ? { trueColor: true } : {}),
           ...(style.scaleWidth ? { scaleWidth: true as const } : {}),
+          ...(el.keepClear === true ? { keepClear: true } : {}),
           ...(style.clip === undefined ? {} : { clip: style.clip }),
           ...(filled.gradient === undefined
             ? {}
@@ -643,6 +644,7 @@ export function flatten(
                 fixed: env.fixed,
                 ...depthOf(style),
                 halo: true,
+                ...(g.slot === undefined ? {} : { slot: g.slot }),
                 ...(style.clip === undefined ? {} : { clip: style.clip }),
               });
             }
@@ -682,6 +684,7 @@ export function flatten(
               join: style.join,
               glyph: g.text,
               textSize,
+              ...(g.slot === undefined ? {} : { slot: g.slot }),
               fixed: env.fixed,
               ...depthOf(style),
               ...(style.trueColor ? { trueColor: true } : {}),

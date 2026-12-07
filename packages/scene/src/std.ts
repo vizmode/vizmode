@@ -25,7 +25,7 @@ import {
   splitPart,
 } from "./scene.ts";
 import { Callouts } from "./callouts.ts";
-import { Dots } from "./dots.ts";
+import { Dots, marker } from "./dots.ts";
 import { Code } from "./code.ts";
 import { Bar, Checklist, Scale, Timeline, Timer } from "./stages.ts";
 import { Bands, Cycle, Group, Quadrant, Staircase, line1d } from "./layouts.ts";
@@ -66,6 +66,7 @@ import {
   outlineMarks,
 } from "./outline.ts";
 import { Bubble } from "./bubble.ts";
+import { Card } from "./card.ts";
 import { Dimension } from "./dimension.ts";
 import { ALIASES } from "./aliases.ts";
 import { Avian } from "./avian.ts";
@@ -1150,51 +1151,72 @@ const ArrowC = component({
   anchors: (p) => ({ from: p.from, to: p.to }),
 });
 
+const dotProps = z.object({
+  at: vecSchema.default([0, 0]),
+  r: z.number().positive().default(0.08),
+  color: colorSchema.default("ink"),
+  label: z.string().optional(),
+  labelSide: z.enum(["right", "left", "above", "below"]).default("right"),
+  /** The label's text size, named as Box and Text name theirs. */
+  size: z.number().positive().default(0.32),
+  halo: haloSchema.optional(),
+  /** Hollow: a ring rather than a filled dot. */
+  ring: z.boolean().default(false),
+  /** A ring spreading out from it each time this passes a whole number. */
+  ripple: z.number().optional(),
+});
+
+/** A Dot's drawing: its marker, and its label beside it. */
+function dotDrawing(p: z.infer<typeof dotProps>): Rendered {
+  const dot = marker(
+    (r, style) => circle(r, { ...style, at: p.at }),
+    p.r,
+    p.color,
+    p.ring,
+    p.ripple,
+  );
+  if (p.label === undefined) {
+    return dot.length === 1 ? dot[0]! : dot;
+  }
+  // The gap grows with the label, as it would beside larger type.
+  const off = p.r + 0.12 * (p.size / 0.32);
+  const side = p.labelSide;
+  return [...dot, dotLabel(p, side, off)];
+}
+
 const Dot = component({
   describe:
-    "A filled dot at a point, with an optional label beside it; size is the label's text size, as a Box's is. \"halo\": true rings the label's letters with the background's color, so it reads over lines beneath it. Many labeled points (towns on a map): one Dots node, which picks each label's side.",
-  props: z.object({
-    at: vecSchema.default([0, 0]),
-    r: z.number().positive().default(0.08),
-    color: colorSchema.default("ink"),
-    label: z.string().optional(),
-    labelSide: z.enum(["right", "left", "above", "below"]).default("right"),
-    /** The label's text size, named as Box and Text name theirs. */
-    size: z.number().positive().default(0.32),
-    halo: haloSchema.optional(),
-  }),
-  render: (p) => {
-    const dot = circle(p.r, {
-      key: "dot",
-      at: p.at,
-      fill: p.color,
-      stroke: null,
-    });
-    if (p.label === undefined) {
-      return dot;
-    }
-    // The gap grows with the label, as it would beside larger type.
-    const off = p.r + 0.12 * (p.size / 0.32);
-    const side = p.labelSide;
-    return [
-      dot,
-      text(p.label, {
-        key: "label",
-        size: p.size,
-        color: p.color,
-        at: [
-          p.at[0] + (side === "right" ? off : side === "left" ? -off : 0),
-          p.at[1] + (side === "above" ? off : side === "below" ? -off : 0),
-        ],
-        align: side === "right" ? "left" : side === "left" ? "right" : "center",
-        valign:
-          side === "above" ? "bottom" : side === "below" ? "top" : "middle",
-        ...(p.halo === undefined ? {} : { halo: p.halo }),
-      }),
-    ];
+    'A filled dot at a point, with an optional label beside it; size is the label\'s text size, as a Box\'s is. "ring": true draws it hollow, a ring, to mark a place without covering it. "ripple" sends a ring out from it, fading as it spreads, one ripple for each whole number the value passes: read a clock param, {"$": "t"}, to keep it pulsing. "halo": true rings the label\'s letters with the background\'s color, so it reads over lines beneath it. Many labeled points (towns on a map): one Dots node, which picks each label\'s side.',
+  props: dotProps,
+  render: (p) => dotDrawing(p),
+  // The dot and its label without the ripple spreading from it, so
+  // what is placed beside a rippling dot holds still.
+  bounds: (p, ctx) => {
+    const b = ctx.measure(dotDrawing({ ...p, ripple: undefined }));
+    return [b.x0, b.y0, b.x1, b.y1];
   },
   anchors: (p) => ({ dot: p.at }),
 });
+
+/** A Dot's label, on its side of the dot, `off` from its middle. */
+function dotLabel(
+  p: z.infer<typeof dotProps>,
+  side: "right" | "left" | "above" | "below",
+  off: number,
+): TextElement {
+  return text(p.label!, {
+    key: "label",
+    size: p.size,
+    color: p.color,
+    at: [
+      p.at[0] + (side === "right" ? off : side === "left" ? -off : 0),
+      p.at[1] + (side === "above" ? off : side === "below" ? -off : 0),
+    ],
+    align: side === "right" ? "left" : side === "left" ? "right" : "center",
+    valign: side === "above" ? "bottom" : side === "below" ? "top" : "middle",
+    ...(p.halo === undefined ? {} : { halo: p.halo }),
+  });
+}
 
 /** Room between what a brace spans and the brace, and the brace and its label. */
 const BRACE_GAP = 0.1;
@@ -3750,6 +3772,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Tiers", Tiers],
   ["Bands", Bands],
   ["Checklist", Checklist],
+  ["Card", Card],
   ["Scale", Scale],
   ["Timeline", Timeline],
   ["Bar", Bar],

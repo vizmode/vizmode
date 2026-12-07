@@ -38,7 +38,7 @@ interface Guide {
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes that draw on with a traveler riding them, markers that pulse: layout without coordinates, containers, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -222,6 +222,13 @@ Don't draw coastlines by hand: Map draws the world's coasts, lakes and rivers fo
            {"id": "towns", "use": "Dots", "props": {"around": "gaul", "dots": [{"at": "gaul.alesia", "label": "Alesia"}]}}]}
   {"set": "gaul", "props": {"colors": {"aedui": "gold"}}, "at": "Aedui"}   ← the fill and edge turn gold; "gaul.aedui" is a part for focus, pulse and Connectors
 Each tribe that joins is one more name in "colors"; list them all each time, as a set replaces the prop. A route is a line: "lines": {"march": {"points": [[4.8, 45.7], [3.3, 48.2]], "dash": [0.15, 0.1]}}; adding one with a set draws it on. Places are anchors, @gaul.alesia, for Arrows and Bubbles too.
+A line's points may name places, "points": ["home", "far"], and "geodesic": true takes each leg the shortest way over the globe, a great circle, which a flat map draws bowed toward the nearer pole. Each line is a path, "gaul.march", that a node rides with "along", the same relation that rides any node's keyed path (guide: motion). To grow a route as the narration moves, give the line "drawn", the share of it that shows from its start, read from the same param the traveler rides by, so the line draws on behind the traveler and stops where it stops, across beats:
+  {"params": {"s": {"value": 0, "min": 0, "max": 1}}}
+  {"set": "gaul", "props": {"lines": {"march": {"points": [[4.8, 45.7], "alesia"], "geodesic": true, "drawn": {"$": "s"}}}}}
+  {"add": {"id": "traveler", "use": "Dot", "props": {"r": 0.14, "color": "red", "ring": true}, "place": {"along": "gaul.march", "param": "s"}}}
+  {"animate": "s", "to": 0.5, "at": "halfway", "over": "line"}   ← the line draws to halfway, the ring riding its tip
+A node riding a line follows the line's whole course while only part of it shows. A Dot set from one place's "at" to another's, {"$": "@gaul.alesia"}, tweens straight across the screen; to travel the great circle, ride a geodesic line, or set its place with "via": ["gaul.march"].
+To mark where things are now, a Dot takes "ring": true, a hollow ring, and "ripple" to send rings out from it: {"$": "t"} with a clock param t pulses it once a second, {"$": "t / 2"} every two. Dots takes "ring" too, on the node or on one dot. A marker added after a Dots node draws over its labels: give the Dots a higher "z" to keep its names on top.
 
 TEXT OVER LINES
 Where words must sit over lines, as a map's names sit over its rivers and borders, give the text a "halo": a ring of the background's color around each letter, drawn beneath the text, that paints out the lines under it. Text, Dot labels, Callouts and Dots take it ({"halo": true}, or a color to match what the text sits on; Dots have it on by default).
@@ -283,8 +290,8 @@ PITFALLS
 - The check looks at every state the narration rests on, not only the end: a label added on one word and taken away on a later one must not land on something meanwhile.`,
   },
   stages: {
-    when: "teaching in stages: a how-to's steps with the one under way, a process with a reading on its scale (doneness, ripeness, growth), a history's dates one by one, a wait the narration lets run, the phase of a repeating cycle on a dial (seasons, the cell cycle, an engine's strokes)",
-    components: ["Checklist", "Scale", "Timeline", "Timer", "Dial"],
+    when: "teaching in stages: a how-to's steps with the one under way, a rundown or agenda across the frame with its current item, a title card whose words change from part to part, a process with a reading on its scale (doneness, ripeness, growth), a history's dates one by one, a wait the narration lets run, the phase of a repeating cycle on a dial (seasons, the cell cycle, an engine's strokes)",
+    components: ["Checklist", "Card", "Scale", "Timeline", "Timer", "Dial"],
     body: String.raw`ONE NUMBER SETS THE STATE
 Each of these draws its state from one number, and a set of that number moves it on: the highlight slides to the next row, the marker rides along, the next date appears. Give the number when you add the node, so the first set has a value to move from, and set it over the line that tells it.
 
@@ -293,6 +300,18 @@ Checklist numbers the steps, highlights "current" and checks every step before i
   {"add": {"id": "steps", "use": "Checklist", "props": {"steps": ["Boil the water", "Warm the pot", "Add the leaves", "Pour, and wait"], "current": 1}}}
   {"set": "steps", "props": {"current": 2}, "at": "warm", "over": "line"}   ← the check draws on step 1 as the highlight moves to step 2
 "current": 0 is before any step, one past the last when all are done. "list.s3" is the third step, for focus, pulse and a Connector; {"text", "name"} names one. "width" wraps long steps.
+
+A RUNDOWN ACROSS THE FRAME
+The same Checklist with "direction": "row" runs the parts of a story, an agenda or a process across one strip, the highlight sliding along it to the current one; done ones are checked and dimmed. Set "current" once a part, never recolor boxes:
+  {"add": {"id": "parts", "use": "Checklist", "props": {"direction": "row", "steps": ["Setup", "First idea", "Second idea", "Payoff"], "current": 1}, "place": {"at": "top", "margin": 0.5}}}
+  {"set": "parts", "props": {"current": 2}, "at": "first", "over": "line"}
+A "width" shares the strip out in equal cells and wraps long steps; without one each step takes its own width. A strip wider than the frame is warned of, with the width to give.
+
+A CARD WHOSE WORDS CHANGE
+Card sets a "kicker" (what kind of thing this is), a "headline" and a "deck" (a line saying more) on a panel with an accent edge: a title card, a lower third, a term and its gloss. Keep one Card and change its words with a set rather than adding another:
+  {"add": {"id": "card", "use": "Card", "props": {"kicker": "PART ONE", "headline": "The setup", "deck": "What we start from", "width": 6, "height": 2.2}, "place": [{"at": "left", "margin": 0.6}, {"at": "bottom", "margin": 1.4}]}}
+  {"set": "card", "props": {"kicker": "PART TWO", "headline": "The first idea", "deck": "And what it explains"}, "at": "two", "over": "line", "style": "roll"}
+"style": "roll" rolls the changed words up into place, kicker, headline and deck one after another, each in its own line; "fade" crossfades them where they stand; with neither, a few changed letters slide and fade and a new headline crossfades. "height" holds the panel still while its words change; without it the card fits its text. "card.headline" is a part, for focus and pulse.
 
 A READING ON A SCALE OF STAGES
 Scale lays stages along one bar, each as long as the values it spans, with a marker at "value"; read a param in it and animate the param to move the marker. The stage it is in lights up.
@@ -636,10 +655,10 @@ MOVING A NODE
 A set that gives a node a new "place" sends it there over the step's span, and whatever is placed against it or connected to it follows. It stays where it lands, so a marker moved word by word rests on each step:
   {"add": {"id": "her", "use": "Dot", "props": {"color": "yellow", "label": "her"}, "place": {"beside": "s1", "side": "above"}}}
   {"set": "her", "place": {"beside": "s2", "side": "above"}, "via": "arc", "at": "counselor"}
-"via": "arc" hops over; a list travels along connectors and arrows and through nodes and parts, in order: "via": ["c4"], or ["er.outer", "golgi.cis"]. Straight across without it. The check follows the way and warns where it leaves the frame, as a high arc near the top does.
+"via": "arc" hops over; a list travels along connectors and arrows and through nodes and parts, in order: "via": ["c4"], or ["er.outer", "golgi.cis"]. Straight across without it, and so is a node placed by a computed point: a set that changes a Dot's "at" from {"$": "@map.home"} to {"$": "@map.far"} tweens it straight across the screen over the step's span. To take another way, give "via" the line to follow, or ride it (below). The check follows the way and warns where it leaves the frame, as a high arc near the top does.
 
 RIDING ANOTHER NODE'S PATH
-"place": {"along": "toilet.scrubPath", "param": "s", "orient"?: true} puts a node's own 0,0 on a path another node draws, s of the way along it, 0 at its start and 1 at its end; animate s and it travels. The path is read as drawn each moment, so the rider stays on it while the other node moves, turns or morphs. "orient" turns the rider to face along the path. The path is a keyed element of the other node: draw it in your component with opacity 0 if it should not show, line(a, b, {key: "scrubPath", opacity: 0}). A whole node rides its longest path ("along": "track"), a list of anchors or parts is joined by straight lines (["pan.a", "pan.b", "pan.c"]), and a closed path goes round again past 1. With "times", a brush scrubs back and forth along it:
+"place": {"along": "toilet.scrubPath", "param": "s", "orient"?: true} puts a node's own 0,0 on a path another node draws, s of the way along it, 0 at its start and 1 at its end; animate s and it travels. The path is read as drawn each moment, so the rider stays on it while the other node moves, turns or morphs. "orient" turns the rider to face along the path. The path is a keyed element of the other node: draw it in your component with opacity 0 if it should not show, line(a, b, {key: "scrubPath", opacity: 0}). A whole node rides its longest path ("along": "track"), a list of anchors or parts is joined by straight lines (["pan.a", "pan.b", "pan.c"]), and a closed path goes round again past 1. A Map's lines are such paths, "map.route", a geodesic one a great circle, and a line drawn on by the same param keeps pace with its rider (guide: diagrams). With "times", a brush scrubs back and forth along it:
   {"add": {"id": "brush", "use": "Brush", "place": {"along": "toilet.scrubPath", "param": "s", "orient": true}}}   ← Brush, a component of your own, drawn with its head at 0,0
   {"animate": "s", "to": 1, "times": 4, "at": "scrub", "over": "line"}
 To stop a rider at a place on its path, name the place: "to": "@owl.prov" (an anchor, part or keyed element) sends s to where the rider comes nearest it, worked out as the scene stands when the step starts and stored as that number:
@@ -675,7 +694,7 @@ For one object that travels and stays, use set with "via" instead.
 
 ENTRANCES AND EXITS
 "style" on add and remove: "fade", "draw" (strokes draw on), "grow", "write" (text writes on), "roll" (rises into place), "none". "ease": "smooth" | "linear" | "in" | "out" | "snap" ("snap" changes at once, on the "at" word).
-On a set that changes a label, "style": "roll" rolls only the characters that change, up into place as an odometer's digits do: a register going from $05 to $08 rolls its last digit and draws the eye to it.
+On a set that changes a label, "style": "roll" rolls only the characters that change, up into place as an odometer's digits do: a register going from $05 to $08 rolls its last digit and draws the eye to it. "style": "fade" crossfades the changed characters where they stand, so a word swapped for another fades into it with no letter sliding through. A text mostly rewritten, such as a new headline, rolls or crossfades whole; with neither style it crossfades, and a few changed letters slide and fade. Each line rolls within its own line, never into the one above or below, and a node's texts roll one after another from the top, as a split-flap board turns; a text whose lines move or change in number, a headline wrapping to a second line, fades out and then in instead, so no words cross.
 
 ONE BY ONE
 An add, set, remove or pulse of a list can go through its items in turn. "stagger": true spreads them evenly; with "over": "line" they share the line. Or give each the word that names it, one word per item, in order:
