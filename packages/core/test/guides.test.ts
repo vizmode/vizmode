@@ -133,6 +133,28 @@ void suite("guides", () => {
     );
   });
 
+  void test("components are taught labels beside lines, phases that hand over and tools that sweep (vizmode#135, #138)", () => {
+    const components = guideText("components", STANDARD_COMPONENTS);
+    assert.match(
+      components,
+      /import \{[^}]*labelAlong,[^}]*between,[^}]*sweep,/,
+    );
+    assert.match(components, /labelAlong\(line, t, text, \{side\?, gap\?/);
+    assert.match(
+      components,
+      /arrow\(from, to, \{bend, head, double, label, labelSide, labelSize\}\)/,
+    );
+    assert.match(components, /text\(s, \{[^}]*maxWidth, halo\}\)/);
+    assert.match(components, /between\(p\.s, -Infinity, 0\.5, 0\.1\)/);
+    assert.match(components, /sweep\(t, route, width\) puts a blade/);
+    assert.match(components, /trail\(\(u\) => sweep\(u, route, 1\)\.at/);
+    assert.match(
+      components,
+      /\[\[0, "teal"\], \[x, "teal"\], \[x, "gray"\], \[1, "gray"\]\]/,
+    );
+    assert.match(components, /on your own component it fits/);
+  });
+
   void test("the subject kits are taught where they are used (vizmode#45, #44, #62, #75)", () => {
     const guide = (topic: Parameters<typeof guideText>[0]) =>
       guideText(topic, STANDARD_COMPONENTS);

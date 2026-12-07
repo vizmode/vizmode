@@ -63,6 +63,23 @@ export function window(
 }
 
 /**
+ * How much a phase from `a` to `b` shows at `s`: 1 inside, 0 outside,
+ * crossfading over `fade` centered on each end. Two phases that share
+ * an end add up to 1 there, so one gives way to the next with neither
+ * a moment where both are whole nor one where neither shows. An end
+ * at -Infinity or Infinity is open: `between(s, -Infinity, 0.4)` is
+ * whole from the start, where a phase from 0 would be half faded in.
+ */
+export function between(s: number, a: number, b: number, fade = 0.05): number {
+  if (!(b > a)) {
+    return 0;
+  }
+  const risen = (edge: number): number =>
+    fade > 0 ? smoothstep((s - edge) / fade + 0.5) : s >= edge ? 1 : 0;
+  return Math.max(0, risen(a) - risen(b));
+}
+
+/**
  * The phase within a cycle, in `[0, period)`: 3.25 turns is phase 0.25.
  * A value a hair below a whole number counts as the whole number, so
  * an animation that lands on 4 by summing steps reads phase 0, not 1.
