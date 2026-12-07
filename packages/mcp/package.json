@@ -35,6 +35,7 @@
     "@vizmode/auth": "workspace:*",
     "@vizmode/host-local": "workspace:*",
     "@vizmode/viewer": "workspace:*",
+    "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.65.2",
     "wrangler": "^4.171.0"

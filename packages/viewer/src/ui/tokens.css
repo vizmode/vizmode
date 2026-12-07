@@ -1,0 +1,193 @@
+/* The player's tokens: the design system's vocabulary (packages/ui's
+   tokens.css names every one), in the player's own values. Its chrome
+   lives inside Claude, in a reply's view, so its palette is Claude's
+   rather than vizmode.ai's (an ink of #ececec where the site's is
+   #f1efe8), and it is denser: a bar's controls, menus and a popover
+   over a scene a few hundred pixels tall. The components are the
+   system's own (@vizmode/ui's components.css and React components),
+   drawn from these.
+
+   Dark unless the host or the system says light (data-theme). The
+   site's tokens restate the player's ground, bar and ink, for what it
+   shows before the player draws; packages/ui's tokens test holds the
+   two together. */
+
+:root {
+  color-scheme: dark;
+
+  /* Claude's grounds: the conversation, a bar on it, a panel over it. */
+  --vm-ground: #191919;
+  --vm-raised: #1f1f1f;
+  --vm-panel: #262626;
+
+  /* Depth: the page, a surface (the bar), an overlay (a menu, the
+     popover), and a well sunk into one (a field to copy from). */
+  --vm-page: #191919;
+  --vm-surface: #1f1f1f;
+  --vm-overlay: #262626;
+  --vm-well: rgba(255, 255, 255, 0.06);
+  --vm-fill: rgba(255, 255, 255, 0.05);
+  --vm-fill-strong: rgba(255, 255, 255, 0.08);
+  --vm-line: rgba(255, 255, 255, 0.1);
+  --vm-line-strong: rgba(255, 255, 255, 0.18);
+  /* What sits under words over the scene: captions, notes. */
+  --vm-scrim: rgba(14, 14, 14, 0.72);
+
+  /* Text. */
+  --vm-ink: #ececec;
+  --vm-dim: rgba(236, 236, 236, 0.62);
+  --vm-dim-text: rgba(236, 236, 236, 0.62);
+
+  /* The cue, the playhead and focus; and states. */
+  --vm-cue: #58a6e8;
+  --vm-cue-soft: color-mix(in srgb, var(--vm-cue) 14%, transparent);
+  --vm-cue-softer: color-mix(in srgb, var(--vm-cue) 22%, transparent);
+  --vm-cue-text: var(--vm-cue);
+  --vm-attention: #ee9a4d;
+  --vm-success: #7cc46a;
+
+  /* Type: the host's Inter, and a system mono for code to copy. */
+  --vm-display: "Inter", system-ui, sans-serif;
+  --vm-text: "Inter", system-ui, sans-serif;
+  --vm-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --vm-size-xs: 12px;
+  --vm-size-sm: 12px;
+  --vm-size-ui: 13px;
+  --vm-size-body: 13px;
+  --vm-size-lede: 15px;
+  --vm-size-h3: 15px;
+  --vm-size-code: 12px;
+  --vm-size-input: 13px;
+  --vm-leading-tight: 1.1;
+  --vm-leading-snug: 1.35;
+  --vm-leading-body: 1.45;
+  /* Over the scene, sized by the player's width: captions (larger for
+     a young audience), a story's cover, and a waiting reply's word. */
+  --vm-size-caption: clamp(12px, 1.6vw, 17px);
+  --vm-size-caption-large: clamp(15px, 2.2vw, 24px);
+  --vm-size-cover-title: clamp(18px, 3.2vw, 36px);
+  --vm-size-cover-text: clamp(13px, 1.5vw, 17px);
+  --vm-size-waiting: clamp(12px, 1.4vw, 15px);
+
+  /* Space: the system's scale. */
+  --vm-space-1: 4px;
+  --vm-space-1-5: 6px;
+  --vm-space-2: 8px;
+  --vm-space-2-5: 10px;
+  --vm-space-3: 12px;
+  --vm-space-4: 16px;
+  --vm-space-5: 20px;
+  --vm-space-6: 24px;
+
+  /* Controls: a bar's icon buttons, and the smaller buttons beside
+     fields. */
+  --vm-control-sm: 28px;
+  --vm-control-md: 32px;
+  --vm-control-lg: 40px;
+  --vm-icon-button: 32px;
+  --vm-icon-sm: 14px;
+  --vm-icon-md: 18px;
+  --vm-check-size: 16px;
+
+  --vm-radius-xs: 3px;
+  --vm-radius-sm: 6px;
+  --vm-radius-md: 8px;
+  --vm-radius-lg: 10px;
+  --vm-radius-xl: 12px;
+  --vm-radius-pill: 999px;
+  --vm-radius-control: var(--vm-radius-md);
+
+  /* Density: a popover's inset, and the space between its parts. */
+  --vm-inset: var(--vm-space-3);
+  --vm-stack: var(--vm-space-2-5);
+
+  --vm-popover-width: 340px;
+  --vm-menu-width: 220px;
+  --vm-menu-max-width: 340px;
+  --vm-lead-width: 56px;
+
+  --vm-icon-ink: var(--vm-ink);
+  --vm-icon-stroke: 1.75;
+  --vm-tooltip-ground: #333333;
+  --vm-tooltip-ink: #ececec;
+  --vm-switch-thumb: #ffffff;
+  --vm-progress-track: var(--vm-line);
+
+  --vm-shadow-hairline: 0 0 0 1px var(--vm-line);
+  --vm-shadow-surface: 0 0 0 1px var(--vm-line);
+  --vm-shadow-overlay:
+    0 0 0 1px var(--vm-line), 0 10px 30px rgba(0, 0, 0, 0.45);
+  --vm-shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.3);
+
+  --vm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --vm-fast: 120ms;
+  --vm-base: 150ms;
+  --vm-slow: 600ms;
+
+  --vm-layer-overlay: 10;
+
+  /* The player's own: its Play button over the scene, the timeline's
+     scene ticks and a reply's own stretch of it, and the marks that say
+     how sure a claim is. */
+  --vm-play: rgba(236, 236, 236, 0.95);
+  --vm-play-ink: #191919;
+  --vm-shadow-play: 0 10px 40px rgba(0, 0, 0, 0.5);
+  --vm-tick-scene: rgba(236, 236, 236, 0.5);
+  --vm-track-own: rgba(236, 236, 236, 0.28);
+  --vm-mark: #bdbdbd;
+  --vm-mark-verified: var(--vm-success);
+  --vm-mark-contested: var(--vm-attention);
+}
+
+/* Claude's light theme: a white page. The scene's colors are restated
+   by the renderer (onLight); these are the chrome's. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --vm-ground: #ffffff;
+  --vm-raised: #f7f7f6;
+  --vm-panel: #ffffff;
+  --vm-page: #ffffff;
+  --vm-surface: #f7f7f6;
+  --vm-overlay: #ffffff;
+  --vm-well: rgba(0, 0, 0, 0.04);
+  --vm-fill: rgba(0, 0, 0, 0.04);
+  --vm-fill-strong: rgba(0, 0, 0, 0.06);
+  --vm-line: rgba(0, 0, 0, 0.1);
+  --vm-line-strong: rgba(0, 0, 0, 0.18);
+  --vm-scrim: rgba(255, 255, 255, 0.86);
+  --vm-ink: #222222;
+  --vm-dim: rgba(34, 34, 34, 0.62);
+  /* 4.5:1 or more on the bar's gray, where the dim falls short. */
+  --vm-dim-text: rgba(34, 34, 34, 0.7);
+  --vm-cue: #2577b6;
+  --vm-cue-text: #1b5e91;
+  --vm-attention: #b16200;
+  --vm-success: #468c33;
+  --vm-tooltip-ground: #222222;
+  --vm-tooltip-ink: #ffffff;
+  --vm-shadow-overlay:
+    0 0 0 1px var(--vm-line), 0 10px 30px rgba(0, 0, 0, 0.14);
+  --vm-play: rgba(34, 34, 34, 0.92);
+  --vm-play-ink: #ffffff;
+  --vm-tick-scene: rgba(34, 34, 34, 0.45);
+  --vm-track-own: rgba(34, 34, 34, 0.24);
+  --vm-mark: #4a4a4a;
+}
+
+/* A phone zooms into a field set smaller than 16px when it takes focus,
+   as one does to be copied by hand; and a touch screen names a row by
+   its icon alone. */
+@media (pointer: coarse) {
+  :root {
+    --vm-size-input: 16px;
+    --vm-lead-width: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --vm-fast: 0ms;
+    --vm-base: 0ms;
+    --vm-slow: 0ms;
+  }
+}

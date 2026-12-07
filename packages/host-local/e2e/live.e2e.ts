@@ -456,7 +456,7 @@ void suite("live loop", () => {
       // The chapters menu marks the chapter on screen.
       await page.click('.transport button[aria-label="Chapters"]');
       const current = await page.$$eval(
-        '.menu [role=menuitem][aria-current="true"]',
+        '.vm-menu [role=menuitem][aria-current="true"]',
         (els) => els.map((e) => e.textContent ?? ""),
       );
       assert.equal(current.length, 1);
@@ -711,11 +711,11 @@ export default component({
         );
       const chapters = async () => {
         await page.click('.transport button[aria-label="Chapters"]');
-        const items = await page.$$eval(".menu [role=menuitem]", (els) =>
+        const items = await page.$$eval(".vm-menu [role=menuitem]", (els) =>
           els.map((e) => e.textContent ?? ""),
         );
         await page.keyboard.press("Escape");
-        await page.waitForSelector(".menu", { state: "detached" });
+        await page.waitForSelector(".vm-menu", { state: "detached" });
         return items;
       };
       const dot = (say: string, x: number) => ({
@@ -1056,10 +1056,10 @@ export default component({
       // Radix listens for an outside click from a timer it sets as the
       // menu opens, so the click that opened it cannot close it. Input
       // goes before timers, so wait out that timer as a person would.
-      await fresh.waitForSelector(".menu");
+      await fresh.waitForSelector(".vm-menu");
       await fresh.evaluate(() => new Promise((r) => setTimeout(r, 0)));
       await fresh.mouse.click(200, 200);
-      await fresh.waitForSelector(".menu", { state: "detached" });
+      await fresh.waitForSelector(".vm-menu", { state: "detached" });
       await fresh.waitForTimeout(300);
       assert.ok(
         await fresh.$('.transport button[aria-label^="Pause"]'),
@@ -1193,24 +1193,37 @@ export default component({
         '.transport button[aria-label="Captions stay on: this story has no voice"]',
         { timeout: 10_000 },
       );
-      await page.click('.transport button[aria-label="Mute"]');
+      await page.click(
+        '.transport button[aria-label="Mute"][aria-pressed="false"]',
+      );
       await page.reload();
-      await page.waitForSelector('.transport button[aria-label="Unmute"]', {
-        timeout: 10_000,
-      });
+      await page.waitForSelector(
+        '.transport button[aria-label="Mute"][aria-pressed="true"]',
+        {
+          timeout: 10_000,
+        },
+      );
       // Another window, in a browser context with storage of its own,
       // takes the setting from the server and follows a change in the
       // first, as the views in a conversation do.
       const elsewhere = await browser.newContext();
       const other = await elsewhere.newPage();
       await other.goto(`http://127.0.0.1:${port}/s/prefs`);
-      await other.waitForSelector('.transport button[aria-label="Unmute"]', {
-        timeout: 10_000,
-      });
-      await page.click('.transport button[aria-label="Unmute"]');
-      await other.waitForSelector('.transport button[aria-label="Mute"]', {
-        timeout: 10_000,
-      });
+      await other.waitForSelector(
+        '.transport button[aria-label="Mute"][aria-pressed="true"]',
+        {
+          timeout: 10_000,
+        },
+      );
+      await page.click(
+        '.transport button[aria-label="Mute"][aria-pressed="true"]',
+      );
+      await other.waitForSelector(
+        '.transport button[aria-label="Mute"][aria-pressed="false"]',
+        {
+          timeout: 10_000,
+        },
+      );
     } finally {
       await browser.close();
       await client.close();

@@ -1,31 +1,89 @@
 /**
- * A surface that opens from a button: a popover beside it on a wide
- * screen, a sheet from the bottom on a phone, with the same contents.
- * Radix's Popover and Dialog, so focus moves in and back, Escape and a
- * click outside close it, and a screen reader hears its title.
+ * Surfaces that open from a button: a popover beside it, and a Popsheet,
+ * which is the popover on a wide screen and a sheet from the bottom on
+ * a phone, with the same contents. Radix's Popover and Dialog, so focus
+ * moves in and back, Escape and a click outside close it, and a screen
+ * reader hears its name.
  *
- * Its head holds the title, a Back button when the contents have gone
- * one level in (`onBack`), and on a phone a Close button, as a sheet
- * there has no outside to click.
+ * A Popsheet's head holds the title, a Back button when the contents
+ * have gone one level in (`onBack`), and on a phone a Close button, as
+ * a sheet there has no outside to click.
  */
 
 import { ChevronLeft, X } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import { useId } from "react";
-import { Dialog, Popover } from "radix-ui";
+import { Dialog, Popover as RadixPopover } from "radix-ui";
 import { useMediaQuery } from "./media.ts";
+import type { OutsidePress } from "./outside.ts";
+import { onOutsidePress } from "./outside.ts";
 
 /** Below this width the popover becomes a sheet. */
 export const SHEET_QUERY = "(max-width: 640px)";
 
-export interface PopsheetProps {
+interface Opening {
+  readonly open?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
+}
+
+/** The open state, passed on only where the caller holds it. */
+function opening(props: Opening): Opening {
+  return {
+    ...(props.open === undefined ? {} : { open: props.open }),
+    ...(props.onOpenChange === undefined
+      ? {}
+      : { onOpenChange: props.onOpenChange }),
+  };
+}
+
+export interface PopoverProps extends Opening {
+  /** The button that opens it, a single element. */
+  readonly trigger: ReactElement;
+  /** Its name, for a screen reader, when it shows no heading. */
+  readonly label: string;
+  readonly children: ReactNode;
+  /** Which side of the button it opens on: below, unless the button is low. */
+  readonly side?: "top" | "bottom";
+  /** Which edge of the button it lines up with; the start. */
+  readonly align?: "start" | "center" | "end";
+  /** A class of its own, for what one surface's popover holds. */
+  readonly className?: string;
+  /** What a press outside the open popover does (outside.ts). */
+  readonly outsidePress?: OutsidePress;
+}
+
+/** A popover beside its button, named but with no heading of its own. */
+export function Popover(props: PopoverProps) {
+  return (
+    <RadixPopover.Root {...opening(props)}>
+      <RadixPopover.Trigger asChild>{props.trigger}</RadixPopover.Trigger>
+      <RadixPopover.Portal>
+        <RadixPopover.Content
+          className={
+            props.className === undefined
+              ? "vm-popover"
+              : `vm-popover ${props.className}`
+          }
+          aria-label={props.label}
+          side={props.side ?? "bottom"}
+          align={props.align ?? "start"}
+          sideOffset={8}
+          collisionPadding={8}
+          {...onOutsidePress(props.outsidePress)}
+        >
+          {props.children}
+        </RadixPopover.Content>
+      </RadixPopover.Portal>
+    </RadixPopover.Root>
+  );
+}
+
+export interface PopsheetProps extends Opening {
   /** The button that opens it, a single element. */
   readonly trigger: ReactElement;
   /** Its heading, read out as its name. */
   readonly title: string;
   readonly children: ReactNode;
-  readonly open?: boolean;
-  readonly onOpenChange?: (open: boolean) => void;
   /** Which edge of the button the popover lines up with; the start. */
   readonly align?: "start" | "center" | "end";
   /** Shows a Back button before the title, which calls this. */
@@ -48,17 +106,11 @@ function Back(props: { readonly onBack: () => void }) {
 export function Popsheet(props: PopsheetProps) {
   const sheet = useMediaQuery(SHEET_QUERY);
   const titleId = useId();
-  const state = {
-    ...(props.open === undefined ? {} : { open: props.open }),
-    ...(props.onOpenChange === undefined
-      ? {}
-      : { onOpenChange: props.onOpenChange }),
-  };
   const back =
     props.onBack === undefined ? null : <Back onBack={props.onBack} />;
   if (sheet) {
     return (
-      <Dialog.Root {...state}>
+      <Dialog.Root {...opening(props)}>
         <Dialog.Trigger asChild>{props.trigger}</Dialog.Trigger>
         <Dialog.Portal>
           <Dialog.Overlay className="vm-scrim" />
@@ -80,11 +132,12 @@ export function Popsheet(props: PopsheetProps) {
     );
   }
   return (
-    <Popover.Root {...state}>
-      <Popover.Trigger asChild>{props.trigger}</Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
+    <RadixPopover.Root {...opening(props)}>
+      <RadixPopover.Trigger asChild>{props.trigger}</RadixPopover.Trigger>
+      <RadixPopover.Portal>
+        <RadixPopover.Content
           className="vm-popover"
+          data-size="sheet"
           align={props.align ?? "start"}
           sideOffset={8}
           collisionPadding={16}
@@ -97,8 +150,8 @@ export function Popsheet(props: PopsheetProps) {
             </h2>
           </div>
           {props.children}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        </RadixPopover.Content>
+      </RadixPopover.Portal>
+    </RadixPopover.Root>
   );
 }

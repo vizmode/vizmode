@@ -561,10 +561,10 @@ void suite(
         const downloaded = tab.waitForEvent("download", { timeout: 180_000 });
         await inner.getByRole("menuitem", { name: "Video (MP4)" }).click();
         await inner
-          .locator(".transport button.making")
+          .locator(".transport button[data-busy]")
           .waitFor({ timeout: 30_000 });
         // Its progress and Stop, in the menu opened again.
-        await inner.locator(".transport button.making").click();
+        await inner.locator(".transport button[data-busy]").click();
         await inner
           .getByRole("menuitem", { name: "Stop" })
           .waitFor({ timeout: 10_000 });
@@ -709,7 +709,7 @@ void suite(
           0,
         );
         assert.equal(await sheet.getByText("Stop sharing").count(), 0);
-        await sheet.getByRole("button", { name: "Copy the link" }).click();
+        await sheet.getByRole("button", { name: "Copy link" }).click();
         await sheet.getByText("Copied").waitFor();
         assert.equal(
           await tab.evaluate(() => navigator.clipboard.readText()),
@@ -717,7 +717,7 @@ void suite(
         );
         // One level in: the embed code, for the story's embed page.
         await sheet.getByRole("button", { name: "Embed" }).click();
-        await tab.getByRole("button", { name: "Copy the embed code" }).click();
+        await tab.getByRole("button", { name: "Copy code" }).click();
         await tab.getByText("Copied").waitFor();
         const code = await tab.evaluate(() => navigator.clipboard.readText());
         assert.ok(code.includes(`src="${SITE}/embed/${page}"`), code);

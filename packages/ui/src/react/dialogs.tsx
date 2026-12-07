@@ -9,6 +9,8 @@
 import type { ReactElement, ReactNode } from "react";
 import { AlertDialog, DropdownMenu } from "radix-ui";
 import { useClickToo } from "./click-too.ts";
+import type { OutsidePress } from "./outside.ts";
+import { onOutsidePress } from "./outside.ts";
 
 export interface MenuItem {
   readonly key: string;
@@ -20,11 +22,23 @@ export interface MenuItem {
 export interface MenuProps {
   /** The button that opens it, a single element. */
   readonly trigger: ReactElement;
-  readonly items: readonly MenuItem[];
+  /** Its actions, each a line; or `children`, made of the parts below. */
+  readonly items?: readonly MenuItem[];
+  readonly children?: ReactNode;
+  /** Which side of the button it opens on: below, unless the button is low. */
+  readonly side?: "top" | "bottom";
   /** Which edge of the button the menu lines up with; the end. */
   readonly align?: "start" | "center" | "end";
+  /** A class of its own, for a menu that lists more than actions. */
+  readonly className?: string;
+  /** What a press outside the open menu does (outside.ts). */
+  readonly outsidePress?: OutsidePress;
 }
 
+/**
+ * Not modal: the page around stays as it is for a screen reader, its
+ * controls never hidden from it while they can still take the focus.
+ */
 export function Menu(props: MenuProps) {
   const { open, onOpenChange, trigger } = useClickToo();
   return (
@@ -34,26 +48,104 @@ export function Menu(props: MenuProps) {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          className="vm-menu"
+          className={
+            props.className === undefined
+              ? "vm-menu"
+              : `vm-menu ${props.className}`
+          }
+          side={props.side ?? "bottom"}
           align={props.align ?? "end"}
           sideOffset={6}
-          collisionPadding={16}
+          collisionPadding={8}
+          {...onOutsidePress(props.outsidePress)}
         >
-          {props.items.map((item) => (
-            <DropdownMenu.Item
+          {props.items?.map((item) => (
+            <MenuAction
               key={item.key}
-              className="vm-menu-item"
-              data-icon={item.icon === undefined ? undefined : ""}
+              {...(item.icon === undefined ? {} : { icon: item.icon })}
               onSelect={item.onSelect}
             >
-              {item.icon}
-              <span>{item.label}</span>
-            </DropdownMenu.Item>
+              {item.label}
+            </MenuAction>
           ))}
+          {props.children}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
   );
+}
+
+export interface MenuActionProps {
+  readonly icon?: ReactNode;
+  /** Does it, and closes the menu. */
+  readonly onSelect?: () => void;
+  /** A link the line opens, in a tab of its own where it says so. */
+  readonly href?: string;
+  /** For a link: a file to save, or a tab to open it in. */
+  readonly download?: boolean;
+  readonly newTab?: boolean;
+  /** The line for what is showing now: a chapter playing. */
+  readonly current?: boolean;
+  /** A line that says how something stands, and can't be chosen. */
+  readonly disabled?: boolean;
+  /** A second line beneath, quieter; in the attention tone if it says what went wrong. */
+  readonly hint?: ReactNode;
+  readonly hintTone?: "attention";
+  readonly children: ReactNode;
+}
+
+/** One line of a menu: an action, or a link. */
+export function MenuAction(props: MenuActionProps) {
+  const body = (
+    <>
+      {props.icon}
+      <span className="vm-menu-text">
+        <span>{props.children}</span>
+        {props.hint !== undefined && (
+          <span className="vm-hint" data-tone={props.hintTone}>
+            {props.hint}
+          </span>
+        )}
+      </span>
+    </>
+  );
+  const common = {
+    className: "vm-menu-item",
+    "data-icon": props.icon === undefined ? undefined : "",
+    "aria-current": props.current === true ? ("true" as const) : undefined,
+    disabled: props.disabled ?? false,
+    ...(props.onSelect === undefined ? {} : { onSelect: props.onSelect }),
+  };
+  if (props.href !== undefined) {
+    return (
+      <DropdownMenu.Item {...common} asChild>
+        <a
+          href={props.href}
+          {...(props.download === true ? { download: true } : {})}
+          {...(props.newTab === true
+            ? { target: "_blank", rel: "noopener noreferrer" }
+            : {})}
+        >
+          {body}
+        </a>
+      </DropdownMenu.Item>
+    );
+  }
+  return <DropdownMenu.Item {...common}>{body}</DropdownMenu.Item>;
+}
+
+/** A menu's heading, or the heading of a group of its lines. */
+export function MenuLabel(props: { readonly children: ReactNode }) {
+  return (
+    <DropdownMenu.Label className="vm-menu-label">
+      {props.children}
+    </DropdownMenu.Label>
+  );
+}
+
+/** A hairline between groups of a menu's lines. */
+export function MenuSeparator() {
+  return <DropdownMenu.Separator className="vm-menu-separator" />;
 }
 
 export interface ConfirmDialogProps {

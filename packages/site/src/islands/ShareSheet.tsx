@@ -34,7 +34,6 @@
  */
 
 import {
-  Check,
   Code2,
   Download,
   Globe,
@@ -42,10 +41,19 @@ import {
   Link2,
   Lock,
   Share2,
-  X,
 } from "lucide-react";
-import { useEffect, useId, useState } from "react";
-import { CopyField, Popsheet, Select } from "@vizmode/ui/react";
+import { useEffect, useState } from "react";
+import {
+  CheckRow,
+  Checklist,
+  ConfirmDialog,
+  CopyField,
+  FieldValue,
+  List,
+  Popsheet,
+  Select,
+  TextField,
+} from "@vizmode/ui/react";
 import type { CategoryId } from "../contract/categories.ts";
 import { CATEGORIES, categoryOf } from "../contract/categories.ts";
 import type { MyStory, Outcome, Publishing } from "../contract/contract.ts";
@@ -253,7 +261,7 @@ export default function ShareSheet(props: ShareSheetProps) {
             </button>
           }
         >
-          <div className="share-sheet" data-view={view}>
+          <div className="vm-surface-body" data-view={view}>
             {problems.length > 0 && (
               <div className="vm-note" data-tone="attention" role="alert">
                 {problems.map((m) => (
@@ -393,60 +401,44 @@ function Main(props: MainProps) {
             <CopyField
               text={link}
               shown={link.replace(/^https?:\/\//, "")}
-              what="the link"
+              name="Link"
               lines={1}
               label="Copy link"
               variant="primary"
             />
-            {props.stopping ? (
-              <div
-                className="vm-note confirm"
-                data-tone="attention"
-                role="alertdialog"
-                aria-label="Stop sharing?"
+            <p className="share-access">
+              <Globe aria-hidden />
+              <span>Anyone with the link can watch.</span>
+              <button
+                type="button"
+                className="vm-text-button"
+                onClick={() => props.onStopping(true)}
               >
-                <p>
-                  <strong>Stop sharing?</strong> The link and every embed of it
-                  stop working.
-                </p>
-                <div className="confirm-actions">
-                  <button
-                    type="button"
-                    className="vm-button"
-                    data-size="sm"
-                    data-variant="primary"
-                    disabled={busy !== null}
-                    onClick={() => props.onAct("unshare")}
-                  >
-                    {busy === "unshare" ? "Stopping…" : "Stop sharing"}
-                  </button>
-                  <button
-                    type="button"
-                    className="vm-button"
-                    data-size="sm"
-                    onClick={() => props.onStopping(false)}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <p className="share-access">
-                <Globe aria-hidden />
-                <span>Anyone with the link can watch.</span>
-                <button
-                  type="button"
-                  className="vm-text-button"
-                  onClick={() => props.onStopping(true)}
-                >
-                  Stop sharing
-                </button>
-              </p>
-            )}
+                Stop sharing
+              </button>
+            </p>
+            {/* Asked first, as Delete is: it breaks the link and every
+                embed of it at once. Inside the sheet, so the sheet stays
+                open beneath it and the focus comes back to it. */}
+            <ConfirmDialog
+              open={props.stopping}
+              onOpenChange={(open) => {
+                if (busy === null) {
+                  props.onStopping(open);
+                }
+              }}
+              title="Stop sharing?"
+              confirm="Stop sharing"
+              destructive
+              busy={busy === "unshare" ? "Stopping…" : null}
+              onConfirm={() => props.onAct("unshare")}
+            >
+              <p>The link and every embed of it stop working.</p>
+            </ConfirmDialog>
           </>
         )}
       </section>
-      <ul className="vm-list share-more" aria-label="More ways to share">
+      <List label="More ways to share" className="share-rows">
         {system && link !== null && (
           <SystemShareRow
             title={story.title ?? "A VizMode story"}
@@ -476,7 +468,7 @@ function Main(props: MainProps) {
           disabled={!props.sharing}
           onClick={() => props.onGo("publish")}
         />
-      </ul>
+      </List>
     </>
   );
 }
@@ -632,21 +624,7 @@ function Publish(props: PublishProps) {
       {!ready ? (
         <>
           <p className="share-lead">Before it can be listed, it needs:</p>
-          <ul className="requirements" aria-label="What the gallery asks">
-            {requirements.map((r) => (
-              <li key={r.label} data-met={r.met}>
-                {r.met ? (
-                  <Check aria-label="Done" />
-                ) : (
-                  <X aria-label="Not yet" />
-                )}
-                <span>
-                  {r.label}
-                  {!r.met && <span className="vm-hint">{r.help}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Checklist label="What the gallery asks" items={requirements} />
         </>
       ) : (
         <>
@@ -745,10 +723,7 @@ function LicenseChoice(props: PublishProps) {
           onValueChange={props.onLicense}
         />
       ) : (
-        <div className="vm-field" data-layout="inline">
-          <span>License</span>
-          <span className="publish-fixed">{licenseName(props.license)}</span>
-        </div>
+        <FieldValue label="License">{licenseName(props.license)}</FieldValue>
       )}
       <p className="vm-hint">
         {LICENSE_WORDS[props.license]}{" "}
@@ -773,26 +748,16 @@ function CreditField(props: {
   readonly credit: string;
   readonly onCredit: (c: string) => void;
 }) {
-  const id = useId();
-  const hint = useId();
   return (
-    <div className="vm-field">
-      <label htmlFor={id}>Credit as</label>
-      <input
-        id={id}
-        className="vm-input"
-        type="text"
-        value={props.credit}
-        maxLength={CREDIT_LIMIT}
-        autoComplete="name"
-        placeholder="Your name, or a pen name"
-        aria-describedby={hint}
-        onChange={(e) => props.onCredit(e.target.value)}
-      />
-      <span id={hint} className="vm-hint">
-        Shown with the story and on every copy. Any name you like.
-      </span>
-    </div>
+    <TextField
+      label="Credit as"
+      value={props.credit}
+      onValueChange={props.onCredit}
+      maxLength={CREDIT_LIMIT}
+      autoComplete="name"
+      placeholder="Your name, or a pen name"
+      hint="Shown with the story and on every copy. Any name you like."
+    />
   );
 }
 
@@ -809,17 +774,10 @@ function PicturesConsent(props: {
   const n = props.pictures.length;
   return (
     <div className="publish-pictures">
-      <label className="vm-check">
-        <input
-          type="checkbox"
-          checked={props.checked}
-          onChange={(e) => props.onChange(e.target.checked)}
-        />
-        <span>
-          I have the right to publish{" "}
-          {n === 1 ? "its picture" : `its ${n} pictures`} from outside VizMode.
-        </span>
-      </label>
+      <CheckRow checked={props.checked} onCheckedChange={props.onChange}>
+        I have the right to publish{" "}
+        {n === 1 ? "its picture" : `its ${n} pictures`} from outside VizMode.
+      </CheckRow>
       <ul
         className="publish-picture-list"
         aria-label="Pictures from outside VizMode"

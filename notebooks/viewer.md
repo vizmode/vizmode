@@ -575,3 +575,32 @@ Merged `9da1b04`. The user asked why Share in the view "asks to go to the storie
 - **Chrome, in a Claude-like sandbox:** the API is refused but execCommand works.
 - **WebKit:** the API works.
 - **Unverified:** claude.ai's real frame and real iOS.
+
+## One design system for the site and the player (2026-12-06)
+
+Merged `1b741da`, `3317cf9` and `8dc1120`. The user: "Make sure you are building up proper components based on Radix and using a consistent design system instead of inlining manual, thrown-together components."
+
+**One component set:** the site and the player's controls are now built from `@vizmode/ui`'s components on Radix:
+- Popover, and Menu built from parts;
+- IconButton and IconToggle;
+- TextField, CheckRow, FieldValue, Checklist, List/ListRow, Progress and one CopyField.
+
+**The player keeps Claude's palette** through its own token file (`viewer/src/ui/tokens.css`), with the same token names. A test holds both token files to the same names.
+
+**Enforcement:** `ui/test/system.test.ts` fails on:
+- hand-built ARIA widgets, hand-built dismissal, and Radix imported outside the system;
+- raw `<input>`, inline styles, and raw CSS colors or sizes.
+
+Its allowlist covers only the progress fill and the timeline's positions.
+
+**Accessibility:** axe (WCAG 2.2 AA) found real defects before, including a menu holding a progress bar, focusable controls under `aria-hidden`, low-contrast light-mode time text, and copy buttons whose names didn't contain their text. It finds none now, on every page and surface, at desktop and phone sizes, in both themes (`mcp/e2e/interface.e2e.ts`).
+
+**At merge, license.e2e failed every time:**
+- **The cause:** a Chrome cache race. The page's player and the hidden video frame loaded the same ~8 MB player file at once, and Chrome fails the second with `ERR_CACHE_WRITE_FAILURE` above about 6.8 MB, reproduced outside VizMode.
+- **Why it hid:** the old test counted the Video row before it appeared, so it often never made a video at all.
+- **The fix:** the video frame loads the player at `…/frame?video`.
+- **Open:** two visible players at once is #147.
+
+**My additions:**
+- the Download menu's Stop icon is a stop circle, not an empty square that read as a checkbox;
+- by hand, the gallery lede says "the controls the AI put in it", and /mcp says "Each story the AI makes", linking "My stories".

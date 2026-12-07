@@ -36,7 +36,7 @@ import {
 } from "@vizmode/viewer/video";
 import { withRights } from "@vizmode/viewer/video/rights";
 import type { VideoRights } from "./license.ts";
-import { PLAYER_PATH } from "./player.ts";
+import { videoPlayer } from "./player.ts";
 import { STORY_SANDBOX } from "./security.ts";
 
 export type { VideoStatus };
@@ -57,7 +57,7 @@ export type VideoDownload = (
 
 /** One of the signed-in person's own stories, from its session. */
 export function ownVideo(storyId: string): VideoDownload {
-  return { player: PLAYER_PATH, session: storyId };
+  return { player: videoPlayer(), session: storyId };
 }
 
 /** A shared or published story, from its content at `base`. */
@@ -66,7 +66,7 @@ export function contentVideo(
   rights?: VideoRights,
 ): VideoDownload {
   return {
-    player: PLAYER_PATH,
+    player: videoPlayer(),
     content: base,
     ...(rights === undefined ? {} : { rights }),
   };

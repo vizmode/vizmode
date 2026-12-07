@@ -6,8 +6,8 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import type { CopyEnv } from "../src/copy.ts";
-import { copyHint, copyText } from "../src/copy.ts";
+import type { CopyEnv } from "../src/react/copy.ts";
+import { copyHint, copyText } from "../src/react/copy.ts";
 
 /** A field as copying uses one, keeping what was done to it. */
 function field(value: string) {
