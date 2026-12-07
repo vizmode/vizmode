@@ -480,3 +480,31 @@ Merged `83b6cbf`. The user: "A user, of course, also needs to be able to delete 
 **Privacy page:** one sentence corrected. A copy someone else's story still uses keeps playing.
 
 1633 unit tests and the deletion, sharing, fork and import e2e passed.
+
+## One page per story, a visitor's Share, and Delete (2026-12-06)
+
+Merged `f04d7c7`. The user: "there should just be one page for each story. If it's private and you're not the user, you get a 404. If it's public, you get the public player. If it's your story, you get additional buttons." Also: "how come there are still no share buttons?" and "a user... needs to be able to delete their own stories".
+
+**The page and its address:**
+- **One page per story:** `/story/<page>`, a 128-bit page id kept for the story's life. The old share id became the page id (migration `share/0002`, adding a `shared` flag), so existing links and embeds still work.
+- **Why not the story id:** hosted story ids are `YYYYMMDD-HHMMSS-` plus 32 random bits, and shown in every readout.
+- **Sharing works like a Google Doc link:** turning it off denies the same address, and turning it on again restores it. There's no "reset the link" button yet.
+
+**Who sees what:**
+- **The owner:** the full sheet, More, and Delete.
+- **A visitor:** a shared story as it stands, or a published story's reviewed revision, with a visitor's Share (copy, the system share sheet, embed, web page and video downloads).
+- **Anyone else:** a private story is a 404, identical to a missing one.
+
+**Old addresses:**
+- `/shared/` gives a 301.
+- `/gallery/` gives a 301 while published.
+- `/mine/<id>` and `/s/<id>` give a 302 for the owner, through sign-in.
+
+**Delete:** "Delete story…" in the owner's More menu, behind a confirmation in the attention tone with Cancel focused. Deleting removes the page row (tested for the owner, a stranger and signed out).
+
+**Known, and why the deploy waits:**
+- **The owner's live view is lost.** `/s/<id>` was the live player the hosted MCP links to, following beats as they commit. It now redirects to the story page, whose player isn't live. The loaded-player work restores live following there, so this deploys with it.
+- **Analytics** are off `/story/*`, since the owner sees the same address.
+- **Unpublishing doesn't unshare.**
+
+1653 unit tests and the sharing, share-view, fork, deletion and sandbox e2e passed.

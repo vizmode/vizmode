@@ -34,6 +34,17 @@ interface PublicationContextAccess {
   readonly context: Public.Context;
 }
 
+/**
+ * A gallery story as this aspect knows it: all but its page's id,
+ * which the share aspect keeps and the PublicDomain adds.
+ */
+export type Card = Omit<GalleryStory, "page">;
+
+/** A page of the gallery, of cards. */
+export type CardPage = Omit<GalleryPage, "stories"> & {
+  readonly stories: readonly Card[];
+};
+
 /** What a submission says of itself to its owner and to review. */
 export interface Standing {
   readonly storyId: string;
@@ -115,7 +126,10 @@ export function standings(
  */
 type Credit = (galleryId: string) => GalleryStory["forkedFrom"];
 
-function entryOf(val: Publication.Val, credit: Credit): GalleryEntry {
+function entryOf(
+  val: Publication.Val,
+  credit: Credit,
+): Omit<GalleryEntry, "page"> {
   return {
     id: val.galleryId,
     title: val.entry.title,
@@ -132,7 +146,7 @@ function entryOf(val: Publication.Val, credit: Credit): GalleryEntry {
 }
 
 /** A card from its row, crediting the original while it is published. */
-function cardOf(row: PublicationSql.CardRow): GalleryStory {
+function cardOf(row: PublicationSql.CardRow): Card {
   const card = JSON.parse(row.card) as Omit<Publication.Entry, "narration">;
   return {
     id: row.galleryId,
@@ -159,7 +173,7 @@ function cardOf(row: PublicationSql.CardRow): GalleryStory {
 export function gallery(
   access: PublicationContextAccess,
   query: GalleryQuery,
-): GalleryPage {
+): CardPage {
   const { sql } = access.context;
   // Words only, never FTS5 syntax; quoted as phrases in util/fts.ts.
   const terms = queryTerms(query.q);
@@ -222,7 +236,7 @@ export function reindex(access: PublicationContextAccess): number {
 export function galleryStory(
   access: PublicationContextAccess,
   galleryId: string,
-): GalleryStory | null {
+): Card | null {
   const { sql } = access.context;
   const val = PublicationSql.selectByGalleryId(sql, galleryId);
   if (val?.state !== "published") {

@@ -1,9 +1,10 @@
 /**
- * PublicDomain: the one object that knows what is public. It keeps the
- * share links (share/) and the gallery's submissions (publication/),
- * and answers by share id and gallery id without knowing whose story
- * either names. Its methods are called by RPC from this Worker's own
- * entrypoints (SiteRpc, the review routes), never from the network.
+ * PublicDomain: the one object that knows what is public. It keeps
+ * each story's page and whether it is shared (share/) and the
+ * gallery's submissions (publication/), and answers by page id and
+ * gallery id without knowing whose story either names. Its methods are
+ * called by RPC from this Worker's own entrypoints (SiteRpc, the review
+ * routes), never from the network.
  *
  * Owner operations name the studio they act for, which the caller has
  * already checked holds the story; the rows keep it, and each change
@@ -33,9 +34,11 @@ import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
 import type * as Public from "./public.ts";
 
-/** What a person's list needs of each story: its link and its submission. */
+/** What a person's list needs of each story: its page, link and submission. */
 export interface Status {
   readonly storyId: string;
+  /** The story's page's id, made now if it had none. */
+  readonly page: string;
   readonly share: {
     readonly shareId: string;
     readonly sharedAt: string;
@@ -52,6 +55,17 @@ export interface Shared {
   readonly galleryId: string | null;
 }
 
+/** A story's page, as its id finds it, for the caller to decide who may see it. */
+export interface Page {
+  readonly page: string;
+  readonly storyId: string;
+  readonly studioId: string;
+  /** Whether anyone with the link may watch it as it stands. */
+  readonly shared: boolean;
+  /** Its gallery id while it is published: then anyone may watch that. */
+  readonly galleryId: string | null;
+}
+
 export class PublicDomain extends DurableObject<Env> {
   declare ctx: DurableObjectState<{}>;
   declare env: Env;
@@ -61,6 +75,28 @@ export class PublicDomain extends DurableObject<Env> {
     super(ctx, env);
     this.context = undefined;
     guardNetwork(env);
+  }
+
+  /** The story's page's id, made now if it has none. */
+  page(owner: Owner): string {
+    return ShareOps.page({ context: contextOf(this) }, owner).shareId;
+  }
+
+  /** The story a page id names, shared or not, or null for none. */
+  pageOf(pageId: string): Page | null {
+    const context = contextOf(this);
+    const found = ShareOps.resolvePage({ context }, pageId);
+    if (found === undefined) {
+      return null;
+    }
+    const published = PublicationOps.standings({ context }, [found.storyId])[0];
+    return {
+      page: found.shareId,
+      storyId: found.storyId,
+      studioId: found.studioId,
+      shared: found.shared,
+      galleryId: published?.state === "published" ? published.galleryId : null,
+    };
   }
 
   share(owner: Owner): Share.Val {
@@ -98,6 +134,12 @@ export class PublicDomain extends DurableObject<Env> {
         .filter((s) => s.studioId === studioId)
         .map((s) => [s.storyId, s]),
     );
+    // Every story of the list has its page from now on.
+    for (const storyId of storyIds) {
+      if (!shares.has(storyId)) {
+        shares.set(storyId, ShareOps.page({ context }, { storyId, studioId }));
+      }
+    }
     const publications = new Map(
       PublicationSql.selectByStories(context.sql, storyIds)
         .filter((p) => p.studioId === studioId)
@@ -108,8 +150,9 @@ export class PublicDomain extends DurableObject<Env> {
       const p = publications.get(storyId);
       return {
         storyId,
+        page: s!.shareId,
         share:
-          s === undefined
+          s === undefined || !s.shared
             ? null
             : {
                 shareId: s.shareId,
@@ -147,11 +190,18 @@ export class PublicDomain extends DurableObject<Env> {
   }
 
   gallery(query: GalleryQuery): GalleryPage {
-    return PublicationOps.gallery({ context: contextOf(this) }, query);
+    const context = contextOf(this);
+    const found = PublicationOps.gallery({ context }, query);
+    return {
+      ...found,
+      stories: found.stories.map((c) => withPage(context, c)),
+    };
   }
 
   galleryStory(galleryId: string): GalleryStory | null {
-    return PublicationOps.galleryStory({ context: contextOf(this) }, galleryId);
+    const context = contextOf(this);
+    const card = PublicationOps.galleryStory({ context }, galleryId);
+    return card === null ? null : withPage(context, card);
   }
 
   snapshotOf(
@@ -188,6 +238,22 @@ export class PublicDomain extends DurableObject<Env> {
       reason,
     );
   }
+}
+
+/**
+ * A gallery card with its story's page's id, made now for a story
+ * published before stories had pages.
+ */
+function withPage(
+  context: Public.Context,
+  card: PublicationOps.Card,
+): GalleryStory {
+  const val = PublicationSql.selectByGalleryId(context.sql, card.id);
+  if (val === undefined) {
+    throw new Error(`no submission for gallery story ${card.id}`);
+  }
+  const owner = { storyId: val.storyId, studioId: val.studioId };
+  return { ...card, page: ShareOps.page({ context }, owner).shareId };
 }
 
 function migrations() {

@@ -60,12 +60,7 @@
 
 import { categoryOf } from "./categories.ts";
 import type { CategoryId } from "./categories.ts";
-import type {
-  GalleryEntry,
-  GalleryPage,
-  GalleryQuery,
-  GalleryStory,
-} from "./contract.ts";
+import type { GalleryEntry, GalleryPage, GalleryQuery } from "./contract.ts";
 import { GALLERY_PAGE_LIMIT } from "./contract.ts";
 
 /** The fields searched, and what a term found in each is worth. */
@@ -186,7 +181,9 @@ export function score(
 }
 
 /** A card's fields alone: what the gallery sends, without the narration. */
-export function toStory(entry: GalleryEntry): GalleryStory {
+export function toStory<E extends Pick<GalleryEntry, "narration">>(
+  entry: E,
+): Omit<E, "narration"> {
   const { narration: _narration, ...story } = entry;
   return story;
 }

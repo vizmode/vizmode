@@ -81,10 +81,7 @@ void suite("the story sandbox", () => {
         );
       }
     }
-    assert.deepEqual(frames.sort(), [
-      "islands/StoryPlayer.tsx",
-      "pages/s/[id].astro",
-    ]);
+    assert.deepEqual(frames.sort(), ["islands/StoryPlayer.tsx"]);
   });
 
   void test("the embed page's player, made by its script, has exactly that sandbox", () => {
@@ -152,6 +149,8 @@ void suite("framing by route", () => {
       "/",
       "/gallery",
       "/gallery/anatomy-of-a-cell",
+      "/story/Qd3vK8mTz1",
+      "/story/Qd3vK8mTz1/export",
       "/shared/Qd3vK8mTz1",
       "/mine",
       "/mine/x",

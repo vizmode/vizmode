@@ -1,19 +1,23 @@
 ---
-// A shared story, embedded in another site's page (embed.ts says how
-// the three pages nest). Any site may frame this page (security.ts's
-// EMBED_CSP, set by the middleware for this route alone). It reads no
-// cookie and shows no account: it is the same for everyone who has the
-// link. It works as the site's own player does (islands/StoryPlayer):
-// the poster first, the story's sandboxed player loaded behind it once
-// the embed is in view, and shown once it has drawn, so the player's
-// own Play is the one click. A story that is not shared, a private one
-// above all, is not found, so unsharing a story breaks its embeds at
-// once.
-import { embeddable, sharedUrl } from "../../embed.ts";
+// A story, embedded in another site's page, by its page id, as anyone
+// but its owner sees it (embed.ts says how the three pages nest). Any
+// site may frame this page (security.ts's EMBED_CSP, set by the
+// middleware for this route alone). It reads no cookie and shows no
+// account: it is the same for everyone who has the link. It works as
+// the site's own player does (islands/StoryPlayer): the poster first,
+// the story's sandboxed player loaded behind it once the embed is in
+// view, and shown once it has drawn, so the player's own Play is the
+// one click. Its player and poster are the story's as anyone sees it
+// (pages/shared/[id]/), whoever's browser this is. A story neither
+// shared nor published, a private one above all, is not found, so
+// unsharing a story, or taking it out of the gallery, breaks its
+// embeds at once.
+import { embeddable } from "../../embed.ts";
 import { siteEnv } from "../../env.ts";
 import { LIGHT_MEDIA, lightPoster } from "../../poster.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../../security.ts";
 import { ServiceUnavailable, storiesOf } from "../../stories.ts";
+import { storyUrl } from "../../story-paths.ts";
 import "@vizmode/ui/tokens.css";
 import "@vizmode/ui/components.css";
 import "../../styles/site.css";
@@ -39,7 +43,7 @@ if (story === null) {
 }
 const origin = new URL(env.VIZMODE_ORIGIN).origin;
 const title = story?.title ?? "A VizMode story";
-const page = story === null ? origin : sharedUrl(origin, story.shareId);
+const page = story === null ? origin : storyUrl(origin, story.shareId);
 const base = `/shared/${encodeURIComponent(id)}`;
 ---
 

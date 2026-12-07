@@ -29,6 +29,7 @@ import type {
   PublishRequest,
   SharedStory,
   StoryService,
+  StoryView,
 } from "@vizmode/site/contract";
 import type { Env } from "../cloudflare.ts";
 import { HttpError } from "../util/http.ts";
@@ -73,10 +74,22 @@ export class SiteRpc
     return SiteOps.sharedStory(this.env, shareId);
   }
 
+  async story(
+    page: string,
+    personId: string | null,
+  ): Promise<StoryView | null> {
+    if (personId !== null) {
+      this.#person(personId);
+    }
+    this.#caller();
+    return SiteOps.story(this.env, page, personId);
+  }
+
   async media(of: MediaOf, part: MediaPart): Promise<Response | null> {
     this.#caller();
     if (
       part !== "play" &&
+      part !== "page" &&
       part !== "poster" &&
       part !== "poster-light" &&
       part !== "fork"

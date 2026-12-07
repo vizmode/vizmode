@@ -13,11 +13,13 @@ VizMode's design system: the one place a color, a size, a space, a radius, a sha
   - Buttons, links, fields, cards, chips, badges and notes.
   - A field to copy from, a switch, an icon button and a button that reads as a link.
   - A list of rows, as a menu or a share sheet lists what it offers.
-  - The surfaces that float over a page: popover, sheet, tooltip and menu, with a head that carries Back and Close.
+  - The surfaces that float over a page: popover, sheet, tooltip, menu, and a dialog that asks before what can't be undone, with a head that carries Back and Close.
+  - A button that is only its icon, as tall as the buttons beside it (`data-shape="icon"`), named by its `aria-label`.
   - State is read from attributes that both Radix and plain HTML set (`aria-pressed`, `aria-current`, `data-state`, `disabled`), never from a class of its own.
 - **`src/react`** (`@vizmode/ui/react`): the same components in React on Radix, carrying the same classes, so a control looks the same whether script drew it or the server did.
   - `Popsheet`: a popover on a wide screen, a bottom sheet on a phone, with a Back button when its contents go one level in.
   - `CopyField`, `SwitchRow`, `Select`, `Chips` and `ChipLinks`, and `Tip`.
+  - `Menu`, the overflow people know (More, three dots), and `ConfirmDialog`, on Radix's AlertDialog, with Cancel focused first and, for what destroys, its action in the attention tone (`data-tone="attention"` on a primary button).
 
 ## Using it
 

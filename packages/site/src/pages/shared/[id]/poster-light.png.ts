@@ -1,10 +1,13 @@
-/** A shared story's poster, drawn for a light page (poster.ts). */
+/**
+ * The story's poster for a light page (poster.ts), as anyone but its
+ * owner sees it (story-page.ts): the embed's in a light theme.
+ */
 
 import type { APIRoute } from "astro";
 import { siteEnv } from "../../../env.ts";
-import { serveMedia } from "../../../media.ts";
+import { serveStoryPart } from "../../../story-page.ts";
 
 export const prerender = false;
 
-export const GET: APIRoute = ({ params }) =>
-  serveMedia(siteEnv(), { share: params.id ?? "" }, "poster-light");
+export const GET: APIRoute = ({ params, request }) =>
+  serveStoryPart(siteEnv(), request, params.id ?? "", "poster-light", "anyone");

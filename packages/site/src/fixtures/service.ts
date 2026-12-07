@@ -28,6 +28,7 @@ import type {
   PublishRequest,
   SharedStory,
   StoryService,
+  StoryView,
 } from "../contract/contract.ts";
 import { indexEntry, searchGallery, toStory } from "../contract/search.ts";
 import { lightPoster } from "../poster.ts";
@@ -46,7 +47,10 @@ interface Kept {
   readonly publishedAt: string;
   /** The story's category, as the model set it or the person chose. */
   category: { id: GalleryStory["category"]; chosen: boolean } | null;
-  share: { shareId: string; sharedAt: string } | null;
+  /** Its page's id, for good: the id its link shares it by. */
+  readonly page: string;
+  /** When it was shared by link, while it is. */
+  sharedAt: string | null;
   publication: {
     state: PublicationState;
     category: GalleryStory["category"];
@@ -73,7 +77,8 @@ const DRAFT: Kept = {
   createdAt: "2026-12-06T09:12:00Z",
   publishedAt: "2026-12-06T09:12:00Z",
   category: null,
-  share: null,
+  page: "Xr2dK9wLq4bNz7cV1mT0aE",
+  sharedAt: null,
   publication: null,
 };
 
@@ -96,23 +101,39 @@ function keptOf(): Kept[] {
       publishedAt: f.publishedAt,
       // As the model would have set it, for every story.
       category: { id: f.category, chosen: false },
-      share:
-        f.mine.shareId === undefined
-          ? null
-          : { shareId: f.mine.shareId, sharedAt: f.publishedAt },
+      page: f.mine.shareId ?? pageIdOf(f.slug),
+      sharedAt: f.mine.shareId === undefined ? null : f.publishedAt,
       publication:
         p === undefined
           ? null
           : {
               state: p.state,
               category: f.category,
-              submittedAt: f.createdAt,
+              // As the story stands: nothing changed since it was sent.
+              submittedAt: f.publishedAt,
               reason: p.reason ?? null,
             },
     });
   }
   kept.push({ ...DRAFT });
   return kept;
+}
+
+/**
+ * A page id for a fixture never shared, made from its slug so it is the
+ * same on every run, and shaped as the service's are: 22 characters of
+ * base64url.
+ */
+function pageIdOf(slug: string): string {
+  const ALPHABET =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  let h = 2166136261;
+  let id = "";
+  for (let i = 0; id.length < 22; i++) {
+    h = Math.imul(h ^ slug.charCodeAt(i % slug.length) ^ i, 16777619) >>> 0;
+    id += ALPHABET[h & 63];
+  }
+  return id;
 }
 
 /** What every refusal of a story that is not the person's says. */
@@ -124,8 +145,6 @@ function nonEmpty(text: string): string | null {
 
 export class FixtureStories implements StoryService {
   readonly #kept: Kept[] = keptOf();
-  /** Shares made here get ids in order; a real service's are random. */
-  #shares = 0;
 
   #find(test: (k: Kept) => boolean): Kept | undefined {
     return this.#kept.find(test);
@@ -141,6 +160,7 @@ export class FixtureStories implements StoryService {
     const r = k.record;
     return {
       id: k.id,
+      page: k.page,
       title: r.title,
       description: r.description,
       category: k.publication!.category,
@@ -158,6 +178,7 @@ export class FixtureStories implements StoryService {
     const r = k.record;
     return {
       id: k.id,
+      page: k.page,
       title: nonEmpty(r.title),
       description: nonEmpty(r.description),
       audience: r.audience,
@@ -167,7 +188,8 @@ export class FixtureStories implements StoryService {
       categoryChosen: k.category?.chosen ?? false,
       createdAt: k.createdAt,
       updatedAt: k.publishedAt,
-      share: k.share,
+      share:
+        k.sharedAt === null ? null : { shareId: k.page, sharedAt: k.sharedAt },
       publication:
         k.publication === null
           ? null
@@ -191,18 +213,43 @@ export class FixtureStories implements StoryService {
   }
 
   sharedStory(shareId: string): Promise<SharedStory | null> {
-    const k = this.#find((s) => s.share?.shareId === shareId);
-    if (k === undefined) {
-      return Promise.resolve(null);
-    }
-    return Promise.resolve({
-      shareId,
+    const k = this.#find((s) => s.page === shareId && s.sharedAt !== null);
+    return Promise.resolve(k === undefined ? null : this.#shared(k));
+  }
+
+  #shared(k: Kept): SharedStory {
+    return {
+      shareId: k.page,
       title: nonEmpty(k.record.title),
       description: nonEmpty(k.record.description),
       audience: k.record.audience,
       sources: k.record.sources,
       galleryId: k.publication?.state === "published" ? k.id : null,
-    });
+    };
+  }
+
+  /** Everyone signed in is every fixture story's owner. */
+  story(page: string, personId: string | null): Promise<StoryView | null> {
+    const k = this.#find((s) => s.page === page);
+    if (k === undefined) {
+      return Promise.resolve(null);
+    }
+    if (personId !== null) {
+      return Promise.resolve({
+        access: "owner",
+        story: this.#mine(k),
+        sources: k.record.sources,
+      });
+    }
+    if (k.publication?.state === "published") {
+      return Promise.resolve({
+        access: "published",
+        story: toStory(this.#entry(k)),
+      });
+    }
+    return Promise.resolve(
+      k.sharedAt === null ? null : { access: "shared", story: this.#shared(k) },
+    );
   }
 
   /**
@@ -219,7 +266,7 @@ export class FixtureStories implements StoryService {
       "gallery" in of
         ? this.#published(of.gallery)
         : "share" in of
-          ? this.#find((s) => s.share?.shareId === of.share)
+          ? this.#find((s) => s.page === of.share && s.sharedAt !== null)
           : this.#find((s) => s.id === of.story);
     if (k?.poster == null) {
       return Promise.resolve(null);
@@ -262,17 +309,14 @@ export class FixtureStories implements StoryService {
 
   share(_personId: string, storyId: string): Promise<Outcome> {
     return this.#change(storyId, (k) => {
-      k.share ??= {
-        shareId: `fx${(++this.#shares).toString().padStart(8, "0")}`,
-        sharedAt: new Date().toISOString(),
-      };
+      k.sharedAt ??= new Date().toISOString();
       return [];
     });
   }
 
   unshare(_personId: string, storyId: string): Promise<Outcome> {
     return this.#change(storyId, (k) => {
-      k.share = null;
+      k.sharedAt = null;
       return [];
     });
   }

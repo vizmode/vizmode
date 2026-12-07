@@ -1,0 +1,198 @@
+---
+// A story's one page (story-page.ts): the player, and what the person
+// looking may do with it. Its owner sees the story as it stands, with
+// its Share sheet (link, embed, downloads, publishing) and More
+// (Delete); anyone else sees it while it is shared or published, with
+// Share; a private story, to anyone else, is not found, word for word
+// as an id that names nothing. `?share` opens the owner's sheet as the
+// page loads (the in-chat view's Share comes here). Rendered on
+// demand, never kept by a cache: who is looking decides what it shows.
+import StoryView from "../../../components/StoryView.astro";
+import { categoryOf } from "../../../contract/categories.ts";
+import type { StoryView as View } from "../../../contract/contract.ts";
+import { embedCode } from "../../../embed.ts";
+import { siteEnv } from "../../../env.ts";
+import { rehearsalOf } from "../../../fixtures/video.ts";
+import ShareSheet from "../../../islands/ShareSheet.tsx";
+import StoryShare from "../../../islands/StoryShare.tsx";
+import Layout from "../../../layouts/Layout.astro";
+import { audienceLabel, beats, day, duration, titleOf } from "../../../present.ts";
+import { signInUrl, visitorOf } from "../../../session.ts";
+import { storyPath, storyUrl, viewOf } from "../../../story-page.ts";
+import { ServiceUnavailable, canShare } from "../../../stories.ts";
+import { ownVideo, sharedVideo } from "../../../video.ts";
+
+export const prerender = false;
+
+const env = siteEnv();
+const id = Astro.params.id ?? "";
+const visitor = await visitorOf(env, Astro.request);
+let view: View | null = null;
+let unavailable = false;
+try {
+  view = await viewOf(env, id, visitor?.personId ?? null);
+} catch (error) {
+  if (!(error instanceof ServiceUnavailable)) {
+    throw error;
+  }
+  unavailable = true;
+}
+Astro.response.headers.set("cache-control", "private, no-store");
+Astro.response.headers.set("vary", "cookie");
+if (view === null) {
+  Astro.response.status = unavailable ? 503 : 404;
+}
+const origin = new URL(env.VIZMODE_ORIGIN).origin;
+const base = storyPath(id);
+const link = storyUrl(origin, id);
+const fixtures = env.VIZMODE_STORIES === "fixtures";
+const title = view === null ? "" : view.access === "owner" ? titleOf(view.story) : (view.story.title ?? "A VizMode story");
+const description = view?.story.description ?? null;
+const oembed = `${origin}/oembed?format=json&url=${encodeURIComponent(link)}`;
+
+// The owner's: their story as it stands, and whether the gallery shows an older one.
+const own = view?.access === "owner" ? view.story : null;
+const changedSincePublished =
+  own?.publication?.state === "published" &&
+  Date.parse(own.updatedAt) > Date.parse(own.publication.submittedAt);
+const ownCategory = own?.category == null ? undefined : categoryOf(own.category);
+
+// Anyone else's: what review approved, or the story as it stands.
+const published = view?.access === "published" ? view.story : null;
+const category = published === null ? undefined : categoryOf(published.category);
+const audience = view === null || view.access === "owner" ? null : audienceLabel(view.story.audience);
+---
+
+{
+  view === null ? (
+    <Layout
+      title={unavailable ? "VizMode did not answer" : "Story not found"}
+      description="There is no story here."
+      noindex
+    >
+      <div class="empty-state">
+        <h1 class="h2">{unavailable ? "VizMode did not answer" : "There's no story here"}</h1>
+        <p>
+          {unavailable
+            ? "Try again in a minute."
+            : "It may be private or deleted, or the link may be mistyped."}
+        </p>
+        <div class="empty-actions">
+          {!unavailable && visitor === undefined && (
+            <a class="vm-button" data-variant="primary" href={signInUrl(env, base)}>
+              Sign in
+            </a>
+          )}
+          <a class="vm-button" href="/gallery">
+            Browse the gallery
+          </a>
+        </div>
+      </div>
+    </Layout>
+  ) : view.access === "owner" ? (
+    <Layout title={title} description={description ?? "One of your VizMode stories."} noindex>
+      <StoryView
+        title={title}
+        description={description}
+        play={view.story.beats > 0 ? `${base}/play` : null}
+        poster={`${base}/poster.png`}
+        meta={[
+          ...(ownCategory === undefined ? [] : [{ text: ownCategory.label }]),
+          { text: beats(view.story.beats) },
+          ...(view.story.voiced === null
+            ? []
+            : [{ text: view.story.voiced ? "Voiced" : "Not voiced" }]),
+          { text: `Made ${day(view.story.createdAt)}` },
+        ]}
+        sources={view.sources}
+      >
+        <Fragment slot="actions">
+          <ShareSheet
+            client:load
+            story={view.story}
+            origin={origin}
+            sharing={canShare(env)}
+            videoDownload={ownVideo(view.story.id)}
+            openAtFirst={Astro.url.searchParams.has("share")}
+            more
+            {...(fixtures ? { videoRehearsal: rehearsalOf(view.story.id) } : {})}
+          />
+        </Fragment>
+        {changedSincePublished && (
+          <p class="vm-note">
+            You've changed this story since the gallery's version was approved.
+            Everyone else still sees that version; publish it again to send the
+            change for review.
+          </p>
+        )}
+      </StoryView>
+    </Layout>
+  ) : (
+    <Layout
+      title={title}
+      description={description ?? "A story made with VizMode, shared by link."}
+      image={`${base}/poster.png`}
+      noindex={view.access === "shared"}
+    >
+      <link
+        slot="head"
+        rel="alternate"
+        type="application/json+oembed"
+        href={oembed}
+        title={title}
+      />
+      <StoryView
+        title={title}
+        description={description}
+        play={`${base}/play`}
+        poster={`${base}/poster.png`}
+        meta={
+          published === null
+            ? [{ text: "Shared by link" }, ...(audience === null ? [] : [{ text: audience }])]
+            : [
+                ...(category === undefined
+                  ? []
+                  : [{ text: category.label, href: `/gallery?category=${category.id}` }]),
+                { text: duration(published.durationSeconds) },
+                ...(audience === null ? [] : [{ text: audience }]),
+                { text: `Published ${day(published.publishedAt)}` },
+              ]
+        }
+        sources={view.story.sources}
+      >
+        <Fragment slot="actions">
+          <StoryShare
+            client:load
+            title={title}
+            link={link}
+            embed={embedCode(origin, { shareId: id, title })}
+            page={{ href: `${base}/export` }}
+            video={sharedVideo(id)}
+            {...(fixtures ? { videoRehearsal: rehearsalOf(published?.id ?? id) } : {})}
+          />
+        </Fragment>
+        {published?.forkedFrom != null && (
+          <p class="dim small">
+            Made from{" "}
+            <a class="vm-link" href={`/gallery/${published.forkedFrom.id}`}>
+              {published.forkedFrom.title}
+            </a>
+            .
+          </p>
+        )}
+      </StoryView>
+    </Layout>
+  )
+}
+
+<style>
+  .empty-state h1 {
+    margin-bottom: var(--vm-space-3);
+  }
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--vm-space-3);
+  }
+</style>

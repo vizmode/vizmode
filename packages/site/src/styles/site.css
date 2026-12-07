@@ -512,13 +512,18 @@ main > section + section {
   font-size: var(--vm-size-sm);
 }
 
-/* The share sheet (islands/ShareSheet.tsx): its button and the line on
-   where the story stands, and the parts of its views. */
+/* The share sheet (islands/ShareSheet.tsx): its button, More beside it,
+   and the line on where the story stands; and the parts of its views,
+   which the sheet anyone watching gets (islands/StoryShare.tsx) shares. */
 .share-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--vm-space-2) var(--vm-space-4);
+}
+.share-buttons {
+  display: flex;
+  gap: var(--vm-space-2);
 }
 .share-status {
   margin: 0;
