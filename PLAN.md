@@ -302,7 +302,7 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 **Sharing and publishing are two operations:** "Users should be able to share their stories and publish them to the gallery (not the same operation)."
 - **Sharing** makes a link anyone with it can play, and an embed code for other pages (an iframe to `vizmode.ai/embed/<id>`, with oEmbed discovery), sandboxed as on the site; unsharing breaks both.
 - **Publishing** submits a story to the gallery. Published stories must always be voiced.
-- **Review:** published stories are "reviewed by a simple Claude agent running in Cloudflare". It is planned, not built yet: it reads the story's text and pictures and approves, rejects, or holds for a person, and the gallery shows only approved stories.
+- **Review:** published stories are "reviewed by a simple Claude agent running in Cloudflare". Planned in detail in notebooks/review-agent.md (2026-12-07), not built. A Workflow draws the frozen revision's pictures and asks Claude for a structured verdict against a written policy; code approves only when every gate passes, and every failure holds. It awaits the user's decisions there: the policy, the model and budget, and the rollout. Its step 0, review covering every public field, is being built now.
 
 **The share sheet follows the pattern people know** (the user, 2026-12-06, on the first one: "way too big", "too big and complicated", "pretty out of the norm", because "People are used to share sheets"). It should be compact: the link and copy first, with embed, download and publish behind tabs or one level down, never all stacked at once.
 
