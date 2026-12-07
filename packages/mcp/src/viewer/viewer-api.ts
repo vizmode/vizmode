@@ -27,8 +27,13 @@ export interface ExplainerSummary {
   readonly id: string;
   /** The story's title, once it has one. */
   readonly title: string | null;
+  /**
+   * What it says first, which stands in for a title it lacks (core's
+   * openingOf); null where it has no narration, or has not said yet.
+   */
+  readonly opening: string | null;
   readonly beats: number;
-  /** ISO 8601. */
+  /** ISO 8601: when it first had a beat, from which on it is listed. */
   readonly created: string;
   readonly updated: string;
   /** Its viewer page, a path on the app's origin. */
@@ -56,8 +61,9 @@ function summaryOf(e: Studio.ExplainerVal): ExplainerSummary {
   return {
     id: e.storyId,
     title: e.title,
+    opening: e.opening === "" ? null : e.opening,
     beats: e.beats,
-    created: new Date(e.createdAt).toISOString(),
+    created: new Date(e.listedAt ?? e.createdAt).toISOString(),
     updated: new Date(e.updatedAt).toISOString(),
     page: `/s/${e.storyId}`,
     poster: e.beats > 0 ? `/api/sessions/${e.storyId}/poster.png` : null,
@@ -67,8 +73,7 @@ function summaryOf(e: Studio.ExplainerVal): ExplainerSummary {
 /**
  * One page of the person's explainers, newest first (the studio's
  * explainerPage), each with its poster's address once it has a beat to
- * show. An explainer still empty is listed too, since a conversation
- * may be about to fill it.
+ * show. An explainer nothing was ever shown in is not listed.
  */
 export async function explainers(
   env: Env,
@@ -105,8 +110,8 @@ export async function has(
 }
 
 /**
- * The person's latest explainer with something to show, if any: a
- * conversation that has only connected has one that is still empty.
+ * The person's latest explainer with something to show, if any: one a
+ * conversation began may still be empty.
  */
 export async function latest(
   env: Env,

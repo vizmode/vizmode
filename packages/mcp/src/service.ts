@@ -54,6 +54,7 @@ import {
 import * as Review from "./review/review-api.ts";
 import type * as Studio from "./studio/studio.ts";
 import { studio } from "./studio/studio-client.ts";
+import { DEFAULT_CONVERSATION } from "./studio/studio-ops.ts";
 import { HttpError, json, toHttpErrorResponse } from "./util/http.ts";
 import { guardNetwork } from "./util/net.ts";
 import * as ViewerApi from "./viewer/viewer-api.ts";
@@ -61,9 +62,6 @@ import * as ViewerSignin from "./viewer/viewer-signin.ts";
 
 /** The one scope VizMode's tools need (vizmode-auth's oauth.ts). */
 const SCOPE = "explainers";
-
-/** The conversation of a client that names none, for what is not a tool call. */
-const DEFAULT_CONVERSATION = "default";
 
 const SESSION_HEADER = "mcp-session-id";
 
@@ -317,14 +315,17 @@ function moved(url: URL): Response {
  *   conversations apart, and Claude Code sends no conversation id.
  * - A 2025-protocol client's MCP session: the conversation it began
  *   when it initialized, which keeps its explainer, and follows the
- *   names its calls give.
+ *   names its calls give. It is given one with its first tool call that
+ *   works on one; until then, what it asks is served as anything else
+ *   is, below, since a client begins one as it connects, and most never
+ *   call a tool (studio-ops.ts's conversation).
  * - A tool call from a 2026-protocol client that names none: a new
  *   explainer. It is a conversation's first call, or one that forgot
  *   the name; sending it to the person's latest would join two
  *   conversations started together on one explainer.
  * - Anything else (discovery, lists, the view's page, and the guides,
- *   EXPLAINER_FREE_TOOLS): the person's default conversation, since
- *   these read nothing of an explainer.
+ *   EXPLAINER_FREE_TOOLS): the person's default conversation's
+ *   explainer, since these read nothing of one.
  *
  * A tool call naming a story the person deleted, or made in a
  * conversation whose story they deleted, is told so (deletedStory),
@@ -406,7 +407,11 @@ async function mcp(
     }
   } else if (given !== null || initializing) {
     conversationId = given ?? crypto.randomUUID();
-    const c = await s.conversation({ conversationId, ...asked });
+    const c = await s.conversation({
+      conversationId,
+      ...asked,
+      binds: message?.method === "tools/call" && !explainerFree(message),
+    });
     rendersViews = c.views;
     client ??= c.client ?? undefined;
     if (!c.deleted) {

@@ -6,6 +6,7 @@ import migration0003 from "../../migrations/studio/0003-listing.sql";
 import migration0004 from "../../migrations/studio/0004-deleted.sql";
 import migration0005 from "../../migrations/studio/0005-pages.sql";
 import migration0006 from "../../migrations/studio/0006-credit.sql";
+import migration0007 from "../../migrations/studio/0007-listed.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import * as Studio from "./studio.ts";
@@ -17,12 +18,13 @@ const studioMigrations: readonly Migration[] = [
   { aspect: "studio", version: 4, name: "deleted", sql: migration0004 },
   { aspect: "studio", version: 5, name: "pages", sql: migration0005 },
   { aspect: "studio", version: 6, name: "credit", sql: migration0006 },
+  { aspect: "studio", version: 7, name: "listed", sql: migration0007 },
 ];
 
 const STUDIO_COLUMNS = "studioId, createdAt, captionsOn, muted, credit";
 const EXPLAINER_COLUMNS =
   "studioId, storyId, title, beats, description, audience, category, " +
-  "categoryChosen, voiced, createdAt, updatedAt";
+  "categoryChosen, voiced, opening, createdAt, updatedAt, listedAt";
 const CONVERSATION_COLUMNS =
   "studioId, conversationId, storyId, views, client, createdAt, updatedAt";
 
@@ -99,35 +101,55 @@ function selectExplainer(
   return row === undefined ? undefined : Studio.fromExplainerRow(row);
 }
 
-/** An explainer's place in its person's list (selectExplainerPage). */
-interface ListPlace {
-  readonly createdAt: number;
-  readonly storyId: string;
-}
-
 /**
- * One page of the person's explainers, newest first, at most `limit`,
- * after `after` (the last one a page showed): by when each was begun,
- * which nothing changes, then by name, so the order is total and a
- * page's place holds while explainers are added, changed or deleted.
- * Read along ExplainerNewest, so a page reads its own rows alone.
+ * The person's newest explainers, at most `limit`, listed or not: by
+ * when each was begun, then by name. Read along ExplainerNewest.
  */
-function selectExplainerPage(
+function selectNewest(
   sql: SqlStorage,
   ref: Studio.Ref,
-  after: ListPlace | undefined,
   limit: number,
 ): Studio.ExplainerVal[] {
-  const keyset =
-    after === undefined ? "" : " AND (createdAt, storyId) < (?, ?)";
-  const params = after === undefined ? [] : [after.createdAt, after.storyId];
   return rows<Studio.ExplainerRow>(
     sql,
     "SELECT " +
       EXPLAINER_COLUMNS +
       " FROM Explainer WHERE studioId = ?" +
-      keyset +
       " ORDER BY createdAt DESC, storyId DESC LIMIT ?",
+    ref.studioId,
+    limit,
+  ).map(Studio.fromExplainerRow);
+}
+
+/** An explainer's place in its person's list (selectListedPage). */
+interface ListPlace {
+  readonly listedAt: number;
+  readonly storyId: string;
+}
+
+/**
+ * One page of the person's list, newest first, at most `limit`, after
+ * `after` (the last one a page showed): only the explainers that ever
+ * had a beat to show, by when each first had one, which nothing changes
+ * after, then by name, so the order is total and a page's place holds
+ * while explainers are begun, shown, changed or deleted. Read along
+ * ExplainerListed, so a page reads its own rows alone.
+ */
+function selectListedPage(
+  sql: SqlStorage,
+  ref: Studio.Ref,
+  after: ListPlace | undefined,
+  limit: number,
+): Studio.ExplainerVal[] {
+  const keyset = after === undefined ? "" : " AND (listedAt, storyId) < (?, ?)";
+  const params = after === undefined ? [] : [after.listedAt, after.storyId];
+  return rows<Studio.ExplainerRow>(
+    sql,
+    "SELECT " +
+      EXPLAINER_COLUMNS +
+      " FROM Explainer WHERE studioId = ? AND listedAt IS NOT NULL" +
+      keyset +
+      " ORDER BY listedAt DESC, storyId DESC LIMIT ?",
     ref.studioId,
     ...params,
     limit,
@@ -168,15 +190,22 @@ function insertExplainer(
   return Studio.fromExplainerRow(row);
 }
 
+/**
+ * Notes what the story says of itself, and lists it from its first beat
+ * on: `listedAt` is set once, the first time it has one.
+ */
 function updateExplainer(
   sql: SqlStorage,
   explainer: Studio.Ref & Studio.ExplainerNote,
 ): Studio.ExplainerVal | undefined {
+  const now = Date.now();
   const row = first<Studio.ExplainerRow>(
     sql,
     "UPDATE Explainer SET title = ?, beats = ?, description = ?, " +
       "audience = ?, category = ?, categoryChosen = ?, voiced = ?, " +
-      "updatedAt = ? WHERE studioId = ? AND storyId = ? RETURNING " +
+      "opening = ?, updatedAt = ?, " +
+      "listedAt = coalesce(listedAt, CASE WHEN ? > 0 THEN ? END) " +
+      "WHERE studioId = ? AND storyId = ? RETURNING " +
       EXPLAINER_COLUMNS,
     explainer.title,
     explainer.beats,
@@ -185,11 +214,44 @@ function updateExplainer(
     explainer.category,
     explainer.categoryChosen ? 1 : 0,
     explainer.voiced ? 1 : 0,
-    Date.now(),
+    explainer.opening,
+    now,
+    explainer.beats,
+    now,
     explainer.studioId,
     explainer.storyId,
   );
   return row === undefined ? undefined : Studio.fromExplainerRow(row);
+}
+
+/**
+ * Notes what a story listed before its studio kept openings says
+ * first, leaving when it last changed as it was, since nothing did.
+ */
+function updateOpening(
+  sql: SqlStorage,
+  explainer: Studio.ExplainerRef & { readonly opening: string },
+): void {
+  sql.exec(
+    "UPDATE Explainer SET opening = ? WHERE studioId = ? AND storyId = ?",
+    explainer.opening,
+    explainer.studioId,
+    explainer.storyId,
+  );
+}
+
+/**
+ * Lists an explainer that showed a beat before its studio kept when,
+ * and that a reset has emptied since, by when it was begun, where the
+ * list placed it before.
+ */
+function markListed(sql: SqlStorage, ref: Studio.ExplainerRef): void {
+  sql.exec(
+    "UPDATE Explainer SET listedAt = createdAt " +
+      "WHERE studioId = ? AND storyId = ? AND listedAt IS NULL",
+    ref.studioId,
+    ref.storyId,
+  );
 }
 
 /** An explainer's place in the clean-up's walk (listIdleEmpty). */
@@ -199,8 +261,9 @@ interface IdlePlace {
 }
 
 /**
- * Explainers listed with no beats whose listing has not changed since
- * `before`: those the clean-up asks about (studio-ops.ts), at most
+ * Explainers never listed, nothing ever shown in them, whose listing
+ * has not changed since `before`: those the clean-up asks about
+ * (studio-ops.ts), at most
  * `limit`, longest idle first, after `after`, the last one a run of
  * the clean-up asked about. Read along ExplainerChanged.
  */
@@ -220,7 +283,7 @@ function listIdleEmpty(
       EXPLAINER_COLUMNS +
       " FROM Explainer WHERE studioId = ? AND updatedAt <= ?" +
       keyset +
-      " AND beats = 0 ORDER BY updatedAt, storyId LIMIT ?",
+      " AND listedAt IS NULL ORDER BY updatedAt, storyId LIMIT ?",
     ref.studioId,
     before,
     ...params,
@@ -228,20 +291,22 @@ function listIdleEmpty(
   ).map(Studio.fromExplainerRow);
 }
 
-/** Whether any explainer is listed with no beats. */
+/** Whether any explainer was never listed. */
 function hasEmpty(sql: SqlStorage, ref: Studio.Ref): boolean {
   return (
     first<{ storyId: string }>(
       sql,
-      "SELECT storyId FROM Explainer WHERE studioId = ? AND beats = 0 LIMIT 1",
+      "SELECT storyId FROM Explainer WHERE studioId = ? " +
+        "AND listedAt IS NULL LIMIT 1",
       ref.studioId,
     ) !== undefined
   );
 }
 
 /**
- * Forgets an explainer, and every conversation working on it, which
- * gets a new one when it next calls.
+ * Forgets an explainer. Every conversation working on it is left with
+ * none, keeping what its client said of itself as it began, and gets a
+ * new one with its next tool call that works on one.
  */
 function deleteExplainer(
   storage: DurableObjectStorage,
@@ -250,7 +315,8 @@ function deleteExplainer(
   const sql = storage.sql;
   storage.transactionSync(() => {
     sql.exec(
-      "DELETE FROM Conversation WHERE studioId = ? AND storyId = ?",
+      "UPDATE Conversation SET storyId = '' " +
+        "WHERE studioId = ? AND storyId = ?",
       ref.studioId,
       ref.storyId,
     );
@@ -315,7 +381,7 @@ function selectConversation(
   return row === undefined ? undefined : Studio.fromConversationRow(row);
 }
 
-/** Records a conversation's explainer, new or changed. */
+/** Records a conversation's explainer, new or changed, or that it has none. */
 function upsertConversation(
   sql: SqlStorage,
   conversation: Studio.ConversationDef,
@@ -331,7 +397,7 @@ function upsertConversation(
       CONVERSATION_COLUMNS,
     conversation.studioId,
     conversation.conversationId,
-    conversation.storyId,
+    conversation.storyId ?? "",
     conversation.views ? 1 : 0,
     conversation.client,
     now,
@@ -348,10 +414,13 @@ export {
   updatePrefs,
   updateCredit,
   selectExplainer,
-  selectExplainerPage,
+  selectNewest,
+  selectListedPage,
   selectLatestShown,
   insertExplainer,
   updateExplainer,
+  updateOpening,
+  markListed,
   listIdleEmpty,
   hasEmpty,
   deleteExplainer,

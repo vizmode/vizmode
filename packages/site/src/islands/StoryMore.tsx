@@ -19,6 +19,7 @@ import type {
   PublicationState,
 } from "../contract/contract.ts";
 import { DELETED_KEY } from "../deleted.ts";
+import { titleOf } from "../present.ts";
 
 const UNAVAILABLE =
   "VizMode's story service did not answer. Try again in a minute.";
@@ -43,7 +44,10 @@ function consequences(
 }
 
 export interface StoryMoreProps {
-  readonly story: Pick<MyStory, "id" | "title" | "share" | "publication">;
+  readonly story: Pick<
+    MyStory,
+    "id" | "title" | "opening" | "share" | "publication"
+  >;
   /** A row's button is the small one. */
   readonly size?: "md" | "sm";
   /** Which edge of the button the menu lines up with; the end. */
@@ -58,7 +62,7 @@ export default function StoryMore({
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<readonly string[]>([]);
-  const name = story.title ?? "Untitled story";
+  const name = titleOf(story);
 
   const remove = () => {
     const body = new FormData();

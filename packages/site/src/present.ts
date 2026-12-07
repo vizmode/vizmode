@@ -82,9 +82,12 @@ export function beats(n: number): string {
   return `${n} ${n === 1 ? "beat" : "beats"}`;
 }
 
-/** A story's name, or what stands in for one it lacks. */
-export function titleOf(story: Pick<MyStory, "title">): string {
-  return story.title ?? "Untitled story";
+/**
+ * A story's name, or what stands in for one it lacks: what it says
+ * first, or, for a story that says nothing, "Untitled story".
+ */
+export function titleOf(story: Pick<MyStory, "title" | "opening">): string {
+  return story.title ?? story.opening ?? "Untitled story";
 }
 
 /** The tone of a status: quiet, current (cue blue), or needing a look. */

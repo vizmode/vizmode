@@ -68,7 +68,7 @@ export interface Env {
   readonly VIZMODE_NO_NETWORK?: string;
   /**
    * Set only by the tests: how long, in ms, an explainer nothing was
-   * made in lies idle before it is discarded, a week otherwise
+   * made in lies idle before it is discarded, a day otherwise
    * (studio-ops.ts).
    */
   readonly VIZMODE_EMPTY_IDLE_MS?: string;

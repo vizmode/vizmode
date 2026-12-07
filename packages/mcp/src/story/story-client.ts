@@ -121,6 +121,19 @@ export function about(
   return answer as Promise<About>;
 }
 
+/**
+ * What the story says first, which stands in for a title it lacks
+ * (core's openingOf).
+ */
+export function opening(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<string> {
+  const answer: unknown = story(env, ref).opening(caller);
+  return answer as Promise<string>;
+}
+
 /** What publishing weighs of the story, for its owner. */
 export function publishing(
   env: Pick<Env, "StoryDomain">,
@@ -240,7 +253,7 @@ export async function discardIfEmpty(
   ref: Story.Ref,
   caller: Story.Caller,
   idleMs: number,
-): Promise<"discarded" | "recent" | "kept"> {
+): Promise<"discarded" | "recent" | "shown" | "kept"> {
   return story(env, ref).discardIfEmpty(caller, idleMs);
 }
 
