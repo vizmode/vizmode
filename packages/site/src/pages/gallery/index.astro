@@ -39,6 +39,7 @@ Astro.response.headers.set(
     category={asked.category}
     unavailable={unavailable}
     publishing={canShare(siteEnv())}
+    later={asked.cursor !== null}
   />
 </Layout>
 
@@ -83,7 +84,12 @@ Astro.response.headers.set(
   }
   :global(.more) {
     margin: var(--vm-space-8) 0 0;
-    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: var(--vm-space-3);
+  }
+  :global(.more p) {
+    margin: 0;
   }
   /* The gallery before anything is in it: a fan of real frames beside
      what it will hold. */

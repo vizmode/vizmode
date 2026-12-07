@@ -30,6 +30,10 @@ const DEF: Publication.Def = {
   forkedFrom: null,
 };
 
+/** Places in the order of publishing, for decisions that ask for one. */
+let places = 0;
+const seq = () => ++places;
+
 function submitted(
   had: Publication.Val | undefined,
   def: Partial<Publication.Def> = {},
@@ -100,16 +104,16 @@ void suite("a submission's standing", () => {
 
   void test("review approves; it holds and declines only with a reason for the author", () => {
     const waiting = submitted(undefined).val;
-    const approved = Publication.decided(waiting, "approve", null, 2000);
+    const approved = Publication.decided(waiting, "approve", null, 2000, seq);
     assert.equal(approved.state, "published");
     assert.equal(approved.publishedAt, 2000);
     for (const decision of ["hold", "decline"] as const) {
       assert.throws(
-        () => Publication.decided(waiting, decision, null, 2000),
+        () => Publication.decided(waiting, decision, null, 2000, seq),
         /say why/,
       );
       assert.throws(
-        () => Publication.decided(waiting, decision, "   ", 2000),
+        () => Publication.decided(waiting, decision, "   ", 2000, seq),
         /say why/,
       );
       assert.throws(
@@ -119,14 +123,40 @@ void suite("a submission's standing", () => {
             decision,
             "x".repeat(Publication.REASON_LIMIT + 1),
             2000,
+            seq,
           ),
         /at most 500 characters/,
       );
-      const out = Publication.decided(approved, decision, " Why. ", 3000);
+      const out = Publication.decided(approved, decision, " Why. ", 3000, seq);
       assert.equal(out.state, decision === "hold" ? "held" : "declined");
       assert.equal(out.reason, "Why.");
       assert.equal(out.publishedAt, null, "out of the gallery");
+      assert.equal(out.publishedSeq, null, "out of the order of publishing");
     }
+  });
+
+  void test("approval places a story in the order of publishing; approving again keeps its place", () => {
+    let given = 41;
+    const next = () => ++given;
+    const approved = Publication.decided(
+      submitted(undefined).val,
+      "approve",
+      null,
+      2000,
+      next,
+    );
+    assert.equal(approved.publishedSeq, 42);
+    const again = Publication.decided(approved, "approve", null, 9000, next);
+    assert.equal(again.publishedSeq, 42);
+    assert.equal(again.publishedAt, 2000);
+    assert.equal(given, 42, "no place was used up");
+    // A new revision leaves the gallery, and its next approval is newest.
+    const resent = submitted(approved, { revision: "r2" }).val;
+    assert.equal(resent.publishedSeq, null);
+    assert.equal(
+      Publication.decided(resent, "approve", null, 9000, next).publishedSeq,
+      43,
+    );
   });
 });
 

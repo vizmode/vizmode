@@ -153,6 +153,14 @@ export class PublicDomain extends DurableObject<Env> {
     return PublicationOps.submission({ context: contextOf(this) }, galleryId);
   }
 
+  submissionTitled(studioId: string, title: string): Submission | null {
+    return PublicationOps.submissionTitled(
+      { context: contextOf(this) },
+      studioId,
+      title,
+    );
+  }
+
   decide(
     galleryId: string,
     decision: Publication.Decision,
@@ -171,17 +179,22 @@ function migrations() {
   return [...ShareSql.migrations, ...PublicationSql.migrations];
 }
 
-/** The context, made on first use: the object has no row of its own. */
+/**
+ * The context, made on first use: the object has no row of its own.
+ * Stories published before the gallery's index was made are indexed
+ * then, as their text can't be prepared in a migration.
+ */
 function contextOf(domain: PublicDomain): Public.Context {
   if (domain.context === undefined) {
     applyAspectMigrations(domain.ctx.storage.sql, migrations());
-    domain.context = {
+    const context: Public.Context = {
       env: domain.env,
       state: domain.ctx,
       storage: domain.ctx.storage,
       sql: domain.ctx.storage.sql,
-      gallery: undefined,
     };
+    PublicationOps.reindex({ context });
+    domain.context = context;
   }
   return domain.context;
 }

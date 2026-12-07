@@ -120,13 +120,17 @@ export function publicStory(
   return answer as Promise<PublicStory>;
 }
 
-/** Makes a new explainer of the caller's a copy of a story's public form. */
+/**
+ * Makes a new explainer of the caller's a copy of a story's public
+ * form: a fork, crediting where it came from, or, with `from` null, a
+ * story the maintainer imported, crediting nothing.
+ */
 export async function fork(
   env: Pick<Env, "StoryDomain">,
   ref: Story.Ref,
   caller: Story.Caller,
   form: PublicStory,
-  from: ForkOrigin,
+  from: ForkOrigin | null,
 ): Promise<void> {
   await story(env, ref).fork(caller, form, from);
 }

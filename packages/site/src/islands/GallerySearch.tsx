@@ -31,6 +31,11 @@ export interface GallerySearchProps {
   readonly unavailable?: boolean;
   /** Whether people can publish yet (stories.ts); an empty gallery says when not. */
   readonly publishing: boolean;
+  /**
+   * Whether `page` is a later page, asked for by its cursor: what the
+   * "More stories" link opens where no script runs.
+   */
+  readonly later?: boolean;
 }
 
 /** The query string for a search, without empty parts. */
@@ -65,13 +70,40 @@ export default function GallerySearch(props: GallerySearchProps) {
   const [q, setQ] = useState(props.q);
   const [category, setCategory] = useState<CategoryId | null>(props.category);
   const [page, setPage] = useState(props.page);
-  const [more, setMore] = useState<GalleryPage["stories"]>([]);
+  /** The pages "More stories" has added, and the cursor after them. */
+  const [more, setMore] = useState<{
+    readonly stories: GalleryPage["stories"];
+    readonly next: string | null;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(props.unavailable === true);
   const first = useRef(true);
+  /** The one request under way, a search or more of one. */
   const inflight = useRef<AbortController | null>(null);
-  /** The cursor after the pages "More stories" has added. */
-  const lastNext = useRef<string | null>(null);
+  const cards = useRef<HTMLUListElement | null>(null);
+  /** The first card a "More stories" added, to take the focus. */
+  const focusAt = useRef<number | null>(null);
+
+  /** Asks for a page; a newer request cancels an older one. */
+  const ask = async (search: string): Promise<GalleryPage> => {
+    inflight.current?.abort();
+    const controller = new AbortController();
+    inflight.current = controller;
+    setBusy(true);
+    const r = await fetch(`/gallery.json${search}`, {
+      signal: controller.signal,
+    });
+    if (!r.ok) {
+      throw new Error(String(r.status));
+    }
+    return (await r.json()) as GalleryPage;
+  };
+  const failure = (error: unknown) => {
+    if ((error as Error).name !== "AbortError") {
+      setFailed(true);
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     // The first render is the server's answer already.
@@ -80,53 +112,51 @@ export default function GallerySearch(props: GallerySearchProps) {
       return undefined;
     }
     const t = setTimeout(() => {
-      inflight.current?.abort();
-      const ask = new AbortController();
-      inflight.current = ask;
       const search = query(q, category);
       history.replaceState(null, "", `/gallery${search}`);
-      setBusy(true);
-      fetch(`/gallery.json${search}`, { signal: ask.signal })
-        .then((r) => {
-          if (!r.ok) {
-            throw new Error(String(r.status));
-          }
-          return r.json() as Promise<GalleryPage>;
-        })
+      ask(search)
         .then((next) => {
           setPage(next);
-          setMore([]);
+          setMore(null);
           setFailed(false);
           setBusy(false);
         })
-        .catch((error: unknown) => {
-          if ((error as Error).name !== "AbortError") {
-            setFailed(true);
-            setBusy(false);
-          }
-        });
+        .catch(failure);
     }, 200);
     return () => clearTimeout(t);
   }, [q, category]);
 
-  const nextCursor = more.length > 0 ? lastNext.current : page.next;
+  // Keyboard and screen reader users land on the first story added.
+  useEffect(() => {
+    const at = focusAt.current;
+    if (at !== null) {
+      focusAt.current = null;
+      cards.current
+        ?.querySelector<HTMLAnchorElement>(`li:nth-child(${at + 1}) a`)
+        ?.focus();
+    }
+  }, [more]);
+
+  const nextCursor = more === null ? page.next : more.next;
   const loadMore = (event: MouseEvent) => {
     if (nextCursor === null) {
       return;
     }
     event.preventDefault();
-    setBusy(true);
-    fetch(`/gallery.json${query(q, category, nextCursor)}`)
-      .then((r) => r.json() as Promise<GalleryPage>)
+    if (busy) {
+      return;
+    }
+    const shown = page.stories.length + (more?.stories.length ?? 0);
+    ask(query(q, category, nextCursor))
       .then((next) => {
-        lastNext.current = next.next;
-        setMore((m) => [...m, ...next.stories]);
+        focusAt.current = shown;
+        setMore((m) => ({
+          stories: [...(m?.stories ?? []), ...next.stories],
+          next: next.next,
+        }));
         setBusy(false);
       })
-      .catch(() => {
-        setFailed(true);
-        setBusy(false);
-      });
+      .catch(failure);
   };
 
   const chooseCategory = (c: CategoryId | null) => (event: MouseEvent) => {
@@ -137,7 +167,7 @@ export default function GallerySearch(props: GallerySearchProps) {
     (c) => (page.counts[c.id] ?? 0) > 0 || c.id === category,
   );
   const all = Object.values(page.counts).reduce((a, b) => a + (b ?? 0), 0);
-  const stories = [...page.stories, ...more];
+  const stories = [...page.stories, ...(more?.stories ?? [])];
 
   // Nothing published at all: no search or shelves to offer, only what
   // the gallery will hold and how to make the first of it.
@@ -203,10 +233,18 @@ export default function GallerySearch(props: GallerySearchProps) {
           : stories.length > 0
             ? countLine(page, q)
             : ""}
+        {!failed && props.later === true && more === null && (
+          <>
+            {" · "}
+            <a className="vm-link" href={`/gallery${query(q, category)}`}>
+              Back to the first stories
+            </a>
+          </>
+        )}
       </p>
 
       {stories.length > 0 ? (
-        <ul className="cards">
+        <ul className="cards" ref={cards}>
           {stories.map((s, i) => (
             <StoryCard key={s.id} story={s} eager={i < 4} />
           ))}
@@ -233,15 +271,21 @@ export default function GallerySearch(props: GallerySearchProps) {
       ) : null}
 
       {nextCursor !== null && stories.length > 0 && (
-        <p className="more">
+        <div className="more">
           <a
             className="vm-button"
             href={`/gallery${query(q, category, nextCursor)}`}
             onClick={loadMore}
+            aria-disabled={busy}
           >
             More stories
           </a>
-        </p>
+          {props.later !== true && (
+            <p className="dim small">
+              Showing {stories.length} of {page.total}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
