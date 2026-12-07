@@ -424,12 +424,14 @@ export function publishProblems(session: Session): string[] {
     return ["The story has no beats yet: there is nothing to show."];
   }
   const problems: string[] = [];
+  // The person types either where publishing asks (the site's share
+  // sheet), or renames the story.
   if ((record.title ?? "").trim() === "") {
-    problems.push("The story needs a title: ask your assistant to name it.");
+    problems.push("The story needs a title: give it one, then submit again.");
   }
   if ((record.description ?? "").trim() === "") {
     problems.push(
-      "The story needs a description, a sentence on what it explains: ask your assistant for one.",
+      "The story needs a description, a sentence or two on what it explains: write one, then submit again.",
     );
   }
   if (record.category === undefined) {

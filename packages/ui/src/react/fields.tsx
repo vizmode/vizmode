@@ -1,6 +1,6 @@
 /**
- * What a person fills in or affirms: a text field with its label and a
- * line beneath, a checkbox with what it affirms (Radix's Checkbox), a
+ * What a person fills in or affirms: a text field, on one line or
+ * several, with its label and a line beneath, a checkbox with what it affirms (Radix's Checkbox), a
  * field whose value is a fact rather than a choice, and a checklist of
  * what something still needs.
  */
@@ -42,6 +42,12 @@ export interface TextFieldProps {
   readonly invalid?: boolean;
   readonly autoFocus?: boolean;
   readonly spellCheck?: boolean;
+  /**
+   * Several lines, for text that runs to a sentence or two, such as a
+   * description: this many tall, wrapping as it is typed, and taller as
+   * the person drags it. Enter starts a new line rather than saving.
+   */
+  readonly lines?: number;
 }
 
 /** What a field says of its value as it is typed. */
@@ -68,6 +74,27 @@ export function TextField(props: TextFieldProps) {
     props.hint === undefined ? null : hint,
     props.status === undefined ? null : statusId,
   ].filter((x) => x !== null);
+  // What a field has, on one line or several.
+  const common = {
+    id,
+    value: props.value,
+    ...(props.name === undefined ? {} : { name: props.name }),
+    ...(props.placeholder === undefined
+      ? {}
+      : { placeholder: props.placeholder }),
+    ...(props.maxLength === undefined ? {} : { maxLength: props.maxLength }),
+    ...(props.autoComplete === undefined
+      ? {}
+      : { autoComplete: props.autoComplete }),
+    ...(props.spellCheck === undefined
+      ? {}
+      : { spellCheck: props.spellCheck, autoCapitalize: "off" }),
+    ...(props.autoFocus === true ? { autoFocus: true } : {}),
+    ...(props.invalid === true ? { "aria-invalid": true } : {}),
+    ...(described.length === 0
+      ? {}
+      : { "aria-describedby": described.join(" ") }),
+  };
   return (
     <div
       className="vm-field"
@@ -94,33 +121,26 @@ export function TextField(props: TextFieldProps) {
             {props.prefix}
           </span>
         )}
-        <input
-          id={id}
-          className="vm-input"
-          type={props.type ?? "text"}
-          value={props.value}
-          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-            props.onValueChange(e.target.value)
-          }
-          {...(props.name === undefined ? {} : { name: props.name })}
-          {...(props.placeholder === undefined
-            ? {}
-            : { placeholder: props.placeholder })}
-          {...(props.maxLength === undefined
-            ? {}
-            : { maxLength: props.maxLength })}
-          {...(props.autoComplete === undefined
-            ? {}
-            : { autoComplete: props.autoComplete })}
-          {...(props.spellCheck === undefined
-            ? {}
-            : { spellCheck: props.spellCheck, autoCapitalize: "off" })}
-          {...(props.autoFocus === true ? { autoFocus: true } : {})}
-          {...(props.invalid === true ? { "aria-invalid": true } : {})}
-          {...(described.length === 0
-            ? {}
-            : { "aria-describedby": described.join(" ") })}
-        />
+        {props.lines === undefined ? (
+          <input
+            className="vm-input"
+            type={props.type ?? "text"}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              props.onValueChange(e.target.value)
+            }
+            {...common}
+          />
+        ) : (
+          <textarea
+            className="vm-input"
+            data-lines=""
+            rows={props.lines}
+            onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+              props.onValueChange(e.target.value)
+            }
+            {...common}
+          />
+        )}
       </span>
       {props.hint !== undefined && (
         <span id={hint} className="vm-hint">

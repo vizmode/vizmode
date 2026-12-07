@@ -44,6 +44,8 @@ import {
 import { checkBeatShape } from "./beat-shape.ts";
 import type { CategoryId } from "./categories.ts";
 import { CATEGORY_IDS, isCategoryId } from "./categories.ts";
+import type { StoryName, StoryNameField } from "./naming.ts";
+import { nameProblems } from "./naming.ts";
 import type {
   DrawJob,
   DrawTile,
@@ -245,6 +247,12 @@ export interface SessionRecord {
   /** The story's name, the title of its page, and what it explains. */
   title?: string;
   description?: string;
+  /**
+   * Which of the title and description the person set (rename), which
+   * the model's "story" never changes afterward, as a category the
+   * person chose stays theirs. Absent until they set one.
+   */
+  named?: StoryNameField[];
   /** The moment that stands for the story, as in a gallery. */
   poster?: { readonly beat: string; readonly at?: string };
   /** Beats replaced or removed, oldest first; absent in older records. */
@@ -2153,6 +2161,75 @@ export class Session {
   }
 
   /**
+   * Names the story as the person chose, from wherever they name it:
+   * the site's Rename, or `vizmode name`. A field given, and changed,
+   * is theirs from now on, and the model's "story" never changes it
+   * afterward; given empty, it is gone, and the model's to name again;
+   * left out, or given as it stands, it stays as it was, and whose.
+   * Refused, changing nothing, past the limits a beat has (naming.ts).
+   * Says whether anything changed; viewers, and whatever lists the
+   * story, are told of a change once it is stored.
+   */
+  rename(name: StoryName): Promise<boolean> {
+    const run = this.#queue.then(async () => {
+      const problems = nameProblems(name);
+      if (problems.length > 0) {
+        throw new Error(problems.join(" "));
+      }
+      const r = this.record;
+      const was = {
+        title: r.title,
+        description: r.description,
+        named: r.named,
+      };
+      const named = new Set(r.named);
+      let changed = false;
+      for (const field of ["title", "description"] as const) {
+        const given = name[field]?.trim();
+        if (given === undefined || given === (r[field] ?? "")) {
+          continue;
+        }
+        changed = true;
+        if (given === "") {
+          delete r[field];
+          named.delete(field);
+        } else {
+          r[field] = given;
+          named.add(field);
+        }
+      }
+      if (!changed) {
+        return false;
+      }
+      const fields = (["title", "description"] as const).filter((f) =>
+        named.has(f),
+      );
+      if (fields.length === 0) {
+        delete r.named;
+      } else {
+        r.named = fields;
+      }
+      try {
+        await this.host.store.save(r);
+      } catch (err) {
+        // Not stored, so not named: the record goes back to what is.
+        for (const [key, value] of Object.entries(was)) {
+          if (value === undefined) {
+            delete (r as unknown as Record<string, unknown>)[key];
+          } else {
+            (r as unknown as Record<string, unknown>)[key] = value;
+          }
+        }
+        throw err;
+      }
+      this.#announceStory();
+      return true;
+    });
+    this.#queue = run.catch(() => undefined);
+    return run;
+  }
+
+  /**
    * How long the story plays straight through, in seconds, with the
    * narration timing known so far. It draws nothing.
    */
@@ -2186,7 +2263,8 @@ export class Session {
    * them with it, and #submit takes them back out if it fails. Says
    * whether the beat had a story to take, whether committed lines must
    * be spoken again, and warns where the beat asked for what the
-   * person decided otherwise: a category the person chose stays theirs.
+   * person decided otherwise: a title, description or category the
+   * person chose stays theirs.
    */
   #name(input: unknown, committed: string): Named {
     const story = (
@@ -2238,11 +2316,27 @@ export class Session {
         ...(poster.at === undefined ? {} : { at: poster.at }),
       };
     }
+    // A title or description the person set stays theirs.
+    const named = this.record.named ?? [];
     if (story.title !== undefined) {
-      this.record.title = story.title.trim();
+      const title = story.title.trim();
+      if (!named.includes("title")) {
+        this.record.title = title;
+      } else if (title !== this.record.title) {
+        warnings.push(
+          `story.title: the user named this story "${this.record.title}", so it stays; leave "title" out from now on`,
+        );
+      }
     }
     if (story.description !== undefined) {
-      this.record.description = story.description.trim();
+      const description = story.description.trim();
+      if (!named.includes("description")) {
+        this.record.description = description;
+      } else if (description !== this.record.description) {
+        warnings.push(
+          `story.description: the user wrote this story's description, so it stays; leave "description" out from now on`,
+        );
+      }
     }
     const chosen = this.record.category;
     if (story.category !== undefined) {
@@ -3144,11 +3238,23 @@ export class Session {
           );
     // Named first, so a conversation resumed against a restarted server
     // can find its session again in its own history.
-    const story = line("story", () =>
-      this.record.title === undefined
-        ? 'story: untitled; name it with "story": {"title", "description", "category", "poster"} on a beat'
-        : `story: "${this.record.title}"${this.record.description === undefined ? "" : ` · ${this.record.description}`}`,
-    );
+    // What the person named stays theirs, so the model is asked only
+    // for the rest.
+    const story = line("story", () => {
+      const r = this.record;
+      const theirs = r.named ?? [];
+      if (r.title === undefined) {
+        const asked = ["title", "description", "category", "poster"]
+          .filter((f) => !theirs.includes(f as StoryNameField))
+          .map((f) => `"${f}"`);
+        return `story: untitled; name it with "story": {${asked.join(", ")}} on a beat`;
+      }
+      const kept =
+        theirs.length === 0
+          ? ""
+          : ` (the user's ${theirs.join(" and ")}, which ${theirs.length === 1 ? "stays" : "stay"})`;
+      return `story: "${r.title}"${r.description === undefined ? "" : ` · ${r.description}`}${kept}`;
+    });
     const poster =
       this.record.title === undefined
         ? ""

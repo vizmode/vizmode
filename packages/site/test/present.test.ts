@@ -22,7 +22,7 @@ import {
 import {
   audienceLabel,
   duration,
-  publishBlockers,
+  publishRequirements,
   statuses,
 } from "../src/present.ts";
 
@@ -98,34 +98,26 @@ void suite("wording", () => {
     ]);
   });
 
-  void test("says before publishing what a story still needs", () => {
+  void test("says before publishing what a story still needs, and what the person can do about each", () => {
+    const met = publishRequirements({
+      title: "T",
+      description: "D",
+      voiced: true,
+    });
+    assert.ok(met.every((r) => r.met));
+    const unmet = publishRequirements({
+      title: null,
+      description: null,
+      voiced: false,
+    });
     assert.deepEqual(
-      publishBlockers({
-        title: "T",
-        description: "D",
-        voiced: true,
-        beats: 3,
-      }),
-      [],
+      unmet.map((r) => r.met),
+      [false, false, false],
     );
-    assert.equal(
-      publishBlockers({
-        title: null,
-        description: null,
-        voiced: false,
-        beats: 2,
-      }).length,
-      3,
-    );
-    assert.deepEqual(
-      publishBlockers({
-        title: null,
-        description: null,
-        voiced: false,
-        beats: 0,
-      }),
-      ["It has no beats yet."],
-    );
+    // Never a dead end: nothing sends the person off to their assistant.
+    for (const r of unmet) {
+      assert.doesNotMatch(r.help, /assistant/i, r.label);
+    }
   });
 });
 

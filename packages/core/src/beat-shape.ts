@@ -10,6 +10,7 @@ import type { Beat } from "@vizmode/scene/fold";
 import { isExpression, isModuleName } from "@vizmode/scene/fold";
 import { audienceError } from "./audience.ts";
 import { categoryError } from "./categories.ts";
+import { STORY_DESCRIPTION_LIMIT, STORY_TITLE_LIMIT } from "./naming.ts";
 import { lexiconErrors } from "./pronounce.ts";
 import {
   citeShapeErrors,
@@ -405,9 +406,9 @@ const EASES = ["smooth", "linear", "in", "out", "snap"];
 const STYLES = ["fade", "draw", "grow", "write", "roll", "none"];
 const TRANSITIONS = ["fade", "slide", "zoom", "cut"];
 
-/** How long a story's title and description may be. */
-const STORY_TITLE = 80;
-const STORY_DESCRIPTION = 400;
+/** How long a story's title and description may be (naming.ts). */
+const STORY_TITLE = STORY_TITLE_LIMIT;
+const STORY_DESCRIPTION = STORY_DESCRIPTION_LIMIT;
 
 /** Component names: an upper-case letter, then letters and digits. */
 export const COMPONENT_NAME = /^[A-Z][A-Za-z0-9]*$/;

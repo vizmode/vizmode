@@ -33,6 +33,7 @@ const METHODS = [
   "share",
   "unshare",
   "setCategory",
+  "rename",
   "publish",
   "unpublish",
   "deleteStory",

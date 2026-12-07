@@ -44,6 +44,10 @@
  *     vizmode category [id] [-s session]
  *         the story's category, or set it as yours: the model sets one
  *         with "story": {"category"} and never changes yours
+ *     vizmode rename [--title "…"] [--description "…"] [-s session]
+ *         the story's name, or rename it as yours: the model names it
+ *         with "story": {"title", "description"} and never changes what
+ *         you set; an empty one is the model's to name again
  *     vizmode reset [-s session]
  *     vizmode delete <session> --yes
  *         delete a session and everything in it, for good; without
@@ -70,7 +74,13 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import type { CaptionMode, VideoProgress } from "@vizmode/core";
-import { CATEGORY_IDS, Session, imageName, isCategoryId } from "@vizmode/core";
+import {
+  CATEGORY_IDS,
+  Session,
+  imageName,
+  isCategoryId,
+  nameProblems,
+} from "@vizmode/core";
 import { writePage } from "./export.ts";
 import { FileTriage } from "./feedback-store.ts";
 import { runFeedback } from "./feedback-triage.ts";
@@ -109,6 +119,8 @@ const { values, positionals } = parseArgs({
     parts: { type: "string" },
     yes: { type: "boolean" },
     light: { type: "boolean" },
+    title: { type: "string" },
+    description: { type: "string" },
   },
 });
 
@@ -473,9 +485,39 @@ switch (command) {
     console.log(`${sessionId}: ${arg}, yours, which the model keeps`);
     break;
   }
+  case "rename": {
+    const session = await open();
+    const asked = {
+      ...(values.title === undefined ? {} : { title: values.title }),
+      ...(values.description === undefined
+        ? {}
+        : { description: values.description }),
+    };
+    if (Object.keys(asked).length > 0) {
+      const problems = nameProblems(asked);
+      if (problems.length > 0) {
+        fail(problems.join(" "));
+      }
+      await session.rename(asked);
+    }
+    const r = session.record;
+    const by = (field: "title" | "description") =>
+      r.named?.includes(field) === true ? "set by you" : "set by the model";
+    console.log(
+      r.title === undefined
+        ? "title: none"
+        : `title: ${r.title} (${by("title")})`,
+    );
+    console.log(
+      r.description === undefined
+        ? "description: none"
+        : `description: ${r.description} (${by("description")})`,
+    );
+    break;
+  }
   default:
     fail(
-      "usage: vizmode <beat|check|remove|frame|film|export|snapshot|library|category|reset|delete> [options]",
+      "usage: vizmode <beat|check|remove|frame|film|export|snapshot|library|category|rename|reset|delete> [options]",
     );
 }
 
