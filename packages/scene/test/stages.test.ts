@@ -208,6 +208,29 @@ void suite("Checklist", () => {
     );
     assert.deepEqual(warnings(run(checklist({ current: 6 }))), []);
   });
+
+  void test("wraps its steps to the width it is given (#154)", () => {
+    // Reported as wrapping at about 6 units with a width of 9.5. Each
+    // step's lines reach close to the width's right edge, and no
+    // further, at every width.
+    const steps = [
+      "Measure the river's flow at three points along its course",
+      "Compare each reading with the long-run average for the season",
+      "Flag any station whose reading falls more than two deviations low",
+    ];
+    for (const width of [6, 9.5, 11]) {
+      const f = run({ id: "list", use: "Checklist", props: { steps, width } });
+      assert.deepEqual(warnings(f), []);
+      const right = Math.max(
+        ...under(f, "list")
+          .filter((m) => m.glyph !== undefined && /\/text\//.test(m.key))
+          .map((m) => transformBox(m.matrix, pathBounds(m.path)).x1),
+      );
+      assert.ok(right <= width / 2 + 1e-6, `${width}: ${right}`);
+      // Short of the edge by less than the longest word, "deviations".
+      assert.ok(right > width / 2 - 1.8, `${width}: ${right}`);
+    }
+  });
 });
 
 const EGGS = [

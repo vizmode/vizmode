@@ -789,6 +789,7 @@ export class Player extends Timeline {
           freq: info.sound.freq,
           partials: info.sound.partials,
           gain: info.sound.gain * level,
+          ...(info.sound.pluck === true ? { pluck: true as const } : {}),
         });
       }
     };

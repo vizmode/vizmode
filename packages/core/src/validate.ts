@@ -800,12 +800,13 @@ function along(path: readonly number[], u: number): number {
 
 /**
  * Changes whose span the author set, with "over", that run shorter than
- * BRIEF at the narration's estimated pace: an animate starting on a
- * line's last word and running "over" the line runs to that line's end,
- * a few tenths of a second, and the viewer sees it jump. A change left
- * to its default span runs long enough, and a snap is meant to jump, so
- * neither is named. Values an animate goes through on words too close
- * together, and swings there and back too many for their span, are.
+ * BRIEF at the narration's estimated pace: one "over" a word inside a
+ * line ends as the next word starts, and the viewer sees it jump. A
+ * change left to its default span runs long enough, and so does one
+ * run to a line's end, which goes on past it when it starts late; a
+ * snap is meant to jump. None of those is named. Values an animate
+ * goes through on words too close together, and swings there and back
+ * too many for their span, are.
  */
 function briefChanges(folded: Folded): string[] {
   const out: string[] = [];
@@ -846,9 +847,11 @@ function briefChanges(folded: Folded): string[] {
     if (c.cue.span.kind === "default" || c.end - c.start >= BRIEF) {
       continue;
     }
+    // A span to a line's end runs long enough however late it starts
+    // (schedule.ts), so the fix that always works is that one.
     const over = "over" in step ? step.over : undefined;
     out.push(
-      `${describeStep(step, c.cue.step)} runs ${(c.end - c.start).toFixed(1)} s${over === undefined ? "" : ` over "${over}"`}, too quick to follow; start it at an earlier word, or let it run over a later one`,
+      `${describeStep(step, c.cue.step)}${c.cue.line === null ? "" : ` in line ${c.cue.line}`} runs ${(c.end - c.start).toFixed(1)} s${over === undefined ? "" : ` over "${over}"`}, too quick to follow; give it "over": "line" to run to the line's end, or start it at an earlier word`,
     );
   }
   return out;
