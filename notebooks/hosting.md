@@ -771,3 +771,88 @@ Merged `c47ba4d`, then `865d92c` and `eab35af`.
   - **The data:** `pnpm --filter @vizmode/site featured` reads each card from production's `/gallery.json` and its posters from `/gallery/<id>/poster.png` and `poster-light.png`. It refuses, writing nothing, any id not in the gallery and names it. It writes `src/featured.json` and `featured/<id>.png`, which are committed. `scripts/assets.ts` copies the posters to `/featured/`, and the build never touches the network.
   - **For these four,** production's light poster is byte for byte the dark one, as the gallery itself shows them.
 - **To change the row:** edit `FEATURED`, run the script, commit `src/featured.json` and `featured/`, and deploy. The site's unit test fails if a listed id lacks its card or posters.
+
+## Share cards: what a story's link unfurls as (2026-12-07)
+
+The user asked "Do we provide rich, beautiful social share views?" and approved the plan ("That'd be great."). Before this, a story's page offered its raw 1280 × 720 poster as og:image, with no title, mark or size, and no image size or alt anywhere.
+
+**The card** (`packages/mcp/src/card/`), 1200 × 630, dark like the site's own card (`brand/applications/social-card.html`):
+- **The poster is the hero,** framed as a player: 672 × 378 at the right, on the page tone (`#141414`), with the scene's ground inside it, a hairline, a 16 px radius, the cue-blue play button in the middle, and the running time in the gallery's length badge.
+- **The column beside it** sits on the poster's grid: the lockup (the brand's own `lockup-dark.svg`, unchanged) level with its top, the category's baseline at its bottom, and the title centered between, in Inter Display SemiBold at −0.012 em.
+- **The title** is fitted to the column's 360 px: the largest size from 56 down to 32 that holds it in three lines with every word whole, taking a line fewer for up to 4 px less; four lines only rather than going below 32; then balanced over every way to break it (narrowest widest line, then widest narrowest). Below 32 a word wider than the column is broken with a hyphen, so a title is never cut. Titles are at most 80 characters (core's `STORY_TITLE_LIMIT`).
+- **Faces:** characters the 21 KB Inter Display cut lacks fall back to Inter SemiBold, then to JetBrains Mono Bold, the one scene face with ℝ.
+- **Chosen by looking:** all 21 published stories' posters and six edge cases (an 80-character title, a 45-letter word, two light posters, a title of symbols and accents, a one-word title) were drawn and looked at through five rounds. Rejected along the way:
+  - a 720-wide poster, which left the title too narrow a column;
+  - a full-bleed poster with a scrim, which hid the left third of every poster, where labels usually sit;
+  - centering the title on the poster's middle with the lockup above, which floated;
+  - four lines at 56 before three at a smaller size.
+- **Light or dark:** dark only, matching the site's card and every poster, which is drawn on the scene's ground. A story that paints its own light ground shows as a light frame, which reads as intended.
+
+**Drawn once, kept in R2, never per request** (`card-ops.ts`, `card-r2.ts`):
+- **When:** the first time anyone asks after what the card shows changed. A card's stamp is a digest of the design version (`CARD_DESIGN`), title, category, running time, and the poster's own stamp. For a story as it stands that is poster-ops's digest; for the gallery's version it is the approved revision, whose frozen poster never changes.
+- **So a rename, a new poster, new narration, a published change, or a new design** each make a new stamp, and the next ask draws again. An unchanged ask costs an R2 head.
+- **Where:** `cards/<story>.png` for the live story, and `cards/<story>-gallery.png` for the version the gallery shows. Both are deleted with the story.
+- **The live story's facts come from its Durable Object** (`StoryDomain.cardSource`), which also makes its poster current. The gallery's come from the approved entry.
+- **Why lazily, not at share or publish:** a card is needed only once a link is pasted, most stories are never shared, and drawing on ask needs no hook in each path that changes a title or poster.
+
+**Rendering in a Worker.** Nothing server-side rasterized text before: the scene draws text as outlines and resvg rasterizes paths. The card does the same, in a new Dynamic Worker, the card isolate (`card/entry.ts`, built by `scripts/build.ts`):
+- fontkit lays the title out from the site's faces into outlines;
+- resvg-wasm, the rasterizer's own build, draws the SVG with the poster as a data URI;
+- it runs with no network and no bindings, like the exporter, so fontkit and the faces never load into the isolate the Durable Objects share;
+- it is recycled past resvg's 64 MB bound, as the rasterizer is.
+
+Satori was not needed: the layout is one column and a frame, and fontkit already measures and outlines in the repo's isolates.
+
+**Measurements:**
+
+| What | Size or time |
+|---|---|
+| Card isolate's code | 0.47 MiB |
+| Faces, as Data modules | Inter Display 21 KB, Inter SemiBold 420 KB, Inter Regular 412 KB, JetBrains Mono Bold 278 KB |
+| resvg | 2.36 MiB, shared with the rasterizer's build |
+| Composing the SVG, 27 cards (`scripts/card-measure.ts`, Node, this Mac) | median 4.4 ms; 2–75 ms, longest for the 80-character and symbol titles, whose balancing measures every break |
+| Rasterizing with resvg-wasm | median 92 ms (90–142) |
+| Rasterizing with native resvg-js (`scripts/cards.ts`) | ~38 ms |
+| PNG | median 74 KiB (39–155) |
+| In workerd under the test harness (`share-card.e2e.ts`), crawler's first fetch through site → vizmode-mcp → story object → cold card isolate → R2 | 309 ms |
+| A redraw after a rename | 114 ms |
+| A kept card | 7 ms |
+
+Production CPU time is not measured, since nothing is deployed. The isolate's work is about 100 ms of CPU per drawing, once per change, and each drawing is logged with its wall time.
+
+**Never broken** (`story-page.ts`'s `serveStoryCard`):
+- A card that can't be drawn (no poster, or a failure, logged) falls back to the plain poster, and a story with neither redirects to `/social-card.png`.
+- A story the asker may not see is a 404, as every part of its page is. A private story's page sends a crawler "Story not found", noindex and the site's card, and nothing of the story but the address it asked for. The e2e checks this after unsharing.
+- The fixtures serve no card, so `pnpm dev` exercises the fallback.
+
+**Tags** (`packages/site/src/social.ts`, set by `Layout.astro`):
+- **Every page sends:** og:type, site_name, title, description, url; og:image with og:image:type, width, height and alt; twitter:card `summary_large_image`, twitter:title, description, image and image:alt.
+- **Story pages** (the owner's, shared and published) name `/story/<page>/card.png`, with the alt "<title>: a narrated, animated VizMode story" and og:type `video.other`. A published story adds `video:duration`; a shared story's length isn't on its page.
+- **Home and the gallery** keep `/social-card.png`, now with its size and alt.
+- **oEmbed's thumbnail** is `/shared/<page>/card.png` at 1200 × 630.
+
+**X's player card: not used.**
+- **X's markup requires** `twitter:site` (or `site:id`) for a player card, and Brightcove's and JW Player's guides say X shows one only after approving the domain.
+- **VizMode has** no X account, and no approval.
+- **Why not try it anyway:** a player card X won't honor risks showing no card at all, while `summary_large_image` always shows the story's card.
+- **The source:** X's own player-card page answers 402 to a fetch from here, so this comes from its markup reference and those guides, not from a live test.
+- **The embed:** it is framed from any origin already (sharing e2e). If VizMode gets an X handle and approval, `social.ts` is the one place to add `twitter:player` with `/embed/<page>` at 960 × 600.
+
+**Verified:**
+- unit tests of the fitting (sizes, line counts, balance, hyphenated breaks, every published title and the edge cases measured in the real faces), the stamp, and the lockup held to the brand's file (`mcp/test/card.test.ts`);
+- the tag set read back with the tests' own meta parser, and the fallbacks (`site/test/social.test.ts`, `site/test/meta.ts`);
+- `mcp/e2e/share-card.e2e.ts` against the whole local stack:
+  - a shared page's og:image is its card, and fetches as a PNG of 1200 × 630;
+  - asked again, the card is the same ETag and bytes;
+  - a rename draws it anew;
+  - unshared, the page tells a crawler nothing and the card is a 404;
+  - published, the gallery's card is served and `video:duration` is set.
+
+**Not verified:**
+- real unfurls on X, Slack, iMessage, LinkedIn or Discord, which need the deployed site;
+- production CPU time;
+- how X crops the card in each of its layouts.
+
+Once deployed, check with each network's preview tool (LinkedIn's Post Inspector, Slack's unfurl in a test channel, Facebook's Sharing Debugger), and post a link on X.
+
+**Found on the way:** `license.e2e.ts` fails at "Back" in the share sheet after the phone-size viewport change, with the button detached from the DOM. It fails the same on `main` at `8a148ff` without this branch, so it isn't from this work. All other mcp e2e suites pass.

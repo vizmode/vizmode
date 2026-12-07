@@ -34,6 +34,7 @@ import type { PageLicense } from "./license.ts";
 import { serveAsset, serveMedia } from "./media.ts";
 import { visitorOf } from "./session.ts";
 import { ServiceUnavailable, storiesOf } from "./stories.ts";
+import { SITE_CARD } from "./social.ts";
 import { isPageId, storyUrl } from "./story-paths.ts";
 
 export { isPageId, storyPath, storyUrl } from "./story-paths.ts";
@@ -93,6 +94,42 @@ export async function serveStoryPart(
       ...(part === "page" ? licenseOfView(env, view, page) : {}),
     }),
   );
+}
+
+/**
+ * The story's share card (the contract's `card`), the picture its link
+ * unfurls as, for whoever asks or as anyone but the owner sees it, as
+ * serveStoryPart. A card the service can't draw falls back to the
+ * story's plain poster, and a story with neither to the site's own
+ * card, so a link's picture is never broken. A story they may not see
+ * is not found, as for every part.
+ */
+export async function serveStoryCard(
+  env: Env,
+  request: Request,
+  page: string,
+  as: "visitor" | "anyone",
+): Promise<Response> {
+  return served(env, request, page, as, async (view, of) => {
+    const about = { title: view.story.title };
+    try {
+      const card = await serveMedia(env, of, "card", about);
+      if (card.ok) {
+        return card;
+      }
+    } catch (error) {
+      // Logged, and the poster stands in.
+      console.error("serving a share card", error);
+    }
+    const poster = await serveMedia(env, of, "poster", about);
+    if (poster.ok || poster.status === 302) {
+      return poster;
+    }
+    return new Response(null, {
+      status: 302,
+      headers: { location: SITE_CARD, "cache-control": "no-store" },
+    });
+  });
 }
 
 /**

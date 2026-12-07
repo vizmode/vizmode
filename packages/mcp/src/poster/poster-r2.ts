@@ -73,6 +73,15 @@ async function servePoster(
   return new Response(object.body, { headers: headers(object) });
 }
 
+/** The dark poster's bytes, as a share card shows it, or null for none. */
+async function getPoster(
+  media: R2Bucket,
+  ref: Story.Ref,
+): Promise<Uint8Array | null> {
+  const object = await media.get(objectKey(ref, "dark"));
+  return object === null ? null : new Uint8Array(await object.arrayBuffer());
+}
+
 /**
  * A poster's ETag: its stamp, which the dark and light pictures share,
  * so the light one's is marked apart and never taken for the dark.
@@ -82,4 +91,10 @@ function etagOf(object: R2Object, key: string): string {
   return `"${stamp}${key.endsWith("-light.png") ? "-light" : ""}"`;
 }
 
-export { objectKey as posterKey, putPoster, deletePoster, servePoster };
+export {
+  objectKey as posterKey,
+  putPoster,
+  getPoster,
+  deletePoster,
+  servePoster,
+};

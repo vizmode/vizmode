@@ -107,6 +107,7 @@ export class SiteRpc
       part !== "page" &&
       part !== "poster" &&
       part !== "poster-light" &&
+      part !== "card" &&
       part !== "fork"
     ) {
       return null;

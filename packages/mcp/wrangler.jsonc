@@ -97,10 +97,20 @@
     // isolate is made (src/engine/isolates.ts).
     {
       "type": "Data",
-      "globs": ["**/*.isolate.js", "**/*.wasm.bin", "**/*.ttf", "**/*.otf"],
+      "globs": [
+        "**/*.isolate.js",
+        "**/*.wasm.bin",
+        "**/*.ttf",
+        "**/*.otf",
+        "**/*.woff2",
+      ],
       "fallthrough": false,
     },
-    { "type": "Text", "globs": ["**/*.sql", "**/*.txt"], "fallthrough": false },
+    {
+      "type": "Text",
+      "globs": ["**/*.sql", "**/*.txt", "**/*.svg"],
+      "fallthrough": false,
+    },
   ],
   "env": {
     // Production, on mcp.vizmode.ai. Bindings and vars are not

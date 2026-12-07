@@ -19,6 +19,7 @@
 import type { SharedStory, StoryService } from "./contract/contract.ts";
 import type { StoryLicense } from "./contract/licenses.ts";
 import { licenseFor } from "./contract/licenses.ts";
+import { CARD_SIZE } from "./social.ts";
 import { isPageId } from "./story-paths.ts";
 
 /**
@@ -26,9 +27,6 @@ import { isPageId } from "./story-paths.ts";
  * beneath it for the player's bar, as the exported page lays itself out.
  */
 export const EMBED_SIZE = { width: 960, height: 600 } as const;
-
-/** A poster's size, as the story service draws them (vizmode-mcp's POSTER_WIDTH). */
-export const POSTER_SIZE = { width: 1280, height: 720 } as const;
 
 /** What a story is called where it has no title. */
 const UNTITLED = "A VizMode story";
@@ -134,12 +132,13 @@ export function oembed(
     html: embedCode(origin, story, size),
     width: size.width,
     height: size.height,
+    // The story's share card, as its page's og:image is (social.ts).
     thumbnail_url: new URL(
-      `/shared/${encodeURIComponent(story.shareId)}/poster.png`,
+      `/shared/${encodeURIComponent(story.shareId)}/card.png`,
       origin,
     ).toString(),
-    thumbnail_width: POSTER_SIZE.width,
-    thumbnail_height: POSTER_SIZE.height,
+    thumbnail_width: CARD_SIZE.width,
+    thumbnail_height: CARD_SIZE.height,
     ...licensed(story.license ?? null),
   };
 }

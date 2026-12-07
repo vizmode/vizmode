@@ -22,11 +22,14 @@ import type {
 } from "@vizmode/core/hosted";
 import { Session as SessionClass, openingOf } from "@vizmode/core/hosted";
 import type { CategoryId } from "@vizmode/core/categories";
-import { isCategoryId } from "@vizmode/core/categories";
+import { categoryOf, isCategoryId } from "@vizmode/core/categories";
 import type { StoryName } from "@vizmode/core/naming";
 import { nameProblems } from "@vizmode/core/naming";
 import type { Env } from "../cloudflare.ts";
 import * as AssetClient from "../asset/asset-client.ts";
+import { UNTITLED } from "../card/card.ts";
+import type { CardSource } from "../card/card.ts";
+import * as CardR2 from "../card/card-r2.ts";
 import * as EngineSql from "../engine/engine-sql.ts";
 import type { StoredPage } from "../export/export-r2.ts";
 import * as ExportOps from "../export/export-ops.ts";
@@ -144,6 +147,34 @@ export class StoryDomain extends DurableObject<Env> {
     return current.stamp === null || current.bytes === null
       ? null
       : { stamp: current.stamp, bytes: current.bytes };
+  }
+
+  /**
+   * What the story's share card shows as it stands (card-ops.ts): its
+   * title, category and running time, and its poster's stamp, the
+   * poster drawn now if it may have changed; null when it has no
+   * poster, having no beats.
+   */
+  async cardSource(caller: Story.Caller): Promise<CardSource | null> {
+    const context = this.#check(caller);
+    const poster = await this.poster(caller);
+    if (poster === null) {
+      return null;
+    }
+    const session = await this.#sessionOf(context);
+    const record = session.record;
+    const category =
+      record.category === undefined
+        ? undefined
+        : categoryOf(record.category.id);
+    return {
+      facts: {
+        title: record.title ?? UNTITLED,
+        category: category?.label ?? null,
+        seconds: Math.round(await session.duration()),
+      },
+      poster: poster.stamp,
+    };
   }
 
   /**
@@ -375,6 +406,7 @@ export class StoryDomain extends DurableObject<Env> {
     const media = this.env.media;
     await ExportR2.deletePage(media, context.entity);
     await PosterR2.deletePoster(media, context.entity);
+    await CardR2.deleteCards(media, context.entity);
     await PublicationR2.deleteAllSnapshots(media, context.entity);
     await VerdictR2.deleteReviews(media, context.entity.storyId);
     await AssetClient.releaseAssets(this.env, context.entity.storyId);

@@ -301,6 +301,9 @@ importers:
       '@vizmode/site':
         specifier: workspace:*
         version: link:../site
+      fontkit:
+        specifier: ^3.0.0
+        version: 3.0.0
       harfbuzzjs:
         specifier: ^1.6.1
         version: 1.6.4
