@@ -608,6 +608,27 @@ void suite(
               scheme === "dark" && width === "desktop",
               (name, frame) => look(tab, at(name), frame),
             );
+            // Its "More stories": the gallery's own, each a link to its
+            // story's page, and only what is published.
+            const more = tab.locator("section.more-section");
+            await more.scrollIntoViewIfNeeded();
+            await more
+              .locator("ul.more-stories:not(.pending) a.title")
+              .first()
+              .waitFor({ timeout: 30_000 });
+            const shown = await more
+              .locator("a.title")
+              .evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+            assert.ok(
+              shown.includes(`/story/${publishedPage}`),
+              `the published story among More stories: ${shown.join(", ")}`,
+            );
+            assert.ok(
+              !shown.includes(`/story/${sharedPage}`) &&
+                !shown.includes(`/story/${unreadyPage}`),
+              `nothing unpublished among More stories: ${shown.join(", ")}`,
+            );
+            await look(tab, at("home-more-stories"));
 
             // A visitor's story page, its Share sheet, and its player.
             await tab.goto(`${SITE}/story/${publishedPage}`);
