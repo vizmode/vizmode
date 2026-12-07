@@ -6,6 +6,8 @@
  *   GET  /signin/:provider?return_to=…       to the provider
  *   GET  /signin/:provider/callback?code=…   back from it: signed in
  *   GET  /signin/assets/…                    the pages' fonts and drawings
+ *   GET  /signin/claude?code=…, POST         a work account's sign-in link
+ *                                            from Claude (signin-work.ts)
  *   POST /signout                            signed out
  *
  * `return_to` is the authorization request that needs a signed-in
@@ -32,11 +34,13 @@ import {
   parseReturn,
   providers,
   returnQuery,
+  sessionOf,
   signIn,
-  signedIn,
 } from "./signin-flow.ts";
 import type { Purpose } from "./signin-pages.ts";
 import { signedOutPage, signinPage } from "./signin-pages.ts";
+import { WORK_PATH, handleWorkSignin } from "./signin-work.ts";
+import { isWork } from "../person/person.ts";
 
 export async function handleSignin(
   request: Request,
@@ -49,6 +53,9 @@ export async function handleSignin(
   }
   if (p === "/signout" && request.method === "POST") {
     return signOut(request, env);
+  }
+  if (p === WORK_PATH) {
+    return handleWorkSignin(request, env);
   }
   if (request.method !== "GET") {
     return new Response("Method not allowed", { status: 405 });
@@ -75,7 +82,7 @@ export async function handleSignin(
     return begin(env, provider, back());
   }
   const done = await finish(env, request, provider);
-  const token = await signIn(env, done.profile, done.headers);
+  const token = await signIn(env, request, done.profile, done.headers);
   return continueTo(env, done.back, token, done.headers);
 }
 
@@ -85,8 +92,13 @@ async function chooser(
   url: URL,
   back: Return,
 ): Promise<Response> {
-  const now = await signedIn(env, request);
-  if (now !== undefined) {
+  const now = await sessionOf(env, request);
+  if (now !== undefined && !isWork(now.person)) {
+    return continueTo(env, back, now.token);
+  }
+  // A work account's session is signed out here (signedIn), except on
+  // the site's own pages, which never send it to sign-in.
+  if (now !== undefined && back.kind === "site") {
     return continueTo(env, back, now.token);
   }
   const offered = await providers(env, url);
@@ -104,6 +116,7 @@ async function chooser(
       href: `/signin/${o.name}?${q}`,
     })),
     await purposeOf(env, back),
+    now?.person,
   );
 }
 
@@ -116,6 +129,9 @@ async function chooser(
 async function purposeOf(env: Env, back: Return): Promise<Purpose> {
   if (back.kind === "viewer") {
     return { kind: "stories" };
+  }
+  if (back.kind === "site") {
+    return { kind: "site" };
   }
   try {
     const oauth = authorizationServer(env).getOAuthApi(env);

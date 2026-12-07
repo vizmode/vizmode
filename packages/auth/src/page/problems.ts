@@ -232,6 +232,73 @@ export function notFound(): Problem {
   };
 }
 
+/**
+ * What to do about a sign-in link from Claude that did not work: make
+ * another, which is the only way a work account gets one.
+ */
+const BACK_TO_CLAUDE =
+  "Go back to Claude, and in your story choose Share, then Open on vizmode.ai again.";
+
+/** A sign-in link from Claude, spent before (signin-work.ts). */
+export function siteLinkUsed(): Problem {
+  return {
+    icon: "stop",
+    title: "This link was used already",
+    what: "A link from Claude opens VizMode once. This one was opened before, so VizMode signed out the browser that opened it, in case that wasn’t you.",
+    next: BACK_TO_CLAUDE,
+  };
+}
+
+/** A sign-in link from Claude, past its 5 minutes. */
+export function siteLinkExpired(): Problem {
+  return {
+    icon: "clock",
+    title: "This link expired",
+    what: "A link from Claude works for 5 minutes, and this one is older.",
+    next: BACK_TO_CLAUDE,
+  };
+}
+
+/** A sign-in link that names nothing: cut short, changed, or made up. */
+export function siteLinkUnknown(): Problem {
+  return {
+    icon: "stop",
+    title: "This link does not work",
+    what: "VizMode could not find the sign-in this link carries. It may have been cut short or changed.",
+    next: BACK_TO_CLAUDE,
+  };
+}
+
+/** A sign-in link to a work account that was deleted since. */
+export function workAccountGone(): Problem {
+  return {
+    icon: "signedOut",
+    title: "This account no longer exists",
+    what: "The work account this link opens was deleted, with its stories.",
+    next: "Using VizMode in Claude again starts a new, empty account.",
+  };
+}
+
+/** A sign-in link of a member whose organization VizMode blocked. */
+export function organizationBlocked(): Problem {
+  return {
+    icon: "stop",
+    title: "VizMode is not open to your organization",
+    what: "VizMode has stopped accepting your organization’s connection, so its work accounts can’t be opened.",
+    next: "Your organization’s Claude admin can tell you more.",
+  };
+}
+
+/** Continue posted from somewhere other than the card itself. */
+export function notFromCard(): Problem {
+  return {
+    icon: "stop",
+    title: "This sign-in did not come from VizMode",
+    what: "VizMode signs a work account in only from its own page, so that no other site can sign this browser in to an account that isn’t yours.",
+    next: BACK_TO_CLAUDE,
+  };
+}
+
 /** The stand-in's own refusals: only ever seen in local development. */
 export function standinRefused(what: string): Problem {
   return {

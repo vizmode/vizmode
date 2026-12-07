@@ -85,14 +85,17 @@ export async function closeAsserted(
   const closed = await stub.erase(personId);
   if (closed) {
     await directory(env).forgetMember(personId);
-    console.log("vizmode-auth: an auto-connected account was deleted");
+    console.log("vizmode-auth: a work account was deleted");
   }
   return closed;
 }
 
 /**
  * Deletes the account the session belongs to; false, deleting nothing,
- * for a token that is not a session live on the issuer's origin.
+ * for a token that is not a session live on the issuer's origin. A
+ * work account, whose member deletes it from the Account page in a
+ * session a sign-in link opened, leaves the directory too, as
+ * closeAsserted's does.
  */
 export async function close(env: Env, token: string): Promise<boolean> {
   const personId = personOf(token);
@@ -103,10 +106,40 @@ export async function close(env: Env, token: string): Promise<boolean> {
   if (!(await stub.live(token, env.VIZMODE_ISSUER))) {
     return false;
   }
+  const work = await stub.isAsserted(personId);
   await revokeGrants(env, personId);
   const closed = await stub.close(token, env.VIZMODE_ISSUER);
+  if (closed && work) {
+    await directory(env).forgetMember(personId);
+  }
   if (closed) {
-    console.log("vizmode-auth: an account was deleted");
+    console.log(
+      `vizmode-auth: ${work ? "a work account" : "an account"} was deleted`,
+    );
   }
   return closed;
+}
+
+/**
+ * Sets the retention alarm of every work account that has none, which
+ * those made before retention existed lack, so each is deleted 180
+ * days after its last use like the rest (person-domain.ts): how many
+ * were set. Safe to run again.
+ */
+export async function keepAll(env: Env): Promise<number> {
+  let set = 0;
+  let after = "";
+  for (;;) {
+    const page = await directory(env).allMembers(after);
+    if (page.length === 0) {
+      break;
+    }
+    for (const m of page) {
+      if (await person(env, m).keep(m.personId)) {
+        set++;
+      }
+    }
+    after = page.at(-1)!.personId;
+  }
+  return set;
 }

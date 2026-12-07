@@ -1,4 +1,37 @@
-/** Who an account signs in as. */
+/** Who an account signs in as, and how long a work account is kept. */
+
+import type { Env } from "../cloudflare.ts";
+import type * as Person from "./person.ts";
+import { WORK_RETENTION_MS, isWork } from "./person.ts";
+
+/**
+ * When the person's account is deleted for going unused: `retention`
+ * after the last assertion that vouched for a work account; never for
+ * anyone else (null).
+ */
+export function deletedAt(
+  person: Pick<Person.Val, "provider" | "signedInAt">,
+  retention: number,
+): number | null {
+  return isWork(person) ? person.signedInAt + retention : null;
+}
+
+/**
+ * How long a work account is kept after its last assertion: 180 days,
+ * or, only where the tests run (VIZMODE_NO_NETWORK, which no deployed
+ * Worker sets), what VIZMODE_TEST_RETENTION_MS says, so the deletion
+ * itself can be seen to run.
+ */
+export function retentionOf(
+  env: Pick<Env, "VIZMODE_NO_NETWORK" | "VIZMODE_TEST_RETENTION_MS">,
+): number {
+  const test = Number(env.VIZMODE_TEST_RETENTION_MS ?? "");
+  return env.VIZMODE_NO_NETWORK !== undefined &&
+    Number.isFinite(test) &&
+    test > 0
+    ? test
+    : WORK_RETENTION_MS;
+}
 
 /**
  * The person an account signs in as: a digest of the provider and its

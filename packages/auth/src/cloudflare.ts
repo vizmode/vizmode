@@ -78,10 +78,26 @@ export interface Env {
   readonly STRIPE_PRICE_YEARLY?: string;
 
   /**
+   * vizmode-mcp's MemberRpc, which deletes a work account's stories and
+   * then, through AuthRpc, its sign-in, as `review member delete` does:
+   * what a work account's retention alarm asks for once it has gone
+   * unused for 180 days (person/person-domain.ts). Absent where
+   * vizmode-auth runs alone, as in its own tests.
+   */
+  readonly MEMBERS?: {
+    expire(personId: string): Promise<boolean>;
+  };
+
+  /**
    * Set only by the tests: any fetch to the network fails, and says so
    * in the log, except the documents the tests serve as fixtures.
    */
   readonly VIZMODE_NO_NETWORK?: string;
   /** The tests' fixtures: JSON of URL to the body served for it. */
   readonly VIZMODE_TEST_FIXTURES?: string;
+  /**
+   * The tests' own retention for work accounts, in milliseconds, read
+   * only with VIZMODE_NO_NETWORK set (person/person-ops.ts).
+   */
+  readonly VIZMODE_TEST_RETENTION_MS?: string;
 }

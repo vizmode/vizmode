@@ -48,6 +48,25 @@ export class DirectoryDomain extends DurableObject<Env> {
     return DirectorySql.selectMembers(this.#sql(), emailHash);
   }
 
+  /** An issuer's members, a page of `limit` after the person id `after`. */
+  membersOf(issuer: string, after = "", limit = 200): Directory.Member[] {
+    return DirectorySql.selectMembersOfIssuer(
+      this.#sql(),
+      issuer,
+      after,
+      Math.min(Math.max(limit, 1), 500),
+    );
+  }
+
+  /** Every issuer's members, a page of `limit` after the person id `after`. */
+  allMembers(after = "", limit = 200): Directory.Member[] {
+    return DirectorySql.selectAllMembers(
+      this.#sql(),
+      after,
+      Math.min(Math.max(limit, 1), 500),
+    );
+  }
+
   forgetMember(personId: string): boolean {
     return DirectorySql.deleteMember(this.#sql(), personId);
   }
