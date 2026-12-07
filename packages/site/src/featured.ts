@@ -21,8 +21,8 @@ import cards from "./featured.json" with { type: "json" };
 export const FEATURED: readonly string[] = [
   "RXqzvWv0ydUm", // How a sewing machine works
   "OL6SiE8SvFuB", // How the 6502 works
+  "C4SLxUeJcGmi", // How the Riemann hypothesis proof works
   "aORUaN8z22wx", // Soft scrambled eggs
-  "BlqvspblJsL9", // Folding a paper crane
 ];
 
 /** A featured story's card and where its poster is served. */
