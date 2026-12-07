@@ -6,9 +6,9 @@
  * below the scene, so nothing ever covers the picture or its captions:
  * one play button (pause, play on, or replay the finished story), mute,
  * a scrubber over the whole story, captions, the chapters, downloads in
- * a browser window, Share for a story the site holds, and fullscreen. A
- * scene's own controls are nodes of the scene, drawn with it (see
- * controls.ts).
+ * a browser window, Share for a story the site holds (SharePopover.tsx),
+ * and fullscreen. A scene's own controls are nodes of the scene, drawn
+ * with it (see controls.ts).
  */
 
 import {
@@ -48,6 +48,7 @@ import type { PlayerVideo } from "../video/protocol.ts";
 import type { Confidence } from "@vizmode/scene";
 import type { CaptionCite, Claim, StorySources } from "./sources.ts";
 import { CONFIDENCE_WORDS } from "./sources.ts";
+import { SharePopover } from "./SharePopover.tsx";
 
 /** How far Shift and an arrow key move the scrubber, in seconds. */
 const FINE_STEP = 1;
@@ -220,13 +221,19 @@ export function PlayerBar({
               actions={actions}
             />
           )}
-          {s.share === null ? null : (
-            // Sharing is the site's: this opens the story's own page
-            // there, its share sheet open, so the button names the site.
-            <IconButton
-              label={s.share.label}
+          {s.share === null ? null : s.share.inView ? (
+            <SharePopover
+              site={s.share.site}
               disabled={s.turns.length === 0}
-              onClick={() => actions.share()}
+              actions={actions}
+            />
+          ) : (
+            // The page around the view is the site's: sharing is done
+            // there, so the button names the site it opens.
+            <IconButton
+              label={`Share on ${s.share.site}`}
+              disabled={s.turns.length === 0}
+              onClick={() => actions.openShareSite()}
             >
               <Share2 />
             </IconButton>
