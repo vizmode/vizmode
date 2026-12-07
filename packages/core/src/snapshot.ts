@@ -104,6 +104,11 @@ export function snapshot(s: SnapshotInput): string {
               `${p.min === undefined ? "" : num(p.min)}..${p.max === undefined ? "" : num(p.max)}`,
             );
           }
+          if (p.scrub === true) {
+            // Its value is where the story stands: a control on it
+            // moves the story rather than setting it.
+            extra.push("scrubs the story");
+          }
           if (p.relax !== undefined) {
             // Its value is where it was last left: it drains from there.
             extra.push(
@@ -404,8 +409,11 @@ export function describeEvents(
         .slice(0, i)
         .reverse()
         .find((x) => x.param === e.param)?.value;
+      // A param that scrubs the story takes the story with it, so its
+      // moves can end on another beat than they began on.
+      const to = last.beat === first.beat ? "" : ` → ${last.beat}`;
       out.push(
-        `set ${e.param} ${from !== undefined ? `${String(from)} → ` : ""}${String(last.value)} ${on(first, j > i ? `, ${j - i + 1} moves` : "")}`,
+        `set ${e.param} ${from !== undefined ? `${String(from)} → ` : ""}${String(last.value)} ${on(first, `${to}${j > i ? `, ${j - i + 1} moves` : ""}`)}`,
       );
       i = j + 1;
       continue;

@@ -419,12 +419,31 @@ export function startViewer(o: ViewerOptions): void {
         void narration.unlock();
       }
     },
-    setParam: (name, value) => {
-      playback?.setParam(name, value);
+    setParam: (name, value, node) => {
+      const p = playback;
+      if (p === undefined) {
+        return;
+      }
+      if (p.player.scrubs(Math.max(0, p.current), name)) {
+        // The story's own measure: the control takes the story to the
+        // moment the param stands there, which the script draws, and
+        // never sets the param itself.
+        const t = typeof value === "number" ? p.scrub(name, value, node) : null;
+        if (t !== null) {
+          scrubbing = name;
+          actions.seek(t);
+        }
+      } else {
+        p.setParam(name, value);
+      }
       throttledSend(name, value);
     },
     commitParam: (name, value) => {
       const p = playback;
+      if (scrubbing === name) {
+        scrubbing = null;
+        actions.seeked();
+      }
       if (p !== undefined) {
         source.send({
           kind: "param",
@@ -461,6 +480,8 @@ export function startViewer(o: ViewerOptions): void {
 
   /** The turn on screen when a scrub began, until it ends. */
   let scrubbedFrom: number | null = null;
+  /** The param that scrubs the story whose control is moving it, until it settles. */
+  let scrubbing: string | null = null;
 
   let lastSend = 0;
   function throttledSend(name: string, value: number | boolean): void {
@@ -479,16 +500,27 @@ export function startViewer(o: ViewerOptions): void {
 
   // The scene's own Sliders and Toggles take the pointer and keyboard here.
   const controls = new SceneControls(controlsHost, renderer.svg, {
-    set: (name, value) => actions.setParam(name, value),
+    set: (name, value, node) => actions.setParam(name, value, node),
     commit: (name, value) => actions.commitParam(name, value),
     press: (node, param, value, notes) => {
       const p = playback;
       if (p === undefined || p.current < 0) {
         return;
       }
-      // A restarted clock is set to 0, from which it counts the time
-      // since; Claude hears of the press, not of a value.
-      p.setParam(param, value ?? 0);
+      if (p.player.scrubs(p.current, param)) {
+        // A click that adds to the story's own measure moves the story
+        // on by that much, as far as the node clicked stays on screen.
+        const t =
+          typeof value === "number" ? p.scrub(param, value, node) : null;
+        if (t !== null) {
+          actions.seek(t);
+          actions.seeked();
+        }
+      } else {
+        // A restarted clock is set to 0, from which it counts the time
+        // since; Claude hears of the press, not of a value.
+        p.setParam(param, value ?? 0);
+      }
       source.send({
         kind: "click",
         beat: p.entries[p.current]!.id,

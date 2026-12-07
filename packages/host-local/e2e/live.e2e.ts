@@ -1356,6 +1356,131 @@ export default component({
     }
   });
 
+  void test("a Slider on a param that scrubs the story moves the story to where it holds that value, across scenes", async () => {
+    const live = await liveSession("measure");
+    const browser = await chromium.launch({
+      channel: "chrome",
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    try {
+      await live.beat({
+        params: {
+          since: { value: 0, min: 0, max: 10, label: "since", scrub: true },
+        },
+        script: [
+          { say: "In the first scene the hours run from none up to four." },
+          {
+            add: [
+              {
+                id: "dial",
+                use: "Slider",
+                props: { param: "since", width: 4 },
+                place: { center: [0, -2] },
+              },
+              {
+                id: "one",
+                use: "Text",
+                props: { text: "scene one" },
+                place: { center: [0, 2] },
+              },
+            ],
+          },
+          {
+            animate: "since",
+            to: 4,
+            at: "hours",
+            over: "line",
+            ease: "linear",
+          },
+        ],
+      });
+      await live.beat({
+        scene: { name: "two", transition: "cut", carry: ["dial"] },
+        script: [
+          { say: "In the second scene they run on from four up to ten." },
+          {
+            add: {
+              id: "two",
+              use: "Text",
+              props: { text: "scene two" },
+              place: { center: [0, 2] },
+            },
+          },
+          { animate: "since", to: 10, at: "run", over: "line", ease: "linear" },
+        ],
+      });
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 720 },
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(live.url);
+      await live.until("b2 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b2"),
+      );
+      const dial = page.locator(
+        '.scene-control[role="slider"][aria-label="since"]',
+      );
+      const since = async () =>
+        Number(await dial.getAttribute("aria-valuenow"));
+      const turn = async () =>
+        (await page.locator(".slider-thumb").getAttribute("aria-valuetext")) ??
+        "";
+      const words = async () =>
+        page.evaluate(
+          () => document.querySelector(".caption")?.textContent ?? "",
+        );
+      assert.equal(await since(), 10, "at rest at the story's end");
+
+      // Dragged back to 2, the story goes back into the first scene, to
+      // the moment the script had it at 2: the slider came along.
+      const box = (await dial.boundingBox())!;
+      const px = (box.width - 12) / (4 + 2 * 0.13);
+      const x = (v: number) => box.x + 6 + 0.13 * px + (v / 10) * 4 * px;
+      const y = box.y + 6 + (0.13 + 0.1 + 0.26 * 1.25) * px;
+      await page.mouse.move(x(10), y);
+      await page.mouse.down();
+      await page.mouse.move(x(2), y, { steps: 6 });
+      await page.waitForTimeout(150);
+      await page.mouse.up();
+      await page.waitForTimeout(200);
+      assert.ok(Math.abs((await since()) - 2) <= 0.1, `at ${await since()}`);
+      assert.match(await turn(), /turn 1 of 2$/);
+      assert.match(await words(), /first scene/);
+
+      await live.until("the move was never reported", (log) =>
+        log.some(
+          (e) =>
+            e.kind === "param" &&
+            e.beat === "b1" &&
+            (e as { param?: string }).param === "since",
+        ),
+      );
+
+      // The keys move it too: End is the end of its stretch, in scene two.
+      await dial.focus();
+      await page.keyboard.press("End");
+      await page.waitForTimeout(200);
+      assert.equal(await since(), 10);
+      assert.match(await turn(), /turn 2 of 2$/);
+
+      await page.keyboard.press("Home");
+      await page.waitForTimeout(200);
+      assert.equal(await since(), 0);
+      assert.match(await turn(), /turn 1 of 2$/);
+      await page.screenshot({
+        path: path.join(
+          process.env.VIZMODE_E2E_OUT ?? live.home,
+          "measure.png",
+        ),
+      });
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
   void test("a pinned turn removed and committed again plays as new", async () => {
     const live = await liveSession("again");
     const browser = await chromium.launch({ channel: "chrome" });

@@ -82,6 +82,28 @@ void suite("beat shape", () => {
     );
   });
 
+  void test("a param that scrubs the story is a number with a range, moved only by the script", () => {
+    assert.deepEqual(
+      errors({ h: { value: 0, min: 0, max: 24, scrub: true } }),
+      [],
+    );
+    assert.deepEqual(errors({ h: { value: 0, min: 0, max: 24, scrub: 1 } }), [
+      `params.h.scrub: true makes the param the story's own measure, which its control moves the story by; leave "scrub" out for an ordinary param`,
+    ]);
+    assert.deepEqual(errors({ h: { value: true, scrub: true } }), [
+      'params.h: only a number scrubs the story; "h" is true/false',
+    ]);
+    assert.deepEqual(errors({ h: { value: 0, max: 24, scrub: true } }), [
+      'params.h: a param that scrubs the story needs "min" and "max", the range its control spans, such as {"value": 0, "min": 0, "max": 24, "scrub": true}',
+    ]);
+    assert.deepEqual(
+      errors({ h: { value: 0, min: 0, max: 24, clock: true, scrub: true } }),
+      [
+        "params.h: a param that scrubs the story moves only as the script animates it, so it cannot be a clock as well; give that a param of its own",
+      ],
+    );
+  });
+
   void test("a param relaxes toward a value at a rate, as a number param", () => {
     const relax = { to: 0, rate: 0.2 };
     assert.deepEqual(errors({ a: { value: 1, min: 0, max: 1, relax } }), []);

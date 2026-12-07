@@ -11,16 +11,23 @@
  */
 
 import type { AnimateStep, Beat, ChangeStep, Folded } from "./beat.ts";
-import { findBeatWord, foldBeat, isSay, zoomOf } from "./beat.ts";
+import {
+  animateTargets,
+  findBeatWord,
+  foldBeat,
+  isSay,
+  zoomOf,
+} from "./beat.ts";
 import type { Audience } from "./audience.ts";
 import type { Library } from "./component.ts";
 import { lerp } from "./geometry.ts";
-import { clockElapsed } from "./motion.ts";
+import { animateValue, clockElapsed } from "./motion.ts";
 import type { Scene } from "./scene.ts";
 import {
   EMPTY_SCENE,
   clockRate,
   isClock,
+  isScrub,
   paramValue,
   relaxOf,
   relaxed,
@@ -321,6 +328,74 @@ export class Timeline {
       since = s.end;
     }
     return relaxed(value, relax, t - since);
+  }
+
+  /** Whether param `name` scrubs the story through chapter `index`. */
+  scrubs(index: number, name: string): boolean {
+    const c = this.chapters[index];
+    return c !== undefined && isScrub(c.folded.start.params[name]);
+  }
+
+  /**
+   * Where number param `name` stands at time `t` into chapter `index`,
+   * played alone, as its script moves it: what the player draws it at
+   * when no one has set it. Undefined when the chapter has no such
+   * param.
+   */
+  valueAt(index: number, name: string, t: number): number | undefined {
+    const c = this.chapters[index]!;
+    let value = paramValue(c.folded.start.params[name]);
+    if (typeof value !== "number") {
+      return undefined;
+    }
+    // In the order the player applies them, each from where the ones
+    // before it left the param.
+    for (const s of c.schedule.changes) {
+      const step = c.folded.script[s.cue.step];
+      if (
+        step === undefined ||
+        !("animate" in step) ||
+        step.animate !== name ||
+        t < s.start
+      ) {
+        continue;
+      }
+      const targets = animateTargets(step);
+      if (!targets.every((v) => typeof v === "number")) {
+        continue;
+      }
+      if (t < s.end) {
+        value = animateValue(step, s, value, t);
+      } else if (step.back !== true && step.times === undefined) {
+        value = targets.at(-1) as number;
+      }
+    }
+    return value;
+  }
+
+  /**
+   * When node `id` is in the scene during chapter `index`, in seconds
+   * into it played alone: from the start, or once the step that adds it
+   * is done, until the end, or until the step that takes it away
+   * begins. Null when it is never there.
+   */
+  shown(index: number, id: string): { from: number; to: number } | null {
+    const c = this.chapters[index]!;
+    const has = (scene: Scene) => scene.nodes.some((n) => n.id === id);
+    let from: number | null = has(c.folded.start) ? 0 : null;
+    let to: number | null = null;
+    c.folded.states.forEach((state, k) => {
+      const change = c.schedule.changes.find((s) => s.cue.step === k);
+      if (change === undefined || to !== null) {
+        return;
+      }
+      if (from === null && has(state)) {
+        from = change.end;
+      } else if (from !== null && !has(state)) {
+        to = change.start;
+      }
+    });
+    return from === null ? null : { from, to: to ?? c.schedule.duration };
   }
 
   /** The clock params of chapter `index` at time `t` into it. */
