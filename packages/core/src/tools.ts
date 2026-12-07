@@ -140,7 +140,7 @@ export function clientViews(
 }
 
 /** Clients known to render MCP Apps views, by the name they give. */
-const RENDERS_VIEWS = /^(claude-ai|claude desktop|claude-desktop)$/i;
+const RENDERS_VIEWS = /^(claude[-. ]?ai|claude[-. ]?desktop|claudeai)$/i;
 
 /**
  * The session the tools work on, a way to reopen an earlier one, and a

@@ -32,5 +32,7 @@ void suite("clientViews", () => {
     assert.equal(clientViews(undefined, "claude-code"), false);
     assert.equal(clientViews(undefined, "codex-mcp-client"), false);
     assert.equal(clientViews(undefined, "claude-ai"), true);
+    assert.equal(clientViews(undefined, "claude.ai"), true);
+    assert.equal(clientViews(undefined, "Claude Desktop"), true);
   });
 });
