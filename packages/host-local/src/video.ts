@@ -8,7 +8,7 @@
  * The picture is encoded first and the sound joined to it after. A
  * story's Tones follow the picture, so what they sound is known only as
  * its frames are drawn; once they are, the synthesizer renders them and
- * the story's notes, the narration dips under the notes, and one pass
+ * the story's notes, they dip under the narration, and one pass
  * joins picture, sound and captions without encoding the picture again.
  *
  * The result is H.264 in yuv420p with its index at the front
@@ -29,8 +29,13 @@ import type {
   VideoFile,
   VideoRequest,
 } from "@vizmode/core";
-import { srt, storyFileName, storyVideo } from "@vizmode/core";
-import { limit } from "@vizmode/scene";
+import {
+  VIDEO_RATE,
+  mixBlock,
+  srt,
+  storyFileName,
+  storyVideo,
+} from "@vizmode/core";
 import { RasterizerPool } from "./rasterizer.ts";
 
 export interface ExportOptions extends VideoRequest {
@@ -107,7 +112,7 @@ export async function exportVideo(
     encoder = null;
     await voiced;
     // The story's own sound, once every frame has said which Tones it
-    // sounds, goes under the narration, which dips beneath its notes,
+    // sounds, goes under the narration, dipping while a line is spoken,
     // and all of it through the viewer's limiter.
     const sound = video.sound(RATE);
     let audio: string | null = null;
@@ -188,8 +193,8 @@ function extension(type: string): string {
       : "";
 }
 
-/** The sample rate sound is mixed at, as AAC usually is. */
-const RATE = 48_000;
+/** The sample rate sound is mixed at. */
+const RATE = VIDEO_RATE;
 
 /** The arguments every ffmpeg run starts with. */
 const QUIET = ["-hide_banner", "-loglevel", "error", "-y"];
@@ -209,9 +214,11 @@ function narrationArgs(
   for (const n of inputs.narration) {
     args.push("-i", n.file);
   }
+  // A mono line sounds at its full level in both ears, as a browser
+  // plays it; ffmpeg's own upmix would put it 3 dB lower in each.
   const lines = inputs.narration.map(
     (n, i) =>
-      `[${i}:a]aresample=${RATE},adelay=delays=${Math.round(n.at * RATE)}S:all=1[l${i}]`,
+      `[${i}:a]pan=stereo|FL<FL+FC|FR<FR+FC,aresample=${RATE},adelay=delays=${Math.round(n.at * RATE)}S:all=1[l${i}]`,
   );
   const mixed = `${inputs.narration.map((_, i) => `[l${i}]`).join("")}amix=inputs=${inputs.narration.length}:normalize=0:dropout_transition=0,aformat=sample_fmts=flt:sample_rates=${RATE}:channel_layouts=stereo,apad,atrim=end=${video.plan.duration.toFixed(6)}[narration]`;
   args.push(
@@ -297,9 +304,10 @@ function muxArgs(
 
 /**
  * Writes the sound track: the narration at its own level, with the
- * story's notes and Tones added beneath it, dipped while it speaks, through the limiter the
- * viewer plays through, as raw stereo samples, a second at a time so a
- * long story never sits in memory whole.
+ * story's notes and Tones added beneath it, dipped while it speaks,
+ * through the limiter the viewer plays through (core's mixBlock), as
+ * raw stereo samples, a second at a time so a long story never sits in
+ * memory whole.
  */
 async function mixSound(
   voice: string | null,
@@ -313,8 +321,6 @@ async function mixSound(
   const output = await fs.open(out, "w");
   try {
     const stereo = new Float32Array(2 * block);
-    const music = new Float32Array(block);
-    const levels = new Float32Array(block);
     for (let from = 0; from < total; from += block) {
       const n = Math.min(block, total - from);
       stereo.fill(0);
@@ -328,16 +334,7 @@ async function mixSound(
           8 * from,
         );
       }
-      music.fill(0);
-      levels.fill(1);
-      sound?.render(music.subarray(0, n), from);
-      sound?.levels(levels.subarray(0, n), from);
-      for (let i = 0; i < n; i++) {
-        const m = music[i]!;
-        const g = levels[i]!;
-        stereo[2 * i] = limit(stereo[2 * i]! + m * g);
-        stereo[2 * i + 1] = limit(stereo[2 * i + 1]! + m * g);
-      }
+      mixBlock(stereo, n, from, sound);
       await output.write(new Uint8Array(stereo.buffer, 0, 8 * n));
     }
   } finally {

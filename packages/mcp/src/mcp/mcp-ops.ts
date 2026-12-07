@@ -27,7 +27,7 @@ import {
   registerViewTools,
 } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
-import { VIDEO_UNAVAILABLE } from "../export/export-ops.ts";
+import { videoElsewhere } from "../export/export-ops.ts";
 import type { StoredPage } from "../export/export-r2.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import type * as Story from "../story/story.ts";
@@ -89,7 +89,7 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         // for the person signed in; there is no file on their computer.
         exportStory: async (exported, format, path) => {
           if (format === "video") {
-            throw new Error(VIDEO_UNAVAILABLE);
+            throw new Error(videoElsewhere(origin, exported.record.id));
           }
           if (path !== undefined) {
             throw new Error(

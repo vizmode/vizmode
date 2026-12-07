@@ -13,6 +13,8 @@
 import { STORY_ELEMENT } from "@vizmode/core/story";
 import type { StoryPageData } from "@vizmode/core/story";
 import { StaticSource, decode } from "./static-source.ts";
+import { serveVideo } from "./video/frame.ts";
+import { VIDEO_FRAGMENT } from "./video/protocol.ts";
 import { startViewer } from "./viewer.ts";
 import "./style.css";
 
@@ -47,6 +49,15 @@ if (story === null) {
       void font.load().catch(() => undefined);
     }
   }
+  const loadMathModule = (specifier: string) => {
+    const name = specifier.split("/").pop()!;
+    const key = Object.keys(MATH_FONTS).find((k) => k.endsWith(`/${name}`));
+    return key === undefined
+      ? Promise.reject(
+          new Error(`the page does not carry the glyphs in ${name}`),
+        )
+      : MATH_FONTS[key]!();
+  };
   const light = matchMedia("(prefers-color-scheme: light)");
   const hash = new URLSearchParams(location.hash.slice(1));
   const asked = hash.get("turn");
@@ -55,65 +66,66 @@ if (story === null) {
   const fixed = hash.get("theme") === "dark" ? "dark" : null;
   const turn =
     asked !== null && story.beats.some((b) => b.id === asked) ? asked : null;
-  startViewer({
-    mount: document.body,
-    // A turn shown in a conversation was played when its reply was
-    // written: it rests on its end, and Play replays it, never by itself.
-    source: new StaticSource(
-      story,
-      turn === null ? [] : story.beats.map((b) => b.id),
-    ),
-    // "#turn=b2" shows one turn of the story, as a reply's view in a
-    // conversation does, playing from where the turn before it ended.
-    // Without it the page plays the story whole.
-    pinned: turn,
-    // A page framed by another, as the site frames a story, says once
-    // when it has drawn, so the frame can show it in place of its poster:
-    // only then, since a frame out of sight may not draw for a while.
-    onReady: () => {
-      if (parent !== window) {
-        requestAnimationFrame(() =>
+  if (hash.has(VIDEO_FRAGMENT)) {
+    // Framed to make a video of the story (video/frame.ts), not to play it.
+    void serveVideo(story, { fonts, loadMathModule });
+  } else {
+    startViewer({
+      mount: document.body,
+      // A turn shown in a conversation was played when its reply was
+      // written: it rests on its end, and Play replays it, never by itself.
+      source: new StaticSource(
+        story,
+        turn === null ? [] : story.beats.map((b) => b.id),
+      ),
+      // "#turn=b2" shows one turn of the story, as a reply's view in a
+      // conversation does, playing from where the turn before it ended.
+      // Without it the page plays the story whole.
+      pinned: turn,
+      // A page framed by another, as the site frames a story, says once
+      // when it has drawn, so the frame can show it in place of its poster:
+      // only then, since a frame out of sight may not draw for a while.
+      onReady: () => {
+        if (parent !== window) {
           requestAnimationFrame(() =>
-            parent.postMessage({ vizmode: "painted" }, "*"),
-          ),
-        );
-      }
-    },
-    // A sandboxed page may open no window: framed, it asks the page
-    // around it, which decides (the site's StoryPlayer); opened alone,
-    // a link takes its place, as any link would.
-    ...(parent === window
-      ? {}
-      : {
-          openLink: (url: string) =>
-            parent.postMessage({ vizmode: "open", url }, "*"),
-        }),
-    ...(turn !== null
-      ? {}
-      : { whole: story.poster === undefined ? {} : { poster: story.poster } }),
-    fonts: () => Promise.resolve(fonts),
-    loadMathModule: (specifier) => {
-      const name = specifier.split("/").pop()!;
-      const key = Object.keys(MATH_FONTS).find((k) => k.endsWith(`/${name}`));
-      return key === undefined
-        ? Promise.reject(
-            new Error(`the page does not carry the glyphs in ${name}`),
-          )
-        : MATH_FONTS[key]!();
-    },
-    fullscreen: {
-      active: () => document.fullscreenElement !== null,
-      toggle: () =>
-        void (document.fullscreenElement === null
-          ? document.documentElement.requestFullscreen()
-          : document.exitFullscreen()),
-      onChange: (callback) =>
-        document.addEventListener("fullscreenchange", callback),
-    },
-    theme: {
-      current: () => fixed ?? (light.matches ? "light" : "dark"),
-      onChange: (callback) =>
-        fixed === null ? light.addEventListener("change", callback) : undefined,
-    },
-  });
+            requestAnimationFrame(() =>
+              parent.postMessage({ vizmode: "painted" }, "*"),
+            ),
+          );
+        }
+      },
+      // A sandboxed page may open no window: framed, it asks the page
+      // around it, which decides (the site's StoryPlayer); opened alone,
+      // a link takes its place, as any link would.
+      ...(parent === window
+        ? {}
+        : {
+            openLink: (url: string) =>
+              parent.postMessage({ vizmode: "open", url }, "*"),
+          }),
+      ...(turn !== null
+        ? {}
+        : {
+            whole: story.poster === undefined ? {} : { poster: story.poster },
+          }),
+      fonts: () => Promise.resolve(fonts),
+      loadMathModule,
+      fullscreen: {
+        active: () => document.fullscreenElement !== null,
+        toggle: () =>
+          void (document.fullscreenElement === null
+            ? document.documentElement.requestFullscreen()
+            : document.exitFullscreen()),
+        onChange: (callback) =>
+          document.addEventListener("fullscreenchange", callback),
+      },
+      theme: {
+        current: () => fixed ?? (light.matches ? "light" : "dark"),
+        onChange: (callback) =>
+          fixed === null
+            ? light.addEventListener("change", callback)
+            : undefined,
+      },
+    });
+  }
 }
