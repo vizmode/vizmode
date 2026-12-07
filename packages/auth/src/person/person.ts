@@ -15,13 +15,34 @@ interface PersonRef {
   readonly personId: string;
 }
 
+/**
+ * The providers an identity assertion signs a person in as, with no
+ * browser (ema/): "claude" for an issuer of Claude's, one per Claude
+ * organization, and "organization" for an organization's own identity
+ * provider, which the maintainer registered. Their subject is the
+ * issuer and its subject together (`<iss>#<sub>`), so each issuer's
+ * members are its own people, apart from every other issuer's and from
+ * anyone who signs in with Google or GitHub, whatever their email.
+ */
+export const ASSERTED: ReadonlySet<string> = new Set([
+  "claude",
+  "organization",
+]);
+
 /** What a provider vouched for at sign-in. */
 interface Profile {
-  /** "google", "github", or "standin" in local development. */
+  /**
+   * "google", "github", or "standin" in local development; "claude" or
+   * "organization" for a member an assertion vouched for (ASSERTED).
+   */
   readonly provider: string;
   /** The provider's stable id for the account, never its email. */
   readonly subject: string;
-  /** Verified by the provider: sign-in refuses an unverified one. */
+  /**
+   * Verified by the provider: sign-in refuses an unverified one. An
+   * assertion's, the address of the member's account with the issuer,
+   * or "" when an identity provider's assertion carries none.
+   */
   readonly email: string;
   readonly name: string | null;
 }

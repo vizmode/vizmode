@@ -3,7 +3,8 @@
  * origin, and the RPC that vizmode-mcp calls over its service binding.
  *
  *   GET  /.well-known/oauth-authorization-server   RFC 8414 metadata
- *   POST /oauth/token                               codes, refresh, revocation
+ *   POST /oauth/token                               codes, refresh, revocation,
+ *                                                   and auto-connect's assertions
  *   POST /oauth/register                            dynamic registration
  *   GET  /authorize, POST /authorize                sign-in gate and consent
  *   GET  /signin…, POST /signout                    our own sign-in
@@ -30,6 +31,11 @@ import { handleStandin } from "./standin/standin.ts";
 import { toHttpErrorResponse } from "./page/problem-page.ts";
 import { homePage } from "./signin/signin-pages.ts";
 import * as AccountClose from "./account/account-close.ts";
+import { directory, emailHash } from "./directory/directory-client.ts";
+import * as Ema from "./ema/ema-ops.ts";
+import type * as Issuer from "./issuer/issuer.ts";
+import * as IssuerOps from "./issuer/issuer-ops.ts";
+import type { Registering } from "./issuer/issuer-ops.ts";
 import { HttpError } from "./util/http.ts";
 import { limited, limitedOAuth } from "./util/limits.ts";
 import { guardNetwork } from "./util/net.ts";
@@ -94,6 +100,11 @@ export class AuthService extends WorkerEntrypoint<Env> {
         if (refused !== undefined) {
           return refused;
         }
+        // Traced, so an auto-connect refusal is answered in its own
+        // words rather than the library's generic ones (ema/).
+        return await Ema.exchange(request, (r) =>
+          authorizationServer(this.env).fetch(r, this.env, this.ctx),
+        );
       }
       if (p === "/oauth/register") {
         const refused = await limitedOAuth(this.env.REGISTER_LIMIT, request);
@@ -133,6 +144,13 @@ export interface SiteVisitor {
   readonly name: string | null;
   /** The provider they signed in with: "google", "github", or "standin" locally. */
   readonly provider: string;
+}
+
+/** An account auto-connect made, as the maintainer finds it by email. */
+export interface MemberFound {
+  readonly personId: string;
+  readonly issuer: string;
+  readonly createdAt: number;
 }
 
 /** A viewer's session as issued: its cookie's value, and when it ends. */
@@ -317,6 +335,67 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
   }
 
   /**
+   * The maintainer's registry of issuers whose identity assertions
+   * auto-connect an organization's members (issuer/issuer-ops.ts),
+   * through vizmode-mcp's review routes, which only the maintainer's
+   * token opens. Claude's issuers need no registration.
+   */
+  async registerIssuer(input: Registering): Promise<Issuer.Val> {
+    this.#caller("vizmode-mcp");
+    return IssuerOps.register(this.env, input);
+  }
+
+  async removeIssuer(issuer: string): Promise<boolean> {
+    this.#caller("vizmode-mcp");
+    return IssuerOps.remove(this.env, { issuer });
+  }
+
+  async listIssuers(): Promise<Issuer.Val[]> {
+    this.#caller("vizmode-mcp");
+    return IssuerOps.list(this.env);
+  }
+
+  /**
+   * The accounts auto-connect made for an email, for the maintainer to
+   * find the one a member asks about: their ids, issuers and when each
+   * was made. The directory keeps only a digest of each email.
+   */
+  async membersByEmail(email: string): Promise<MemberFound[]> {
+    this.#caller("vizmode-mcp");
+    if (typeof email !== "string" || !email.includes("@")) {
+      throw new HttpError(400, "an email address");
+    }
+    const found = await directory(this.env).members(await emailHash(email));
+    return found.map((m) => ({
+      personId: m.personId,
+      issuer: m.issuer,
+      createdAt: m.createdAt,
+    }));
+  }
+
+  /**
+   * Deletes an account auto-connect made, at the maintainer's hand, as
+   * the member asked (account/account-close.ts's closeAsserted); their
+   * stories first, by vizmode-mcp. False for any other account.
+   */
+  async closeMemberAccount(personId: string): Promise<boolean> {
+    this.#caller("vizmode-mcp");
+    if (!isPersonId(personId)) {
+      throw new HttpError(400, "not a person id");
+    }
+    return AccountClose.closeAsserted(this.env, personId);
+  }
+
+  /** Whether the person is one auto-connect made, before deleting their stories. */
+  async isMemberAccount(personId: string): Promise<boolean> {
+    this.#caller("vizmode-mcp");
+    if (!isPersonId(personId)) {
+      throw new HttpError(400, "not a person id");
+    }
+    return person(this.env, { personId }).isAsserted(personId);
+  }
+
+  /**
    * The maintainer's grant of the paid plan (`grant: "paid"`), or its
    * end (`null`), through vizmode-mcp's review routes, which only the
    * maintainer's token opens.
@@ -339,6 +418,8 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
 }
 
 export type { BillingLink } from "./billing/billing-ops.ts";
+export type { Val as IssuerVal } from "./issuer/issuer.ts";
+export type { Registering } from "./issuer/issuer-ops.ts";
 export type { View as PlanView, Grant as PlanGrant } from "./plan/plan.ts";
 export type {
   Admission,
