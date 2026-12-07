@@ -11,8 +11,8 @@
  *
  * - `<sessions>` is a sessions folder, such as ~/.vizmode/sessions;
  *   nothing in it is changed.
- * - `--cpu` slows Chrome's CPU, standing in for a phone (4 is
- *   Lighthouse's mid-tier phone). Chrome runs an opaque-origin frame in
+ * - `--cpu` slows Chromium's CPU, standing in for a phone (4 is
+ *   Lighthouse's mid-tier phone). Chromium runs an opaque-origin frame in
  *   a process of its own, which the slowdown would not reach, so the
  *   frame is kept in the tab's.
  * - `--net` emulates a network: Lighthouse's slow 4G (150 ms, 1.6 Mb/s)
@@ -38,8 +38,8 @@ import type { SessionRecord } from "@vizmode/core";
 import { storyContent } from "@vizmode/core/story";
 import { build } from "esbuild";
 import type { Browser, CDPSession, Page } from "playwright-core";
-import { chromium } from "playwright-core";
 import { STORY_CSP, STORY_SANDBOX } from "../../site/src/security.ts";
+import { launchChromium } from "./launch.ts";
 
 const args = process.argv.slice(2);
 function option(name: string, fallback: string): string {
@@ -215,8 +215,7 @@ const server = http.createServer((req, res) => {
 await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
 const origin = `http://localhost:${(server.address() as AddressInfo).port}`;
 
-const browser: Browser = await chromium.launch({
-  channel: "chrome",
+const browser: Browser = await launchChromium({
   args: [
     "--disable-features=IsolateSandboxedIframes,site-per-process,IsolateOrigins",
   ],
@@ -300,41 +299,44 @@ console.log(
   `player ${player.frame}: ${player.files.size} files, ${[...player.files.values()].reduce((n, b) => n + b.length, 0)} bytes raw, ${[...compressed.values()].reduce((n, b) => n + b.length, 0)} brotli; cpu ${cpu}x, network ${net}, ${warm ? "warm" : "cold"} cache, ${runs} runs`,
 );
 console.log("story                      arrived   ran   painted  script  wire");
-for (const id of ids) {
-  const results: Run[] = [];
-  for (let i = 0; i < runs; i++) {
-    const context = await browser.newContext({
-      viewport: { width: 960, height: 600 },
-    });
-    const tab = await context.newPage();
-    if (process.env["VIZMODE_BENCH_LOG"] !== undefined) {
-      const start = Date.now();
-      tab.on("console", (m) =>
-        console.log(`  ${Date.now() - start} ms: ${m.type()} ${m.text()}`),
-      );
-      tab.on("request", (r) =>
-        console.log(`  ${Date.now() - start} ms: asked ${r.url()}`),
-      );
-      tab.on("requestfinished", (r) =>
-        console.log(`  ${Date.now() - start} ms: loaded ${r.url()}`),
-      );
-      tab.on("requestfailed", (r) =>
-        console.log(
-          `  ${Date.now() - start} ms: FAILED ${r.url()} ${r.failure()?.errorText ?? ""}`,
-        ),
-      );
+try {
+  for (const id of ids) {
+    const results: Run[] = [];
+    for (let i = 0; i < runs; i++) {
+      const context = await browser.newContext({
+        viewport: { width: 960, height: 600 },
+      });
+      const tab = await context.newPage();
+      if (process.env["VIZMODE_BENCH_LOG"] !== undefined) {
+        const start = Date.now();
+        tab.on("console", (m) =>
+          console.log(`  ${Date.now() - start} ms: ${m.type()} ${m.text()}`),
+        );
+        tab.on("request", (r) =>
+          console.log(`  ${Date.now() - start} ms: asked ${r.url()}`),
+        );
+        tab.on("requestfinished", (r) =>
+          console.log(`  ${Date.now() - start} ms: loaded ${r.url()}`),
+        );
+        tab.on("requestfailed", (r) =>
+          console.log(
+            `  ${Date.now() - start} ms: FAILED ${r.url()} ${r.failure()?.errorText ?? ""}`,
+          ),
+        );
+      }
+      const cdp = await prepare(tab);
+      if (warm) {
+        await once(tab, cdp, id);
+      }
+      results.push(await once(tab, cdp, id));
+      await context.close();
     }
-    const cdp = await prepare(tab);
-    if (warm) {
-      await once(tab, cdp, id);
-    }
-    results.push(await once(tab, cdp, id));
-    await context.close();
+    const m = (k: keyof Run) => Math.round(median(results.map((r) => r[k])));
+    console.log(
+      `${id.padEnd(24)} ${String(m("arrived")).padStart(8)} ${String(m("ran")).padStart(6)} ${String(m("painted")).padStart(8)} ${String(m("script")).padStart(7)} ${String(m("wire")).padStart(8)}`,
+    );
   }
-  const m = (k: keyof Run) => Math.round(median(results.map((r) => r[k])));
-  console.log(
-    `${id.padEnd(24)} ${String(m("arrived")).padStart(8)} ${String(m("ran")).padStart(6)} ${String(m("painted")).padStart(8)} ${String(m("script")).padStart(7)} ${String(m("wire")).padStart(8)}`,
-  );
+} finally {
+  await browser.close();
+  server.close();
 }
-await browser.close();
-server.close();

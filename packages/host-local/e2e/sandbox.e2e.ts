@@ -9,7 +9,8 @@
  * reach into the page around it, send the whole tab elsewhere, and post
  * a form. Each must fail, the site must see no request at all, and the
  * story must still play. The frame's own address, opened in a tab of
- * its own, must be just as sealed. Needs Google Chrome installed.
+ * its own, must be just as sealed. Needs Playwright's
+ * Chromium.
  *
  *     node --test packages/host-local/e2e/sandbox.e2e.ts
  *
@@ -32,7 +33,6 @@ import { Session } from "@vizmode/core";
 import { storyContent } from "@vizmode/core/story";
 import { build } from "esbuild";
 import type { Browser, Frame, Page } from "playwright-core";
-import { chromium } from "playwright-core";
 import {
   EMBED_CSP,
   STORY_CSP,
@@ -40,6 +40,7 @@ import {
 } from "../../site/src/security.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
+import { launchChromium } from "./launch.ts";
 
 const viewer = fileURLToPath(new URL("../../viewer/", import.meta.url));
 
@@ -329,7 +330,7 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
     });
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    browser = await chromium.launch({ channel: "chrome" });
+    browser = await launchChromium();
   });
 
   after(async () => {
@@ -656,8 +657,7 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
       // A real device scale, not an emulated one: emulation reaches only
       // the top page, never a frame of another origin, and so would draw
       // the player at 1x and stretch it.
-      const sharp = await chromium.launch({
-        channel: "chrome",
+      const sharp = await launchChromium({
         args: [`--force-device-scale-factor=${scale}`],
       });
       try {

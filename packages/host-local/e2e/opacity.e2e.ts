@@ -5,8 +5,8 @@
  * in Chrome and by resvg from the frame writer that server frames,
  * films and video use. Each faded node is one picture
  * made fainter, so the two agree, and where a part covers another in
- * the solid figure, it covers it in the faded one too. Needs Google
- * Chrome.
+ * the solid figure, it covers it in the faded one too. Needs
+ * Playwright's Chromium.
  *
  *     node --test packages/host-local/e2e/opacity.e2e.ts
  *
@@ -30,8 +30,8 @@ import {
   frameToSvg,
 } from "@vizmode/scene";
 import { build } from "esbuild";
-import { chromium } from "playwright-core";
 import { loadShaper } from "../src/fonts.ts";
+import { launchChromium } from "./launch.ts";
 
 const WIDTH = 960;
 const HEIGHT = 540;
@@ -227,7 +227,7 @@ void suite("translucent nodes in the viewer and in server frames", () => {
       ],
     ];
     const server = await rendererPage();
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage({
         viewport: { width: WIDTH, height: HEIGHT },

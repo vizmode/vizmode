@@ -12,7 +12,8 @@
     "format": "oxfmt ./packages/",
     "test": "node --test 'packages/*/test/**/*.test.ts'",
     "test:file": "node --test",
-    "e2e": "node --test --test-timeout=300000 'packages/*/e2e/**/*.e2e.ts'"
+    "e2e": "node --test --test-timeout=300000 'packages/*/e2e/**/*.e2e.ts'",
+    "e2e:browsers": "pnpm --filter @vizmode/host-local exec playwright-core install chromium webkit"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

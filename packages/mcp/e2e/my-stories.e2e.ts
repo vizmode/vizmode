@@ -29,7 +29,6 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import type { Client } from "@modelcontextprotocol/client";
-import { chromium, webkit } from "playwright-core";
 import type { Locator, Page } from "playwright-core";
 import type { Deletion } from "@vizmode/site/contract";
 import { audit } from "../test/axe.ts";
@@ -48,6 +47,7 @@ import {
   refused,
   sessionOf,
 } from "../test/stack.ts";
+import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -429,7 +429,7 @@ void suite(
       }
 
       // In Chrome, More stories adds the next page below the first.
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium();
       try {
         for (const [kind, viewport] of [
           ["desktop", { width: 1280, height: 900 }],
@@ -513,7 +513,7 @@ void suite(
 
       // In WebKit, with a finger, at an iPad's size: a row's More opens
       // on the first page, and on a row More stories added.
-      const wk = await webkit.launch();
+      const wk = await launchWebkit();
       try {
         const context = await wk.newContext({
           viewport: { width: 1032, height: 1290 },
@@ -576,7 +576,7 @@ void suite(
       assert.ok(page.html.includes(heading), "headed by its first line");
       assert.doesNotMatch(page.html, /Untitled story/);
 
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium();
       try {
         for (const [kind, viewport] of [
           ["desktop", { width: 1280, height: 900 }],
@@ -694,7 +694,7 @@ void suite(
         }
       };
 
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium();
       try {
         let renaming = true;
         for (const [kind, viewport] of [
@@ -852,7 +852,7 @@ void suite(
 
     void test("publishing a story with no description asks for one right there, and goes on to Submit once it is saved", async () => {
       const pat = await person(s, "pat@example.com", true, "claude-ai");
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium();
       try {
         for (const colorScheme of ["light", "dark"] as const) {
           const at = (name: string) => `${name}-phone-${colorScheme}`;

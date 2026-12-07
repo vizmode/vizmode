@@ -46,7 +46,6 @@ import type {
   Frame,
   Page,
 } from "playwright-core";
-import { chromium } from "playwright-core";
 import { STANDARDS } from "@vizmode/core/standards";
 import type { Outcome } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
@@ -73,6 +72,7 @@ import {
   person,
   viewPage,
 } from "../test/stack.ts";
+import { launchChromium } from "../../host-local/e2e/launch.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -501,7 +501,7 @@ void suite(
         await shot(page, name);
       };
 
-      const chrome: Chrome = await chromium.launch({ channel: "chrome" });
+      const chrome: Chrome = await launchChromium();
       try {
         // A video asked for as the page opens, while the page's own
         // player is still loading the player: Chrome fails a load that
