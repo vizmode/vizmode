@@ -10,7 +10,12 @@
  */
 
 import type { Library } from "./component.ts";
-import { arrangedItems, standardLibrary } from "./component.ts";
+import {
+  arrangedItems,
+  heldItems,
+  memberItems,
+  standardLibrary,
+} from "./component.ts";
 import type {
   Citation,
   Confidence,
@@ -109,7 +114,7 @@ export interface AddStep extends Timing {
   /**
    * A layout to append the added nodes to, in the order given: a Row,
    * Column, Group or Graph grows by them in the same step, making room
-   * as they arrive.
+   * as they arrive. A Bundle named here holds them.
    */
   readonly into?: string;
   /** For a Graph named by `into`: edges to add with the nodes. */
@@ -165,7 +170,8 @@ export interface SetStep extends Timing {
 export interface RemoveStep extends Timing {
   /**
    * Nodes to remove. A name, "toilet.brush", removes only that keyed
-   * part of the node's drawing; the node stays.
+   * part of the node's drawing; the node stays. A Bundle goes with
+   * everything it holds.
    */
   readonly remove: string | readonly string[];
 }
@@ -537,8 +543,9 @@ export function animateTargets(
  * Applies a beat's opening:
  * a new scene keeps only carried nodes and the params.
  * Carrying a layout carries the nodes it arranges, and theirs in turn,
- * since a Row without its items has nothing to lay out. `library` says
- * which components are layouts.
+ * since a Row without its items has nothing to lay out; carrying a
+ * holder, a Bundle, carries what it holds. `library` says which
+ * components are layouts and holders.
  */
 export function openScene(
   prev: Scene,
@@ -559,7 +566,7 @@ export function openScene(
     }
     seen.add(node.id);
     carried.push(node);
-    const items = arrangedItems(library.get(node.use), node.props);
+    const items = memberItems(library.get(node.use), node.props);
     for (const item of items ?? []) {
       const found = from.find((n) => n.id === item);
       if (found !== undefined) {
@@ -963,6 +970,62 @@ function itemsOf(scene: Scene, id: string, library: Library): string[] {
 }
 
 /**
+ * The nodes a remove takes: those it names, and everything a holder
+ * among them holds, through layouts and holders it holds in turn.
+ */
+function withHeld(
+  scene: Scene,
+  named: readonly string[],
+  library: Library,
+): string[] {
+  const out = [...named];
+  const byId = new Map(scene.nodes.map((n) => [n.id, n]));
+  const take = (id: string, all: boolean): void => {
+    const node = byId.get(id);
+    const comp = node === undefined ? undefined : library.get(node.use);
+    const items =
+      comp?.holds !== undefined
+        ? heldItems(comp, node!.props)
+        : all
+          ? arrangedItems(comp, node?.props)
+          : undefined;
+    for (const item of items ?? []) {
+      if (typeof item === "string" && byId.has(item) && !out.includes(item)) {
+        out.push(item);
+        take(item, true);
+      }
+    }
+  };
+  for (const id of named) {
+    take(id, false);
+  }
+  return out;
+}
+
+/** A holder with the nodes a remove takes out of its list. */
+function withoutHeld(
+  node: SceneNode,
+  gone: readonly string[],
+  library: Library,
+): SceneNode {
+  const prop = library.get(node.use)?.holds;
+  const list = prop === undefined ? undefined : node.props?.[prop];
+  if (
+    !Array.isArray(list) ||
+    !list.some((x) => typeof x === "string" && gone.includes(x))
+  ) {
+    return node;
+  }
+  return {
+    ...node,
+    props: {
+      ...node.props,
+      [prop!]: list.filter((x) => !(typeof x === "string" && gone.includes(x))),
+    },
+  };
+}
+
+/**
  * Warnings for the items of removed layouts that the beat leaves with
  * no place: a layout's items have none of their own, so each falls to
  * where its component draws it, on top of the others. Removing a
@@ -1109,8 +1172,14 @@ export function applyChange(
       }
     }
     // A part goes from its node's drawing, and the node stays, unless
-    // the same step removes the whole node.
-    const whole = named.filter((name) => splitPart(name).part === undefined);
+    // the same step removes the whole node. A holder, a Bundle, goes
+    // with all it holds, and a layout among that with its items; a
+    // node a holder holds leaves the holder's list as it goes.
+    const whole = withHeld(
+      scene,
+      named.filter((name) => splitPart(name).part === undefined),
+      library,
+    );
     const parts = named.filter((name) => splitPart(name).part !== undefined);
     const nodes = scene.nodes
       .filter((n) => !whole.includes(n.id))
@@ -1119,10 +1188,13 @@ export function applyChange(
           .filter((name) => splitPart(name).node === n.id)
           .map((name) => splitPart(name).part!);
         return gone.length === 0 ? n : hideParts(n, gone);
-      });
+      })
+      .map((n) => withoutHeld(n, whole, library));
     return {
       scene: { ...scene, nodes },
-      nodes: [...new Set(named.map((name) => splitPart(name).node))],
+      nodes: [
+        ...new Set([...named.map((name) => splitPart(name).node), ...whole]),
+      ],
     };
   }
   if ("animate" in step) {
@@ -1272,9 +1344,9 @@ function addInto(
     );
   }
   const comp = library.get(layout.use);
-  const prop = comp?.arranges;
+  const prop = comp?.arranges ?? comp?.holds;
   const layouts = [...library]
-    .filter(([, c]) => c.arranges !== undefined)
+    .filter(([, c]) => c.arranges !== undefined || c.holds !== undefined)
     .map(([name]) => name);
   if (prop === undefined) {
     throw new BeatError(
@@ -1947,6 +2019,9 @@ function memberOf(node: SceneNode | undefined, library: Library): Member {
   const comp = node === undefined ? undefined : library.get(node.use);
   if (node === undefined || comp === undefined) {
     return { layout: false };
+  }
+  if (comp.holds !== undefined) {
+    return { layout: true };
   }
   if (comp.arranges !== undefined) {
     const items = arrangedItems(comp, node.props);

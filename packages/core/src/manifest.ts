@@ -38,6 +38,7 @@ export interface ComponentManifest {
   readonly signature: string;
   readonly describe?: string;
   readonly arranges?: string;
+  readonly holds?: string;
   readonly structure?: readonly string[];
   readonly indexed?: Readonly<Record<string, string | IndexedFamily>>;
   readonly nodeProps?: readonly string[];
@@ -109,6 +110,7 @@ export function describeLibrary(library: Library): LibraryManifest {
       signature: signature(name, c),
       ...(c.describe === undefined ? {} : { describe: c.describe }),
       ...(c.arranges === undefined ? {} : { arranges: c.arranges }),
+      ...(c.holds === undefined ? {} : { holds: c.holds }),
       ...(c.structure === undefined ? {} : { structure: [...c.structure] }),
       ...(c.indexed === undefined ? {} : { indexed: { ...c.indexed } }),
       ...(c.nodeProps === undefined ? {} : { nodeProps: [...c.nodeProps] }),
@@ -175,6 +177,7 @@ export function manifestLibrary(
       },
       ...(m.describe === undefined ? {} : { describe: m.describe }),
       ...(m.arranges === undefined ? {} : { arranges: m.arranges }),
+      ...(m.holds === undefined ? {} : { holds: m.holds }),
       ...(m.structure === undefined ? {} : { structure: m.structure }),
       ...(m.indexed === undefined ? {} : { indexed: m.indexed }),
       ...(m.nodeProps === undefined ? {} : { nodeProps: m.nodeProps }),
