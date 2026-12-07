@@ -4,37 +4,6 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>VizMode</title>
-    <style>
-      html,
-      body {
-        margin: 0;
-        background: transparent;
-        overflow: hidden;
-      }
-      body[data-state="empty"] #root {
-        display: none;
-      }
-      body[data-state="relayed"],
-      body[data-state="relayed"] #root {
-        height: 100vh;
-      }
-      /* Fullscreen, the page is the host's whole box, and the player
-         fills it inside the clearances below. */
-      html[data-display="fullscreen"] body,
-      html[data-display="fullscreen"] #root {
-        height: 100vh;
-        height: 100dvh;
-      }
-      #root {
-        box-sizing: border-box;
-        position: relative;
-        font-family: var(--font-sans, system-ui, sans-serif);
-        /* Clear of the host's own chrome over a fullscreen view; zero
-           inline (src/insets.ts). */
-        padding: var(--host-inset-top, 0) var(--host-inset-right, 0)
-          var(--host-inset-bottom, 0) var(--host-inset-left, 0);
-      }
-    </style>
   </head>
   <body data-state="empty">
     <div id="root"></div>

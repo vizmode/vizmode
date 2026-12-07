@@ -15,11 +15,11 @@ import { fileURLToPath } from "node:url";
 
 /**
  * The site's player, as `pnpm --filter @vizmode/viewer build` makes it:
- * the in-chat view's code with its fonts and MathJax kept apart, in the
- * chunks beside it (CHUNK_DIR).
+ * the in-chat view's code without the MCP App, and with its fonts and
+ * MathJax kept apart, in the chunks beside it (CHUNK_DIR).
  */
-export const SHELL_FILE = fileURLToPath(
-  new URL("../../viewer/dist-player/shell.html", import.meta.url),
+export const PLAYER_FILE = fileURLToPath(
+  new URL("../../viewer/dist-player/player.html", import.meta.url),
 );
 
 /**
@@ -55,10 +55,10 @@ export interface PlayerBuild {
 }
 
 /** The player of the viewer as built, or null before the viewer is. */
-export function playerBuild(shell = SHELL_FILE): PlayerBuild | null {
+export function playerBuild(file = PLAYER_FILE): PlayerBuild | null {
   let bytes: Buffer;
   try {
-    bytes = fs.readFileSync(shell);
+    bytes = fs.readFileSync(file);
   } catch {
     return null;
   }
