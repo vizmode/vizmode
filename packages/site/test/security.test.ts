@@ -13,6 +13,7 @@ import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   EMBED_CSP,
+  STORY_ALLOW,
   STORY_CSP,
   STORY_SANDBOX,
   headersFile,
@@ -45,6 +46,13 @@ void suite("the story sandbox", () => {
     assert.equal(STORY_SANDBOX, "allow-scripts");
   });
 
+  void test("a story's frame may sound and go fullscreen, whatever its opaque origin", () => {
+    // The default allowlist, the frame's own address, never matches the
+    // opaque origin a sandboxed frame has in Safari, which then denies
+    // fullscreen to the story.
+    assert.equal(STORY_ALLOW, "autoplay *; fullscreen *");
+  });
+
   void test("a story's document is sandboxed and reaches nothing", () => {
     assert.equal(
       STORY_CSP,
@@ -62,6 +70,7 @@ void suite("the story sandbox", () => {
       for (const m of drawn) {
         frames.push(file);
         assert.match(m[0], /\bsandbox=\{STORY_SANDBOX\}/, `${file}: ${m[0]}`);
+        assert.match(m[0], /\ballow=\{STORY_ALLOW\}/, `${file}: ${m[0]}`);
       }
       // security.ts names them, to say why none is granted.
       if (file !== "security.ts") {
@@ -84,6 +93,8 @@ void suite("the story sandbox", () => {
       "utf8",
     );
     assert.match(page, /data-sandbox=\{STORY_SANDBOX\}/);
+    assert.match(page, /data-allow=\{STORY_ALLOW\}/);
+    assert.match(page, /frame\.allow = el\.dataset\.allow \?\? ""/);
     assert.match(
       page,
       /frame\.setAttribute\("sandbox", el\.dataset\.sandbox \?\? ""\)/,
