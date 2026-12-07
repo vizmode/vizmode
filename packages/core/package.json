@@ -17,7 +17,8 @@
     "./standards": "./src/standards.ts",
     "./sources": "./src/sources.ts",
     "./story": "./src/story.ts",
-    "./timeline": "./src/timeline.ts"
+    "./timeline": "./src/timeline.ts",
+    "./video": "./src/video.ts"
   },
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json"

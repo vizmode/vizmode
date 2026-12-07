@@ -66,9 +66,16 @@ await fs.rm(work, { recursive: true, force: true });
 // The fonts, packed.
 const faces: Record<string, Uint8Array> = {};
 for (const [face, file] of Object.entries(FONT_FILES)) {
-  faces[face] = new Uint8Array(
+  const bytes = new Uint8Array(
     await fs.readFile(path.join(root, "src/fonts-subset", file)),
   );
+  faces[face] = bytes;
+  // TrueType or OpenType only: the players that load this chunk carry
+  // no WOFF2 decoder (src/no-woff2.ts).
+  const tag = new TextDecoder("latin1").decode(bytes.subarray(0, 4));
+  if (tag !== "\0\x01\0\0" && tag !== "OTTO" && tag !== "true") {
+    throw new Error(`${file} is not a TrueType or OpenType font`);
+  }
 }
 const fonts = packFonts(faces);
 

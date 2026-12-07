@@ -6,7 +6,7 @@
  * narration arriving, and turns Claude replaces or removes.
  */
 
-import type { App } from "@modelcontextprotocol/ext-apps/app-with-deps";
+import type { App } from "@modelcontextprotocol/ext-apps";
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
 import type { ShareService, Sharing } from "./share.ts";
 import { Refused, SHARE_TOOLS, embedOf, sharingOf } from "./share.ts";
