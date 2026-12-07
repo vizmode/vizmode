@@ -444,3 +444,26 @@ The cause was not the hosted routing, which was my hypothesis: the view's calls 
 - 49 unit tests, including a property test of 400 random event sequences that never move the head;
 - browser tests of all three reported sequences, on the local and hosted stacks;
 - 1393 unit tests passed after the merge.
+
+## Video downloads in the browser (2026-12-06)
+
+Merged `0aebc9b`, part of #115. The user: "What about downloading a video? That's an important feature too."
+
+**Measured before building:**
+- **(a), the person's own browser:** WebCodecs plus our own MP4 muxer, inside the story's sandboxed page. Chrome, WebKit and real Safari 26.4 all encode H.264 and AAC in an opaque-origin `sandbox="allow-scripts"` frame under the story CSP.
+  - A 2:22 story takes 26 s in Chrome against 38 s locally with ffmpeg, and 103–176 s with the CPU slowed 4–6× as a phone proxy.
+  - SSIM against the local video is 0.999+, the captions match cue for cue, and Chrome's sound is sample-aligned.
+  - Files are about 2× the size of x264's.
+- **(b), a Cloudflare Container running the local exporter:** about $0.008 per export, plus a Dockerfile, an image, a Container DO, a job queue and R2 caching (800–1200 lines).
+
+**Decided (a):** the same output, no server cost, no infrastructure, and the sandbox untouched. The button appears only where `canMakeVideo()` holds.
+
+**Built:**
+- `packages/viewer/src/video/`: the encoder, the muxer (faststart, BT.709, a tx3g caption track) and the frame protocol;
+- `@vizmode/viewer/video`;
+- core's `videoOf` and `mixBlock`, shared with the local exporter;
+- the site's `VideoDownload` capability, with progress and Stop.
+
+**Fixed on the way:** ffmpeg's upmix put mono narration 3 dB low per ear in every local video. A `pan` filter fixes it, so local and browser videos now agree.
+
+**Untested:** real phones, Firefox (the button stays hidden) and Windows Chrome.

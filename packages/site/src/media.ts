@@ -40,6 +40,9 @@ export async function serveMedia(
   if (part === "play") {
     headers.set("content-security-policy", STORY_CSP);
     headers.set("x-content-type-options", "nosniff");
+    // The service may send the page as a download (vizmode-mcp's export
+    // is one), which a frame would save rather than play.
+    headers.delete("content-disposition");
   }
   if ("personId" in of) {
     // One person's own: never kept by a shared cache.

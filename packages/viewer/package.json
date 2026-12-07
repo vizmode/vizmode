@@ -8,7 +8,8 @@
   "exports": {
     "./package.json": "./package.json",
     "./relay": "./src/relay.ts",
-    "./connection": "./src/connection.ts"
+    "./connection": "./src/connection.ts",
+    "./video": "./src/video/client.ts"
   },
   "scripts": {
     "build": "node scripts/subset-fonts.ts && node scripts/build-id.ts && vite build && vite build -c vite.shell.config.ts && vite build -c vite.export.config.ts",

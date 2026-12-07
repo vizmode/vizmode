@@ -377,8 +377,8 @@ export async function viewerState(
     played: playedBeats(events, record.beats),
     ...(transport === undefined ? {} : { transport }),
     speech: host.tts !== null,
-    // The page downloads as HTML here; a video waits for step 5's
-    // Container, so the viewer offers none.
+    // The page downloads as HTML here; a video is made in the browser
+    // from the story's page on the site, so the viewer offers none.
     video: false,
     ...(build === undefined ? {} : { build }),
     ...(record.title === undefined ? {} : { title: record.title }),

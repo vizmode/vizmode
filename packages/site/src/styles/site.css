@@ -481,6 +481,16 @@ main > section + section {
   flex-wrap: wrap;
   gap: var(--vm-space-2);
 }
+.video-making {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vm-space-2);
+}
+.video-making progress {
+  width: 96px;
+  accent-color: var(--vm-cue);
+}
 .embed-size {
   display: flex;
   align-items: center;

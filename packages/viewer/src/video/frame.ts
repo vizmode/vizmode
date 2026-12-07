@@ -1,0 +1,138 @@
+/**
+ * The story's own page, opened to make videos (`#video`): it loads the
+ * story it carries into a player, as the viewer does, says it is
+ * ready, and makes a video each time the page around it asks, sending
+ * back progress and then the file. It draws nothing on screen and
+ * plays nothing aloud.
+ *
+ * Only the window that framed it is answered, and nothing leaves but
+ * the messages protocol.ts names: the page has no network, and the
+ * bytes go to the page around it, which saves them.
+ */
+
+import type { LibraryVersion } from "@vizmode/core";
+import { playerOf } from "@vizmode/core";
+import type { StoryPageData } from "@vizmode/core/story";
+import { storyFileName } from "@vizmode/core/story";
+import type { ImageTable } from "@vizmode/scene";
+import { createShaper } from "@vizmode/scene";
+import { libraryFor } from "../library.ts";
+import { StaticSource } from "../static-source.ts";
+import { makeVideo, videoUnsupported } from "./encode.ts";
+import type { VideoReply, VideoRequest } from "./protocol.ts";
+
+export interface VideoPageOptions {
+  readonly fonts: Readonly<Record<string, Uint8Array>>;
+  readonly loadMathModule: (specifier: string) => Promise<unknown>;
+}
+
+/** Serves video requests from the window that framed this page. */
+export async function serveVideo(
+  story: StoryPageData,
+  o: VideoPageOptions,
+): Promise<void> {
+  const host = parent;
+  const tell = (reply: VideoReply, transfer: Transferable[] = []) =>
+    host.postMessage(reply, "*", transfer);
+  if (host === window) {
+    document.body.textContent =
+      "This page makes videos for the page that frames it.";
+    return;
+  }
+  const unsupported = await videoUnsupported();
+  if (unsupported !== null) {
+    tell({ vizmode: "video-unsupported", reason: unsupported });
+    return;
+  }
+  const shaper = await createShaper({
+    fonts: o.fonts,
+    loadMathModule: o.loadMathModule,
+  });
+  const libraries = new Map<number, LibraryVersion>(
+    story.libraries.map((v) => [v.version, v]),
+  );
+  const table: ImageTable = {};
+  for (const beat of story.beats) {
+    Object.assign(table, beat.images ?? {});
+  }
+  // The same player the viewer builds: every chapter folded from the one
+  // before, with its narration's real timing.
+  const player = playerOf(
+    story.beats,
+    (version) => libraryFor(libraries.get(version)),
+    shaper,
+    table,
+  );
+  const source = new StaticSource(story);
+  const hrefs = new Map<string, string>();
+  for (const { key } of Object.values(table)) {
+    const href = await source.image(key).catch(() => null);
+    if (href !== null) {
+      hrefs.set(key, href);
+    }
+  }
+  const name = storyFileName(story.title, "story", "mp4");
+  const running = new Map<number, AbortController>();
+  addEventListener("message", (e: MessageEvent) => {
+    if (e.source !== host) {
+      return;
+    }
+    const request = e.data as VideoRequest | null;
+    if (request?.vizmode === "video-cancel") {
+      running.get(request.id)?.abort();
+      return;
+    }
+    if (request?.vizmode !== "video-make" || typeof request.id !== "number") {
+      return;
+    }
+    const { id } = request;
+    if (running.size > 0) {
+      tell({
+        vizmode: "video-failed",
+        id,
+        message: "a video of this story is already being made",
+      });
+      return;
+    }
+    const stop = new AbortController();
+    running.set(id, stop);
+    makeVideo(
+      {
+        player,
+        beats: story.beats,
+        images: (key) => hrefs.get(key),
+        shaper,
+        audio: (key) => source.audio(key),
+        ...(story.title === undefined ? {} : { title: story.title }),
+        ...(story.description === undefined
+          ? {}
+          : { description: story.description }),
+      },
+      {
+        ...request.options,
+        signal: stop.signal,
+        progress: (p) => tell({ vizmode: "video-progress", id, ...p }),
+      },
+    )
+      .then(
+        (made) => {
+          const bytes = made.bytes.buffer.slice(
+            made.bytes.byteOffset,
+            made.bytes.byteOffset + made.bytes.byteLength,
+          ) as ArrayBuffer;
+          console.info(
+            `vizmode: video of ${made.frames} frames (${made.drawn} drawn) in ${made.seconds.total.toFixed(1)} s: picture ${made.seconds.picture.toFixed(1)} s, sound ${made.seconds.sound.toFixed(1)} s, ${(made.bytes.length / 1e6).toFixed(1)} MB`,
+          );
+          tell({ vizmode: "video-made", id, bytes, name }, [bytes]);
+        },
+        (err: unknown) =>
+          tell({
+            vizmode: "video-failed",
+            id,
+            message: err instanceof Error ? err.message : String(err),
+          }),
+      )
+      .finally(() => running.delete(id));
+  });
+  tell({ vizmode: "video-ready" });
+}
