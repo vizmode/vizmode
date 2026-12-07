@@ -521,7 +521,7 @@ export const TAP_HOLD = 0.6;
 
 /** How long each part of a note's envelope takes, in seconds. */
 const ATTACK = 0.012;
-const PLUCK_ATTACK = 0.004;
+export const PLUCK_ATTACK = 0.004;
 /** A held note falls from its attack to this level of it. */
 const SUSTAIN = 0.7;
 const DECAY = 0.09;
@@ -545,6 +545,42 @@ export interface NoteSound {
   readonly held: number;
 }
 
+/**
+ * How long a plucked string of this pitch takes to die to about a
+ * third (1/e) of its strike, its fundamental, in seconds: a low string
+ * rings longer than a high one. It is the sound's own time, as a real
+ * string's is, never a beat's.
+ */
+export function ringOf(freq: number): number {
+  return Math.min(2, Math.max(0.25, 0.9 * Math.sqrt(261.6 / freq)));
+}
+
+/**
+ * How long harmonic `k` (0 the fundamental) of a string ringing for
+ * `ring` takes to die to 1/e: higher partials die away faster, as on a
+ * real string, so a pluck darkens as it fades.
+ */
+export function partialRing(ring: number, k: number): number {
+  return ring / (1 + 0.5 * k);
+}
+
+/**
+ * The level of harmonic `k` of a struck string `t` seconds after the
+ * strike, from 0 to 1: up over the pluck's attack, then dying away.
+ */
+export function pluckLevel(t: number, ring: number, k: number): number {
+  if (t <= 0) {
+    return 0;
+  }
+  return Math.min(1, t / PLUCK_ATTACK) * Math.exp(-t / partialRing(ring, k));
+}
+
+/**
+ * How many of its ring times a struck string sounds for before it is
+ * as good as silent: e^-5 is under 1% of the strike, 43 dB down.
+ */
+export const RING_OUT = 5;
+
 /** How many samples a note fills, its release included. */
 export function noteSamples(note: NoteSound, rate: number): number {
   return Math.ceil((note.held + releaseOf(note.voice)) * rate);
@@ -563,16 +599,14 @@ export function renderNote(
   const { voice, freq, held } = note;
   const release = releaseOf(voice);
   const pluck = voice.wave === "pluck";
-  // A low string rings longer than a high one.
-  const ring = Math.min(2, Math.max(0.25, 0.9 * Math.sqrt(261.6 / freq)));
+  const ring = ringOf(freq);
   voice.partials.forEach((amp, k) => {
     const f = freq * (k + 1);
     if (amp === 0 || f >= rate / 2) {
       return;
     }
     const w = (2 * Math.PI * f) / rate;
-    // Higher partials of a pluck die away faster, as on a real string.
-    const tau = ring / (1 + 0.5 * k);
+    const tau = partialRing(ring, k);
     for (let i = 0; i < out.length; i++) {
       const t = i / rate;
       const decay = pluck ? Math.exp(-t / tau) : 1;
@@ -706,6 +740,12 @@ export interface ToneState {
   readonly partials: readonly number[];
   /** Its gain now, any fade of the node arriving or leaving included. */
   readonly gain: number;
+  /**
+   * Struck rather than sustained, as a plucked string: it is struck as
+   * its gain rises from 0 and rings down by itself, by `ringOf` its
+   * pitch, while the gain holds; the gain falling to 0 stops it.
+   */
+  readonly pluck?: true;
 }
 
 /**
@@ -713,16 +753,23 @@ export interface ToneState {
  * video samples them once a frame. Between two moments a Tone's
  * frequency and gain move in a straight line, and each partial keeps
  * its phase, so a gliding pitch glides rather than clicks. A Tone fades
- * in over the moment it appears and out over the one it leaves.
+ * in over the moment it appears and out over the one it leaves. A
+ * plucked Tone is struck at the moment its gain rises from 0, or the
+ * first it is heard at, and each partial dies away from there.
  *
- * Render in order, block after block: the phases carry from one block
- * to the next.
+ * Render in order, block after block: the phases, and when each Tone
+ * was struck, carry from one block to the next.
  */
 export class ToneRenderer {
   readonly #rate: number;
   readonly #step: number;
   readonly #states: (k: number) => readonly ToneState[];
   readonly #phases = new Map<string, number[]>();
+  /**
+   * When each plucked Tone was last struck, as a sample, and how long
+   * it rings, fixed by its pitch at the strike as a string's is.
+   */
+  readonly #struck = new Map<string, { at: number; ring: number }>();
 
   /**
    * `states(k)` gives the Tones at moment `k`, which comes `k / control`
@@ -766,16 +813,31 @@ export class ToneRenderer {
           phases = [];
           this.#phases.set(node, phases);
         }
+        // A pluck is struck where its gain leaves 0, or where it is
+        // first heard: a sample fixed by the moments, so a block that
+        // starts partway through the moment finds the same one.
+        const pluck = (sb ?? sa)!.pluck === true;
+        if (pluck && (g0 === 0 || !this.#struck.has(node))) {
+          this.#struck.set(node, { at: Math.round(k0), ring: ringOf(f0) });
+        }
+        const { at: struck, ring } = this.#struck.get(node) ?? {
+          at: 0,
+          ring: 0,
+        };
         for (let j = i; j < until; j++) {
           const u = (from + j - k0) / this.#step;
           const f = f0 + (f1 - f0) * u;
           const g = g0 + (g1 - g0) * u;
+          const since = (from + j - struck) / this.#rate;
           let s = 0;
           for (let p = 0; p < partials.length; p++) {
             const fp = f * (p + 1);
             const phase = phases[p] ?? 0;
             if (fp < this.#rate / 2) {
-              s += partials[p]! * Math.sin(phase);
+              s +=
+                partials[p]! *
+                (pluck ? pluckLevel(since, ring, p) : 1) *
+                Math.sin(phase);
             }
             phases[p] =
               (phase + (2 * Math.PI * fp) / this.#rate) % (2 * Math.PI);
