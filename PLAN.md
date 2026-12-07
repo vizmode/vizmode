@@ -376,6 +376,196 @@ So the split is by weight instead. MathJax is a lazy chunk, loaded only for a st
   - **Waiting on the user:** the price, the free allowance, a Stripe account, and ElevenLabs' resale terms.
 - **Modeling first:** the ElevenLabs cost per story, the share of stories voiced, and Cloudflare's per-story costs, before a price is set. Stripe comes then.
 
+## Work accounts on the website (auto-connect members on vizmode.ai)
+
+Designed on 2026-12-07 at the user's request: "Please have an sub-agent thoughtfully design how the website should work with auto-connect. Publishing to the gallery don't need to be available. Sharing with links should work though. Think through the enterprise security story and use cases, and craft a clean, simple approach." This is a design, not yet built. The reasoning, the alternatives, the threats and the sources are in notebooks/hosting.md ("Work accounts on the website", 2026-12-07).
+
+**The problem.** A member whom their organization's Claude auto-connects has a VizMode account that exists only through Claude. It is keyed by issuer and email (or issuer and `sub`), and it is never joined to a Google or GitHub account. So vizmode.ai doesn't know them. They can't open their story's page, My stories or Account, or share and download from the site. In chat, the view and its Share popover work over MCP.
+
+**The approach.** Claude's in-chat view hands the member a sign-in link. The link works once, for 5 minutes, and is made only when the view asks with the member's current auto-connect token. It opens a website session for that work account. The session works on the site and nowhere else, and it ends 8 hours after the membership proof behind it. It is renewed only through Claude. Nothing new is entered, no email is sent, and there is no password. The site then works as it does for anyone, except for the gallery.
+
+### Decisions
+
+1. **The name in the product is "work account".** It means an account made by auto-connect, whether Claude-issued (`claude`) or through an identity provider (`organization`). A person's own Google or GitHub account is their "personal account" wherever the two need telling apart, and nowhere else.
+2. **The way in is the view, never the model.** One new app-only tool, `scene_view_site_link`, returns the address to open for an owner's page, the story or My stories. It is `visibility: ["app"]`, like the share tools, so the host lists it to the view and never to the model.
+   - For a personal account, it returns the page itself, as today.
+   - For a work account, it returns a sign-in link.
+   - The view makes one only when it is clicked, then opens it with `ui/open-link`.
+   - A model-visible tool that returned a sign-in link could be carried off by a prompt injection, so none exists.
+3. **A sign-in link opens a page that asks before it signs in.** `GET vizmode.ai/signin/claude?code=…` spends nothing. It shows one card that says whose account this is and asks to continue. `POST` spends the code and sets the session.
+   - This defeats link prefetchers and login CSRF.
+   - It is where a forwarded link is caught ("Only continue if you opened this from Claude yourself").
+   - It is where switching away from another account is said.
+   - A browser already signed in to the same work account goes straight to the page.
+   - A code presented a second time ends the session it opened, as a reused OAuth code revokes its grant.
+   - The destination is fixed when the code is made (a story page, My stories or Account), never read from the URL.
+4. **A work session is the site's alone, and short.**
+   - It is the ordinary `__Host-vizmode-session` cookie. Because the person is a work account, `/authorize` and the viewer handoff treat the browser as signed out.
+   - So a work session can never approve another assistant, such as a personal Claude Code. If it could, that client would get a 30-day refresh-token grant on the work account and outlive membership, a silent bridge.
+   - The session ends 8 hours after the latest identity assertion for the person at the time the link was made (Person's `signedInAt`). That bounds how long a member removed from their organization keeps the site, as the token's hour bounds MCP.
+   - There is no "keep me signed in".
+   - Signing out, deleting the account, or the maintainer blocking the issuer ends it at once.
+5. **One account per browser at a time, always named.**
+   - A work session shows a **Work** badge beside the account menu. The menu's first line shows the member's email and "Work account, through Claude".
+   - Opening a work link in a browser signed in as someone else says so on the confirm card. Continuing signs that account out here.
+   - Signing in with Google or GitHub during a work session ends the work session.
+   - Nothing on the site ever shows the two accounts together.
+   - Two accounts signed in at once, with a switcher, is deferred until it is shown to be needed.
+6. **What a work account does on the site:**
+
+   | | Work account |
+   |---|---|
+   | Watch its own stories full size, live | yes |
+   | My stories, rename, delete a story | yes |
+   | Share by link, embed, unshare | yes, labeled as reaching people outside the organization |
+   | Download the web page or the video | yes |
+   | Account page: handle, usage, sign out, delete | yes |
+   | Publish to the gallery | no |
+   | Vote in the gallery | no |
+   | Browse and watch the gallery | yes |
+   | Paid plan | not offered (below) |
+
+7. **Sharing by link works as it does for everyone: anyone with the link can watch.** Making it a deliberate choice is the job of words, not of new machinery.
+   - **The switch:** in the share sheet and the in-chat popover it reads "Anyone with the link", with the hint "Including people outside your organization. They can watch it and make a copy." It is off by default, as for every story.
+   - **Unsharing** stops the link everywhere at once, since shared parts are `no-store`.
+   - **What a recipient outside the organization sees** is what anyone sees of a shared story: the public player, "Shared by @handle", and never an email, a name or the organization.
+   - **Links limited to the organization are deferred.** A recipient would need a work session on the site, which today means opening VizMode from Claude first, so such a link would fail most of the colleagues it was sent to.
+   - **A link is the only bridge** between a work story and any other account. Anyone holding a shared link can copy the story, by Claude or by the fork link. That is a deliberate act, and the switch says it.
+8. **No gallery for work accounts, and nothing about it unless asked.**
+   - **The share sheet** has no Publish row for a work account. It shows Embed and Download only, and the popover's hint reads "Full size, downloads".
+   - **The Account page** says it once: "Work accounts don't publish to the gallery".
+   - **vizmode-mcp refuses** publish and vote for a work account whatever the page shows.
+   - **Reasons:**
+     - An organization doesn't expect one click to make its members' work public under a Creative Commons license.
+     - Any Claude Team organization can turn auto-connect on by itself and make up to 2,400 accounts a day, so work accounts are cheap enough to inflate votes and to flood review.
+     - The gallery loses little, since anyone can publish from a personal account.
+9. **No paid plan for work accounts, for now.** Billing is off today. When it is turned on, a work account isn't offered checkout: a member who leaves, or whose organization turns auto-connect off, could no longer reach the account their card pays for, nor its portal. Paying for an organization's members is a separate design. Until then, a work account has the free allowance.
+10. **Retention and deletion.**
+    - **Automatic:** a work account is deleted 180 days after the last identity assertion for it, with its stories, and so its shared links. This is what makes "the member left" and "the organization turned auto-connect off" end in deletion without anyone writing in.
+    - **By the member:** they can delete their own account from the Account page. That runs the same deletion as `review member delete`.
+    - **By the organization:** the organization can ask for one member's account, or all of its members' accounts, to be deleted (decision 11).
+    - **In every case:** turning auto-connect off or removing a member deletes nothing at once, since it may be a mistake or a pause; access ends (decision 4).
+11. **What an organization's admin can do.**
+    - **In Claude,** without asking VizMode: turn auto-connect off, or remove a member. Either ends MCP access within an hour and the site within 8 hours.
+    - **From VizMode, by asking,** once they have proved they administer the organization's connector:
+      - a list of its accounts: the email, when the account was made and last used, and how many stories and shared links it has;
+      - deleting one account or all of them;
+      - blocking the issuer.
+    - **The proof:** VizMode gives the admin a one-time code to enter as the Tenant ID in Claude's auto-connect setup. The next assertion from their issuer carries it as `aud_tenant`, which only someone who can edit that setup can cause. They clear the field afterward.
+    - **Done by hand at first:** the maintainer runs it with `review issuer prove|members|block` and `review member delete`. A self-serve admin page is deferred.
+12. **Naming the organization.**
+    - **What the site shows:** the member's email, on the account menu, My stories and Account. The email is what Claude vouches for, and its domain names the organization in practice.
+    - **A registered identity provider's issuer** also shows the name the maintainer registered.
+    - **Why not the organization's name:** a Claude-issued assertion carries none ([Enterprise Managed Auth](https://claude.com/docs/connectors/building/enterprise-managed-auth.md), "Identity assertion claims"), and a name members typed could be spoofed. If real assertions carry one, the site shows it.
+
+### Flows
+
+- **First open (watch full size, download, share):**
+  1. In Claude, the member opens the story's Share popover and chooses "Open on vizmode.ai". (The footer row now has this label for everyone, replacing "More on vizmode.ai".)
+  2. The view calls `scene_view_site_link`, and vizmode-mcp asks `AuthRpc.siteLink(personId, to)`.
+  3. The person's object makes a code: random, kept as its digest, with its destination and `vouchedAt`, valid for 5 minutes, at most 30 an hour.
+  4. The view opens the link. Claude may show its "Open external link" modal, which a directory listing's allowed link URIs and a real click can skip.
+  5. The confirm card shows "Open VizMode as alex@acme.com", "Your work account, through your organization's Claude", and Continue.
+  6. Continuing spends the code, checks again that the person is a work account and its issuer isn't blocked, and sets the cookie until `vouchedAt + 8h`. It then goes on to the story's page with its owner's controls.
+- **Within the 8 hours,** every page works as signed in, and "Open on vizmode.ai" goes straight through.
+- **After the 8 hours,** the site is signed out. The sign-in page carries one quiet line under Google and GitHub: "Use VizMode through your organization's Claude? Open it from Claude: in any story, Share, then Open on vizmode.ai."
+- **A colleague or customer receives a shared link:** they watch it, with no sign-in, as anyone does. If the member unshares it, the link stops.
+- **A member is removed, or the organization turns auto-connect off:** Claude stops signing assertions for them. Their MCP token lasts at most an hour more and the site at most 8 hours past the last assertion. Their data is deleted 180 days later, or sooner if asked.
+- **An admin offboards a member:** removing them in Claude ends access as above. To delete the member's data at once, the admin asks VizMode (decision 11).
+- **The same address is reused for a new employee:** within 180 days, the new employee would reach the old account. Admins are told to delete a departing member's account before the address is reused. A change of Claude `sub` for the same address will be logged from now on, so that a stable `sub` can later be required (Checks).
+- **A person with a personal account too:** the two accounts never meet. Their personal Claude Code, signed in with Google, is the personal account, and the work view's links open the work account. The header's badge says which one the browser is in, and a 404 seen while signed in adds the same quiet line for both: "A story from your other account opens only when you're signed in to it."
+
+### Data model
+
+- **vizmode-auth, session aspect,** migration `session 0002`: a `SiteLink` table with `codeHash` (the primary key), `personId`, `destination`, `vouchedAt`, `expiresAt`, `redeemedAt` and `sessionHash`. A work account's session row is an ordinary `Session` whose `expiresAt` is `vouchedAt + 8h`. It is told apart by its person's provider, so `Session` gains no column.
+- **vizmode-auth, person aspect:** an alarm at `signedInAt + 180 days`, pushed forward by each assertion, which asks vizmode-mcp to delete the member. A log line counts a Claude-issued assertion whose `sub` differs from the one recorded (no schema change; `assertedSubject` exists).
+- **vizmode-auth, issuer aspect,** migration `issuer 0002`:
+  - `blockedAt`, checked in `spend` (the exchange already calls IssuerDomain), so a blocked issuer is answered `access_denied`;
+  - the pending proof: `proofCode`, `proofContact`, `provenAt`.
+  - Blocking also ends the issuer's members' sessions, found through the directory.
+- **AuthRpc:**
+  - `siteLink(personId, destination)` for vizmode-mcp;
+  - `siteVisitor` adds `account: "personal" | "work"`, `sessionEndsAt`, and `organization` (a registered name, or null);
+  - `signedIn()`, which serves `/authorize`, `/signin` and the handoff, ignores sessions of work accounts.
+- **vizmode-mcp:**
+  - the app-only tool `scene_view_site_link`;
+  - `ViewSharing` adds `publishable`;
+  - SiteRpc's `publish` and `vote` refuse a work account, with words a person reads.
+- **The site:** the Visitor type, the badge, the account variants, the share sheet without Publish, the vote control hidden, the sign-in line, the 404 line. All of it is built from `packages/ui`'s badge, note and settings sections, with no new component.
+
+### Each page, for a work session
+
+- **The header:** the account menu named by the handle, as now, with a **Work** badge (`.vm-badge`, the neutral tone) beside it. The menu opens on the email and "Work account, through Claude", then My stories, Account and Sign out.
+- **My stories:** the list, under a one-line subtitle, "Work account · alex@acme.com".
+- **A story's page:** the owner's controls, as now. Share opens the sheet without Publish. Vote controls don't show on gallery stories.
+- **Account:**
+  - **"Work account":** the email, how they sign in ("through your organization's Claude"), and when this browser's session ends ("Signed in here until 5:40 PM").
+  - **"Name on shared stories":** the handle.
+  - **Usage**, with no upgrade.
+  - **"About work accounts":** one short paragraph. They don't publish or vote in the gallery. Shared links reach anyone who has them. The account is deleted 180 days after its last use through Claude.
+  - **Danger zone:** delete, with words for a work account: "Deletes your work account, its stories and their links. Using VizMode in Claude again starts a new, empty account."
+- **The confirm card and its errors:** vizmode-auth's page style, one card under the lockup. The errors are an expired link, a used link, an account deleted, and an issuer blocked. Each says what to do, which is nearly always "Go back to Claude and choose Open on vizmode.ai again."
+- **Verification, before merging:** the polish bar the site already meets. That is Chrome and WebKit, light and dark, phone and desktop, 400% zoom, axe clean, and screenshots sent to the user.
+
+### The privacy policy and terms
+
+The user reviews both texts.
+
+- **Privacy, "If your organization connects you",** rewritten to say:
+  - you can open VizMode on the web from Claude, with a link that works once;
+  - a work session lasts at most 8 hours after Claude last vouched for you;
+  - we keep Claude's identifier for you, and when you were last connected;
+  - your account is deleted 180 days after its last use, when you delete it, or when your organization asks;
+  - your organization can ask for a list of its members' accounts, after proving it administers the connection;
+  - shared links reach anyone who has them.
+- **Privacy, removed:** "there is no Account page for you yet" and "write to us" as the only way to delete.
+- **Privacy, cookies:** the sign-in cookie lasts "up to 30 days, or 8 hours for a work account".
+- **The terms gain "If your organization connects you":**
+  - the organization controls the connection;
+  - VizMode is not its archive or system of record, and keeps no legal hold;
+  - work accounts don't publish to the gallery;
+  - the member is responsible for sharing only as their organization allows.
+
+### Deferred
+
+- links that only the same organization can open;
+- an admin page, and express admin setup (`ema_issuer:manage`);
+- organization policies (link sharing off);
+- paying for an organization's members;
+- the gallery for work accounts;
+- a model-visible way in, for Claude clients that show no view;
+- two accounts signed in at once.
+
+### Checks that would change this
+
+- **Is a Claude-issued `sub` stable for one Claude account?** The `sub` changes from real assertions will show it.
+  - If it is stable, a new `sub` for a known address opens a new account and leaves the old one to deletion. That closes address reuse.
+  - If not, the 180 days and admin offboarding stay the only defenses.
+- **Does an assertion carry the organization's name** (a real assertion's claims, from Claude's connection test)? If it does, the site names the organization.
+- **Does `ui/open-link` still count as the click** after the tool's round trip? Claude bypasses its modal only after a real gesture ([Open external links from MCP Apps](https://claude.com/docs/connectors/building/mcp-apps/external-links.md)). If the round trip loses it, the view makes the link when the popover opens and refreshes it after 4 minutes.
+- **Does Claude on iOS show views?** If not, members on a phone have no way in, and the model-visible way in moves up.
+- **Does Anthropic offer a member-level "Sign in with Claude"?** That would be a browser identity for an organization's members, and it would replace the links: the site could then check membership itself, at any time. Today's Claude Platform OAuth is an organization-level billing link that Admins approve ([Claude Platform OAuth](https://platform.claude.com/docs/en/manage-claude/oauth-apps/overview.md), beta), not that.
+- **Does a Tenant ID typed in Claude reach VizMode as `aud_tenant` without disturbing connections, and who may edit it?** A Team organization's test will show it. If it can't be used, admin requests need another proof.
+- **How often does Claude exchange an assertion for a member who isn't using VizMode?** If it exchanges in the background, "last use" overstates activity, and the 180 days lengthen in practice.
+
+### Order, each step verified
+
+1. **vizmode-auth:**
+   - `SiteLink`, the confirm card and its errors;
+   - work sessions refused at `/authorize` and in the handoff;
+   - `siteVisitor`'s additions.
+   - Tests in workerd cover expiry, reuse ending the session, a personal session replaced, `/authorize` refusing a work session, and a deleted person.
+2. **vizmode-mcp:**
+   - `scene_view_site_link`;
+   - `publishable`;
+   - publish and vote refused for work accounts;
+   - the issuer block.
+3. **The view:** "Open on vizmode.ai" through the tool.
+4. **The site:** the badge, the menu, My stories, the share sheet, Account, the sign-in line, the 404 line. Then screenshots and e2e.
+5. **Retention:** the 180-day alarm, and the `sub`-change log.
+6. **The privacy and terms texts,** for the user's review.
+7. **Claude's real connection test** with a Team organization: the link end to end, and the checks above.
+
 ## What this will not build (for now)
 
 - multi-user rooms;
