@@ -64,6 +64,13 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
+/* Framed in a page, as on vizmode.ai: Safari reports the device's safe
+   areas even to a frame in the middle of the page, which would leave a
+   strip below the bar. The page around it keeps clear of the edges, so
+   only a full-screen player needs them. */
+:root:not(:fullscreen) .viewer.framed {
+  padding: 0;
+}
 .viewer .frame {
   position: relative;
   flex: 1;
