@@ -10,6 +10,7 @@ import * as RankSql from "../rank/rank-sql.ts";
 import { isPublicId } from "../share/share.ts";
 import type { Owner } from "../share/share-ops.ts";
 import * as ShareSql from "../share/share-sql.ts";
+import * as VerdictSql from "../verdict/verdict-sql.ts";
 import * as ViewSql from "../view/view-sql.ts";
 import type { Votable } from "../vote/vote-ops.ts";
 import * as VoteSql from "../vote/vote-sql.ts";
@@ -38,6 +39,7 @@ export function forgetStory(access: PublicContextAccess, owner: Owner): void {
     VoteSql.deleteByStory(sql, owner.storyId);
     ViewSql.deleteByStory(sql, owner.storyId);
     RankSql.deleteByStory(sql, owner.storyId);
+    VerdictSql.deleteByStory(sql, owner.storyId);
   }
 }
 

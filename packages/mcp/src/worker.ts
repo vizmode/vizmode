@@ -7,3 +7,4 @@ export { StudioDomain } from "./studio/studio-domain.ts";
 export { VizModeService, VizModeService as default } from "./service.ts";
 export { SiteRpc } from "./site/site-rpc.ts";
 export { ViewerRpc } from "./viewer/viewer-rpc.ts";
+export { ReviewWorkflow } from "./reviewer/review-workflow.ts";

@@ -13,6 +13,19 @@
  *       one waits, else the story's own, unless `target` says
  *   GET  /review/submissions/:galleryId/play    its page, as review sees it
  *   GET  /review/submissions/:galleryId/poster.png
+ *   GET  /review/submissions/:galleryId/verdicts
+ *       the review agent's verdicts and the maintainer's decisions on
+ *       it, newest first, and the pictures the latest agent verdict
+ *       was shown: {"verdicts", "pictures"} (verdict/)
+ *   GET  /review/submissions/:galleryId/frames/:n.png
+ *       one of those pictures, as the agent saw it
+ *   POST /review/submissions/:galleryId/rerun
+ *       asks the agent again, reusing no earlier verdict; it costs
+ *   GET  /review/agent
+ *       the agent's mode, ceiling, this month's spend, and agreement
+ *       with the maintainer's decisions
+ *   POST /review/agent                          {"mode"?, "ceilingDollars"?}
+ *       sets them; assist and auto need ANTHROPIC_API_KEY set
  *   POST /review/submissions/:galleryId         {"decision", "reason"?, "target"?}
  *       a decision on what the GET answers, or on `target`; approving a
  *       change puts it in the gallery in place of the version there
@@ -58,9 +71,18 @@ import type { Env } from "../cloudflare.ts";
 import * as Feedback from "../feedback/feedback.ts";
 import { publicDomain } from "../public/public-client.ts";
 import type * as Publication from "../publication/publication.ts";
-import type { Decided, Submission } from "../publication/publication-ops.ts";
+import type {
+  Decided,
+  Submission,
+  SubmissionPage,
+} from "../publication/publication-ops.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
+import type { Mode } from "../reviewer/reviewer.ts";
+import { MODES } from "../reviewer/reviewer.ts";
+import { agentConfigured, modelOf } from "../reviewer/reviewer-env.ts";
 import { isPublicId } from "../share/share.ts";
+import type * as Verdict from "../verdict/verdict.ts";
+import * as VerdictR2 from "../verdict/verdict-r2.ts";
 import { HttpError, json } from "../util/http.ts";
 import { importStory } from "./review-ops.ts";
 import { authorized } from "./review-token.ts";
@@ -99,7 +121,82 @@ function targetOf(given: unknown): Publication.Target | undefined {
 }
 
 const PATH =
-  /^\/review\/submissions(?:\/([\w-]{1,64})(\/play|\/poster\.png)?)?$/;
+  /^\/review\/submissions(?:\/([\w-]{1,64})(\/play|\/poster\.png|\/verdicts|\/rerun|\/frames\/(\d{1,3})\.png)?)?$/;
+
+const AGENT_PATH = "/review/agent";
+
+/** The most a monthly ceiling may be set to, in dollars: a guard on typos. */
+const MAX_CEILING_DOLLARS = 1000;
+
+/**
+ * The review agent's settings and standing (verdict/verdict-ops.ts):
+ * read, or set by the maintainer. Assist and auto, which change
+ * submissions, are refused while the agent has no key.
+ */
+async function agentRoute(env: Env, request: Request): Promise<Response> {
+  const pd = publicDomain(env);
+  if (request.method === "GET") {
+    return json({ ...(await pd.reviewAgent()), model: modelOf(env) });
+  }
+  if (request.method !== "POST") {
+    throw new HttpError(405, "read the agent with GET, set it with POST");
+  }
+  const body = (await request.json().catch(() => null)) as {
+    mode?: unknown;
+    ceilingDollars?: unknown;
+  } | null;
+  const change: { mode?: Mode; ceilingMicros?: number } = {};
+  if (body?.mode !== undefined) {
+    if (!MODES.includes(body.mode as Mode)) {
+      throw new HttpError(400, `mode: one of ${MODES.join(", ")}`);
+    }
+    if (
+      (body.mode === "assist" || body.mode === "auto") &&
+      !agentConfigured(env)
+    ) {
+      throw new HttpError(
+        409,
+        `the agent has no ANTHROPIC_API_KEY, so it can't ${body.mode === "auto" ? "decide" : "hold or decline"}; set the secret first`,
+      );
+    }
+    change.mode = body.mode as Mode;
+  }
+  if (body?.ceilingDollars !== undefined) {
+    const d = body.ceilingDollars;
+    if (
+      typeof d !== "number" ||
+      !Number.isFinite(d) ||
+      d < 0 ||
+      d > MAX_CEILING_DOLLARS
+    ) {
+      throw new HttpError(
+        400,
+        `ceilingDollars: from 0 to ${MAX_CEILING_DOLLARS}`,
+      );
+    }
+    change.ceilingMicros = Math.round(d * 1_000_000);
+  }
+  if (change.mode === undefined && change.ceilingMicros === undefined) {
+    throw new HttpError(400, "give mode, ceilingDollars, or both");
+  }
+  return json(await pd.setReviewAgent(change));
+}
+
+/** What `review list` shows of the agent's latest verdict on each. */
+function agentSummary(v: Verdict.Val) {
+  return {
+    recommendation: v.verdict?.recommendation ?? null,
+    confidence: v.verdict?.confidence ?? null,
+    decision: v.decision,
+    applied: v.applied,
+    flagged: (v.verdict?.items ?? [])
+      .filter((i) => i.finding !== "clear")
+      .map((i) => `${i.policy}${i.finding === "violation" ? "!" : ""}`),
+    urgent: v.verdict?.urgent === true,
+    injection: v.verdict?.injection_suspected === true,
+    failure: v.failure,
+  };
+}
 
 const IMPORT_PATH = "/review/import";
 
@@ -457,6 +554,9 @@ export async function serve(env: Env, request: Request): Promise<Response> {
   if (url.pathname.startsWith(ASSETS_PREFIX)) {
     return assetsRoute(env, request, url.pathname);
   }
+  if (url.pathname === AGENT_PATH) {
+    return agentRoute(env, request);
+  }
   const plan = PLAN_PATH.exec(url.pathname);
   if (plan !== null) {
     return planRoute(env, request, plan[1]!);
@@ -465,7 +565,7 @@ export async function serve(env: Env, request: Request): Promise<Response> {
   if (m === null) {
     throw new HttpError(404, "no such review path");
   }
-  const [, galleryId, part] = m;
+  const [, galleryId, part, frame] = m;
   const pd = publicDomain(env);
   if (galleryId === undefined) {
     if (request.method !== "GET") {
@@ -477,15 +577,71 @@ export async function serve(env: Env, request: Request): Promise<Response> {
     }
     const cursor = url.searchParams.get("cursor");
     const limit = Number(url.searchParams.get("limit") ?? Number.NaN);
-    return json(
-      await pd.submissions(state as Publication.State, {
-        ...(cursor === null ? {} : { cursor }),
-        ...(Number.isFinite(limit) ? { limit } : {}),
+    const page = (await pd.submissions(state as Publication.State, {
+      ...(cursor === null ? {} : { cursor }),
+      ...(Number.isFinite(limit) ? { limit } : {}),
+    })) as SubmissionPage;
+    const found = (await pd.reviewLatest(
+      page.submissions.map((s) => s.galleryId),
+    )) as { latest: Verdict.Val[]; urgent: Verdict.Val[] };
+    const latest = new Map(found.latest.map((v) => [v.galleryId, v]));
+    return json({
+      ...page,
+      submissions: page.submissions.map((s) => {
+        const v = latest.get(s.galleryId);
+        return { ...s, agent: v === undefined ? null : agentSummary(v) };
       }),
-    );
+      urgent: found.urgent.map((v) => ({
+        galleryId: v.galleryId,
+        decidedAt: new Date(v.decidedAt).toISOString(),
+      })),
+    });
   }
   if (!isPublicId(galleryId)) {
     throw new HttpError(404, "no such submission");
+  }
+  if (part === "/rerun") {
+    if (request.method !== "POST") {
+      throw new HttpError(405, "rerun with POST");
+    }
+    if (!agentConfigured(env) || env.REVIEW_WORKFLOW === undefined) {
+      throw new HttpError(409, "the review agent is not running here");
+    }
+    const task = await pd.reviewRerun(galleryId);
+    if (task === null) {
+      throw new HttpError(404, "no such submission");
+    }
+    return json(task, 202);
+  }
+  if (part === "/verdicts") {
+    const verdicts = (await pd.reviewVerdicts(galleryId)) as Verdict.Val[];
+    const agent = verdicts.find((v) => v.source === "agent");
+    const pictures =
+      agent === undefined
+        ? []
+        : ((await VerdictR2.getPictures(
+            env.media,
+            agent.storyId,
+            agent.revision,
+          )) ?? []);
+    return json({ verdicts, pictures });
+  }
+  if (frame !== undefined) {
+    const verdicts = (await pd.reviewVerdicts(galleryId)) as Verdict.Val[];
+    const agent = verdicts.find((v) => v.source === "agent");
+    const served =
+      agent === undefined
+        ? null
+        : await VerdictR2.servePicture(
+            env.media,
+            agent.storyId,
+            agent.revision,
+            Number(frame),
+          );
+    if (served === null) {
+      throw new HttpError(404, "no such picture");
+    }
+    return served;
   }
   if (request.method === "POST" && part === undefined) {
     const body = (await request.json().catch(() => null)) as {

@@ -12,6 +12,8 @@
     "./engine": "./src/engine.ts",
     "./hosted": "./src/hosted.ts",
     "./order": "./src/order.ts",
+    "./review": "./src/review.ts",
+    "./standards": "./src/standards.ts",
     "./sources": "./src/sources.ts",
     "./story": "./src/story.ts",
     "./timeline": "./src/timeline.ts"
