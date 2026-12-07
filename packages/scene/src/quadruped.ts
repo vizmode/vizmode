@@ -39,9 +39,9 @@ import {
   isDark,
   mirrored,
   outlineFor,
-  reach,
   scaled,
 } from "./anatomy.ts";
+import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import {
@@ -61,6 +61,8 @@ import type { Vec } from "./geometry.ts";
 import { ribbon } from "./growth.ts";
 import { clamp, cycle, lerp } from "./kit.ts";
 import * as P from "./path.ts";
+import { checkReaches, reachPoints, reachProp } from "./posing.ts";
+import { gaitPhase, twoBone } from "./skeleton.ts";
 import { suggest } from "./suggest.ts";
 
 // ----- Colors ---------------------------------------------------------------
@@ -173,6 +175,14 @@ export interface Build {
   readonly skin: string;
   readonly feeling: Feeling;
   readonly pose: string;
+  /** How far from standing into the pose, 0 to 1. */
+  readonly amount: number;
+  /** While a set changes the pose: the pose it left, and how far it has come. */
+  readonly from: PoseFrom | null;
+  /** Paws put on points, in the figure's frame facing right. */
+  readonly reach: Readonly<Record<string, Vec>>;
+  /** Strides of a walk, counted. */
+  readonly stride: number;
   readonly wag: number;
   readonly lick: number;
   readonly sniff: number;
@@ -180,6 +190,29 @@ export interface Build {
   readonly joints: Readonly<Record<string, number>>;
   readonly facing: "right" | "left";
 }
+
+/** The pose a set is moving a figure from, and how far it has come. */
+export interface PoseFrom {
+  readonly pose: string;
+  readonly amount: number;
+  readonly t: number;
+}
+
+/** The paws a reach can move, each at the end of its leg. */
+export const PAWS = [
+  "pawFront",
+  "pawBack",
+  "pawFrontFar",
+  "pawBackFar",
+] as const;
+
+/** The shared posing a retired name's build takes: standing, as drawn. */
+export const AT_REST = {
+  amount: 1,
+  from: null,
+  reach: {},
+  stride: 0,
+} as const;
 
 // ----- Poses ----------------------------------------------------------------
 
@@ -364,20 +397,128 @@ function stanceError(pose: string): RenderError {
   );
 }
 
-function longStance(b: Build): LongStance {
-  const s = LONG[b.pose];
+/** Between two long stances, `t` of the way, the far paws resolved. */
+function mixLong(
+  a: LongStance,
+  b: LongStance,
+  t: number,
+  H: number,
+): LongStance {
+  const m = (x: number, y: number): number => x + (y - x) * t;
+  return {
+    shoulderH: m(a.shoulderH, b.shoulderH),
+    hipH: m(a.hipH, b.hipH),
+    hipX: m(a.hipX, b.hipX),
+    front: m(a.front, b.front),
+    hind: m(a.hind, b.hind),
+    farFront: m(
+      a.farFront ?? a.front + 0.14 / H,
+      b.farFront ?? b.front + 0.14 / H,
+    ),
+    farHind: m(a.farHind ?? a.hind - 0.16 / H, b.farHind ?? b.hind - 0.16 / H),
+    tail: m(a.tail, b.tail),
+  };
+}
+
+/** Between two short stances, `t` of the way. */
+function mixShort(a: ShortStance, b: ShortStance, t: number): ShortStance {
+  const m = (x: number, y: number): number => x + (y - x) * t;
+  const v = (x: Vec, y: Vec): Vec => [m(x[0], y[0]), m(x[1], y[1])];
+  return {
+    shoulder: v(a.shoulder, b.shoulder),
+    hip: v(a.hip, b.hip),
+    head: v(a.head, b.head),
+    look: m(a.look, b.look),
+    paw: v(a.paw, b.paw),
+    reach: m(a.reach, b.reach),
+    droop: m(a.droop, b.droop),
+    curl: m(a.curl, b.curl),
+  };
+}
+
+/**
+ * A stance carried `amount` of the way from standing, and while a set
+ * changes the pose, from the stance it left: the shared reading of
+ * pose and amount, so a sit rises into a stand with its legs bending.
+ */
+function stanceOf<S>(
+  table: Readonly<Record<string, S>>,
+  b: Build,
+  mixed: (a: S, c: S, t: number) => S,
+): S {
+  const s = table[b.pose];
   if (s === undefined) {
     throw stanceError(b.pose);
   }
-  return s;
+  const stand = table.stand!;
+  let out = b.amount === 1 ? s : mixed(stand, s, b.amount);
+  if (b.from !== null) {
+    const was = table[b.from.pose] ?? stand;
+    const before = b.from.amount === 1 ? was : mixed(stand, was, b.from.amount);
+    out = mixed(before, out, b.from.t);
+  }
+  return out;
+}
+
+function longStance(b: Build): LongStance {
+  return stanceOf(LONG, b, (a, c, t) => mixLong(a, c, t, b.height));
 }
 
 function shortStance(b: Build): ShortStance {
-  const s = SHORT[b.pose];
-  if (s === undefined) {
-    throw stanceError(b.pose);
+  return stanceOf(SHORT, b, mixShort);
+}
+
+/**
+ * A walk's step for one leg: how far forward of its stance the paw is
+ * and how high it is lifted, at a stride's phase. Each leg spends a
+ * third of the stride swinging forward through the air and the rest
+ * pushing back along the ground; the legs follow one another hind,
+ * fore, hind, fore around the body. It eases in over the first
+ * quarter stride.
+ */
+function step(count: number, lead: number, span: number): Vec {
+  if (count === 0) {
+    return [0, 0];
   }
-  return s;
+  const ease = clamp(Math.abs(count) * 4);
+  const phase = gaitPhase(count + lead);
+  const swing = 1 / 3;
+  if (phase < swing) {
+    const u = phase / swing;
+    const s = u * u * (3 - 2 * u);
+    return [
+      span * (2 * s - 1) * ease,
+      0.5 * span * Math.sin(Math.PI * u) * ease,
+    ];
+  }
+  const u = (phase - swing) / (1 - swing);
+  return [span * (1 - 2 * u) * ease, 0];
+}
+
+/** When each leg leads in a walk, as a fraction of a stride. */
+const LEADS: Readonly<Record<(typeof PAWS)[number], number>> = {
+  pawBack: 0,
+  pawFront: 0.25,
+  pawBackFar: 0.5,
+  pawFrontFar: 0.75,
+};
+
+/** Where a paw is: under its stance, stepping with a stride, or reached. */
+function pawAt(
+  b: Build,
+  paw: (typeof PAWS)[number],
+  stance: Vec,
+  span: number,
+): Vec {
+  const reached = b.reach[paw];
+  if (reached !== undefined) {
+    return reached;
+  }
+  if (b.stride === 0) {
+    return stance;
+  }
+  const [dx, dy] = step(b.stride, LEADS[paw], span);
+  return [stance[0] + dx, stance[1] + dy];
 }
 
 function twitchOf(b: Build): number {
@@ -401,9 +542,17 @@ function solveLong(b: Build) {
   const H = b.height;
   const ground = groundOf(b);
   // Fear lowers the whole animal, its rear most, and shifts it back.
+  // A walk lifts the body a little as each leg passes under it.
+  const bob =
+    b.stride === 0
+      ? 0
+      : 0.03 *
+        H *
+        clamp(Math.abs(b.stride) * 4) *
+        Math.cos(4 * Math.PI * gaitPhase(b.stride));
   const shoulderH =
-    st.shoulderH * H - 0.12 * u * (st.shoulderH > 0.5 ? 1 : 0.3);
-  const hipH = st.hipH * H - 0.22 * u * (st.hipH > 0.5 ? 1 : 0.2);
+    st.shoulderH * H - 0.12 * u * (st.shoulderH > 0.5 ? 1 : 0.3) + bob;
+  const hipH = st.hipH * H - 0.22 * u * (st.hipH > 0.5 ? 1 : 0.2) + bob;
   const shoulder: Vec = [0.45 - 0.06 * u, ground + shoulderH];
   const hip: Vec = [st.hipX * b.length - 0.06 * u, ground + hipH];
   // The head hangs lower with fear and lifts when alert; joints.head
@@ -1258,11 +1407,11 @@ function longLeg(
     // the stifle juts only a little forward when it stands.
     const standing = LONG.stand!.hipH * b.height - 0.065 - cannon;
     const gaskin = Math.max(0.1, 1.06 * standing - upper);
-    const leg = reach(root, at, upper, gaskin, bend);
+    const leg = twoBone(root, at, upper, gaskin, bend);
     end = paw;
     pts = [root, leg.joint, leg.end, paw];
   } else {
-    const leg = reach(root, paw, upper, lower, bend);
+    const leg = twoBone(root, paw, upper, lower, bend);
     end = leg.end;
     pts = [root, leg.joint, end];
   }
@@ -1320,12 +1469,19 @@ function drawLong(b: Build, rootKey: string): Element[] {
     st.farFront === undefined
       ? shoulder[0] + front + 0.14
       : shoulder[0] + st.farFront * H;
+  const stepSpan = 0.16 * H;
+  const paws = {
+    pawBackFar: pawAt(b, "pawBackFar", [farHindX, ground], stepSpan),
+    pawFrontFar: pawAt(b, "pawFrontFar", [farFrontX, ground], stepSpan),
+    pawBack: pawAt(b, "pawBack", [hip[0] + hind, ground], stepSpan),
+    pawFront: pawAt(b, "pawFront", [shoulder[0] + front, ground], stepSpan),
+  };
   out.push(
     longLeg(
       b,
       "legBackFar",
       add(hip, [-0.12, 0]),
-      [farHindX, ground],
+      paws.pawBackFar,
       HIND[0] * H,
       HIND[1] * H,
       1,
@@ -1338,7 +1494,7 @@ function drawLong(b: Build, rootKey: string): Element[] {
       b,
       "legFrontFar",
       add(shoulder, [0.12, 0]),
-      [farFrontX, ground],
+      paws.pawFrontFar,
       FRONT[0] * H,
       FRONT[1] * H,
       -1,
@@ -1430,7 +1586,7 @@ function drawLong(b: Build, rootKey: string): Element[] {
       b,
       "legBack",
       hip,
-      [hip[0] + hind, ground],
+      paws.pawBack,
       HIND[0] * H,
       HIND[1] * H,
       1,
@@ -1443,7 +1599,7 @@ function drawLong(b: Build, rootKey: string): Element[] {
       b,
       "legFront",
       shoulder,
-      [shoulder[0] + front, ground],
+      paws.pawFront,
       FRONT[0] * H,
       FRONT[1] * H,
       -1,
@@ -1564,27 +1720,37 @@ function drawShort(b: Build, rootKey: string): Element[] {
       at,
       ...filled(color),
     });
+  const stepSpan = 0.06;
+  const hindFar = pawAt(
+    b,
+    "pawBackFar",
+    [hip[0] + 0.02, ground + 0.045],
+    stepSpan,
+  );
+  const pawFar = pawAt(
+    b,
+    "pawFrontFar",
+    [shoulder[0] + st.paw[0] + 0.12, ground + 0.04],
+    stepSpan,
+  );
   out.push(
     group({ key: "legsFar" }, [
-      foot("hindFar", [hip[0] + 0.02, ground + 0.045], 0.13, farFoot),
+      foot("hindFar", hindFar, 0.13, farFoot),
       ...(st.reach > 0.5
         ? []
         : [
             line(
               add(shoulder, [0.1, -0.05]),
-              [shoulder[0] + st.paw[0] + 0.08, ground + 0.06],
+              b.stride === 0 && b.reach.pawFrontFar === undefined
+                ? [shoulder[0] + st.paw[0] + 0.08, ground + 0.06]
+                : add(pawFar, [-0.04, 0.02]),
               {
                 key: "armFar",
                 color: far,
                 width: 0.07 * b.limbs,
               },
             ),
-            foot(
-              "pawFar",
-              [shoulder[0] + st.paw[0] + 0.12, ground + 0.04],
-              0.06,
-              farFoot,
-            ),
+            foot("pawFar", pawFar, 0.06, farFoot),
           ]),
     ]),
   );
@@ -1640,21 +1806,23 @@ function drawShort(b: Build, rootKey: string): Element[] {
         rotate: tilt,
         ...filled(coat),
       }),
-      foot("hindFoot", [hip[0] + 0.08, ground + 0.04], 0.15, footColor),
+      foot(
+        "hindFoot",
+        pawAt(b, "pawBack", [hip[0] + 0.08, ground + 0.04], stepSpan),
+        0.15,
+        footColor,
+      ),
     ]),
   );
-  const pawAt: Vec =
-    st.reach > 0.5
-      ? add(shoulder, st.paw)
-      : [shoulder[0] + st.paw[0], ground + 0.04];
+  const paw = shortPaw(b, shoulder, st, stepSpan);
   out.push(
     group({ key: "legFront" }, [
-      line(add(shoulder, [0.02, -0.06]), pawAt, {
+      line(add(shoulder, [0.02, -0.06]), paw, {
         key: "arm",
         color: coat,
         width: 0.08 * b.limbs,
       }),
-      foot("paw", add(pawAt, [0.035, 0]), 0.065, footColor),
+      foot("paw", add(paw, [0.035, 0]), 0.065, footColor),
     ]),
   );
 
@@ -1679,6 +1847,18 @@ function drawShort(b: Build, rootKey: string): Element[] {
       out,
     ),
   ];
+}
+
+/** Where a short build's near forepaw is: on the ground, held up, or reached. */
+function shortPaw(b: Build, shoulder: Vec, st: ShortStance, span: number): Vec {
+  return st.reach > 0.5 && b.reach.pawFront === undefined
+    ? add(shoulder, st.paw)
+    : pawAt(
+        b,
+        "pawFront",
+        [shoulder[0] + st.paw[0], GROUND_SHORT + 0.04],
+        span,
+      );
 }
 
 /** The drawing of a build, its outermost group keyed `rootKey`. */
@@ -1720,14 +1900,19 @@ export function quadrupedAnchors(b: Build): Record<string, Vec> {
   out.tail = r.tail[r.tail.length - 1]!;
   out.rump = r.tailRoot;
   if (b.legs === "short") {
-    const st = SHORT[b.pose]!;
-    out.paw =
-      st.reach > 0.5
-        ? add(r.shoulder, st.paw)
-        : [r.shoulder[0] + st.paw[0], GROUND_SHORT + 0.04];
-  } else {
-    const st = LONG[b.pose]!;
+    out.paw = shortPaw(b, r.shoulder, shortStance(b), 0.06);
+  } else if (b.stride === 0 && b.reach.pawFront === undefined) {
+    const st = longStance(b);
     out.paw = [r.shoulder[0] + st.front * b.height + 0.06, r.ground + 0.05];
+  } else {
+    const st = longStance(b);
+    const at = pawAt(
+      b,
+      "pawFront",
+      [r.shoulder[0] + st.front * b.height, r.ground + 0.065],
+      0.16 * b.height,
+    );
+    out.paw = [at[0] + 0.06, at[1] - 0.015];
   }
   return b.facing === "left"
     ? Object.fromEntries(
@@ -1807,6 +1992,12 @@ const props = z.object({
   alert: z.number().optional(),
   pant: z.number().optional(),
   pose: z.string().default("stand"),
+  /** How far from standing into the pose, 0 to 1. */
+  amount: z.number().default(1),
+  /** Paws put on points, the leg bending to reach. */
+  reach: reachProp,
+  /** Strides of a walk, counted. */
+  stride: z.number().default(0),
   wag: z.number().default(0),
   lick: z.number().default(0),
   sniff: z.number().default(0),
@@ -1857,11 +2048,29 @@ export function checkJoints(
   }
 }
 
-function buildOf(p: Props): Build {
+/**
+ * The build a context finds: each reach read in the figure's frame,
+ * and while a set moves its pose, the pose it left.
+ */
+function buildIn(p: Props, ctx: RenderContext | undefined): Build {
+  const b = buildOf(p, ctx);
+  const was = ctx?.between;
+  if (was === undefined) {
+    return b;
+  }
+  const from = was.from as Props;
+  return {
+    ...b,
+    from: { pose: from.pose, amount: from.amount, t: was.t },
+  };
+}
+
+function buildOf(p: Props, ctx?: RenderContext): Build {
   if (LONG[p.pose] === undefined) {
     throw stanceError(p.pose);
   }
   checkJoints(p.joints, "Quadruped");
+  checkReaches(p.reach, PAWS, "a Quadruped");
   const coat = named(p.color, COATS);
   const q = p.proportions;
   return {
@@ -1906,6 +2115,10 @@ function buildOf(p: Props): Build {
     skin: named(p.skin, COATS),
     feeling: feelingOf(p.mood, p, "Quadruped"),
     pose: p.pose,
+    amount: p.amount,
+    from: null,
+    reach: reachPoints(p.reach, ctx, p.facing === "left"),
+    stride: p.stride,
     wag: p.wag,
     lick: p.lick,
     sniff: p.sniff,
@@ -1917,9 +2130,11 @@ function buildOf(p: Props): Build {
 
 export const Quadruped = component({
   describe:
-    "A four-legged animal in profile, composed from its build rather than named by species: a dog, a cat, a horse, a cow, a lion, a mouse or a hamster is a choice of parts and proportions. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body, as a mouse's); head: round (a skull and muzzle) or pointed (a wedge to the nose); ears: floppy, pointy, round; tail: brush, thin (bare and tapering), tuft (ending in a tuft), hair (a horse's fall), stub; feet: paws or hooves; whiskers: true; mane: none, crest (along the neck), ruff (round the head); horns: none, short, curved; markings: none, spots, stripes. proportions scales height (leg length), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, as a horse's or a cow's, and muzzle deepens or narrows its end; boxy (0 to 1) squares the body toward a barrel with a straight back; hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. color: tan, golden, cream, brown, chestnut, black, gray, white or any color; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle. mood: calm (the default), relaxed (at ease, panting), happy, alert, anxious, afraid; or drive unease (0 to 1: it sinks, ears pin back, tail tucks, the whites of its eyes show), alert (head, ears and tail up) and pant (mouth open), each winning over the mood. wag, lick and sniff count tail wags, tongue flicks and nose twitches: animate a param from 0 to 3 for three. eyes: 1 open, 0 shut. pose: stand, sit, lie, bow, run. joints adds degrees to ears (back), tail (up) and head (up). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw. Keyed parts include head, ear, eye, mouth, nose, snout, whiskers, body, tail, legFront, legBack, mane, horns.",
+    'A four-legged animal in profile, composed from its parts and proportions rather than named by kind. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose); ears: floppy, pointy, round; tail: brush, thin (bare and tapering), tuft (ending in a tuft), hair (a long fall of hair), stub; feet: paws or hooves; whiskers: true; mane: none, crest (along the neck), ruff (round the head); horns: none, short, curved; markings: none, spots, stripes. proportions scales height (leg length), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; boxy (0 to 1) squares the body toward a barrel with a straight back; hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. color: tan, golden, cream, brown, chestnut, black, gray, white or any color; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle. mood: calm (the default), relaxed (at ease, panting), happy, alert, anxious, afraid; or drive unease (0 to 1: it sinks, ears pin back, tail tucks, the whites of its eyes show), alert (head, ears and tail up) and pant (mouth open), each winning over the mood. wag, lick and sniff count tail wags, tongue flicks and nose twitches: animate a param from 0 to 3 for three. eyes: 1 open, 0 shut. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in from standing. reach puts pawFront, pawBack, pawFrontFar or pawBackFar on a point, [x, y] or a named one ("ball"), the leg bending to it; stride counts the strides of a walk: animate a param from 0 to 4 for four. joints adds degrees to ears (back), tail (up) and head (up). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw. Keyed parts include head, ear, eye, mouth, nose, snout, whiskers, body, tail, legFront, legBack, mane, horns.',
   props,
-  render: (p: Props) => drawQuadruped(buildOf(p)),
-  anchors: (p: Props) => quadrupedAnchors(buildOf(p)),
+  nodeProps: ["reach.*"],
+  blends: ["pose", "amount"],
+  render: (p: Props, ctx) => drawQuadruped(buildIn(p, ctx)),
+  anchors: (p: Props, ctx) => quadrupedAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => quadrupedBounds(buildOf(p)),
 });
