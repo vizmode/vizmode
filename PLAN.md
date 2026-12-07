@@ -306,6 +306,8 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 
 **The share sheet follows the pattern people know** (the user, 2026-12-06, on the first one: "way too big", "too big and complicated", "pretty out of the norm", because "People are used to share sheets"). It should be compact: the link and copy first, with embed, download and publish behind tabs or one level down, never all stacked at once.
 
+**The player is loaded, never frozen.** The user, 2026-12-06: "Why is the player frozen instead of loaded? That's a major oversight. It prevents it from being cached and prevents us from fixing bugs in the player." Every player on the site runs one static, long-cached player page and receives the story's content as data through the relay. Review freezes a story's content per revision, never the player. The self-contained export page is only the offline download.
+
 **Downloads include video:** "What about downloading a video? That's an important feature too." Hosted stories get an MP4 download beside the web page, with the voice, the sound and the captions, as the local export already makes.
 
 **The model sets a story's category,** "the same way that it sets a title and description", proactively, for every story, shared or not, so publishing is painless. The person can override it.
