@@ -480,6 +480,32 @@ void suite(
       assert.equal(other.body["ignored"], "not an event acted on");
     });
 
+    void test("deleting an account deletes its Stripe customer, which ends its subscription, before anything else", async () => {
+      const bob = await signedIn(s, "bob@example.com");
+      assert.equal(
+        (await site<BillingLink>(s, "startCheckout", bob.id)).ok,
+        true,
+      );
+      const created = subscriptionEvent(
+        "customer.subscription.created",
+        bob.id,
+        "active",
+      );
+      assert.equal((await deliver(s, created)).body["applied"], "applied");
+      const paying = await site<PlanView>(s, "plan", bob.id);
+      assert.equal(paying.tier, "paid");
+      assert.equal(paying.manageable, true);
+      assert.deepEqual(await site(s, "deleteAccount", bob.id), { ok: true });
+      // The customer is gone (Stripe's DELETE, faked), and with it the
+      // plan's link to it: nothing is left to charge.
+      const after = await site<PlanView>(s, "plan", bob.id);
+      assert.equal(after.manageable, false);
+      assert.deepEqual(await site(s, "forgetBilling", bob.id), {
+        customer: false,
+      });
+      assert.deepEqual(refused(s.server), []);
+    });
+
     void test("forgetting billing deletes the customer, for deleting the account", async () => {
       assert.deepEqual(await site(s, "forgetBilling", ada.id), {
         customer: true,

@@ -321,10 +321,15 @@ void suite(
         await license.waitFor();
         assert.match((await license.textContent()) ?? "", /CC BY 4\.0/);
         const credit = tab.getByLabel("Credit as");
+        const adasHandle =
+          /data-handle[^>]*>(?:<a[^>]*>)?@(?:<!-- -->)?([\w-]+)/.exec(
+            await (await ada.browser.request(`${SITE}/account`)).text(),
+          )?.[1];
+        assert.match(adasHandle ?? "", /^[a-z]+-[a-z]+-\d{3}$/);
         assert.equal(
           await credit.inputValue(),
-          "ada",
-          "the account's name, as the stand-in gives it",
+          adasHandle,
+          "her handle, the default credit, never her account's name",
         );
         await tab.getByText(/as long as they credit you/).waitFor();
         await license.click();

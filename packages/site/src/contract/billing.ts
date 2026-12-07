@@ -54,6 +54,8 @@ export interface PlanView {
   readonly granted: boolean;
   /** Whether paying is open: false until Stripe is configured. */
   readonly billing: boolean;
+  /** Whether paying by the year is offered too, besides by the month. */
+  readonly yearly: boolean;
   /** Whether there is billing to manage in Stripe's portal. */
   readonly manageable: boolean;
   readonly usage: MonthUsage;

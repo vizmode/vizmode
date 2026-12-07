@@ -43,6 +43,14 @@ const STORY_METHODS = new Set([
   "startCheckout",
   "openPortal",
   "forgetBilling",
+  // The account (account/).
+  "handleOf",
+  "account",
+  "checkHandle",
+  "changeHandle",
+  "setCredit",
+  "profile",
+  "deleteAccount",
 ]);
 
 export default class Site extends WorkerEntrypoint<Env> {

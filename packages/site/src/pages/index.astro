@@ -13,6 +13,9 @@ export const prerender = true;
 ---
 
 <Layout description="VizMode gives AI assistants a visual medium: ask for an explanation and watch a live, narrated, animated scene, edited turn by turn as the conversation goes on.">
+  <p class="vm-note account-deleted" role="status" data-account-deleted hidden>
+    Your account has been deleted, with everything in it.
+  </p>
   <section class="hero">
     <div class="words">
       <h1>Explanations drawn <span class="unsaid">as they’re said.</span></h1>
@@ -117,7 +120,26 @@ export const prerender = true;
   </section>
 </Layout>
 
+<script>
+  // Said once, quietly, after the Account page deleted an account
+  // (islands/DeleteAccount): the page is the same for everyone, so the
+  // address says it, and is then put back, so a reload says nothing.
+  // The name this browser once kept for crediting its person goes too.
+  if (new URLSearchParams(location.search).has("account-deleted")) {
+    document.querySelector<HTMLElement>("[data-account-deleted]")?.removeAttribute("hidden");
+    history.replaceState(history.state, "", location.pathname + location.hash);
+    try {
+      localStorage.removeItem("vizmode:credit");
+    } catch {
+      // Nothing kept, nothing to forget.
+    }
+  }
+</script>
+
 <style>
+  .account-deleted {
+    margin: var(--vm-space-6) 0 0;
+  }
   .hero {
     display: grid;
     grid-template-columns: minmax(0, 420px) minmax(0, 1fr);

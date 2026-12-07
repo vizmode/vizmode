@@ -18,10 +18,11 @@
  * to make first. It asks for what can't be chosen for the person: the
  * Creative Commons license, CC BY 4.0 preset and changeable, each said
  * in plain words, and limited to what a copy's original allows; the
- * name to credit them by, their account's name preset, any other
- * welcome, and remembered in this browser for next time; and, where
- * the story shows pictures from outside VizMode, that they have the
- * right to publish them. One button, naming the license, confirms it
+ * name to credit them by, preset to their account's credit name, which
+ * is their handle unless they set another on their Account page, so no
+ * name of theirs goes public unless they choose it, and any other
+ * welcome; and, where the story shows pictures from outside VizMode,
+ * that they have the right to publish them. One button, naming the license, confirms it
  * all, above a line that says the license can't be taken back.
  *
  * Beside the button, on the story's page, More (StoryMore.tsx), and a
@@ -91,8 +92,12 @@ export interface ShareSheetProps {
   readonly story: MyStory;
   /** What publishing asks beyond the story itself (StoryView's owner). */
   readonly publishing: Publishing;
-  /** The signed-in person's name, the credit publishing offers first. */
-  readonly accountName: string | null;
+  /**
+   * The name publishing offers to credit them by: their account's credit
+   * name, which is their handle unless they set another (the contract's
+   * Account); null if the service didn't say.
+   */
+  readonly credit: string | null;
   /** The site's origin, for the link and the embed code. */
   readonly origin: string;
   /**
@@ -126,23 +131,19 @@ const TITLES: Readonly<Record<View, string>> = {
 const UNAVAILABLE =
   "VizMode's story service did not answer. Try again in a minute.";
 
-/** Where this browser remembers the last name its person was credited by. */
-const CREDIT_KEY = "vizmode:credit";
+/**
+ * Where this browser once remembered the last name its person was
+ * credited by, which was their account's name unless they changed it.
+ * The account's credit name replaced it, their handle by default, so a
+ * name kept here is cleared rather than offered again.
+ */
+const OLD_CREDIT_KEY = "vizmode:credit";
 
-/** The name a person was last credited by in this browser, if any. */
-function rememberedCredit(): string | null {
+function forgetOldCredit(): void {
   try {
-    return localStorage.getItem(CREDIT_KEY);
+    localStorage.removeItem(OLD_CREDIT_KEY);
   } catch {
-    return null;
-  }
-}
-
-function rememberCredit(credit: string): void {
-  try {
-    localStorage.setItem(CREDIT_KEY, credit);
-  } catch {
-    // A browser that keeps nothing asks again next time.
+    // A browser that keeps nothing has nothing to forget.
   }
 }
 
@@ -163,18 +164,9 @@ export default function ShareSheet(props: ShareSheetProps) {
       ? before.id
       : defaultLicense(allowed),
   );
-  const [credit, setCredit] = useState(
-    before?.credit ?? props.accountName ?? "",
-  );
+  const [credit, setCredit] = useState(before?.credit ?? props.credit ?? "");
   const [pictures, setPictures] = useState(false);
-  // A name used here before, once the page is in the browser, unless
-  // this story was published under one already.
-  useEffect(() => {
-    const kept = rememberedCredit();
-    if (before === null && kept !== null && creditOf(kept) !== null) {
-      setCredit(kept);
-    }
-  }, [before]);
+  useEffect(forgetOldCredit, []);
   // Opened by the address once: a reload or a return to the page later
   // shows it as it is, closed.
   useEffect(() => {
@@ -223,10 +215,6 @@ export default function ShareSheet(props: ShareSheetProps) {
         if (outcome.ok) {
           setStory(outcome.story);
           setProblems([]);
-          const kept = outcome.story.publication?.license?.credit;
-          if (action === "publish" && kept !== undefined) {
-            rememberCredit(kept);
-          }
         } else {
           setProblems(outcome.problems);
         }
@@ -743,7 +731,11 @@ function LicenseChoice(props: PublishProps) {
   );
 }
 
-/** The name to credit: the account's preset, any other welcome. */
+/**
+ * The name to credit: the account's credit name preset, which is their
+ * handle unless they chose another, and any other welcome. Never filled
+ * in by the browser, which would offer the person's own name.
+ */
 function CreditField(props: {
   readonly credit: string;
   readonly onCredit: (c: string) => void;
@@ -754,8 +746,8 @@ function CreditField(props: {
       value={props.credit}
       onValueChange={props.onCredit}
       maxLength={CREDIT_LIMIT}
-      autoComplete="name"
-      placeholder="Your name, or a pen name"
+      autoComplete="off"
+      placeholder="A pen name, or your own"
       hint="Shown with the story and on every copy. Any name you like."
     />
   );

@@ -30,7 +30,12 @@ import {
 import type * as Public from "../public/public.ts";
 import { randomId } from "../share/share.ts";
 import { HttpError } from "../util/http.ts";
-import { decodeKeyset, encodeKeyset, pageSize } from "../util/keyset.ts";
+import {
+  decodeKeyset,
+  encodeKeyset,
+  listScope,
+  pageSize,
+} from "../util/keyset.ts";
 import * as Publication from "./publication.ts";
 import * as PublicationSql from "./publication-sql.ts";
 
@@ -257,6 +262,50 @@ export function gallery(
             at: last.publishedSeq,
             id: last.galleryId,
           })
+        : null,
+  };
+}
+
+/** How many stories a page of a person's public page holds. */
+export const PROFILE_PAGE = 24;
+
+/** One page of a person's published stories, as cards. */
+export interface ProfileCards {
+  readonly stories: readonly Card[];
+  readonly total: number;
+  readonly next: string | null;
+}
+
+/**
+ * One page of the studio's stories in the gallery, newest published
+ * first: the first, or the one after the page whose `next` is `cursor`
+ * (util/keyset.ts), which names the last story shown by its place in
+ * the order of publishing. A cursor of another list, or another
+ * person's, gives the first page. Only published stories: one shared
+ * by link alone has no row here to be found by.
+ */
+export function profile(
+  access: PublicationContextAccess,
+  studioId: string,
+  cursor: unknown,
+): ProfileCards {
+  const { sql } = access.context;
+  const list = listScope("profile", studioId);
+  const at = decodeKeyset(cursor, list, ["int"] as const);
+  const found = PublicationSql.selectProfilePage(
+    sql,
+    studioId,
+    at?.[0],
+    PROFILE_PAGE + 1,
+  );
+  const page = found.slice(0, PROFILE_PAGE);
+  const last = page.at(-1);
+  return {
+    stories: page.map(cardOf),
+    total: PublicationSql.countPublished(sql, studioId),
+    next:
+      found.length > PROFILE_PAGE && last !== undefined
+        ? encodeKeyset(list, [last.publishedSeq])
         : null,
   };
 }

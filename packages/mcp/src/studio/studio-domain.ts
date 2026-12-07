@@ -6,6 +6,7 @@
 import { DurableObject } from "cloudflare:workers";
 import type { ViewerPrefs } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
+import { publicDomain } from "../public/public-client.ts";
 import { HttpError } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
@@ -29,8 +30,11 @@ export class StudioDomain extends DurableObject<Env> {
    * Makes the studio if it is not made yet, and answers with it. The
    * Worker makes a person's on their first signed-in request, MCP or
    * viewer, with the person's id from vizmode-auth as the studio's.
+   * Their account begins then, so they are given their handle then too
+   * (the PublicDomain's index); should that fail, they are given it
+   * the first time anything asks for it instead.
    */
-  ensure(ref: Studio.Ref): Studio.Val {
+  async ensure(ref: Studio.Ref): Promise<Studio.Val> {
     const context = initStudioDomain(this);
     if (context !== undefined) {
       if (context.entity.studioId !== ref.studioId) {
@@ -40,11 +44,48 @@ export class StudioDomain extends DurableObject<Env> {
     }
     applyAspectMigrations(this.ctx.storage.sql, migrations());
     const entity = StudioSql.insert(this.ctx.storage.sql, ref);
-    return initStudioContext(this, entity).entity;
+    const made = initStudioContext(this, entity).entity;
+    try {
+      await publicDomain(this.env).handleOf(ref.studioId);
+    } catch (err) {
+      console.error(err);
+    }
+    return made;
   }
 
   async conversation(ask: ConversationAsk): Promise<Studio.ConversationAnswer> {
     return StudioOps.conversation({ context: required(this) }, ask);
+  }
+
+  /** The name publishing offers to credit the person by; null for their handle. */
+  credit(): string | null {
+    return required(this).entity.credit;
+  }
+
+  setCredit(credit: string | null): string | null {
+    return StudioOps.setCredit({ context: required(this) }, credit).credit;
+  }
+
+  /**
+   * Deletes a batch of the person's explainers as their account is
+   * deleted (studio-ops.ts's closeStories); true while any is left. A
+   * studio never made has none.
+   */
+  async closeStories(): Promise<boolean> {
+    const context = initStudioDomain(this);
+    return context === undefined ? false : StudioOps.closeStories({ context });
+  }
+
+  /**
+   * Empties the studio once its explainers are deleted: nothing of the
+   * person's is left in it, and it is as if never made.
+   */
+  async wipe(): Promise<void> {
+    const context = initStudioDomain(this);
+    if (context !== undefined) {
+      await StudioOps.wipe({ context });
+    }
+    this.context = undefined;
   }
 
   /** Deletes one of the person's explainers; false if there is none. */

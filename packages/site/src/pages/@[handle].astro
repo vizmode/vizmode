@@ -1,0 +1,183 @@
+---
+// A person's public page, vizmode.ai/@handle: their stories in the
+// gallery, newest published first, and nothing else of them, never a
+// name or email. A story shared by link alone never appears here, and
+// the page is not found, as for a handle no one has, until a story of
+// theirs is in the gallery. A handle they gave up leads here, to their
+// new one, for as long as it is held (the contract's HANDLE_HOLD_DAYS).
+//
+// A page at a time: "More stories" adds the next below, and opens it as
+// a page of its own (`?cursor`) where no script runs, as My stories and
+// the gallery do. Rendered on demand; shared caches keep it a minute.
+import type { ProfileView } from "../contract/contract.ts";
+import { isHandleForm, profilePath } from "../contract/handles.ts";
+import { siteEnv } from "../env.ts";
+import StoryCard from "../islands/StoryCard.tsx";
+import Layout from "../layouts/Layout.astro";
+import { ServiceUnavailable, storiesOf } from "../stories.ts";
+
+export const prerender = false;
+
+const env = siteEnv();
+const handle = Astro.params.handle ?? "";
+const cursor = Astro.url.searchParams.get("cursor") ?? undefined;
+let view: ProfileView | null = null;
+let unavailable = false;
+if (isHandleForm(handle)) {
+  try {
+    view = await storiesOf(env).profile(handle, cursor);
+  } catch (error) {
+    if (!(error instanceof ServiceUnavailable)) {
+      throw error;
+    }
+    unavailable = true;
+  }
+}
+if (view?.kind === "moved") {
+  const to = new URL(profilePath(view.handle), Astro.url);
+  to.search = Astro.url.search;
+  return Astro.redirect(`${to.pathname}${to.search}`, 301);
+}
+const page = view?.kind === "profile" ? view.page : null;
+if (page === null) {
+  Astro.response.status = unavailable ? 503 : 404;
+  Astro.response.headers.set("cache-control", "no-store");
+} else {
+  Astro.response.headers.set("cache-control", "public, max-age=60, stale-while-revalidate=600");
+}
+const later = cursor !== undefined;
+const count = page === null ? "" : `${page.total} ${page.total === 1 ? "story" : "stories"} in the gallery`;
+---
+
+{
+  page === null ? (
+    <Layout title={unavailable ? "VizMode did not answer" : "Not found"} description="There is no page here." noindex>
+      <div class="empty-state">
+        <span class="code">{unavailable ? "503" : "404"}</span>
+        <h1 class="h2">{unavailable ? "VizMode did not answer" : "There’s no page here"}</h1>
+        <p>
+          {unavailable
+            ? "Try again in a minute."
+            : "No one by this handle has a story in the gallery yet."}
+        </p>
+        <p class="actions">
+          <a class="vm-button" data-variant="primary" href="/gallery">Browse the gallery</a>
+        </p>
+      </div>
+    </Layout>
+  ) : (
+    <Layout
+      title={`@${page.handle}`}
+      description={`Stories @${page.handle} made with VizMode and published to the gallery.`}
+      noindex={later}
+    >
+      <header class="intro">
+        <span class="vm-avatar mark" aria-hidden="true">{page.handle.slice(0, 1)}</span>
+        <div>
+          <h1 class="h2">@{page.handle}</h1>
+          <p class="dim">{count}</p>
+        </div>
+      </header>
+      {later && (
+        <p class="back dim small">
+          <a class="vm-link" href={profilePath(page.handle)}>Back to the newest</a>
+        </p>
+      )}
+      {later && page.stories.length === 0 ? (
+        <p class="dim">No more stories.</p>
+      ) : (
+        <ul class="cards" data-profile>
+          {page.stories.map((s, i) => (
+            <StoryCard story={s} eager={i < 3 && !later} />
+          ))}
+        </ul>
+      )}
+      {page.next !== null && page.stories.length > 0 && (
+        <p class="more">
+          <a
+            class="vm-button"
+            href={`${profilePath(page.handle)}?cursor=${encodeURIComponent(page.next)}`}
+            data-more
+          >
+            More stories
+          </a>
+        </p>
+      )}
+    </Layout>
+  )
+}
+
+<script>
+  // "More stories" adds the next page below the last, as My stories
+  // does: the page the link opens, rendered by the server, its cards
+  // moved in, and the link then leads past them, or goes.
+  const list = document.querySelector<HTMLUListElement>("ul[data-profile]");
+  const more = document.querySelector<HTMLAnchorElement>("a[data-more]");
+  if (list !== null && more !== null) {
+    let busy = false;
+    more.addEventListener("click", (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      event.preventDefault();
+      if (busy) {
+        return;
+      }
+      busy = true;
+      more.setAttribute("aria-disabled", "true");
+      const href = more.href;
+      void fetch(href, { headers: { accept: "text/html" } })
+        .then(async (r) => {
+          if (!r.ok) {
+            throw new Error(String(r.status));
+          }
+          const next = new DOMParser().parseFromString(await r.text(), "text/html");
+          const cards = [...next.querySelectorAll<HTMLLIElement>("ul[data-profile] > li")];
+          for (const card of cards) {
+            list.append(document.adoptNode(card));
+          }
+          const after = next.querySelector<HTMLAnchorElement>("a[data-more]");
+          if (after === null) {
+            more.closest(".more")?.remove();
+          } else {
+            more.setAttribute("href", after.getAttribute("href") ?? href);
+          }
+          cards[0]?.querySelector<HTMLAnchorElement>("a.title")?.focus();
+        })
+        .catch(() => {
+          location.assign(href);
+        })
+        .finally(() => {
+          busy = false;
+          more.removeAttribute("aria-disabled");
+        });
+    });
+  }
+</script>
+
+<style>
+  .intro {
+    display: flex;
+    align-items: center;
+    gap: var(--vm-space-5);
+    padding: var(--vm-space-8) 0 var(--vm-space-7);
+  }
+  .intro p {
+    margin: var(--vm-space-1) 0 0;
+  }
+  .mark {
+    width: 64px;
+    height: 64px;
+    font-size: var(--vm-size-h3);
+  }
+  .back {
+    margin: 0 0 var(--vm-space-5);
+  }
+  .more {
+    margin-top: var(--vm-space-7);
+    text-align: center;
+  }
+  .empty-state .code {
+    display: block;
+  }
+</style>

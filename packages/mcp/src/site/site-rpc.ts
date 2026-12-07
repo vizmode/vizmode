@@ -17,7 +17,11 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { CategoryId } from "@vizmode/core/categories";
 import type {
+  Account,
+  AccountOutcome,
   Deletion,
+  HandleCheck,
+  ProfileView,
   GalleryPage,
   GalleryQuery,
   GalleryStory,
@@ -36,6 +40,7 @@ import type {
   BillingService,
   PlanView,
 } from "@vizmode/site/billing";
+import * as AccountOps from "../account/account-ops.ts";
 import type { Env } from "../cloudflare.ts";
 import { HttpError } from "../util/http.ts";
 import * as SiteOps from "./site-ops.ts";
@@ -196,5 +201,42 @@ export class SiteRpc
     personId: string,
   ): Promise<{ readonly customer: boolean }> {
     return this.env.AUTH.forgetBilling(this.#person(personId));
+  }
+
+  // ---- The person's account (account/). ----
+
+  async handleOf(personId: string): Promise<string> {
+    return AccountOps.handleOf(this.env, this.#person(personId));
+  }
+
+  async account(personId: string): Promise<Account> {
+    return AccountOps.account(this.env, this.#person(personId));
+  }
+
+  async checkHandle(personId: string, handle: string): Promise<HandleCheck> {
+    return AccountOps.checkHandle(this.env, this.#person(personId), handle);
+  }
+
+  async changeHandle(
+    personId: string,
+    handle: string,
+  ): Promise<AccountOutcome> {
+    return AccountOps.changeHandle(this.env, this.#person(personId), handle);
+  }
+
+  async setCredit(
+    personId: string,
+    credit: string | null,
+  ): Promise<AccountOutcome> {
+    return AccountOps.setCredit(this.env, this.#person(personId), credit);
+  }
+
+  async profile(handle: string, cursor?: string): Promise<ProfileView | null> {
+    this.#caller();
+    return AccountOps.profile(this.env, handle, cursor);
+  }
+
+  async deleteAccount(personId: string): Promise<Deletion> {
+    return AccountOps.deleteAccount(this.env, this.#person(personId));
   }
 }

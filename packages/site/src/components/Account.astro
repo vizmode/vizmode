@@ -1,23 +1,34 @@
 ---
-// The header's account link, as a server island (server:defer): pages
+// The header's account, as a server island (server:defer): pages
 // prerendered for everyone still show who is signed in, by asking at
 // request time, and the rest of the page never waits for it. It reads
-// vizmode-auth's session cookie, which the island's own request carries.
+// vizmode-auth's session cookie, which the island's own request
+// carries. Signed in, the account menu (islands/AccountMenu), named by
+// the person's handle; signed out, Sign in.
+import AccountMenu from "../islands/AccountMenu.tsx";
 import { siteEnv } from "../env.ts";
-import { signInUrl, visitorOf } from "../session.ts";
+import { signInUrl, signOut, visitorOf } from "../session.ts";
+import { storiesOf } from "../stories.ts";
 
 const env = siteEnv();
 const visitor = await visitorOf(env, Astro.request);
 // Who is signed in is a person's own: never kept by a shared cache.
 Astro.response.headers.set("cache-control", "private, no-store");
+let handle: string | null = null;
+if (visitor !== undefined) {
+  try {
+    handle = await storiesOf(env).handleOf(visitor.personId);
+  } catch {
+    // The menu works without it, named "Account".
+    handle = null;
+  }
+}
 ---
 
 {
   visitor === undefined ? (
     <a href={signInUrl(env, "/mine")}>Sign in</a>
   ) : (
-    <a href="/mine" title={`Signed in as ${visitor.email}`}>
-      My stories
-    </a>
+    <AccountMenu client:load handle={handle} signOut={signOut(env)} />
   )
 }

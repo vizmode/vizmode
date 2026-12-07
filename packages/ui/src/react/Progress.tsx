@@ -21,12 +21,18 @@ export interface ProgressProps {
   readonly decorative?: boolean;
   /** Its size: a bar in a row, or a thin line under a small button. */
   readonly size?: "md" | "sm";
+  /**
+   * The least of the track it fills, in percent: a sliver, so a job
+   * under way never looks empty (2, the default). A measure of use,
+   * which may truly be none, gives 0, or a sliver only above none.
+   */
+  readonly minimum?: number;
 }
 
 export function Progress(props: ProgressProps) {
   const percent = Math.round(100 * Math.min(Math.max(props.fraction, 0), 1));
   // A sliver at the start, so a bar under way never looks empty.
-  const drawn = Math.max(percent, 2);
+  const drawn = Math.max(percent, props.minimum ?? 2);
   return (
     // Spans, so a bar can sit in a line of text: a row's, a menu's.
     <RadixProgress.Root

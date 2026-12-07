@@ -1,0 +1,272 @@
+---
+// The signed-in person's account, apart from their stories (/mine), as
+// every web app has one: who is signed in and with what, and Sign out;
+// their handle and the name they are credited by; and, set apart,
+// deleting the account. Rendered on demand, never cached.
+//
+// - GET: the page; signed out, through sign-in and back.
+// - POST: the islands' changes (islands/HandleSetting, CreditSetting,
+//   DeleteAccount), answered as JSON; without script, back here, or
+//   home once deleted. Only from this site's own pages (account.ts's
+//   fromThisSite), and only for the person signed in.
+import { NOT_DELETED, clearedSession, closeAccount, fromThisSite, sessionToken } from "../account.ts";
+import ProviderMark from "../components/ProviderMark.astro";
+import type { Account, AccountOutcome, Deletion } from "../contract/contract.ts";
+import { billingOf } from "../billing.ts";
+import { showsPlan } from "../plan-words.ts";
+import type { BillingLink, PlanView } from "../contract/billing.ts";
+import { siteEnv } from "../env.ts";
+
+import DeleteAccount from "../islands/DeleteAccount.tsx";
+import PlanSettings from "../islands/PlanSettings.tsx";
+import ProfileSettings from "../islands/ProfileSettings.tsx";
+import Layout from "../layouts/Layout.astro";
+import { signInUrl, signOut, visitorOf } from "../session.ts";
+import { ServiceUnavailable, storiesOf } from "../stories.ts";
+
+export const prerender = false;
+
+const env = siteEnv();
+Astro.response.headers.set("cache-control", "private, no-store");
+const visitor = await visitorOf(env, Astro.request);
+const asJson = (Astro.request.headers.get("accept") ?? "").includes("application/json");
+
+if (Astro.request.method === "POST") {
+  if (!fromThisSite(Astro.request, env)) {
+    return new Response("Cross-site posts are not accepted here.", {
+      status: 403,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
+  if (visitor === undefined) {
+    const refused: Deletion = { ok: false, problems: ["Sign in again to change your account."] };
+    return asJson
+      ? Response.json(refused, { status: 401, headers: { "cache-control": "no-store" } })
+      : Astro.redirect(signInUrl(env, "/account"), 303);
+  }
+  const form = await Astro.request.formData();
+  const action = form.get("action");
+  const text = (name: string): string => {
+    const v = form.get(name);
+    return typeof v === "string" ? v : "";
+  };
+  // Paying: a Stripe page to go to, or why there is none.
+  if (action === "checkout" || action === "portal") {
+    const billing = billingOf(env);
+    let link: BillingLink;
+    try {
+      link =
+        billing === null
+          ? { ok: false, reason: "Paying isn't open yet." }
+          : action === "checkout"
+            ? await billing.startCheckout(
+                visitor.personId,
+                form.get("interval") === "year" ? "year" : "month",
+              )
+            : await billing.openPortal(visitor.personId);
+    } catch (error) {
+      if (!(error instanceof ServiceUnavailable)) {
+        throw error;
+      }
+      link = { ok: false, reason: "VizMode's billing did not answer. Try again in a minute." };
+    }
+    if (asJson) {
+      return Response.json(link, { headers: { "cache-control": "no-store" } });
+    }
+    return new Response(null, {
+      status: 303,
+      headers: { location: link.ok ? link.url : "/account", "cache-control": "no-store" },
+    });
+  }
+  const stories = storiesOf(env);
+  let outcome: AccountOutcome | Deletion;
+  const headers = new Headers({ "cache-control": "no-store" });
+  try {
+    if (action === "handle") {
+      outcome = await stories.changeHandle(visitor.personId, text("handle"));
+    } else if (action === "credit") {
+      outcome = await stories.setCredit(
+        visitor.personId,
+        form.get("reset") === "handle" ? null : text("credit"),
+      );
+    } else if (action === "delete") {
+      // Typed by the person to say they mean it, and checked here too:
+      // a post that doesn't name their handle deletes nothing.
+      const handle = await stories.handleOf(visitor.personId);
+      const typed = text("confirm").trim().replace(/^@/, "");
+      const token = sessionToken(Astro.request);
+      if (typed !== handle) {
+        outcome = { ok: false, problems: [`Type your handle, ${handle}, to delete your account.`] };
+      } else if (token === undefined) {
+        outcome = { ok: false, problems: [NOT_DELETED] };
+      } else {
+        outcome = await closeAccount(env, visitor.personId, token);
+        if (outcome.ok) {
+          headers.append("set-cookie", clearedSession());
+        }
+      }
+    } else {
+      outcome = { ok: false, problems: ["That is not something this page can do."] };
+    }
+  } catch (error) {
+    if (!(error instanceof ServiceUnavailable)) {
+      throw error;
+    }
+    outcome = {
+      ok: false,
+      problems: [action === "delete" ? NOT_DELETED : "VizMode's account service did not answer. Try again in a minute."],
+    };
+  }
+  if (asJson) {
+    return Response.json(outcome, { status: outcome.ok ? 200 : 400, headers });
+  }
+  headers.set("location", action === "delete" && outcome.ok ? "/?account-deleted" : "/account");
+  return new Response(null, { status: 303, headers });
+}
+
+if (visitor === undefined) {
+  return Astro.redirect(signInUrl(env, "/account"));
+}
+
+let account: Account | null = null;
+try {
+  account = await storiesOf(env).account(visitor.personId);
+} catch (error) {
+  if (!(error instanceof ServiceUnavailable)) {
+    throw error;
+  }
+}
+// The plan and this month's usage; the section waits for billing's
+// service, and is left out where there is none (the viewer's source).
+const billing = billingOf(env);
+let plan: PlanView | null = null;
+let planUnavailable = false;
+if (billing !== null) {
+  try {
+    plan = await billing.plan(visitor.personId);
+  } catch (error) {
+    if (!(error instanceof ServiceUnavailable)) {
+      throw error;
+    }
+    planUnavailable = true;
+  }
+}
+// Back from Stripe's Checkout (the contract's startCheckout): said once,
+// quietly; the plan itself changes only when Stripe's webhook says so.
+const returned = Astro.url.searchParams.get("billing");
+// Usage alone while there is nothing to say of a plan: paying not open,
+// and nothing paid, given or owed (PlanSettings shows the same rows).
+const planTitle = plan === null || showsPlan(plan) ? "Plan and usage" : "Usage";
+const out = signOut(env);
+const PROVIDERS: Readonly<Record<string, string>> = {
+  google: "Google",
+  github: "GitHub",
+  standin: "the stand-in",
+};
+const provider = PROVIDERS[visitor.provider] ?? visitor.provider;
+---
+
+<Layout title="Account" description="Your VizMode account." noindex>
+  <header class="intro">
+    <h1 class="h2">Account</h1>
+  </header>
+  <div class="vm-settings account">
+    <section class="vm-settings-section" aria-labelledby="signed-in">
+      <h2 class="vm-settings-title" id="signed-in">Sign-in</h2>
+      <div class="vm-settings-card">
+        <div class="vm-setting" data-setting="signed-in">
+          <div class="who">
+            <ProviderMark provider={visitor.provider} />
+            <div class="vm-setting-text">
+              <h3 class="vm-setting-name">{visitor.name ?? visitor.email}</h3>
+              {visitor.name !== null && <p class="vm-setting-value" data-email>{visitor.email}</p>}
+              <p class="vm-hint">Signed in with {provider}. Only you see this.</p>
+            </div>
+          </div>
+          <form method="post" action={out.action} class="vm-setting-actions">
+            <input type="hidden" name="return_to" value={out.returnTo} />
+            <button class="vm-button" data-size="sm">Sign out</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="vm-settings-section" aria-labelledby="public">
+      <h2 class="vm-settings-title" id="public">Public profile</h2>
+      {
+        account === null ? (
+          <div class="vm-note" data-tone="attention">
+            <p>VizMode's account service did not answer. Try again in a minute.</p>
+          </div>
+        ) : (
+          <div class="vm-settings-card">
+            <ProfileSettings client:load account={account} />
+          </div>
+        )
+      }
+    </section>
+
+    {
+      (plan !== null || planUnavailable) && (
+        <section class="vm-settings-section" aria-labelledby="plan">
+          <h2 class="vm-settings-title" id="plan">{planTitle}</h2>
+          {returned === "done" && (
+            <p class="vm-note" role="status" data-billing-returned>
+              Thank you. Your plan changes here as soon as Stripe confirms the
+              payment, usually within a minute.
+            </p>
+          )}
+          {returned === "cancelled" && (
+            <p class="vm-note" role="status" data-billing-returned>
+              Checkout was cancelled, and nothing was charged.
+            </p>
+          )}
+          {plan === null ? (
+            <div class="vm-note" data-tone="attention">
+              <p>VizMode's billing did not answer. Try again in a minute.</p>
+            </div>
+          ) : (
+            <div class="vm-settings-card">
+              <PlanSettings client:load plan={plan} />
+            </div>
+          )}
+        </section>
+      )
+    }
+
+    {
+      account !== null && (
+        <section class="vm-settings-section" data-tone="attention" aria-labelledby="danger">
+          <h2 class="vm-settings-title" id="danger">Danger zone</h2>
+          <div class="vm-settings-card">
+            <DeleteAccount client:load handle={account.handle} />
+          </div>
+        </section>
+      )
+    }
+  </div>
+</Layout>
+
+<script>
+  // Said once: the address goes back to /account, so a reload doesn't
+  // say it again.
+  if (document.querySelector("[data-billing-returned]") !== null) {
+    history.replaceState(history.state, "", location.pathname + location.hash);
+  }
+</script>
+
+<style>
+  .intro {
+    padding: var(--vm-space-8) 0 var(--vm-space-7);
+  }
+  .account {
+    max-width: 720px;
+    padding-bottom: var(--vm-space-10);
+  }
+  .who {
+    display: flex;
+    align-items: center;
+    gap: var(--vm-space-4);
+    min-width: 0;
+  }
+</style>

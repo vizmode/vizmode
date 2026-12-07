@@ -16,14 +16,16 @@ VizMode's design system: the one place a color, a size, a space, a radius, a sha
   - A list of rows, as a menu or a share sheet lists what it offers, and a progress bar.
   - The surfaces that float over a page: popover, sheet, tooltip, menu, and a dialog that asks before what can't be undone, with a head that carries Back and Close.
   - A button that is only its icon, as tall as the buttons beside it (`data-shape="icon"`), named by its `aria-label`.
+  - A settings page's parts: sections (`.vm-settings-section`, its title `.vm-settings-title`), each a surface of rows (`.vm-settings-card`, `.vm-setting`), a row saying what a setting is and what it is now with its control at its end (beneath, on a phone), and a row opened to change it (`.vm-setting-form`). A section in the attention tone (`data-tone="attention"`) holds what can't be undone, its button an outline in that tone (`data-tone="attention"` on a button with no variant).
+  - A person's mark, the first letter of their handle in a disc (`.vm-avatar`), and the button it makes (`.vm-avatar-button`), as the account menu opens.
   - State is read from attributes that both Radix and plain HTML set (`aria-pressed`, `aria-current`, `data-state`, `disabled`), never from a class of its own.
 - **`src/react`** (`@vizmode/ui/react`): the same components in React on Radix, carrying the same classes, so a control looks the same whether script drew it or the server did.
   - `Popover`, and `Popsheet`: a popover on a wide screen, a bottom sheet on a phone, with a Back button when its contents go one level in.
   - `Menu`, the overflow people know (More, three dots), from a list of actions or from its parts (`MenuAction`, a line that acts or links, with a hint, current or disabled; `MenuLabel`; `MenuSeparator`). Not modal: the page around it is never hidden from a screen reader. A press outside closes it and does what it pressed, or, over the player's scene, only closes it (`outsidePress="closes"`, as a Popover can too).
-  - `ConfirmDialog`, on Radix's AlertDialog, with Cancel focused first and, for what destroys, its action in the attention tone (`data-tone="attention"` on a primary button).
+  - `ConfirmDialog`, on Radix's AlertDialog, with Cancel focused first and, for what destroys, its action in the attention tone (`data-tone="attention"` on a primary button); its action can wait until the person has done what it asks (`confirmDisabled`), as typing their handle before deleting their account. A menu headed by whose it is takes `className="vm-menu-whose"`, its first `MenuLabel` then the name.
   - `IconButton` and `IconToggle` (Radix's Toggle), each named by its tooltip (`Tip`, inside a `TipProvider`). A toggle keeps its name and says its state as pressed; held, it says why.
   - `CopyField`, which copies as far as the page allows (`copy.ts`: the clipboard, then the selection, then the text left selected with a line on how to copy it), on one line, three or whole, optionally named before its well.
-  - `SwitchRow`, `Select`, `TextField`, `CheckRow` (Radix's Checkbox), `FieldValue`, `Checklist`, `Chips` and `ChipLinks`.
+  - `SwitchRow`, `Select`, `TextField`, `CheckRow` (Radix's Checkbox), `FieldValue`, `Checklist`, `Chips` and `ChipLinks`. A `TextField` can hold a prefix that is no part of its value (a handle's `@`), and say what it makes of its value as it is typed (`status`: checking, success or attention, in a live line it keeps, so the page holds still).
   - `List` and `ListRow` (a button, a link, or a row holding a control of its own), and `Progress` (Radix's).
 
 ## Using it

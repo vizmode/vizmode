@@ -161,6 +161,11 @@ export interface ConfirmDialogProps {
   readonly busy?: string | null;
   /** An action that destroys, in the attention tone; otherwise primary. */
   readonly destructive?: boolean;
+  /**
+   * The action waits until the person has done what the dialog asks
+   * first, such as typing a name to say they mean it.
+   */
+  readonly confirmDisabled?: boolean;
   readonly onConfirm: () => void;
 }
 
@@ -192,7 +197,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
               className="vm-button"
               data-variant="primary"
               data-tone={props.destructive === true ? "attention" : undefined}
-              disabled={busy !== null}
+              disabled={busy !== null || props.confirmDisabled === true}
               onClick={props.onConfirm}
             >
               {busy ?? props.confirm}

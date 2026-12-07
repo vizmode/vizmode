@@ -12,6 +12,7 @@ import migration0002 from "../../migrations/publication/0002-forked-from.sql";
 import migration0003 from "../../migrations/publication/0003-search.sql";
 import migration0004 from "../../migrations/publication/0004-queue.sql";
 import migration0005 from "../../migrations/publication/0005-license.sql";
+import migration0006 from "../../migrations/publication/0006-profile.sql";
 import { ftsColumnQuery, ftsMatch, prepareFtsContent } from "../util/fts.ts";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
@@ -28,6 +29,7 @@ const publicationMigrations: readonly Migration[] = [
   { aspect: "publication", version: 3, name: "search", sql: migration0003 },
   { aspect: "publication", version: 4, name: "queue", sql: migration0004 },
   { aspect: "publication", version: 5, name: "license", sql: migration0005 },
+  { aspect: "publication", version: 6, name: "profile", sql: migration0006 },
 ];
 
 const COLUMNS =
@@ -444,6 +446,79 @@ function countGallery(
   );
 }
 
+// ---- A person's public page: their published stories. ----
+
+/**
+ * One page of a studio's published stories, newest published first, at
+ * most `limit`, after the one at `before` in the order of publishing;
+ * read along PublicationByStudio.
+ */
+function selectProfilePage(
+  sql: SqlStorage,
+  studioId: string,
+  before: number | undefined,
+  limit: number,
+): CardRow[] {
+  const keyset = before === undefined ? "" : " AND p.publishedSeq < ?";
+  return rows<CardRow>(
+    sql,
+    "SELECT " +
+      CARD +
+      ", NULL AS score FROM Publication AS p" +
+      CREDIT +
+      " WHERE p.studioId = ? AND p.state = 'published'" +
+      " AND p.publishedSeq IS NOT NULL" +
+      keyset +
+      " ORDER BY p.publishedSeq DESC LIMIT ?",
+    studioId,
+    ...(before === undefined ? [] : [before]),
+    limit,
+  );
+}
+
+/** How many of a studio's stories are in the gallery. */
+function countPublished(sql: SqlStorage, studioId: string): number {
+  return one<{ n: number }>(
+    sql,
+    "SELECT count(*) AS n FROM Publication " +
+      "WHERE studioId = ? AND publishedSeq IS NOT NULL",
+    studioId,
+  ).n;
+}
+
+/**
+ * Credits a studio's submissions by a new name where they credit it by
+ * `from` exactly: its person's old handle, as they change it. A credit
+ * they wrote out themselves never matches, and is left as it is.
+ */
+function renameCredit(
+  sql: SqlStorage,
+  studioId: string,
+  from: string,
+  to: string,
+): void {
+  sql.exec(
+    "UPDATE Publication SET credit = ? WHERE studioId = ? AND credit = ?",
+    to,
+    studioId,
+    from,
+  );
+}
+
+/** The ids of a studio's stories that have a submission, at most `limit`. */
+function selectStoriesOf(
+  sql: SqlStorage,
+  studioId: string,
+  limit: number,
+): string[] {
+  return rows<{ storyId: string }>(
+    sql,
+    "SELECT storyId FROM Publication WHERE studioId = ? LIMIT ?",
+    studioId,
+    limit,
+  ).map((r) => r.storyId);
+}
+
 /** The last place in the order of publishing the gallery shows now; 0 if empty. */
 function selectGalleryTop(sql: SqlStorage): number {
   return one<{ top: number }>(
@@ -470,4 +545,8 @@ export {
   selectGalleryPage,
   countGallery,
   selectGalleryTop,
+  selectProfilePage,
+  countPublished,
+  renameCredit,
+  selectStoriesOf,
 };
