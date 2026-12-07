@@ -860,6 +860,50 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
+    void test("a story's confidence and its sources card outlast its object's eviction", async () => {
+      const { client } = await person(s, "ada@example.com");
+      try {
+        const committed = await call(client, "scene_beat", {
+          story: {
+            sources: {
+              guide: { title: "A field guide", url: "https://example.org/g" },
+            },
+            confidence: "verified",
+            sourcesCard: true,
+          },
+          script: [{ say: "A claim.", cite: "guide" }],
+        });
+        assert.equal(committed.isError, false, committed.text);
+        const id = sessionOf(committed.text);
+        await s.server.getWorker().evictDurableObject("StoryDomain", {
+          name: id,
+          webSockets: "close",
+        });
+        const next = await call(client, "scene_beat", {
+          script: [
+            { say: "Another." },
+            {
+              add: {
+                id: "n",
+                use: "Text",
+                props: { text: "n" },
+                cite: "guide",
+              },
+            },
+          ],
+        });
+        assert.equal(next.isError, false, next.text);
+        assert.match(
+          next.text,
+          /a citation that says nothing is verified · the story closes on a card of them/,
+        );
+        assert.match(next.text, /^ {2}n +Text .*cites guide, verified/m);
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
     void test("a hibernated story wakes to a viewer's event, which Claude then reads", async () => {
       const { client, browser } = await person(s, "ada@example.com");
       try {

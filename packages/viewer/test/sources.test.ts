@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { BeatEntry } from "@vizmode/core";
-import { captionCite, storySources } from "../src/ui/sources.ts";
+import { captionCite, citedLink, storySources } from "../src/ui/sources.ts";
 
 function entry(
   id: string,
@@ -62,19 +62,25 @@ void suite("the sources list", () => {
     ]);
     assert.deepEqual(
       s.items.map((i) => [
-        i.label,
+        i.title,
         i.claims.map((c) => `${c.text} (${c.confidence})`),
       ]),
       [
         [
-          "Festinger 1956",
+          "When Prophecy Fails",
           ["A flood was due. (reported)", "Belief grew (contested)"],
         ],
-        ["Dawson 1999", ["Belief grew (contested)"]],
-        ["Lifton 1961", ["claim (reported)"]],
+        ["Faith Persists", ["Belief grew (contested)"]],
+        ["Thought Reform", ["claim (reported)"]],
       ],
     );
+    assert.deepEqual(
+      s.items.map((i) => i.n),
+      [1, 2, 3],
+    );
     assert.equal(s.items[1]!.url, "https://example.org/dawson");
+    assert.equal(s.items[1]!.address, "example.org/dawson");
+    assert.equal(s.items[0]!.byline, "Leon Festinger · 1956");
     assert.deepEqual(s.firsthand, [
       { text: "Checked it myself.", confidence: "verified" },
     ]);
@@ -86,18 +92,90 @@ void suite("the sources list", () => {
     assert.deepEqual(s.firsthand, []);
   });
 
-  void test("a caption names each source, linked where it has an address", () => {
+  void test("a source declared and never cited comes last, with no number", () => {
+    const s = storySources([
+      entry("b1", [{ say: "A flood was due.", cite: "dawson" }], {
+        festinger: FESTINGER,
+        dawson: DAWSON,
+      }),
+    ]);
+    assert.deepEqual(
+      s.items.map((i) => [i.id, i.n]),
+      [
+        ["dawson", 1],
+        ["festinger", undefined],
+      ],
+    );
+  });
+
+  void test("the card is the latest beat's word", () => {
+    const on = {
+      ...entry("b1", [{ say: "A.", cite: "dawson" }], { dawson: DAWSON }),
+      sourcesCard: true as const,
+    };
+    assert.equal(storySources([on]).card, true);
+    assert.equal(
+      storySources([on, entry("b2", [{ say: "B." }], { dawson: DAWSON })]).card,
+      false,
+    );
+  });
+
+  void test("a caption marks each source by its number, once, linked where it is online", () => {
+    const s = storySources([
+      entry(
+        "b1",
+        [
+          { say: "One.", cite: "festinger" },
+          { say: "Two.", cite: "dawson" },
+        ],
+        { festinger: FESTINGER, dawson: DAWSON },
+      ),
+    ]);
     const c = captionCite(
-      { sources: ["festinger", "dawson", "gone"], confidence: "contested" },
-      { festinger: FESTINGER, dawson: DAWSON },
+      {
+        sources: ["dawson", "festinger", "dawson", "gone"],
+        confidence: "contested",
+      },
+      s,
     );
     assert.deepEqual(c, {
       confidence: "contested",
       refs: [
-        { label: "Festinger 1956" },
-        { label: "Dawson 1999", url: "https://example.org/dawson" },
-        { label: "gone" },
+        {
+          id: "dawson",
+          n: 2,
+          title: "Faith Persists",
+          url: "https://example.org/dawson",
+        },
+        {
+          id: "festinger",
+          n: 1,
+          title: "When Prophecy Fails",
+        },
       ],
     });
+  });
+
+  void test("only a web address becomes a link", () => {
+    const sly = { title: "Sly", url: "javascript:alert(1)" };
+    const s = storySources([
+      entry("b1", [{ say: "One.", cite: "sly" }], { sly }),
+    ]);
+    assert.equal(s.items[0]!.url, undefined);
+    assert.equal(
+      captionCite({ sources: ["sly"], confidence: "reported" }, s).refs[0]!.url,
+      undefined,
+    );
+    assert.equal(
+      citedLink({ sources: ["sly"], confidence: "reported" }, { sly }),
+      undefined,
+    );
+    assert.deepEqual(
+      citedLink(
+        { sources: ["festinger", "dawson"], confidence: "reported" },
+        { festinger: FESTINGER, dawson: DAWSON },
+      ),
+      { url: "https://example.org/dawson", title: "Faith Persists" },
+    );
   });
 });

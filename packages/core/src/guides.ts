@@ -964,7 +964,7 @@ PITFALLS
     when: "saying where claims come from and how sure each is: citing books, papers, pages and code, marking what you checked first-hand against what others report and what is contested, and linking a node to a page or to a file and line of code",
     components: [],
     body: String.raw`SOURCES
-Declare the story's sources once, by id, in any beat's "story"; they last for the whole story, and null drops one:
+Declare the story's sources by id in any beat's "story"; they last for the whole story. A beat's "sources" merge into the story's: give only the sources it adds or changes, and every other stays as it is. null drops one:
   "story": {"sources": {"festinger": {"title": "When Prophecy Fails", "by": "Festinger, Riecken & Schachter", "year": 1956},
                         "sched": {"title": "scheduler.ts", "by": "vizmode", "url": "https://github.com/vizmode/vizmode/blob/main/packages/scene/src/schedule.ts#L113", "note": "schedule()"}}}
 
@@ -976,7 +976,14 @@ A line or a node cites sources by id, and says how sure its claim is:
 "verified": you checked it first-hand: ran the code, read the source, measured. It may cite nothing.
 "reported": a source says so and you did not check it; the default when a line cites.
 "contested": sources disagree, or the evidence is thin.
-Nothing is spoken, so keep hedges out of the narration: the viewer shows a line's sources after its caption, a cited node wears a small badge at its top right corner (a check for verified, a ring for reported, a question mark for contested), and the player's Sources list, in the exported page too, names every source with its link and the claims citing it.
+"confidence" on the story is how sure a citation is where it says nothing, for the beats committed from then on; a line or node that says it wins:
+  "story": {"confidence": "verified"}   ← every claim checked first-hand
+Nothing is spoken, so keep hedges out of the narration. The viewer marks a line's caption with footnote numbers, [1], [2], in the order the story first cites each source, and a cited node with a small badge at its top right corner (a check for verified, a ring for reported, a question mark for contested). A mark or badge whose source has a "url" opens it when tapped, so give one wherever a source is online. The player's Sources list, in the exported page too, names every source by its number with its link and the claims citing it.
+
+SOURCES CARD
+"sourcesCard": true on the story ends it on a card of every source it cites, numbered as the captions mark them, each a link; false takes it away:
+  "story": {"sourcesCard": true}
+The card shows once the story has played to its end; a video holds it a few seconds after the last line, every address written out.
 
 LINKS
 "link" on any node opens an http or https page beside the scene when the node is clicked in the viewer:

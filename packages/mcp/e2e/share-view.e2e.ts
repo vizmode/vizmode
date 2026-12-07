@@ -20,7 +20,9 @@
  * VIZMODE_SHOTS=<dir> keeps screenshots: the popover at the in-chat
  * view's sizes, inline and fullscreen, desktop and phone, light and
  * dark, and the site's page as it lands. At each of those, axe-core
- * (WCAG 2.2 AA and best practices) finds nothing wrong in the view.
+ * (WCAG 2.2 AA and best practices) finds nothing wrong in the view; nor
+ * with a cited line's footnote marks showing, nor with the card of
+ * sources a story closes on, desktop and phone, light and dark.
  */
 
 import assert from "node:assert/strict";
@@ -77,6 +79,39 @@ const BEAT = {
     { say: "Then two more join it, one on each side." },
     { add: { id: "b", use: "Dot", props: { at: [-2, 0] } } },
     { add: { id: "c", use: "Dot", props: { at: [2, 0] } } },
+  ],
+};
+
+/** A story that cites its sources, one online, and closes on their card. */
+const CITED = {
+  story: {
+    title: "Two sources",
+    description: "A story whose lines cite where they come from.",
+    category: "science",
+    sources: {
+      guide: {
+        title: "A field guide",
+        by: "A. Author",
+        year: 2020,
+        url: "https://example.org/guide",
+      },
+      book: { title: "A book with no page", by: "B. Writer", year: 1990 },
+    },
+    sourcesCard: true,
+  },
+  script: [
+    {
+      add: {
+        id: "claim",
+        use: "Box",
+        props: { label: "A claim" },
+        cite: "guide",
+      },
+    },
+    {
+      say: "This claim comes from a field guide and a book, which its marks name.",
+      cite: ["guide", "book"],
+    },
   ],
 };
 
@@ -810,6 +845,98 @@ void suite(
         await chrome.close();
       }
       await di.client.close();
+      assert.deepEqual(refused(harness), []);
+    });
+
+    void test("a cited line's marks and the sources card pass axe in the in-chat view, desktop and phone, light and dark", async () => {
+      const ed = await person(s, "ed@example.com", true, "claude-ai");
+      const shown = await call(ed.client, "scene_show");
+      const id = shown.structured?.["session"] as string;
+      const committed = await call(ed.client, "scene_beat", {
+        ...CITED,
+        session: id,
+      });
+      assert.equal(committed.isError, false, committed.text);
+      const html = (
+        (await ed.client.readResource({ uri: "ui://vizmode/scene.html" }))
+          .contents[0] as { text: string }
+      ).text;
+      const sizes: readonly [string, Mount][] = [
+        [
+          "desktop-inline",
+          { viewport: { width: 1280, height: 900 }, width: 720 },
+        ],
+        [
+          "phone-inline",
+          { viewport: { width: 390, height: 844 }, width: 358, phone: true },
+        ],
+      ];
+      const chrome = await chromium.launch({ channel: "chrome" });
+      try {
+        for (const [name, size] of sizes) {
+          for (const theme of ["dark", "light"] as const) {
+            const { host, view, errors } = await openView(
+              chrome,
+              hostPort,
+              ed.client,
+              html,
+              shown,
+              { ...size, theme },
+            );
+            const what = `${name} ${theme}`;
+            const axe = async (moment: string) =>
+              assert.deepEqual(
+                (await audit(view)).map(
+                  (v) => `${v.id}: ${v.help} at ${JSON.stringify(v.nodes)}`,
+                ),
+                [],
+                `axe, ${moment}, ${what}`,
+              );
+            // The view rests where its reply's turns end: its turn played
+            // from the start, the line shows its marks, and at the
+            // story's end its card.
+            await view.getByRole("button", { name: "Chapters" }).click();
+            await view.getByRole("menuitem").first().click();
+            await view.locator(".caption a.mark").waitFor({ timeout: 20000 });
+            await axe("the caption's marks");
+            if (shots !== undefined) {
+              await host.locator("iframe[name=view]").screenshot({
+                path: path.join(shots, `view-marks-${name}-${theme}.png`),
+              });
+            }
+            const card = view.getByRole("dialog", { name: "Sources" });
+            await card.waitFor({ timeout: 40000 });
+            // Wholly inside the frame.
+            const fit = await view.evaluate(() => {
+              const r = document
+                .querySelector(".sources-card")!
+                .getBoundingClientRect();
+              return (
+                r.top >= 0 &&
+                r.left >= 0 &&
+                r.bottom <= innerHeight &&
+                r.right <= innerWidth
+              );
+            });
+            assert.ok(fit, `the card fits, ${what}`);
+            await host.waitForTimeout(300);
+            await axe("the sources card");
+            if (shots !== undefined) {
+              await host.locator("iframe[name=view]").screenshot({
+                path: path.join(
+                  shots,
+                  `view-sources-card-${name}-${theme}.png`,
+                ),
+              });
+            }
+            assert.deepEqual(errors, []);
+            await host.context().close();
+          }
+        }
+      } finally {
+        await chrome.close();
+      }
+      await ed.client.close();
       assert.deepEqual(refused(harness), []);
     });
 

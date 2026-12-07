@@ -5,10 +5,12 @@
  * and they last for the whole story, as its lexicon does. A line or a
  * node cites them by id with "cite", and says how sure its claim is
  * with "confidence": "verified" when checked first-hand, "reported"
- * when a source says so, "contested" when sources disagree. Nothing is
- * spoken: a line's sources show beside its caption, a node wears a
- * small badge, and the viewer, the exported page and the readout list
- * the sources with links.
+ * when a source says so, "contested" when sources disagree; the story
+ * may set the confidence a citation has when it says none. Nothing is
+ * spoken: a line's caption carries footnote marks, [1], [2], numbered
+ * in the order the story first cites each source, a node wears a small
+ * badge, and the viewer, the exported page and the readout list the
+ * sources with links. A story may close on a card of its sources.
  */
 
 import type { Citation, Confidence } from "@vizmode/scene/fold";
@@ -192,6 +194,138 @@ export function citationsIn(
     }
   });
   return out;
+}
+
+/** What a story's "confidence" may be, written for its author. */
+export function storyConfidenceError(value: unknown): string | undefined {
+  return CONFIDENCES.includes(value as Confidence)
+    ? undefined
+    : `story.confidence: how sure the story's citations are where a line or node says nothing of it, one of "verified", "reported" or "contested"`;
+}
+
+/**
+ * A beat's script with the story's confidence given to every line,
+ * node and set that cites a source and says nothing of how sure it is,
+ * so the beat is committed as if each had said it. The script itself
+ * when none needs it.
+ */
+export function withConfidence(
+  script: readonly unknown[],
+  confidence: Confidence | undefined,
+): readonly unknown[] {
+  if (confidence === undefined || confidence === "reported") {
+    // "reported" is what a citation saying nothing already means.
+    return script;
+  }
+  const bare = (o: Record<string, unknown>): boolean =>
+    o.cite !== undefined && o.cite !== null && o.confidence === undefined;
+  let changed = false;
+  const out = script.map((raw) => {
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+      return raw;
+    }
+    const step = raw as Record<string, unknown>;
+    if (("say" in step || "set" in step) && bare(step)) {
+      changed = true;
+      return { ...step, confidence };
+    }
+    if ("add" in step) {
+      const one = !Array.isArray(step.add);
+      const nodes = (one ? [step.add] : step.add) as unknown[];
+      let touched = false;
+      const next = nodes.map((n) => {
+        if (
+          typeof n === "object" &&
+          n !== null &&
+          bare(n as Record<string, unknown>)
+        ) {
+          touched = true;
+          return { ...(n as Record<string, unknown>), confidence };
+        }
+        return n;
+      });
+      if (touched) {
+        changed = true;
+        return { ...step, add: one ? next[0] : next };
+      }
+    }
+    return raw;
+  });
+  return changed ? out : script;
+}
+
+/** A story's cited sources numbered as footnotes; see `footnotes`. */
+export interface Footnotes {
+  /** Each cited source's number, from 1, by id. */
+  readonly numbers: ReadonlyMap<string, number>;
+  /** The story's sources as its latest beats carry them, by id. */
+  readonly table: Readonly<Record<string, SourceEntry>>;
+}
+
+/**
+ * The story's sources numbered as footnotes are: 1, 2, … in the order
+ * its beats first cite them, lines and nodes alike, so a line's mark
+ * and a source's place in the sources list agree wherever they show. A
+ * source declared and never cited has no number. Every beat carries
+ * the sources as they stood when it was committed; later beats' win.
+ */
+export function footnotes(
+  beats: readonly {
+    readonly beat: { readonly script: readonly unknown[] };
+    readonly sources?: Sources;
+  }[],
+): Footnotes {
+  const table: Record<string, SourceEntry> = {};
+  for (const b of beats) {
+    Object.assign(table, b.sources ?? {});
+  }
+  const numbers = new Map<string, number>();
+  for (const b of beats) {
+    for (const { cite } of citationsIn(b.beat.script)) {
+      for (const id of cite.sources) {
+        if (!numbers.has(id) && Object.hasOwn(table, id)) {
+          numbers.set(id, numbers.size + 1);
+        }
+      }
+    }
+  }
+  return { numbers, table };
+}
+
+/** The footnote numbers a citation's sources have, each once, in its order. */
+export function footnoteNumbers(
+  cite: Citation | undefined,
+  numbers: ReadonlyMap<string, number>,
+): number[] {
+  const out: number[] = [];
+  for (const id of cite?.sources ?? []) {
+    const n = numbers.get(id);
+    if (n !== undefined && !out.includes(n)) {
+      out.push(n);
+    }
+  }
+  return out;
+}
+
+/** Footnote marks as text: "[1]", or "[1][3]" for a line citing two. */
+export function footnoteText(marks: readonly number[]): string {
+  return marks.map((n) => `[${n}]`).join("");
+}
+
+/**
+ * Where a source can be read, in words: its address without the scheme
+ * or a slash that ends it.
+ */
+export function shortAddress(url: string): string {
+  return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+}
+
+/** A source's author, year and note, as one line under its title. */
+export function sourceByline(entry: SourceEntry): string {
+  return [entry.by, entry.year, entry.note]
+    .map((v) => (v === undefined ? "" : String(v).trim()))
+    .filter((v) => v !== "")
+    .join(" · ");
 }
 
 /**
