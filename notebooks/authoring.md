@@ -439,3 +439,16 @@ Merged `3c969d1`, closing the user's "Nothing happens when I tap the ellipsis ic
 - **`useClickToo`** (`@vizmode/ui/react/click-too`) opens on a click no press handled, keeping long-press and keyboard as Radix has them.
 - **Coverage:** the site's Menu and the player's Chapters, Download and Sources menus. Popover, Dialog and Select triggers already open on click.
 - **Tests:** WebKit touch tests that fail on the old code (in Chrome, CDP touch can't reproduce it).
+
+## Patching a committed beat: #134 (2026-12-06)
+
+Merged `cf1b56c`.
+- **The evidence:** 18 real `replace` calls diffed against what they replaced. Most changed 1–3 steps, mostly timing words, placements in lists, one node in a multi-node add, a label entry, or an expression substring. Step-addressed `{step, props}` edits reach almost none of that.
+- **The form:** `{"replace": "b4", "edits": [{"old", "new", "all"?}]}` against the beat's JSON as committed.
+  - Spacing outside strings is ignored, and a match never splits a number (a test caught 0.7 matching inside 0.75).
+  - It resolves to the whole beat before check and commit, so commit-whole-or-refuse holds.
+  - Edits apply to the committed beat, never a check's attempt.
+- **Reading the beat:** `scene_get` with `"beat"` shows its JSON one step per line, so edits work on beats the model never wrote (forks, resumed conversations).
+- **Library edits** share `edits.ts`: a miss quotes the nearest text and the edit that changed it.
+- **Accepted additions:** the agent's own `"all": true` (several box widths was the cited failure) and `scene_get`'s `beat`.
+- **Replay:** all 199 stored beats round-trip through a no-change patch. 1821 tests passed.
