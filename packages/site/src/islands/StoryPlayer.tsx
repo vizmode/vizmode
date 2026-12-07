@@ -164,7 +164,8 @@ export default function StoryPlayer({
             window.open(url.href, "_blank", "noopener,noreferrer");
           }
         },
-        // A newer player than this page's: the page loads it, once.
+        // The player met a turn it can't draw, and the server's is
+        // another build: the page loads it, once.
         onStale: (build) => {
           if (sessionStorage.getItem(RELOADED) !== build) {
             sessionStorage.setItem(RELOADED, build);

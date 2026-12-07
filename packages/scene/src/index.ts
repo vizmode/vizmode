@@ -33,3 +33,4 @@ export * from "./space.ts";
 export * from "./std.ts";
 export * from "./svg.ts";
 export * from "./tween.ts";
+export * from "./uses.ts";

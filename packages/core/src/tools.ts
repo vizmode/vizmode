@@ -1473,7 +1473,10 @@ export function registerViewTools(
           ? {}
           : { description: record.description }),
         stamp,
-        ...(build === undefined ? {} : { build }),
+        // Not "build", which views made before they could tell what
+        // they can't draw take as reason enough to warn; and a view in
+        // a conversation is the page from when it was first shown.
+        ...(build === undefined ? {} : { viewerBuild: build }),
         ...(prefs === undefined ? {} : { prefs }),
       };
       return { content: [text("ok")], structuredContent: state };

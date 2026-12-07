@@ -14,6 +14,7 @@ import type { BeatEntry, LibraryVersion } from "@vizmode/core";
 import type {
   Chapter,
   Holds,
+  Library,
   PlayFrame,
   PlayMode,
   Player,
@@ -30,6 +31,7 @@ import {
 import type { Narration, Sounding } from "./audio.ts";
 import type { Source } from "./source.ts";
 import { libraryFor } from "./library.ts";
+import { cannotDraw } from "./stale.ts";
 import type { Renderer } from "./renderer.ts";
 import type { Scrubbed, Timeline } from "./timeline.ts";
 import {
@@ -69,6 +71,14 @@ export interface PlaybackView {
    * or, for a formula, left out of a picture otherwise drawn whole.
    */
   failed?(message: string): void;
+  /**
+   * What of turn `beat` this build can't draw as the server committed
+   * it, each said for the server's log; empty when it can draw it all.
+   * `whole` says it was found by reading the turn, which says it all
+   * again whenever the turn changes; otherwise a node failed as drawn,
+   * which adds to what the turn already said.
+   */
+  unable?(beat: string, what: readonly string[], whole: boolean): void;
 }
 
 export type PlayState = "playing" | "paused" | "ended";
@@ -146,6 +156,8 @@ export class Playback {
   /** The Tones of the picture last drawn. */
   #tones: NonNullable<PlayFrame["tones"]> = [];
   readonly #reported = new Set<string>();
+  /** Turns whose library version this build can't run, and why. */
+  readonly #unlinked = new Map<string, string>();
   /** The story's timeline, built again when a turn or its timing changes. */
   #timeline: Timeline | null = null;
   /** The timeline the view was last given. */
@@ -246,12 +258,50 @@ export class Playback {
     this.player.push({
       id: entry.id,
       beat: entry.beat,
-      library: libraryFor(library),
+      library: this.#library(entry.id, library),
       ...(entry.audience === undefined ? {} : { audience: entry.audience }),
     });
     for (const line of entry.lines) {
       this.timing(entry.id, line.id);
     }
+    this.#check(this.entries.length - 1);
+  }
+
+  /**
+   * The components a turn draws with. A version whose code this build
+   * can't run, as code compiled against a newer kit may be, leaves the
+   * turn the standard components alone: its own nodes aren't drawn,
+   * and the turn says why (`#check`).
+   */
+  #library(beat: string, version: LibraryVersion | undefined): Library {
+    try {
+      this.#unlinked.delete(beat);
+      return libraryFor(version);
+    } catch (err) {
+      this.#unlinked.set(
+        beat,
+        `library v${version?.version ?? 0}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return libraryFor(undefined);
+    }
+  }
+
+  /** Says what of chapter `index` this build can't draw, if anything. */
+  #check(index: number): void {
+    const entry = this.entries[index];
+    if (entry === undefined) {
+      return;
+    }
+    const { folded, library } = this.player.folded(index);
+    const unlinked = this.#unlinked.get(entry.id);
+    this.#view.unable?.(
+      entry.id,
+      [
+        ...(unlinked === undefined ? [] : [unlinked]),
+        ...cannotDraw(folded, library, entry.standardProps),
+      ],
+      true,
+    );
   }
 
   /**
@@ -360,7 +410,7 @@ export class Playback {
       chapters.push({
         id: entry.id,
         beat: entry.beat,
-        library: libraryFor(library),
+        library: this.#library(entry.id, library),
         ...(entry.audience === undefined ? {} : { audience: entry.audience }),
       });
     }
@@ -371,6 +421,14 @@ export class Playback {
         for (const line of entry.lines) {
           this.timing(entry.id, line.id);
         }
+      }
+      // Every turn from the first replaced on is folded again, from
+      // where the one before it now ends.
+      const from = Math.min(
+        ...chapters.map((c) => this.entries.findIndex((e) => e.id === c.id)),
+      );
+      for (let i = from; i < this.entries.length; i++) {
+        this.#check(i);
       }
     }
     // A play still waiting for its voice reads the new version when it
@@ -1198,12 +1256,23 @@ export class Playback {
       const key = `${node}:${issue.message}`;
       if (!this.#reported.has(key)) {
         this.#reported.add(key);
+        const beat = this.entries[this.current]?.id ?? "";
         this.#connection.send({
           kind: "error",
-          beat: this.entries[this.current]?.id ?? "",
+          beat,
           node,
           message: issue.message,
         });
+        // A node that fails as the script sets it, as one drawn by code
+        // that calls on what this build's kit lacks, is the turn as
+        // committed failing here. One failing at a value the user gave
+        // it, or for want of a part that did not load, is not.
+        if (
+          Object.keys(this.#overrides).length === 0 &&
+          !issue.message.includes(LOAD_FAILED)
+        ) {
+          this.#view.unable?.(beat, [`${node}: ${issue.message}`], false);
+        }
       }
     }
     return out;

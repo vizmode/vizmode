@@ -20,8 +20,13 @@ export interface SessionState {
   readonly played: readonly string[];
   /** Whether the session speaks; without it there is no narration to wait for. */
   readonly speech: boolean;
-  /** The viewer build the server has on disk now. */
-  readonly build?: string;
+  /**
+   * The viewer build the server has now. A view of another build that
+   * meets a turn it can't draw says so (viewer.ts); a difference alone
+   * says nothing. Views made before this read "build", which servers no
+   * longer send, so they never warn.
+   */
+  readonly viewerBuild?: string;
   /**
    * False when the server cannot make the story's video, as the hosted
    * service cannot yet; the download menu then offers the page alone.

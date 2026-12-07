@@ -52,14 +52,17 @@ void suite("engine jobs", () => {
   const engine = inProcessEngine(shaper, { load: () => new Map() });
   const folded = foldBeat(EMPTY_SCENE, beat);
 
-  void test("validating in process answers as validateStates does", async () => {
+  void test("validating in process answers as validateStates does, and lists what it uses", async () => {
     assert.deepEqual(folded.issues, []);
     const checked = await engine.validate({ folded, library: 0 }, libraries);
     assert.deepEqual(checked.errors, []);
+    const { standard, ...rest } = checked;
     assert.deepEqual(
-      checked,
+      rest,
       await validateStates(folded, STANDARD_COMPONENTS, shaper),
     );
+    // The standard components it uses, with the props each is given.
+    assert.deepEqual(standard, { Dot: [], Text: ["text"] });
   });
 
   void test("a state drawn alone is the frame as evaluated", async () => {

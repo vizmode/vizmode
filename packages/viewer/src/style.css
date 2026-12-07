@@ -100,25 +100,13 @@ body {
   color: var(--vm-dim-text);
   font-size: var(--vm-size-xs);
 }
-/* A word over the scene, on the scrim: a notice, a caption, a hint. */
-.notice,
+/* A word over the scene, on the scrim: a caption, a hint. */
 .caption,
 .reply-empty,
 .start-note,
 .orbit-hint,
 .drag-hint {
   background: var(--vm-scrim);
-}
-.notice {
-  position: absolute;
-  top: var(--vm-space-2);
-  right: var(--vm-space-3);
-  max-width: 60%;
-  padding: var(--vm-space-1) var(--vm-space-2-5);
-  border-radius: var(--vm-radius-sm);
-  color: var(--vm-ink);
-  font-size: var(--vm-size-xs);
-  pointer-events: none;
 }
 .caption {
   position: absolute;
@@ -446,6 +434,27 @@ body {
   align-items: center;
   gap: var(--vm-space-1);
   padding: var(--vm-space-1-5) var(--vm-space-2);
+}
+/* A word about the view itself, as that it is too old to show part of
+   the story: the system's attention note, as a strip of the bar above
+   its controls, so the scene and its captions keep all their room. */
+.bar-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vm-space-2);
+  margin: var(--vm-space-2) var(--vm-space-2) 0;
+  padding: var(--vm-space-1-5) var(--vm-space-2-5);
+  color: var(--vm-ink);
+  font-size: var(--vm-size-xs);
+  text-wrap: pretty;
+}
+.bar-notice svg {
+  flex: none;
+  width: var(--vm-icon-sm);
+  height: var(--vm-icon-sm);
+  /* On the first line's middle. */
+  margin-top: calc((1lh - var(--vm-icon-sm)) / 2);
+  color: var(--vm-attention);
 }
 .scrubber {
   position: relative;
