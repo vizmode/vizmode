@@ -960,7 +960,7 @@ PITFALLS
 Draw what you are explaining as a component of your own, and use it like any other node. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
 Always draw every keyed part, at opacity 0 while it is absent, rather than leaving it out of the drawing: a part drawn only sometimes is missing whenever it is not drawn, and every label, focus, pulse or relation that names it is then an error, while a part at opacity 0 is still there to name, and fades in where it stands.
   group({ key: "shell", opacity: p.shell > 0 ? 1 : 0 }, [...])   not   if (p.shell > 0) out.push(group({ key: "shell" }, [...]))
-  import { component, z, path, line, polyline, polygon, curve, rect, circle, ellipse, arc, arrow, text, math, group, cutaway, use, axes, fn, vec, mix, cycle, window, lerp, triangle, polar, keyframes, blob, scatter } from "vizmode";
+  import { component, z, path, line, polyline, polygon, curve, rect, circle, ellipse, arc, arrow, text, labelAlong, math, group, cutaway, use, axes, fn, vec, mix, cycle, window, between, lerp, triangle, polar, keyframes, sweep, blob, scatter } from "vizmode";
   export default component({
     describe: "A loss curve with a ball at x.",
     props: z.object({ f: z.string().default("x^2"), x: z.number(), size: z.tuple([z.number(), z.number()]).default([6, 4]) }),
@@ -977,8 +977,10 @@ Always draw every keyed part, at opacity 0 while it is absent, rather than leavi
   });
 bounds, like anchors, takes the props, so the box can follow a part that is there only sometimes, and stays fixed while a param moves things:
   bounds(p) { return [-1.2, -0.8, p.whisk ? 2.4 : 1.2, 0.8]; }   // a bowl, wider on the right when its optional whisk is drawn
+A place's {"fit": true} and {"fill": true} size the node by its box: bounds when given, else what it draws. Draw within bounds, since what lies outside them is not fitted and can run off the frame or under the captions; without bounds, a drawing that a param grows past the room is shrunk as it grows. fill spreads only a Row's or Column's gaps; on your own component it fits.
 Anchors numbered in a row, such as cells c0 … c15 of a memory strip, can be read by a number an expression computes: declare indexed: { cell: "c" } beside anchors, and @strip.cell(pc) reads c3 when pc is 3, and between c3 and c4 when it is 3.5.
 Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color, fill, stroke, width, dash, opacity, cap, join and trueColor, and are drawn in the order returned. They also take glow, blur and blend, and fill and stroke take linear(), radial() and along() gradients; trail(), echoes() and particles() draw motion trails, afterimages and sparks (guide: effects).
+  A gradient's stops are values like any other, so code can compute them: two stops at one offset make a hard edge, and an edge that moves with a param colors a shape up to a point, linear(a, b, [[0, "teal"], [x, "teal"], [x, "gray"], [1, "gray"]]); stops built from a list give each stretch of a stroke its own color with along().
   pivot is the point rotate and scale turn about, in the element's own coordinates, so a joint swings about itself: group({ key: "leg", pivot: [-1.4, -1.9], rotate: angle }, [thigh, shin]) turns the leg about its hip.
   at moves the element after it turns, pivot and all, as a node's place moves it after its rotate: { at: [0.7, 0.4], rotate: -35, pivot: [0.85, 0] } turns 35° clockwise about its own [0.85, 0], which ends at [1.55, 0.4]. A positive rotate turns counterclockwise, y up.
   cap ends open strokes "round" (the default), "butt" or "square"; join turns their corners "round" (the default), "miter" or "bevel". A thick line(hip, foot, { width: 0.33 }) ends round, as a limb does.
@@ -986,10 +988,15 @@ Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color
   The check warns of a part drawn over another node in a color too close to it to be seen apart, cream bones on a pink stomach lining: make one of them lighter or darker, to a contrast of 3:1, or outline the part in a color that stands out from both. A part of a different hue, yellow-green juice on the same pink, reads and passes.
 The elements:
   path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points, {closed}) rect(w, h, {radius}) circle(r) ellipse(rx, ry) arc(r, a0, a1)
-  arrow(from, to, {bend, head, double}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth}) math(tex, {size, align, valign})
+  arrow(from, to, {bend, head, double, label, labelSide, labelSize}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth, halo}) math(tex, {size, align, valign})
   group({style, clip?}, [children]) use("Component", props)
   blob(rx, ry, {seed, wobble}): a smooth closed shape wobbling around an ellipse, 0.1 a cell, 0.3 an amoeba; another seed gives another of the kind
-  text() aligns left by default: pass align: "center" to center a label in a box.
+  text() aligns left by default: pass align: "center" to center a label in a box. halo: true rings its letters with the background's color, so they read over lines drawn beneath them; a color instead matches what the text sits on.
+LABELS BESIDE LINES
+labelAlong(line, t, text, {side?, gap?, key?, size, color, halo, …}) sets text beside a line, t of the way along it by length (0 its start, 0.5 its middle), its letters clear of the line at any angle. The line is a list of points, or an element drawn beside the label: line(), polyline(), curve(), arc(), path() or arrow(). Without a side it takes whichever side the rest of the drawing leaves clearer; side "left" or "right" of the line's direction holds it there, as a line a param turns needs, or the label crosses over when the other side clears. It is keyed after its line, "vLabel" for "v":
+  const v = arrow([0, 0], tip, { key: "v" });
+  return [grid, v, labelAlong(v, 0.6, "v")];
+arrow()'s label sits beside its middle the same way: outside its bend, on a straight arrow the clearer side, unless labelSide is "left" or "right"; labelSize is its size (0.32).
 group({ clip: [x0, y0, x1, y1] }, children) shows only what of the children lies inside the box, so threads end at the edge of the cloth without computing where they cross it. clip also takes a polygon's points or a closed shape: rect(w, h, {at}), circle(r), ellipse(rx, ry), blob(rx, ry).
 cutaway({key, window, open?, ground?, rim?}, children) cuts a window into what is drawn before it and shows the children through it: an owl's gut through its feathers, the pistons in an engine block. The children are clipped to the window, over a dark ground, with a dashed rim round the cut; open (0 to 1) opens it from its middle. Its key names it as a part: Callouts point into it (guide: diagrams), and a drill-down dives through it (guide: motion).
   cutaway({ key: "inside", window: curve(points, { closed: true }), open: p.cut }, [throat, group({ key: "gut", at: [0.45, -0.55], scale: 0.45 }, [use("Gut", {})])])
@@ -1014,8 +1021,20 @@ Drive the whole machine from one param that counts cycles, and give each part it
   const needle = lerp(1.4, -0.4, triangle(phase));  // down and back up once a cycle
   const feed = window(phase, 0.88, 1);              // 0 until 0.88, eased up to 1 by the cycle's end
   const crank = polar(0.6, 90 - 360 * phase, [2, 0]);   // a point going round, clockwise from the top
-The kit: clamp(x, lo=0, hi=1) lerp(a, b, t) smoothstep(t) remap(x, a0, a1, b0=0, b1=1) (held at the ends) window(phase, a, b, ease="smooth") ease(kind, t) wrap(x, period=1) cycle(x) triangle(phase) square(phase, duty=0.5) polar(r, degrees, center?). Easings are the beat's: "smooth", "linear", "in", "out", "snap".
+The kit: clamp(x, lo=0, hi=1) lerp(a, b, t) smoothstep(t) remap(x, a0, a1, b0=0, b1=1) (held at the ends) window(phase, a, b, ease="smooth") between(s, a, b, fade=0.05) ease(kind, t) wrap(x, period=1) cycle(x) triangle(phase) square(phase, duty=0.5) polar(r, degrees, center?). Easings are the beat's: "smooth", "linear", "in", "out", "snap".
 Before committing, look at the machine at several positions: scene_check with "sweep": {"s": [3.1, 3.5, 3.9]} draws the beat's end at each.
+
+PHASES THAT HAND OVER
+between(s, a, b, fade) is 1 while s runs from a to b and 0 outside, crossfading over fade, in s's own units, centered on each end. Phases that share an end add up to 1 there, so one part gives way to the next with no moment where both show whole and none where neither shows. -Infinity or Infinity leaves an end open, so the first phase is whole from the start, where one from 0 would begin half faded in:
+  group({ key: "first", opacity: between(p.s, -Infinity, 0.5, 0.1) }, [...])
+  group({ key: "second", opacity: between(p.s, 0.5, Infinity, 0.1) }, [...])
+It replaces window(s, a, …) - window(s, b, …), whose two windows are easily set to overlap.
+
+A TOOL THAT CHANGES WHAT IT PASSES OVER
+Give the tool and the change it makes one source, so the change ends exactly under the tool. sweep(t, route, width) puts a blade width across t of the way along route by length (points, or line(), polyline(), curve()), and returns { at, angle, passed, distance }: the middle of the blade, its heading in degrees for rotate, and the area the blade has covered, ending straight across it. Draw the surface as it was, then as it becomes clipped to passed, then the tool:
+  const s = sweep(p.t, [[-2, 1], [2, 1], [2, 0], [-2, 0]], 1);   // two passes and the turn between, a blade 1 wide
+  return [before, group({ key: "after", clip: s.passed }, [after]), group({ key: "tool", at: s.at, rotate: s.angle }, tool)];
+Draw the tool facing +x, its blade running up and down through 0,0, width long. A trail follows any point code computes, the tool's included: trail((u) => sweep(u, route, 1).at, { now: p.t, dt: 0.01, since: 0 }). Tools in turn: a sweep each over its share of the param, remap(p.t, 0, 0.5) and remap(p.t, 0.5, 1), and between to hand one to the next.
 
 SCATTERING
 scatter(n, area, {avoid?, margin?, spacing?, seed?}) gives up to n points spread evenly through an area, clear of the areas it avoids. An area is {rx, ry, at?}, a list of points, a closed shape (blob, circle, rect), or ctx.shapeOf("nucleus"), the paint of a node named in nodeProps, in scene space. The same seed gives the same points, and raising n keeps them.
