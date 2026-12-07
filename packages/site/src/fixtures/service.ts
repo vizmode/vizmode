@@ -381,8 +381,10 @@ export class FixtureStories implements StoryService {
    * isn't drawn yet would not.
    */
   media(of: MediaOf, part: MediaPart): Promise<Response | null> {
-    // There is no form to copy: the fixtures keep no records.
-    if (part === "fork") {
+    // There is no form to copy: the fixtures keep no records. Nor is
+    // there a share card, so a page's picture is its plain poster, as
+    // when the service can't draw one.
+    if (part === "fork" || part === "card") {
       return Promise.resolve(null);
     }
     const k = this.#of(of);

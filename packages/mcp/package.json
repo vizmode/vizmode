@@ -24,6 +24,7 @@
     "@vizmode/core": "workspace:*",
     "@vizmode/scene": "workspace:*",
     "@vizmode/site": "workspace:*",
+    "fontkit": "^3.0.0",
     "harfbuzzjs": "^1.6.1",
     "sucrase": "^3.35.1",
     "zod": "^4.6.7"

@@ -1,9 +1,8 @@
 /**
  * Builds what the Worker loads besides its own code: the isolates it
  * loads at runtime (the engine, the rasterizer, the compiler, the
- * exporter and two measuring probes), each one ES module in dist/, resvg's and
- * HarfBuzz's WebAssembly,
- * a digest of each isolate's code in dist/builds.txt, and the viewer's
+ * exporter, the share card's drawer and two measuring probes), each one
+ * ES module in dist/, resvg's and HarfBuzz's WebAssembly, a digest of each isolate's code in dist/builds.txt, and the viewer's
  * page, assets and fonts in dist/public, which the Worker serves as
  * static assets. Wrangler bundles the Worker itself, taking the
  * isolates as bytes to hand the Worker Loader.
@@ -82,6 +81,7 @@ async function isolate(
       "./fonts/*",
       "./resvg.wasm",
       "./harfbuzz.wasm",
+      "./lockup.svg",
     ],
     plugins,
     logLevel: "warning",
@@ -118,6 +118,7 @@ await isolate("engine", "src/engine/entry.ts", [await mathFonts()]);
 await isolate("raster", "src/raster/entry.ts");
 await isolate("compiler", "src/compiler/entry.ts");
 await isolate("exporter", "src/exporter/entry.ts");
+await isolate("card", "src/card/entry.ts");
 await isolate("core-probe", "src/probe/core.ts");
 await isolate("hosted-probe", "src/probe/hosted.ts");
 await fs.copyFile(
@@ -223,6 +224,7 @@ await fs.writeFile(
     raster: await digestOf(path.join(dist, "raster.isolate.js")),
     compiler: await digestOf(path.join(dist, "compiler.isolate.js")),
     exporter: await digestOf(path.join(dist, "exporter.isolate.js")),
+    card: await digestOf(path.join(dist, "card.isolate.js")),
     ...(viewerBuild === "" ? {} : { viewer: viewerBuild }),
   }),
 );

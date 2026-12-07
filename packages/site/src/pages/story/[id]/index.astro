@@ -30,6 +30,7 @@ import { videoRights } from "../../../license.ts";
 import { profilePath } from "../../../contract/handles.ts";
 import { audienceLabel, beats, day, duration, received, titleOf, views } from "../../../present.ts";
 import { signInUrl, visitorOf } from "../../../session.ts";
+import { storyCardAlt, storyCardPath } from "../../../social.ts";
 import { storyPath, storyUrl, viewOf } from "../../../story-page.ts";
 import { ServiceUnavailable, canShare, storiesOf } from "../../../stories.ts";
 import { contentVideo, ownVideo } from "../../../video.ts";
@@ -65,6 +66,8 @@ const fixtures = env.VIZMODE_STORIES === "fixtures";
 const title = view === null ? "" : view.access === "owner" ? titleOf(view.story) : (view.story.title ?? "A VizMode story");
 const description = view?.story.description ?? null;
 const oembed = `${origin}/oembed?format=json&url=${encodeURIComponent(link)}`;
+// The picture its link unfurls as: the story's own card (social.ts).
+const card = { path: storyCardPath(id), alt: storyCardAlt(title) };
 
 // The owner's: their story as it stands, and whether the gallery shows an older one.
 const own = view?.access === "owner" ? view.story : null;
@@ -143,7 +146,13 @@ const byline =
       </div>
     </Layout>
   ) : view.access === "owner" ? (
-    <Layout title={title} description={description ?? "One of your VizMode stories."} noindex>
+    <Layout
+      title={title}
+      description={description ?? "One of your VizMode stories."}
+      image={card}
+      video={{}}
+      noindex
+    >
       <StoryView
         title={title}
         description={description}
@@ -202,7 +211,8 @@ const byline =
     <Layout
       title={title}
       description={description ?? "A story made with VizMode, shared by link."}
-      image={`${base}/poster.png`}
+      image={card}
+      video={published === null ? {} : { seconds: published.durationSeconds }}
       noindex={view.access === "shared"}
     >
       <link
