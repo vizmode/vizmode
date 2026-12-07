@@ -8,7 +8,8 @@
   "exports": {
     "./tokens.css": "./src/tokens.css",
     "./components.css": "./src/components.css",
-    "./react": "./src/react/index.ts"
+    "./react": "./src/react/index.ts",
+    "./react/click-too": "./src/react/click-too.ts"
   },
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json"

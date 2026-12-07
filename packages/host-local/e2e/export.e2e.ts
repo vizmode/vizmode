@@ -4,7 +4,8 @@
  * show its poster under its name, stay silent until a click, then play
  * the whole story through with its voice and captions, asking nothing
  * of the network. And the browser window's Download menu must hand over
- * the same page. Needs Google Chrome installed.
+ * the same page, and its bar's menus must open to a finger, in WebKit
+ * as on an iPad. Needs Google Chrome installed.
  *
  *     node --test packages/host-local/e2e/export.e2e.ts
  *
@@ -23,7 +24,7 @@ import type { Speech, TTSProvider } from "@vizmode/core";
 import { Session } from "@vizmode/core";
 import { build } from "esbuild";
 import type { Frame, Page } from "playwright-core";
-import { chromium } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
 import { STORY_CSP, STORY_SANDBOX } from "../../site/src/security.ts";
 import { writePage } from "../src/export.ts";
 import { loadShaper } from "../src/fonts.ts";
@@ -73,8 +74,12 @@ function tone(seconds: number): Uint8Array {
   return new Uint8Array(out);
 }
 
-/** A narrated story of two turns, named, with a slider. */
-async function story(root: string, id: string): Promise<Session> {
+/** A narrated story of two turns, named, with a slider; `cited`, its first line cites a source. */
+async function story(
+  root: string,
+  id: string,
+  cited = false,
+): Promise<Session> {
   const s = await Session.open(
     id,
     localHost({ session: id, shaper: await loadShaper(), tts, root }),
@@ -84,10 +89,24 @@ async function story(root: string, id: string): Promise<Session> {
       story: {
         title: "Gradient descent",
         description: "Why a learning rate too large diverges.",
+        ...(cited
+          ? {
+              sources: {
+                cauchy: {
+                  title: "Méthode générale pour la résolution des systèmes",
+                  by: "Augustin Cauchy",
+                  year: 1847,
+                },
+              },
+            }
+          : {}),
       },
       params: { lr: { value: 0.3, min: 0, max: 1.2, label: "learning rate" } },
       script: [
-        { say: "Here is a loss curve: a bowl." },
+        {
+          say: "Here is a loss curve: a bowl.",
+          ...(cited ? { cite: "cauchy" } : {}),
+        },
         {
           add: {
             id: "loss",
@@ -374,6 +393,80 @@ void suite("an exported story", () => {
         await fs.readFile(saved, "utf8"),
         /<title>Gradient descent<\/title>/,
       );
+    } finally {
+      await browser.close();
+      await server.stop();
+    }
+  });
+
+  void test("in WebKit, a finger opens the bar's menus on their buttons and just beside them, inline and fullscreen", async () => {
+    // As on an iPad: beside a small button, WebKit gives a tap's
+    // pointerdown to the bar under the finger and moves only its click
+    // onto the button, a click Radix's DropdownMenu never answered.
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const out = process.env.VIZMODE_E2E_OUT ?? home;
+    const root = path.join(home, "sessions");
+    await story(root, "tapped", true);
+    const server = new LocalServer({ port: 0, root });
+    const url = await server.start();
+    const browser = await webkit.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1024, height: 628 },
+        hasTouch: true,
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`${url}/s/tapped`);
+      const menus = ["Chapters", "Download", "Sources"];
+      /** Each menu, tapped on its button and just beside it: open, then closed. */
+      const tapEach = async (mode: string) => {
+        for (const name of menus) {
+          const box = (await page
+            .locator(`.transport button[aria-label="${name}"]`)
+            .boundingBox())!;
+          const y = box.y + box.height / 2;
+          for (const [where, x] of [
+            ["on it", box.x + box.width / 2],
+            ["beside it", box.x + box.width + 3],
+          ] as const) {
+            const under = await page.evaluate(
+              ([px, py]) =>
+                document.elementFromPoint(px!, py!)?.closest("button") ?? null,
+              [x, y],
+            );
+            assert.equal(under === null, where === "beside it", where);
+            const said = `${mode}, ${name}: a tap ${where}`;
+            await page.touchscreen.tap(x, y);
+            await page
+              .getByRole("menu")
+              .waitFor({ timeout: 5000 })
+              .catch(() => assert.fail(`${said} opened no menu`));
+            if (where === "beside it") {
+              await page.screenshot({
+                path: path.join(out, `tapped-${mode}-${name}.png`),
+              });
+            }
+            await page.touchscreen.tap(x, y);
+            await page
+              .getByRole("menu")
+              .waitFor({ state: "detached", timeout: 5000 })
+              .catch(() => assert.fail(`${said}, then another, left it open`));
+          }
+        }
+      };
+      await page.waitForSelector('.transport button[aria-label="Sources"]');
+      await tapEach("inline");
+      const full = (await page
+        .locator('.transport button[aria-label="Fullscreen"]')
+        .boundingBox())!;
+      await page.touchscreen.tap(
+        full.x + full.width / 2,
+        full.y + full.height / 2,
+      );
+      await page.waitForFunction(() => document.fullscreenElement !== null);
+      await tapEach("fullscreen");
+      assert.deepEqual(errors, []);
     } finally {
       await browser.close();
       await server.stop();

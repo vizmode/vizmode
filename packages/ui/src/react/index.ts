@@ -19,6 +19,8 @@ export type {
   SelectProps,
   SwitchRowProps,
 } from "./controls.tsx";
+export { useClickToo } from "./click-too.ts";
+export type { ClickToo } from "./click-too.ts";
 export { ConfirmDialog, Menu } from "./dialogs.tsx";
 export type { ConfirmDialogProps, MenuItem, MenuProps } from "./dialogs.tsx";
 export { useMediaQuery } from "./media.ts";
