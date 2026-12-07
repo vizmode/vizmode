@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { STANDARD_COMPONENTS, offered } from "@vizmode/scene";
+import { ICON_NAMES, STANDARD_COMPONENTS, offered } from "@vizmode/scene";
 import { TOPICS, guideFor, guideText } from "../src/guides.ts";
+import { DESCRIPTION_BUDGET } from "../src/tools.ts";
 import { CORE, manual } from "../src/primer.ts";
 
 void suite("guides", () => {
@@ -294,6 +295,50 @@ void suite("bodies", () => {
       "dragon",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
+    }
+  });
+
+  void test("icons are found by kind, in words that fit and name no subject", () => {
+    const figures = guideText("figures", STANDARD_COMPONENTS);
+    const things = figures.slice(
+      figures.indexOf("THINGS AND SIGNS"),
+      figures.indexOf("THE SKY"),
+    );
+    for (const name of ICON_NAMES) {
+      assert.match(things, new RegExp(`[:,] ${name}(,|\\n)`), name);
+    }
+    const icon = STANDARD_COMPONENTS.get("Icon")!;
+    const describe = icon.describe ?? "";
+    assert.ok(
+      describe.length <= DESCRIPTION_BUDGET,
+      `Icon's description is ${describe.length} characters`,
+    );
+    // A name it doesn't know is answered within the budget too.
+    let refusal = "";
+    try {
+      icon.render(icon.props.parse({ name: "spaceship" }), {} as never);
+    } catch (err) {
+      refusal = (err as Error).message;
+    }
+    assert.match(refusal, /there is no icon "spaceship"/);
+    assert.ok(refusal.length <= DESCRIPTION_BUDGET, `${refusal.length}`);
+    const words = `${describe}\n${things}`;
+    for (const subject of [
+      "kitchen",
+      "cooking",
+      "recipe",
+      "cleaning",
+      "how-to",
+      "history",
+      "prehistor",
+      "ancient",
+      "medieval",
+      "fiction",
+      "fairy",
+      "stor(y|ies)",
+      "wars?\\b",
+    ]) {
+      assert.doesNotMatch(words, new RegExp(`\\b${subject}`, "i"), subject);
     }
   });
 });
