@@ -28,6 +28,7 @@ import * as UsageSql from "../usage/usage-sql.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
 import type * as Person from "./person.ts";
+import { ASSERTED } from "./person.ts";
 import * as PersonSql from "./person-sql.ts";
 
 export class PersonDomain extends DurableObject<Env> {
@@ -56,6 +57,51 @@ export class PersonDomain extends DurableObject<Env> {
       PersonSql.upsert(this.ctx.storage.sql, def),
     );
     return SessionOps.issue({ context }, audience);
+  }
+
+  /**
+   * A member of an organization, vouched for by an identity assertion
+   * its issuer signed (ema/): recorded as the assertion describes them
+   * now, with no session, since no browser signed in. Someone not here
+   * yet is made only with `create`, once the issuer's bucket allowed a
+   * new account; otherwise null.
+   */
+  async assert(def: Person.Def, create: boolean): Promise<Person.Val | null> {
+    if (!ASSERTED.has(def.provider)) {
+      throw new Error("not an assertion's provider");
+    }
+    applyAspectMigrations(this.ctx.storage.sql, migrations());
+    const had = initPersonDomain(this);
+    if (had !== undefined && had.entity.personId !== def.personId) {
+      throw new Error("a person's object holds someone else");
+    }
+    if (had === undefined && !create) {
+      return null;
+    }
+    return initPersonContext(this, PersonSql.upsert(this.ctx.storage.sql, def))
+      .entity;
+  }
+
+  /** Whether `personId` is here, and an assertion made them. */
+  isAsserted(personId: string): boolean {
+    const entity = initPersonDomain(this)?.entity;
+    return entity?.personId === personId && ASSERTED.has(entity.provider);
+  }
+
+  /**
+   * Deletes a person an assertion made, at the maintainer's hand, when
+   * they ask by email, since they never signed in to a browser and so
+   * cannot reach the Account page: as close does, without a session.
+   * False, deleting nothing, for anyone else, or no one.
+   */
+  async erase(personId: string): Promise<boolean> {
+    if (!this.isAsserted(personId)) {
+      return false;
+    }
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    this.context = undefined;
+    return true;
   }
 
   /** Who a session's cookie belongs to, if it is live on `audience`. */

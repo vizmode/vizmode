@@ -13,6 +13,8 @@ import type { OAuthResourceTokenValidation } from "@cloudflare/workers-oauth-pro
 import { OAuthAuthorizationServer } from "@cloudflare/workers-oauth-provider";
 import type { GrantProps } from "../authorize/authorize-routes.ts";
 import type { Env } from "../cloudflare.ts";
+import { CLOCK_SKEW_SECONDS, MAX_ASSERTION_SECONDS } from "../ema/ema.ts";
+import * as Ema from "../ema/ema-ops.ts";
 import * as OAuthGrants from "./oauth-grants.ts";
 import { canonicalResource, mcpResource } from "./oauth-resource.ts";
 
@@ -55,9 +57,33 @@ export function authorizationServer(env: Env): OAuthAuthorizationServer<Env> {
         // A code or refresh token is exchanged only while the grant's
         // person is still here (oauth-grants.ts).
         tokenExchangeCallback: OAuthGrants.exchanging,
-        onError: ({ code, description, status, internal }) => {
+        // Auto-connect: an organization's member, by an identity
+        // assertion its issuer signed, exchanged by Claude's client
+        // with the JWT bearer grant (ema/). An hour's token and no
+        // refresh token: the client brings a new assertion.
+        enterpriseManagedAuthorization: {
+          trustedIssuers: Ema.trustedIssuers,
+          mapClaims: Ema.mapClaims,
+          clockSkewSeconds: CLOCK_SKEW_SECONDS,
+          maxAssertionLifetimeSeconds: MAX_ASSERTION_SECONDS,
+        },
+        // Logged whole, and answered in words that say which check
+        // failed (ema-ops.ts's describe), so an organization's admin
+        // can act on what Claude's connection test shows them.
+        onError: ({ code, description, status, headers, internal }) => {
+          const said = Ema.describe(code, internal) ?? description;
           console.warn(
-            `vizmode-auth: ${status} ${code}: ${description}${internal === undefined ? "" : ` (${JSON.stringify(internal)})`}`,
+            `vizmode-auth: ${status} ${code}: ${said}${internal === undefined ? "" : ` (${JSON.stringify(internal)})`}`,
+          );
+          if (said === description) {
+            return undefined;
+          }
+          return new Response(
+            JSON.stringify({ error: code, error_description: said }),
+            {
+              status,
+              headers: { ...headers, "Content-Type": "application/json" },
+            },
           );
         },
       }),

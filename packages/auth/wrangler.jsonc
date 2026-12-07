@@ -49,9 +49,18 @@
   // workers-oauth-provider keeps them.
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
   "durable_objects": {
-    "bindings": [{ "name": "PersonDomain", "class_name": "PersonDomain" }],
+    "bindings": [
+      { "name": "PersonDomain", "class_name": "PersonDomain" },
+      // Auto-connect (src/ema/): one per issuer of identity assertions,
+      // and one directory of them all.
+      { "name": "IssuerDomain", "class_name": "IssuerDomain" },
+      { "name": "DirectoryDomain", "class_name": "DirectoryDomain" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PersonDomain"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PersonDomain"] },
+    { "tag": "v2", "new_sqlite_classes": ["IssuerDomain", "DirectoryDomain"] },
+  ],
   // Per-address limits on the routes a stranger can call at will. The
   // namespace ids are this Worker's own numbering, not resource ids.
   "ratelimits": [
@@ -75,6 +84,15 @@
       "name": "WEBHOOK_LIMIT",
       "namespace_id": "1004",
       "simple": { "limit": 300, "period": 60 },
+    },
+    // Auto-connect's exchanges, per issuer, not per address: they all
+    // come from Anthropic's few addresses (src/ema/). Each member
+    // exchanges about once an hour, so this is some 36,000 members of
+    // one organization at once.
+    {
+      "name": "EMA_LIMIT",
+      "namespace_id": "1005",
+      "simple": { "limit": 600, "period": 60 },
     },
   ],
   // Migrations as text; the pages' fonts and drawings, which this Worker
@@ -155,7 +173,11 @@
       // later deploys keep the namespace the Worker is bound to.
       "kv_namespaces": [{ "binding": "OAUTH_KV" }],
       "durable_objects": {
-        "bindings": [{ "name": "PersonDomain", "class_name": "PersonDomain" }],
+        "bindings": [
+          { "name": "PersonDomain", "class_name": "PersonDomain" },
+          { "name": "IssuerDomain", "class_name": "IssuerDomain" },
+          { "name": "DirectoryDomain", "class_name": "DirectoryDomain" },
+        ],
       },
       "ratelimits": [
         {
@@ -177,6 +199,11 @@
           "name": "WEBHOOK_LIMIT",
           "namespace_id": "1004",
           "simple": { "limit": 300, "period": 60 },
+        },
+        {
+          "name": "EMA_LIMIT",
+          "namespace_id": "1005",
+          "simple": { "limit": 600, "period": 60 },
         },
       ],
       // Workers Logs, every request kept: sign-in is rare enough that

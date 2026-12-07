@@ -54,6 +54,37 @@ const UPDATED = "December 7, 2026";
       answer you if you write to us. Signing in with Google and with GitHub
       makes two separate accounts, even with the same email.
     </p>
+    <h3 id="organizations">If your organization connects you</h3>
+    <p>
+      An organization that uses Claude can turn on auto-connect for VizMode, so
+      that its members use VizMode in Claude without signing in. If yours does,
+      Anthropic, which makes Claude, sends us these each time Claude connects
+      you, signed so that we can check they came from Anthropic:
+    </p>
+    <ul>
+      <li>your email address, the one your Claude account uses;</li>
+      <li>a unique identifier for you, which says nothing about you by itself;</li>
+      <li>which organization in Claude you belong to, as an address Anthropic makes for it, not its name;</li>
+      <li>sign-in details: how and when you last signed in to Claude.</li>
+    </ul>
+    <p>From these we keep:</p>
+    <ul>
+      <li>your organization's address and your identifier;</li>
+      <li>
+        your email address, and a one-way digest of it, so that we can find
+        your account when you write to us;
+      </li>
+      <li>when you were first connected, and when you last were.</li>
+    </ul>
+    <p>
+      We don't keep the sign-in details. Anthropic checks only that you are a
+      member of the organization. Your account is your organization's
+      connection's alone: it is separate from any account you make with Google
+      or GitHub, and from any other organization's, even with the same email.
+      If your organization connects you through its own sign-in service instead
+      of Claude's, that service sends us the same kinds of details, and we keep
+      the same.
+    </p>
     <p>We also keep:</p>
     <ul>
       <li>
@@ -212,7 +243,9 @@ const UPDATED = "December 7, 2026";
         <strong>Anthropic</strong> reviews stories published to the gallery,
         with its Claude model. For each, it receives the story's words,
         pictures drawn of it, and the name it credits. Nothing else about you
-        is sent: not your email, your account or your other stories.
+        is sent: not your email, your account or your other stories. If your
+        organization turns on auto-connect, Anthropic also sends us who you are,
+        as <a href="#organizations">described above</a>.
       </li>
       <li>
         <strong>Stripe</strong> will handle payment if you subscribe to a paid
@@ -253,7 +286,10 @@ const UPDATED = "December 7, 2026";
 
     <h2>How long we keep it</h2>
     <ul>
-      <li>your account and your stories: until you delete them;</li>
+      <li>
+        your account and your stories: until you delete them, or, if your
+        organization connected you, until you ask us to;
+      </li>
       <li>a signed-in browser: up to 30 days, or until you sign out;</li>
       <li>
         an assistant's access: an hour per token; a connection unused for 30
@@ -323,8 +359,18 @@ const UPDATED = "December 7, 2026";
       own record of past payments, as the law requires of it. Request logs age
       out within 7 days, and our host's recovery history within 30.
     </p>
+    <p>
+      If your organization connected you, you don't sign in to vizmode.ai, so
+      there is no Account page for you yet. Write to us from your email address
+      (<a href="#rights">below</a>) and we will delete your account, removing
+      everything listed above. Your organization turning auto-connect off, or
+      removing you from it, stops Claude connecting you, but doesn't delete
+      your account; write to us for that. If you use VizMode in Claude again
+      after your account is deleted, while your organization still connects
+      you, you start again with a new, empty account.
+    </p>
 
-    <h2>Your rights</h2>
+    <h2 id="rights">Your rights</h2>
     <p>Wherever you live, you can:</p>
     <ul>
       <li><strong>see</strong> what we keep about you;</li>
