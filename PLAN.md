@@ -317,6 +317,14 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 
 **An account page, as every web app has.** The user, 2026-12-06: "I don't like how there's a random Sign Out button in the middle of the my stories page. We need a proper account page. the ability to delete an account. And a my stories page that is separate from the account page." The site's header gets an account menu (My stories, Account, Sign out). My stories is only the list. Account shows who is signed in and with what, signs out, and deletes the account. Deleting an account removes everything of the person's: every story (through story deletion, so shared assets stay safe), their sign-in and every client's access, and their person record, behind a deliberate confirmation. The privacy page says exactly that.
 
+**Votes and ranking.** The user, 2026-12-06: "It should also be possible for logged-in users to thumbs up / thumbs down a public video. The sort order of the gallery should be weighted using best practices scoring algorithms."
+- **Votes:** signed-in people vote up or down once per public story and can change or withdraw it. Votes are rate limited, never on one's own story, with totals shown to the owner, not publicly at first.
+- **Top** ranks by the Wilson score lower bound.
+- **Popular,** the default, is Wilson decayed by age.
+- **Newest** stays.
+- **Search** ranks by relevance, with popularity breaking ties.
+- **Pages hold still:** rankings are computed in snapshots every few minutes and a visitor pages through one, since shifting scores break keyset cursors.
+
 **One page per story.** The user, 2026-12-06: "there should just be one page for each story. If it's private and you're not the user, you get a 404. If it's public, you get the public player. If it's your story, you get additional buttons. This is standard stuff." Every story has one canonical URL. The owner sees its controls there, anyone else sees the public player if it is shared or published, and a private story is a 404 to anyone else. My stories is only the list. Older story URLs redirect.
 
 **The player is loaded, never frozen.** The user, 2026-12-06: "Why is the player frozen instead of loaded? That's a major oversight. It prevents it from being cached and prevents us from fixing bugs in the player." Every player on the site runs one static, long-cached player page and receives the story's content as data through the relay. Review freezes a story's content per revision, never the player. The self-contained export page is only the offline download.
