@@ -512,6 +512,11 @@ export interface FrameOptions {
    * picture shows them (the first picture of a sweep).
    */
   readonly parts?: readonly string[];
+  /**
+   * Draws the moment as the viewer's light theme shows it, on white, as
+   * a light page's poster is. Not for a sweep, whose sheet is dark.
+   */
+  readonly light?: boolean;
 }
 
 /** A picture of one moment, and which moment it is. */
@@ -1706,6 +1711,7 @@ export class Session {
       readonly width: number;
       readonly columns?: number;
       readonly parts?: readonly string[];
+      readonly light?: boolean;
     },
   ): Promise<Drawing> {
     const reach = Math.max(
@@ -2025,8 +2031,14 @@ export class Session {
     return { beat: p.beat, at, chosen: true };
   }
 
-  /** The story's poster, drawn. */
-  async posterFrame(width?: number): Promise<Still> {
+  /**
+   * The story's poster, drawn: dark, as the scene is authored, or, with
+   * `light`, as a light theme shows it, for a light page.
+   */
+  async posterFrame(
+    width?: number,
+    options: { readonly light?: boolean } = {},
+  ): Promise<Still> {
     const p = this.poster();
     if (p === undefined) {
       throw new Error("the story has no beats yet, so it has no poster");
@@ -2037,6 +2049,7 @@ export class Session {
       beat: p.beat,
       ...(p.at === "end" ? {} : { at: p.at }),
       ...(width === undefined ? {} : { width }),
+      ...(options.light === true ? { light: true } : {}),
     });
   }
 
@@ -2577,6 +2590,7 @@ export class Session {
       const drawing = await this.#draw([tile], {
         width: options.width ?? 1280,
         ...list,
+        ...(options.light === true ? { light: true } : {}),
       });
       return {
         png: await this.#png(drawing.svg),

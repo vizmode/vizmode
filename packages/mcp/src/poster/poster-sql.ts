@@ -1,6 +1,7 @@
 /** An explainer's poster row, in its own storage. */
 
 import migration0001 from "../../migrations/poster/0001-initial.sql";
+import migration0002 from "../../migrations/poster/0002-light.sql";
 import type * as Story from "../story/story.ts";
 import type { Migration } from "../util/migrations.ts";
 import { first } from "../util/sql.ts";
@@ -8,6 +9,7 @@ import type * as Poster from "./poster.ts";
 
 const posterMigrations: readonly Migration[] = [
   { aspect: "poster", version: 1, name: "initial", sql: migration0001 },
+  { aspect: "poster", version: 2, name: "light", sql: migration0002 },
 ];
 
 const COLUMNS = "storyId, stamp, beat, at, bytes, drawn, stale";

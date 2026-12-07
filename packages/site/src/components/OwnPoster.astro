@@ -2,7 +2,10 @@
 // One of the person's own stories' posters. A poster is drawn a moment
 // after a beat lands, so one may not exist yet: the words beneath say
 // so, and a picture that fails to load takes itself away rather than
-// showing a broken image.
+// showing a broken image. It is drawn light and dark, for the page's
+// theme (poster.ts).
+import { LIGHT_MEDIA } from "../poster.ts";
+
 interface Props {
   readonly id: string;
   readonly beats: number;
@@ -17,15 +20,18 @@ const { id, beats, width, height, eager = false } = Astro.props;
   <span class="missing">{beats === 0 ? "No beats yet" : "No picture yet"}</span>
   {
     beats > 0 && (
-      <img
-        src={`/mine/${id}/poster.png`}
-        alt=""
-        width={width}
-        height={height}
-        loading={eager ? "eager" : "lazy"}
-        decoding="async"
-        onerror="this.remove()"
-      />
+      <picture>
+        <source srcset={`/mine/${id}/poster-light.png`} media={LIGHT_MEDIA} />
+        <img
+          src={`/mine/${id}/poster.png`}
+          alt=""
+          width={width}
+          height={height}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          onerror="this.remove()"
+        />
+      </picture>
     )
   }
 </div>

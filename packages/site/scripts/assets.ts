@@ -24,6 +24,8 @@ import {
   CONVERSATION_SESSION,
   turnPoster,
 } from "../src/conversation.ts";
+import { FIXTURE_STORIES } from "../src/fixtures/catalog.ts";
+import { lightPoster } from "../src/poster.ts";
 import { headersFile } from "../src/security.ts";
 
 const site = fileURLToPath(new URL("../", import.meta.url));
@@ -111,7 +113,25 @@ async function newer(from: string, to: string): Promise<boolean> {
   }
 }
 
-for (const [from, to] of COPIES) {
+/**
+ * Each story picture's light one, beside it (src/poster.ts): a
+ * fixture's own, drawn by scripts/fixtures.ts of the same moment, and
+ * for any other picture the dark one itself, so a light page never
+ * shows a broken image.
+ */
+const LIGHT = new Map<string, string>(
+  FIXTURE_STORIES.map((f) => [
+    `stories/${f.poster}`,
+    `packages/site/fixtures/posters/${f.slug}-light.png`,
+  ]),
+);
+
+for (const [from, to] of [
+  ...COPIES,
+  ...COPIES.filter(([, to]) => to.startsWith("stories/")).map(
+    ([from, to]) => [LIGHT.get(to) ?? from, lightPoster(to)] as const,
+  ),
+]) {
   const src = path.join(repo, from);
   const dst = path.join(pub, to);
   if (await newer(src, dst)) {
@@ -162,9 +182,14 @@ await fs.copyFile(shell, path.join(pub, "viewer/frame.html"));
 const session = path.join(site, "stories/sessions", CONVERSATION_SESSION);
 const template = path.join(repo, "packages/viewer/dist-export/export.html");
 const page = path.join(pub, CONVERSATION_PAGE);
+const lastPoster = path.join(
+  pub,
+  lightPoster(turnPoster(CONVERSATION.at(-1)?.turn ?? "b1")),
+);
 if (
   (await newer(path.join(session, "session.json"), page)) ||
-  (await newer(template, page))
+  (await newer(template, page)) ||
+  (await newer(path.join(session, "session.json"), lastPoster))
 ) {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-site-"));
   await fs.cp(session, path.join(home, "sessions", CONVERSATION_SESSION), {
@@ -187,8 +212,18 @@ if (
   };
   await fs.mkdir(path.dirname(page), { recursive: true });
   vizmode(["export", "html", "-o", page]);
+  // Each turn's end, dark and light, for the page's theme (src/poster.ts).
   for (const { turn } of CONVERSATION) {
-    vizmode(["frame", "--beat", turn, "-o", path.join(pub, turnPoster(turn))]);
+    const poster = turnPoster(turn);
+    vizmode(["frame", "--beat", turn, "-o", path.join(pub, poster)]);
+    vizmode([
+      "frame",
+      "--beat",
+      turn,
+      "--light",
+      "-o",
+      path.join(pub, lightPoster(poster)),
+    ]);
   }
   await fs.rm(home, { recursive: true, force: true });
 }

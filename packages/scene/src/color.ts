@@ -16,6 +16,12 @@ export type RGBA = readonly [number, number, number, number];
 export const BACKGROUND = "#191919";
 
 /**
+ * The background a light theme draws the scene on: Claude's light
+ * conversation background, white, which `onLight` makes of BACKGROUND.
+ */
+export const LIGHT_BACKGROUND = "#ffffff";
+
+/**
  * The named palette. Each hue has a base and lighter and darker tones,
  * written `blue`, `blue-light` and `blue-dark`.
  */

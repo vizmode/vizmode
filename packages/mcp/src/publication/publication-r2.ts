@@ -12,10 +12,13 @@
 import type { PublicStory } from "@vizmode/core/hosted";
 import type * as Story from "../story/story.ts";
 
-export type Part = "play" | "poster";
+/** The page, and the poster dark and light (poster-r2.ts). */
+export type Part = "play" | "poster" | "poster-light";
 
 function objectKey(ref: Story.Ref, revision: string, part: Part): string {
-  return `publications/${ref.storyId}/${revision}.${part === "play" ? "html" : "png"}`;
+  const ending =
+    part === "play" ? "html" : part === "poster" ? "png" : "light.png";
+  return `publications/${ref.storyId}/${revision}.${ending}`;
 }
 
 /** Copies an object of the story's to its submission's place. */
@@ -39,15 +42,19 @@ async function keep(
 }
 
 /**
- * Keeps the story's page, which must show `revision`, and its poster.
- * False if the page shows another revision by now: the story changed
- * as it was submitted.
+ * Keeps the story's page, which must show `revision`, and its poster,
+ * dark and light. False if the page shows another revision by now: the
+ * story changed as it was submitted.
  */
 async function putSnapshot(
   media: R2Bucket,
   ref: Story.Ref,
   revision: string,
-  sources: { readonly page: string; readonly poster: string },
+  sources: {
+    readonly page: string;
+    readonly poster: string;
+    readonly posterLight: string;
+  },
 ): Promise<boolean> {
   const page = await keep(
     media,
@@ -61,6 +68,7 @@ async function putSnapshot(
     return false;
   }
   await keep(media, sources.poster, ref, revision, "poster");
+  await keep(media, sources.posterLight, ref, revision, "poster-light");
   return true;
 }
 
@@ -103,6 +111,7 @@ async function deleteSnapshot(
   await media.delete([
     objectKey(ref, revision, "play"),
     objectKey(ref, revision, "poster"),
+    objectKey(ref, revision, "poster-light"),
     formKey(ref, revision),
   ]);
 }
@@ -110,7 +119,9 @@ async function deleteSnapshot(
 /**
  * A submission's page or poster, to be played or shown inline: never
  * cached by anyone, since a story taken out of the gallery must stop
- * playing at once; a poster asks again each time, with its ETag.
+ * playing at once; a poster asks again each time, with its ETag. A
+ * submission kept before posters were drawn light answers for its light
+ * poster with its dark one, so a light page never shows a broken image.
  */
 async function serveSnapshot(
   media: R2Bucket,
@@ -119,8 +130,12 @@ async function serveSnapshot(
   part: Part,
   ifNoneMatch: string | null = null,
 ): Promise<Response | null> {
-  const key = objectKey(ref, revision, part);
-  if (part === "poster" && ifNoneMatch !== null) {
+  const key =
+    part === "poster-light" &&
+    (await media.head(objectKey(ref, revision, part))) === null
+      ? objectKey(ref, revision, "poster")
+      : objectKey(ref, revision, part);
+  if (part !== "play" && ifNoneMatch !== null) {
     const head = await media.head(key);
     if (head !== null && `"${head.etag}"` === ifNoneMatch) {
       return new Response(null, {

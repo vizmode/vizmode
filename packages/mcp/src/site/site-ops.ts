@@ -183,7 +183,12 @@ async function storyMedia(
   if ((await StoryClient.poster(env, ref, caller)) === null) {
     return null;
   }
-  const r = await PosterR2.servePoster(env.media, ref, ifNoneMatch);
+  const r = await PosterR2.servePoster(
+    env.media,
+    ref,
+    ifNoneMatch,
+    part === "poster-light" ? "light" : "dark",
+  );
   return r.status === 404 ? null : r;
 }
 

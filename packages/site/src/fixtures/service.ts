@@ -29,6 +29,7 @@ import type {
   StoryService,
 } from "../contract/contract.ts";
 import { indexEntry, searchGallery, toStory } from "../contract/search.ts";
+import { lightPoster } from "../poster.ts";
 import { FIXTURE_STORIES } from "./catalog.ts";
 import { FIXTURE_PLAY_PATH } from "./paths.ts";
 import type { FixtureRecord } from "./catalog.ts";
@@ -222,7 +223,9 @@ export class FixtureStories implements StoryService {
     const to =
       part === "poster"
         ? `/stories/${k.poster}`
-        : `${FIXTURE_PLAY_PATH}${k.id}.html`;
+        : part === "poster-light"
+          ? lightPoster(`/stories/${k.poster}`)
+          : `${FIXTURE_PLAY_PATH}${k.id}.html`;
     return Promise.resolve(
       new Response(null, { status: 302, headers: { location: to } }),
     );

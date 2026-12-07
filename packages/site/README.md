@@ -22,7 +22,8 @@ The site and web app at `https://vizmode.ai`, the `vizmode` Worker: what VizMode
 Every page's header shows who is signed in through a server island (`server:defer`), so a prerendered page stays static and still says "Your stories" to someone signed in.
 
 - **Search** is hydrated at once because it is what the gallery page is for. It asks `/gallery.json` as a person types and keeps the URL in step; without script, the form and the shelf links are plain GETs.
-- **The player** waits until its poster is in view: a story's page carries its whole story, voice included, and is megabytes.
+- **The player** waits until its poster is in view: a story's page carries its whole story, voice included, and is megabytes. It plays in the visitor's light or dark, as their system is set and as it changes, in an embed on another site too; every poster is drawn both ways (`poster.png` and `poster-light.png`) and offered with `<picture>` (`src/poster.ts`), so nothing flashes from one to the other.
+- **Captions and sound** are the person's, kept by the page around each story frame in the site's localStorage, since the frame, an opaque origin, has none (`src/prefs.ts`): it says them to each frame as it loads and keeps what a frame reports, by one postMessage of two booleans that both sides check. Captions are on until turned off, and show regardless while nothing can be heard: a story with no voice, or the player muted.
 - **The Share sheet** is shaped like the share sheets people know: the link and its Copy button first (or, while the story is private, the one button that makes a link), then three rows, each one level in: Embed, Download (the web page, and the video, made in the person's own browser where it can encode one), and Publish to the gallery, with its state, what it still needs, and the shelf the assistant chose, preset and quietly changeable. A popover on a wide screen and a sheet from the bottom on a phone (packages/ui's `Popsheet`, on Radix). Each change posts to the story's own page, which answers JSON. `/mine/<id>?share` opens the page with the sheet already showing, then drops `?share` from the address: the viewer's Share button opens it there, in Claude and in `/s/<id>` (packages/viewer's `share.ts`). Signed out, sign-in returns to it with `?share` kept.
 - **Video downloads** are made in the visitor's own browser (`src/video.ts`): the story's play page is framed out of sight with the same sandbox and CSP as any story, opened with `#video`, and asked by postMessage to draw and encode the whole story with WebCodecs (packages/viewer's `src/video/`); the MP4 comes back as bytes and is saved. A page offers it with a `VideoDownload` (`ownVideo`, `sharedVideo`, `galleryVideo`), and `downloadVideo` reports progress. Nothing is made on a server.
 
@@ -71,7 +72,10 @@ interface StoryService {
   listGallery(query: GalleryQuery): Promise<GalleryPage>;
   galleryStory(id: string): Promise<GalleryStory | null>;
   sharedStory(shareId: string): Promise<SharedStory | null>;
-  media(of: MediaOf, part: "poster" | "play"): Promise<Response | null>;
+  media(
+    of: MediaOf,
+    part: "poster" | "poster-light" | "play" | "fork",
+  ): Promise<Response | null>;
 
   myStories(personId: string, cursor?: string): Promise<MyStoryPage>;
   myStory(personId: string, storyId: string): Promise<MyStory | null>;
