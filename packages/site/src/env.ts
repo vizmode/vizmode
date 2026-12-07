@@ -10,6 +10,7 @@
  */
 
 import { env as cloudflareEnv } from "cloudflare:workers";
+import type { BillingService } from "./contract/billing.ts";
 import type { StoryService } from "./contract/contract.ts";
 import type { RateLimiter } from "./limits.ts";
 
@@ -21,11 +22,19 @@ export interface Visitor {
   readonly personId: string;
   readonly email: string;
   readonly name: string | null;
+  /** How they signed in: "google", "github", or "standin" in development. */
+  readonly provider: string;
 }
 
 /** vizmode-auth's AuthRpc, as a binding whose props name this Worker. */
 export interface AuthBinding {
   siteVisitor(token: string): Promise<Visitor | null>;
+  /**
+   * Deletes the account whose live session this is (its sign-in, every
+   * browser and every assistant's access); false for a token that is
+   * no live session.
+   */
+  closeAccount(token: string): Promise<boolean>;
 }
 
 /** One of a person's explainers, as vizmode-mcp's ExplainerSummary. */
@@ -78,7 +87,7 @@ export interface Env {
   readonly AUTH: AuthBinding;
   readonly VIEWER: ViewerBinding;
   /** vizmode-mcp's SiteRpc, which `service` serves from. */
-  readonly STORIES?: StoryService;
+  readonly STORIES?: StoryService & BillingService;
   readonly VIZMODE_ORIGIN: string;
   readonly VIZMODE_ISSUER: string;
   readonly VIZMODE_STORIES: StoriesSource;

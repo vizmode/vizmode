@@ -52,6 +52,16 @@
   border-color: var(--vm-attention);
   background: var(--vm-attention);
 }
+/* The button that opens such a dialog: an outline in the attention
+   tone, for a danger zone's one act. */
+.vm-button[data-tone="attention"]:not([data-variant]) {
+  border-color: color-mix(in oklab, var(--vm-attention) 60%, transparent);
+  color: var(--vm-attention);
+}
+.vm-button[data-tone="attention"]:not([data-variant]):hover {
+  border-color: var(--vm-attention);
+  background: color-mix(in oklab, var(--vm-attention) 8%, transparent);
+}
 .vm-button[data-variant="quiet"] {
   border-color: transparent;
   background: var(--vm-fill);
@@ -173,6 +183,48 @@
   margin: 0;
   font: 400 var(--vm-size-xs) / var(--vm-leading-snug) var(--vm-text);
   color: var(--vm-dim-text);
+}
+/* A field whose value has a fixed prefix, as a handle's "@": set in
+   the field at its start, in the input's own type, never part of the
+   value. */
+.vm-input-prefix {
+  position: absolute;
+  left: var(--vm-space-3);
+  top: 50%;
+  color: var(--vm-dim-text);
+  font: 400 var(--vm-size-input) / 1 var(--vm-text);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.vm-field[data-prefix] .vm-input {
+  padding-left: calc(var(--vm-space-3) + 1em);
+}
+.vm-input[aria-invalid="true"] {
+  border-color: var(--vm-attention);
+}
+/* What a field says of its value as it is typed: a line kept for it,
+   so the page holds still as it comes and goes. */
+.vm-field-status {
+  display: flex;
+  align-items: center;
+  gap: var(--vm-space-1-5);
+  min-height: calc(var(--vm-size-xs) * var(--vm-leading-snug));
+  font: 400 var(--vm-size-xs) / var(--vm-leading-snug) var(--vm-text);
+  color: var(--vm-dim-text);
+}
+.vm-field-status[data-tone="success"] {
+  color: var(--vm-success);
+}
+.vm-field-status[data-tone="attention"] {
+  color: var(--vm-attention);
+}
+.vm-field-status svg {
+  width: var(--vm-icon-sm);
+  height: var(--vm-icon-sm);
+  flex: none;
+}
+.vm-field-status[data-tone="checking"] svg {
+  animation: vm-spin 0.9s linear infinite;
 }
 
 /* A card: a surface on the page, a layer forward of it. */
@@ -621,6 +673,16 @@ input.vm-copy-text::placeholder {
 .vm-dialog-body p {
   margin: 0;
 }
+/* What an act ends, listed: each a line. */
+.vm-dialog-list {
+  display: grid;
+  gap: var(--vm-space-1);
+  margin: 0;
+  padding-left: var(--vm-space-5);
+}
+.vm-dialog-body .vm-field {
+  margin-top: var(--vm-space-2);
+}
 .vm-dialog-actions {
   display: flex;
   flex-wrap: wrap;
@@ -907,6 +969,11 @@ input.vm-copy-text::placeholder {
     opacity: 0.45;
   }
 }
+@keyframes vm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 @keyframes vm-fade-in {
   from {
     opacity: 0;
@@ -1036,4 +1103,138 @@ input.vm-copy-text::placeholder {
   height: 1px;
   margin: var(--vm-space-1);
   background: var(--vm-line);
+}
+/* A menu headed by whose it is, as the account menu names who is
+   signed in: the name in the ink, a step above its lines. */
+.vm-menu.vm-menu-whose .vm-menu-label:first-child {
+  padding: var(--vm-space-2) var(--vm-space-2-5);
+  color: var(--vm-ink);
+  font: 600 var(--vm-size-sm) / var(--vm-leading-snug) var(--vm-text);
+  overflow-wrap: anywhere;
+}
+
+/* A person's mark: the first letter of their handle in a disc, as the
+   account menu's button shows who is signed in. */
+.vm-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: var(--vm-control-sm);
+  height: var(--vm-control-sm);
+  border-radius: var(--vm-radius-pill);
+  background: color-mix(in oklab, var(--vm-cue) 18%, var(--vm-surface));
+  color: var(--vm-ink);
+  font: 600 var(--vm-size-sm) / 1 var(--vm-text);
+  text-transform: uppercase;
+  flex: none;
+}
+.vm-avatar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--vm-control-md);
+  height: var(--vm-control-md);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vm-radius-pill);
+  background: transparent;
+  cursor: pointer;
+}
+.vm-avatar-button:hover .vm-avatar,
+.vm-avatar-button[data-state="open"] .vm-avatar {
+  box-shadow: 0 0 0 2px var(--vm-line-strong);
+}
+.vm-avatar-button:focus-visible {
+  outline: 2px solid var(--vm-cue);
+  outline-offset: 0;
+}
+
+/* Settings: a page of sections, each a heading over a surface of rows.
+   A row says what a setting is and what it is now, with its control at
+   the row's end; on a phone the control goes beneath. A section in the
+   attention tone holds what can't be undone. */
+.vm-settings {
+  display: grid;
+  gap: calc(2 * var(--vm-space-5));
+}
+.vm-settings-section {
+  display: grid;
+  gap: var(--vm-space-3);
+}
+.vm-settings-title {
+  margin: 0;
+  font: 600 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
+  color: var(--vm-ink);
+}
+.vm-settings-card {
+  border-radius: var(--vm-radius-lg);
+  background: var(--vm-surface);
+  box-shadow: var(--vm-shadow-surface);
+}
+.vm-settings-section[data-tone="attention"] .vm-settings-card {
+  box-shadow: 0 0 0 1px
+    color-mix(in oklab, var(--vm-attention) 45%, transparent);
+}
+.vm-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--vm-space-3) var(--vm-space-6);
+  padding: var(--vm-space-5) var(--vm-space-6);
+}
+.vm-setting + .vm-setting {
+  border-top: 1px solid var(--vm-line);
+}
+.vm-setting-text {
+  display: grid;
+  gap: var(--vm-space-1);
+  min-width: 0;
+}
+.vm-setting-name {
+  margin: 0;
+  font: 600 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
+}
+.vm-setting-value {
+  margin: 0;
+  font: 400 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
+  overflow-wrap: anywhere;
+}
+.vm-setting-text .vm-hint {
+  font-size: var(--vm-size-sm);
+}
+.vm-setting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--vm-space-2);
+}
+/* A row whose controls go beneath what it says, at every width: one
+   with more to say than a line, or more than one control. */
+.vm-setting[data-layout="stacked"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.vm-setting[data-layout="stacked"] .vm-setting-actions {
+  justify-content: flex-start;
+}
+/* A row opened to change its setting: the form takes the whole row. */
+.vm-setting-form {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--vm-space-3);
+}
+.vm-setting-form .vm-setting-actions {
+  justify-content: flex-start;
+}
+@media (max-width: 560px) {
+  .vm-setting {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--vm-space-4) var(--vm-space-5);
+  }
+  .vm-setting-actions {
+    justify-content: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vm-field-status[data-tone="checking"] svg {
+    animation: none;
+  }
 }

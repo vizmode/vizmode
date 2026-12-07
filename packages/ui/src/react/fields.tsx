@@ -5,7 +5,7 @@
  * what something still needs.
  */
 
-import { Check, X } from "lucide-react";
+import { Check, CircleAlert, CircleCheck, LoaderCircle, X } from "lucide-react";
 import type { ChangeEvent, ReactNode } from "react";
 import { useId } from "react";
 import { Checkbox, Label } from "radix-ui";
@@ -29,16 +29,50 @@ export interface TextFieldProps {
   readonly maxLength?: number;
   readonly autoComplete?: string;
   readonly id?: string;
+  /** Shown inside the field before the value, never part of it: a handle's "@". */
+  readonly prefix?: string;
+  /**
+   * What the field says of its value as it is typed, such as whether a
+   * handle is free; null for nothing yet. A field given a status keeps a
+   * line for it, read out as it changes, so the page holds still as it
+   * comes and goes; one never given one has none.
+   */
+  readonly status?: FieldStatus | null;
+  /** Tells assistive technology the value is wrong as it stands. */
+  readonly invalid?: boolean;
+  readonly autoFocus?: boolean;
+  readonly spellCheck?: boolean;
 }
+
+/** What a field says of its value as it is typed. */
+export interface FieldStatus {
+  /** `checking` while an answer is awaited; the others say what came back. */
+  readonly tone: "checking" | "success" | "attention";
+  readonly text: string;
+}
+
+const STATUS_ICONS = {
+  checking: LoaderCircle,
+  success: CircleCheck,
+  attention: CircleAlert,
+} as const;
 
 export function TextField(props: TextFieldProps) {
   const own = useId();
   const id = props.id ?? own;
   const hint = useId();
+  const statusId = useId();
+  const status = props.status ?? null;
+  const StatusIcon = status === null ? null : STATUS_ICONS[status.tone];
+  const described = [
+    props.hint === undefined ? null : hint,
+    props.status === undefined ? null : statusId,
+  ].filter((x) => x !== null);
   return (
     <div
       className="vm-field"
       data-icon={props.icon === undefined ? undefined : ""}
+      data-prefix={props.prefix === undefined ? undefined : ""}
       data-size={props.size}
     >
       <Label.Root
@@ -53,6 +87,11 @@ export function TextField(props: TextFieldProps) {
         {props.icon !== undefined && (
           <span className="vm-input-icon" aria-hidden="true">
             {props.icon}
+          </span>
+        )}
+        {props.prefix !== undefined && (
+          <span className="vm-input-prefix" aria-hidden="true">
+            {props.prefix}
           </span>
         )}
         <input
@@ -73,12 +112,30 @@ export function TextField(props: TextFieldProps) {
           {...(props.autoComplete === undefined
             ? {}
             : { autoComplete: props.autoComplete })}
-          {...(props.hint === undefined ? {} : { "aria-describedby": hint })}
+          {...(props.spellCheck === undefined
+            ? {}
+            : { spellCheck: props.spellCheck, autoCapitalize: "off" })}
+          {...(props.autoFocus === true ? { autoFocus: true } : {})}
+          {...(props.invalid === true ? { "aria-invalid": true } : {})}
+          {...(described.length === 0
+            ? {}
+            : { "aria-describedby": described.join(" ") })}
         />
       </span>
       {props.hint !== undefined && (
         <span id={hint} className="vm-hint">
           {props.hint}
+        </span>
+      )}
+      {props.status !== undefined && (
+        <span
+          id={statusId}
+          className="vm-field-status"
+          data-tone={status?.tone}
+          aria-live="polite"
+        >
+          {StatusIcon !== null && <StatusIcon aria-hidden />}
+          {status?.text}
         </span>
       )}
     </div>

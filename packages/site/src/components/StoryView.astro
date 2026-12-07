@@ -28,8 +28,15 @@ interface Props {
     readonly beat: string | null;
   };
   readonly poster: string;
-  /** Short particulars: its shelf, its length, its audience. */
-  readonly meta: readonly { readonly text: string; readonly href?: string }[];
+  /**
+   * Short particulars: who shared it, its shelf, its length, its
+   * audience. A link is its `text` alone, after any `lead` ("Shared by ").
+   */
+  readonly meta: readonly {
+    readonly text: string;
+    readonly href?: string;
+    readonly lead?: string;
+  }[];
   readonly sources: readonly Source[];
   /** A published story's rights, which its video says (license.ts). */
   readonly rights?: VideoRights | undefined;
@@ -73,9 +80,17 @@ const { title, description, story, live, poster, meta, sources, rights } = Astro
         {
           meta.map((m) =>
             m.href === undefined ? (
-              <span>{m.text}</span>
-            ) : (
+              <span>
+                {m.lead}
+                {m.text}
+              </span>
+            ) : m.lead === undefined ? (
               <a href={m.href}>{m.text}</a>
+            ) : (
+              <span>
+                {m.lead}
+                <a href={m.href}>{m.text}</a>
+              </span>
             ),
           )
         }

@@ -623,3 +623,29 @@ StoryDomain keeps a numbered usage outbox and reports in batches after the work,
 - a story deleted mid-speech undercounts that beat.
 
 **The user's morning steps** are in packages/auth/README.md, "Billing": the product and price, the portal, the webhook (events and API version pinned), a restricted key, and the secrets.
+
+## Accounts: a menu, an Account page, handles, profiles, deletion, plan and usage (2026-12-06)
+
+Merged `0ed2d01`. The user: "We need a proper account page. the ability to delete an account. And a my stories page that is separate from the account page."
+- **The header menu:** a disc showing the handle's initial, opening to @handle, My stories, Account and Sign out. My stories is only the list now.
+- **The Account page:**
+  - **Sign-in:** provider and email, on this private page only.
+  - **Public profile:** the handle with live availability, and the credit name.
+  - **Plan and usage:** from billing's `plan()`. With billing off it shows usage only; with billing open it adds Upgrade or Manage billing, beside the quiet line "Paying covers what voicing costs, and helps keep VizMode free for everyone, educators and students among them."
+  - **Danger zone.**
+- **Handles:**
+  - **Rules:** Toolcog's (3–39 characters, lowercase letters, digits and single hyphens), with our own reserved list (every site route, service words, brand names).
+  - **The default:** neutral, generated adjective-noun-number, never derived from identity.
+  - **Claims:** one PublicDomain handle table claims atomically, so 16 concurrent claims give exactly one winner.
+  - **Changing it:** an old handle redirects and is held for 90 days, with at most 3 held at once.
+- **The profile** (`/@handle`): published gallery stories only, keyset-paged, a 404 until there's one. Story pages say "Shared by @handle".
+- **The CC credit** defaults to the handle. Existing publications keep the credit their author confirmed.
+- **Deletion:** typed-handle confirmation, then in order:
+  1. billing's `forgetBilling` deletes the Stripe customer, which cancels at once; if it fails, nothing is deleted;
+  2. every story goes, through the shared-asset registry;
+  3. share, gallery and profile rows, feedback reports and the studio;
+  4. on vizmode-auth, OAuth grants and tokens, the person, sessions and handoff codes;
+  5. a second sweep.
+- **Open:** #146, a grant made within ~60 s of deletion can escape a lagging KV list.
+
+**At merge:** account.e2e passed its test but failed as a file. Its proxy wrote the response head, then a failed body read made its catch write a head again (`ERR_HTTP_HEADERS_SENT`, unhandled). The same proxy pattern sat in deletion, import and fork. All four now read the body before the head, and destroy the reply if the head was already sent.

@@ -658,3 +658,31 @@ Merged `5ca6bf9`. The user, on dimmed figures: "Translucent people look a bit od
 **At merge:** live.e2e's captions-across-reload test predated the no-voice rule (captions held on when there's no voice), and it runs with speech off. It now holds sound across a reload and between windows, and checks the held-captions label. Remembering captions off, with a voice, is export.e2e's test.
 
 1765 unit tests and the raster, effects, export, live and opacity e2e passed.
+
+## Figures for stories: #123–#126 (2026-12-06)
+
+Merged `736c7d1`.
+- **#125, grounded poses:**
+  - **What's new:** Person kneels, crouches, lies and rides, plus a `tilt` joint.
+  - **How it stays grounded:** after placing the feet, the figure is raised until its torso, head and knees sit on the ground line, and a set re-grounds it each frame. That also fixed stand-to-sit sinking through the ground.
+  - **Identity:** keys are unchanged, and the layout box stays the standing one.
+- **#124, riding and carrying:**
+  - **The relation:** `{"on": node}` sets a figure's `seat` on a mount's `saddle`, or on a named anchor such as a Person's `shoulderL`/`shoulderR`. These anchors mirror with facing.
+  - **Turning round:** filming showed a facing flip crumpling the mount with the rider jumping off, so Person, Quadruped and Rig now turn in place: they narrow to an edge and widen the other way. Avian still morphs.
+  - **The check:** mounted pairs no longer count as hidden under each other, though contrast still applies.
+- **#123, small and young figures:** a `scaleWidth` style flag scales strokes with the figure, so a herd at 0.3 is a crisp miniature (Person was as broken; the retired names keep old strokes). Quadruped's `age: "young"` gives a larger head and longer legs.
+- **#126, moods by build:** relaxed and happy pant only with paws and no whiskers. Hooves and whiskers close the eyes softly instead.
+- **What I checked:**
+  - **The pictures:** the poses, riders facing both ways, the herd with a foal, and the moods.
+  - **The replay:** 199 end frames byte-identical.
+  - **Open:** #98, morphs about pivots, is in flight and was told of the turn-in-place.
+
+## Icons for narrative stories: #128 (2026-12-06)
+
+Merged `315b1d6`.
+- **The audit:** of 59 icons, 17 were kitchen or cleaning. There were no travel icons, no shelter beyond tent and fort, and people were only person and people. The description was 972 characters, over its 900 budget.
+- **What's new:** 34 forms drawn in the set's own style, the repo's own work under MIT: people, places, travel, tools and arms, writing and light, time, living things and land, and a chest.
+  - **Readings:** the hourglass, clock, candle, footprints and chest take a `level`.
+  - **Finding them:** `ICON_KINDS` lists every icon by kind in the guide, and plurals, capitals and aliases resolve.
+- **Identity:** the 59 existing icons are pinned byte for byte, and the replay is identical.
+- **Follow-up:** #148 polishes the weakest three (hammer, animal, child).

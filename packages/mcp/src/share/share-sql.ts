@@ -118,8 +118,26 @@ function deleteByStory(
   );
 }
 
+/**
+ * The stories of a studio that have a page, at most `limit`: as its
+ * account is deleted, which is rare enough to read the whole table.
+ */
+function selectStoriesOf(
+  sql: SqlStorage,
+  studioId: string,
+  limit: number,
+): string[] {
+  return rows<{ storyId: string }>(
+    sql,
+    "SELECT storyId FROM Share WHERE studioId = ? LIMIT ?",
+    studioId,
+    limit,
+  ).map((r) => r.storyId);
+}
+
 export {
   shareMigrations as migrations,
+  selectStoriesOf,
   selectShare as select,
   selectByStory,
   selectByStories,

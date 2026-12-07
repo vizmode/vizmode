@@ -30,6 +30,7 @@ import { personOf } from "./session/session.ts";
 import { handleStandin } from "./standin/standin.ts";
 import { toHttpErrorResponse } from "./page/problem-page.ts";
 import { homePage } from "./signin/signin-pages.ts";
+import * as AccountClose from "./account/account-close.ts";
 import { HttpError } from "./util/http.ts";
 import { limited, limitedOAuth } from "./util/limits.ts";
 import { guardNetwork } from "./util/net.ts";
@@ -131,6 +132,8 @@ export interface SiteVisitor {
   readonly personId: string;
   readonly email: string;
   readonly name: string | null;
+  /** The provider they signed in with: "google", "github", or "standin" locally. */
+  readonly provider: string;
 }
 
 /** A viewer's session as issued: its cookie's value, and when it ends. */
@@ -172,7 +175,27 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
     );
     return found === null
       ? null
-      : { personId: found.personId, email: found.email, name: found.name };
+      : {
+          personId: found.personId,
+          email: found.email,
+          name: found.name,
+          provider: found.provider,
+        };
+  }
+
+  /**
+   * Deletes the account of the person whose session this is, the site's
+   * cookie on the issuer's host, as they asked on the site's Account
+   * page: every grant their clients hold, so no assistant reaches
+   * VizMode as them again, and then who they are and every signed-in
+   * browser of theirs. Taking the session itself, not a person's id,
+   * means only a live session can delete its own account, whoever
+   * calls. False, deleting nothing, for a token that is no live session.
+   * The site deletes their stories first (vizmode-mcp's SiteRpc).
+   */
+  async closeAccount(token: string): Promise<boolean> {
+    this.#caller("vizmode");
+    return AccountClose.close(this.env, token);
   }
 
   /**
