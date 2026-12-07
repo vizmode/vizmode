@@ -33,7 +33,10 @@ import {
   wordsOf,
 } from "@vizmode/scene";
 import type { BeatEntry, Session } from "./session.ts";
+import type { CardSource } from "./card.ts";
+import { CARD_FADE, CardPainter, cardSeconds, cardSources } from "./card.ts";
 import { drawn } from "./engine.ts";
+import { footnoteNumbers, footnoteText, footnotes } from "./sources.ts";
 import type { Timeline } from "./timeline.ts";
 import { locate, storyTimeline } from "./timeline.ts";
 
@@ -115,9 +118,20 @@ export interface StoryNote {
 export interface CaptionCue {
   readonly beat: string;
   readonly line: string;
+  /** The line as written, without its footnote marks. */
   readonly text: string;
+  /** The footnote numbers of the sources the line cites, when it cites any. */
+  readonly marks?: readonly number[];
   readonly start: number;
   readonly end: number;
+}
+
+/** A caption's text as a video shows it: its line, then its footnote marks. */
+export function cueText(cue: Pick<CaptionCue, "text" | "marks">): string {
+  const text = cue.text.replace(/\s+/g, " ").trim();
+  return cue.marks === undefined || cue.marks.length === 0
+    ? text
+    : `${text} ${footnoteText(cue.marks)}`;
 }
 
 export interface VideoPlan {
@@ -136,6 +150,15 @@ export interface VideoPlan {
   readonly cues: readonly CaptionCue[];
   /** The notes play steps sound, in story time. */
   readonly notes: readonly StoryNote[];
+  /**
+   * The card of the story's sources it closes on, when it asks for one:
+   * held after the story's end, from `start` for `seconds`.
+   */
+  readonly card?: {
+    readonly sources: readonly CardSource[];
+    readonly start: number;
+    readonly seconds: number;
+  };
 }
 
 /**
@@ -143,15 +166,34 @@ export interface VideoPlan {
  *
  * Frame k shows the story at k / fps seconds, except the last, which
  * shows the story's end, where the viewer comes to rest. So the video
- * ends on the settled picture rather than a frame short of it.
+ * ends on the settled picture rather than a frame short of it. A story
+ * that closes on its sources card holds its end under the card a few
+ * seconds more, unless `card` is false, for a host that cannot draw it.
  */
 export function planVideo(
   player: Player,
   beats: readonly BeatEntry[],
   fps: number,
+  options: { readonly card?: boolean } = {},
 ): VideoPlan {
   const tl = storyTimeline(player);
-  const frames = Math.max(1, Math.ceil(tl.total * fps - 1e-9));
+  const numbered = footnotes(beats);
+  const listed =
+    options.card !== false && beats.at(-1)?.sourcesCard === true
+      ? cardSources(numbered)
+      : [];
+  const card =
+    listed.length === 0
+      ? undefined
+      : {
+          sources: listed,
+          start: tl.total,
+          seconds: cardSeconds(listed.length),
+        };
+  const frames = Math.max(
+    1,
+    Math.ceil((tl.total + (card?.seconds ?? 0)) * fps - 1e-9),
+  );
   const narration: Narration[] = [];
   const unvoiced: { beat: string; line: string }[] = [];
   const cues: CaptionCue[] = [];
@@ -184,10 +226,12 @@ export function planVideo(
           end: zero + line.end,
         });
       }
+      const marks = footnoteNumbers(line.cite, numbered.numbers);
       cues.push({
         beat: entry.id,
         line: line.id,
         text: line.text,
+        ...(marks.length === 0 ? {} : { marks }),
         start: zero + line.start,
         end: Math.min(zero + line.end, span.end),
       });
@@ -202,6 +246,7 @@ export function planVideo(
     unvoiced,
     cues,
     notes,
+    ...(card === undefined ? {} : { card }),
   };
 }
 
@@ -213,7 +258,11 @@ export function frameMoment(
   plan: Pick<VideoPlan, "timeline" | "fps" | "frames">,
   k: number,
 ): { index: number; t: number } {
-  const at = k >= plan.frames - 1 ? plan.timeline.total : k / plan.fps;
+  // Past the story's end, under its sources card, the end holds.
+  const at =
+    k >= plan.frames - 1
+      ? plan.timeline.total
+      : Math.min(k / plan.fps, plan.timeline.total);
   const { index, offset } = locate(plan.timeline, at);
   return { index, t: offset };
 }
@@ -360,7 +409,11 @@ export function videoOf(
       "nothing has been committed yet, so there is no story to make a video of",
     );
   }
-  const plan = planVideo(player, beats, o.fps);
+  // The sources card is shaped text: a host with no shaper here, which
+  // draws elsewhere, leaves it out.
+  const plan = planVideo(player, beats, o.fps, {
+    card: shaper !== undefined,
+  });
   if (o.captions === "burn" && shaper === undefined) {
     throw new Error(
       "this host draws elsewhere, so it cannot burn captions into a video here",
@@ -370,6 +423,19 @@ export function videoOf(
     o.captions === "burn" && shaper !== undefined
       ? new CaptionPainter(shaper, o.width)
       : null;
+  const card =
+    plan.card !== undefined && shaper !== undefined
+      ? new CardPainter(
+          shaper,
+          o.width,
+          videoHeight(o.width),
+          plan.card.sources,
+        )
+      : null;
+  // Each line's footnote marks, for its burned caption.
+  const marks = new Map(
+    plan.cues.map((c) => [`${c.beat}/${c.line}`, c.marks] as const),
+  );
   // The Tones each frame sounds, noted as it is drawn, so the sound
   // follows the picture without evaluating it twice.
   const tones = new Map<number, readonly ToneState[]>();
@@ -403,8 +469,19 @@ export function videoOf(
       const frame = await drawn(() => player.frame(index, t, "sequence"));
       tones.set(k, frame.tones ?? []);
       const svg = frameToSvg(frame, { width: o.width, images });
-      const caption = painter?.draw(frame.caption) ?? "";
-      return caption === "" ? svg : svg.replace(/<\/svg>$/, `${caption}</svg>`);
+      const at = k / plan.fps;
+      // Under the card the story has ended, and no caption shows.
+      const over =
+        card !== null && plan.card !== undefined && at >= plan.card.start
+          ? await card.draw((at - plan.card.start + 1 / plan.fps) / CARD_FADE)
+          : "";
+      const line = frame.caption;
+      const caption =
+        over !== "" || painter === null || line === null
+          ? ""
+          : painter.draw(line, marks.get(`${beats[index]!.id}/${line.line}`));
+      const added = caption + over;
+      return added === "" ? svg : svg.replace(/<\/svg>$/, `${added}</svg>`);
     },
     describe(k) {
       const { index, t } = frameMoment(plan, k);
@@ -530,7 +607,7 @@ export function srt(cues: readonly CaptionCue[]): string {
     .filter((c) => c.end > c.start)
     .map(
       (c, i) =>
-        `${i + 1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.text.replace(/\s+/g, " ").trim()}\n`,
+        `${i + 1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${cueText(c)}\n`,
     )
     .join("\n");
 }
@@ -594,14 +671,20 @@ export class CaptionPainter {
   }
 
   /** The caption as SVG elements to add to a frame, or "" for none. */
-  draw(caption: PlayFrame["caption"]): string {
+  draw(caption: PlayFrame["caption"], marks?: readonly number[]): string {
     if (caption === null || caption.text.trim() === "") {
       return "";
     }
-    let layout = this.#layouts.get(caption.text);
+    // The line's footnote marks follow its words, and stay unlit, since
+    // speech never reaches them: quieter than the words, as in the viewer.
+    const text =
+      marks === undefined || marks.length === 0
+        ? caption.text
+        : `${caption.text} ${footnoteText(marks)}`;
+    let layout = this.#layouts.get(text);
     if (layout === undefined) {
-      layout = this.#layout(caption.text);
-      this.#layouts.set(caption.text, layout);
+      layout = this.#layout(text);
+      this.#layouts.set(text, layout);
     }
     // A piece is lit once its first word has begun, so a dash or a
     // piece of two words ("input/output") lights as speech reaches it.

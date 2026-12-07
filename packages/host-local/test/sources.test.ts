@@ -3,7 +3,16 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
-import { Session, drawn, sourceLabel } from "@vizmode/core";
+import {
+  Session,
+  drawn,
+  footnoteText,
+  footnotes,
+  planVideo,
+  publicStory,
+  sourceLabel,
+  srt,
+} from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
 
@@ -243,6 +252,131 @@ void suite("sources and confidence", () => {
       ],
     });
     assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
+  });
+
+  void test("a story's confidence is what its citations that say none take, from then on", async () => {
+    const s = await session();
+    const r = await s.submit({
+      story: { sources: SOURCES, confidence: "verified" },
+      script: [
+        { say: "Checked.", cite: "festinger" },
+        { say: "Disputed.", cite: "dawson", confidence: "contested" },
+        {
+          add: [
+            { id: "a", use: "Text", props: { text: "a" }, cite: "dawson" },
+            { id: "b", use: "Text", props: { text: "b" } },
+          ],
+        },
+        { set: "b", cite: "festinger" },
+        { say: "Plain." },
+      ],
+    });
+    assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
+    const script = s.record.beats[0]!.beat.script as unknown as readonly Record<
+      string,
+      unknown
+    >[];
+    assert.equal(script[0]!.confidence, "verified");
+    assert.equal(script[1]!.confidence, "contested");
+    const added = script[2]!.add as Record<string, unknown>[];
+    assert.equal(added[0]!.confidence, "verified");
+    assert.equal(added[1]!.confidence, undefined);
+    assert.equal(script[3]!.confidence, "verified");
+    assert.equal(script[4]!.confidence, undefined);
+    assert.match(
+      await s.snapshot(),
+      /a citation that says nothing is verified/,
+    );
+    // "reported", what saying nothing means anyway, sets it back.
+    await s.submit({
+      story: { confidence: "reported" },
+      script: [{ say: "Later.", cite: "festinger" }],
+    });
+    assert.equal(
+      (s.record.beats[1]!.beat.script[0] as unknown as Record<string, unknown>)
+        .confidence,
+      undefined,
+    );
+    assert.equal(s.record.confidence, undefined);
+    const bad = errorsOf(
+      await s.submit({ story: { confidence: "sure" }, script: [{ say: "x" }] }),
+    );
+    assert.match(bad.join("\n"), /story\.confidence: how sure/);
+  });
+
+  void test("a sources card is stamped on every beat, carried by a fork, and closes the video", async () => {
+    const s = await session();
+    await s.submit({
+      story: { sources: SOURCES },
+      script: [
+        { say: "First.", cite: "dawson" },
+        { say: "Second.", cite: ["festinger", "dawson"] },
+      ],
+    });
+    await s.submit({ script: [{ say: "Third." }] });
+    assert.ok(s.record.beats.every((b) => b.sourcesCard === undefined));
+    // Asked for on an earlier beat's replacement, it holds for all.
+    const r = await s.submit({
+      replace: "b1",
+      story: { sourcesCard: true },
+      script: [
+        { say: "First.", cite: "dawson" },
+        { say: "Second.", cite: ["festinger", "dawson"] },
+      ],
+    });
+    assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
+    assert.ok(s.record.beats.every((b) => b.sourcesCard === true));
+    assert.equal(publicStory(s.record).sourcesCard, true);
+    assert.ok(publicStory(s.record).beats.every((b) => b.sourcesCard));
+    assert.match(await s.snapshot(), /the story closes on a card of them/);
+    // Numbered by first citation: dawson first.
+    const notes = footnotes(s.record.beats);
+    assert.deepEqual(
+      [...notes.numbers],
+      [
+        ["dawson", 1],
+        ["festinger", 2],
+      ],
+    );
+    const player = s.player();
+    const plan = planVideo(player, s.record.beats, 30);
+    assert.deepEqual(
+      plan.cues.map((c) => c.marks ?? []),
+      [[1], [2, 1], []],
+    );
+    assert.match(srt(plan.cues), /Second\. \[2\]\[1\]\n/);
+    assert.equal(footnoteText([2, 1]), "[2][1]");
+    assert.ok(plan.card !== undefined);
+    assert.deepEqual(
+      plan.card.sources.map((c) => [c.n, c.title, c.url ?? null]),
+      [
+        [
+          1,
+          "When Prophecy Fails and Faith Persists",
+          "https://example.org/dawson",
+        ],
+        [2, "When Prophecy Fails", null],
+      ],
+    );
+    assert.equal(plan.card.start, plan.timeline.total);
+    assert.equal(
+      plan.frames,
+      Math.ceil((plan.timeline.total + plan.card.seconds) * 30 - 1e-9),
+    );
+    // A host that cannot draw it leaves it out.
+    const bare = planVideo(player, s.record.beats, 30, { card: false });
+    assert.equal(bare.card, undefined);
+    assert.equal(bare.frames, Math.ceil(bare.timeline.total * 30 - 1e-9));
+    // Taken away again, the beats say so.
+    await s.submit({
+      story: { sourcesCard: false },
+      script: [{ say: "Off." }],
+    });
+    assert.ok(s.record.beats.every((b) => b.sourcesCard === undefined));
+    const bad = errorsOf(
+      await s.submit({ story: { sourcesCard: "yes" }, script: [{ say: "x" }] }),
+    );
+    assert.match(bad.join("\n"), /story\.sourcesCard: true ends the story/);
   });
 
   void test("labels read as a footnote cites", () => {

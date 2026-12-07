@@ -8,6 +8,7 @@ import type {
   AnimateStep,
   Audience,
   Beat,
+  Confidence,
   Step,
   Folded,
   ImageTable,
@@ -59,7 +60,12 @@ import { compileLibrary, resolveEdits } from "./library.ts";
 import { resolvePatch } from "./patch.ts";
 import { captionAlignment, spokenForm, withLexicon } from "./pronounce.ts";
 import type { SourceEntry, Sources } from "./sources.ts";
-import { sourceLabel, unknownSources, withSources } from "./sources.ts";
+import {
+  sourceLabel,
+  unknownSources,
+  withConfidence,
+  withSources,
+} from "./sources.ts";
 import { audienceAdvice } from "./audience.ts";
 import type { ForkOrigin } from "./fork.ts";
 import { originLabel } from "./fork.ts";
@@ -107,6 +113,11 @@ export interface BeatEntry {
    * had none.
    */
   readonly sources?: Sources;
+  /**
+   * Whether the story closes on a card of every source it cites, as it
+   * stands: a change restamps every beat, as one of audience does.
+   */
+  readonly sourcesCard?: true;
   /**
    * Who the story is told to, which paces its narration; the story's
    * as it stands, absent for a general audience. A change of audience
@@ -260,6 +271,13 @@ export interface SessionRecord {
    * them by, for the whole story; see sources.ts.
    */
   sources?: Record<string, SourceEntry>;
+  /**
+   * How sure a citation is where a line or node says nothing of it;
+   * absent for "reported", which such a citation means anyway.
+   */
+  confidence?: Confidence;
+  /** Whether the story closes on a card of its sources; see BeatEntry. */
+  sourcesCard?: boolean;
   /** Who the story is told to; absent for a general audience. */
   audience?: Audience;
   /**
@@ -285,6 +303,11 @@ export interface StoryCategory {
 /** The audience a beat's "story" names, if it names one. */
 function audienceOf(input: unknown): Audience | undefined {
   return (input as { story?: { audience?: Audience } }).story?.audience;
+}
+
+/** The confidence a beat's "story" gives citations that say none, if any. */
+function confidenceOf(input: unknown): Confidence | undefined {
+  return (input as { story?: { confidence?: Confidence } }).story?.confidence;
 }
 
 /** The changes a beat's "story" makes to the story's sources. */
@@ -1111,7 +1134,16 @@ export class Session {
       return rejected(shape.errors);
     }
     const beats = this.record.beats;
-    let beat = shape.beat;
+    // A citation that says nothing of how sure it is takes the story's
+    // word, as if the beat had said it.
+    const sure = withConfidence(
+      shape.beat.script,
+      confidenceOf(body) ?? this.record.confidence,
+    );
+    let beat: Beat =
+      sure === shape.beat.script
+        ? shape.beat
+        : { ...shape.beat, script: sure as Beat["script"] };
     let index = beats.length;
     let replaced: BeatEntry | undefined;
     if (replace !== undefined) {
@@ -1918,6 +1950,7 @@ export class Session {
           description?: string;
           category?: CategoryId;
           pronounce?: Record<string, string | null>;
+          sourcesCard?: boolean;
         };
       }
     ).story;
@@ -1931,6 +1964,16 @@ export class Session {
     if (Object.keys(sources).length > 0) {
       this.record.sources = withSources(this.record.sources, sources);
     }
+    const confidence = confidenceOf(input);
+    if (confidence === "reported") {
+      delete this.record.confidence;
+    } else if (confidence !== undefined) {
+      this.record.confidence = confidence;
+    }
+    const carded =
+      story.sourcesCard !== undefined &&
+      story.sourcesCard !== (this.record.sourcesCard === true) &&
+      this.#card(story.sourcesCard);
     const audience = audienceOf(input);
     const retold =
       audience !== undefined &&
@@ -1960,8 +2003,9 @@ export class Session {
       }
     }
     await this.host.store.save(this.record);
-    if (retold) {
-      // Every beat is told to the new audience; views reschedule them.
+    if (retold || carded) {
+      // Every beat was restamped, told to the new audience or closing on
+      // the sources card or not; views take them again.
       const entries = [...this.record.beats];
       const versions = new Set(entries.map((e) => e.library));
       this.host.channel.broadcast({
@@ -1972,6 +2016,23 @@ export class Session {
     }
     this.#announceStory();
     return { respeak: respeak || retold, warnings };
+  }
+
+  /**
+   * Closes the story on a card of its sources, or no longer: every
+   * committed beat is restamped, so whichever a view ends on says so.
+   */
+  #card(on: boolean): boolean {
+    if (on) {
+      this.record.sourcesCard = true;
+    } else {
+      delete this.record.sourcesCard;
+    }
+    this.record.beats = this.record.beats.map((entry) => {
+      const { sourcesCard: _, ...rest } = entry;
+      return { ...rest, ...this.#cardNow() };
+    });
+    return true;
   }
 
   /**
@@ -2158,6 +2219,11 @@ export class Session {
     return audience === undefined ? {} : { audience };
   }
 
+  /** Whether a beat committed now closes the story on its sources card. */
+  #cardNow(): { sourcesCard?: true } {
+    return this.record.sourcesCard === true ? { sourcesCard: true } : {};
+  }
+
   /** The sources a beat committed now carries, when the story has any. */
   #sourcesNow(): { sources?: Sources } {
     const sources = this.record.sources;
@@ -2292,6 +2358,7 @@ export class Session {
       lines: plan.folded.lines.map((l) => ({ id: l.id, text: l.text })),
       ...this.#imagesNow(),
       ...this.#sourcesNow(),
+      ...this.#cardNow(),
       ...this.#audienceNow(),
       ...this.#reply(),
     };
@@ -2332,6 +2399,7 @@ export class Session {
       lines: keepSpeech(old.lines, plan.folded.lines),
       ...this.#imagesNow(),
       ...this.#sourcesNow(),
+      ...this.#cardNow(),
       ...this.#audienceNow(),
       ...this.#reply(),
     };
@@ -2744,7 +2812,7 @@ export class Session {
     const sources =
       cited.length === 0
         ? ""
-        : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}\n`;
+        : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}${this.record.confidence === undefined ? "" : ` · a citation that says nothing is ${this.record.confidence}`}${this.record.sourcesCard === true ? " · the story closes on a card of them" : ""}\n`;
     // Why new lines are silent, where voice is metered and paused.
     const paused = this.host.meter?.note();
     const voice = paused === undefined ? "" : `voice: ${paused}\n`;

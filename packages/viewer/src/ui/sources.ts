@@ -1,7 +1,10 @@
 /**
  * What the player shows of a story's sources: each source with the
  * claims that cite it and how sure each is, the claims checked
- * first-hand with no source, and a line's citation beside its caption.
+ * first-hand with no source, a line's citation after its caption as
+ * footnote marks, [1], [2], and the card the story may close on. The
+ * marks are numbered in the order the story first cites each source
+ * (core's `footnotes`), as the video's captions and card number them.
  *
  * Every committed beat carries the story's sources as they stood when
  * it was committed, so a viewer needs nothing beyond the beats. A beat
@@ -10,7 +13,12 @@
 
 import type { BeatEntry } from "@vizmode/core";
 import type { SourceEntry } from "@vizmode/core/sources";
-import { sourceLabel } from "@vizmode/core/sources";
+import {
+  footnotes,
+  isWebAddress,
+  shortAddress,
+  sourceByline,
+} from "@vizmode/core/sources";
 import type { Citation, Confidence } from "@vizmode/scene";
 import { citationOf } from "@vizmode/scene";
 
@@ -23,26 +31,50 @@ export interface Claim {
 
 export interface SourceItem extends SourceEntry {
   readonly id: string;
-  /** Its author's surname and year, as a footnote cites it. */
-  readonly label: string;
+  /** Its footnote number; absent for a source the story never cites. */
+  readonly n?: number;
+  /** Its author, year and note on one line; empty for none. */
+  readonly byline: string;
+  /** Its address in words, without the scheme, when it has one. */
+  readonly address?: string;
   readonly claims: readonly Claim[];
 }
 
 export interface StorySources {
-  /** Cited sources in the order the story first cites them, then the rest. */
+  /** Cited sources by their footnote numbers, then the rest. */
   readonly items: readonly SourceItem[];
   /** Claims checked first-hand that cite no source. */
   readonly firsthand: readonly Claim[];
   readonly table: Readonly<Record<string, SourceEntry>>;
+  /** Footnote numbers by source id. */
+  readonly numbers: ReadonlyMap<string, number>;
+  /** Whether the story closes on a card of its cited sources. */
+  readonly card: boolean;
 }
 
-/** A citation beside a caption: how sure, and each source's label and link. */
+/** A source a caption's mark stands for. */
+export interface CaptionRef {
+  readonly id: string;
+  /** Its footnote number. */
+  readonly n: number;
+  /** Its title, which names it when the mark is hovered or read out. */
+  readonly title: string;
+  readonly url?: string;
+}
+
+/** A citation after a caption: how sure, and a mark for each source. */
 export interface CaptionCite {
   readonly confidence: Confidence;
-  readonly refs: readonly { readonly label: string; readonly url?: string }[];
+  readonly refs: readonly CaptionRef[];
 }
 
-const NO_SOURCES: StorySources = { items: [], firsthand: [], table: {} };
+const NO_SOURCES: StorySources = {
+  items: [],
+  firsthand: [],
+  table: {},
+  numbers: new Map(),
+  card: false,
+};
 
 type Json = Readonly<Record<string, unknown>>;
 
@@ -81,13 +113,12 @@ function nodeText(node: Json): string {
 
 /** The story's sources and the claims that cite them, from its beats. */
 export function storySources(entries: readonly BeatEntry[]): StorySources {
-  const table: Record<string, SourceEntry> = {};
-  for (const e of entries) {
-    Object.assign(table, e.sources ?? {});
-  }
+  const { numbers, table } = footnotes(entries);
+  // The whole story closes one way, which every beat carries as it
+  // now stands.
+  const card = entries.at(-1)?.sourcesCard === true;
   const claims = new Map<string, Claim[]>();
   const firsthand: Claim[] = [];
-  const order: string[] = [];
   const add = (text: string, cite: Citation | undefined) => {
     if (cite === undefined) {
       return;
@@ -101,7 +132,6 @@ export function storySources(entries: readonly BeatEntry[]): StorySources {
       if (list === undefined) {
         list = [];
         claims.set(id, list);
-        order.push(id);
       }
       if (!list.some((c) => c.text === text)) {
         list.push(claim);
@@ -127,44 +157,82 @@ export function storySources(entries: readonly BeatEntry[]): StorySources {
       }
     }
   }
-  if (order.length === 0 && firsthand.length === 0) {
+  if (numbers.size === 0 && firsthand.length === 0) {
     return Object.keys(table).length === 0
       ? NO_SOURCES
       : { ...NO_SOURCES, table };
   }
   const ids = [
-    ...order.filter((id) => Object.hasOwn(table, id)),
-    ...Object.keys(table).filter((id) => !claims.has(id)),
+    ...[...numbers].sort((a, b) => a[1] - b[1]).map(([id]) => id),
+    ...Object.keys(table).filter((id) => !numbers.has(id)),
   ];
   return {
-    items: ids.map((id) => ({
-      ...table[id]!,
-      id,
-      label: sourceLabel(table[id]!),
-      claims: claims.get(id) ?? [],
-    })),
+    items: ids.map((id) => {
+      const entry = table[id]!;
+      const n = numbers.get(id);
+      // Only a web address is a link, whatever an older story holds.
+      const { url: given, ...rest } = entry;
+      const url = webAddress(given);
+      return {
+        ...rest,
+        id,
+        ...(n === undefined ? {} : { n }),
+        byline: sourceByline(entry),
+        ...(url === undefined ? {} : { url, address: shortAddress(url) }),
+        claims: claims.get(id) ?? [],
+      };
+    }),
     firsthand,
     table,
+    numbers,
+    card,
   };
 }
 
-/** A line's citation as its caption shows it. */
+/** An address the player may open: http or https, nothing else. */
+function webAddress(url: string | undefined): string | undefined {
+  return url !== undefined && isWebAddress(url) ? url : undefined;
+}
+
+/** A line's citation as its caption shows it: a mark for each source. */
 export function captionCite(
   cite: Citation,
-  table: Readonly<Record<string, SourceEntry>>,
+  sources: Pick<StorySources, "table" | "numbers">,
 ): CaptionCite {
-  return {
-    confidence: cite.confidence,
-    refs: cite.sources.map((id) => {
-      const entry = table[id];
-      return entry === undefined
-        ? { label: id }
-        : {
-            label: sourceLabel(entry),
-            ...(entry.url === undefined ? {} : { url: entry.url }),
-          };
-    }),
-  };
+  const refs: CaptionRef[] = [];
+  for (const id of cite.sources) {
+    const entry = sources.table[id];
+    const n = sources.numbers.get(id);
+    if (entry === undefined || n === undefined || refs.some((r) => r.n === n)) {
+      continue;
+    }
+    const url = webAddress(entry.url);
+    refs.push({
+      id,
+      n,
+      title: entry.title,
+      ...(url === undefined ? {} : { url }),
+    });
+  }
+  return { confidence: cite.confidence, refs };
+}
+
+/**
+ * The address a cited node's badge opens: the first of its sources that
+ * is online. Undefined when none is.
+ */
+export function citedLink(
+  cite: Citation,
+  table: Readonly<Record<string, SourceEntry>>,
+): { readonly url: string; readonly title: string } | undefined {
+  for (const id of cite.sources) {
+    const entry = table[id];
+    const url = webAddress(entry?.url);
+    if (entry !== undefined && url !== undefined) {
+      return { url, title: entry.title };
+    }
+  }
+  return undefined;
 }
 
 /** How each confidence reads, in a word, for a tooltip or a screen reader. */

@@ -45,6 +45,8 @@ export interface ListRowProps {
   /** A link row: where it goes, and a file's name if it downloads one. */
   readonly href?: string;
   readonly download?: string | true;
+  /** A link row that opens a page of its own, in a new tab. */
+  readonly newTab?: boolean;
   /** A row not itself pressed: the control it holds, at its end. */
   readonly action?: ReactNode;
   /** Beneath the label, before the hint: a bar of how far. */
@@ -89,6 +91,9 @@ export function ListRow(props: ListRowProps) {
           {...(props.download === undefined
             ? {}
             : { download: props.download })}
+          {...(props.newTab === true
+            ? { target: "_blank", rel: "noopener noreferrer" }
+            : {})}
         >
           {body}
         </a>

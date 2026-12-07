@@ -11,7 +11,12 @@ import { isExpression, isModuleName } from "@vizmode/scene/fold";
 import { audienceError } from "./audience.ts";
 import { categoryError } from "./categories.ts";
 import { lexiconErrors } from "./pronounce.ts";
-import { citeShapeErrors, isWebAddress, sourcesErrors } from "./sources.ts";
+import {
+  citeShapeErrors,
+  isWebAddress,
+  sourcesErrors,
+  storyConfidenceError,
+} from "./sources.ts";
 
 const STEP_KINDS = [
   "say",
@@ -595,6 +600,8 @@ export function checkBeatShape(
           k !== "poster" &&
           k !== "pronounce" &&
           k !== "sources" &&
+          k !== "confidence" &&
+          k !== "sourcesCard" &&
           k !== "audience" &&
           k !== "category",
       ) ||
@@ -603,7 +610,7 @@ export function checkBeatShape(
       (s.description !== undefined && typeof s.description !== "string")
     ) {
       errors.push(
-        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "category"?: "the shelf it belongs on, as the readout lists them", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}, "sources"?: {"id": {"title", "by"?, "year"?, "url"?}}, "audience"?: "child" | "general" | "expert"}`,
+        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "category"?: "the shelf it belongs on, as the readout lists them", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}, "sources"?: {"id": {"title", "by"?, "year"?, "url"?}}, "confidence"?: "verified" | "reported" | "contested", "sourcesCard"?: true, "audience"?: "child" | "general" | "expert"}`,
       );
     } else if (
       poster !== undefined &&
@@ -622,6 +629,18 @@ export function checkBeatShape(
       errors.push(...lexiconErrors(s.pronounce));
     } else if (s.sources !== undefined && sourcesErrors(s.sources).length > 0) {
       errors.push(...sourcesErrors(s.sources));
+    } else if (
+      s.confidence !== undefined &&
+      storyConfidenceError(s.confidence) !== undefined
+    ) {
+      errors.push(storyConfidenceError(s.confidence)!);
+    } else if (
+      s.sourcesCard !== undefined &&
+      typeof s.sourcesCard !== "boolean"
+    ) {
+      errors.push(
+        `story.sourcesCard: true ends the story on a card of every source it cites, each a link; false takes the card away`,
+      );
     } else if (
       s.audience !== undefined &&
       audienceError(s.audience) !== undefined

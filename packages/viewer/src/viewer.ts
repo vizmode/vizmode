@@ -39,7 +39,7 @@ import type {
 import { START, face, opening, prompt, step } from "./transport.ts";
 import { UiStore } from "./ui/store.ts";
 import type { StorySources } from "./ui/sources.ts";
-import { captionCite, storySources } from "./ui/sources.ts";
+import { captionCite, citedLink, storySources } from "./ui/sources.ts";
 import type { PlayerVideo } from "./video/protocol.ts";
 
 /** A host that can show the player fullscreen, such as Claude Desktop. */
@@ -469,7 +469,17 @@ export function startViewer(o: ViewerOptions): void {
     },
     makeVideo: () => o.video?.start(),
     stopVideo: () => o.video?.stop(),
+    closeSourcesCard: () => {
+      cardClosed = true;
+      store.set({ sourcesCard: false });
+    },
   };
+
+  /**
+   * The person closed the sources card the story ended on, to see its
+   * last picture: it stays closed until the story plays again.
+   */
+  let cardClosed = false;
 
   function shareService(): ShareService {
     if (o.share?.service === undefined) {
@@ -631,6 +641,7 @@ export function startViewer(o: ViewerOptions): void {
       store.set({ downloads: { html: o.downloads.html } });
     }
     o.onStory?.(state);
+    store.set({ title: state.title ?? null });
     adoptPrefs(state.prefs);
     p.speech = state.speech;
     store.set({ speech: hasVoice(state) });
@@ -891,7 +902,14 @@ export function startViewer(o: ViewerOptions): void {
     } else {
       blockedAt = null;
     }
-    store.set({ face: face(tr), prompt: shown });
+    if (tr.phase === "playing") {
+      cardClosed = false;
+    }
+    store.set({
+      face: face(tr),
+      prompt: shown,
+      sourcesCard: !cardClosed && closing(tr, p),
+    });
     if (tr.phase === "behind") {
       void watchAbove(p);
     }
@@ -1116,6 +1134,40 @@ export function startViewer(o: ViewerOptions): void {
   }
 
   /**
+   * Whether the sources card shows: the story closes on one, and has
+   * played to the end of its last turn, which is this view's too. Where
+   * more turns may still come, as while Claude is still telling it, the
+   * card waits a moment first, so a turn on its way plays on without
+   * the card flashing up between.
+   */
+  function closing(t: Transport, p: Playback): boolean {
+    const end =
+      (t.phase === "finished" || t.phase === "waiting") &&
+      t.head.end &&
+      t.head.turn === p.entries.length - 1 &&
+      t.last === p.entries.length - 1 &&
+      sources.card &&
+      sources.numbers.size > 0;
+    if (!end) {
+      endedAt = null;
+      return false;
+    }
+    if (t.phase === "finished") {
+      return true;
+    }
+    endedAt ??= performance.now();
+    const left = CARD_GRACE - (performance.now() - endedAt);
+    if (left > 0) {
+      setTimeout(() => show(p), left + 20);
+      return false;
+    }
+    return true;
+  }
+
+  /** When the story came to rest at its end, more turns still possible. */
+  let endedAt: number | null = null;
+
+  /**
    * The story's turns, every one, since the timeline spans them all,
    * and the sources they cite, which come and go with them.
    */
@@ -1125,6 +1177,8 @@ export function startViewer(o: ViewerOptions): void {
     audience: Audience | null;
   } {
     sources = storySources(p.entries);
+    const table = sources.table;
+    controls.sourceOf = (cite) => citedLink(cite, table);
     return {
       turns: p.entries.map((e, i) => ({
         id: e.id,
@@ -1224,6 +1278,7 @@ export function startViewer(o: ViewerOptions): void {
     const state = await source.state();
     checkBuild(state);
     o.onStory?.(state);
+    store.set({ title: state.title ?? null });
     adoptPrefs(state.prefs);
     store.set({ speech: hasVoice(state) });
     hear(state);
@@ -1265,6 +1320,7 @@ export function startViewer(o: ViewerOptions): void {
     switch (m.type) {
       case "story": {
         o.onStory?.(m);
+        store.set({ title: m.title ?? null });
         break;
       }
       case "beat": {
@@ -1345,7 +1401,7 @@ export function startViewer(o: ViewerOptions): void {
             word: c.word,
             ...(c.cite === undefined
               ? {}
-              : { cite: captionCite(c.cite, sources.table) }),
+              : { cite: captionCite(c.cite, sources) }),
             ...(silent ? { silent } : {}),
           },
         });
@@ -1359,6 +1415,12 @@ export function startViewer(o: ViewerOptions): void {
 
 /** How long a play waits for sound to start by itself before asking for a click, in ms. */
 const SOUND_GRACE = 300;
+
+/**
+ * How long a story at rest at its end, with more turns still possible,
+ * waits before its sources card shows, in ms.
+ */
+const CARD_GRACE = 4000;
 
 /** A turn of its own for this viewer, whose lines take narration as it lands. */
 function copy(entry: BeatEntry): BeatEntry {

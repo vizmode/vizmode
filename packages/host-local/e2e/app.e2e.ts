@@ -51,6 +51,8 @@ const POLICY = [
 const HOST_SCRIPT = `
 import { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";
 window.contexts = [];
+// Every page a view asked the host to open, as Claude opens it beside the chat.
+window.opened = [];
 const bridges = {};
 const context = { displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], theme: "dark" };
 window.mount = async (html, policy, result, name) => {
@@ -71,6 +73,7 @@ window.mount = async (html, policy, result, name) => {
   }, { hostContext: context });
   bridge.oncalltool = (params) => window.callTool(params);
   bridge.onupdatemodelcontext = async (params) => { window.contexts.push(params); return {}; };
+  bridge.onopenlink = async ({ url }) => { window.opened.push(url); return {}; };
   bridge.oninitialized = () => { bridge.sendToolResult(result); };
   await bridge.connect(new PostMessageTransport(frame.contentWindow, frame.contentWindow));
   bridges[name] = bridge;
@@ -581,6 +584,96 @@ export default component({
       const errors = (await app.events()).filter((e) => e.kind === "error");
       assert.deepEqual(errors, [], "the view drew every part the beat names");
       assert.deepEqual(app.errors, []);
+    } finally {
+      await app.close();
+    }
+  });
+
+  void test("a caption's footnote mark, a cited node's badge and the closing sources card open their sources through the host", async () => {
+    const app = await appHost("sources");
+    const { page } = app;
+    try {
+      const shown = await app.call("scene_show");
+      await app.call("scene_beat", {
+        story: {
+          sources: {
+            guide: {
+              title: "A field guide",
+              by: "A. Author",
+              year: 2020,
+              url: "https://example.org/guide",
+            },
+            book: { title: "A book with no page", by: "B. Writer", year: 1990 },
+          },
+          sourcesCard: true,
+        },
+        script: [
+          {
+            add: {
+              id: "claim",
+              use: "Box",
+              props: { label: "A claim" },
+              cite: "guide",
+            },
+          },
+          {
+            say: "This claim comes from a field guide and a book, and the next pause is long enough to tap it.",
+            cite: ["guide", "book"],
+          },
+        ],
+      });
+      const view = await app.mount("reply", shown);
+      // The line plays with its marks: [1] a link, [2] not.
+      const mark = view.locator(".caption a.mark");
+      await mark.waitFor({ timeout: 20000 });
+      assert.equal(await mark.textContent(), "[1]");
+      assert.equal(
+        await view.locator(".caption span.mark").textContent(),
+        "[2]",
+      );
+      await page.screenshot({ path: app.shot("app-sources-caption.png") });
+      await mark.click();
+      await page.waitForFunction(
+        () => (window as unknown as { opened: string[] }).opened.length === 1,
+      );
+      // The story plays on to its end, which shows the card.
+      const card = view.getByRole("dialog", { name: "Sources" });
+      await card.waitFor({ timeout: 40000 });
+      assert.deepEqual(await card.locator(".source-n").allTextContents(), [
+        "1",
+        "2",
+      ]);
+      // It came without taking the focus, as nobody asked for it.
+      assert.equal(
+        await view.evaluate(
+          () => document.activeElement?.closest("[role=dialog]") ?? null,
+        ),
+        null,
+      );
+      await page.screenshot({ path: app.shot("app-sources-card.png") });
+      await card.locator("a.vm-list-row").click();
+      // Closed, the card shows the picture, whose badge opens the source.
+      await card.getByRole("button", { name: "Close the sources" }).click();
+      await card.waitFor({ state: "detached" });
+      await view.locator(".cite-link").click();
+      await page.waitForFunction(
+        () => (window as unknown as { opened: string[] }).opened.length === 3,
+      );
+      const opened = await page.evaluate(
+        () => (window as unknown as { opened: string[] }).opened,
+      );
+      assert.deepEqual(opened, [
+        "https://example.org/guide",
+        "https://example.org/guide",
+        "https://example.org/guide",
+      ]);
+      // None of it left the view or paused the story under it.
+      assert.equal(
+        await view.evaluate(() => location.href.startsWith("about:")),
+        true,
+      );
+      assert.deepEqual(app.errors, []);
+      assert.deepEqual(app.violations, []);
     } finally {
       await app.close();
     }

@@ -291,6 +291,118 @@ void suite("an exported story", () => {
     }
   });
 
+  void test("a footnote mark, the closing card and a cited node's badge each open their source in a new tab", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const out = process.env.VIZMODE_E2E_OUT ?? home;
+    const id = "footnoted";
+    const s = await Session.open(
+      id,
+      localHost({
+        session: id,
+        shaper: await loadShaper(),
+        tts,
+        root: path.join(home, "sessions"),
+      }),
+    );
+    const r = await s.submit({
+      story: {
+        title: "Footnoted",
+        sources: {
+          guide: {
+            title: "A field guide",
+            by: "A. Author",
+            year: 2020,
+            url: "https://example.org/guide",
+          },
+          book: { title: "A book with no page", by: "B. Writer", year: 1990 },
+        },
+        sourcesCard: true,
+      },
+      script: [
+        {
+          add: {
+            id: "claim",
+            use: "Box",
+            props: { label: "A claim" },
+            cite: "guide",
+          },
+        },
+        {
+          say: "A claim from a field guide and a book.",
+          cite: ["guide", "book"],
+        },
+      ],
+    });
+    assert.ok(r.ok, JSON.stringify(r));
+    await s.narrate();
+    const { file } = await writePage(s, path.join(home, "story.html"));
+    const browser = await chromium.launch({ channel: "chrome" });
+    try {
+      const context = await browser.newContext({
+        viewport: { width: 1024, height: 628 },
+      });
+      // Nothing leaves this computer: a source's page is answered here.
+      await context.route("https://example.org/**", (route) =>
+        route.fulfill({
+          body: "<title>guide</title>",
+          contentType: "text/html",
+        }),
+      );
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`file://${file}`);
+      await page.click(".cover .start");
+      const mark = page.locator(".caption a.mark");
+      await mark.waitFor({ timeout: 10_000 });
+      assert.equal(await mark.getAttribute("rel"), "noopener noreferrer");
+      assert.equal(await mark.getAttribute("target"), "_blank");
+      await page.screenshot({ path: path.join(out, "export-footnote.png") });
+      /** Opens a tab with `click`, and says where it went and whether it knows its opener. */
+      const opens = async (click: () => Promise<void>) => {
+        const [tab] = await Promise.all([
+          context.waitForEvent("page"),
+          click(),
+        ]);
+        await tab.waitForLoadState();
+        const opener = await tab.evaluate(() => window.opener !== null);
+        const url = tab.url();
+        await tab.close();
+        return { url, opener };
+      };
+      assert.deepEqual(await opens(() => mark.click()), {
+        url: "https://example.org/guide",
+        opener: false,
+      });
+      // A tap on the mark opened a tab and left the story playing.
+      assert.equal(await page.$(".cover"), null);
+      const card = page.getByRole("dialog", { name: "Sources" });
+      await card.waitFor({ timeout: 20_000 });
+      await page.screenshot({
+        path: path.join(out, "export-sources-card.png"),
+      });
+      assert.deepEqual(
+        await opens(() => card.locator("a.vm-list-row").click()),
+        {
+          url: "https://example.org/guide",
+          opener: false,
+        },
+      );
+      // The source with no page is listed, and is no link.
+      assert.equal(await card.locator(".vm-list-row[data-static]").count(), 1);
+      // Escape closes it, as the system's panels close.
+      await page.keyboard.press("Escape");
+      await card.waitFor({ state: "detached" });
+      assert.deepEqual(await opens(() => page.locator(".cite-link").click()), {
+        url: "https://example.org/guide",
+        opener: false,
+      });
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+    }
+  });
+
   void test("a touch on the scrubber that ends where it began leaves the play button working", async () => {
     // As on vizmode.ai's home page, on a phone: one turn of the story,
     // resting at its end, which is a turn boundary the scrubber snaps to.

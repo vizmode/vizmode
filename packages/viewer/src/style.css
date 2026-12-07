@@ -141,23 +141,50 @@ body {
   font-size: var(--vm-size-caption-large);
   line-height: 1.35;
 }
-/* A line's sources after it, quieter than its words, never spoken. */
-.caption .cite {
-  margin-left: 0.6em;
-  font-size: 0.78em;
+/* A line's sources after it, never spoken: how sure it is, then a
+   footnote mark for each source, raised as a footnote is, kept on the
+   line of its last word. A mark whose source is online is in the cue,
+   and opens it; its target reaches past the small figure to take a
+   finger. */
+.caption .caption-end {
   white-space: nowrap;
 }
-.caption .cite > * + * {
-  margin-left: 0.4em;
+.caption .cite {
+  margin-left: 0.3em;
 }
-.caption .cite a {
-  color: inherit;
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
+.caption .cite .confidence {
+  width: 0.82em;
+  height: 0.82em;
+}
+.caption .marks {
+  margin-left: 0.12em;
+  font-size: var(--vm-size-mark);
+  font-variant-numeric: tabular-nums;
+  line-height: 0;
+  vertical-align: 0.5em;
+}
+.caption .mark {
+  font-weight: 600;
+}
+.caption a.mark {
+  position: relative;
+  color: var(--vm-cue-text);
+  text-decoration: none;
   pointer-events: auto;
 }
-.caption .cite a:hover {
-  color: var(--vm-ink);
+.caption a.mark::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--vm-space-2-5)) calc(-1 * var(--vm-space-1));
+}
+.caption a.mark:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.caption a.mark:focus-visible {
+  outline: 2px solid var(--vm-cue);
+  outline-offset: 2px;
+  border-radius: var(--vm-radius-xs);
 }
 /* How sure a claim is, as the scene's badge draws it. */
 .confidence {
@@ -205,6 +232,74 @@ body {
   align-items: center;
   gap: var(--vm-space-2-5);
 }
+/* The card a story may close on (Chrome.tsx's SourcesCard): the
+   system's Panel over the last picture, dimmed as a poster is under its
+   cover, in the middle of the scene. In a small view it fills the frame
+   and scrolls. */
+.sources-card-dim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--vm-ground) 72%, transparent);
+  animation: vm-fade-in var(--vm-base) var(--vm-ease);
+}
+/* Centered by its margins, not a transform, which the panel's opening
+   animation takes for its own. */
+.sources-card {
+  position: absolute;
+  inset: 0;
+  width: min(var(--vm-card-width), calc(100% - 2 * var(--vm-space-4)));
+  height: fit-content;
+  max-height: calc(100% - 2 * var(--vm-space-4));
+  margin: auto;
+  pointer-events: auto;
+}
+.sources-card-list {
+  padding: var(--vm-space-1) var(--vm-space-2) var(--vm-space-2);
+}
+.sources-card .vm-list-row {
+  align-items: flex-start;
+  min-height: 0;
+}
+.sources-card .vm-list-text {
+  font-weight: 400;
+}
+.source-n {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sources-card .vm-list-icon {
+  color: var(--vm-dim-text);
+}
+.sources-card a.vm-list-row .vm-list-icon {
+  color: var(--vm-cue-text);
+}
+.source-byline,
+.source-address {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.source-address {
+  color: var(--vm-cue-text);
+}
+/* A phone, or a view in a conversation, which is a strip: the card
+   reaches the frame's edges, and each source keeps to a few lines. */
+@media (max-width: 520px), (max-height: 420px) {
+  .sources-card {
+    width: calc(100% - 2 * var(--vm-space-2));
+    max-height: calc(100% - 2 * var(--vm-space-2));
+  }
+  .sources-card .vm-list-row {
+    padding: var(--vm-space-1) var(--vm-space-2);
+  }
+  .sources-card .vm-list-icon {
+    width: var(--vm-icon-md);
+    height: var(--vm-icon-md);
+    background: transparent;
+  }
+}
+
 /* Over a story's poster until it first plays: the poster dimmed, and on
    it the story's name, what it explains, and Play. */
 .cover {
@@ -568,6 +663,56 @@ body {
   cursor: grabbing;
 }
 
+/* A cited node's badge, where its source is online (controls.ts): a
+   round target over the badge, larger than it to take a finger. Hovered
+   or focused, it rings the badge and names the source beside it,
+   leading away. The name is the anchor's own label shown, not a tip. */
+.cite-link {
+  position: absolute;
+  z-index: 2;
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+  outline: none;
+}
+.cite-link::before {
+  content: "";
+  position: absolute;
+  inset: 25%;
+  border-radius: 50%;
+}
+.cite-link:hover::before {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--vm-cue) 70%, transparent);
+}
+.cite-link:focus-visible::before {
+  box-shadow: 0 0 0 2px var(--vm-cue);
+}
+.cite-link::after {
+  content: attr(data-title) " \2197";
+  position: absolute;
+  left: calc(100% - var(--vm-space-1));
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px var(--vm-space-2);
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-tooltip-ground);
+  color: var(--vm-tooltip-ink);
+  font-size: var(--vm-size-xs);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--vm-fast) var(--vm-ease);
+}
+/* Near the right edge, the name goes to the badge's left. */
+.cite-link.flip::after {
+  right: calc(100% - var(--vm-space-1));
+  left: auto;
+}
+.cite-link:hover::after,
+.cite-link:focus-visible::after {
+  opacity: 1;
+}
+
 /* A node that links somewhere: it takes the click over all it draws,
    beneath the controls drawn within it, and shows it leads away. */
 .scene-link {
@@ -642,31 +787,42 @@ body {
 .vm-menu.sources {
   --vm-menu-max-width: 420px;
 }
+/* Each source by its number, in a column of its own, then its title,
+   its author, year and note, and its address, in the cue where it is a
+   link, over the claims that cite it. */
+.vm-menu.sources .vm-menu-item {
+  align-items: flex-start;
+}
+/* The line's text keeps within the menu, so a long claim ends in an
+   ellipsis rather than running past its edge. */
+.vm-menu.sources .vm-menu-text > span {
+  min-width: 0;
+}
+.vm-menu.sources .source-n {
+  min-width: 2.2em;
+  color: var(--vm-dim-text);
+}
+.vm-menu.sources a.vm-menu-item .source-n {
+  color: var(--vm-cue-text);
+}
 .source {
   display: flex;
   flex-direction: column;
-  gap: var(--vm-space-1);
+  gap: 2px;
   min-width: 0;
 }
-.source-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--vm-space-1-5);
-}
-.source-label {
-  font-weight: 600;
-}
 .source-title {
-  color: var(--vm-dim-text);
-  font-style: italic;
+  line-height: var(--vm-leading-snug);
 }
-.source-note {
+.source .source-byline,
+.source .source-address {
+  font-size: var(--vm-size-xs);
+}
+.source .source-byline {
   color: var(--vm-dim-text);
 }
-a.vm-menu-item .source-label {
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
+.source .claims {
+  margin-top: 2px;
 }
 .claims {
   display: flex;

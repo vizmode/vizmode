@@ -21,6 +21,7 @@
 
 import type {
   Box,
+  Citation,
   ClickHandle,
   Control,
   DragHandle,
@@ -33,7 +34,7 @@ import type {
   View,
   Voice,
 } from "@vizmode/scene";
-import { apply, screenMatrix, markBox, union } from "@vizmode/scene";
+import { CITE_KEY, apply, screenMatrix, markBox, union } from "@vizmode/scene";
 
 export interface ControlActions {
   /**
@@ -141,6 +142,9 @@ interface Live {
 /** How far outside a control's box it still takes the pointer, in px. */
 const PAD = 6;
 
+/** The least size of a badge's link, in pixels, to take a finger. */
+const CITE_TARGET = 28;
+
 /** The side of the square a drag handle takes the pointer in, in px. */
 const HANDLE = 36;
 
@@ -211,6 +215,16 @@ export class SceneControls {
   readonly #live = new Map<string, Live>();
   readonly #orbits = new Map<string, Orbit>();
   readonly #links = new Map<string, HTMLAnchorElement>();
+  readonly #citeLinks = new Map<string, HTMLAnchorElement>();
+  /**
+   * Where a cited node's badge leads: the first of its sources that is
+   * online, with its title, or nothing. The viewer sets it as the
+   * story's sources come and go.
+   */
+  sourceOf: (
+    cite: Citation,
+  ) => { readonly url: string; readonly title: string } | undefined = () =>
+    undefined;
   /** Draggable nodes already introduced with a hint, once a page. */
   readonly #hinted = new Set<string>();
   /** For each played node, the key that takes Tab. */
@@ -331,6 +345,80 @@ export class SceneControls {
       }
     }
     this.#updateLinks(frame, visible, width, svg, host);
+    this.#updateCiteLinks(frame, width, svg, host);
+  }
+
+  /**
+   * A cited node's badge, where its source is online, opens the source
+   * when tapped: a small real anchor over the badge, larger than it to
+   * take a finger, which names the source and shows it leads away when
+   * hovered or focused. Nothing is added to the picture: a still or a
+   * video shows the badge as it was. A node that is a link itself is
+   * one all over, its badge too, so its own link wins.
+   */
+  #updateCiteLinks(
+    frame: PlayFrame,
+    width: number,
+    svg: DOMRect,
+    host: DOMRect,
+  ): void {
+    const seen = new Set<string>();
+    const rings = new Map<string, Box>();
+    for (const m of frame.marks) {
+      if (m.opacity > 0.5 && m.key === `${m.node}/${CITE_KEY}/ring`) {
+        rings.set(m.node, markBox(m));
+      }
+    }
+    for (const [id, ring] of rings) {
+      const info = frame.nodes.get(id);
+      if (
+        info?.cite === undefined ||
+        (info.link !== undefined && WEB.test(info.link))
+      ) {
+        continue;
+      }
+      const source = this.sourceOf(info.cite);
+      if (source === undefined) {
+        continue;
+      }
+      seen.add(id);
+      let a = this.#citeLinks.get(id);
+      if (a === undefined) {
+        a = document.createElement("a");
+        a.className = "cite-link";
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        // The scene's own click pauses; this one opens the source.
+        a.addEventListener("click", (e) => e.stopPropagation());
+        this.#host.appendChild(a);
+        this.#citeLinks.set(id, a);
+      }
+      if (a.getAttribute("href") !== source.url) {
+        a.href = source.url;
+        a.dataset.title = source.title;
+        a.setAttribute("aria-label", `Source: ${source.title}, opens a page`);
+      }
+      const m = screenMatrix(frame.view, width, info.fixed);
+      const c0 = apply(m, ring.x0, ring.y0);
+      const c1 = apply(m, ring.x1, ring.y1);
+      const cx = (c0[0] + c1[0]) / 2;
+      const cy = (c0[1] + c1[1]) / 2;
+      // A finger's width at least, centered on the badge.
+      const size = Math.max(CITE_TARGET, Math.abs(c1[0] - c0[0]) + 12);
+      const style = a.style;
+      style.left = `${svg.left - host.left + cx - size / 2}px`;
+      style.top = `${svg.top - host.top + cy - size / 2}px`;
+      style.width = `${size}px`;
+      style.height = `${size}px`;
+      // Its name shows beside it, to the left where the right is short.
+      a.classList.toggle("flip", cx > svg.width * 0.66);
+    }
+    for (const [id, a] of this.#citeLinks) {
+      if (!seen.has(id)) {
+        a.remove();
+        this.#citeLinks.delete(id);
+      }
+    }
   }
 
   /**

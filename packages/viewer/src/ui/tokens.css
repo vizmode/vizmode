@@ -68,6 +68,9 @@
   --vm-size-cover-title: clamp(18px, 3.2vw, 36px);
   --vm-size-cover-text: clamp(13px, 1.5vw, 17px);
   --vm-size-waiting: clamp(12px, 1.4vw, 15px);
+  /* A caption's footnote marks: raised and smaller than its words, but
+     never smaller than can be read and tapped. */
+  --vm-size-mark: max(0.72em, 10px);
 
   /* Space: the system's scale. */
   --vm-space-1: 4px;
@@ -102,6 +105,7 @@
   --vm-stack: var(--vm-space-2-5);
 
   --vm-popover-width: 340px;
+  --vm-card-width: 560px;
   --vm-menu-width: 220px;
   --vm-menu-max-width: 340px;
   --vm-lead-width: 56px;
