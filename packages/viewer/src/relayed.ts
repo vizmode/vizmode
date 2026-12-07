@@ -40,9 +40,10 @@ export const parts = {
 /**
  * Share for a session, where the site holds it (share.ts). In Claude,
  * the popover, through the `service` the in-chat view makes from the
- * service's own tools, signed in as the conversation's person; in a
- * page of the site's own, a button that opens the story's page there,
- * whose own share sheet does the rest.
+ * service's own tools, signed in as the conversation's person; framed
+ * by any other page, a button that opens the story's page on the site,
+ * whose own share sheet does the rest. A page of the site's own with a
+ * share sheet says so, and Share opens that sheet instead (pageShare).
  */
 export function shareFor(
   site: string | null,
@@ -132,6 +133,20 @@ function videoOf(relay: RelaySource): NonNullable<ViewerOptions["video"]> {
 }
 
 /**
+ * The share sheet of the page around the frame, where the page has one
+ * (a story's page on the site): the player's Share opens it. The site's
+ * other pages, and an embed elsewhere, have none.
+ */
+function pageShareOf(
+  relay: RelaySource,
+): NonNullable<ViewerOptions["pageShare"]> {
+  return {
+    able: () => relay.shareAble(),
+    open: (at) => relay.share(at),
+  };
+}
+
+/**
  * A player framed out of sight to make a video of the story the page
  * around it relays (`#relay&video`, video/client.ts), as an exported
  * page does of the story it carries.
@@ -197,6 +212,8 @@ function startStory(q: URLSearchParams): void {
         openLink: (url) => relay.open(url),
         onStory: (story) => relay.story(story),
         video: videoOf(relay),
+        // Share opens the page's own sheet, where the page has one.
+        pageShare: pageShareOf(relay),
         // Only once drawn: a frame out of sight may not draw for a while.
         onReady: () =>
           requestAnimationFrame(() =>
@@ -283,8 +300,10 @@ function startRelayed(q: URLSearchParams): void {
           },
         }
       : {}),
-    // The site's own player is the story's site: Share opens the story's
-    // page there, which the page around this frame allows.
+    // On the story's own page, Share opens the page's share sheet; framed
+    // by a page without one, it opens the story's page on the site,
+    // which the page around this frame allows.
+    pageShare: pageShareOf(relay),
     ...shareFor(siteOf(server), session),
   });
 }

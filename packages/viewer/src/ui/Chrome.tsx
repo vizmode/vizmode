@@ -9,7 +9,8 @@
  * one play button (pause, play on, or replay the finished story), mute,
  * a scrubber over the whole story (Scrubber.tsx), captions, the
  * chapters, downloads in a browser window, Share for a story the site
- * holds (SharePopover.tsx), and fullscreen. A story that asks closes
+ * holds (SharePopover.tsx in Claude; on the site, its page's own share
+ * sheet), and fullscreen. A story that asks closes
  * on a card of its sources, over its last picture. A scene's own
  * controls are nodes of the scene, drawn with it (see controls.ts).
  */
@@ -322,15 +323,28 @@ export function PlayerBar({
               actions={actions}
             />
           )}
-          {s.share === null ? null : s.share.inView ? (
+          {s.share === null ? null : s.share.by === "view" ? (
             <SharePopover
               site={s.share.site}
               disabled={s.turns.length === 0}
               actions={actions}
             />
+          ) : s.share.by === "page" ? (
+            // The view plays in a page of the site that has its own share
+            // sheet: this is that page's one Share, and opens it here.
+            <IconButton
+              label="Share"
+              tipSide="top"
+              disabled={s.turns.length === 0}
+              onClick={(e) =>
+                actions.sharePage(e.currentTarget.getBoundingClientRect())
+              }
+            >
+              <Share2 />
+            </IconButton>
           ) : (
-            // The page around the view is the site's: sharing is done
-            // there, so the button names the site it opens.
+            // Anywhere else, sharing is done on the site, so the button
+            // names the site it leaves for.
             <IconButton
               label={`Share on ${s.share.site}`}
               tipSide="top"

@@ -55,7 +55,7 @@ export { useMediaQuery } from "./media.ts";
 export { Panel } from "./Panel.tsx";
 export type { PanelProps } from "./Panel.tsx";
 export { Popover, Popsheet, SHEET_QUERY } from "./Popsheet.tsx";
-export type { PopoverProps, PopsheetProps } from "./Popsheet.tsx";
+export type { Anchor, PopoverProps, PopsheetProps } from "./Popsheet.tsx";
 export type { OutsidePress } from "./outside.ts";
 export { Progress } from "./Progress.tsx";
 export type { ProgressProps } from "./Progress.tsx";
