@@ -30,8 +30,14 @@ import type { Narration, Sounding } from "./audio.ts";
 import type { Source } from "./source.ts";
 import { libraryFor } from "./library.ts";
 import type { Renderer } from "./renderer.ts";
-import type { Timeline } from "./timeline.ts";
-import { locate, storyTime, storyTimeline } from "./timeline.ts";
+import type { Scrubbed, Timeline } from "./timeline.ts";
+import {
+  locate,
+  reach,
+  reaching,
+  storyTime,
+  storyTimeline,
+} from "./timeline.ts";
 
 /** How long to wait for narration before playing on estimated timing. */
 const NARRATION_WAIT = 4000;
@@ -698,6 +704,29 @@ export class Playback {
           : this.player.frame(index, t, mode, params, holds, user.readings);
       return f.nodes.get(node)?.anchors[anchor] ?? null;
     });
+  }
+
+  /**
+   * Where in the story a control asks to go when it sets `name` to
+   * `value`, for a param that scrubs the story: the moment the param
+   * first stands at that value, within the stretch the control is on
+   * screen for, when the control is a node's. Null for any other param,
+   * which the user's value sets instead (`setParam`).
+   */
+  scrub(name: string, value: number, node?: string): number | null {
+    const index = this.current;
+    if (index < 0) {
+      return null;
+    }
+    const player = this.player;
+    const tl = this.timeline();
+    const scrubbed: Scrubbed = {
+      scrubs: (i) => player.scrubs(i, name),
+      value: (i, t) => player.valueAt(i, name, t) ?? Number.NaN,
+      ...(node === undefined ? {} : { shown: (i) => player.shown(i, node) }),
+    };
+    const within = reach(tl, index, scrubbed);
+    return within === null ? null : reaching(tl, scrubbed, value, within);
   }
 
   /** The length of the chapter on screen, in the mode it plays in. */

@@ -36,8 +36,12 @@ import type {
 import { apply, screenMatrix, markBox, union } from "@vizmode/scene";
 
 export interface ControlActions {
-  /** The param moved: the scene answers at once. */
-  set(name: string, value: number | boolean): void;
+  /**
+   * The param moved: the scene answers at once. `node` is the node
+   * whose control moved it, if one did, which a param that scrubs the
+   * story reaches only as far as that node stays on screen.
+   */
+  set(name: string, value: number | boolean, node?: string): void;
   /** The param settled: the end of a drag, a key press, a flip. */
   commit(name: string, value: number | boolean): void;
   /**
@@ -265,7 +269,7 @@ export class SceneControls {
           live = undefined;
         }
         if (live === undefined) {
-          live = this.#create(control);
+          live = this.#create(control, id);
           this.#live.set(key, live);
         }
         live.control = control;
@@ -479,7 +483,7 @@ export class SceneControls {
     if (c.kind === "slider" || c.kind === "drag") {
       live.el.setAttribute("aria-valuemin", String(c.min));
       live.el.setAttribute("aria-valuemax", String(c.max));
-      live.el.setAttribute("aria-valuenow", String(c.value));
+      live.el.setAttribute("aria-valuenow", String(stepped(c.value, c.step)));
       // At a named stop, a screen reader says its name with the value.
       const stop =
         c.kind === "slider"
@@ -490,7 +494,10 @@ export class SceneControls {
             )
           : undefined;
       if (stop?.label !== undefined) {
-        live.el.setAttribute("aria-valuetext", `${c.value}, ${stop.label}`);
+        live.el.setAttribute(
+          "aria-valuetext",
+          `${stepped(c.value, c.step)}, ${stop.label}`,
+        );
       } else {
         live.el.removeAttribute("aria-valuetext");
       }
@@ -499,7 +506,7 @@ export class SceneControls {
     }
   }
 
-  #create(control: Handle): Live {
+  #create(control: Handle, node: string): Live {
     const el = document.createElement("div");
     el.className =
       control.kind === "drag"
@@ -545,7 +552,7 @@ export class SceneControls {
         return;
       }
       live.last = value;
-      this.#actions.set(c.param, value);
+      this.#actions.set(c.param, value, node);
       if (commit) {
         this.#actions.commit(c.param, value);
         if (c.kind === "slider" && typeof value === "number") {
@@ -677,7 +684,7 @@ export class SceneControls {
             Math.abs(s.value - at) < Math.abs(a.value - at) ? s : a,
           );
           live.last = nearest.value;
-          this.#actions.set(c.param, nearest.value);
+          this.#actions.set(c.param, nearest.value, node);
         }
         this.#actions.commit(c.param, live.last);
         if (c.kind === "slider" && typeof live.last === "number") {
@@ -1136,6 +1143,24 @@ function within(h: ParamHandle, v: number, lo: number, hi: number): number {
 
 function round(v: number): number {
   return Math.round(v * 1000) / 1000;
+}
+
+/**
+ * A value as finely as its step is written: a param that scrubs the
+ * story stands where the story drew it, 12.000008 for the 12 asked for,
+ * which a screen reader should say as 12.
+ */
+function stepped(v: number, step: number): number {
+  const written = String(step);
+  const point = written.indexOf(".");
+  const tiny = /e-(\d+)$/.exec(written);
+  const places =
+    tiny !== null
+      ? Number(tiny[1])
+      : point < 0
+        ? 0
+        : written.length - point - 1;
+  return Number(v.toFixed(Math.min(10, places)));
 }
 
 /**

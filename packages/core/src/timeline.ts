@@ -201,3 +201,134 @@ export function ticks(tl: Timeline): Tick[] {
   }
   return out;
 }
+
+/**
+ * What the story says of one param that scrubs it, turn by turn: a
+ * number the script only ever moves upward, so that each value it
+ * holds names a moment, which a control on it moves the story to.
+ */
+export interface Scrubbed {
+  /** Whether the param scrubs the story through turn `index`. */
+  readonly scrubs: (index: number) => boolean;
+  /** Its value `t` seconds into turn `index`, played alone. */
+  readonly value: (index: number, t: number) => number;
+  /**
+   * When the control that moves it is on screen during turn `index`,
+   * in seconds into it played alone, or null when it is not there.
+   * Without it the control is within reach wherever the param scrubs,
+   * as an orbit's is, which belongs to no one node's stay.
+   */
+  readonly shown?: (index: number) => { from: number; to: number } | null;
+}
+
+/** A stretch of the story, in story time, and the turns it runs over. */
+export interface Reach {
+  readonly from: number;
+  readonly to: number;
+  readonly first: number;
+  readonly last: number;
+}
+
+/**
+ * How far a control on a param that scrubs the story reaches from turn
+ * `index`: across every turn around it through which the param scrubs
+ * and the control stays on screen, carried from turn to turn and scene
+ * to scene, from the moment it comes to the moment it goes. So a drag
+ * never takes the story where its control is not, and the thumb never
+ * leaves the finger. Null when the param does not scrub the story
+ * there, or the control is not on screen in that turn.
+ */
+export function reach(
+  tl: Timeline,
+  index: number,
+  scrub: Scrubbed,
+): Reach | null {
+  const shown = (i: number) =>
+    scrub.shown === undefined ? { from: 0, to: Infinity } : scrub.shown(i);
+  /** A turn's length played alone, as `shown` counts: without its cut. */
+  const length = (i: number) =>
+    tl.spans[i]!.end - tl.spans[i]!.start - tl.spans[i]!.cut;
+  const here =
+    tl.spans[index] !== undefined && scrub.scrubs(index) ? shown(index) : null;
+  if (here === null) {
+    return null;
+  }
+  let first = index;
+  let from = here.from;
+  while (from <= 0 && first > 0 && scrub.scrubs(first - 1)) {
+    const before = shown(first - 1);
+    if (before === null || before.to < length(first - 1) - 1e-6) {
+      break;
+    }
+    first--;
+    from = before.from;
+  }
+  let last = index;
+  let to = here.to;
+  while (
+    to >= length(last) - 1e-6 &&
+    last + 1 < tl.spans.length &&
+    scrub.scrubs(last + 1)
+  ) {
+    const after = shown(last + 1);
+    if (after === null || after.from > 0) {
+      break;
+    }
+    last++;
+    to = after.to;
+  }
+  const a = tl.spans[first]!;
+  const b = tl.spans[last]!;
+  return {
+    // Shown from a turn's start, a control came through the cut into
+    // it, carried, and is on screen for all of it.
+    from: from <= 0 ? a.start : Math.min(a.start + a.cut + from, a.end),
+    to: Math.min(b.start + b.cut + to, b.end),
+    first,
+    last,
+  };
+}
+
+/**
+ * The moment within `within` at which a param that scrubs the story
+ * first reaches `value`: where the stretch begins for a value at or
+ * below where the param stands there, where it ends for one the story
+ * never gets to. Every moment it lands on is one the story plays, and a
+ * value always lands on the same moment, however the control got there.
+ */
+export function reaching(
+  tl: Timeline,
+  scrub: Scrubbed,
+  value: number,
+  within: Reach,
+): number {
+  const at = (t: number): number => {
+    // Within the stretch's turns: its end is the last turn's end, not
+    // the start of the turn after it.
+    const i = Math.min(
+      Math.max(locate(tl, t).index, within.first),
+      within.last,
+    );
+    const span = tl.spans[i]!;
+    return scrub.value(i, Math.max(0, t - span.start - span.cut));
+  };
+  let lo = within.from;
+  let hi = within.to;
+  if (!(at(lo) < value)) {
+    return lo;
+  }
+  if (at(hi) < value) {
+    return hi;
+  }
+  // The param never falls, so every moment before it reaches the value
+  // comes before every moment after.
+  while (hi - lo > 1e-4) {
+    const mid = (lo + hi) / 2;
+    if (at(mid) < value) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return hi;
+}

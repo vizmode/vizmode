@@ -368,6 +368,34 @@ function relaxShape(
   }
 }
 
+/**
+ * A param that scrubs the story: "scrub": true on a number with a
+ * range, which only the script moves, so neither a clock nor a drain.
+ */
+function scrubShape(
+  name: string,
+  def: Record<string, Json>,
+  errors: string[],
+): void {
+  if (def.scrub !== true) {
+    errors.push(
+      `params.${name}.scrub: true makes the param the story's own measure, which its control moves the story by; leave "scrub" out for an ordinary param`,
+    );
+  } else if (typeof def.value !== "number") {
+    errors.push(
+      `params.${name}: only a number scrubs the story; "${name}" is true/false`,
+    );
+  } else if (typeof def.min !== "number" || typeof def.max !== "number") {
+    errors.push(
+      `params.${name}: a param that scrubs the story needs "min" and "max", the range its control spans, such as {"value": 0, "min": 0, "max": 24, "scrub": true}`,
+    );
+  } else if (def.clock === true || def.relax !== undefined) {
+    errors.push(
+      `params.${name}: a param that scrubs the story moves only as the script animates it, so it cannot be a ${def.clock === true ? "clock" : "param that relaxes"} as well; give that a param of its own`,
+    );
+  }
+}
+
 const EASES = ["smooth", "linear", "in", "out", "snap"];
 const STYLES = ["fade", "draw", "grow", "write", "roll", "none"];
 const TRANSITIONS = ["fade", "slide", "zoom", "cut"];
@@ -480,7 +508,7 @@ export function checkBeatShape(
   if (input.params !== undefined) {
     if (!isObject(input.params)) {
       errors.push(
-        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "label"?, "clock"?, "relax"?}, or to {"$": "expression"} for a param derived from others`,
+        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "label"?, "clock"?, "relax"?, "scrub"?}, or to {"$": "expression"} for a param derived from others`,
       );
     } else {
       for (const [name, def] of Object.entries(input.params)) {
@@ -541,6 +569,9 @@ export function checkBeatShape(
         }
         if (def.relax !== undefined) {
           relaxShape(name, def, errors);
+        }
+        if (def.scrub !== undefined) {
+          scrubShape(name, def, errors);
         }
       }
     }

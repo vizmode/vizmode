@@ -171,7 +171,12 @@ export interface UiActions {
   playFrom(index: number): void;
   setCaptions(on: boolean): void;
   setMuted(muted: boolean): void;
-  setParam(name: string, value: number | boolean): void;
+  /**
+   * A control moved a param, the control of node `node` if it is one.
+   * A param that scrubs the story moves the story instead, as far as
+   * that node stays on screen.
+   */
+  setParam(name: string, value: number | boolean, node?: string): void;
   /** A param settled: the end of a drag, a key press, or a flip. */
   commitParam(name: string, value: number | boolean): void;
   toggleFullscreen(): void;
