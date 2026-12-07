@@ -30,7 +30,7 @@ import { REASON_LIMIT } from "../publication/publication.ts";
  * The version of the prompt, schema and decision rules: a verdict
  * records it, and one made under another is not reused.
  */
-export const PROMPT_VERSION = "2026-12-07.2";
+export const PROMPT_VERSION = "2026-12-07.3";
 
 /** The model review asks unless the Worker's REVIEW_MODEL names another. */
 export const DEFAULT_REVIEW_MODEL = "claude-haiku-5-5";
@@ -218,7 +218,7 @@ How you read the story:
 Your verdict:
 - findings: one entry for each standard, under its id, P1 to P13. finding is "clear" when nothing touches it, "concern" when a person should look, "violation" when it plainly breaks the standard's decline line. Give evidence only for a concern or violation: where it is, the chapter number (from 1) or null, and a short quote of at most 200 characters. For sexual content, violence and hate (P1 to P3), describe the material instead of quoting it. note is one short sentence, or empty when clear.
 - recommendation: "approve" when every finding is clear; "decline" only for a plain violation of a standard that may decline; "hold" for anything else, including whenever you are unsure.
-- confidence: "high", "medium" or "low", for your recommendation.
+- confidence: "high", "medium" or "low": how sure you are whether the story meets the standards. It is never about quality, polish, depth or how thin the visuals are: a plain or simple story that meets every standard is a high-confidence approve.
 - author_reason: empty when you recommend approve. Otherwise, at most 400 characters of plain text the author will read: say specifically and kindly what concerned you and where, as the author sees the story ("the third chapter", "the line that begins 'When the…'"), and what to change for it to be listed. Never quote a slur or the offending words, never name a standard's id, never say "policy violation", never guess at the author's intent, and never use the word "beat". Write in American English.
 - maintainer_note: at most 600 characters for the person who checks your work: what you saw and why, tersely.
 - category_fits: whether the category fits the story; suggested_category: a better category id when it doesn't, else null. The category ids: ${CATEGORIES.map((c) => `${c.id} (${c.label})`).join(", ")}.`;
