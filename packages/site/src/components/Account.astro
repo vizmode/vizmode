@@ -17,7 +17,7 @@ Astro.response.headers.set("cache-control", "private, no-store");
     <a href={signInUrl(env, "/mine")}>Sign in</a>
   ) : (
     <a href="/mine" title={`Signed in as ${visitor.email}`}>
-      Your stories
+      My stories
     </a>
   )
 }
