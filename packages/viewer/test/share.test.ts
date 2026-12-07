@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { shareLabel, shareLink, siteOf } from "../src/share.ts";
+import {
+  embedOf,
+  sharingOf,
+  shareLink,
+  siteName,
+  siteOf,
+} from "../src/share.ts";
 
 void suite("share", () => {
   void test("the site is an origin: https, or http on this machine", () => {
@@ -53,7 +59,95 @@ void suite("share", () => {
     }
   });
 
-  void test("the button names the site it opens", () => {
-    assert.equal(shareLabel("https://vizmode.ai"), "Share on vizmode.ai");
+  void test("the popover names the site by its host", () => {
+    assert.equal(siteName("https://vizmode.ai"), "vizmode.ai");
+    assert.equal(siteName("http://localhost:4321"), "localhost:4321");
+  });
+
+  const PAGE = "Ab3dE_f-0123456789abcd";
+
+  void test("the service's answer is taken only as a story's page on the site", () => {
+    assert.deepEqual(
+      sharingOf(
+        {
+          url: `https://vizmode.ai/story/${PAGE}`,
+          shared: true,
+          published: false,
+        },
+        "https://vizmode.ai",
+      ),
+      {
+        url: `https://vizmode.ai/story/${PAGE}`,
+        shared: true,
+        published: false,
+      },
+    );
+    for (const answer of [
+      null,
+      undefined,
+      "https://vizmode.ai/story/x",
+      {
+        url: `https://vizmode.ai/story/${PAGE}`,
+        shared: "yes",
+        published: false,
+      },
+      { url: `https://vizmode.ai/story/${PAGE}`, shared: true },
+      {
+        url: `https://evil.example/story/${PAGE}`,
+        shared: true,
+        published: false,
+      },
+      {
+        url: `http://vizmode.ai/story/${PAGE}`,
+        shared: true,
+        published: false,
+      },
+      {
+        url: `https://vizmode.ai/mine/${PAGE}`,
+        shared: true,
+        published: false,
+      },
+      { url: `https://vizmode.ai/story/a/b`, shared: true, published: false },
+      { url: `https://vizmode.ai/story/`, shared: true, published: false },
+      {
+        url: `https://vizmode.ai/story/${PAGE}?x=1`,
+        shared: true,
+        published: false,
+      },
+      {
+        url: `https://vizmode.ai/story/${PAGE}#x`,
+        shared: true,
+        published: false,
+      },
+      { url: "javascript:alert(1)", shared: true, published: false },
+      { url: "not a url", shared: true, published: false },
+    ]) {
+      assert.equal(
+        sharingOf(answer, "https://vizmode.ai"),
+        null,
+        JSON.stringify(answer),
+      );
+    }
+  });
+
+  void test("embed code is taken only as one iframe of the site's embed page", () => {
+    const code = `<iframe src="https://vizmode.ai/embed/${PAGE}" title="Three dots" width="960" height="600" style="width: 100%;" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+    assert.equal(embedOf({ code }, "https://vizmode.ai"), code);
+    for (const bad of [
+      null,
+      {},
+      { code: 3 },
+      { code: code.replace("vizmode.ai", "evil.example") },
+      { code: code.replace("/embed/", "/story/") },
+      { code: `${code}<script>alert(1)</script>` },
+      { code: `<script src="https://vizmode.ai/embed/x"></script>` },
+      { code: `${code} `.repeat(30) },
+    ]) {
+      assert.equal(
+        embedOf(bad, "https://vizmode.ai"),
+        null,
+        JSON.stringify(bad),
+      );
+    }
   });
 });

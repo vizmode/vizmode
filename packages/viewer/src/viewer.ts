@@ -22,6 +22,8 @@ import { loadPrefs, savePrefs } from "./prefs.ts";
 import { executionMode } from "./library.ts";
 import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
+import type { ShareService } from "./share.ts";
+import { siteName } from "./share.ts";
 import type { Theme } from "./renderer.ts";
 import type { SessionState, Source } from "./source.ts";
 import { Overlay, PlayerBar } from "./ui/Chrome.tsx";
@@ -108,10 +110,16 @@ export interface ViewerOptions {
   /** Where the story downloads from, in a browser window the server serves. */
   readonly downloads?: { readonly html: string; readonly video: string };
   /**
-   * Where Share goes, for a story with a page on VizMode's site: that
-   * page with its share sheet open (share.ts), and what the button says.
+   * Share, for a story with a page on VizMode's site (share.ts): the
+   * site, the story's page there with its share sheet open, and, in
+   * Claude, the service that shares the story from the view itself;
+   * without it, Share opens the page.
    */
-  readonly share?: { readonly url: string; readonly label: string };
+  readonly share?: {
+    readonly site: string;
+    readonly page: string;
+    readonly service?: ShareService;
+  };
   /**
    * The story's video, made in this browser by the page around the view
    * (relay.ts's VideoHost), which the Download menu then offers.
@@ -177,7 +185,13 @@ export function startViewer(o: ViewerOptions): void {
     fullscreen:
       o.fullscreen === undefined ? null : { active: o.fullscreen.active() },
     downloads: o.downloads ?? null,
-    share: o.share === undefined ? null : { label: o.share.label },
+    share:
+      o.share === undefined
+        ? null
+        : {
+            site: siteName(o.share.site),
+            inView: o.share.service !== undefined,
+          },
   });
   o.video
     ?.able((video) => store.set({ video }))
@@ -420,19 +434,29 @@ export function startViewer(o: ViewerOptions): void {
       }
     },
     toggleFullscreen: () => o.fullscreen?.toggle(),
-    share: () => {
+    sharing: () => shareService().sharing(),
+    setShared: (shared) => shareService().setShared(shared),
+    embedCode: () => shareService().embed(),
+    openShareSite: () => {
       if (o.share === undefined) {
         return;
       }
       if (openLink === undefined) {
-        window.open(o.share.url, "_blank", "noopener");
+        window.open(o.share.page, "_blank", "noopener");
       } else {
-        openLink(o.share.url);
+        openLink(o.share.page);
       }
     },
     makeVideo: () => o.video?.start(),
     stopVideo: () => o.video?.stop(),
   };
+
+  function shareService(): ShareService {
+    if (o.share?.service === undefined) {
+      throw new Error("this view shares nothing itself");
+    }
+    return o.share.service;
+  }
 
   /** The turn on screen when a scrub began, until it ends. */
   let scrubbedFrom: number | null = null;
@@ -504,7 +528,7 @@ export function startViewer(o: ViewerOptions): void {
     const target = e.target as HTMLElement | null;
     const typing =
       target?.closest(
-        "input, textarea, [role=slider], [role=switch], [role=menu], .scene-control[role=button]",
+        "input, textarea, [role=slider], [role=switch], [role=menu], [role=dialog], .scene-control[role=button]",
       ) != null;
     if (e.key === " " && !typing) {
       e.preventDefault();

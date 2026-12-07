@@ -553,3 +553,25 @@ Merged `e2d57e1`. The user, on a real iPad: the downloaded MP4 was "an invalid M
 **Merge:** `client.ts` conflicted with the loaded player. I kept both sets of imports and the video branch's save handling.
 
 1700 unit tests and the video, export, sandbox and sharing e2e passed.
+
+## Share inside the in-chat view (2026-12-06)
+
+Merged `9da1b04`. The user asked why Share in the view "asks to go to the stories page on the web instead of opening the share popover right there in the MCP view?" It wasn't a hard requirement.
+
+**The popover** (`ui/SharePopover.tsx`) in the hosted view's bar:
+- **The link** with Copy;
+- **"Anyone with the link"** with a line saying what it means now;
+- **The embed code,** only while shared or published;
+- **"More on vizmode.ai"** for downloads and publishing, which opens `/mine/<id>?share` so it passes through sign-in.
+
+**The tools,** hosted only:
+- `scene_view_sharing`, `scene_view_set_sharing` and `scene_view_embed`, with `_meta.ui.visibility: ["app"]`;
+- **never the model's:** a test filters with ext-apps' `isToolVisibilityAppOnly`;
+- **ownership** is checked by the Worker, the story and the studio;
+- **the view** accepts only a `/story/<page>` link on its own site and a single `/embed/` iframe.
+
+**Copying** (`copy.ts`):
+- **The order:** the clipboard API, then `execCommand("copy")`, then the text left selected with a hint.
+- **Chrome, in a Claude-like sandbox:** the API is refused but execCommand works.
+- **WebKit:** the API works.
+- **Unverified:** claude.ai's real frame and real iOS.

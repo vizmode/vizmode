@@ -5,6 +5,7 @@
  */
 
 import type { Audience } from "@vizmode/scene";
+import type { Sharing } from "../share.ts";
 import type { Timeline } from "../timeline.ts";
 import type { Face, Prompt } from "../transport.ts";
 import type { PlayerVideo } from "../video/protocol.ts";
@@ -87,10 +88,11 @@ export interface UiState {
    */
   readonly video: PlayerVideo | null;
   /**
-   * Present for a story with a page on VizMode's site, where it is
-   * shared: what the Share button says.
+   * Present for a story with a page on VizMode's site: the site's name,
+   * and whether the view shares it itself (ui/SharePopover.tsx), as in
+   * Claude, or opens its page there.
    */
-  readonly share: { readonly label: string } | null;
+  readonly share: { readonly site: string; readonly inView: boolean } | null;
   /** The story's sources and the claims citing them; empty when it cites none. */
   readonly sources: StorySources;
   /** Who the story is told to, when not a general audience: captions grow for a child. */
@@ -173,8 +175,18 @@ export interface UiActions {
   /** A param settled: the end of a drag, a key press, or a flip. */
   commitParam(name: string, value: number | boolean): void;
   toggleFullscreen(): void;
-  /** Opens the story's page on the site, its share sheet open. */
-  share(): void;
+  /** Whether the story is shared by link, and its link, as the service says. */
+  sharing(): Promise<Sharing>;
+  /** Turns sharing by link on or off, and says how it then stands. */
+  setShared(shared: boolean): Promise<Sharing>;
+  /** The code that embeds the story, once it is shared or published. */
+  embedCode(): Promise<string>;
+  /**
+   * Opens the story's page on the site, its share sheet open: for what
+   * the popover leaves to the site, downloads and publishing, or for
+   * all of it where the view shares nothing itself.
+   */
+  openShareSite(): void;
   /** Has the page around the view make the story's video, or stop it. */
   makeVideo(): void;
   stopVideo(): void;
