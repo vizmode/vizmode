@@ -185,7 +185,8 @@ export function schedule(
       }
     };
     // Where the change ends when it starts at `start`: a span it names
-    // ends where it ends, however late the change starts.
+    // ends where it ends, however late the change starts, except that
+    // one ending at a line's end runs on past it as long as it must.
     const until = (start: number): number => {
       let end: number;
       switch (cue.span.kind) {
@@ -194,12 +195,12 @@ export function schedule(
           end = start + Math.max(DEFAULT_DURATION, SWING * (cue.times ?? 0));
           break;
         case "line":
-          end = lineById.get(cue.span.line)!.end;
+          end = toLineEnd(start, lineById.get(cue.span.line)!.end);
           break;
         case "word": {
           const line = lineById.get(cue.span.line)!;
           const next = line.words[cue.span.word + 1];
-          end = next ?? line.end;
+          end = next ?? toLineEnd(start, line.end);
           break;
         }
       }
@@ -216,7 +217,7 @@ export function schedule(
         : lineById.get(lastAnchor.line);
     const lastUntil = (s: number) =>
       cue.span.kind === "line" && lastLine !== undefined
-        ? Math.max(lastLine.end, s + MIN_DURATION)
+        ? toLineEnd(s, lastLine.end)
         : until(s);
     const scheduled =
       cue.stages !== undefined
@@ -236,6 +237,20 @@ export function schedule(
     ...ordered.map((c) => c.end + (c.cue.play === true ? NOTE_RELEASE : 0)),
   );
   return { lines, changes: ordered, duration };
+}
+
+/**
+ * Where a change that starts at `start` and runs to a line's end, at
+ * `end`, ends. "To the end of the line" asks for the rest of the line,
+ * which is long enough begun early in it; begun on its last word or at
+ * its end, the rest is a few tenths of a second and the change would
+ * jump. So it runs on into the pause and the next line as long as a
+ * change given no span does: naming the line's end never makes a
+ * change shorter than leaving it alone. The line's end is its audio's,
+ * so this is resolved, as every span is, against the real narration.
+ */
+function toLineEnd(start: number, end: number): number {
+  return Math.max(end, start + DEFAULT_DURATION);
 }
 
 /**
