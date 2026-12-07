@@ -373,7 +373,9 @@ function describeNode(node: SceneNode, frame: Frame | undefined): string {
         : `· box ${num(b.x0, 1)},${num(b.y0, 1)}..${num(b.x1, 1)},${num(b.y1, 1)}`,
     );
     if (info.sound !== undefined) {
-      parts.push(`· sounds ${num(info.sound.freq, 1)} Hz`);
+      parts.push(
+        `· sounds ${num(info.sound.freq, 1)} Hz${info.sound.pluck === true ? ", struck as its gain rises from 0" : ""}`,
+      );
     }
     const named = Object.keys(info.parts);
     if (named.length > 0) {

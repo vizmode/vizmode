@@ -63,6 +63,8 @@ export interface Sound {
   readonly partials: readonly number[];
   /** From 0 to 1. */
   readonly gain: number;
+  /** Struck as its gain rises from 0, then dying away by itself; see ToneState. */
+  readonly pluck?: true;
 }
 
 /** A key a component lets the user play: its part, and its notes. */
