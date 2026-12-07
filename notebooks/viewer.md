@@ -467,3 +467,28 @@ Merged `0aebc9b`, part of #115. The user: "What about downloading a video? That'
 **Fixed on the way:** ffmpeg's upmix put mono narration 3 dB low per ear in every local video. A `pan` filter fixes it, so local and browser videos now agree.
 
 **Untested:** real phones, Firefox (the button stays hidden) and Windows Chrome.
+
+## Share from the in-chat view, Claude's fullscreen header, and two site faults (2026-12-06)
+
+**Share** (merged `4cf924c`). The user asked: "Is there not a way to share a story from within the MCP app view for a scene?"
+- **What it does:** a Share button in the hosted view's bar opens `vizmode.ai/mine/<id>?share` through MCP Apps' open-link, and the share sheet opens there.
+- **Why a query and not a fragment:** `?share` survives sign-in, which drops a fragment.
+- **Where the values come from:** the story id comes from the server's own `scene_show` result, and the site's origin from a meta tag the service writes. Both are checked. Local views have no Share.
+
+**Claude's fullscreen header.** The user, on claude.ai's fullscreen: "Claude.ai annoyingly adds an absolute positioned header over the full screen... Is there a way that we can detect if we're in Claude.ai?"
+- **Two ways, both used:**
+  - the view honors the host context's `safeAreaInsets` in fullscreen only;
+  - where `hostInfo.name` is Claude's and it reports no top inset, the view keeps 72 px clear.
+- **Data for the fallback:** each view logs its host's name and the insets it sent (search vizmode-mcp's logs for `: host in fullscreen:`). That will confirm or retire the 72 px.
+
+**A strip under the bar on vizmode.ai.** The user saw "excess padding below the control bar on gallery story pages" on an iPad.
+- **The cause:** the export page asks for safe areas (`viewport-fit=cover`), and iPad Safari reports the home-indicator inset even to a frame mid-page.
+- **The fix:** a framed viewer drops the insets except in full screen.
+- **Seen:** reproduced and the fix checked in the iPad Pro simulator, before and after.
+
+**The owner's player loaded nothing in production** (found by the Share agent).
+- **The cause:** the site's middleware is meant to answer `/api/*`, but no route matched, so production served the prerendered 404 page first.
+- **The fix:** a catch-all `/api/[...path]` route hands the request to the viewer API.
+- **Every deploy now checks** that `/api/explainers` answers 401 JSON when signed out.
+
+**Still unexplained, with no repro:** the iPhone pause bug. The user reported that pausing a home-page story left only a restart. In emulated Chrome and WebKit, and in real Mobile Safari (iOS 26.5 simulator), every sequence resumes: the button, the picture, and scrubbing back from the end. Waiting on the user for the exact sequence.

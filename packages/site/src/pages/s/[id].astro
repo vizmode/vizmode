@@ -87,12 +87,15 @@ const frame = `/viewer/frame.html?relay&session=${id}&server=${encodeURIComponen
 
       const frame = document.getElementById("viewer") as HTMLIFrameElement;
       const session = frame.dataset.session ?? "";
-      const own = new RegExp(`^/api/sessions/${session}/export\\.(html|mp4)$`);
+      const own = new RegExp(
+        `^/api/sessions/${session}/export\\.(html|mp4)$|^/mine/${session}$`,
+      );
 
       /**
        * The links the view may open (links.ts): this story's own
-       * downloads, and pages elsewhere, a source it cites, in a tab of
-       * their own. Nothing else of this site's.
+       * downloads and its own page, where Share goes, and pages
+       * elsewhere, a source it cites, in a tab of their own. Nothing
+       * else of this site's.
        */
       function openLink(href: URL): void {
         const url = storyLink(href.href, location.origin, (p) => own.test(p));
