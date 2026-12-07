@@ -56,7 +56,7 @@ function beat(step: unknown): unknown {
 /** Errors as the model reads them: none internal, none with frames. */
 function clean(errors: readonly string[]): void {
   for (const e of errors) {
-    assert.doesNotMatch(e, /internal error|a bug, not your mistake/, e);
+    assert.doesNotMatch(e, /a fault in VizMode|internal error/, e);
     assert.doesNotMatch(e, /\n\s+at |\.(ts|js):\d+/, e);
   }
 }

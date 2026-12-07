@@ -72,6 +72,7 @@ import { originLabel } from "./fork.ts";
 import type { ImageEntry } from "./images.ts";
 import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
 import { UNREADABLE, readoutPart, unreadParts } from "./snapshot.ts";
+import { faultLine, recordFault } from "./faults.ts";
 import { base64 } from "./story.ts";
 import { storyTimeline } from "./timeline.ts";
 
@@ -495,6 +496,8 @@ export type CheckResult = (
       readonly ok: false;
       readonly errors: readonly string[];
       readonly warnings: readonly string[];
+      /** VizMode failed, not the beat: `errors` says so in words. */
+      readonly fault?: true;
     }
 ) & {
   /** What it was checked against; every check from `check` has it. */
@@ -523,6 +526,8 @@ export type SubmitResult =
       readonly ok: false;
       readonly errors: readonly string[];
       readonly warnings: readonly string[];
+      /** VizMode failed, not the beat: `errors` says so in words. */
+      readonly fault?: true;
     };
 
 export type RemoveResult =
@@ -533,7 +538,12 @@ export type RemoveResult =
       /** What failed after it was removed (AfterCommit), which it was. */
       readonly faults?: readonly string[];
     }
-  | { readonly ok: false; readonly errors: readonly string[] };
+  | {
+      readonly ok: false;
+      readonly errors: readonly string[];
+      /** VizMode failed, not the request: `errors` says so in words. */
+      readonly fault?: true;
+    };
 
 /** What failed after a reset, which was made and stored. */
 export interface ResetResult {
@@ -807,7 +817,7 @@ export class Session {
         }
         // Whatever a beat contains, the answer is a verdict, never a crash.
         this.#lastRejected = true;
-        return { ok: false, errors: [internalError(err)], warnings: [] };
+        return this.#failed("submit", err);
       } finally {
         this.#landed = undefined;
         await this.#storePending(before);
@@ -1007,7 +1017,7 @@ export class Session {
         ...listing,
       };
     } catch (err) {
-      return { ok: false, errors: [internalError(err)], warnings: [] };
+      return this.#failed("check", err);
     } finally {
       await this.#storePending(before);
     }
@@ -1912,28 +1922,66 @@ export class Session {
     if (!plan.ok) {
       return plan;
     }
-    for (const f of plan.fresh) {
-      this.record.libraries.push(f.version);
-      this.#libraries.set(f.version.version, f.library);
+    // From here the beat is made in memory, its story, components and
+    // all, and the beat's one save stores the whole of it. A save that
+    // fails, or anything before it, takes every part back out, so a
+    // beat that is not committed leaves nothing, in memory or stored.
+    const was = this.#kept();
+    let named: Named;
+    let result: SubmitResult;
+    try {
+      for (const f of plan.fresh) {
+        this.record.libraries.push(f.version);
+        this.#libraries.set(f.version.version, f.library);
+      }
+      // The beat took every pending component that differs from what
+      // it builds on, so what is left is committed already.
+      this.#pending = {};
+      // The story is named first, so the readout the commit returns
+      // shows the title, description and poster this beat set.
+      named = this.#name(
+        input,
+        plan.replaced?.id ?? `b${this.record.beats.length + 1}`,
+      );
+      result =
+        plan.replaced === undefined
+          ? await this.#append(plan)
+          : await this.#replace(plan, plan.replaced);
+    } catch (err) {
+      if (this.#landed === undefined) {
+        this.#restore(was);
+      }
+      throw err;
     }
-    // The beat took every pending component that differs from what it
-    // builds on, so what is left is committed already.
-    this.#pending = {};
-    // The story is named first, so the readout the commit returns shows
-    // the title, description and poster this beat set. Once planned, a
-    // commit cannot fail.
-    const named = await this.#name(
-      input,
-      plan.replaced?.id ?? `b${this.record.beats.length + 1}`,
-    );
-    const result =
-      plan.replaced === undefined
-        ? await this.#append(plan)
-        : await this.#replace(plan, plan.replaced);
-    // Committed; nothing from here on fails the answer. Lines a change
-    // to the lexicon took the audio from are spoken again, alongside
-    // the new beat's own.
-    if (named.respeak) {
+    // Committed; nothing from here on fails the answer. Viewers learn
+    // the story's new name, and its restamped beats, now it is stored.
+    // Every other beat was restamped, told to the new audience or
+    // closing on the sources card or not, and views take them again;
+    // the beat itself they were sent as it committed. Stored already,
+    // so a viewer not told is only a fault.
+    const own = result.ok ? result.beat : undefined;
+    const restamped =
+      named.retold || named.carded
+        ? this.record.beats.filter((e) => e.id !== own)
+        : [];
+    if (restamped.length > 0) {
+      try {
+        const versions = new Set(restamped.map((e) => e.library));
+        this.host.channel.broadcast({
+          type: "replace",
+          entries: restamped,
+          libraries: [...versions].map((v) => this.#stored(v)),
+        });
+      } catch (err) {
+        this.#fault("telling viewers the restamped beats", err);
+      }
+    }
+    if (named.story) {
+      this.#announceStory();
+    }
+    // Lines a change to the lexicon or the audience took the audio
+    // from are spoken again, alongside the new beat's own.
+    if (named.respeak || named.retold) {
       this.narrate().catch((err: unknown) => this.#fault("narration", err));
     }
     try {
@@ -1984,14 +2032,92 @@ export class Session {
     return all.length === 0 ? { snapshot } : { snapshot, faults: all };
   }
 
-  /** Logs what failed in VizMode, for its developers; the model is told apart. */
+  /**
+   * Records what failed in VizMode, stack and all, on the server's
+   * error log, for its developers; the model is told apart, in words.
+   */
   #fault(what: string, err: unknown): void {
-    try {
-      this.host.log?.(
-        `fault in ${this.record.id}: ${what}: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`,
-      );
-    } catch {
-      // A log that fails tells no one; nothing else depends on it.
+    recordFault(
+      this.host,
+      faultLine(`fault in ${this.record.id}: ${what}`, err),
+    );
+  }
+
+  /**
+   * The answer for VizMode's own failure before a change was made: a
+   * verdict written for the model (a BeatError) as it is, and anything
+   * else as a sentence (failedBefore), its stack on the error log.
+   */
+  #failed(
+    doing: "submit" | "check" | "remove",
+    err: unknown,
+    beat?: string,
+  ): Rejected & { fault?: true } {
+    if (err instanceof BeatError) {
+      return rejected([err.message]);
+    }
+    this.#fault(doing, err);
+    return {
+      ...rejected([failedBefore(doing, err instanceof NotStored, beat)]),
+      fault: true,
+    };
+  }
+
+  /**
+   * What a beat's commit changes in memory before its save, as it
+   * stands, for #restore to put back if the save fails: the story's
+   * fields, the beats, the components, and the audio of every line, which
+   * a change to the lexicon or the audience takes away.
+   */
+  #kept(): Kept {
+    const r = this.record;
+    return {
+      story: {
+        title: r.title,
+        description: r.description,
+        poster: r.poster,
+        pronounce: r.pronounce,
+        sources: r.sources,
+        confidence: r.confidence,
+        sourcesCard: r.sourcesCard,
+        audience: r.audience,
+        category: r.category,
+      },
+      beats: [...r.beats],
+      libraries: r.libraries.length,
+      pending: { ...this.#pending },
+      audio: r.beats.flatMap((entry) =>
+        entry.lines.flatMap((line) =>
+          line.audio === undefined
+            ? []
+            : [{ line, audio: line.audio, alignment: line.alignment }],
+        ),
+      ),
+    };
+  }
+
+  /** Puts back what #kept kept, for a beat that was not committed. */
+  #restore(was: Kept): void {
+    const r = this.record;
+    for (const [key, value] of Object.entries(was.story)) {
+      if (value === undefined) {
+        delete (r as unknown as Record<string, unknown>)[key];
+      } else {
+        (r as unknown as Record<string, unknown>)[key] = value;
+      }
+    }
+    r.beats = was.beats;
+    for (const v of r.libraries.splice(was.libraries)) {
+      this.#libraries.delete(v.version);
+    }
+    this.#pending = was.pending;
+    for (const { line, audio, alignment } of was.audio) {
+      if (line.audio === undefined) {
+        line.audio = audio;
+        if (alignment !== undefined) {
+          line.alignment = alignment;
+        }
+      }
     }
   }
 
@@ -2007,8 +2133,19 @@ export class Session {
           `not a category: ${JSON.stringify(id)}; one of ${CATEGORY_IDS.join(", ")}`,
         );
       }
+      const was = this.record.category;
       this.record.category = { id, by: "person" };
-      await this.host.store.save(this.record);
+      try {
+        await this.host.store.save(this.record);
+      } catch (err) {
+        // Not stored, so not chosen: the record goes back to what is.
+        if (was === undefined) {
+          delete this.record.category;
+        } else {
+          this.record.category = was;
+        }
+        throw err;
+      }
       this.#announceStory();
     });
     this.#queue = run.catch(() => undefined);
@@ -2044,15 +2181,14 @@ export class Session {
 
   /**
    * Takes the story's name, description, category, poster and lexicon
-   * from a committed beat, which may carry them on any commit, appended
-   * or replacing. Says whether committed lines must be spoken again,
-   * and warns where the beat asked for what the person decided
-   * otherwise: a category the person chose stays theirs.
+   * from a beat being committed, which may carry them on any commit,
+   * appended or replacing. In memory only: the beat's own save stores
+   * them with it, and #submit takes them back out if it fails. Says
+   * whether the beat had a story to take, whether committed lines must
+   * be spoken again, and warns where the beat asked for what the
+   * person decided otherwise: a category the person chose stays theirs.
    */
-  async #name(
-    input: unknown,
-    committed: string,
-  ): Promise<{ respeak: boolean; warnings: string[] }> {
+  #name(input: unknown, committed: string): Named {
     const story = (
       input as {
         story?: {
@@ -2066,7 +2202,13 @@ export class Session {
     ).story;
     const warnings: string[] = [];
     if (story === undefined) {
-      return { respeak: false, warnings };
+      return {
+        story: false,
+        respeak: false,
+        retold: false,
+        carded: false,
+        warnings,
+      };
     }
     const respeak =
       story.pronounce !== undefined && this.#pronounce(story.pronounce);
@@ -2112,25 +2254,7 @@ export class Session {
         );
       }
     }
-    await this.host.store.save(this.record);
-    if (retold || carded) {
-      // Every beat was restamped, told to the new audience or closing on
-      // the sources card or not; views take them again. Stored already,
-      // so a viewer not told is only a fault.
-      try {
-        const entries = [...this.record.beats];
-        const versions = new Set(entries.map((e) => e.library));
-        this.host.channel.broadcast({
-          type: "replace",
-          entries,
-          libraries: [...versions].map((v) => this.#stored(v)),
-        });
-      } catch (err) {
-        this.#fault("telling viewers the restamped beats", err);
-      }
-    }
-    this.#announceStory();
-    return { respeak: respeak || retold, warnings };
+    return { story: true, respeak, retold, carded, warnings };
   }
 
   /**
@@ -2483,7 +2607,7 @@ export class Session {
     } catch (err) {
       // Not stored, so not committed: the record goes back to what is.
       this.record.beats.pop();
-      throw err;
+      throw new NotStored(err);
     }
     this.#landed = entry.id;
     const faults: string[] = [];
@@ -2571,7 +2695,7 @@ export class Session {
       } else {
         this.record.edits.length = was.edits;
       }
-      throw err;
+      throw new NotStored(err);
     }
     this.#landed = entry.id;
     const faults: string[] = [];
@@ -2627,7 +2751,8 @@ export class Session {
             faults: [AFTER_COMMIT.answer],
           };
         }
-        return { ok: false, errors: [internalError(err)] };
+        const { warnings: _, ...failed } = this.#failed("remove", err, beat);
+        return failed;
       } finally {
         this.#landed = undefined;
       }
@@ -2674,7 +2799,7 @@ export class Session {
       } else {
         this.record.edits.length = edits;
       }
-      throw err;
+      throw new NotStored(err);
     }
     this.#landed = beat;
     this.#speech.delete(beat);
@@ -3420,7 +3545,7 @@ export class Session {
         if (was.forkedFrom === undefined) {
           delete r.forkedFrom;
         }
-        throw err;
+        throw new NotStored(err);
       }
       this.#lastRejected = false;
       const before = JSON.stringify(this.#pending);
@@ -3766,6 +3891,45 @@ interface Rejected {
   readonly warnings: string[];
 }
 
+/** What a beat's "story" changed, as #name took it. */
+interface Named {
+  /** Whether the beat carried a "story" at all. */
+  readonly story: boolean;
+  /** A change to the lexicon took audio from committed lines. */
+  readonly respeak: boolean;
+  /** A new audience took audio from committed lines. */
+  readonly retold: boolean;
+  /** The sources card was turned on or off, restamping every beat. */
+  readonly carded: boolean;
+  readonly warnings: string[];
+}
+
+/** What a commit changes in memory before its save (Session's #kept). */
+interface Kept {
+  readonly story: {
+    readonly [
+      K in
+        | "title"
+        | "description"
+        | "poster"
+        | "pronounce"
+        | "sources"
+        | "confidence"
+        | "sourcesCard"
+        | "audience"
+        | "category"
+    ]: SessionRecord[K] | undefined;
+  };
+  readonly beats: BeatEntry[];
+  readonly libraries: number;
+  readonly pending: Record<string, string>;
+  readonly audio: readonly {
+    readonly line: BeatEntry["lines"][number];
+    readonly audio: NonNullable<BeatEntry["lines"][number]["audio"]>;
+    readonly alignment: BeatEntry["lines"][number]["alignment"];
+  }[];
+}
+
 /**
  * Notes on a compile error in an edited component that its line
  * numbers count in the source as edited, which the author never saw
@@ -3924,15 +4088,41 @@ function notLatest(id: string, beats: readonly BeatEntry[]): string {
   return `${id} is not the latest beat, and only the latest can be removed: ${rest} on it. To fix ${id}, replace it: scene_beat with "replace": "${id}" and the whole beat, or "edits" to it. To take beats back, remove them one at a time from the latest, ${latest}.`;
 }
 
-function internalError(err: unknown): string {
-  // A BeatError is written for the model: its message is the verdict,
-  // wherever it was thrown from.
-  if (err instanceof BeatError) {
-    return err.message;
+/**
+ * A store's failure to keep a change, which the change was taken back
+ * out of memory for: unlike a failure to check it, sending it again
+ * may well succeed.
+ */
+class NotStored extends Error {
+  constructor(cause: unknown) {
+    super("the change could not be stored", { cause });
+    this.name = "NotStored";
   }
-  const message =
-    err instanceof Error ? (err.stack ?? err.message) : String(err);
-  return `internal error in VizMode while checking this beat (a bug, not your mistake): ${message.split("\n").slice(0, 3).join(" | ")}. Try expressing the change another way.`;
+}
+
+/**
+ * What the model is told of VizMode's own failure before a change was
+ * made (Session's #failed): what failed, that nothing changed, that the
+ * fault is VizMode's, and what to do. Never the error itself.
+ */
+export function failedBefore(
+  doing: "submit" | "check" | "remove",
+  stored: boolean,
+  beat?: string,
+): string {
+  const report = "if it fails again, report it with scene_feedback";
+  if (doing === "check") {
+    return `VizMode failed while checking this beat, a fault in VizMode and not in the beat; a check commits nothing. Try the change another way, and ${report}.`;
+  }
+  if (doing === "remove") {
+    const what = beat ?? "the beat";
+    return stored
+      ? `VizMode could not store the removal of ${what}, so ${what} is still there. That is a fault in VizMode: try once more; ${report}.`
+      : `VizMode failed while removing ${what}, so ${what} is still there. That is a fault in VizMode: try once more; ${report}.`;
+  }
+  return stored
+    ? `VizMode could not store this beat, so nothing was committed. That is a fault in VizMode, not in the beat: send it once more; ${report}.`
+    : `VizMode failed while checking this beat, so nothing was committed. That is a fault in VizMode, not in the beat: try the change another way; ${report}.`;
 }
 
 const EMPTY_LIBRARY: LibraryVersion = { version: 0, sources: {}, compiled: {} };

@@ -25,7 +25,12 @@ import {
   manual,
 } from "./primer.ts";
 import type { FeedbackSink, SessionStore } from "./host.ts";
-import type { CheckBasis, Session, ViewerEvent } from "./session.ts";
+import type {
+  CheckBasis,
+  ResetResult,
+  Session,
+  ViewerEvent,
+} from "./session.ts";
 import {
   beatsStamp,
   playbackTimes,
@@ -40,6 +45,7 @@ import { beatText } from "./patch.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
+import { faultLine, recordFault, toModel } from "./faults.ts";
 import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
 
 /** What the server tells the client about itself, on every host. */
@@ -288,10 +294,6 @@ const PARAMS = z
     'Draw with these param values, as if the user had set them: {"yaw": 60}. A number, or true or false for a toggle. A clock given a number reads that many seconds at the moment drawn, to see where its motion has got to: {"t": 12}. Nothing is stored.',
   );
 
-function messageOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
 type Content =
   | { type: "text"; text: string }
   | { type: "image"; data: string; mimeType: string };
@@ -337,6 +339,14 @@ export function registerTools(
     },
     async (beat) => {
       const r = await sessions.current.submit(beat);
+      if (!r.ok && r.fault === true) {
+        // VizMode failed, not the beat: nothing to fix in it.
+        return {
+          isError: true,
+          content: [text(r.errors.join("\n"))],
+          structuredContent: { ok: false, errors: [...r.errors], fault: true },
+        };
+      }
       if (!r.ok) {
         return {
           isError: true,
@@ -416,6 +426,9 @@ export function registerTools(
       const pending = pendingNote(sessions.current.pending(), "pending");
       const against =
         r.basis === undefined ? "" : ` (${checkedAgainst(r.basis)})`;
+      if (!r.ok && r.fault === true) {
+        return { isError: true, content: [text(r.errors.join("\n"))] };
+      }
       if (!r.ok) {
         return {
           isError: true,
@@ -541,7 +554,12 @@ export function registerTools(
           from === undefined ? undefined : { from, trust: trust === true },
         );
       } catch (err) {
-        return { isError: true, content: [text(messageOf(err))] };
+        return {
+          isError: true,
+          content: [
+            text(toModel(err, "starting a new story", sessions.current.host)),
+          ],
+        };
       }
       // Made: from here on, whatever fails, the answer says so.
       try {
@@ -561,13 +579,10 @@ export function registerTools(
           content: [text(`${what}${kept}${where}\n\n${await s.snapshot()}`)],
         };
       } catch (err) {
-        try {
-          s.host.log?.(
-            `fault in ${s.record.id}: scene_new's answer: ${messageOf(err)}`,
-          );
-        } catch {
-          // A log that fails tells no one; the answer still goes.
-        }
+        recordFault(
+          s.host,
+          faultLine(`fault in ${s.record.id}: scene_new's answer`, err),
+        );
         return {
           content: [
             text(
@@ -630,7 +645,12 @@ export function registerTools(
           ],
         };
       } catch (err) {
-        return { isError: true, content: [text(messageOf(err))] };
+        return {
+          isError: true,
+          content: [
+            text(toModel(err, "drawing the frame", sessions.current.host)),
+          ],
+        };
       }
     },
   );
@@ -690,7 +710,12 @@ export function registerTools(
           ],
         };
       } catch (err) {
-        return { isError: true, content: [text(messageOf(err))] };
+        return {
+          isError: true,
+          content: [
+            text(toModel(err, "drawing the film", sessions.current.host)),
+          ],
+        };
       }
     },
   );
@@ -792,7 +817,10 @@ export function registerTools(
       try {
         kept = await host.feedback?.record(entry);
       } catch (err) {
-        host.log?.(`fault in ${entry.session}: feedback: ${messageOf(err)}`);
+        recordFault(
+          host,
+          faultLine(`fault in ${entry.session}: feedback`, err),
+        );
         return {
           isError: true,
           content: [
@@ -921,7 +949,12 @@ export function registerTools(
             : `as a video to ${out.file}: ${describeVideo(out.video)}.`;
         return { content: [text(`ok: wrote ${name} ${what}${also}`)] };
       } catch (err) {
-        return { isError: true, content: [text(messageOf(err))] };
+        return {
+          isError: true,
+          content: [
+            text(toModel(err, "exporting the story", sessions.current.host)),
+          ],
+        };
       }
     },
   );
@@ -973,7 +1006,15 @@ export function registerTools(
       annotations: { destructiveHint: true },
     },
     async () => {
-      const r = await sessions.current.reset();
+      const s = sessions.current;
+      let r: ResetResult;
+      try {
+        r = await s.reset();
+      } catch (err) {
+        // Not stored, so not reset (Session's reset).
+        recordFault(s.host, faultLine(`fault in ${s.record.id}: reset`, err));
+        return { isError: true, content: [text(RESET_FAILED)] };
+      }
       return {
         content: [
           text(
@@ -991,6 +1032,10 @@ export function registerTools(
     },
   );
 }
+
+/** What scene_reset answers when the reset could not be stored. */
+export const RESET_FAILED =
+  "VizMode could not store the reset, so nothing was reset: the scene is as it was. That is a fault in VizMode: try once more; if it fails again, report it with scene_feedback.";
 
 /** What is in a video, as an export's result tells it. */
 function describeVideo(v: VideoFile): string {
@@ -1120,13 +1165,10 @@ function afterCommit(
   done: "committed" | "removed",
   err: unknown,
 ): { content: Content[] } {
-  try {
-    s.host.log?.(
-      `fault in ${s.record.id}: the answer for ${beat}: ${messageOf(err)}`,
-    );
-  } catch {
-    // A log that fails tells no one; the answer still goes.
-  }
+  recordFault(
+    s.host,
+    faultLine(`fault in ${s.record.id}: the answer for ${beat}`, err),
+  );
   return {
     content: [
       text(

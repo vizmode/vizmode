@@ -238,7 +238,7 @@ void suite(
             assert.match(r.text, message, `${tool}: ${r.text}`);
             assert.doesNotMatch(
               r.text,
-              /internal error|a bug, not your mistake|\.js:\d+|\.ts:\d+/,
+              /a fault in VizMode|internal error|\.js:\d+|\.ts:\d+/,
               `${tool}: ${r.text}`,
             );
           }

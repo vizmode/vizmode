@@ -22,6 +22,7 @@ import {
   SERVER_INSTRUCTIONS,
   Session,
   clientViews,
+  guardTools,
   registerShowTool,
   registerTools,
   registerViewTools,
@@ -70,6 +71,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       channel: server.channel(sid),
       tts,
       log: logLine,
+      fault: logFault,
       ...(options.open === false
         ? {}
         : { openViewer: () => openBrowser(viewer(sid)) }),
@@ -157,6 +159,9 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       instructions: SERVER_INSTRUCTIONS,
     },
   );
+  // A failure that escapes a tool is answered in words, never with the
+  // error's own; its stack goes to the error log.
+  guardTools(mcp, logFault);
   // In Claude Desktop and claude.ai, each reply that shows the scene
   // renders as an MCP App that carries the whole viewer and gets the
   // session through hidden view tools, since the host lets it reach
@@ -263,4 +268,13 @@ export function openBrowser(url: string): Promise<void> {
 
 function log(message: string): void {
   process.stderr.write(`vizmode: ${message}\n`);
+}
+
+/**
+ * A fault in VizMode, stack and all: to stderr, which the MCP client
+ * keeps as the server's log, and to server.log beside the sessions.
+ */
+function logFault(line: string): void {
+  logLine(line);
+  console.error(`vizmode: ${line}`);
 }
