@@ -15,6 +15,7 @@ import { createTestHarness } from "wrangler";
 import { NETWORK_REFUSED } from "../src/util/net.ts";
 import { Browser, signInThroughStandin } from "../../auth/test/browser.ts";
 import type { Fetch } from "../../auth/test/browser.ts";
+import type { ClientName } from "./oauth-client.ts";
 import { connectSignedIn } from "./oauth-client.ts";
 
 export const mcpConfig = new URL("../wrangler.jsonc", import.meta.url);
@@ -159,8 +160,8 @@ export async function person(
   s: Stack,
   email: string,
   modern = false,
-  /** The client's name; one other than Claude Code's is shown views. */
-  name?: string,
+  /** The client it connects as (CLIENTS); Claude Code by default. */
+  as?: ClientName,
 ): Promise<{ client: Client; browser: Browser }> {
   const browser = new Browser(s.fetch);
   const { client } = await connectSignedIn(MCP_URL, {
@@ -168,7 +169,7 @@ export async function person(
     email,
     fetch: s.fetch,
     modern,
-    ...(name === undefined ? {} : { name }),
+    ...(as === undefined ? {} : { client: as }),
   });
   return { client, browser };
 }

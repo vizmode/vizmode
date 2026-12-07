@@ -118,6 +118,14 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         viewerUrl: (id, beat) =>
           `${origin}/s/${id}${beat === undefined ? "" : `?beat=${beat}`}`,
         viewsRender: () => views,
+        // Nothing opens on the person's computer from here, so a client
+        // that shows no view gets the story's page: the owner's address
+        // on the site, by the story's id, which sends its owner, through
+        // sign-in, to the page where it plays as beats commit, and is
+        // not found for anyone else, shared or not (the site's
+        // /s/[id].astro). Never the page's own address, which is the
+        // public one once the owner shares it.
+        storyLink: (id) => (views ? undefined : `${origin}/s/${id}`),
         // The user reaches this service only through a browser, so the
         // page goes to R2 and the answer is a link that downloads it,
         // for the person signed in; there is no file on their computer.

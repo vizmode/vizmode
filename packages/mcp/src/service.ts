@@ -436,8 +436,10 @@ async function mcp(
     storyId = c.storyId;
     rendersViews = said ?? c.views;
   }
+  // The client and whether it is shown views: the evidence of what each
+  // client advertises, as host-local logs it.
   console.log(
-    `vizmode mcp ${message?.method ?? "?"} ${fresh !== undefined ? `new${fresh.from === undefined ? "" : " fork"} ` : named === undefined ? "" : `named ${named} `}studio ${ref.studioId} story ${storyId}`,
+    `vizmode mcp ${message?.method ?? "?"} ${fresh !== undefined ? `new${fresh.from === undefined ? "" : " fork"} ` : named === undefined ? "" : `named ${named} `}studio ${ref.studioId} story ${storyId} client ${client ?? "?"} ${rendersViews ? "views" : "no views"}`,
   );
   // The story's own route for MCP, inside the object; not a public path.
   const inner = new Request(new URL("/mcp", request.url), request);
@@ -564,20 +566,21 @@ function toolError(message: RpcMessage | undefined, text: string): Response {
   });
 }
 
-/** Whether the client shows scenes, if this message says. */
+/**
+ * Whether the client shows scenes, if this message says: by the MCP
+ * Apps capability it advertises (clientViews), in `initialize` (2025)
+ * or in every request's metadata (2026). A 2026 request that names its
+ * client but advertises nothing renders nothing.
+ */
 function viewsSaid(message: RpcMessage | undefined): boolean | undefined {
   const params = message?.params as
     | {
         capabilities?: Record<string, unknown>;
-        clientInfo?: { name?: string };
         _meta?: Record<string, unknown>;
       }
     | undefined;
   if (message?.method === "initialize") {
-    return clientViews(
-      params?.clientInfo,
-      getUiCapability(params?.capabilities ?? {}) !== undefined,
-    );
+    return clientViews(getUiCapability(params?.capabilities ?? {}));
   }
   const meta = params?._meta;
   const caps = meta?.["io.modelcontextprotocol/clientCapabilities"];
@@ -585,10 +588,7 @@ function viewsSaid(message: RpcMessage | undefined): boolean | undefined {
   if (caps === undefined && info === undefined) {
     return undefined;
   }
-  return clientViews(
-    info as { name?: string } | undefined,
-    getUiCapability(caps ?? {}) !== undefined,
-  );
+  return clientViews(getUiCapability(caps ?? {}));
 }
 
 /**
