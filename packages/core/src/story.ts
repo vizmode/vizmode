@@ -262,6 +262,95 @@ export function storyPage(
   ].join("");
 }
 
+/**
+ * A story as a player loads it on VizMode's site: what an exported page
+ * carries, but with each narration and picture named by its asset key
+ * rather than carried inside, so the player, one static page for every
+ * story, takes the story as data and fetches each asset as it needs it.
+ * The content is the story's own; the player around it is code, always
+ * the site's current build.
+ */
+export interface StoryContent {
+  readonly title?: string;
+  readonly description?: string;
+  /** The moment that stands for the story until it is played. */
+  readonly poster?: { readonly beat: string; readonly at: string };
+  readonly beats: readonly BeatEntry[];
+  /** The library versions the beats render with, compiled code only. */
+  readonly libraries: readonly LibraryVersion[];
+}
+
+/**
+ * A story's content from its beats and library, as a session or a
+ * public form holds them, and the poster it resolves to: only the
+ * versions its beats render with, without their sources, as a page
+ * carries them.
+ */
+export function storyContent(
+  story: {
+    readonly title?: string;
+    readonly description?: string;
+    readonly beats: readonly BeatEntry[];
+    readonly libraries: readonly LibraryVersion[];
+  },
+  poster: { readonly beat: string; readonly at: string } | undefined,
+): StoryContent {
+  const used = new Set(story.beats.map((b) => b.library));
+  return {
+    ...(story.title === undefined ? {} : { title: story.title }),
+    ...(story.description === undefined
+      ? {}
+      : { description: story.description }),
+    ...(poster === undefined
+      ? {}
+      : { poster: { beat: poster.beat, at: poster.at } }),
+    beats: story.beats,
+    libraries: story.libraries
+      .filter((v) => used.has(v.version))
+      .map((v) => ({ version: v.version, sources: {}, compiled: v.compiled })),
+  };
+}
+
+/**
+ * Every asset key the content names: each line's narration and each
+ * picture a beat shows. A player of the content may fetch these and
+ * no others.
+ */
+export function contentKeys(content: StoryContent): Set<string> {
+  const keys = new Set<string>();
+  for (const beat of content.beats) {
+    for (const line of beat.lines) {
+      if (line.audio !== undefined) {
+        keys.add(line.audio);
+      }
+    }
+    for (const image of Object.values(beat.images ?? {})) {
+      keys.add(image.key);
+    }
+  }
+  return keys;
+}
+
+/**
+ * The content an exported page carries, read back from the page: what
+ * a page kept before the content itself was kept beside it. Null for a
+ * page that carries no story.
+ */
+export function contentOfPage(html: string): StoryContent | null {
+  // The element as storyPage fills it: its JSON begins at once, which
+  // no mention of the element in the viewer's own code does.
+  const open = `<script type="application/json" id="${STORY_ELEMENT}">{`;
+  const start = html.indexOf(open);
+  const end = start < 0 ? -1 : html.indexOf("</script>", start);
+  if (end < 0) {
+    return null;
+  }
+  const data = JSON.parse(
+    html.slice(start + open.length - 1, end),
+  ) as StoryPageData;
+  return storyContent(data, data.poster);
+}
+
 /** A file name for the story's page: its title as a slug, or the session's id. */
 export function storyFileName(
   title: string | undefined,

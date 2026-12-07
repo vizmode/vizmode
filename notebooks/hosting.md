@@ -508,3 +508,23 @@ Merged `f04d7c7`. The user: "there should just be one page for each story. If it
 - **Unpublishing doesn't unshare.**
 
 1653 unit tests and the sharing, share-view, fork, deletion and sandbox e2e passed.
+
+## The player is loaded, never frozen (2026-12-06)
+
+Merged `9a6a930`. The user: "Why is the player frozen instead of loaded? That's a major oversight. It prevents it from being cached and prevents us from fixing bugs in the player."
+
+**Before:** every site player framed a story's self-contained export, the whole viewer baked into each page, and gallery snapshots froze it forever.
+
+**Now:**
+- **One player:** the viewer's single-file shell, at `/viewer/<sha256-16>/frame`, immutable and cached for a year. An old digest redirects 302 to the current one.
+- **Stories are data:** pages pass the story through the relay, which carries `StoryContent` from `<page>/story.json` and assets from `<page>/assets/<key>`.
+- **The story CSP is unchanged,** since the player is still one file.
+- **The owner's live view returned:** `/story/<page>` follows the session for the owner, and `/s/<id>?beat=` redirects there.
+- **Reviewed content stays frozen** as `publications/<story>/<revision>.content.json`, written at submit and built lazily for older revisions. Only keys a revision's content names are served from it.
+- **The export is a download only** (`/story/<id>/export`), and every `/play` route is gone.
+- **Video** is made through the relay player. Every whole-story player offers it in its own Download menu, sharing one job per page. Saved blobs live until unload.
+- **The home page's conversation** uses the same player and the committed story data.
+
+**Deploy probe:** the hashed player is sandboxed and immutable, and `/` frames it.
+
+1665 unit tests and 33 e2e passed (sharing, share-view, fork, deletion, import, sandbox, video, app, export).

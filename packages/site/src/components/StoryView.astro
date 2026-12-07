@@ -5,29 +5,61 @@
 // anything else of it (the default slot), and its sources beside.
 import type { Source } from "../contract/contract.ts";
 import StoryPlayer from "../islands/StoryPlayer.tsx";
+import { sessionPlayer, storyPlayer } from "../player.ts";
+import { contentVideo, ownVideo } from "../video.ts";
 
 interface Props {
   readonly title: string;
   readonly description: string | null;
-  /** The site's own paths for its player page and poster; no player for a story with no beat. */
-  readonly play: string | null;
+  /**
+   * Where the story is on the site: its content, assets and poster
+   * (`/story/<page>`). Null for a story with no beat, which shows none.
+   */
+  readonly story: string | null;
+  /**
+   * The owner's own story, which their player follows live from its
+   * session: its id, the site's origin, and the turn a link names
+   * (`?beat=b3`), if any.
+   */
+  readonly live?: {
+    readonly session: string;
+    readonly server: string;
+    readonly beat: string | null;
+  };
   readonly poster: string;
   /** Short particulars: its shelf, its length, its audience. */
   readonly meta: readonly { readonly text: string; readonly href?: string }[];
   readonly sources: readonly Source[];
 }
 
-const { title, description, play, poster, meta, sources } = Astro.props;
+const { title, description, story, live, poster, meta, sources } = Astro.props;
 ---
 
 <article class="story">
   {
-    play === null ? (
+    story === null ? (
       <div class="player empty">
         <p>Nothing to play yet. Ask your assistant to show you something, and it plays here.</p>
       </div>
+    ) : live === undefined ? (
+      <StoryPlayer
+        client:visible
+        story={story}
+        player={storyPlayer()}
+        video={contentVideo(story)}
+        poster={poster}
+        title={title}
+      />
     ) : (
-      <StoryPlayer client:visible src={play} poster={poster} title={title} />
+      <StoryPlayer
+        client:visible
+        story={story}
+        live={live.session}
+        player={sessionPlayer(live.session, live.server, live.beat)}
+        video={ownVideo(live.session)}
+        poster={poster}
+        title={title}
+      />
     )
   }
   <div class="about">

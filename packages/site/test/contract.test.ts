@@ -413,7 +413,7 @@ void suite("the fixtures keep the contract's rules", () => {
     assert.equal(await s.sharedStory(link), null, "the link stops working");
     assert.equal(await s.galleryStory(id), null);
     assert.ok(!(await s.listGallery({})).stories.some((g) => g.id === id));
-    assert.equal(await s.media({ share: link }, "play"), null);
+    assert.equal(await s.media({ share: link }, "story"), null);
     assert.equal(await s.media({ gallery: id }, "poster"), null);
 
     const again = await s.deleteStory(PERSON, id);
@@ -430,11 +430,28 @@ void suite("the fixtures keep the contract's rules", () => {
     const r = await s.share(PERSON, "nope");
     assert.equal(r.ok, false);
     assert.equal(
-      await s.media({ gallery: "soft-scrambled-eggs" }, "play"),
+      await s.media({ gallery: "soft-scrambled-eggs" }, "story"),
+      null,
+    );
+    assert.equal(
+      await s.asset({ gallery: "soft-scrambled-eggs" }, "audio/x"),
       null,
     );
     const poster = await s.media({ gallery: "anatomy-of-a-cell" }, "poster");
     assert.equal(poster?.headers.get("location"), "/stories/cell.png");
+    const story = await s.media({ gallery: "anatomy-of-a-cell" }, "story");
+    assert.equal(
+      story?.headers.get("location"),
+      "/__fixtures/play/anatomy-of-a-cell/story.json",
+    );
+    const voice = await s.asset({ gallery: "anatomy-of-a-cell" }, "audio/x");
+    assert.equal(
+      voice?.headers.get("location"),
+      "/__fixtures/play/anatomy-of-a-cell/assets/audio/x",
+    );
+    for (const bad of ["../x", "a/../b", ""]) {
+      assert.equal(await s.asset({ gallery: "anatomy-of-a-cell" }, bad), null);
+    }
     const light = await s.media(
       { gallery: "anatomy-of-a-cell" },
       "poster-light",

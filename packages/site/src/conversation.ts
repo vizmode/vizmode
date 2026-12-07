@@ -6,9 +6,10 @@
  *
  * The story is real. Its beats are stories/beats/, committed with the
  * vizmode CLI into the session in stories/sessions/, and each reply's
- * view is the story's exported page showing that one turn (`#turn=b2`),
- * as a reply's view in a conversation shows its own. scripts/assets.ts
- * builds the page and a picture of each turn from the session.
+ * view is the site's player (player.ts) showing that one turn of it, as
+ * a reply's view in a conversation shows its own. scripts/assets.ts
+ * writes the story's content and narration from the session, as static
+ * files the player's page loads, and a picture of each turn.
  *
  * The words follow VizMode's own guidance to the assistant: the scene
  * is the answer, and the chat says at most one short sentence after it.
@@ -17,8 +18,11 @@
 /** The session in stories/sessions/ the conversation's story is. */
 export const CONVERSATION_SESSION = "protein-dialog";
 
-/** Where the story's page is served, the turn added as `#turn=`. */
-export const CONVERSATION_PAGE = "/stories/conversation.html";
+/**
+ * Where the story is served, as a ContentSource reads one: its content
+ * at `story.json` and its narration under `assets/`.
+ */
+export const CONVERSATION_STORY = "/stories/conversation";
 
 export interface Exchange {
   /** What the person asks. */

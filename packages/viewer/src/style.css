@@ -789,6 +789,60 @@ body {
   height: 12px;
   fill: currentColor;
 }
+/* A video being made: a bar of how far, in the menu and under the
+   Download button, which stays where it is while the menu is shut. */
+.icon-button.making {
+  position: relative;
+  color: var(--accent);
+}
+.icon-button.making::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(
+    to right,
+    var(--accent) calc(var(--made, 0) * 100%),
+    var(--line) 0
+  );
+}
+.menu-status {
+  display: grid;
+  gap: 6px;
+  padding: 6px 8px 8px;
+}
+.menu-status-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.menu-status-text svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.75;
+  flex: none;
+}
+.menu-progress {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--accent) calc(var(--made, 0) * 100%),
+    var(--line) 0
+  );
+}
+.menu-status-note {
+  margin: 0;
+  color: var(--dim);
+  font-size: 12px;
+}
+.menu-status-note.failed {
+  padding: 0 8px 6px 31px;
+}
 .menu-number {
   min-width: 1.4em;
   color: var(--dim);

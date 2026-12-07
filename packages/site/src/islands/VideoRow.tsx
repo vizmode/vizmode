@@ -11,96 +11,41 @@
  * - failed: the reason in the row's own words, and the row tries again.
  *
  * Making a video takes about as long as the story plays, so the job
- * lives in this module, not in the sheet: closing the sheet leaves it
+ * lives in video.ts, not in the sheet: closing the sheet leaves it
  * running, the file downloads when it is done, and the sheet opened
  * again shows where it has got (`useVideoJob`, which the Download row
- * on the sheet's first level reads too). Stopping it returns the row to
- * ready, without a word: the person chose it.
+ * on the sheet's first level reads too). A player's own Download menu
+ * on the page shares the job. Stopping it returns the row to ready,
+ * without a word: the person chose it.
  */
 
 import { Check, Download, Film, RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Rehearsal } from "../fixtures/video.ts";
 import { rehearseVideo } from "../fixtures/video.ts";
-import type { VideoDownload, VideoStatus } from "../video.ts";
-import { VideoError, canMakeVideo, downloadVideo } from "../video.ts";
+import type { VideoDownload, VideoJob, VideoStatus } from "../video.ts";
+import {
+  canMakeVideo,
+  startVideo,
+  videoJob,
+  videoMaking,
+  watchVideos,
+} from "../video.ts";
 
-/** Where a story's video stands on this page. */
-export type VideoJob =
-  | { readonly state: "ready" }
-  | {
-      readonly state: "making";
-      readonly status: VideoStatus;
-      readonly stop: AbortController;
-    }
-  | { readonly state: "saved" }
-  | { readonly state: "failed"; readonly message: string };
-
-const READY: VideoJob = { state: "ready" };
-const FAILED = "The video could not be made. Try again in a minute.";
-
-/** Each story's job, by its play page; at most one is making at a time. */
-const jobs = new Map<string, VideoJob>();
-const watchers = new Set<() => void>();
-
-function set(page: string, job: VideoJob): void {
-  jobs.set(page, job);
-  for (const watch of watchers) {
-    watch();
-  }
-}
-
-function making(): boolean {
-  return [...jobs.values()].some((j) => j.state === "making");
-}
+export type { VideoJob };
 
 function start(video: VideoDownload, rehearsal: Rehearsal | undefined): void {
-  if (making()) {
-    return;
-  }
-  const stop = new AbortController();
-  set(video.page, {
-    state: "making",
-    status: { stage: "loading", fraction: 0 },
-    stop,
-  });
-  const options = {
-    signal: stop.signal,
-    onProgress: (status: VideoStatus) => {
-      if (!stop.signal.aborted) {
-        set(video.page, { state: "making", status, stop });
-      }
-    },
-  };
-  (rehearsal === undefined
-    ? downloadVideo(video, options)
-    : rehearseVideo(rehearsal, options)
-  ).then(
-    () => set(video.page, { state: "saved" }),
-    (error: unknown) =>
-      set(
-        video.page,
-        stop.signal.aborted
-          ? READY
-          : {
-              state: "failed",
-              message: error instanceof VideoError ? error.message : FAILED,
-            },
-      ),
+  startVideo(
+    video,
+    rehearsal === undefined ? undefined : (o) => rehearseVideo(rehearsal, o),
   );
 }
 
 /** Where this story's video stands, kept current. */
 export function useVideoJob(video: VideoDownload | undefined): VideoJob {
   const [, redraw] = useState(0);
-  useEffect(() => {
-    const watch = () => redraw((n) => n + 1);
-    watchers.add(watch);
-    return () => {
-      watchers.delete(watch);
-    };
-  }, []);
-  return video === undefined ? READY : (jobs.get(video.page) ?? READY);
+  useEffect(() => watchVideos(() => redraw((n) => n + 1)), []);
+  return videoJob(video);
 }
 
 /** Whether this browser can make a video; false until it has said. */
@@ -133,7 +78,7 @@ export interface VideoRowProps {
 
 export function VideoRow({ video, rehearsal }: VideoRowProps) {
   const job = useVideoJob(video);
-  const busy = making() && job.state !== "making";
+  const busy = videoMaking() && job.state !== "making";
 
   if (job.state === "making") {
     const percent = Math.round(100 * job.status.fraction);

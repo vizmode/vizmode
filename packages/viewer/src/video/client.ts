@@ -1,9 +1,11 @@
 /**
- * The page around a story, asking the story's own page for a video of
- * it. The story's page carries code Claude wrote, so it runs where the
- * site runs every story: in a frame with `sandbox="allow-scripts"` and
- * an opaque origin, served with the story CSP, reaching nothing. Here
- * it is framed out of sight, opened with `#video`, and asked by
+ * The page around a story, asking a player of it for a video of it: an
+ * exported page, which carries the story (`#video`), or the site's
+ * player, given the story through the relay as it plays it
+ * (`#relay&video`, relay.ts). The story carries code Claude wrote, so
+ * it runs where the site runs every story: in a frame with
+ * `sandbox="allow-scripts"` and an opaque origin, served with the story
+ * CSP, reaching nothing. Here it is framed out of sight and asked by
  * postMessage; it draws and encodes the video itself (encode.ts) and
  * hands back the file's bytes, which this page turns into a download.
  *
@@ -12,8 +14,12 @@
  */
 
 import type { VideoOptions } from "@vizmode/core";
+import { serveRelay } from "../relay.ts";
+import type { Source } from "../source.ts";
 import type { VideoReply, VideoRequest } from "./protocol.ts";
 import { VIDEO_FRAGMENT } from "./protocol.ts";
+
+export type { PlayerVideo } from "./protocol.ts";
 
 /** How far a video has got, for a progress bar. */
 export interface VideoStatus {
@@ -35,6 +41,11 @@ export interface VideoJob {
   readonly sandbox?: string;
   /** How long the story's page may take to load before giving up, in ms. */
   readonly loadTimeout?: number;
+  /**
+   * The story, for a player that is given it (`page` is the site's
+   * player): answered to the frame through the relay.
+   */
+  readonly relay?: Source;
 }
 
 /** A finished video: its bytes, and a file name from the story's title. */
@@ -52,9 +63,9 @@ export class VideoError extends Error {
 const DRAWING_SHARE = 0.92;
 
 /**
- * Makes a video of the story whose player page is at `page` (a page
- * that plays one story whole, as /mine/<id>/play does), in a hidden
- * sandboxed frame.
+ * Makes a video of a story in a hidden sandboxed frame: of the one the
+ * exported page at `page` carries, or, given `job.relay`, of the one it
+ * holds, played by the player at `page`.
  */
 export function requestVideo(
   page: string,
@@ -85,11 +96,14 @@ export function requestVideo(
       fraction = Math.max(fraction, Math.min(1, f));
       job.onProgress?.({ stage, fraction });
     };
+    const stopRelay =
+      job.relay === undefined ? null : serveRelay(frame, job.relay);
     const finish = (error: Error | null, file?: VideoFile) => {
       if (settled) {
         return;
       }
       settled = true;
+      stopRelay?.();
       clearTimeout(timer);
       removeEventListener("message", onMessage);
       job.signal?.removeEventListener("abort", onAbort);
@@ -183,13 +197,14 @@ export function requestVideo(
       }
     };
     if (job.signal?.aborted === true) {
+      stopRelay?.();
       reject(new VideoError("The video was cancelled."));
       return;
     }
     job.signal?.addEventListener("abort", onAbort);
     addEventListener("message", onMessage);
     report("loading", 0);
-    frame.src = `${page.replace(/#.*$/, "")}#${VIDEO_FRAGMENT}`;
+    frame.src = `${page.replace(/#.*$/, "")}#${job.relay === undefined ? "" : "relay&"}${VIDEO_FRAGMENT}`;
     (job.container ?? document.body).append(frame);
   });
 }
@@ -207,7 +222,12 @@ function fileName(name: unknown): string {
     : "vizmode-story.mp4";
 }
 
-/** Saves a file the page holds as a download, under its name. */
+/**
+ * Saves a file the page holds as a download, under its name. The file's
+ * address lives as long as the page: Safari on iPad and iPhone offers
+ * to view a download, and reads the address again when the person
+ * chooses to, which may be long after it was saved.
+ */
 export function saveFile(file: VideoFile): void {
   const url = URL.createObjectURL(file.blob);
   const a = document.createElement("a");
@@ -218,8 +238,9 @@ export function saveFile(file: VideoFile): void {
   document.body.append(a);
   a.click();
   a.remove();
-  // The download has its own copy once it starts.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  addEventListener("pagehide", () => URL.revokeObjectURL(url), {
+    once: true,
+  });
 }
 
 /**
