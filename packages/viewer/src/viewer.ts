@@ -23,12 +23,13 @@ import { mayTypeset } from "./chunks/parts.ts";
 import { executionMode } from "./library.ts";
 import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
+import type { ShareAt } from "./relay.ts";
 import type { ShareService } from "./share.ts";
 import { siteName } from "./share.ts";
 import type { Theme } from "./renderer.ts";
 import type { SessionState, Source } from "./source.ts";
 import { Overlay, PlayerBar } from "./ui/Chrome.tsx";
-import type { UiActions } from "./ui/store.ts";
+import type { UiActions, UiState } from "./ui/store.ts";
 import { SceneControls } from "./controls.ts";
 import type {
   Effect,
@@ -135,6 +136,17 @@ export interface ViewerOptions {
     readonly service?: ShareService;
   };
   /**
+   * The share sheet of the site's page around the view (relay.ts), where
+   * it has one: then Share is just "Share" and opens that sheet beside
+   * the button, since the person is already on the site. Until the page
+   * says whether it has one, the view shows no Share; where it has none,
+   * Share is as `share` makes it.
+   */
+  readonly pageShare?: {
+    able(): Promise<boolean>;
+    open(at: ShareAt): void;
+  };
+  /**
    * The story's video, made in this browser by the page around the view
    * (relay.ts's VideoHost), which the Download menu then offers.
    */
@@ -195,19 +207,24 @@ export function startViewer(o: ViewerOptions): void {
   const store = new UiStore();
   // The story's sources as its turns now carry them, for captions.
   let sources: StorySources = store.get().sources;
+  const ownShare: UiState["share"] =
+    o.share === undefined
+      ? null
+      : {
+          by: o.share.service === undefined ? "site" : "view",
+          site: siteName(o.share.site),
+        };
   store.set({
     windowUrl: o.windowUrl ?? null,
     fullscreen:
       o.fullscreen === undefined ? null : { active: o.fullscreen.active() },
     downloads: o.downloads ?? null,
-    share:
-      o.share === undefined
-        ? null
-        : {
-            site: siteName(o.share.site),
-            inView: o.share.service !== undefined,
-          },
+    share: o.pageShare === undefined ? ownShare : null,
   });
+  o.pageShare?.able().then(
+    (able) => store.set({ share: able ? { by: "page" } : ownShare }),
+    () => store.set({ share: ownShare }),
+  );
   o.video
     ?.able((video) => store.set({ video }))
     .then((able) => {
@@ -495,6 +512,13 @@ export function startViewer(o: ViewerOptions): void {
         openLink(o.share.page);
       }
     },
+    sharePage: (button) =>
+      o.pageShare?.open({
+        right: Math.max(0, innerWidth - button.right),
+        bottom: Math.max(0, innerHeight - button.bottom),
+        width: button.width,
+        height: button.height,
+      }),
     makeVideo: () => o.video?.start(),
     stopVideo: () => o.video?.stop(),
     closeSourcesCard: () => {

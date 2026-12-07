@@ -8,11 +8,15 @@
  * A Popsheet's head holds the title, a Back button when the contents
  * have gone one level in (`onBack`), and on a phone a Close button, as
  * a sheet there has no outside to click.
+ *
+ * A Popsheet opened by a button the page can't hold, such as a framed
+ * player's, has no trigger: the popover opens beside an `anchor`, that
+ * button's box, and focus goes back where `returnFocus` puts it.
  */
 
 import { ChevronLeft, X } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { Dialog, Popover as RadixPopover } from "radix-ui";
 import { useMediaQuery } from "./media.ts";
 import type { OutsidePress } from "./outside.ts";
@@ -78,9 +82,24 @@ export function Popover(props: PopoverProps) {
   );
 }
 
+/** A box on the page a popover can open beside, without being an element. */
+export interface Anchor {
+  getBoundingClientRect(): DOMRect;
+  /** The element it moves with as the page scrolls, if any. */
+  readonly contextElement?: Element | undefined;
+}
+
 export interface PopsheetProps extends Opening {
-  /** The button that opens it, a single element. */
-  readonly trigger: ReactElement;
+  /**
+   * The button that opens it, a single element; or, for one opened by
+   * a button the page can't hold, such as a framed player's, none, and
+   * an `anchor` where that button is.
+   */
+  readonly trigger?: ReactElement;
+  /** Where the popover opens without a trigger: that button's box. */
+  readonly anchor?: Anchor | null;
+  /** Which side of the button the popover opens on: below, unless low. */
+  readonly side?: "top" | "bottom";
   /** Its heading, read out as its name. */
   readonly title: string;
   readonly children: ReactNode;
@@ -88,6 +107,11 @@ export interface PopsheetProps extends Opening {
   readonly align?: "start" | "center" | "end";
   /** Shows a Back button before the title, which calls this. */
   readonly onBack?: () => void;
+  /**
+   * Where focus goes once it closes, for one with no trigger to go back
+   * to: the frame whose button opened it, say.
+   */
+  readonly returnFocus?: () => void;
 }
 
 function Back(props: { readonly onBack: () => void }) {
@@ -106,15 +130,33 @@ function Back(props: { readonly onBack: () => void }) {
 export function Popsheet(props: PopsheetProps) {
   const sheet = useMediaQuery(SHEET_QUERY);
   const titleId = useId();
+  const anchor = useRef<Anchor | null>(null);
+  anchor.current = props.anchor ?? null;
   const back =
     props.onBack === undefined ? null : <Back onBack={props.onBack} />;
+  const { returnFocus } = props;
+  const closing =
+    returnFocus === undefined
+      ? {}
+      : {
+          onCloseAutoFocus: (e: Event) => {
+            e.preventDefault();
+            returnFocus();
+          },
+        };
   if (sheet) {
     return (
       <Dialog.Root {...opening(props)}>
-        <Dialog.Trigger asChild>{props.trigger}</Dialog.Trigger>
+        {props.trigger !== undefined && (
+          <Dialog.Trigger asChild>{props.trigger}</Dialog.Trigger>
+        )}
         <Dialog.Portal>
           <Dialog.Overlay className="vm-scrim" />
-          <Dialog.Content className="vm-sheet" aria-describedby={undefined}>
+          <Dialog.Content
+            className="vm-sheet"
+            aria-describedby={undefined}
+            {...closing}
+          >
             <div className="vm-sheet-handle" aria-hidden="true" />
             <div className="vm-surface-head" data-back={back !== null}>
               {back}
@@ -133,15 +175,21 @@ export function Popsheet(props: PopsheetProps) {
   }
   return (
     <RadixPopover.Root {...opening(props)}>
-      <RadixPopover.Trigger asChild>{props.trigger}</RadixPopover.Trigger>
+      {props.trigger === undefined ? (
+        <RadixPopover.Anchor virtualRef={anchor} />
+      ) : (
+        <RadixPopover.Trigger asChild>{props.trigger}</RadixPopover.Trigger>
+      )}
       <RadixPopover.Portal>
         <RadixPopover.Content
           className="vm-popover"
           data-size="sheet"
+          side={props.side ?? "bottom"}
           align={props.align ?? "start"}
           sideOffset={8}
           collisionPadding={16}
           aria-labelledby={titleId}
+          {...closing}
         >
           <div className="vm-surface-head" data-back={back !== null}>
             {back}

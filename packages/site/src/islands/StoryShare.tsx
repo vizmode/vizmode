@@ -3,7 +3,8 @@
  * share sheet people know, in the same design as the owner's
  * (ShareSheet.tsx) and made of its parts (share-parts.tsx), less what
  * only the owner may do. A popover on a wide screen, a sheet from the
- * bottom on a phone (the design system's Popsheet).
+ * bottom on a phone (the design system's Popsheet). The player's own
+ * Share, in its bar, is the page's one, and opens it (share-asked.ts).
  *
  * - The link and Copy link first.
  * - Then the rows: the system's own share sheet where the browser has
@@ -14,10 +15,11 @@
  * Hydrated on load (client:load), so Share answers the first tap.
  */
 
-import { Code2, Download, Share2 } from "lucide-react";
+import { Code2, Download } from "lucide-react";
 import { useState } from "react";
 import { CopyField, List, Popsheet } from "@vizmode/ui/react";
 import type { Rehearsal } from "../fixtures/video.ts";
+import { backToPlayer, useAskedToShare } from "../share-asked.ts";
 import type { VideoDownload } from "../video.ts";
 import type { WebPage } from "./share-parts.tsx";
 import {
@@ -58,23 +60,23 @@ export default function StoryShare(props: StoryShareProps) {
   const system = useSystemShare(props.link);
   const job = useVideoJob(props.video);
   const able = useCanMakeVideo();
+  const openChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      setView("main");
+    }
+  };
+  const anchor = useAskedToShare(open, openChange);
   return (
     <Popsheet
       title={TITLES[view]}
       {...(view === "main" ? {} : { onBack: () => setView("main") })}
       open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) {
-          setView("main");
-        }
-      }}
-      trigger={
-        <button type="button" className="vm-button">
-          <Share2 aria-hidden />
-          Share
-        </button>
-      }
+      onOpenChange={openChange}
+      anchor={anchor}
+      side="bottom"
+      align="end"
+      returnFocus={backToPlayer}
     >
       <div className="vm-surface-body" data-view={view}>
         {view === "main" ? (

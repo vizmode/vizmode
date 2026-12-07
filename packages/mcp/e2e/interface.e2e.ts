@@ -73,6 +73,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { openStoryShare } from "./story-share.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -838,9 +839,7 @@ async function clickUntil(
   throw new Error(`${String(button)} never opened ${String(opened)}`);
 }
 
+/** Opens a story page's sheet from the player's Share, the page's one. */
 async function openShare(page: Page): Promise<void> {
-  await clickUntil(
-    page.getByRole("button", { name: "Share", exact: true }),
-    page.getByRole("dialog"),
-  );
+  await openStoryShare(page);
 }
