@@ -336,6 +336,12 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
 - **Free accounts:** a per-account limit on free voiced lines or characters. Unvoiced stories are free and unlimited.
 - **Paid:** ideally a fixed monthly amount with unlimited voicing; "$5/month might be enough".
 - **Where the plan is offered, one secondary reason to pay:** paying also keeps VizMode freely available for everyone, educators and students among them. The user, 2026-12-06: "Not the main CTA. Not the focus. But worth saying in the appropriate place in the appropriate way." The plan's own value leads.
+- **Groundwork before money** (the user, 2026-12-06: "Lay the groundwork for a paid service"):
+  - **Metering:** voiced characters, and what else costs, per person per month, counted where the cost is incurred.
+  - **Plans and allowances:** a plan record per person, with configurable allowances: the free allowance and the paid fair-use ceiling from notebooks/costs.md. Past the allowance, new lines play silently with captions and the model is told why; never a broken story.
+  - **A billing seam:** an interface with a Stripe implementation (checkout, customer portal, signed webhooks), tested against Stripe's fixtures and off until keys exist.
+  - **On the account page:** a Plan section showing usage, with the secondary line about keeping VizMode free for everyone.
+  - **Waiting on the user:** the price, the free allowance, a Stripe account, and ElevenLabs' resale terms.
 - **Modeling first:** the ElevenLabs cost per story, the share of stories voiced, and Cloudflare's per-story costs, before a price is set. Stripe comes then.
 
 ## What this will not build (for now)
