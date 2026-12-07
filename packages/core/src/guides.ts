@@ -7,6 +7,7 @@
  * than the server itself.
  */
 
+import { ICON_KINDS } from "@vizmode/scene";
 import type { Library } from "@vizmode/scene/fold";
 import { signature } from "./signature.ts";
 
@@ -773,7 +774,7 @@ PITFALLS
 - Never carry a fact by sound alone: say it, and draw it.`,
   },
   figures: {
-    when: "bodies, people, animals, plants and everyday things: anything with a body as bones that turn at joints, a machine arm or a creature of your own, or a ready plan with two legs, four, wings or many legs, posed by name, joint, reach and stride; a person with a pose and a mood; any four-legged animal or bird composed from its build, whose body shows how it feels; roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of objects and signs for how-tos and stories, photographs and pictures; the sky: a sun that shines or goes dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits a planet rides",
+    when: "bodies, people, animals, plants and everyday things: anything with a body as bones that turn at joints, a machine arm or a creature of your own, or a ready plan with two legs, four, wings or many legs, posed by name, joint, reach and stride; a person with a pose and a mood; any four-legged animal or bird composed from its build, whose body shows how it feels; roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of things, places, tools, living things and signs, photographs and pictures; the sky: a sun that shines or goes dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits a planet rides",
     components: [
       "Rig",
       "Person",
@@ -856,10 +857,12 @@ Bubble puts words in someone's mouth. Its tail points at the node or part in "to
 A reply lists the bubble it answers in "avoid" and moves clear of it, as it does of words. Set "text" for the next line rather than adding a new bubble.
 
 THINGS AND SIGNS
-Icon draws an everyday object or sign in the house style. A row of them sets out what a how-to needs, or the steps it takes:
+Icon draws a small sign for a thing, a place, a living thing or an idea, in the house style. The icons, by kind:
+${iconCatalog()}
+Plurals and other common words find the same icon. A row of them sets out what something needs, or the steps it takes:
   {"add": [{"id": "s1", "use": "Icon", "props": {"name": "glove", "label": "gloves on"}}, {"id": "s2", "use": "Icon", "props": {"name": "spray", "label": "spray"}},
            {"id": "steps", "use": "Row", "props": {"items": ["s1", "s2"], "gap": 0.8}}]}
-"level" (0 to 1) fills a bowl, pot, cup, bottle, spray or bucket, sizes a burner's or a fire's flames and a factory's or a reactor's smoke, is the time gone on a timer, and is a thermometer's reading: bind it to a param and animate the param. A thermometer beside a falling readout:
+"level" (0 to 1) fills a bowl, pot, cup, bottle, spray or bucket, sizes a burner's or a fire's flames and a factory's or a reactor's smoke, is the time gone on a timer or an hourglass and the hour on a clock, a thermometer's reading, how much of a candle is left, how many footprints show and how far a chest is open: bind it to a param and animate the param. A thermometer beside a falling readout:
   {"add": {"id": "temp", "use": "Icon", "props": {"name": "thermometer", "level": {"$": "1 - cold"}, "label": "surface"}}}
 An icon's pieces are keyed ("burner.flameM", "timer.hand", "thermometer.column") for focus, pulse and Callouts.
 
@@ -1074,6 +1077,13 @@ Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import onl
 Use a standard component where one draws what you need, and draw the rest yourself. Ready-made: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh, Strands and Helix, a Belt for pulleys, for bodies, people, animals and things Rig, Person, Quadruped, Avian, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
   },
 };
+
+/** The icons by kind, a line each, for the figures guide. */
+function iconCatalog(): string {
+  return Object.entries(ICON_KINDS)
+    .map(([kind, names]) => `  ${kind}: ${names.join(", ")}`)
+    .join("\n");
+}
 
 /** The index the tool description carries: one line per guide. */
 export function guideIndex(): string {
