@@ -173,7 +173,7 @@ export function clients(endpoint = MCP_ENDPOINT): readonly Client[] {
       source: "https://code.claude.com/docs/en/mcp",
       command: {
         code: claudeCodeCommand(endpoint),
-        then: "Then run `/mcp` in Claude Code to sign in. Added it to Claude already? Claude Code has it too, when it’s signed in to the same Claude account.",
+        then: "Then run `/mcp` in Claude Code to sign in. With each new story, Claude gives you a link to its page, where it plays as Claude makes it. Added it to Claude already? Claude Code has it too, when it’s signed in to the same Claude account.",
       },
     },
     {

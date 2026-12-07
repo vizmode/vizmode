@@ -79,7 +79,7 @@ void suite(
           return s.fetch(input, init);
         },
         modern: true,
-        name: "claude-ai",
+        client: "claude-ai",
       });
       const committed = await call(client, "scene_beat", BEAT);
       assert.equal(committed.isError, false, committed.text);

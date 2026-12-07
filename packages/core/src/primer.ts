@@ -36,7 +36,7 @@ WORKFLOW
 - If the scene comes back empty in a conversation that already used VizMode, the server was restarted: reopen the earlier session with scene_open rather than rebuilding it.
 - Before using a kind of visual for the first time in a conversation, read its guide with scene_guide (GUIDES below): each carries the full props, the patterns that work and the pitfalls.
 - If VizMode cannot express what you need, or behaves wrongly, say so with scene_feedback, briefly and specifically.
-- The scene and its narration are the answer. After a beat, write at most one short sentence in chat, or nothing. Never recap what the scene showed, report the checks you ran, say where to find the viewer, or list what you could do next.
+- The scene and its narration are the answer. After a beat, write at most one short sentence in chat, or nothing. Never recap what the scene showed, report the checks you ran, say where to find the viewer (unless a readout gives you a link to give the user), or list what you could do next.
 
 BEAT
 {"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion), "relax"?: {"to", "rate"} (guide: interaction), "scrub"?: true (guide: interaction)}, {"$": "expression"} derived from others, or null to remove it},

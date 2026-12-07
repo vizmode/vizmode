@@ -692,3 +692,12 @@ Merged `5207755`.
   - **Anthropic's** excludes text-to-speech without written permission, which is the user's decision.
   - **OpenAI's** forbids upgrade prompts, which our usage text gives.
 - **Open:** how a Claude Code user with the hosted server finds the story (nothing opens locally). The home hero still names Cursor.
+
+## Clients that can't show a view get the story's link (2026-12-07)
+
+Merged `e2368ae`.
+- **The detection:** clients show views only if they advertise `capabilities.extensions["io.modelcontextprotocol/ui"]` with `text/html;profile=mcp-app`, per the ext-apps spec's negotiation; clientInfo no longer counts.
+- **Why the old rule was wrong:** "any client but claude-code" gave Codex CLI and Gemini CLI a scene_show that showed nothing.
+- **What those clients get:** the owner-only link `https://vizmode.ai/s/<id>`, given once with the first beat. It sends the owner through sign-in to the live page and stays a 404 for anyone else, even after sharing.
+- **Logged:** each client's capability, locally and hosted.
+- **Unverified:** that claude.ai on the web sends the capability as Desktop's `claude-ai` does. If not, it gets a link instead of a view. Check the hosted log on the user's next claude.ai session.
