@@ -19,7 +19,9 @@ import {
   STANDARD_COMPONENTS,
   evaluateScene,
   frameToSvg,
+  listParts,
   nearestAlong,
+  picksIn,
   refillLoopBudget,
   timingFromAlignment,
 } from "@vizmode/scene";
@@ -32,6 +34,8 @@ import type {
   DrawJob,
   Nearest,
   NearestJob,
+  Picks,
+  PicksJob,
   Drawing,
   Engine,
   EngineAnswers,
@@ -79,6 +83,8 @@ export function inProcessEngine(shaper: Shaper, loader: ModuleLoader): Engine {
       runDiffers(job, (v) => libraries.library(v), shaper),
     nearest: (job, libraries) =>
       runNearest(job, (v) => libraries.library(v), shaper),
+    picks: (job, libraries) =>
+      runPicks(job, (v) => libraries.library(v), shaper),
     readout: (job, libraries) =>
       runReadout(job, (v) => libraries.library(v), shaper),
     draw: (job, libraries) => runDraw(job, (v) => libraries.library(v), shaper),
@@ -148,6 +154,12 @@ export async function runCall<M extends keyof EngineCalls>(
     case "nearest":
       return (await runNearest(
         call as NearestJob,
+        library,
+        await shaper(),
+      )) as Answer;
+    case "picks":
+      return (await runPicks(
+        call as PicksJob,
         library,
         await shaper(),
       )) as Answer;
@@ -225,6 +237,22 @@ export async function runNearest(
   return typeof found === "string" ? { error: found } : found;
 }
 
+/** A picks job's work, wherever it runs. */
+export async function runPicks(
+  job: PicksJob,
+  library: (version: number) => Library,
+  shaper: Shaper,
+): Promise<Picks> {
+  const lib = library(job.library);
+  const frame = await settle(
+    job.scene,
+    lib,
+    shaper,
+    job.images === undefined ? {} : { images: job.images },
+  );
+  return picksIn(job.scene, frame, lib, job.nodes);
+}
+
 /** A readout job's work, wherever it runs. */
 export async function runReadout(
   job: ReadoutJob,
@@ -274,8 +302,9 @@ export async function runDraw(
   let player: Player | undefined;
   const tiles: Tile[] = [];
   const issues: (readonly Issue[])[] = [];
+  let parts: string | undefined;
   for (const tile of job.tiles) {
-    let frame: Pick<Frame, "marks" | "view" | "issues">;
+    let frame: Pick<Frame, "marks" | "nodes" | "view" | "issues">;
     let label: string;
     if ("state" in tile) {
       frame = await settle(tile.state, library(tile.library), shaper, {
@@ -301,6 +330,9 @@ export async function runDraw(
     }
     tiles.push({ frame, label });
     issues.push(frame.issues);
+    if (job.parts !== undefined && parts === undefined) {
+      parts = listParts(frame, job.parts);
+    }
   }
   const held = job.images ?? {};
   const known = new Set(Object.values(held).map((i) => i.key));
@@ -314,7 +346,7 @@ export async function runDraw(
           { width: job.width, columns: job.columns ?? tiles.length, images },
           shaper,
         );
-  return { svg, issues };
+  return { svg, issues, ...(parts === undefined ? {} : { parts }) };
 }
 
 /**

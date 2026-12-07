@@ -829,6 +829,22 @@ export default component({
       assert.ok(
         ((sweep.content ?? []) as Content[]).some((x) => x.type === "image"),
       );
+      // The middle of a beat, and the parts a node draws, before commit.
+      const moments = await c.callTool({
+        name: "scene_check",
+        arguments: {
+          script: [
+            { say: "It turns once, and stops." },
+            { animate: "s", to: 1, over: "line" },
+          ],
+          at: ["once", "stops"],
+          parts: "k",
+        },
+      });
+      assert.match(
+        textOf(moments),
+        /Parts where it ends:\n"k" \(Crank\): its keyed elements[^]*\n {2}arm {2}at [^]*The beat at "once", "stops", its end, left to right/,
+      );
       const edited = await c.callTool({
         name: "scene_beat",
         arguments: {
