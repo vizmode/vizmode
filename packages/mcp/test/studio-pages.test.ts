@@ -4,9 +4,13 @@
  * that follow one another to the end and hold still while stories are
  * begun, changed and deleted between them; cursors forged, truncated
  * or another person's, which start over and never show anyone else's;
- * limits; the index each page is read along; and the clean-up, which
- * walks the idle, empty explainers a batch at a time and reaches the
- * end even when it keeps every one.
+ * limits; the index each page is read along; explainers nothing was
+ * ever shown in, which the list never shows, and which appear with
+ * their first beat; conversations, which are given an explainer only
+ * with their first tool call that works on one; and the clean-up,
+ * which walks the idle, empty explainers a batch at a time, reaches
+ * the end even when it keeps every one, and lists those it finds
+ * showed a beat.
  */
 
 import assert from "node:assert/strict";
@@ -21,8 +25,16 @@ interface Explainer {
   readonly studioId: string;
   readonly storyId: string;
   readonly beats: number;
+  readonly opening: string | null;
   readonly createdAt: number;
   readonly updatedAt: number;
+  readonly listedAt: number | null;
+}
+interface Conversation {
+  readonly storyId: string;
+  readonly views: boolean;
+  readonly client: string | null;
+  readonly deleted: boolean;
 }
 interface Page {
   readonly explainers: readonly Explainer[];
@@ -64,6 +76,19 @@ interface Ops {
   readonly LIST_PAGE: number;
   readonly MAX_LIST_PAGE: number;
   readonly SWEEP_RUN: number;
+  readonly EMPTY_IDLE_MS: number;
+  readonly DEFAULT_CONVERSATION: string;
+  conversation(
+    access: Access,
+    ask: {
+      conversationId: string;
+      views?: boolean;
+      client?: string;
+      renew?: boolean;
+      binds?: boolean;
+    },
+  ): Promise<Conversation>;
+  noteExplainer(access: Access, note: Record<string, unknown>): void;
   explainerPage(
     access: Access,
     ask: { cursor?: unknown; limit?: unknown },
@@ -84,8 +109,10 @@ let db: ReturnType<typeof memorySql>["db"];
 let kv: Map<string, unknown>;
 let alarm: number | null;
 /** What each explainer says when the clean-up asks it (sweep). */
-let verdict: (storyId: string) => "discarded" | "recent" | "kept";
+let verdict: (storyId: string) => "discarded" | "recent" | "shown" | "kept";
 let asked: string[];
+/** The explainers a studio made, in order. */
+let made: string[];
 
 function storage(): Storage {
   return {
@@ -117,6 +144,10 @@ function as(studioId: string, env: Record<string, unknown> = {}): Access {
               asked.push(name);
               return Promise.resolve(verdict(name));
             },
+            create: () => {
+              made.push(name);
+              return Promise.resolve({});
+            },
           }),
         },
         ...env,
@@ -136,28 +167,58 @@ beforeEach(() => {
   alarm = null;
   verdict = () => "kept";
   asked = [];
+  made = [];
 });
 
 /**
- * Lists an explainer begun at `createdAt`, last changed at `updatedAt`,
- * as a studio's insert would have at those times.
+ * Records an explainer begun at `createdAt`, last changed at
+ * `updatedAt`, as a studio's insert and its story's notes would have at
+ * those times: listed when it was begun if it has beats, unless
+ * `listedAt` says when.
  */
 function begin(
   studioId: string,
   storyId: string,
   createdAt: number,
-  o: { beats?: number; updatedAt?: number } = {},
+  o: { beats?: number; updatedAt?: number; listedAt?: number | null } = {},
 ): string {
+  const beats = o.beats ?? 1;
   sql.exec(
-    "INSERT INTO Explainer (studioId, storyId, beats, createdAt, updatedAt) " +
-      "VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO Explainer (studioId, storyId, beats, createdAt, updatedAt, " +
+      "listedAt) VALUES (?, ?, ?, ?, ?, ?)",
     studioId,
     storyId,
-    o.beats ?? 1,
+    beats,
     createdAt,
     o.updatedAt ?? createdAt,
+    o.listedAt === undefined ? (beats > 0 ? createdAt : null) : o.listedAt,
   );
   return storyId;
+}
+
+/** What a story tells its studio as it changes (story-ops.ts's listingOf). */
+function note(storyId: string, beats: number, title: string | null = null) {
+  return {
+    storyId,
+    title,
+    beats,
+    description: null,
+    audience: null,
+    category: null,
+    categoryChosen: false,
+    voiced: true,
+    opening: beats > 0 ? "Two dots meet" : "",
+  };
+}
+
+function row(storyId: string): Explainer | undefined {
+  return sql
+    .exec(
+      "SELECT storyId, beats, opening, createdAt, updatedAt, listedAt " +
+        "FROM Explainer WHERE storyId = ?",
+      storyId,
+    )
+    .toArray()[0] as Explainer | undefined;
 }
 
 /** `n` of Ada's explainers, begun a second apart; newest first. */
@@ -237,14 +298,7 @@ void suite("a person's list, a page at a time", () => {
       for (const storyId of [before.at(-1)!, before[n]!]) {
         StudioSql.updateExplainer(sql, {
           studioId: ADA,
-          storyId,
-          title: `Changed at ${t}`,
-          beats: 9,
-          description: null,
-          audience: null,
-          category: null,
-          categoryChosen: false,
-          voiced: true,
+          ...note(storyId, 9, `Changed at ${t}`),
         });
         sql.exec(
           "UPDATE Explainer SET updatedAt = ? WHERE storyId = ?",
@@ -288,6 +342,109 @@ void suite("a person's list, a page at a time", () => {
         JSON.stringify(shown),
       );
     }
+  });
+});
+
+void suite("explainers nothing was shown in", () => {
+  void test("are never listed, and a story appears first with its first beat", () => {
+    const shown = many(5);
+    const empty = [
+      begin(ADA, "empty-old", 500, { beats: 0 }),
+      begin(ADA, "empty-new", 9_000_000, { beats: 0 }),
+    ];
+    assert.deepEqual(allPages(2), shown, "none of the empty ones");
+    assert.deepEqual(allPages(100), shown);
+    // The oldest begun has its first beat now: it is listed first.
+    StudioOps.noteExplainer(as(ADA), note("empty-old", 1));
+    const listed = row("empty-old")!;
+    assert.ok(listed.listedAt !== null && listed.listedAt > 9_000_000);
+    assert.equal(listed.opening, "Two dots meet");
+    assert.deepEqual(ids({ limit: 3 }), ["empty-old", ...shown.slice(0, 2)]);
+    assert.ok(!ids({ limit: 100 }).includes(empty[1]!));
+  });
+
+  void test("a story once shown stays listed, in its place, though a reset empties it", () => {
+    const shown = many(4);
+    const at = row(shown[2]!)!.listedAt;
+    StudioOps.noteExplainer(as(ADA), note(shown[2]!, 0));
+    assert.equal(row(shown[2]!)!.listedAt, at);
+    StudioOps.noteExplainer(as(ADA), note(shown[2]!, 3));
+    assert.equal(row(shown[2]!)!.listedAt, at);
+    assert.deepEqual(allPages(2), shown);
+  });
+
+  void test("a page's place holds while one is first shown between pages", () => {
+    const before = many(12);
+    const waiting = [
+      begin(ADA, "w1", 1_000_500, { beats: 0 }),
+      begin(ADA, "w2", 1_005_500, { beats: 0 }),
+    ];
+    let n = 0;
+    const pages = allPages(5, () => {
+      StudioOps.noteExplainer(as(ADA), note(waiting[n++]!, 1));
+    });
+    assert.deepEqual(pages, before, "none shown twice, none skipped");
+    assert.deepEqual(ids({ limit: 2 }), [...waiting].reverse());
+  });
+});
+
+void suite("a conversation's explainer", () => {
+  const ask = (conversationId: string, o: Record<string, unknown> = {}) =>
+    StudioOps.conversation(as(ADA), { conversationId, ...o });
+  const conversations = () =>
+    sql
+      .exec("SELECT conversationId, storyId FROM Conversation ORDER BY 1")
+      .toArray()
+      .map((r) => ({ ...r })) as { conversationId: string; storyId: string }[];
+
+  void test("is made with its first tool call, not as its client connects", async () => {
+    // The client connects and lists the tools: the person's default
+    // conversation's explainer serves it, and the conversation has none.
+    const begun = await ask("c1", {
+      views: true,
+      client: "claude-ai",
+      binds: false,
+    });
+    assert.deepEqual(made, [begun.storyId], "only the default's");
+    const fallback = begun.storyId;
+    const listed = await ask("c1", { binds: false });
+    assert.equal(listed.storyId, fallback);
+    assert.equal(listed.views, true, "what it said as it began is kept");
+    assert.deepEqual(conversations(), [
+      { conversationId: "c1", storyId: "" },
+      { conversationId: StudioOps.DEFAULT_CONVERSATION, storyId: fallback },
+    ]);
+    // Many more connect and never call a tool: none makes one.
+    for (let i = 2; i < 12; i++) {
+      await ask(`c${i}`, { views: true, binds: false });
+    }
+    assert.equal(made.length, 1);
+    // Its first tool call gives it its own.
+    const own = await ask("c1", {});
+    assert.notEqual(own.storyId, fallback);
+    assert.deepEqual(made, [fallback, own.storyId]);
+    assert.equal(own.views, true);
+    assert.equal(own.client, "claude-ai");
+    // Then everything it asks goes there, guides and lists included.
+    assert.equal((await ask("c1", { binds: false })).storyId, own.storyId);
+    assert.equal((await ask("c1", {})).storyId, own.storyId);
+    assert.equal(made.length, 2);
+  });
+
+  void test("left with none when the clean-up discards its explainer, it keeps what its client said", async () => {
+    const own = (await ask("c1", { views: true, client: "claude-ai" })).storyId;
+    sql.exec("UPDATE Explainer SET updatedAt = 0 WHERE storyId = ?", own);
+    verdict = () => "discarded";
+    await StudioOps.sweep(
+      as(ADA, { VIZMODE_EMPTY_IDLE_MS: String(60 * 60 * 1000) }),
+    );
+    assert.equal(row(own), undefined);
+    const after = await ask("c1", { binds: false });
+    assert.equal(after.views, true);
+    assert.equal(after.client, "claude-ai");
+    const fresh = await ask("c1", {});
+    assert.notEqual(fresh.storyId, own);
+    assert.equal(fresh.views, true);
   });
 });
 
@@ -371,13 +528,25 @@ void suite("the queries", () => {
       .map((r) => String((r as { detail: string }).detail))
       .join("\n");
 
-  void test("a page reads along ExplainerNewest, and never sorts the person's list", () => {
+  void test("a page reads along ExplainerListed, and never sorts the person's list", () => {
     many(40);
     const query =
       "SELECT storyId FROM Explainer WHERE studioId = ? " +
-      "AND (createdAt, storyId) < (?, ?) " +
-      "ORDER BY createdAt DESC, storyId DESC LIMIT ?";
+      "AND listedAt IS NOT NULL AND (listedAt, storyId) < (?, ?) " +
+      "ORDER BY listedAt DESC, storyId DESC LIMIT ?";
     const p = plan(query, ADA, 1_020_000, "s0020", 10);
+    assert.match(p, /USING (COVERING )?INDEX ExplainerListed/);
+    assert.doesNotMatch(p, /TEMP B-TREE/);
+  });
+
+  void test("an account's closing reads along ExplainerNewest", () => {
+    many(40);
+    const p = plan(
+      "SELECT storyId FROM Explainer WHERE studioId = ? " +
+        "ORDER BY createdAt DESC, storyId DESC LIMIT ?",
+      ADA,
+      25,
+    );
     assert.match(p, /USING (COVERING )?INDEX ExplainerNewest/);
     assert.doesNotMatch(p, /TEMP B-TREE/);
   });
@@ -393,7 +562,7 @@ void suite("the queries", () => {
     assert.doesNotMatch(latest, /TEMP B-TREE/);
     const walk = plan(
       "SELECT storyId FROM Explainer WHERE studioId = ? AND updatedAt <= ? " +
-        "AND (updatedAt, storyId) > (?, ?) AND beats = 0 " +
+        "AND (updatedAt, storyId) > (?, ?) AND listedAt IS NULL " +
         "ORDER BY updatedAt, storyId LIMIT ?",
       ADA,
       9e9,
@@ -455,6 +624,32 @@ void suite("the clean-up", () => {
       empty.filter((id) => Number(id.slice(1)) % 2 === 1),
     );
     assert.equal(left().filter((id) => id.startsWith("full")).length, 5);
+  });
+
+  void test("lists one it finds showed a beat before its studio kept when, and asks it no more", async () => {
+    begin(ADA, "reset", 50, { beats: 0, listedAt: null });
+    const empty = idle(3);
+    verdict = (id) => (id === "reset" ? "shown" : "kept");
+    await run();
+    assert.deepEqual(asked, ["reset", ...empty]);
+    assert.equal(row("reset")!.listedAt, 50, "where it was begun");
+    assert.ok(ids({ limit: 100 }).includes("reset"));
+    asked = [];
+    await run();
+    assert.deepEqual(asked, empty);
+  });
+
+  void test("waits a day for an explainer to lie idle, and brings forward an alarm set for later", async () => {
+    assert.equal(StudioOps.EMPTY_IDLE_MS, 24 * 60 * 60 * 1000);
+    // As a week's idle time set it before.
+    alarm = Date.now() + 7 * StudioOps.EMPTY_IDLE_MS;
+    await StudioOps.conversation(as(ADA), { conversationId: "c1" });
+    assert.ok(alarm !== null);
+    assert.ok(alarm - Date.now() <= StudioOps.EMPTY_IDLE_MS, "a day away");
+    // One set sooner, as a run that stopped part way sets it, stays.
+    alarm = Date.now() + 1000;
+    await StudioOps.conversation(as(ADA), { conversationId: "c2" });
+    assert.ok(alarm - Date.now() <= 1000);
   });
 
   void test("with nothing idle, asks no one and leaves no place kept", async () => {

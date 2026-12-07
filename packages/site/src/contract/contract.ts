@@ -247,6 +247,13 @@ export interface MyStory {
    */
   readonly page: string;
   readonly title: string | null;
+  /**
+   * What an untitled story says first, its first line of narration,
+   * trimmed, which its owner sees in place of the title it lacks
+   * (present.ts's titleOf); null for a titled story, or one with no
+   * narration.
+   */
+  readonly opening: string | null;
   readonly description: string | null;
   readonly audience: Audience;
   readonly beats: number;
@@ -360,8 +367,9 @@ export type StoryView =
     };
 
 /**
- * One page of the person's stories, newest first: in the order they
- * were begun, latest first, which changing a story never moves.
+ * One page of the person's stories, newest first: in the order each
+ * first had a beat to show, latest first, which changing a story never
+ * moves. A story nothing was ever shown in is not listed.
  */
 export interface MyStoryPage {
   readonly stories: readonly MyStory[];

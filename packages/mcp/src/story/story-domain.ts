@@ -20,7 +20,7 @@ import type {
   StoryContent,
   ViewerEvent,
 } from "@vizmode/core/hosted";
-import { Session as SessionClass } from "@vizmode/core/hosted";
+import { Session as SessionClass, openingOf } from "@vizmode/core/hosted";
 import type { CategoryId } from "@vizmode/core/categories";
 import { isCategoryId } from "@vizmode/core/categories";
 import type { Env } from "../cloudflare.ts";
@@ -170,6 +170,16 @@ export class StoryDomain extends DurableObject<Env> {
       throw new HttpError(404, "no such explainer");
     }
     return StoryOps.aboutOf(record);
+  }
+
+  /** What the story says first, for a title it lacks (core's openingOf). */
+  opening(caller: Story.Caller): string {
+    const context = this.#check(caller);
+    const record = StorySql.loadRecord(context.sql, context.entity);
+    if (record === null) {
+      throw new HttpError(404, "no such explainer");
+    }
+    return openingOf(record.beats);
   }
 
   /** What publishing weighs of the story, for its owner's Share sheet. */
@@ -342,7 +352,7 @@ export class StoryDomain extends DurableObject<Env> {
   async discardIfEmpty(
     caller: Story.Caller,
     idleMs: number,
-  ): Promise<"discarded" | "recent" | "kept"> {
+  ): Promise<"discarded" | Exclude<StoryOps.Emptiness, "empty">> {
     const context = this.#check(caller);
     const verdict = StoryOps.emptiness({ context }, Date.now(), idleMs);
     if (verdict !== "empty") {

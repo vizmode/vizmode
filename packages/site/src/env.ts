@@ -41,6 +41,8 @@ export interface AuthBinding {
 export interface ExplainerSummary {
   readonly id: string;
   readonly title: string | null;
+  /** What an untitled story says first; null where it says nothing. */
+  readonly opening: string | null;
   readonly beats: number;
   readonly created: string;
   readonly updated: string;

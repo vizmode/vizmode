@@ -358,6 +358,32 @@ export function storyFileName(
   return `${slug === "" ? `vizmode-${session}` : slug}.${extension}`;
 }
 
+/** The most an opening says (openingOf). */
+export const OPENING_MAX = 64;
+
+/**
+ * What a story says first, to stand in for a title it lacks where its
+ * owner lists it: its first line of narration, cut at a word to at most
+ * OPENING_MAX characters with an ellipsis where it was cut, and without
+ * a closing period; '' for a story that says nothing.
+ */
+export function openingOf(
+  beats: readonly { readonly lines: readonly { readonly text: string }[] }[],
+): string {
+  const said =
+    beats
+      .flatMap((b) => b.lines)
+      .map((l) => l.text.replace(/\s+/g, " ").trim())
+      .find((t) => t !== "") ?? "";
+  if (said.length <= OPENING_MAX) {
+    return said.replace(/(?<!\.)\.$/, "");
+  }
+  const cut = said.slice(0, OPENING_MAX - 1);
+  const space = cut.lastIndexOf(" ");
+  const whole = space < OPENING_MAX / 2 ? cut : cut.slice(0, space);
+  return `${whole.replace(/[\s,;:.–—-]+$/, "")}…`;
+}
+
 /** What an untitled story says first, as its description. */
 function opening(bundle: StoryBundle): string {
   const said = bundle.beats

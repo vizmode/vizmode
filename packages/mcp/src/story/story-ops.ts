@@ -28,6 +28,7 @@ import {
   SPEECH_CONCURRENCY,
   SpeechQueue,
   forkedRecord,
+  openingOf,
   playedBeats,
   publicStory,
   queuedSpeech,
@@ -238,6 +239,7 @@ export function listingOf(record: SessionRecord): Studio.ExplainerNote {
     category: record.category?.id ?? null,
     categoryChosen: record.category?.by === "person",
     voiced: unvoiced(record) === 0,
+    opening: openingOf(record.beats),
   };
 }
 
@@ -584,26 +586,30 @@ export function touch(access: StoryContextAccess): void {
  * Whether an explainer is one to discard, as its studio's clean-up
  * asks (studio-ops.ts): "empty" when nothing was ever made in it and
  * nothing reached it for `idleMs`; "recent" when nothing was made in it
- * but something reached it since; "kept" when it holds anything at all.
+ * but something reached it since; "shown" when it ever committed a
+ * beat, which its studio lists; "kept" when it holds anything else.
  *
  * Nothing made means no beat was ever committed (a reset does not undo
  * that), and it holds no component, pending check, picture, narration,
  * title, description or poster. Such an explainer is what a
- * conversation's first call makes before it commits anything, or what
- * a client that only connected was given; it shows nothing, so its
- * name is all that is lost, and a call naming it is told to start anew.
+ * conversation's first tool call makes before it commits anything, or
+ * what scene_new made; it shows nothing, so its name is all that is
+ * lost, and a call naming it is told to start anew. Nothing shared or
+ * published is ever one: sharing asks for a beat.
  */
 export function emptiness(
   access: StoryContextAccess,
   now: number,
   idleMs: number,
-): "empty" | "recent" | "kept" {
+): Emptiness {
   const { context } = access;
   const c = StorySql.selectContents(context.sql, context.entity);
+  if (c.everCommitted !== 0 || c.beats > 0) {
+    return "shown";
+  }
   if (
-    c.everCommitted !== 0 ||
     c.named !== 0 ||
-    c.beats + c.libraries + c.images + c.pending > 0 ||
+    c.libraries + c.images + c.pending > 0 ||
     MediaSql.holdsAny(context.sql, context.entity)
   ) {
     return "kept";
@@ -611,5 +617,8 @@ export function emptiness(
   const last = Math.max(c.touched ?? 0, Date.parse(c.created));
   return now - last < idleMs ? "recent" : "empty";
 }
+
+/** What an explainer says when its studio's clean-up asks (emptiness). */
+export type Emptiness = "empty" | "recent" | "shown" | "kept";
 
 export type { StoryContextAccess as ContextAccess };
