@@ -182,38 +182,57 @@ Wrangler writes the ids of the resources it creates into the config it deployed 
 
 **Logs.** Both Workers have Workers Logs on, with invocation logs, and keep every request (`head_sampling_rate: 1`): at a demo's traffic every line is worth keeping. Lower vizmode-mcp's rate once its volume costs something. Query strings are redacted from logged URLs, since sign-in's carry codes and state. Logs are kept for 7 days.
 
-**Feedback.** Each report Claude files with `scene_feedback` is kept as one JSON object under `feedback/` in the `vizmode-media` bucket, so it outlives the logs and needs no resource of its own. A report holds its time, the explainer and its latest beat, the person's opaque id (never their email), the client's name when it gave one, the story's title and number of beats, and Claude's message. That message may quote or describe the person's story, so it is personal data. The privacy page must say that it is kept. No route serves `feedback/` to anyone. Its one log line is still written for `wrangler tail`.
+**Feedback.** Each report Claude files with `scene_feedback` is kept as one JSON object under `feedback/` in the `vizmode-media` bucket, so it outlives the logs and needs no resource of its own. A report holds its time, the explainer and its latest beat, the person's opaque id (never their email), the client's name when it gave one, the story's title and number of beats, and Claude's message. That message may quote or describe the person's story, so it is personal data. The privacy page must say that it is kept. No route serves `feedback/` to anyone but the maintainer's review routes. Its one log line is still written for `wrangler tail`.
 
 A report is kept until it is triaged, and nothing expires it. Each report is in one of four states:
 
 - **new**: nobody has taken it up;
 - **acknowledged**: a triage run has taken it up;
 - **escalated**: it needs the maintainer, and its message is kept until the maintainer clears it;
-- **cleared**: it was filed as an issue or dismissed. Its object is deleted, and a record is kept with the report's id, when it was cleared, and the issue's URL or the reason. The record holds nothing of the message, so a report is never triaged twice and a duplicate can be traced to its issue.
+- **cleared**: it was filed as an issue or dismissed. Its object is deleted, and a record is kept with the report's id, when it was cleared, and the issue's URL or the reason. The record holds nothing of the message and does not say whose the report was, so a report is never triaged twice and a duplicate can be traced to its issue.
 
-Each step is one object under `feedback-triage/<state>/<id>.json`, written with `If-None-Match: *`. R2 creates such an object only if the key is absent, and does so atomically. When two runs acknowledge or clear one report at once, one succeeds and the other is refused with the state it found. A report's id is its key's stem, `<time>-<8 hex digits>`. The same commands run on a local install's reports (`vizmode feedback`, from `~/.vizmode/feedback.jsonl`, with records under `~/.vizmode/feedback-triage/`), so a triage task can be tried locally first:
+**The index.** The `PublicDomain` keeps an index of every report in its SQLite (`src/feedback/`, migration `feedback/0001`): its id, whose it is, where it stands, and once it is escalated or cleared, its record. The message stays in R2 and never enters the index. A report is indexed as it is filed. One object holds the index because a report is found by its id and listed whole without knowing whose it is, as a share or gallery id is. Each step reads and writes the report's row in one synchronous step of that object, before anything awaits R2, so when two runs acknowledge or clear one report at once, one succeeds and the other is refused with the state it found. A cleared report's object is deleted after its row says cleared. If that delete fails, the next `clear` of the report, or the backfill, deletes what was left. A report's id is its key's stem, `<time>-<8 hex digits>`.
+
+**Triage** runs through the review routes under `/review/feedback`, with the maintainer's `VIZMODE_REVIEW_TOKEN` like every other review route, so it needs no R2 credentials. Without that token every route answers 404, and the message, which may quote a person's story, is answered to that token alone.
 
 ```sh
-pnpm --filter @vizmode/mcp feedback [list] [--new] [--acknowledged] [--escalated] [--since 7d] [--limit 50] [--cursor <id>] [--json]
-pnpm --filter @vizmode/mcp feedback ack <id> --yes [--json]
-pnpm --filter @vizmode/mcp feedback clear <id> --issue <url> --yes [--json]
-pnpm --filter @vizmode/mcp feedback clear <id> --dismissed "<reason>" --yes [--json]
-pnpm --filter @vizmode/mcp feedback clear <id> --escalated "<reason>" --yes [--json]
-pnpm --filter @vizmode/mcp feedback clear <id> (--issue <url> | --dismissed "<reason>") --resolve --yes [--json]
-pnpm --filter @vizmode/mcp feedback dispositions [--since 7d] [--limit 50] [--cursor <id>] [--json]
+pnpm --filter @vizmode/mcp review feedback [list] [--state new|acknowledged|escalated] [--limit 50] [--cursor <next>] [--json]
+pnpm --filter @vizmode/mcp review feedback show <id> [--json]
+pnpm --filter @vizmode/mcp review feedback ack <id> --yes [--json]
+pnpm --filter @vizmode/mcp review feedback clear <id> --issue <url> --yes [--json]
+pnpm --filter @vizmode/mcp review feedback clear <id> --dismissed "<reason>" --yes [--json]
+pnpm --filter @vizmode/mcp review feedback clear <id> --escalated "<reason>" --yes [--json]
+pnpm --filter @vizmode/mcp review feedback clear <id> (--issue <url> | --dismissed "<reason>") --resolve --yes [--json]
+pnpm --filter @vizmode/mcp review feedback dispositions [--limit 50] [--cursor <next>] [--json]
+pnpm --filter @vizmode/mcp review feedback backfill --yes [--json]
 ```
 
-- `list` prints the reports not yet cleared, oldest first, each headed by its id and state, a page at a time: 50 unless `--limit` says (at most 500), fetching only that page's reports. When more follow, a last line `more: run it again with --cursor <id>` names the page's last report, after which the next page starts (on stderr with `--json`). `--new` keeps only the untriaged ones. `--json` prints one report per line, with `id` and `state` beside its fields.
-- `ack` and `clear` write to production, so each refuses to run without `--yes`, with exit code 2, and nothing is written. Each exits 0 when done. It exits 1 when refused because the report is already in a later state or does not exist; with `--json`, its line says why, the state it found and that state's record.
-- `clear` may come straight from new. `--escalated` keeps the report, and a run that clears it later without `--resolve` is refused. An escalation is the maintainer's to resolve: `clear <id> --issue <url> --resolve` or `--dismissed "<reason>" --resolve` deletes the report, and its record keeps the escalation's time and reason. If another run cleared the report while it was being escalated, the escalation is refused as already cleared, so the run that escalated it knows the report is gone.
-- `dispositions` prints the records: every cleared report and every escalation still open, never a message. They come newest report first, a page at a time as `list`'s do, and only a page's records are read; with `--since`, a page shows those of its records made since then, so it may show fewer than it read.
+- `list` prints a page of the reports in one state, `new` unless `--state` says, oldest filed first, each headed by its id, state and story, with its message under it. A page holds 50 unless `--limit` says (at most 200), and only that page's messages are read from R2. When more follow, a last line `more: …` gives the command for the next page, whose cursor names the last report shown. `--json` prints the route's answer, `{"reports", "next", "backfilled"}`, each report `{"id", "state", "filedAt", "report", "record"}`.
+- `show` prints one report, whatever its state; a cleared one shows its record and no message.
+- `ack` and `clear` write, so each refuses to run without `--yes`, with exit code 2, and nothing is sent. Each exits 0 when done. It exits 1 when refused because the report is already in a later state or does not exist; with `--json`, its line says why, the state it found and that state's record.
+- `clear` may come straight from new. `--escalated` keeps the report, and a run that clears it later without `--resolve` is refused. An escalation is the maintainer's to resolve: `clear <id> --issue <url> --resolve` or `--dismissed "<reason>" --resolve` deletes the report's message, and its record keeps the escalation's time and reason.
+- `dispositions` prints the records: every cleared report and every escalation still open, never a message, the newest report first, a page at a time as `list`'s are.
+- A report whose person deletes their account before it is cleared is cleared then, with the disposition `deleted`, and its message is deleted from R2. Its record keeps any escalation and names no one, so a run that had taken it up is told it is gone. Records cleared before already name no one, so they stay.
 
-Listing reads with either of two credentials. Acknowledging and clearing need R2's S3 API, which, of the APIs that reach R2 from outside a Worker, is the one that documents `If-None-Match: *` as atomic:
+The commands are the same on a local install's reports (`vizmode feedback`, from `~/.vizmode/feedback.jsonl`, with records under `~/.vizmode/feedback-triage/`), so a triage task can be tried locally first; there `list` also takes `--new`, `--acknowledged`, `--escalated` and `--since`.
 
-- **To read**, wrangler logged in to the account is enough. Wrangler can fetch an R2 object but cannot list a bucket, so the script reads through Cloudflare's REST API with the token from `wrangler auth token`. Set `CLOUDFLARE_ACCOUNT_ID` if the login reaches more than one account.
-- **To write**, and for a triage task that runs anywhere else, set `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `CLOUDFLARE_ACCOUNT_ID`. The keys come from an R2 API token with Object Read & Write on `vizmode-media` alone (dashboard, R2, Manage API tokens). With them, the script reads and writes through the S3 API and needs no wrangler login. Cloudflare's REST API refuses such bucket-scoped tokens.
+**The backfill.** Reports filed before the index existed are in R2 but not in the index, and `list` says so on stderr until the backfill has run. Run it once after deploying the index:
 
-`test/feedback.test.ts` drives the same S3 client against the harness's local bucket, which `wrangler.jsonc` serves over S3 at `/cdn-cgi/local/r2/s3` with keys that open only that bucket.
+```sh
+pnpm --filter @vizmode/mcp review feedback backfill --yes
+```
+
+It reads `feedback/` a hundred objects per request: it indexes each report the index lacks, under the person its metadata names (or, for a report from before that, the report itself), and deletes any object a cleared report left. Then it reads the records an earlier triage wrote under `feedback-triage/` and moves each report on to the state they say, never back. It changes nothing a second time, so it is safe to run at any time. If storing a report's row ever fails as the report is filed, the report is kept in R2, the log says `is kept but not indexed`, and running the backfill again indexes it. The deploy does not run it, since it needs the maintainer's token.
+
+**The scheduled triage task** (not yet created; it is to be planned with the user) runs with the maintainer's token in `VIZMODE_REVIEW_TOKEN` and the GitHub CLI logged in to file issues. Each run would call exactly:
+
+1. `pnpm --filter @vizmode/mcp review feedback list --state acknowledged --json`: reports a run took up and did not finish, to finish first, then `review feedback list --json` (new ones), following `next` with `--cursor`.
+2. For each report: `pnpm --filter @vizmode/mcp review feedback ack <id> --yes --json`, and move on if it exits 1, because another run has it.
+3. `gh issue list --repo vizmode/vizmode --search "<words from the report>" --state all` and `review feedback dispositions --json` to find a duplicate.
+4. One of:
+   - `pnpm --filter @vizmode/mcp review feedback clear <id> --issue <url> --yes --json`, after `gh issue create` or with the duplicate's URL;
+   - `pnpm --filter @vizmode/mcp review feedback clear <id> --dismissed "<reason>" --yes --json`;
+   - `pnpm --filter @vizmode/mcp review feedback clear <id> --escalated "<reason>" --yes --json`, after filing a GitHub issue labeled `escalated` and assigned to the maintainer (proposed). The task never passes `--resolve`; the maintainer does.
 
 **Until the app exists,** the rest of the apex, `/privacy` and `/terms` among them, answers with a Cloudflare error page, since its placeholder record has no origin behind it.
 

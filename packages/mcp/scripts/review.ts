@@ -40,6 +40,26 @@
  *         and, only if it reached every story, seals the registry and
  *         deletes every asset no story holds. --no-backfill only where
  *         every story was made after the registry, as on a new stack.
+ *     pnpm --filter @vizmode/mcp review feedback [list] [--state new] [--limit 50] [--cursor <next>] [--json]
+ *         a page of the feedback reports Claude filed, in a state (new,
+ *         acknowledged, escalated), oldest filed first, each with its
+ *         message; `more: …` gives the next page's command, as list's
+ *     pnpm --filter @vizmode/mcp review feedback show <id> [--json]
+ *     pnpm --filter @vizmode/mcp review feedback ack <id> --yes [--json]
+ *     pnpm --filter @vizmode/mcp review feedback clear <id>
+ *             (--issue <url> | --dismissed "…" | --escalated "…") [--resolve] --yes [--json]
+ *         triage (src/feedback/feedback-ops.ts): a report taken up, and
+ *         cleared with its disposition, which deletes its message and
+ *         keeps a record of the disposition without it; an escalated
+ *         report keeps its message until it is cleared with --resolve.
+ *         Exits 1, saying where the report stands, when it has gone
+ *         past the step (another run took it) or does not exist.
+ *     pnpm --filter @vizmode/mcp review feedback dispositions [--limit 50] [--cursor <next>] [--json]
+ *         the records of reports cleared or escalated, newest first
+ *     pnpm --filter @vizmode/mcp review feedback backfill --yes
+ *         indexes every report R2 holds that the index lacks, page by
+ *         page; run once after deploying the index, and safe to run
+ *         again at any time
  *
  * It speaks to vizmode-mcp's review routes (src/review/review-api.ts):
  * production's, or with --local the local stack's (or --origin's),
@@ -63,7 +83,14 @@ import {
   readStoryLicense,
 } from "@vizmode/core/licenses";
 import { publicStory, transferKeys } from "@vizmode/core";
-import { FileStore, sessionsDir } from "@vizmode/host-local";
+import {
+  FileStore,
+  describeDisposition,
+  formatView,
+  sessionsDir,
+} from "@vizmode/host-local";
+import type * as Feedback from "../src/feedback/feedback.ts";
+import { LISTED, REPORT_ID } from "../src/feedback/feedback.ts";
 import { MAX_UPLOAD_BYTES } from "../src/review/review-upload.ts";
 import { accountId, durableObjects, wranglerToken } from "./cloudflare-api.ts";
 import { ENV, readConfig, varOf } from "./production.ts";
@@ -143,6 +170,12 @@ const USAGE = `usage: review [list] [--state in-review|held|published|declined] 
        review assets seal [--no-backfill] --yes
        review plan <person> [--json]
        review plan <person> --grant paid|none [--note "…"] --yes
+       review feedback [list] [--state new|acknowledged|escalated] [--limit 50] [--cursor <next>] [--json]
+       review feedback show <id> [--json]
+       review feedback ack <id> --yes [--json]
+       review feedback clear <id> (--issue <url> | --dismissed "…" | --escalated "…") [--resolve] --yes [--json]
+       review feedback dispositions [--limit 50] [--cursor <next>] [--json]
+       review feedback backfill --yes
        (--local or --origin <url> for a local stack)
 `;
 
@@ -220,6 +253,9 @@ export async function runReview(
   if (command === "plan") {
     return plan(id, values, io);
   }
+  if (command === "feedback") {
+    return feedback(id, positionals[2], positionals.length > 3, values, io);
+  }
   if (id === undefined || !/^[\w-]{1,64}$/.test(id)) {
     io.err(`a gallery id, as list shows them\n${USAGE}`);
     return 2;
@@ -288,7 +324,231 @@ const OPTIONS = {
   "no-backfill": { type: "boolean" },
   grant: { type: "string" },
   note: { type: "string" },
+  issue: { type: "string" },
+  dismissed: { type: "string" },
+  escalated: { type: "string" },
+  resolve: { type: "boolean" },
 } as const;
+
+/** A report's id, as `review feedback list` shows them. */
+const ID_USAGE =
+  "a report's id, as `review feedback list` shows them, such as 2026-12-06T12:00:00.000Z-1a2b3c4d";
+
+/**
+ * `feedback`: triage of the reports Claude files on the service, over
+ * its routes (src/review/review-api.ts's feedbackRoute). Lists print a
+ * report as `vizmode feedback` prints a local one; with --json, each
+ * command prints the route's answer whole, a refusal's too.
+ */
+async function feedback(
+  sub: string | undefined,
+  id: string | undefined,
+  extra: boolean,
+  values: ReturnType<typeof parse>["values"],
+  io: ReviewIo,
+): Promise<number> {
+  const command = sub ?? "list";
+  const call = (route: string, init: RequestInit = {}) =>
+    io.fetch(`${io.origin}/review/feedback${route}`, {
+      ...init,
+      headers: {
+        ...(init.headers as Record<string, string> | undefined),
+        authorization: `Bearer ${io.token}`,
+      },
+    });
+  const post = (route: string, body: object) =>
+    call(route, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const usage = (why: string) => {
+    io.err(`${why}\n${USAGE}`);
+    return 2;
+  };
+  const refused = async (r: Response) => {
+    io.err(
+      r.status === 404 && !isJson(r)
+        ? "refused: the review routes answer 404 to a wrong token, or where VIZMODE_REVIEW_TOKEN is not set\n"
+        : `refused (${r.status}): ${(await r.text()).trim()}\n`,
+    );
+    return 1;
+  };
+  const listed = ["list", "dispositions", "backfill"].includes(command);
+  if (listed ? id !== undefined : extra) {
+    return usage(
+      `feedback ${command} takes ${listed ? "no" : "one"} report id`,
+    );
+  }
+  if (command === "list" || command === "dispositions") {
+    const state = values.state ?? "new";
+    if (command === "list" && !LISTED.includes(state as Feedback.State)) {
+      return usage(`--state: one of ${LISTED.join(", ")}`);
+    }
+    const limit = values.limit === undefined ? undefined : Number(values.limit);
+    if (limit !== undefined && !(Number.isInteger(limit) && limit > 0)) {
+      return usage("--limit: a whole number, such as 50");
+    }
+    const query = new URLSearchParams(command === "list" ? { state } : {});
+    if (values.cursor !== undefined) {
+      query.set("cursor", values.cursor);
+    }
+    if (limit !== undefined) {
+      query.set("limit", String(limit));
+    }
+    const route = command === "list" ? "" : "/dispositions";
+    const r = await call(`${route}?${query.toString()}`);
+    if (!r.ok) {
+      return refused(r);
+    }
+    const more = (next: string | null) => {
+      if (next !== null) {
+        io.out(
+          `more: review feedback ${command}${command === "list" ? ` --state ${state}` : ""} --cursor ${next}${limit === undefined ? "" : ` --limit ${limit}`}\n`,
+        );
+      }
+    };
+    if (command === "dispositions") {
+      const page = (await r.json()) as Feedback.DispositionPage;
+      if (values.json === true) {
+        io.out(`${JSON.stringify(page, null, 2)}\n`);
+        return 0;
+      }
+      io.out(
+        page.records.length === 0
+          ? `${values.cursor === undefined ? "no" : "no more"} dispositions\n`
+          : page.records
+              .map((d) => `${d.at}  ${d.id}  ${describeDisposition(d)}\n`)
+              .join(""),
+      );
+      more(page.next);
+      return 0;
+    }
+    const page = (await r.json()) as Feedback.ReportPage;
+    if (!page.backfilled) {
+      io.err(
+        "the index is not backfilled: reports filed before it are not listed until `review feedback backfill --yes` runs\n",
+      );
+    }
+    if (values.json === true) {
+      io.out(`${JSON.stringify(page, null, 2)}\n`);
+      return 0;
+    }
+    io.out(
+      page.reports.length === 0
+        ? `${values.cursor === undefined ? "no" : "no more"} ${state} reports\n`
+        : page.reports.map(formatView).join(""),
+    );
+    more(page.next);
+    return 0;
+  }
+  if (command === "backfill") {
+    if (values.yes !== true) {
+      return usage("backfill writes the feedback index: add --yes");
+    }
+    let step: Feedback.BackfillStep | null = { phase: "reports" };
+    const sum = { indexed: 0, applied: 0, deleted: 0 };
+    while (step !== null) {
+      const r = await post("/backfill", step);
+      if (!r.ok) {
+        return refused(r);
+      }
+      const done = (await r.json()) as Feedback.Backfilled;
+      sum.indexed += done.indexed;
+      sum.applied += done.applied;
+      sum.deleted += done.deleted;
+      step = done.next;
+    }
+    io.out(
+      values.json === true
+        ? `${JSON.stringify(sum)}\n`
+        : `backfill: ${sum.indexed} reports indexed, ${sum.applied} earlier triage records applied, ${sum.deleted} cleared reports' messages deleted\n`,
+    );
+    return 0;
+  }
+  if (!["show", "ack", "clear"].includes(command)) {
+    return usage(`no feedback command ${JSON.stringify(command)}`);
+  }
+  if (id === undefined || !REPORT_ID.test(id)) {
+    return usage(ID_USAGE);
+  }
+  if (command === "show") {
+    const r = await call(`/${id}`);
+    if (!r.ok && !isJson(r)) {
+      return refused(r);
+    }
+    const view = (await r.json()) as Feedback.View | { error: string };
+    if (values.json === true) {
+      io.out(`${JSON.stringify(view, null, 2)}\n`);
+    } else if ("error" in view) {
+      io.err(`${id}: ${view.error}\n`);
+    } else {
+      io.out(formatView(view));
+    }
+    return r.ok ? 0 : 1;
+  }
+  let body: object | undefined;
+  if (command === "clear") {
+    const given = [
+      ...(values.issue === undefined
+        ? []
+        : [{ disposition: "issue", issue: values.issue }]),
+      ...(values.dismissed === undefined
+        ? []
+        : [{ disposition: "dismissed", reason: values.dismissed }]),
+      ...(values.escalated === undefined
+        ? []
+        : [{ disposition: "escalated", reason: values.escalated }]),
+    ];
+    if (given.length !== 1) {
+      return usage(
+        'clear takes one of --issue <url>, --dismissed "<reason>" or --escalated "<reason>"',
+      );
+    }
+    if (values.escalated !== undefined && values.resolve === true) {
+      return usage("--resolve goes with a final --issue or --dismissed");
+    }
+    body = {
+      ...given[0]!,
+      ...(values.resolve === true ? { resolve: true } : {}),
+    };
+  }
+  if (values.yes !== true) {
+    return usage(`feedback ${command} writes to the service: add --yes`);
+  }
+  const r =
+    body === undefined
+      ? await post(`/${id}/acknowledge`, {})
+      : await post(`/${id}/clear`, body);
+  if (!isJson(r)) {
+    return refused(r);
+  }
+  const outcome = (await r.json()) as Feedback.Outcome;
+  if (values.json === true) {
+    io.out(`${JSON.stringify(outcome)}\n`);
+  } else if (outcome.ok) {
+    io.out(`${stepText(outcome)}\n`);
+  } else {
+    io.err(
+      `not ${command === "ack" ? "acknowledged" : "cleared"}: ${id}: ${outcome.error}\n`,
+    );
+  }
+  return outcome.ok ? 0 : 1;
+}
+
+function isJson(r: Response): boolean {
+  return (r.headers.get("content-type") ?? "").startsWith("application/json");
+}
+
+/** A step taken, in words. */
+function stepText(o: Extract<Feedback.Outcome, { ok: true }>): string {
+  if (!("disposition" in o.record)) {
+    return `acknowledged ${o.id}`;
+  }
+  return o.state === "escalated"
+    ? `escalated ${o.id}: ${o.record.reason ?? ""}; its report is kept until it is cleared with --resolve`
+    : `cleared ${o.id}: ${describeDisposition(o.record)}; its message is deleted`;
+}
 
 /**
  * `plan`: a person's plan and this month's usage, by their id (a

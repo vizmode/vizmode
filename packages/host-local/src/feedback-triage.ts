@@ -6,10 +6,12 @@
  * dismissed. An escalated report keeps its message until the
  * maintainer clears it again with a final disposition, and `--resolve`.
  *
- * The same commands run over a local install's feedback.jsonl
- * (`vizmode feedback`, feedback-store.ts) and over the hosted service's
- * bucket (`pnpm --filter @vizmode/mcp feedback`), so that a scheduled
- * triage task can be tried locally first.
+ * These commands run over a local install's feedback.jsonl (`vizmode
+ * feedback`, feedback-store.ts). The hosted service runs the same steps
+ * by the same rules in its own index, behind its review routes (`pnpm
+ * --filter @vizmode/mcp review feedback`), and prints reports and
+ * records with the same functions, so that a scheduled triage task can
+ * be tried locally first.
  *
  * Each step's record is created only where none is: a store's `mark`
  * is atomic create-only. Of two runs that reach for one report at
@@ -44,7 +46,11 @@ export interface DispositionRecord {
   readonly id: string;
   /** When it was recorded. */
   readonly at: string;
-  readonly disposition: "issue" | "dismissed" | "escalated";
+  /**
+   * `deleted` only on the hosted service: its person deleted their
+   * account before triage cleared it.
+   */
+  readonly disposition: "issue" | "dismissed" | "escalated" | "deleted";
   /** The issue filed for it, for `issue`. */
   readonly issue?: string;
   /** Why, for `dismissed` and `escalated`. */
@@ -433,6 +439,8 @@ export interface FeedbackIO {
 
 export const USAGE = `usage:
   feedback [list] [--new] [--acknowledged] [--escalated] [--since 7d] [--limit 50] [--cursor <id>] [--json]
+  feedback list --state new|acknowledged|escalated [...]
+  feedback show <id> [--json]
   feedback ack <id> --yes [--json]
   feedback clear <id> --issue <url> --yes [--json]
   feedback clear <id> --dismissed "<reason>" --yes [--json]
@@ -443,10 +451,10 @@ list and dispositions show a page, 50 unless --limit says; a last line
 "more: … --cursor <id>" (on stderr with --json) reads the next.`;
 
 /**
- * Runs one feedback command, as `vizmode feedback` and the hosted
- * service's script both do, and returns its exit code: 0 when done, 1
- * when refused (the JSON says why and where the report stands), 2 for
- * a command given wrongly or a write without `--yes`.
+ * Runs one feedback command, as `vizmode feedback` does, and returns
+ * its exit code: 0 when done, 1 when refused (the JSON says why and
+ * where the report stands), 2 for a command given wrongly or a write
+ * without `--yes`.
  */
 export async function runFeedback(
   store: TriageStore,
@@ -466,6 +474,8 @@ export async function runFeedback(
         return await list(store, rest, io, usage);
       case "dispositions":
         return await dispositions(store, rest, io, usage);
+      case "show":
+        return await show(store, rest, io, usage);
       case "ack":
       case "clear":
         return await write(store, command, rest, io, usage);
@@ -500,6 +510,7 @@ async function list(
       new: { type: "boolean" },
       acknowledged: { type: "boolean" },
       escalated: { type: "boolean" },
+      state: { type: "string" },
       since: { type: "string" },
       json: { type: "boolean" },
       limit: { type: "string" },
@@ -517,9 +528,15 @@ async function list(
   if (typeof paging === "number") {
     return paging;
   }
-  const chosen = (["new", "acknowledged", "escalated"] as const).filter(
-    (s) => values[s] === true,
-  );
+  const listed = ["new", "acknowledged", "escalated"] as const;
+  if (
+    values.state !== undefined &&
+    !(listed as readonly string[]).includes(values.state)
+  ) {
+    return usage(`--state: one of ${listed.join(", ")}`);
+  }
+  // --state new, as the hosted service's command says it, or --new.
+  const chosen = listed.filter((s) => values[s] === true || values.state === s);
   const page = await reportPage(store, {
     ...(chosen.length === 0 ? {} : { states: new Set(chosen) }),
     ...(from === undefined ? {} : { since: from }),
@@ -613,7 +630,7 @@ async function dispositions(
       .map((r) =>
         values.json === true
           ? `${JSON.stringify(r)}\n`
-          : `${r.at}  ${r.id}  ${describe(r)}\n`,
+          : `${r.at}  ${r.id}  ${describeDisposition(r)}\n`,
       )
       .join(""),
   );
@@ -621,15 +638,111 @@ async function dispositions(
   return 0;
 }
 
-/** A disposition in words, as `dispositions` prints it. */
-function describe(r: DispositionRecord): string {
+/**
+ * A disposition in words, as `dispositions` prints it here and the
+ * hosted service's `review feedback` prints its own.
+ */
+export function describeDisposition(r: DispositionRecord): string {
   const what =
     r.disposition === "issue"
       ? `issue ${r.issue ?? ""}`
-      : `${r.disposition}: ${r.reason ?? ""}`;
+      : r.disposition === "deleted"
+        ? "deleted with its account"
+        : `${r.disposition}: ${r.reason ?? ""}`;
   return r.escalated === undefined
     ? what
     : `${what}  (escalated ${r.escalated.at}: ${r.escalated.reason})`;
+}
+
+/** One report as `show` gives it: where it stands, its content while kept. */
+export interface ReportView {
+  readonly id: string;
+  readonly state: ReportState;
+  readonly filedAt: string;
+  /** Its content; null once it is cleared. */
+  readonly report: FeedbackEntry | null;
+  /** The record of its last step; null while it is new. */
+  readonly record: Acknowledgement | DispositionRecord | null;
+}
+
+/**
+ * A report as `list` prints it, its id, state and subject over its
+ * message, with what triage recorded of it, if anything, after them.
+ */
+export function formatView(v: ReportView): string {
+  const record =
+    v.record === null
+      ? ""
+      : "disposition" in v.record
+        ? `  ${v.record.at}  ${describeDisposition(v.record)}`
+        : `  acknowledged ${v.record.at}`;
+  if (v.report === null) {
+    return `${v.id}  ${v.state}  filed ${v.filedAt}${record}\n  (its message is deleted)\n\n`;
+  }
+  return formatReport(
+    `${v.id}  ${v.state}  ${reportSubject(v.report)}${record}`,
+    v.report,
+  );
+}
+
+/** One report, whatever its state; null when there is no such report. */
+export async function showReport(
+  store: TriageStore,
+  id: string,
+): Promise<ReportView | null> {
+  const state = await stateOf(store, id);
+  if (state === null) {
+    return null;
+  }
+  const report = state === "cleared" ? null : await store.report(id);
+  const record =
+    state === "new"
+      ? null
+      : ((await store.readMark(state, id)) as
+          | Acknowledgement
+          | DispositionRecord
+          | null);
+  return {
+    id,
+    state,
+    filedAt: new Date(filedAt(id)).toISOString(),
+    report,
+    record,
+  };
+}
+
+async function show(
+  store: TriageStore,
+  argv: readonly string[],
+  io: FeedbackIO,
+  usage: Usage,
+): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: [...argv],
+    allowPositionals: true,
+    options: { json: { type: "boolean" } },
+  });
+  const [id, extra] = positionals;
+  if (id === undefined || extra !== undefined) {
+    return usage("show takes one report id");
+  }
+  if (!REPORT_ID.test(id)) {
+    return usage(
+      `${JSON.stringify(id)} is not a report id, such as 2026-12-06T12:00:00.000Z-1a2b3c4d`,
+    );
+  }
+  const view = await showReport(store, id);
+  if (view === null) {
+    const error = "there is no such report";
+    if (values.json === true) {
+      io.out(`${JSON.stringify({ ok: false, id, error })}\n`);
+    } else {
+      io.err(`vizmode feedback: ${id}: ${error}\n`);
+    }
+    return 1;
+  }
+  io.out(values.json === true ? `${JSON.stringify(view)}\n` : formatView(view));
+  return 0;
 }
 
 async function write(
@@ -730,5 +843,5 @@ function said(state: MarkedState, id: string, record: object): string {
   const r = record as DispositionRecord;
   return state === "escalated"
     ? `escalated ${id}: ${r.reason ?? ""}; its report is kept until it is cleared with --resolve`
-    : `cleared ${id}: ${describe(r)}; its report is deleted`;
+    : `cleared ${id}: ${describeDisposition(r)}; its report is deleted`;
 }
