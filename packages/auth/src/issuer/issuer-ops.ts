@@ -12,6 +12,7 @@
 
 import type { Env } from "../cloudflare.ts";
 import { directory } from "../directory/directory-client.ts";
+import { person } from "../person/person-client.ts";
 import { HttpError } from "../util/http.ts";
 import type * as Issuer from "./issuer.ts";
 import { issuerProblem } from "./issuer.ts";
@@ -79,4 +80,135 @@ export async function remove(env: Env, ref: Issuer.Ref): Promise<boolean> {
 
 export async function list(env: Env): Promise<Issuer.Val[]> {
   return directory(env).listings();
+}
+
+/** An issuer URL the maintainer named, checked, or a 400 saying what is wrong. */
+function named(iss: unknown): string {
+  if (typeof iss !== "string" || issuerProblem(iss) !== undefined) {
+    throw new HttpError(
+      400,
+      "issuer: the issuer URL, exactly as its assertions name it",
+    );
+  }
+  return iss;
+}
+
+/** What the maintainer has done about an issuer, and its registration. */
+export interface Standing {
+  readonly issuer: string;
+  readonly registered: Issuer.Val | null;
+  readonly standing: Issuer.Standing | null;
+}
+
+export async function standing(env: Env, iss: unknown): Promise<Standing> {
+  const ref = { issuer: named(iss) };
+  const stub = issuer(env, ref);
+  return {
+    issuer: ref.issuer,
+    registered: await stub.registration(ref.issuer),
+    standing: await stub.standing(ref.issuer),
+  };
+}
+
+/**
+ * Blocks an issuer, so its assertions are refused (access_denied) and
+ * its members' links make no session, and ends every session its
+ * members hold on the site; or, with `blocked` false, trusts it again.
+ * Blocked first, then the sessions ended, so a run that stops part way
+ * leaves the block standing, and running it again ends the rest.
+ */
+export async function block(
+  env: Env,
+  iss: unknown,
+  blocked: boolean,
+): Promise<{ readonly standing: Issuer.Standing; readonly ended: number }> {
+  const ref = { issuer: named(iss) };
+  const now = await issuer(env, ref).block(ref.issuer, blocked);
+  let ended = 0;
+  if (blocked) {
+    let after = "";
+    for (;;) {
+      const page = await directory(env).membersOf(ref.issuer, after);
+      if (page.length === 0) {
+        break;
+      }
+      for (const m of page) {
+        ended += await person(env, m).endSessions(m.personId);
+      }
+      after = page.at(-1)!.personId;
+    }
+  }
+  console.log(
+    `vizmode-auth: ${blocked ? "blocked" : "unblocked"} the issuer ${ref.issuer}`,
+  );
+  return { standing: now, ended };
+}
+
+/** The longest note of whom a proof code went to. */
+const MAX_CONTACT = 200;
+
+/**
+ * A code for whoever asks to administer an organization's connection
+ * to prove it by (issuer.ts's Standing): the maintainer gives it to
+ * them, they enter it as the Tenant ID in Claude's auto-connect setup,
+ * and the issuer's next assertion that carries it proves them.
+ */
+export async function prove(
+  env: Env,
+  iss: unknown,
+  contact: unknown,
+): Promise<Issuer.Standing> {
+  const ref = { issuer: named(iss) };
+  const who = typeof contact === "string" ? contact.trim() : "";
+  if (who === "" || who.length > MAX_CONTACT) {
+    throw new HttpError(
+      400,
+      `contact: whom the code is for, 1 to ${MAX_CONTACT} characters`,
+    );
+  }
+  return issuer(env, ref).beginProof(ref.issuer, who);
+}
+
+/** One of an organization's accounts, as its proven admin may see it. */
+export interface MemberAccount {
+  readonly personId: string;
+  /** The address Claude vouched for; "" where an identity provider sent none. */
+  readonly email: string;
+  readonly createdAt: number;
+  /** When an assertion last vouched for it: its last use through Claude. */
+  readonly lastUsedAt: number;
+}
+
+/**
+ * Every account an issuer's assertions made, with its email and when
+ * it was made and last used, for the maintainer to give the
+ * organization's admin once they have proved it (prove). Accounts the
+ * directory lists but whose person is gone are left out.
+ */
+export async function members(
+  env: Env,
+  iss: unknown,
+): Promise<MemberAccount[]> {
+  const ref = { issuer: named(iss) };
+  const out: MemberAccount[] = [];
+  let after = "";
+  for (;;) {
+    const page = await directory(env).membersOf(ref.issuer, after);
+    if (page.length === 0) {
+      break;
+    }
+    for (const m of page) {
+      const found = await person(env, m).member(m.personId);
+      if (found !== null) {
+        out.push({
+          personId: found.personId,
+          email: found.email,
+          createdAt: found.createdAt,
+          lastUsedAt: found.signedInAt,
+        });
+      }
+    }
+    after = page.at(-1)!.personId;
+  }
+  return out;
 }

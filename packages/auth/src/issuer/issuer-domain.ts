@@ -16,6 +16,7 @@ import { digest } from "../util/crypto.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
 import type * as Issuer from "./issuer.ts";
+import { PROOF_TTL_MS } from "./issuer.ts";
 import * as IssuerSql from "./issuer-sql.ts";
 
 /** What the token endpoint asks of an assertion's issuer, once it verified. */
@@ -80,17 +81,93 @@ export class IssuerDomain extends DurableObject<Env> {
   }
 
   /**
-   * An assertion, verified, spent once: refused if its issuer needs a
-   * registration and has none, if the registration names a tenant the
-   * assertion does not carry, or if its jti was spent before. Checked
-   * in that order, and the jti is spent only by an assertion that
-   * passes the rest.
+   * What the maintainer has done about the issuer: blocked it, or given
+   * a code to prove its administration by. Null if nothing. Only reads.
+   */
+  standing(issuer: string): Issuer.Standing | null {
+    const found = IssuerSql.selectStanding(this.ctx.storage.sql) ?? null;
+    return found?.issuer === issuer ? found : null;
+  }
+
+  /** Whether the issuer's assertions, and its members' links, are refused. */
+  isBlocked(issuer: string): boolean {
+    return (this.standing(issuer)?.blockedAt ?? null) !== null;
+  }
+
+  /** Blocks the issuer, or with `blocked` false, trusts it again. */
+  block(issuer: string, blocked: boolean): Issuer.Standing {
+    this.#claim(issuer);
+    return IssuerSql.upsertStanding(this.#sql(), issuer, (was) => ({
+      ...was,
+      blockedAt: blocked ? (was.blockedAt ?? Date.now()) : null,
+    }));
+  }
+
+  /**
+   * A new code for whoever asks to administer the organization's
+   * connection to prove it by (issuer.ts's Standing), replacing any
+   * code given before and any proof made with one.
+   */
+  beginProof(issuer: string, contact: string): Issuer.Standing {
+    this.#claim(issuer);
+    const bytes = crypto.getRandomValues(new Uint8Array(10));
+    const code = `vizmode-${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+    return IssuerSql.upsertStanding(this.#sql(), issuer, (was) => ({
+      ...was,
+      proofCode: code,
+      proofContact: contact,
+      proofIssuedAt: Date.now(),
+      provenAt: null,
+    }));
+  }
+
+  /** Refuses to act for an issuer other than the one this object holds. */
+  #claim(issuer: string): void {
+    const sql = this.#sql();
+    const registered = IssuerSql.select(sql)?.issuer;
+    const standing = IssuerSql.selectStanding(sql)?.issuer;
+    if (
+      (registered !== undefined && registered !== issuer) ||
+      (standing !== undefined && standing !== issuer)
+    ) {
+      throw new Error("an issuer's object holds another issuer");
+    }
+  }
+
+  /**
+   * An assertion, verified, spent once: refused if the maintainer
+   * blocked its issuer, if its issuer needs a registration and has
+   * none, if the registration names a tenant the assertion does not
+   * carry, or if its jti was spent before. Checked in that order, and
+   * the jti is spent only by an assertion that passes the rest. An
+   * assertion carrying an outstanding proof code as its `aud_tenant`
+   * proves its organization's admin, whatever follows.
    */
   async spend(s: Spend): Promise<Issuer.Admission> {
     // Digested before anything is read, so that what follows runs
     // without a pause another request could slip into.
     const jtiHash = await digest(`${s.issuer}\u0000${s.jti}`);
     const sql = this.#sql();
+    const standing = IssuerSql.selectStanding(sql);
+    const stood = standing?.issuer === s.issuer ? standing : undefined;
+    if (stood?.blockedAt != null) {
+      return { ok: false, reason: "blocked" };
+    }
+    if (
+      stood?.proofCode != null &&
+      stood.provenAt === null &&
+      typeof s.tenant === "string" &&
+      s.tenant === stood.proofCode &&
+      Date.now() - (stood.proofIssuedAt ?? 0) <= PROOF_TTL_MS
+    ) {
+      IssuerSql.upsertStanding(sql, s.issuer, (was) => ({
+        ...was,
+        provenAt: Date.now(),
+      }));
+      console.log(
+        `vizmode-auth: the admin of ${s.issuer} proved it with their code`,
+      );
+    }
     const registration = IssuerSql.select(sql);
     const own = registration?.issuer === s.issuer ? registration : undefined;
     if (s.registered && own === undefined) {

@@ -34,8 +34,13 @@ import * as AccountClose from "./account/account-close.ts";
 import { directory, emailHash } from "./directory/directory-client.ts";
 import * as Ema from "./ema/ema-ops.ts";
 import type * as Issuer from "./issuer/issuer.ts";
+import { issuer } from "./issuer/issuer-client.ts";
 import * as IssuerOps from "./issuer/issuer-ops.ts";
 import type { Registering } from "./issuer/issuer-ops.ts";
+import { isWork, issuerOf } from "./person/person.ts";
+import type { Destination } from "./session/session.ts";
+import { destinationPath } from "./session/session.ts";
+import { WORK_PATH } from "./signin/signin-work.ts";
 import { HttpError } from "./util/http.ts";
 import { limited, limitedOAuth } from "./util/limits.ts";
 import { guardNetwork } from "./util/net.ts";
@@ -146,9 +151,34 @@ export interface SiteVisitor {
   readonly personId: string;
   readonly email: string;
   readonly name: string | null;
-  /** The provider they signed in with: "google", "github", or "standin" locally. */
+  /**
+   * How they signed in: "google", "github", or "standin" locally; for a
+   * work account, "claude" or "organization" (person.ts's ASSERTED).
+   */
   readonly provider: string;
+  /**
+   * A work account, made by auto-connect and signed in here by a link
+   * from Claude, or a personal one, signed in with Google or GitHub.
+   */
+  readonly account: "personal" | "work";
+  /** When this browser's session ends: 8 hours at most for a work account. */
+  readonly sessionEndsAt: number;
+  /**
+   * A work account's organization, by the name the maintainer
+   * registered its issuer under; null for a Claude-issued one, whose
+   * assertions name no organization, and for a personal account.
+   */
+  readonly organization: string | null;
 }
+
+/** What vizmode-mcp's scene_view_site_link opens, as vizmode-auth answers. */
+export type SiteLink =
+  /** A personal account: the view opens the page itself. */
+  | { readonly kind: "personal" }
+  /** A work account: a sign-in link to the page, once, for 5 minutes. */
+  | { readonly kind: "link"; readonly url: string; readonly expiresAt: number }
+  /** A work account that gets no link now, in words the member reads. */
+  | { readonly kind: "refused"; readonly reason: string };
 
 /** An account auto-connect made, as the maintainer finds it by email. */
 export interface MemberFound {
@@ -190,18 +220,84 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
     if (personId === undefined) {
       return null;
     }
-    const found = await person(this.env, { personId }).recognize(
+    const found = await person(this.env, { personId }).visit(
       token,
       this.env.VIZMODE_ISSUER,
     );
-    return found === null
-      ? null
-      : {
-          personId: found.personId,
-          email: found.email,
-          name: found.name,
-          provider: found.provider,
+    if (found === null) {
+      return null;
+    }
+    const who = found.person;
+    const iss = issuerOf(who);
+    return {
+      personId: who.personId,
+      email: who.email,
+      name: who.name,
+      provider: who.provider,
+      account: isWork(who) ? "work" : "personal",
+      sessionEndsAt: found.expiresAt,
+      organization:
+        iss === null
+          ? null
+          : ((await issuer(this.env, { issuer: iss }).registration(iss))
+              ?.name ?? null),
+    };
+  }
+
+  /**
+   * What the in-chat view of the person's opens for a page of theirs
+   * on the site (vizmode-mcp's scene_view_site_link, which only the
+   * view, never the model, can call): for a work account, a sign-in
+   * link (signin/signin-work.ts), made only while an assertion vouched
+   * for them within an access token's hour, so only for a request
+   * carrying a live auto-connect token; for anyone else, nothing, and
+   * the view opens the page itself.
+   */
+  async siteLink(
+    personId: string,
+    destination: Destination,
+  ): Promise<SiteLink> {
+    this.#caller("vizmode-mcp");
+    if (!isPersonId(personId)) {
+      throw new HttpError(400, "not a person id");
+    }
+    const path = destinationPath(destination);
+    if (path === null) {
+      throw new HttpError(400, "destination: a story, My stories or Account");
+    }
+    const stub = person(this.env, { personId });
+    const who = await stub.member(personId);
+    if (who === null) {
+      return { kind: "personal" };
+    }
+    const iss = issuerOf(who);
+    if (
+      iss !== null &&
+      (await issuer(this.env, { issuer: iss }).isBlocked(iss))
+    ) {
+      return {
+        kind: "refused",
+        reason: "VizMode isn’t open to your organization’s work accounts.",
+      };
+    }
+    const made = await stub.siteLink(personId, path);
+    switch (made.kind) {
+      case "personal":
+        return made;
+      case "link": {
+        const url = new URL(WORK_PATH, this.env.VIZMODE_ISSUER);
+        url.searchParams.set("code", made.code);
+        return { kind: "link", url: url.toString(), expiresAt: made.expiresAt };
+      }
+      case "refused":
+        return {
+          kind: "refused",
+          reason:
+            made.reason === "busy"
+              ? "You’ve opened VizMode from Claude many times this hour. Try again in a little while."
+              : "VizMode couldn’t confirm your work account just now. Send Claude a message, then try again.",
         };
+    }
   }
 
   /**
@@ -390,6 +486,45 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
     return AccountClose.closeAsserted(this.env, personId);
   }
 
+  /**
+   * What the maintainer has done about an issuer (issuer/issuer-ops.ts):
+   * its registration, block and proof of administration.
+   */
+  async issuerStanding(iss: string): Promise<IssuerOps.Standing> {
+    this.#caller("vizmode-mcp");
+    return IssuerOps.standing(this.env, iss);
+  }
+
+  /** Blocks an issuer and ends its members' sessions, or trusts it again. */
+  async blockIssuer(
+    iss: string,
+    blocked: unknown,
+  ): Promise<{ readonly standing: Issuer.Standing; readonly ended: number }> {
+    this.#caller("vizmode-mcp");
+    return IssuerOps.block(this.env, iss, blocked === true);
+  }
+
+  /** A code for an organization's admin to prove their administration by. */
+  async proveIssuer(iss: string, contact: string): Promise<Issuer.Standing> {
+    this.#caller("vizmode-mcp");
+    return IssuerOps.prove(this.env, iss, contact);
+  }
+
+  /** An issuer's accounts, for its proven admin, through the maintainer. */
+  async issuerMembers(iss: string): Promise<IssuerOps.MemberAccount[]> {
+    this.#caller("vizmode-mcp");
+    return IssuerOps.members(this.env, iss);
+  }
+
+  /**
+   * Sets the retention alarm of every work account made before there
+   * was one (account/account-close.ts's keepAll): how many were set.
+   */
+  async keepMembers(): Promise<number> {
+    this.#caller("vizmode-mcp");
+    return AccountClose.keepAll(this.env);
+  }
+
   /** Whether the person is one auto-connect made, before deleting their stories. */
   async isMemberAccount(personId: string): Promise<boolean> {
     this.#caller("vizmode-mcp");
@@ -422,8 +557,16 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
 }
 
 export type { BillingLink } from "./billing/billing-ops.ts";
-export type { Val as IssuerVal } from "./issuer/issuer.ts";
-export type { Registering } from "./issuer/issuer-ops.ts";
+export type {
+  Val as IssuerVal,
+  Standing as IssuerStandingVal,
+} from "./issuer/issuer.ts";
+export type {
+  MemberAccount,
+  Registering,
+  Standing as IssuerStanding,
+} from "./issuer/issuer-ops.ts";
+export type { Destination } from "./session/session.ts";
 export type { View as PlanView, Grant as PlanGrant } from "./plan/plan.ts";
 export type {
   Admission,
