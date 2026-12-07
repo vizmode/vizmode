@@ -778,6 +778,12 @@ export function flatten(
         box = union(box, clippedBox(transformBox(gm, shaped.box), style.clip));
         return;
       }
+      default:
+        // A kind of element this build does not draw, as one a newer
+        // build's code makes: said, rather than left out without a word.
+        throw new RenderError(
+          `render returned an element of kind "${(el as { kind: string }).kind}", which is not one this build draws: path, text, math, group, image, raster or use`,
+        );
     }
   };
   // Text set beside a line (labelAlong): on the side asked for, or,

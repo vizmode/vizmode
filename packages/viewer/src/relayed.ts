@@ -279,8 +279,9 @@ function startRelayed(q: URLSearchParams): void {
     // Only once drawn: the page shows the frame in place of its poster.
     onReady: () =>
       requestAnimationFrame(() => requestAnimationFrame(() => relay.painted())),
-    // A newer viewer than this one: the page loads it, once per build
-    // (it says so with `reloaded`), and after that the view says so.
+    // A turn this player can't draw, with another viewer on the server:
+    // the page loads it, once per build (it says so with `reloaded`),
+    // and after that the bar says so.
     onStale: (build) => {
       if (q.get("reloaded") === build) {
         return false;
@@ -289,7 +290,7 @@ function startRelayed(q: URLSearchParams): void {
       return true;
     },
     staleNotice:
-      "VizMode was updated since this page opened; reload the page to see the scene as it is now",
+      "This player is from an older VizMode and can't show part of this story. Reload the page to see all of it.",
     // The page made the file; its links open through the page around it.
     ...(/^https?:\/\//.test(server) && /^[\w-]+$/.test(session)
       ? {

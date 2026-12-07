@@ -19,7 +19,10 @@ export interface TurnItem {
 
 export interface UiState {
   readonly status: string | null;
-  /** A standing message, such as a newer VizMode being available. */
+  /**
+   * A standing message in the bar, over nothing of the scene: that this
+   * view is too old to show part of the story (stale.ts).
+   */
   readonly notice: string | null;
   readonly caption: {
     readonly text: string;

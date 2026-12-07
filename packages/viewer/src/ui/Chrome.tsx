@@ -6,6 +6,8 @@
  * captions, a status line, and a Play button when a play waits for the
  * user (transport.ts's prompt). Everything else lives in a player bar
  * below the scene, so nothing ever covers the picture or its captions:
+ * a notice about the view itself, when it has one, as a strip above
+ * the controls;
  * one play button (pause, play on, or replay the finished story), mute,
  * a scrubber over the whole story (Scrubber.tsx), captions, the
  * chapters, downloads in a browser window, Share for a story the site
@@ -25,6 +27,7 @@ import {
   ExternalLink,
   Film,
   Globe,
+  Info,
   Maximize2,
   Minimize2,
   Pause,
@@ -77,11 +80,6 @@ export function Overlay({
   const s = useSyncExternalStore(store.subscribe, store.get);
   return (
     <div className="overlay">
-      {s.notice === null ? null : (
-        <div className="notice" role="status">
-          {s.notice}
-        </div>
-      )}
       {s.status === null ? null : (
         <div className="status" aria-live="polite">
           {s.status}
@@ -264,6 +262,15 @@ export function PlayerBar({
   return (
     <TipProvider>
       <div className="bar">
+        {s.notice === null ? null : (
+          // A standing word about the view itself, as that it is too old
+          // to show part of the story: a strip of the bar, above its
+          // controls, never over the scene.
+          <p className="vm-note bar-notice" data-tone="attention" role="status">
+            <Info aria-hidden />
+            <span>{s.notice}</span>
+          </p>
+        )}
         <div className="transport" role="toolbar" aria-label="Playback">
           {/* As video players order them: play and volume, the timeline,
               then captions, chapters, downloading, sharing, and
