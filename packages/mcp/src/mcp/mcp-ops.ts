@@ -416,7 +416,7 @@ async function shell(env: Env): Promise<string> {
   if (!res.ok) {
     throw new Error(`the viewer's shell is not built (${res.status})`);
   }
-  return withSite(await res.text(), env.VIZMODE_APP_ORIGIN);
+  return withSite(await res.text(), env.VIZMODE_APP_ORIGIN, env.VIZMODE_ISSUER);
 }
 
 /**
@@ -441,12 +441,22 @@ async function viewerChunk(env: Env, file: string): Promise<Uint8Array | null> {
  */
 const SITE_META = "vizmode-site";
 
-/** The page with the site's origin in its head, for the view to read. */
-function withSite(html: string, site: string): string {
+/**
+ * The meta tag the view reads where sign-in links lead from, its
+ * SIGNIN_META: vizmode-auth's issuer, the site's own origin in
+ * production.
+ */
+const SIGNIN_META = "vizmode-signin";
+
+/**
+ * The page with the site's origin in its head, and the issuer's, where
+ * a work account's sign-in links lead, for the view to read.
+ */
+function withSite(html: string, site: string, issuer: string): string {
   const origin = new URL(site).origin;
   return html.replace(
     "<head>",
-    `<head><meta name="${SITE_META}" content="${origin}">`,
+    `<head><meta name="${SITE_META}" content="${origin}"><meta name="${SIGNIN_META}" content="${new URL(issuer).origin}">`,
   );
 }
 

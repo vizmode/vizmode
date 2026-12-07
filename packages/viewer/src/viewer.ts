@@ -518,6 +518,16 @@ export function startViewer(o: ViewerOptions): void {
     sharing: () => shareService().sharing(),
     setShared: (shared) => shareService().setShared(shared),
     embedCode: () => shareService().embed(),
+    openOnSite: async () => {
+      // Asked now, at the click: a work account's sign-in link works
+      // once, for 5 minutes, so none is made before it is wanted.
+      const url = await shareService().siteLink();
+      if (openLink === undefined) {
+        window.open(url, "_blank", "noopener");
+      } else {
+        openLink(url);
+      }
+    },
     openShareSite: () => {
       if (o.share === undefined) {
         return;
