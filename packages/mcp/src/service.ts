@@ -367,11 +367,7 @@ async function mcp(
   const initializing = message?.method === "initialize";
   // The client says what it renders when it initializes (2025), or on
   // every request (2026); a request that does not say leaves it.
-  // A request claude.ai relays (its connector proxy's user agent) is
-  // shown in claude.ai, which renders views, whatever the agent inside
-  // names itself: its unified chat-and-Cowork agent connects as
-  // "claude-code" and advertises nothing of MCP Apps (seen 2026-12-07).
-  const said = relayedByClaudeAi(request) ? true : viewsSaid(message);
+  const said = viewsSaid(message);
   // Its name likewise, kept with a 2025 conversation for the feedback
   // its explainer files later (feedback-sink.ts).
   let client = clientSaid(message);
@@ -448,11 +444,7 @@ async function mcp(
   // A client known by name to render views always gets them, whatever a
   // conversation stored: a check that once misread claude.ai's capability
   // left its conversations marked "no views" (2026-12-07).
-  if (
-    !rendersViews &&
-    (relayedByClaudeAi(request) ||
-      (client !== undefined && clientViews(undefined, client)))
-  ) {
+  if (!rendersViews && client !== undefined && clientViews(undefined, client)) {
     rendersViews = true;
   }
   // The client and whether it is shown views: the evidence of what each
@@ -591,15 +583,6 @@ function toolError(message: RpcMessage | undefined, text: string): Response {
  * or in every request's metadata (2026). A 2026 request that names its
  * client but advertises nothing renders nothing.
  */
-/**
- * Whether claude.ai relayed the request: its connector proxy calls with
- * the user agent "Claude-User", and everything it relays is shown in a
- * claude.ai surface (the web, the apps), all of which render views.
- */
-function relayedByClaudeAi(request: Request): boolean {
-  return /^Claude-User\b/.test(request.headers.get("user-agent") ?? "");
-}
-
 /**
  * What the client said it renders, word for word and bounded, for the
  * log line: the evidence when a client's views are in question.
