@@ -45,7 +45,17 @@ import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { experimental_readRawConfig } from "wrangler";
-import { playerBuild } from "../../site/scripts/player-build.ts";
+import {
+  CHUNK_INDEX,
+  isChunk,
+  KEEP_DAYS,
+  keepLiveChunks,
+} from "../../site/scripts/chunks.ts";
+import {
+  CHUNK_PUBLIC,
+  chunkBuild,
+  playerBuild,
+} from "../../site/scripts/player-build.ts";
 import type { Config, Worker } from "./production.ts";
 import {
   ENV,
@@ -435,6 +445,17 @@ async function probe(url: string, tries: number): Promise<string> {
 run(root, "pnpm", ["build"]);
 for (const w of WORKERS) {
   if (w.astro === true) {
+    // The player's chunks the live site still serves for pages made
+    // before this deploy, which this one must go on serving
+    // (site/scripts/chunks.ts). Read only; a dry run fetches them too,
+    // so what it bundles is what a deploy would upload.
+    const live = varOf(readConfig(w.dir, ENV), "VIZMODE_ORIGIN");
+    if (live !== undefined) {
+      const kept = await keepLiveChunks(live);
+      console.log(
+        `vizmode deploy: keeping ${kept.length} chunk${kept.length === 1 ? "" : "s"} of earlier builds that ${live} serves${kept.length === 0 ? "" : `: ${kept.join(", ")}`}`,
+      );
+    }
     run(w.dir, "pnpm", ["run", "build"], {
       CLOUDFLARE_ENV: ENV,
       ...(astroKey === undefined ? {} : { ASTRO_KEY: astroKey }),
@@ -607,6 +628,53 @@ if (site !== undefined) {
     );
     if (!framed) {
       process.exitCode = 1;
+    }
+  }
+  // The player's chunks, which the page around it fetches for it: each
+  // of this build's, and of the earlier builds kept for pages made
+  // before this deploy (site/scripts/chunks.ts), served whole, as the
+  // bytes its digest names, kept for good and readable from any
+  // origin; and their index, never kept.
+  const own = Object.values(chunkBuild() ?? {});
+  const index = await fetch(`${site}/${CHUNK_PUBLIC}/${CHUNK_INDEX}`)
+    .then(async (r) => ({
+      cache: r.headers.get("cache-control") ?? "",
+      chunks: Object.keys(
+        ((await r.json()) as { chunks?: Record<string, string> }).chunks ?? {},
+      ),
+    }))
+    .catch(() => null);
+  if (own.length === 0 || index === null) {
+    console.log(
+      `  ${site}/${CHUNK_PUBLIC}/: ${own.length === 0 ? "NO CHUNKS BUILT" : `NO ${CHUNK_INDEX}`}`,
+    );
+    process.exitCode = 1;
+  } else {
+    const fresh = !/\bimmutable\b/.test(index.cache);
+    const listed = own.every((f) => index.chunks.includes(f));
+    console.log(
+      `  ${site}/${CHUNK_PUBLIC}/${CHUNK_INDEX}: ${listed ? `lists this build's ${own.length} chunks and ${index.chunks.length - own.length} kept of the last ${KEEP_DAYS} days` : "DOES NOT LIST THIS BUILD'S CHUNKS"}; ${fresh ? "not kept" : `KEPT: ${index.cache}`}`,
+    );
+    if (!listed || !fresh) {
+      process.exitCode = 1;
+    }
+    for (const file of index.chunks) {
+      const r = await fetch(`${site}/${CHUNK_PUBLIC}/${file}`).catch(
+        () => undefined,
+      );
+      const bytes =
+        r?.ok === true ? new Uint8Array(await r.arrayBuffer()) : null;
+      const whole = bytes !== null && isChunk(file, bytes);
+      const cache = r?.headers.get("cache-control") ?? "";
+      const kept =
+        /\bimmutable\b/.test(cache) && /max-age=31536000/.test(cache);
+      const open = r?.headers.get("access-control-allow-origin") === "*";
+      console.log(
+        `  ${site}/${CHUNK_PUBLIC}/${file}: ${whole ? "whole" : `NOT ITS BYTES (${r?.status ?? "unreachable"})`}; ${kept ? "kept for good" : `NOT KEPT: ${cache}`}; ${open ? "readable from any origin" : "NOT READABLE FROM OTHER ORIGINS"}`,
+      );
+      if (!whole || !kept || !open) {
+        process.exitCode = 1;
+      }
     }
   }
 }

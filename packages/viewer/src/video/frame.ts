@@ -18,6 +18,7 @@ import type { ImageTable } from "@vizmode/scene";
 import { createShaper } from "@vizmode/scene";
 import { libraryFor } from "../library.ts";
 import type { Source } from "../source.ts";
+import type { ViewerOptions } from "../viewer.ts";
 import { makeVideo, videoUnsupported } from "./encode.ts";
 import type { VideoReply, VideoRequest } from "./protocol.ts";
 
@@ -32,6 +33,11 @@ export interface VideoStory {
 export interface VideoPageOptions {
   readonly fonts: Readonly<Record<string, Uint8Array>>;
   readonly loadMathModule: (specifier: string) => Promise<unknown>;
+  /**
+   * Loads MathJax once the story first typesets (viewer.ts has the
+   * same); each frame of the video waits until it can be drawn whole.
+   */
+  readonly loadMathEngine: ViewerOptions["loadMathEngine"];
   /** Where the story's narration and pictures come from. */
   readonly source: Pick<Source, "audio" | "image">;
 }
@@ -57,6 +63,8 @@ export async function serveVideo(
   const shaper = await createShaper({
     fonts: o.fonts,
     loadMathModule: o.loadMathModule,
+    loadMathEngine: o.loadMathEngine,
+    lazyMath: true,
   });
   const libraries = new Map<number, LibraryVersion>(
     story.libraries.map((v) => [v.version, v]),

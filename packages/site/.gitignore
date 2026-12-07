@@ -4,3 +4,5 @@ public/
 fixtures/play/
 # Astro's generated types.
 .astro/
+# The live site's player chunks a deploy keeps serving (scripts/chunks.ts).
+kept-chunks/

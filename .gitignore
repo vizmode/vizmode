@@ -6,6 +6,8 @@ dist/
 .vizmode/
 dist-shell/
 dist-export/
+dist-player/
+dist-chunks/
 packages/viewer/.build-id
 packages/viewer/src/fonts-subset/
 

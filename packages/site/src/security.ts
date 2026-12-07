@@ -136,8 +136,9 @@ export const PLAYER_CACHE = "public, max-age=31536000, immutable";
  * public/_headers: every page of the site's own, and the story files
  * among them, whose page-wide CSP is removed (`! content-security-
  * policy`) for the story's own: the site's player (/viewer/<digest>/
- * frame, player.ts), kept for good, and the home page's conversation
- * (/stories/), its content, narration and pictures.
+ * frame, player.ts) and its chunks (/viewer/lib/), kept for good, and
+ * the home page's conversation (/stories/), its content, narration and
+ * pictures.
  *
  * Each rule ends in a splat, because static assets answer a .html
  * address with a redirect to the address without it and serve the
@@ -155,6 +156,12 @@ export function headersFile(): string {
     `/*\n${lines.join("\n")}`,
     `/stories/*\n${story}\n  cache-control: no-transform`,
     `/viewer/*\n${story}\n  cache-control: ${PLAYER_CACHE}, no-transform`,
+    // The player's chunks, which the page around a player fetches: kept
+    // for good like the player, and readable from any origin, as public
+    // files named by their digests are; their index changes with each
+    // deploy.
+    `/viewer/lib/*\n  access-control-allow-origin: *`,
+    `/viewer/lib/chunks.json\n  ! cache-control\n  cache-control: no-cache`,
   ]
     .join("\n\n")
     .concat("\n");

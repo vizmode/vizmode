@@ -16,7 +16,7 @@
     "./video/rights": "./src/video/rights.ts"
   },
   "scripts": {
-    "build": "node scripts/subset-fonts.ts && node scripts/build-id.ts && vite build && vite build -c vite.shell.config.ts && vite build -c vite.export.config.ts",
+    "build": "node scripts/subset-fonts.ts && node scripts/build-id.ts && node scripts/build-chunks.ts && vite build && vite build -c vite.shell.config.ts && vite build -c vite.player.config.ts && vite build -c vite.export.config.ts",
     "dev": "vite build --watch",
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json"
   },

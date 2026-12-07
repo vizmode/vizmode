@@ -14,7 +14,11 @@
  * of that time renders nothing.
  *
  * VizMode's own site frames the same view, under the same sandbox, and
- * hosts it itself through relay.ts (`?relay`, startRelayed below).
+ * hosts it itself through relay.ts (`?relay`, startRelayed below). The
+ * site's build of it (vite.player.config.ts) keeps its fonts and
+ * MathJax apart, as chunks the page around it fetches
+ * (shell-parts-relayed.ts); this view in Claude carries them inside
+ * itself (shell-parts.ts).
  */
 
 import {
@@ -22,7 +26,6 @@ import {
   PostMessageTransport,
 } from "@modelcontextprotocol/ext-apps/app-with-deps";
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
-import { FONT_FILES } from "@vizmode/scene";
 import { McpSharing, McpSource } from "./mcp-source.ts";
 import { RelaySource } from "./relay.ts";
 import { hostInsets } from "./insets.ts";
@@ -33,6 +36,7 @@ import type { Source } from "./source.ts";
 import { pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
 import type { ViewerOptions } from "./viewer.ts";
+import { shellParts } from "./shell-parts.ts";
 import { serveVideo } from "./video/frame.ts";
 import type { VideoReply } from "./video/protocol.ts";
 import { VIDEO_FRAGMENT } from "./video/protocol.ts";
@@ -71,20 +75,16 @@ function shareFor(
   };
 }
 
-/** The fonts, cut to the characters explanations use, carried as data URLs. */
-const FONTS = import.meta.glob<string>("./fonts-subset/*", {
-  query: "?inline",
-  import: "default",
-  eager: true,
-});
-
 /**
- * MathJax's glyph files for the common alphabets and symbols; rarer ones
- * are left out.
+ * The view's fonts and MathJax: inside it, in Claude (shell-parts.ts),
+ * or, in the site's player, chunks the page around it fetches
+ * (shell-parts-relayed.ts). MathJax loads once a story first typesets.
  */
-const MATH_FONTS = import.meta.glob(
-  "../node_modules/@mathjax/mathjax-newcm-font/mjs/svg/dynamic/{double-struck,calligraphic,fraktur,script,arrows,marrows,symbols,shapes,mshapes,accents,variants,math,latin}.js",
-);
+const parts = {
+  fonts: () => shellParts.fonts(),
+  loadMathModule: (specifier: string) => shellParts.loadMathModule(specifier),
+  loadMathEngine: () => shellParts.loadMathEngine(),
+};
 
 const root = document.getElementById("root")!;
 const app = new App(
@@ -177,16 +177,7 @@ app.ontoolresult = (result) => {
     pinned: reply === null ? beat : null,
     ...(reply === null ? {} : { reply }),
     inline: true,
-    fonts: () => Promise.resolve(fonts()),
-    loadMathModule: (specifier) => {
-      const name = specifier.split("/").pop()!;
-      const key = Object.keys(MATH_FONTS).find((k) => k.endsWith(`/${name}`));
-      return key === undefined
-        ? Promise.reject(
-            new Error(`the view does not carry the glyphs in ${name}`),
-          )
-        : MATH_FONTS[key]!();
-    },
+    ...parts,
     openLink: (url) => void app.openLink({ url }),
     // The session is the one the server's own result named, never one a
     // story wrote; on the hosted service it is the story's id.
@@ -221,20 +212,6 @@ app.ontoolresult = (result) => {
     },
   });
 };
-
-function fonts(): Record<string, Uint8Array> {
-  const out: Record<string, Uint8Array> = {};
-  for (const [face, file] of Object.entries(FONT_FILES)) {
-    const url = Object.entries(FONTS).find(([k]) =>
-      k.endsWith(`/${file}`),
-    )?.[1];
-    if (url !== undefined) {
-      const b64 = url.slice(url.indexOf(",") + 1);
-      out[face] = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    }
-  }
-  return out;
-}
 
 /**
  * Passes what the user does to the model too, so Claude's next turn can
@@ -292,7 +269,7 @@ function withModelContext(source: Source): Source {
 
 const query = paramsOf(location);
 if (query.has("relay")) {
-  useChromeFonts();
+  void useChromeFonts();
   if (query.has(VIDEO_FRAGMENT)) {
     startVideo();
   } else if (query.has("story")) {
@@ -323,8 +300,12 @@ function paramsOf(l: Location): URLSearchParams {
  * page carries, as an exported page sets them: on the site there is no
  * host to say which font its views use.
  */
-function useChromeFonts(): void {
-  const faces = fonts();
+async function useChromeFonts(): Promise<void> {
+  const faces = await shellParts.fonts().catch(() => null);
+  if (faces === null) {
+    // The scene says so; the controls keep the system's sans.
+    return;
+  }
   for (const [face, weight] of [
     ["sans-regular", "400"],
     ["sans-semibold", "600"],
@@ -337,15 +318,6 @@ function useChromeFonts(): void {
     }
   }
   document.documentElement.style.setProperty("--font-sans", "Inter");
-}
-
-/** MathJax's rarer glyphs, from the modules this page carries. */
-function loadMathModule(specifier: string): Promise<unknown> {
-  const name = specifier.split("/").pop()!;
-  const key = Object.keys(MATH_FONTS).find((k) => k.endsWith(`/${name}`));
-  return key === undefined
-    ? Promise.reject(new Error(`the view does not carry the glyphs in ${name}`))
-    : MATH_FONTS[key]!();
 }
 
 /**
@@ -369,10 +341,17 @@ function videoOf(relay: RelaySource): NonNullable<ViewerOptions["video"]> {
 function startVideo(): void {
   const relay = new RelaySource();
   document.body.dataset.state = "relayed";
-  relay.state().then(
-    (state) =>
-      serveVideo(state, { fonts: fonts(), loadMathModule, source: relay }),
-    (error: unknown) =>
+  relay
+    .state()
+    .then(async (state) =>
+      serveVideo(state, {
+        fonts: await shellParts.fonts(),
+        loadMathModule: parts.loadMathModule,
+        loadMathEngine: parts.loadMathEngine,
+        source: relay,
+      }),
+    )
+    .catch((error: unknown) =>
       parent.postMessage(
         {
           vizmode: "video-unsupported",
@@ -380,7 +359,7 @@ function startVideo(): void {
         } satisfies VideoReply,
         "*",
       ),
-  );
+    );
 }
 
 /**
@@ -414,8 +393,7 @@ function startStory(q: URLSearchParams): void {
           : {
               whole: state.poster === undefined ? {} : { poster: state.poster },
             }),
-        fonts: () => Promise.resolve(fonts()),
-        loadMathModule,
+        ...parts,
         // The view may open nothing itself; the page around it decides.
         openLink: (url) => relay.open(url),
         onStory: (story) => relay.story(story),
@@ -466,8 +444,7 @@ function startRelayed(q: URLSearchParams): void {
     mount: root,
     source: relay,
     pinned: beat !== null && /^b\d+$/.test(beat) ? beat : null,
-    fonts: () => Promise.resolve(fonts()),
-    loadMathModule,
+    ...parts,
     // The view may open nothing itself; the page around it decides.
     openLink: (url) => relay.open(url),
     // The site makes the video in this browser; its server makes none.

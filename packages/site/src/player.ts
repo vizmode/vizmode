@@ -2,10 +2,14 @@
  * The site's one story player, which every player on vizmode.ai frames:
  * the gallery's, a share link's, an embed's, the home page's
  * conversation and a person's own, live (/story/<page>). It is the in-chat view's
- * build (packages/viewer's shell), one self-contained file, served as
- * a static asset under the story CSP (security.ts) at an address named
- * by a digest of its bytes (scripts/player-build.ts), so browsers keep it for
- * good and a new build is a new address.
+ * code (packages/viewer's shell), one file, served as a static asset
+ * under the story CSP (security.ts) at an address named by a digest of
+ * its bytes (scripts/player-build.ts), so browsers keep it for good and
+ * a new build is a new address. Its fonts and MathJax are chunks of
+ * their own beside it (/viewer/lib/, scripts/chunks.ts), each named by
+ * its digest, which the page around the frame fetches for it: MathJax
+ * only for a story that typesets, and either kept by the browser for
+ * every story and every build that leaves its bytes alone.
  *
  * The player holds no story. The page around its sandboxed frame
  * fetches the story's content and answers the frame's calls by

@@ -117,6 +117,18 @@ void suite("the story sandbox", () => {
       ),
       "/viewer/*",
     );
+    // The player's chunks: kept for good by that rule, readable from any
+    // origin, and their index, which each deploy changes, never kept.
+    assert.ok(
+      file.includes("/viewer/lib/*\n  access-control-allow-origin: *\n"),
+      "/viewer/lib/*",
+    );
+    assert.ok(
+      file.includes(
+        "/viewer/lib/chunks.json\n  ! cache-control\n  cache-control: no-cache\n",
+      ),
+      "/viewer/lib/chunks.json",
+    );
   });
 
   void test("the player is kept for good, at an address of its own digest", () => {

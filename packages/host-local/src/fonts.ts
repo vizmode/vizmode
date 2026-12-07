@@ -19,5 +19,8 @@ export async function loadShaper(): Promise<Shaper> {
         ] as const,
     ),
   );
-  return createShaper({ fonts: Object.fromEntries(entries) });
+  return createShaper({
+    fonts: Object.fromEntries(entries),
+    loadMathEngine: () => import("@vizmode/scene/math-engine"),
+  });
 }

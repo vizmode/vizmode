@@ -87,4 +87,6 @@ startViewer({
       ? Promise.reject(new Error(`no font module ${name}`))
       : mathFonts[key]!();
   },
+  // MathJax is a file of its own, loaded once the story first typesets.
+  loadMathEngine: () => import("@vizmode/scene/math-engine"),
 });

@@ -15,10 +15,11 @@ import type { BeatEntry, LibraryVersion, ViewerMessage } from "@vizmode/core";
 import type { TurnTimes } from "@vizmode/core/order";
 import { holdForTurnAbove, replyTimes } from "@vizmode/core/order";
 import type { Audience, PlayFrame } from "@vizmode/scene";
-import { Player, createShaper } from "@vizmode/scene";
+import { LOAD_FAILED, Player, createShaper } from "@vizmode/scene";
 import { Narration } from "./audio.ts";
 import type { Prefs } from "./prefs.ts";
 import { loadPrefs, savePrefs } from "./prefs.ts";
+import { mayTypeset } from "./chunks/parts.ts";
 import { executionMode } from "./library.ts";
 import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
@@ -72,6 +73,14 @@ export interface ViewerOptions {
   /** The font files the shaper needs, by face. */
   fonts(): Promise<Record<string, Uint8Array>>;
   loadMathModule(specifier: string): Promise<unknown>;
+  /**
+   * Loads MathJax when the story first typesets a formula (scene's
+   * math-engine.ts), so that a story without math never loads it. Until
+   * it has, a picture that typesets waits, and what is on screen stays.
+   */
+  readonly loadMathEngine: () => Promise<
+    Pick<typeof import("@vizmode/scene/math-engine"), "mathEngine">
+  >;
   /** Where "Open in a window" goes, when there is a window to open. */
   readonly windowUrl?: string;
   /**
@@ -589,10 +598,12 @@ export function startViewer(o: ViewerOptions): void {
   });
 
   async function boot(): Promise<void> {
-    store.set({ status: "loading…" });
+    store.set({ status: LOADING });
     const shaper = await createShaper({
       fonts: await o.fonts(),
       loadMathModule: (specifier) => o.loadMathModule(specifier),
+      loadMathEngine: o.loadMathEngine,
+      lazyMath: true,
     });
     const p = new Playback(new Player(shaper), narration, renderer, source, {
       caption: showCaption,
@@ -600,7 +611,21 @@ export function startViewer(o: ViewerOptions): void {
       chapter: (index, playing) => {
         store.set({ current: index, playing, ...turnsOf(p) });
       },
-      drawn: (f) => controls.update(f, renderer.size.width),
+      drawn: (f) => {
+        controls.update(f, renderer.size.width);
+        // Drawn whole again after a part failed: it came after all.
+        if (
+          store.get().status === PART_FAILED &&
+          !f.issues.some((i) => i.message.includes(LOAD_FAILED))
+        ) {
+          store.set({ status: null });
+        }
+      },
+      failed: () => {
+        if (store.get().status !== PART_FAILED) {
+          store.set({ status: PART_FAILED });
+        }
+      },
       position: (t, total, state) => {
         // The scrubber does not need every frame; ten updates a second read as smooth.
         const now = performance.now();
@@ -636,6 +661,12 @@ export function startViewer(o: ViewerOptions): void {
       () => void (ready ? catchUp(p) : undefined),
     );
     const state = await source.state();
+    // A story that may typeset asks for MathJax now, ahead of its
+    // narration, rather than when its first formula is drawn; the
+    // drawing waits for it all the same.
+    if (mayTypeset(state)) {
+      void o.loadMathEngine().catch(() => undefined);
+    }
     checkBuild(state);
     if (state.video === false && o.downloads !== undefined) {
       store.set({ downloads: { html: o.downloads.html } });
@@ -650,8 +681,22 @@ export function startViewer(o: ViewerOptions): void {
     source.report(
       `ready: ${state.beats.length} turns, components run ${executionMode()}, audio ${narration.describe()}`,
     );
-    o.onReady?.();
     store.set({ status: null, ...turnsOf(p) });
+    // Ready once the first picture is drawn whole, or there is none to
+    // draw: a page shows the view in place of its poster only then.
+    // Until then, a picture waiting on a part still loading (MathJax)
+    // says it is loading, in case the page shows the view meanwhile.
+    void p.settled().then(() => {
+      if (store.get().status === LOADING) {
+        store.set({ status: null });
+      }
+      o.onReady?.();
+    });
+    requestAnimationFrame(() => {
+      if (p.waiting && store.get().status === null) {
+        store.set({ status: LOADING });
+      }
+    });
     // A page the user has touched before may resume sound by itself, as
     // after the browser suspended it in the background; where it can,
     // a turn plays with sound rather than asking for a click.
@@ -1413,6 +1458,9 @@ export function startViewer(o: ViewerOptions): void {
   stageHost.onclick = () => actions.togglePlay();
 }
 
+/** What the view says while it loads. */
+const LOADING = "loading…";
+
 /** How long a play waits for sound to start by itself before asking for a click, in ms. */
 const SOUND_GRACE = 300;
 
@@ -1421,6 +1469,14 @@ const SOUND_GRACE = 300;
  * waits before its sources card shows, in ms.
  */
 const CARD_GRACE = 4000;
+
+/**
+ * What the view says when a part of the player a picture needs failed
+ * to load, after trying again (relay.ts's fetchChunk, chunks.ts): it
+ * keeps what is on screen rather than draw the picture without it.
+ */
+const PART_FAILED =
+  "Part of this story could not be loaded. Try again in a minute.";
 
 /** A turn of its own for this viewer, whose lines take narration as it lands. */
 function copy(entry: BeatEntry): BeatEntry {

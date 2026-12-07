@@ -3,7 +3,7 @@
  * build: the favicon set and the social card from brand/kit, the
  * MCP server's icons, the story frames the home page and the fixtures
  * show, the fonts, cut to the characters a page can use, the site's
- * player, and the home page's conversation: its story's content and
+ * player and its chunks, and the home page's conversation: its story's content and
  * narration, and a picture of each turn made from the session in
  * stories/ with the vizmode CLI.
  *
@@ -29,6 +29,7 @@ import {
 import { FIXTURE_STORIES } from "../src/fixtures/catalog.ts";
 import { lightPoster } from "../src/poster.ts";
 import { headersFile } from "../src/security.ts";
+import { placeChunks } from "./chunks.ts";
 import { SHELL_FILE, playerBuild } from "./player-build.ts";
 
 const site = fileURLToPath(new URL("../", import.meta.url));
@@ -158,10 +159,12 @@ for (const [from, to] of FONTS) {
   }
 }
 
-// The site's one player (src/player.ts): the in-chat view's own build,
-// one file that carries its code, styles and fonts, as a sandboxed
-// frame that may reach nothing needs, at an address named by its
-// digest, so browsers keep it for good. Deploy the site and vizmode-mcp
+// The site's one player (src/player.ts): the in-chat view's code, one
+// file, at an address named by its digest, so browsers keep it for
+// good; and its chunks (scripts/chunks.ts), its fonts and MathJax, which
+// the page around its sandboxed frame fetches for it, each at an
+// address named by its own digest, with those an earlier deploy still
+// serves for pages made before it. Deploy the site and vizmode-mcp
 // from one build, since a person's own player says so when its build
 // is not the one vizmode-mcp's stories expect.
 const player = playerBuild(SHELL_FILE);
@@ -175,6 +178,7 @@ await fs.rm(path.join(pub, "viewer"), { recursive: true, force: true });
 await fs.rm(path.join(pub, "fonts"), { recursive: true, force: true });
 await fs.mkdir(path.dirname(path.join(pub, player.file)), { recursive: true });
 await fs.copyFile(SHELL_FILE, path.join(pub, player.file));
+await placeChunks(pub);
 
 // The home page's conversation (src/conversation.ts): its story's
 // content and narration, which the site's player plays a turn of in

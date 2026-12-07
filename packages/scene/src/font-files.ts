@@ -47,6 +47,35 @@ export const FONT_RANGES: readonly (readonly [number, number])[] = [
   [0xfb00, 0xfb06], // ligatures
 ];
 
+/**
+ * MathJax's on-demand glyph files that every player carries (the
+ * viewer's math chunk, packages/viewer's src/chunks/math.ts), by name:
+ * the common alphabets and symbols. Every shaper typesets only what
+ * these and MathJax's own base files draw, refusing a formula that
+ * needs another (bold or italic sans-serif math, rarer scripts), so a
+ * formula the server's check accepts draws in every player, and one
+ * that can't is reported when the beat is checked. As FONT_RANGES does
+ * for text; packages/viewer's test/font-parity.test.ts holds the
+ * players to it.
+ */
+export const MATH_FONT_FILES: readonly string[] = [
+  "double-struck",
+  "calligraphic",
+  "fraktur",
+  "script",
+  "arrows",
+  "marrows",
+  "symbols",
+  "shapes",
+  "mshapes",
+  "accents",
+  "variants",
+  "math",
+  "latin",
+  "sans-serif",
+  "monospace",
+];
+
 /** Whether text may draw this code point; see {@link FONT_RANGES}. */
 export function isDrawable(codePoint: number): boolean {
   return FONT_RANGES.some(([a, b]) => codePoint >= a && codePoint <= b);
