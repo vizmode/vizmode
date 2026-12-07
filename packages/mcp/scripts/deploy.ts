@@ -354,6 +354,11 @@ async function planOf(
   for (const l of c.worker_loaders) {
     lines.push(`Worker Loader ${l.binding} (Workers Paid)`);
   }
+  for (const w of c.workflows ?? []) {
+    lines.push(
+      `Workflow ${w.binding}: "${w.name}" (${w.class_name}), made by the deploy if new`,
+    );
+  }
   for (const rl of c.ratelimits) {
     lines.push(
       `Rate limit ${rl.name}: ${rl.simple.limit} per ${rl.simple.period} s (namespace ${rl.namespace_id})`,
