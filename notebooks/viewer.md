@@ -527,3 +527,29 @@ Merged `0884ca5`. The user asked: "Why don't the videos switch to light mode any
 **Merge:** conflicts with the tap and fullscreen fixes and with deletion were resolved keeping both sides (STORY_ALLOW with the posters, `pageFullscreen()` with the theme, deletion's `yes` with `light`).
 
 1649 unit tests, plus the export, sandbox, app, share-view and sharing e2e, passed.
+
+## Video on iPad (2026-12-06)
+
+Merged `e2d57e1`. The user, on a real iPad: the downloaded MP4 was "an invalid MP4", and "Hitting download instead of view doesn't work either. The iPad doesn't detect it as a video at all."
+
+**What was proven, in the iPad simulator, through real taps via safaridriver:**
+- **Simulator Safari's encoder hangs:** it claims H.264 High and Main, takes frames, and returns none. The export waited forever at frame 11.
+- **The 60 s blob revoke** gave "WebKitBlobResource error 1" if the person answered later. That's a different symptom from the user's.
+- **The export sorted samples by display time:** with a reordering encoder, ffmpeg found 114 decode errors.
+
+**The real iPad's bad file, likely but unconfirmed** (no device here): WebKit's `RTCVideoEncoderH264.mm`, asked for `avc` format, copies a frame as one contiguous block. A frame the hardware hands over in pieces becomes garbage, with a valid structure.
+
+**Fixed:**
+- **Annex B output:** the encoder now emits Annex B, converted in `h264.ts`, which also builds `avcC`. Every frame is checked whole, or the export fails with a message.
+- **Profiles chosen by trial:** `codec.ts` tries High, then Main, then Baseline with 16 real frames, and `canMakeVideo()` uses it.
+- **A 30 s stall timeout,** counting only while visible.
+- **The encoder's own order is kept.**
+- **The blob lives until unload** or the next save.
+
+**Result:** a simulator video (Baseline) plays in Safari, decodes with no errors, and its SSIM against Chrome is 0.9986.
+
+**Owed:** the user's real-iPad check. Also, Mac Safari pauses an export while its window is hidden.
+
+**Merge:** `client.ts` conflicted with the loaded player. I kept both sets of imports and the video branch's save handling.
+
+1700 unit tests and the video, export, sandbox and sharing e2e passed.
