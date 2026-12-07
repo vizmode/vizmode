@@ -22,7 +22,8 @@ import {
   pageHeaders,
   withoutEdgeInjection,
 } from "../src/security.ts";
-import { sessionPlayer, storyPlayer } from "../src/player.ts";
+import { sessionPlayer, storyPlayer, videoPlayer } from "../src/player.ts";
+import { contentVideo, ownVideo } from "../src/video.ts";
 import { playerBuild } from "../scripts/player-build.ts";
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
@@ -154,6 +155,17 @@ void suite("the story sandbox", () => {
         /\/play\b[`"']/,
         `${file} frames an exported page`,
       );
+    }
+  });
+
+  void test("a video's frame loads the same player at an address of its own", () => {
+    // The same file, the same for every story, but never the address a
+    // player on the page is loading: Chrome fails a load that joins
+    // another's still being cached (player.ts).
+    const page = storyPlayer().replace(/#.*$/, "");
+    assert.equal(videoPlayer(), `${page}?video`);
+    for (const video of [ownVideo("abc"), contentVideo("/story/x")]) {
+      assert.equal(video.player, videoPlayer());
     }
   });
 
