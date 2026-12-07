@@ -268,6 +268,17 @@ export interface Publishing {
 }
 
 /**
+ * Who shared a story, as anyone else sees it: their handle (handles.ts),
+ * never their name or email. `profile` says whether their public page
+ * (/@handle) exists, which it does once they have a story in the
+ * gallery, so a page links to it only then.
+ */
+export interface Byline {
+  readonly handle: string;
+  readonly profile: boolean;
+}
+
+/**
  * A story's page, as the person looking may see it (`story`):
  *
  * - `owner`: their own, as it stands, with its controls, and the
@@ -275,6 +286,9 @@ export interface Publishing {
  * - `published`: in the gallery, as review approved it, whether or not
  *   it is also shared by link;
  * - `shared`: shared by link and not published, as it stands.
+ *
+ * Anyone else's view says who shared it (`by`): null only where the
+ * service can't say.
  */
 export type StoryView =
   | {
@@ -283,8 +297,16 @@ export type StoryView =
       readonly sources: readonly Source[];
       readonly publishing: Publishing;
     }
-  | { readonly access: "published"; readonly story: GalleryStory }
-  | { readonly access: "shared"; readonly story: SharedStory };
+  | {
+      readonly access: "published";
+      readonly story: GalleryStory;
+      readonly by: Byline | null;
+    }
+  | {
+      readonly access: "shared";
+      readonly story: SharedStory;
+      readonly by: Byline | null;
+    };
 
 /**
  * One page of the person's stories, newest first: in the order they
@@ -299,7 +321,8 @@ export interface MyStoryPage {
 /**
  * What publishing asks of the author, in one deliberate step: the
  * license, one of those Publishing.licenses allows; the name to credit
- * them by (creditOf), their account's name or any other; and, where
+ * them by (creditOf), their handle, as their Account page sets it by
+ * default, or any other; and, where
  * the story shows pictures from outside VizMode, that they have the
  * right to publish them. The category goes without saying where the
  * story has one already; one given that differs from the story's is
@@ -329,6 +352,65 @@ export type Outcome =
 export type Deletion =
   | { readonly ok: true }
   | { readonly ok: false; readonly problems: readonly string[] };
+
+/** A handle the person gave up, which still leads to them until `until`. */
+export interface HeldHandle {
+  readonly handle: string;
+  readonly until: string;
+}
+
+/**
+ * The signed-in person's account, as their Account page shows it: what
+ * the service keeps of them besides their stories. Who they are and how
+ * they signed in are vizmode-auth's (the site's Visitor).
+ */
+export interface Account {
+  /** Their handle (handles.ts): given when the account was made, theirs to change. */
+  readonly handle: string;
+  /** When they took it, or were given it. */
+  readonly claimedAt: string;
+  /** Handles they gave up that still lead here, soonest to lapse first. */
+  readonly previous: readonly HeldHandle[];
+  /**
+   * The name publishing offers to credit them by, which they set here;
+   * null for their handle, the default.
+   */
+  readonly credit: string | null;
+  /** Whether their public page (/@handle) exists: a story of theirs is in the gallery. */
+  readonly profile: boolean;
+}
+
+/** Whether a handle can be the person's: free and well formed, or why not. */
+export type HandleCheck =
+  | { readonly ok: true; readonly handle: string }
+  | { readonly ok: false; readonly problems: readonly string[] };
+
+/** An account operation's answer: the account as it now stands, or why not. */
+export type AccountOutcome =
+  | { readonly ok: true; readonly account: Account }
+  | { readonly ok: false; readonly problems: readonly string[] };
+
+/**
+ * One page of a person's public page (/@handle): their stories in the
+ * gallery, newest published first, a page at a time. Only published
+ * stories: a story shared by link alone never appears.
+ */
+export interface ProfilePage {
+  readonly handle: string;
+  readonly stories: readonly GalleryStory[];
+  /** How many of their stories are in the gallery. */
+  readonly total: number;
+  /** The cursor of the next page, or null on the last. */
+  readonly next: string | null;
+}
+
+/**
+ * What a handle's page shows: the person's page; or, for a handle they
+ * gave up and that still leads to them, the handle they have now.
+ */
+export type ProfileView =
+  | { readonly kind: "profile"; readonly page: ProfilePage }
+  | { readonly kind: "moved"; readonly handle: string };
 
 /**
  * Whose bytes `media` is asked for: a published story by its gallery
@@ -474,6 +556,52 @@ export interface StoryService {
    * story deleted already is one that does not exist.
    */
   deleteStory(personId: string, storyId: string): Promise<Deletion>;
+
+  /**
+   * The person's handle, given them now if they have none yet: as the
+   * site's header names who is signed in.
+   */
+  handleOf(personId: string): Promise<string>;
+  /** The person's account (Account), their handle given them now if none yet. */
+  account(personId: string): Promise<Account>;
+  /**
+   * Whether the person could take this handle now: its form, and
+   * whether anyone else has it or holds it. Their own handle, and one
+   * they gave up that still leads to them, are theirs to take.
+   */
+  checkHandle(personId: string, handle: string): Promise<HandleCheck>;
+  /**
+   * Makes the handle the person's, if checkHandle allows it, at once
+   * and for no one else: the one index of handles decides, so two
+   * people asking for one handle at the same moment can't both have
+   * it. Their old handle leads to the new one, and stays theirs, for
+   * HANDLE_HOLD_DAYS. Published stories credited by their old handle
+   * are credited by the new one.
+   */
+  changeHandle(personId: string, handle: string): Promise<AccountOutcome>;
+  /**
+   * The name publishing offers to credit them by (creditOf keeps it, as
+   * it keeps a credit), or null to be credited by their handle. Stories
+   * already published keep the credit they were published under.
+   */
+  setCredit(personId: string, credit: string | null): Promise<AccountOutcome>;
+  /**
+   * A handle's public page: the first page of the person's stories in
+   * the gallery, or the one after `cursor`; their new handle, for one
+   * they gave up that still leads to them; or null, for a handle no one
+   * has, and for anyone with no story in the gallery.
+   */
+  profile(handle: string, cursor?: string): Promise<ProfileView | null>;
+  /**
+   * Deletes everything of the person's that the stories service keeps,
+   * at once and for good: every story of theirs, as deleteStory deletes
+   * one (so narration and pictures another story uses stay), their
+   * links and gallery pages, their settings, the feedback filed for
+   * them, and their handle, which stays held, leading nowhere, for
+   * HANDLE_HOLD_DAYS. Their sign-in is vizmode-auth's to end. Safe to
+   * ask again: a run that stopped part way is finished by the next.
+   */
+  deleteAccount(personId: string): Promise<Deletion>;
 }
 
 /** The most stories one page of the gallery holds. */

@@ -36,12 +36,22 @@ const METHODS = [
   "publish",
   "unpublish",
   "deleteStory",
+  "handleOf",
+  "account",
+  "checkHandle",
+  "changeHandle",
+  "setCredit",
+  "profile",
+  "deleteAccount",
 ] as const satisfies readonly (keyof StoryService)[];
 
 /** Each method of a service, its failures turned into ServiceUnavailable. */
-function guarded(service: StoryService): StoryService {
-  const out: Partial<Record<keyof StoryService, unknown>> = {};
-  for (const name of METHODS) {
+export function guarded<T extends object>(
+  service: T,
+  methods: readonly (keyof T & string)[],
+): T {
+  const out: Partial<Record<keyof T, unknown>> = {};
+  for (const name of methods) {
     out[name] = async (...args: unknown[]) => {
       try {
         // Called as a method, never through `.apply`: on a service
@@ -58,7 +68,7 @@ function guarded(service: StoryService): StoryService {
       }
     };
   }
-  return out as StoryService;
+  return out as T;
 }
 
 /** Whether sharing and publishing work with this source. */
@@ -72,13 +82,13 @@ export function storiesOf(env: Env): StoryService {
       fixtures ??= new FixtureStories();
       return fixtures;
     case "viewer":
-      return guarded(new ViewerStories(env.VIEWER));
+      return guarded(new ViewerStories(env.VIEWER), METHODS);
     case "service":
       if (env.STORIES === undefined) {
         throw new Error(
           "VIZMODE_STORIES is service, but the STORIES binding is missing",
         );
       }
-      return guarded(env.STORIES);
+      return guarded<StoryService>(env.STORIES, METHODS);
   }
 }

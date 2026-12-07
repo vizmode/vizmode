@@ -203,9 +203,15 @@ void suite(
           (r.headers as unknown as Headers).forEach((v, k) => {
             headers[k] = v;
           });
+          const body = Buffer.from(await r.arrayBuffer());
           res.writeHead(r.status, headers);
-          res.end(Buffer.from(await r.arrayBuffer()));
+          res.end(body);
         })().catch((err: unknown) => {
+          // A failure after the head was sent can only cut the reply off.
+          if (res.headersSent) {
+            res.destroy();
+            return;
+          }
           res.writeHead(500);
           res.end(String(err));
         });

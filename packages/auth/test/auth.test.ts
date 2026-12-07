@@ -638,6 +638,110 @@ void suite("vizmode-auth in workerd", () => {
     assert.match(await r.text(), /not a caller of vizmode-auth/);
   });
 
+  void test("deleting an account takes the live session itself, and leaves no grant, token or person", async () => {
+    /** A person signed in to a registered client, with its refresh token. */
+    const connected = async (email: string) => {
+      const clientId = await register(h);
+      const browser = new Browser(h.fetch);
+      const { verifier, challenge } = pkce();
+      const code = (
+        await codeFor(browser, authorizeUrl(clientId, challenge), email)
+      ).searchParams.get("code")!;
+      const issued = await token(h, {
+        grant_type: "authorization_code",
+        code,
+        client_id: clientId,
+        redirect_uri: REDIRECT,
+        code_verifier: verifier,
+        resource: RESOURCE,
+      });
+      assert.equal(issued.status, 200, JSON.stringify(issued.body));
+      const session = browser.cookie(AUTH, "__Host-vizmode-session")!;
+      return {
+        clientId,
+        browser,
+        session,
+        personId: session.split(".")[0]!,
+        refresh: issued.body["refresh_token"] as string,
+      };
+    };
+    const refreshes = async (p: { clientId: string; refresh: string }) => {
+      const r = await token(h, {
+        grant_type: "refresh_token",
+        refresh_token: p.refresh,
+        client_id: p.clientId,
+        resource: RESOURCE,
+      });
+      if (r.status === 200) {
+        p.refresh = r.body["refresh_token"] as string;
+      }
+      return r.status;
+    };
+    const asSite = async (path: string, session: string) =>
+      await (
+        await h.server
+          .getWorker("vizmode")
+          .fetch(`http://site${path}?token=${encodeURIComponent(session)}`)
+      ).json();
+    interface Kv {
+      list(options: { prefix: string }): Promise<{ keys: { name: string }[] }>;
+    }
+    const kv = (
+      await h.server.getWorker<{ OAUTH_KV: Kv }>("vizmode-auth").getEnv()
+    ).OAUTH_KV;
+    const keysOf = async (personId: string) =>
+      [
+        ...(await kv.list({ prefix: `grant:${personId}:` })).keys,
+        ...(await kv.list({ prefix: `token:${personId}:` })).keys,
+      ].map((k) => k.name);
+
+    const ada = await connected("ada-closes@example.com");
+    const eve = await connected("eve-stays@example.com");
+    assert.ok((await keysOf(ada.personId)).length > 0, "Ada has a grant");
+
+    // A Worker the binding doesn't name can't, whatever it holds.
+    const intruding = await h.server
+      .getWorker("intruder")
+      .fetch(`http://intruder/close?token=${encodeURIComponent(ada.session)}`);
+    assert.equal(intruding.status, 403);
+    // Nor does anything but Ada's own live session close her account:
+    // a token made up for her id, or no token at all.
+    const forged = `${ada.personId}.${"A".repeat(43)}`;
+    for (const t of [forged, "", "garbage", `${ada.personId}.`]) {
+      assert.equal(await asSite("/close", t), false, JSON.stringify(t));
+    }
+    assert.notEqual(await asSite("/", ada.session), null, "Ada as she was");
+    assert.equal(await refreshes(ada), 200, "her client as it was");
+
+    // An ended session closes nothing: Eve signs out, and her old
+    // cookie deletes nothing of hers.
+    const evesOld = eve.session;
+    await eve.browser.request(`${AUTH}/signout`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "",
+    });
+    assert.equal(await asSite("/close", evesOld), false);
+    assert.equal(await refreshes(eve), 200, "Eve's client still works");
+
+    // Ada's own session deletes her account.
+    assert.equal(await asSite("/close", ada.session), true);
+    assert.equal(await asSite("/", ada.session), null, "signed out everywhere");
+    assert.equal(await refreshes(ada), 400, "her client's access is gone");
+    assert.deepEqual(await keysOf(ada.personId), [], "no grant or token left");
+    assert.equal(await asSite("/close", ada.session), false, "once only");
+    assert.ok((await keysOf(eve.personId)).length > 0, "Eve's grant stays");
+    assert.equal(await refreshes(eve), 200);
+
+    // Signing in again is a new account, with nothing of the old.
+    const again = new Browser(h.fetch);
+    await signedIn(again, "ada-closes@example.com");
+    const fresh = again.cookie(AUTH, "__Host-vizmode-session")!;
+    assert.notEqual(fresh, ada.session);
+    assert.deepEqual(await keysOf(ada.personId), []);
+    assert.deepEqual(refused(h.server), []);
+  });
+
   void test("a client whose metadata document cannot be fetched is not trusted, and nothing leaves", async () => {
     const browser = new Browser(h.fetch);
     await signedIn(browser);

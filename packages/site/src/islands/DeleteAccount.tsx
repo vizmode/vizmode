@@ -1,0 +1,126 @@
+/**
+ * The Account page's danger zone: deleting the account, which can't be
+ * undone, behind a dialog that says what goes and what stays, and asks
+ * the person to type their handle before its button wakes (the design
+ * system's ConfirmDialog and TextField, on Radix). The page checks the
+ * handle again, and the service has the last word: what it refuses
+ * comes back in its own sentences, in the dialog. Done, the person is
+ * signed out and lands on the home page, which says so quietly.
+ */
+
+import { useState } from "react";
+import { ConfirmDialog, TextField } from "@vizmode/ui/react";
+import type { Deletion } from "../contract/contract.ts";
+import { HANDLE_HOLD_DAYS } from "../contract/handles.ts";
+import { UNAVAILABLE, postAccount } from "./account-post.ts";
+
+export interface DeleteAccountProps {
+  readonly handle: string;
+}
+
+/** Where the home page learns, once, that an account was just deleted. */
+export const ACCOUNT_DELETED = "/?account-deleted";
+
+export default function DeleteAccount(props: DeleteAccountProps) {
+  const [asking, setAsking] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problems, setProblems] = useState<readonly string[]>([]);
+  const matches = typed.trim().replace(/^@/, "") === props.handle;
+
+  const remove = () => {
+    if (!matches || busy) {
+      return;
+    }
+    setBusy(true);
+    setProblems([]);
+    postAccount<Deletion>({ action: "delete", confirm: typed.trim() })
+      .then((outcome) => {
+        if (outcome.ok) {
+          location.assign(ACCOUNT_DELETED);
+          return;
+        }
+        setProblems(outcome.problems);
+        setBusy(false);
+      })
+      .catch(() => {
+        setProblems([UNAVAILABLE]);
+        setBusy(false);
+      });
+  };
+
+  return (
+    <div className="vm-setting" data-setting="delete">
+      <div className="vm-setting-text">
+        <h3 className="vm-setting-name">Delete account</h3>
+        <p className="vm-hint">
+          Deletes your stories, your handle and your sign-in, for good.
+        </p>
+      </div>
+      <div className="vm-setting-actions">
+        <button
+          type="button"
+          className="vm-button"
+          data-size="sm"
+          data-tone="attention"
+          onClick={() => {
+            setTyped("");
+            setProblems([]);
+            setAsking(true);
+          }}
+        >
+          Delete account…
+        </button>
+      </div>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={(open) => {
+          if (!busy) {
+            setAsking(open);
+          }
+        }}
+        title="Delete your account?"
+        confirm="Delete account"
+        destructive
+        busy={busy ? "Deleting…" : null}
+        confirmDisabled={!matches}
+        onConfirm={remove}
+      >
+        <p>Everything of yours on VizMode is deleted at once:</p>
+        <ul className="vm-dialog-list">
+          <li>every story, with its links, embeds and gallery page;</li>
+          <li>
+            your handle, which no one else can take for {HANDLE_HOLD_DAYS} days;
+          </li>
+          <li>your sign-in, and every AI's access to VizMode;</li>
+          <li>your plan, with any subscription ended at once.</li>
+        </ul>
+        <p>
+          Copies others made of your published stories keep playing, with the
+          credit their license asks for. This can't be undone.
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            remove();
+          }}
+        >
+          <TextField
+            label={`To confirm, type ${props.handle}`}
+            value={typed}
+            onValueChange={setTyped}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </form>
+        {problems.length > 0 && (
+          <div className="vm-note" data-tone="attention" role="alert">
+            {problems.map((m) => (
+              <p key={m}>{m}</p>
+            ))}
+          </div>
+        )}
+      </ConfirmDialog>
+    </div>
+  );
+}

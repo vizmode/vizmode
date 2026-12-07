@@ -18,6 +18,11 @@ interface StudioVal extends StudioRef {
   /** Captions and sound as last set in any view; null before any. */
   readonly captionsOn: boolean | null;
   readonly muted: boolean | null;
+  /**
+   * The name publishing offers to credit the person by, as they set it
+   * on their Account page; null for their handle.
+   */
+  readonly credit: string | null;
 }
 
 interface StudioRow {
@@ -25,6 +30,7 @@ interface StudioRow {
   readonly createdAt: number;
   readonly captionsOn: number | null;
   readonly muted: number | null;
+  readonly credit: string | null;
 }
 
 function fromStudioRow(row: StudioRow): StudioVal {

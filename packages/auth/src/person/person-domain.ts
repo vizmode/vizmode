@@ -68,6 +68,38 @@ export class PersonDomain extends DurableObject<Env> {
     return session === undefined ? null : context.entity;
   }
 
+  /**
+   * Deletes the person: who they are, every signed-in browser of theirs
+   * on every origin, and every handoff code, so the object is as if they
+   * had never signed in. Only for a token of a session live on
+   * `audience`, the issuer's, so only the person, signed in, deletes
+   * themselves; false, deleting nothing, for any other. Their clients'
+   * grants are the authorization server's, revoked by the caller first
+   * (account/account-close.ts).
+   */
+  async close(token: string, audience: string): Promise<boolean> {
+    const context = this.#own(token);
+    if (
+      context === undefined ||
+      (await SessionOps.recognize({ context }, token, audience)) === undefined
+    ) {
+      return false;
+    }
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    this.context = undefined;
+    return true;
+  }
+
+  /** Whether the token is a session live on `audience`. */
+  async live(token: string, audience: string): Promise<boolean> {
+    const context = this.#own(token);
+    return (
+      context !== undefined &&
+      (await SessionOps.recognize({ context }, token, audience)) !== undefined
+    );
+  }
+
   async endSession(token: string): Promise<void> {
     const context = this.#own(token);
     if (context !== undefined) {
@@ -145,6 +177,7 @@ export class PersonDomain extends DurableObject<Env> {
       { context: this.#billing(personId) },
       UsageOps.monthUsage({ context: usage }, Date.now()),
       usage.billing,
+      (billingOf(this.env)?.prices.year ?? null) !== null,
     );
   }
 

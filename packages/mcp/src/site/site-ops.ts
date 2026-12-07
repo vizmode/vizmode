@@ -490,13 +490,13 @@ export async function story(
   if (found.galleryId !== null) {
     const card = await publicDomain(env).galleryStory(found.galleryId);
     if (card !== null) {
-      return { access: "published", story: card };
+      return { access: "published", story: card, by: found.by };
     }
   }
   if (found.shared) {
     const shared = await sharedStory(env, found.page);
     if (shared !== null) {
-      return { access: "shared", story: shared };
+      return { access: "shared", story: shared, by: found.by };
     }
   }
   return null;

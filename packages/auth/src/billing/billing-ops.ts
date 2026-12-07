@@ -350,6 +350,7 @@ export function view(
   access: BillingContextAccess,
   usage: MonthUsage,
   billing: boolean,
+  yearly = false,
 ): Plan.View {
   const { context } = access;
   const plan = PlanSql.select(context.sql, context);
@@ -364,6 +365,7 @@ export function view(
     paymentFailed: (plan?.paymentFailedAt ?? null) !== null,
     granted: plan?.grantedPlan === "paid",
     billing,
+    yearly: billing && yearly,
     manageable: billing && (plan?.customerId ?? null) !== null,
     usage,
   };

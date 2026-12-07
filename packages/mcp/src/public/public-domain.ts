@@ -1,8 +1,9 @@
 /**
  * PublicDomain: the one object that knows what is public. It keeps
- * each story's page and whether it is shared (share/) and the
- * gallery's submissions (publication/), and answers by page id and
- * gallery id without knowing whose story either names. Its methods are
+ * each story's page and whether it is shared (share/), the gallery's
+ * submissions (publication/), and the one index of handles (handle/),
+ * and answers by page id, gallery id and handle without knowing whose
+ * story or page either names. Its methods are
  * called by RPC from this Worker's own entrypoints (SiteRpc, the review
  * routes), never from the network.
  *
@@ -13,11 +14,16 @@
 
 import { DurableObject } from "cloudflare:workers";
 import type {
+  Byline,
   GalleryPage,
   GalleryQuery,
   GalleryStory,
+  HeldHandle,
+  ProfileView,
 } from "@vizmode/site/contract";
 import type { Env } from "../cloudflare.ts";
+import * as HandleOps from "../handle/handle-ops.ts";
+import * as HandleSql from "../handle/handle-sql.ts";
 import type * as Publication from "../publication/publication.ts";
 import type {
   Decided,
@@ -72,7 +78,26 @@ export interface Page {
   readonly shared: boolean;
   /** Its gallery id while it is published: then anyone may watch that. */
   readonly galleryId: string | null;
+  /** Who shared it, by handle, as anyone but its owner is told. */
+  readonly by: Byline;
 }
+
+/** What the account page shows of a person's handles (the contract's Account). */
+export interface Handles {
+  readonly handle: string;
+  readonly claimedAt: string;
+  readonly previous: readonly HeldHandle[];
+  /** Whether their public page exists: a story of theirs is in the gallery. */
+  readonly profile: boolean;
+}
+
+/** A handle claimed, or why not. */
+export type HandleClaim =
+  | { readonly ok: true; readonly handles: Handles }
+  | { readonly ok: false; readonly problems: readonly string[] };
+
+/** How many of a closing account's stories one call forgets. */
+const FORGET_BATCH = 100;
 
 export class PublicDomain extends DurableObject<Env> {
   declare ctx: DurableObjectState<{}>;
@@ -104,7 +129,105 @@ export class PublicDomain extends DurableObject<Env> {
       studioId: found.studioId,
       shared: found.shared,
       galleryId: published?.state === "published" ? published.galleryId : null,
+      by: bylineOf(context, found.studioId),
     };
+  }
+
+  // ---- Handles (handle/): the one index of them. ----
+
+  /** The person's handle, given them now if they have none. */
+  handleOf(personId: string): string {
+    return HandleOps.ensure({ context: contextOf(this) }, personId).handle;
+  }
+
+  /** The person's handles and whether their public page exists. */
+  handles(personId: string): Handles {
+    return handlesOf(contextOf(this), personId);
+  }
+
+  /** What stops the person claiming `handle` now; nothing, if they may. */
+  checkHandle(personId: string, handle: string): string[] {
+    const context = contextOf(this);
+    HandleOps.ensure({ context }, personId);
+    return HandleOps.check({ context }, personId, handle);
+  }
+
+  /**
+   * Makes `handle` the person's, if they may have it, in one step no
+   * other claim can come between: their old one is held for them, and
+   * their published stories credited by it are credited by the new.
+   */
+  claimHandle(personId: string, handle: string): HandleClaim {
+    const context = contextOf(this);
+    return context.storage.transactionSync((): HandleClaim => {
+      const claimed = HandleOps.claim({ context }, personId, handle);
+      if (!claimed.ok) {
+        return claimed;
+      }
+      if (claimed.previous !== null) {
+        PublicationSql.renameCredit(
+          context.sql,
+          personId,
+          claimed.previous,
+          claimed.handle.handle,
+        );
+      }
+      return { ok: true, handles: handlesOf(context, personId) };
+    });
+  }
+
+  /**
+   * A handle's public page: the person's stories in the gallery, a page
+   * at a time; their handle now, for one they gave up; null for a
+   * handle of no one, or of someone with no story in the gallery.
+   */
+  profile(handle: string, cursor?: string): ProfileView | null {
+    const context = contextOf(this);
+    const found = HandleOps.find({ context }, handle);
+    if (found === undefined) {
+      return null;
+    }
+    const cards = PublicationOps.profile({ context }, found.personId, cursor);
+    if (cards.total === 0) {
+      return null;
+    }
+    if (found.kind === "moved") {
+      return { kind: "moved", handle: found.handle };
+    }
+    return {
+      kind: "profile",
+      page: {
+        handle: found.handle,
+        stories: cards.stories.map((c) => withPage(context, c)),
+        total: cards.total,
+        next: cards.next,
+      },
+    };
+  }
+
+  /**
+   * Forgets what is public of a studio whose account is being deleted,
+   * as forget does for one story, a batch at a time: answers whether
+   * any is left, for the caller to ask again. Once none is, its
+   * handles are let go (HandleOps.forget), held a while for no one.
+   */
+  forgetStudio(studioId: string): boolean {
+    const context = contextOf(this);
+    return context.storage.transactionSync(() => {
+      const stories = new Set([
+        ...ShareSql.selectStoriesOf(context.sql, studioId, FORGET_BATCH),
+        ...PublicationSql.selectStoriesOf(context.sql, studioId, FORGET_BATCH),
+      ]);
+      for (const storyId of stories) {
+        ShareSql.deleteByStory(context.sql, { storyId, studioId });
+        PublicationSql.deleteByStory(context.sql, { storyId, studioId });
+      }
+      if (stories.size > 0) {
+        return true;
+      }
+      HandleOps.forget({ context }, studioId);
+      return false;
+    });
   }
 
   share(owner: Owner): Share.Val {
@@ -275,14 +398,46 @@ function withPage(
   return { ...card, page: ShareOps.page({ context }, owner).shareId };
 }
 
+/**
+ * Who shared a story, by handle, as anyone but its owner is told: given
+ * a handle now if they have none, and linked to their page only once a
+ * story of theirs is in the gallery.
+ */
+function bylineOf(context: Public.Context, studioId: string): Byline {
+  const handle = HandleOps.ensure({ context }, studioId).handle;
+  return {
+    handle,
+    profile: PublicationSql.countPublished(context.sql, studioId) > 0,
+  };
+}
+
+function handlesOf(context: Public.Context, personId: string): Handles {
+  const own = HandleOps.ensure({ context }, personId);
+  return {
+    handle: own.handle,
+    claimedAt: new Date(own.claimedAt).toISOString(),
+    previous: HandleOps.held({ context }, personId).map((h) => ({
+      handle: h.handle,
+      until: new Date(h.heldUntil!).toISOString(),
+    })),
+    profile: PublicationSql.countPublished(context.sql, personId) > 0,
+  };
+}
+
+/** Handles come last: their backfill reads the shares and submissions. */
 function migrations() {
-  return [...ShareSql.migrations, ...PublicationSql.migrations];
+  return [
+    ...ShareSql.migrations,
+    ...PublicationSql.migrations,
+    ...HandleSql.migrations,
+  ];
 }
 
 /**
  * The context, made on first use: the object has no row of its own.
  * Stories published before the gallery's index was made are indexed
- * then, as their text can't be prepared in a migration.
+ * then, as their text can't be prepared in a migration, and everyone
+ * with a story here before there were handles is given one.
  */
 function contextOf(domain: PublicDomain): Public.Context {
   if (domain.context === undefined) {
@@ -294,6 +449,9 @@ function contextOf(domain: PublicDomain): Public.Context {
       sql: domain.ctx.storage.sql,
     };
     PublicationOps.reindex({ context });
+    while (HandleOps.backfill({ context }) > 0) {
+      // A batch at a time, until everyone owed a handle has one.
+    }
     domain.context = context;
   }
   return domain.context;

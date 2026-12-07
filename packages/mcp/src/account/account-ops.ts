@@ -1,0 +1,197 @@
+/**
+ * A person's account as the site's Account page and public pages ask
+ * for it (the contract's Account, ProfileView), over this Worker's
+ * objects: their handle is the PublicDomain's (handle/), their credit
+ * name their studio's, and their public page is their stories in the
+ * gallery. Every `personId` is the site's, taken on the trust SiteRpc
+ * says.
+ *
+ * Deleting an account (deleteAccount) deletes everything this Worker
+ * keeps of the person. Their sign-in is vizmode-auth's to end, which
+ * the site asks for after this (its account.ts).
+ */
+
+import { CREDIT_LIMIT, creditOf } from "@vizmode/core/licenses";
+import { isHandleForm } from "@vizmode/site/handles";
+import type {
+  Account,
+  AccountOutcome,
+  Deletion,
+  HandleCheck,
+  ProfileView,
+} from "@vizmode/site/contract";
+import type { Env } from "../cloudflare.ts";
+import * as FeedbackR2 from "../feedback/feedback-r2.ts";
+import { publicDomain } from "../public/public-client.ts";
+import type { Handles } from "../public/public-domain.ts";
+import type * as Studio from "../studio/studio.ts";
+import { studio } from "../studio/studio-client.ts";
+import type { CloseHook } from "./account-hooks.ts";
+import { closeHooks } from "./account-hooks.ts";
+
+/** The most batches one deletion runs of each kind before it says to try again. */
+const CLOSE_ROUNDS = 400;
+
+/** The person's studio, made now if it is not: their account's settings live there. */
+async function studioOf(env: Env, personId: string) {
+  const ref: Studio.Ref = { studioId: personId };
+  const s = studio(env, ref);
+  await s.ensure(ref);
+  return s;
+}
+
+function accountOf(handles: Handles, credit: string | null): Account {
+  return {
+    handle: handles.handle,
+    claimedAt: handles.claimedAt,
+    previous: handles.previous,
+    credit,
+    profile: handles.profile,
+  };
+}
+
+export async function handleOf(env: Env, personId: string): Promise<string> {
+  return publicDomain(env).handleOf(personId);
+}
+
+export async function account(env: Env, personId: string): Promise<Account> {
+  const s = await studioOf(env, personId);
+  const [handles, credit] = await Promise.all([
+    publicDomain(env).handles(personId),
+    s.credit(),
+  ]);
+  return accountOf(handles, credit);
+}
+
+export async function checkHandle(
+  env: Env,
+  personId: string,
+  handle: string,
+): Promise<HandleCheck> {
+  if (typeof handle !== "string") {
+    return { ok: false, problems: ["Choose a handle."] };
+  }
+  const problems = await publicDomain(env).checkHandle(personId, handle);
+  return problems.length === 0 ? { ok: true, handle } : { ok: false, problems };
+}
+
+export async function changeHandle(
+  env: Env,
+  personId: string,
+  handle: string,
+): Promise<AccountOutcome> {
+  if (typeof handle !== "string") {
+    return { ok: false, problems: ["Choose a handle."] };
+  }
+  const s = await studioOf(env, personId);
+  const claimed = await publicDomain(env).claimHandle(personId, handle);
+  if (!claimed.ok) {
+    return { ok: false, problems: claimed.problems };
+  }
+  return {
+    ok: true,
+    account: accountOf(claimed.handles, await s.credit()),
+  };
+}
+
+export async function setCredit(
+  env: Env,
+  personId: string,
+  credit: string | null,
+): Promise<AccountOutcome> {
+  let kept: string | null = null;
+  if (credit !== null) {
+    kept = typeof credit === "string" ? creditOf(credit) : null;
+    if (kept === null) {
+      return {
+        ok: false,
+        problems: [
+          `Say the name to credit you by: any you like, up to ${CREDIT_LIMIT} characters, or your handle.`,
+        ],
+      };
+    }
+  }
+  const s = await studioOf(env, personId);
+  const handles = (await publicDomain(env).handles(personId)) as Handles;
+  // Their handle, written out, is the default: kept as the default, so
+  // it follows the handle as it changes.
+  const saved = await s.setCredit(kept === handles.handle ? null : kept);
+  return { ok: true, account: accountOf(handles, saved) };
+}
+
+export async function profile(
+  env: Env,
+  handle: string,
+  cursor?: string,
+): Promise<ProfileView | null> {
+  if (!isHandleForm(handle)) {
+    return null;
+  }
+  return publicDomain(env).profile(
+    handle,
+    typeof cursor === "string" && cursor.length <= 200 ? cursor : undefined,
+  );
+}
+
+/** What deleting says when it stopped before it was done. */
+export const UNFINISHED =
+  "Your account isn't fully deleted yet. Try again, and it will finish where it stopped.";
+
+/**
+ * Deletes everything of the person's this Worker keeps, in an order
+ * that leaves nothing public of them once it has begun, and that a
+ * second run finishes should the first stop part way:
+ *
+ * 1. The close hooks (account-hooks.ts): billing's subscription, so
+ *    nothing is charged for an account that is going. A hook that
+ *    fails stops everything here, with nothing deleted.
+ * 2. Their stories, each as the person deleting it on the site would
+ *    (studio-ops.ts's deleteStory): its link, its gallery page, its
+ *    search row, its storage and files, and the narration and pictures
+ *    no other story uses, so a copy someone else made keeps playing.
+ * 3. Whatever the PublicDomain still holds of their studio, and their
+ *    handles, which are held a while for no one, so no one else can
+ *    pass as them by taking their handle at once.
+ * 4. The feedback reports filed for them.
+ * 5. Their studio itself: their settings, conversations, and the names
+ *    of stories they deleted before.
+ *
+ * Nothing it does needs the person's studio to be made first, and a
+ * person who never made one has nothing to delete.
+ */
+export async function deleteAccount(
+  env: Env,
+  personId: string,
+  hooks: readonly CloseHook[] = closeHooks(env),
+): Promise<Deletion> {
+  for (const hook of hooks) {
+    try {
+      await hook.close(personId);
+    } catch (err) {
+      console.error(`vizmode account: ${hook.name} did not close`, err);
+      return {
+        ok: false,
+        problems: [
+          "Your account couldn't be deleted just now, and nothing was deleted. Try again in a minute.",
+        ],
+      };
+    }
+  }
+  const s = studio(env, { studioId: personId });
+  const pd = publicDomain(env);
+  let rounds = 0;
+  while (await s.closeStories()) {
+    if (++rounds >= CLOSE_ROUNDS) {
+      return { ok: false, problems: [UNFINISHED] };
+    }
+  }
+  rounds = 0;
+  while (await pd.forgetStudio(personId)) {
+    if (++rounds >= CLOSE_ROUNDS) {
+      return { ok: false, problems: [UNFINISHED] };
+    }
+  }
+  await FeedbackR2.deleteFeedbackOf(env.media, personId);
+  await s.wipe();
+  return { ok: true };
+}
