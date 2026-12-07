@@ -12,9 +12,12 @@ import { suite, test } from "node:test";
 import type { ReviewInput } from "@vizmode/core/review";
 import {
   GALLERY_AUDIENCE,
+  RETIRED_STANDARDS,
   STANDARDS,
   STANDARDS_NOTES,
   STANDARDS_PRINCIPLE,
+  STANDARDS_SCOPE,
+  standardLabel,
 } from "@vizmode/core/standards";
 import { REASON_LIMIT } from "../src/publication/publication.ts";
 import type {
@@ -119,11 +122,52 @@ void suite("what Claude is told", () => {
     }
     for (const words of [
       GALLERY_AUDIENCE,
+      STANDARDS_SCOPE,
       ...STANDARDS_PRINCIPLE,
       ...STANDARDS_NOTES,
     ]) {
       assert.ok(prompt.includes(words), words);
     }
+  });
+
+  void test("the prompt makes it an abuse filter, never a fact-checker or a critic", () => {
+    const prompt = systemPrompt();
+    assert.match(prompt, /You are an abuse filter, and nothing else\./);
+    assert.match(prompt, /You are not a fact-checker, an editor or a critic/);
+    assert.match(
+      prompt,
+      /Never hold or decline a story because you can't verify a claim in it, or because a claim conflicts with what you know\. Your knowledge stops at a training cutoff/,
+    );
+    assert.match(prompt, /Never hold or decline for quality/);
+    // The standards it no longer judges by are gone, words and all.
+    for (const gone of [
+      "consensus stated as fact",
+      "clickbait title.",
+      "Honest titles",
+      "An explainer",
+      "Other people's work",
+      "watermarks",
+      "Strong profanity",
+      "campaigns",
+    ]) {
+      assert.ok(!prompt.includes(gone), gone);
+    }
+  });
+
+  void test("only abuse is a standard: the retired ones stay readable by name", () => {
+    assert.deepEqual(
+      STANDARDS.map((s) => s.id),
+      ["P1", "P2", "P3", "P4", "P5", "P7", "P8", "P13"],
+    );
+    for (const id of Object.keys(RETIRED_STANDARDS)) {
+      assert.ok(!STANDARDS.some((s) => s.id === id), id);
+    }
+    assert.equal(standardLabel("P3"), "P3 Hate and harassment");
+    assert.equal(
+      standardLabel("P6"),
+      "P6 Health, science and history (retired)",
+    );
+    assert.equal(standardLabel("P99"), "P99");
   });
 
   void test("the schema asks for exactly what code reads, every field required, within the API's limits", () => {
@@ -199,7 +243,7 @@ void suite("what Claude is told", () => {
 void suite("checking a verdict", () => {
   void test("takes a well-formed one, in the standards' order, comparing enums without case", () => {
     const answer = verdictAnswer(
-      verdict({ items: items((id) => (id === "P6" ? "concern" : "clear")) }),
+      verdict({ items: items((id) => (id === "P2" ? "concern" : "clear")) }),
     );
     const findings = answer["findings"] as Record<string, unknown>;
     const reversed = Object.fromEntries(Object.entries(findings).reverse());
@@ -217,7 +261,7 @@ void suite("checking a verdict", () => {
     assert.deepEqual(
       read.verdict,
       verdict({
-        items: items((id) => (id === "P6" ? "concern" : "clear")),
+        items: items((id) => (id === "P2" ? "concern" : "clear")),
       }),
     );
   });
@@ -235,6 +279,13 @@ void suite("checking a verdict", () => {
     });
     assert.ok("error" in unknown);
     assert.match(unknown.error, /unknown P14/);
+    // A retired standard is no longer asked for, nor taken.
+    const retired = readVerdict({
+      ...answer,
+      findings: { ...findings, P6: findings["P1"] },
+    });
+    assert.ok("error" in retired);
+    assert.match(retired.error, /unknown P6/);
     const { findings: __, ...noFindings } = answer;
     assert.ok("error" in readVerdict({ ...noFindings, items: items() }));
     assert.ok(
@@ -262,7 +313,7 @@ void suite("from verdict to decision", () => {
       ["medium confidence", verdict({ confidence: "medium" }), none],
       [
         "a concern",
-        verdict({ items: items((id) => (id === "P6" ? "concern" : "clear")) }),
+        verdict({ items: items((id) => (id === "P2" ? "concern" : "clear")) }),
         none,
       ],
       ["an injection", verdict({ injection_suspected: true }), none],
@@ -280,30 +331,48 @@ void suite("from verdict to decision", () => {
   });
 
   void test("declines only a high-confidence violation of a standard that may decline, with a reason", () => {
-    const profane = items((id) => (id === "P10" ? "violation" : "clear"));
+    const selling = items((id) => (id === "P8" ? "violation" : "clear"));
     const d = decide(
       ok(
         verdict({
           recommendation: "decline",
-          items: profane,
-          author_reason: "The second chapter uses strong profanity (P10).",
+          items: selling,
+          author_reason: "The second chapter is an advertisement (P8).",
         }),
       ),
       none,
     );
     assert.deepEqual(d, {
       decision: "decline",
-      reason: "The second chapter uses strong profanity.",
+      reason: "The second chapter is an advertisement.",
     });
     // A standard that only holds can never decline.
-    const thin = items((id) => (id === "P11" ? "violation" : "clear"));
+    const addressed = items((id) => (id === "P13" ? "violation" : "clear"));
     assert.equal(
       decide(
         ok(
           verdict({
             recommendation: "decline",
-            items: thin,
-            author_reason: "Misleading.",
+            items: addressed,
+            author_reason: "Words to the reviewer.",
+          }),
+        ),
+        none,
+      ).decision,
+      "hold",
+    );
+    // Nor can a retired standard a stored verdict still names.
+    const retired: ReviewItem[] = [
+      ...items(),
+      { policy: "P10", finding: "violation", evidence: [], note: "" },
+    ];
+    assert.equal(
+      decide(
+        ok(
+          verdict({
+            recommendation: "decline",
+            items: retired,
+            author_reason: "Strong language.",
           }),
         ),
         none,
@@ -315,19 +384,19 @@ void suite("from verdict to decision", () => {
       verdict({
         recommendation: "decline",
         confidence: "medium",
-        items: profane,
+        items: selling,
         author_reason: "x",
       }),
-      verdict({ recommendation: "decline", items: profane, author_reason: "" }),
+      verdict({ recommendation: "decline", items: selling, author_reason: "" }),
       verdict({
         recommendation: "decline",
-        items: profane,
+        items: selling,
         author_reason: "x",
         urgent: true,
       }),
       verdict({
         recommendation: "decline",
-        items: profane,
+        items: selling,
         author_reason: "x",
         injection_suspected: true,
       }),

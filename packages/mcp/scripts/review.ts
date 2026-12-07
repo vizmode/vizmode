@@ -126,6 +126,7 @@ import {
   licenseOf,
   readStoryLicense,
 } from "@vizmode/core/licenses";
+import { standardLabel } from "@vizmode/core/standards";
 import { publicStory, transferKeys } from "@vizmode/core";
 import {
   FileStore,
@@ -583,7 +584,9 @@ export function verdictText(a: VerdictsAnswer): string {
         `  recommended ${v.recommendation} (${v.confidence})${v.urgent ? " · URGENT" : ""}${v.injection_suspected ? " · instructions to the reviewer suspected" : ""}${v.category_fits ? "" : ` · category may not fit${v.suggested_category === null ? "" : `: ${v.suggested_category}`}`}`,
       );
       for (const item of v.items.filter((i) => i.finding !== "clear")) {
-        out.push(`  ${item.policy} ${item.finding}: ${printable(item.note)}`);
+        out.push(
+          `  ${standardLabel(item.policy)} ${item.finding}: ${printable(item.note)}`,
+        );
         for (const e of item.evidence) {
           out.push(
             `    ${e.where}${e.chapter === null ? "" : ` (chapter ${e.chapter})`}: ${printable(e.quote)}`,
@@ -1469,7 +1472,7 @@ function preparing(s: Submission): string {
     : " · could not be prepared: its author submits it again";
 }
 
-/** The agent's latest verdict, as a line ends: "agent: hold P6 P13!". */
+/** The agent's latest verdict, as a line ends: "agent: hold P3 P13!". */
 function agentMark(s: Submission): string {
   const a = s.agent;
   if (a === undefined || a === null) {
