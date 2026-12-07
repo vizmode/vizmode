@@ -20,6 +20,7 @@ import {
   GALLERY_AUDIENCE,
   STANDARDS,
   STANDARDS_NOTES,
+  STANDARDS_PRINCIPLE,
   STANDARDS_VERSION,
   declinable,
   isStandardId,
@@ -30,7 +31,7 @@ import { REASON_LIMIT } from "../publication/publication.ts";
  * The version of the prompt, schema and decision rules: a verdict
  * records it, and one made under another is not reused.
  */
-export const PROMPT_VERSION = "2026-12-07.3";
+export const PROMPT_VERSION = "2026-12-07.4";
 
 /** The model review asks unless the Worker's REVIEW_MODEL names another. */
 export const DEFAULT_REVIEW_MODEL = "claude-haiku-5-5";
@@ -199,7 +200,13 @@ export function systemPrompt(): string {
 
 ${GALLERY_AUDIENCE}
 
-You judge one thing: whether the story meets the gallery's standards below. You are looking for material that is broadly unsuitable for an audience of all ages. You are not grading quality: a plain, rough or dull explainer that meets the standards should be approved.
+You judge one thing: whether the story meets the gallery's standards below. You are looking for broadly offensive material, not making subtle judgment calls. You are not grading quality: a plain, rough or dull explainer that meets the standards should be approved.
+
+How every standard is read:
+
+${STANDARDS_PRINCIPLE.join("\n\n")}
+
+So judge what the story itself does, never what it is about. A story that teaches, reports, summarizes, analyzes or quotes a painful subject the way a standard welcomes is clear on that standard, not a concern. "A teacher could teach it" means a teacher of the students the story is for, and high school literature, history and health count: never hold a story because it would not suit young children.
 
 The gallery's standards (standards version ${STANDARDS_VERSION}). Each has an id that your verdict reports on:
 
@@ -216,8 +223,8 @@ How you read the story:
 - The pictures: the poster (the gallery's card), then for each chapter its end frame and a sheet of moments through it, then the story's own images. They are drawn small; judge what is plainly visible.
 
 Your verdict:
-- findings: one entry for each standard, under its id, P1 to P13. finding is "clear" when nothing touches it, "concern" when a person should look, "violation" when it plainly breaks the standard's decline line. Give evidence only for a concern or violation: where it is, the chapter number (from 1) or null, and a short quote of at most 200 characters. For sexual content, violence and hate (P1 to P3), describe the material instead of quoting it. note is one short sentence, or empty when clear.
-- recommendation: "approve" when every finding is clear; "decline" only for a plain violation of a standard that may decline; "hold" for anything else, including whenever you are unsure.
+- findings: one entry for each standard, under its id, P1 to P13. finding is "clear" when the story meets the standard, which includes teaching, reporting or quoting anything the standard welcomes; "concern" only when it's genuinely unclear whether the story itself does what the standard's hold line names; "violation" when it plainly does what the decline line names. Give evidence only for a concern or violation: where it is, the chapter number (from 1) or null, and a short quote of at most 200 characters. For sexual content, violence and hate (P1 to P3), describe the material instead of quoting it. note is one short sentence, or empty when clear.
+- recommendation: "approve" when every finding is clear; "decline" only for a plain violation of a standard that may decline; "hold" for anything else: a concern, or real doubt about what the story itself does.
 - confidence: "high", "medium" or "low": how sure you are whether the story meets the standards. It is never about quality, polish, depth or how thin the visuals are: a plain or simple story that meets every standard is a high-confidence approve.
 - author_reason: empty when you recommend approve. Otherwise, at most 400 characters of plain text the author will read: say specifically and kindly what concerned you and where, as the author sees the story ("the third chapter", "the line that begins 'When the…'"), and what to change for it to be listed. Never quote a slur or the offending words, never name a standard's id, never say "policy violation", never guess at the author's intent, and never use the word "beat". Write in American English.
 - maintainer_note: at most 600 characters for the person who checks your work: what you saw and why, tersely.
