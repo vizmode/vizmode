@@ -604,3 +604,16 @@ Its allowlist covers only the progress fill and the timeline's positions.
 **My additions:**
 - the Download menu's Stop icon is a stop circle, not an empty square that read as a checkbox;
 - by hand, the gallery lede says "the controls the AI put in it", and /mcp says "Each story the AI makes", linking "My stories".
+
+## A measure the viewer drags across scenes: #87 (2026-12-07)
+
+Merged `40e7e3c`.
+- **The model, (b):** a param declared `"scrub": true` is the story's own measure (hours, years, stages). The script carries it forward and it only rises, so each value names one moment. Its Slider or drag moves the story to the first moment the param holds the value asked for, in whatever scene, as the story scrubber does.
+- **Why not (a), a story-wide value with a control in the bar:**
+  - every component would have to become a function of the measure;
+  - the user's value would fight the script;
+  - it can't cross a cut;
+  - a bar control is the "bolted on" row the user rejected, and it vanishes from videos.
+- **What holds:** every moment reachable is a narrated, already-checked one, so there's never a broken state and timing stays late-bound. The control is a scene node, carried into the scenes it spans, so videos show the marker riding along.
+- **What I checked:** on the owl story, dragging to hour 12 lands on the pellet waiting in the "out" scene with its caption, at desktop and phone sizes.
+- **Replay:** 199 beats identical.

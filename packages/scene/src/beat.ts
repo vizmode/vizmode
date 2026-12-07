@@ -40,6 +40,8 @@ import {
   derivedRefusal,
   isClock,
   isDerived,
+  isScrub,
+  paramValue,
   placeTargets,
   splitPart,
 } from "./scene.ts";
@@ -760,6 +762,16 @@ export function foldBeat(
       } else if (def === null) {
         delete params[name];
       } else {
+        const was = params[name];
+        if (
+          isScrub(was) &&
+          isScrub(def) &&
+          (def as { value: number }).value < (paramValue(was) as number)
+        ) {
+          issues.push({
+            message: `params.${name}: ${scrubFall(name, paramValue(was) as number, `this declares it at ${String(paramValue(def))}`)}; leaving it out keeps it as it stands`,
+          });
+        }
         params[name] = def;
       }
     }
@@ -1474,11 +1486,35 @@ function animateParam(scene: Scene, step: AnimateStep): Scene {
       `param "${name}" is a ${typeof def.value}; only a number goes there and back`,
     );
   }
+  if (isScrub(def)) {
+    // Each value names one moment of the story only while the param
+    // never comes back down.
+    if (back) {
+      throw new BeatError(
+        `param "${name}" scrubs the story, so it only ever rises and cannot go there and back; animate it on to where the story takes it next, or give the gesture a param of its own`,
+      );
+    }
+    let was = def.value as number;
+    for (const v of values as number[]) {
+      if (v < was) {
+        throw new BeatError(scrubFall(name, was, `"to" takes it down to ${v}`));
+      }
+      was = v;
+    }
+  }
   const value = back ? def.value : values.at(-1)!;
   return {
     ...scene,
     params: { ...scene.params, [name]: { ...def, value } },
   };
+}
+
+/**
+ * Why a param that scrubs the story cannot come down, for the errors
+ * that refuse to take it lower: `how` says what would have.
+ */
+function scrubFall(name: string, was: number, how: string): string {
+  return `param "${name}" scrubs the story, so it only ever rises: it stands at ${was} here, and ${how}. Keep it at ${was} or more, or give the fall a param of its own`;
 }
 
 /**

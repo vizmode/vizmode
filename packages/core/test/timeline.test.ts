@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import type { Scrubbed } from "../src/timeline.ts";
 import {
   boundaries,
   locate,
+  reach,
+  reaching,
   snap,
   step,
   storyTime,
@@ -115,5 +118,75 @@ void suite("the story's timeline", () => {
     assert.deepEqual(boundaries(tl), [0, 2, 5]);
     // The moment both start belongs to the one with something to play.
     assert.deepEqual(locate(tl, 2), { index: 2, offset: 0 });
+  });
+});
+
+void suite("a param that scrubs the story", () => {
+  // Over STORY: still at 0 through the first turn, rising 1 a second
+  // through the second, played alone, and 6 to 8 over the third.
+  const rising = (index: number, t: number): number =>
+    index === 0 ? 0 : index === 1 ? t : 6 + t;
+  const everywhere: Scrubbed = { scrubs: () => true, value: rising };
+  const near = (a: number, b: number) =>
+    assert.ok(Math.abs(a - b) < 1e-3, `${a} is not ${b}`);
+
+  void test("lands on the moment it first holds a value, across turns and scenes", () => {
+    const all = reach(STORY, 1, everywhere)!;
+    assert.deepEqual(all, { from: 0, to: 13, first: 0, last: 2 });
+    // 3 is 3 s into the second turn played alone: past its 1 s cut.
+    near(reaching(STORY, everywhere, 3, all), 8);
+    near(reaching(STORY, everywhere, 7, all), 12);
+    // It holds 0 from the start, so 0 is the start; and a value it
+    // never gets to is the end.
+    assert.equal(reaching(STORY, everywhere, 0, all), 0);
+    assert.equal(reaching(STORY, everywhere, -1, all), 0);
+    assert.equal(reaching(STORY, everywhere, 9, all), 13);
+  });
+
+  void test("reaches only as far as its control stays on screen", () => {
+    // Added 2 s into the second turn and carried into the third.
+    const shown: Scrubbed = {
+      ...everywhere,
+      shown: (i) =>
+        i === 1 ? { from: 2, to: 6 } : i === 2 ? { from: 0, to: 2 } : null,
+    };
+    const within = reach(STORY, 2, shown)!;
+    assert.deepEqual(within, { from: 7, to: 13, first: 1, last: 2 });
+    // Below where it stands when the control comes, it stays there.
+    assert.equal(reaching(STORY, shown, 1, within), 7);
+    near(reaching(STORY, shown, 4, within), 9);
+    // Not carried on, it stops at the end of its turn, not the
+    // start of the next.
+    const kept: Scrubbed = {
+      ...everywhere,
+      shown: (i) => (i === 1 ? { from: 0, to: 6 } : null),
+    };
+    const one = reach(STORY, 1, kept)!;
+    // Carried in from the start, the control reaches back to the cut.
+    assert.deepEqual(one, { from: 4, to: 11, first: 1, last: 1 });
+    assert.equal(reaching(STORY, kept, 7, one), 11);
+    // Gone before the turn ends, it stops where it goes.
+    const gone: Scrubbed = {
+      ...everywhere,
+      shown: (i) => (i === 1 ? { from: 0, to: 3 } : { from: 0, to: 4 }),
+    };
+    assert.deepEqual(reach(STORY, 1, gone), {
+      from: 0,
+      to: 8,
+      first: 0,
+      last: 1,
+    });
+  });
+
+  void test("goes nowhere where the param does not scrub or the control is gone", () => {
+    const later: Scrubbed = { ...everywhere, scrubs: (i) => i > 0 };
+    assert.deepEqual(reach(STORY, 2, later), {
+      from: 4,
+      to: 13,
+      first: 1,
+      last: 2,
+    });
+    assert.equal(reach(STORY, 0, later), null);
+    assert.equal(reach(STORY, 0, { ...everywhere, shown: () => null }), null);
   });
 });

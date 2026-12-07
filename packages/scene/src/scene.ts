@@ -454,6 +454,28 @@ export interface ValueParam {
    * animate or the user last left it.
    */
   readonly relax?: Relax;
+  /**
+   * The story's own measure, such as the hours since an event or a
+   * year: the script moves it through the story, only ever upward, so
+   * each value it holds names one moment. A control on it moves the
+   * story to the moment the param first holds the value asked for,
+   * across scenes, rather than setting it: every picture the user can
+   * reach is one the story already shows.
+   */
+  readonly scrub?: true;
+}
+
+/**
+ * Whether a param scrubs the story: a number that only rises as the
+ * story goes on, which a control moves the story by.
+ */
+export function isScrub(def: ParamDef | undefined): boolean {
+  return (
+    def !== undefined &&
+    !isDerived(def) &&
+    def.scrub === true &&
+    typeof def.value === "number"
+  );
 }
 
 /** How fast a param counts, if it is a clock: its rate, 1 by default. */
