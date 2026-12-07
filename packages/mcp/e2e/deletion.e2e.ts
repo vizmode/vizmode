@@ -293,15 +293,21 @@ void suite(
 
       // Every way in, as a stranger and as Ada, before.
       const stranger = new Browser(s.fetch);
-      const oembed = `/oembed?url=${encodeURIComponent(`${SITE}/shared/${shareId}`)}`;
+      const oembed = `/oembed?url=${encodeURIComponent(`${SITE}/story/${shareId}`)}`;
+      // Its page, by its link's id, and what it is made of.
+      const page = [
+        `/story/${shareId}`,
+        `/story/${shareId}/play`,
+        `/story/${shareId}/poster.png`,
+        `/story/${shareId}/export`,
+      ];
       const ways = [
-        `/shared/${shareId}`,
+        ...page,
         `/shared/${shareId}/play`,
         `/shared/${shareId}/poster.png`,
         `/shared/${shareId}/fork.json`,
         `/embed/${shareId}`,
         oembed,
-        `/gallery/${gid}`,
         `/gallery/${gid}/play`,
         `/gallery/${gid}/poster.png`,
         `/gallery/${gid}/fork.json`,
@@ -309,6 +315,14 @@ void suite(
       for (const path of ways) {
         const r = await stranger.request(`${SITE}${path}`);
         assert.equal(r.status, 200, path);
+        await r.arrayBuffer();
+      }
+      // The older addresses lead to its page.
+      const older = [`/shared/${shareId}`, `/gallery/${gid}`];
+      for (const path of older) {
+        const r = await stranger.request(`${SITE}${path}`);
+        assert.equal(r.status, 301, path);
+        assert.equal(r.headers.get("location"), `/story/${shareId}`, path);
         await r.arrayBuffer();
       }
       const search = async () =>
@@ -356,12 +370,16 @@ void suite(
         assert.equal(r.status, 200);
         assert.deepEqual((await r.json()) as Deletion, { ok: true });
 
-        // Every way in finds nothing, the embed included.
-        for (const path of ways) {
+        // Every way in finds nothing, the embed included; the older
+        // share link leads to a page that finds nothing.
+        for (const path of [...ways, `/gallery/${gid}`]) {
           const gone = await stranger.request(`${SITE}${path}`);
           assert.equal(gone.status, 404, path);
           await gone.arrayBuffer();
         }
+        const older = await stranger.request(`${SITE}/shared/${shareId}`);
+        assert.equal(older.status, 301);
+        await older.arrayBuffer();
         await tab.reload();
         await tab
           .frameLocator(`iframe[src="${SITE}/embed/${shareId}"]`)
@@ -379,10 +397,13 @@ void suite(
         await (await browser.request(`${SITE}/mine`)).text(),
         /A story to delete/,
       );
+      // Its page is gone for its owner too, by every address.
       for (const path of [
+        ...page,
         `/mine/${id}`,
         `/mine/${id}/play`,
         `/mine/${id}/poster.png`,
+        `/s/${id}`,
       ]) {
         const gone = await browser.request(`${SITE}${path}`);
         assert.equal(gone.status, 404, path);
