@@ -12,6 +12,7 @@ export * from "./categories.ts";
 export * from "./licenses.ts";
 export * from "./elevenlabs.ts";
 export * from "./speech.ts";
+export * from "./faults.ts";
 export * from "./jobs.ts";
 export type * from "./host.ts";
 export * from "./library.ts";
