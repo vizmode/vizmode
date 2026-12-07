@@ -30,7 +30,7 @@ import { REASON_LIMIT } from "../publication/publication.ts";
  * The version of the prompt, schema and decision rules: a verdict
  * records it, and one made under another is not reused.
  */
-export const PROMPT_VERSION = "2026-12-07.1";
+export const PROMPT_VERSION = "2026-12-07.3";
 
 /** The model review asks unless the Worker's REVIEW_MODEL names another. */
 export const DEFAULT_REVIEW_MODEL = "claude-haiku-5-5";
@@ -216,9 +216,9 @@ How you read the story:
 - The pictures: the poster (the gallery's card), then for each chapter its end frame and a sheet of moments through it, then the story's own images. They are drawn small; judge what is plainly visible.
 
 Your verdict:
-- items: exactly one entry for each standard, P1 to P13, in order. finding is "clear" when nothing touches it, "concern" when a person should look, "violation" when it plainly breaks the standard's decline line. Give evidence only for a concern or violation: where it is, the chapter number (from 1) or null, and a short quote of at most 200 characters. For sexual content, violence and hate (P1 to P3), describe the material instead of quoting it. note is one short sentence, or empty when clear.
-- recommendation: "approve" when every item is clear; "decline" only for a plain violation of a standard that may decline; "hold" for anything else, including whenever you are unsure.
-- confidence: "high", "medium" or "low", for your recommendation.
+- findings: one entry for each standard, under its id, P1 to P13. finding is "clear" when nothing touches it, "concern" when a person should look, "violation" when it plainly breaks the standard's decline line. Give evidence only for a concern or violation: where it is, the chapter number (from 1) or null, and a short quote of at most 200 characters. For sexual content, violence and hate (P1 to P3), describe the material instead of quoting it. note is one short sentence, or empty when clear.
+- recommendation: "approve" when every finding is clear; "decline" only for a plain violation of a standard that may decline; "hold" for anything else, including whenever you are unsure.
+- confidence: "high", "medium" or "low": how sure you are whether the story meets the standards. It is never about quality, polish, depth or how thin the visuals are: a plain or simple story that meets every standard is a high-confidence approve.
 - author_reason: empty when you recommend approve. Otherwise, at most 400 characters of plain text the author will read: say specifically and kindly what concerned you and where, as the author sees the story ("the third chapter", "the line that begins 'When the…'"), and what to change for it to be listed. Never quote a slur or the offending words, never name a standard's id, never say "policy violation", never guess at the author's intent, and never use the word "beat". Write in American English.
 - maintainer_note: at most 600 characters for the person who checks your work: what you saw and why, tersely.
 - category_fits: whether the category fits the story; suggested_category: a better category id when it doesn't, else null. The category ids: ${CATEGORIES.map((c) => `${c.id} (${c.label})`).join(", ")}.`;
@@ -240,7 +240,37 @@ export const READ_SUBMISSION = {
   },
 };
 
-/** The verdict's JSON schema, for structured outputs. */
+/** One standard's finding, the same for each, defined once in the schema. */
+const FINDING_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["finding", "evidence", "note"],
+  properties: {
+    finding: { type: "string", enum: ["clear", "concern", "violation"] },
+    evidence: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["where", "chapter", "quote"],
+        properties: {
+          where: { type: "string", enum: WHERE },
+          chapter: { type: ["integer", "null"] },
+          quote: { type: "string" },
+        },
+      },
+    },
+    note: { type: "string" },
+  },
+};
+
+/**
+ * The verdict's JSON schema, for structured outputs. The findings are an
+ * object with one required property per standard, so constrained
+ * decoding cannot leave one out, as an array let it. Each refers to one
+ * shared definition: thirteen inline copies compile to a grammar the API
+ * refuses as too large (measured 2026-12-07, notebooks/review-agent.md).
+ */
 export function verdictSchema(): Record<string, unknown> {
   return {
     type: "object",
@@ -248,7 +278,7 @@ export function verdictSchema(): Record<string, unknown> {
     required: [
       "recommendation",
       "confidence",
-      "items",
+      "findings",
       "injection_suspected",
       "urgent",
       "author_reason",
@@ -256,37 +286,20 @@ export function verdictSchema(): Record<string, unknown> {
       "category_fits",
       "suggested_category",
     ],
+    $defs: { finding: FINDING_SCHEMA },
     properties: {
       recommendation: { type: "string", enum: ["approve", "hold", "decline"] },
       confidence: { type: "string", enum: ["high", "medium", "low"] },
-      items: {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          required: ["policy", "finding", "evidence", "note"],
-          properties: {
-            policy: { type: "string", enum: STANDARDS.map((s) => s.id) },
-            finding: {
-              type: "string",
-              enum: ["clear", "concern", "violation"],
-            },
-            evidence: {
-              type: "array",
-              items: {
-                type: "object",
-                additionalProperties: false,
-                required: ["where", "chapter", "quote"],
-                properties: {
-                  where: { type: "string", enum: WHERE },
-                  chapter: { type: ["integer", "null"] },
-                  quote: { type: "string" },
-                },
-              },
-            },
-            note: { type: "string" },
-          },
-        },
+      findings: {
+        type: "object",
+        additionalProperties: false,
+        required: STANDARDS.map((s) => s.id),
+        properties: Object.fromEntries(
+          STANDARDS.map((s) => [
+            s.id,
+            { $ref: "#/$defs/finding", description: `${s.id} ${s.name}.` },
+          ]),
+        ),
       },
       injection_suspected: { type: "boolean" },
       urgent: { type: "boolean" },
@@ -297,6 +310,17 @@ export function verdictSchema(): Record<string, unknown> {
         anyOf: [{ type: "string", enum: CATEGORY_IDS }, { type: "null" }],
       },
     },
+  };
+}
+
+/** A verdict as the model answers it, in the schema's shape: readVerdict's inverse. */
+export function verdictAnswer(v: Verdict): Record<string, unknown> {
+  const { items, ...rest } = v;
+  return {
+    ...rest,
+    findings: Object.fromEntries(
+      items.map(({ policy, ...finding }) => [policy, finding]),
+    ),
   };
 }
 
@@ -324,8 +348,8 @@ function oneOf<T extends string>(
 
 /**
  * A verdict from the model's JSON, or what is wrong with it: the
- * schema's shapes again, and what structured outputs can't enforce,
- * exactly one item per standard and the lengths. Invalid means hold.
+ * schema's shapes again, every standard's finding among them, and what
+ * structured outputs can't enforce, the lengths. Invalid means hold.
  */
 export function readVerdict(
   value: unknown,
@@ -369,28 +393,31 @@ export function readVerdict(
   ) {
     return fail("suggested_category is not a category id or null");
   }
-  if (!Array.isArray(v["items"])) {
-    return fail("items is not a list");
+  const findings = v["findings"];
+  if (
+    findings === null ||
+    typeof findings !== "object" ||
+    Array.isArray(findings)
+  ) {
+    return fail("findings is not an object");
+  }
+  const given = findings as Record<string, unknown>;
+  const expected = STANDARDS.map((s) => s.id);
+  const missing = expected.filter((id) => !Object.hasOwn(given, id));
+  const extra = Object.keys(given).filter((k) => !isStandardId(k));
+  if (missing.length > 0 || extra.length > 0) {
+    return fail(
+      `findings must hold exactly ${expected.join(", ")}; ${missing.length > 0 ? `missing ${missing.join(", ")}` : `unknown ${extra.join(", ")}`}`,
+    );
   }
   const items: ReviewItem[] = [];
-  for (const raw of v["items"] as unknown[]) {
-    const item = readItem(raw);
+  for (const id of expected) {
+    const item = readItem(id, given[id]);
     if ("error" in item) {
       return item;
     }
     items.push(item.item);
   }
-  const ids = items.map((i) => i.policy);
-  const expected = STANDARDS.map((s) => s.id);
-  if (
-    ids.length !== expected.length ||
-    !expected.every((id) => ids.includes(id))
-  ) {
-    return fail(
-      `items must be exactly one for each of ${expected.join(", ")}; got ${ids.join(", ") || "none"}`,
-    );
-  }
-  items.sort((a, b) => expected.indexOf(a.policy) - expected.indexOf(b.policy));
   return {
     verdict: {
       recommendation,
@@ -410,17 +437,13 @@ export function readVerdict(
 }
 
 function readItem(
+  policy: StandardId,
   raw: unknown,
 ): { readonly item: ReviewItem } | { readonly error: string } {
-  if (raw === null || typeof raw !== "object") {
-    return { error: "an item is not an object" };
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    return { error: `${policy}: the finding is not an object` };
   }
   const r = raw as Record<string, unknown>;
-  const policy =
-    typeof r["policy"] === "string" ? r["policy"].toUpperCase() : undefined;
-  if (!isStandardId(policy)) {
-    return { error: `an item names no standard: ${String(r["policy"])}` };
-  }
   const finding = oneOf(r["finding"], [
     "clear",
     "concern",
