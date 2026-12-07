@@ -11,7 +11,8 @@
     "./categories": "./src/contract/categories.ts",
     "./embed": "./src/embed.ts",
     "./story-paths": "./src/story-paths.ts",
-    "./licenses": "./src/contract/licenses.ts"
+    "./licenses": "./src/contract/licenses.ts",
+    "./billing": "./src/contract/billing.ts"
   },
   "scripts": {
     "dev": "node scripts/assets.ts && astro dev",

@@ -109,6 +109,37 @@ export interface TTSProvider {
   ): Promise<Speech>;
 }
 
+/**
+ * New speech admitted against what the person may have voiced, for a
+ * host that meters it (the hosted service, where voice costs money).
+ * Without one, every line is voiced. Past what is admitted, a line is
+ * never voiced and nothing breaks: it plays with captions, and the
+ * model reads why in the readout. Narration already made always plays.
+ */
+export interface SpeechMeter {
+  /**
+   * Asked once as a beat's narration starts, with the characters its
+   * lines without audio would take (speechCharacters): how many may be
+   * voiced now.
+   */
+  admit(characters: number): Promise<SpeechGrant>;
+  /**
+   * Why new lines are not voiced now, as one readout line for the
+   * model, saying what the user can do; undefined while they are.
+   */
+  note(): string | undefined;
+}
+
+/** What a meter admitted for one beat's narration. */
+export interface SpeechGrant {
+  /** How many characters may be voiced, at most those asked. */
+  readonly characters: number;
+  /** Told the characters of each line as it is voiced. */
+  voiced(characters: number): void;
+  /** Told once the beat's speech is over, so what went unspoken is given back. */
+  done(): void;
+}
+
 /** The viewer settings a person chooses, the same in every view. */
 export interface ViewerPrefs {
   readonly captionsOn: boolean;
@@ -176,6 +207,8 @@ export interface Host {
   readonly shaper?: Shaper;
   /** Null when no speech service is configured: viewers show captions. */
   readonly tts: TTSProvider | null;
+  /** What new speech is admitted against, where voice is metered. */
+  readonly meter?: SpeechMeter;
   /** Opens or focuses a viewer for the session, when the host can. */
   openViewer?(): Promise<void>;
   /** Records a diagnostic line, such as what a viewer could not do. */

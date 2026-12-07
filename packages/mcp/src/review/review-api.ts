@@ -16,6 +16,9 @@
  *   POST /review/assets/backfill                {"objects": [StoryDomain ids]}
  *   POST /review/assets/seal
  *       the registry's backfill and seal (asset/asset.ts, assetsRoute)
+ *   GET  /review/plans/:personId                 a person's plan and usage
+ *   POST /review/plans/:personId                 {"grant": "paid" | null, "note"?}
+ *       the paid plan granted by hand, or the grant ended (planRoute)
  *
  * Every request carries `Authorization: Bearer <VIZMODE_REVIEW_TOKEN>`,
  * a secret only the maintainer holds. Without the secret set (or set
@@ -185,6 +188,36 @@ async function boundedText(request: Request, limit: number): Promise<string> {
   return new TextDecoder().decode(all);
 }
 
+const PLAN_PATH = /^\/review\/plans\/([0-9a-f]{32})$/;
+
+/**
+ * A person's plan and usage, read by the maintainer, and the paid plan
+ * granted or its grant ended by hand: the one way besides Stripe's
+ * verified webhooks that a plan changes (vizmode-auth's plan/).
+ */
+async function planRoute(
+  env: Env,
+  request: Request,
+  personId: string,
+): Promise<Response> {
+  if (request.method === "GET") {
+    return json(await env.AUTH.planOf(personId));
+  }
+  if (request.method !== "POST") {
+    throw new HttpError(405, "read a plan with GET, grant one with POST");
+  }
+  const body = (await request.json().catch(() => null)) as {
+    grant?: unknown;
+    note?: unknown;
+  } | null;
+  const grant = body?.grant;
+  if (grant !== "paid" && grant !== null) {
+    throw new HttpError(400, 'grant: "paid", or null to end a grant');
+  }
+  const note = typeof body?.note === "string" ? body.note : null;
+  return json(await env.AUTH.grantPlan(personId, grant, note));
+}
+
 /** Answers a request under /review/, for the maintainer alone. */
 export async function serve(env: Env, request: Request): Promise<Response> {
   // Only attempts without the token count against the limit: the
@@ -209,6 +242,10 @@ export async function serve(env: Env, request: Request): Promise<Response> {
   }
   if (url.pathname.startsWith(ASSETS_PREFIX)) {
     return assetsRoute(env, request, url.pathname);
+  }
+  const plan = PLAN_PATH.exec(url.pathname);
+  if (plan !== null) {
+    return planRoute(env, request, plan[1]!);
   }
   const m = PATH.exec(url.pathname);
   if (m === null) {
