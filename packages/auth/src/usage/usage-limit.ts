@@ -24,7 +24,9 @@ const HOUR = 60 * 60 * 1000;
 /**
  * Per person: characters voiced (about 28 minutes of narration, or ten
  * typical stories), new stories, pages exported afresh, publications,
- * and checkouts or billing portals opened, each per hour.
+ * checkouts or billing portals opened, and votes cast, changed or
+ * withdrawn, each per hour. Two votes a minute, all hour, is far past
+ * anyone watching the stories they vote on.
  */
 export const LIMITS: Readonly<Record<LimitedKind, Limit>> = {
   voice: { capacity: 24_000, windowMs: HOUR },
@@ -32,6 +34,7 @@ export const LIMITS: Readonly<Record<LimitedKind, Limit>> = {
   export: { capacity: 30, windowMs: HOUR },
   publish: { capacity: 10, windowMs: HOUR },
   checkout: { capacity: 10, windowMs: HOUR },
+  vote: { capacity: 120, windowMs: HOUR },
 };
 
 /** A bucket as stored: what it held, as of when. */

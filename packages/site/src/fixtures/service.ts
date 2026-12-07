@@ -38,7 +38,13 @@ import type {
   SharedStory,
   StoryService,
   StoryView,
+  Viewing,
+  Vote,
+  VoteOutcome,
 } from "../contract/contract.ts";
+import { isVote } from "../contract/contract.ts";
+import type { Tally } from "../contract/ranking.ts";
+import { NO_TALLY } from "../contract/ranking.ts";
 import type { StoryLicense } from "../contract/licenses.ts";
 import {
   CREDIT_LIMIT,
@@ -85,6 +91,8 @@ interface Kept {
   readonly madeFrom: MadeFrom | null;
   /** Its pictures from outside VizMode, as its owner sees them. */
   readonly pictures: readonly Picture[];
+  /** Its votes and views, stand-ins (catalog.ts's reception). */
+  readonly tally: Tally;
 }
 
 /** What the curated stories are published under, as the fixtures are. */
@@ -113,6 +121,7 @@ const DRAFT: Kept = {
   publication: null,
   madeFrom: null,
   pictures: [],
+  tally: NO_TALLY,
 };
 
 function keptOf(): Kept[] {
@@ -149,6 +158,7 @@ function keptOf(): Kept[] {
             },
       madeFrom: f.mine.madeFrom ?? null,
       pictures: f.mine.pictures ?? [],
+      tally: f.reception ?? NO_TALLY,
     });
   }
   kept.push({ ...DRAFT });
@@ -225,6 +235,7 @@ export class FixtureStories implements StoryService {
       durationSeconds: r.durationSeconds,
       sources: r.sources,
       publishedAt: k.publishedAt,
+      views: k.tally.views,
       license: k.publication!.license,
       forkedFrom: k.madeFrom,
       narration: r.narration,
@@ -247,6 +258,7 @@ export class FixtureStories implements StoryService {
       updatedAt: k.publishedAt,
       share:
         k.sharedAt === null ? null : { shareId: k.page, sharedAt: k.sharedAt },
+      tally: k.tally,
       publication:
         k.publication === null
           ? null
@@ -261,7 +273,10 @@ export class FixtureStories implements StoryService {
     const entries = this.#kept
       .filter((k) => k.publication?.state === "published")
       .map((k) => indexEntry(this.#entry(k)));
-    return Promise.resolve(searchGallery(entries, query));
+    const tallies = new Map(this.#kept.map((k) => [k.id, k.tally]));
+    return Promise.resolve(
+      searchGallery(entries, query, (e) => tallies.get(e.id) ?? NO_TALLY),
+    );
   }
 
   galleryStory(id: string): Promise<GalleryStory | null> {
@@ -320,6 +335,7 @@ export class FixtureStories implements StoryService {
         access: "published",
         story: toStory(this.#entry(k)),
         by: CURATED_BY,
+        vote: null,
       });
     }
     return Promise.resolve(
@@ -329,6 +345,7 @@ export class FixtureStories implements StoryService {
             access: "shared",
             story: this.#shared(k),
             by: { handle: this.#account.handle, profile: false },
+            vote: null,
           },
     );
   }
@@ -526,6 +543,45 @@ export class FixtureStories implements StoryService {
     }
     this.#kept.splice(at, 1);
     return Promise.resolve({ ok: true });
+  }
+
+  /**
+   * Everyone signed in owns every fixture story, so every vote is on
+   * their own and refused, as the service refuses one; a page anyone
+   * else may not see is refused as one that does not exist.
+   */
+  vote(
+    _personId: string,
+    page: string,
+    vote: Vote | null,
+  ): Promise<VoteOutcome> {
+    if (vote !== null && !isVote(vote)) {
+      return Promise.resolve({
+        ok: false,
+        problems: ["Vote up, or down, or take your vote back."],
+      });
+    }
+    const k = this.#find((s) => s.page === page);
+    const seen =
+      k !== undefined &&
+      (k.sharedAt !== null || k.publication?.state === "published");
+    return Promise.resolve({
+      ok: false,
+      problems: [
+        seen
+          ? "This story is yours, so it can't take your vote. Its totals are on its page."
+          : "There is no such story to vote on.",
+      ],
+    });
+  }
+
+  /** Views are stand-ins here: a play counts for nothing. */
+  view(
+    _page: string,
+    _viewing: Viewing,
+    _personId: string | null,
+  ): Promise<void> {
+    return Promise.resolve();
   }
 
   // ---- The account: one for everyone signed in, as the stories are. ----

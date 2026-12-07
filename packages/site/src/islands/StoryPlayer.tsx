@@ -35,6 +35,7 @@ import { keepPrefs } from "../prefs.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../security.ts";
 import type { VideoDownload } from "../video.ts";
 import { relayVideo } from "../video.ts";
+import { viewCounter } from "../views.ts";
 
 export interface StoryPlayerProps {
   /** Where the story's content and assets are: `/story/<page>`. */
@@ -59,6 +60,13 @@ export interface StoryPlayerProps {
    * this browser can make one (video.ts); without it, no video there.
    */
   readonly video?: VideoDownload;
+  /**
+   * Where to say the story started playing, once a page load, so the
+   * service counts a view (pages/story/[id]/view.ts): a story anyone
+   * but its owner is watching. Without it, no view is counted, as on
+   * the owner's own page and the home page's conversation.
+   */
+  readonly countView?: string;
 }
 
 /**
@@ -78,6 +86,7 @@ export default function StoryPlayer({
   live,
   played = false,
   video,
+  countView,
 }: StoryPlayerProps) {
   const [mounted, setMounted] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -106,6 +115,9 @@ export default function StoryPlayer({
         : new Connection(location.origin, live),
       {
         onPainted: () => setPainted(true),
+        ...(countView === undefined || live !== undefined
+          ? {}
+          : { onPlaying: viewCounter(countView) }),
         openLink: (href) => {
           const url = storyLink(
             href.href,
@@ -136,7 +148,7 @@ export default function StoryPlayer({
       stopRelay();
       stopPrefs?.();
     };
-  }, [mounted, story, player, live, played, video]);
+  }, [mounted, story, player, live, played, video, countView]);
   useEffect(() => {
     if (!loaded || painted || root.current === null) {
       return undefined;

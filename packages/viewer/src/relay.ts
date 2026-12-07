@@ -37,6 +37,7 @@ type Op =
   | "open"
   | "stale"
   | "painted"
+  | "playing"
   | "video-able"
   | "video"
   | "video-stop";
@@ -208,6 +209,14 @@ export class RelaySource implements Source {
   }
 
   /**
+   * Tells the page around the frame that the person started the story
+   * playing, once, so the page can count a view.
+   */
+  playing(): void {
+    this.#tell("playing", []);
+  }
+
+  /**
    * Whether the page around the frame can make a video of the story in
    * this browser; from then on `onVideo` hears where one stands.
    */
@@ -285,6 +294,8 @@ export function serveRelay(
     readonly onStale?: (build: string) => void;
     /** The view has drawn the story. */
     readonly onPainted?: () => void;
+    /** The person started the story playing (said once per play). */
+    readonly onPlaying?: () => void;
     /**
      * Makes the story's video when the view's Download menu asks.
      * Without it, the view offers none.
@@ -364,6 +375,9 @@ export function serveRelay(
           return;
         case "painted":
           o.onPainted?.();
+          return;
+        case "playing":
+          o.onPlaying?.();
           return;
         case "stale": {
           const build = call.args[0];

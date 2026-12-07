@@ -7,6 +7,8 @@
 import { parseCategory } from "./contract/categories.ts";
 import type { CategoryId } from "./contract/categories.ts";
 import type { GalleryPage, GalleryQuery } from "./contract/contract.ts";
+import type { GallerySort } from "./contract/ranking.ts";
+import { DEFAULT_SORT, parseSort } from "./contract/ranking.ts";
 import type { Env } from "./env.ts";
 import { ServiceUnavailable, storiesOf } from "./stories.ts";
 
@@ -16,6 +18,8 @@ const MAX_QUERY = 200;
 export interface Asked {
   readonly q: string;
   readonly category: CategoryId | null;
+  /** The order: Popular, unless the URL names Top or Newest. */
+  readonly sort: GallerySort;
   readonly cursor: string | null;
 }
 
@@ -25,6 +29,7 @@ export function askedOf(url: URL): Asked {
   return {
     q,
     category: parseCategory(url.searchParams.get("category")) ?? null,
+    sort: parseSort(url.searchParams.get("sort")) ?? DEFAULT_SORT,
     cursor: cursor !== null && cursor.length <= 200 ? cursor : null,
   };
 }
@@ -39,6 +44,7 @@ export async function galleryPage(
   const query: GalleryQuery = {
     ...(asked.q.trim() === "" ? {} : { q: asked.q }),
     ...(asked.category === null ? {} : { category: asked.category }),
+    ...(asked.sort === DEFAULT_SORT ? {} : { sort: asked.sort }),
     ...(asked.cursor === null ? {} : { cursor: asked.cursor }),
   };
   try {

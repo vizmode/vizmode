@@ -425,6 +425,8 @@ function startStory(q: URLSearchParams): void {
           requestAnimationFrame(() =>
             requestAnimationFrame(() => relay.painted()),
           ),
+        // The page counts a view of the story as it starts playing.
+        onPlay: () => relay.playing(),
         fullscreen: pageFullscreen(),
         // The system's light or dark, live, as the site's posters are.
         theme: {

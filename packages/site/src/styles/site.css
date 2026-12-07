@@ -360,6 +360,88 @@ a.cover::after {
   text-align: center;
 }
 
+/* Thumbs up and down beside Share (islands/StoryVote): two icon
+   buttons joined as one control, their seam a single line, so they
+   read as one choice between two. A reason a vote wasn't taken shows
+   beneath, and takes no room until there is one. */
+.story-vote {
+  display: grid;
+  gap: var(--vm-space-2);
+}
+.vote-buttons {
+  display: flex;
+}
+.vote-buttons .vm-button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.vote-buttons .vm-button:last-child {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+/* The pressed one's inked edge stays whole over the seam. */
+.vote-buttons .vm-button[aria-pressed="true"],
+.vote-buttons .vm-button:hover,
+.vote-buttons .vm-button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+.vote-problem {
+  margin: 0;
+  max-width: 34ch;
+}
+.vote-problem:empty {
+  display: none;
+}
+.vote-sign-in {
+  display: grid;
+  gap: var(--vm-space-2);
+  justify-items: start;
+  max-width: 280px;
+  padding: var(--vm-space-4);
+}
+.vote-sign-in p {
+  margin: 0;
+}
+.vote-sign-in .vm-button {
+  margin-top: var(--vm-space-2);
+}
+.vote-sign-in-title {
+  font-weight: 600;
+}
+
+/* How a story was received, as its owner sees it (Reception.astro):
+   an icon and a number for each of views, thumbs up and thumbs down,
+   and on its page, that only they see the votes. */
+.reception {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vm-space-1) var(--vm-space-4);
+  margin: var(--vm-space-2) 0 0;
+  font-size: var(--vm-size-sm);
+  color: var(--vm-dim-text);
+  font-variant-numeric: tabular-nums;
+}
+.reception[data-note] {
+  margin-top: var(--vm-space-5);
+}
+.reception-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vm-space-1-5);
+  color: var(--vm-ink);
+}
+.reception-item svg {
+  width: var(--vm-icon-sm);
+  height: var(--vm-icon-sm);
+  color: var(--vm-dim-text);
+}
+.reception-note {
+  font-size: var(--vm-size-xs);
+}
+
 /* A story's picture: a frame of the scene, on the scene's own ground,
    drawn in the page's theme (poster.ts), so a shadow marks its edge. */
 .poster {

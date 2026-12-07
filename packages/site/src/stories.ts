@@ -36,6 +36,8 @@ const METHODS = [
   "publish",
   "unpublish",
   "deleteStory",
+  "vote",
+  "view",
   "handleOf",
   "account",
   "checkHandle",
