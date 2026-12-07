@@ -26,11 +26,32 @@ import { chromium, webkit } from "playwright-core";
 export type Options = Omit<LaunchOptions, "channel" | "executablePath">;
 
 /**
- * Playwright's Chromium (the headless shell when headless): H.264 and
- * AAC included, so WebCodecs encodes video as Chrome does.
+ * Playwright's Chromium: its full build, Chrome for Testing, an app of
+ * its own, headless as Chrome's own headless mode. Not the separate
+ * headless shell, which differs from Chrome where these tests look:
+ * its WebCodecs flags an H.264 picture's range as full, and it keeps
+ * sandboxed and cross-site frames in their page's process, where Chrome
+ * gives each a process of its own.
+ *
+ * `scale` is the screen's device pixel ratio. Chrome for Testing 159
+ * sizes a frame in a process of its own, a sandboxed or a cross-site
+ * one, by a context's `deviceScaleFactor` over the screen's: a test
+ * that emulates 2 and looks inside such a frame launches at 2 too.
  */
-export function launchChromium(options: Options = {}): Promise<Browser> {
-  return launch(chromium, options);
+export function launchChromium(
+  options: Options & { scale?: number } = {},
+): Promise<Browser> {
+  const { scale, ...rest } = options;
+  return launch(
+    chromium,
+    scale === undefined
+      ? rest
+      : {
+          ...rest,
+          args: [...(rest.args ?? []), `--force-device-scale-factor=${scale}`],
+        },
+    "chromium",
+  );
 }
 
 /** Playwright's WebKit. */
@@ -38,7 +59,11 @@ export function launchWebkit(options: Options = {}): Promise<Browser> {
   return launch(webkit, options);
 }
 
-async function launch(type: BrowserType, options: Options): Promise<Browser> {
+async function launch(
+  type: BrowserType,
+  options: Options,
+  channel?: "chromium",
+): Promise<Browser> {
   if ("channel" in options || "executablePath" in options) {
     throw new Error(
       "tests launch Playwright's own browsers, never an installed one",
@@ -46,7 +71,9 @@ async function launch(type: BrowserType, options: Options): Promise<Browser> {
   }
   let browser: Browser;
   try {
-    browser = await type.launch(options);
+    browser = await type.launch(
+      channel === undefined ? options : { ...options, channel },
+    );
   } catch (e) {
     if (e instanceof Error && e.message.includes("Executable doesn't exist")) {
       throw new Error(
