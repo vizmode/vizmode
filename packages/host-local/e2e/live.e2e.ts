@@ -1193,24 +1193,37 @@ export default component({
         '.transport button[aria-label="Captions stay on: this story has no voice"]',
         { timeout: 10_000 },
       );
-      await page.click('.transport button[aria-label="Mute"][aria-pressed="false"]');
+      await page.click(
+        '.transport button[aria-label="Mute"][aria-pressed="false"]',
+      );
       await page.reload();
-      await page.waitForSelector('.transport button[aria-label="Mute"][aria-pressed="true"]', {
-        timeout: 10_000,
-      });
+      await page.waitForSelector(
+        '.transport button[aria-label="Mute"][aria-pressed="true"]',
+        {
+          timeout: 10_000,
+        },
+      );
       // Another window, in a browser context with storage of its own,
       // takes the setting from the server and follows a change in the
       // first, as the views in a conversation do.
       const elsewhere = await browser.newContext();
       const other = await elsewhere.newPage();
       await other.goto(`http://127.0.0.1:${port}/s/prefs`);
-      await other.waitForSelector('.transport button[aria-label="Mute"][aria-pressed="true"]', {
-        timeout: 10_000,
-      });
-      await page.click('.transport button[aria-label="Mute"][aria-pressed="true"]');
-      await other.waitForSelector('.transport button[aria-label="Mute"][aria-pressed="false"]', {
-        timeout: 10_000,
-      });
+      await other.waitForSelector(
+        '.transport button[aria-label="Mute"][aria-pressed="true"]',
+        {
+          timeout: 10_000,
+        },
+      );
+      await page.click(
+        '.transport button[aria-label="Mute"][aria-pressed="true"]',
+      );
+      await other.waitForSelector(
+        '.transport button[aria-label="Mute"][aria-pressed="false"]',
+        {
+          timeout: 10_000,
+        },
+      );
     } finally {
       await browser.close();
       await client.close();

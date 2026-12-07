@@ -105,6 +105,7 @@ export function SharePopover({
     <Popover
       label="Share"
       className="share"
+      outsidePress="closes"
       side="top"
       align="end"
       open={open}

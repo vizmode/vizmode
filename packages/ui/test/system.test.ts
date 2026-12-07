@@ -145,6 +145,7 @@ const MARKUP_RULES: readonly {
     rule: "hand-built-dismissal",
     pattern:
       /["']Escape["']|(document|window)\.addEventListener\(\s*["'](pointerdown|mousedown|keydown|keyup|click|focusin)["']/,
+    system: true,
   },
   {
     rule: "radix-outside-the-system",

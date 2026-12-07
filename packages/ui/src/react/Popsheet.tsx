@@ -15,6 +15,8 @@ import type { ReactElement, ReactNode } from "react";
 import { useId } from "react";
 import { Dialog, Popover as RadixPopover } from "radix-ui";
 import { useMediaQuery } from "./media.ts";
+import type { OutsidePress } from "./outside.ts";
+import { onOutsidePress } from "./outside.ts";
 
 /** Below this width the popover becomes a sheet. */
 export const SHEET_QUERY = "(max-width: 640px)";
@@ -46,6 +48,8 @@ export interface PopoverProps extends Opening {
   readonly align?: "start" | "center" | "end";
   /** A class of its own, for what one surface's popover holds. */
   readonly className?: string;
+  /** What a press outside the open popover does (outside.ts). */
+  readonly outsidePress?: OutsidePress;
 }
 
 /** A popover beside its button, named but with no heading of its own. */
@@ -65,6 +69,7 @@ export function Popover(props: PopoverProps) {
           align={props.align ?? "start"}
           sideOffset={8}
           collisionPadding={8}
+          {...onOutsidePress(props.outsidePress)}
         >
           {props.children}
         </RadixPopover.Content>
