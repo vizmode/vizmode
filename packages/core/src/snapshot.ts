@@ -29,13 +29,77 @@ import type { EditEntry, LibraryVersion, ViewerEvent } from "./session.ts";
 
 export interface SnapshotInput {
   readonly scene: Scene;
-  readonly frame: Frame;
+  /**
+   * The scene evaluated; absent when evaluating it failed, a fault in
+   * VizMode, and then what only a drawing tells is read out as missing.
+   */
+  readonly frame: Frame | undefined;
   readonly beat: string | null;
   readonly beats: number;
   readonly library: LibraryVersion;
   readonly events: readonly ViewerEvent[];
   /** Beats replaced or removed, to date what the user did against them. */
   readonly edits?: readonly EditEntry[];
+  /**
+   * Parts of the readout to fail on purpose, by name (READOUT_PARTS):
+   * for the tests that prove each part is built on its own. Never set
+   * outside tests.
+   */
+  readonly faults?: readonly string[];
+}
+
+/**
+ * What stands in the readout for a part of it that could not be built.
+ * A readout answers a beat already committed, so a failure in it is
+ * VizMode's, and must never read as the beat's.
+ */
+export const UNREADABLE =
+  "could not be read out, a fault in VizMode and not in any beat";
+
+/**
+ * The parts of the readout built here, each on its own, as faults name
+ * them; a node's own line is `node <id>`.
+ */
+export const READOUT_PARTS = [
+  "drawing",
+  "scene",
+  "library",
+  "params",
+  "camera",
+  "focus",
+  "nodes",
+  "earlier scenes",
+  "issues",
+  "the viewer",
+] as const;
+
+/** The parts a readout says it could not build, by the names it gives them. */
+export function unreadParts(readout: string): string[] {
+  return readout
+    .split("\n")
+    .filter((line) => line.endsWith(UNREADABLE))
+    .map((line) => line.slice(0, -UNREADABLE.length).trim().replace(/:$/, ""));
+}
+
+/**
+ * One part of a readout, which `faults` may name to fail on purpose: a
+ * part that throws gives the one line saying it could not be read out,
+ * and the rest of the readout goes on.
+ */
+export function readoutPart(
+  name: string,
+  faults: readonly string[] | undefined,
+  build: () => readonly string[],
+  indent = "",
+): readonly string[] {
+  try {
+    if (faults?.includes(name) === true) {
+      throw new Error(`a fault made on purpose in ${name}`);
+    }
+    return build();
+  } catch {
+    return [`${indent}${name}: ${UNREADABLE}`];
+  }
 }
 
 /**
@@ -61,112 +125,152 @@ function earlierScenes(scene: Scene): string {
   return out.join(" · ");
 }
 
+/**
+ * The readout, each part built on its own (readoutPart), so a part that
+ * fails reads as one line saying so and the rest still shows.
+ */
 export function snapshot(s: SnapshotInput): string {
-  const out: string[] = [];
-  if (s.beat === null) {
-    out.push("empty session: no beats yet");
-  } else {
-    out.push(
-      `scene "${s.scene.name}" after ${s.beat} (${s.beats} beat${s.beats === 1 ? "" : "s"})`,
-    );
-  }
-  const own = Object.keys(s.library.sources).filter((n) => !isModuleName(n));
-  const shared = Object.keys(s.library.sources).filter(isModuleName);
-  out.push(
-    `library v${s.library.version}: ${own.length > 0 ? own.join(", ") : "none of its own"}${shared.length > 0 ? ` · modules: ${shared.join(", ")}` : ""} · standard: ${offered(STANDARD_COMPONENTS).join(", ")}`,
-  );
-  // Named here too, so a conversation holding an older tool description
-  // still learns what a newer server offers.
-  out.push(
-    "steps: say, add, set, remove, animate, camera, focus, pulse, flow, play, shake, flash (scene_library lists every component's props)",
-  );
-  const params = Object.entries(s.scene.params);
-  if (params.length > 0) {
-    out.push(
-      `params: ${params
-        .map(([name, p]) => {
-          if (isDerived(p)) {
-            // Its value now, and what it follows, which nothing sets.
-            const v = s.frame.derived?.[name];
-            return `${name}=${v === undefined ? "?" : value(v)} (derived: ${p.$})`;
-          }
-          const extra: string[] = [];
-          if (p.clock === true) {
-            // Its value is where it starts: the player counts on from it.
-            extra.push(
-              p.rate === undefined || p.rate === 1
-                ? "clock"
-                : `clock at rate ${num(p.rate)}`,
-            );
-          }
-          if (p.min !== undefined || p.max !== undefined) {
-            extra.push(
-              `${p.min === undefined ? "" : num(p.min)}..${p.max === undefined ? "" : num(p.max)}`,
-            );
-          }
-          if (p.scrub === true) {
-            // Its value is where the story stands: a control on it
-            // moves the story rather than setting it.
-            extra.push("scrubs the story");
-          }
-          if (p.relax !== undefined) {
-            // Its value is where it was last left: it drains from there.
-            extra.push(
-              `relaxes to ${num(p.relax.to)} at ${num(p.relax.rate)}/s`,
-            );
-          }
-          if (p.label !== undefined) {
-            extra.push(JSON.stringify(p.label));
-          }
-          return `${name}=${typeof p.value === "number" ? num(p.value) : String(p.value)}${extra.length > 0 ? ` (${extra.join(", ")})` : ""}`;
-        })
-        .join(" · ")}`,
-    );
-  }
-  const cam = s.scene.camera;
-  if (
-    cam.focus !== undefined ||
-    cam.zoom !== undefined ||
-    cam.center !== undefined
-  ) {
-    const v = s.frame.view;
-    out.push(
-      `camera: ${cam.focus !== undefined ? `focus ${[cam.focus].flat().join(", ")} · ` : ""}center ${num(v.center[0])},${num(v.center[1])} · zoom ${num(v.zoom)}`,
-    );
-  }
-  if (s.scene.focus !== undefined) {
-    out.push(`focus: ${s.scene.focus.join(", ")} (everything else dimmed)`);
-  }
-  if (s.scene.nodes.length > 0) {
-    out.push(
-      "nodes (in draw order; boxes are x0,y0..x1,y1 in a 16×9 frame centered on 0,0):",
-    );
-    const width = Math.max(...s.scene.nodes.map((n) => n.id.length));
-    for (const node of s.scene.nodes) {
-      out.push(`  ${node.id.padEnd(width)}  ${describeNode(node, s.frame)}`);
+  const part = (name: string, build: () => readonly string[]) =>
+    readoutPart(name, s.faults, build);
+  const frame = s.frame;
+  const drawn = (): Frame => {
+    if (frame === undefined) {
+      throw new Error("the scene was not evaluated");
     }
-  }
-  const earlier = earlierScenes(s.scene);
-  if (earlier !== "") {
-    out.push(`earlier scenes, whose nodes "carry" can bring back: ${earlier}`);
-  }
-  const warnings = s.frame.issues.map(
-    (i) => `${i.severity}: ${formatIssue(i)}`,
-  );
-  if (warnings.length > 0) {
-    out.push("issues:", ...warnings.map((w) => `  ${w}`));
-  }
-  const events = describeEvents(s.events, s.edits);
-  if (events.length > 0) {
-    out.push(
-      "the viewer, since you last looked:",
-      ...events.map((e) => `  ${e}`),
-    );
-  }
-  return out.join("\n");
+    return frame;
+  };
+  return [
+    ...part("scene", () => [
+      s.beat === null
+        ? "empty session: no beats yet"
+        : `scene "${s.scene.name}" after ${s.beat} (${s.beats} beat${s.beats === 1 ? "" : "s"})`,
+    ]),
+    ...part("library", () => {
+      const names = Object.keys(s.library.sources);
+      const own = names.filter((n) => !isModuleName(n));
+      const shared = names.filter(isModuleName);
+      return [
+        `library v${s.library.version}: ${own.length > 0 ? own.join(", ") : "none of its own"}${shared.length > 0 ? ` · modules: ${shared.join(", ")}` : ""} · standard: ${offered(STANDARD_COMPONENTS).join(", ")}`,
+      ];
+    }),
+    // Named here too, so a conversation holding an older tool description
+    // still learns what a newer server offers.
+    "steps: say, add, set, remove, animate, camera, focus, pulse, flow, play, shake, flash (scene_library lists every component's props)",
+    // The scene evaluated, which where nodes are drawn and the issues
+    // need: its absence is said once, here.
+    ...(frame === undefined ? [`drawing: ${UNREADABLE}`] : []),
+    ...part("params", () => {
+      const params = Object.entries(s.scene.params);
+      return params.length === 0
+        ? []
+        : [
+            `params: ${params.map(([name, p]) => describeParam(name, p, frame)).join(" · ")}`,
+          ];
+    }),
+    ...part("camera", () => {
+      const cam = s.scene.camera;
+      if (
+        cam.focus === undefined &&
+        cam.zoom === undefined &&
+        cam.center === undefined
+      ) {
+        return [];
+      }
+      const v = drawn().view;
+      return [
+        `camera: ${cam.focus !== undefined ? `focus ${[cam.focus].flat().join(", ")} · ` : ""}center ${num(v.center[0])},${num(v.center[1])} · zoom ${num(v.zoom)}`,
+      ];
+    }),
+    ...part("focus", () =>
+      s.scene.focus === undefined
+        ? []
+        : [`focus: ${s.scene.focus.join(", ")} (everything else dimmed)`],
+    ),
+    ...part("nodes", () => {
+      if (s.scene.nodes.length === 0) {
+        return [];
+      }
+      const width = Math.max(...s.scene.nodes.map((n) => n.id.length));
+      return [
+        "nodes (in draw order; boxes are x0,y0..x1,y1 in a 16×9 frame centered on 0,0):",
+        // A node that cannot be described leaves the others their lines.
+        ...s.scene.nodes.flatMap((node) =>
+          readoutPart(
+            `node ${node.id}`,
+            s.faults,
+            () => [`  ${node.id.padEnd(width)}  ${describeNode(node, frame)}`],
+            "  ",
+          ),
+        ),
+      ];
+    }),
+    ...part("earlier scenes", () => {
+      const earlier = earlierScenes(s.scene);
+      return earlier === ""
+        ? []
+        : [`earlier scenes, whose nodes "carry" can bring back: ${earlier}`];
+    }),
+    ...part("issues", () => {
+      const warnings = (frame?.issues ?? []).map(
+        (i) => `${i.severity}: ${formatIssue(i)}`,
+      );
+      return warnings.length === 0
+        ? []
+        : ["issues:", ...warnings.map((w) => `  ${w}`)];
+    }),
+    ...part("the viewer", () => {
+      const events = describeEvents(s.events, s.edits);
+      return events.length === 0
+        ? []
+        : [
+            "the viewer, since you last looked:",
+            ...events.map((e) => `  ${e}`),
+          ];
+    }),
+  ].join("\n");
 }
 
-function describeNode(node: SceneNode, frame: Frame): string {
+/** A param as the readout lists it: `k=3 (0..10, "speed")`. */
+function describeParam(
+  name: string,
+  p: Scene["params"][string],
+  frame: Frame | undefined,
+): string {
+  if (isDerived(p)) {
+    // Its value now, and what it follows, which nothing sets.
+    const v = frame?.derived?.[name];
+    return `${name}=${v === undefined ? "?" : value(v)} (derived: ${p.$})`;
+  }
+  const extra: string[] = [];
+  if (p.clock === true) {
+    // Its value is where it starts: the player counts on from it.
+    extra.push(
+      p.rate === undefined || p.rate === 1
+        ? "clock"
+        : `clock at rate ${num(p.rate)}`,
+    );
+  }
+  if (p.min !== undefined || p.max !== undefined) {
+    extra.push(
+      `${p.min === undefined ? "" : num(p.min)}..${p.max === undefined ? "" : num(p.max)}`,
+    );
+  }
+  if (p.scrub === true) {
+    // Its value is where the story stands: a control on it moves the
+    // story rather than setting it.
+    extra.push("scrubs the story");
+  }
+  if (p.relax !== undefined) {
+    // Its value is where it was last left: it drains from there.
+    extra.push(`relaxes to ${num(p.relax.to)} at ${num(p.relax.rate)}/s`);
+  }
+  if (p.label !== undefined) {
+    extra.push(JSON.stringify(p.label));
+  }
+  return `${name}=${typeof p.value === "number" ? num(p.value) : String(p.value)}${extra.length > 0 ? ` (${extra.join(", ")})` : ""}`;
+}
+
+function describeNode(node: SceneNode, frame: Frame | undefined): string {
   const parts = [node.use];
   const props = Object.entries(node.props ?? {});
   if (props.length > 0) {
@@ -226,7 +330,7 @@ function describeNode(node: SceneNode, frame: Frame): string {
   }
   // A node's own link, or the one its component makes, as a Code
   // panel's to its file.
-  const link = node.link ?? frame.nodes.get(node.id)?.link;
+  const link = node.link ?? frame?.nodes.get(node.id)?.link;
   if (link !== undefined) {
     flags.push(`link ${link}`);
   }
@@ -255,8 +359,10 @@ function describeNode(node: SceneNode, frame: Frame): string {
   if (flags.length > 0) {
     parts.push(`· ${flags.join(", ")}`);
   }
-  const info = frame.nodes.get(node.id);
-  if (info === undefined) {
+  const info = frame?.nodes.get(node.id);
+  if (frame === undefined) {
+    parts.push("· where it is drawn could not be read out");
+  } else if (info === undefined) {
     parts.push("· NOT DRAWN (see issues)");
   } else {
     const b = info.box;

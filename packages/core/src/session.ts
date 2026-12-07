@@ -65,6 +65,7 @@ import type { ForkOrigin } from "./fork.ts";
 import { originLabel } from "./fork.ts";
 import type { ImageEntry } from "./images.ts";
 import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
+import { UNREADABLE, readoutPart, unreadParts } from "./snapshot.ts";
 import { base64 } from "./story.ts";
 import { storyTimeline } from "./timeline.ts";
 
@@ -492,6 +493,8 @@ export type SubmitResult =
       };
       /** Components it took, unnamed, as earlier checks left them. */
       readonly pending?: readonly string[];
+      /** What failed after it committed (AfterCommit), which it did. */
+      readonly faults?: readonly string[];
     }
   | {
       readonly ok: false;
@@ -500,8 +503,34 @@ export type SubmitResult =
     };
 
 export type RemoveResult =
-  | { readonly ok: true; readonly beat: string; readonly snapshot: string }
+  | {
+      readonly ok: true;
+      readonly beat: string;
+      readonly snapshot: string;
+      /** What failed after it was removed (AfterCommit), which it was. */
+      readonly faults?: readonly string[];
+    }
   | { readonly ok: false; readonly errors: readonly string[] };
+
+/** What failed after a reset, which was made and stored. */
+export interface ResetResult {
+  readonly faults: readonly string[];
+}
+
+/**
+ * What can fail after a change is stored, which must never undo what
+ * the store says: each, as the model is told it failed, beside the
+ * change it reads as done. The readout's own parts say themselves
+ * (snapshot.ts's UNREADABLE). The names are what the host's `faults`
+ * makes fail on purpose, for the tests.
+ */
+export const AFTER_COMMIT = {
+  broadcast: "telling the open viewers, which show it once reloaded",
+  speech: "starting its narration, so it plays with captions for now",
+  "clear events":
+    "clearing the viewer's events, which the readout may list again",
+  answer: "finishing its answer, so any warnings about it are missing",
+} as const;
 
 /**
  * Param values a picture is drawn with in place of the scene's own, as
@@ -611,6 +640,11 @@ export class Session {
   #queue: Promise<unknown> = Promise.resolve();
   /** The latest beat submitted was rejected, and none committed since. */
   #lastRejected = false;
+  /**
+   * The beat the change in hand has stored, once it has: from then on,
+   * whatever fails, the answer says it is stored (submit, remove).
+   */
+  #landed: string | undefined;
 
   private constructor(host: Host, record: SessionRecord) {
     this.host = host;
@@ -728,15 +762,31 @@ export class Session {
   submit(input: unknown): Promise<SubmitResult> {
     const run = this.#queue.then(async (): Promise<SubmitResult> => {
       const before = JSON.stringify(this.#pending);
+      this.#landed = undefined;
       try {
         const result = await this.#submit(input);
         this.#lastRejected = !result.ok;
         return result;
       } catch (err) {
+        const beat = this.#landed;
+        if (beat !== undefined) {
+          // It committed, and something after failed: the answer says it
+          // committed, so it is never sent again, and what failed.
+          this.#lastRejected = false;
+          this.#fault("submit", err);
+          return {
+            ok: true,
+            beat,
+            warnings: [],
+            snapshot: await this.snapshot(),
+            faults: [AFTER_COMMIT.answer],
+          };
+        }
         // Whatever a beat contains, the answer is a verdict, never a crash.
         this.#lastRejected = true;
         return { ok: false, errors: [internalError(err)], warnings: [] };
       } finally {
+        this.#landed = undefined;
         await this.#storePending(before);
       }
     });
@@ -1848,17 +1898,69 @@ export class Session {
       plan.replaced === undefined
         ? await this.#append(plan)
         : await this.#replace(plan, plan.replaced);
-    // Lines a change to the lexicon took the audio from are spoken
-    // again, alongside the new beat's own.
+    // Committed; nothing from here on fails the answer. Lines a change
+    // to the lexicon took the audio from are spoken again, alongside
+    // the new beat's own.
     if (named.respeak) {
-      void this.narrate();
+      this.narrate().catch((err: unknown) => this.#fault("narration", err));
     }
-    if (this.host.channel.viewers() === 0) {
-      void this.host.openViewer?.();
+    try {
+      if (this.host.channel.viewers() === 0) {
+        this.host
+          .openViewer?.()
+          .catch((err: unknown) => this.#fault("opening a viewer", err));
+      }
+    } catch (err) {
+      this.#fault("opening a viewer", err);
     }
     return result.ok && named.warnings.length > 0
       ? { ...result, warnings: [...result.warnings, ...named.warnings] }
       : result;
+  }
+
+  /**
+   * One step after a change is stored, which must not undo what the
+   * store says: a step that fails is logged, and named in `faults` for
+   * the model, and the rest go on. The host's `faults` makes a step
+   * fail on purpose, for the tests.
+   */
+  #after(
+    faults: string[],
+    name: keyof typeof AFTER_COMMIT,
+    step: () => void,
+  ): void {
+    try {
+      if (this.host.faults?.includes(name) === true) {
+        throw new Error(`a fault made on purpose in ${name}`);
+      }
+      step();
+    } catch (err) {
+      this.#fault(name, err);
+      faults.push(AFTER_COMMIT[name]);
+    }
+  }
+
+  /** The readout, and the faults it says it has, as an answer carries them. */
+  async #answer(
+    faults: readonly string[],
+  ): Promise<{ snapshot: string; faults?: readonly string[] }> {
+    const snapshot = await this.snapshot();
+    const all = [
+      ...faults,
+      ...unreadParts(snapshot).map((p) => `the readout's ${p}`),
+    ];
+    return all.length === 0 ? { snapshot } : { snapshot, faults: all };
+  }
+
+  /** Logs what failed in VizMode, for its developers; the model is told apart. */
+  #fault(what: string, err: unknown): void {
+    try {
+      this.host.log?.(
+        `fault in ${this.record.id}: ${what}: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`,
+      );
+    } catch {
+      // A log that fails tells no one; nothing else depends on it.
+    }
   }
 
   /**
@@ -1891,13 +1993,21 @@ export class Session {
 
   /** Tells viewers, and whoever lists the story, of its name. */
   #announceStory(): void {
-    this.host.channel.broadcast({
-      type: "story",
-      ...(this.record.title === undefined ? {} : { title: this.record.title }),
-      ...(this.record.description === undefined
-        ? {}
-        : { description: this.record.description }),
-    });
+    // After the name is stored: a viewer not told keeps the old one
+    // until it reloads, and nothing that was stored reads as failed.
+    try {
+      this.host.channel.broadcast({
+        type: "story",
+        ...(this.record.title === undefined
+          ? {}
+          : { title: this.record.title }),
+        ...(this.record.description === undefined
+          ? {}
+          : { description: this.record.description }),
+      });
+    } catch (err) {
+      this.#fault("telling viewers the story's name", err);
+    }
   }
 
   /**
@@ -1962,13 +2072,18 @@ export class Session {
     await this.host.store.save(this.record);
     if (retold) {
       // Every beat is told to the new audience; views reschedule them.
-      const entries = [...this.record.beats];
-      const versions = new Set(entries.map((e) => e.library));
-      this.host.channel.broadcast({
-        type: "replace",
-        entries,
-        libraries: [...versions].map((v) => this.#stored(v)),
-      });
+      // Stored already, so a viewer not told is only a fault.
+      try {
+        const entries = [...this.record.beats];
+        const versions = new Set(entries.map((e) => e.library));
+        this.host.channel.broadcast({
+          type: "replace",
+          entries,
+          libraries: [...versions].map((v) => this.#stored(v)),
+        });
+      } catch (err) {
+        this.#fault("telling viewers the new audience", err);
+      }
     }
     this.#announceStory();
     return { respeak: respeak || retold, warnings };
@@ -2296,20 +2411,43 @@ export class Session {
       ...this.#reply(),
     };
     this.record.beats.push(entry);
-    await this.host.store.save(this.record);
-    this.host.channel.broadcast({
-      type: "beat",
-      entry,
-      library: this.#stored(entry.library),
-    });
-    this.#speech.set(entry.id, this.#speak(entry));
+    try {
+      await this.host.store.save(this.record);
+    } catch (err) {
+      // Not stored, so not committed: the record goes back to what is.
+      this.record.beats.pop();
+      throw err;
+    }
+    this.#landed = entry.id;
+    const faults: string[] = [];
+    this.#after(faults, "broadcast", () =>
+      this.host.channel.broadcast({
+        type: "beat",
+        entry,
+        library: this.#stored(entry.library),
+      }),
+    );
+    this.#after(faults, "speech", () =>
+      this.#speech.set(entry.id, this.#voice(entry)),
+    );
     return {
       ok: true,
       beat: entry.id,
       warnings: plan.warnings,
-      snapshot: await this.snapshot(),
       ...(plan.pending.length === 0 ? {} : { pending: plan.pending }),
+      ...(await this.#answer(faults)),
     };
+  }
+
+  /**
+   * A beat's speech, as the session keeps it to wait for: it never
+   * fails, since a line whose speech fails shows captions (#speak), and
+   * anything else that fails is logged.
+   */
+  #voice(entry: BeatEntry): Promise<void> {
+    return this.#speak(entry).catch((err: unknown) =>
+      this.#fault(`speech for ${entry.id}`, err),
+    );
   }
 
   /**
@@ -2322,6 +2460,7 @@ export class Session {
     // the lines that stay the same keep their audio.
     await this.speech(old.id);
     const beats = this.record.beats;
+    const was = { beats: [...beats], edits: this.record.edits?.length };
     const committed = new Date().toISOString();
     const entry: BeatEntry = {
       id: old.id,
@@ -2354,24 +2493,41 @@ export class Session {
       kind: "replace",
       at: committed,
     });
-    await this.host.store.save(this.record);
-    const versions = new Set(changed.map((e) => e.library));
-    this.host.channel.broadcast({
-      type: "replace",
-      entries: changed,
-      libraries: [...versions].map((v) => this.#stored(v)),
+    try {
+      await this.host.store.save(this.record);
+    } catch (err) {
+      // Not stored, so not committed: the record goes back to what is.
+      beats.splice(0, beats.length, ...was.beats);
+      if (was.edits === undefined) {
+        delete this.record.edits;
+      } else {
+        this.record.edits.length = was.edits;
+      }
+      throw err;
+    }
+    this.#landed = entry.id;
+    const faults: string[] = [];
+    this.#after(faults, "broadcast", () => {
+      const versions = new Set(changed.map((e) => e.library));
+      this.host.channel.broadcast({
+        type: "replace",
+        entries: changed,
+        libraries: [...versions].map((v) => this.#stored(v)),
+      });
     });
-    this.#speech.set(entry.id, this.#speak(entry));
+    this.#after(faults, "speech", () =>
+      this.#speech.set(entry.id, this.#voice(entry)),
+    );
     return {
       ok: true,
       beat: entry.id,
       warnings: plan.warnings,
-      snapshot: await this.snapshot(),
       ...(plan.pending.length === 0 ? {} : { pending: plan.pending }),
       replaced: {
         later: plan.later.map((l) => l.id),
         carried: plan.carried,
       },
+      ...(await this.#answer(faults)),
     };
   }
 
@@ -2384,6 +2540,7 @@ export class Session {
    */
   remove(beat: string): Promise<RemoveResult> {
     const run = this.#queue.then(async (): Promise<RemoveResult> => {
+      this.#landed = undefined;
       try {
         const result = await this.#remove(beat);
         if (result.ok) {
@@ -2391,7 +2548,20 @@ export class Session {
         }
         return result;
       } catch (err) {
+        if (this.#landed !== undefined) {
+          // It was removed, and something after failed.
+          this.#lastRejected = false;
+          this.#fault("remove", err);
+          return {
+            ok: true,
+            beat,
+            snapshot: await this.snapshot(),
+            faults: [AFTER_COMMIT.answer],
+          };
+        }
         return { ok: false, errors: [internalError(err)] };
+      } finally {
+        this.#landed = undefined;
       }
     });
     this.#queue = run.catch(() => undefined);
@@ -2419,16 +2589,32 @@ export class Session {
         ],
       };
     }
+    const edits = this.record.edits?.length;
     beats.pop();
-    this.#speech.delete(beat);
     (this.record.edits ??= []).push({
       beat,
       kind: "remove",
       at: new Date().toISOString(),
     });
-    await this.host.store.save(this.record);
-    this.host.channel.broadcast({ type: "remove", beat });
-    return { ok: true, beat, snapshot: await this.snapshot() };
+    try {
+      await this.host.store.save(this.record);
+    } catch (err) {
+      // Not stored, so not removed: the record goes back to what is.
+      beats.push(latest);
+      if (edits === undefined) {
+        delete this.record.edits;
+      } else {
+        this.record.edits.length = edits;
+      }
+      throw err;
+    }
+    this.#landed = beat;
+    this.#speech.delete(beat);
+    const faults: string[] = [];
+    this.#after(faults, "broadcast", () =>
+      this.host.channel.broadcast({ type: "remove", beat }),
+    );
+    return { ok: true, beat, ...(await this.#answer(faults)) };
   }
 
   /**
@@ -2494,7 +2680,7 @@ export class Session {
         ) {
           return;
         }
-        const speaking = this.#speak(entry);
+        const speaking = this.#voice(entry);
         this.#speech.set(entry.id, speaking);
         await speaking;
       }),
@@ -2684,71 +2870,138 @@ export class Session {
     }
   }
 
-  /** The compact outline Claude reads: scene, params, library, warnings, new events. */
+  /**
+   * The compact outline Claude reads: scene, params, library, warnings,
+   * new events. It answers changes already stored, so it never fails:
+   * each part is built on its own, and one that fails, a fault in
+   * VizMode, reads as a line saying so while the rest still shows
+   * (snapshot.ts's readoutPart). The host's `faults` makes a part fail
+   * on purpose, for the tests.
+   */
   async snapshot(options: { markSeen?: boolean } = {}): Promise<string> {
+    try {
+      return await this.#snapshot(options);
+    } catch (err) {
+      // Every part guards itself; this is for a fault around them.
+      this.#fault("the readout", err);
+      return `session: ${this.record.id}\nreadout: ${UNREADABLE}`;
+    }
+  }
+
+  async #snapshot(options: { markSeen?: boolean }): Promise<string> {
+    const faults = this.host.faults;
+    const line = (name: string, build: () => string): string =>
+      readoutPart(name, faults, () => {
+        const text = build();
+        return text === "" ? [] : [text.replace(/\n$/, "")];
+      }).map((l) => `${l}\n`)[0] ?? "";
+    /**
+     * A part that awaits, made to fail on purpose as `name`; one that
+     * fails reads as the line saying `shown` could not be read out.
+     */
+    const awaited = async <T>(
+      name: string,
+      shown: string,
+      work: () => Promise<T>,
+    ): Promise<{ value: T } | { line: string }> => {
+      try {
+        if (faults?.includes(name) === true) {
+          throw new Error(`a fault made on purpose in ${name}`);
+        }
+        return { value: await work() };
+      } catch (err) {
+        this.#fault(`the readout's ${name}`, err);
+        return { line: `${shown}: ${UNREADABLE}` };
+      }
+    };
     // A beat committed just now is being admitted for speech; its
     // answer says whether the readout has a voice line.
     const admitting = [...this.#admitting];
-    const scene = await this.#folding(() => this.scene());
-    await Promise.all(admitting);
-    const log = await this.host.store.readEvents();
-    const events = log.slice(this.record.eventsSeen);
-    if (options.markSeen !== false && events.length > 0) {
-      this.record.eventsSeen = log.length;
-      await this.host.store.save(this.record);
-    }
-    // Where each node is drawn takes evaluating the scene: the engine's.
-    const body = await this.#engine.readout(
-      {
-        scene,
-        library: this.#stored(this.libraryVersion),
-        beat: this.record.beats.at(-1)?.id ?? null,
-        beats: this.record.beats.length,
-        events,
-        edits: this.record.edits ?? [],
-        images: this.images(),
-      },
-      this.#jobLibraries(),
+    const scene = await awaited("fold", "scene", () =>
+      this.#folding(() => this.scene()),
     );
+    await Promise.allSettled(admitting);
+    const events = await awaited("events", "viewer events", async () => {
+      const log = await this.host.store.readEvents();
+      const fresh = log.slice(this.record.eventsSeen);
+      if (options.markSeen !== false && fresh.length > 0) {
+        this.record.eventsSeen = log.length;
+        await this.host.store.save(this.record);
+      }
+      return fresh;
+    });
+    // Where each node is drawn takes evaluating the scene: the engine's.
+    const body =
+      "line" in scene
+        ? scene
+        : await awaited("engine", "scene", () =>
+            this.#engine.readout(
+              {
+                scene: scene.value,
+                library: this.#stored(this.libraryVersion),
+                beat: this.record.beats.at(-1)?.id ?? null,
+                beats: this.record.beats.length,
+                events: "value" in events ? events.value : [],
+                edits: this.record.edits ?? [],
+                images: this.images(),
+                ...(faults === undefined ? {} : { faults }),
+              },
+              this.#jobLibraries(),
+            ),
+          );
     // Named first, so a conversation resumed against a restarted server
     // can find its session again in its own history.
-    const story =
+    const story = line("story", () =>
       this.record.title === undefined
-        ? 'story: untitled; name it with "story": {"title", "description", "category", "poster"} on a beat\n'
-        : `story: "${this.record.title}"${this.record.description === undefined ? "" : ` · ${this.record.description}`}\n${posterLine(this.poster())}`;
-    const origin = this.record.forkedFrom;
-    const forked =
-      origin === undefined
+        ? 'story: untitled; name it with "story": {"title", "description", "category", "poster"} on a beat'
+        : `story: "${this.record.title}"${this.record.description === undefined ? "" : ` · ${this.record.description}`}`,
+    );
+    const poster =
+      this.record.title === undefined
         ? ""
-        : `forked from: ${originLabel(origin)}, a copy that is this story's own; the original does not change\n`;
-    const category = this.record.category;
-    const shelf =
-      category === undefined
-        ? `category: none; set "story": {"category"} to the one that fits: ${CATEGORY_IDS.join(", ")}\n`
-        : `category: ${category.id}${category.by === "person" ? " (the user's choice, which stays)" : ""}\n`;
-    const lexicon = Object.entries(this.record.pronounce ?? {});
-    const said =
-      lexicon.length === 0
+        : line("poster", () => posterLine(this.poster()));
+    // Why new lines are silent, where voice is metered and paused.
+    const voice = line("voice", () => {
+      const paused = this.host.meter?.note();
+      return paused === undefined ? "" : `voice: ${paused}`;
+    });
+    const forked = line("forked from", () => {
+      const origin = this.record.forkedFrom;
+      return origin === undefined
         ? ""
-        : `pronounced: ${lexicon.map(([word, as]) => `${word} as "${as}"`).join(" · ")}\n`;
-    const pictures = Object.entries(this.record.images ?? {});
-    const held =
-      pictures.length === 0
-        ? ""
-        : `pictures (Image "src"): ${pictures.map(([name, e]) => `${name} (${e.width}×${e.height})`).join(" · ")}\n`;
-    const told =
+        : `forked from: ${originLabel(origin)}, a copy that is this story's own; the original does not change`;
+    });
+    const shelf = line("category", () => {
+      const category = this.record.category;
+      return category === undefined
+        ? `category: none; set "story": {"category"} to the one that fits: ${CATEGORY_IDS.join(", ")}`
+        : `category: ${category.id}${category.by === "person" ? " (the user's choice, which stays)" : ""}`;
+    });
+    const told = line("audience", () =>
       this.record.audience === undefined
         ? ""
-        : `audience: ${this.record.audience} · ${audienceAdvice(this.record.audience)}\n`;
-    const cited = Object.entries(this.record.sources ?? {});
-    const sources =
-      cited.length === 0
+        : `audience: ${this.record.audience} · ${audienceAdvice(this.record.audience)}`,
+    );
+    const said = line("pronounced", () => {
+      const lexicon = Object.entries(this.record.pronounce ?? {});
+      return lexicon.length === 0
         ? ""
-        : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}\n`;
-    // Why new lines are silent, where voice is metered and paused.
-    const paused = this.host.meter?.note();
-    const voice = paused === undefined ? "" : `voice: ${paused}\n`;
-    return `session: ${this.record.id}\n${story}${voice}${forked}${shelf}${told}${said}${held}${sources}${body}`;
+        : `pronounced: ${lexicon.map(([word, as]) => `${word} as "${as}"`).join(" · ")}`;
+    });
+    const held = line("pictures", () => {
+      const pictures = Object.entries(this.record.images ?? {});
+      return pictures.length === 0
+        ? ""
+        : `pictures (Image "src"): ${pictures.map(([name, e]) => `${name} (${e.width}×${e.height})`).join(" · ")}`;
+    });
+    const sources = line("sources", () => {
+      const cited = Object.entries(this.record.sources ?? {});
+      return cited.length === 0
+        ? ""
+        : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}`;
+    });
+    const unread = "line" in events ? `\n${events.line}` : "";
+    return `session: ${this.record.id}\n${story}${poster}${voice}${forked}${shelf}${told}${said}${held}${sources}${"line" in body ? body.line : body.value}${unread}`;
   }
 
   /** The scene evaluated, where the engine runs in this process. */
@@ -3075,24 +3328,61 @@ export class Session {
   }
 
   /** Starts over: an empty scene and library. Viewers clear. */
-  async reset(): Promise<void> {
-    this.#lastRejected = false;
-    this.record.beats = [];
-    this.record.libraries = [];
-    this.record.eventsSeen = 0;
-    this.record.edits = [];
-    // Nothing of a story it was forked from is left to credit.
-    delete this.record.forkedFrom;
-    const before = JSON.stringify(this.#pending);
-    this.#pending = {};
-    await this.#storePending(before);
-    await this.host.store.clearEvents();
-    this.#libraries.clear();
-    if (this.#engine.libraryNow === undefined) {
-      await this.#load(0);
-    }
-    await this.host.store.save(this.record);
-    this.host.channel.broadcast({ type: "reset" });
+  reset(): Promise<ResetResult> {
+    const run = this.#queue.then(async (): Promise<ResetResult> => {
+      const r = this.record;
+      const was = {
+        beats: r.beats,
+        libraries: r.libraries,
+        eventsSeen: r.eventsSeen,
+        edits: r.edits,
+        forkedFrom: r.forkedFrom,
+      };
+      r.beats = [];
+      r.libraries = [];
+      r.eventsSeen = 0;
+      r.edits = [];
+      // Nothing of a story it was forked from is left to credit.
+      delete r.forkedFrom;
+      try {
+        await this.host.store.save(r);
+      } catch (err) {
+        // Not stored, so not reset: the record goes back to what is.
+        Object.assign(r, was);
+        if (was.forkedFrom === undefined) {
+          delete r.forkedFrom;
+        }
+        throw err;
+      }
+      this.#lastRejected = false;
+      const before = JSON.stringify(this.#pending);
+      this.#pending = {};
+      await this.#storePending(before);
+      this.#libraries.clear();
+      const faults: string[] = [];
+      try {
+        if (this.#engine.libraryNow === undefined) {
+          await this.#load(0);
+        }
+      } catch (err) {
+        this.#fault("reloading the standard components", err);
+      }
+      try {
+        if (this.host.faults?.includes("clear events") === true) {
+          throw new Error("a fault made on purpose in clear events");
+        }
+        await this.host.store.clearEvents();
+      } catch (err) {
+        this.#fault("clear events", err);
+        faults.push(AFTER_COMMIT["clear events"]);
+      }
+      this.#after(faults, "broadcast", () =>
+        this.host.channel.broadcast({ type: "reset" }),
+      );
+      return { faults };
+    });
+    this.#queue = run.catch(() => undefined);
+    return run;
   }
 }
 

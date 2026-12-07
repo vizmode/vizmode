@@ -133,6 +133,8 @@ export interface ReadoutJob {
   readonly events: readonly ViewerEvent[];
   readonly edits: readonly EditEntry[];
   readonly images?: ImageTable;
+  /** Parts of the readout to fail on purpose: tests only (snapshot.ts). */
+  readonly faults?: readonly string[];
 }
 
 /** One committed beat, as a player needs it to place a moment. */

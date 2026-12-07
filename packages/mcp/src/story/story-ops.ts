@@ -204,7 +204,25 @@ export function hostOf(
     feedback: FeedbackSink.sink({ context }, { record, client }),
     log: (line) => console.log(`vizmode ${context.entity.storyId}: ${line}`),
     viewerBuild: () => BUILDS.viewer,
+    ...testFaults(env),
   };
+}
+
+/**
+ * The faults the tests make on purpose (Env's VIZMODE_TEST_FAULTS),
+ * only where the tests' network guard is on, which no deployed Worker
+ * has.
+ */
+function testFaults(env: Env): { faults?: readonly string[] } {
+  const named = env.VIZMODE_TEST_FAULTS;
+  if (env.VIZMODE_NO_NETWORK === undefined || named === undefined) {
+    return {};
+  }
+  const faults = named
+    .split(",")
+    .map((f) => f.trim())
+    .filter((f) => f !== "");
+  return faults.length === 0 ? {} : { faults };
 }
 
 /** What the person's list of their stories shows of this one. */

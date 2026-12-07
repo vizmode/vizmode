@@ -72,4 +72,10 @@ export interface Env {
    * (studio-ops.ts).
    */
   readonly VIZMODE_EMPTY_IDLE_MS?: string;
+  /**
+   * Set only by the tests, and taken only with VIZMODE_NO_NETWORK: the
+   * parts of a readout, and steps after a change is stored, to fail on
+   * purpose, comma-separated (core's Host faults).
+   */
+  readonly VIZMODE_TEST_FAULTS?: string;
 }

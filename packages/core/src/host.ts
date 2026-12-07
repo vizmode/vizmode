@@ -228,6 +228,14 @@ export interface Host {
    * only pictures added from files.
    */
   readonly images?: ImageFetcher;
+  /**
+   * Parts of the readout, and steps after a change is stored, to fail
+   * on purpose, by name (snapshot.ts's READOUT_PARTS, session.ts's
+   * AFTER_COMMIT and its readout's "fold", "engine" and "events"): for
+   * the tests that prove a failure there never reads as a failed
+   * change. Never set outside tests.
+   */
+  readonly faults?: readonly string[];
 }
 
 /**

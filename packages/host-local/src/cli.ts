@@ -183,6 +183,9 @@ switch (command) {
     if (result.ok) {
       const did = result.replaced === undefined ? "committed" : "replaced";
       console.log(`ok: ${did} ${result.beat} in ${ms} ms`);
+      for (const f of result.faults ?? []) {
+        console.log(`fault after the commit: ${f}`);
+      }
       for (const w of result.warnings) {
         console.log(`warning: ${w}`);
       }
@@ -319,7 +322,11 @@ switch (command) {
     if (!result.ok) {
       fail(result.errors.join("\n"));
     }
-    console.log(`ok: removed ${result.beat}\n\n${result.snapshot}`);
+    console.log(`ok: removed ${result.beat}`);
+    for (const f of result.faults ?? []) {
+      console.log(`fault after the removal: ${f}`);
+    }
+    console.log(`\n${result.snapshot}`);
     break;
   }
   case "image": {
@@ -435,8 +442,11 @@ switch (command) {
   }
   case "reset": {
     const session = await open();
-    await session.reset();
+    const reset = await session.reset();
     console.log(`reset ${sessionId}`);
+    for (const f of reset.faults) {
+      console.log(`fault after the reset: ${f}`);
+    }
     break;
   }
   case "delete": {

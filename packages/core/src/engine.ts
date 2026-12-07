@@ -262,13 +262,23 @@ export async function runReadout(
   shaper: Shaper,
 ): Promise<string> {
   // As the session drew it before the seam: evaluated once, without
-  // waiting for a font still on its way, which a readout names no glyph of.
-  const frame = evaluateScene(
-    job.scene,
-    library(job.library.version),
-    shaper,
-    job.images === undefined ? {} : { images: job.images },
-  );
+  // waiting for a font still on its way, which a readout names no glyph
+  // of. An evaluation that fails, a fault in VizMode, leaves the readout
+  // what needs no drawing.
+  let frame: Frame | undefined;
+  try {
+    if (job.faults?.includes("drawing") === true) {
+      throw new Error("a fault made on purpose in drawing");
+    }
+    frame = evaluateScene(
+      job.scene,
+      library(job.library.version),
+      shaper,
+      job.images === undefined ? {} : { images: job.images },
+    );
+  } catch {
+    frame = undefined;
+  }
   return snapshot({
     scene: job.scene,
     frame,
@@ -277,6 +287,7 @@ export async function runReadout(
     library: job.library,
     events: job.events,
     edits: job.edits,
+    ...(job.faults === undefined ? {} : { faults: job.faults }),
   });
 }
 
