@@ -143,13 +143,18 @@ void suite("exporting a story as a web page", () => {
       full += (await fs.stat(new URL(file, FONT_DIR))).size;
       kept += cut[face]!.length;
     }
-    assert.ok(kept < full / 4, `${kept} of ${full} bytes`);
+    // Cut to what any player draws (scene's FONT_RANGES), as the
+    // in-chat view's are: about a third of the whole.
+    assert.ok(kept < full / 2, `${kept} of ${full} bytes`);
     // Whatever the full fonts draw of the story's text, the cut ones do.
     // What the story draws: its title, its text, its component's label.
     const drawn = "Bras & kets ⟨ψ|φ⟩ ⟦k⟧";
     const text = storyText(data);
     assert.ok(Array.from(drawn).every((ch) => text.includes(ch)));
-    const small = await createShaper({ fonts: cut });
+    const small = await createShaper({
+      fonts: cut,
+      loadMathEngine: () => import("@vizmode/scene/math-engine"),
+    });
     for (const font of ["sans", "serif", "mono"] as const) {
       for (const weight of ["regular", "bold"] as const) {
         const o: TextOptions = {

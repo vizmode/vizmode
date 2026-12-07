@@ -9,6 +9,7 @@ let shared: Promise<Shaper> | undefined;
 /** One shaper for every test in a process: fonts load once. */
 export function testShaper(): Promise<Shaper> {
   shared ??= createShaper({
+    loadMathEngine: () => import("../src/math-engine.ts"),
     fonts: Object.fromEntries(
       Object.entries(FONT_FILES).map(([face, file]) => [
         face,

@@ -20,6 +20,7 @@ import type {
   Vec,
 } from "@vizmode/scene";
 import {
+  LOAD_FAILED,
   fadeNode,
   isClock,
   relaxOf,
@@ -62,6 +63,12 @@ export interface PlaybackView {
   rested?(index: number, at: number): void;
   /** A frame was drawn. */
   drawn?(frame: PlayFrame): void;
+  /**
+   * A part of the player a picture needs did not load (it was tried
+   * again first): the view says so. What waited on it is either held,
+   * or, for a formula, left out of a picture otherwise drawn whole.
+   */
+  failed?(message: string): void;
 }
 
 export type PlayState = "playing" | "paused" | "ended";
@@ -128,6 +135,14 @@ export class Playback {
    */
   #poster: { readonly index: number; readonly t: number } | null = null;
   readonly #lastGood = new Map<string, PlayFrame["marks"]>();
+  /**
+   * What the picture on screen waits on, once a frame came back pending
+   * (a font file, or MathJax itself, still loading): until it settles,
+   * no frame is drawn, and what is on screen stays.
+   */
+  #waitingOn: Promise<unknown> | null = null;
+  /** Called at the end of the next tick that waits on nothing. */
+  #onSettled: (() => void)[] = [];
   /** The Tones of the picture last drawn. */
   #tones: NonNullable<PlayFrame["tones"]> = [];
   readonly #reported = new Set<string>();
@@ -947,6 +962,13 @@ export class Playback {
   }
 
   #tick(): void {
+    // While the picture waits on a part still loading, the picture on
+    // screen stays, and drawing it again each frame, to find it still
+    // waiting, would only slow the part's arrival: the ticks resume,
+    // where playback is by then, once it settles.
+    if (this.#waitingOn !== null) {
+      return;
+    }
     const tl = this.timeline();
     if (tl !== this.#shown) {
       this.#shown = tl;
@@ -991,9 +1013,7 @@ export class Playback {
               this.#holds,
               user.readings,
             );
-            this.#renderer.draw(this.#guard(held), held.view);
-            this.#tones = held.tones ?? [];
-            this.#view.drawn?.(held);
+            this.#present(held);
             return;
           }
           const waited = run.waitingSince !== null;
@@ -1076,9 +1096,71 @@ export class Playback {
       }
     }
     if (frame !== null) {
-      this.#renderer.draw(this.#guard(frame), frame.view);
-      this.#tones = frame.tones ?? [];
-      this.#view.drawn?.(frame);
+      this.#present(frame);
+    }
+    if (this.#waitingOn === null && this.#onSettled.length > 0) {
+      for (const f of this.#onSettled.splice(0)) {
+        f();
+      }
+    }
+  }
+
+  /**
+   * Resolves after the next tick that drew its picture whole, or had
+   * none to draw, rather than wait on a part still loading: when a page
+   * may show the view in place of its poster.
+   */
+  settled(): Promise<void> {
+    return new Promise((resolve) => this.#onSettled.push(resolve));
+  }
+
+  /** Whether the picture waits on a part still loading. */
+  get waiting(): boolean {
+    return this.#waitingOn !== null;
+  }
+
+  /**
+   * Draws a frame, unless it is pending: a picture that lacks a part
+   * still loading is never shown, and what is on screen stays until the
+   * part arrives and a later tick draws it whole. A part that failed to
+   * load is said in the view.
+   */
+  #present(frame: PlayFrame): void {
+    if (frame.pending !== undefined) {
+      if (this.#waitingOn === null) {
+        const waiting = frame.pending.then(
+          () => {
+            if (this.#waitingOn === waiting) {
+              this.#waitingOn = null;
+            }
+          },
+          (error: unknown) => {
+            if (this.#waitingOn === waiting) {
+              this.#waitingOn = null;
+            }
+            const message =
+              error instanceof Error ? error.message : String(error);
+            this.#connection.report(`a picture could not be drawn: ${message}`);
+            this.#view.failed?.(message);
+            // What is shown now is the failure, said: the view is as
+            // settled as it will be until a later try succeeds.
+            for (const f of this.#onSettled.splice(0)) {
+              f();
+            }
+          },
+        );
+        this.#waitingOn = waiting;
+      }
+      return;
+    }
+    this.#renderer.draw(this.#guard(frame), frame.view);
+    this.#tones = frame.tones ?? [];
+    this.#view.drawn?.(frame);
+    // A formula left out because a part of MathJax did not load: the
+    // rest is drawn, and the view says why the formula is missing.
+    const unloaded = frame.issues.find((i) => i.message.includes(LOAD_FAILED));
+    if (unloaded !== undefined) {
+      this.#view.failed?.(unloaded.message);
     }
   }
 
