@@ -28,6 +28,13 @@
  * while the gallery shows the story as it was approved, and the sheet
  * says so.
  *
+ * Submitting answers at once, in review: the service keeps the story as
+ * submitted for review in the background. While the sheet is open and
+ * the story waits in review, it follows where it stands, so a story
+ * that could not be kept for review, which is held with the reason and
+ * asks to be submitted again, or one review decided on, shows so
+ * without a reload.
+ *
  * Beside the button, on the story's page, More (StoryMore.tsx), and a
  * line that says where the story stands, so the page shows it without
  * opening the sheet. Each change is a form post to the
@@ -207,6 +214,39 @@ export default function ShareSheet(props: ShareSheetProps) {
       }),
     [id],
   );
+  // While it waits in review and the sheet is open, where it stands is
+  // asked again: every few seconds while the service keeps it for
+  // review, then now and then. Only a change of where it stands is
+  // shown, so a form being filled in is left as it is.
+  const [asked, setAsked] = useState(0);
+  const waiting = waitsInReview(story);
+  const preparing = waitsToBePrepared(story);
+  useEffect(() => {
+    if (!open || !waiting || busy !== null) {
+      return;
+    }
+    const timer = setTimeout(
+      () => {
+        fetch(`/mine/${story.id}`, { headers: { accept: "application/json" } })
+          .then((r) => r.json() as Promise<Outcome>)
+          .then((outcome) => {
+            if (
+              outcome.ok &&
+              JSON.stringify(outcome.story.publication) !==
+                JSON.stringify(story.publication)
+            ) {
+              setStory(outcome.story);
+            }
+          })
+          .catch(() => {
+            // Asked again next time.
+          })
+          .finally(() => setAsked((n) => n + 1));
+      },
+      preparing ? PREPARING_EVERY_MS : REVIEW_EVERY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [open, waiting, preparing, busy, story, asked]);
   // Opened by the address once: a reload or a return to the page later
   // shows it as it is, closed.
   useEffect(() => {
@@ -350,6 +390,35 @@ export default function ShareSheet(props: ShareSheetProps) {
   );
 }
 
+/** How often an open sheet asks where a story stands while it is kept for review. */
+const PREPARING_EVERY_MS = 2000;
+
+/** How often it asks while the story waits for review's decision. */
+const REVIEW_EVERY_MS = 20_000;
+
+/** Whether the story, or its change, waits in review. */
+function waitsInReview(story: MyStory): boolean {
+  const p = story.publication;
+  return p?.state === "in-review" || p?.change?.state === "in-review";
+}
+
+/** Whether the story, or its change, waits to be kept for review. */
+function waitsToBePrepared(story: MyStory): boolean {
+  const p = story.publication;
+  return (
+    (p?.state === "in-review" && !p.prepared) ||
+    (p?.change?.state === "in-review" && !p.change.prepared)
+  );
+}
+
+/**
+ * Whether it could not be kept for review as submitted: held, and
+ * never kept. Its author submits it again.
+ */
+function unsent(p: { readonly state: string; readonly prepared: boolean }) {
+  return p.state === "held" && !p.prepared;
+}
+
 /** Where the story stands, in a few words beside the Share button. */
 function status(story: MyStory): string {
   const p = story.publication;
@@ -360,7 +429,7 @@ function status(story: MyStory): string {
     : p.state === "published"
       ? `In the gallery, under ${shelf}${changeWords(p.change)}`
       : p.state === "held"
-        ? `${linked} · held for review`
+        ? `${linked} · ${unsent(p) ? "not submitted" : "held for review"}`
         : `${linked} · in review`;
 }
 
@@ -370,7 +439,9 @@ function changeWords(change: NonNullable<MyStory["publication"]>["change"]) {
     case "in-review":
       return " · changes in review";
     case "held":
-      return " · changes held for review";
+      return unsent(change)
+        ? " · changes not submitted"
+        : " · changes held for review";
     case "declined":
       return " · changes not accepted";
     case undefined:
@@ -388,13 +459,16 @@ const CHANGE_STATE = {
 
 /** The publication's state in a word or two, for its row. */
 function publishState(story: MyStory): string | null {
-  switch (story.publication?.state) {
+  const p = story.publication;
+  switch (p?.state) {
     case "published":
-      return CHANGE_STATE[story.publication.change?.state ?? "none"];
+      return p.change !== null && unsent(p.change)
+        ? "Changes not submitted"
+        : CHANGE_STATE[p.change?.state ?? "none"];
     case "in-review":
       return "In review";
     case "held":
-      return "Held";
+      return unsent(p) ? "Not submitted" : "Held";
     case "declined":
       return "Not accepted";
     case undefined:
@@ -607,10 +681,12 @@ function Publish(props: PublishProps) {
   }
   const published = p?.state === "published";
   const changing = published && revising;
+  // Not kept for review as submitted: the form again, to submit anew.
+  const again = p !== null && (p.state === "declined" || unsent(p));
   // The license and credit changes keep: those it was published under.
   const kept = changing ? (p?.license ?? null) : null;
 
-  if (p !== null && p.state !== "declined" && !changing) {
+  if (p !== null && !again && !changing) {
     const withdraw = (
       <button
         type="button"
@@ -732,6 +808,13 @@ function Publish(props: PublishProps) {
           </p>
         </div>
       )}
+      {p !== null && unsent(p) && (
+        <div className="vm-note" data-tone="attention" role="status">
+          <p>
+            <strong>Not submitted.</strong> {p.reason}
+          </p>
+        </div>
+      )}
       {story.beats === 0 ? (
         <p className="share-lead">
           There's nothing in this story yet. Once your assistant shows you
@@ -757,7 +840,7 @@ function Publish(props: PublishProps) {
               keeps showing the story as it was approved.
             </p>
           ) : (
-            p?.state !== "declined" && (
+            !again && (
               <p className="share-lead">
                 After a short review against the{" "}
                 <a className="vm-link" href="/standards">
@@ -811,7 +894,7 @@ function Publish(props: PublishProps) {
               ? "Submitting…"
               : changing
                 ? "Submit changes for review"
-                : `${p?.state === "declined" ? "Submit again" : "Submit"} under ${licenseName(props.license)}`}
+                : `${again ? "Submit again" : "Submit"} under ${licenseName(props.license)}`}
           </button>
           {changing && (
             <button
@@ -851,6 +934,16 @@ function ChangeNote(props: {
   readonly change: NonNullable<NonNullable<MyStory["publication"]>["change"]>;
 }) {
   const { change } = props;
+  if (unsent(change)) {
+    return (
+      <div className="vm-note" data-tone="attention" role="status">
+        <p>
+          <strong>Your changes weren't submitted.</strong> {change.reason} The
+          gallery still shows the story as it was approved.
+        </p>
+      </div>
+    );
+  }
   return (
     <div
       className="vm-note"

@@ -207,6 +207,14 @@ export interface Publication {
    */
   readonly license: StoryLicense | null;
   /**
+   * Whether the story as submitted is kept for review yet. Submitting
+   * answers at once, in review, and the service keeps the story as
+   * submitted a moment later; until then this is false. Held and still
+   * false, it could not be (the reason says why), and its author
+   * submits it again.
+   */
+  readonly prepared: boolean;
+  /**
    * What its author submitted since it was published, while review
    * decides on it; null for none. Everyone else, and every copy made
    * meanwhile, sees the version review approved until then.
@@ -224,6 +232,8 @@ export interface PublicationChange {
   readonly submittedAt: string;
   readonly reason: string | null;
   readonly license: StoryLicense | null;
+  /** Whether the change is kept for review yet, as Publication's `prepared`. */
+  readonly prepared: boolean;
 }
 
 /**
@@ -648,6 +658,11 @@ export interface StoryService {
    * leaves the gallery when it is published again, until review
    * approves the change. Publishing again unchanged changes only the
    * category; after a decline, it asks again.
+   *
+   * It answers as soon as the submission is recorded, in review: the
+   * story as submitted is kept for review in the background, which the
+   * answer's `prepared` follows, and one that cannot be is held with
+   * the reason, for its author to publish again.
    */
   publish(
     personId: string,

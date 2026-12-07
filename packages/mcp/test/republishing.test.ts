@@ -36,6 +36,7 @@ import {
   person,
   refused,
   sessionOf,
+  afterPrepared,
   stack,
   viewPage,
 } from "./stack.ts";
@@ -93,7 +94,7 @@ void suite(
         body: JSON.stringify(args),
       });
       assert.equal(r.status, 200, `${method}: ${r.status}`);
-      return (await r.json()) as T;
+      return afterPrepared(s, method, args, (await r.json()) as T);
     };
     const part = (...args: unknown[]) =>
       s.site("/stories/media", { method: "POST", body: JSON.stringify(args) });
@@ -366,13 +367,19 @@ void suite(
         await s.server.getWorker<{ media: R2Bucket }>("vizmode-mcp").getEnv()
       ).media;
 
-      // Its author changes only its shelf.
+      // Its author changes only its shelf: nothing is made as it is
+      // submitted, and its page, made again as it is asked for, is new.
       const moved = ok(
         await stories("publish", ada.id, id, {
           ...LICENSED,
           category: "math",
         }),
       );
+      const exported = await call(ada.client, "scene_export", {
+        session: id,
+        format: "html",
+      });
+      assert.equal(exported.isError, false, exported.text);
       const rebuilt = (await media.head(page))?.customMetadata?.["revision"];
       assert.ok(rebuilt !== undefined && rebuilt !== built, "a new page");
       assert.equal(moved.publication?.state, "published");

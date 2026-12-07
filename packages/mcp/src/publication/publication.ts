@@ -33,6 +33,13 @@
  * for the author; published once approved. A change is in review, held
  * or declined. Review is the maintainer's, by hand (scripts/review.ts),
  * until the review agent (#103) does it.
+ *
+ * Submitting answers as soon as the submission is recorded. Its story
+ * keeps its snapshot a moment later, in the background (freeze/), and
+ * until it has, the submission is in review but not `prepared`: review
+ * neither reads nor decides on it. One its story could not prepare is
+ * held, still unprepared, with the reason, and its author submits it
+ * again, which prepares it anew.
  */
 
 import type { CategoryId } from "@vizmode/core/categories";
@@ -130,6 +137,12 @@ interface PublicationDef extends PublicationRef, Omit<Shown, "content"> {
 
 interface PublicationVal extends Omit<PublicationDef, "pictures">, Shown {
   /**
+   * Whether its snapshot is kept (publication-r2.ts): false from the
+   * moment it is submitted until its story has kept it, and on one
+   * held because its story could not.
+   */
+  readonly prepared: boolean;
+  /**
    * Where its snapshot is kept: its content's digest, but on a row
    * from before there were digests, its exported page's revision.
    */
@@ -170,6 +183,8 @@ interface PublicationChange extends PublicationRef, Shown {
   readonly content: string;
   readonly licensedAt: number | null;
   readonly picturesAt: number | null;
+  /** Whether its snapshot is kept, as a submission's (PublicationVal). */
+  readonly prepared: boolean;
 }
 
 /** The columns a license and origin are kept in, as both tables keep them. */
@@ -197,6 +212,7 @@ interface PublicationRow extends LicenseColumns {
   readonly forkedFrom: string | null;
   readonly licensedAt: number | null;
   readonly picturesAt: number | null;
+  readonly prepared: number;
 }
 
 interface ChangeRow extends LicenseColumns {
@@ -210,6 +226,7 @@ interface ChangeRow extends LicenseColumns {
   readonly forkedFrom: string | null;
   readonly licensedAt: number | null;
   readonly picturesAt: number | null;
+  readonly prepared: number;
 }
 
 function fromRow(row: PublicationRow): PublicationVal {
@@ -217,6 +234,7 @@ function fromRow(row: PublicationRow): PublicationVal {
   return {
     ...rest,
     state: row.state as State,
+    prepared: row.prepared !== 0,
     category: row.category as CategoryId,
     entry: JSON.parse(row.entry) as Entry,
     license: readStoryLicense({ id, version, credit }) ?? null,
@@ -229,6 +247,7 @@ function changeFromRow(row: ChangeRow): PublicationChange {
   return {
     ...rest,
     state: row.state as ChangeState,
+    prepared: row.prepared !== 0,
     content: row.revision,
     entry: JSON.parse(row.entry) as Entry,
     license: readStoryLicense({ id, version, credit }) ?? null,
@@ -395,6 +414,11 @@ function unused(
  * The license is the one just chosen, confirmed `now`, except on
  * content published already under one: that, and its credit, were
  * granted to everyone as it was published, and stay.
+ *
+ * One its story could not prepare (`failed`) is never the same as
+ * anything: submitted again, it is in review anew, to be prepared
+ * again. A new submission or change is prepared already only where
+ * the one it replaces kept a snapshot of the same content.
  */
 function submitted(
   had: PublicationVal | undefined,
@@ -408,6 +432,9 @@ function submitted(
   }
   const { pictures, ...given } = def;
   const shown: Shown = { ...given, content: def.revision };
+  const prepared =
+    (had?.revision === def.revision && had.prepared) ||
+    (waiting?.revision === def.revision && waiting.prepared);
   const licensed = {
     license: def.license,
     licensedAt: def.license === null ? null : now,
@@ -439,6 +466,7 @@ function submitted(
     if (
       waiting !== undefined &&
       waiting.state !== "declined" &&
+      !failed(waiting) &&
       samePublic(waiting, asked)
     ) {
       return { val, change: waiting, superseded: [] };
@@ -451,6 +479,7 @@ function submitted(
       decidedAt: null,
       reason: null,
       revision: def.revision,
+      prepared,
     };
     return {
       val,
@@ -458,7 +487,12 @@ function submitted(
       superseded: unused([waiting?.revision], val, change),
     };
   }
-  if (had !== undefined && had.state !== "declined" && samePublic(had, shown)) {
+  if (
+    had !== undefined &&
+    had.state !== "declined" &&
+    !failed(had) &&
+    samePublic(had, shown)
+  ) {
     return {
       val: { ...had, category: def.category },
       change: null,
@@ -476,8 +510,92 @@ function submitted(
     publishedAt: null,
     publishedSeq: null,
     reason: null,
+    prepared,
   };
   return { val, change: null, superseded: unused([had?.revision], val, null) };
+}
+
+/** Whether its story could not prepare it: held, and never prepared. */
+function failed(v: {
+  readonly state: State;
+  readonly prepared: boolean;
+}): boolean {
+  return v.state === "held" && !v.prepared;
+}
+
+/** Where a story stands once its story has kept a snapshot (prepared). */
+interface Prepared {
+  readonly val: PublicationVal;
+  readonly change: PublicationChange | null;
+  /** Whether the story or its change names the revision, so its snapshot stays. */
+  readonly wanted: boolean;
+  /** Whether this made one ready for review to read. */
+  readonly ready: boolean;
+}
+
+/**
+ * Where a story stands once its story has kept the snapshot of
+ * `revision`: the submission or change that names it is prepared, if
+ * it still waits in review. Undefined for a story with no submission.
+ */
+function prepared(
+  had: PublicationVal | undefined,
+  waiting: PublicationChange | undefined,
+  revision: string,
+): Prepared | undefined {
+  if (had === undefined) {
+    return undefined;
+  }
+  const change = waiting ?? null;
+  const wanted = had.revision === revision || change?.revision === revision;
+  const waits = (v: PublicationVal | PublicationChange | null) =>
+    v?.revision === revision && v.state === "in-review" && !v.prepared;
+  if (waits(change)) {
+    return {
+      val: had,
+      change: { ...change!, prepared: true },
+      wanted,
+      ready: true,
+    };
+  }
+  if (waits(had)) {
+    return { val: { ...had, prepared: true }, change, wanted, ready: true };
+  }
+  return { val: had, change, wanted, ready: false };
+}
+
+/**
+ * Where a story stands once its story has given up preparing
+ * `revision`: the submission or change that names it, if it still
+ * waits in review unprepared, is held with `reason`, written for its
+ * author, who submits it again (`failed`); the gallery goes on showing
+ * what it did. Undefined where nothing waits on it.
+ */
+function unprepared(
+  had: PublicationVal | undefined,
+  waiting: PublicationChange | undefined,
+  revision: string,
+  reason: string,
+): Step | undefined {
+  if (had === undefined) {
+    return undefined;
+  }
+  const change = waiting ?? null;
+  if (
+    change?.revision === revision &&
+    change.state === "in-review" &&
+    !change.prepared
+  ) {
+    return {
+      val: had,
+      change: { ...change, state: "held", reason },
+      superseded: [],
+    };
+  }
+  if (had.revision === revision && had.state === "in-review" && !had.prepared) {
+    return { val: { ...had, state: "held", reason }, change, superseded: [] };
+  }
+  return undefined;
 }
 
 /** The longest reason review may give, as the author reads it. */
@@ -570,6 +688,19 @@ function judged(
   now: number,
   seq: () => number,
 ): Step {
+  const on = target === "change" ? waiting : had;
+  if (on !== undefined && !on.prepared) {
+    if (on.state === "in-review") {
+      throw new Error(
+        "it is still being prepared for review (its snapshot is not kept yet): decide in a moment",
+      );
+    }
+    if (decision === "approve") {
+      throw new Error(
+        "it could not be prepared for review, so there is nothing to approve: its author submits it again",
+      );
+    }
+  }
   if (target === "change") {
     if (waiting === undefined) {
       throw new Error("no change to this story waits for review");
@@ -623,6 +754,7 @@ export type {
   ChangeRow,
   Shown,
   Step,
+  Prepared,
 };
 export {
   fromRow,
@@ -635,6 +767,9 @@ export {
   samePublic,
   changedOf,
   submitted,
+  failed,
+  prepared,
+  unprepared,
   decided,
   targetOf,
   judged,
