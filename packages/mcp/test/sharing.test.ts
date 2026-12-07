@@ -13,6 +13,7 @@
 
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
+import type { StoryContent } from "@vizmode/core/story";
 import type {
   GalleryPage,
   GalleryStory,
@@ -96,6 +97,17 @@ void suite(
         method: "POST",
         body: JSON.stringify(args),
       });
+    /** An asset call: its Response, or null as JSON. */
+    const asset = (...args: unknown[]) =>
+      s.site("/stories/asset", {
+        method: "POST",
+        body: JSON.stringify(args),
+      });
+    /** Every line a story's content says, in order. */
+    const linesOf = async (r: Response) =>
+      ((await r.json()) as StoryContent).beats.flatMap((b) =>
+        b.lines.map((l) => l.text),
+      );
     /** The maintainer's script, against this stack. */
     const review = async (...argv: string[]) => {
       let out = "";
@@ -226,16 +238,44 @@ void suite(
         assert.ok(!said.includes(secret), `the shared story names ${secret}`);
       }
 
-      const play = await media({ share: shareId }, "play");
-      assert.equal(play.status, 200);
-      assert.match(play.headers.get("content-type") ?? "", /^text\/html/);
-      assert.equal(play.headers.get("content-disposition"), null, "inline");
-      assert.equal(play.headers.get("cache-control"), "no-store");
-      const page = await play.text();
-      assert.match(page, /Two dots and a third/);
+      // What the site's player plays: the story's content, as it stands.
+      const played = await media({ share: shareId }, "story");
+      assert.equal(played.status, 200);
+      assert.match(
+        played.headers.get("content-type") ?? "",
+        /^application\/json/,
+      );
+      assert.equal(played.headers.get("cache-control"), "no-store");
+      const text = await played.text();
+      const content = JSON.parse(text) as StoryContent;
+      assert.equal(content.title, "Two dots and a third");
+      assert.deepEqual(
+        content.beats.flatMap((b) => b.lines.map((l) => l.text)),
+        ["One dot sits alone in the middle."],
+      );
+      assert.ok(
+        content.libraries.every((v) => Object.keys(v.sources).length === 0),
+        "compiled code only",
+      );
       for (const secret of [id, ada.id, "ada@example.com", "eve@example.com"]) {
-        assert.ok(!page.includes(secret), `the page names ${secret}`);
+        assert.ok(!text.includes(secret), `the content names ${secret}`);
       }
+      // Its narration, by the key the content names, and no other key.
+      const key = content.beats[0]!.lines[0]!.audio!;
+      const voice = await asset({ share: shareId }, key);
+      assert.equal(voice.status, 200);
+      assert.equal(voice.headers.get("content-type"), "audio/wav");
+      assert.ok((await voice.arrayBuffer()).byteLength > 0);
+      for (const other of ["audio/0123456789abcdef", "../assets/x", ""]) {
+        const r = await asset({ share: shareId }, other);
+        assert.equal(await r.json(), null, `the asset ${other}`);
+      }
+      // The exported page is its owner's alone, for their video: the
+      // link's player is the site's.
+      assert.equal(
+        await (await media({ share: shareId }, "play")).json(),
+        null,
+      );
       const poster = await media({ share: shareId }, "poster");
       assert.equal(poster.status, 200);
       assert.equal(poster.headers.get("content-type"), "image/png");
@@ -253,10 +293,15 @@ void suite(
       const off = ok(await stories("unshare", ada.id, id));
       assert.equal(off.share, null);
       assert.equal(await stories("sharedStory", shareId), null);
-      for (const part of ["play", "poster", "poster-light"]) {
+      for (const part of ["story", "poster", "poster-light"]) {
         const gone = await media({ share: shareId }, part);
         assert.equal(await gone.json(), null, `${part} once unshared`);
       }
+      assert.equal(
+        await (await asset({ share: shareId }, key)).json(),
+        null,
+        "its narration once unshared",
+      );
       // Sharing again turns the same link back on: it is the story's page.
       const anew = ok(await stories("share", ada.id, id));
       assert.equal(anew.share!.shareId, shareId, "the same link, back on");
@@ -295,7 +340,7 @@ void suite(
         }
       }
       for (const asked of [{ share: page }, { personId: eve.id, story: id }]) {
-        for (const part of ["play", "page", "poster", "fork"]) {
+        for (const part of ["story", "page", "poster", "fork"]) {
           const r = await media(asked, part);
           assert.equal(
             await r.json(),
@@ -363,10 +408,20 @@ void suite(
       assert.equal(await stories("myStory", eve.id, id), null);
       const eves = await stories<{ stories: MyStory[] }>("myStories", eve.id);
       assert.ok(!eves.stories.some((m) => m.id === id));
-      for (const part of ["play", "poster", "poster-light"]) {
+      for (const part of ["play", "poster", "poster-light", "story"]) {
         const r = await media({ personId: eve.id, story: id }, part);
         assert.equal(await r.json(), null, `Eve's ${part} of Ada's story`);
       }
+      // Nor her narration, by a key Eve read from the shared link.
+      const shared = (await (
+        await media({ share: shareId }, "story")
+      ).json()) as StoryContent;
+      const key = shared.beats[0]!.lines[0]!.audio!;
+      assert.equal(
+        await (await asset({ personId: eve.id, story: id }, key)).json(),
+        null,
+        "Eve's asset of Ada's story",
+      );
       // Ada's link and story are as they were.
       assert.ok((await stories("sharedStory", shareId)) !== null);
       const adas = await stories<MyStory>("myStory", ada.id, id);
@@ -377,10 +432,10 @@ void suite(
       for (const guess of [id, ada.id, "../x", "a/b", "", "x".repeat(65)]) {
         assert.equal(await stories("sharedStory", guess), null, guess);
         assert.equal(await stories("galleryStory", guess), null, guess);
-        assert.equal(
-          await (await media({ share: guess }, "play")).json(),
-          null,
-        );
+        for (const whose of [{ share: guess }, { gallery: guess }]) {
+          assert.equal(await (await media(whose, "story")).json(), null);
+          assert.equal(await (await asset(whose, key)).json(), null);
+        }
       }
       for (const bad of ["../../x", "a b", "", "x".repeat(65)]) {
         assert.deepEqual(await stories("share", ada.id, bad), NOT_YOURS);
@@ -399,7 +454,8 @@ void suite(
       for (const [method, args] of [
         ["listGallery", [{}]],
         ["sharedStory", [shareId]],
-        ["media", [{ share: shareId }, "play"]],
+        ["media", [{ share: shareId }, "story"]],
+        ["asset", [{ share: shareId }, key]],
         ["myStories", [ada.id]],
         ["share", [ada.id, id]],
       ] as const) {
@@ -442,7 +498,7 @@ void suite(
       ]);
       // Not in the gallery until approved, by any way of asking.
       assert.equal(await stories("galleryStory", gid), null);
-      assert.equal(await (await media({ gallery: gid }, "play")).json(), null);
+      assert.equal(await (await media({ gallery: gid }, "story")).json(), null);
       const shown = await review("show", gid);
       assert.match(shown.out, /^title: Two dots and a third$/m);
       assert.match(shown.out, /^ {2}2\. A second dot joins it/m);
@@ -494,9 +550,22 @@ void suite(
       });
       assert.equal(shelf.total, 0);
       assert.equal(shelf.counts.math, 1, "counts ignore the shelf");
-      const play = await media({ gallery: gid }, "play");
-      assert.equal(play.status, 200);
-      assert.match(await play.text(), /Two dots and a third/);
+      // What the site's player plays: the reviewed revision's content,
+      // asked again each time with its ETag, so a story taken out stops
+      // at once; and no page of its own, frozen with a player inside.
+      const played = await media({ gallery: gid }, "story");
+      assert.equal(played.status, 200);
+      assert.equal(played.headers.get("cache-control"), "no-cache");
+      assert.match(played.headers.get("etag") ?? "", /^".+"$/);
+      const reviewed = (await played.json()) as StoryContent;
+      assert.equal(reviewed.title, "Two dots and a third");
+      assert.deepEqual(
+        reviewed.beats.flatMap((b) => b.lines.map((l) => l.text)),
+        mine.entry.narration,
+      );
+      assert.equal(await (await media({ gallery: gid }, "play")).json(), null);
+      const heard = reviewed.beats[1]!.lines[0]!.audio!;
+      assert.equal((await asset({ gallery: gid }, heard)).status, 200);
       // Review kept the poster dark and light, as submitted.
       const posters = await Promise.all(
         (["poster", "poster-light"] as const).map(async (part) => {
@@ -520,7 +589,8 @@ void suite(
       assert.ok((await stories("galleryStory", gid)) !== null);
 
       // A beat added after approval stays out of the gallery: the gallery
-      // plays what review saw, and publishing again sends it back.
+      // plays what review saw, while the share link plays the story as it
+      // stands, and publishing again sends it back.
       await replay(ada.client, [{ ...STEPS[2], session: id }]);
       await narrated(ada.browser, id);
       assert.equal(
@@ -537,19 +607,33 @@ void suite(
       const own = await stories<Seen>("story", storyPage, ada.id);
       assert.equal(own.access, "owner");
       assert.equal(own.story.beats, 3);
-      assert.doesNotMatch(
-        await (await media({ gallery: gid }, "play")).text(),
-        /pomegranate/,
+      const again = await media({ gallery: gid }, "story");
+      assert.equal(again.headers.get("etag"), played.headers.get("etag"));
+      assert.deepEqual(await linesOf(again), mine.entry.narration);
+      const live = (await (
+        await media({ share: shareId }, "story")
+      ).json()) as StoryContent;
+      assert.equal(live.beats.length, 3);
+      assert.match(JSON.stringify(live), /pomegranate/);
+      // The new line's narration is the story's, not the gallery's.
+      const unreviewed = live.beats[2]!.lines[0]!.audio!;
+      assert.equal((await asset({ share: shareId }, unreviewed)).status, 200);
+      assert.equal(
+        await (await asset({ gallery: gid }, unreviewed)).json(),
+        null,
+        "unreviewed narration through the gallery",
       );
       const resent = ok(await stories("publish", ada.id, id, {}));
       assert.equal(resent.publication?.state, "in-review");
       assert.equal(await stories("galleryStory", gid), null);
+      assert.equal(await (await media({ gallery: gid }, "story")).json(), null);
       assert.equal((await review("approve", gid, "--yes")).code, 0);
       assert.equal((await stories<GalleryStory>("galleryStory", gid)).beats, 3);
       assert.match(
-        await (await media({ gallery: gid }, "play")).text(),
+        await (await media({ gallery: gid }, "story")).text(),
         /pomegranate/,
       );
+      assert.equal((await asset({ gallery: gid }, unreviewed)).status, 200);
 
       // Held and declined, each with a reason the author reads.
       assert.equal(

@@ -10,6 +10,7 @@
     "./relay": "./src/relay.ts",
     "./connection": "./src/connection.ts",
     "./prefs": "./src/prefs.ts",
+    "./content-source": "./src/content-source.ts",
     "./share": "./src/share.ts",
     "./video": "./src/video/client.ts"
   },

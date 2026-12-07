@@ -46,14 +46,11 @@ async function putPage(
 }
 
 /**
- * The page as a download, under the name the story gives it, or, for a
- * page that plays it in a frame (a share link's), inline.
+ * The page as a download, under the name the story gives it: the one
+ * use of an exported page on the hosted service, which plays every
+ * story in the site's own player.
  */
-async function servePage(
-  media: R2Bucket,
-  ref: Story.Ref,
-  how: "download" | "inline" = "download",
-): Promise<Response> {
+async function servePage(media: R2Bucket, ref: Story.Ref): Promise<Response> {
   const object = await media.get(objectKey(ref));
   if (object === null) {
     return new Response("no export yet", { status: 404 });
@@ -64,9 +61,7 @@ async function servePage(
   return new Response(object.body, {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      ...(how === "download"
-        ? { "content-disposition": `attachment; filename="${name}"` }
-        : {}),
+      "content-disposition": `attachment; filename="${name}"`,
       "content-length": String(object.size),
       "cache-control": "no-store",
     },

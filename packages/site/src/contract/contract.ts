@@ -20,14 +20,15 @@
  * otherwise nothing, as if there were no such story.
  *
  * Only what a viewer needs crosses for a shared or published story:
- * its card's fields and its exported page and poster, never its
- * author, the story's own id, or anything else of their studio.
+ * its card's fields, its content, assets and poster, never its author,
+ * the story's own id, or anything else of their studio.
  *
  * Every page a person sees is the site's, on the apex (PLAN.md,
  * "Domains"): the gallery's, a share link's, the person's own list,
  * and the pictures and players in them. So the service answers with
- * data, and with Responses for the bytes (a poster, a page that plays
- * a story), which the site serves under its own paths.
+ * data, and with Responses for the bytes (a poster, a story's content
+ * and its assets), which the site serves under its own paths to the
+ * one player every story page frames.
  *
  * Sharing and publishing are two operations, at the user's word: a
  * share is a link anyone holding it can play, and nothing lists it; a
@@ -269,20 +270,25 @@ export type MediaOf =
  *   light theme, on white, for a light page. A story whose light poster
  *   was never drawn (one published before there were any) answers with
  *   its dark one, so a light page never shows a broken image.
- * - `play`: an HTML page that plays the whole story with its voice,
- *   as an exported story does (core's storyPage), needing nothing else.
- *   The site serves it under `Content-Security-Policy: sandbox
- *   allow-scripts`, and frames it in a sandbox too, because a story
- *   carries code Claude wrote, which must never run as vizmode.ai.
+ * - `story`: the story's content as JSON (core's StoryContent): its
+ *   beats, compiled components, name and poster, each narration and
+ *   picture by its asset key (`asset` serves them). The site's one
+ *   player plays it in a sandboxed frame, at the site's current build,
+ *   and makes its video from it; a published story's is the revision
+ *   review approved. A story carries code Claude wrote, which must
+ *   never run as vizmode.ai, so the site serves it as data no browser
+ *   runs, and the player under `Content-Security-Policy: sandbox
+ *   allow-scripts`, in a sandboxed frame too.
  * - `page`: the story as one web page that needs nothing else (core's
- *   storyPage), for its Share sheet's download, which plays offline.
- *   Whatever `play` becomes, `page` stays this file.
+ *   storyPage), for its Share sheet's download, which plays offline: a
+ *   download only, never played on the site. A published story's is the
+ *   page review saw.
  * - `fork`: the story's public form as JSON (core's fork.ts), with its
  *   narration and pictures inside, which a local VizMode copies into a
  *   new story of its own (#102); a published story's as review saw it.
  *   Only for a shared or published story: null for a person's own.
  */
-export type MediaPart = "poster" | "poster-light" | "play" | "page" | "fork";
+export type MediaPart = "poster" | "poster-light" | "story" | "page" | "fork";
 
 /**
  * The service. Gallery and share reads are public; every `personId`
@@ -305,11 +311,17 @@ export interface StoryService {
    */
   story(page: string, personId: string | null): Promise<StoryView | null>;
   /**
-   * A story's poster or player page, if `of` names one the asker may
+   * A story's poster, content, page or public form, if `of` names one the asker may
    * see (published, shared, or the person's own); null otherwise. A
    * redirect may stand for the bytes.
    */
   media(of: MediaOf, part: MediaPart): Promise<Response | null>;
+  /**
+   * A narration or picture of the story `of` names, by its asset key,
+   * if the asker may see the story and its content names the key; null
+   * otherwise. A redirect may stand for the bytes.
+   */
+  asset(of: MediaOf, key: string): Promise<Response | null>;
 
   myStories(personId: string, cursor?: string): Promise<MyStoryPage>;
   myStory(personId: string, storyId: string): Promise<MyStory | null>;

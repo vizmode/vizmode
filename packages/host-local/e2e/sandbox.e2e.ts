@@ -27,6 +27,7 @@ import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Session } from "@vizmode/core";
+import { storyContent } from "@vizmode/core/story";
 import { build } from "esbuild";
 import type { Browser, Frame, Page } from "playwright-core";
 import { chromium } from "playwright-core";
@@ -98,6 +99,31 @@ export default component({
 });
 `;
 
+/**
+ * The page around a finished story's player, as the gallery's is: the
+ * relay, answering from the story's content, which the page fetches
+ * from its own origin (packages/viewer's content-source.ts).
+ */
+async function storyScript(): Promise<string> {
+  const entry = `
+    import { ContentSource } from ${JSON.stringify(path.join(viewer, "src/content-source.ts"))};
+    import { serveRelay } from ${JSON.stringify(path.join(viewer, "src/relay.ts"))};
+    const frame = document.getElementById("viewer");
+    serveRelay(frame, new ContentSource("/gallery/probe"), {
+      onPainted: () => { window.painted = true; },
+    });
+    frame.src = frame.dataset.src;
+  `;
+  const out = await build({
+    stdin: { contents: entry, resolveDir: viewer, loader: "ts" },
+    bundle: true,
+    format: "esm",
+    write: false,
+    target: "es2022",
+  });
+  return out.outputFiles[0]!.text;
+}
+
 /** The page around the frame: the relay, answering from a fixed state. */
 async function hostScript(): Promise<string> {
   const entry = `
@@ -164,7 +190,9 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
       played: [],
       speech: false,
     });
+    const content = JSON.stringify(storyContent(session.record, undefined));
     const script = await hostScript();
+    const story = await storyScript();
     const frame = await fs.readFile(path.join(viewer, "dist-shell/shell.html"));
     server = http.createServer((req, res) => {
       const url = new URL(req.url ?? "/", "http://site");
@@ -200,6 +228,21 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
 <p>A blog post about cells.</p>
 <iframe src="${url.searchParams.get("embed") ?? ""}" title="A VizMode story"></iframe>`,
         );
+      } else if (url.pathname === "/gallery/probe") {
+        // A gallery story's page: the site's own, framing the player of
+        // a finished story, told only by the fragment.
+        send(
+          200,
+          "text/html",
+          `<!doctype html><meta charset="utf-8"><title>The gallery</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>
+<iframe id="viewer" sandbox="${STORY_SANDBOX}" data-src="/viewer/frame.html#relay&story&theme=dark"></iframe>
+<script type="module" src="/story.js"></script>`,
+          { "set-cookie": "vizmode-session=secret; Path=/; SameSite=Lax" },
+        );
+      } else if (url.pathname === "/gallery/probe/story.json") {
+        send(200, "application/json", content);
+      } else if (url.pathname === "/story.js") {
+        send(200, "text/javascript", story);
       } else if (url.pathname === "/host.js") {
         send(200, "text/javascript", script);
       } else if (url.pathname === "/viewer/frame.html") {
@@ -281,6 +324,62 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
     assert.ok(tab.url().endsWith("/s/probe"), `the tab stayed: ${tab.url()}`);
     assert.deepEqual(authorize, [], "no request reached the consent page");
     await tab.screenshot({ path: path.join(out, "sandboxed-viewer.png") });
+    await tab.close();
+  });
+
+  void test("a finished story, played as the gallery plays it, is just as sealed", async () => {
+    const tab: Page = await browser.newPage({
+      viewport: { width: 960, height: 600 },
+    });
+    let probe: Record<string, string> | null = null;
+    tab.on("console", (m) => {
+      const said = /^vizmode-probe (.*)$/.exec(m.text());
+      if (said !== null) {
+        probe = JSON.parse(said[1]!) as Record<string, string>;
+      }
+    });
+    await tab.goto(`${origin}/gallery/probe`);
+    let frame: Frame | undefined;
+    for (let i = 0; i < 100 && frame === undefined; i++) {
+      frame = tab
+        .frames()
+        .find((f: Frame) => f.url().includes("/viewer/frame.html"));
+      await tab.waitForTimeout(50);
+    }
+    assert.ok(frame !== undefined, "the player");
+    // It rests on the story's poster, drawn, and says so to the page.
+    await frame.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
+    await tab.waitForFunction(
+      () => (window as { painted?: boolean }).painted === true,
+    );
+    assert.equal(
+      await frame.evaluate(() => self.origin),
+      "null",
+      "an opaque origin",
+    );
+    // Played, the story's own code makes its attempts.
+    await frame.locator('.transport button[aria-label^="Play"]').click();
+    for (let i = 0; i < 50 && probe === null; i++) {
+      await tab.waitForTimeout(100);
+    }
+    const said = probe as Record<string, string> | null;
+    assert.ok(said !== null, "the probe component reported");
+    for (const what of ["cookie", "authorize", "parent", "top"]) {
+      assert.match(said[what] ?? "", /^refused /, `the component: ${what}`);
+    }
+    const direct = await frame.evaluate<Record<string, string>>(
+      `(${ATTEMPTS})(globalThis)`,
+    );
+    for (const what of ["cookie", "authorize", "parent"]) {
+      assert.match(direct[what] ?? "", /^refused /, `the frame: ${what}`);
+    }
+    await tab.waitForTimeout(800);
+    assert.ok(
+      tab.url().endsWith("/gallery/probe"),
+      `the tab stayed: ${tab.url()}`,
+    );
+    assert.deepEqual(authorize, [], "no request reached the consent page");
+    await tab.screenshot({ path: path.join(out, "sandboxed-gallery.png") });
     await tab.close();
   });
 

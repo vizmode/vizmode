@@ -1,0 +1,53 @@
+/**
+ * The site's one story player, which every player on vizmode.ai frames:
+ * the gallery's, a share link's, an embed's, the home page's
+ * conversation and a person's own, live (/story/<page>). It is the in-chat view's
+ * build (packages/viewer's shell), one self-contained file, served as
+ * a static asset under the story CSP (security.ts) at an address named
+ * by a digest of its bytes (scripts/player-build.ts), so browsers keep it for
+ * good and a new build is a new address.
+ *
+ * The player holds no story. The page around its sandboxed frame
+ * fetches the story's content and answers the frame's calls by
+ * postMessage (packages/viewer's relay.ts): a finished story from a
+ * ContentSource, a person's own from its live session. So a fix to the
+ * player reaches every story at its next load, and a story's content is
+ * what its address serves, a gallery story's the revision review
+ * approved. Everything the page tells the frame is in the fragment,
+ * which leaves the address the browser caches the same for every story.
+ */
+
+// Set by astro.config.ts from the build (scripts/player-build.ts).
+declare const __VIZMODE_PLAYER__: string | undefined;
+
+/** The player's address on the site: `/viewer/<digest>/frame`. */
+export const PLAYER_PATH: string =
+  typeof __VIZMODE_PLAYER__ === "string" ? __VIZMODE_PLAYER__ : "/viewer/frame";
+
+/** A turn's id, as a fragment may carry it: never more of an address. */
+function turnOf(name: string, turn: string | null | undefined): string {
+  return typeof turn === "string" && /^b\d+$/.test(turn)
+    ? `&${name}=${turn}`
+    : "";
+}
+
+/**
+ * The player of a finished story: played whole from its poster, or one
+ * turn of it (`turn`), in the person's light or dark.
+ */
+export function storyPlayer(o: { readonly turn?: string } = {}): string {
+  return `${PLAYER_PATH}#relay&story${turnOf("turn", o.turn)}`;
+}
+
+/**
+ * The player of a person's own story, following its live session as
+ * their assistant commits to it; `beat` pins it to one turn, as the
+ * hosted service's links (`/s/<id>?beat=b3`) ask.
+ */
+export function sessionPlayer(
+  session: string,
+  server: string,
+  beat: string | null = null,
+): string {
+  return `${PLAYER_PATH}#relay&session=${encodeURIComponent(session)}&server=${encodeURIComponent(server)}${turnOf("beat", beat)}`;
+}

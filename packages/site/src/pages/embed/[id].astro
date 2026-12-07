@@ -5,15 +5,17 @@
 // middleware for this route alone). It reads no cookie and shows no
 // account: it is the same for everyone who has the link. It works as
 // the site's own player does (islands/StoryPlayer): the poster first,
-// the story's sandboxed player loaded behind it once the embed is in
-// view, and shown once it has drawn, so the player's own Play is the
-// one click. Its player and poster are the story's as anyone sees it
+// the site's sandboxed player (player.ts) loaded behind it once the
+// embed is in view, playing the story's content as this page relays
+// it, and shown once it has drawn, so the player's own Play is the one
+// click. Its content and poster are the story's as anyone sees it
 // (pages/shared/[id]/), whoever's browser this is. A story neither
 // shared nor published, a private one above all, is not found, so
 // unsharing a story, or taking it out of the gallery, breaks its
 // embeds at once.
 import { embeddable } from "../../embed.ts";
 import { siteEnv } from "../../env.ts";
+import { storyPlayer } from "../../player.ts";
 import { LIGHT_MEDIA, lightPoster } from "../../poster.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../../security.ts";
 import { ServiceUnavailable, storiesOf } from "../../stories.ts";
@@ -73,7 +75,8 @@ const base = `/shared/${encodeURIComponent(id)}`;
       ) : (
         <main
           class="embed"
-          data-play={`${base}/play`}
+          data-story={base}
+          data-player={storyPlayer()}
           data-sandbox={STORY_SANDBOX}
           data-allow={STORY_ALLOW}
           data-title={title}
@@ -97,12 +100,14 @@ const base = `/shared/${encodeURIComponent(id)}`;
       )
     }
     <script>
+      import { ContentSource } from "@vizmode/viewer/content-source";
+      import { serveRelay } from "@vizmode/viewer/relay";
       import { storyLink } from "../../links.ts";
       import { keepPrefs } from "../../prefs.ts";
 
       /**
        * How long a loaded player in view may go without saying it has
-       * drawn before it is shown anyway: a page exported before it said so.
+       * drawn before it is shown anyway.
        */
       const QUIET_PAGE_MS = 2500;
 
@@ -112,24 +117,12 @@ const base = `/shared/${encodeURIComponent(id)}`;
 
       const show = () => root?.classList.add("playing");
 
-      // Only the player's own frame, whose origin is opaque, is heard:
-      // it says when it has drawn, and asks for the links it offers.
-      addEventListener("message", (e: MessageEvent) => {
-        if (frame === null || e.source !== frame.contentWindow || e.origin !== "null") {
-          return;
-        }
-        const data = e.data as { vizmode?: unknown; url?: unknown } | null;
-        if (data?.vizmode === "painted") {
-          show();
-        } else if (data?.vizmode === "open") {
-          const url = storyLink(data.url, location.origin);
-          if (url !== null) {
-            window.open(url.href, "_blank", "noopener,noreferrer");
-          }
-        }
-      });
-
-      /** The player, loaded once, when the embed is first in view. */
+      /**
+       * The player, loaded once, when the embed is first in view, and
+       * answered from the story's content (packages/viewer's relay.ts):
+       * only its own frame, whose origin is opaque, is heard. It says
+       * when it has drawn, and asks for the links it offers.
+       */
       function load(el: HTMLElement): void {
         frame = document.createElement("iframe");
         frame.title = `${el.dataset.title ?? "The story"}, playing`;
@@ -142,7 +135,16 @@ const base = `/shared/${encodeURIComponent(id)}`;
         });
         // The visitor's captions and sound, which the frame can't keep.
         keepPrefs(frame);
-        frame.src = el.dataset.play ?? "";
+        serveRelay(frame, new ContentSource(el.dataset.story ?? ""), {
+          onPainted: show,
+          openLink: (href) => {
+            const url = storyLink(href.href, location.origin);
+            if (url !== null) {
+              window.open(url.href, "_blank", "noopener,noreferrer");
+            }
+          },
+        });
+        frame.src = el.dataset.player ?? "";
         if (loading) loading.hidden = false;
         el.append(frame);
       }

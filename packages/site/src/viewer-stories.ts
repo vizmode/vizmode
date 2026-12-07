@@ -83,7 +83,11 @@ export class ViewerStories implements StoryService {
 
   /** A person's own poster or exported page, through the viewer API. */
   async media(of: MediaOf, part: MediaPart): Promise<Response | null> {
-    if (!("personId" in of) || !/^[\w-]+$/.test(of.story)) {
+    if (
+      !("personId" in of) ||
+      !/^[\w-]+$/.test(of.story) ||
+      (part !== "poster" && part !== "page")
+    ) {
       return null;
     }
     const path = part === "poster" ? "poster.png" : "export.html";
@@ -93,6 +97,11 @@ export class ViewerStories implements StoryService {
       }),
     );
     return r.status === 404 ? null : r;
+  }
+
+  /** Nothing is shared or published, and own stories play live. */
+  asset(): Promise<Response | null> {
+    return Promise.resolve(null);
   }
 
   async myStories(personId: string): Promise<MyStoryPage> {

@@ -288,7 +288,7 @@ void suite(
       // Ada's story is as it was.
       assert.ok((await stories("myStory", ada.id, id)) !== null);
       assert.ok((await stories("sharedStory", shareId)) !== null);
-      assert.equal(await media({ share: shareId }, "play"), 200);
+      assert.equal(await media({ share: shareId }, "story"), 200);
       assert.deepEqual(refused(s.server), []);
     });
 
@@ -298,8 +298,8 @@ void suite(
       const shareId = ok(await stories("share", ada.id, id)).share!.shareId;
       const gid = await published(ada, id);
       // As it was: playing by its link and in the gallery, found by search.
-      assert.equal(await media({ share: shareId }, "play"), 200);
-      assert.equal(await media({ gallery: gid }, "play"), 200);
+      assert.equal(await media({ share: shareId }, "story"), 200);
+      assert.equal(await media({ gallery: gid }, "story"), 200);
       const found = await stories<GalleryPage>("listGallery", {
         q: "everyone",
       });
@@ -331,7 +331,7 @@ void suite(
       }
       assert.equal(await stories("sharedStory", shareId), null);
       assert.equal(await stories("galleryStory", gid), null);
-      for (const part of ["play", "poster", "fork"]) {
+      for (const part of ["story", "poster", "fork"]) {
         assert.equal(await media({ share: shareId }, part), null, part);
         assert.equal(await media({ gallery: gid }, part), null, part);
         assert.equal(
@@ -520,7 +520,7 @@ void suite(
         listing.stories.map((g) => [g.id, g.forkedFrom]),
         [[theirs, null]],
       );
-      assert.equal(await media({ gallery: theirs }, "play"), 200);
+      assert.equal(await media({ gallery: theirs }, "story"), 200);
       // A link to the deleted original copies nothing.
       const again = await call(eve.client, "scene_new", {
         from: `${MCP}/shared/${shareId}`,

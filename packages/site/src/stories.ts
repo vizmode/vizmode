@@ -27,6 +27,7 @@ const METHODS = [
   "sharedStory",
   "story",
   "media",
+  "asset",
   "myStories",
   "myStory",
   "share",

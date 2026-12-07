@@ -17,12 +17,15 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, suite, test } from "node:test";
 import { chromium } from "playwright-core";
+import type { StoryContent } from "@vizmode/core/story";
 import type { MyStory, Outcome } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import { randomBytes } from "node:crypto";
 import { Browser } from "../../auth/test/browser.ts";
 import type { Fetch } from "../../auth/test/browser.ts";
+import { playerBuild } from "../../site/scripts/player-build.ts";
+import { STORY_CSP } from "../../site/src/security.ts";
 import { runReview } from "../scripts/review.ts";
 import {
   MODEL,
@@ -69,6 +72,46 @@ const STEPS: readonly Record<string, unknown>[] = [
   },
 ];
 
+/** A beat added after the story is approved, which the gallery never plays. */
+const EDIT: Record<string, unknown> = {
+  script: [
+    { say: "A fourth dot, added after review, stays out of the gallery." },
+    { add: { id: "d", use: "Dot", props: { at: [4, 0] } } },
+  ],
+};
+
+/** A beat its owner's assistant commits while the owner watches live. */
+const LIVE: Record<string, unknown> = {
+  script: [
+    { say: "A fifth dot appears while its owner watches." },
+    { add: { id: "e", use: "Dot", props: { at: [6, 0] } } },
+  ],
+};
+
+/** The site's player as `pnpm build` built it, which every page frames. */
+const player = playerBuild();
+
+/** The viewer's build, compiled into the player (packages/viewer). */
+const viewerBuild = fs
+  .readFileSync(new URL("../../viewer/.build-id", import.meta.url), "utf8")
+  .trim();
+
+/** The player's address in a page's HTML, as its frame's islands name it. */
+function framed(html: string): string[] {
+  return [...new Set(html.match(/\/viewer\/[0-9a-f]{16}\/frame/g) ?? [])];
+}
+
+/** The site's end of a live socket, as the test harness answers one. */
+interface SiteSocket {
+  accept(): void;
+  send(data: string): void;
+  close(): void;
+  addEventListener(
+    type: "message",
+    listener: (e: { readonly data: unknown }) => void,
+  ): void;
+}
+
 /** A page's text without its styles and scripts, for messages. */
 function bodyOf(html: string): string {
   return html
@@ -104,7 +147,7 @@ void suite(
     let published: { gid: string; page: string } | undefined;
 
     before(async () => {
-      const recorded = await recordNarration(STEPS);
+      const recorded = await recordNarration([...STEPS, EDIT, LIVE]);
       ({ server: port, origin: SITE } = await sitePort());
       harness = createTestHarness({
         workers: [
@@ -171,10 +214,15 @@ void suite(
       // Chrome reaches the site through the port.
       port.on("request", (req, res) => {
         void (async () => {
-          // Redirects are Chrome's to follow, as from the real site.
+          // Redirects are Chrome's to follow, as from the real site, and
+          // its cookie, a signed-in person's, the site's to read.
           const r = await site.fetch(new URL(req.url ?? "/", SITE), {
             method: req.method ?? "GET",
             redirect: "manual",
+            headers:
+              req.headers.cookie === undefined
+                ? {}
+                : { cookie: req.headers.cookie },
           });
           const headers: Record<string, string> = {};
           (r.headers as unknown as Headers).forEach((v, k) => {
@@ -270,13 +318,42 @@ void suite(
       assert.match(page, /noindex/);
       assert.match(page, /application\/json\+oembed/);
       assert.ok(!page.includes(id), "the page names the story's own id");
-      const play = await stranger.request(`${SITE}/shared/${shareId}/play`);
-      assert.equal(play.status, 200);
+      // It frames the site's one player, this build's, kept for good and
+      // sealed, and plays the story's content as it stands.
+      assert.deepEqual(framed(page), [player!.path]);
+      const frame = await stranger.request(`${SITE}${player!.path}`);
+      assert.equal(frame.status, 200);
+      assert.equal(frame.headers.get("content-security-policy"), STORY_CSP);
       assert.match(
-        play.headers.get("content-security-policy") ?? "",
-        /sandbox allow-scripts/,
+        frame.headers.get("cache-control") ?? "",
+        /^public, max-age=31536000, immutable\b/,
       );
-      await play.arrayBuffer();
+      assert.ok((await frame.text()).includes(viewerBuild), "this build's");
+      // A page from before a deploy, asking for the player it was made
+      // with, is sent to this build's.
+      const earlier = await s.site("/viewer/0123456789abcdef/frame", {
+        redirect: "manual",
+      });
+      assert.equal(earlier.status, 302);
+      assert.equal(earlier.headers.get("location"), player!.path);
+      assert.equal(earlier.headers.get("content-security-policy"), STORY_CSP);
+      await earlier.arrayBuffer();
+      const content = await stranger.request(
+        `${SITE}/shared/${shareId}/story.json`,
+      );
+      assert.equal(content.status, 200);
+      assert.match(content.headers.get("cache-control") ?? "", /^no-store\b/);
+      assert.equal(
+        content.headers.get("content-security-policy"),
+        "default-src 'none'; sandbox",
+      );
+      const told = (await content.json()) as StoryContent;
+      assert.equal(told.title, "Three dots in a row");
+      assert.ok(!JSON.stringify(told).includes(id), "the content names the id");
+      // No page of the story's own, with a player frozen inside it.
+      const gone = await stranger.request(`${SITE}/shared/${shareId}/play`);
+      assert.equal(gone.status, 404);
+      await gone.arrayBuffer();
       const poster = await stranger.request(
         `${SITE}/shared/${shareId}/poster.png`,
       );
@@ -322,20 +399,23 @@ void suite(
           .locator("img.poster")
           .evaluate((img: HTMLImageElement) => img.naturalWidth);
         assert.ok(loaded > 0, "the poster drew");
-        // The story's own page, sandboxed, draws and is shown.
+        // The site's player, sandboxed, draws the story and is shown.
         await frame.locator("main.embed.playing").waitFor({ timeout: 30000 });
         assert.equal(
           await frame.locator("main.embed iframe").getAttribute("sandbox"),
           "allow-scripts",
         );
+        const inner = tab.frames().find((f) => f.url().includes(player!.path));
+        assert.ok(inner !== undefined, "the player, three deep");
+        await inner.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
 
         // Unshared: every way in stops at once, the embed included.
         done(await act(browser, id, { action: "unshare" }));
         for (const path of [
           `/story/${shareId}`,
-          `/story/${shareId}/play`,
+          `/story/${shareId}/story.json`,
           `/story/${shareId}/poster.png`,
-          `/shared/${shareId}/play`,
+          `/shared/${shareId}/story.json`,
           `/shared/${shareId}/poster.png`,
           `/embed/${shareId}`,
         ]) {
@@ -394,15 +474,192 @@ void suite(
       await galleryPage.arrayBuffer();
       const storyPage = await stranger.request(`${SITE}/story/${shareId}`);
       assert.equal(storyPage.status, 200);
-      assert.match(await storyPage.text(), /Three dots in a row/);
+      const galleryHtml = await storyPage.text();
+      assert.match(galleryHtml, /Three dots in a row/);
       published = { gid, page: shareId };
-      const galleryPlay = await stranger.request(`${SITE}/gallery/${gid}/play`);
-      assert.equal(galleryPlay.status, 200);
-      assert.match(
-        galleryPlay.headers.get("content-security-policy") ?? "",
-        /sandbox allow-scripts/,
+      // It frames this build's player, never a page frozen with the
+      // player it was published with.
+      assert.deepEqual(framed(galleryHtml), [player!.path]);
+      for (const frozen of [
+        `/gallery/${gid}/play`,
+        `/story/${shareId}/play`,
+        `/shared/${shareId}/play`,
+      ]) {
+        const r = await stranger.request(`${SITE}${frozen}`);
+        assert.equal(r.status, 404, frozen);
+        await r.arrayBuffer();
+      }
+      const reviewed = async () => {
+        const r = await stranger.request(`${SITE}/story/${shareId}/story.json`);
+        assert.equal(r.status, 200);
+        const c = (await r.json()) as StoryContent;
+        return c.beats.flatMap((b) => b.lines.map((l) => l.text));
+      };
+      const approved = await reviewed();
+      assert.deepEqual(approved, [
+        "One dot sits alone in the middle of the frame.",
+        "Then two more join it, one on each side.",
+      ]);
+
+      // Edited after approval: its owner plays the edit, everyone else
+      // still exactly what review approved.
+      await replay(ada.client, [{ ...EDIT, session: id }]);
+      await narrated(ada.browser, id);
+      assert.deepEqual(await reviewed(), approved);
+      const live = (await (
+        await browser.request(`${SITE}/story/${shareId}/story.json`)
+      ).json()) as StoryContent;
+      assert.equal(live.beats.length, 2);
+      const added = live.beats[1]!.lines[0]!.audio!;
+      const through = await stranger.request(
+        `${SITE}/story/${shareId}/assets/${added}`,
       );
-      await galleryPlay.arrayBuffer();
+      assert.equal(through.status, 404, "unreviewed narration via the gallery");
+      await through.arrayBuffer();
+      const heard = (
+        (await (
+          await stranger.request(`${SITE}/story/${shareId}/story.json`)
+        ).json()) as StoryContent
+      ).beats[0]!.lines[0]!.audio!;
+      const voice = await stranger.request(
+        `${SITE}/story/${shareId}/assets/${heard}`,
+      );
+      assert.equal(voice.status, 200);
+      assert.match(voice.headers.get("cache-control") ?? "", /immutable/);
+      await voice.arrayBuffer();
+
+      // In Chrome: the gallery's player is this build's, plays the
+      // reviewed story, and makes its video from its own Download menu.
+      const viewing = await chromium.launch({ channel: "chrome" });
+      try {
+        const context = await viewing.newContext({ acceptDownloads: true });
+        const tab = await context.newPage();
+        const loaded = tab.waitForResponse((r) =>
+          r.url().endsWith(`/story/${shareId}/story.json`),
+        );
+        await tab.goto(`${SITE}/gallery/${gid}`);
+        const told = (await (await loaded).json()) as StoryContent;
+        assert.deepEqual(
+          told.beats.flatMap((b) => b.lines.map((l) => l.text)),
+          approved,
+        );
+        await tab.locator(".player.loaded").waitFor({ timeout: 30_000 });
+        const inner = tab.frames().find((f) => f.url().includes(player!.path));
+        assert.ok(inner !== undefined, "the gallery's player");
+        assert.ok(
+          (await inner.content()).includes(viewerBuild),
+          "the gallery plays this build's player",
+        );
+        await inner.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
+        await inner.locator('.transport button[aria-label="Download"]').click();
+        const downloaded = tab.waitForEvent("download", { timeout: 180_000 });
+        await inner.getByRole("menuitem", { name: "Video (MP4)" }).click();
+        await inner
+          .locator(".transport button.making")
+          .waitFor({ timeout: 30_000 });
+        // Its progress and Stop, in the menu opened again.
+        await inner.locator(".transport button.making").click();
+        await inner
+          .getByRole("menuitem", { name: "Stop" })
+          .waitFor({ timeout: 10_000 });
+        const shots = process.env["VIZMODE_E2E_OUT"];
+        if (shots !== undefined) {
+          await tab.screenshot({
+            path: `${shots}/gallery-player-making-video.png`,
+          });
+        }
+        await tab.keyboard.press("Escape");
+        const file = await downloaded;
+        assert.match(file.suggestedFilename(), /^three-dots-in-a-row\.mp4$/);
+        const bytes = await fs.promises.readFile(await file.path());
+        assert.equal(bytes.subarray(4, 8).toString("latin1"), "ftyp");
+        await context.close();
+      } finally {
+        await viewing.close();
+      }
+      // Its owner, on the same page, watches it live: the player follows
+      // the story's session, a new turn appearing as it commits, and a
+      // link's `?beat` pins it to that turn.
+      const watching = await chromium.launch({ channel: "chrome" });
+      try {
+        const context = await watching.newContext();
+        await context.addCookies(
+          [...browser.cookies(AUTH)].map(([name, value]) => ({
+            name,
+            value,
+            domain: "localhost",
+            path: "/",
+            secure: true,
+            httpOnly: true,
+            sameSite: "Lax" as const,
+          })),
+        );
+        // The player's live socket, which this test's port can't carry,
+        // carried to the site by Playwright instead, from the page the
+        // service takes for the app's (in production, the site itself;
+        // here, vizmode-mcp's VIZMODE_APP_ORIGIN, another port).
+        const cookie = [...browser.cookies(AUTH)]
+          .map(([name, value]) => `${name}=${value}`)
+          .join("; ");
+        const app = (
+          await harness
+            .getWorker<{ VIZMODE_APP_ORIGIN: string }>("vizmode-mcp")
+            .getEnv()
+        ).VIZMODE_APP_ORIGIN;
+        await context.routeWebSocket(
+          /\/api\/sessions\/[\w-]+\/live$/,
+          async (ws) => {
+            const r = await s.site(new URL(ws.url()).pathname, {
+              headers: { upgrade: "websocket", origin: app, cookie },
+            });
+            const socket = (r as unknown as { webSocket: SiteSocket | null })
+              .webSocket;
+            assert.ok(socket !== null, `the live socket: ${r.status}`);
+            socket.accept();
+            socket.addEventListener("message", (e) => ws.send(String(e.data)));
+            ws.onMessage((m) => socket.send(String(m)));
+            ws.onClose(() => socket.close());
+          },
+        );
+        const tab = await context.newPage();
+        await tab.goto(`${SITE}/s/${id}?beat=b1`);
+        assert.equal(tab.url(), `${SITE}/story/${shareId}?beat=b1`);
+        const pinned = await tab.locator(".player iframe").getAttribute("src");
+        assert.ok(
+          pinned?.startsWith(`${player!.path}#relay&session=${id}&`) === true &&
+            pinned.endsWith("&beat=b1"),
+          String(pinned),
+        );
+        await tab.goto(`${SITE}/story/${shareId}`);
+        await tab.locator(".player.loaded").waitFor({ timeout: 30_000 });
+        const inner = tab.frames().find((f) => f.url().includes(player!.path));
+        assert.ok(inner !== undefined, "the owner's player");
+        assert.ok(inner.url().includes(`#relay&session=${id}&`), inner.url());
+        await inner.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
+        const chapters = async () => {
+          await inner
+            .locator('.transport button[aria-label="Chapters"]')
+            .click();
+          const n = await inner.locator('[role="menuitem"]').count();
+          await tab.keyboard.press("Escape");
+          return n;
+        };
+        assert.equal(await chapters(), 2, "the story as it stands");
+        await replay(ada.client, [{ ...LIVE, session: id }]);
+        let seen = 0;
+        for (let i = 0; i < 60 && seen < 3; i++) {
+          seen = await chapters();
+          if (seen < 3) {
+            await tab.waitForTimeout(500);
+          }
+        }
+        assert.equal(seen, 3, "the new turn, live, with no reload");
+        await context.close();
+      } finally {
+        await watching.close();
+      }
+      // Everyone else still sees what review approved.
+      assert.deepEqual(await reviewed(), approved);
       const listed = await stranger.request(`${SITE}/gallery?category=math`);
       assert.match(await listed.text(), /Three dots in a row/);
       // Its owner, at the same page, sees it as it stands, and its controls.
@@ -519,17 +776,17 @@ void suite(
           name,
         );
         for (const path of [
-          `/story/${page}/play`,
+          `/story/${page}/story.json`,
           `/story/${page}/poster.png`,
           `/story/${page}/export`,
           `/story/${id}`,
-          `/shared/${page}/play`,
+          `/shared/${page}/story.json`,
           `/shared/${page}/poster.png`,
           `/shared/${page}/fork.json`,
           `/embed/${page}`,
           `/gallery/${page}`,
           `/gallery/${id}`,
-          `/mine/${id}/play`,
+          `/shared/${page}/assets/audio/0123456789abcdef`,
           `/oembed?url=${encodeURIComponent(`${SITE}/story/${page}`)}`,
         ]) {
           await notFound(who, path);

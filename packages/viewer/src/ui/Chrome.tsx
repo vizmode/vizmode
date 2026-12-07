@@ -14,6 +14,7 @@
 import {
   BookOpen,
   Captions,
+  Check,
   ListVideo,
   CaptionsOff,
   Download,
@@ -25,17 +26,25 @@ import {
   Pause,
   Play,
   RotateCcw,
+  RotateCw,
   Share2,
+  Square,
   Volume2,
   VolumeX,
 } from "lucide-react";
-import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  PointerEvent,
+  ReactNode,
+} from "react";
 import { useId, useMemo, useRef, useSyncExternalStore } from "react";
 import { DropdownMenu, Slider, Tooltip } from "radix-ui";
 import { snap, step, ticks } from "../timeline.ts";
 import { captionPieces } from "./caption.ts";
 import { captionShown, captionsForced } from "./store.ts";
 import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
+import type { PlayerVideo } from "../video/protocol.ts";
 import type { Confidence } from "@vizmode/scene";
 import type { CaptionCite, Claim, StorySources } from "./sources.ts";
 import { CONFIDENCE_WORDS } from "./sources.ts";
@@ -203,10 +212,12 @@ export function PlayerBar({
             windowUrl={s.windowUrl}
             actions={actions}
           />
-          {s.downloads === null ? null : (
+          {s.downloads === null && s.video === null ? null : (
             <DownloadMenu
               downloads={s.downloads}
+              video={s.video}
               disabled={s.turns.length === 0}
+              actions={actions}
             />
           )}
           {s.share === null ? null : (
@@ -437,33 +448,57 @@ function TurnsMenu({
   );
 }
 
+/** What the Download button says of a video on its way. */
+function makingWords(video: PlayerVideo): string | null {
+  if (video.state !== "making") {
+    return null;
+  }
+  return video.stage === "loading"
+    ? "Loading the story"
+    : video.stage === "finishing"
+      ? "Finishing the file"
+      : `${Math.round(100 * video.fraction)}% · keep this page open`;
+}
+
 /**
  * The story to keep: as a web page that plays it anywhere, or as a
- * video where the server makes one. Each is a plain link the server
- * answers with a file.
+ * video, where the server makes one (a plain link it answers with a
+ * file) or where the page around the view makes one in this browser,
+ * as on VizMode's site. A video being made shows its progress here and
+ * on the button, with Stop, as the site's share sheet does; done, it
+ * downloads by itself.
  */
 function DownloadMenu({
   downloads,
+  video,
   disabled,
+  actions,
 }: {
-  downloads: { readonly html: string; readonly video?: string };
+  downloads: { readonly html: string; readonly video?: string } | null;
+  video: PlayerVideo | null;
   disabled: boolean;
+  actions: UiActions;
 }): ReactNode {
+  const making = video === null ? null : makingWords(video);
+  const fraction = video?.state === "making" ? video.fraction : 0;
+  const label =
+    making === null ? "Download" : `Download: making the video, ${making}`;
   return (
     <DropdownMenu.Root>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
           <DropdownMenu.Trigger
-            className="icon-button"
-            aria-label="Download"
+            className={`icon-button${making === null ? "" : " making"}`}
+            aria-label={label}
             disabled={disabled}
+            style={{ "--made": fraction } as CSSProperties}
           >
             <Download />
           </DropdownMenu.Trigger>
         </Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Content className="tooltip" side="top" sideOffset={6}>
-            Download
+            {making === null ? "Download" : `Making the video: ${making}`}
           </Tooltip.Content>
         </Tooltip.Portal>
       </Tooltip.Root>
@@ -481,19 +516,70 @@ function DownloadMenu({
           {/* A file of another origin's, as it is for a viewer in a
               sandboxed frame (relay.ts), opens in a tab of its own, which
               downloads it: there the download attribute does not apply. */}
-          <DropdownMenu.Item className="menu-item" asChild>
-            <a href={downloads.html} download target="_blank" rel="noopener">
-              <Globe aria-hidden />
-              Web page (HTML)
-            </a>
-          </DropdownMenu.Item>
-          {downloads.video === undefined ? null : (
+          {downloads === null ? null : (
+            <DropdownMenu.Item className="menu-item" asChild>
+              <a href={downloads.html} download target="_blank" rel="noopener">
+                <Globe aria-hidden />
+                Web page (HTML)
+              </a>
+            </DropdownMenu.Item>
+          )}
+          {downloads?.video !== undefined ? (
             <DropdownMenu.Item className="menu-item" asChild>
               <a href={downloads.video} download target="_blank" rel="noopener">
                 <Film aria-hidden />
                 Video (MP4)
               </a>
             </DropdownMenu.Item>
+          ) : video === null ? null : video.state === "making" ? (
+            <>
+              <div className="menu-status" role="status">
+                <span className="menu-status-text">
+                  <Film aria-hidden />
+                  Making the video
+                </span>
+                <span
+                  className="menu-progress"
+                  role="progressbar"
+                  aria-label="How far the video has got"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(100 * video.fraction)}
+                  style={{ "--made": video.fraction } as CSSProperties}
+                />
+                <span className="menu-status-note">{making}</span>
+              </div>
+              <DropdownMenu.Item
+                className="menu-item"
+                onSelect={() => actions.stopVideo()}
+              >
+                <Square aria-hidden />
+                Stop
+              </DropdownMenu.Item>
+            </>
+          ) : (
+            <>
+              <DropdownMenu.Item
+                className="menu-item"
+                onSelect={() => actions.makeVideo()}
+              >
+                {video.state === "saved" ? (
+                  <Check aria-hidden />
+                ) : video.state === "failed" ? (
+                  <RotateCw aria-hidden />
+                ) : (
+                  <Film aria-hidden />
+                )}
+                {video.state === "saved"
+                  ? "Video (MP4), saved"
+                  : video.state === "failed"
+                    ? "Video (MP4): try again"
+                    : "Video (MP4)"}
+              </DropdownMenu.Item>
+              {video.state === "failed" ? (
+                <p className="menu-status-note failed">{video.message}</p>
+              ) : null}
+            </>
           )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

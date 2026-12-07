@@ -297,18 +297,17 @@ void suite(
       // Its page, by its link's id, and what it is made of.
       const page = [
         `/story/${shareId}`,
-        `/story/${shareId}/play`,
+        `/story/${shareId}/story.json`,
         `/story/${shareId}/poster.png`,
         `/story/${shareId}/export`,
       ];
       const ways = [
         ...page,
-        `/shared/${shareId}/play`,
+        `/shared/${shareId}/story.json`,
         `/shared/${shareId}/poster.png`,
         `/shared/${shareId}/fork.json`,
         `/embed/${shareId}`,
         oembed,
-        `/gallery/${gid}/play`,
         `/gallery/${gid}/poster.png`,
         `/gallery/${gid}/fork.json`,
       ];
@@ -401,7 +400,6 @@ void suite(
       for (const path of [
         ...page,
         `/mine/${id}`,
-        `/mine/${id}/play`,
         `/mine/${id}/poster.png`,
         `/s/${id}`,
       ]) {
@@ -411,7 +409,7 @@ void suite(
       }
 
       // Eve's copy plays on, whole, from its own page.
-      const play = await eve.browser.request(`${SITE}/mine/${copy}/play`);
+      const play = await eve.browser.request(`${MCP}/api/sessions/${copy}`);
       assert.equal(play.status, 200);
       assert.match(await play.text(), /A story to delete/);
       for (const key of theirs) {

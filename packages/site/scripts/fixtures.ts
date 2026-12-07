@@ -11,8 +11,9 @@
  * It writes src/fixtures/stories.json, committed: each story's title,
  * description, audience, sources, narration (for search), length and
  * whether every line is voiced, read from the session the way the
- * hosted service will read it. Then it exports each story as one page
- * into fixtures/play/, ignored by git (each is several megabytes), which
+ * hosted service will read it. Then it writes each story's content and
+ * narration, which the site's player plays, and its exported page, into
+ * fixtures/play/, ignored by git (each is several megabytes), which
  * `pnpm dev` serves so the fixtures' stories play. A computer without
  * these sessions still runs the site: their stories show their posters
  * and say they can't be played here.
@@ -24,6 +25,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Session } from "@vizmode/core";
+import { contentKeys, storyContent } from "@vizmode/core/story";
 import { storyTimeline } from "@vizmode/core/timeline";
 import { loadShaper, localHost } from "@vizmode/host-local";
 import { FIXTURE_STORIES } from "../src/fixtures/catalog.ts";
@@ -52,6 +54,26 @@ for (const f of FIXTURE_STORIES) {
   await fs.mkdir(path.dirname(page), { recursive: true });
   vizmode(["export", "html", "-o", page, "-s", f.session]);
   console.log(`${f.slug}: ${path.relative(site, page)}`);
+  // No speech: this only reads what is there.
+  const session = await Session.open(
+    f.session,
+    localHost({ session: f.session, shaper, tts: null }),
+  );
+  const r = session.record;
+  // What the site's player plays: the content and its narration.
+  const story = path.join(site, "fixtures/play", f.slug);
+  const content = storyContent(r, session.poster());
+  await fs.rm(story, { recursive: true, force: true });
+  await fs.mkdir(story, { recursive: true });
+  await fs.writeFile(path.join(story, "story.json"), JSON.stringify(content));
+  for (const key of contentKeys(content)) {
+    const asset = await session.host.store.getAsset(key);
+    if (asset !== null) {
+      const to = path.join(story, "assets", key);
+      await fs.mkdir(path.dirname(to), { recursive: true });
+      await fs.writeFile(to, asset.bytes);
+    }
+  }
   if (values.pages) {
     continue;
   }
@@ -75,12 +97,6 @@ for (const f of FIXTURE_STORIES) {
     "-s",
     f.session,
   ]);
-  // No speech: this only reads what is there.
-  const session = await Session.open(
-    f.session,
-    localHost({ session: f.session, shaper, tts: null }),
-  );
-  const r = session.record;
   const lines = r.beats.flatMap((b) => b.lines);
   records.push({
     slug: f.slug,

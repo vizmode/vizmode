@@ -290,9 +290,18 @@ void suite(
           owl,
           "its title first",
         );
-        const play = await fetchAt(`${SITE}/gallery/${owl}/play`);
-        assert.equal(play.status, 200);
-        await play.arrayBuffer();
+        // What the site's player plays: its content, with its narration.
+        const page = (await json("?q=owl%20pellet")).stories[0]?.page;
+        const content = await fetchAt(`${SITE}/story/${page}/story.json`);
+        assert.equal(content.status, 200);
+        const told = (await content.json()) as {
+          beats: { lines: { audio?: string }[] }[];
+        };
+        const voice = told.beats[0]?.lines[0]?.audio;
+        assert.ok(voice !== undefined, "voiced");
+        const heard = await fetchAt(`${SITE}/story/${page}/assets/${voice}`);
+        assert.equal(heard.status, 200);
+        await heard.arrayBuffer();
       }
 
       // As a person sees it: a page of cards, then more, in place.

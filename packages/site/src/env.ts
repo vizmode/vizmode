@@ -75,6 +75,8 @@ export interface Env {
    * not a secret. Unset or empty, no page carries the beacon.
    */
   readonly VIZMODE_WEB_ANALYTICS_TOKEN?: string;
+  /** The static files (public/), as the adapter binds them. */
+  readonly ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
 /** The Worker's environment, for the request being served. */
