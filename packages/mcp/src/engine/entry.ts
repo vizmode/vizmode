@@ -62,6 +62,7 @@ const libraries = new Map<number, Library>();
 
 function getShaper(): Promise<Shaper> {
   shaper ??= createShaper({
+    loadMathEngine: () => import("@vizmode/scene/math-engine"),
     fonts: Object.fromEntries(
       Object.entries(FONT_FILES).map(([face, file]) => [
         face,

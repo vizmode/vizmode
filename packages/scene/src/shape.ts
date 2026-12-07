@@ -11,25 +11,12 @@
 import * as fontkit from "fontkit";
 import type { Box } from "./geometry.ts";
 import { EMPTY_BOX, union } from "./geometry.ts";
-import { isDrawable } from "./font-files.ts";
+import { MATH_FONT_FILES, isDrawable } from "./font-files.ts";
 import type { Path } from "./path.ts";
 import { PathBuilder, parseSvgPath, transformPath } from "./path.ts";
 import type { FontFamily, FontWeight } from "./element.ts";
-import { mathjax } from "@mathjax/src/js/mathjax.js";
-import { TeX } from "@mathjax/src/js/input/tex.js";
-import { SVG } from "@mathjax/src/js/output/svg.js";
-import { liteAdaptor } from "@mathjax/src/js/adaptors/liteAdaptor.js";
-import type { LiteAdaptor } from "@mathjax/src/js/adaptors/liteAdaptor.js";
 import type { LiteElement } from "@mathjax/src/js/adaptors/lite/Element.js";
-import { RegisterHTMLHandler } from "@mathjax/src/js/handlers/html.js";
-import "@mathjax/src/js/input/tex/base/BaseConfiguration.js";
-import "@mathjax/src/js/input/tex/ams/AmsConfiguration.js";
-import "@mathjax/src/js/input/tex/html/HtmlConfiguration.js";
-import "@mathjax/src/js/input/tex/color/ColorConfiguration.js";
-import "@mathjax/src/js/input/tex/newcommand/NewcommandConfiguration.js";
-import "@mathjax/src/js/input/tex/boldsymbol/BoldsymbolConfiguration.js";
-import "@mathjax/src/js/input/tex/braket/BraketConfiguration.js";
-import "@mathjax/src/js/input/tex/cancel/CancelConfiguration.js";
+import type { MathEngine } from "./math-engine.ts";
 
 /** One glyph: its key among its siblings, the text it renders, its outline. */
 export interface ShapedGlyph {
@@ -113,7 +100,12 @@ export class ShapeError extends Error {
  */
 export type FontFiles = Readonly<Record<string, Uint8Array>>;
 
-export { FONT_FILES, FONT_RANGES, isDrawable } from "./font-files.ts";
+export {
+  FONT_FILES,
+  FONT_RANGES,
+  MATH_FONT_FILES,
+  isDrawable,
+} from "./font-files.ts";
 
 export interface ShaperOptions {
   readonly fonts: FontFiles;
@@ -123,6 +115,23 @@ export interface ShaperOptions {
    * bundled viewer passes a loader its bundler can see.
    */
   readonly loadMathModule?: (specifier: string) => Promise<unknown>;
+  /**
+   * Loads MathJax itself (math-engine.ts), most often as
+   * `() => import("@vizmode/scene/math-engine")`, where a bundler sees
+   * it. Each caller says, so that a bundle that loads MathJax as a file
+   * of its own (packages/viewer's site player) never carries it.
+   */
+  readonly loadMathEngine: () => Promise<
+    Pick<typeof import("./math-engine.ts"), "mathEngine">
+  >;
+  /**
+   * Loads MathJax only when a formula is first typeset, rather than
+   * before the shaper is made. Until it has loaded, typesetting throws
+   * a {@link PendingError}, as for a font file still on its way, and
+   * the frame that asked is pending. A viewer whose story typesets no
+   * math then never loads MathJax.
+   */
+  readonly lazyMath?: boolean;
 }
 
 /**
@@ -137,46 +146,59 @@ const MATH_WARMUP = String.raw`\mathbb{RNZQC} \mathcal{LNOF} \mathfrak{gh} \math
   \sum \prod \int \oint \langle x \rangle \| x \|`;
 
 export async function createShaper(options: ShaperOptions): Promise<Shaper> {
-  const load =
+  const loadModule =
     options.loadMathModule ?? ((specifier: string) => import(specifier));
-  // MathJax keeps one global loader, so the last shaper created decides.
-  mathjax.asyncLoad = (name: string) => load(name);
-  const shaper = new Shaper(options.fonts);
-  await shaper.ready(MATH_WARMUP);
+  const shaper = new Shaper(options.fonts, async () =>
+    (await options.loadMathEngine()).mathEngine(loadModule, MATH_FONT_FILES),
+  );
+  if (options.lazyMath !== true) {
+    await shaper.ready(MATH_WARMUP);
+  }
   return shaper;
 }
 
 export class Shaper {
   readonly #faces = new Map<string, fontkit.Font>();
   readonly #files: FontFiles;
-  readonly #adaptor: LiteAdaptor;
-  readonly #doc: ReturnType<typeof mathjax.document>;
+  readonly #loadEngine: () => Promise<MathEngine>;
+  #engine: MathEngine | undefined;
+  #engineLoading: Promise<unknown> | undefined;
+  /** Why MathJax last failed to load, and when, until a try succeeds. */
+  #engineFailed: { readonly message: string; readonly at: number } | null =
+    null;
   readonly #textCache = new Map<string, Shaped>();
   readonly #mathCache = new Map<string, Shaped | ShapeError>();
   readonly #loading = new Map<string, Promise<unknown>>();
 
-  constructor(files: FontFiles) {
+  /** `loadEngine` makes MathJax's document, on the first formula. */
+  constructor(files: FontFiles, loadEngine: () => Promise<MathEngine>) {
     this.#files = files;
-    this.#adaptor = liteAdaptor();
-    RegisterHTMLHandler(this.#adaptor);
-    this.#doc = mathjax.document("", {
-      InputJax: new TeX({
-        packages: [
-          "base",
-          "ams",
-          "html",
-          "color",
-          "newcommand",
-          "boldsymbol",
-          "braket",
-          "cancel",
-        ],
-        formatError: (_jax: unknown, err: Error) => {
-          throw err;
-        },
-      }),
-      OutputJax: new SVG({ fontCache: "none" }),
-    });
+    this.#loadEngine = loadEngine;
+  }
+
+  /**
+   * MathJax, loaded once, with every glyph file players carry: settles
+   * when they have loaded, or failed to. A failure is not thrown to
+   * the frame that waited, which then draws with its formulas left out
+   * (#typeset); the next formula past MATH_AGAIN_AFTER tries again.
+   */
+  #engineReady(): Promise<unknown> {
+    this.#engineLoading ??= (async () => {
+      try {
+        const engine = await this.#loadEngine();
+        await engine.preload();
+        this.#engine = engine;
+        this.#engineFailed = null;
+      } catch (error) {
+        this.#engineFailed = {
+          message: error instanceof Error ? error.message : String(error),
+          at: Date.now(),
+        };
+      } finally {
+        this.#engineLoading = undefined;
+      }
+    })();
+    return this.#engineLoading;
   }
 
   /**
@@ -401,10 +423,34 @@ export class Shaper {
   }
 
   #typeset(tex: string, display: boolean): Shaped | ShapeError {
+    const engine = this.#engine;
+    if (engine === undefined) {
+      const failed = this.#engineFailed;
+      if (
+        failed !== null &&
+        this.#engineLoading === undefined &&
+        Date.now() - failed.at < MATH_AGAIN_AFTER
+      ) {
+        // Thrown, not returned, so it is not kept: a later try may load.
+        throw new ShapeError(`TeX: ${LOAD_FAILED} (${failed.message})`);
+      }
+      throw new PendingError(this.#engineReady());
+    }
     let root: LiteElement;
     try {
-      root = this.#doc.convert(tex, { display }) as LiteElement;
+      root = engine.convert(tex, display);
     } catch (err) {
+      const uncarried = errorFile(err, "UncarriedGlyphs");
+      if (uncarried !== null) {
+        return new ShapeError(
+          `TeX: ${JSON.stringify(tex)} uses glyphs from MathJax's "${uncarried}" font (${describeMathFont(uncarried)}), which players don't carry, so it can't be drawn; write it without them`,
+        );
+      }
+      const unloaded = errorFile(err, "GlyphsNotLoaded");
+      if (unloaded !== null) {
+        // Not kept either: the file is being tried again.
+        throw new ShapeError(`TeX: ${LOAD_FAILED} (its "${unloaded}" glyphs)`);
+      }
       const retry = (err as { retry?: Promise<unknown> }).retry;
       if (retry !== undefined) {
         this.#mathCache.delete(JSON.stringify([tex, display]));
@@ -415,7 +461,7 @@ export class Shaper {
         `TeX: ${typeof message === "string" ? message : String(err)}`,
       );
     }
-    const a = this.#adaptor;
+    const a = engine.adaptor;
     // The lite DOM types attribute values loosely; read them as strings.
     const attr = (el: LiteElement, name: string): string | undefined => {
       const v: unknown = a.getAttribute(el, name);
@@ -543,6 +589,38 @@ export class Shaper {
     }
     return p;
   }
+}
+
+/**
+ * The font file named by what typesetting threw, when it is math-
+ * engine.ts's `name` (UncarriedGlyphs or GlyphsNotLoaded), matched by
+ * name, since the viewer's math chunk carries its own copy of them.
+ */
+function errorFile(err: unknown, name: string): string | null {
+  const e = err as { name?: unknown; file?: unknown } | null;
+  return e?.name === name && typeof e.file === "string" ? e.file : null;
+}
+
+/**
+ * What a formula's error says when a part of MathJax did not load: the
+ * formula is left out, and the rest of the picture drawn, until a later
+ * try loads it. A viewer finds it by LOAD_FAILED.
+ */
+export const LOAD_FAILED =
+  "a part of MathJax did not load, so this formula is left out for now";
+
+/** How long after MathJax failed to load the next formula tries again, in ms. */
+const MATH_AGAIN_AFTER = 10_000;
+
+/** What one of MathJax's on-demand font files draws, for a message. */
+function describeMathFont(file: string): string {
+  if (file.startsWith("sans-serif") || file.startsWith("monospace")) {
+    return "bold, italic or extended sans-serif or monospace math";
+  }
+  if (/-(?:b|bi|b-i|i)$/.test(file)) {
+    return "bold or italic letters beyond the common ones";
+  }
+  return "a rarer script or symbols";
 }
 
 /** A key for a glyph: its text and how many times that text came before. */

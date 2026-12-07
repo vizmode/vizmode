@@ -12,7 +12,9 @@
  * The frame side is a Source like any other (RelaySource). The page
  * side (serveRelay) answers only the frame it made, and only the few
  * calls a viewer makes of its own session: the state, an asset by its
- * key, the live messages, and the viewer's events and reports. The
+ * key, the live messages, and the viewer's events and reports; and one
+ * of its player's own: a chunk of the player by its file name, which
+ * the page fetches from its own origin (fetchChunk). The
  * same relay plays a finished story, a shared or published one, from
  * a ContentSource (content-source.ts), so every player on the site is
  * one static page.
@@ -39,7 +41,8 @@ type Op =
   | "painted"
   | "video-able"
   | "video"
-  | "video-stop";
+  | "video-stop"
+  | "chunk";
 
 interface Call {
   readonly kind: typeof CALL;
@@ -94,10 +97,15 @@ export interface StoryName {
   readonly description?: string;
 }
 
+/**
+ * The ids of calls, unique across every RelaySource in the frame, since
+ * each hears every answer the page posts to it.
+ */
+let nextCall = 1;
+
 /** The viewer's side: a Source whose every call the page around it answers. */
 export class RelaySource implements Source {
   readonly #host: Window;
-  #next = 1;
   readonly #waiting = new Map<
     number,
     { resolve: (v: unknown) => void; reject: (e: Error) => void }
@@ -134,7 +142,7 @@ export class RelaySource implements Source {
   }
 
   #call<T>(op: Op, ...args: unknown[]): Promise<T> {
-    const id = this.#next++;
+    const id = nextCall++;
     return new Promise<T>((resolve, reject) => {
       this.#waiting.set(id, {
         resolve: resolve as (v: unknown) => void,
@@ -226,10 +234,114 @@ export class RelaySource implements Source {
     this.#tell("video-stop", []);
   }
 
+  /**
+   * One of the player's chunks (chunks.ts), by its file name, which the
+   * page around the frame fetches from the site, where the frame can
+   * fetch nothing.
+   */
+  chunk(file: string): Promise<ArrayBuffer> {
+    return this.#call<ArrayBuffer>("chunk", file);
+  }
+
   /** Names the story to the page around the frame. */
   story(name: StoryName): void {
     this.#tell("story", [{ title: name.title, description: name.description }]);
   }
+}
+
+/**
+ * A chunk's file name as the player's build names them: its family and
+ * a digest of its bytes (scripts/build-chunks.ts), and nothing else.
+ */
+export function chunkFile(value: unknown): string {
+  if (
+    typeof value !== "string" ||
+    !/^[a-z][a-z0-9]*-[0-9a-f]{16}\.(?:js|bin)$/.test(value)
+  ) {
+    throw new Error("not a chunk of the player");
+  }
+  return value;
+}
+
+/** Where the site serves the player's chunks, beside the player. */
+export const CHUNK_PATH = "/viewer/lib/";
+
+/**
+ * The chunks a page has fetched for its frames, by address: every
+ * player on a page (the home page's conversation has three, and a video
+ * frame) gets each from one fetch, which the browser keeps for good,
+ * since a chunk's address is its digest.
+ */
+const fetched = new Map<string, Promise<ArrayBuffer>>();
+
+/** The chunk fetches not yet settled, which narration waits behind. */
+const arriving = new Set<Promise<unknown>>();
+
+/**
+ * Settles once no chunk is on its way: a frame asks for every line's
+ * narration as it opens, and on a slow connection that would share the
+ * bandwidth with the chunk its first picture waits on (MathJax, 700 KB),
+ * so a page asks for narration only after. The picture comes first,
+ * and the voice is needed only once the story plays.
+ */
+export async function chunksArrived(): Promise<void> {
+  while (arriving.size > 0) {
+    await Promise.allSettled([...arriving]);
+  }
+}
+
+/** How long to wait before each further try of a chunk that failed. */
+const CHUNK_RETRIES = [500, 2000];
+
+/**
+ * Fetches a chunk, trying again after a moment if it fails; a try after
+ * a failure bypasses the browser's cache, in case what it kept is
+ * broken. One fetch per address serves the whole page, and a failure is
+ * forgotten, so a later call tries afresh.
+ */
+export function fetchChunk(
+  url: string,
+  retries: readonly number[] = CHUNK_RETRIES,
+): Promise<ArrayBuffer> {
+  let p = fetched.get(url);
+  if (p === undefined) {
+    p = (async () => {
+      let last: unknown;
+      for (let i = 0; i <= retries.length; i++) {
+        if (i > 0) {
+          await new Promise((done) => setTimeout(done, retries[i - 1]));
+        }
+        try {
+          // Ahead of the narration a page loads at the same time: the
+          // picture waits on a chunk, and the voice only once played.
+          const res = await fetch(url, {
+            priority: "high",
+            ...(i === 0 ? {} : { cache: "reload" as const }),
+          });
+          if (!res.ok) {
+            throw new Error(`${res.status}`);
+          }
+          return await res.arrayBuffer();
+        } catch (error) {
+          last = error;
+        }
+      }
+      throw new Error(
+        `a part of the player did not load: ${url.split("/").pop()} (${last instanceof Error ? last.message : String(last)})`,
+      );
+    })();
+    const fetching = p;
+    fetched.set(url, fetching);
+    arriving.add(fetching);
+    fetching.then(
+      () => arriving.delete(fetching),
+      () => {
+        arriving.delete(fetching);
+        fetched.delete(url);
+      },
+    );
+  }
+  return p;
 }
 
 /** An asset's key as a session names them: no path that climbs out. */
@@ -290,6 +402,11 @@ export function serveRelay(
      * Without it, the view offers none.
      */
     readonly video?: VideoHost;
+    /**
+     * Where the player's chunks are served, on this page's own origin:
+     * by default the site's own place for them.
+     */
+    readonly chunks?: string;
   } = {},
 ): () => void {
   let listening = false;
@@ -324,7 +441,19 @@ export function serveRelay(
           });
           return;
         case "audio": {
-          const bytes = await source.audio(assetKey(call.args[0]));
+          const key = assetKey(call.args[0]);
+          await chunksArrived();
+          const bytes = await source.audio(key);
+          post({ kind: CALL, id: call.id, ok: true, value: bytes }, [bytes]);
+          return;
+        }
+        case "chunk": {
+          const file = chunkFile(call.args[0]);
+          const kept = await fetchChunk(
+            new URL(`${o.chunks ?? CHUNK_PATH}${file}`, location.href).href,
+          );
+          // A copy, so the page keeps its own for the next frame.
+          const bytes = kept.slice(0);
           post({ kind: CALL, id: call.id, ok: true, value: bytes }, [bytes]);
           return;
         }

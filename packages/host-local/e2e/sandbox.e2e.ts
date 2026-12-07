@@ -14,7 +14,9 @@
  *     node --test packages/host-local/e2e/sandbox.e2e.ts
  *
  * The site is played by a small server here, with the site's own
- * sandbox and CSP and the viewer's own build, so nothing else need run.
+ * sandbox and CSP and the site's own player as the viewer builds it,
+ * its fonts and MathJax in chunks the page around the frame fetches for
+ * it, so nothing else need run.
  * Screenshots go to $VIZMODE_E2E_OUT.
  */
 
@@ -109,7 +111,9 @@ async function storyScript(): Promise<string> {
     import { ContentSource } from ${JSON.stringify(path.join(viewer, "src/content-source.ts"))};
     import { serveRelay } from ${JSON.stringify(path.join(viewer, "src/relay.ts"))};
     const frame = document.getElementById("viewer");
-    serveRelay(frame, new ContentSource("/gallery/probe"), {
+    serveRelay(frame, new ContentSource(frame.dataset.story), {
+      // Where the player's chunks are, when not the site's own place.
+      ...(frame.dataset.chunks === undefined ? {} : { chunks: frame.dataset.chunks }),
       onPainted: () => { window.painted = true; },
     });
     frame.src = frame.dataset.src;
@@ -162,6 +166,8 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
   let browser: Browser;
   /** Every request the site saw for its consent page, with its cookie. */
   const authorize: { url: string; cookie: string | undefined }[] = [];
+  /** Every chunk asked for that the server did not have. */
+  const chunkMisses: string[] = [];
   const out = process.env["VIZMODE_E2E_OUT"] ?? os.tmpdir();
 
   before(async () => {
@@ -191,9 +197,45 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
       speech: false,
     });
     const content = JSON.stringify(storyContent(session.record, undefined));
+    // A story that typesets: the player loads MathJax for it.
+    const formula = await Session.open(
+      "formula",
+      localHost({
+        session: "formula",
+        shaper: await loadShaper(),
+        tts: null,
+        root,
+      }),
+    );
+    const typeset = await formula.submit({
+      script: [
+        { say: "Euler's identity." },
+        {
+          add: {
+            id: "f",
+            use: "Math",
+            props: { tex: "e^{i\\pi} + 1 = 0", size: 1 },
+          },
+        },
+      ],
+    });
+    assert.ok(typeset.ok, JSON.stringify(typeset));
+    const formulaContent = JSON.stringify(
+      storyContent(formula.record, undefined),
+    );
+    // The site's player and its chunks, as the site serves them.
+    const chunks = path.join(viewer, "dist-chunks");
+    const lib = new Map<string, Buffer>();
+    for (const f of await fs.readdir(chunks)) {
+      if (f !== "manifest.json") {
+        lib.set(f, await fs.readFile(path.join(chunks, f)));
+      }
+    }
     const script = await hostScript();
     const story = await storyScript();
-    const frame = await fs.readFile(path.join(viewer, "dist-shell/shell.html"));
+    const frame = await fs.readFile(
+      path.join(viewer, "dist-player/shell.html"),
+    );
     server = http.createServer((req, res) => {
       const url = new URL(req.url ?? "/", "http://site");
       const send = (
@@ -235,10 +277,39 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
           200,
           "text/html",
           `<!doctype html><meta charset="utf-8"><title>The gallery</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>
-<iframe id="viewer" sandbox="${STORY_SANDBOX}" data-src="/viewer/frame.html#relay&story&theme=dark"></iframe>
+<iframe id="viewer" sandbox="${STORY_SANDBOX}" data-story="/gallery/probe" data-src="/viewer/frame.html#relay&story&theme=dark"></iframe>
 <script type="module" src="/story.js"></script>`,
           { "set-cookie": "vizmode-session=secret; Path=/; SameSite=Lax" },
         );
+      } else if (url.pathname === "/gallery/formula") {
+        // A story that typesets; `?broken` serves the page's player no
+        // MathJax, as a chunk that never arrives.
+        const chunksAt = url.searchParams.has("broken")
+          ? ` data-chunks="/broken-lib/"`
+          : "";
+        send(
+          200,
+          "text/html",
+          `<!doctype html><meta charset="utf-8"><title>The gallery</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>
+<iframe id="viewer" sandbox="${STORY_SANDBOX}" data-story="/gallery/formula"${chunksAt} data-src="/viewer/frame.html#relay&story&theme=dark"></iframe>
+<script type="module" src="/story.js"></script>`,
+        );
+      } else if (url.pathname === "/gallery/formula/story.json") {
+        send(200, "application/json", formulaContent);
+      } else if (/^\/(viewer\/lib|broken-lib)\/[\w.-]+$/.test(url.pathname)) {
+        const file = url.pathname.split("/").pop()!;
+        const bytes = lib.get(file);
+        if (
+          bytes === undefined ||
+          (url.pathname.startsWith("/broken-lib/") && file.startsWith("math-"))
+        ) {
+          chunkMisses.push(file);
+          send(404, "text/plain", "no such chunk");
+        } else {
+          send(200, "application/octet-stream", bytes, {
+            "cache-control": "public, max-age=31536000, immutable",
+          });
+        }
       } else if (url.pathname === "/gallery/probe/story.json") {
         send(200, "application/json", content);
       } else if (url.pathname === "/story.js") {
@@ -380,6 +451,72 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
     );
     assert.deepEqual(authorize, [], "no request reached the consent page");
     await tab.screenshot({ path: path.join(out, "sandboxed-gallery.png") });
+    await tab.close();
+  });
+
+  void test("a story that typesets loads MathJax as a chunk, through the page, and draws its formula whole", async () => {
+    const tab: Page = await browser.newPage({
+      viewport: { width: 960, height: 600 },
+    });
+    const errors: string[] = [];
+    tab.on("pageerror", (e) => errors.push(e.message));
+    await tab.goto(`${origin}/gallery/formula`);
+    let frame: Frame | undefined;
+    for (let i = 0; i < 100 && frame === undefined; i++) {
+      frame = tab
+        .frames()
+        .find((f: Frame) => f.url().includes("/viewer/frame.html"));
+      await tab.waitForTimeout(50);
+    }
+    assert.ok(frame !== undefined, "the player");
+    await tab.waitForFunction(
+      () => (window as { painted?: boolean }).painted === true,
+      undefined,
+      { timeout: 30_000 },
+    );
+    // e^{iπ} + 1 = 0: seven glyphs, drawn once MathJax arrived.
+    const glyphs = await frame.locator("svg.stage path").count();
+    assert.ok(glyphs >= 7, `${glyphs} paths`);
+    assert.equal(await frame.locator(".status").count(), 0, "no status left");
+    assert.deepEqual(errors, []);
+    assert.deepEqual(chunkMisses, []);
+    await tab.screenshot({ path: path.join(out, "sandboxed-formula.png") });
+    await tab.close();
+  });
+
+  void test("a chunk that never arrives leaves no half-drawn picture, and the view says so", async () => {
+    const tab: Page = await browser.newPage({
+      viewport: { width: 960, height: 600 },
+    });
+    await tab.goto(`${origin}/gallery/formula?broken`);
+    let frame: Frame | undefined;
+    for (let i = 0; i < 100 && frame === undefined; i++) {
+      frame = tab
+        .frames()
+        .find((f: Frame) => f.url().includes("/viewer/frame.html"));
+      await tab.waitForTimeout(50);
+    }
+    assert.ok(frame !== undefined, "the player");
+    // The page tries each chunk three times, past its cache after the first.
+    await frame
+      .locator(".status", { hasText: "could not be loaded" })
+      .waitFor({ timeout: 30_000 });
+    assert.equal(
+      await frame.locator("svg.stage path").count(),
+      0,
+      "nothing drawn without the formula",
+    );
+    assert.ok(
+      chunkMisses.filter((f) => f.startsWith("math-")).length >= 3,
+      `tried again: ${chunkMisses.join(", ")}`,
+    );
+    // It still tells the page it has settled, so the page shows it.
+    await tab.waitForFunction(
+      () => (window as { painted?: boolean }).painted === true,
+    );
+    await tab.screenshot({
+      path: path.join(out, "sandboxed-chunk-failed.png"),
+    });
     await tab.close();
   });
 

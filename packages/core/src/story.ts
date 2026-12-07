@@ -14,6 +14,7 @@
  * constants without carrying the core.
  */
 
+import { FONT_RANGES } from "@vizmode/scene/font-files";
 import type { BeatEntry, LibraryVersion, Session } from "./session.ts";
 
 /** A story as an exported page plays it. */
@@ -132,33 +133,22 @@ export async function storyBundle(session: Session): Promise<StoryBundle> {
 }
 
 /**
- * Characters a page may draw whatever the story says: what components
- * make up as they run, such as numbers and their signs, the ellipsis a
- * clipped text ends with, quotes and dashes, and the commonest arrows
- * and relations. The rest of a page's text is the story's own.
+ * Characters a page may draw whatever the story says: every character
+ * any player draws (scene's FONT_RANGES). A component may make any of
+ * them as it runs, as a number's sign, an arrow it picks, or a symbol
+ * it builds from a code point, which no reading of the story's text
+ * finds; so a page carries them all, as every player does (#144).
  */
-const ALWAYS: readonly (readonly [number, number])[] = [
-  [0x20, 0x7e], // ASCII
-  [0xa0, 0xff], // Latin-1: accents, °, ±, ×, ·
-  [0x2010, 0x2027], // dashes, quotes, bullets, the ellipsis
-  [0x2030, 0x203a], // per mille, primes, angle quotes
-  [0x2190, 0x2193], // ← ↑ → ↓
-  [0x2212, 0x2212], // the minus sign
-  [0x2248, 0x2248], // ≈
-  [0x2260, 0x2260], // ≠
-  [0x2264, 0x2265], // ≤ ≥
-  [0x221e, 0x221e], // ∞
-];
+const ALWAYS = FONT_RANGES;
 
 /**
  * Every character a story's page may need its fonts to draw: the
- * story's name, its beats (narration, labels, TeX, code), the strings
- * in its components' code, with their escapes read as the characters
- * they stand for (compiled code writes most characters past ASCII as
- * escapes), and the characters any page may draw (ALWAYS). A host cuts
- * the fonts to these, which keeps them a fraction of their size without
- * losing a glyph the story draws, as a fixed cut can: the in-chat
- * view's dropped ⟨ and ⟩.
+ * characters any player draws (ALWAYS), and the story's name, its beats
+ * (narration, labels, TeX, code) and the strings in its components'
+ * code, with their escapes read as the characters they stand for
+ * (compiled code writes most characters past ASCII as escapes). A host
+ * cuts the fonts to these, a fraction of their size, without losing a
+ * glyph the story draws in any player.
  */
 export function storyText(bundle: StoryBundle): string {
   const chars = new Set<string>();

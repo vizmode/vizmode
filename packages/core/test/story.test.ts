@@ -128,7 +128,7 @@ void suite("an exported story's page", () => {
 });
 
 void suite("the characters a story's fonts must keep", () => {
-  void test("are the story's own, its components' strings and escapes, and the common ones", () => {
+  void test("are every one a player draws, and the story's own, its components' strings and escapes", () => {
     const text = storyText(
       bundle({
         title: "Ångström",
@@ -150,10 +150,12 @@ void suite("the characters a story's fonts must keep", () => {
       "😀",
       "°",
       ...Array.from("09az+-−…→≤"), // what any page may draw
+      // What a component may make as it runs, which its text never says.
+      ...Array.from("⟪★①⇒∮"),
     ]) {
       assert.ok(text.includes(ch), `keeps ${ch}`);
     }
-    assert.ok(!text.includes("⟪"), "keeps no more than it needs");
+    assert.ok(!text.includes("中"), "keeps no more than any player draws");
     assert.equal(new Set(text).size, Array.from(text).length, "each once");
   });
 });

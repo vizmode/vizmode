@@ -63,7 +63,9 @@ export class ContentSource implements Source {
   }
 
   async audio(key: string): Promise<ArrayBuffer> {
-    const r = await fetch(this.#asset(key));
+    // Behind what the first picture needs, such as the player's chunks
+    // (relay.ts): narration is heard only once the story plays.
+    const r = await fetch(this.#asset(key), { priority: "low" });
     if (!r.ok) {
       throw new Error(`narration ${key}: ${r.status}`);
     }

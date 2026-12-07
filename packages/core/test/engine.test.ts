@@ -17,6 +17,7 @@ import { validateStates } from "../src/validate.ts";
 
 const fonts = new URL("../../scene/fonts/", import.meta.url);
 const shaper = await createShaper({
+  loadMathEngine: () => import("@vizmode/scene/math-engine"),
   fonts: Object.fromEntries(
     Object.entries(FONT_FILES).map(([face, file]) => [
       face,

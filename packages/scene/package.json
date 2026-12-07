@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./fold": "./src/fold.ts",
+    "./math-engine": "./src/math-engine.ts",
     "./font-files": "./src/font-files.ts"
   },
   "scripts": {

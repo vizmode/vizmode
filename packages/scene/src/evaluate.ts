@@ -2042,10 +2042,22 @@ function evaluatePass(
   };
   return {
     frame:
-      pending.length > 0 ? { ...frame, pending: Promise.all(pending) } : frame,
+      pending.length > 0 ? { ...frame, pending: waitingOn(pending) } : frame,
     zoomed,
     placements,
   };
+}
+
+/**
+ * A pending frame's wait: settles once everything it waits on has, and
+ * fails if any of it failed to load, which whoever draws the frame
+ * hears by awaiting it. Many frames are made and dropped while a part
+ * loads; a failure no one awaited is no error of the page's.
+ */
+function waitingOn(pending: readonly Promise<unknown>[]): Promise<unknown> {
+  const all = Promise.all(pending);
+  all.catch(() => undefined);
+  return all;
 }
 
 /**
