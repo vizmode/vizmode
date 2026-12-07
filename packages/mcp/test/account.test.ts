@@ -46,6 +46,7 @@ import {
   person,
   refused,
   sessionOf,
+  afterPrepared,
   stack,
   viewPage,
 } from "./stack.ts";
@@ -104,7 +105,7 @@ void suite(
         200,
         `${method}: ${r.status} ${await r.clone().text()}`,
       );
-      return (await r.json()) as T;
+      return afterPrepared(s, method, args, (await r.json()) as T);
     };
     const review = async (...argv: string[]) => {
       let out = "";

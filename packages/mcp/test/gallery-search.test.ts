@@ -15,6 +15,7 @@ import type * as Publication from "../src/publication/publication.ts";
 import { prepareFtsContent, prepareFtsQuery } from "../src/util/fts.ts";
 import { applyAspectMigrations } from "../src/util/migrations.ts";
 import { memorySql } from "./sqlite.ts";
+import { preparedAtOnce } from "./prepared.ts";
 
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`.
 // The ops are typed here by what the tests call: their own types bring
@@ -72,7 +73,7 @@ const opsUrl = new URL(
   "../src/publication/publication-ops.ts",
   import.meta.url,
 );
-const PublicationOps = (await import(opsUrl.href)) as Ops;
+const PublicationOps = preparedAtOnce((await import(opsUrl.href)) as Ops);
 
 const STUDIO = "a".repeat(32);
 

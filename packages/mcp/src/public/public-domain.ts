@@ -46,12 +46,14 @@ import type {
   Standing,
   Submission,
   SubmissionPage,
+  Submitted,
 } from "../publication/publication-ops.ts";
 import * as PublicationOps from "../publication/publication-ops.ts";
 import * as PublicationSql from "../publication/publication-sql.ts";
 import * as RankOps from "../rank/rank-ops.ts";
 import * as RankSql from "../rank/rank-sql.ts";
 import type * as Share from "../share/share.ts";
+import * as StoryClient from "../story/story-client.ts";
 import type { Owner } from "../share/share-ops.ts";
 import * as ShareOps from "../share/share-ops.ts";
 import * as ShareSql from "../share/share-sql.ts";
@@ -144,10 +146,27 @@ export type HandleClaim =
 /** How many of a closing account's stories one call forgets. */
 const FORGET_BATCH = 100;
 
+/**
+ * How long a submission waits to be prepared before its story is asked
+ * again, and again after that, should an ask be lost: its story keeps
+ * the snapshot within seconds, and retries a failure itself
+ * (freeze-ops.ts), so this is only the net beneath that.
+ */
+export const PREPARE_RECHECK_MS = 10 * 60_000;
+
+/** How many stories one alarm asks again to prepare. */
+const PREPARE_BATCH = 20;
+
 export class PublicDomain extends DurableObject<Env> {
   declare ctx: DurableObjectState<{}>;
   declare env: Env;
   context: Public.Context | undefined;
+  /**
+   * When each submission waiting to be prepared was last asked about
+   * again, by story and revision (askPreparing). Memory is enough: an
+   * object that forgot asks once more.
+   */
+  readonly #asked = new Map<string, number>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -276,7 +295,8 @@ export class PublicDomain extends DurableObject<Env> {
       return at.length === 0 ? null : Math.min(...at);
     });
     const sweep = await sweepReviews(context, now);
-    const at = [next, sweep].filter((d): d is number => d !== null);
+    const asked = await askPreparing(context, this.#asked, now);
+    const at = [next, sweep, asked].filter((d): d is number => d !== null);
     if (at.length > 0) {
       await context.storage.setAlarm(Math.max(Math.min(...at), now + 1000));
     }
@@ -530,31 +550,70 @@ export class PublicDomain extends DurableObject<Env> {
   }
 
   /**
-   * Submits the story, or submits it again; answers its standing and
-   * the revisions whose snapshots nothing needs any more. A story
-   * published before there were digests has its approved content's
-   * read first (PublicationOps.digestApproved); the submission is then
-   * weighed and written in one step, which nothing comes between.
+   * Submits the story, or submits it again; answers its standing, the
+   * revisions whose snapshots nothing needs any more, and whether its
+   * story is to be asked to prepare it (PublicationOps.Submitted). A
+   * story published before there were digests has its approved
+   * content's read first (PublicationOps.digestApproved); the
+   * submission is then weighed and written in one step, which nothing
+   * comes between. One prepared already goes to the agent at once;
+   * one still to be prepared goes once it is (`prepared`), and the
+   * alarm asks its story again should it not be in a while.
    */
-  async submit(def: Publication.Def): Promise<{
-    readonly standing: Standing;
-    readonly superseded: readonly string[];
-  }> {
+  async submit(def: Publication.Def): Promise<Submitted> {
     const context = contextOf(this);
     await PublicationOps.digestApproved({ context }, def);
     const submitted = PublicationOps.submit({ context }, def);
-    if (
+    const now = Date.now();
+    if (submitted.prepare) {
+      await alarmBy(context, now + PREPARE_RECHECK_MS);
+    } else if (
       agentConfigured(context.env) &&
-      VerdictOps.request(
-        { context },
-        submitted.standing,
-        def.studioId,
-        Date.now(),
-      )
+      VerdictOps.request({ context }, submitted.standing, def.studioId, now)
     ) {
-      await alarmBy(context, Date.now());
+      await alarmBy(context, now);
     }
     return submitted;
+  }
+
+  /**
+   * That the story kept the snapshot of `revision`, as its StoryDomain
+   * tells once it has: the submission or change that names it is
+   * prepared, and goes to the agent. Answers whether either names it,
+   * for the story to delete a snapshot nothing wants.
+   */
+  async prepared(owner: Owner, revision: string): Promise<boolean> {
+    const context = contextOf(this);
+    const now = Date.now();
+    const { wanted, ready } = context.storage.transactionSync(() =>
+      PublicationOps.prepared({ context }, owner, revision),
+    );
+    this.#asked.delete(`${owner.storyId} ${revision}`);
+    if (!ready) {
+      return wanted;
+    }
+    const standing = PublicationOps.standings({ context }, [owner.storyId])[0];
+    if (
+      standing !== undefined &&
+      agentConfigured(context.env) &&
+      VerdictOps.request({ context }, standing, owner.studioId, now)
+    ) {
+      await alarmBy(context, now);
+    }
+    return wanted;
+  }
+
+  /**
+   * That the story could not keep the snapshot of `revision`, and gave
+   * up trying: the submission or change that names it is held with
+   * `reason`, written for its author, who submits it again.
+   */
+  unprepared(owner: Owner, revision: string, reason: string): boolean {
+    const context = contextOf(this);
+    this.#asked.delete(`${owner.storyId} ${revision}`);
+    return context.storage.transactionSync(() =>
+      PublicationOps.unprepared({ context }, owner, revision, reason),
+    );
   }
 
   withdraw(owner: Owner): string[] {
@@ -806,6 +865,49 @@ async function sweepReviews(
     now,
   );
   return failed.size > 0 || tasks.length === SWEEP_BATCH ? now + 60_000 : null;
+}
+
+/**
+ * Asks the story of each submission that has waited a while to be
+ * prepared to prepare it, as site-ops.ts asked once it was submitted:
+ * asking again is harmless (StoryDomain's prepare), and keeps a
+ * submission whose first ask was lost from waiting for good. Each is
+ * asked at most once in PREPARE_RECHECK_MS. Answers when to look
+ * again: while any waits, a recheck from now; else null.
+ */
+async function askPreparing(
+  context: Public.Context,
+  asked: Map<string, number>,
+  now: number,
+): Promise<number | null> {
+  const due = now - PREPARE_RECHECK_MS;
+  const waiting = PublicationOps.preparing({ context }, due, PREPARE_BATCH);
+  for (const p of waiting) {
+    const key = `${p.storyId} ${p.revision}`;
+    if ((asked.get(key) ?? 0) > due) {
+      continue;
+    }
+    asked.set(key, now);
+    try {
+      await StoryClient.prepare(
+        context.env,
+        { storyId: p.storyId },
+        { studioId: p.studioId },
+        p.revision,
+      );
+    } catch (err) {
+      console.error(`could not ask ${p.storyId} to prepare again`, err);
+    }
+  }
+  if (waiting.length > 0) {
+    return now + PREPARE_RECHECK_MS;
+  }
+  const next = PublicationOps.preparing(
+    { context },
+    Number.MAX_SAFE_INTEGER,
+    1,
+  )[0];
+  return next === undefined ? null : next.submittedAt + PREPARE_RECHECK_MS;
 }
 
 /** Sets the alarm for `at`, unless one is set sooner already. */

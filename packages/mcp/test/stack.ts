@@ -325,3 +325,55 @@ export default component({
 
 /** What publishing asks of an author beyond the story: a license and a name to credit. */
 export const LICENSED = { license: "by", credit: "A test author" } as const;
+
+/** Whether a story waits for what it submitted to be kept for review. */
+function preparing(story: unknown): boolean {
+  const p = (story as { publication?: Publication | null } | null)?.publication;
+  return (
+    (p?.state === "in-review" && !p.prepared) ||
+    (p?.change?.state === "in-review" && !p.change.prepared)
+  );
+}
+
+interface Publication {
+  readonly state: string;
+  readonly prepared: boolean;
+  readonly change: {
+    readonly state: string;
+    readonly prepared: boolean;
+  } | null;
+}
+
+/**
+ * A story service call's answer, given back once what it submitted, by
+ * publishing or renaming, is
+ * kept for review: Submit answers at once, in review, and its story
+ * keeps the snapshot review reads a moment after (freeze-ops.ts). A
+ * test that reads or decides on the submission next waits for that,
+ * as review does. Other calls, and refusals, are given back as they
+ * are. The answer is Submit's own, as the author was told.
+ */
+export async function afterPrepared<T>(
+  s: Stack,
+  method: string,
+  args: readonly unknown[],
+  answer: T,
+): Promise<T> {
+  const told = answer as { ok?: boolean; story?: unknown };
+  // A rename of a story in review or published submits it again.
+  const submits = method === "publish" || method === "rename";
+  if (!submits || told.ok !== true || !preparing(told.story)) {
+    return answer;
+  }
+  for (let i = 0; i < 400; i++) {
+    await new Promise((r) => setTimeout(r, 50));
+    const r = await s.site("/stories/myStory", {
+      method: "POST",
+      body: JSON.stringify([args[0], args[1]]),
+    });
+    if (!preparing(await r.json())) {
+      return answer;
+    }
+  }
+  assert.fail(`${String(args[1])} was never kept for review`);
+}

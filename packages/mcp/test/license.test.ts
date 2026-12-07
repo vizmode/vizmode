@@ -12,6 +12,7 @@ import { beforeEach, suite, test } from "node:test";
 import * as Publication from "../src/publication/publication.ts";
 import { applyAspectMigrations } from "../src/util/migrations.ts";
 import { memorySql } from "./sqlite.ts";
+import { preparedAtOnce } from "./prepared.ts";
 
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`.
 const PublicationSql = await import("../src/publication/publication-sql.ts");
@@ -47,9 +48,11 @@ interface Ops {
     galleryId: string,
   ): { studioId: string; published: boolean; license: unknown } | null;
 }
-const PublicationOps = (await import(
-  new URL("../src/publication/publication-ops.ts", import.meta.url).href
-)) as Ops;
+const PublicationOps = preparedAtOnce(
+  (await import(
+    new URL("../src/publication/publication-ops.ts", import.meta.url).href
+  )) as Ops,
+);
 
 /** The gallery's first page, newest first, which reads no snapshot. */
 function newest(access: Access) {

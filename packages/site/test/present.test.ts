@@ -52,6 +52,7 @@ void suite("wording", () => {
       galleryId: null,
       reason: "It names a private person.",
       license: null,
+      prepared: true,
       change: null,
     };
     assert.deepEqual(
@@ -71,12 +72,17 @@ void suite("wording", () => {
       galleryId: "g1",
       reason: null,
       license: null,
+      prepared: true,
     };
-    const change = (state: "in-review" | "held" | "declined") => ({
+    const change = (
+      state: "in-review" | "held" | "declined",
+      prepared = true,
+    ) => ({
       state,
       submittedAt: "2026-12-07T00:00:00Z",
       reason: state === "in-review" ? null : "A link goes nowhere.",
       license: null,
+      prepared,
     });
     const shown = (c: ReturnType<typeof change> | null) =>
       statuses({
@@ -95,6 +101,42 @@ void suite("wording", () => {
     assert.deepEqual(shown(change("declined")), [
       ["In the gallery", "cue"],
       ["Changes not accepted", "attention"],
+    ]);
+    // Being kept for review is still in review; never kept, it asks to
+    // be submitted again.
+    assert.deepEqual(shown(change("in-review", false)), [
+      ["In the gallery", "cue"],
+      ["Changes in review", "quiet"],
+    ]);
+    assert.deepEqual(shown(change("held", false)), [
+      ["In the gallery", "cue"],
+      ["Changes not submitted", "attention"],
+    ]);
+  });
+
+  void test("a story that could not be kept for review asks to be submitted again", () => {
+    const publication = (state: "in-review" | "held", prepared: boolean) => ({
+      state,
+      category: "science" as const,
+      submittedAt: "2026-12-06T00:00:00Z",
+      galleryId: null,
+      reason: prepared
+        ? null
+        : "The story changed while it was being submitted.",
+      license: null,
+      prepared,
+      change: null,
+    });
+    const shown = (p: ReturnType<typeof publication>) =>
+      statuses({ share: null, publication: p }).map((s) => [s.label, s.tone]);
+    assert.deepEqual(shown(publication("in-review", false)), [
+      ["In review", "quiet"],
+    ]);
+    assert.deepEqual(shown(publication("held", true)), [
+      ["Held for a person", "quiet"],
+    ]);
+    assert.deepEqual(shown(publication("held", false)), [
+      ["Not submitted", "attention"],
     ]);
   });
 

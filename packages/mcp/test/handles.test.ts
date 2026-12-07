@@ -22,6 +22,7 @@ import {
 import type * as Publication from "../src/publication/publication.ts";
 import { applyAspectMigrations } from "../src/util/migrations.ts";
 import { memorySql } from "./sqlite.ts";
+import { preparedAtOnce } from "./prepared.ts";
 
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`. The
 // ops are typed here by what the tests call: their own types bring in
@@ -95,9 +96,11 @@ interface PublicationOps {
   ): { galleryId: string }[];
   PROFILE_PAGE: number;
 }
-const PublicationOps = (await import(
-  new URL("../src/publication/publication-ops.ts", import.meta.url).href
-)) as PublicationOps;
+const PublicationOps = preparedAtOnce(
+  (await import(
+    new URL("../src/publication/publication-ops.ts", import.meta.url).href
+  )) as PublicationOps,
+);
 
 const ADA = "a".repeat(32);
 const EVE = "e".repeat(32);

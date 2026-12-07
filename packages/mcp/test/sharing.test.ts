@@ -40,6 +40,7 @@ import {
   call,
   person,
   refused,
+  afterPrepared,
   stack,
   viewPage,
 } from "./stack.ts";
@@ -98,7 +99,7 @@ void suite(
         body: JSON.stringify(args),
       });
       assert.equal(r.status, 200, `${method}: ${r.status}`);
-      return (await r.json()) as T;
+      return afterPrepared(s, method, args, (await r.json()) as T);
     };
     /** A media call: its Response, or null as JSON. */
     const media = (...args: unknown[]) =>

@@ -347,18 +347,29 @@ void suite(
           .waitFor();
         await credit.fill("Ada of the Dots");
         await shot(tab, "publish-step");
+        // Submit answers at once: the story is kept for review after.
+        const clicked = Date.now();
         await tab
           .getByRole("button", { name: "Submit under CC BY-SA 4.0" })
           .click();
         await tab.getByText("In review", { exact: true }).waitFor();
+        const answered = Date.now() - clicked;
+        assert.ok(answered < 3000, `Submit answered in ${answered} ms`);
         await tab
           .getByText(/Under CC BY-SA 4\.0, credited to Ada of the Dots\./)
           .waitFor();
         await shot(tab, "publish-in-review");
-        await adas.close();
 
+        // Approved while her sheet is open, the sheet follows.
         const gid = await galleryIdOf("Three dots in a row", "Ada of the Dots");
         await review("approve", gid, "--yes");
+        await tab
+          .getByText("Published", { exact: true })
+          .first()
+          .waitFor({ timeout: 45_000 });
+        await tab.getByText("Anyone can find it in the gallery.").waitFor();
+        await shot(tab, "publish-approved-while-open");
+        await adas.close();
 
         // A visitor sees the license on the story's page, its card,
         // its oEmbed answer and its downloads.

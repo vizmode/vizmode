@@ -105,7 +105,10 @@ export interface Env {
   /**
    * Set only by the tests, and taken only with VIZMODE_NO_NETWORK: the
    * parts of a readout, and steps after a change is stored, to fail on
-   * purpose, comma-separated (core's Host faults).
+   * purpose, comma-separated (core's Host faults); and "prepare-waits",
+   * which leaves a submission's snapshot to the story's alarm's next
+   * run for another reason, so a test sees the moment before it is kept
+   * (StoryDomain's prepare).
    */
   readonly VIZMODE_TEST_FAULTS?: string;
   /**

@@ -41,6 +41,7 @@ import {
   person,
   refused,
   sessionOf,
+  afterPrepared,
   stack,
   viewPage,
 } from "./stack.ts";
@@ -97,7 +98,7 @@ void suite(
         body: JSON.stringify(args),
       });
       assert.equal(r.status, 200, `${method}: ${r.status}`);
-      return (await r.json()) as T;
+      return afterPrepared(s, method, args, (await r.json()) as T);
     };
     const media = (...args: unknown[]) =>
       s.site("/stories/media", { method: "POST", body: JSON.stringify(args) });

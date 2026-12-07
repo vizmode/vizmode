@@ -97,6 +97,8 @@ interface Kept {
     submittedAt: string;
     reason: string | null;
     license: StoryLicense | null;
+    /** Kept for review at once here: there is nothing to prepare. */
+    prepared: boolean;
     change: PublicationChange | null;
   } | null;
   /** The story it was made from, if it stands in for a copy. */
@@ -170,6 +172,7 @@ function keptOf(): Kept[] {
               submittedAt: f.publishedAt,
               reason: p.reason ?? null,
               license: p.license ?? CURATED,
+              prepared: true,
               change: p.change ?? null,
             },
       madeFrom: f.mine.madeFrom ?? null,
@@ -517,6 +520,8 @@ export class FixtureStories implements StoryService {
           submittedAt: now,
           reason: null,
           license: p.change?.license ?? p.license,
+          // Kept for review at once here: there is nothing to prepare.
+          prepared: true,
         };
       } else {
         p.submittedAt = now;
@@ -593,6 +598,7 @@ export class FixtureStories implements StoryService {
         submittedAt: new Date().toISOString(),
         reason: null,
         license,
+        prepared: true,
         change: null,
       };
       return [];

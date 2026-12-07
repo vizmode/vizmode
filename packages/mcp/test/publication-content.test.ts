@@ -21,6 +21,7 @@ import * as Publication from "../src/publication/publication.ts";
 import * as PublicationR2 from "../src/publication/publication-r2.ts";
 import { applyAspectMigrations } from "../src/util/migrations.ts";
 import { memorySql } from "./sqlite.ts";
+import { preparedAtOnce } from "./prepared.ts";
 
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`.
 const PublicationSql = await import("../src/publication/publication-sql.ts");
@@ -42,9 +43,11 @@ interface Ops {
     };
   };
 }
-const PublicationOps = (await import(
-  new URL("../src/publication/publication-ops.ts", import.meta.url).href
-)) as Ops;
+const PublicationOps = preparedAtOnce(
+  (await import(
+    new URL("../src/publication/publication-ops.ts", import.meta.url).href
+  )) as Ops,
+);
 
 /** As much of an R2 bucket as the submission's content uses. */
 class Bucket {

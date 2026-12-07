@@ -212,6 +212,29 @@ export function submit(
   return answer as Promise<Submitted>;
 }
 
+/**
+ * Asks the story to keep a submission's snapshot, in the background:
+ * answers as soon as it is asked (StoryDomain's prepare).
+ */
+export async function prepare(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  revision: string,
+): Promise<void> {
+  await story(env, ref).prepare(caller, revision);
+}
+
+/** Asks the story to keep a submission's snapshot, and waits for its try. */
+export async function prepareNow(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  revision: string,
+): Promise<void> {
+  await story(env, ref).prepareNow(caller, revision);
+}
+
 /** Deletes a submission's snapshot that nothing needs any more. */
 export async function dropSnapshot(
   env: Pick<Env, "StoryDomain">,
