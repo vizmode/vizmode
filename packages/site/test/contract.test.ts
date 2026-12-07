@@ -88,8 +88,8 @@ function ids(q: string, category?: (typeof CATEGORIES)[number]["id"]) {
 }
 
 void suite("categories", () => {
-  void test("are nine, with unique ids that never change shape", () => {
-    assert.equal(CATEGORIES.length, 9);
+  void test("are ten, with unique ids that never change shape", () => {
+    assert.equal(CATEGORIES.length, 10);
     const set = new Set(CATEGORIES.map((c) => c.id));
     assert.equal(set.size, CATEGORIES.length);
     for (const c of CATEGORIES) {

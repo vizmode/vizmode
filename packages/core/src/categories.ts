@@ -15,15 +15,18 @@
  * pellet, a hen's egg, a sprouting seed, a sunless Earth, an anxious
  * dog, narcissism, school refusal, cults, Vercingetorix, writing a
  * paper, scrambled eggs, a paper crane, cleaning a toilet. Nine shelves
- * hold all of them with none holding more than about a quarter, and
+ * held all of them with none holding more than about a quarter, and
  * each name says what is on it to someone who has never seen the
  * gallery. "How things work" earns its own shelf apart from science
  * because machines are among what VizMode shows best, and people
  * looking for one think "how does it work", not "physics". "People and
  * minds" is there because the user found VizMode good at social
- * concepts.
+ * concepts. "World and society" came tenth, when a test session's story of
+ * the day's news had nowhere to go but History: current events aren't
+ * history, and how a government or an economy runs is neither history
+ * nor a mind (issue #141).
  *
- * One category a story, not tags: a filter of nine is read at a glance
+ * One category a story, not tags: a filter of ten is read at a glance
  * and every story sits on exactly one shelf, while tags need curating
  * and leave most of them unused. Search covers what a category can't.
  *
@@ -60,6 +63,11 @@ export const CATEGORIES = [
     id: "history",
     label: "History",
     blurb: "People, places and what happened.",
+  },
+  {
+    id: "world-and-society",
+    label: "World and society",
+    blurb: "News, government, economics and how societies run.",
   },
   {
     id: "people-and-minds",
