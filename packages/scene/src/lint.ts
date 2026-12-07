@@ -1936,7 +1936,7 @@ function lintOverflow(
         message:
           shape.node === run.node
             ? `its text "${quote(run)}" runs ${round(over)} past the edge of ${edge}; shorten it, make it smaller, or ${up > across ? "make the shape taller" : "widen the shape"}`
-            : `its text "${quote(run)}" lies across the edge of ${edge}; move one of them apart, or fit the text inside`,
+            : `its text "${quote(run)}" lies across the edge of ${edge}; move one of them apart, or fit the text inside${holder > run.glyphs[0]! ? `; or, to keep the words on top, give "${run.node}" a higher "z" than "${shape.node}", which is drawn after it` : ""}`,
         measure: { subject: `overflow ${run.key}`, excess: over },
       });
     }
@@ -2036,6 +2036,13 @@ class Opaque {
 
 /** A filled mark no wider or taller than this is a dot, as in a dotted outline. */
 const DOT = 0.12;
+
+/**
+ * A stroke no wider or taller than this marks a point, as a ring round
+ * a place on a map does: drawn over a label, it is put beneath the
+ * label rather than routed around it.
+ */
+const MARKER = 0.8;
 
 /**
  * Warns where a line or curve runs through another node's text: arrows
@@ -2188,7 +2195,7 @@ function lintCrossings(
                 ? `a line of it, ${round(m.width)} wide, runs through the text "${text}" of "${node}", wider than the ${round(halo)} its halo paints out; make the line thinner, or move one of them`
                 : dot
                   ? `dots it draws lie on the text of "${node}"; move one of them, or, if the dots are only texture, mark "${m.node}" "backdrop": true${beneath ? "" : ` and ${lower}`}`
-                  : `a line of it runs through the text of "${node}"; move one of them${beneath ? `, route the line around (an Arrow's bend), or, where text must sit over lines, as a map's names over its rivers, give the text a "halo"` : ", or route the line around (an Arrow's bend)"}`,
+                  : `a line of it runs through the text of "${node}"; move one of them${beneath ? `, route the line around (an Arrow's bend), or, where text must sit over lines, as a map's names over its rivers, give the text a "halo"` : b.x1 - b.x0 <= MARKER && b.y1 - b.y0 <= MARKER ? `, or draw the words over it: ${lower}, and give the text a "halo"` : ", or route the line around (an Arrow's bend)"}`,
         });
       }
     }
@@ -2261,7 +2268,9 @@ function lintOutlines(
       m.stroke === null ||
       m.stroke[3] === 0 ||
       m.width <= 0 ||
-      !m.path.some((sub) => sub.closed)
+      !m.path.some((sub) => sub.closed) ||
+      // A ring marking a point is no outline drawn round anything.
+      (boxWidth(bounds[i]!) <= MARKER && boxHeight(bounds[i]!) <= MARKER)
     ) {
       continue;
     }

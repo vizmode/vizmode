@@ -350,8 +350,15 @@ function rolled(m: Mark, by: number, shown: number): Mark {
   // stroke's width gives.
   const size =
     m.textSize ?? (m.halo === true ? m.width / HALO_WIDTH : undefined);
+  // A letter of text rolls through its line: a whole line's height, so
+  // it is out of sight before its line's neighbor comes into it.
+  const slot = size === undefined ? undefined : m.slot;
   const distance =
-    size === undefined ? Math.max(0.05, own.y1 - own.y0) : ROLL * size;
+    size === undefined
+      ? Math.max(0.05, own.y1 - own.y0)
+      : slot !== undefined
+        ? (slot[1] - slot[0]) * meanScale(m.matrix)
+        : ROLL * size;
   const out = {
     ...m,
     matrix: multiply(translate(0, distance * by), m.matrix),
@@ -361,18 +368,17 @@ function rolled(m: Mark, by: number, shown: number): Mark {
     return out;
   }
   // The window, in the letter's own coordinates where it rests: as wide
-  // as the letter and a little over, as tall as a line, about its middle.
-  // A halo shares its letter's window.
+  // as the letter and a little over, and as tall as its line, from the
+  // line's descent to its ascent, so a rolling letter never shows in
+  // the line above or below, nor in another text's. A letter with no
+  // line, as TeX sets, has a line's height about its middle. A halo
+  // shares its letter's window.
   const unit = size / Math.max(1e-9, meanScale(m.matrix));
   const cy = (b.y0 + b.y1) / 2;
+  const [y0, y1] = slot ?? [cy - (ROLL / 2) * unit, cy + (ROLL / 2) * unit];
   const window: Clip = {
     key: `${m.halo === true ? haloOf(m.key) : m.key}/roll`,
-    path: rectPath(
-      b.x0 - 0.1 * unit,
-      cy - (ROLL / 2) * unit,
-      b.x1 - b.x0 + 0.2 * unit,
-      ROLL * unit,
-    ),
+    path: rectPath(b.x0 - 0.1 * unit, y0, b.x1 - b.x0 + 0.2 * unit, y1 - y0),
     matrix: m.matrix,
   };
   return { ...out, clip: [...(m.clip ?? []), window] };
@@ -491,7 +497,8 @@ export function writeOrder(marks: readonly Mark[]): {
  * Blends two frames' marks for the nodes in `nodes` at progress `t`.
  * Marks are matched by key; unmatched ones arrive or leave with
  * `style`. Order follows the target frame, with leaving marks kept
- * where they were.
+ * where they were. `inPlace` changes text letter by letter where it
+ * stands, as a set with "roll" or "fade" does.
  */
 export function tweenMarks(
   from: readonly Mark[],
@@ -500,17 +507,29 @@ export function tweenMarks(
   style: Entrance | "auto",
   cache: MorphCache,
   arrival?: Arrival,
+  inPlace: boolean = style === "roll",
 ): Mark[] {
+  const rewritten = rewrittenTexts(from, to);
   // Rolled text pairs its letters by place, not by key, so a digit
-  // that changes rolls where it stands; the rest morph by key.
-  const rolled =
-    style === "roll" ? rolledTexts(from, to) : new Map<Mark, Mark>();
-  const rolling = new Set(
-    style === "roll" ? changedTexts(from, to) : new Set<string>(),
-  );
+  // that changes rolls where it stands; the rest morph by key. Text a
+  // set changes with "fade" pairs them the same way, and crossfades
+  // the letters that change where they stand, rather than sliding a
+  // letter that is in both to its place in the other: a word swapped
+  // for another fades, with no letter passing through it.
+  const rolling = new Set(inPlace ? changedTexts(from, to) : new Set<string>());
+  const plans = inPlace
+    ? textPlans(from, to, rolling, style === "roll")
+    : new Map<string, TextPlan>();
+  // A text whose lines move keeps no letter: it fades out, then in.
+  const whole = new Set(rewritten);
+  for (const [k, plan] of plans) {
+    if (!plan.inLines) {
+      whole.add(k);
+    }
+  }
+  const rolled = inPlace ? rolledTexts(from, to, whole) : new Map<Mark, Mark>();
   const inRoll = (m: Mark) =>
     (m.glyph !== undefined || m.halo === true) && rolling.has(textOf(m.key));
-  const rewritten = rewrittenTexts(from, to);
   // A rewritten text's halos fade with its letters.
   const crossfades = (m: Mark) =>
     style !== "roll" &&
@@ -531,14 +550,27 @@ export function tweenMarks(
   const leaving = from.filter((m) =>
     inRoll(m) ? !pairedFrom.has(m) : !toKeys.has(m.key),
   );
+  const planOf = (m: Mark) =>
+    inRoll(m) ? plans.get(textOf(m.key)) : undefined;
   const out: Mark[] = [];
   const now = new Map<Mark, Mark>();
   for (const m of to) {
     const prev = rolled.get(m) ?? fromByKey.get(m.key);
+    const plan = planOf(m);
     if (prev !== undefined) {
-      const morphed = morphMark(prev, m, t, cache);
+      const morphed = morphMark(
+        prev,
+        m,
+        plan === undefined ? t : plan.at(t),
+        cache,
+      );
       now.set(prev, morphed);
       out.push(morphed);
+    } else if (plan !== undefined) {
+      const e = enterMark(m, plan.entering(t), plan.style);
+      if (e !== null) {
+        out.push(e);
+      }
     } else {
       const entry = arriving.get(m)!;
       const e = enterMark(
@@ -556,18 +588,139 @@ export function tweenMarks(
   const follow = follower(now);
   const order = writeOrder(leaving);
   for (const m of leaving) {
-    const e = exitMark(
-      follow(m),
-      t,
-      crossfades(m) ? "fade" : style,
-      order.index(m),
-      order.count,
-    );
+    const plan = planOf(m);
+    const e =
+      plan !== undefined
+        ? exitMark(follow(m), plan.leaving(t), plan.style)
+        : exitMark(
+            follow(m),
+            t,
+            crossfades(m) ? "fade" : style,
+            order.index(m),
+            order.count,
+          );
     if (e !== null) {
       out.push(e);
     }
   }
   return out;
+}
+
+/**
+ * How one text a set changes in place plays across the change's
+ * progress: `at` is the text's own progress, and `leaving` and
+ * `entering` its old and new letters'. `style` is how they go and come.
+ */
+interface TextPlan {
+  readonly style: "roll" | "fade";
+  /** Whether it changes within the lines it had, or fades out and in. */
+  readonly inLines: boolean;
+  at(t: number): number;
+  leaving(t: number): number;
+  entering(t: number): number;
+}
+
+/**
+ * How long the old letters of a rolling line take to go, and when the
+ * new ones start, as shares of the line's roll: the old are nearly out
+ * of the window before the new show at its foot, as on a split-flap
+ * board, so the two lines never crowd one slot.
+ */
+const ROLL_OUT = 0.6;
+const ROLL_IN = 0.4;
+
+/** How far apart the texts of one node start rolling, kicker first. */
+const ROLL_STAGGER = 0.12;
+
+/**
+ * The plan for each text a set changes in place. A text whose lines
+ * keep their places, as many lines where they were, changes in them:
+ * its letters roll through their own lines, or crossfade where they
+ * stand. One whose lines move or change in number, a headline wrapping
+ * to a second line and pushing the line below it down, has no lines in
+ * common to change in: its old words fade out before the new fade in,
+ * so neither crosses the other, nor a neighbor that moved. Rolled
+ * texts start one after another from the top, a little apart.
+ */
+function textPlans(
+  from: readonly Mark[],
+  to: readonly Mark[],
+  texts: ReadonlySet<string>,
+  roll: boolean,
+): Map<string, TextPlan> {
+  const linesOf = (marks: readonly Mark[], k: string): string[] => {
+    const out = new Set<string>();
+    for (const m of marks) {
+      if (
+        m.glyph !== undefined &&
+        m.slot !== undefined &&
+        textOf(m.key) === k
+      ) {
+        const a = apply(m.matrix, 0, m.slot[0]);
+        const b = apply(m.matrix, 0, m.slot[1]);
+        out.add(`${a[1].toFixed(4)}:${b[1].toFixed(4)}`);
+      }
+    }
+    return [...out].sort();
+  };
+  const top = (k: string): number => {
+    let y = -Infinity;
+    for (const m of to) {
+      if (m.glyph !== undefined && textOf(m.key) === k) {
+        y = Math.max(y, transformBox(m.matrix, pathBounds(m.path)).y1);
+      }
+    }
+    return y;
+  };
+  const order = [...texts].sort((a, b) => top(b) - top(a));
+  const kept = new Set(
+    order.filter((k) => {
+      const before = linesOf(from, k);
+      return before.length > 0 && before.join() === linesOf(to, k).join();
+    }),
+  );
+  // Only texts that roll in their lines start one after another; those
+  // that fade out and in do it together, every old word gone before any
+  // new one shows, since the new may lie where another's old did.
+  const rollers = roll ? order.filter((k) => kept.has(k)) : [];
+  const n = rollers.length;
+  const step = n > 1 ? Math.min(ROLL_STAGGER, 0.4 / (n - 1)) : 0;
+  const span = 1 - step * (n - 1);
+  const out = new Map<string, TextPlan>();
+  for (const k of order) {
+    if (!kept.has(k)) {
+      out.set(k, {
+        style: "fade",
+        inLines: false,
+        at: clamp01,
+        leaving: (t) => clamp01(t * 2),
+        entering: (t) => clamp01(t * 2 - 1),
+      });
+    } else if (roll) {
+      const i = rollers.indexOf(k);
+      const at = (t: number) => clamp01((t - i * step) / span);
+      out.set(k, {
+        style: "roll",
+        inLines: true,
+        at,
+        leaving: (t) => clamp01(at(t) / ROLL_OUT),
+        entering: (t) => clamp01((at(t) - ROLL_IN) / (1 - ROLL_IN)),
+      });
+    } else {
+      out.set(k, {
+        style: "fade",
+        inLines: true,
+        at: clamp01,
+        leaving: clamp01,
+        entering: clamp01,
+      });
+    }
+  }
+  return out;
+}
+
+function clamp01(x: number): number {
+  return Math.max(0, Math.min(1, x));
 }
 
 /**
@@ -592,18 +745,23 @@ function changedTexts(from: readonly Mark[], to: readonly Mark[]): Set<string> {
  * letters in the same places that are the same letter, which stay and
  * morph to where they now sit: "$05" to "$08" keeps "$" and "0" and
  * rolls the last digit. A letter with no such partner rolls in, and one
- * left without rolls out.
+ * left without rolls out. The texts in `whole` keep none: in a text
+ * rewritten, most of its letters new, a letter that happens to be the
+ * same in the same place, the "h" of "The" and "What", would stand
+ * while the words about it rolled, and a text whose lines moved has no
+ * place in common with what it was.
  */
 function rolledTexts(
   from: readonly Mark[],
   to: readonly Mark[],
+  whole: ReadonlySet<string>,
 ): Map<Mark, Mark> {
   const changed = changedTexts(from, to);
   const letters = (marks: readonly Mark[]) => {
     const out = new Map<string, Mark[]>();
     for (const m of marks) {
-      if (m.glyph !== undefined && changed.has(textOf(m.key))) {
-        const k = textOf(m.key);
+      const k = textOf(m.key);
+      if (m.glyph !== undefined && changed.has(k) && !whole.has(k)) {
         out.set(k, [...(out.get(k) ?? []), m]);
       }
     }

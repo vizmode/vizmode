@@ -138,6 +138,14 @@ export interface PathElement extends Style, Placement {
   readonly kind: "path";
   /** Cubic subpaths, or SVG path data in scene coordinates (y-up). */
   readonly d: Path | string;
+  /**
+   * Kept clear of while unseen: at opacity 0 it paints nothing, but
+   * labels placed around the drawing keep off it as if it were drawn.
+   * A route still to be drawn on is one, so the names along it are set
+   * where the whole route leaves room, and none jumps aside as the line
+   * reaches it.
+   */
+  readonly keepClear?: boolean;
 }
 
 export interface TextElement extends Style, Placement {
@@ -316,7 +324,7 @@ const PLACEMENT_KEYS = ["key", "at", "rotate", "scale", "pivot", "depth"];
 export const ELEMENT_KEYS: Readonly<
   Record<Element["kind"], readonly string[]>
 > = {
-  path: ["kind", "d", ...STYLE_KEYS, ...PLACEMENT_KEYS],
+  path: ["kind", "d", ...STYLE_KEYS, ...PLACEMENT_KEYS, "keepClear"],
   text: [
     "kind",
     "text",

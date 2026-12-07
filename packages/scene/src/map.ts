@@ -225,11 +225,16 @@ const territorySchema = z.object({
 });
 
 const lineSchema = z.object({
-  points: z.array(lonLat).min(2),
+  /** Its points, each [lon, lat] or the name of one of the map's places. */
+  points: z.array(z.union([lonLat, z.string()])).min(2),
   color: z.string().default("yellow"),
   width: z.number().positive().default(0.05),
   dash: z.array(z.number().positive()).optional(),
   smooth: z.boolean().default(false),
+  /** Each leg the shortest way over the globe, a great circle. */
+  geodesic: z.boolean().default(false),
+  /** How much of it is drawn, from its start: 0 to 1 of its length. */
+  drawn: z.number().optional(),
 });
 
 /** The default paint: a dark land on a darker, bluer sea. */
@@ -430,7 +435,7 @@ function keyOf(name: string): string {
 
 export const MapC = component({
   describe:
-    'A map: coastlines, lakes and rivers of the world (Natural Earth 1:50m), with territories, lines and places given in [lon, lat]. "view": [west, south, east, north] frames a region, fitted to "width" (and "height"); or "center": [lon, lat] with "scale", a degree of latitude in scene units. "projection": "equirect" (default) or "mercator". territories (by name) are keyed polygons, {"points": [[lon, lat], …], "color"?, "label"?}, and "colors": {"aedui": "gold"} recolors them by name, so a set of colors alone moves a tribe to a side; "map.aedui" is a part, for focus, pulse and Connectors. lines (by name) are routes and borders, {"points", "color"?, "width"?, "dash"?, "smooth"?}. places (by name) are anchors, "places": {"alesia": [4.5, 47.54]}: name them with Dots, {"dots": [{"at": "map.alesia", "label": "Alesia"}], "around": "map"}. "rivers": true draws those the scale shows, or a list of names ["Loire", "Rhine"]; "grid": 10 draws lines of longitude and latitude; "land", "coast" and "sea" take false or a color. Its box is its frame, and everything is clipped to it.',
+    'A map: coastlines, lakes and rivers of the world (Natural Earth 1:50m), with territories, lines and places given in [lon, lat]. "view": [west, south, east, north] frames a region, fitted to "width" (and "height"); or "center": [lon, lat] with "scale", a degree of latitude in scene units. "projection": "equirect" (default) or "mercator". territories (by name) are keyed polygons, {"points": [[lon, lat], …], "color"?, "label"?}, and "colors": {"aedui": "gold"} recolors them by name, so a set of colors alone moves a tribe to a side; "map.aedui" is a part, for focus, pulse and Connectors. lines (by name) are routes and borders, {"points", "color"?, "width"?, "dash"?, "smooth"?, "geodesic"?, "drawn"?}: a point is [lon, lat] or a place\'s name; "geodesic": true takes each leg the shortest way over the globe, a great circle; "drawn" (0 to 1) shows that share of the line from its start, so {"$": "s"} draws it on as s animates. Each line is a path a node rides: "place": {"along": "map.march", "param": "s"}. places (by name) are anchors, "places": {"alesia": [4.5, 47.54]}: name them with Dots, {"dots": [{"at": "map.alesia", "label": "Alesia"}], "around": "map"}. "rivers": true draws those the scale shows, or a list of names ["Loire", "Rhine"]; "grid": 10 draws lines of longitude and latitude; "land", "coast" and "sea" take false or a color. Its box is its frame, and everything is clipped to it.',
   props: mapProps,
   render: (p, ctx) => {
     const frame = frameOf(p);
@@ -493,7 +498,7 @@ export const MapC = component({
       );
     }
     out.push(territoryEdges(p, frame));
-    out.push(routes(p, frame));
+    out.push(...routes(p, frame, ctx));
     out.push(territoryLabels(p, frame, landFill ?? sea ?? "background", ctx));
     placesOutside(p, frame, ctx);
     return out;
@@ -601,6 +606,15 @@ function territories(p: MapProps, frame: Frame, ctx: RenderContext): Element {
         prop,
       );
     }
+  }
+  const shared = Object.keys(p.lines).find((n) =>
+    names.some((t) => keyOf(t) === keyOf(n)),
+  );
+  if (shared !== undefined) {
+    ctx.warn(
+      `a line and a territory are both named "${shared}", so "${ctx.node}.${keyOf(shared)}" names both, and a node riding the line may follow the territory's edge; call the line something else, such as "${shared}Route"`,
+      "lines",
+    );
   }
   for (const name of Object.keys(p.colors)) {
     if (!names.includes(name)) {
@@ -772,24 +786,160 @@ function insidePolygon([x, y]: Vec, poly: readonly Vec[]): boolean {
   return inside;
 }
 
-/** The author's lines: routes, borders, rivers of their own. */
-function routes(p: MapProps, frame: Frame): Element {
-  return group(
-    { key: "lines" },
-    Object.entries(p.lines).map(([name, l]) => {
-      const pts = l.points.map(([lon, lat]) => frame.at(lon, lat));
-      const runs = clipPolyline(pts, frame.rect);
-      return path(
-        runs.flatMap((run) => (l.smooth ? P.smooth(run) : P.polyline(run))),
-        {
-          key: keyOf(name),
-          color: l.color,
-          width: l.width,
-          ...(l.dash === undefined ? {} : { dash: l.dash }),
-        },
+/**
+ * The key of the group that holds, unseen, the whole course of each
+ * line drawn only partway. A node riding the line ("map.leg1") follows
+ * the longest path that name draws, which is the whole course, so it
+ * keeps to the same way while the line draws on beneath it; and labels
+ * keep clear of the whole course, so none jumps aside as the line
+ * reaches it.
+ */
+const COURSES = "~courses";
+
+/**
+ * The author's lines: routes, borders, rivers of their own. A line
+ * given "drawn" shows that share of its length, from its start, and its
+ * whole course is kept beside it, unseen, for what rides it.
+ */
+function routes(p: MapProps, frame: Frame, ctx: RenderContext): Element[] {
+  const shown: Element[] = [];
+  const courses: Element[] = [];
+  for (const [name, l] of Object.entries(p.lines)) {
+    const pts = projectRoute(name, l, p, frame);
+    const runs = clipPolyline(pts, frame.rect);
+    const whole = runs.flatMap((run) =>
+      l.smooth ? P.smooth(run) : P.polyline(run),
+    );
+    const key = keyOf(name);
+    const style = {
+      color: l.color,
+      width: l.width,
+      ...(l.dash === undefined ? {} : { dash: l.dash }),
+    };
+    if (l.drawn === undefined) {
+      shown.push(path(whole, { key, ...style }));
+      continue;
+    }
+    if (!Number.isFinite(l.drawn) || l.drawn < -1e-9 || l.drawn > 1 + 1e-9) {
+      ctx.warn(
+        `line "${name}" is "drawn" ${l.drawn}, but "drawn" is the share of its length that shows, from 0 (none) to 1 (all of it)`,
+        "lines",
       );
-    }),
+    }
+    const f = Number.isFinite(l.drawn) ? Math.max(0, Math.min(1, l.drawn)) : 1;
+    // Undrawn, it keeps its mark, unseen, so it stays one mark as it
+    // draws on.
+    shown.push(
+      f <= 0
+        ? path(whole, { key, ...style, opacity: 0 })
+        : path(P.trimPath(whole, f), { key, ...style }),
+    );
+    courses.push({
+      ...path(whole, { key, ...style, opacity: 0 }),
+      keepClear: true,
+    });
+  }
+  const out: Element[] = [group({ key: "lines" }, shown)];
+  if (courses.length > 0) {
+    out.push(group({ key: COURSES }, courses));
+  }
+  return out;
+}
+
+/**
+ * A line's points in the map's units: through its points as given,
+ * straight on the map, or with "geodesic" along the great circle
+ * between each two, the shortest way over the globe, which a flat map
+ * draws bowed toward the nearer pole. A point may name a place.
+ */
+function projectRoute(
+  name: string,
+  l: MapProps["lines"][string],
+  p: MapProps,
+  frame: Frame,
+): Vec[] {
+  const places = Object.keys(p.places);
+  const lonlats = l.points.map((pt, i): Vec => {
+    if (typeof pt !== "string") {
+      return pt;
+    }
+    const at = p.places[pt];
+    if (at === undefined) {
+      throw new RenderError(
+        `"${pt}" is not one of the map's places${suggest(pt, places)}; ${places.length === 0 ? "it has none" : `they are ${places.map((n) => `"${n}"`).join(", ")}`}; add it to "places", or give [lon, lat]`,
+        `lines.${name}.points[${i}]`,
+      );
+    }
+    return at;
+  });
+  if (!l.geodesic) {
+    return lonlats.map(([lon, lat]) => frame.at(lon, lat));
+  }
+  const course: Vec[] = [lonlats[0]!];
+  for (let i = 1; i < lonlats.length; i++) {
+    const leg = greatCircle(lonlats[i - 1]!, lonlats[i]!);
+    if (leg === null) {
+      throw new RenderError(
+        `its points ${i} and ${i + 1} lie opposite each other on the globe, so no one great circle is the shortest way between them; add a point between them for it to pass through`,
+        `lines.${name}.points`,
+      );
+    }
+    // Longitudes carried on past 180 degrees, so the line stays whole.
+    for (const [lon, lat] of leg.slice(1)) {
+      const prev = course.at(-1)![0];
+      course.push([prev + nearLon(lon - prev, 0), lat]);
+    }
+  }
+  // Moved as a whole, by the turns that bring its middle nearest the
+  // map's center, as the world's lines are.
+  const lons = course.map(([lon]) => lon);
+  const mid = (Math.min(...lons) + Math.max(...lons)) / 2;
+  const shift = nearLon(mid, frame.proj.center[0]) - mid;
+  return course.map(([lon, lat]) => frame.proj.project(lon + shift, lat));
+}
+
+/**
+ * Points along the great circle from one [lon, lat] to another, a
+ * degree or less apart, both ends included; null when the two lie
+ * opposite each other, where every great circle through them is as
+ * short as the next.
+ */
+function greatCircle(a: Vec, b: Vec): Vec[] | null {
+  const unit = ([lon, lat]: Vec): [number, number, number] => {
+    const l = (lon * Math.PI) / 180;
+    const f = (lat * Math.PI) / 180;
+    return [Math.cos(f) * Math.cos(l), Math.cos(f) * Math.sin(l), Math.sin(f)];
+  };
+  const u = unit(a);
+  const v = unit(b);
+  const dot = u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const cross = Math.hypot(
+    u[1] * v[2] - u[2] * v[1],
+    u[2] * v[0] - u[0] * v[2],
+    u[0] * v[1] - u[1] * v[0],
   );
+  if (cross < 1e-9) {
+    return dot > 0 ? [a, b] : null;
+  }
+  const angle = Math.atan2(cross, dot);
+  const steps = Math.max(1, Math.ceil((angle * 180) / Math.PI));
+  const out: Vec[] = [];
+  for (let k = 0; k <= steps; k++) {
+    const t = k / steps;
+    const s0 = Math.sin((1 - t) * angle) / Math.sin(angle);
+    const s1 = Math.sin(t * angle) / Math.sin(angle);
+    const x = s0 * u[0] + s1 * v[0];
+    const y = s0 * u[1] + s1 * v[1];
+    const z = s0 * u[2] + s1 * v[2];
+    out.push([
+      (Math.atan2(y, x) * 180) / Math.PI,
+      (Math.atan2(z, Math.hypot(x, y)) * 180) / Math.PI,
+    ]);
+  }
+  // The ends exactly as given, not as the sphere gives them back.
+  out[0] = a;
+  out[steps] = b;
+  return out;
 }
 
 /** Rivers in view, keyed by name: the scale's, or those named. */
