@@ -51,5 +51,6 @@ export type { ListRowProps } from "./List.tsx";
 export { useMediaQuery } from "./media.ts";
 export { Popover, Popsheet, SHEET_QUERY } from "./Popsheet.tsx";
 export type { PopoverProps, PopsheetProps } from "./Popsheet.tsx";
+export type { OutsidePress } from "./outside.ts";
 export { Progress } from "./Progress.tsx";
 export type { ProgressProps } from "./Progress.tsx";

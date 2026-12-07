@@ -271,6 +271,7 @@ function TurnsMenu({
   return (
     <Menu
       side="top"
+      outsidePress="closes"
       trigger={
         <IconButton label="Chapters" tipSide="top">
           <ListVideo />
@@ -347,6 +348,7 @@ function DownloadMenu({
   return (
     <Menu
       side="top"
+      outsidePress="closes"
       trigger={
         <IconButton
           label={
@@ -574,6 +576,7 @@ function SourcesMenu({ sources }: { sources: StorySources }): ReactNode {
   return (
     <Menu
       side="top"
+      outsidePress="closes"
       className="sources"
       trigger={
         <IconButton label="Sources" tipSide="top">

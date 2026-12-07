@@ -9,6 +9,8 @@
 import type { ReactElement, ReactNode } from "react";
 import { AlertDialog, DropdownMenu } from "radix-ui";
 import { useClickToo } from "./click-too.ts";
+import type { OutsidePress } from "./outside.ts";
+import { onOutsidePress } from "./outside.ts";
 
 export interface MenuItem {
   readonly key: string;
@@ -29,11 +31,13 @@ export interface MenuProps {
   readonly align?: "start" | "center" | "end";
   /** A class of its own, for a menu that lists more than actions. */
   readonly className?: string;
+  /** What a press outside the open menu does (outside.ts). */
+  readonly outsidePress?: OutsidePress;
 }
 
 /**
- * Not modal: the page around stays as it is for a screen reader, and a
- * press outside closes the menu and still does what it pressed.
+ * Not modal: the page around stays as it is for a screen reader, its
+ * controls never hidden from it while they can still take the focus.
  */
 export function Menu(props: MenuProps) {
   const { open, onOpenChange, trigger } = useClickToo();
@@ -53,6 +57,7 @@ export function Menu(props: MenuProps) {
           align={props.align ?? "end"}
           sideOffset={6}
           collisionPadding={8}
+          {...onOutsidePress(props.outsidePress)}
         >
           {props.items?.map((item) => (
             <MenuAction

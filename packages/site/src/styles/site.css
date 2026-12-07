@@ -288,23 +288,26 @@ main > section + section {
 .card .poster {
   margin-bottom: var(--vm-space-2-5);
 }
-.card a.cover {
+/* A story's card, or its row in My stories, is one link: its title's,
+   which covers it (a control in it lifts itself above), and underlines
+   while the card or row is under the pointer. */
+a.cover {
   text-decoration: none;
 }
-.card a.cover::after {
+a.cover::after {
   content: "";
   position: absolute;
   inset: 0;
+}
+:is(.card, .story-row):hover .title {
+  text-decoration: underline;
+  text-decoration-color: var(--vm-line-strong);
+  text-underline-offset: 3px;
 }
 .card .title {
   font-size: var(--vm-size-ui);
   font-weight: 600;
   line-height: var(--vm-leading-snug);
-}
-.card:hover .title {
-  text-decoration: underline;
-  text-decoration-color: var(--vm-line-strong);
-  text-underline-offset: 3px;
 }
 .card .description {
   margin: 0;
