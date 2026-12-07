@@ -5,6 +5,7 @@ import migration0002 from "../../migrations/studio/0002-client.sql";
 import migration0003 from "../../migrations/studio/0003-listing.sql";
 import migration0004 from "../../migrations/studio/0004-deleted.sql";
 import migration0005 from "../../migrations/studio/0005-pages.sql";
+import migration0006 from "../../migrations/studio/0006-credit.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import * as Studio from "./studio.ts";
@@ -15,9 +16,10 @@ const studioMigrations: readonly Migration[] = [
   { aspect: "studio", version: 3, name: "listing", sql: migration0003 },
   { aspect: "studio", version: 4, name: "deleted", sql: migration0004 },
   { aspect: "studio", version: 5, name: "pages", sql: migration0005 },
+  { aspect: "studio", version: 6, name: "credit", sql: migration0006 },
 ];
 
-const STUDIO_COLUMNS = "studioId, createdAt, captionsOn, muted";
+const STUDIO_COLUMNS = "studioId, createdAt, captionsOn, muted, credit";
 const EXPLAINER_COLUMNS =
   "studioId, storyId, title, beats, description, audience, category, " +
   "categoryChosen, voiced, createdAt, updatedAt";
@@ -62,6 +64,21 @@ function updatePrefs(
       STUDIO_COLUMNS,
     studio.captionsOn ? 1 : 0,
     studio.muted ? 1 : 0,
+    studio.studioId,
+  );
+  return Studio.fromRow(row);
+}
+
+/** Sets the name publishing offers to credit the person by; null for their handle. */
+function updateCredit(
+  sql: SqlStorage,
+  studio: Studio.Ref & { credit: string | null },
+): Studio.Val {
+  const row = one<Studio.Row>(
+    sql,
+    "UPDATE Studio SET credit = ? WHERE studioId = ? RETURNING " +
+      STUDIO_COLUMNS,
+    studio.credit,
     studio.studioId,
   );
   return Studio.fromRow(row);
@@ -329,6 +346,7 @@ export {
   selectStudio as select,
   insertStudio as insert,
   updatePrefs,
+  updateCredit,
   selectExplainer,
   selectExplainerPage,
   selectLatestShown,

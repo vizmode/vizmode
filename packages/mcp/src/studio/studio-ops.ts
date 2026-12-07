@@ -125,6 +125,67 @@ export async function deleteStory(
   return true;
 }
 
+/** How many of a closing account's stories one call deletes. */
+export const CLOSE_BATCH = 25;
+
+/**
+ * Deletes the person's explainers as their account is deleted, a batch
+ * at a time, each as the person deleting it on the site would
+ * (deleteStory), so its link, gallery page and files go, and nothing
+ * another story plays. Answers whether any is left, for the caller to
+ * ask again: a batch is a bounded piece of work, however many stories
+ * the person made, and a run that stops part way is finished by the
+ * next. Each explainer is asked about in the order the person's list
+ * shows them; one that is gone already is only unlisted.
+ */
+export async function closeStories(
+  access: StudioContextAccess,
+): Promise<boolean> {
+  const { context } = access;
+  const batch = StudioSql.selectExplainerPage(
+    context.sql,
+    context.entity,
+    undefined,
+    CLOSE_BATCH,
+  );
+  for (const e of batch) {
+    try {
+      await deleteStory(access, e.storyId);
+    } catch (err) {
+      if (!String(err).includes("no such explainer")) {
+        throw err;
+      }
+      StudioSql.deleteExplainer(context.storage, e);
+    }
+  }
+  return batch.length > 0;
+}
+
+/**
+ * Empties the studio as the person's account is deleted, once its
+ * explainers are (closeStories): every row it kept, their settings,
+ * their conversations and the names of stories deleted before, and its
+ * alarm. The object is left as if never made.
+ */
+export async function wipe(access: StudioContextAccess): Promise<void> {
+  const { context } = access;
+  await context.storage.deleteAlarm();
+  await context.storage.deleteAll();
+  console.log("vizmode studio: an account was deleted");
+}
+
+/** Sets the name publishing offers to credit the person by; null for their handle. */
+export function setCredit(
+  access: StudioContextAccess,
+  credit: string | null,
+): Studio.Val {
+  access.context.entity = StudioSql.updateCredit(access.context.sql, {
+    studioId: access.context.entity.studioId,
+    credit,
+  });
+  return access.context.entity;
+}
+
 /**
  * A new explainer, for a tool call that names none from a client that
  * has no conversation to say whose it is (service.ts).

@@ -14,11 +14,16 @@
 import { categoryOf, isCategoryId } from "../contract/categories.ts";
 import type { CategoryId } from "../contract/categories.ts";
 import type {
+  Account,
+  AccountOutcome,
+  Byline,
   Deletion,
   GalleryEntry,
   GalleryPage,
   GalleryQuery,
   GalleryStory,
+  HandleCheck,
+  HeldHandle,
   MadeFrom,
   MediaOf,
   MediaPart,
@@ -27,6 +32,7 @@ import type {
   Outcome,
   PublicationState,
   Picture,
+  ProfileView,
   PublishRequest,
   Publishing,
   SharedStory,
@@ -42,6 +48,11 @@ import {
   isLicenseId,
   licenseOf,
 } from "../contract/licenses.ts";
+import {
+  HANDLE_HELD_MAX,
+  HANDLE_HOLD_MS,
+  handleProblem,
+} from "../contract/handles.ts";
 import { indexEntry, searchGallery, toStory } from "../contract/search.ts";
 import { lightPoster } from "../poster.ts";
 import { FIXTURE_STORIES } from "./catalog.ts";
@@ -164,12 +175,32 @@ function pageIdOf(slug: string): string {
 /** What every refusal of a story that is not the person's says. */
 const NOT_YOURS = "There is no such story among yours.";
 
+/** The fixtures' published stories are VizMode's own, shared by its handle. */
+const CURATED_BY: Byline = { handle: "vizmode", profile: true };
+
+/** The handles the fixtures hold for no one: as if others had them. */
+const OTHERS = new Set(["ada", "grace", "quiet-otter-101"]);
+
+/** The fixture person's account: one for everyone signed in. */
+interface FixtureAccount {
+  handle: string;
+  claimedAt: string;
+  previous: HeldHandle[];
+  credit: string | null;
+}
+
 function nonEmpty(text: string): string | null {
   return text.trim() === "" ? null : text;
 }
 
 export class FixtureStories implements StoryService {
   readonly #kept: Kept[] = keptOf();
+  #account: FixtureAccount = {
+    handle: "quiet-otter-482",
+    claimedAt: "2026-12-06T09:00:00Z",
+    previous: [],
+    credit: null,
+  };
 
   #find(test: (k: Kept) => boolean): Kept | undefined {
     return this.#kept.find(test);
@@ -288,10 +319,17 @@ export class FixtureStories implements StoryService {
       return Promise.resolve({
         access: "published",
         story: toStory(this.#entry(k)),
+        by: CURATED_BY,
       });
     }
     return Promise.resolve(
-      k.sharedAt === null ? null : { access: "shared", story: this.#shared(k) },
+      k.sharedAt === null
+        ? null
+        : {
+            access: "shared",
+            story: this.#shared(k),
+            by: { handle: this.#account.handle, profile: false },
+          },
     );
   }
 
@@ -487,6 +525,112 @@ export class FixtureStories implements StoryService {
       return Promise.resolve({ ok: false, problems: [NOT_YOURS] });
     }
     this.#kept.splice(at, 1);
+    return Promise.resolve({ ok: true });
+  }
+
+  // ---- The account: one for everyone signed in, as the stories are. ----
+
+  #accountNow(): Account {
+    const now = Date.now();
+    this.#account.previous = this.#account.previous.filter(
+      (h) => Date.parse(h.until) > now,
+    );
+    return {
+      handle: this.#account.handle,
+      claimedAt: this.#account.claimedAt,
+      previous: [...this.#account.previous],
+      credit: this.#account.credit,
+      profile: false,
+    };
+  }
+
+  handleOf(_personId: string): Promise<string> {
+    return Promise.resolve(this.#account.handle);
+  }
+
+  account(_personId: string): Promise<Account> {
+    return Promise.resolve(this.#accountNow());
+  }
+
+  #problems(handle: string): string[] {
+    const form = handleProblem(handle);
+    if (form !== null) {
+      return [form];
+    }
+    const a = this.#accountNow();
+    const theirs =
+      handle === a.handle || a.previous.some((h) => h.handle === handle);
+    if (!theirs && OTHERS.has(handle)) {
+      return ["That handle is taken."];
+    }
+    if (!theirs && a.previous.length >= HANDLE_HELD_MAX) {
+      return [
+        `You've changed your handle ${HANDLE_HELD_MAX} times recently. You can change it again later.`,
+      ];
+    }
+    return [];
+  }
+
+  checkHandle(_personId: string, handle: string): Promise<HandleCheck> {
+    const problems = this.#problems(handle);
+    return Promise.resolve(
+      problems.length > 0 ? { ok: false, problems } : { ok: true, handle },
+    );
+  }
+
+  changeHandle(_personId: string, handle: string): Promise<AccountOutcome> {
+    const problems = this.#problems(handle);
+    if (problems.length > 0) {
+      return Promise.resolve({ ok: false, problems });
+    }
+    const a = this.#account;
+    if (handle !== a.handle) {
+      const now = Date.now();
+      a.previous = [
+        ...a.previous.filter((h) => h.handle !== handle),
+        {
+          handle: a.handle,
+          until: new Date(now + HANDLE_HOLD_MS).toISOString(),
+        },
+      ];
+      a.handle = handle;
+      a.claimedAt = new Date(now).toISOString();
+    }
+    return Promise.resolve({ ok: true, account: this.#accountNow() });
+  }
+
+  setCredit(_personId: string, credit: string | null): Promise<AccountOutcome> {
+    const kept = credit === null ? null : creditOf(credit);
+    if (credit !== null && kept === null) {
+      return Promise.resolve({
+        ok: false,
+        problems: [
+          `Say the name to credit you by: any you like, up to ${CREDIT_LIMIT} characters, or your handle.`,
+        ],
+      });
+    }
+    this.#account.credit = kept === this.#account.handle ? null : kept;
+    return Promise.resolve({ ok: true, account: this.#accountNow() });
+  }
+
+  /** VizMode's own page, of the published fixtures; the person's has none. */
+  profile(handle: string, _cursor?: string): Promise<ProfileView | null> {
+    if (handle !== CURATED_BY.handle) {
+      return Promise.resolve(null);
+    }
+    const stories = this.#kept
+      .filter((k) => k.publication?.state === "published")
+      .sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1))
+      .map((k) => toStory(this.#entry(k)));
+    return Promise.resolve({
+      kind: "profile",
+      page: { handle, stories, total: stories.length, next: null },
+    });
+  }
+
+  /** Forgets everything the fixtures hold, until the server restarts. */
+  deleteAccount(_personId: string): Promise<Deletion> {
+    this.#kept.splice(0, this.#kept.length);
     return Promise.resolve({ ok: true });
   }
 }

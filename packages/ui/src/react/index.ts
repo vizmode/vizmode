@@ -44,6 +44,7 @@ export { CheckRow, Checklist, FieldValue, TextField } from "./fields.tsx";
 export type {
   CheckRowProps,
   ChecklistItem,
+  FieldStatus,
   TextFieldProps,
 } from "./fields.tsx";
 export { List, ListRow } from "./List.tsx";

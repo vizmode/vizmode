@@ -9,14 +9,18 @@
  */
 
 import type {
+  Account,
+  AccountOutcome,
   Deletion,
   GalleryPage,
   GalleryStory,
+  HandleCheck,
   MediaOf,
   MediaPart,
   MyStory,
   MyStoryPage,
   Outcome,
+  ProfileView,
   SharedStory,
   StoryService,
   StoryView,
@@ -27,6 +31,9 @@ import { PERSON_HEADER } from "./person.ts";
 /** What sharing and publishing answer until vizmode-mcp has them. */
 export const NOT_YET =
   "Sharing by link and publishing to the gallery are not available yet. For now, download the story as one web page from its player, and share that.";
+
+/** Why handles and accounts can't be had where the service behind is the viewer's alone. */
+const NOT_YET_ACCOUNTS = "handles and accounts are SiteRpc's";
 
 /** What deleting answers where the service behind is the viewer's alone. */
 export const NOT_YET_DELETE =
@@ -148,5 +155,47 @@ export class ViewerStories implements StoryService {
 
   deleteStory(): Promise<Deletion> {
     return Promise.resolve({ ok: false, problems: [NOT_YET_DELETE] });
+  }
+
+  /**
+   * Handles and accounts are SiteRpc's: here, each asks as if the
+   * service did not answer (stories.ts turns this into
+   * ServiceUnavailable), and the pages say so.
+   */
+  #noAccounts(): Promise<never> {
+    return Promise.reject(new Error(NOT_YET_ACCOUNTS));
+  }
+
+  handleOf(): Promise<string> {
+    return this.#noAccounts();
+  }
+
+  account(): Promise<Account> {
+    return this.#noAccounts();
+  }
+
+  checkHandle(): Promise<HandleCheck> {
+    return this.#noAccounts();
+  }
+
+  changeHandle(): Promise<AccountOutcome> {
+    return this.#noAccounts();
+  }
+
+  setCredit(): Promise<AccountOutcome> {
+    return this.#noAccounts();
+  }
+
+  profile(): Promise<ProfileView | null> {
+    return Promise.resolve(null);
+  }
+
+  deleteAccount(): Promise<Deletion> {
+    return Promise.resolve({
+      ok: false,
+      problems: [
+        "Deleting an account is not available yet. Write to vizmodeai@gmail.com from the email you sign in with, and we will delete it for you.",
+      ],
+    });
   }
 }

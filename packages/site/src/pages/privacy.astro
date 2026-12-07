@@ -13,7 +13,7 @@ export const prerender = true;
 const OPERATOR = "[Operator's legal name]";
 /** Where privacy requests go. */
 const PRIVACY_EMAIL = "vizmodeai@gmail.com";
-const UPDATED = "December 6, 2026";
+const UPDATED = "December 7, 2026";
 ---
 
 <Layout
@@ -66,8 +66,14 @@ const UPDATED = "December 6, 2026";
       </li>
       <li>
         your player settings (whether captions are on and sound is muted), and
-        which story each of your assistant's conversations is working on.
+        which story each of your assistant's conversations is working on;
       </li>
+      <li>
+        your handle, the public name you are given when you first sign in,
+        made from ordinary words and a number, never from your name, email or
+        account at Google or GitHub; you can change it on your Account page;
+      </li>
+      <li>the name you choose to be credited by on stories you publish, if you choose one.</li>
     </ul>
 
     <h2>What we keep about your stories</h2>
@@ -119,13 +125,21 @@ const UPDATED = "December 6, 2026";
     </ul>
     <p>
       A shared or published story is shown with its title, description,
-      narration, pictures and sources. A story shared by link never shows your
-      name or email. A published story shows the name you chose to be credited
-      by as you published it, which is your account's name unless you change it,
-      and may be any name you like; never your email. That name stays with
-      copies others made of the story while it was published, as its Creative
-      Commons license requires (our <a href="/terms#publishing">terms</a> say
-      more).
+      narration, pictures and sources, and says who shared it by your handle,
+      never your name or email. A published story also shows the name you chose
+      to be credited by as you published it, which is your handle unless you
+      choose another, and may be any name you like; never your email. That name
+      stays with copies others made of the story while it was published, as its
+      Creative Commons license requires (our <a href="/terms#publishing">terms</a>{" "}
+      say more).
+    </p>
+    <p>
+      Once a story of yours is in the gallery, your handle has a public page,
+      vizmode.ai/@ and your handle, which lists your stories in the gallery and
+      nothing else: no story shared only by link, and nothing else about you.
+      When you change your handle, the old one leads to your new one for 90
+      days, and no one else can take it meanwhile. Published stories credited
+      by your old handle are credited by the new one.
     </p>
 
     <h2>Feedback your assistant files</h2>
@@ -135,7 +149,8 @@ const UPDATED = "December 6, 2026";
       your account's internal ID (not your email address), the name of the app
       you used, and the story's title, so that VizMode's developers can read
       and fix what went wrong. Reports are kept until they are reviewed and
-      cleared, and clearing a report deletes its content.
+      cleared, or until you delete your account, and clearing a report deletes
+      its content.
     </p>
 
     <h2>Who else handles it</h2>
@@ -220,6 +235,44 @@ const UPDATED = "December 6, 2026";
       any copy in our host's recovery history ages out within 30 days.
     </p>
 
+    <h2 id="deleting">Deleting your account</h2>
+    <p>
+      You can delete your account yourself, at any time, on your Account page.
+      Deleting it removes, at once and for good:
+    </p>
+    <ul>
+      <li>
+        every story of yours, with its links, embeds, gallery page and review,
+        its poster and downloads, and the narration and pictures no other story
+        uses;
+      </li>
+      <li>your public page, and the name you chose to be credited by;</li>
+      <li>
+        your sign-in: which provider you used and your account's id there, your
+        email, your name, every signed-in browser, and every assistant's
+        access;
+      </li>
+      <li>
+        your plan and what you used each month, and, if you ever subscribed,
+        your customer record at Stripe, which ends any subscription at once,
+        before anything else is deleted;
+      </li>
+      <li>
+        your player settings, which story each conversation was working on,
+        the names of stories you deleted before, and the feedback reports filed
+        from your stories.
+      </li>
+    </ul>
+    <p>
+      Your handle is held for 90 days afterward, linked to nothing and no one,
+      so that no one else can take it and pass as you; then anyone may. A copy
+      someone else made of a story you published keeps playing, with the credit
+      and license it was copied under, as the license requires, and narration
+      or pictures another story also uses stay for that story. Stripe keeps its
+      own record of past payments, as the law requires of it. Request logs age
+      out within 7 days, and our host's recovery history within 30.
+    </p>
+
     <h2>Your rights</h2>
     <p>Wherever you live, you can:</p>
     <ul>
@@ -229,7 +282,10 @@ const UPDATED = "December 6, 2026";
         that plays with its voice, and we will send you your account's data on
         request;
       </li>
-      <li><strong>correct</strong> it, or have it <strong>deleted</strong>, account and stories together;</li>
+      <li>
+        <strong>correct</strong> it, or <strong>delete</strong> it, account and
+        stories together, yourself on your Account page (<a href="#deleting">what that removes</a>);
+      </li>
       <li><strong>object</strong> to a use of it, or withdraw a consent you gave.</li>
     </ul>
     <p>

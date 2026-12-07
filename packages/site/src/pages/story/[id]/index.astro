@@ -22,10 +22,11 @@ import ShareSheet from "../../../islands/ShareSheet.tsx";
 import StoryShare from "../../../islands/StoryShare.tsx";
 import Layout from "../../../layouts/Layout.astro";
 import { videoRights } from "../../../license.ts";
+import { profilePath } from "../../../contract/handles.ts";
 import { audienceLabel, beats, day, duration, titleOf } from "../../../present.ts";
 import { signInUrl, visitorOf } from "../../../session.ts";
 import { storyPath, storyUrl, viewOf } from "../../../story-page.ts";
-import { ServiceUnavailable, canShare } from "../../../stories.ts";
+import { ServiceUnavailable, canShare, storiesOf } from "../../../stories.ts";
 import { contentVideo, ownVideo } from "../../../video.ts";
 
 export const prerender = false;
@@ -33,6 +34,10 @@ export const prerender = false;
 const env = siteEnv();
 const id = Astro.params.id ?? "";
 const visitor = await visitorOf(env, Astro.request);
+// The name publishing offers to credit the owner by: their account's
+// credit name, or their handle (the contract's Account). Asked only of
+// the owner's page, below.
+let credit: string | null = null;
 let view: View | null = null;
 let unavailable = false;
 try {
@@ -58,6 +63,16 @@ const oembed = `${origin}/oembed?format=json&url=${encodeURIComponent(link)}`;
 
 // The owner's: their story as it stands, and whether the gallery shows an older one.
 const own = view?.access === "owner" ? view.story : null;
+if (own !== null && visitor !== undefined) {
+  try {
+    const account = await storiesOf(env).account(visitor.personId);
+    credit = account.credit ?? account.handle;
+  } catch (error) {
+    if (!(error instanceof ServiceUnavailable)) {
+      throw error;
+    }
+  }
+}
 const changedSincePublished =
   own?.publication?.state === "published" &&
   Date.parse(own.updatedAt) > Date.parse(own.publication.submittedAt);
@@ -74,6 +89,19 @@ const rights =
     : videoRights(published.license, published.publishedAt, published.forkedFrom);
 // The owner's, once published: the license it went out under.
 const ownLicense = own?.publication?.state === "published" ? own.publication.license : null;
+// Who shared it, as anyone else sees it: by handle, never a name or
+// email, linking to their page once a story of theirs is in the gallery.
+const by = view === null || view.access === "owner" ? null : view.by;
+const byline =
+  by === null
+    ? []
+    : [
+        {
+          lead: "Shared by ",
+          text: `@${by.handle}`,
+          ...(by.profile ? { href: profilePath(by.handle) } : {}),
+        },
+      ];
 ---
 
 {
@@ -135,7 +163,7 @@ const ownLicense = own?.publication?.state === "published" ? own.publication.lic
             client:load
             story={view.story}
             publishing={view.publishing}
-            accountName={visitor?.name ?? null}
+            credit={credit}
             origin={origin}
             sharing={canShare(env)}
             videoDownload={ownVideo(view.story.id)}
@@ -182,8 +210,12 @@ const ownLicense = own?.publication?.state === "published" ? own.publication.lic
         poster={`${base}/poster.png`}
         meta={
           published === null
-            ? [{ text: "Shared by link" }, ...(audience === null ? [] : [{ text: audience }])]
+            ? [
+                ...(byline.length === 0 ? [{ text: "Shared by link" }] : byline),
+                ...(audience === null ? [] : [{ text: audience }]),
+              ]
             : [
+                ...byline,
                 ...(category === undefined
                   ? []
                   : [{ text: category.label, href: `/gallery?category=${category.id}` }]),

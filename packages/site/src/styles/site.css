@@ -212,6 +212,18 @@ h3,
   width: 17px;
   height: 17px;
 }
+/* The account's place while the header asks who is signed in: as wide
+   as its menu's button, so nothing moves when it comes. */
+.account-pending {
+  display: inline-block;
+  width: var(--vm-control-md);
+  height: var(--vm-control-md);
+}
+/* The account menu's button sits at the header's edge: its disc, not
+   its hit area, lines up with the page's margin. */
+.site-header nav .vm-avatar-button {
+  margin-right: calc(-1 * var(--vm-space-1));
+}
 @media (max-width: 760px) {
   .site-header {
     height: 60px;
@@ -319,20 +331,33 @@ a.cover::after {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Particulars on a line, a dot between each two. Each dot stands before
+   its particular, in a gutter as wide as the gap; the line is drawn a
+   gutter to the left and that gutter clipped away, so the dot of
+   whatever begins a line, wrapped or not, is never seen, and no line
+   ends on one. */
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--vm-space-1) var(--vm-space-1-5);
+  row-gap: var(--vm-space-1);
+  margin-left: calc(-1 * var(--vm-space-4));
+  clip-path: inset(
+    calc(-1 * var(--vm-space-1)) calc(-1 * var(--vm-space-1))
+      calc(-1 * var(--vm-space-1)) var(--vm-space-4)
+  );
   font-size: var(--vm-size-xs);
   color: var(--vm-dim-text);
 }
-/* A dot after each particular but the last, so a wrapped line never
-   begins with one. */
-.meta > :not(:last-child)::after {
+.meta > * {
+  margin-left: var(--vm-space-4);
+}
+.meta > *::before {
   content: "·";
   /* A box of its own, so a link's underline stops before it. */
   display: inline-block;
-  margin-left: var(--vm-space-1-5);
+  width: var(--vm-space-4);
+  margin-left: calc(-1 * var(--vm-space-4));
+  text-align: center;
 }
 
 /* A story's picture: a frame of the scene, on the scene's own ground,

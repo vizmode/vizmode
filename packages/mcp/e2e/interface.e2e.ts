@@ -539,6 +539,41 @@ void suite(
               .click();
             await mine.getByRole("button", { name: "Back" }).waitFor();
             await look(mine, at("owner-share-publish-needs"));
+
+            // The account: its menu, its page, a handle being changed,
+            // the dialog that deletes it, and the public page.
+            await mine.goto(`${SITE}/account`);
+            await look(mine, at("account"));
+            const handle =
+              /data-handle[^>]*>(?:<a[^>]*>)?@(?:<!-- -->)?([\w-]+)/.exec(
+                await mine.content(),
+              )?.[1];
+            assert.ok(handle !== undefined, "the handle on the Account page");
+            await clickUntil(
+              mine.getByRole("button", { name: `Account, @${handle}` }),
+              mine.getByRole("menu"),
+            );
+            await look(mine, at("account-menu"));
+            await mine.keyboard.press("Escape");
+            await clickUntil(
+              mine.locator("[data-setting=handle] button", {
+                hasText: "Change",
+              }),
+              mine.getByLabel("New handle"),
+            );
+            await mine.getByLabel("New handle").fill("admin");
+            await mine.getByText("That handle is reserved.").waitFor();
+            await look(mine, at("account-handle"));
+            await mine.getByRole("button", { name: "Cancel" }).click();
+            await clickUntil(
+              mine.getByRole("button", { name: "Delete account…" }),
+              mine.getByRole("alertdialog"),
+            );
+            await look(mine, at("account-delete"));
+            await mine.getByRole("button", { name: "Cancel" }).click();
+            await mine.getByRole("alertdialog").waitFor({ state: "hidden" });
+            await mine.goto(`${SITE}/@${handle}`);
+            await look(mine, at("profile"));
             await owner.close();
           }
         }
