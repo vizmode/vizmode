@@ -21,6 +21,18 @@
  *         submitted; approve publishes it. Its category is the
  *         session's own unless --category says one. A title imported
  *         before is refused unless --again.
+ *     pnpm --filter @vizmode/mcp review assets [status] [--json]
+ *     pnpm --filter @vizmode/mcp review assets backfill --yes
+ *     pnpm --filter @vizmode/mcp review assets seal [--no-backfill] --yes
+ *         the asset registry, which lets a deleted story's narration
+ *         and pictures go when no other story holds them
+ *         (src/asset/asset.ts): its counts; the backfill, in which
+ *         every story made before it says what it holds, listed
+ *         through Cloudflare's API with the wrangler login; and the
+ *         seal, run once after deploying it, which runs the backfill
+ *         and, only if it reached every story, seals the registry and
+ *         deletes every asset no story holds. --no-backfill only where
+ *         every story was made after the registry, as on a new stack.
  *
  * It speaks to vizmode-mcp's review routes (src/review/review-api.ts):
  * production's, or with --local the local stack's (or --origin's),
@@ -39,6 +51,7 @@ import { CATEGORY_IDS, isCategoryId } from "@vizmode/core/categories";
 import { publicStory, transferKeys } from "@vizmode/core";
 import { FileStore, sessionsDir } from "@vizmode/host-local";
 import { MAX_UPLOAD_BYTES } from "../src/review/review-upload.ts";
+import { accountId, durableObjects, wranglerToken } from "./cloudflare-api.ts";
 import { ENV, readConfig, varOf } from "./production.ts";
 
 /** A submission as the routes answer (publication-ops.ts's Submission). */
@@ -76,6 +89,20 @@ export interface ReviewIo {
   readonly err: (text: string) => void;
   /** Where local sessions are, for import; sessionsDir() unless said. */
   readonly sessions?: string;
+  /**
+   * Every StoryDomain object's id, for the asset registry's backfill:
+   * production's, through Cloudflare's API. A local stack has none.
+   */
+  readonly storyObjects?: () => Promise<string[]>;
+}
+
+/** A shard's counts, as /review/assets answers (asset/asset.ts's Status). */
+interface ShardStatus {
+  readonly keys: number;
+  readonly legacy: number;
+  readonly condemned: number;
+  readonly holds: number;
+  readonly sealedAt: string | null;
 }
 
 const USAGE = `usage: review [list] [--state in-review|held|published|declined] [--json]
@@ -85,6 +112,9 @@ const USAGE = `usage: review [list] [--state in-review|held|published|declined] 
        review hold <id> --reason "…" --yes
        review decline <id> --reason "…" --yes
        review import <session> [--category <id>] [--again] --yes
+       review assets [status] [--json]
+       review assets backfill --yes
+       review assets seal [--no-backfill] --yes
        (--local or --origin <url> for a local stack)
 `;
 
@@ -137,6 +167,9 @@ export async function runReview(
   }
   if (command === "import") {
     return importSession(id, values, io);
+  }
+  if (command === "assets") {
+    return assets(id, values, io);
   }
   if (id === undefined || !/^[\w-]{1,64}$/.test(id)) {
     io.err(`a gallery id, as list shows them\n${USAGE}`);
@@ -199,7 +232,127 @@ const OPTIONS = {
   origin: { type: "string" },
   category: { type: "string" },
   again: { type: "boolean" },
+  "no-backfill": { type: "boolean" },
 } as const;
+
+/** The most stories one backfill request names (review-api.ts). */
+const BACKFILL_BATCH = 100;
+
+/**
+ * `assets`: the asset registry (src/asset/asset.ts). Without a
+ * subcommand, its counts. `backfill` has every story say what it
+ * holds, by its object's id as Cloudflare's API lists them; `seal`
+ * runs the backfill and, only if it reached every story, seals the
+ * registry, after which no asset is legacy and each that no story
+ * holds is deleted. `--no-backfill` seals without it, which is right
+ * only where every story was made after the registry, as on a new
+ * local stack.
+ */
+async function assets(
+  sub: string | undefined,
+  values: ReturnType<typeof parse>["values"],
+  io: ReviewIo,
+): Promise<number> {
+  const call = (route: string, init: RequestInit = {}) =>
+    io.fetch(`${io.origin}/review/assets${route}`, {
+      ...init,
+      headers: {
+        ...(init.headers as Record<string, string> | undefined),
+        authorization: `Bearer ${io.token}`,
+      },
+    });
+  const refused = async (r: Response) => {
+    io.err(`refused (${r.status}): ${(await r.text()).trim()}\n`);
+    return 1;
+  };
+  if (sub === undefined || sub === "status") {
+    const r = await call("");
+    if (!r.ok) {
+      return refused(r);
+    }
+    const shards = (await r.json()) as ShardStatus[];
+    if (values.json === true) {
+      io.out(`${JSON.stringify(shards, null, 2)}\n`);
+      return 0;
+    }
+    const sum = (f: (s: ShardStatus) => number) =>
+      shards.reduce((n, s) => n + f(s), 0);
+    const sealed = shards.filter((s) => s.sealedAt !== null).length;
+    io.out(
+      `keys ${sum((s) => s.keys)}  holds ${sum((s) => s.holds)}  legacy ${sum((s) => s.legacy)}  condemned ${sum((s) => s.condemned)}  sealed ${sealed}/${shards.length}\n`,
+    );
+    return 0;
+  }
+  if (sub !== "backfill" && sub !== "seal") {
+    io.err(USAGE);
+    return 2;
+  }
+  if (values.yes !== true) {
+    io.err(`${sub} changes the asset registry: add --yes\n`);
+    return 2;
+  }
+  if (sub === "backfill" || values["no-backfill"] !== true) {
+    if (io.storyObjects === undefined) {
+      io.err(
+        "the backfill lists every story through Cloudflare's API, which a local stack has none of; where every story was made after the registry, seal with --no-backfill\n",
+      );
+      return 2;
+    }
+    let objects: string[];
+    try {
+      objects = await io.storyObjects();
+    } catch (err) {
+      io.err(`listing the stories failed: ${(err as Error).message}\n`);
+      return 1;
+    }
+    let keys = 0;
+    let stories = 0;
+    const failed: string[] = [];
+    for (let i = 0; i < objects.length; i += BACKFILL_BATCH) {
+      const r = await call("/backfill", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ objects: objects.slice(i, i + BACKFILL_BATCH) }),
+      });
+      if (!r.ok) {
+        return refused(r);
+      }
+      for (const h of (await r.json()) as {
+        object: string;
+        keys?: number | null;
+        error?: string;
+      }[]) {
+        if (h.error !== undefined) {
+          failed.push(`${h.object}: ${h.error}`);
+        } else if (h.keys !== null && h.keys !== undefined) {
+          stories++;
+          keys += h.keys;
+        }
+      }
+    }
+    io.out(
+      `backfill: ${objects.length} objects, ${stories} stories, ${keys} keys newly held\n`,
+    );
+    if (failed.length > 0) {
+      io.err(
+        `${failed.length} stories failed, so nothing is sealed; run it again:\n${failed.join("\n")}\n`,
+      );
+      return 1;
+    }
+    if (sub === "backfill") {
+      return 0;
+    }
+  }
+  const r = await call("/seal", { method: "POST" });
+  if (!r.ok) {
+    return refused(r);
+  }
+  const sealed = (await r.json()) as { deleted: number; failed: number };
+  io.out(
+    `sealed: ${sealed.deleted} assets no story holds deleted${sealed.failed > 0 ? `, ${sealed.failed} to try again (the shards' alarms will)` : ""}\n`,
+  );
+  return sealed.failed > 0 ? 1 : 0;
+}
 
 /**
  * The arguments with every word that is not one of the options moved
@@ -425,11 +578,25 @@ if (import.meta.main) {
     console.error("vizmode review: production's config names no origin");
     process.exit(2);
   }
+  const config = readConfig(here, ENV);
   process.exitCode = await runReview(argv, {
     fetch: (url, init) => fetch(url, init),
     origin: origin.replace(/\/$/, ""),
     token: await tokenFor(local),
     out: (text) => process.stdout.write(text),
     err: (text) => process.stderr.write(text),
+    ...(local
+      ? {}
+      : {
+          storyObjects: async () => {
+            const token = wranglerToken();
+            return durableObjects(
+              token,
+              await accountId(token),
+              config.name ?? "vizmode-mcp",
+              "StoryDomain",
+            );
+          },
+        }),
   });
 }

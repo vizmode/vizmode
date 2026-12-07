@@ -108,6 +108,32 @@ async function deleteSnapshot(
 }
 
 /**
+ * Deletes everything kept of every submission of the story, as the
+ * story is deleted: all its revisions' pages, posters and forms.
+ */
+async function deleteAllSnapshots(
+  media: R2Bucket,
+  ref: Story.Ref,
+): Promise<number> {
+  const prefix = `publications/${ref.storyId}/`;
+  let deleted = 0;
+  let cursor: string | undefined;
+  do {
+    const listed = await media.list({
+      prefix,
+      ...(cursor === undefined ? {} : { cursor }),
+    });
+    const keys = listed.objects.map((o) => o.key);
+    if (keys.length > 0) {
+      await media.delete(keys);
+      deleted += keys.length;
+    }
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor !== undefined);
+  return deleted;
+}
+
+/**
  * A submission's page or poster, to be played or shown inline: never
  * cached by anyone, since a story taken out of the gallery must stop
  * playing at once; a poster asks again each time, with its ETag.
@@ -152,6 +178,7 @@ async function serveSnapshot(
 export {
   putSnapshot,
   deleteSnapshot,
+  deleteAllSnapshots,
   serveSnapshot,
   putPublicStory,
   getPublicStory,

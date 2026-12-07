@@ -5,6 +5,7 @@
  */
 
 import type { AuthRpc } from "@vizmode/auth/service";
+import type { AssetDomain } from "./asset/asset-domain.ts";
 import type { PublicDomain } from "./public/public-domain.ts";
 import type { StoryDomain } from "./story/story-domain.ts";
 import type { StudioDomain } from "./studio/studio-domain.ts";
@@ -37,6 +38,11 @@ export interface Env {
   readonly StudioDomain: DurableObjectNamespace<StudioDomain>;
   /** One for everyone: share links and the gallery (public/). */
   readonly PublicDomain: DurableObjectNamespace<PublicDomain>;
+  /**
+   * The asset registry, in shards (asset/): which stories hold each
+   * asset, so a story is deleted without an asset another plays.
+   */
+  readonly AssetDomain: DurableObjectNamespace<AssetDomain>;
   /** Loads the engine, rasterizer and compiler isolates. */
   readonly LOADER: WorkerLoader;
   /** The viewer's page and assets, and the fonts (dist/public). */

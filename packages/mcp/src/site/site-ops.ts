@@ -100,11 +100,16 @@ export async function sharedStory(
   if (found === null) {
     return null;
   }
-  const about = await StoryClient.about(
-    env,
-    { storyId: found.storyId },
-    { studioId: found.studioId },
+  const about = await gone(
+    StoryClient.about(
+      env,
+      { storyId: found.storyId },
+      { studioId: found.studioId },
+    ),
   );
+  if (about === null) {
+    return null;
+  }
   return {
     shareId: found.shareId,
     title: about.title,
@@ -176,16 +181,32 @@ async function storyMedia(
   ifNoneMatch: string | null,
 ): Promise<Response | null> {
   if (part === "play") {
-    if ((await StoryClient.exportPage(env, ref, caller)) === null) {
+    if ((await gone(StoryClient.exportPage(env, ref, caller))) === null) {
       return null;
     }
     return ExportR2.servePage(env.media, ref, "inline");
   }
-  if ((await StoryClient.poster(env, ref, caller)) === null) {
+  if ((await gone(StoryClient.poster(env, ref, caller))) === null) {
     return null;
   }
   const r = await PosterR2.servePoster(env.media, ref, ifNoneMatch);
   return r.status === 404 ? null : r;
+}
+
+/**
+ * A story's answer, or null if the story is gone: a link's row can
+ * outlive its story by a moment while the story is being deleted
+ * (studio-ops.ts), and a page for it is then not found, as after.
+ */
+async function gone<T>(asked: Promise<T>): Promise<T | null> {
+  try {
+    return await asked;
+  } catch (err) {
+    if (StoryClient.isGone(err)) {
+      return null;
+    }
+    throw err;
+  }
 }
 
 // ---- A person's own stories: the studio says which are theirs. ----
@@ -419,8 +440,10 @@ export async function unpublish(
 }
 
 /**
- * Deletes the story, if it is the person's (the contract's
- * deleteStory). Not yet built: refused, as the contract allows.
+ * Deletes the story, completely, if it is the person's (the contract's
+ * deleteStory): their studio does it (studio-ops.ts), its link and
+ * gallery page first. One that is not theirs, or is gone already, is
+ * refused alike.
  */
 export async function deleteStory(
   env: Env,
@@ -431,7 +454,8 @@ export async function deleteStory(
   if (owner === null) {
     return refused(NOT_YOURS);
   }
-  return refused("Deleting a story is not available yet.");
+  const deleted = await studio(env, owner.caller).deleteStory(storyId);
+  return deleted ? { ok: true } : refused(NOT_YOURS);
 }
 
 /**
