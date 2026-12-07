@@ -4,12 +4,13 @@ import { testShaper } from "./fixtures.ts";
 import type { Component } from "../src/component.ts";
 import { component, z } from "../src/component.ts";
 import type { Element, GroupElement, Rendered } from "../src/element.ts";
-import { evaluateScene } from "../src/evaluate.ts";
+import { evaluateScene, partMarks } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
 import { EMPTY_BOX, union } from "../src/geometry.ts";
 import { between } from "../src/kit.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
+import { describeNames, listParts } from "../src/parts.ts";
 import { polyline, tangentAt, transformPath } from "../src/path.ts";
 import type { SceneNode } from "../src/scene.ts";
 import {
@@ -357,6 +358,51 @@ void suite("arrow labels", () => {
       rect(2, 0.8, { key: "block", at: [0, 0.6], fill: "gray" }),
     ]);
     assert.ok(inkOf(f, "a/label").y1 < 0);
+  });
+});
+
+void suite("arrows of no length", () => {
+  // A param that holds an arrow at zero length, as a force that is
+  // momentarily nothing, must leave it a part all the same.
+  const drawn = (opacity: number) =>
+    draw(() => [
+      circle(0.3, { key: "body", fill: "gray" }),
+      arrow([1, 1], [1, 1], { key: "lift", opacity, double: true }),
+    ]);
+
+  void test("keep their keyed pieces, at their point and of no size", () => {
+    const f = drawn(1);
+    const lift = f.marks.filter((m) => m.key.startsWith("d/lift/"));
+    assert.deepEqual(
+      lift.map((m) => m.key),
+      ["d/lift/shaft", "d/lift/head", "d/lift/tail"],
+    );
+    const [shaft, head] = lift;
+    // A flat-ended shaft and heads with no area paint nothing, where a
+    // round end would paint a dot.
+    assert.equal(shaft!.cap, "butt");
+    for (const m of lift) {
+      const b = markBox(m);
+      assert.equal(b.x1 - b.x0, 0);
+      assert.equal(b.y1 - b.y0, 0);
+    }
+    assert.equal(head!.stroke, null);
+    const parts = listParts(f, ["d"]);
+    assert.match(parts, /\n {2}lift {2}at [\d.-]+,[\d.-]+ size 0×0\n/);
+  });
+
+  void test("are parts whatever their opacity: named, pulsed and focused", () => {
+    for (const opacity of [0, 1]) {
+      const f = drawn(opacity);
+      const info = f.nodes.get("d")!;
+      const found = partMarks("d", "lift", info, f.marks);
+      assert.ok(
+        Array.isArray(found) && found.length === 3,
+        JSON.stringify(found),
+      );
+      assert.match(describeNames(info, f.marks), /keyed elements body, lift/);
+    }
+    assert.match(listParts(drawn(0), ["d"]), /lift .*\(hidden: opacity 0\)/);
   });
 });
 

@@ -507,7 +507,7 @@ A Slider (numbers) or Toggle (true/false) is placed and timed like any node: bri
   {"add": {"id": "lrSlider", "use": "Slider", "props": {"param": "lr"}, "place": {"beside": "plot", "side": "below"}}, "at": "try"}
 
 DRAGGING THE THING ITSELF
-Prefer this to a Slider when the thing to move is on screen. "drag" on a node lets the user grab one of its anchors; the anchor follows the pointer along whatever path the node's props trace as the param moves.
+Prefer this to a Slider when the thing to move is on screen. "drag" on a node lets the user grab one of its anchors, or a keyed element of its drawing by its middle, as a knob keyed "marker" in your component; the anchor follows the pointer along whatever path the node's props trace as the param moves.
   a point on a curve: a Plot with "points": {"p": {"x": {"$": "a"}, "y": {"$": "a^2"}}} and "drag": {"param": "a", "anchor": "p"}
 The viewer rings the point and says "Drag" the first time it shows. The point is a part as well as an anchor, so the line that invites the drag can show which: {"pulse": "plot.p", "at": "drag"}.
 
@@ -769,6 +769,14 @@ A Tone node sounds while it is in the scene and draws nothing. Bind its "freq" (
 Two sines a few Hz apart beat: {"freq": 440, "wave": "sine"} beside {"freq": {"$": "440 + d"}, "wave": "sine"} beats d times a second.
 While the story plays, a Tone sounds the whole time it is in the scene: add it on the word that introduces it, and remove it when it has made its point. At rest, paused or at a turn's end, it sounds only while the user moves what it follows, so a Slider beside it is how the user plays with it afterwards.
 
+A STRUCK TONE
+"wave": "pluck" makes a Tone struck rather than held: it is struck when it is added or its "gain" rises from 0, and rings down by itself, as a plucked string does, a low pitch longer than a high one, so it never drones under the narration and needs no fade by hand. "gain" back to 0 stops it, as a damper does, and rising again strikes it again. Bind "gain" to what does the striking in the picture, and the sound lands on the frame the strike is drawn:
+  {"add": {"id": "string", "use": "Tone", "props": {"note": "A2", "wave": "pluck", "gain": {"$": "hit > 0.95 ? 0.3 : 0"}}}}
+  {"animate": "hit", "to": 1, "at": "strikes"}
+  {"animate": "hit", "to": 0, "at": "back"}   ← stops it
+  {"animate": "hit", "to": 1, "at": "again"}   ← a second strike
+Its pitch may follow a param while it rings, as a Tone's does. A single struck note that follows nothing is a play step: {"play": {"notes": ["A2"], "wave": "pluck"}, "at": "strikes"}.
+
 DRAWING WHAT IS HEARD
 Keyboard, Staff, PitchClock and NumberLine name notes as a play step does. Light a scale by pitch class, and pulse the whole node in the play step: each key swells as its note sounds.
   {"add": [{"id": "kb", "use": "Keyboard", "props": {"from": "C4", "to": "C5", "lit": ["C", "D", "E", "F", "G", "A", "B"]}},
@@ -801,7 +809,7 @@ CHECKING
 You can't listen, so look: scene_film labels each frame with the notes sounding ("notes C4 G4") and each Tone's pitch ("tones 264 396 Hz"). Check that each note lands on its word and that a Tone follows its param. A bad note name or a frequency out of range (20 to 8000 Hz) is an error naming it.
 
 PITFALLS
-- No seconds: a note lasts as its step does.
+- No seconds: a note lasts as its step does, and a struck Tone rings for as long as its pitch rings.
 - Several harmonic notes at once add up; keep "gain" modest for big chords.
 - Never carry a fact by sound alone: say it, and draw it.`,
   },
@@ -1037,7 +1045,7 @@ The elements:
   arrow(from, to, {bend, head, double, label, labelSide, labelSize}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth, halo}) math(tex, {size, align, valign})
   group({style, clip?}, [children]) use("Component", props)
   blob(rx, ry, {seed, wobble}): a smooth closed shape wobbling around an ellipse, 0.1 a cell, 0.3 an amoeba; another seed gives another of the kind
-  text() aligns left by default: pass align: "center" to center a label in a box. halo: true rings its letters with the background's color, so they read over lines drawn beneath them; a color instead matches what the text sits on.
+  text() aligns left by default: pass align: "center" to center a label in a box. align is "left", "center" or "right" of at; valign puts at on the first line's "baseline" (the default), or the text's "top", "middle" or "bottom". halo: true rings its letters with the background's color, so they read over lines drawn beneath them; a color instead matches what the text sits on.
 LABELS BESIDE LINES
 labelAlong(line, t, text, {side?, gap?, key?, size, color, halo, …}) sets text beside a line, t of the way along it by length (0 its start, 0.5 its middle), its letters clear of the line at any angle. The line is a list of points, or an element drawn beside the label: line(), polyline(), curve(), arc(), path() or arrow(). Without a side it takes whichever side the rest of the drawing leaves clearer; side "left" or "right" of the line's direction holds it there, as a line a param turns needs, or the label crosses over when the other side clears. It is keyed after its line, "vLabel" for "v":
   const v = arrow([0, 0], tip, { key: "v" });
