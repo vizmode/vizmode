@@ -46,6 +46,7 @@ void suite("wording", () => {
       submittedAt: "2026-12-06T00:00:00Z",
       galleryId: null,
       reason: "It names a private person.",
+      license: null,
     };
     assert.deepEqual(
       statuses({ share, publication }).map((s) => [s.label, s.tone]),

@@ -19,6 +19,9 @@
  *   holds, so it holds only assets its original held.
  * - The public form carries nothing of where the story was made: not
  *   its author, studio or name, nor what its viewers did (fork.ts).
+ * - A published story's copy records the license it was published
+ *   under and whom it credits, as its form says them, so the copy
+ *   keeps crediting it and, published, follows its license.
  */
 
 import type { ForkLink, ForkOrigin, PublicStory } from "@vizmode/core/hosted";
@@ -112,11 +115,13 @@ async function published(
   if (story === null) {
     return undefined;
   }
+  const license = kept.license ?? undefined;
   return {
-    story,
+    story: license === undefined ? story : { ...story, license },
     from: {
       ...(story.title === undefined ? {} : { title: story.title }),
       gallery: galleryId,
+      ...(license === undefined ? {} : { license }),
     },
   };
 }

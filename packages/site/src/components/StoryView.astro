@@ -4,6 +4,7 @@
 // (the "actions" slot: Share for everyone, and the owner's more), then
 // anything else of it (the default slot), and its sources beside.
 import type { Source } from "../contract/contract.ts";
+import type { VideoRights } from "../license.ts";
 import StoryPlayer from "../islands/StoryPlayer.tsx";
 import { sessionPlayer, storyPlayer } from "../player.ts";
 import { contentVideo, ownVideo } from "../video.ts";
@@ -30,9 +31,11 @@ interface Props {
   /** Short particulars: its shelf, its length, its audience. */
   readonly meta: readonly { readonly text: string; readonly href?: string }[];
   readonly sources: readonly Source[];
+  /** A published story's rights, which its video says (license.ts). */
+  readonly rights?: VideoRights | undefined;
 }
 
-const { title, description, story, live, poster, meta, sources } = Astro.props;
+const { title, description, story, live, poster, meta, sources, rights } = Astro.props;
 ---
 
 <article class="story">
@@ -46,7 +49,7 @@ const { title, description, story, live, poster, meta, sources } = Astro.props;
         client:visible
         story={story}
         player={storyPlayer()}
-        video={contentVideo(story)}
+        video={contentVideo(story, rights)}
         poster={poster}
         title={title}
       />

@@ -1,5 +1,7 @@
 /**
- * A gallery card: the poster, the title, a line on it, and its shelf.
+ * A gallery card: the poster, the title, a line on it, and its shelf,
+ * length and license, the license by its short code ("CC BY-SA") with
+ * its whole name and credit on hover; the story's page says them whole.
  * Rendered on the server inside the gallery's island and on its own,
  * never hydrated by itself.
  */
@@ -7,6 +9,7 @@
 import PosterImage from "../components/PosterImage.tsx";
 import { categoryOf } from "../contract/categories.ts";
 import type { GalleryStory } from "../contract/contract.ts";
+import { cardLicense } from "../license.ts";
 import { audienceLabel, duration } from "../present.ts";
 import { storyPath } from "../story-paths.ts";
 
@@ -19,6 +22,7 @@ export interface StoryCardProps {
 export default function StoryCard({ story, eager = false }: StoryCardProps) {
   const href = storyPath(story.page);
   const audience = audienceLabel(story.audience);
+  const license = cardLicense(story.license);
   return (
     <li className="card">
       <div className="poster">
@@ -37,6 +41,9 @@ export default function StoryCard({ story, eager = false }: StoryCardProps) {
         <span>{categoryOf(story.category)?.label}</span>
         <span>{duration(story.durationSeconds)}</span>
         {audience !== null && <span>{audience}</span>}
+        {license !== undefined && (
+          <span title={license.title}>{license.code}</span>
+        )}
       </div>
     </li>
   );

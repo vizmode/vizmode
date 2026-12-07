@@ -18,6 +18,10 @@
  * the page through the relay (`relayVideo`). Either way the job is this
  * module's, one at a time on the page, so each control shows the same
  * progress and Stop, and the job outlives the control that started it.
+ *
+ * A published story's file says its rights, as its page does: who made
+ * it, and its copyright and license, written into the finished file
+ * (packages/viewer's video/rights.ts) by the page, which knows them.
  */
 
 import { Connection } from "@vizmode/viewer/connection";
@@ -30,6 +34,8 @@ import {
   requestVideo,
   saveFile,
 } from "@vizmode/viewer/video";
+import { withRights } from "@vizmode/viewer/video/rights";
+import type { VideoRights } from "./license.ts";
 import { PLAYER_PATH } from "./player.ts";
 import { STORY_SANDBOX } from "./security.ts";
 
@@ -41,9 +47,13 @@ export { VideoError, canMakeVideo } from "@vizmode/viewer/video";
  * where the story is: a finished story's content (`/gallery/<id>`, a
  * ContentSource's base), or one of the person's own by its session.
  */
-export type VideoDownload =
+export type VideoDownload = (
   | { readonly player: string; readonly content: string }
-  | { readonly player: string; readonly session: string };
+  | { readonly player: string; readonly session: string }
+) & {
+  /** A published story's rights, which its file says (license.ts). */
+  readonly rights?: VideoRights;
+};
 
 /** One of the signed-in person's own stories, from its session. */
 export function ownVideo(storyId: string): VideoDownload {
@@ -51,8 +61,15 @@ export function ownVideo(storyId: string): VideoDownload {
 }
 
 /** A shared or published story, from its content at `base`. */
-export function contentVideo(base: string): VideoDownload {
-  return { player: PLAYER_PATH, content: base };
+export function contentVideo(
+  base: string,
+  rights?: VideoRights,
+): VideoDownload {
+  return {
+    player: PLAYER_PATH,
+    content: base,
+    ...(rights === undefined ? {} : { rights }),
+  };
 }
 
 export interface DownloadOptions {
@@ -87,7 +104,24 @@ export async function downloadVideo(
           cause: error,
         });
   });
-  saveFile(file);
+  const rights = video.rights;
+  saveFile(
+    rights === undefined
+      ? file
+      : {
+          name: file.name,
+          blob: new Blob(
+            [
+              withRights(new Uint8Array(await file.blob.arrayBuffer()), {
+                artist: rights.credit,
+                copyright: rights.copyright,
+                license: rights.license,
+              }) as Uint8Array<ArrayBuffer>,
+            ],
+            { type: file.blob.type },
+          ),
+        },
+  );
 }
 
 /** Where a story's video stands on this page. */

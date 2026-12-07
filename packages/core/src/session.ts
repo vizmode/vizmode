@@ -60,6 +60,7 @@ import type { SourceEntry, Sources } from "./sources.ts";
 import { sourceLabel, unknownSources, withSources } from "./sources.ts";
 import { audienceAdvice } from "./audience.ts";
 import type { ForkOrigin } from "./fork.ts";
+import { originLabel } from "./fork.ts";
 import type { ImageEntry } from "./images.ts";
 import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
 import { base64 } from "./story.ts";
@@ -2531,7 +2532,7 @@ export class Session {
     const forked =
       origin === undefined
         ? ""
-        : `forked from: ${origin.title === undefined ? "an untitled story" : `"${origin.title}"`}, a copy that is this story's own; the original does not change\n`;
+        : `forked from: ${originLabel(origin)}, a copy that is this story's own; the original does not change\n`;
     const category = this.record.category;
     const shelf =
       category === undefined

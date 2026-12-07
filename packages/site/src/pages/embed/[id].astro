@@ -12,7 +12,10 @@
 // (pages/shared/[id]/), whoever's browser this is. A story neither
 // shared nor published, a private one above all, is not found, so
 // unsharing a story, or taking it out of the gallery, breaks its
-// embeds at once.
+// embeds at once. A published story's license is in its head, for
+// machines, and in its corner's link, which says whose it is and
+// leads to its page, where the license and credit are shown whole.
+import { licenseFor } from "../../contract/licenses.ts";
 import { embeddable } from "../../embed.ts";
 import { siteEnv } from "../../env.ts";
 import { storyPlayer } from "../../player.ts";
@@ -47,6 +50,11 @@ const origin = new URL(env.VIZMODE_ORIGIN).origin;
 const title = story?.title ?? "A VizMode story";
 const page = story === null ? origin : storyUrl(origin, story.shareId);
 const base = `/shared/${encodeURIComponent(id)}`;
+const license = story?.license == null ? undefined : licenseFor(story.license);
+const credit =
+  story?.license == null || license === undefined
+    ? undefined
+    : `“${title}” by ${story.license.credit}, ${license.name}`;
 ---
 
 <!doctype html>
@@ -58,6 +66,7 @@ const base = `/shared/${encodeURIComponent(id)}`;
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {license !== undefined && <link rel="license" href={license.deed} />}
   </head>
   <body>
     {
@@ -93,7 +102,14 @@ const base = `/shared/${encodeURIComponent(id)}`;
           <span class="loading" role="status" hidden>
             Loading the story…
           </span>
-          <a class="brand" href={page} target="_blank" rel="noopener" aria-label={`${title}, on VizMode`}>
+          <a
+            class="brand"
+            href={page}
+            target="_blank"
+            rel="noopener"
+            aria-label={`${credit ?? title}, on VizMode`}
+            title={credit === undefined ? undefined : `${credit}, on VizMode`}
+          >
             VizMode
           </a>
         </main>

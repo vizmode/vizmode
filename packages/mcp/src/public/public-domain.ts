@@ -216,10 +216,13 @@ export class PublicDomain extends DurableObject<Env> {
     return card === null ? null : withPage(context, card);
   }
 
-  snapshotOf(
-    galleryId: string,
-  ): { readonly storyId: string; readonly revision: string } | null {
+  snapshotOf(galleryId: string): ReturnType<typeof PublicationOps.snapshotOf> {
     return PublicationOps.snapshotOf({ context: contextOf(this) }, galleryId);
+  }
+
+  /** A fork's original by its gallery id, as publishing the fork weighs it. */
+  originalOf(galleryId: string): ReturnType<typeof PublicationOps.originalOf> {
+    return PublicationOps.originalOf({ context: contextOf(this) }, galleryId);
   }
 
   /** One page of a state's submissions, for review (publication-ops.ts). */

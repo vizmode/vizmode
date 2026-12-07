@@ -22,13 +22,28 @@
 
 import type { CategoryId } from "@vizmode/core/categories";
 import { CATEGORY_IDS, isCategoryId } from "@vizmode/core/categories";
-import type { PublicStory } from "@vizmode/core/hosted";
+import type { ForkOrigin, PublicStory } from "@vizmode/core/hosted";
 import {
   acceptImage,
   imageKey,
   readPublicStory,
   transferKeys,
 } from "@vizmode/core/hosted";
+import type { LicenseId } from "@vizmode/core/licenses";
+import {
+  CREDIT_LIMIT,
+  LICENSE_IDS,
+  creditOf,
+  isLicenseId,
+  readStoryLicense,
+} from "@vizmode/core/licenses";
+
+/**
+ * What a curated story is published under unless the import says
+ * otherwise: CC BY 4.0, credited to VizMode (PLAN.md).
+ */
+export const CURATED_LICENSE: LicenseId = "by";
+export const CURATED_CREDIT = "VizMode";
 
 /** The most bytes an upload's body may have, its assets in base64 inside. */
 export const MAX_UPLOAD_BYTES = 32 * 1024 * 1024;
@@ -51,6 +66,14 @@ export interface Upload {
   readonly category: CategoryId;
   /** Import it even if a story of the same title was imported before. */
   readonly again: boolean;
+  /** The license to publish it under, and the name to credit. */
+  readonly license: LicenseId;
+  readonly credit: string;
+  /**
+   * The story it was copied from, as the local session recorded it,
+   * whose license it then follows; null for one made on its own.
+   */
+  readonly forkedFrom: Omit<ForkOrigin, "share"> | null;
   readonly assets: ReadonlyMap<
     string,
     { readonly type: string; readonly bytes: Uint8Array }
@@ -67,7 +90,9 @@ export class UploadError extends Error {
 
 /**
  * The upload, read and checked, or an UploadError saying what is wrong
- * with it. `value` is the parsed body: `{"story", "category"?, "again"?}`.
+ * with it. `value` is the parsed body: `{"story", "category"?,
+ * "again"?, "license"?, "credit"?, "forkedFrom"?}`, a curated story's
+ * license and credit CC BY 4.0 and VizMode unless it says others.
  */
 export async function readUpload(value: unknown): Promise<Upload> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
@@ -131,12 +156,51 @@ export async function readUpload(value: unknown): Promise<Upload> {
       `the story names assets it does not carry: ${missing.slice(0, 10).join(", ")}${missing.length > 10 ? "…" : ""}`,
     );
   }
-  const { assets: _, ...form } = story;
+  const license = body["license"] ?? CURATED_LICENSE;
+  if (!isLicenseId(license)) {
+    fail(`license: one of ${LICENSE_IDS.join(", ")}`);
+  }
+  const credit =
+    body["credit"] === undefined
+      ? CURATED_CREDIT
+      : typeof body["credit"] === "string"
+        ? creditOf(body["credit"])
+        : null;
+  if (credit === null) {
+    fail(`credit: a name of 1 to ${CREDIT_LIMIT} characters`);
+  }
+  const { assets: _, license: __, ...form } = story;
   return {
     form,
     category,
     again: body["again"] === true,
+    license,
+    credit,
+    forkedFrom: originOf(body["forkedFrom"]),
     assets,
+  };
+}
+
+/** Where a local session says it was copied from, read as a fork records it. */
+function originOf(value: unknown): Omit<ForkOrigin, "share"> | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "object" || Array.isArray(value)) {
+    fail('forkedFrom: {"title"?, "gallery"?, "license"?}');
+  }
+  const o = value as Record<string, unknown>;
+  const license =
+    o["license"] === undefined ? undefined : readStoryLicense(o["license"]);
+  if (o["license"] !== undefined && license === undefined) {
+    fail("forkedFrom.license: a license as a fork records it");
+  }
+  return {
+    ...(typeof o["title"] === "string" ? { title: o["title"] } : {}),
+    ...(typeof o["gallery"] === "string" && /^[\w-]{1,64}$/.test(o["gallery"])
+      ? { gallery: o["gallery"] }
+      : {}),
+    ...(license === undefined ? {} : { license }),
   };
 }
 

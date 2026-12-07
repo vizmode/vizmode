@@ -26,6 +26,8 @@ import { AUDIENCES } from "@vizmode/scene/fold";
 import type { CategoryId } from "./categories.ts";
 import { isCategoryId } from "./categories.ts";
 import type { ImageEntry, ImageType } from "./images.ts";
+import type { StoryLicense } from "./licenses.ts";
+import { licenseFor, readStoryLicense } from "./licenses.ts";
 import type {
   BeatEntry,
   LibraryVersion,
@@ -60,6 +62,13 @@ export interface PublicStory {
   /** The pictures the latest beat had, by name; absent when none. */
   readonly images?: Readonly<Record<string, ImageEntry>>;
   /**
+   * The license it is published under, and whom it credits: present
+   * only where the form is served for a published story (the hosted
+   * service's fork.json), so a copy made elsewhere records it too.
+   * Never part of a story's record, and never written by publicStory.
+   */
+  readonly license?: StoryLicense;
+  /**
    * The assets themselves, by key, base64: present only when the form
    * travels to another computer (transferKeys says which).
    */
@@ -85,6 +94,27 @@ export interface ForkOrigin {
   readonly gallery?: string;
   /** The share link's id, if it was copied from one. */
   readonly share?: string;
+  /**
+   * The license the original was published under when it was copied,
+   * and whom it credits, which the copy keeps crediting and, published,
+   * follows (licenses.ts); absent for one copied while not published.
+   */
+  readonly license?: StoryLicense;
+}
+
+/**
+ * The story a fork came from, as a readout names it: its title, and,
+ * where it was published, whom it credits and its license, in one
+ * clause.
+ */
+export function originLabel(origin: ForkOrigin): string {
+  const title =
+    origin.title === undefined ? "an untitled story" : `"${origin.title}"`;
+  const given = origin.license;
+  const license = given === undefined ? undefined : licenseFor(given);
+  return given === undefined || license === undefined
+    ? title
+    : `${title}, by ${given.credit} under ${license.name}`;
 }
 
 /** A story's public form, from its record. */
@@ -485,6 +515,7 @@ export function readPublicStory(value: unknown): PublicStory {
             : {}),
         }
       : undefined;
+  const license = readStoryLicense(o["license"]);
   const sources =
     o["sources"] === undefined
       ? undefined
@@ -515,6 +546,7 @@ export function readPublicStory(value: unknown): PublicStory {
     beats,
     libraries,
     ...(Object.keys(images).length === 0 ? {} : { images }),
+    ...(license === undefined ? {} : { license }),
     ...(Object.keys(assets).length === 0 ? {} : { assets }),
   };
 }

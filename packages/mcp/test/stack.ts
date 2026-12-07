@@ -284,3 +284,6 @@ export default component({
   render: (p) => group(p.names.map((n, i) =>
     circle(0.3, { key: n, at: [i - (p.names.length - 1) / 2, 0] }))),
 });`;
+
+/** What publishing asks of an author beyond the story: a license and a name to credit. */
+export const LICENSED = { license: "by", credit: "A test author" } as const;

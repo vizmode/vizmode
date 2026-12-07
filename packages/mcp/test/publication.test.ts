@@ -28,6 +28,9 @@ const DEF: Publication.Def = {
   revision: "r1",
   entry: ENTRY,
   forkedFrom: null,
+  license: { id: "by", version: "4.0", credit: "Ada" },
+  pictures: false,
+  origin: null,
 };
 
 /** Places in the order of publishing, for decisions that ask for one. */

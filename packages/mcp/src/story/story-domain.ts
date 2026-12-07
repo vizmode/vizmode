@@ -167,6 +167,16 @@ export class StoryDomain extends DurableObject<Env> {
     return StoryOps.aboutOf(record);
   }
 
+  /** What publishing weighs of the story, for its owner's Share sheet. */
+  publishing(caller: Story.Caller): StoryOps.Publishing {
+    const context = this.#check(caller);
+    const record = StorySql.loadRecord(context.sql, context.entity);
+    if (record === null) {
+      throw new HttpError(404, "no such explainer");
+    }
+    return StoryOps.publishingOf(record);
+  }
+
   /**
    * The story's public form, as a fork copies it: asked by this
    * Worker's fork (fork-ops.ts) for a story whose share link it found,

@@ -10,12 +10,17 @@
  * forkedRecord, crediting nothing), so it is a story like any other:
  * its narration is never voiced again, its page and poster are made by
  * its own StoryDomain, and its submission is what review approves.
- * The gallery names no author, so the studio is never shown.
+ * The studio is never shown; the gallery credits the name the import
+ * gives, VizMode unless it says another, under the license it gives,
+ * CC BY 4.0 unless it says another, which a copy's original limits as
+ * it limits any copy's (site-ops.ts's weighOriginal).
  */
 
+import { licenseOf } from "@vizmode/core/licenses";
 import type { Env } from "../cloudflare.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
+import { weighOriginal } from "../site/site-ops.ts";
 import type { Submission } from "../publication/publication-ops.ts";
 import * as StoryClient from "../story/story-client.ts";
 import type * as Studio from "../studio/studio.ts";
@@ -54,6 +59,18 @@ export async function importStory(env: Env, upload: Upload): Promise<Imported> {
       error: `"${title}" was imported already, as ${had.galleryId} (${had.state}); import it again only with --again`,
     };
   }
+  const weighed = await weighOriginal(env, CURATED.studioId, upload.forkedFrom);
+  if (!weighed.licenses.includes(upload.license)) {
+    return {
+      ok: false,
+      status: 400,
+      error:
+        weighed.licenses.length === 0
+          ? "it is a copy of a story that was never published, so it has no license to publish it under"
+          : `its original's license carries to copies: --license ${weighed.licenses.join(" or ")}`,
+    };
+  }
+  const chosen = licenseOf(upload.license)!;
   const curated = studio(env, CURATED);
   await curated.ensure(CURATED);
   const storyId = await curated.start();
@@ -83,7 +100,11 @@ export async function importStory(env: Env, upload: Upload): Promise<Imported> {
     category: submitted.category,
     revision: submitted.revision,
     entry: submitted.entry,
-    forkedFrom: null,
+    forkedFrom: weighed.galleryId,
+    license: { id: chosen.id, version: chosen.version, credit: upload.credit },
+    // The maintainer chose the story and its pictures.
+    pictures: false,
+    origin: weighed.origin,
   });
   const submission = (await pd.submission(
     standing.galleryId,
