@@ -543,7 +543,9 @@ export async function viewerState(
     // The page downloads as HTML here; a video is made in the browser
     // from the story's page on the site, so the viewer offers none.
     video: false,
-    ...(build === undefined ? {} : { build }),
+    // Not "build", which views made before they could tell what they
+    // can't draw take as reason enough to warn.
+    ...(build === undefined ? {} : { viewerBuild: build }),
     ...(record.title === undefined ? {} : { title: record.title }),
     ...(prefs === null || prefs === undefined ? {} : { prefs }),
     ...(record.poster === undefined ? {} : { poster: record.poster }),

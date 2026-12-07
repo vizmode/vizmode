@@ -295,4 +295,37 @@ void suite("a session whose engine is elsewhere", () => {
       same(await p.here.snapshot(), p),
     );
   });
+
+  void test("keeps on each turn the standard components it uses and the props they know, for views of other builds", async () => {
+    const p = await pair();
+    assert.ok(
+      await submitBoth(p, {
+        library: { Ring: RING },
+        script: [
+          { say: "A ring beside a dot." },
+          // A misspelled prop, which the check warns of, is not listed.
+          {
+            add: { id: "d", use: "Dot", props: { at: [-2, 0], colour: "red" } },
+          },
+          { add: { id: "ring", use: "Ring", props: { names: ["x"] } } },
+        ],
+      }),
+    );
+    assert.ok(
+      await submitBoth(p, {
+        script: [
+          { say: "It gets a label." },
+          { set: "d", props: { label: "d" } },
+          { add: box("a") },
+        ],
+      }),
+    );
+    // The session's own Ring is the session's, sent whole to every view.
+    const first = { Dot: ["at"] };
+    const second = { Box: ["height", "label", "width"], Dot: ["at", "label"] };
+    for (const s of [p.here, p.there]) {
+      assert.deepEqual(s.record.beats[0]!.standardProps, first);
+      assert.deepEqual(s.record.beats[1]!.standardProps, second);
+    }
+  });
 });
