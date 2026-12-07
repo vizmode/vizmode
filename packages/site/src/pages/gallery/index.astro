@@ -29,7 +29,7 @@ Astro.response.headers.set(
     <h1>Gallery</h1>
     <p class="lede dim">
       Stories people made with VizMode and chose to publish. Each plays whole,
-      voiced, with its captions and the controls the assistant put in it.
+      voiced, with its captions and the controls the AI put in it.
     </p>
   </header>
   <GallerySearch
@@ -49,28 +49,10 @@ Astro.response.headers.set(
     display: grid;
     gap: var(--vm-space-4);
   }
-  /* The search: the design system's field, larger and round, as the
-     one thing the page asks for. */
+  /* The search: the design system's large field (TextField's size
+     "lg"), as the one thing the page asks for. */
   :global(.search) {
-    position: relative;
     max-width: 560px;
-  }
-  :global(.search .vm-input) {
-    height: 48px;
-    padding: 0 var(--vm-space-4) 0 44px;
-    border-radius: var(--vm-radius-pill);
-    background: var(--vm-surface);
-    border-color: transparent;
-    box-shadow: var(--vm-shadow-surface);
-  }
-  :global(.search-icon) {
-    position: absolute;
-    left: var(--vm-space-4);
-    top: 50%;
-    transform: translateY(-50%);
-    width: 18px;
-    height: 18px;
-    color: var(--vm-dim-text);
   }
   :global(.shelves) {
     margin: var(--vm-space-5) 0 0;

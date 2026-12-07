@@ -32,6 +32,20 @@ function turnOf(name: string, turn: string | null | undefined): string {
 }
 
 /**
+ * The player as the frame that makes a story's video loads it (video.ts):
+ * the same file, at an address of its own. The page's own player of the
+ * story is usually still loading the player when a video is asked for,
+ * and Chrome fails a frame's load that joins another load of the same
+ * large file still being written to its cache (ERR_CACHE_WRITE_FAILURE):
+ * the video's frame then never started, and the video timed out. The
+ * query, the same for every story, keeps the two loads apart. The
+ * server answers the player's path whatever its query.
+ */
+export function videoPlayer(): string {
+  return `${PLAYER_PATH}?video`;
+}
+
+/**
  * The player of a finished story: played whole from its poster, or one
  * turn of it (`turn`), in the person's light or dark.
  */

@@ -36,7 +36,7 @@ import type { ViewerOptions } from "./viewer.ts";
 import { serveVideo } from "./video/frame.ts";
 import type { VideoReply } from "./video/protocol.ts";
 import { VIDEO_FRAGMENT } from "./video/protocol.ts";
-import "./style.css";
+import "./ui/style.ts";
 
 /**
  * The site whose service sent this view, named in the page itself by

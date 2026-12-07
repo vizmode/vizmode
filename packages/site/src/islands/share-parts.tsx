@@ -1,14 +1,15 @@
 /**
  * The parts both share sheets are made of: the owner's (ShareSheet.tsx),
  * which also makes links and publishes, and the one anyone watching a
- * public story gets (StoryShare.tsx). One design, so a row, the embed
- * code and the downloads look and read the same in both.
+ * public story gets (StoryShare.tsx). One design, the design system's
+ * list rows and copy field, so a row, the embed code and the downloads
+ * look and read the same in both.
  */
 
-import { ChevronRight, Globe, Download, Share } from "lucide-react";
+import { Download, Globe, Share } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
-import { CopyField } from "@vizmode/ui/react";
+import { CopyField, List, ListRow } from "@vizmode/ui/react";
 import type { Rehearsal } from "../fixtures/video.ts";
 import type { VideoDownload } from "../video.ts";
 import type { VideoJob } from "./VideoRow.tsx";
@@ -26,21 +27,14 @@ export interface RowProps {
 /** A row that leads one level in. */
 export function Row(props: RowProps) {
   return (
-    <li>
-      <button
-        type="button"
-        className="vm-list-row"
-        disabled={props.disabled ?? false}
-        onClick={props.onClick}
-      >
-        <span className="vm-list-icon">{props.icon}</span>
-        <span className="vm-list-text">{props.label}</span>
-        <span className="vm-list-end">
-          {props.end}
-          {props.disabled !== true && <ChevronRight aria-hidden />}
-        </span>
-      </button>
-    </li>
+    <ListRow
+      icon={props.icon}
+      label={props.label}
+      end={props.end ?? undefined}
+      leads
+      disabled={props.disabled ?? false}
+      onClick={props.onClick}
+    />
   );
 }
 
@@ -73,22 +67,15 @@ export function SystemShareRow(props: {
   readonly onShared: () => void;
 }) {
   return (
-    <li>
-      <button
-        type="button"
-        className="vm-list-row"
-        onClick={() => {
-          navigator
-            .share({ title: props.title, url: props.url })
-            .then(props.onShared, () => {});
-        }}
-      >
-        <span className="vm-list-icon">
-          <Share aria-hidden />
-        </span>
-        <span className="vm-list-text">Share to an app</span>
-      </button>
-    </li>
+    <ListRow
+      icon={<Share aria-hidden />}
+      label="Share to an app"
+      onClick={() => {
+        navigator
+          .share({ title: props.title, url: props.url })
+          .then(props.onShared, () => {});
+      }}
+    />
   );
 }
 
@@ -98,7 +85,6 @@ export function EmbedCode(props: { readonly code: string }) {
     <section className="share-pane">
       <CopyField
         text={props.code}
-        what="the embed code"
         lines={3}
         label="Copy code"
         variant="primary"
@@ -136,25 +122,15 @@ export function Downloads(props: {
 }) {
   const able = useCanMakeVideo();
   return (
-    <ul className="vm-list share-pane" aria-label="Files">
-      <li>
-        <a
-          className="vm-list-row"
-          href={props.page.href}
-          download={props.page.name ?? true}
-        >
-          <span className="vm-list-icon">
-            <Globe aria-hidden />
-          </span>
-          <span className="vm-list-text">
-            Web page
-            <span className="vm-hint">Plays offline, voice and all</span>
-          </span>
-          <span className="vm-list-end">
-            <Download aria-label="Download" />
-          </span>
-        </a>
-      </li>
+    <List label="Files" className="share-rows">
+      <ListRow
+        icon={<Globe aria-hidden />}
+        label="Web page"
+        hint="Plays offline, voice and all"
+        href={props.page.href}
+        download={props.page.name ?? true}
+        end={<Download aria-label="Download" />}
+      />
       {able && props.video !== undefined && (
         <VideoRow
           video={props.video}
@@ -163,6 +139,6 @@ export function Downloads(props: {
             : { rehearsal: props.rehearsal })}
         />
       )}
-    </ul>
+    </List>
   );
 }

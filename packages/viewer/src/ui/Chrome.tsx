@@ -1,14 +1,16 @@
 /**
- * The player's chrome, drawn by React with Radix primitives for
- * accessibility and Lucide icons. Over the scene there are only the
+ * The player's chrome, drawn by React from the design system's
+ * components (@vizmode/ui: icon buttons and toggles with their tips,
+ * menus, a progress bar, all on Radix) in the player's own tokens
+ * (tokens.css), with Lucide icons. Over the scene there are only the
  * captions, a status line, and a Play button when a play waits for the
  * user (transport.ts's prompt). Everything else lives in a player bar
  * below the scene, so nothing ever covers the picture or its captions:
  * one play button (pause, play on, or replay the finished story), mute,
- * a scrubber over the whole story, captions, the chapters, downloads in
- * a browser window, Share for a story the site holds (SharePopover.tsx),
- * and fullscreen. A scene's own controls are nodes of the scene, drawn
- * with it (see controls.ts).
+ * a scrubber over the whole story (Scrubber.tsx), captions, the
+ * chapters, downloads in a browser window, Share for a story the site
+ * holds (SharePopover.tsx), and fullscreen. A scene's own controls are
+ * nodes of the scene, drawn with it (see controls.ts).
  */
 
 import {
@@ -28,20 +30,22 @@ import {
   RotateCcw,
   RotateCw,
   Share2,
-  Square,
+  CircleStop,
   Volume2,
   VolumeX,
 } from "lucide-react";
-import type {
-  CSSProperties,
-  KeyboardEvent,
-  PointerEvent,
-  ReactNode,
-} from "react";
-import { useId, useMemo, useRef, useSyncExternalStore } from "react";
-import { DropdownMenu, Slider, Tooltip } from "radix-ui";
-import { useClickToo } from "@vizmode/ui/react/click-too";
-import { snap, step, ticks } from "../timeline.ts";
+import type { ReactNode } from "react";
+import { useMemo, useSyncExternalStore } from "react";
+import {
+  IconButton,
+  IconToggle,
+  Menu,
+  MenuAction,
+  MenuLabel,
+  MenuSeparator,
+  Progress,
+  TipProvider,
+} from "@vizmode/ui/react";
 import { captionPieces } from "./caption.ts";
 import { captionShown, captionsForced } from "./store.ts";
 import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
@@ -49,10 +53,8 @@ import type { PlayerVideo } from "../video/protocol.ts";
 import type { Confidence } from "@vizmode/scene";
 import type { CaptionCite, Claim, StorySources } from "./sources.ts";
 import { CONFIDENCE_WORDS } from "./sources.ts";
+import { Scrubber, clock } from "./Scrubber.tsx";
 import { SharePopover } from "./SharePopover.tsx";
-
-/** How far Shift and an arrow key move the scrubber, in seconds. */
-const FINE_STEP = 1;
 
 /** What is drawn over the scene. */
 export function Overlay({
@@ -148,12 +150,9 @@ export function Overlay({
   );
 }
 
-/** How near a turn boundary, in pixels, a scrub must come to snap to it. */
-const SNAP_PIXELS = 8;
-
 /**
  * The bar below the scene: playback only. The turn's controls are part
- * of the scene.
+ * of the scene. Its tips show above it, as it sits along the bottom.
  */
 export function PlayerBar({
   store,
@@ -164,7 +163,7 @@ export function PlayerBar({
 }): ReactNode {
   const s = useSyncExternalStore(store.subscribe, store.get);
   return (
-    <Tooltip.Provider delayDuration={500}>
+    <TipProvider>
       <div className="bar">
         <div className="transport" role="toolbar" aria-label="Playback">
           {/* As video players order them: play and volume, the timeline,
@@ -180,6 +179,7 @@ export function PlayerBar({
                   ? "Replay (space)"
                   : "Play (space)"
             }
+            tipSide="top"
             onClick={() => actions.togglePlay()}
           >
             {s.face === "pause" ? (
@@ -190,20 +190,22 @@ export function PlayerBar({
               <Play />
             )}
           </IconButton>
-          <IconButton
-            label={s.muted ? "Unmute" : "Mute"}
+          <IconToggle
+            label="Mute"
+            tip={s.muted ? "Unmute" : "Mute"}
+            tipSide="top"
             pressed={s.muted}
-            onClick={() => actions.setMuted(!s.muted)}
+            onPressedChange={(on) => actions.setMuted(on)}
           >
             {s.muted ? <VolumeX /> : <Volume2 />}
-          </IconButton>
+          </IconToggle>
           <Scrubber s={s} actions={actions} />
           {/* The length gives way first in a narrow bar (style.css). */}
           <span className="time">
             <span>{clock(s.position)}</span>
             <span className="time-total"> / {clock(s.total)}</span>
           </span>
-          <CaptionsButton s={s} actions={actions} />
+          <CaptionsToggle s={s} actions={actions} />
           {s.sources.items.length === 0 &&
           s.sources.firsthand.length === 0 ? null : (
             <SourcesMenu sources={s.sources} />
@@ -233,6 +235,7 @@ export function PlayerBar({
             // there, so the button names the site it opens.
             <IconButton
               label={`Share on ${s.share.site}`}
+              tipSide="top"
               disabled={s.turns.length === 0}
               onClick={() => actions.openShareSite()}
             >
@@ -242,6 +245,7 @@ export function PlayerBar({
           {s.fullscreen === null ? null : (
             <IconButton
               label={s.fullscreen.active ? "Exit fullscreen" : "Fullscreen"}
+              tipSide="top"
               onClick={() => actions.toggleFullscreen()}
             >
               {s.fullscreen.active ? <Minimize2 /> : <Maximize2 />}
@@ -249,144 +253,7 @@ export function PlayerBar({
           )}
         </div>
       </div>
-    </Tooltip.Provider>
-  );
-}
-
-/**
- * The story's timeline: every turn end to end, a subtle tick where each
- * turn begins and a stronger one where a new scene opens, and in a view
- * pinned to one turn, that turn's stretch marked. Dragging snaps to the
- * ticks unless Shift is held. The arrow keys move by turns, with Shift
- * by a second; Page Up and Page Down move by scenes.
- */
-function Scrubber({
-  s,
-  actions,
-}: {
-  s: UiState;
-  actions: UiActions;
-}): ReactNode {
-  const tl = s.timeline;
-  const marks = useMemo(() => ticks(tl), [tl]);
-  const shift = useRef(false);
-  const root = useRef<HTMLSpanElement>(null);
-  // Where the last key sent it, ahead of the store: keys pressed faster
-  // than playback reports its position each step from the one before.
-  // A position reported since takes over.
-  const at = useRef(s.position);
-  const reported = useRef(s.position);
-  if (reported.current !== s.position) {
-    reported.current = s.position;
-    at.current = s.position;
-  }
-  const hint = useId();
-  const total = Math.max(0.01, tl.total);
-  const ownFirst = s.own === null ? undefined : tl.spans[s.own.first];
-  const ownLast = s.own === null ? undefined : tl.spans[s.own.last];
-  const own =
-    ownFirst === undefined || ownLast === undefined
-      ? undefined
-      : { start: ownFirst.start, end: ownLast.end };
-  const pct = (t: number) => `${(100 * t) / total}%`;
-  const keep = (e: PointerEvent) => {
-    shift.current = e.shiftKey;
-  };
-  // A scrub ends when the pointer lets go, however it lets go: lifted,
-  // cancelled by the system, or its capture lost. Radix commits only a
-  // value that changed, so a scrub that ended where it began (a touch on
-  // the thumb, snapped back to the turn boundary it rested on) was never
-  // ended, and the play button, waiting for it, did nothing.
-  const scrubbing = useRef(false);
-  const release = () => {
-    if (scrubbing.current) {
-      scrubbing.current = false;
-      actions.seeked();
-    }
-  };
-  const onKeyDown = (e: KeyboardEvent) => {
-    const t = at.current;
-    const by = (direction: 1 | -1): number =>
-      e.shiftKey ? t + direction * FINE_STEP : step(tl, t, direction);
-    const to =
-      e.key === "ArrowRight" || e.key === "ArrowUp"
-        ? by(1)
-        : e.key === "ArrowLeft" || e.key === "ArrowDown"
-          ? by(-1)
-          : e.key === "PageUp"
-            ? step(tl, t, 1, true)
-            : e.key === "PageDown"
-              ? step(tl, t, -1, true)
-              : e.key === "Home"
-                ? 0
-                : e.key === "End"
-                  ? tl.total
-                  : null;
-    if (to === null) {
-      return;
-    }
-    // Radix's own keys step by the slider's step; these step by turns.
-    e.preventDefault();
-    at.current = Math.min(Math.max(0, to), tl.total);
-    actions.seek(at.current);
-    actions.seeked();
-  };
-  return (
-    <Slider.Root
-      ref={root}
-      className="scrubber"
-      min={0}
-      max={total}
-      step={0.01}
-      value={[Math.min(s.position, total)]}
-      onPointerDown={keep}
-      onPointerMove={keep}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onLostPointerCapture={release}
-      onKeyDown={onKeyDown}
-      onValueChange={([t]) => {
-        if (t !== undefined) {
-          scrubbing.current = true;
-          // A boundary pulls within a few pixels of the pointer, at any
-          // width of the bar; Shift lets go of it altogether.
-          const width = root.current?.getBoundingClientRect().width ?? 0;
-          const radius = width > 0 ? (SNAP_PIXELS / width) * tl.total : 0;
-          actions.seek(shift.current ? t : snap(tl, t, radius));
-        }
-      }}
-    >
-      <Slider.Track className="slider-track">
-        {own === undefined ? null : (
-          <span
-            className="track-own"
-            style={{ left: pct(own.start), width: pct(own.end - own.start) }}
-          />
-        )}
-        <Slider.Range className="slider-range" />
-        {marks.map((m) => (
-          <span
-            key={m.at}
-            className={m.scene ? "tick scene" : "tick"}
-            style={{ left: `${100 * m.at}%` }}
-          />
-        ))}
-      </Slider.Track>
-      <Slider.Thumb
-        className="slider-thumb"
-        aria-label="Position in the story"
-        aria-valuetext={`${clock(s.position)} of ${clock(tl.total)}${
-          s.current >= 0 && s.turns.length > 0
-            ? `, turn ${s.current + 1} of ${s.turns.length}`
-            : ""
-        }`}
-        aria-describedby={hint}
-      />
-      <span id={hint} className="visually-hidden">
-        Arrow keys move by turn, with Shift by a second; Page Up and Page Down
-        move by scene. Dragging snaps to turns unless Shift is held.
-      </span>
-    </Slider.Root>
+    </TipProvider>
   );
 }
 
@@ -401,63 +268,44 @@ function TurnsMenu({
   windowUrl: string | null;
   actions: UiActions;
 }): ReactNode {
-  const menu = useClickToo();
   return (
-    <DropdownMenu.Root open={menu.open} onOpenChange={menu.onOpenChange}>
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <DropdownMenu.Trigger
-            className="icon-button"
-            aria-label="Chapters"
-            {...menu.trigger}
-          >
-            <ListVideo />
-          </DropdownMenu.Trigger>
-        </Tooltip.Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Content className="tooltip" side="top" sideOffset={6}>
-            Chapters
-          </Tooltip.Content>
-        </Tooltip.Portal>
-      </Tooltip.Root>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          className="menu"
-          align="end"
-          side="top"
-          sideOffset={6}
-          collisionPadding={8}
+    <Menu
+      side="top"
+      outsidePress="closes"
+      trigger={
+        <IconButton label="Chapters" tipSide="top">
+          <ListVideo />
+        </IconButton>
+      }
+    >
+      <MenuLabel>Play from</MenuLabel>
+      {turns.map((t, i) => (
+        <MenuAction
+          key={t.id}
+          current={i === current}
+          icon={
+            <span className="chapter-number">
+              {i === current ? <Play aria-label="Now showing" /> : i + 1}
+            </span>
+          }
+          onSelect={() => actions.playFrom(i)}
         >
-          <DropdownMenu.Label className="menu-label">
-            Play from
-          </DropdownMenu.Label>
-          {turns.map((t, i) => (
-            <DropdownMenu.Item
-              key={t.id}
-              className={i === current ? "menu-item current" : "menu-item"}
-              aria-current={i === current ? "true" : undefined}
-              onSelect={() => actions.playFrom(i)}
-            >
-              <span className="menu-number">
-                {i === current ? <Play aria-label="Now showing" /> : i + 1}
-              </span>
-              <span className="menu-text">{t.label}</span>
-            </DropdownMenu.Item>
-          ))}
-          {windowUrl === null ? null : (
-            <>
-              <DropdownMenu.Separator className="menu-separator" />
-              <DropdownMenu.Item className="menu-item" asChild>
-                <a href={windowUrl} target="_blank" rel="noreferrer">
-                  <ExternalLink aria-hidden />
-                  Open in a window
-                </a>
-              </DropdownMenu.Item>
-            </>
-          )}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+          {t.label}
+        </MenuAction>
+      ))}
+      {windowUrl === null ? null : (
+        <>
+          <MenuSeparator />
+          <MenuAction
+            href={windowUrl}
+            newTab
+            icon={<ExternalLink aria-hidden />}
+          >
+            Open in a window
+          </MenuAction>
+        </>
+      )}
+    </Menu>
   );
 }
 
@@ -477,9 +325,9 @@ function makingWords(video: PlayerVideo): string | null {
  * The story to keep: as a web page that plays it anywhere, or as a
  * video, where the server makes one (a plain link it answers with a
  * file) or where the page around the view makes one in this browser,
- * as on VizMode's site. A video being made shows its progress here and
- * on the button, with Stop, as the site's share sheet does; done, it
- * downloads by itself.
+ * as on VizMode's site. A video being made shows its progress here, as
+ * a line of the menu, and under the button, with Stop, as the site's
+ * share sheet does; done, it downloads by itself.
  */
 function DownloadMenu({
   downloads,
@@ -493,121 +341,117 @@ function DownloadMenu({
   actions: UiActions;
 }): ReactNode {
   const making = video === null ? null : makingWords(video);
+  const pending =
+    video?.state === "making" &&
+    (video.stage === "loading" || video.stage === "finishing");
   const fraction = video?.state === "making" ? video.fraction : 0;
-  const label =
-    making === null ? "Download" : `Download: making the video, ${making}`;
-  const menu = useClickToo();
   return (
-    <DropdownMenu.Root open={menu.open} onOpenChange={menu.onOpenChange}>
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <DropdownMenu.Trigger
-            className={`icon-button${making === null ? "" : " making"}`}
-            aria-label={label}
-            disabled={disabled}
-            style={{ "--made": fraction } as CSSProperties}
-            {...menu.trigger}
-          >
-            <Download />
-          </DropdownMenu.Trigger>
-        </Tooltip.Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Content className="tooltip" side="top" sideOffset={6}>
-            {making === null ? "Download" : `Making the video: ${making}`}
-          </Tooltip.Content>
-        </Tooltip.Portal>
-      </Tooltip.Root>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          className="menu"
-          align="end"
-          side="top"
-          sideOffset={6}
-          collisionPadding={8}
+    <Menu
+      side="top"
+      outsidePress="closes"
+      trigger={
+        <IconButton
+          label={
+            making === null
+              ? "Download"
+              : `Download: making the video, ${making}`
+          }
+          tip={making === null ? "Download" : `Making the video: ${making}`}
+          tipSide="top"
+          disabled={disabled}
+          {...(making === null ? {} : { "data-busy": "" })}
         >
-          <DropdownMenu.Label className="menu-label">
-            Download the story as
-          </DropdownMenu.Label>
-          {/* A file of another origin's, as it is for a viewer in a
-              sandboxed frame (relay.ts), opens in a tab of its own, which
-              downloads it: there the download attribute does not apply. */}
-          {downloads === null ? null : (
-            <DropdownMenu.Item className="menu-item" asChild>
-              <a href={downloads.html} download target="_blank" rel="noopener">
-                <Globe aria-hidden />
-                Web page (HTML)
-              </a>
-            </DropdownMenu.Item>
+          <Download />
+          {making === null ? null : (
+            <Progress
+              fraction={fraction}
+              pending={pending}
+              size="sm"
+              decorative
+            />
           )}
-          {downloads?.video !== undefined ? (
-            <DropdownMenu.Item className="menu-item" asChild>
-              <a href={downloads.video} download target="_blank" rel="noopener">
-                <Film aria-hidden />
-                Video (MP4)
-              </a>
-            </DropdownMenu.Item>
-          ) : video === null ? null : video.state === "making" ? (
-            <>
-              <div className="menu-status" role="status">
-                <span className="menu-status-text">
-                  <Film aria-hidden />
-                  Making the video
-                </span>
-                <span
-                  className="menu-progress"
-                  role="progressbar"
-                  aria-label="How far the video has got"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(100 * video.fraction)}
-                  style={{ "--made": video.fraction } as CSSProperties}
-                />
-                <span className="menu-status-note">{making}</span>
-              </div>
-              <DropdownMenu.Item
-                className="menu-item"
-                onSelect={() => actions.stopVideo()}
-              >
-                <Square aria-hidden />
-                Stop
-              </DropdownMenu.Item>
-            </>
-          ) : (
-            <>
-              <DropdownMenu.Item
-                className="menu-item"
-                onSelect={() => actions.makeVideo()}
-              >
-                {video.state === "saved" ? (
-                  <Check aria-hidden />
-                ) : video.state === "failed" ? (
-                  <RotateCw aria-hidden />
-                ) : (
-                  <Film aria-hidden />
-                )}
-                {video.state === "saved"
-                  ? "Video (MP4), saved"
-                  : video.state === "failed"
-                    ? "Video (MP4): try again"
-                    : "Video (MP4)"}
-              </DropdownMenu.Item>
-              {video.state === "failed" ? (
-                <p className="menu-status-note failed">{video.message}</p>
-              ) : null}
-            </>
-          )}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+        </IconButton>
+      }
+    >
+      <MenuLabel>Download the story as</MenuLabel>
+      {/* A file of another origin's, as it is for a viewer in a
+          sandboxed frame (relay.ts), opens in a tab of its own, which
+          downloads it: there the download attribute does not apply. */}
+      {downloads === null ? null : (
+        <MenuAction
+          href={downloads.html}
+          download
+          newTab
+          icon={<Globe aria-hidden />}
+        >
+          Web page (HTML)
+        </MenuAction>
+      )}
+      {downloads?.video !== undefined ? (
+        <MenuAction
+          href={downloads.video}
+          download
+          newTab
+          icon={<Film aria-hidden />}
+        >
+          Video (MP4)
+        </MenuAction>
+      ) : video === null ? null : video.state === "making" ? (
+        <>
+          {/* How far it has got, said as a line that can't be chosen:
+              a menu holds only its lines. */}
+          <MenuAction
+            disabled
+            icon={<Film aria-hidden />}
+            hint={
+              <>
+                <Progress fraction={fraction} pending={pending} decorative />
+                {making}
+              </>
+            }
+          >
+            Making the video
+          </MenuAction>
+          <MenuAction
+            icon={<CircleStop aria-hidden />}
+            onSelect={() => actions.stopVideo()}
+          >
+            Stop
+          </MenuAction>
+        </>
+      ) : (
+        <MenuAction
+          icon={
+            video.state === "saved" ? (
+              <Check aria-hidden />
+            ) : video.state === "failed" ? (
+              <RotateCw aria-hidden />
+            ) : (
+              <Film aria-hidden />
+            )
+          }
+          onSelect={() => actions.makeVideo()}
+          {...(video.state === "failed"
+            ? { hint: video.message, hintTone: "attention" as const }
+            : {})}
+        >
+          {video.state === "saved"
+            ? "Video (MP4), saved"
+            : video.state === "failed"
+              ? "Video (MP4): try again"
+              : "Video (MP4)"}
+        </MenuAction>
+      )}
+    </Menu>
   );
 }
 
 /**
  * Captions on or off, as the person chooses, and kept. With no voice to
  * hear, the story's words are the only way to follow it, so captions
- * stay on and the button says why, without changing the choice.
+ * stay on and the toggle says why, without changing the choice.
  */
-function CaptionsButton({
+function CaptionsToggle({
   s,
   actions,
 }: {
@@ -615,78 +459,24 @@ function CaptionsButton({
   actions: UiActions;
 }): ReactNode {
   const forced = captionsForced(s);
-  if (forced !== null) {
-    const label =
-      forced === "muted"
-        ? "Captions stay on while muted"
-        : "Captions stay on: this story has no voice";
-    // On, and shown as on; it can't be turned off, which aria-disabled
-    // says while hover still shows why, as a disabled button would not.
-    return (
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <button
-            type="button"
-            className="icon-button held"
-            aria-label={label}
-            aria-pressed
-            aria-disabled
-          >
-            <Captions />
-          </button>
-        </Tooltip.Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Content className="tooltip" side="top" sideOffset={6}>
-            {label}
-          </Tooltip.Content>
-        </Tooltip.Portal>
-      </Tooltip.Root>
-    );
-  }
+  const on = forced !== null || s.captionsOn;
   return (
-    <IconButton
-      label={s.captionsOn ? "Hide captions" : "Show captions"}
-      pressed={s.captionsOn}
-      onClick={() => actions.setCaptions(!s.captionsOn)}
+    <IconToggle
+      label="Captions"
+      tip={s.captionsOn ? "Hide captions" : "Show captions"}
+      tipSide="top"
+      pressed={on}
+      held={
+        forced === null
+          ? null
+          : forced === "muted"
+            ? "Captions stay on while muted"
+            : "Captions stay on: this story has no voice"
+      }
+      onPressedChange={(next) => actions.setCaptions(next)}
     >
-      {s.captionsOn ? <Captions /> : <CaptionsOff />}
-    </IconButton>
-  );
-}
-
-function IconButton({
-  label,
-  pressed,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string;
-  pressed?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}): ReactNode {
-  return (
-    <Tooltip.Root>
-      <Tooltip.Trigger asChild>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={label}
-          {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
-          {...(disabled === undefined ? {} : { disabled })}
-          onClick={onClick}
-        >
-          {children}
-        </button>
-      </Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content className="tooltip" side="top" sideOffset={6}>
-          {label}
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+      {on ? <Captions /> : <CaptionsOff />}
+    </IconToggle>
   );
 }
 
@@ -783,83 +573,53 @@ function ConfidenceMark({ confidence }: { confidence: Confidence }): ReactNode {
  * first-hand, and what the marks mean.
  */
 function SourcesMenu({ sources }: { sources: StorySources }): ReactNode {
-  const menu = useClickToo();
   return (
-    <DropdownMenu.Root open={menu.open} onOpenChange={menu.onOpenChange}>
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <DropdownMenu.Trigger
-            className="icon-button"
-            aria-label="Sources"
-            {...menu.trigger}
-          >
-            <BookOpen />
-          </DropdownMenu.Trigger>
-        </Tooltip.Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Content className="tooltip" side="top" sideOffset={6}>
-            Sources
-          </Tooltip.Content>
-        </Tooltip.Portal>
-      </Tooltip.Root>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          className="menu sources"
-          align="end"
-          side="top"
-          sideOffset={6}
-          collisionPadding={8}
+    <Menu
+      side="top"
+      outsidePress="closes"
+      className="sources"
+      trigger={
+        <IconButton label="Sources" tipSide="top">
+          <BookOpen />
+        </IconButton>
+      }
+    >
+      <MenuLabel>Sources</MenuLabel>
+      {sources.items.map((item) => (
+        <MenuAction
+          key={item.id}
+          {...(item.url === undefined ? {} : { href: item.url, newTab: true })}
         >
-          <DropdownMenu.Label className="menu-label">
-            Sources
-          </DropdownMenu.Label>
-          {sources.items.map((item) => {
-            const body = (
-              <span className="source">
-                <span className="source-head">
-                  <span className="source-label">{item.label}</span>
-                  <span className="source-title">{item.title}</span>
-                  {item.note === undefined ? null : (
-                    <span className="source-note">{item.note}</span>
-                  )}
-                </span>
-                <Claims claims={item.claims} />
-              </span>
-            );
-            return item.url === undefined ? (
-              <DropdownMenu.Item key={item.id} className="menu-item">
-                {body}
-              </DropdownMenu.Item>
-            ) : (
-              <DropdownMenu.Item key={item.id} className="menu-item" asChild>
-                <a href={item.url} target="_blank" rel="noopener noreferrer">
-                  {body}
-                </a>
-              </DropdownMenu.Item>
-            );
-          })}
-          {sources.firsthand.length === 0 ? null : (
-            <>
-              <DropdownMenu.Label className="menu-label">
-                Checked first-hand
-              </DropdownMenu.Label>
-              <DropdownMenu.Item className="menu-item">
-                <Claims claims={sources.firsthand} />
-              </DropdownMenu.Item>
-            </>
-          )}
-          <DropdownMenu.Separator className="menu-separator" />
-          <div className="confidence-key" aria-hidden>
-            {(["verified", "reported", "contested"] as const).map((c) => (
-              <span key={c}>
-                <ConfidenceMark confidence={c} />
-                {c}
-              </span>
-            ))}
-          </div>
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+          <span className="source">
+            <span className="source-head">
+              <span className="source-label">{item.label}</span>
+              <span className="source-title">{item.title}</span>
+              {item.note === undefined ? null : (
+                <span className="source-note">{item.note}</span>
+              )}
+            </span>
+            <Claims claims={item.claims} />
+          </span>
+        </MenuAction>
+      ))}
+      {sources.firsthand.length === 0 ? null : (
+        <>
+          <MenuLabel>Checked first-hand</MenuLabel>
+          <MenuAction>
+            <Claims claims={sources.firsthand} />
+          </MenuAction>
+        </>
+      )}
+      <MenuSeparator />
+      <div className="confidence-key" aria-hidden>
+        {(["verified", "reported", "contested"] as const).map((c) => (
+          <span key={c}>
+            <ConfidenceMark confidence={c} />
+            {c}
+          </span>
+        ))}
+      </div>
+    </Menu>
   );
 }
 
@@ -878,9 +638,4 @@ function Claims({ claims }: { claims: readonly Claim[] }): ReactNode {
       ))}
     </span>
   );
-}
-
-function clock(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }

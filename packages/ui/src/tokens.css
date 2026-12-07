@@ -62,6 +62,9 @@
   --vm-between: light-dark(#4a6b87, #a7cbea);
   --vm-cue: light-dark(#2577b6, #58a6e8);
   --vm-cue-soft: color-mix(in oklab, var(--vm-cue) 14%, transparent);
+  --vm-cue-softer: color-mix(in oklab, var(--vm-cue) 22%, transparent);
+  /* The cue as text on its own tint, 4.5:1 or more there. */
+  --vm-cue-text: light-dark(#1b5e91, #7ab8ee);
 
   /* States. Attention is the scene's orange; success its green, in the
      tone that reads as text on each ground. */
@@ -91,9 +94,12 @@
   --vm-leading-snug: 1.35;
   --vm-leading-body: 1.55;
 
-  /* Space, on a 4px grid. */
+  /* Space, on a 4px grid, with the two half steps small parts need: an
+     icon beside its word, a label over its field. */
   --vm-space-1: 4px;
+  --vm-space-1-5: 6px;
   --vm-space-2: 8px;
+  --vm-space-2-5: 10px;
   --vm-space-3: 12px;
   --vm-space-4: 16px;
   --vm-space-5: 20px;
@@ -108,13 +114,51 @@
      on a row line up. */
   --vm-control-sm: 32px;
   --vm-control-md: 40px;
+  --vm-control-lg: 48px;
+  /* A button that is only its icon. */
+  --vm-icon-button: var(--vm-control-sm);
+  /* Icons: in a line of text, and on a control. A checkbox. */
+  --vm-icon-sm: 16px;
+  --vm-icon-md: 18px;
+  --vm-check-size: 18px;
 
-  /* Radii: small parts, controls and fields, cards and sheets. */
+  /* Radii: a checkbox, small parts, controls and fields, cards and
+     sheets; and a button's, which on the site is round. */
+  --vm-radius-xs: 4px;
   --vm-radius-sm: 6px;
   --vm-radius-md: 8px;
   --vm-radius-lg: 12px;
   --vm-radius-xl: 16px;
   --vm-radius-pill: 999px;
+  --vm-radius-control: var(--vm-radius-pill);
+
+  /* Density: a surface's inset, and the space between its parts. */
+  --vm-inset: var(--vm-space-5);
+  --vm-stack: var(--vm-space-3);
+
+  /* The measures of a few components. */
+  --vm-popover-width: 368px;
+  --vm-menu-width: 200px;
+  --vm-menu-max-width: 420px;
+  /* What leads a row in a list of fields: an icon and a short name, or
+     on a touch screen the icon alone. */
+  --vm-lead-width: 56px;
+
+  /* The parts of components that are their own color: an icon button's
+     icon, a tooltip, a switch's thumb, a progress bar's track. */
+  --vm-icon-ink: var(--vm-dim-text);
+  --vm-icon-stroke: 2;
+  --vm-tooltip-ground: var(--vm-ink);
+  --vm-tooltip-ink: var(--vm-ground);
+  --vm-switch-thumb: #ffffff;
+  --vm-progress-track: var(--vm-fill-strong);
+
+  /* The player's own colors (packages/viewer's ui/tokens.css), for what
+     shows where it will draw before it has: its ground, its bar, and
+     its ink. test/tokens.test.ts holds them to the player's. */
+  --vm-scene-ground: light-dark(#ffffff, #191919);
+  --vm-scene-bar: light-dark(#f7f7f6, #1f1f1f);
+  --vm-scene-ink: light-dark(#222222, #ececec);
 
   /* Elevation, one per layer: a hairline for a mark on the page, an edge
      and a contact shadow for a surface, and for an overlay a firmer
@@ -128,6 +172,8 @@
     inset 0 1px 0 light-dark(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.06)),
     0 18px 48px light-dark(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.55)),
     0 4px 12px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.3));
+  /* A switch's thumb, lifted off its track. */
+  --vm-shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.3);
 
   /* Motion: quick, eased out, and none at all when the reader asks. */
   --vm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -145,6 +191,12 @@
     --vm-size-h2: 26px;
     --vm-size-h3: 21px;
     --vm-size-lede: 17px;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --vm-lead-width: 20px;
   }
 }
 

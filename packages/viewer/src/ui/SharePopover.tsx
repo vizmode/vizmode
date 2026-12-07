@@ -11,34 +11,24 @@
  * - and, quietly, the story's page on the site, for downloads and
  *   publishing, which open there with its share sheet showing.
  *
+ * Built from the design system's Popover, CopyField and SwitchRow
+ * (@vizmode/ui), in the player's tokens.
+ *
  * What stands is the service's to say (share.ts): the popover asks each
  * time it opens, shows the switch's new position while the service
  * answers, and puts it back with the service's own words if it refuses.
- * Copying goes as far as the host's frame allows (copy.ts), and where
- * nothing may be copied, leaves the text selected and says how.
+ * Copying goes as far as the host's frame allows (the CopyField's
+ * copy.ts), and where nothing may be copied, leaves the text selected
+ * and says how.
  */
 
-import {
-  Check,
-  Code2,
-  ExternalLink,
-  Globe,
-  Link2,
-  Lock,
-  Share2,
-} from "lucide-react";
+import { Code2, ExternalLink, Globe, Link2, Lock, Share2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useId, useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { Popover, Switch, Tooltip } from "radix-ui";
-import type { Copied } from "../copy.ts";
-import { copyHint, copyText, selectAll } from "../copy.ts";
+import { useEffect, useState } from "react";
+import { CopyField, IconButton, Popover, SwitchRow } from "@vizmode/ui/react";
 import type { Sharing } from "../share.ts";
 import { Refused } from "../share.ts";
 import type { UiActions } from "./store.ts";
-
-/** How long a Copy button says "Copied". */
-const SAID_MS = 1800;
 
 /** What the popover says when the service could not be reached at all. */
 const UNREACHABLE = "VizMode didn't answer. Try again in a moment.";
@@ -109,9 +99,15 @@ export function SharePopover({
       )
       .finally(() => setPending(null));
   };
+  const on = pending ?? sharing?.shared ?? false;
 
   return (
-    <Popover.Root
+    <Popover
+      label="Share"
+      className="share"
+      outsidePress="closes"
+      side="top"
+      align="end"
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
@@ -119,246 +115,91 @@ export function SharePopover({
           setProblem(null);
         }
       }}
-    >
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <Popover.Trigger
-            className="icon-button"
-            aria-label="Share"
-            disabled={disabled}
-          >
-            <Share2 />
-          </Popover.Trigger>
-        </Tooltip.Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Content className="tooltip" side="top" sideOffset={6}>
-            Share
-          </Tooltip.Content>
-        </Tooltip.Portal>
-      </Tooltip.Root>
-      <Popover.Portal>
-        <Popover.Content
-          className="share"
-          aria-label="Share"
-          side="top"
-          align="end"
-          sideOffset={6}
-          collisionPadding={8}
-          // The link's Copy is what most come for: focus starts there,
-          // not on the field, which would select it.
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            (e.currentTarget as HTMLElement)
-              .querySelector<HTMLElement>(".share-copy button")
-              ?.focus({ preventScroll: true });
-          }}
-        >
-          {standing.kind === "failed" ? (
-            <div className="share-failed" role="alert">
-              <p>{standing.message}</p>
-              <button
-                type="button"
-                className="share-button"
-                onClick={() => setAsked((n) => n + 1)}
-              >
-                Try again
-              </button>
-            </div>
-          ) : (
-            <>
-              <CopyRow
-                label="Link"
-                what="the link"
-                icon={<Link2 aria-hidden />}
-                value={sharing?.url ?? null}
-                {...(sharing === null
-                  ? {}
-                  : { shown: sharing.url.replace(/^https?:\/\//, "") })}
-                primary
-              />
-              <Access
-                sharing={sharing}
-                pending={pending}
-                onChange={setShared}
-              />
-              {problem === null ? null : (
-                <p className="share-problem" role="alert">
-                  {problem}
-                </p>
-              )}
-              {!embeddable ? null : (
-                <CopyRow
-                  label="Embed"
-                  what="the embed code"
-                  icon={<Code2 aria-hidden />}
-                  value={embed}
-                />
-              )}
-            </>
-          )}
-          <button
-            type="button"
-            className="share-more"
-            onClick={() => {
-              actions.openShareSite();
-              setOpen(false);
-            }}
-          >
-            <span>More on {site}</span>
-            <span className="share-more-why">Download, publish</span>
-            <ExternalLink aria-hidden />
-          </button>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  );
-}
-
-/**
- * Who may watch: the switch for anyone with the link, and beneath it
- * what that means as things stand.
- */
-function Access({
-  sharing,
-  pending,
-  onChange,
-}: {
-  sharing: Sharing | null;
-  pending: boolean | null;
-  onChange: (on: boolean) => void;
-}): ReactNode {
-  const id = useId();
-  const on = pending ?? sharing?.shared ?? false;
-  const note =
-    sharing === null
-      ? " "
-      : on
-        ? "Can watch it, with each turn you add"
-        : sharing.published
-          ? "Off: the gallery's version stays public"
-          : "Off: only you can open it";
-  return (
-    <div className="share-access">
-      <span className="share-access-icon" aria-hidden>
-        {on ? <Globe /> : <Lock />}
-      </span>
-      <label className="share-access-text" htmlFor={id}>
-        <span className="share-access-label">Anyone with the link</span>
-        <span className="share-access-note" aria-live="polite">
-          {note}
-        </span>
-      </label>
-      <Switch.Root
-        id={id}
-        className="share-switch"
-        checked={on}
-        disabled={sharing === null || pending !== null}
-        aria-busy={pending !== null}
-        onCheckedChange={onChange}
-      >
-        <Switch.Thumb className="share-switch-thumb" />
-      </Switch.Root>
-    </div>
-  );
-}
-
-/**
- * Text to copy, in a field, and Copy. The field may show the text
- * shortened, as a link without its scheme; it holds the text whole
- * whenever it is to be selected: copying, or focused to be copied by
- * hand. Where the frame lets nothing be copied, the field is left
- * selected, whole, and a line beneath it says how to copy it.
- */
-function CopyRow({
-  label,
-  what,
-  icon,
-  value,
-  shown,
-  primary,
-}: {
-  label: string;
-  /** What is copied, for the button's name: "Copy the link". */
-  what: string;
-  icon: ReactNode;
-  /** Null while the service has yet to say. */
-  value: string | null;
-  /** What the field shows while it is not selected, if not the text itself. */
-  shown?: string;
-  primary?: boolean;
-}): ReactNode {
-  const field = useRef<HTMLInputElement>(null);
-  const [said, setSaid] = useState<Copied | null>(null);
-  const [whole, setWhole] = useState(false);
-  useEffect(() => {
-    if (said !== "copied") {
-      return undefined;
-    }
-    const t = setTimeout(() => setSaid(null), SAID_MS);
-    return () => clearTimeout(t);
-  }, [said]);
-  const copy = () => {
-    const f = field.current;
-    if (value === null || f === null) {
-      return;
-    }
-    // The text whole in the field now, before copying may select it.
-    flushSync(() => setWhole(true));
-    void copyText(value, f).then((how) => {
-      setSaid(how);
-      if (how === "copied") {
-        // Nothing left selected behind a copy that went through.
-        f.setSelectionRange(0, 0);
-        f.blur();
-        setWhole(false);
+      // The link's Copy is what most come for, and the focus starts there:
+      // a field to copy from is not in the tab order (CopyField).
+      trigger={
+        <IconButton label="Share" tipSide="top" disabled={disabled}>
+          <Share2 />
+        </IconButton>
       }
-    });
-  };
-  return (
-    <div className="share-row">
-      <div className="share-copy">
-        <span className="share-copy-label" aria-hidden>
-          {icon}
-          <span className="share-copy-label-text">{label}</span>
-        </span>
-        <input
-          ref={field}
-          className="share-field"
-          readOnly
-          value={value === null ? "" : whole ? value : (shown ?? value)}
-          placeholder={value === null ? "Loading…" : undefined}
-          {...(shown === undefined || value === null ? {} : { title: value })}
-          aria-label={label}
-          spellCheck={false}
-          onFocus={(e) => {
-            const f = e.currentTarget;
-            flushSync(() => setWhole(true));
-            selectAll(f);
-          }}
-          onBlur={() => setWhole(false)}
-        />
+    >
+      <div className="vm-surface-body">
+        {standing.kind === "failed" ? (
+          <div className="vm-note" data-tone="attention" role="alert">
+            <p>{standing.message}</p>
+            <button
+              type="button"
+              className="vm-button"
+              data-size="sm"
+              onClick={() => setAsked((n) => n + 1)}
+            >
+              Try again
+            </button>
+          </div>
+        ) : (
+          <>
+            <CopyField
+              name="Link"
+              icon={<Link2 aria-hidden />}
+              what="the link"
+              lines={1}
+              text={sharing?.url ?? null}
+              {...(sharing === null
+                ? {}
+                : { shown: sharing.url.replace(/^https?:\/\//, "") })}
+              variant="primary"
+            />
+            <SwitchRow
+              icon={on ? <Globe /> : <Lock />}
+              label="Anyone with the link"
+              hint={
+                sharing === null
+                  ? " "
+                  : on
+                    ? "Can watch it, with each turn you add"
+                    : sharing.published
+                      ? "Off: the gallery's version stays public"
+                      : "Off: only you can open it"
+              }
+              checked={on}
+              disabled={sharing === null || pending !== null}
+              busy={pending !== null}
+              onCheckedChange={setShared}
+            />
+            {problem === null ? null : (
+              <p
+                className="vm-hint share-problem"
+                data-tone="attention"
+                role="alert"
+              >
+                {problem}
+              </p>
+            )}
+            {!embeddable ? null : (
+              <CopyField
+                name="Embed"
+                icon={<Code2 aria-hidden />}
+                what="the embed code"
+                lines={1}
+                text={embed}
+              />
+            )}
+          </>
+        )}
         <button
           type="button"
-          className={primary === true ? "share-button primary" : "share-button"}
-          aria-label={`Copy ${what}`}
-          disabled={value === null}
-          onClick={copy}
+          className="share-more"
+          onClick={() => {
+            actions.openShareSite();
+            setOpen(false);
+          }}
         >
-          {said === "copied" ? <Check aria-hidden /> : null}
-          <span aria-live="polite">
-            {said === "copied" ? "Copied" : "Copy"}
-          </span>
+          <span>More on {site}</span>
+          <span className="share-more-why">Download, publish</span>
+          <ExternalLink aria-hidden />
         </button>
       </div>
-      {said === "selected" ? (
-        <p className="share-hint" role="status">
-          {copyHint({
-            touch: matchMedia("(pointer: coarse)").matches,
-            mac: /Mac|iPhone|iPad/.test(navigator.platform),
-          })}
-        </p>
-      ) : null}
-    </div>
+    </Popover>
   );
 }
 

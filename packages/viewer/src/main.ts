@@ -8,7 +8,7 @@ import { Connection } from "./connection.ts";
 import { pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
 import "./fonts.css";
-import "./style.css";
+import "./ui/style.ts";
 
 // MathJax loads rarer glyphs on demand; give it the bundled font modules.
 const mathFonts = import.meta.glob(

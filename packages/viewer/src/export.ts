@@ -20,7 +20,7 @@ import { serveVideo } from "./video/frame.ts";
 import { VIDEO_FRAGMENT } from "./video/protocol.ts";
 import { pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
-import "./style.css";
+import "./ui/style.ts";
 
 /**
  * MathJax's glyph files for the common alphabets and symbols, as the

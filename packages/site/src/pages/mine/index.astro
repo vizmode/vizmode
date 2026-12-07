@@ -105,7 +105,7 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
         ) : (
           <ul class="mine">
             {page.stories.map((s) => (
-              <li data-story={s.id}>
+              <li data-story={s.id} class="story-row">
                 <OwnPoster id={s.id} beats={s.beats} width={240} height={135} />
                 <div class="what">
                   <a class="cover title" href={storyPath(s.page)}>
@@ -264,17 +264,6 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
   }
   .title {
     font-weight: 600;
-    text-decoration: none;
-  }
-  .cover::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-  }
-  .mine li:hover .title {
-    text-decoration: underline;
-    text-decoration-color: var(--vm-line-strong);
-    text-underline-offset: 3px;
   }
   .description {
     margin: 2px 0 var(--vm-space-2);

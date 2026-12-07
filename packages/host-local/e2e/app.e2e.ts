@@ -397,12 +397,12 @@ void suite("MCP App", () => {
       // that is one flat list of "play from here", with no submenus.
       await view.waitForSelector('.transport button[aria-label$="(space)"]');
       await view.click('.transport button[aria-label="Chapters"]');
-      await view.waitForSelector(".menu [role=menuitem]");
+      await view.waitForSelector(".vm-menu [role=menuitem]");
       const menu = await view.evaluate(() => ({
-        items: [...document.querySelectorAll(".menu [role=menuitem]")].map(
+        items: [...document.querySelectorAll(".vm-menu [role=menuitem]")].map(
           (e) => e.textContent,
         ),
-        submenus: document.querySelectorAll(".menu [aria-haspopup]").length,
+        submenus: document.querySelectorAll(".vm-menu [aria-haspopup]").length,
       }));
       assert.equal(menu.submenus, 0, "the chapters menu has no submenus");
       assert.equal(menu.items.length, 1);
@@ -410,7 +410,7 @@ void suite("MCP App", () => {
       await page.keyboard.press("Escape");
       // Closing the menu hands focus back to its button, a moment later;
       // wait for that, or it could take the focus from the slider below.
-      await view.waitForSelector(".menu", { state: "detached" });
+      await view.waitForSelector(".vm-menu", { state: "detached" });
       await view.waitForFunction(
         () => document.activeElement?.getAttribute("aria-label") === "Chapters",
       );
@@ -507,7 +507,7 @@ void suite("MCP App", () => {
       assert.equal(await view.$('.scene-control[role="slider"]'), null);
       await view.click('.transport button[aria-label="Chapters"]');
       assert.match(
-        (await view.textContent(".menu [role=menuitem]")) ?? "",
+        (await view.textContent(".vm-menu [role=menuitem]")) ?? "",
         /now with a title/,
       );
       await page.keyboard.press("Escape");

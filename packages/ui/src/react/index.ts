@@ -1,28 +1,56 @@
 /**
  * VizMode's interactive components, built on Radix and styled only by
- * components.css from tokens.css.
+ * components.css from a surface's tokens: the site's (tokens.css), or
+ * the player's own, matched to Claude (packages/viewer).
  */
 
+export { IconButton, IconToggle } from "./buttons.tsx";
+export type { IconButtonProps, IconToggleProps } from "./buttons.tsx";
 export { CopyField } from "./CopyField.tsx";
 export type { CopyFieldProps } from "./CopyField.tsx";
+export { copyHint, copyText, selectAll } from "./copy.ts";
+export type { Copied, CopyEnv } from "./copy.ts";
 export {
   ChipLinks,
   Chips,
   Select,
   SwitchRow,
   Tip,
-  Tooltip,
+  TipProvider,
 } from "./controls.tsx";
 export type {
   ChipLinksProps,
   ChipsProps,
   SelectProps,
   SwitchRowProps,
+  TipSide,
 } from "./controls.tsx";
 export { useClickToo } from "./click-too.ts";
 export type { ClickToo } from "./click-too.ts";
-export { ConfirmDialog, Menu } from "./dialogs.tsx";
-export type { ConfirmDialogProps, MenuItem, MenuProps } from "./dialogs.tsx";
+export {
+  ConfirmDialog,
+  Menu,
+  MenuAction,
+  MenuLabel,
+  MenuSeparator,
+} from "./dialogs.tsx";
+export type {
+  ConfirmDialogProps,
+  MenuActionProps,
+  MenuItem,
+  MenuProps,
+} from "./dialogs.tsx";
+export { CheckRow, Checklist, FieldValue, TextField } from "./fields.tsx";
+export type {
+  CheckRowProps,
+  ChecklistItem,
+  TextFieldProps,
+} from "./fields.tsx";
+export { List, ListRow } from "./List.tsx";
+export type { ListRowProps } from "./List.tsx";
 export { useMediaQuery } from "./media.ts";
-export { Popsheet, SHEET_QUERY } from "./Popsheet.tsx";
-export type { PopsheetProps } from "./Popsheet.tsx";
+export { Popover, Popsheet, SHEET_QUERY } from "./Popsheet.tsx";
+export type { PopoverProps, PopsheetProps } from "./Popsheet.tsx";
+export type { OutsidePress } from "./outside.ts";
+export { Progress } from "./Progress.tsx";
+export type { ProgressProps } from "./Progress.tsx";
