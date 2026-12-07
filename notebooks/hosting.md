@@ -714,3 +714,11 @@ Merged `238353d`. Step 0 of notebooks/review-agent.md. The agent corrected that 
   - **Snapshots** are kept under the digest and never rewritten.
   - **Migration 0007:** existing approvals stand.
 - **The author's words** say plainly that changes wait and the gallery shows the approved version.
+
+## Renaming, and instant Submit (2026-12-07)
+
+Merged `c47ba4d`, then `865d92c` and `eab35af`.
+- **Renaming:** an owner renames a story and edits its description, and the person's fields stay: the model's later ones are refused, with readout lines saying why. A published story's rename waits for review via PublicationChange.
+- **Submit answers at once:** about 12–38 ms locally, against roughly 500–800 ms before, and longer in production. Freezing (page, posters, digest, snapshot) runs from the story's DO queue and alarm, one row per content digest. It retries for about two hours, then holds with a reason; the review Workflow waits until the snapshot exists.
+- **The publish step's missing title or description:** it first became inline fields. The user rejected that: "You should edit a description and publish it separately… What I balked at was asking you to go… tell an agent to update some shit instead of being able to edit it." Being reworked so the checklist item opens the story's own edit dialog.
+- **Wording:** "your AI" replaces "your assistant" in the publish step and the edit dialog.

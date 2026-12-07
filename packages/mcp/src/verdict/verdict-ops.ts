@@ -62,8 +62,9 @@ export function setSettings(
 }
 
 /**
- * Notes that a submission waits for the agent, if it is in review and
- * the agent runs: answers whether the sweep has work.
+ * Notes that a submission waits for the agent, if it is in review,
+ * prepared (its snapshot kept), and the agent runs: answers whether
+ * the sweep has work.
  */
 export function request(
   access: VerdictContextAccess,
@@ -76,7 +77,7 @@ export function request(
   }
   const { sql } = access.context;
   const sub = PublicationOps.submission(access, standing.galleryId);
-  if (sub?.state !== "in-review") {
+  if (sub?.state !== "in-review" || !sub.prepared) {
     return false;
   }
   const instanceId = instanceIdOf(sub.galleryId, sub.revision);
@@ -174,6 +175,7 @@ export function begin(
   const sub = PublicationOps.submission(access, p.galleryId, p.target);
   if (
     sub?.state !== "in-review" ||
+    !sub.prepared ||
     sub.revision !== p.revision ||
     sub.target !== p.target
   ) {

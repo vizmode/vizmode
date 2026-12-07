@@ -5,7 +5,9 @@
 // - GET: to the story's one page (story-page.ts), `?share` kept, which
 //   opens its Share sheet there: the in-chat view's Share comes this
 //   way, knowing only the story's own id (packages/viewer's share.ts).
-//   Signed out, through sign-in; not the person's, not found.
+//   Signed out, through sign-in; not the person's, not found. Asked
+//   for JSON, the story as an Outcome, which an open Share sheet asks
+//   for while the story waits in review.
 // - POST: the Share sheet's changes and More's Rename and Delete,
 //   answered as JSON; without script, back to the story's page, or to
 //   My stories once deleted. Only from this site's own pages
@@ -130,6 +132,13 @@ try {
     throw error;
   }
   unavailable = true;
+}
+if ((Astro.request.headers.get("accept") ?? "").includes("application/json")) {
+  const outcome: Outcome =
+    story !== null
+      ? { ok: true, story }
+      : { ok: false, problems: [unavailable ? unavailableProblem : notYours] };
+  return Response.json(outcome, { headers: { "cache-control": "no-store" } });
 }
 if (story !== null) {
   return Astro.redirect(`${storyPath(story.page)}${sharing ? "?share" : ""}`, 302);

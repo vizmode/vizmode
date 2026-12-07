@@ -12,6 +12,7 @@ import type { GalleryPage, GalleryQuery } from "@vizmode/site/contract";
 import type * as Publication from "../src/publication/publication.ts";
 import { applyAspectMigrations } from "../src/util/migrations.ts";
 import { memorySql } from "./sqlite.ts";
+import { preparedAtOnce } from "./prepared.ts";
 
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`.
 const PublicationSql = await import("../src/publication/publication-sql.ts");
@@ -106,8 +107,8 @@ interface Ops {
 }
 const load = async <K extends keyof Ops>(path: string): Promise<Ops[K]> =>
   (await import(new URL(path, import.meta.url).href)) as Ops[K];
-const PublicationOps = await load<"PublicationOps">(
-  "../src/publication/publication-ops.ts",
+const PublicationOps = preparedAtOnce(
+  await load<"PublicationOps">("../src/publication/publication-ops.ts"),
 );
 const VoteOps = await load<"VoteOps">("../src/vote/vote-ops.ts");
 const ViewOps = await load<"ViewOps">("../src/view/view-ops.ts");

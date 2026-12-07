@@ -405,6 +405,7 @@ function mine(e: Studio.ExplainerVal, status: Status): MyStory {
             galleryId: p.state === "published" ? p.galleryId : null,
             reason: p.reason,
             license: p.license,
+            prepared: p.prepared,
             change: p.change,
           },
   };
@@ -962,7 +963,7 @@ export async function publish(
   if (!submitted.ok) {
     return refused(...submitted.problems);
   }
-  const { superseded } = await publicDomain(env).submit({
+  const { superseded, prepare } = await publicDomain(env).submit({
     storyId,
     studioId: personId,
     category: submitted.category,
@@ -973,6 +974,17 @@ export async function publish(
     pictures: kept.pictures.length > 0,
     origin: weighed.origin,
   });
+  // Recorded, and in review: its story keeps what review will read in
+  // the background, and the author is answered now. Should this ask be
+  // lost, PublicDomain's alarm asks again.
+  if (prepare) {
+    await StoryClient.prepare(
+      env,
+      owner.ref,
+      owner.caller,
+      submitted.revision,
+    ).catch((err: unknown) => console.error(err));
+  }
   for (const revision of superseded) {
     await dropSnapshot(env, owner, revision);
   }

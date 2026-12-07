@@ -14,6 +14,7 @@ import migration0004 from "../../migrations/publication/0004-queue.sql";
 import migration0005 from "../../migrations/publication/0005-license.sql";
 import migration0006 from "../../migrations/publication/0006-profile.sql";
 import migration0007 from "../../migrations/publication/0007-change.sql";
+import migration0008 from "../../migrations/publication/0008-prepared.sql";
 import { ftsColumnQuery, ftsMatch, prepareFtsContent } from "../util/fts.ts";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
@@ -32,12 +33,14 @@ const publicationMigrations: readonly Migration[] = [
   { aspect: "publication", version: 5, name: "license", sql: migration0005 },
   { aspect: "publication", version: 6, name: "profile", sql: migration0006 },
   { aspect: "publication", version: 7, name: "change", sql: migration0007 },
+  { aspect: "publication", version: 8, name: "prepared", sql: migration0008 },
 ];
 
 const COLUMNS =
   "storyId, galleryId, studioId, state, category, submittedAt, " +
   "decidedAt, publishedAt, publishedSeq, reason, revision, content, entry, " +
-  "forkedFrom, license, licenseVersion, credit, licensedAt, picturesAt, origin";
+  "forkedFrom, license, licenseVersion, credit, licensedAt, picturesAt, origin, " +
+  "prepared";
 
 function selectPublication(
   sql: SqlStorage,
@@ -135,7 +138,7 @@ function listByState(
 const CHANGE_COLUMNS =
   "storyId, state, submittedAt, decidedAt, reason, revision, " +
   "entry, forkedFrom, license, licenseVersion, credit, licensedAt, " +
-  "picturesAt, origin";
+  "picturesAt, origin, prepared";
 
 /** The change waiting on the story, if one is. */
 function selectChange(
@@ -186,7 +189,7 @@ function putChange(
   sql.exec(
     "INSERT OR REPLACE INTO PublicationChange (" +
       CHANGE_COLUMNS +
-      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     change.storyId,
     change.state,
     change.submittedAt,
@@ -201,6 +204,40 @@ function putChange(
     change.licensedAt,
     change.picturesAt,
     columns.origin,
+    change.prepared ? 1 : 0,
+  );
+}
+
+/** A submission or change waiting to be prepared, as its story is asked. */
+interface Preparing {
+  readonly storyId: string;
+  readonly studioId: string;
+  readonly revision: string;
+  readonly submittedAt: number;
+}
+
+/**
+ * What waits in review to be prepared, submitted at `before` or
+ * earlier, oldest first, at most `limit`: stories' own submissions and
+ * changes together. A held one its story could not prepare waits for
+ * its author, not here.
+ */
+function selectPreparing(
+  sql: SqlStorage,
+  before: number,
+  limit: number,
+): Preparing[] {
+  return rows<Preparing>(
+    sql,
+    "SELECT storyId, studioId, revision, submittedAt FROM Publication " +
+      "WHERE prepared = 0 AND state = 'in-review' AND submittedAt <= ? " +
+      "UNION ALL SELECT c.storyId, p.studioId, c.revision, c.submittedAt " +
+      "FROM PublicationChange c JOIN Publication p ON p.storyId = c.storyId " +
+      "WHERE c.prepared = 0 AND c.state = 'in-review' AND c.submittedAt <= ? " +
+      "ORDER BY submittedAt LIMIT ?",
+    before,
+    before,
+    limit,
   );
 }
 
@@ -234,7 +271,7 @@ function upsertPublication(sql: SqlStorage, val: Publication.Val): void {
   sql.exec(
     "INSERT INTO Publication (" +
       COLUMNS +
-      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       "ON CONFLICT (storyId) DO UPDATE SET galleryId = excluded.galleryId, " +
       "studioId = excluded.studioId, state = excluded.state, " +
       "category = excluded.category, submittedAt = excluded.submittedAt, " +
@@ -245,7 +282,8 @@ function upsertPublication(sql: SqlStorage, val: Publication.Val): void {
       "entry = excluded.entry, forkedFrom = excluded.forkedFrom, " +
       "license = excluded.license, licenseVersion = excluded.licenseVersion, " +
       "credit = excluded.credit, licensedAt = excluded.licensedAt, " +
-      "picturesAt = excluded.picturesAt, origin = excluded.origin",
+      "picturesAt = excluded.picturesAt, origin = excluded.origin, " +
+      "prepared = excluded.prepared",
     val.storyId,
     val.galleryId,
     val.studioId,
@@ -266,6 +304,7 @@ function upsertPublication(sql: SqlStorage, val: Publication.Val): void {
     val.licensedAt,
     val.picturesAt,
     columns.origin,
+    val.prepared ? 1 : 0,
   );
   if (val.state === "published") {
     indexSearch(sql, val);
@@ -750,7 +789,7 @@ function selectGalleryTop(sql: SqlStorage): number {
   ).top;
 }
 
-export type { CardRow, GalleryAsk, Order, QueuePlace, Queued };
+export type { CardRow, GalleryAsk, Order, Preparing, QueuePlace, Queued };
 export {
   publicationMigrations as migrations,
   selectPublication as select,
@@ -761,6 +800,7 @@ export {
   selectChange,
   selectChanges,
   putChange,
+  selectPreparing,
   setContent,
   upsertPublication as upsert,
   deleteByStory,

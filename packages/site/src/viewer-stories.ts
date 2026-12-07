@@ -40,7 +40,7 @@ const NOT_YET_ACCOUNTS = "handles and accounts are SiteRpc's";
 
 /** What renaming answers where the service behind is the viewer's alone. */
 export const NOT_YET_RENAME =
-  "Renaming a story here is not available yet. Ask your assistant to name it instead.";
+  "Renaming a story here is not available yet. Ask your AI to name it instead.";
 
 /** What deleting answers where the service behind is the viewer's alone. */
 export const NOT_YET_DELETE =

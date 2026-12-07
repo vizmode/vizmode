@@ -115,7 +115,11 @@ export function statuses(
           out.push({ label: "Changes in review", tone: "quiet" });
           break;
         case "held":
-          out.push({ label: "Changes held for a person", tone: "quiet" });
+          out.push(
+            story.publication.change.prepared
+              ? { label: "Changes held for a person", tone: "quiet" }
+              : { label: "Changes not submitted", tone: "attention" },
+          );
           break;
         case "declined":
           out.push({ label: "Changes not accepted", tone: "attention" });
@@ -128,7 +132,12 @@ export function statuses(
       out.push({ label: "In review", tone: "quiet" });
       break;
     case "held":
-      out.push({ label: "Held for a person", tone: "quiet" });
+      // Held as it could not be kept for review: its author submits it again.
+      out.push(
+        story.publication.prepared
+          ? { label: "Held for a person", tone: "quiet" }
+          : { label: "Not submitted", tone: "attention" },
+      );
       break;
     case "declined":
       out.push({ label: "Not accepted", tone: "attention" });
