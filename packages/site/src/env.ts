@@ -44,7 +44,18 @@ export interface ExplainerSummary {
  * PERSON_HEADER (viewer.ts).
  */
 export interface ViewerBinding {
-  explainers(personId: string): Promise<ExplainerSummary[]>;
+  /** One page of them, newest first; `cursor` is a page's `next`. */
+  explainers(
+    personId: string,
+    cursor?: string,
+  ): Promise<{
+    readonly explainers: readonly ExplainerSummary[];
+    readonly next: string | null;
+  }>;
+  explainer(
+    personId: string,
+    storyId: string,
+  ): Promise<ExplainerSummary | null>;
   has(personId: string, storyId: string): Promise<boolean>;
   latest(personId: string): Promise<string | null>;
   fetch(request: Request): Promise<Response>;

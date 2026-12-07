@@ -19,6 +19,7 @@ import { CALLER_HEADER, story } from "../story/story-client.ts";
 import * as StoryClient from "../story/story-client.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
+import type { ExplainerPage, PageAsk } from "../studio/studio-ops.ts";
 import { HttpError, json } from "../util/http.ts";
 
 /** One of the person's explainers, as their list shows it. */
@@ -44,19 +45,15 @@ export function isApiPath(path: string): boolean {
   return path === "/api/explainers" || API.test(path);
 }
 
-/**
- * The person's explainers, newest first, each with its poster's address
- * once it has a beat to show. An explainer still empty is listed too,
- * since a conversation may be about to fill it.
- */
-export async function explainers(
-  env: Env,
-  person: Studio.Ref,
-): Promise<ExplainerSummary[]> {
-  const s = studio(env, person);
-  await s.ensure(person);
-  const all: unknown = await s.explainers();
-  return (all as Studio.ExplainerVal[]).map((e) => ({
+/** One page of the person's explainers. */
+export interface ExplainerSummaryPage {
+  readonly explainers: readonly ExplainerSummary[];
+  /** The cursor of the next page, or null on the last. */
+  readonly next: string | null;
+}
+
+function summaryOf(e: Studio.ExplainerVal): ExplainerSummary {
+  return {
     id: e.storyId,
     title: e.title,
     beats: e.beats,
@@ -64,7 +61,36 @@ export async function explainers(
     updated: new Date(e.updatedAt).toISOString(),
     page: `/s/${e.storyId}`,
     poster: e.beats > 0 ? `/api/sessions/${e.storyId}/poster.png` : null,
-  }));
+  };
+}
+
+/**
+ * One page of the person's explainers, newest first (the studio's
+ * explainerPage), each with its poster's address once it has a beat to
+ * show. An explainer still empty is listed too, since a conversation
+ * may be about to fill it.
+ */
+export async function explainers(
+  env: Env,
+  person: Studio.Ref,
+  ask: PageAsk = {},
+): Promise<ExplainerSummaryPage> {
+  const s = studio(env, person);
+  await s.ensure(person);
+  const page = (await s.explainerPage(ask)) as unknown as ExplainerPage;
+  return { explainers: page.explainers.map(summaryOf), next: page.next };
+}
+
+/** One of the person's explainers as their list shows it, or null. */
+export async function explainer(
+  env: Env,
+  person: Studio.Ref,
+  storyId: string,
+): Promise<ExplainerSummary | null> {
+  const s = studio(env, person);
+  await s.ensure(person);
+  const found = (await s.explainer(storyId)) as Studio.ExplainerVal | null;
+  return found === null ? null : summaryOf(found);
 }
 
 /** Whether the explainer by this name is the person's. */
@@ -86,7 +112,10 @@ export async function latest(
   env: Env,
   person: Studio.Ref,
 ): Promise<string | undefined> {
-  return (await explainers(env, person)).find((e) => e.beats > 0)?.id;
+  const s = studio(env, person);
+  await s.ensure(person);
+  const found = (await s.latest()) as Studio.ExplainerVal | null;
+  return found?.storyId;
 }
 
 /**
@@ -103,7 +132,14 @@ export async function serve(
 ): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === "/api/explainers") {
-    return json(await explainers(env, person));
+    const cursor = url.searchParams.get("cursor");
+    const limit = Number(url.searchParams.get("limit") ?? Number.NaN);
+    return json(
+      await explainers(env, person, {
+        ...(cursor === null ? {} : { cursor }),
+        ...(Number.isFinite(limit) ? { limit } : {}),
+      }),
+    );
   }
   const api = API.exec(url.pathname);
   if (api === null) {

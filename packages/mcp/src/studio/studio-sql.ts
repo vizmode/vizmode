@@ -4,6 +4,7 @@ import migration0001 from "../../migrations/studio/0001-initial.sql";
 import migration0002 from "../../migrations/studio/0002-client.sql";
 import migration0003 from "../../migrations/studio/0003-listing.sql";
 import migration0004 from "../../migrations/studio/0004-deleted.sql";
+import migration0005 from "../../migrations/studio/0005-pages.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import * as Studio from "./studio.ts";
@@ -13,6 +14,7 @@ const studioMigrations: readonly Migration[] = [
   { aspect: "studio", version: 2, name: "client", sql: migration0002 },
   { aspect: "studio", version: 3, name: "listing", sql: migration0003 },
   { aspect: "studio", version: 4, name: "deleted", sql: migration0004 },
+  { aspect: "studio", version: 5, name: "pages", sql: migration0005 },
 ];
 
 const STUDIO_COLUMNS = "studioId, createdAt, captionsOn, muted";
@@ -80,18 +82,55 @@ function selectExplainer(
   return row === undefined ? undefined : Studio.fromExplainerRow(row);
 }
 
-/** The person's explainers, most recently changed first. */
-function listExplainers(
+/** An explainer's place in its person's list (selectExplainerPage). */
+interface ListPlace {
+  readonly createdAt: number;
+  readonly storyId: string;
+}
+
+/**
+ * One page of the person's explainers, newest first, at most `limit`,
+ * after `after` (the last one a page showed): by when each was begun,
+ * which nothing changes, then by name, so the order is total and a
+ * page's place holds while explainers are added, changed or deleted.
+ * Read along ExplainerNewest, so a page reads its own rows alone.
+ */
+function selectExplainerPage(
   sql: SqlStorage,
   ref: Studio.Ref,
+  after: ListPlace | undefined,
+  limit: number,
 ): Studio.ExplainerVal[] {
+  const keyset =
+    after === undefined ? "" : " AND (createdAt, storyId) < (?, ?)";
+  const params = after === undefined ? [] : [after.createdAt, after.storyId];
   return rows<Studio.ExplainerRow>(
     sql,
     "SELECT " +
       EXPLAINER_COLUMNS +
-      " FROM Explainer WHERE studioId = ? ORDER BY updatedAt DESC, storyId",
+      " FROM Explainer WHERE studioId = ?" +
+      keyset +
+      " ORDER BY createdAt DESC, storyId DESC LIMIT ?",
     ref.studioId,
+    ...params,
+    limit,
   ).map(Studio.fromExplainerRow);
+}
+
+/** The explainer with something to show that changed last, if any. */
+function selectLatestShown(
+  sql: SqlStorage,
+  ref: Studio.Ref,
+): Studio.ExplainerVal | undefined {
+  const row = first<Studio.ExplainerRow>(
+    sql,
+    "SELECT " +
+      EXPLAINER_COLUMNS +
+      " FROM Explainer WHERE studioId = ? AND beats > 0 " +
+      "ORDER BY updatedAt DESC, storyId DESC LIMIT 1",
+    ref.studioId,
+  );
+  return row === undefined ? undefined : Studio.fromExplainerRow(row);
 }
 
 function insertExplainer(
@@ -136,23 +175,39 @@ function updateExplainer(
   return row === undefined ? undefined : Studio.fromExplainerRow(row);
 }
 
+/** An explainer's place in the clean-up's walk (listIdleEmpty). */
+interface IdlePlace {
+  readonly updatedAt: number;
+  readonly storyId: string;
+}
+
 /**
  * Explainers listed with no beats whose listing has not changed since
- * `before`: those the clean-up asks about (studio-ops.ts).
+ * `before`: those the clean-up asks about (studio-ops.ts), at most
+ * `limit`, longest idle first, after `after`, the last one a run of
+ * the clean-up asked about. Read along ExplainerChanged.
  */
 function listIdleEmpty(
   sql: SqlStorage,
   ref: Studio.Ref,
   before: number,
+  after: IdlePlace | undefined,
+  limit: number,
 ): Studio.ExplainerVal[] {
+  const keyset =
+    after === undefined ? "" : " AND (updatedAt, storyId) > (?, ?)";
+  const params = after === undefined ? [] : [after.updatedAt, after.storyId];
   return rows<Studio.ExplainerRow>(
     sql,
     "SELECT " +
       EXPLAINER_COLUMNS +
-      " FROM Explainer WHERE studioId = ? AND beats = 0 AND updatedAt <= ? " +
-      "ORDER BY updatedAt",
+      " FROM Explainer WHERE studioId = ? AND updatedAt <= ?" +
+      keyset +
+      " AND beats = 0 ORDER BY updatedAt, storyId LIMIT ?",
     ref.studioId,
     before,
+    ...params,
+    limit,
   ).map(Studio.fromExplainerRow);
 }
 
@@ -268,13 +323,15 @@ function upsertConversation(
   return Studio.fromConversationRow(row);
 }
 
+export type { IdlePlace, ListPlace };
 export {
   studioMigrations as migrations,
   selectStudio as select,
   insertStudio as insert,
   updatePrefs,
   selectExplainer,
-  listExplainers,
+  selectExplainerPage,
+  selectLatestShown,
   insertExplainer,
   updateExplainer,
   listIdleEmpty,

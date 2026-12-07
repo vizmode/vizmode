@@ -3,10 +3,13 @@
  * service, with the commands `vizmode feedback` runs on a local
  * install's (feedback-triage.ts in @vizmode/host-local):
  *
- *     pnpm --filter @vizmode/mcp feedback [list] [--new] [--since 7d] [--json]
+ *     pnpm --filter @vizmode/mcp feedback [list] [--new] [--since 7d] [--limit 50] [--cursor <id>] [--json]
  *     pnpm --filter @vizmode/mcp feedback ack <id> --yes
  *     pnpm --filter @vizmode/mcp feedback clear <id> --issue <url> --yes
- *     pnpm --filter @vizmode/mcp feedback dispositions [--json]
+ *     pnpm --filter @vizmode/mcp feedback dispositions [--limit 50] [--cursor <id>] [--json]
+ *
+ * list and dispositions show a page at a time and fetch only its
+ * objects; a last line `more: … --cursor <id>` reads the next.
  *
  * Reports are objects under `feedback/` in production's media bucket
  * (src/feedback/), and triage's records objects under

@@ -3,7 +3,9 @@
  * (#103): the submissions waiting, what each shows, and the decision
  * on each. scripts/review.ts is its client.
  *
- *   GET  /review/submissions?state=in-review   the submissions in a state
+ *   GET  /review/submissions?state=in-review[&cursor=&limit=]
+ *       one page of the submissions in a state, oldest first, and the
+ *       cursor of the next: {"submissions", "next"} (publication-ops.ts)
  *   GET  /review/submissions/:galleryId         one, whatever its state
  *   GET  /review/submissions/:galleryId/play    its page, as review sees it
  *   GET  /review/submissions/:galleryId/poster.png
@@ -222,7 +224,14 @@ export async function serve(env: Env, request: Request): Promise<Response> {
     if (!STATES.includes(state as Publication.State)) {
       throw new HttpError(400, `state: one of ${STATES.join(", ")}`);
     }
-    return json(await pd.submissions(state as Publication.State));
+    const cursor = url.searchParams.get("cursor");
+    const limit = Number(url.searchParams.get("limit") ?? Number.NaN);
+    return json(
+      await pd.submissions(state as Publication.State, {
+        ...(cursor === null ? {} : { cursor }),
+        ...(Number.isFinite(limit) ? { limit } : {}),
+      }),
+    );
   }
   if (!isPublicId(galleryId)) {
     throw new HttpError(404, "no such submission");

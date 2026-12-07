@@ -320,7 +320,11 @@ void suite(
       assert.equal(code, 1);
       assert.match(err, /wrong token/);
       const listed = await review("list", "--state", "in-review", "--json");
-      assert.deepEqual(JSON.parse(listed.out), [], "nothing was made");
+      assert.deepEqual(
+        JSON.parse(listed.out),
+        { submissions: [], next: null },
+        "nothing was made",
+      );
     });
 
     void test("refuses an upload too large, or not a story, before reading it", async () => {

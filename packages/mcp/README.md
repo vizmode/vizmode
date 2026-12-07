@@ -86,7 +86,8 @@ The app at `https://vizmode.ai` signs people in and serves the viewer, and reach
 
 Every call names the signed-in person by their person id, which `ViewerRpc` takes on trust from the app:
 
-- `explainers(personId)`: their explainers, newest first, each with its page and poster as paths on the app;
+- `explainers(personId, cursor?)`: one page of their explainers, newest first, each with its page and poster as paths on the app, and the cursor of the next page (`{explainers, next}`; `/api/explainers?cursor=` the same);
+- `explainer(personId, storyId)`: one of them as the list shows it, or `null`;
 - `has(personId, storyId)`, `latest(personId)` and `viewerState(personId, storyId)`, the last what a viewer page loads first, or `null` for another's;
 - `fetch(request)`: the viewer API, `/api/explainers` and `/api/sessions/:id/...`, with the person in the `x-vizmode-person` header. It serves the state, the live socket's upgrade (only from a page on `VIZMODE_APP_ORIGIN`), narration and pictures by the explainer's index of the keys it holds (#77), the exported page and the poster, exactly as this host served them before the viewer moved, so the app forwards those requests as they come once it knows who sent them.
 
@@ -100,12 +101,13 @@ The viewer's own code is the app's to serve, from `@vizmode/viewer`'s build. Vie
 - **`PublicDomain`** (`src/public/`), one for everyone, holds the share links (`src/share/`) and the gallery's submissions (`src/publication/`). The published ones, and only those, are indexed in an FTS5 table in its SQLite (`PublicationSearch`, migration `publication/0003`), kept in step by the same writes that change a submission. A query is read as words only (`src/util/fts.ts`), never as FTS5 syntax; a match ranks by the columns its words are found in (title 8, description 4, category 2, sources 2, narration 1, as the site's `search.ts` says), never by bm25, whose scores move with the rest of the gallery. Pages follow a keyset cursor over that score and the order of publishing, as the gallery stood at the first page, so a story approved meanwhile never moves a search under way.
 - **A share link** is 128 random bits, never derived from the story's name. Its page, player and poster are the story as it stands, served `no-store`, so unsharing, which deletes the row, stops every page and embed at once. A shared story's card says only its title, description, audience and sources.
 - **Publishing** requires a title, a description, a category, a beat and voice on every line, and kicks off speech for any line without it. It keeps the story's page and poster as they are under `publications/<story>/<revision>` in R2, which is what review sees and the gallery plays: a story changed after approval stays in the gallery as approved until it is published again, when it goes back to review. Withdrawing deletes the submission and its snapshot.
+- **A person's stories** are read from their studio a page at a time, newest first: by when each was begun, then by name, along an index (migration `studio/0005`). A page's cursor (`src/util/keyset.ts`) names the last story shown and the person whose list it is, so stories begun, changed or deleted between pages never make one repeat or go missing, and a cursor made up, cut short or another person's gives the first page. Review's lists and the studio's clean-up of empty explainers read the same way.
 - **Categories.** The model sets each story's category with `"story": {"category"}`, as it sets the title, and the person may choose another (`setCategory`, or publishing in another), which the model then keeps. The record and the studio's listing keep it.
 
 **Review**, by the maintainer until the review agent (#103), through the routes under `/review/` (`src/review/`). They exist only while the Worker's `VIZMODE_REVIEW_TOKEN` secret is set (32 characters or more), and answer 404 to anything without it as a bearer token:
 
 ```sh
-pnpm --filter @vizmode/mcp review [list] [--state in-review|held|published|declined] [--json]
+pnpm --filter @vizmode/mcp review [list] [--state in-review|held|published|declined] [--limit 50] [--cursor <next>] [--json]
 pnpm --filter @vizmode/mcp review show <id> [--json]       # the card, sources and every line
 pnpm --filter @vizmode/mcp review page <id> [-o story.html] # the page review sees, to open
 pnpm --filter @vizmode/mcp review approve <id> --yes
@@ -115,7 +117,7 @@ pnpm --filter @vizmode/mcp review import <session> [--category <id>] [--again] -
 pnpm --filter @vizmode/mcp review assets [status|backfill|seal] [--no-backfill] --yes  # Deleting a story
 ```
 
-It reads the token from `VIZMODE_REVIEW_TOKEN`, or for production from `~/.config/vizmode/secrets/review-token`; `--local` (or `--origin <url>`) drives a local stack. A reason, required to hold or decline, is written for the story's author, who reads it on the site. Writes need `--yes`; a refusal exits 1, a usage error 2. To set the token up once: `openssl rand -hex 32 > ~/.config/vizmode/secrets/review-token`, then `pnpm exec wrangler secret put VIZMODE_REVIEW_TOKEN --env production` with that value.
+`list` shows a page of a state's submissions, oldest submitted first, 50 unless `--limit` says (at most 200); a last line `more: …` gives the command for the next, whose cursor names the last one shown, and `--json` prints `{"submissions", "next"}`. It reads the token from `VIZMODE_REVIEW_TOKEN`, or for production from `~/.config/vizmode/secrets/review-token`; `--local` (or `--origin <url>`) drives a local stack. A reason, required to hold or decline, is written for the story's author, who reads it on the site. Writes need `--yes`; a refusal exits 1, a usage error 2. To set the token up once: `openssl rand -hex 32 > ~/.config/vizmode/secrets/review-token`, then `pnpm exec wrangler secret put VIZMODE_REVIEW_TOKEN --env production` with that value.
 
 **Seeding the gallery.** `review import` sends a story made on this computer (`~/.vizmode/sessions/<session>`, or under `VIZMODE_HOME`) to `POST /review/import`: its public form, the one forks use (core's `fork.ts`), with its narration and pictures inside, at most 32 MB. The route checks it as a fork's is read, and then each asset against what the story names: audio of a type a story plays, a line's timing, and pictures whose bytes hash to their keys (`src/review/review-upload.ts`). An asset already in R2 is never replaced, since keys are shared by every story. The story becomes a new explainer of the curated studio `vizmode-curated`, made as a fork is but crediting nothing, its narration never voiced again, and is submitted for review; `review approve` publishes it. A title imported before is refused unless `--again`. Attempts without the token, and only those, are rate limited.
 
@@ -186,19 +188,19 @@ A report is kept until it is triaged, and nothing expires it. Each report is in 
 Each step is one object under `feedback-triage/<state>/<id>.json`, written with `If-None-Match: *`. R2 creates such an object only if the key is absent, and does so atomically. When two runs acknowledge or clear one report at once, one succeeds and the other is refused with the state it found. A report's id is its key's stem, `<time>-<8 hex digits>`. The same commands run on a local install's reports (`vizmode feedback`, from `~/.vizmode/feedback.jsonl`, with records under `~/.vizmode/feedback-triage/`), so a triage task can be tried locally first:
 
 ```sh
-pnpm --filter @vizmode/mcp feedback [list] [--new] [--acknowledged] [--escalated] [--since 7d] [--json]
+pnpm --filter @vizmode/mcp feedback [list] [--new] [--acknowledged] [--escalated] [--since 7d] [--limit 50] [--cursor <id>] [--json]
 pnpm --filter @vizmode/mcp feedback ack <id> --yes [--json]
 pnpm --filter @vizmode/mcp feedback clear <id> --issue <url> --yes [--json]
 pnpm --filter @vizmode/mcp feedback clear <id> --dismissed "<reason>" --yes [--json]
 pnpm --filter @vizmode/mcp feedback clear <id> --escalated "<reason>" --yes [--json]
 pnpm --filter @vizmode/mcp feedback clear <id> (--issue <url> | --dismissed "<reason>") --resolve --yes [--json]
-pnpm --filter @vizmode/mcp feedback dispositions [--since 7d] [--json]
+pnpm --filter @vizmode/mcp feedback dispositions [--since 7d] [--limit 50] [--cursor <id>] [--json]
 ```
 
-- `list` prints the reports not yet cleared, oldest first, each headed by its id and state. `--new` keeps only the untriaged ones. `--json` prints one report per line, with `id` and `state` beside its fields.
+- `list` prints the reports not yet cleared, oldest first, each headed by its id and state, a page at a time: 50 unless `--limit` says (at most 500), fetching only that page's reports. When more follow, a last line `more: run it again with --cursor <id>` names the page's last report, after which the next page starts (on stderr with `--json`). `--new` keeps only the untriaged ones. `--json` prints one report per line, with `id` and `state` beside its fields.
 - `ack` and `clear` write to production, so each refuses to run without `--yes`, with exit code 2, and nothing is written. Each exits 0 when done. It exits 1 when refused because the report is already in a later state or does not exist; with `--json`, its line says why, the state it found and that state's record.
 - `clear` may come straight from new. `--escalated` keeps the report, and a run that clears it later without `--resolve` is refused. An escalation is the maintainer's to resolve: `clear <id> --issue <url> --resolve` or `--dismissed "<reason>" --resolve` deletes the report, and its record keeps the escalation's time and reason. If another run cleared the report while it was being escalated, the escalation is refused as already cleared, so the run that escalated it knows the report is gone.
-- `dispositions` prints the records: every cleared report and every escalation still open, never a message.
+- `dispositions` prints the records: every cleared report and every escalation still open, never a message. They come newest report first, a page at a time as `list`'s do, and only a page's records are read; with `--since`, a page shows those of its records made since then, so it may show fewer than it read.
 
 Listing reads with either of two credentials. Acknowledging and clearing need R2's S3 API, which, of the APIs that reach R2 from outside a Worker, is the one that documents `If-None-Match: *` as atomic:
 

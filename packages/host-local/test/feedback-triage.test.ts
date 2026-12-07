@@ -217,4 +217,90 @@ void suite("vizmode feedback triage, locally", () => {
       "",
     );
   });
+
+  void test("lists a page at a time, fetching only that page, holding still as reports are triaged between pages", async () => {
+    const entries = Array.from({ length: 9 }, (_, i) => ({
+      session: "dev",
+      beat: `b${i}`,
+      message: `report ${i}`,
+      at: `2026-12-0${i + 1}T10:00:00.000Z`,
+    }));
+    const { store } = await install(entries);
+    const all = (await listReports(store)).map((r) => r.id);
+    assert.equal(all.length, 9);
+    let fetched = 0;
+    const counting: TriageStore = {
+      where: store.where,
+      reportIds: () => store.reportIds(),
+      report: (id) => {
+        fetched++;
+        return store.report(id);
+      },
+      forget: (id) => store.forget(id),
+      markIds: (s) => store.markIds(s),
+      readMark: (s, id) => store.readMark(s, id),
+      mark: (s, id, r) => store.mark(s, id, r),
+    };
+    const page = async (...argv: string[]) => {
+      const r = await run(counting, "list", "--json", "--limit", "4", ...argv);
+      assert.equal(r.code, 0, r.err);
+      return {
+        ids: r.out
+          .trim()
+          .split("\n")
+          .filter((l) => l !== "")
+          .map((l) => (JSON.parse(l) as { id: string }).id),
+        next: /--cursor (\S+)/.exec(r.err)?.[1],
+      };
+    };
+    const first = await page();
+    assert.deepEqual(first.ids, all.slice(0, 4));
+    assert.equal(fetched, 4, "only the page's reports are fetched");
+    assert.equal(first.next, all[3]);
+    // Between pages, one shown is cleared and one to come acknowledged.
+    await clear(store, all[0]!, { disposition: "dismissed", reason: "seen" });
+    assert.equal((await run(store, "ack", all[5]!, "--yes")).code, 0);
+    const second = await page("--cursor", first.next!);
+    assert.deepEqual(second.ids, all.slice(4, 8));
+    const third = await page("--cursor", second.next!);
+    assert.deepEqual(third.ids, all.slice(8));
+    assert.equal(third.next, undefined, "no more after the last");
+    // In words, the next page's command is the page's last line.
+    const words = await run(store, "list", "--limit", "2");
+    assert.match(words.out, /\nmore: run it again with --cursor \S+\n$/);
+
+    // Dispositions, newest report first, a page at a time.
+    for (const id of all.slice(1, 6)) {
+      await clear(store, id, { disposition: "dismissed", reason: "seen" });
+    }
+    const shown = await run(store, "dispositions", "--limit", "4", "--json");
+    const records = shown.out
+      .trim()
+      .split("\n")
+      .map((l) => (JSON.parse(l) as { id: string }).id);
+    assert.deepEqual(records, all.slice(2, 6).reverse());
+    const rest = await run(
+      store,
+      "dispositions",
+      "--limit",
+      "4",
+      "--cursor",
+      /--cursor (\S+)/.exec(shown.err)![1]!,
+    );
+    assert.match(rest.out, new RegExp(`  ${all[1]}  dismissed: seen\\n`));
+    assert.match(rest.out, new RegExp(`  ${all[0]}  dismissed: seen\\n$`));
+
+    // A cursor or limit given wrongly is refused before reading anything.
+    for (const argv of [
+      ["--cursor", "nonsense"],
+      ["--cursor", all[0]!.slice(0, -2)],
+      ["--limit", "0"],
+      ["--limit", "100000"],
+      ["--limit", "two"],
+    ]) {
+      const r = await run(store, "list", ...argv);
+      assert.equal(r.code, 2, argv.join(" "));
+      assert.match(r.err, /usage:/);
+    }
+  });
 });

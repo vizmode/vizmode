@@ -528,3 +528,24 @@ Merged `9a6a930`. The user: "Why is the player frozen instead of loaded? That's 
 **Deploy probe:** the hashed player is sandboxed and immutable, and `/` frames it.
 
 1665 unit tests and 33 e2e passed (sharing, share-view, fork, deletion, import, sandbox, video, app, export).
+
+## Every list pages by a keyset (2026-12-06)
+
+Merged `cbdec0f`. The user: "Any list needs to be paginated. I have strong patterns for how I've done this... channel the ethos of them at the very least."
+
+**The cursor:** one keyset cursor for every list (`src/util/keyset.ts`). It is opaque base64url of `[1, list, ...key]`, bounded and validated, and scoped to its list and owner. It only marks a place, and SQL still filters by owner.
+
+**My stories:**
+- **Order:** newest by `(createdAt, storyId)`, on index `ExplainerNewest` (migration studio/0005), fetching `limit + 1` rows.
+- **A visible change:** it now orders by creation, so rows say "Made…"; editing no longer moves a story between pages.
+- **The page:** uses "More stories", appending in place.
+
+**Also paged:**
+- `ViewerRpc.explainers`, which now returns `{explainers, next}`;
+- `review list` (`PublicationQueue`, migration publication/0004);
+- `feedback list` and `dispositions`, which now page newest first;
+- the studio's empty-explainer cleanup, batched with a saved place.
+
+**Left, with reasons:** no MCP tool lists stories; one-time backfills; per-shard asset maintenance; category counts.
+
+1682 unit tests, plus the my-stories, sharing, deletion, import and sandbox e2e, passed.
