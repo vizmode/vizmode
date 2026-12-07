@@ -15,6 +15,11 @@
  * 3. The person goes: who they are, as their provider described them,
  *    and every signed-in browser and handoff code of theirs, on every
  *    origin (PersonDomain's close).
+ *
+ * The store's lists lag its writes, so a grant made moments before can
+ * escape step 2. Step 3 is what ends it: no token is taken or renewed
+ * once its person is gone, and the grant is revoked at its next use
+ * (oauth/oauth-grants.ts).
  */
 
 import type { Env } from "../cloudflare.ts";
