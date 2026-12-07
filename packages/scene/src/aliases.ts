@@ -27,6 +27,7 @@ import type { Vec } from "./geometry.ts";
 import { pilePieces, pour, pourBounds } from "./matter.ts";
 import type { Build } from "./quadruped.ts";
 import {
+  AT_REST,
   checkJoints,
   drawQuadruped,
   feelingOf,
@@ -121,6 +122,7 @@ export function dogBuild(p: DogProps): Build {
     skin: "#e9a8a4",
     feeling,
     pose: p.pose,
+    ...AT_REST,
     wag: p.wag,
     lick: p.lick,
     sniff: 0,
@@ -256,6 +258,7 @@ export function rodentBuild(p: RodentProps): Build {
     skin: "#e9a8a4",
     feeling: { unease: 0, alert: 0, pant: 0 },
     pose: p.pose,
+    ...AT_REST,
     wag: 0,
     lick: 0,
     sniff: p.sniff,
@@ -489,6 +492,8 @@ export function birdBuild(p: BirdProps): AvianBuild {
     // A plumage by name, or a back of any color over a paler breast.
     plumage: BIRD_PLUMAGE[name] ?? plumageFrom(name),
     pose: p.pose,
+    amount: 1,
+    from: null,
     wings: p.wings,
     flap: p.flap,
     mouth: p.beak,

@@ -39,6 +39,7 @@ import {
   outlineFor,
   scaled,
 } from "./anatomy.ts";
+import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import {
@@ -56,6 +57,7 @@ import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp } from "./kit.ts";
 import * as P from "./path.ts";
+import type { PoseFrom } from "./quadruped.ts";
 import { suggest } from "./suggest.ts";
 
 const EDGE = 0.03;
@@ -110,6 +112,10 @@ export interface AvianBuild {
   readonly markings: (typeof BIRD_MARKINGS)[number];
   readonly plumage: Plumage;
   readonly pose: string;
+  /** How far from perched into the pose, 0 to 1. */
+  readonly amount: number;
+  /** While a set changes the pose: the pose it left, and how far it has come. */
+  readonly from: PoseFrom | null;
   readonly wings: number | undefined;
   readonly flap: number;
   readonly mouth: number;
@@ -133,6 +139,8 @@ interface Pose {
   readonly raise: number;
   /** 0 standing on the ground, 1 tucked up in flight. */
   readonly tuck: number;
+  /** How much of its tilt the head follows; 1.3, or 0.3 flying level. */
+  readonly look?: number;
 }
 
 const POSES: Readonly<Record<string, Pose>> = {
@@ -152,7 +160,35 @@ function poseOf(b: AvianBuild, who: string): Pose {
       "pose",
     );
   }
-  return pose;
+  const perch = POSES.perch!;
+  let out = b.amount === 1 ? pose : mixPose(perch, pose, b.amount, b.tilt);
+  if (b.from !== null) {
+    const was = POSES[b.from.pose] ?? perch;
+    const before =
+      b.from.amount === 1 ? was : mixPose(perch, was, b.from.amount, b.tilt);
+    out = mixPose(before, out, b.from.t, b.tilt);
+  }
+  return out;
+}
+
+/**
+ * Between two poses, `t` of the way, for a bird perched at `posture`:
+ * the shared reading of pose and amount, so a perched bird tips level
+ * and opens its wings as it takes off.
+ */
+function mixPose(a: Pose, c: Pose, t: number, posture: number): Pose {
+  const m = (x: number, y: number): number => x + (y - x) * t;
+  const tiltOf = (q: Pose): number => q.level ?? posture + q.tilt;
+  const lookOf = (q: Pose): number =>
+    q.look ?? (q.level === undefined ? 1.3 : 0.3);
+  return {
+    tilt: m(tiltOf(a), tiltOf(c)) - posture,
+    lift: m(a.lift, c.lift),
+    spread: m(a.spread, c.spread),
+    raise: m(a.raise, c.raise),
+    tuck: m(a.tuck, c.tuck),
+    look: m(lookOf(a), lookOf(c)),
+  };
 }
 
 /**
@@ -183,7 +219,8 @@ function solve(b: AvianBuild, who = "Avian") {
   );
   // The beak faces forward, turning down with a peck and up with head.
   const look =
-    (tilt - b.tilt) * (pose.level === undefined ? 1.3 : 0.3) + b.headTip;
+    (tilt - b.tilt) * (pose.look ?? (pose.level === undefined ? 1.3 : 0.3)) +
+    b.headTip;
   // Wings: a pose's spread and lift, and the wings prop over it. Each
   // wingbeat leaves them where it found them, as a wag does, so a flap
   // counted up to a whole number comes to rest: in flight, up and down
@@ -850,7 +887,14 @@ export function avianAnchors(
 export function avianBounds(
   b: AvianBuild,
 ): readonly [number, number, number, number] {
-  const r = solve({ ...b, pose: "perch", neck: 0, headTip: 0 });
+  const r = solve({
+    ...b,
+    pose: "perch",
+    amount: 1,
+    from: null,
+    neck: 0,
+    headTip: 0,
+  });
   const rad = (r.tilt * Math.PI) / 180;
   const ext = (a: number) => Math.abs(b.along * a) + 0.04;
   const bodyX = ext(Math.cos(rad)) + Math.abs(b.across * Math.sin(rad));
@@ -918,6 +962,8 @@ const props = z.object({
   color: z.string().default("#7a6858"),
   plumage: colors,
   pose: z.string().default("perch"),
+  /** How far from perched into the pose, 0 to 1. */
+  amount: z.number().default(1),
   wings: z.number().optional(),
   flap: z.number().default(0),
   mouth: z.number().default(0),
@@ -944,6 +990,17 @@ export function plumageFrom(
   };
 }
 
+/** The build, and while a set moves its pose, the pose it left. */
+function buildIn(p: Props, ctx: RenderContext | undefined): AvianBuild {
+  const b = buildOf(p);
+  const was = ctx?.between;
+  if (was === undefined) {
+    return b;
+  }
+  const from = was.from as Props;
+  return { ...b, from: { pose: from.pose, amount: from.amount, t: was.t } };
+}
+
 function buildOf(p: Props): AvianBuild {
   const q = p.proportions;
   return {
@@ -965,6 +1022,8 @@ function buildOf(p: Props): AvianBuild {
     markings: p.markings,
     plumage: plumageFrom(p.plumage.back ?? p.color, p.plumage),
     pose: p.pose,
+    amount: p.amount,
+    from: null,
     wings: p.wings,
     flap: p.flap,
     mouth: p.mouth,
@@ -978,9 +1037,10 @@ function buildOf(p: Props): AvianBuild {
 
 export const Avian = component({
   describe:
-    'A bird, composed from its build rather than named by species: a robin, a crow, an owl, a hawk, a duck or a heron is a choice of parts and proportions. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, as an owl\'s, whichever way its body faces); beak: short, hook, long, flat; tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); iris: a color, for a great round eye; brow and talons: true, as a raptor\'s; markings: none, bars, spots on the breast. posture: degrees the body leans up when perched (26 a songbird, 60 a hawk, 80 an owl). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1. color is its back and wings; plumage gives breast, face, legs and beak colors, each taken from the back unless given. pose: perch, peck, fly. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp. perch: true draws a branch under its feet. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly. Keyed parts include head, beak, eye, wing, tail, body, breast, leg. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "owl.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird in profile, composed from its parts and proportions rather than named by kind. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat; tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. posture: degrees the body leans up when perched (26 by default, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1. color is its back and wings; plumage gives breast, face, legs and beak colors, each taken from the back unless given. pose: perch, peck, fly; amount (0 to 1) carries it in from perched. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp. perch: true draws a branch under its feet. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly. Keyed parts include head, beak, eye, wing, tail, body, breast, leg. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
-  render: (p: Props) => drawAvian(buildOf(p)),
-  anchors: (p: Props) => avianAnchors(buildOf(p)),
+  blends: ["pose", "amount"],
+  render: (p: Props, ctx) => drawAvian(buildIn(p, ctx)),
+  anchors: (p: Props, ctx) => avianAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => avianBounds(buildOf(p)),
 });

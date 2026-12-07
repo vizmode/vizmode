@@ -1,6 +1,6 @@
 /**
- * What the animal rigs share: vector sums, two-bone inverse kinematics
- * for a leg, and the outline a cartoon fill takes.
+ * What the animal rigs share: vector sums and the outline a cartoon fill
+ * takes. Their bones are solved by the skeleton (skeleton.ts).
  *
  * The outline is the one thing here with an opinion. A fill's outline
  * is normally its own hue much darker (`edgeOf`), which reads on either
@@ -16,7 +16,6 @@ import { parseColor, toOklab } from "./color.ts";
 import type { Opts } from "./draw.ts";
 import { edgeOf, mix } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
-import { clamp } from "./kit.ts";
 
 export function add(a: Vec, b: Vec): Vec {
   return [a[0] + b[0], a[1] + b[1]];
@@ -69,36 +68,6 @@ export function filledWith(
     width: edge,
     ...extra,
   });
-}
-
-/**
- * Two-bone inverse kinematics: the joint between segments `a` and `b`
- * from `root` toward `target`, bending to the side `bend` (1 forward,
- * -1 back). A target out of reach straightens the leg toward it.
- */
-export function reach(
-  root: Vec,
-  target: Vec,
-  a: number,
-  b: number,
-  bend: 1 | -1,
-): { joint: Vec; end: Vec } {
-  const dx = target[0] - root[0];
-  const dy = target[1] - root[1];
-  const far = Math.hypot(dx, dy);
-  const d = Math.min(Math.max(far, Math.abs(a - b) + 1e-6), a + b - 1e-6);
-  const ux = far < 1e-9 ? 0 : dx / far;
-  const uy = far < 1e-9 ? -1 : dy / far;
-  const cos = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1);
-  const angle = bend * Math.acos(cos);
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  const joint: Vec = [
-    root[0] + a * (ux * c - uy * s),
-    root[1] + a * (ux * s + uy * c),
-  ];
-  const end: Vec = [root[0] + ux * d, root[1] + uy * d];
-  return { joint, end };
 }
 
 /** A box mirrored about x = 0, for a figure facing left. */

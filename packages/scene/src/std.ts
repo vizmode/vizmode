@@ -74,6 +74,7 @@ import { Page } from "./page.ts";
 import { MapC } from "./map.ts";
 import { Keyboard, NumberLine, PitchClock, Staff } from "./music.ts";
 import { Person } from "./person.ts";
+import { Rig } from "./rig.ts";
 import { along, linear, radial } from "./gradient.ts";
 import { Liquid, Particles, particles } from "./matter.ts";
 import { Trail, echoes, trail } from "./trail.ts";
@@ -3549,6 +3550,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Slider", Slider],
   ["Toggle", Toggle],
   ["Tone", Tone],
+  ["Rig", Rig],
   ["Person", Person],
   ["Quadruped", Quadruped],
   ["Avian", Avian],

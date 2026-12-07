@@ -2,14 +2,18 @@
  * Person: a simple, friendly figure with named joints and a face that
  * shows a mood, for explainers about people and how they feel.
  *
- * The figure is a rig. Each limb is two segments that turn about their
- * joints, and the upper body turns about the hips, so a pose is a set
- * of joint angles. Presets give the common ones, `amount` lets a param
- * carry the figure from standing into one, and `joints` adds degrees on
- * top, so any joint can be driven by a param directly. Each segment is
- * drawn upright in its own frame and turned into place, rather than
- * drawn where it lands, so that when a change of preset morphs the
- * drawing an arm swings round its shoulder instead of shrinking across.
+ * The figure is the biped body plan dressed (biped.ts): the same
+ * skeleton Rig's "biped" plan poses, solved by the same code
+ * (skeleton.ts). Each limb is two bones that turn about their joints,
+ * and the upper body turns about the hips, so a pose is a set of joint
+ * angles. Presets give the common ones, `amount` lets a param carry
+ * the figure from standing into one, `joints` adds degrees on top, so
+ * any joint can be driven by a param directly, `reach` bends a limb so
+ * its hand or foot lands on a point, and `stride` counts the steps of
+ * a walk. Each segment is drawn upright in its own frame and turned
+ * into place, and while a set changes the pose the joints turn from
+ * where they were, so an arm swings round its shoulder instead of
+ * shrinking across.
  *
  * Feet stay on the ground: the hips settle to whatever height the legs
  * reach down to, so a sitting figure sinks rather than floating, and
@@ -20,6 +24,23 @@
  * restated, a light skin tone turned tan and dark eyes turned white.
  */
 
+import type { BipedBuild, BipedPose, Facing, Foreshortened } from "./biped.ts";
+import {
+  ADULT,
+  BIPED_EFFECTORS,
+  CHILD,
+  FRONT,
+  JOINTS,
+  JOINT_BONES,
+  POSES,
+  bipedGround,
+  bipedSkeleton,
+  bipedStride,
+  headCenter,
+  poseFor,
+  standingHeight,
+} from "./biped.ts";
+import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, Opts } from "./draw.ts";
 import {
@@ -38,6 +59,9 @@ import {
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
+import { checkReaches, reachPoints, reachProp } from "./posing.ts";
+import type { Placed, Skeleton, Solved } from "./skeleton.ts";
+import { between, posed, solve } from "./skeleton.ts";
 import { suggest } from "./suggest.ts";
 
 // ----- Colors -------------------------------------------------------------
@@ -70,265 +94,6 @@ const SCLERA = "#fbfaf7";
 
 /** The outline's width around every part. */
 const EDGE = 0.035;
-
-// ----- Proportions --------------------------------------------------------
-
-interface Build {
-  /** Head radius. */
-  readonly r: number;
-  readonly neck: number;
-  /** From the hips up to the line of the shoulders. */
-  readonly shoulders: number;
-  /** Half the distance between the shoulders. */
-  readonly shoulderX: number;
-  readonly torsoW: number;
-  /** How far the shirt runs below the hips. */
-  readonly torsoLow: number;
-  readonly hipX: number;
-  /** Upper arm and forearm. */
-  readonly upper: number;
-  readonly fore: number;
-  readonly armW: number;
-  readonly hand: number;
-  readonly thigh: number;
-  readonly shin: number;
-  readonly legW: number;
-  readonly footX: number;
-  readonly footY: number;
-  /** Half the layout box's width. */
-  readonly half: number;
-}
-
-const ADULT: Build = {
-  r: 0.34,
-  neck: 0.07,
-  shoulders: 1.0,
-  shoulderX: 0.31,
-  torsoW: 0.8,
-  torsoLow: 0.12,
-  hipX: 0.17,
-  upper: 0.56,
-  fore: 0.5,
-  armW: 0.2,
-  hand: 0.105,
-  thigh: 0.66,
-  shin: 0.64,
-  legW: 0.26,
-  footX: 0.16,
-  footY: 0.085,
-  half: 0.75,
-};
-
-/** A child: shorter limbs and body under a head nearly as large. */
-const CHILD: Build = {
-  r: 0.3,
-  neck: 0.05,
-  shoulders: 0.64,
-  shoulderX: 0.22,
-  torsoW: 0.58,
-  torsoLow: 0.08,
-  hipX: 0.12,
-  upper: 0.36,
-  fore: 0.32,
-  armW: 0.15,
-  hand: 0.085,
-  thigh: 0.4,
-  shin: 0.38,
-  legW: 0.19,
-  footX: 0.12,
-  footY: 0.07,
-  half: 0.55,
-};
-
-/** Room above the head kept for hair. */
-const HAIR_TOP = 0.06;
-
-/** The height of a figure standing, from the ground to the top of its hair. */
-function standingHeight(b: Build): number {
-  return b.thigh + b.shin + b.footY + b.shoulders + b.neck + 2 * b.r + HAIR_TOP;
-}
-
-// ----- Poses --------------------------------------------------------------
-
-export const JOINTS = [
-  "armL",
-  "elbowL",
-  "armR",
-  "elbowR",
-  "legL",
-  "kneeL",
-  "legR",
-  "kneeR",
-  "head",
-  "lean",
-] as const;
-
-type Joint = (typeof JOINTS)[number];
-type Joints = Record<Joint, number>;
-
-/**
- * A pose: joint angles, and how long each upper segment looks. A limb
- * pointing at the viewer looks shorter, which is the only way a figure
- * drawn flat can bring a hand to its chin or sit facing out.
- */
-interface Pose {
-  readonly joints: Partial<Joints>;
-  readonly upperL?: number;
-  readonly upperR?: number;
-  readonly thigh?: number;
-}
-
-/**
- * Poses facing the viewer. Arms and legs are measured from hanging
- * straight down, positive swinging out to their own side of the
- * picture; elbows and knees bend further the same way.
- */
-const FRONT: Readonly<Record<string, Pose>> = {
-  stand: { joints: { armL: 9, armR: 9, legL: 3, legR: 3 } },
-  wave: { joints: { armL: 9, armR: 105, elbowR: 60, legL: 3, legR: 3 } },
-  point: { joints: { armL: 9, armR: 84, elbowR: 2, legL: 3, legR: 3 } },
-  cheer: {
-    joints: { armL: 148, elbowL: 14, armR: 148, elbowR: 14, legL: 6, legR: 6 },
-  },
-  shrug: {
-    joints: { armL: 26, elbowL: 98, armR: 26, elbowR: 98, legL: 3, legR: 3 },
-    upperL: 0.8,
-    upperR: 0.8,
-  },
-  hug: {
-    joints: {
-      armL: 30,
-      elbowL: -118,
-      armR: 30,
-      elbowR: -118,
-      legL: 3,
-      legR: 3,
-    },
-  },
-  crossed: {
-    joints: {
-      armL: 18,
-      elbowL: -122,
-      armR: 18,
-      elbowR: -126,
-      legL: 4,
-      legR: 4,
-    },
-  },
-  hips: {
-    joints: { armL: 50, elbowL: -88, armR: 50, elbowR: -88, legL: 6, legR: 6 },
-  },
-  walk: {
-    joints: { armL: 12, elbowL: -8, armR: 4, elbowR: 6, legL: 4, kneeL: 12 },
-  },
-  sit: {
-    joints: {
-      armL: 14,
-      elbowL: -30,
-      armR: 14,
-      elbowR: -30,
-      legL: 30,
-      kneeL: -30,
-      legR: 30,
-      kneeR: -30,
-    },
-    upperL: 0.85,
-    upperR: 0.85,
-    thigh: 0.45,
-  },
-  think: {
-    joints: {
-      armL: 20,
-      elbowL: -112,
-      armR: -20,
-      elbowR: -128,
-      legL: 3,
-      legR: 3,
-    },
-    upperR: 0.45,
-  },
-};
-
-/**
- * Poses facing right, in the same terms: forward is out to the right
- * for the arm and leg on the right of the picture, and in for those on
- * the left. Facing left mirrors them.
- */
-const SIDE: Readonly<Record<string, Pose>> = {
-  stand: { joints: { armL: 5, armR: 5, legL: 2, legR: 2 } },
-  wave: { joints: { armL: 5, armR: 105, elbowR: 60, legL: 2, legR: 2 } },
-  point: { joints: { armL: 5, armR: 82, elbowR: 2, legL: 2, legR: 2 } },
-  cheer: FRONT.cheer!,
-  shrug: FRONT.shrug!,
-  hug: {
-    joints: { armL: -55, elbowL: -78, armR: 52, elbowR: 80, legL: 2, legR: 2 },
-  },
-  crossed: FRONT.crossed!,
-  hips: FRONT.hips!,
-  walk: {
-    joints: {
-      armL: -18,
-      elbowL: -12,
-      armR: -16,
-      elbowR: 8,
-      legL: 16,
-      kneeL: 18,
-      legR: 20,
-    },
-  },
-  sit: {
-    joints: {
-      armL: -24,
-      elbowL: -46,
-      armR: 24,
-      elbowR: 46,
-      legL: -88,
-      kneeL: 88,
-      legR: 88,
-      kneeR: -88,
-    },
-  },
-  think: {
-    joints: {
-      armL: -4,
-      elbowL: -100,
-      armR: -14,
-      elbowR: -136,
-      legL: 2,
-      legR: 2,
-    },
-    upperR: 0.5,
-  },
-};
-
-export const POSES = Object.keys(FRONT);
-
-/** A pose for a facing, mirrored for the left. */
-function poseFor(name: string, facing: Facing): Pose {
-  if (facing === "front") {
-    return FRONT[name]!;
-  }
-  const right = SIDE[name]!;
-  if (facing === "right") {
-    return right;
-  }
-  const j = right.joints;
-  const mirrored: Partial<Joints> = {};
-  for (const [k, v] of Object.entries(j) as [Joint, number][]) {
-    const swapped = k.endsWith("L")
-      ? (`${k.slice(0, -1)}R` as Joint)
-      : k.endsWith("R")
-        ? (`${k.slice(0, -1)}L` as Joint)
-        : k;
-    mirrored[swapped] = k === "head" || k === "lean" ? -v : v;
-  }
-  return {
-    joints: mirrored,
-    ...(right.upperR === undefined ? {} : { upperL: right.upperR }),
-    ...(right.upperL === undefined ? {} : { upperR: right.upperL }),
-    ...(right.thigh === undefined ? {} : { thigh: right.thigh }),
-  };
-}
 
 // ----- Moods --------------------------------------------------------------
 
@@ -388,14 +153,16 @@ export const MOOD_NAMES = Object.keys(MOODS);
 
 // ----- Props --------------------------------------------------------------
 
-type Facing = "front" | "left" | "right";
-
 const props = z.object({
   pose: z.string().default("stand"),
   /** How far from standing into the pose, 0 to 1. */
   amount: z.number().default(1),
   /** Degrees added to the pose's joints. */
   joints: z.record(z.string(), z.number()).default({}),
+  /** Hands and feet put on points, the limb bending to reach. */
+  reach: reachProp,
+  /** Steps of a walk, counted: 1 is a stride of both legs. */
+  stride: z.number().default(0),
   facing: z.enum(["front", "left", "right"]).default("front"),
   mood: z.string().default("neutral"),
   /** Overrides of the mood's face, each a number. */
@@ -414,7 +181,7 @@ const props = z.object({
 type Props = z.infer<typeof props>;
 
 /** Checks the names a person's props give, in words for the author. */
-function checked(p: Props): { pose: Pose; face: Face } {
+function checked(p: Props): { pose: BipedPose; face: Face } {
   if (FRONT[p.pose] === undefined) {
     throw new RenderError(
       `there is no pose "${p.pose}"${suggest(p.pose, POSES)}; the poses are ${POSES.join(", ")}`,
@@ -429,6 +196,7 @@ function checked(p: Props): { pose: Pose; face: Face } {
       );
     }
   }
+  checkReaches(p.reach, REACHES, "Person");
   const mood = MOODS[p.mood];
   if (mood === undefined) {
     throw new RenderError(
@@ -452,6 +220,9 @@ function checked(p: Props): { pose: Pose; face: Face } {
 
 // ----- The rig ------------------------------------------------------------
 
+/** The points a reach moves: each hand and foot. */
+const REACHES = Object.keys(BIPED_EFFECTORS);
+
 /** A limb, solved: where its joints are and which way its segments point. */
 interface Limb {
   /** Picture side: -1 left, 1 right. */
@@ -459,7 +230,10 @@ interface Limb {
   readonly root: Vec;
   readonly mid: Vec;
   readonly end: Vec;
-  /** Absolute rotations of the two segments, degrees counter-clockwise. */
+  /**
+   * The two segments' turns from hanging down, degrees counter-clockwise,
+   * as the joints sum them.
+   */
   readonly a1: number;
   readonly a2: number;
   /** Drawn lengths of the two segments. */
@@ -468,7 +242,7 @@ interface Limb {
 }
 
 interface Rig {
-  readonly build: Build;
+  readonly build: BipedBuild;
   readonly facing: Facing;
   /** -1 facing left, 1 right, 0 the viewer. */
   readonly dir: number;
@@ -486,99 +260,135 @@ interface Rig {
   readonly torsoW: number;
 }
 
-function limb(
-  side: -1 | 1,
-  root: Vec,
-  base: number,
-  j1: number,
-  j2: number,
-  l1: number,
-  l2: number,
-): Limb {
-  const a1 = base + side * j1;
-  const a2 = a1 + side * j2;
-  const mid: Vec = add(root, turn([0, -l1], a1));
-  const end: Vec = add(mid, turn([0, -l2], a2));
-  return { side, root, mid, end, a1, a2, l1, l2 };
-}
-
 function add(a: Vec, b: Vec): Vec {
   return [a[0] + b[0], a[1] + b[1]];
 }
 
-/** Solves the figure's joints for its props. */
-export function rig(p: Props): Rig {
+/** The walk's offsets for a facing, mirrored for the left as a pose is. */
+function strideFor(count: number, facing: Facing): Record<string, number> {
+  const right = bipedStride(count, facing === "front" ? "front" : "right");
+  if (facing !== "left") {
+    return right;
+  }
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(right)) {
+    const swapped = k.endsWith("L")
+      ? `${k.slice(0, -1)}R`
+      : k.endsWith("R")
+        ? `${k.slice(0, -1)}L`
+        : k;
+    out[swapped] = k === "torso" || k === "head" ? -v : v;
+  }
+  return out;
+}
+
+/** A figure's skeleton and where the solve put its bones. */
+interface Solve {
+  readonly skeleton: Skeleton;
+  readonly solved: Solved;
+  readonly short: Foreshortened;
+}
+
+/** Solves the figure's skeleton for its props, each reach at its point. */
+function solveFigure(p: Props, targets: Readonly<Record<string, Vec>>): Solve {
   const { pose } = checked(p);
   const b = p.age === "child" ? CHILD : ADULT;
   const t = p.amount;
   const stand = poseFor("stand", p.facing);
-  const j = (k: Joint): number =>
-    (stand.joints[k] ?? 0) +
-    t * ((pose.joints[k] ?? 0) - (stand.joints[k] ?? 0)) +
-    (p.joints[k] ?? 0);
   const scaleOf = (s: number | undefined): number => 1 + t * ((s ?? 1) - 1);
+  const short: Foreshortened = {
+    upperL: scaleOf(pose.upperL),
+    upperR: scaleOf(pose.upperR),
+    thigh: scaleOf(pose.thigh),
+  };
+  const skeleton = bipedSkeleton(b, p.facing, short);
+  const joints = posed(stand.joints, pose.joints, t, p.joints);
+  const gait = strideFor(p.stride, p.facing);
+  const offsets: Record<string, number> = {};
+  for (const [j, name] of Object.entries(JOINT_BONES)) {
+    offsets[name] = (joints[j] ?? 0) + (gait[name] ?? 0);
+  }
+  const reach: Record<string, { to: Vec }> = {};
+  for (const [k, to] of Object.entries(targets)) {
+    reach[k] = { to };
+  }
+  const solved = solve(skeleton, offsets, { ground: bipedGround(b), reach });
+  return { skeleton, solved, short };
+}
+
+/** Where a set is moving a figure from, for `rig`. */
+interface Was {
+  readonly from: Props;
+  readonly targets: Readonly<Record<string, Vec>>;
+  readonly t: number;
+}
+
+/**
+ * Solves the figure's joints for its props. While a set moves its
+ * pose, joints or reach, its joints turn from where they were rather
+ * than its drawing morphing, so a limb swings about its joint and
+ * stays joined.
+ */
+export function rig(
+  p: Props,
+  targets: Readonly<Record<string, Vec>> = {},
+  was?: Was,
+): Rig {
+  const b = p.age === "child" ? CHILD : ADULT;
+  const now = solveFigure(p, targets);
+  let solved = now.solved;
+  if (
+    was !== undefined &&
+    was.from.facing === p.facing &&
+    was.from.age === p.age
+  ) {
+    const before = solveFigure(was.from, was.targets);
+    const mixed = (a: number, c: number): number => a + (c - a) * was.t;
+    const skeleton = bipedSkeleton(b, p.facing, {
+      upperL: mixed(before.short.upperL, now.short.upperL),
+      upperR: mixed(before.short.upperR, now.short.upperR),
+      thigh: mixed(before.short.thigh, now.short.thigh),
+    });
+    solved = between(skeleton, before.solved, now.solved, was.t);
+  }
+  const o = solved.offsets;
+  const at = (name: string): Placed => solved.bones.get(name)!;
+  const lean = o.torso!;
+  const limb = (
+    side: -1 | 1,
+    upper: string,
+    lower: string,
+    base: number,
+  ): Limb => {
+    const u = at(upper);
+    const l = at(lower);
+    const a1 = base + side * o[upper]!;
+    return {
+      side,
+      root: u.root,
+      mid: u.end,
+      end: l.end,
+      a1,
+      a2: a1 + side * o[lower]!,
+      l1: u.length,
+      l2: l.length,
+    };
+  };
   const side = p.facing !== "front";
-  const dir = p.facing === "right" ? 1 : p.facing === "left" ? -1 : 0;
-  const shoulderX = b.shoulderX * (side ? 0.75 : 1);
-  const hipX = b.hipX * (side ? 0.6 : 1);
-  const thigh = b.thigh * scaleOf(pose.thigh);
-  // Legs first, from hips at the origin, to find how far down they reach.
-  const legL0 = limb(-1, [-hipX, 0], 0, j("legL"), j("kneeL"), thigh, b.shin);
-  const legR0 = limb(1, [hipX, 0], 0, j("legR"), j("kneeR"), thigh, b.shin);
-  const reach = -Math.min(
-    legL0.end[1],
-    legR0.end[1],
-    legL0.mid[1],
-    legR0.mid[1],
-  );
-  const height = standingHeight(b);
-  const ground = -height / 2;
-  const pelvis: Vec = [0, ground + reach + b.footY];
-  const lift = (l: Limb): Limb => ({
-    ...l,
-    root: add(l.root, pelvis),
-    mid: add(l.mid, pelvis),
-    end: add(l.end, pelvis),
-  });
-  const lean = j("lean");
-  const up = (v: Vec): Vec => add(pelvis, turn(v, lean));
-  const neck = up([0, b.shoulders]);
-  const headTurn = lean + j("head");
-  const headCenter = add(neck, turn([0, b.neck + b.r], headTurn));
-  const upperL = b.upper * scaleOf(pose.upperL);
-  const upperR = b.upper * scaleOf(pose.upperR);
-  // The shoulder joint sits a little below the line of the shoulders.
-  const armY = b.shoulders - b.armW * 0.45;
   return {
     build: b,
     facing: p.facing,
-    dir,
-    ground,
-    pelvis,
+    dir: p.facing === "right" ? 1 : p.facing === "left" ? -1 : 0,
+    ground: bipedGround(b).y,
+    pelvis: at("hips").root,
     lean,
-    neck,
-    headCenter,
-    headTurn,
-    armL: limb(
-      -1,
-      up([-shoulderX, armY]),
-      lean,
-      j("armL"),
-      j("elbowL"),
-      upperL,
-      b.fore,
-    ),
-    armR: limb(
-      1,
-      up([shoulderX, armY]),
-      lean,
-      j("armR"),
-      j("elbowR"),
-      upperR,
-      b.fore,
-    ),
-    legL: lift(legL0),
-    legR: lift(legR0),
+    neck: at("torso").end,
+    headCenter: headCenter(b, at("head").root, at("head").angle),
+    headTurn: lean + o.head!,
+    armL: limb(-1, "upperArmL", "forearmL", lean),
+    armR: limb(1, "upperArmR", "forearmR", lean),
+    legL: limb(-1, "thighL", "shinL", 0),
+    legR: limb(1, "thighR", "shinR", 0),
     torsoW: b.torsoW * (side ? 0.82 : 1),
   };
 }
@@ -861,9 +671,25 @@ function drawFace(f: Face, r: number, dir: number, brow: string): Element[] {
   return out;
 }
 
-function drawPerson(p: Props): Element[] {
+/** The figure's joints as the context finds them: reaches read, a set's blend applied. */
+function figureIn(p: Props, ctx: RenderContext | undefined): Rig {
+  const was = ctx?.between;
+  return rig(
+    p,
+    reachPoints(p.reach, ctx),
+    was === undefined
+      ? undefined
+      : {
+          from: was.from as Props,
+          targets: reachPoints((was.from as Props).reach, ctx),
+          t: was.t,
+        },
+  );
+}
+
+function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
   const { face } = checked(p);
-  const g = rig(p);
+  const g = figureIn(p, ctx);
   const b = g.build;
   const skin = named(p.skin, SKIN);
   const hairColor = named(p.hairColor, HAIR);
@@ -969,11 +795,13 @@ const LABEL_ROOM = 0.5;
 
 export const Person = component({
   describe:
-    "A simple, friendly person whose pose and face params can drive. pose: stand, wave, point, cheer, shrug, hug, crossed, hips, walk, sit, think; amount (0 to 1) carries them from standing into it. joints adds degrees to armL, elbowL, armR, elbowR, legL, kneeL, legR, kneeR (from hanging down, positive out to their own side of the picture), head and lean (counter-clockwise). facing: front, left or right. mood: neutral, happy, joyful, calm, sad, crying, worried, afraid, surprised, angry, tired; face overrides smile (-1 to 1), mouth (open, 0 to 1), brows (-1 angry to 1 worried), raise (0 to 1) and eyes (1 open, under 0.3 closed). skin: light, medium, tan, brown, dark or a color; hair: short, long, bun, curly, none; hairColor: black, brown, blonde, red, gray, white or a color; color: the shirt; pants; age: adult or child; label: a name under the feet. Anchors: head (its top), face, eyes, mouth, chest, handL, handR, elbowL, elbowR, kneeL, kneeR, footL, footR; keyed parts include head, torso, armL, armR, legL, legR, handL, handR, mouth.",
+    'A simple, friendly person whose pose and face params can drive. pose: stand, wave, point, cheer, shrug, hug, crossed, hips, walk, sit, think; amount (0 to 1) carries them from standing into it. joints adds degrees to armL, elbowL, armR, elbowR, legL, kneeL, legR, kneeR (from hanging down, positive out to their own side of the picture), head and lean (counter-clockwise). reach puts handL, handR, footL or footR on a point, [x, y] in its own frame or a named one ("cup", "shelf.top"), bending the limb to it. stride counts the steps of a walk: animate a param from 0 to 4 for four strides. facing: front, left or right. mood: neutral, happy, joyful, calm, sad, crying, worried, afraid, surprised, angry, tired; face overrides smile (-1 to 1), mouth (open, 0 to 1), brows (-1 angry to 1 worried), raise (0 to 1) and eyes (1 open, under 0.3 closed). skin: light, medium, tan, brown, dark or a color; hair: short, long, bun, curly, none; hairColor: black, brown, blonde, red, gray, white or a color; color: the shirt; pants; age: adult or child; label: a name under the feet. Anchors: head (its top), face, eyes, mouth, chest, handL, handR, elbowL, elbowR, kneeL, kneeR, footL, footR; keyed parts include head, torso, armL, armR, legL, legR, handL, handR, mouth.',
   props,
-  render: (p: Props) => drawPerson(p),
-  anchors: (p: Props) => {
-    const g = rig(p);
+  nodeProps: ["reach.*"],
+  blends: ["pose", "amount", "joints", "reach"],
+  render: (p: Props, ctx) => drawPerson(p, ctx),
+  anchors: (p: Props, ctx) => {
+    const g = figureIn(p, ctx);
     const b = g.build;
     const k = b.r / 0.34;
     const inHead = (v: Vec): Vec => add(g.headCenter, turn(v, g.headTurn));
