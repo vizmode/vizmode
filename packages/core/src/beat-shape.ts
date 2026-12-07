@@ -404,7 +404,11 @@ export function checkBeatShape(
             ? ` (changes and narration both go in "script", in the order they happen)`
             : key === "sweep"
               ? ` ("sweep" is for scene_check, to look at the beat's end at several param values before committing)`
-              : ""),
+              : key === "at"
+                ? ` ("at" is for scene_check, to look at the beat at chosen words before committing; a step's "at" goes on the step)`
+                : key === "parts"
+                  ? ` ("parts" is for scene_check and scene_frame, to list every keyed part a node draws and where)`
+                  : ""),
       );
     }
   }

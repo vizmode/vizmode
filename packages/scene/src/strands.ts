@@ -7,12 +7,15 @@
  * the camera's depth for strands in 3D, so a knot turned by the user
  * keeps its crossings right from every side. Cutting the gap out of the
  * stroke, rather than painting a band of background over it, leaves the
- * picture beneath it showing through, whatever it is.
+ * picture beneath it showing through, whatever it is. Asked for, fog
+ * fades each strand along its length as it goes back, so the near side
+ * reads in front at a glance; its width stays the same all along.
  */
 
+import { formatColor, parseColor, withAlpha } from "./color.ts";
 import { component, z } from "./component.ts";
 import type { RenderContext } from "./component.ts";
-import type { Element, PathElement } from "./element.ts";
+import type { AlongGradient, Element, PathElement } from "./element.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
@@ -245,8 +248,43 @@ export function cut(
   closed: boolean,
   gaps: readonly Gap[],
 ): Vec[][] {
+  return cutWith(
+    points.map((q) => [q[0], q[1], 0]),
+    closed,
+    gaps,
+  ).map((run) => run.map((q): Vec => [q[0], q[1]]));
+}
+
+/** A run of a stroke left between its gaps: points, and a height at each. */
+export interface Run {
+  readonly points: readonly Vec[];
+  readonly heights: readonly number[];
+}
+
+/** The runs of a stroke left once its gaps are cut, heights and all. */
+export function cutRuns(s: Stroke, gaps: readonly Gap[]): Run[] {
+  return cutWith(
+    s.points.map((q, i) => [q[0], q[1], s.heights[i]!]),
+    s.closed,
+    gaps,
+  ).map((run) => ({
+    points: run.map((q): Vec => [q[0], q[1]]),
+    heights: run.map((q) => q[2]),
+  }));
+}
+
+/**
+ * `cut`, for points carrying a third number, a height, which is
+ * interpolated where a gap begins or ends.
+ */
+function cutWith(
+  points3: readonly Vec3[],
+  closed: boolean,
+  gaps: readonly Gap[],
+): Vec3[][] {
+  const points = points3.map((q): Vec => [q[0], q[1]]);
   const n = points.length;
-  const ring = closed ? [...points, points[0]!] : [...points];
+  const ring = closed ? [...points3, points3[0]!] : [...points3];
   const len = cumulative(points, closed);
   const total = len.at(-1)!;
   // The kept stretches of distance along the stroke.
@@ -270,7 +308,7 @@ export function cut(
       kept[kept.length - 1] = { from: last.from, to: total + first.to };
     }
   }
-  const pointAt = (s: number): Vec => {
+  const pointAt = (s: number): Vec3 => {
     // Round again past the end of a closed stroke; held at an open one's.
     const d = closed
       ? ((s % total) + total) % total
@@ -283,7 +321,11 @@ export function cut(
     const t = seg > 0 ? (d - len[i]!) / seg : 0;
     const a = ring[i]!;
     const b = ring[i + 1] ?? a;
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    return [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+      a[2] + (b[2] - a[2]) * t,
+    ];
   };
   if (gaps.length === 0) {
     return [ring];
@@ -291,7 +333,7 @@ export function cut(
   return kept
     .filter((k) => k.to - k.from > 1e-9)
     .map((k) => {
-      const run: Vec[] = [pointAt(k.from)];
+      const run: Vec3[] = [pointAt(k.from)];
       // Every point strictly inside the stretch, going round once.
       for (let lap = 0; lap < 2; lap++) {
         for (let i = 0; i < ring.length; i++) {
@@ -304,6 +346,67 @@ export function cut(
       run.push(pointAt(k.to));
       return run;
     });
+}
+
+// ----- Depth ------------------------------------------------------------------
+
+/**
+ * How a stroke recedes: its farthest parts fade by `fog`, a share from
+ * 0 to 1, between the heights of its nearest and farthest parts,
+ * `near` and `far`.
+ */
+export interface Recede {
+  readonly fog: number;
+  readonly near: number;
+  readonly far: number;
+}
+
+/** The most stops a receding stroke's gradient carries. */
+const FOG_STOPS = 96;
+
+/**
+ * The paint of a stroke that fades as it recedes: its color along its
+ * runs, end to end as its path draws them, with each point's alpha by
+ * how far back it lies. A gradient along the stroke, rather than a
+ * path for each step of distance, because a path's opacity is its own:
+ * pieces meeting end to end leave a hairline between them, and pieces
+ * overlapping a darker bead, while the renderer draws a gradient along
+ * a stroke without either. Undefined when nothing fades.
+ */
+export function fogged(
+  runs: readonly Run[],
+  color: string,
+  r: Recede | undefined,
+): AlongGradient | undefined {
+  if (r === undefined || r.fog <= 0 || !(r.near > r.far)) {
+    return undefined;
+  }
+  const base = parseColor(color);
+  const span = r.near - r.far;
+  const alpha = (h: number) =>
+    1 - r.fog * Math.min(1, Math.max(0, (r.near - h) / span));
+  const at: { s: number; h: number }[] = [];
+  let s = 0;
+  for (const run of runs) {
+    run.points.forEach((q, i) => {
+      if (i > 0) {
+        const p = run.points[i - 1]!;
+        s += Math.hypot(q[0] - p[0], q[1] - p[1]);
+      }
+      at.push({ s, h: run.heights[i]! });
+    });
+  }
+  if (at.length === 0 || s <= 0) {
+    return undefined;
+  }
+  const every = Math.max(1, Math.ceil(at.length / FOG_STOPS));
+  const stops: [number, string][] = [];
+  at.forEach((a, i) => {
+    if (i % every === 0 || i === at.length - 1) {
+      stops.push([a.s / s, formatColor(withAlpha(base, alpha(a.h)))]);
+    }
+  });
+  return { gradient: "along", stops };
 }
 
 // ----- The component ----------------------------------------------------------
@@ -345,6 +448,8 @@ const strandsProps = z.object({
   color: z.string().default("ink"),
   width: z.number().positive().default(0.06),
   gap: z.number().nonnegative().optional(),
+  /** How much the farthest parts fade, from 0 (none) to 1. */
+  fog: z.number().min(0).max(1).default(0),
   yaw: z.number().optional(),
   pitch: z.number().optional(),
   dist: view.dist,
@@ -519,14 +624,40 @@ function onPage(p: StrandsProps, laid: readonly Laid[]): Stroke[] {
   });
 }
 
+/**
+ * How the strands recede, by their fog: across the depths they span as
+ * drawn, nearest to farthest, so the nearest part is always whole and
+ * the farthest always fogged, however the drawing is turned or long.
+ * Across its reach from its center, as Points measure, a long drawing
+ * seen side on spans a small share of it and barely fades.
+ */
+function recession(
+  p: StrandsProps,
+  strokes: readonly Stroke[],
+): Recede | undefined {
+  if (p.fog === 0) {
+    return undefined;
+  }
+  let near = -Infinity;
+  let far = Infinity;
+  for (const s of strokes) {
+    for (const h of s.heights) {
+      near = Math.max(near, h);
+      far = Math.min(far, h);
+    }
+  }
+  return { fog: p.fog, near, far };
+}
+
 export const Strands = component({
   describe:
-    'Lines that cross over and under each other, as threads, ropes, wires and knot diagrams are drawn: where two cross, the one beneath is cut with a gap either side of the one above. strands: [{"points": [[x, y], ...] or [[x, y, height], ...], "key", "color", "width", "closed", "smooth"}], or one by formulas "x", "y" and "z" (its height) in t over "t": [from, to], sampled at "n" points. The higher strand passes over at each crossing; where heights are equal, the later strand, or the later part of one strand, passes over. Given "yaw" or "pitch" (with "dist" and "scale" as for Surface), the points are 3D, x right, y away, z up, and the nearer passes over, so the user can orbit a knot. gap is the clearance either side of the strand above (its width by default). Anchors: each strand by its key (its middle), and x0, x1, ... each crossing.',
+    'Lines that cross over and under each other, as threads, ropes, wires and knot diagrams are drawn: where two cross, the one beneath is cut with a gap either side of the one above. strands: [{"points": [[x, y], ...] or [[x, y, height], ...], "key", "color", "width", "closed", "smooth"}], or one by formulas "x", "y" and "z" (its height) in t over "t": [from, to], sampled at "n" points. The higher strand passes over at each crossing; where heights are equal, the later strand, or the later part of one strand, passes over. Given "yaw" or "pitch" (with "dist" and "scale" as for Surface), the points are 3D, x right, y away, z up, and the nearer passes over, so the user can orbit a knot. gap is the clearance either side of the strand above (its width by default). Depth shows in the crossings, and in fog if asked for: fog fades each strand along its length as it goes back, the farthest by that much (0 to 1; 0 by default, 0.5 reads well), between the nearest and farthest points as drawn, so it follows the view as the user turns it. Width does not change with depth. Anchors: each strand by its key (its middle), and x0, x1, ... each crossing.',
   props: strandsProps,
   render: (p, ctx) => {
     const laid = lay(p, ctx);
     const strokes = onPage(p, laid);
     const { gaps } = crossings(strokes, p.gap ?? p.width);
+    const recede = recession(p, strokes);
     const out: Element[] = [];
     strokes.forEach((s, k) => {
       const l = laid[k]!;
@@ -539,7 +670,7 @@ export const Strands = component({
         kind: "path",
         key: l.key,
         d,
-        stroke: l.color,
+        stroke: fogged(cutRuns(s, gaps[k]!), l.color, recede) ?? l.color,
         fill: null,
         width: l.width,
         ...(l.dash === undefined ? {} : { dash: l.dash }),

@@ -17,6 +17,8 @@ import type {
   DrawJob,
   Nearest,
   NearestJob,
+  Picks,
+  PicksJob,
   Drawing,
   Engine,
   EngineAnswers,
@@ -169,6 +171,10 @@ export class RemoteEngine implements Engine {
     return this.#run("nearest", job, libraries);
   }
 
+  picks(job: PicksJob, libraries: Libraries): Promise<Picks> {
+    return this.#run("picks", job, libraries);
+  }
+
   readout(job: ReadoutJob, libraries: Libraries): Promise<string> {
     return this.#run("readout", job, libraries);
   }
@@ -183,6 +189,7 @@ export class RemoteEngine implements Engine {
       | "warnings"
       | "differs"
       | "nearest"
+      | "picks"
       | "readout"
       | "draw",
   >(

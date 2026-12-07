@@ -30,6 +30,7 @@ import { Notes } from "./notes.ts";
 import { Tiers } from "./tiers.ts";
 import { Axes3D, Points, Surface, camera3d } from "./three.ts";
 import { Mesh } from "./mesh.ts";
+import { Helix } from "./helix.ts";
 import { Strands } from "./strands.ts";
 import { Belt } from "./belt.ts";
 import { Sheet } from "./sheet.ts";
@@ -3544,6 +3545,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Axes3D", Axes3D],
   ["Mesh", Mesh],
   ["Strands", Strands],
+  ["Helix", Helix],
   ["Belt", Belt],
   ["Sheet", Sheet],
   ["Stem", Stem],

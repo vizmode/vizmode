@@ -455,3 +455,72 @@ void suite("Callouts that follow a param", () => {
     ]);
   });
 });
+
+/** Thin lines: a level bar, and a wavy cord below it. */
+const Rods = component({
+  props: z.object({}),
+  render: () => [
+    {
+      kind: "path",
+      key: "bar",
+      d: "M -1 0 L 1 0",
+      color: "teal",
+      width: 0.06,
+      fill: null,
+    },
+    {
+      kind: "path",
+      key: "cord",
+      d: "M -1 -1.5 C -0.5 -0.5 0.5 -2.5 1 -1.5",
+      color: "gold",
+      width: 0.06,
+      fill: null,
+    },
+  ],
+});
+
+void suite("Callouts approach", () => {
+  const lib = new Map<string, Component>([...LIBRARY, ["Rods", Rods]]);
+  const runRods = (labels: unknown[]): Frame =>
+    evaluateScene(
+      scene([
+        { id: "rods", use: "Rods", place: { center: [0, 0] } },
+        { id: "labels", use: "Callouts", props: { labels } },
+      ]),
+      lib,
+      shaper,
+    );
+  /** The angle in degrees between a leader's first stretch and the level. */
+  const slant = (f: Frame, key: string): number => {
+    const [a, b] = leader(f, key);
+    return Math.abs((Math.atan2(b![1] - a![1], b![0] - a![0]) * 180) / Math.PI);
+  };
+
+  void test("a leader that would run along the line it points at comes in at 45 degrees instead, to its middle", () => {
+    const f = runRods([{ to: "rods.bar", text: "the bar", side: "right" }]);
+    assert.deepEqual(errors(f), []);
+    const bar = boxOf(marksOf(f, "rods/bar"));
+    const [start] = leader(f, "bar");
+    assert.ok(
+      Math.abs(start![0] - (bar.x0 + bar.x1) / 2) < 0.05 &&
+        Math.abs(start![1] - (bar.y0 + bar.y1) / 2) < 0.05,
+      `from the bar's middle, not ${JSON.stringify(start)}`,
+    );
+    const angle = slant(f, "bar");
+    assert.ok(Math.abs(angle - 45) < 1, `at ${angle} degrees`);
+  });
+
+  void test("approach sets the angle; square on to a line running out toward its label, it steps aside first", () => {
+    const f = runRods([
+      { to: "rods.bar", text: "the bar", side: "right", approach: 90 },
+    ]);
+    const [a, b, c] = leader(f, "bar");
+    assert.ok(Math.abs(a![0] - b![0]) < 1e-6, "leaves the bar square on");
+    assert.ok(Math.abs(b![1] - c![1]) < 1e-6, "then runs straight out");
+  });
+
+  void test("a curve, which a leader can meet end on without seeming to continue it, keeps the plain leader", () => {
+    const f = runRods([{ to: "rods.cord", text: "the cord", side: "right" }]);
+    assert.ok(slant(f, "cord") < 1, "level, as before");
+  });
+});

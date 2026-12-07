@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { suite, test } from "node:test";
+import { Session } from "@vizmode/core";
+import { loadShaper } from "../src/fonts.ts";
+import { NullChannel, localHost } from "../src/host.ts";
+
+const shaper = await loadShaper();
+const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-moments-"));
+let counter = 0;
+
+async function session(): Promise<Session> {
+  const id = `m${++counter}`;
+  return Session.open(
+    id,
+    localHost({
+      session: id,
+      shaper,
+      channel: new NullChannel(),
+      tts: null,
+      root,
+    }),
+  );
+}
+
+/** A helix whose stretch parts on "part" and closes on "closes". */
+const BEAT = {
+  params: { o: { value: 0, min: 0, max: 1 } },
+  script: [
+    { say: "The two strands part over a short stretch." },
+    {
+      add: {
+        id: "helix",
+        use: "Helix",
+        props: { unzip: { from: 6, to: 11, open: { $: "o" } } },
+      },
+    },
+    { animate: "o", to: 1, at: "part", over: "stretch" },
+    { say: "Then it closes again." },
+    { animate: "o", to: 0, at: "closes", over: "line" },
+  ],
+};
+
+void suite("Checking a beat at chosen words", () => {
+  void test("draws the beat as each word begins, then its end, and stores nothing", async () => {
+    const s = await session();
+    const r = await s.check({ ...BEAT, at: ["stretch", "l2:closes"] });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.deepEqual(r.moments, ['"stretch"', '"l2:closes"', "its end"]);
+    assert.ok(r.png.length > 1000);
+    assert.equal(s.record.beats.length, 0);
+    // One word is a list of one.
+    const one = await s.check({ ...BEAT, at: "stretch" });
+    assert.ok(one.ok);
+    assert.deepEqual(one.moments, ['"stretch"', "its end"]);
+  });
+
+  void test("a word the narration lacks is an error naming it and the words there are", async () => {
+    const s = await session();
+    const r = await s.check({ ...BEAT, at: ["stretched"] });
+    assert.equal(r.ok, false);
+    assert.match(r.ok ? "" : r.errors.join("\n"), /^at: .*"stretched"/);
+  });
+
+  void test("refuses at with sweep, and an at that is no word, saying what it takes", async () => {
+    const s = await session();
+    const both = await s.check({ ...BEAT, at: "part", sweep: { o: [0, 1] } });
+    assert.equal(both.ok, false);
+    assert.match(
+      both.ok ? "" : both.errors.join("\n"),
+      /"at" and "sweep" each choose what the check draws; give one of them/,
+    );
+    const bad = await s.check({ ...BEAT, at: [3] });
+    assert.match(
+      bad.ok ? "" : bad.errors.join("\n"),
+      /^at: a word of the beat's narration, as a step's "at" names it/,
+    );
+    // A beat commits no "at" or "parts" of its own.
+    const committed = await s.submit({ ...BEAT, at: "part" });
+    assert.match(
+      committed.ok ? "" : committed.errors.join("\n"),
+      /unknown key "at".*"at" is for scene_check/,
+    );
+  });
+});
+
+void suite("Listing the parts a node draws", () => {
+  void test("a check lists every keyed element of the nodes asked for, where the beat ends", async () => {
+    const s = await session();
+    const r = await s.check({ ...BEAT, parts: "helix" });
+    assert.ok(r.ok);
+    assert.match(r.parts ?? "", /^"helix" \(Helix\): its keyed elements/);
+    assert.match(r.parts ?? "", /\n {2}r0 {2}at /);
+    assert.match(r.parts ?? "", /\n {4}r0a {2}at /);
+  });
+
+  void test("a frame lists them at the moment it draws", async () => {
+    const s = await session();
+    assert.ok((await s.submit(BEAT)).ok);
+    const still = await s.frame({ at: "closes", parts: ["helix"] });
+    assert.match(still.parts ?? "", /^"helix" \(Helix\)/);
+    await assert.rejects(s.frame({ parts: [] as string[] }), /^Error: parts: /);
+  });
+});
+
+void suite("Names that pick a part", () => {
+  void test("a label's picking name is stored as the part it picked, so it keeps to it as the drawing turns", async () => {
+    const s = await session();
+    const r = await s.submit({
+      params: { spin: { value: 40, min: 0, max: 360 } },
+      script: [
+        { say: "A rung that faces us." },
+        {
+          add: {
+            id: "helix",
+            use: "Helix",
+            props: { spin: { $: "spin" } },
+          },
+        },
+        {
+          add: {
+            id: "labels",
+            use: "Callouts",
+            props: { labels: [{ to: "helix.r*", text: "a rung" }] },
+          },
+        },
+        { say: "Now it turns." },
+        { animate: "spin", to: 160, over: "line" },
+      ],
+    });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    const stored = JSON.stringify(s.record.beats[0]!.beat);
+    assert.doesNotMatch(stored, /helix\.r\*/);
+    const picked = /"to":"(helix\.r\d+)"/.exec(stored)?.[1];
+    assert.ok(picked !== undefined, stored);
+    // The end of the beat, turned 120 degrees on, still points there.
+    const end = s.scene().nodes.find((n) => n.id === "labels")!;
+    assert.match(
+      JSON.stringify(end.props),
+      new RegExp(`"${picked.replace(".", "\\.")}"`),
+    );
+  });
+});
