@@ -407,7 +407,11 @@ void suite(
         await openShare(view);
         await view.getByRole("button", { name: /^Download/ }).click();
         const video = view.getByRole("button", { name: /Video/ });
-        if ((await video.count()) > 0 && has("ffprobe")) {
+        // Chrome makes videos, so the row comes once the browser has said
+        // it can: counted at once, it was often not there yet, and the
+        // video went unmade and unchecked.
+        await video.waitFor({ timeout: 30_000 });
+        if (has("ffprobe")) {
           // The file, or the row's own words for why there is none.
           const download = view.waitForEvent("download", { timeout: 240_000 });
           await video.click();

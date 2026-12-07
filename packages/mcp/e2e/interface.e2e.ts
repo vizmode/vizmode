@@ -365,6 +365,46 @@ void suite(
 
       const chrome: Chrome = await chromium.launch({ channel: "chrome" });
       try {
+        // A video asked for as the page opens, while the page's own
+        // player is still loading the player: Chrome fails a load that
+        // joins another of the same large file still being cached
+        // (ERR_CACHE_WRITE_FAILURE), so the video's frame loads the
+        // player at an address of its own (player.ts's videoPlayer).
+        // Its frame must start well before the load's two-minute
+        // timeout, and nothing the page loads may fail.
+        {
+          const early = await chrome.newContext({
+            viewport: { width: 1280, height: 900 },
+          });
+          const tab = await early.newPage();
+          const failed: string[] = [];
+          tab.on("requestfailed", (r) =>
+            failed.push(`${r.url()}: ${r.failure()?.errorText}`),
+          );
+          await tab.goto(`${SITE}/story/${publishedPage}`);
+          await openShare(tab);
+          await tab.getByRole("button", { name: /^Download/ }).click();
+          await tab.getByRole("button", { name: /^Video/ }).click();
+          // Drawing, finishing, saved, or failed: past loading, either way.
+          await tab
+            .getByText(
+              /% · keep this page open|Finishing the file|Video saved|wasn’t made/,
+            )
+            .waitFor({ timeout: 60_000 });
+          assert.equal(
+            await tab.getByText("The video wasn’t made").count(),
+            0,
+            await tab
+              .locator(".vm-hint[data-tone=attention]")
+              .allTextContents()
+              .then(String),
+          );
+          assert.deepEqual(
+            failed.filter((f) => f.includes("/viewer/")),
+            [],
+          );
+          await early.close();
+        }
         for (const scheme of ["light", "dark"] as const) {
           for (const [width, options] of Object.entries(VIEWPORTS)) {
             const at = (name: string) => `${name}-${width}-${scheme}`;
@@ -415,14 +455,14 @@ void suite(
             await look(tab, at("visitor-share"));
             await tab.getByRole("button", { name: /^Download/ }).click();
             await look(tab, at("visitor-share-download"));
+            // Chrome makes videos: the row comes once the browser has said so.
             const video = tab.getByRole("button", { name: /^Video/ });
-            if ((await video.count()) > 0) {
-              await video.click();
-              await tab.getByRole("progressbar").waitFor({ timeout: 30_000 });
-              await look(tab, at("visitor-share-video-making"));
-              await tab.getByRole("button", { name: "Stop" }).click();
-              await tab.getByRole("button", { name: /^Video/ }).waitFor();
-            }
+            await video.waitFor({ timeout: 30_000 });
+            await video.click();
+            await tab.getByRole("progressbar").waitFor({ timeout: 30_000 });
+            await look(tab, at("visitor-share-video-making"));
+            await tab.getByRole("button", { name: "Stop" }).click();
+            await tab.getByRole("button", { name: /^Video/ }).waitFor();
             await tab.keyboard.press("Escape");
             await tab.getByRole("dialog").waitFor({ state: "hidden" });
 
