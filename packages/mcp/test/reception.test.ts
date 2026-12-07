@@ -293,7 +293,10 @@ void suite("views", () => {
       ...sql.exec("SELECT * FROM ViewSalt").toArray(),
     ]);
     assert.ok(!kept.includes(viewing.address), "no address");
-    assert.ok(!kept.includes("203"), "no part of one");
+    // Digests and salts are random hex, which may hold any run of digits
+    // by chance; outside them, nothing holds a part of the address.
+    const outside = kept.replace(/[0-9a-f]{64}/g, "<hex>");
+    assert.ok(!outside.includes("203"), "no part of one");
     assert.ok(!kept.includes("Chrome"), "no user agent");
     const seen = sql.exec("SELECT visitor, address FROM ViewSeen").one();
     assert.match(String(seen["visitor"]), /^[0-9a-f]{64}$/);
