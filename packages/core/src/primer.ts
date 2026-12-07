@@ -9,6 +9,7 @@
  */
 
 import type { Library } from "@vizmode/scene/fold";
+import { CATEGORY_IDS } from "./categories.ts";
 import { guideFor, guideIndex } from "./guides.ts";
 import { signature } from "./signature.ts";
 
@@ -40,7 +41,7 @@ BEAT
 {"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion), "relax"?: {"to", "rate"} (guide: interaction)}, {"$": "expression"} derived from others, or null to remove it},
  "library"?: {"ComponentName": "TypeScript source" | {"edits": [{"old", "new"}]}},   ← edits change a committed component in place; one a check sent stays pending, so leave it out to commit it as checked; a camelCase name, "palette", is a module of code components share (guide: components)
  "scene"?: {"name", "title"?, "transition"?: "fade"|"slide"|"zoom"|"cut"|{"zoom": "node", "out"?: true}, "carry"?: [ids]},   ← opens a new scene with only the carried nodes, which may come back from an earlier scene; "title" heads it, carried from scene to scene; {"zoom": "node"} dives into a box to the diagram inside it (guide: motion)
- "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains", "poster"?: {"beat": "b4", "at": "word"}, "pronounce"?: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi", "SQL": "sequel"}, "sources"?: {"festinger": {"title", "by"?, "year"?, "url"?}}, "audience"?: "child"|"general"|"expert"},   ← name the story on its first beat; it titles its page. The poster is the moment that shows the story best (no "beat": this one; no "at": its end); until one is chosen, it is the latest beat's end. "pronounce" tells the voice how to say a name, symbol, acronym or formula it would guess at, for the whole story, while captions keep the words as written; null drops one. scene_check shows each line it changes as it will be said. "sources" are what lines and nodes cite (guide: sources). "audience" is who the story is told to: "child" slows the narration and rests longer between lines, warns of text under 0.3 and of lines over 16 words, and enlarges captions
+ "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains", "category": "the shelf it belongs on", "poster"?: {"beat": "b4", "at": "word"}, "pronounce"?: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi", "SQL": "sequel"}, "sources"?: {"festinger": {"title", "by"?, "year"?, "url"?}}, "audience"?: "child"|"general"|"expert"},   ← name the story on its first beat; it titles its page. Give every story a category then too, one of {{CATEGORIES}}, shared or not: it is where the story sits if the user publishes it, and a category the user chose stays. The poster is the moment that shows the story best (no "beat": this one; no "at": its end); until one is chosen, it is the latest beat's end. "pronounce" tells the voice how to say a name, symbol, acronym or formula it would guess at, for the whole story, while captions keep the words as written; null drops one. scene_check shows each line it changes as it will be said. "sources" are what lines and nodes cite (guide: sources). "audience" is who the story is told to: "child" slows the narration and rests longer between lines, warns of text under 0.3 and of lines over 16 words, and enlarges captions
  "script": [steps, in the order they happen],
  "replace"?: "b6"}   ← in place of committed beat b6 rather than after the latest; components it leaves out are kept from b6
 Params last across scenes until removed. To let the user move a param, add a Slider (numbers; needs min and max) or Toggle (true/false) node bound to it: {"use": "Slider", "props": {"param": "lr"}}; a Button sets off a moment (guide: interaction). A control is part of the picture: place it beside what it changes, bring it in with the line that invites the user to try it, and remove it when it no longer matters.
@@ -103,7 +104,7 @@ Show code as code, with a Code node, rather than redrawing it as boxes. Join box
 
 EXAMPLE
 A first beat: the thing drawn, its parts named as they appear, what it does, and the formula beside it.
-{"story": {"title": "A short name for the explainer", "description": "A sentence on what it explains."},
+{"story": {"title": "A short name for the explainer", "description": "A sentence on what it explains.", "category": "how-things-work"},
  "params": {"s": {"value": 0, "min": 0, "max": 1, "label": "travel"}},
  "library": {"Thing": "import { component, z, rect, circle, line } from 'vizmode';\nexport default component({\n  describe: 'The thing explained: its body, a track inside, and the part that rides it as s goes 0 to 1.',\n  props: z.object({ s: z.number().default(0) }),\n  render: (p) => [\n    rect(5, 2.4, { key: 'body', radius: 0.3, fill: '#22313f', color: 'blue' }),\n    line([-2, 0], [2, 0], { key: 'track', color: 'gray', width: 0.08 }),\n    circle(0.35, { key: 'part', at: [-2 + 4 * p.s, 0], fill: 'gold', stroke: null }),\n  ],\n  bounds: () => [-2.5, -1.2, 2.5, 1.2],\n});"},
  "script": [
@@ -140,7 +141,8 @@ export function manual(library: Library): string {
     .join("\n");
   return MANUAL.replace("{{SIGNATURES}}", sigs)
     .replace("{{INDEX}}", index)
-    .replace("{{GUIDES}}", guideIndex());
+    .replace("{{GUIDES}}", guideIndex())
+    .replace("{{CATEGORIES}}", CATEGORY_IDS.map((c) => `"${c}"`).join(", "));
 }
 
 /**

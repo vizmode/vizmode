@@ -39,6 +39,8 @@ import {
   timingFromAlignment,
 } from "@vizmode/scene/fold";
 import { checkBeatShape } from "./beat-shape.ts";
+import type { CategoryId } from "./categories.ts";
+import { CATEGORY_IDS, isCategoryId } from "./categories.ts";
 import type {
   DrawJob,
   DrawTile,
@@ -58,6 +60,7 @@ import { audienceAdvice } from "./audience.ts";
 import type { ImageEntry } from "./images.ts";
 import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
 import { base64 } from "./story.ts";
+import { storyTimeline } from "./timeline.ts";
 
 /** One narration line of a committed beat, and its audio once spoken. */
 export interface LineEntry {
@@ -253,6 +256,19 @@ export interface SessionRecord {
   sources?: Record<string, SourceEntry>;
   /** Who the story is told to; absent for a general audience. */
   audience?: Audience;
+  /**
+   * The gallery shelf the story belongs on (categories.ts), and who
+   * chose it: the model, with "story": {"category"} on a beat, or the
+   * person, whose choice the model never changes. Absent until either
+   * sets one.
+   */
+  category?: StoryCategory;
+}
+
+/** A story's category, and who chose it. */
+export interface StoryCategory {
+  readonly id: CategoryId;
+  readonly by: "model" | "person";
 }
 
 /** The audience a beat's "story" names, if it names one. */
@@ -1508,7 +1524,7 @@ export class Session {
     // The story is named first, so the readout the commit returns shows
     // the title, description and poster this beat set. Once planned, a
     // commit cannot fail.
-    const respeak = await this.#name(
+    const named = await this.#name(
       input,
       plan.replaced?.id ?? `b${this.record.beats.length + 1}`,
     );
@@ -1518,32 +1534,80 @@ export class Session {
         : await this.#replace(plan, plan.replaced);
     // Lines a change to the lexicon took the audio from are spoken
     // again, alongside the new beat's own.
-    if (respeak) {
+    if (named.respeak) {
       void this.narrate();
     }
     if (this.host.channel.viewers() === 0) {
       void this.host.openViewer?.();
     }
-    return result;
+    return result.ok && named.warnings.length > 0
+      ? { ...result, warnings: [...result.warnings, ...named.warnings] }
+      : result;
   }
 
   /**
-   * Takes the story's name, description, poster and lexicon from a
-   * committed beat, which may carry them on any commit, appended or
-   * replacing. Says whether committed lines must be spoken again.
+   * Sets the story's category as the person chose it, from wherever
+   * they choose it: the site's share sheet, or `vizmode category`. The
+   * model's "story": {"category"} never changes it afterward.
    */
-  async #name(input: unknown, committed: string): Promise<boolean> {
+  setCategory(id: CategoryId): Promise<void> {
+    const run = this.#queue.then(async () => {
+      if (!isCategoryId(id)) {
+        throw new Error(
+          `not a category: ${JSON.stringify(id)}; one of ${CATEGORY_IDS.join(", ")}`,
+        );
+      }
+      this.record.category = { id, by: "person" };
+      await this.host.store.save(this.record);
+      this.#announceStory();
+    });
+    this.#queue = run.catch(() => undefined);
+    return run;
+  }
+
+  /**
+   * How long the story plays straight through, in seconds, with the
+   * narration timing known so far. It draws nothing.
+   */
+  duration(): Promise<number> {
+    return this.#folding(() => storyTimeline(this.#timeline()).total);
+  }
+
+  /** Tells viewers, and whoever lists the story, of its name. */
+  #announceStory(): void {
+    this.host.channel.broadcast({
+      type: "story",
+      ...(this.record.title === undefined ? {} : { title: this.record.title }),
+      ...(this.record.description === undefined
+        ? {}
+        : { description: this.record.description }),
+    });
+  }
+
+  /**
+   * Takes the story's name, description, category, poster and lexicon
+   * from a committed beat, which may carry them on any commit, appended
+   * or replacing. Says whether committed lines must be spoken again,
+   * and warns where the beat asked for what the person decided
+   * otherwise: a category the person chose stays theirs.
+   */
+  async #name(
+    input: unknown,
+    committed: string,
+  ): Promise<{ respeak: boolean; warnings: string[] }> {
     const story = (
       input as {
         story?: {
           title?: string;
           description?: string;
+          category?: CategoryId;
           pronounce?: Record<string, string | null>;
         };
       }
     ).story;
+    const warnings: string[] = [];
     if (story === undefined) {
-      return false;
+      return { respeak: false, warnings };
     }
     const respeak =
       story.pronounce !== undefined && this.#pronounce(story.pronounce);
@@ -1569,6 +1633,16 @@ export class Session {
     if (story.description !== undefined) {
       this.record.description = story.description.trim();
     }
+    const chosen = this.record.category;
+    if (story.category !== undefined) {
+      if (chosen?.by !== "person") {
+        this.record.category = { id: story.category, by: "model" };
+      } else if (chosen.id !== story.category) {
+        warnings.push(
+          `story.category: the user chose "${chosen.id}" for this story, so it stays; leave "category" out from now on`,
+        );
+      }
+    }
     await this.host.store.save(this.record);
     if (retold) {
       // Every beat is told to the new audience; views reschedule them.
@@ -1580,14 +1654,8 @@ export class Session {
         libraries: [...versions].map((v) => this.#stored(v)),
       });
     }
-    this.host.channel.broadcast({
-      type: "story",
-      ...(this.record.title === undefined ? {} : { title: this.record.title }),
-      ...(this.record.description === undefined
-        ? {}
-        : { description: this.record.description }),
-    });
-    return respeak || retold;
+    this.#announceStory();
+    return { respeak: respeak || retold, warnings };
   }
 
   /**
@@ -2228,8 +2296,13 @@ export class Session {
     // can find its session again in its own history.
     const story =
       this.record.title === undefined
-        ? 'story: untitled; name it with "story": {"title", "description", "poster"} on a beat\n'
+        ? 'story: untitled; name it with "story": {"title", "description", "category", "poster"} on a beat\n'
         : `story: "${this.record.title}"${this.record.description === undefined ? "" : ` · ${this.record.description}`}\n${posterLine(this.poster())}`;
+    const category = this.record.category;
+    const shelf =
+      category === undefined
+        ? `category: none; set "story": {"category"} to the one that fits: ${CATEGORY_IDS.join(", ")}\n`
+        : `category: ${category.id}${category.by === "person" ? " (the user's choice, which stays)" : ""}\n`;
     const lexicon = Object.entries(this.record.pronounce ?? {});
     const said =
       lexicon.length === 0
@@ -2249,7 +2322,7 @@ export class Session {
       cited.length === 0
         ? ""
         : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}\n`;
-    return `session: ${this.record.id}\n${story}${told}${said}${held}${sources}${body}`;
+    return `session: ${this.record.id}\n${story}${shelf}${told}${said}${held}${sources}${body}`;
   }
 
   /** The scene evaluated, where the engine runs in this process. */

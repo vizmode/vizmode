@@ -14,6 +14,7 @@ import type {
 import migration0001 from "../../migrations/story/0001-initial.sql";
 import migration0002 from "../../migrations/story/0002-pending.sql";
 import migration0003 from "../../migrations/story/0003-lifetime.sql";
+import migration0004 from "../../migrations/story/0004-story-fields.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import type * as Story from "./story.ts";
@@ -22,6 +23,7 @@ const storyMigrations: readonly Migration[] = [
   { aspect: "story", version: 1, name: "initial", sql: migration0001 },
   { aspect: "story", version: 2, name: "pending", sql: migration0002 },
   { aspect: "story", version: 3, name: "lifetime", sql: migration0003 },
+  { aspect: "story", version: 4, name: "story-fields", sql: migration0004 },
 ];
 
 interface StoryRow {
@@ -33,6 +35,10 @@ interface StoryRow {
   readonly poster: string | null;
   readonly eventsSeen: number;
   readonly replies: string | null;
+  readonly pronounce: string | null;
+  readonly sources: string | null;
+  readonly audience: string | null;
+  readonly category: string | null;
 }
 
 function selectStory(sql: SqlStorage): Story.Val | undefined {
@@ -65,7 +71,8 @@ function loadRecord(sql: SqlStorage, ref: Story.Ref): SessionRecord | null {
   const row = first<StoryRow>(
     sql,
     "SELECT storyId, studioId, created, title, description, poster, " +
-      "eventsSeen, replies FROM Story WHERE storyId = ?",
+      "eventsSeen, replies, pronounce, sources, audience, category " +
+      "FROM Story WHERE storyId = ?",
     ref.storyId,
   );
   if (row === undefined) {
@@ -123,6 +130,30 @@ function loadRecord(sql: SqlStorage, ref: Story.Ref): SessionRecord | null {
     ...(row.replies === null
       ? {}
       : { replies: JSON.parse(row.replies) as number[] }),
+    ...(row.pronounce === null
+      ? {}
+      : {
+          pronounce: JSON.parse(row.pronounce) as NonNullable<
+            SessionRecord["pronounce"]
+          >,
+        }),
+    ...(row.sources === null
+      ? {}
+      : {
+          sources: JSON.parse(row.sources) as NonNullable<
+            SessionRecord["sources"]
+          >,
+        }),
+    ...(row.audience === null
+      ? {}
+      : { audience: row.audience as NonNullable<SessionRecord["audience"]> }),
+    ...(row.category === null
+      ? {}
+      : {
+          category: JSON.parse(row.category) as NonNullable<
+            SessionRecord["category"]
+          >,
+        }),
     ...(images.length === 0
       ? {}
       : {
@@ -149,13 +180,18 @@ function saveRecord(
   storage.transactionSync(() => {
     sql.exec(
       "UPDATE Story SET title = ?, description = ?, poster = ?, " +
-        "eventsSeen = ?, replies = ?, " +
+        "eventsSeen = ?, replies = ?, pronounce = ?, sources = ?, " +
+        "audience = ?, category = ?, " +
         "everCommitted = MAX(everCommitted, ?) WHERE storyId = ?",
       record.title ?? null,
       record.description ?? null,
       record.poster === undefined ? null : JSON.stringify(record.poster),
       record.eventsSeen,
       record.replies === undefined ? null : JSON.stringify(record.replies),
+      record.pronounce === undefined ? null : JSON.stringify(record.pronounce),
+      record.sources === undefined ? null : JSON.stringify(record.sources),
+      record.audience ?? null,
+      record.category === undefined ? null : JSON.stringify(record.category),
       record.beats.length > 0 ? 1 : 0,
       id,
     );

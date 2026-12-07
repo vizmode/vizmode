@@ -54,18 +54,18 @@ export interface ViewerBinding {
  * Where the gallery and a person's stories come from:
  *
  * - `fixtures`: src/fixtures/, in development;
- * - `viewer`: vizmode-mcp's ViewerRpc, until it has sharing and
+ * - `viewer`: vizmode-mcp's ViewerRpc alone, with no sharing or
  *   publishing: a person's own stories are real, the gallery is empty,
  *   and sharing and publishing say they are not available yet;
  * - `service`: vizmode-mcp's SiteRpc, the whole contract
- *   (contract/contract.ts), over a STORIES binding added with it.
+ *   (contract/contract.ts), over the STORIES binding; production's.
  */
 export type StoriesSource = "fixtures" | "viewer" | "service";
 
 export interface Env {
   readonly AUTH: AuthBinding;
   readonly VIEWER: ViewerBinding;
-  /** vizmode-mcp's SiteRpc, once it exists; bound only for `service`. */
+  /** vizmode-mcp's SiteRpc, which `service` serves from. */
   readonly STORIES?: StoryService;
   readonly VIZMODE_ORIGIN: string;
   readonly VIZMODE_ISSUER: string;

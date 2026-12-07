@@ -45,8 +45,15 @@ async function putPage(
   return { ...page, bytes: object.size };
 }
 
-/** The page as a download, under the name the story gives it. */
-async function servePage(media: R2Bucket, ref: Story.Ref): Promise<Response> {
+/**
+ * The page as a download, under the name the story gives it, or, for a
+ * page that plays it in a frame (a share link's), inline.
+ */
+async function servePage(
+  media: R2Bucket,
+  ref: Story.Ref,
+  how: "download" | "inline" = "download",
+): Promise<Response> {
   const object = await media.get(objectKey(ref));
   if (object === null) {
     return new Response("no export yet", { status: 404 });
@@ -57,7 +64,9 @@ async function servePage(media: R2Bucket, ref: Story.Ref): Promise<Response> {
   return new Response(object.body, {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "content-disposition": `attachment; filename="${name}"`,
+      ...(how === "download"
+        ? { "content-disposition": `attachment; filename="${name}"` }
+        : {}),
       "content-length": String(object.size),
       "cache-control": "no-store",
     },
@@ -65,4 +74,4 @@ async function servePage(media: R2Bucket, ref: Story.Ref): Promise<Response> {
 }
 
 export type { StoredPage };
-export { headPage, putPage, servePage };
+export { objectKey as pageKey, headPage, putPage, servePage };

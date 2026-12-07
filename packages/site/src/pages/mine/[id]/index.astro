@@ -29,7 +29,14 @@ const unavailableProblem = "VizMode's story service did not answer. Try again in
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
   const action = form.get("action");
-  const category = form.get("category");
+  // Absent or empty, publishing uses the story's own category, which
+  // the model set; given, it is the person's choice.
+  const given = form.get("category");
+  const category = given === null || given === "" ? undefined : given;
+  const badCategory: Outcome = {
+    ok: false,
+    problems: ["Choose one of the gallery's categories."],
+  };
   let outcome: Outcome;
   try {
     outcome = !validId
@@ -40,11 +47,17 @@ if (Astro.request.method === "POST") {
           ? await stories.unshare(visitor.personId, id)
           : action === "unpublish"
             ? await stories.unpublish(visitor.personId, id)
-            : action === "publish"
+            : action === "category"
               ? isCategoryId(category)
-                ? await stories.publish(visitor.personId, id, { category })
-                : { ok: false, problems: ["Choose a category for the gallery."] }
-              : { ok: false, problems: ["That is not something this page can do."] };
+                ? await stories.setCategory(visitor.personId, id, category)
+                : badCategory
+              : action === "publish"
+                ? category === undefined
+                  ? await stories.publish(visitor.personId, id, {})
+                  : isCategoryId(category)
+                    ? await stories.publish(visitor.personId, id, { category })
+                    : badCategory
+                : { ok: false, problems: ["That is not something this page can do."] };
   } catch (error) {
     if (!(error instanceof ServiceUnavailable)) {
       throw error;

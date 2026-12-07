@@ -1,11 +1,13 @@
 /** Reaching an explainer's StoryDomain from the Worker or its studio. */
 
+import type { CategoryId } from "@vizmode/core/categories";
 import type { SessionRecord, ViewerEvent } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
 import type { StoredPage } from "../export/export-r2.ts";
 import type * as Poster from "../poster/poster.ts";
 import type * as Story from "./story.ts";
 import type { StoryDomain } from "./story-domain.ts";
+import type { About, Submitted } from "./story-ops.ts";
 
 /** The story's Durable Object, by its id. */
 export function story(
@@ -91,6 +93,55 @@ export async function exportPage(
   caller: Story.Caller,
 ): Promise<StoredPage | null> {
   return story(env, ref).exportPage(caller);
+}
+
+/** What a share link's page shows of the story besides the story. */
+export function about(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<About> {
+  const answer: unknown = story(env, ref).about(caller);
+  return answer as Promise<About>;
+}
+
+/** How many beats the story has committed. */
+export async function beats(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<number> {
+  return story(env, ref).beats(caller);
+}
+
+/** Sets the story's category as the person chose it. */
+export async function setCategory(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  id: CategoryId,
+): Promise<void> {
+  await story(env, ref).setCategory(caller, id);
+}
+
+/** Submits the story for the gallery as it stands, or says what stops it. */
+export function submit(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<Submitted> {
+  const answer: unknown = story(env, ref).submit(caller);
+  return answer as Promise<Submitted>;
+}
+
+/** Deletes a submission's snapshot that nothing needs any more. */
+export async function dropSnapshot(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  revision: string,
+): Promise<void> {
+  await story(env, ref).dropSnapshot(caller, revision);
 }
 
 /** Discards the story if nothing was made in it and it lay idle. */

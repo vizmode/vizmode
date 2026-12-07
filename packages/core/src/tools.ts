@@ -31,6 +31,7 @@ import {
   savePrefs,
   sharedTransport,
 } from "./session.ts";
+import { CATEGORY_IDS } from "./categories.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
@@ -176,6 +177,12 @@ const BEAT_INPUT = z
       .object({
         title: z.string().optional(),
         description: z.string().optional(),
+        category: z
+          .string()
+          .optional()
+          .describe(
+            `The shelf the story belongs on, set on the first beat as the title is, whether or not it is ever shared: ${CATEGORY_IDS.join(", ")}.`,
+          ),
         poster: z
           .object({ beat: z.string().optional(), at: z.string().optional() })
           .loose()
@@ -190,7 +197,7 @@ const BEAT_INPUT = z
       .loose()
       .optional()
       .describe(
-        "The story's name, a sentence on what it explains, and its poster: the one moment that shows it best. The name titles its page.",
+        "The story's name, a sentence on what it explains, its category, and its poster: the one moment that shows it best. The name titles its page.",
       ),
     replace: z
       .string()

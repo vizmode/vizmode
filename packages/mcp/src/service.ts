@@ -13,6 +13,8 @@
  *                                     the viewer moved
  *   GET  /viewer/*, /fonts/*          static assets (dist/public), which the
  *                                     stories also read through ASSETS
+ *   *    /review/*                    the gallery's review, for the
+ *                                     maintainer's token alone (review-api.ts)
  *
  * In local development, until the web app serves the viewer, the app's
  * origin is this Worker's own, and it serves the viewer itself, as it
@@ -46,6 +48,7 @@ import {
   VIEWS_HEADER,
   story,
 } from "./story/story-client.ts";
+import * as Review from "./review/review-api.ts";
 import type * as Studio from "./studio/studio.ts";
 import { studio } from "./studio/studio-client.ts";
 import { HttpError, json, toHttpErrorResponse } from "./util/http.ts";
@@ -108,6 +111,9 @@ export class VizModeService extends WorkerEntrypoint<Env> {
     try {
       if (p === "/mcp") {
         return moved(url);
+      }
+      if (p.startsWith(Review.REVIEW_PREFIX)) {
+        return await Review.serve(this.env, request);
       }
       if (
         (p === "/" && speaksMcp(request)) ||

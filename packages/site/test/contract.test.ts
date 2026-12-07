@@ -283,6 +283,35 @@ void suite("the fixtures keep the contract's rules", () => {
     assert.equal(await s.galleryStory("anatomy-of-a-cell"), null);
   });
 
+  void test("a story comes with its category, publishes in it unasked, and the person's choice is kept", async () => {
+    const s = new FixtureStories();
+    const before = await s.myStory(PERSON, "anatomy-of-a-cell");
+    assert.equal(before?.category, "science", "set as the model would");
+    assert.equal(before?.categoryChosen, false);
+    await s.unpublish(PERSON, "anatomy-of-a-cell");
+    const sent = await s.publish(PERSON, "anatomy-of-a-cell", {});
+    assert.ok(sent.ok);
+    assert.equal(sent.story.publication?.category, "science");
+
+    const chosen = await s.setCategory(PERSON, "anatomy-of-a-cell", "history");
+    assert.ok(chosen.ok);
+    assert.equal(chosen.story.category, "history");
+    assert.equal(chosen.story.categoryChosen, true);
+    const bad = await s.setCategory(
+      PERSON,
+      "anatomy-of-a-cell",
+      "physics" as never,
+    );
+    assert.equal(bad.ok, false);
+
+    // A draft with no category is asked for one.
+    const draft = await s.publish(PERSON, "untitled-draft", {});
+    assert.equal(draft.ok, false);
+    if (!draft.ok) {
+      assert.ok(draft.problems.includes("Choose a category for the gallery."));
+    }
+  });
+
   void test("answers a story that is not there as not found", async () => {
     const s = new FixtureStories();
     assert.equal(await s.myStory(PERSON, "nope"), null);

@@ -4,6 +4,9 @@
  * is working on.
  */
 
+import type { CategoryId } from "@vizmode/core/categories";
+import type { Audience } from "@vizmode/scene/fold";
+import { isCategoryId } from "@vizmode/core/categories";
 import type { Env } from "../cloudflare.ts";
 
 interface StudioRef {
@@ -36,11 +39,53 @@ interface ExplainerRef extends StudioRef {
   readonly storyId: string;
 }
 
+/** What a story tells its studio of itself as it changes, for its listing. */
+interface ExplainerNote {
+  readonly storyId: string;
+  readonly title: string | null;
+  readonly beats: number;
+  readonly description: string | null;
+  readonly audience: Audience | null;
+  readonly category: CategoryId | null;
+  /** Whether the person chose the category, which the model then keeps. */
+  readonly categoryChosen: boolean;
+  /** Whether every line of narration has its audio. */
+  readonly voiced: boolean;
+}
+
 interface ExplainerVal extends ExplainerRef {
   readonly title: string | null;
   readonly beats: number;
+  readonly description: string | null;
+  readonly audience: Audience | null;
+  readonly category: CategoryId | null;
+  readonly categoryChosen: boolean;
+  /** Null for a story listed before its studio was told. */
+  readonly voiced: boolean | null;
   readonly createdAt: number;
   readonly updatedAt: number;
+}
+
+interface ExplainerRow extends ExplainerRef {
+  readonly title: string | null;
+  readonly beats: number;
+  readonly description: string | null;
+  readonly audience: string | null;
+  readonly category: string | null;
+  readonly categoryChosen: number | null;
+  readonly voiced: number | null;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+
+function fromExplainerRow(row: ExplainerRow): ExplainerVal {
+  return {
+    ...row,
+    audience: row.audience as Audience | null,
+    category: isCategoryId(row.category) ? row.category : null,
+    categoryChosen: row.categoryChosen === 1,
+    voiced: row.voiced === null ? null : row.voiced !== 0,
+  };
 }
 
 interface ConversationRef extends StudioRef {
@@ -93,10 +138,12 @@ export type {
   StudioRow as Row,
   StudioContext as Context,
   ExplainerRef,
+  ExplainerNote,
   ExplainerVal,
+  ExplainerRow,
   ConversationRef,
   ConversationDef,
   ConversationVal,
   ConversationRow,
 };
-export { fromStudioRow as fromRow, fromConversationRow };
+export { fromStudioRow as fromRow, fromConversationRow, fromExplainerRow };
