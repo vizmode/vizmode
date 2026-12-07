@@ -16,7 +16,7 @@
 
 import type { Ink, RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
-import type { Element, TextElement } from "./element.ts";
+import type { Element, PathElement, TextElement } from "./element.ts";
 import { HALO_WIDTH, RenderError } from "./flatten.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { EMPTY_BOX, FRAME, isEmpty, union } from "./geometry.ts";
@@ -46,6 +46,8 @@ const dotSchema = z.object({
   key: z.string().optional(),
   color: z.string().optional(),
   side: z.enum(["auto", ...SIDES]).default("auto"),
+  /** Hollow, a ring, or filled; the node's "ring" by default. */
+  ring: z.boolean().optional(),
 });
 
 type Dot = z.infer<typeof dotSchema>;
@@ -93,7 +95,7 @@ const ROOM: Box = {
 
 export const Dots = component({
   describe:
-    'Labeled points, as towns on a map or points on a chart: each label goes on the side of its dot that keeps it clear of the other labels and dots and of the lines and words of the figure it labels, inside that figure, with no leader. dots: [{"at": [x, y], "label": "Riverford"}], where "at" is a point in scene space or names one ("map.ford", or {"$": "@plot.a"}). around: the node or nodes whose drawing the labels keep clear of and stay inside. side: one of right, left, above, below, above-right, above-left, below-right, below-left to fix one; otherwise the best. Labels are haloed (halo: false to drop it). Each dot is keyed by its label, or its "key". Takes no place: it draws where its points are.',
+    'Labeled points, as towns on a map or points on a chart: each label goes on the side of its dot that keeps it clear of the other labels and dots and of the lines and words of the figure it labels, inside that figure, with no leader. dots: [{"at": [x, y], "label": "Riverford"}], where "at" is a point in scene space or names one ("map.ford", or {"$": "@plot.a"}). around: the node or nodes whose drawing the labels keep clear of and stay inside. side: one of right, left, above, below, above-right, above-left, below-right, below-left to fix one; otherwise the best. Labels are haloed (halo: false to drop it). "ring": true, on the node or on one dot, draws it hollow. Each dot is keyed by its label, or its "key". Takes no place: it draws where its points are. A node added after it draws over its labels; to keep them on top of markers added later, give the Dots a higher "z".',
   props: z.object({
     dots: z.array(dotSchema).min(1),
     around: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
@@ -101,6 +103,8 @@ export const Dots = component({
     size: z.number().positive().default(0.3),
     color: z.string().default("ink"),
     halo: z.union([z.boolean(), z.string()]).default(true),
+    /** Every dot hollow, a ring, unless it says otherwise. */
+    ring: z.boolean().default(false),
   }),
   nodeProps: ["dots.*.at", "around"],
   arrivals: (props) => {
@@ -152,15 +156,17 @@ export const Dots = component({
     place(placed, p, figure, clear);
     return placed.map((d): Element => {
       const color = d.dot.color ?? p.color;
-      const children: Element[] = [
-        {
+      const children = marker(
+        (r, style) => ({
           kind: "path",
-          key: "dot",
-          d: P.circle(d.at[0], d.at[1], p.r),
-          fill: color,
-          stroke: null,
-        },
-      ];
+          d: P.circle(d.at[0], d.at[1], r),
+          ...style,
+        }),
+        p.r,
+        color,
+        d.dot.ring ?? p.ring,
+        undefined,
+      );
       if (d.label !== undefined) {
         const [align, valign] = ALIGN[d.side];
         const b = d.box;
@@ -181,6 +187,56 @@ export const Dots = component({
     });
   },
 });
+
+/** How far a ripple spreads, in radii past the dot's own. */
+const RIPPLE_REACH = 1.8;
+
+/**
+ * A point's marker, keyed "dot": a filled dot, or with `ring` a hollow
+ * one, whose outer edge is where the filled dot's would be, so the two
+ * take the same room. With `ripple`, a ring keyed "ripple" spreads out
+ * from it, beneath it, fading as it goes: one ripple for each whole
+ * number the value passes, so a clock param reading it keeps the
+ * marker pulsing, and a ripple always spreads the same way whatever
+ * the value it starts from. `circle` draws a circle of a radius about
+ * the point, as the caller has always drawn its dot.
+ */
+export function marker(
+  circle: (r: number, style: Omit<PathElement, "kind" | "d">) => PathElement,
+  r: number,
+  color: string,
+  ring: boolean,
+  ripple: number | undefined,
+): Element[] {
+  const out: Element[] = [];
+  if (ripple !== undefined && Number.isFinite(ripple)) {
+    const f = ripple - Math.floor(ripple);
+    const spread = r * (1 + RIPPLE_REACH * f);
+    const width = Math.max(0.025, r * 0.26) * (1 - 0.4 * f);
+    out.push(
+      circle(spread - width / 2, {
+        key: "ripple",
+        color,
+        fill: null,
+        width,
+        // Gone before it starts again, so the restart never shows.
+        opacity: 0.9 * (1 - f),
+      }),
+    );
+  }
+  if (ring) {
+    const width = ringWidth(r);
+    out.push(circle(r - width / 2, { key: "dot", color, fill: null, width }));
+  } else {
+    out.push(circle(r, { key: "dot", fill: color, stroke: null }));
+  }
+  return out;
+}
+
+/** A ring's stroke: bold enough to read as a mark, not a hairline. */
+function ringWidth(r: number): number {
+  return Math.max(0.035, r * 0.34);
+}
 
 /** A dot on its way to its place. */
 interface Placed {

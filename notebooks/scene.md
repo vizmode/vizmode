@@ -686,3 +686,19 @@ Merged `315b1d6`.
   - **Finding them:** `ICON_KINDS` lists every icon by kind in the guide, and plurals, capitals and aliases resolve.
 - **Identity:** the 59 existing icons are pinned byte for byte, and the replay is identical.
 - **Follow-up:** #148 polishes the weakest three (hammer, animal, child).
+
+## Maps that travel, and broadcast forms: #127, #140 (2026-12-07)
+
+Merged `538ff37` and `bb2719e`.
+- **#127, maps that travel:**
+  - **Riding a route:** a Map's lines were already keyed paths that `{"along": "map.leg", "param"}` rides; the guide now says so.
+  - **New line options:** `"geodesic"` (great circles) and `"drawn"` (the share shown from the start, which keeps the whole course as an unseen path, so a rider sits at the tip).
+  - **Labels hold still:** `keepClear`, an unseen path labels avoid, stops labels jumping as a route draws in.
+- **#140, broadcast forms:**
+  - **A rundown:** Checklist `"direction": "row"`.
+  - **A card:** a new `Card` component (kicker, headline, deck, accent edge, `height` to hold still).
+  - **Text that changes:** `"fade"` on a set crossfades changed letters in place.
+  - **Markers:** Dot `"ring"` and `"ripple"` (pulsing from a clock param, so no seconds in beats).
+  - **The z fix:** marker-over-label warnings now name it.
+- **Sent back once:** the Card's roll jumbled all three ranks mid-change (the 1.67 s frame). Now each line rolls only within its own slot, split-flap style: old out by 60%, new in from 40%, staggered top-down. A rank whose wrapping changes crossfades out, then in.
+- **Replay:** 199 beats identical, with one intended warning rewording.

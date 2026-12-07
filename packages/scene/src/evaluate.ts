@@ -2034,8 +2034,13 @@ function inkBy(
       (m.fill !== null && m.fill[3] > 0) ||
       (m.stroke !== null && m.stroke[3] > 0 && m.width > 0);
     // A halo is part of its text, the color of the ground beneath: no
-    // outline of its own to meet or keep clear of.
-    if (!paints || m.opacity <= 0 || m.halo === true) {
+    // outline of its own to meet or keep clear of. What is unseen is
+    // not there to meet, unless it is to be kept clear of all the same.
+    if (
+      !paints ||
+      (m.opacity <= 0 && m.keepClear !== true) ||
+      m.halo === true
+    ) {
       continue;
     }
     const b = exactMarkBox(m);

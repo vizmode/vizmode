@@ -56,6 +56,11 @@ export interface Mark {
    * lint reads it only to know which text is haloed.
    */
   readonly halo?: true;
+  /**
+   * A letter's line, from its descent to its ascent in its own
+   * coordinates, its halo's with it: the window it rolls through.
+   */
+  readonly slot?: readonly [number, number];
   /** Drawn in screen space, ignoring the camera. */
   readonly fixed: boolean;
   /**
@@ -66,6 +71,8 @@ export interface Mark {
   readonly depth?: number;
   /** Painted as given in every theme; see `Style.trueColor`. */
   readonly trueColor?: boolean;
+  /** Kept clear of while unseen; see `PathElement.keepClear`. */
+  readonly keepClear?: true;
   /**
    * Its stroke widens with the node's scale, as its shape does; see
    * `Style.scaleWidth`. Its width is already scaled by the drawing's own
