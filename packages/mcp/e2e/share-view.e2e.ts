@@ -45,6 +45,7 @@ import { chromium, webkit } from "playwright-core";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import { Browser, signInThroughStandin } from "../../auth/test/browser.ts";
+import { press } from "../../host-local/e2e/press.ts";
 import type { Fetch } from "../../auth/test/browser.ts";
 import { audit } from "../test/axe.ts";
 import type { Stack } from "../test/stack.ts";
@@ -704,12 +705,14 @@ void suite(
               }),
           });
         });
-        await (await shareButton(view)).click();
+        // Pressed from the keyboard: a trusted gesture, as the clipboard
+        // API wants, that no display setup can send astray (press.ts).
+        await press(await shareButton(view));
         const url = await linkIn(view);
         const copy = view.getByRole("button", {
           name: /^Cop(y|ied) the link$/,
         });
-        await copy.click();
+        await press(copy);
         await copy.getByText("Copied").waitFor();
         assert.deepEqual(
           await view.evaluate(
