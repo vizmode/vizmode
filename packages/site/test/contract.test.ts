@@ -27,6 +27,9 @@ import { FIXTURE_STORIES } from "../src/fixtures/catalog.ts";
 import { FixtureStories } from "../src/fixtures/service.ts";
 import { lightPoster } from "../src/poster.ts";
 
+/** What publishing asks of the author: a license and a name to credit. */
+const LICENSED = { license: "by", credit: "Ada" } as const;
+
 function entry(over: Partial<GalleryEntry> & { id: string }): GalleryEntry {
   return {
     page: `page-${over.id}`,
@@ -38,6 +41,7 @@ function entry(over: Partial<GalleryEntry> & { id: string }): GalleryEntry {
     durationSeconds: 60,
     sources: [],
     publishedAt: "2026-12-05T00:00:00Z",
+    license: null,
     forkedFrom: null,
     narration: [],
     ...over,
@@ -350,6 +354,7 @@ void suite("the fixtures keep the contract's rules", () => {
     const s = new FixtureStories();
     const refused = await s.publish(PERSON, "untitled-draft", {
       category: "science",
+      ...LICENSED,
     });
     assert.equal(refused.ok, false);
     if (!refused.ok) {
@@ -363,6 +368,7 @@ void suite("the fixtures keep the contract's rules", () => {
     await s.unpublish(PERSON, "anatomy-of-a-cell");
     const sent = await s.publish(PERSON, "anatomy-of-a-cell", {
       category: "science",
+      ...LICENSED,
     });
     assert.ok(sent.ok);
     assert.equal(sent.story.publication?.state, "in-review");
@@ -376,7 +382,7 @@ void suite("the fixtures keep the contract's rules", () => {
     assert.equal(before?.category, "science", "set as the model would");
     assert.equal(before?.categoryChosen, false);
     await s.unpublish(PERSON, "anatomy-of-a-cell");
-    const sent = await s.publish(PERSON, "anatomy-of-a-cell", {});
+    const sent = await s.publish(PERSON, "anatomy-of-a-cell", LICENSED);
     assert.ok(sent.ok);
     assert.equal(sent.story.publication?.category, "science");
 
@@ -392,7 +398,7 @@ void suite("the fixtures keep the contract's rules", () => {
     assert.equal(bad.ok, false);
 
     // A draft with no category is asked for one.
-    const draft = await s.publish(PERSON, "untitled-draft", {});
+    const draft = await s.publish(PERSON, "untitled-draft", LICENSED);
     assert.equal(draft.ok, false);
     if (!draft.ok) {
       assert.ok(draft.problems.includes("Choose a category for the gallery."));

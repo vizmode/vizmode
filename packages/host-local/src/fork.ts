@@ -159,6 +159,8 @@ async function fetchStory(
       from: {
         ...(story.title === undefined ? {} : { title: story.title }),
         ...(kind === "share" ? { share: link.id } : { gallery: link.id }),
+        // Published, the form says its license, which the copy keeps.
+        ...(story.license === undefined ? {} : { license: story.license }),
       },
     };
   }

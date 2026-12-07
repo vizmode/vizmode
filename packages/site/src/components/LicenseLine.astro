@@ -1,0 +1,90 @@
+---
+// A published story's license, on its page: Creative Commons' mark and
+// the license's name, linking its deed, and the name its author is
+// credited by; and, for a copy, the story it was made from, with that
+// story's credit and license, which the copy keeps giving. Quiet, set
+// beneath the story's actions as its fine print. Marked up as Creative
+// Commons' own chooser marks a work (rel="license",
+// cc:attributionName), so machines read it too.
+import { CreativeCommons } from "lucide-react";
+import type { MadeFrom } from "../contract/contract.ts";
+import type { StoryLicense } from "../contract/licenses.ts";
+import { licenseFor } from "../contract/licenses.ts";
+
+interface Props {
+  readonly license: StoryLicense | null;
+  readonly madeFrom: MadeFrom | null;
+}
+
+const { license, madeFrom } = Astro.props;
+const terms = license === null ? undefined : licenseFor(license);
+const original = madeFrom?.license == null ? undefined : licenseFor(madeFrom.license);
+const originalTitle = madeFrom?.title == null ? "another story" : `“${madeFrom.title}”`;
+---
+
+{
+  (terms !== undefined || madeFrom !== null) && (
+    <div class="licensing" {...{ "xmlns:cc": "http://creativecommons.org/ns#" }}>
+      {license !== null && terms !== undefined && (
+        <p class="license">
+          <CreativeCommons aria-hidden="true" />
+          <span>
+            <a class="vm-link" href={terms.deed} rel="license noopener" target="_blank" title={terms.title}>
+              {terms.name}
+            </a>
+            {" "}· by <span property="cc:attributionName">{license.credit}</span>
+          </span>
+        </p>
+      )}
+      {madeFrom !== null && (
+        <p class:list={["made-from", { under: terms !== undefined }]}>
+          <span>
+            Made from{" "}
+            {madeFrom.id === null ? (
+              originalTitle
+            ) : (
+              <a class="vm-link" href={`/gallery/${madeFrom.id}`}>
+                {originalTitle}
+              </a>
+            )}
+            {madeFrom.license !== null && original !== undefined && (
+              <>
+                {" "}by {madeFrom.license.credit},{" "}
+                <a class="vm-link" href={original.deed} rel="noopener" target="_blank">
+                  {original.name}
+                </a>
+              </>
+            )}
+          </span>
+        </p>
+      )}
+    </div>
+  )
+}
+
+<style>
+  .licensing {
+    display: grid;
+    gap: var(--vm-space-2);
+    margin-top: var(--vm-space-5);
+    font-size: var(--vm-size-sm);
+    line-height: var(--vm-leading-snug);
+    color: var(--vm-dim-text);
+  }
+  .licensing p {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--vm-space-2);
+    margin: 0;
+  }
+  .license :global(svg) {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+  }
+  /* A copy's credit to its original sits under the license, past its mark. */
+  .made-from.under {
+    padding-left: calc(16px + var(--vm-space-2));
+  }
+</style>

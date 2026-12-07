@@ -15,7 +15,14 @@
  *
  * Publishing offers the shelf the assistant chose (MyStory.category)
  * preset, with a quiet way to change it, never a choice the person has
- * to make first.
+ * to make first. It asks for what can't be chosen for the person: the
+ * Creative Commons license, CC BY 4.0 preset and changeable, each said
+ * in plain words, and limited to what a copy's original allows; the
+ * name to credit them by, their account's name preset, any other
+ * welcome, and remembered in this browser for next time; and, where
+ * the story shows pictures from outside VizMode, that they have the
+ * right to publish them. One button, naming the license, confirms it
+ * all, above a line that says the license can't be taken back.
  *
  * Beside the button, on the story's page, More (StoryMore.tsx), and a
  * line that says where the story stands, so the page shows it without
@@ -37,12 +44,26 @@ import {
   Share2,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { CopyField, Popsheet, Select } from "@vizmode/ui/react";
 import type { CategoryId } from "../contract/categories.ts";
 import { CATEGORIES, categoryOf } from "../contract/categories.ts";
-import type { MyStory, Outcome } from "../contract/contract.ts";
+import type { MyStory, Outcome, Publishing } from "../contract/contract.ts";
+import type { LicenseId } from "../contract/licenses.ts";
+import {
+  CREDIT_LIMIT,
+  creditOf,
+  defaultLicense,
+  licenseFor,
+  licenseOf,
+} from "../contract/licenses.ts";
 import { embedCode } from "../embed.ts";
+import {
+  LICENSE_OPTIONS,
+  LICENSE_WORDS,
+  carriedWords,
+  licenseName,
+} from "../license.ts";
 import type { Rehearsal } from "../fixtures/video.ts";
 import { publishRequirements } from "../present.ts";
 import { storyPath, storyUrl } from "../story-paths.ts";
@@ -60,6 +81,10 @@ import { useCanMakeVideo, useVideoJob } from "./VideoRow.tsx";
 
 export interface ShareSheetProps {
   readonly story: MyStory;
+  /** What publishing asks beyond the story itself (StoryView's owner). */
+  readonly publishing: Publishing;
+  /** The signed-in person's name, the credit publishing offers first. */
+  readonly accountName: string | null;
   /** The site's origin, for the link and the embed code. */
   readonly origin: string;
   /**
@@ -93,6 +118,26 @@ const TITLES: Readonly<Record<View, string>> = {
 const UNAVAILABLE =
   "VizMode's story service did not answer. Try again in a minute.";
 
+/** Where this browser remembers the last name its person was credited by. */
+const CREDIT_KEY = "vizmode:credit";
+
+/** The name a person was last credited by in this browser, if any. */
+function rememberedCredit(): string | null {
+  try {
+    return localStorage.getItem(CREDIT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberCredit(credit: string): void {
+  try {
+    localStorage.setItem(CREDIT_KEY, credit);
+  } catch {
+    // A browser that keeps nothing asks again next time.
+  }
+}
+
 export default function ShareSheet(props: ShareSheetProps) {
   const [story, setStory] = useState(props.story);
   const [problems, setProblems] = useState<readonly string[]>([]);
@@ -103,6 +148,25 @@ export default function ShareSheet(props: ShareSheetProps) {
   const [category, setCategory] = useState<CategoryId | null>(
     story.publication?.category ?? story.category ?? null,
   );
+  const allowed = props.publishing.licenses;
+  const before = story.publication?.license ?? null;
+  const [license, setLicense] = useState<LicenseId>(
+    before !== null && allowed.includes(before.id)
+      ? before.id
+      : defaultLicense(allowed),
+  );
+  const [credit, setCredit] = useState(
+    before?.credit ?? props.accountName ?? "",
+  );
+  const [pictures, setPictures] = useState(false);
+  // A name used here before, once the page is in the browser, unless
+  // this story was published under one already.
+  useEffect(() => {
+    const kept = rememberedCredit();
+    if (before === null && kept !== null && creditOf(kept) !== null) {
+      setCredit(kept);
+    }
+  }, [before]);
   // Opened by the address once: a reload or a return to the page later
   // shows it as it is, closed.
   useEffect(() => {
@@ -133,6 +197,13 @@ export default function ShareSheet(props: ShareSheetProps) {
     ) {
       body.set("category", category);
     }
+    if (action === "publish") {
+      body.set("license", license);
+      body.set("credit", credit);
+      if (pictures) {
+        body.set("pictures", "yes");
+      }
+    }
     setBusy(action);
     fetch(`/mine/${story.id}`, {
       method: "POST",
@@ -144,6 +215,10 @@ export default function ShareSheet(props: ShareSheetProps) {
         if (outcome.ok) {
           setStory(outcome.story);
           setProblems([]);
+          const kept = outcome.story.publication?.license?.credit;
+          if (action === "publish" && kept !== undefined) {
+            rememberCredit(kept);
+          }
         } else {
           setProblems(outcome.problems);
         }
@@ -215,9 +290,16 @@ export default function ShareSheet(props: ShareSheetProps) {
             ) : (
               <Publish
                 story={story}
+                publishing={props.publishing}
                 busy={busy}
                 category={category}
                 onCategory={setCategory}
+                license={license}
+                onLicense={setLicense}
+                credit={credit}
+                onCredit={setCredit}
+                pictures={pictures}
+                onPictures={setPictures}
                 onAct={act}
               />
             )}
@@ -441,9 +523,16 @@ function Embed(props: {
 
 interface PublishProps {
   readonly story: MyStory;
+  readonly publishing: Publishing;
   readonly busy: Action | null;
   readonly category: CategoryId | null;
   readonly onCategory: (c: CategoryId) => void;
+  readonly license: LicenseId;
+  readonly onLicense: (l: LicenseId) => void;
+  readonly credit: string;
+  readonly onCredit: (c: string) => void;
+  readonly pictures: boolean;
+  readonly onPictures: (on: boolean) => void;
   readonly onAct: (a: Action) => void;
 }
 
@@ -495,6 +584,7 @@ function Publish(props: PublishProps) {
               ? (p.reason ?? "A person will look at it before it's listed.")
               : "It's listed once the review approves it."}
         </p>
+        {p.license !== null && <LicensedAs license={p.license} />}
         <div className="confirm-actions">
           {p.state === "published" && (
             <a
@@ -514,6 +604,21 @@ function Publish(props: PublishProps) {
 
   const requirements = publishRequirements(story);
   const ready = requirements.every((r) => r.met);
+  const { licenses, madeFrom } = props.publishing;
+  if (licenses.length === 0) {
+    return (
+      <section className="share-pane">
+        <div className="vm-note" data-tone="attention">
+          <p>
+            <strong>This copy can't be published yet.</strong> Its original,{" "}
+            {madeFrom?.title == null ? "a story" : `“${madeFrom.title}”`}, was
+            shared by link and never published, so it has no license to publish
+            it under. It can be, once its author publishes theirs.
+          </p>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="share-pane">
       {p?.state === "declined" && (
@@ -559,21 +664,179 @@ function Publish(props: PublishProps) {
             options={CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
             onValueChange={props.onCategory}
           />
+          <LicenseChoice {...props} />
+          <CreditField credit={props.credit} onCredit={props.onCredit} />
+          {props.publishing.pictures.length > 0 && (
+            <PicturesConsent
+              pictures={props.publishing.pictures}
+              checked={props.pictures}
+              onChange={props.onPictures}
+            />
+          )}
           <button
             type="button"
             className="vm-button publish-submit"
             data-variant="primary"
-            disabled={busy !== null || category === null}
+            disabled={
+              busy !== null ||
+              category === null ||
+              creditOf(props.credit) === null ||
+              (props.publishing.pictures.length > 0 && !props.pictures)
+            }
             onClick={() => props.onAct("publish")}
           >
             {busy === "publish"
               ? "Submitting…"
-              : p?.state === "declined"
-                ? "Submit again"
-                : "Submit for review"}
+              : `${p?.state === "declined" ? "Submit again" : "Submit"} under ${licenseName(props.license)}`}
           </button>
+          <p className="vm-hint publish-terms">
+            {licenseOf(props.license)?.attribution === false
+              ? "Once it's published, anyone may use it as CC0 allows, for good"
+              : `Once it's published, anyone may use it as ${licenseName(props.license)} allows, for good`}
+            : unpublishing takes it out of the gallery, not out of copies made
+            meanwhile.{" "}
+            <a className="vm-link" href="/terms#publishing">
+              Terms
+            </a>
+          </p>
         </>
       )}
     </section>
+  );
+}
+
+/** A license as the publish pane names it once chosen: its name, linking its deed, and the credit. */
+function LicensedAs(props: {
+  readonly license: NonNullable<MyStory["publication"]>["license"] & object;
+}) {
+  const l = licenseFor(props.license);
+  return l === undefined ? null : (
+    <p className="share-lead">
+      Under{" "}
+      <a className="vm-link" href={l.deed} target="_blank" rel="noopener">
+        {l.name}
+      </a>
+      , credited to {props.license.credit}.
+    </p>
+  );
+}
+
+/**
+ * The license: preset, a quiet choice among those the story may take,
+ * each said in plain words beneath it; one alone, as a copy of a
+ * ShareAlike story has, said as a fact rather than offered.
+ */
+function LicenseChoice(props: PublishProps) {
+  const { licenses, madeFrom } = props.publishing;
+  const chosen = licenseOf(props.license);
+  const carried = carriedWords(madeFrom, licenses);
+  return (
+    <div className="publish-license">
+      {licenses.length > 1 ? (
+        <Select
+          label="License"
+          layout="inline"
+          variant="quiet"
+          value={props.license}
+          options={licenses.map((id) => ({
+            value: id,
+            label: LICENSE_OPTIONS[id],
+          }))}
+          onValueChange={props.onLicense}
+        />
+      ) : (
+        <div className="vm-field" data-layout="inline">
+          <span>License</span>
+          <span className="publish-fixed">{licenseName(props.license)}</span>
+        </div>
+      )}
+      <p className="vm-hint">
+        {LICENSE_WORDS[props.license]}{" "}
+        {chosen !== undefined && (
+          <a
+            className="vm-link"
+            href={chosen.deed}
+            target="_blank"
+            rel="noopener"
+          >
+            About {chosen.name}
+          </a>
+        )}
+      </p>
+      {carried !== null && <p className="vm-hint">{carried}</p>}
+    </div>
+  );
+}
+
+/** The name to credit: the account's preset, any other welcome. */
+function CreditField(props: {
+  readonly credit: string;
+  readonly onCredit: (c: string) => void;
+}) {
+  const id = useId();
+  const hint = useId();
+  return (
+    <div className="vm-field">
+      <label htmlFor={id}>Credit as</label>
+      <input
+        id={id}
+        className="vm-input"
+        type="text"
+        value={props.credit}
+        maxLength={CREDIT_LIMIT}
+        autoComplete="name"
+        placeholder="Your name, or a pen name"
+        aria-describedby={hint}
+        onChange={(e) => props.onCredit(e.target.value)}
+      />
+      <span id={hint} className="vm-hint">
+        Shown with the story and on every copy. Any name you like.
+      </span>
+    </div>
+  );
+}
+
+/**
+ * The author's word that they may publish the pictures the story shows
+ * from outside VizMode, with each picture and where it came from, which
+ * only they see.
+ */
+function PicturesConsent(props: {
+  readonly pictures: Publishing["pictures"];
+  readonly checked: boolean;
+  readonly onChange: (on: boolean) => void;
+}) {
+  const n = props.pictures.length;
+  return (
+    <div className="publish-pictures">
+      <label className="vm-check">
+        <input
+          type="checkbox"
+          checked={props.checked}
+          onChange={(e) => props.onChange(e.target.checked)}
+        />
+        <span>
+          I have the right to publish{" "}
+          {n === 1 ? "its picture" : `its ${n} pictures`} from outside VizMode.
+        </span>
+      </label>
+      <ul
+        className="publish-picture-list"
+        aria-label="Pictures from outside VizMode"
+      >
+        {props.pictures.map((p) => (
+          <li key={p.name}>
+            <span>{p.name}</span>
+            <span className="vm-hint" title={p.from}>
+              {p.from}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="vm-hint publish-picture-note">
+        Credit any that aren't yours in its sources: ask your assistant to cite
+        them.
+      </p>
+    </div>
   );
 }

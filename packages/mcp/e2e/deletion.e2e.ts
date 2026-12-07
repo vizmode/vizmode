@@ -265,11 +265,11 @@ void suite(
         return o.story;
       };
       const shareId = (await act({ action: "share" })).share!.shareId;
-      await act({ action: "publish" });
+      await act({ action: "publish", license: "by", credit: "Ada" });
       out = "";
       assert.equal(await review("list"), 0, out);
       const gid =
-        /^([\w-]{12}) {2}in-review {2}math {2}"A story to delete"/m.exec(
+        /^([\w-]{12}) {2}in-review {2}math {2}CC BY 4\.0 by Ada {2}"A story to delete"/m.exec(
           out,
         )?.[1];
       assert.ok(gid !== undefined, out);

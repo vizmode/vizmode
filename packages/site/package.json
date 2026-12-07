@@ -10,7 +10,8 @@
     "./search": "./src/contract/search.ts",
     "./categories": "./src/contract/categories.ts",
     "./embed": "./src/embed.ts",
-    "./story-paths": "./src/story-paths.ts"
+    "./story-paths": "./src/story-paths.ts",
+    "./licenses": "./src/contract/licenses.ts"
   },
   "scripts": {
     "dev": "node scripts/assets.ts && astro dev",

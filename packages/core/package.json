@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./categories": "./src/categories.ts",
+    "./licenses": "./src/licenses.ts",
     "./engine": "./src/engine.ts",
     "./hosted": "./src/hosted.ts",
     "./order": "./src/order.ts",

@@ -40,6 +40,7 @@ import {
 import type { Recorded } from "./narration.ts";
 import type { Stack } from "./stack.ts";
 import {
+  LICENSED,
   MCP,
   built,
   call,
@@ -187,7 +188,7 @@ void suite(
         audio.some((a) => key === `assets/${a}` || key === `assets/${a}.json`);
     /** Publishes the story and approves it; its gallery id. */
     const published = async (p: Person, id: string): Promise<string> => {
-      ok(await stories("publish", p.id, id, {}));
+      ok(await stories("publish", p.id, id, LICENSED));
       const listed = await review("list", "--json");
       const gid = (JSON.parse(listed.out) as SubmissionPage).submissions.find(
         (x) => x.storyId === id,
@@ -478,9 +479,14 @@ void suite(
       const copy = sessionOf(forked.text);
       assert.deepEqual(await audioOf(eve, copy), shared, "the same assets");
       const theirs = await published(eve, copy);
+      const credit = {
+        id: gid,
+        title: "The original",
+        license: { id: "by", version: "4.0", credit: LICENSED.credit },
+      };
       assert.deepEqual(
         (await stories<GalleryStory>("galleryStory", theirs)).forkedFrom,
-        { id: gid, title: "The original" },
+        credit,
       );
 
       // Ada goes on, with a line only hers says, then deletes it.
@@ -509,16 +515,18 @@ void suite(
         [],
         "R2 holds nothing that was the original's alone",
       );
-      // Eve's is in the gallery still, crediting nothing.
+      // Eve's is in the gallery still, linking to nothing, and still
+      // giving the credit and license it was copied under, as the
+      // license asks of every copy.
       const card = await stories<GalleryStory>("galleryStory", theirs);
       assert.equal(card.title, "The original");
-      assert.equal(card.forkedFrom, null);
+      assert.deepEqual(card.forkedFrom, { ...credit, id: null });
       const listing = await stories<GalleryPage>("listGallery", {
         q: "original",
       });
       assert.deepEqual(
         listing.stories.map((g) => [g.id, g.forkedFrom]),
-        [[theirs, null]],
+        [[theirs, { ...credit, id: null }]],
       );
       assert.equal(await media({ gallery: theirs }, "story"), 200);
       // A link to the deleted original copies nothing.
