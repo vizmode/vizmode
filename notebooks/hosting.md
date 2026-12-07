@@ -731,3 +731,13 @@ Merged `c47ba4d`, then `865d92c` and `eab35af`.
 - **Kept:** every log line now ends with what the client advertised (`caps … ui …`), word for word, so the next question about a client's views is answered from evidence.
 - **Lessons:** `timeout` doesn't exist on macOS, which silently emptied two log watches (use `perl -e 'alarm N; exec @ARGV'`). And the user agent alone doesn't tell claude.ai's surfaces apart.
 - **Checked on the way:** the in-chat view passes all 14 app e2e tests, local and hosted, on Playwright's Chromium. Its page grew gradually from 6.8 MB (12-05) to 8.3 MB, so size is not the cause; loading fonts and math on demand in chat remains the lever.
+
+## The home page's More stories: hand-picked, changed by deploy (2026-12-07)
+
+- **What was tried:** `c8a8e0f` made the row a server island asking the gallery for its top four by Popular at request time.
+- **The user rejected it:** "It should wait for a deploy. This is not a dynamic feature. It's a waste of an island." They also want a story they choose featured (a Riemann Hypothesis explainer, to come) in place of the sword slash.
+- **Now:** the row is part of the prerendered home page, with no island and no request-time query. It shows compact gallery cards (`StoryCard`, poster with length and title, linking to `/story/<page>`), four across and two by two on a phone.
+  - **The list:** `FEATURED` in `packages/site/src/featured.ts`, gallery ids in order: the sewing machine, the 6502, scrambled eggs, the paper crane. The sword slash is out.
+  - **The data:** `pnpm --filter @vizmode/site featured` reads each card from production's `/gallery.json` and its posters from `/gallery/<id>/poster.png` and `poster-light.png`. It refuses, writing nothing, any id not in the gallery and names it. It writes `src/featured.json` and `featured/<id>.png`, which are committed. `scripts/assets.ts` copies the posters to `/featured/`, and the build never touches the network.
+  - **For these four,** production's light poster is byte for byte the dark one, as the gallery itself shows them.
+- **To change the row:** edit `FEATURED`, run the script, commit `src/featured.json` and `featured/`, and deploy. The site's unit test fails if a listed id lacks its card or posters.
