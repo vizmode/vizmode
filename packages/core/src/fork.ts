@@ -230,7 +230,11 @@ export function ownComponents(story: PublicStory): string[] {
   return [...names].sort();
 }
 
-/** A story a link names: by a share link, a gallery page, or a bare id of either. */
+/**
+ * A story a link names: by its page or a share link (both `share`, as
+ * a story's page id is its link's), a gallery page, or a bare id of
+ * either.
+ */
 export interface ForkLink {
   readonly kind: "share" | "gallery" | "either";
   readonly id: string;
@@ -242,8 +246,8 @@ const PUBLIC_ID = /^[\w-]{1,64}$/;
 /**
  * The story a link the user pasted names, read against the sites that
  * serve VizMode's stories (`origins`, the first of which the errors
- * name): `<site>/shared/<id>`, `<site>/embed/<id>` or
- * `<site>/gallery/<id>`, with anything after the id, or the id alone.
+ * name): `<site>/story/<id>`, `<site>/shared/<id>`, `<site>/embed/<id>`
+ * or `<site>/gallery/<id>`, with anything after the id, or the id alone.
  * Throws an Error that names the field and says what to give.
  */
 export function forkLink(text: string, origins: readonly string[]): ForkLink {
@@ -251,7 +255,7 @@ export function forkLink(text: string, origins: readonly string[]): ForkLink {
   const site = origins[0] ?? "https://vizmode.ai";
   const refuse = (why: string) =>
     new Error(
-      `from: "${given.slice(0, 200)}" ${why}; give the link the user pasted, to a shared story (${site}/shared/…) or a gallery story (${site}/gallery/…)`,
+      `from: "${given.slice(0, 200)}" ${why}; give the link the user pasted to a story's page (${site}/story/…), or an older link to a shared story (${site}/shared/…) or a gallery story (${site}/gallery/…)`,
     );
   if (PUBLIC_ID.test(given)) {
     return { kind: "either", id: given };
@@ -266,7 +270,9 @@ export function forkLink(text: string, origins: readonly string[]): ForkLink {
   if (!allowed.has(url.origin)) {
     throw refuse(`is not on ${site}, where VizMode's stories are`);
   }
-  const m = /^\/(shared|embed|gallery)\/([^/]+)(?:\/.*)?$/.exec(url.pathname);
+  const m = /^\/(story|shared|embed|gallery)\/([^/]+)(?:\/.*)?$/.exec(
+    url.pathname,
+  );
   if (m === null || !PUBLIC_ID.test(m[2]!)) {
     throw refuse("is not a link to a VizMode story");
   }

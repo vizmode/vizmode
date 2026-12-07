@@ -199,7 +199,7 @@ export const NEW_PRIMER =
 
 /** What scene_new's "from" says. */
 export const FROM_PRIMER =
-  "The link to a VizMode story the user pasted, shared (…/shared/…) or in the gallery (…/gallery/…), to start from a copy of it. Leave it out for an empty story.";
+  "The link to a VizMode story the user pasted, its page (…/story/…) or an older shared (…/shared/…) or gallery (…/gallery/…) link, to start from a copy of it. Leave it out for an empty story.";
 
 /** What scene_new's "trust" says. */
 export const TRUST_PRIMER =

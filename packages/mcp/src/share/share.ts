@@ -1,7 +1,14 @@
 /**
- * A share link: a story anyone holding its id may play, by that id
- * alone. The id is the only secret, so it is made to be unguessable
- * (newShareId), and it is never derived from the story's own name.
+ * A story's page, and whether it is shared: the one id the site's
+ * canonical page (/story/<id>) and its embeds are known by. The id is
+ * made for a story once, the first time its page is asked for, and
+ * kept for good, so sharing is a switch on the same address, as with a
+ * document anyone with the link can open. Shared, anyone holding the
+ * id may play the story by that id alone; not shared, it names nothing
+ * to anyone but the story's owner. The id is the only secret, so it is
+ * made to be unguessable (newShareId), and it is never derived from
+ * the story's own name, which its author's assistant shows and which
+ * holds only 32 random bits.
  */
 
 interface ShareRef {
@@ -10,12 +17,15 @@ interface ShareRef {
 
 interface ShareDef extends ShareRef {
   readonly storyId: string;
-  /** The studio whose story it is, which alone may unshare it. */
+  /** The studio whose story it is, which alone may share or unshare it. */
   readonly studioId: string;
 }
 
 interface ShareVal extends ShareDef {
+  /** When it was last shared, or when its page was made if never. */
   readonly sharedAt: number;
+  /** Whether anyone holding the id may watch the story. */
+  readonly shared: boolean;
 }
 
 /** A share id: 128 random bits, base64url, 22 characters. */

@@ -1,10 +1,14 @@
-/** A shared story's player page, sandboxed (media.ts). */
+/**
+ * The story's player page as anyone but its owner sees it, whoever asks
+ * (story-page.ts): what the embed page frames, and what a visitor's
+ * video is made from. Sandboxed (media.ts).
+ */
 
 import type { APIRoute } from "astro";
 import { siteEnv } from "../../../env.ts";
-import { serveMedia } from "../../../media.ts";
+import { serveStoryPart } from "../../../story-page.ts";
 
 export const prerender = false;
 
-export const GET: APIRoute = ({ params }) =>
-  serveMedia(siteEnv(), { share: params.id ?? "" }, "play");
+export const GET: APIRoute = ({ params, request }) =>
+  serveStoryPart(siteEnv(), request, params.id ?? "", "play", "anyone");

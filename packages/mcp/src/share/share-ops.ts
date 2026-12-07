@@ -1,7 +1,7 @@
 /**
- * Sharing a story by link, and finding a story by its link. Every
- * change is the story's owner's alone: the studio named on the row is
- * the one that shared it, and the caller (SiteRpc, after checking the
+ * A story's page, sharing it by link, and finding a story by its page.
+ * Every change is the story's owner's alone: the studio named on the
+ * row is the story's, and the caller (SiteRpc, after checking the
  * person's studio holds the story) must name the same one.
  */
 
@@ -21,11 +21,12 @@ export interface Owner {
 }
 
 /**
- * The story's link: the one it has, or a new one. A row for the story
- * under another studio is refused; it cannot happen while story names
- * are one space, and must not be answered with that studio's link.
+ * The story's page: the one it has, or a new one, not shared. A row
+ * for the story under another studio is refused; it cannot happen while
+ * story names are one space, and must not be answered with that
+ * studio's page.
  */
-export function share(access: ShareContextAccess, owner: Owner): Share.Val {
+export function page(access: ShareContextAccess, owner: Owner): Share.Val {
   const { sql } = access.context;
   const had = ShareSql.selectByStory(sql, owner.storyId);
   if (had !== undefined) {
@@ -34,21 +35,41 @@ export function share(access: ShareContextAccess, owner: Owner): Share.Val {
     }
     return had;
   }
-  return ShareSql.insert(sql, { ...owner, shareId: Share.newShareId() });
+  return ShareSql.insert(sql, { ...owner, shareId: Share.newShareId() }, false);
 }
 
-/** Ends the story's link, if it has one: the id finds nothing after. */
+/**
+ * Shares the story by its page's id: anyone holding it may watch.
+ * Sharing twice, or again after unsharing, gives the same link.
+ */
+export function share(access: ShareContextAccess, owner: Owner): Share.Val {
+  const had = page(access, owner);
+  return had.shared
+    ? had
+    : (ShareSql.updateShared(access.context.sql, owner, true) ?? had);
+}
+
+/** Stops sharing: the id plays nothing for anyone but the owner. */
 export function unshare(access: ShareContextAccess, owner: Owner): void {
-  ShareSql.deleteByStory(access.context.sql, owner);
+  ShareSql.updateShared(access.context.sql, owner, false);
 }
 
-/** The story a link plays, or undefined once unshared or never made. */
+/** The story a link plays, or undefined while unshared or never made. */
 export function resolve(
   access: ShareContextAccess,
   shareId: string,
 ): Share.Val | undefined {
-  return Share.isPublicId(shareId)
-    ? ShareSql.select(access.context.sql, { shareId })
+  const found = resolvePage(access, shareId);
+  return found?.shared === true ? found : undefined;
+}
+
+/** The story a page id names, shared or not: for its owner, or to decide. */
+export function resolvePage(
+  access: ShareContextAccess,
+  pageId: string,
+): Share.Val | undefined {
+  return Share.isPublicId(pageId)
+    ? ShareSql.select(access.context.sql, { shareId: pageId })
     : undefined;
 }
 

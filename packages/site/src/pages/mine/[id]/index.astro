@@ -1,20 +1,21 @@
 ---
-// One of the person's stories, with its Share sheet: rendered on demand,
-// never cached. The sheet's changes post here and are answered as JSON;
-// a post without script redirects back to this page. `?share` opens the
-// sheet as the page loads, for the viewer's Share button, through
-// sign-in when the person is signed out (packages/viewer's share.ts).
-import OwnPoster from "../../../components/OwnPoster.astro";
+// One of the person's stories by its own id: the address its owner's
+// controls post to, and an older one that leads to the story's page.
+//
+// - GET: to the story's one page (story-page.ts), `?share` kept, which
+//   opens its Share sheet there: the in-chat view's Share comes this
+//   way, knowing only the story's own id (packages/viewer's share.ts).
+//   Signed out, through sign-in; not the person's, not found.
+// - POST: the Share sheet's changes and More's Delete, answered as
+//   JSON; without script, back to the story's page, or to My stories
+//   once deleted.
 import { isCategoryId } from "../../../contract/categories.ts";
-import type { MyStory, Outcome } from "../../../contract/contract.ts";
+import type { Deletion, MyStory, Outcome } from "../../../contract/contract.ts";
 import { siteEnv } from "../../../env.ts";
-import ShareSheet from "../../../islands/ShareSheet.tsx";
 import Layout from "../../../layouts/Layout.astro";
-import { beats, day, titleOf } from "../../../present.ts";
 import { signInUrl, visitorOf } from "../../../session.ts";
-import { ServiceUnavailable, canShare, storiesOf } from "../../../stories.ts";
-import { ownVideo } from "../../../video.ts";
-import { rehearsalOf } from "../../../fixtures/video.ts";
+import { storyPath } from "../../../story-page.ts";
+import { ServiceUnavailable, storiesOf } from "../../../stories.ts";
 
 export const prerender = false;
 
@@ -30,6 +31,7 @@ if (visitor === undefined) {
 }
 const stories = storiesOf(env);
 const unavailableProblem = "VizMode's story service did not answer. Try again in a minute.";
+const notYours = "There is no such story among yours.";
 
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData();
@@ -42,27 +44,29 @@ if (Astro.request.method === "POST") {
     ok: false,
     problems: ["Choose one of the gallery's categories."],
   };
-  let outcome: Outcome;
+  let outcome: Outcome | Deletion;
   try {
     outcome = !validId
-      ? { ok: false, problems: ["There is no such story among yours."] }
+      ? { ok: false, problems: [notYours] }
       : action === "share"
         ? await stories.share(visitor.personId, id)
         : action === "unshare"
           ? await stories.unshare(visitor.personId, id)
           : action === "unpublish"
             ? await stories.unpublish(visitor.personId, id)
-            : action === "category"
-              ? isCategoryId(category)
-                ? await stories.setCategory(visitor.personId, id, category)
-                : badCategory
-              : action === "publish"
-                ? category === undefined
-                  ? await stories.publish(visitor.personId, id, {})
-                  : isCategoryId(category)
-                    ? await stories.publish(visitor.personId, id, { category })
-                    : badCategory
-                : { ok: false, problems: ["That is not something this page can do."] };
+            : action === "delete"
+              ? await stories.deleteStory(visitor.personId, id)
+              : action === "category"
+                ? isCategoryId(category)
+                  ? await stories.setCategory(visitor.personId, id, category)
+                  : badCategory
+                : action === "publish"
+                  ? category === undefined
+                    ? await stories.publish(visitor.personId, id, {})
+                    : isCategoryId(category)
+                      ? await stories.publish(visitor.personId, id, { category })
+                      : badCategory
+                  : { ok: false, problems: ["That is not something this page can do."] };
   } catch (error) {
     if (!(error instanceof ServiceUnavailable)) {
       throw error;
@@ -72,7 +76,11 @@ if (Astro.request.method === "POST") {
   if ((Astro.request.headers.get("accept") ?? "").includes("application/json")) {
     return Response.json(outcome, { headers: { "cache-control": "no-store" } });
   }
-  return Astro.redirect(here, 303);
+  if (action === "delete" && outcome.ok) {
+    return Astro.redirect("/mine?deleted", 303);
+  }
+  const changed = outcome.ok && "story" in outcome ? (outcome as Outcome & { ok: true }).story : null;
+  return Astro.redirect(changed === null ? here : storyPath(changed.page), 303);
 }
 
 let story: MyStory | null = null;
@@ -85,77 +93,22 @@ try {
   }
   unavailable = true;
 }
-if (story === null) {
-  Astro.response.status = unavailable ? 503 : 404;
+if (story !== null) {
+  return Astro.redirect(`${storyPath(story.page)}${sharing ? "?share" : ""}`, 302);
 }
+Astro.response.status = unavailable ? 503 : 404;
 ---
 
-<Layout title={story === null ? "Story not found" : titleOf(story)} description="One of your VizMode stories." noindex>
-  <p class="back small"><a class="vm-link" href="/mine">My stories</a></p>
-  {
-    story === null ? (
-      <div class="empty-state">
-        <p>{unavailable ? unavailableProblem : "There is no such story among yours."}</p>
-      </div>
-    ) : (
-      <div class="detail">
-        <a class="poster-link" href={`/s/${story.id}`} aria-label="Open in the player">
-          <OwnPoster id={story.id} beats={story.beats} width={960} height={540} eager />
-        </a>
-        <div class="about">
-          <h1 class="h2">{titleOf(story)}</h1>
-          {story.description !== null && <p class="lede">{story.description}</p>}
-          <p class="meta">
-            <span>{beats(story.beats)}</span>
-            {story.voiced !== null && <span>{story.voiced ? "Voiced" : "Not voiced"}</span>}
-            <span>Made {day(story.createdAt)}</span>
-          </p>
-        </div>
-        <div class="actions">
-          <a class="vm-button" data-variant="primary" href={`/s/${story.id}`}>
-            Open in the player
-          </a>
-          <ShareSheet
-            client:load
-            story={story}
-            origin={new URL(env.VIZMODE_ORIGIN).origin}
-            sharing={canShare(env)}
-            videoDownload={ownVideo(story.id)}
-            openAtFirst={sharing}
-            {...(env.VIZMODE_STORIES === "fixtures"
-              ? { videoRehearsal: rehearsalOf(story.id) }
-              : {})}
-          />
-        </div>
-      </div>
-    )
-  }
+<Layout title="Story not found" description="One of your VizMode stories." noindex>
+  <div class="empty-state">
+    <h1 class="h2">{unavailable ? "VizMode did not answer" : "There's no story here"}</h1>
+    <p>{unavailable ? "Try again in a minute." : notYours}</p>
+    <a class="vm-button" href="/mine">My stories</a>
+  </div>
 </Layout>
 
 <style>
-  .back {
-    margin: var(--vm-space-6) 0 0;
-  }
-  .detail {
-    display: grid;
-    gap: var(--vm-space-6);
-    max-width: 880px;
-    margin-top: var(--vm-space-6);
-  }
-  .about {
-    display: grid;
-    gap: var(--vm-space-3);
-  }
-  .about p {
-    margin: 0;
-  }
-  .poster-link {
-    display: block;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--vm-space-3);
+  .empty-state h1 {
+    margin-bottom: var(--vm-space-3);
   }
 </style>

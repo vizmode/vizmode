@@ -12,6 +12,13 @@
  * tested in test/contract.test.ts here and vizmode-mcp's
  * test/sharing.test.ts.
  *
+ * Every story has one page on the site, /story/<page>, by an id made
+ * only to be unguessable (`MyStory.page`). Who sees what there is the
+ * service's to decide (`story`): the owner sees the story as it stands
+ * and its controls; anyone else sees it only while it is published
+ * (what review approved) or shared by link (as it stands), and
+ * otherwise nothing, as if there were no such story.
+ *
  * Only what a viewer needs crosses for a shared or published story:
  * its card's fields and its exported page and poster, never its
  * author, the story's own id, or anything else of their studio.
@@ -54,10 +61,12 @@ export interface Source {
 export interface GalleryStory {
   /**
    * The gallery's id for it: stable, URL-safe ([A-Za-z0-9_-], at most
-   * 64 characters), and not the story's own id, so a gallery page
-   * says nothing about the author's studio. Its page is /gallery/<id>.
+   * 64 characters), and not the story's own id, so it says nothing
+   * about the author's studio. /gallery/<id> leads to its page.
    */
   readonly id: string;
+  /** Its page's id (`MyStory.page`): the story's page is /story/<page>. */
+  readonly page: string;
   readonly title: string;
   /** A sentence or two: the story's `story.description`. */
   readonly description: string;
@@ -115,8 +124,8 @@ export interface GalleryPage {
 }
 
 /**
- * A story shared by link, as /shared/<shareId> plays it for anyone who has
- * the link. Unlisted: the page asks search engines to leave it out.
+ * A story shared by link, as its page plays it for anyone who has the
+ * link. Unlisted: the page asks search engines to leave it out.
  */
 export interface SharedStory {
   readonly shareId: string;
@@ -146,7 +155,11 @@ export interface Publication {
   readonly reason: string | null;
 }
 
-/** A link anyone holding it can play: /shared/<shareId> on the site. */
+/**
+ * A story shared by link: anyone holding its page's address can watch.
+ * `shareId` is the page's id (`MyStory.page`), so the link is the
+ * story's one page, and sharing again after unsharing gives it back.
+ */
 export interface Share {
   readonly shareId: string;
   readonly sharedAt: string;
@@ -156,6 +169,13 @@ export interface Share {
 export interface MyStory {
   /** The story's own id, as vizmode-mcp names its explainers. */
   readonly id: string;
+  /**
+   * Its page's id: the story's one page is /story/<page>. Made for the
+   * story once and kept for good, and unguessable (128 random bits),
+   * unlike the story's own id, which its author's assistant shows: the
+   * page's address is the link the story is shared by.
+   */
+  readonly page: string;
   readonly title: string | null;
   readonly description: string | null;
   readonly audience: Audience;
@@ -179,6 +199,24 @@ export interface MyStory {
   readonly share: Share | null;
   readonly publication: Publication | null;
 }
+
+/**
+ * A story's page, as the person looking may see it (`story`):
+ *
+ * - `owner`: their own, as it stands, with its controls, and the
+ *   sources it cites, which the list of their stories leaves out;
+ * - `published`: in the gallery, as review approved it, whether or not
+ *   it is also shared by link;
+ * - `shared`: shared by link and not published, as it stands.
+ */
+export type StoryView =
+  | {
+      readonly access: "owner";
+      readonly story: MyStory;
+      readonly sources: readonly Source[];
+    }
+  | { readonly access: "published"; readonly story: GalleryStory }
+  | { readonly access: "shared"; readonly story: SharedStory };
 
 /** One page of the person's stories, most recently changed first. */
 export interface MyStoryPage {
@@ -236,12 +274,15 @@ export type MediaOf =
  *   The site serves it under `Content-Security-Policy: sandbox
  *   allow-scripts`, and frames it in a sandbox too, because a story
  *   carries code Claude wrote, which must never run as vizmode.ai.
+ * - `page`: the story as one web page that needs nothing else (core's
+ *   storyPage), for its Share sheet's download, which plays offline.
+ *   Whatever `play` becomes, `page` stays this file.
  * - `fork`: the story's public form as JSON (core's fork.ts), with its
  *   narration and pictures inside, which a local VizMode copies into a
  *   new story of its own (#102); a published story's as review saw it.
  *   Only for a shared or published story: null for a person's own.
  */
-export type MediaPart = "poster" | "poster-light" | "play" | "fork";
+export type MediaPart = "poster" | "poster-light" | "play" | "page" | "fork";
 
 /**
  * The service. Gallery and share reads are public; every `personId`
@@ -258,6 +299,12 @@ export interface StoryService {
   /** A shared story by its link's id; null once unshared or unknown. */
   sharedStory(shareId: string): Promise<SharedStory | null>;
   /**
+   * A story's page by its id, as `personId` may see it (StoryView), or
+   * null: for the owner, always; for anyone else, null unless it is
+   * published or shared, exactly as for an id that names nothing.
+   */
+  story(page: string, personId: string | null): Promise<StoryView | null>;
+  /**
    * A story's poster or player page, if `of` names one the asker may
    * see (published, shared, or the person's own); null otherwise. A
    * redirect may stand for the bytes.
@@ -267,11 +314,15 @@ export interface StoryService {
   myStories(personId: string, cursor?: string): Promise<MyStoryPage>;
   myStory(personId: string, storyId: string): Promise<MyStory | null>;
   /**
-   * Makes a link, or returns the one there is: sharing twice gives the
-   * same link. Refused for a story with no beat committed.
+   * Shares the story's page by its link: sharing twice, or again after
+   * unsharing, gives the same link. Refused for a story with no beat
+   * committed.
    */
   share(personId: string, storyId: string): Promise<Outcome>;
-  /** The link stops working at once; a new share makes a new link. */
+  /**
+   * The link stops working at once, for anyone but the owner; sharing
+   * again turns the same link back on.
+   */
   unshare(personId: string, storyId: string): Promise<Outcome>;
   /**
    * Chooses the story's category for the person: theirs from now on,

@@ -32,9 +32,12 @@ export function ownVideo(storyId: string): VideoDownload {
   return { page: `/mine/${encodeURIComponent(storyId)}/play` };
 }
 
-/** A story shared by link (pages/shared/[id]/play.ts). */
-export function sharedVideo(shareId: string): VideoDownload {
-  return { page: `/shared/${encodeURIComponent(shareId)}/play` };
+/**
+ * A story as anyone but its owner sees it, by its page id: shared by
+ * link or published (pages/shared/[id]/play.ts).
+ */
+export function sharedVideo(page: string): VideoDownload {
+  return { page: `/shared/${encodeURIComponent(page)}/play` };
 }
 
 /** A story in the gallery (pages/gallery/[id]/play.ts). */

@@ -8,6 +8,7 @@ import PosterImage from "../components/PosterImage.tsx";
 import { categoryOf } from "../contract/categories.ts";
 import type { GalleryStory } from "../contract/contract.ts";
 import { audienceLabel, duration } from "../present.ts";
+import { storyPath } from "../story-paths.ts";
 
 export interface StoryCardProps {
   readonly story: GalleryStory;
@@ -16,13 +17,13 @@ export interface StoryCardProps {
 }
 
 export default function StoryCard({ story, eager = false }: StoryCardProps) {
-  const href = `/gallery/${story.id}`;
+  const href = storyPath(story.page);
   const audience = audienceLabel(story.audience);
   return (
     <li className="card">
       <div className="poster">
         <PosterImage
-          src={`${href}/poster.png`}
+          src={`/gallery/${story.id}/poster.png`}
           width={480}
           height={270}
           eager={eager}

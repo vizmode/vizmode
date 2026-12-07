@@ -41,16 +41,26 @@ export interface Found {
 }
 
 /**
- * The public form of the story a share id names, while it is shared:
- * the story as it stands, read from its own StoryDomain as the studio
- * on the link's row.
+ * The public form of the story a page id (a share link's) names, as
+ * anyone but its owner may see it: what review approved while it is
+ * published, or the story as it stands while it is shared, read from
+ * its own StoryDomain as the studio on the page's row.
  */
 async function shared(env: Env, shareId: string): Promise<Found | null> {
   if (!isPublicId(shareId)) {
     return null;
   }
-  const found = await publicDomain(env).shared(shareId);
+  const found = await publicDomain(env).pageOf(shareId);
   if (found === null) {
+    return null;
+  }
+  if (found.galleryId !== null) {
+    const approved = await published(env, found.galleryId);
+    if (approved !== null && approved !== undefined) {
+      return { ...approved, from: { ...approved.from, share: shareId } };
+    }
+  }
+  if (!found.shared) {
     return null;
   }
   let story: PublicStory;

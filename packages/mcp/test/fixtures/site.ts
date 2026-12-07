@@ -27,6 +27,7 @@ const STORY_METHODS = new Set([
   "listGallery",
   "galleryStory",
   "sharedStory",
+  "story",
   "media",
   "myStories",
   "myStory",

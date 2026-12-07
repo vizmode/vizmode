@@ -1,12 +1,13 @@
 /**
- * oEmbed (oembed.com) for stories shared by link: a site that a link
- * to /shared/<id> or /embed/<id> is pasted into asks here how to embed
- * it, and gets the embed's iframe (embed.ts). JSON only. A story that
- * is not shared, a private one above all, is not found.
+ * oEmbed (oembed.com) for stories shared by link or published: a site
+ * that a link to /story/<id>, /shared/<id> or /embed/<id> is pasted
+ * into asks here how to embed it, and gets the embed's iframe
+ * (embed.ts). JSON only. A story anyone but its owner may not watch, a
+ * private one above all, is not found.
  */
 
 import type { APIRoute } from "astro";
-import { embeddable, oembed, sharedIdOf } from "../embed.ts";
+import { embeddable, oembed, pageIdOf } from "../embed.ts";
 import { siteEnv } from "../env.ts";
 import { ServiceUnavailable, storiesOf } from "../stories.ts";
 
@@ -34,13 +35,13 @@ export const GET: APIRoute = async ({ url }) => {
   if (format !== "json") {
     return plain(501, "VizMode answers oEmbed in JSON only.");
   }
-  const shareId = sharedIdOf(url.searchParams.get("url"), origin);
-  if (shareId === null) {
-    return plain(404, "That is not a link to a story shared on VizMode.");
+  const page = pageIdOf(url.searchParams.get("url"), origin);
+  if (page === null) {
+    return plain(404, "That is not a link to a story on VizMode.");
   }
   let story;
   try {
-    story = await embeddable(storiesOf(env), shareId);
+    story = await embeddable(storiesOf(env), page);
   } catch (error) {
     if (error instanceof ServiceUnavailable) {
       return plain(
@@ -61,7 +62,7 @@ export const GET: APIRoute = async ({ url }) => {
     {
       headers: {
         // Never kept: unsharing a story must break its embeds at once,
-        // and this answer says it is shared.
+        // and this answer says anyone may watch it.
         "cache-control": "no-store",
         "access-control-allow-origin": "*",
       },

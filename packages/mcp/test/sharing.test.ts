@@ -257,9 +257,82 @@ void suite(
         const gone = await media({ share: shareId }, part);
         assert.equal(await gone.json(), null, `${part} once unshared`);
       }
+      // Sharing again turns the same link back on: it is the story's page.
       const anew = ok(await stories("share", ada.id, id));
-      assert.notEqual(anew.share!.shareId, shareId, "a new link, not the old");
-      assert.equal(await stories("sharedStory", shareId), null);
+      assert.equal(anew.share!.shareId, shareId, "the same link, back on");
+      assert.equal(anew.page, shareId);
+      assert.ok((await stories("sharedStory", shareId)) !== null);
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a story's page: its owner's always, anyone else's only while shared or published, and a private one is no one else's", async () => {
+      const id = await replay(ada.client, STEPS.slice(0, 1));
+      await narrated(ada.browser, id);
+      const mine = await stories<MyStory>("myStory", ada.id, id);
+      const page = mine.page;
+      // 128 random bits, made once and kept, nothing of the story's name.
+      assert.match(page, /^[A-Za-z0-9_-]{22}$/);
+      assert.ok(!page.includes(id) && !id.includes(page));
+      assert.equal(
+        (await stories<MyStory>("myStory", ada.id, id)).page,
+        page,
+        "the same page every time",
+      );
+      const listed = await stories<{ stories: MyStory[] }>("myStories", ada.id);
+      assert.equal(listed.stories.find((m) => m.id === id)?.page, page);
+
+      type View = { access: string; story: { id?: string } } | null;
+      const view = (personId: string | null) =>
+        stories<View>("story", page, personId);
+      // Private: Ada's, and no one else's, exactly as an id that names nothing.
+      assert.equal((await view(ada.id))?.access, "owner");
+      assert.equal((await view(ada.id))?.story.id, id);
+      assert.equal(await view(eve.id), null, "Eve");
+      assert.equal(await view(null), null, "signed out");
+      for (const who of [eve.id, null]) {
+        for (const guess of [id, "A".repeat(22), "../x", "", "x".repeat(65)]) {
+          assert.equal(await stories("story", guess, who), null, guess);
+        }
+      }
+      for (const asked of [{ share: page }, { personId: eve.id, story: id }]) {
+        for (const part of ["play", "page", "poster", "fork"]) {
+          const r = await media(asked, part);
+          assert.equal(
+            await r.json(),
+            null,
+            `${JSON.stringify(asked)} ${part}`,
+          );
+        }
+      }
+      // A person id is the site's, of its shape, here too.
+      const bad = await s.site("/stories/story", {
+        method: "POST",
+        body: JSON.stringify([page, "ADA"]),
+      });
+      assert.equal(bad.status, 403);
+      await bad.text();
+
+      // Shared: anyone may watch it as it stands, and only what a viewer needs.
+      ok(await stories("share", ada.id, id));
+      const shared = await view(eve.id);
+      assert.equal(shared?.access, "shared");
+      assert.equal((await view(null))?.access, "shared");
+      for (const secret of [id, ada.id, "ada@example.com"]) {
+        assert.ok(!JSON.stringify(shared).includes(secret), secret);
+      }
+      const download = await media({ share: page }, "page");
+      assert.equal(download.status, 200);
+      assert.match(
+        download.headers.get("content-disposition") ?? "",
+        /^attachment; filename="two-dots-and-a-third\.html"$/,
+      );
+      await download.arrayBuffer();
+
+      // Unshared: no one else's again, and the owner's still.
+      ok(await stories("unshare", ada.id, id));
+      assert.equal(await view(eve.id), null);
+      assert.equal(await view(null), null);
+      assert.equal((await view(ada.id))?.access, "owner");
       assert.deepEqual(refused(s.server), []);
     });
 
@@ -389,6 +462,8 @@ void suite(
       // In the gallery: by search, by its narration, by category.
       const card = await stories<GalleryStory>("galleryStory", gid);
       assert.equal(card.title, "Two dots and a third");
+      const storyPage = (await stories<MyStory>("myStory", ada.id, id)).page;
+      assert.equal(card.page, storyPage, "the gallery leads to its page");
       assert.equal(card.beats, 2);
       assert.ok(card.durationSeconds > 0);
       assert.deepEqual(Object.keys(card).sort(), [
@@ -399,6 +474,7 @@ void suite(
         "durationSeconds",
         "forkedFrom",
         "id",
+        "page",
         "publishedAt",
         "sources",
         "title",
@@ -452,6 +528,15 @@ void suite(
         2,
         "the approved snapshot",
       );
+      // At its page too: anyone else sees what review approved, its owner
+      // the story as it stands.
+      type Seen = { access: string; story: { beats: number } };
+      const seen = await stories<Seen>("story", storyPage, eve.id);
+      assert.equal(seen.access, "published");
+      assert.equal(seen.story.beats, 2);
+      const own = await stories<Seen>("story", storyPage, ada.id);
+      assert.equal(own.access, "owner");
+      assert.equal(own.story.beats, 3);
       assert.doesNotMatch(
         await (await media({ gallery: gid }, "play")).text(),
         /pomegranate/,
