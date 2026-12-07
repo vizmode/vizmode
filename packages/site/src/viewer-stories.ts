@@ -95,15 +95,14 @@ export class ViewerStories implements StoryService {
     return r.status === 404 ? null : r;
   }
 
-  async myStories(personId: string): Promise<MyStoryPage> {
-    const all = await this.#viewer.explainers(personId);
-    return { stories: all.map(mine), next: null };
+  async myStories(personId: string, cursor?: string): Promise<MyStoryPage> {
+    const page = await this.#viewer.explainers(personId, cursor);
+    return { stories: page.explainers.map(mine), next: page.next };
   }
 
   async myStory(personId: string, storyId: string): Promise<MyStory | null> {
-    const all = await this.#viewer.explainers(personId);
-    const found = all.find((e) => e.id === storyId);
-    return found === undefined ? null : mine(found);
+    const found = await this.#viewer.explainer(personId, storyId);
+    return found === null ? null : mine(found);
   }
 
   #notYet(): Promise<Outcome> {

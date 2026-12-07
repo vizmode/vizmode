@@ -21,7 +21,7 @@ import type {
   SharedStory,
 } from "@vizmode/site/contract";
 import { runReview } from "../scripts/review.ts";
-import type { Submission } from "../scripts/review.ts";
+import type { SubmissionPage } from "../scripts/review.ts";
 import {
   MODEL,
   VOICE,
@@ -430,7 +430,7 @@ void suite(
       // The maintainer sees it waiting, with what it says.
       const waiting = await review("list", "--json");
       assert.equal(waiting.code, 0, waiting.err);
-      const mine = (JSON.parse(waiting.out) as Submission[]).find(
+      const mine = (JSON.parse(waiting.out) as SubmissionPage).submissions.find(
         (x) => x.storyId === id,
       )!;
       assert.ok(mine !== undefined);

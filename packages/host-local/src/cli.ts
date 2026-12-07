@@ -23,15 +23,17 @@
  *         the moment that stands for the story, as a gallery would show it;
  *         --light draws it as a light theme shows it, for a light page
  *     vizmode feedback [list] [--new] [--acknowledged] [--escalated]
- *                      [--since 7d] [--json]
+ *                      [--since 7d] [--limit 50] [--cursor <id>] [--json]
  *         the reports Claude filed with scene_feedback and not yet
- *         cleared, with their ids, oldest first; --since takes a span
- *         (7d, 12h, 30m) or a date
+ *         cleared, with their ids, oldest first, a page at a time (50
+ *         unless --limit says); --since takes a span (7d, 12h, 30m) or
+ *         a date, and --cursor the id a page's `more:` line gives
  *     vizmode feedback ack <id> --yes
  *     vizmode feedback clear <id> (--issue <url> | --dismissed <why> |
  *                                  --escalated <why>) [--resolve] --yes
- *     vizmode feedback dispositions [--since 7d] [--json]
- *         triage, as feedback-triage.ts describes it
+ *     vizmode feedback dispositions [--since 7d] [--limit 50] [--cursor <id>] [--json]
+ *         triage, as feedback-triage.ts describes it; dispositions
+ *         newest report first, a page at a time
  *     vizmode snapshot [-s session]
  *     vizmode library [name] [-s session]
  *     vizmode image <file> [--name dog] [-s session]

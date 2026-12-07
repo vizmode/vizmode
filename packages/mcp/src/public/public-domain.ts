@@ -23,6 +23,7 @@ import type {
   Decided,
   Standing,
   Submission,
+  SubmissionPage,
 } from "../publication/publication-ops.ts";
 import * as PublicationOps from "../publication/publication-ops.ts";
 import * as PublicationSql from "../publication/publication-sql.ts";
@@ -30,9 +31,16 @@ import type * as Share from "../share/share.ts";
 import type { Owner } from "../share/share-ops.ts";
 import * as ShareOps from "../share/share-ops.ts";
 import * as ShareSql from "../share/share-sql.ts";
+import { HttpError } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
 import type * as Public from "./public.ts";
+
+/**
+ * The most stories one call of `statuses` asks about: the longest page
+ * of a person's list (studio-ops.ts's MAX_LIST_PAGE).
+ */
+const MAX_STATUSES = 100;
 
 /** What a person's list needs of each story: its page, link and submission. */
 export interface Status {
@@ -124,10 +132,14 @@ export class PublicDomain extends DurableObject<Env> {
   }
 
   /**
-   * Each story's link and submission, for its owner's list. Only rows
-   * of `studioId` are answered, whatever ids are asked about.
+   * Each story's link and submission, for its owner's list: one page of
+   * it, at most MAX_STATUSES. Only rows of `studioId` are answered,
+   * whatever ids are asked about.
    */
   statuses(studioId: string, storyIds: readonly string[]): Status[] {
+    if (storyIds.length > MAX_STATUSES) {
+      throw new HttpError(400, `at most ${MAX_STATUSES} stories at once`);
+    }
     const context = contextOf(this);
     const shares = new Map(
       ShareSql.selectByStories(context.sql, storyIds)
@@ -210,8 +222,12 @@ export class PublicDomain extends DurableObject<Env> {
     return PublicationOps.snapshotOf({ context: contextOf(this) }, galleryId);
   }
 
-  submissions(state: Publication.State): Submission[] {
-    return PublicationOps.submissions({ context: contextOf(this) }, state);
+  /** One page of a state's submissions, for review (publication-ops.ts). */
+  submissions(
+    state: Publication.State,
+    ask: { readonly cursor?: string; readonly limit?: number } = {},
+  ): SubmissionPage {
+    return PublicationOps.submissions({ context: contextOf(this) }, state, ask);
   }
 
   submission(galleryId: string): Submission | null {

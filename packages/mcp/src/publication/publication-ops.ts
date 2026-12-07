@@ -27,6 +27,7 @@ import {
 import type * as Public from "../public/public.ts";
 import { randomId } from "../share/share.ts";
 import { HttpError } from "../util/http.ts";
+import { decodeKeyset, encodeKeyset, pageSize } from "../util/keyset.ts";
 import * as Publication from "./publication.ts";
 import * as PublicationSql from "./publication-sql.ts";
 
@@ -282,14 +283,50 @@ function submissionOf(val: Publication.Val): Submission {
   };
 }
 
-/** Every submission in a state, oldest first, for review. */
+/** How many submissions a page of review's list holds unless asked. */
+export const REVIEW_PAGE = 50;
+
+/** The most submissions one page of review's list holds. */
+export const MAX_REVIEW_PAGE = 200;
+
+/** One page of a state's submissions. */
+export interface SubmissionPage {
+  readonly submissions: readonly Submission[];
+  /** The cursor of the next page, or null on the last. */
+  readonly next: string | null;
+}
+
+/**
+ * One page of the submissions in a state, oldest submitted first, for
+ * review: the first, or the one after the page whose `next` is
+ * `cursor` (util/keyset.ts), which names the last submission shown. A
+ * cursor of another state's list, or one that cannot be read, gives
+ * the first page. A submission submitted again moves to the end of its
+ * queue, as it waits again.
+ */
 export function submissions(
   access: PublicationContextAccess,
   state: Publication.State,
-): Submission[] {
-  return PublicationSql.listByState(access.context.sql, state).map(
-    submissionOf,
+  ask: { readonly cursor?: unknown; readonly limit?: unknown } = {},
+): SubmissionPage {
+  const list = `review:${state}`;
+  const at = decodeKeyset(ask.cursor, list, ["int", "id"] as const);
+  const limit = pageSize(ask.limit, REVIEW_PAGE, MAX_REVIEW_PAGE);
+  const found = PublicationSql.listByState(
+    access.context.sql,
+    state,
+    at === undefined ? undefined : { submittedAt: at[0], storyId: at[1] },
+    limit + 1,
   );
+  const page = found.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    submissions: page.map(submissionOf),
+    next:
+      found.length > limit && last !== undefined
+        ? encodeKeyset(list, [last.submittedAt, last.storyId])
+        : null,
+  };
 }
 
 /** One submission by its gallery id, whatever its state, for review. */

@@ -1,9 +1,12 @@
 /**
  * The gallery's review, by hand, until the review agent (#103) does it:
  *
- *     pnpm --filter @vizmode/mcp review [list] [--state in-review] [--json]
- *         the submissions in a state (in-review, held, published,
- *         declined), oldest first
+ *     pnpm --filter @vizmode/mcp review [list] [--state in-review] [--limit 50] [--cursor <next>] [--json]
+ *         a page of the submissions in a state (in-review, held,
+ *         published, declined), oldest first, 50 unless --limit says
+ *         (at most 200); a last line `more: …` gives the command for
+ *         the next page, whose cursor names the last one shown. With
+ *         --json, {"submissions": [...], "next": cursor or null}.
  *     pnpm --filter @vizmode/mcp review show <id> [--json]
  *         one submission: its card, its sources and every line it says
  *     pnpm --filter @vizmode/mcp review page <id> [-o story.html]
@@ -81,6 +84,12 @@ export interface Submission {
   };
 }
 
+/** A page of a state's submissions, as the list route answers. */
+export interface SubmissionPage {
+  readonly submissions: readonly Submission[];
+  readonly next: string | null;
+}
+
 export interface ReviewIo {
   readonly fetch: (url: string, init?: RequestInit) => Promise<Response>;
   readonly origin: string;
@@ -105,7 +114,7 @@ interface ShardStatus {
   readonly sealedAt: string | null;
 }
 
-const USAGE = `usage: review [list] [--state in-review|held|published|declined] [--json]
+const USAGE = `usage: review [list] [--state in-review|held|published|declined] [--limit 50] [--cursor <next>] [--json]
        review show <id> [--json]
        review page <id> [-o story.html]
        review approve <id> --yes
@@ -149,20 +158,38 @@ export async function runReview(
     return 1;
   };
   if (command === "list") {
-    const r = await call(
-      `?state=${encodeURIComponent(values.state ?? "in-review")}`,
-    );
+    const state = values.state ?? "in-review";
+    const limit = values.limit === undefined ? undefined : Number(values.limit);
+    if (limit !== undefined && !(Number.isInteger(limit) && limit > 0)) {
+      io.err(`--limit: a whole number of submissions, such as 50\n${USAGE}`);
+      return 2;
+    }
+    const query = new URLSearchParams({ state });
+    if (values.cursor !== undefined) {
+      query.set("cursor", values.cursor);
+    }
+    if (limit !== undefined) {
+      query.set("limit", String(limit));
+    }
+    const r = await call(`?${query.toString()}`);
     if (!r.ok) {
       return refused(r);
     }
-    const all = (await r.json()) as Submission[];
+    const page = (await r.json()) as SubmissionPage;
+    if (values.json === true) {
+      io.out(`${JSON.stringify(page, null, 2)}\n`);
+      return 0;
+    }
     io.out(
-      values.json === true
-        ? `${JSON.stringify(all, null, 2)}\n`
-        : all.length === 0
-          ? `none ${values.state ?? "in-review"}\n`
-          : all.map(line).join(""),
+      page.submissions.length === 0
+        ? `${values.cursor === undefined ? "none" : "no more"} ${state}\n`
+        : page.submissions.map(line).join(""),
     );
+    if (page.next !== null) {
+      io.out(
+        `more: review list --state ${state} --cursor ${page.next}${limit === undefined ? "" : ` --limit ${limit}`}\n`,
+      );
+    }
     return 0;
   }
   if (command === "import") {
@@ -224,6 +251,8 @@ export async function runReview(
 
 const OPTIONS = {
   state: { type: "string" },
+  cursor: { type: "string" },
+  limit: { type: "string" },
   json: { type: "boolean" },
   out: { type: "string", short: "o" },
   reason: { type: "string" },

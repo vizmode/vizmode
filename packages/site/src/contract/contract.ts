@@ -218,9 +218,13 @@ export type StoryView =
   | { readonly access: "published"; readonly story: GalleryStory }
   | { readonly access: "shared"; readonly story: SharedStory };
 
-/** One page of the person's stories, most recently changed first. */
+/**
+ * One page of the person's stories, newest first: in the order they
+ * were begun, latest first, which changing a story never moves.
+ */
 export interface MyStoryPage {
   readonly stories: readonly MyStory[];
+  /** The cursor of the next page, or null on the last. */
   readonly next: string | null;
 }
 
@@ -311,6 +315,14 @@ export interface StoryService {
    */
   media(of: MediaOf, part: MediaPart): Promise<Response | null>;
 
+  /**
+   * One page of the person's stories: the first, or the one after the
+   * page whose `next` is `cursor`, an opaque string the service made.
+   * Pages follow one another by the last story shown, never by
+   * counting, so a story begun, changed or deleted between two pages
+   * never makes a later page skip or repeat one. A cursor the service
+   * cannot read, or another person's, gives the first page.
+   */
   myStories(personId: string, cursor?: string): Promise<MyStoryPage>;
   myStory(personId: string, storyId: string): Promise<MyStory | null>;
   /**

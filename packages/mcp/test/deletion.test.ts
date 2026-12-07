@@ -27,7 +27,7 @@ import type {
   Outcome,
 } from "@vizmode/site/contract";
 import { runReview } from "../scripts/review.ts";
-import type { Submission } from "../scripts/review.ts";
+import type { SubmissionPage } from "../scripts/review.ts";
 import {
   MODEL,
   VOICE,
@@ -189,7 +189,7 @@ void suite(
     const published = async (p: Person, id: string): Promise<string> => {
       ok(await stories("publish", p.id, id, {}));
       const listed = await review("list", "--json");
-      const gid = (JSON.parse(listed.out) as Submission[]).find(
+      const gid = (JSON.parse(listed.out) as SubmissionPage).submissions.find(
         (x) => x.storyId === id,
       )!.galleryId;
       assert.equal((await review("approve", gid, "--yes")).code, 0);
@@ -355,7 +355,7 @@ void suite(
       for (const state of ["in-review", "published"]) {
         const listed = await review("list", "--state", state, "--json");
         assert.ok(
-          !(JSON.parse(listed.out) as Submission[]).some(
+          !(JSON.parse(listed.out) as SubmissionPage).submissions.some(
             (x) => x.storyId === id,
           ),
         );

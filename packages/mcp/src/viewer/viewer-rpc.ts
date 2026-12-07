@@ -25,7 +25,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Env } from "../cloudflare.ts";
 import * as StoryClient from "../story/story-client.ts";
 import { HttpError, toHttpErrorResponse } from "../util/http.ts";
-import type { ExplainerSummary } from "./viewer-api.ts";
+import type { ExplainerSummary, ExplainerSummaryPage } from "./viewer-api.ts";
 import * as ViewerApi from "./viewer-api.ts";
 
 /** The header naming the signed-in person on a request to `fetch`. */
@@ -50,9 +50,27 @@ export class ViewerRpc extends WorkerEntrypoint<Env, { caller?: string }> {
     return { studioId: personId };
   }
 
-  /** The person's explainers, newest first. */
-  async explainers(personId: string): Promise<ExplainerSummary[]> {
-    return ViewerApi.explainers(this.env, this.#person(personId));
+  /**
+   * One page of the person's explainers, newest first: the first page,
+   * or the one after the page whose `next` is `cursor`.
+   */
+  async explainers(
+    personId: string,
+    cursor?: string,
+  ): Promise<ExplainerSummaryPage> {
+    return ViewerApi.explainers(
+      this.env,
+      this.#person(personId),
+      typeof cursor === "string" ? { cursor } : {},
+    );
+  }
+
+  /** One of the person's explainers, as their list shows it, or null. */
+  async explainer(
+    personId: string,
+    storyId: string,
+  ): Promise<ExplainerSummary | null> {
+    return ViewerApi.explainer(this.env, this.#person(personId), storyId);
   }
 
   /** Whether the explainer by this name is the person's. */
