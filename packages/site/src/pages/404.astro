@@ -7,22 +7,12 @@ export const prerender = true;
 
 <Layout title="Not found" description="There is no page at this address." noindex>
   <div class="empty-state">
-    <h1 class="h2">There's no page here</h1>
+    <span class="code">404</span>
+    <h1 class="h2">There’s no page here</h1>
     <p>The address may be mistyped, or the page may have moved.</p>
-    <p>
-      <a class="vm-button" href="/">Home</a>
-      <a class="vm-button" href="/gallery">Gallery</a>
+    <p class="actions">
+      <a class="vm-button" data-variant="primary" href="/">Go home</a>
+      <a class="vm-link" href="/gallery">Browse the gallery</a>
     </p>
   </div>
 </Layout>
-
-<style>
-  h1 {
-    margin-bottom: var(--vm-space-3);
-  }
-  .empty-state p:last-child {
-    display: flex;
-    gap: var(--vm-space-3);
-    justify-content: center;
-  }
-</style>

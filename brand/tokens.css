@@ -19,9 +19,20 @@
   --vm-panel: #262626;
   --vm-line: rgba(255, 255, 255, 0.1);
 
+  /* The interface's depth, back to front, for the site and sign-in (a
+     scene keeps its ground): the page; a surface on it, such as a card,
+     a panel or a player's frame; an overlay above it, such as a popover,
+     a sheet or a menu; and a well sunk into any of them, such as a field
+     to copy from. Each layer is a step lighter than the one behind it. */
+  --vm-page: #141414;
+  --vm-surface: #1f1f1f;
+  --vm-overlay: #2a2a2a;
+  --vm-well: #0f0f0f;
+
   /* Text */
   --vm-ink: #f1efe8;
   --vm-dim: #9f9e99; /* ink at 62% on the ground; the unsaid words of a caption */
+  --vm-dim-text: #9f9e99; /* dim for the interface's text, 4.5:1 on every layer */
 
   /* The symbol's three colors: the word, the in-between, the picture */
   --vm-word: var(--vm-ink);
@@ -53,8 +64,18 @@
   --vm-panel: #ffffff;
   --vm-line: rgba(0, 0, 0, 0.1);
 
+  /* In light, the page is a warm gray and what comes forward is white. */
+  --vm-page: #f5f5f3;
+  --vm-surface: #ffffff;
+  --vm-overlay: #ffffff;
+  --vm-well: #f5f5f3;
+
   --vm-ink: #24221d;
   --vm-dim: #777673;
+  /* Dim falls to 4.2:1 on the page's gray, so the interface's dim text
+     takes this deeper tone, 4.7:1 there and 5.1:1 on white. Cue and
+     attention text stays on white surfaces in light. */
+  --vm-dim-text: #6f6e6a;
 
   --vm-between: #4a6b87;
   --vm-cue: #2577b6;

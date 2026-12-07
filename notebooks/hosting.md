@@ -387,3 +387,30 @@ Merged `b5a5e3b`, part of #101.
 - **The oEmbed thumbnail** gave the wrong size.
 
 1490 unit tests and the sharing, sandbox and page e2e passed after the merge.
+
+## The design pass (2026-12-06)
+
+Merged `226c68f`. The user's review of the first site, taken as feedback, which the designer owned:
+- **The share sheet:** "way too big", "pretty out of the norm", since "People are used to share sheets".
+- **Depth:** "not enough depth layering with the color".
+- **Sign-in:** "a bit cramped".
+- **The home chat cards:** not clearly chats, with too heavy a shadow.
+
+The designer worked from screenshots at a true 2×, desktop, iPad and phone, in both themes.
+
+**Built:**
+- **A standard share sheet.** The link and Copy link come first, with one line about who can watch and Stop sharing. Embed, Download and Publish are rows one level down, each showing its state. A Radix popover on desktop, a bottom sheet on phones.
+  - The category arrives preset from the model, with a quiet way to change it.
+  - The Video row is wired to the real in-browser export: ready, making with progress and Stop, saved, and failed. Its job survives the sheet closing.
+- **Four surface layers in `brand/tokens.css` and `packages/ui`:** page, surface, overlay and well, each with its own shadow, plus `--vm-dim-text` for AA on the light page.
+- **The sign-in and consent pages:** a wider card and a centered layout. Their tokens are held to `packages/ui` by a test.
+- **Elsewhere:**
+  - the home chat cards get a plain title row ("A chat with Claude") and a quiet shadow;
+  - the empty gallery is designed;
+  - 404 and empty states are one design;
+  - privacy and terms are spaced;
+  - /mcp's client cards drop competing filled buttons.
+
+axe (WCAG AA) found nothing on any page, in either theme, at either width.
+
+**Open, as the designer flagged:** a menu over a popover in dark is told apart only by its shadow, and light-mode cue and attention text must stay off the gray page.

@@ -3,7 +3,10 @@
  *
  * 1. Tokens. The brand's colors (brand/tokens.css) under the site's
  *    names, following the system's light or dark theme as the site
- *    does (packages/site/src/styles/site.css), and the scales every
+ *    does (packages/ui/src/tokens.css): its layers of depth (the page,
+ *    a surface on it, a well sunk into it) and their shadows, so the
+ *    sign-in card stands off the page as the site's cards do, and the
+ *    scales every
  *    size here comes from: space on Radix Themes' 4 px scale, two
  *    radii and a full one, the site's type sizes, and one control
  *    height.
@@ -55,12 +58,13 @@ export const STYLE = `
 :root {
   /* Color: brand/tokens.css, under the site's names. */
   --vm-ground: #191919;
-  --vm-raised: #1f1f1f;
-  --vm-panel: #262626;
+  --vm-page: #141414;
+  --vm-surface: #1f1f1f;
+  --vm-well: #0f0f0f;
   --vm-line: rgba(255, 255, 255, 0.1);
   --vm-line-strong: rgba(255, 255, 255, 0.18);
   --vm-ink: #f1efe8;
-  --vm-dim: #9f9e99;
+  --vm-dim-text: #9f9e99;
   --vm-between: #a7cbea;
   --vm-cue: #58a6e8;
   --vm-attention: #ee9a4d;
@@ -84,6 +88,7 @@ export const STYLE = `
   /* Radius: what sits inside a card, what is one, and a pill. */
   --radius-inset: 8px;
   --radius-card: 12px;
+  --radius-sheet: 16px;
   --radius-full: 9999px;
 
   /* Type: the site's sizes. */
@@ -97,8 +102,10 @@ export const STYLE = `
   /* Every control is this tall: buttons, fields, provider buttons. */
   --control: 40px;
 
-  /* The surface the card is: one step off the ground. */
-  --surface: var(--vm-raised);
+  /* The site's elevation for a surface: an edge and a contact shadow. */
+  --shadow-surface:
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 1px 3px rgba(0, 0, 0, 0.3);
   /* Google's dark button, which GitHub's matches so neither outweighs
      the other (developers.google.com/identity/branding-guidelines). */
   --provider-fill: #131314;
@@ -111,17 +118,20 @@ export const STYLE = `
 @media (prefers-color-scheme: light) {
   :root {
     --vm-ground: #ffffff;
-    --vm-raised: #f7f7f6;
-    --vm-panel: #ffffff;
+    --vm-page: #f5f5f3;
+    --vm-surface: #ffffff;
+    --vm-well: #f5f5f3;
     --vm-line: rgba(0, 0, 0, 0.1);
     --vm-line-strong: rgba(0, 0, 0, 0.2);
     --vm-ink: #24221d;
-    --vm-dim: #777673;
+    --vm-dim-text: #6f6e6a;
     --vm-between: #4a6b87;
     --vm-cue: #2577b6;
     --vm-attention: #b16200;
 
-    --surface: var(--vm-ground);
+    --shadow-surface:
+      0 0 0 1px rgba(0, 0, 0, 0.08),
+      0 1px 3px rgba(0, 0, 0, 0.05);
     /* Google's light button. */
     --provider-fill: #ffffff;
     --provider-stroke: #747775;
@@ -149,7 +159,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: var(--vm-ground);
+  background: var(--vm-page);
   color: var(--vm-ink);
   font: 400 var(--text-body) / 1.55 var(--vm-text);
   /* An address or a URL breaks rather than push the page sideways. */
@@ -181,7 +191,7 @@ a {
 }
 .dim,
 .unsaid {
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 
 .button {
@@ -202,7 +212,7 @@ a {
   cursor: pointer;
 }
 .button:hover {
-  border-color: var(--vm-dim);
+  border-color: var(--vm-dim-text);
 }
 .button.primary {
   background: var(--vm-ink);
@@ -222,7 +232,7 @@ a {
   border: 1px solid var(--vm-line-strong);
   font-size: var(--text-meta);
   font-weight: 600;
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
   white-space: nowrap;
 }
 .badge.attention {
@@ -233,46 +243,51 @@ a {
 .note {
   padding: 14px 18px;
   border-radius: var(--radius-inset);
-  background: var(--vm-raised);
-  box-shadow: 0 0 0 1px var(--vm-line);
+  background: color-mix(in oklab, var(--vm-ink) 5%, transparent);
   font-size: var(--text-label);
 }
 .note.attention {
-  box-shadow: 0 0 0 1px
-    color-mix(in oklab, var(--vm-attention) 50%, transparent);
+  background: color-mix(in oklab, var(--vm-attention) 10%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--vm-attention) 35%, transparent);
 }
 
 /* 3. The pages' own parts */
 
-/* The frame: the lockup, one card, the links under it. */
+/* The frame: the lockup, one card on the page, the links under it.
+   The lockup and the card sit together in the middle of the height the
+   footer leaves, with room around them: the two automatic margins share
+   what is left above and below. */
 
 .masthead {
   display: flex;
   justify-content: center;
-  width: min(440px, calc(100% - 2 * var(--space-5)));
-  padding: clamp(var(--space-6), 9vh, 88px) 0 var(--space-5);
+  width: min(480px, calc(100% - 2 * var(--space-5)));
+  margin-top: auto;
+  padding: var(--space-8) 0 var(--space-7);
 }
 .lockup {
   display: block;
 }
 .card {
-  width: min(440px, calc(100% - 2 * var(--space-5)));
-  padding: var(--space-7);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--vm-line);
+  width: min(480px, calc(100% - 2 * var(--space-5)));
+  padding: var(--space-8);
+  border-radius: var(--radius-sheet);
+  background: var(--vm-surface);
+  box-shadow: var(--shadow-surface);
 }
 .foot {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-2) var(--space-5);
-  padding: var(--space-5) var(--space-5) var(--space-7);
+  margin-top: auto;
+  padding: var(--space-7) var(--space-5) var(--space-7);
   font-size: var(--text-meta);
   line-height: 1.4;
 }
 .foot a {
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
   text-decoration: none;
 }
 .foot a:hover {
@@ -289,8 +304,8 @@ a {
   overflow-wrap: anywhere;
 }
 .lede {
-  margin-top: var(--space-3);
-  color: var(--vm-dim);
+  margin-top: var(--space-4);
+  color: var(--vm-dim-text);
 }
 .next {
   margin-top: var(--space-3);
@@ -301,10 +316,12 @@ a {
   font-weight: 600;
 }
 .fine {
-  margin-top: var(--space-5);
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--vm-line);
   font-size: var(--text-small);
   line-height: 1.5;
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .icon {
   flex: none;
@@ -358,7 +375,7 @@ a {
 .providers {
   display: grid;
   gap: var(--space-3);
-  margin-top: var(--space-6);
+  margin-top: var(--space-7);
 }
 .provider {
   position: relative;
@@ -412,8 +429,8 @@ a {
   width: var(--space-8);
   height: var(--space-8);
   border-radius: var(--radius-card);
-  background: var(--vm-ground);
-  box-shadow: 0 0 0 1px var(--vm-line);
+  background: var(--vm-surface);
+  box-shadow: var(--shadow-surface);
   overflow: hidden;
 }
 .monogram {
@@ -437,7 +454,7 @@ a {
   margin-top: var(--space-3);
   font-size: var(--text-small);
   line-height: 20px;
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .credential.verified .icon {
   color: var(--vm-ink);
@@ -485,7 +502,7 @@ a {
   font-weight: 600;
 }
 .who .via {
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
   white-space: nowrap;
 }
 
@@ -511,7 +528,7 @@ a {
   line-height: 20px;
 }
 .grants li .icon {
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .grants li b {
   display: block;
@@ -520,12 +537,12 @@ a {
 }
 .grants li span {
   display: block;
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .grants li.never {
   padding-top: var(--space-4);
   border-top: 1px solid var(--vm-line);
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 
 /* The site's note, with an icon beside its words. */
@@ -553,7 +570,7 @@ a {
   font-size: var(--text-meta);
   line-height: 1.5;
   text-align: center;
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .destination b {
   color: var(--vm-ink);
@@ -576,7 +593,7 @@ a {
 .detail {
   margin-top: var(--space-5);
   font-size: var(--text-meta);
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .detail summary {
   width: fit-content;
@@ -591,8 +608,8 @@ a {
   margin-top: var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-inset);
-  background: var(--vm-ground);
-  box-shadow: 0 0 0 1px var(--vm-line);
+  background: var(--vm-well);
+  box-shadow: inset 0 0 0 1px var(--vm-line);
   color: var(--vm-ink);
   font: 400 var(--text-meta) / 1.5 var(--vm-mono);
   font-variant-ligatures: none;
@@ -624,12 +641,12 @@ a {
   padding: 0 var(--space-3);
   border: 1px solid var(--vm-line-strong);
   border-radius: var(--radius-inset);
-  background: var(--vm-ground);
+  background: var(--vm-page);
   color: var(--vm-ink);
   font: 400 var(--text-body) / 1.4 var(--vm-text);
 }
 .field input:hover {
-  border-color: var(--vm-dim);
+  border-color: var(--vm-dim-text);
 }
 .check {
   display: grid;
@@ -652,15 +669,19 @@ a {
 }
 .check span span {
   display: block;
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 
-/* A phone: the card's edges go, and the page is the card. */
+/* A phone: the card's edges go, and the page is the card, its tone too. */
 
 @media (max-width: 520px) {
+  body {
+    background: var(--vm-surface);
+  }
   .masthead {
     justify-content: flex-start;
     width: 100%;
+    margin-top: 0;
     padding: var(--space-5) var(--space-5) var(--space-4);
   }
   .card {

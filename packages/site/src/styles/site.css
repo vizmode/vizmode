@@ -56,7 +56,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--vm-ground);
+  background: var(--vm-page);
   color: var(--vm-ink);
   font: 400 var(--vm-size-body) / var(--vm-leading-body) var(--vm-text);
   -webkit-font-smoothing: antialiased;
@@ -140,7 +140,7 @@ h3,
 
 /* The words a caption has not reached yet: once per surface. */
 .unsaid {
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 
 .lede {
@@ -152,7 +152,7 @@ h3,
 }
 
 .dim {
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .small {
   font-size: var(--vm-size-sm);
@@ -161,7 +161,7 @@ h3,
   margin: 0 0 var(--vm-space-3);
   font-size: var(--vm-size-sm);
   font-weight: 600;
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .cue {
   color: var(--vm-cue);
@@ -191,7 +191,7 @@ h3,
   font-size: var(--vm-size-ui);
 }
 .site-header nav a {
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
   text-decoration: none;
   white-space: nowrap;
   transition: color var(--vm-fast) var(--vm-ease);
@@ -238,10 +238,10 @@ h3,
   align-items: center;
   gap: var(--vm-space-3) 28px;
   font-size: var(--vm-size-sm);
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
 .site-footer a {
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
   text-decoration: none;
   transition: color var(--vm-fast) var(--vm-ease);
 }
@@ -307,7 +307,7 @@ main > section + section {
   margin: 0;
   font-size: var(--vm-size-sm);
   line-height: 1.45;
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -318,11 +318,15 @@ main > section + section {
   flex-wrap: wrap;
   gap: var(--vm-space-1) 6px;
   font-size: var(--vm-size-xs);
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
-.meta > * + *::before {
+/* A dot after each particular but the last, so a wrapped line never
+   begins with one. */
+.meta > :not(:last-child)::after {
   content: "·";
-  margin-right: 6px;
+  /* A box of its own, so a link's underline stops before it. */
+  display: inline-block;
+  margin-left: 6px;
 }
 
 /* A story's picture: a frame of the scene, on the scene's own ground,
@@ -333,7 +337,7 @@ main > section + section {
   border-radius: var(--vm-radius-md);
   overflow: hidden;
   background: var(--vm-scene-ground);
-  box-shadow: var(--vm-shadow-hairline);
+  box-shadow: var(--vm-shadow-surface);
 }
 .poster img {
   width: 100%;
@@ -342,18 +346,65 @@ main > section + section {
 }
 
 /* The space empty pages and lists leave. */
+/* What a page says when it has nothing to show, or no such thing: a
+   heading, a line on why, and where to go, centered in the page. */
 .empty-state {
-  padding: var(--vm-space-10) 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--vm-space-4);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--vm-space-11) 0 var(--vm-space-10);
   text-align: center;
-  color: var(--vm-dim);
+}
+.empty-state h1,
+.empty-state h2 {
+  margin: 0;
+  text-wrap: balance;
+}
+.empty-state h2 {
+  font: 600 var(--vm-size-h3) / 1.2 var(--vm-display);
+  letter-spacing: -0.01em;
 }
 .empty-state p {
-  margin: 0 0 var(--vm-space-4);
+  margin: 0;
+  color: var(--vm-dim-text);
+  text-wrap: pretty;
+}
+.empty-state .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--vm-space-3) var(--vm-space-6);
+  margin-top: var(--vm-space-3);
+}
+.empty-state .code {
+  font: 600 var(--vm-size-sm) / 1 var(--vm-mono);
+  letter-spacing: 0.04em;
+  color: var(--vm-dim-text);
 }
 
-/* Prose: the privacy and terms pages. */
+/* Prose: the privacy and terms pages. The title, when it was last
+   changed, and a short version set on a surface before the whole. */
 .prose {
   max-width: 44em;
+  padding-top: var(--vm-space-8);
+}
+.prose h1 {
+  font-size: var(--vm-size-h2);
+}
+.prose .updated {
+  margin: var(--vm-space-3) 0 var(--vm-space-7);
+  font-size: var(--vm-size-sm);
+  color: var(--vm-dim-text);
+}
+.prose .summary {
+  margin: 0 0 var(--vm-space-2);
+  padding: var(--vm-space-5) var(--vm-space-6);
+  border-radius: var(--vm-radius-lg);
+  background: var(--vm-surface);
+  box-shadow: var(--vm-shadow-surface);
 }
 .prose h2 {
   margin: 48px 0 var(--vm-space-3);
@@ -409,7 +460,7 @@ main > section + section {
   border-radius: var(--vm-radius-lg);
   overflow: hidden;
   background: var(--vm-scene-ground);
-  box-shadow: var(--vm-shadow-hairline);
+  box-shadow: var(--vm-shadow-surface);
 }
 .player-poster,
 .player iframe {
@@ -455,7 +506,7 @@ main > section + section {
 }
 
 /* The share sheet (islands/ShareSheet.tsx): its button and the line on
-   where the story stands, and the parts of its sections. */
+   where the story stands, and the parts of its views. */
 .share-bar {
   display: flex;
   flex-wrap: wrap;
@@ -465,84 +516,89 @@ main > section + section {
 .share-status {
   margin: 0;
   font-size: var(--vm-size-sm);
-  color: var(--vm-dim);
+  color: var(--vm-dim-text);
 }
-.vm-popover .confirm,
-.vm-sheet .confirm {
+/* Every view: a column with the surface's margin. */
+.share-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--vm-space-3);
+  padding: var(--vm-space-4) var(--vm-space-5) var(--vm-space-5);
+}
+.share-sheet p {
+  margin: 0;
+}
+.share-link,
+.share-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--vm-space-3);
+}
+/* Who can watch: an icon and a line, and the way to change it. */
+.share-access {
+  display: flex;
+  align-items: center;
+  gap: var(--vm-space-2);
+  min-height: 24px;
+  font-size: var(--vm-size-sm);
+  line-height: var(--vm-leading-snug);
+  color: var(--vm-dim-text);
+}
+.share-access > span {
+  flex: 1;
+}
+.share-access svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.share-private {
   display: grid;
   gap: var(--vm-space-3);
 }
-.confirm p {
-  margin: 0;
+.share-lead {
+  font-size: var(--vm-size-sm);
+  line-height: var(--vm-leading-snug);
+  color: var(--vm-dim-text);
 }
-.confirm-actions,
-.download-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--vm-space-2);
+/* The rows one level in, set off from the link by a hairline and
+   reaching to the surface's edge less the row's own inset. */
+.share-more {
+  margin: var(--vm-space-1) calc(-1 * var(--vm-space-5))
+    calc(-1 * var(--vm-space-3));
+  padding: var(--vm-space-2) var(--vm-space-2) 0;
+  border-top: 1px solid var(--vm-line);
 }
-.video-making {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--vm-space-2);
+.share-pane.vm-list {
+  margin: 0 calc(-1 * var(--vm-space-3)) calc(-1 * var(--vm-space-2));
 }
-.video-making progress {
-  width: 96px;
-  accent-color: var(--vm-cue);
-}
-.embed-size {
-  display: flex;
-  align-items: center;
-  gap: var(--vm-space-4);
-}
-.embed-size .vm-hint {
-  flex: 1;
-}
-/* The embed's shape in small: the story at 16:9 and its bar beneath. */
-.embed-frame {
-  flex: none;
+.confirm {
   display: grid;
-  width: 96px;
-  aspect-ratio: 960 / 600;
-  border-radius: var(--vm-radius-sm);
-  overflow: hidden;
-  background: var(--vm-scene-ground);
-  box-shadow: var(--vm-shadow-hairline);
+  gap: var(--vm-space-3);
 }
-.embed-frame img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-}
-.embed-bar {
-  display: block;
-  margin: auto var(--vm-space-2);
-  height: 2px;
-  border-radius: var(--vm-radius-pill);
-  background: color-mix(in oklab, var(--vm-scene-ink) 35%, transparent);
-}
-/* Publishing is a different operation: a heavier rule sets it apart. */
-.vm-surface-section.publish {
-  border-top-width: 6px;
-  border-top-color: var(--vm-raised);
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vm-space-2);
 }
 .publish-state {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--vm-space-2);
-  margin: 0;
   font-size: var(--vm-size-sm);
+}
+.publish-submit {
+  width: 100%;
 }
 .requirements {
   display: grid;
-  gap: var(--vm-space-2);
+  gap: var(--vm-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: var(--vm-size-sm);
+  font-weight: 600;
 }
 .requirements li {
   display: flex;
@@ -564,12 +620,4 @@ main > section + section {
 }
 .requirements [data-met="false"] svg {
   color: var(--vm-attention);
-}
-.publish-row {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--vm-space-3);
-}
-.publish-row .vm-field {
-  flex: 1;
 }

@@ -20,6 +20,7 @@ import { Search } from "lucide-react";
 import type { CategoryId } from "../contract/categories.ts";
 import { CATEGORIES } from "../contract/categories.ts";
 import type { GalleryPage } from "../contract/contract.ts";
+import { FRAMES } from "../showcase.ts";
 import StoryCard from "./StoryCard.tsx";
 
 export interface GallerySearchProps {
@@ -28,6 +29,8 @@ export interface GallerySearchProps {
   readonly category: CategoryId | null;
   /** Set when the service did not answer: the page says so. */
   readonly unavailable?: boolean;
+  /** Whether people can publish yet (stories.ts); an empty gallery says when not. */
+  readonly publishing: boolean;
 }
 
 /** The query string for a search, without empty parts. */
@@ -136,6 +139,12 @@ export default function GallerySearch(props: GallerySearchProps) {
   const all = Object.values(page.counts).reduce((a, b) => a + (b ?? 0), 0);
   const stories = [...page.stories, ...more];
 
+  // Nothing published at all: no search or shelves to offer, only what
+  // the gallery will hold and how to make the first of it.
+  if (!failed && all === 0 && q.trim() === "" && category === null) {
+    return <Opening publishing={props.publishing} />;
+  }
+
   return (
     <div className="gallery" aria-busy={busy}>
       <form
@@ -204,10 +213,11 @@ export default function GallerySearch(props: GallerySearchProps) {
         </ul>
       ) : failed ? null : q.trim() !== "" || category !== null ? (
         <div className="empty-state">
-          <p>
+          <h2>
             No stories match{q.trim() === "" ? " this shelf" : ` “${q.trim()}”`}
-            {q.trim() !== "" && category !== null ? " on this shelf" : ""}.
-          </p>
+            {q.trim() !== "" && category !== null ? " on this shelf" : ""}
+          </h2>
+          <p>Try fewer words, or another shelf.</p>
           <a
             className="vm-link"
             href="/gallery"
@@ -220,15 +230,7 @@ export default function GallerySearch(props: GallerySearchProps) {
             Show every story
           </a>
         </div>
-      ) : (
-        <div className="empty-state">
-          <p>Nothing is in the gallery yet.</p>
-          <p className="small">
-            Stories appear here once their authors publish them and they pass
-            review.
-          </p>
-        </div>
-      )}
+      ) : null}
 
       {nextCursor !== null && stories.length > 0 && (
         <p className="more">
@@ -242,5 +244,45 @@ export default function GallerySearch(props: GallerySearchProps) {
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * The gallery before anything is in it: a surface holding a fan of
+ * frames from real stories, what the gallery will be, and the way to
+ * make a story. Said as it is: publishing is coming, or nothing is
+ * published yet.
+ */
+function Opening({ publishing }: { readonly publishing: boolean }) {
+  const fan = [FRAMES[4], FRAMES[1], FRAMES[0]].filter((f) => f !== undefined);
+  return (
+    <section className="opening" aria-labelledby="opening-title">
+      <div className="opening-fan" aria-hidden="true">
+        {fan.map((f) => (
+          <div key={f.src} className="poster">
+            <img src={f.src} alt="" width={480} height={270} />
+          </div>
+        ))}
+      </div>
+      <div className="opening-words">
+        {!publishing && <span className="vm-badge">Coming soon</span>}
+        <h2 id="opening-title" className="h3">
+          {publishing ? "Nothing is published yet" : "The gallery opens soon"}
+        </h2>
+        <p className="dim">
+          {publishing
+            ? "Stories appear here once their authors publish them and a review approves them."
+            : "Soon you can publish the stories your assistant makes, and after a short review anyone can find them here."}
+        </p>
+        <p className="opening-actions">
+          <a className="vm-button" data-variant="primary" href="/mcp">
+            Add to Claude, or another AI
+          </a>
+          <a className="vm-link" href="/">
+            See one play
+          </a>
+        </p>
+      </div>
+    </section>
   );
 }
