@@ -701,3 +701,16 @@ Merged `e2368ae`.
 - **What those clients get:** the owner-only link `https://vizmode.ai/s/<id>`, given once with the first beat. It sends the owner through sign-in to the live page and stays a 404 for anyone else, even after sharing.
 - **Logged:** each client's capability, locally and hosted.
 - **Unverified:** that claude.ai on the web sends the capability as Desktop's `claude-ai` does. If not, it gets a link instead of a view. Check the hosted log on the user's next claude.ai session.
+
+## Review covers every public field; deploys don't send stories back (2026-12-07)
+
+Merged `238353d`. Step 0 of notebooks/review-agent.md. The agent corrected that plan's premise: sources were already covered, since beats stamp them.
+- **The real gaps:** pre-license rows took a new credit at once; the origin credit and the fork copy were updated in place.
+- **The worst:** `revisionOf` includes the viewer and exporter builds, so after any deploy, republishing an unchanged story (even to change its shelf) sent it back to review and deleted its approved snapshot, taking it out of the gallery.
+- **The fix:**
+  - **What decides:** `contentDigest`, the public form and StoryContent, with no build. `publicKey` adds the entry, license, credit and origin.
+  - **Changes wait:** in a `PublicationChange` row while the gallery, search, embeds and forks keep the approved version.
+  - **Category** moves without review (one of our own shelves, no author words).
+  - **Snapshots** are kept under the digest and never rewritten.
+  - **Migration 0007:** existing approvals stand.
+- **The author's words** say plainly that changes wait and the gallery shows the approved version.

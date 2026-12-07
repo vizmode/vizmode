@@ -15,9 +15,13 @@ When a story is submitted to the gallery, a Cloudflare Workflow reviews the revi
 
 ## Two findings from reading the code that the plan depends on
 
-1. **A published story's sources, category and credit can change without review.** `Publication.submitted()` keeps a submission's state when its revision is unchanged, but takes the new `entry`, `category` and credit. A revision is a digest of title, description, poster, beats, libraries and the viewer and exporter builds (`export-ops.ts` `revisionOf`). Sources (`sourcesOf(record)`) are not in it, and neither are category, pronunciations or the credit name.
-   - The consequence: an approved story can be published again with new source titles and URLs, and they reach the gallery unreviewed. Its `.fork.json` is rewritten with them too.
-   - The fix (step 0): a review digest that covers everything the gallery shows or speaks. A published or in-review submission whose digest changes goes back to review.
+1. **Review didn't cover every public field** (corrected 2026-12-07 by the agent that fixed it, merged as `238353d`). This entry first said a published story's new sources could reach the gallery unreviewed. They couldn't: every beat stamps the story's sources into its entry, and the revision digests the beats. What did slip through:
+   - license and credit on rows published before licenses;
+   - the origin credit, updated in place;
+   - the fork copy rewritten under the approved key;
+   - worst, since the revision included the viewer and exporter builds, any deploy sent an unchanged story back to review and out of the gallery when it was republished.
+
+   Fixed: a content digest without builds, and changes waiting in their own row while the gallery keeps the approved version. The agent's decision check keys on that digest.
 2. **The revision changes on every deploy of the viewer or exporter**, because their build digests are in it. Unchanged stories published again after a deploy would be reviewed again, and paid for again. So verdicts are keyed on that same review digest of the content, not on the revision. An identical story submitted again reuses its verdict.
 
 Also relevant:
