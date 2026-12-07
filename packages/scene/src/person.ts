@@ -176,6 +176,10 @@ const props = z.object({
   age: z.enum(["adult", "child"]).default("adult"),
   /** A name under the feet. */
   label: z.string().optional(),
+  /** The name's size. */
+  labelSize: z.number().positive().default(0.3),
+  /** One color outlining every part, in place of each part's own darkened. */
+  outline: z.string().optional(),
 });
 
 type Props = z.infer<typeof props>;
@@ -428,8 +432,8 @@ function drawLimb(
   fill: string,
   parts: readonly [string, string],
   end: Element,
+  edge: string,
 ): Element {
-  const edge = edgeOf(fill);
   const [p1, p2] = parts;
   return group({ key: name }, [
     segment(`${p1}Edge`, l.root, l.a1, l.l1, width + 2 * EDGE, edge),
@@ -440,8 +444,9 @@ function drawLimb(
   ]);
 }
 
-function filled(fill: string): Opts {
-  return { fill, stroke: edgeOf(fill), width: EDGE };
+/** A part filled, and outlined in `edge`: its own color darkened, or the person's outline. */
+function filled(fill: string, edge: string): Opts {
+  return { fill, stroke: edge, width: EDGE };
 }
 
 function hairShape(
@@ -449,12 +454,13 @@ function hairShape(
   r: number,
   dir: number,
   color: string,
+  edge: string,
 ): { back: Element[]; front: Element[] } {
   if (style === "none") {
     return { back: [], front: [] };
   }
   const k = r / 0.34;
-  const o = filled(color);
+  const o = filled(color, edge);
   // The cap: over the top of the head, from one temple to the other,
   // with a fringe across the forehead. Turned away from the way the
   // figure faces, so the face shows.
@@ -699,8 +705,12 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
   const hairColor = named(p.hairColor, HAIR);
   const shirt = named(p.color, {});
   const pants = named(p.pants, {});
+  // Every part's outline: its own color darkened, or one color given,
+  // a light one setting the figure off a dark ground.
+  const outline = p.outline === undefined ? undefined : named(p.outline, {});
+  const ring = (fill: string): string => outline ?? edgeOf(fill);
   const hand = (key: string, l: Limb): Element =>
-    circle(b.hand, { key, at: l.end, ...filled(skin) });
+    circle(b.hand, { key, at: l.end, ...filled(skin, ring(skin)) });
   // A shoe points the way the figure faces, or out to its own side.
   const foot = (key: string, l: Limb): Element => {
     const toe = g.dir === 0 ? l.side * 0.35 : g.dir;
@@ -708,7 +718,7 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
       key,
       at: [l.end[0] + toe * b.footX * 0.45, l.end[1] - b.footY * 0.15],
       rotate: l.a2 * 0.3,
-      ...filled(SHOES),
+      ...filled(SHOES, ring(SHOES)),
     });
   };
   const legs = [
@@ -719,6 +729,7 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
       pants,
       ["thighL", "shinL"],
       foot("footL", g.legL),
+      ring(pants),
     ),
     drawLimb(
       "legR",
@@ -727,6 +738,7 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
       pants,
       ["thighR", "shinR"],
       foot("footR", g.legR),
+      ring(pants),
     ),
   ];
   const arm = (side: "L" | "R"): Element => {
@@ -738,6 +750,7 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
       shirt,
       [`upperArm${side}`, `forearm${side}`],
       hand(`hand${side}`, l),
+      ring(shirt),
     );
   };
   // Facing one way, the arm on the far side goes behind the body.
@@ -748,20 +761,20 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
     radius: g.torsoW * 0.28,
     at: add(g.pelvis, turn([0, (b.shoulders + 0.04 - b.torsoLow) / 2], g.lean)),
     rotate: g.lean,
-    ...filled(shirt),
+    ...filled(shirt, ring(shirt)),
   });
   const neck = rect(b.r * 0.62, b.neck + b.r * 0.6, {
     key: "neck",
     at: add(g.neck, turn([0, (b.neck + b.r * 0.4) / 2], g.headTurn)),
     rotate: g.headTurn,
-    ...filled(skin),
+    ...filled(skin, ring(skin)),
   });
-  const hair = hairShape(p.hair, b.r, g.dir, hairColor);
+  const hair = hairShape(p.hair, b.r, g.dir, hairColor, ring(hairColor));
   const head = group(
     { key: "headGroup", at: g.headCenter, rotate: g.headTurn },
     [
       ...hair.back,
-      circle(b.r, { key: "head", ...filled(skin) }),
+      circle(b.r, { key: "head", ...filled(skin, ring(skin)) }),
       ...hair.front,
       ...drawFace(face, b.r, g.dir, edgeOf(hairColor)),
     ],
@@ -783,7 +796,7 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
     out.push(
       text(p.label, {
         key: "label",
-        size: 0.3,
+        size: p.labelSize,
         at: [0, g.ground - 0.12],
         align: "center",
         valign: "top",
@@ -794,15 +807,21 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
   return out;
 }
 
-/** Room under the feet a label takes. */
+/** Room under the feet a label of the usual size takes. */
 const LABEL_ROOM = 0.5;
+
+/** Room under the feet a label takes, growing with its size. */
+function labelRoom(size: number): number {
+  return (LABEL_ROOM * size) / 0.3;
+}
 
 export const Person = component({
   describe:
-    'A simple, friendly person whose pose and face params can drive. pose: stand, wave, point, cheer, shrug, hug, crossed, hips, walk, sit, think; amount (0 to 1) carries them from standing into it. joints adds degrees to armL, elbowL, armR, elbowR, legL, kneeL, legR, kneeR (from hanging down, positive out to their own side of the picture), head and lean (counter-clockwise). reach puts handL, handR, footL or footR on a point, [x, y] in its own frame or a named one ("cup", "shelf.top"), bending the limb to it. stride counts the steps of a walk: animate a param from 0 to 4 for four strides. facing: front, left or right. mood: neutral, happy, joyful, calm, sad, crying, worried, afraid, surprised, angry, tired; face overrides smile (-1 to 1), mouth (open, 0 to 1), brows (-1 angry to 1 worried), raise (0 to 1) and eyes (1 open, under 0.3 closed). skin: light, medium, tan, brown, dark or a color; hair: short, long, bun, curly, none; hairColor: black, brown, blonde, red, gray, white or a color; color: the shirt; pants; age: adult or child; label: a name under the feet. Anchors: head (its top), face, eyes, mouth, chest, handL, handR, elbowL, elbowR, kneeL, kneeR, footL, footR; keyed parts include head, torso, armL, armR, legL, legR, handL, handR, mouth.',
+    'A simple, friendly person whose pose and face params can drive. pose: stand, wave, point, cheer, shrug, hug, crossed, hips, walk, sit, think; amount (0 to 1) carries them from standing into it. joints adds degrees to armL, elbowL, armR, elbowR, legL, kneeL, legR, kneeR (from hanging down, positive out to their own side of the picture), head and lean (counter-clockwise). reach puts handL, handR, footL or footR on a point, [x, y] in its own frame or a named one ("cup", "shelf.top"), bending the limb to it. stride counts the steps of a walk: animate a param from 0 to 4 for four strides. facing: front, left or right. mood: neutral, happy, joyful, calm, sad, crying, worried, afraid, surprised, angry, tired; face overrides smile (-1 to 1), mouth (open, 0 to 1), brows (-1 angry to 1 worried), raise (0 to 1) and eyes (1 open, under 0.3 closed). skin: light, medium, tan, brown, dark or a color; hair: short, long, bun, curly, none; hairColor: black, brown, blonde, red, gray, white or a color; color: the shirt; pants; outline: one color ringing every part, such as a light one to set the figure off a dark ground; age: adult or child; label: a name under the feet, labelSize its size (0.3), larger to keep it readable on a figure scaled down. Anchors: head (its top), face, eyes, mouth, chest, handL, handR, elbowL, elbowR, kneeL, kneeR, footL, footR; keyed parts include head, torso, armL, armR, legL, legR, handL, handR, mouth.',
   props,
   nodeProps: ["reach.*"],
   blends: ["pose", "amount", "joints", "reach"],
+  fixes: { outline: "outline", sizes: { label: "labelSize" } },
   render: (p: Props, ctx) => drawPerson(p, ctx),
   anchors: (p: Props, ctx) => {
     const g = figureIn(p, ctx);
@@ -829,7 +848,12 @@ export const Person = component({
   bounds: (p: Props) => {
     const b = p.age === "child" ? CHILD : ADULT;
     const h = standingHeight(b) / 2;
-    return [-b.half, p.label === undefined ? -h : -h - LABEL_ROOM, b.half, h];
+    return [
+      -b.half,
+      p.label === undefined ? -h : -h - labelRoom(p.labelSize),
+      b.half,
+      h,
+    ];
   },
 });
 

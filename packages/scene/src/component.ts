@@ -345,6 +345,17 @@ export interface ComponentSpec<P> {
    * added: a background, such as bands across a layered stack.
    */
   readonly backdrop?: boolean;
+  /**
+   * Props the check names as the fix for what it finds in the drawing,
+   * where the general advice would ask for what the props cannot give:
+   * `outline`, a color ringing every part, for a part too close in
+   * color to what it lies on; `sizes`, by a text's key, the prop its
+   * size follows, for text too small to read.
+   */
+  readonly fixes?: {
+    readonly outline?: string;
+    readonly sizes?: Readonly<Record<string, string>>;
+  };
   render(props: P, ctx: RenderContext): Rendered;
   /**
    * Named boxes in the component's own coordinates, such as a line of

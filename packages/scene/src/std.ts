@@ -745,6 +745,7 @@ const Text = component({
     strike: z.boolean().default(false),
     halo: haloSchema.optional(),
   }),
+  fixes: { sizes: { text: "size" } },
   render: (p) =>
     text(p.text, {
       key: "text",
@@ -1424,12 +1425,21 @@ const NEAR_FIT = 1.25;
  * together. With a width, text too long for one line wraps to fit
  * inside the padding, so a long label takes more lines rather than
  * running past the edges; with no height, the box grows to hold them.
+ *
+ * A wrap is warned of only where it looks like an accident. A box
+ * given a height that holds the wrapped lines was made for them, as a
+ * row of boxes each holding a two-line label is: the warning there
+ * would ask for a width the author has already declined. Text that
+ * breaks its own lines has said where they break, so a wrap that adds
+ * one is an accident whatever the height, as "Read · Edit · Bash ·
+ * Grep ·" left "WebSearch" alone on a line of its own.
  */
 function boxLayout(
   p: z.infer<typeof boxProps>,
   ctx: RenderContext,
   warn = false,
 ): { w: number; h: number; texts: TextElement[] } {
+  const wraps: { message: string; prop: string; broken: boolean }[] = [];
   const line = (
     value: string | undefined,
     prop: "label" | "caption",
@@ -1455,10 +1465,11 @@ function boxLayout(
     );
     const lines = value.split("\n").length + added;
     if (warn && added > 0 && need <= p.width * NEAR_FIT) {
-      ctx.warn(
-        `its ${prop} "${value}" wraps to ${lines} lines in a width of ${p.width}; a width of ${roomy} keeps it from wrapping`,
+      wraps.push({
+        message: `its ${prop} "${value}" wraps to ${lines} lines in a width of ${p.width}; a width of ${roomy} keeps it from wrapping`,
         prop,
-      );
+        broken: value.includes("\n"),
+      });
     }
     return { el: wrapped, box: out };
   };
@@ -1505,6 +1516,16 @@ function boxLayout(
         ) +
         2 * p.pad);
   const h = p.height ?? (none ? 1 : lh + gap + ch + 2 * padY);
+  // Held by its height: the letters clear the top and bottom by as
+  // much as a line that fits keeps from the sides.
+  const held =
+    p.height !== undefined &&
+    boxHeight(ctx.ink(texts)) + 2 * WRAP_MARGIN <= p.height;
+  for (const { message, prop, broken } of wraps) {
+    if (!held || broken) {
+      ctx.warn(message, prop);
+    }
+  }
   return { w, h, texts };
 }
 
@@ -1512,6 +1533,7 @@ const Box = component({
   describe:
     "A rounded box, sized to its label unless width and height are given. With a width, a long label wraps to fit it, and the box grows taller unless height is given. caption adds a smaller second line under the label, such as a source path under a module's name. Anchors: in (left middle) and out (right middle).",
   props: boxProps,
+  fixes: { sizes: { label: "size", caption: "size" } },
   render: (p, ctx) => {
     const { w, h, texts } = boxLayout(p, ctx, true);
     const fill = p.fill ?? mix(p.color, PALETTE.background!, 0.82);

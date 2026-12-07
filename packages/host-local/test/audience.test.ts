@@ -73,7 +73,7 @@ void suite("a story's audience", () => {
     assert.doesNotMatch(warned(general), /units tall/);
     assert.match(
       warned(child),
-      /text is 0\.25 units tall on screen, below the 0\.3 this story's audience reads easily/,
+      /its text is 0\.25 units tall on screen, below the 0\.3 this story's audience reads easily; give it "size": 0\.3, or zoom in/,
     );
     assert.match(
       warned(child),
