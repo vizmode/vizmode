@@ -93,6 +93,15 @@ export type Place<E = Expression> =
    */
   | { readonly origin: Vec | string | E; readonly offset?: Vec | E }
   /**
+   * Sits or stands the node on another: its own "seat" anchor, or the
+   * middle of its box's bottom, on the other's "saddle" anchor, or the
+   * middle of its box's top, or on an anchor or part named
+   * ("adult.shoulderR"), then moves it by the offset. A rider on its
+   * mount, a child on a shoulder, a cup on a table. It follows the other
+   * wherever it goes, and the check takes the two as one.
+   */
+  | { readonly on: string; readonly offset?: Vec | E }
+  /**
    * Puts the component's own origin on a path of another node, as far
    * along it as a param says, from 0 at its start to 1 at its end: the
    * path a keyed element draws ("toilet.scrubPath"), the longest a whole
@@ -559,6 +568,9 @@ export function placeTargets(place: Place): string[] {
   const named = (v: unknown): string[] => (typeof v === "string" ? [v] : []);
   if ("origin" in place) {
     return named(place.origin);
+  }
+  if ("on" in place) {
+    return named(place.on);
   }
   if ("along" in place) {
     return typeof place.along === "string"

@@ -37,6 +37,7 @@ import {
   chainReachProp,
   chainReaches,
   checkReaches,
+  turning,
   warnMisses,
 } from "./posing.ts";
 import type {
@@ -457,6 +458,7 @@ function solved(
 function posedIn(
   p: Props,
   ctx: RenderContext | undefined,
+  was: RenderContext["between"] = ctx?.between,
 ): {
   r: Built;
   placed: ReadonlyMap<string, Placed>;
@@ -465,7 +467,6 @@ function posedIn(
   const r = built(p);
   const flip = r.facing === "left";
   const now = solved(r, p, chainReaches(p.reach, ctx, flip));
-  const was = ctx?.between;
   if (was === undefined) {
     return { r, placed: now.solved.bones, misses: now.solved.misses };
   }
@@ -630,10 +631,63 @@ function edgesKey(layer: number): string {
       : `edgesFront${String(layer).replace(".", "_")}`;
 }
 
+/**
+ * While a rig turns round: how wide it is drawn, and the x it narrows
+ * to, the middle of the box it is laid out by, which its drawing's
+ * middle is moved onto.
+ */
+interface Turn {
+  readonly squash: number;
+  readonly about: number;
+  readonly shift: number;
+}
+
+/** Where an x of the rig's frame is drawn while it turns round. */
+function turnedX(turn: Turn | undefined, x: number): number {
+  return turn === undefined
+    ? x
+    : turn.squash * (x + turn.shift) + (1 - turn.squash) * turn.about;
+}
+
+/**
+ * The rig as the context finds it, and while a set turns it round, as
+ * it is drawn facing one way or the other, narrowed.
+ */
+function turnedIn(
+  p: Props,
+  ctx: RenderContext | undefined,
+): ReturnType<typeof posedIn> & { turn?: Turn } {
+  const was = ctx?.between;
+  if (was === undefined) {
+    return posedIn(p, ctx);
+  }
+  const from = was.from as Props;
+  let before: RigFacing;
+  let after: RigFacing;
+  try {
+    before = built(from).facing;
+    after = built(p).facing;
+  } catch {
+    return posedIn(p, ctx);
+  }
+  const { facing, squash } = turning(before, after, was.t);
+  if (squash === 1) {
+    return posedIn(p, ctx);
+  }
+  const drawn = { ...p, facing };
+  const middle = (box: readonly number[]): number => (box[0]! + box[2]!) / 2;
+  const about = middle(rigBounds(p));
+  return {
+    ...posedIn(drawn, ctx, { from: { ...from, facing }, t: was.t }),
+    turn: { squash, about, shift: about - middle(rigBounds(drawn)) },
+  };
+}
+
 function drawRig(
   r: Built,
   placed: ReadonlyMap<string, Placed>,
   pins: boolean,
+  turn?: Turn,
 ): Element[] {
   const one = r.outline;
   const outline = one === null ? outlineFor(r.color) : () => one;
@@ -714,7 +768,16 @@ function drawRig(
       {
         key: "rig",
         trueColor: true,
-        ...(r.facing === "left" ? { scale: [-1, 1] as Vec } : {}),
+        scaleWidth: true,
+        ...(r.facing === "left" || turn !== undefined
+          ? {
+              scale: [
+                (r.facing === "left" ? -1 : 1) * (turn?.squash ?? 1),
+                1,
+              ] as Vec,
+            }
+          : {}),
+        ...(turn === undefined ? {} : { at: [turnedX(turn, 0), 0] as Vec }),
       },
       out,
     ),
@@ -789,14 +852,36 @@ function rigBounds(p: Props): readonly [number, number, number, number] {
   return r.facing === "left" ? mirrored(box) : box;
 }
 
-/** Named points: each bone's middle, and each point a reach moves. */
+/**
+ * Named points: each bone's middle, each point a reach moves, and the
+ * points a plan names on its bones, such as where a rider sits.
+ */
 function rigAnchors(
   r: Built,
   placed: ReadonlyMap<string, Placed>,
+  turn?: Turn,
 ): Record<string, Vec> {
   const out: Record<string, Vec> = {};
   for (const [k, e] of Object.entries(r.effectors)) {
     out[k] = placed.get(e.bone)!.end;
+  }
+  for (const [k, pt] of Object.entries(r.plan?.points ?? {})) {
+    const at = placed.get(pt.bone);
+    if (at === undefined) {
+      continue;
+    }
+    const a = (at.angle * Math.PI) / 180;
+    const [along, across] = pt.off;
+    out[k] = [
+      at.root[0] +
+        (at.end[0] - at.root[0]) * pt.at +
+        along * Math.cos(a) -
+        across * Math.sin(a),
+      at.root[1] +
+        (at.end[1] - at.root[1]) * pt.at +
+        along * Math.sin(a) +
+        across * Math.cos(a),
+    ];
   }
   for (const b of r.bones) {
     const at = placed.get(b.name)!;
@@ -809,28 +894,32 @@ function rigAnchors(
       at.root[1] + (at.end[1] - at.root[1]) * t,
     ];
   }
-  return r.facing === "left"
-    ? Object.fromEntries(
-        Object.entries(out).map(([k, v]) => [k, [-v[0], v[1]] as Vec]),
-      )
-    : out;
+  const flip = r.facing === "left" ? -1 : 1;
+  return flip === 1 && turn === undefined
+    ? out
+    : Object.fromEntries(
+        Object.entries(out).map(([k, v]) => [
+          k,
+          [turnedX(turn, flip * v[0]), v[1]] as Vec,
+        ]),
+      );
 }
 
 export const Rig = component({
   describe:
-    'Anything with a body, drawn as bones that turn at their joints, each wearing a shape: a machine arm, a lamp, a creature of your own, or a ready body plan reshaped. plan: biped, quadruped, winged or legs (pairs: how many pairs of legs, 3 by default) gives a skeleton with named bones, poses and shapes. bones: {name: {from, length, angle, at, offset, shape, width, color, layer, mirror, min, max, foot}} adds bones or reshapes a plan\'s; null removes one and what hangs from it. A bone hangs from the end of "from" ("at" 0 to 1 moves it along; "offset" [along, across] shifts it), "angle" is its degrees from its parent\'s direction (a root\'s from +x), and with no "from" it is a root starting at its offset. shape: limb, taper, oval, box, ball, eye, spike, leaf, none; width a number or [root, end]; layer orders drawing (below 0 behind). poses: {name: {bone: degrees}}; pose names one and amount (0 to 1) carries it in from the first. joints adds degrees at any bone\'s joint; "rise" lifts the whole rig. reach puts a bone\'s end, or a plan\'s handL, footR, pawFront…, on a point, [x, y] in its own frame or a named one ("cup.top"), bending it and the bone above. stride counts a plan\'s walking steps and flap its wingbeats: animate a param 0 to 3 for three. ground: true stands it on its lowest feet ("foot": true marks them). color, accent; outline: one color ringing every part, such as a light one to set it off a dark ground; facing: right, left, or front (biped); pins: true draws each joint\'s pin. Anchors and keyed parts: every bone by name.',
+    'Anything with a body, drawn as bones that turn at their joints, each wearing a shape: a machine arm, a lamp, a creature of your own, or a ready body plan reshaped. plan: biped, quadruped, winged or legs (pairs: how many pairs of legs, 3 by default) gives a skeleton with named bones, poses and shapes. bones: {name: {from, length, angle, at, offset, shape, width, color, layer, mirror, min, max, foot}} adds bones or reshapes a plan\'s; null removes one and what hangs from it. A bone hangs from the end of "from" ("at" 0 to 1 moves it along; "offset" [along, across] shifts it), "angle" is its degrees from its parent\'s direction (a root\'s from +x), and with no "from" it is a root starting at its offset. shape: limb, taper, oval, box, ball, eye, spike, leaf, none; width a number or [root, end]; layer orders drawing (below 0 behind). poses: {name: {bone: degrees}}; pose names one and amount (0 to 1) carries it in from the first. joints adds degrees at any bone\'s joint; "rise" lifts the whole rig. reach puts a bone\'s end, or a plan\'s handL, footR, pawFront…, on a point, [x, y] in its own frame or a named one ("cup.top"), bending it and the bone above. stride counts a plan\'s walking steps and flap its wingbeats: animate a param 0 to 3 for three. ground: true stands it on its lowest feet ("foot": true marks them). color, accent; outline: one color ringing every part, such as a light one to set it off a dark ground; facing: right, left, or front (biped); pins: true draws each joint\'s pin. Anchors and keyed parts: every bone by name; the quadruped plan\'s saddle and the biped plan\'s seat, which {"on": "mount"} sets on it.',
   props,
   fixes: { outline: "outline" },
   nodeProps: ["reach.*", "reach.*.to"],
-  blends: ["pose", "amount", "joints", "reach", "poses"],
+  blends: ["pose", "amount", "joints", "reach", "poses", "facing"],
   render: (p: Props, ctx) => {
-    const { r, placed, misses } = posedIn(p, ctx);
+    const { r, placed, misses, turn } = turnedIn(p, ctx);
     warnMisses(misses, p.reach, ctx, true);
-    return drawRig(r, placed, p.pins);
+    return drawRig(r, placed, p.pins, turn);
   },
   anchors: (p: Props, ctx) => {
-    const { r, placed } = posedIn(p, ctx);
-    return rigAnchors(r, placed);
+    const { r, placed, turn } = turnedIn(p, ctx);
+    return rigAnchors(r, placed, turn);
   },
   bounds: (p: Props) => rigBounds(p),
 });

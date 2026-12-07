@@ -202,6 +202,109 @@ void suite("Quadruped", () => {
     }
   });
 
+  void test("relaxed and happy pant on paws, and close the eyes softly on hooves or whiskers", () => {
+    const panting = (f: Frame): number =>
+      marksOf(f, "a", "tongue").length + marksOf(f, "a", "mouthOpen").length;
+    // The eye's height: an open eye is a round dot, a soft one lower, and
+    // a happy one an arc bowed up, its stroke and no fill.
+    const eye = (f: Frame): Mark => marksOf(f, "a", "eye")[0]!;
+    for (const mood of ["relaxed", "happy"]) {
+      assert.ok(panting(run([animal({ mood })])) > 0, mood);
+      for (const build of [
+        { feet: "hooves" },
+        { whiskers: true },
+        { feet: "hooves", ears: "pointy", proportions: { jaw: 1.7 } },
+      ]) {
+        const f = run([animal({ ...build, mood })]);
+        assert.equal(panting(f), 0, `${JSON.stringify(build)} ${mood}`);
+        const calm = eye(run([animal({ ...build })]));
+        const box = (m: Mark): Box => markBox(m);
+        if (mood === "relaxed") {
+          assert.ok(
+            box(eye(f)).y1 - box(eye(f)).y0 < box(calm).y1 - box(calm).y0,
+            `${JSON.stringify(build)}: a relaxed eye is narrower`,
+          );
+        } else {
+          assert.equal(eye(f).fill, null, `${JSON.stringify(build)}: an arc`);
+        }
+      }
+    }
+    // "pant" given pants on any build.
+    assert.ok(
+      panting(run([animal({ feet: "hooves", mood: "happy", pant: 1 })])) > 0,
+    );
+  });
+
+  void test("a young one is smaller, its head larger and its legs longer for its body", () => {
+    const measure = (props: Record<string, unknown>) => {
+      const f = run([animal({ ...props })]);
+      const info = f.nodes.get("a")!;
+      const head = boxOf(marksOf(f, "a", "head"));
+      const body = boxOf(marksOf(f, "a", "body"));
+      const leg = boxOf(marksOf(f, "a", "legFront"));
+      return {
+        height: info.box.y1 - info.box.y0,
+        head: (head.x1 - head.x0) / (body.x1 - body.x0),
+        leg: (leg.y1 - leg.y0) / (body.x1 - body.x0),
+      };
+    };
+    for (const build of BUILDS.filter((b) => b.legs !== "short")) {
+      const adult = measure(build);
+      const young = measure({ ...build, age: "young" });
+      const what = JSON.stringify(build);
+      assert.ok(young.height < 0.75 * adult.height, `${what}: smaller`);
+      assert.ok(young.head > 1.2 * adult.head, `${what}: a larger head`);
+      assert.ok(young.leg > 1.2 * adult.leg, `${what}: longer legs`);
+    }
+    // Its feet stand on the bottom of its box, as a grown one's do.
+    const f = run([animal({ age: "young", feet: "hooves" })]);
+    const hooves = boxOf(marksOf(f, "a", "legFrontHoof"));
+    assert.ok(Math.abs(hooves.y0 - f.nodes.get("a")!.box.y0) < 0.02);
+  });
+
+  void test("scaled down, its strokes scale with it, so it is the same animal smaller", () => {
+    const widths = (scale: number): Map<string, number> => {
+      const f = run([
+        {
+          id: "a",
+          use: "Quadruped",
+          props: { feet: "hooves" },
+          place: { scale },
+        },
+      ]);
+      return new Map(
+        f.marks.filter((m) => m.node === "a").map((m) => [m.key, m.width]),
+      );
+    };
+    const full = widths(1);
+    const small = widths(0.3);
+    for (const [key, w] of full) {
+      assert.ok(Math.abs(small.get(key)! - 0.3 * w) < 1e-9, key);
+    }
+    // The retired names keep the strokes they drew.
+    const dog = (scale: number): number[] =>
+      run([{ id: "d", use: "Dog", props: {}, place: { scale } }])
+        .marks.filter((m) => m.node === "d")
+        .map((m) => m.width);
+    assert.deepEqual(dog(0.5), dog(1));
+  });
+
+  void test("its saddle sits on its back, facing either way, for a rider placed on it", () => {
+    for (const facing of ["right", "left"]) {
+      for (const build of BUILDS) {
+        const f = run([animal({ ...build, facing })]);
+        const saddle = f.nodes.get("a")!.anchors.saddle!;
+        const body = boxOf(marksOf(f, "a", "body"));
+        const what = `${JSON.stringify(build)} ${facing}`;
+        assert.ok(
+          saddle[0] > body.x0 && saddle[0] < body.x1,
+          `${what}: over the body`,
+        );
+        assert.ok(Math.abs(saddle[1] - body.y1) < 0.08, `${what}: on its top`);
+      }
+    }
+  });
+
   void test("hooves stand on the ground, hock or none", () => {
     for (const hock of [0, 0.8]) {
       for (const pose of ["stand", "sit", "run"]) {

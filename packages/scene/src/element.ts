@@ -75,7 +75,10 @@ export interface Style {
   readonly color?: string;
   readonly fill?: string | Gradient | null;
   readonly stroke?: string | Gradient | null;
-  /** Stroke width in scene units. It does not grow when the node is scaled. */
+  /**
+   * Stroke width in scene units. It does not grow when the node is
+   * scaled, unless `scaleWidth` says so.
+   */
   readonly width?: number;
   readonly dash?: readonly number[];
   readonly opacity?: number;
@@ -90,6 +93,13 @@ export interface Style {
    * photograph's frame keep theirs.
    */
   readonly trueColor?: boolean;
+  /**
+   * Widens and narrows strokes with the drawing, as its shapes do, where
+   * they would otherwise keep their width at any scale: for a drawing
+   * whose strokes are its substance, a figure's limbs and outlines,
+   * which would swell into blobs on a figure scaled small.
+   */
+  readonly scaleWidth?: boolean;
   /** Softens the drawing's edges over about this many scene units. */
   readonly blur?: number;
   /**
@@ -297,6 +307,7 @@ const STYLE_KEYS = [
   "cap",
   "join",
   "trueColor",
+  "scaleWidth",
   "blur",
   "glow",
   "blend",
