@@ -4,6 +4,8 @@
  * import the type without a collision.
  */
 
+import type { DirectoryDomain } from "./directory/directory-domain.ts";
+import type { IssuerDomain } from "./issuer/issuer-domain.ts";
 import type { PersonDomain } from "./person/person-domain.ts";
 
 export interface Env {
@@ -11,6 +13,18 @@ export interface Env {
   readonly OAUTH_KV: KVNamespace;
   /** One per person: who they are, and their signed-in browsers. */
   readonly PersonDomain: DurableObjectNamespace<PersonDomain>;
+  /**
+   * One per issuer of identity assertions (auto-connect, ema/): the
+   * assertions it already spent, the accounts it made lately, and its
+   * registration by the maintainer, if any.
+   */
+  readonly IssuerDomain: DurableObjectNamespace<IssuerDomain>;
+  /**
+   * One for the service: every issuer the maintainer registered, and
+   * the accounts assertions made, by a digest of their email, so the
+   * maintainer can find one a person asks about.
+   */
+  readonly DirectoryDomain: DurableObjectNamespace<DirectoryDomain>;
   readonly SIGNIN_LIMIT: RateLimit;
   readonly TOKEN_LIMIT: RateLimit;
   readonly REGISTER_LIMIT: RateLimit;

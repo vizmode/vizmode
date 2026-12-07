@@ -162,6 +162,11 @@ const PROVIDERS: Readonly<Record<string, string>> = {
   google: "Google",
   github: "GitHub",
   standin: "the stand-in",
+  // Accounts auto-connect made, for an organization's members (vizmode-auth's
+  // ema/). They sign in through their assistant, not a browser, so the page
+  // shows these only once a browser sign-in for them exists.
+  claude: "your organization's Claude account",
+  organization: "your organization's sign-in",
 };
 const provider = PROVIDERS[visitor.provider] ?? visitor.provider;
 ---

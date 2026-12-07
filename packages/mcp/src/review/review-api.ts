@@ -38,6 +38,9 @@
  *   GET  /review/plans/:personId                 a person's plan and usage
  *   POST /review/plans/:personId                 {"grant": "paid" | null, "note"?}
  *       the paid plan granted by hand, or the grant ended (planRoute)
+ *   GET  /review/issuers, POST /review/issuers, POST /review/issuers/remove
+ *   GET  /review/members?email=…, POST /review/members/:personId/delete
+ *       auto-connect's issuers and the accounts it made (review-issuers.ts)
  *   GET  /review/feedback?state=new[&cursor=&limit=]
  *       one page of a state's feedback reports (new, acknowledged or
  *       escalated), oldest filed first, each with its content:
@@ -84,6 +87,12 @@ import { isPublicId } from "../share/share.ts";
 import type * as Verdict from "../verdict/verdict.ts";
 import * as VerdictR2 from "../verdict/verdict-r2.ts";
 import { HttpError, json } from "../util/http.ts";
+import {
+  ISSUERS_PATH,
+  MEMBERS_PATH,
+  issuersRoute,
+  membersRoute,
+} from "./review-issuers.ts";
 import { importStory } from "./review-ops.ts";
 import { authorized } from "./review-token.ts";
 import type { Upload } from "./review-upload.ts";
@@ -556,6 +565,18 @@ export async function serve(env: Env, request: Request): Promise<Response> {
   }
   if (url.pathname === AGENT_PATH) {
     return agentRoute(env, request);
+  }
+  if (
+    url.pathname === ISSUERS_PATH ||
+    url.pathname.startsWith(`${ISSUERS_PATH}/`)
+  ) {
+    return issuersRoute(env, request, url);
+  }
+  if (
+    url.pathname === MEMBERS_PATH ||
+    url.pathname.startsWith(`${MEMBERS_PATH}/`)
+  ) {
+    return membersRoute(env, request, url);
   }
   const plan = PLAN_PATH.exec(url.pathname);
   if (plan !== null) {

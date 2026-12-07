@@ -49,9 +49,18 @@
   // workers-oauth-provider keeps them.
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
   "durable_objects": {
-    "bindings": [{ "name": "PersonDomain", "class_name": "PersonDomain" }],
+    "bindings": [
+      { "name": "PersonDomain", "class_name": "PersonDomain" },
+      // Auto-connect (src/ema/): one per issuer of identity assertions,
+      // and one directory of them all.
+      { "name": "IssuerDomain", "class_name": "IssuerDomain" },
+      { "name": "DirectoryDomain", "class_name": "DirectoryDomain" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PersonDomain"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PersonDomain"] },
+    { "tag": "v2", "new_sqlite_classes": ["IssuerDomain", "DirectoryDomain"] },
+  ],
   // Per-address limits on the routes a stranger can call at will. The
   // namespace ids are this Worker's own numbering, not resource ids.
   "ratelimits": [
@@ -155,7 +164,11 @@
       // later deploys keep the namespace the Worker is bound to.
       "kv_namespaces": [{ "binding": "OAUTH_KV" }],
       "durable_objects": {
-        "bindings": [{ "name": "PersonDomain", "class_name": "PersonDomain" }],
+        "bindings": [
+          { "name": "PersonDomain", "class_name": "PersonDomain" },
+          { "name": "IssuerDomain", "class_name": "IssuerDomain" },
+          { "name": "DirectoryDomain", "class_name": "DirectoryDomain" },
+        ],
       },
       "ratelimits": [
         {

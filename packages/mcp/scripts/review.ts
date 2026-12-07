@@ -67,6 +67,23 @@
  *         and, only if it reached every story, seals the registry and
  *         deletes every asset no story holds. --no-backfill only where
  *         every story was made after the registry, as on a new stack.
+ *     pnpm --filter @vizmode/mcp review issuer [list] [--json]
+ *     pnpm --filter @vizmode/mcp review issuer add <issuer-url> --name "…" [--tenant <id>] --yes
+ *     pnpm --filter @vizmode/mcp review issuer remove <issuer-url> --yes
+ *         auto-connect's trusted issuers (vizmode-auth's ema/): an
+ *         organization's identity provider, whose members' identity
+ *         assertions are trusted only once it is registered here. Any
+ *         Claude-issued identity (https://identity.anthropic.com/
+ *         issuers/<id>) is trusted without registering; registering one
+ *         names its organization, and with --tenant requires the tenant
+ *         ID its admin entered in Claude as each assertion's aud_tenant.
+ *         The URL is written exactly as its assertions' iss names it.
+ *     pnpm --filter @vizmode/mcp review member find <email> [--json]
+ *     pnpm --filter @vizmode/mcp review member delete <person> --yes
+ *         the accounts auto-connect made: found by email, as a member
+ *         asks by writing in, and deleted, everything of theirs, as the
+ *         Account page deletes a signed-in person's. Only those accounts:
+ *         a person who signs in with Google or GitHub deletes their own.
  *     pnpm --filter @vizmode/mcp review feedback [list] [--state new] [--limit 50] [--cursor <next>] [--json]
  *         a page of the feedback reports Claude filed, in a state (new,
  *         acknowledged, escalated), oldest filed first, each with its
@@ -230,6 +247,11 @@ const USAGE = `usage: review [list] [--state in-review|held|published|declined] 
        review assets seal [--no-backfill] --yes
        review plan <person> [--json]
        review plan <person> --grant paid|none [--note "…"] --yes
+       review issuer [list] [--json]
+       review issuer add <issuer-url> --name "…" [--tenant <id>] --yes
+       review issuer remove <issuer-url> --yes
+       review member find <email> [--json]
+       review member delete <person> --yes
        review feedback [list] [--state new|acknowledged|escalated] [--limit 50] [--cursor <next>] [--json]
        review feedback show <id> [--json]
        review feedback ack <id> --yes [--json]
@@ -322,6 +344,12 @@ export async function runReview(
   }
   if (command === "plan") {
     return plan(id, values, io);
+  }
+  if (command === "issuer") {
+    return issuers(id, positionals[2], values, io);
+  }
+  if (command === "member") {
+    return members(id, positionals[2], values, io);
   }
   if (command === "feedback") {
     return feedback(id, positionals[2], positionals.length > 3, values, io);
@@ -456,6 +484,8 @@ const OPTIONS = {
   "no-backfill": { type: "boolean" },
   grant: { type: "string" },
   note: { type: "string" },
+  name: { type: "string" },
+  tenant: { type: "string" },
   issue: { type: "string" },
   dismissed: { type: "string" },
   escalated: { type: "string" },
@@ -895,6 +925,165 @@ function stepText(o: Extract<Feedback.Outcome, { ok: true }>): string {
   return o.state === "escalated"
     ? `escalated ${o.id}: ${o.record.reason ?? ""}; its report is kept until it is cleared with --resolve`
     : `cleared ${o.id}: ${describeDisposition(o.record)}; its message is deleted`;
+}
+
+/** An issuer, as the issuers routes answer it (vizmode-auth's issuer/). */
+interface IssuerRecord {
+  readonly issuer: string;
+  readonly name: string;
+  readonly tenant: string | null;
+  readonly registeredAt: number;
+}
+
+function issuerLine(i: IssuerRecord): string {
+  return `${i.issuer}  ${i.name}${i.tenant === null ? "" : `  tenant ${i.tenant}`}  registered ${new Date(i.registeredAt).toISOString()}\n`;
+}
+
+/**
+ * `issuer`: auto-connect's registered issuers, listed, added or
+ * removed. Claude-issued identities need none of this.
+ */
+async function issuers(
+  sub: string | undefined,
+  url: string | undefined,
+  values: ReturnType<typeof parse>["values"],
+  io: ReviewIo,
+): Promise<number> {
+  const send = (route: string, body?: unknown) =>
+    io.fetch(`${io.origin}/review/issuers${route}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: {
+        authorization: `Bearer ${io.token}`,
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  const refused = async (r: Response) => {
+    io.err(`refused (${r.status}): ${(await r.text()).trim()}\n`);
+    return 1;
+  };
+  if (sub === undefined || sub === "list") {
+    const r = await send("");
+    if (!r.ok) {
+      return refused(r);
+    }
+    const { issuers: all } = (await r.json()) as { issuers: IssuerRecord[] };
+    io.out(
+      values.json === true
+        ? `${JSON.stringify(all, null, 2)}\n`
+        : all.length === 0
+          ? "no issuers registered; Claude-issued identities need none\n"
+          : all.map(issuerLine).join(""),
+    );
+    return 0;
+  }
+  if (sub !== "add" && sub !== "remove") {
+    io.err(`issuer: list, add or remove\n${USAGE}`);
+    return 2;
+  }
+  if (url === undefined) {
+    io.err(`the issuer URL, exactly as its assertions' iss names it\n${USAGE}`);
+    return 2;
+  }
+  if (values.yes !== true) {
+    io.err(
+      `${sub === "add" ? "registering" : "removing"} an issuer changes who may connect: add --yes\n`,
+    );
+    return 2;
+  }
+  if (sub === "remove") {
+    const r = await send("/remove", { issuer: url });
+    if (!r.ok) {
+      return refused(r);
+    }
+    const { removed } = (await r.json()) as { removed: boolean };
+    io.out(removed ? `removed ${url}\n` : `${url} was not registered\n`);
+    return 0;
+  }
+  if (values.name === undefined) {
+    io.err(`--name: the organization's name\n${USAGE}`);
+    return 2;
+  }
+  const r = await send("", {
+    issuer: url,
+    name: values.name,
+    tenant: values.tenant ?? null,
+  });
+  if (!r.ok) {
+    return refused(r);
+  }
+  const added = (await r.json()) as IssuerRecord;
+  io.out(
+    values.json === true
+      ? `${JSON.stringify(added, null, 2)}\n`
+      : `registered ${issuerLine(added)}`,
+  );
+  return 0;
+}
+
+/**
+ * `member`: the accounts auto-connect made, found by the email a member
+ * writes from, and deleted as they ask.
+ */
+async function members(
+  sub: string | undefined,
+  arg: string | undefined,
+  values: ReturnType<typeof parse>["values"],
+  io: ReviewIo,
+): Promise<number> {
+  const headers = { authorization: `Bearer ${io.token}` };
+  if (sub === "find" && arg !== undefined) {
+    const r = await io.fetch(
+      `${io.origin}/review/members?${new URLSearchParams({ email: arg }).toString()}`,
+      {
+        headers,
+      },
+    );
+    if (!r.ok) {
+      io.err(`refused (${r.status}): ${(await r.text()).trim()}\n`);
+      return 1;
+    }
+    const { members: found } = (await r.json()) as {
+      members: { personId: string; issuer: string; createdAt: number }[];
+    };
+    io.out(
+      values.json === true
+        ? `${JSON.stringify(found, null, 2)}\n`
+        : found.length === 0
+          ? "no account auto-connect made has that email\n"
+          : found
+              .map(
+                (m) =>
+                  `${m.personId}  ${m.issuer}  made ${new Date(m.createdAt).toISOString()}\n`,
+              )
+              .join(""),
+    );
+    return 0;
+  }
+  if (sub === "delete" && arg !== undefined) {
+    if (!/^[0-9a-f]{32}$/.test(arg)) {
+      io.err(`a person id: 32 hex digits, as member find shows\n${USAGE}`);
+      return 2;
+    }
+    if (values.yes !== true) {
+      io.err(
+        "deleting an account deletes every story of theirs, for good: add --yes\n",
+      );
+      return 2;
+    }
+    const r = await io.fetch(`${io.origin}/review/members/${arg}/delete`, {
+      method: "POST",
+      headers,
+    });
+    if (!r.ok) {
+      io.err(`refused (${r.status}): ${(await r.text()).trim()}\n`);
+      return 1;
+    }
+    io.out(`deleted ${arg}\n`);
+    return 0;
+  }
+  io.err(`member: find <email>, or delete <person>\n${USAGE}`);
+  return 2;
 }
 
 /**

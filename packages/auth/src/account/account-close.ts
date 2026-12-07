@@ -23,6 +23,7 @@
  */
 
 import type { Env } from "../cloudflare.ts";
+import { directory } from "../directory/directory-client.ts";
 import { authorizationServer } from "../oauth/oauth.ts";
 import { person } from "../person/person-client.ts";
 import { personOf } from "../session/session.ts";
@@ -62,6 +63,31 @@ export async function revokeGrants(
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor !== undefined);
   return revoked;
+}
+
+/**
+ * Deletes an account an identity assertion made (auto-connect, ema/),
+ * at the maintainer's hand, for a member who asked by email: they never
+ * signed in to a browser, so they cannot reach the Account page. As
+ * close does, in the same order, and then the directory's entry for
+ * them; false, deleting nothing, for any account a person signed in to
+ * with Google or GitHub, who can delete it themselves.
+ */
+export async function closeAsserted(
+  env: Env,
+  personId: string,
+): Promise<boolean> {
+  const stub = person(env, { personId });
+  if (!(await stub.isAsserted(personId))) {
+    return false;
+  }
+  await revokeGrants(env, personId);
+  const closed = await stub.erase(personId);
+  if (closed) {
+    await directory(env).forgetMember(personId);
+    console.log("vizmode-auth: an auto-connected account was deleted");
+  }
+  return closed;
 }
 
 /**
