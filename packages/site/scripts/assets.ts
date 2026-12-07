@@ -1,9 +1,10 @@
 /**
  * Gathers the site's static files into public/, before every dev and
  * build: the favicon set and the social card from brand/kit, the
- * MCP server's icons, the story frames the home page and the fixtures
- * show, the fonts, cut to the characters a page can use, the site's
- * player and its chunks, and the home page's conversation: its story's content and
+ * MCP server's icons, the story frames the empty gallery and the
+ * fixtures show, the home page's featured stories' posters, the fonts,
+ * cut to the characters a page can use, the site's player and its
+ * chunks, and the home page's conversation: its story's content and
  * narration, and a picture of each turn made from the session in
  * stories/ with the vizmode CLI.
  *
@@ -26,6 +27,7 @@ import {
   CONVERSATION_SESSION,
   turnPoster,
 } from "../src/conversation.ts";
+import { FEATURED, featuredPoster } from "../src/featured.ts";
 import { FIXTURE_STORIES } from "../src/fixtures/catalog.ts";
 import { lightPoster } from "../src/poster.ts";
 import { headersFile } from "../src/security.ts";
@@ -83,6 +85,13 @@ const COPIES: readonly (readonly [string, string])[] = [
     "brand/fonts/InterDisplay-SemiBold.woff2",
     "type/InterDisplay-SemiBold.woff2",
   ],
+  // The home page's featured stories' posters, dark and light, which
+  // scripts/featured.ts fetched from the gallery and committed.
+  ...FEATURED.flatMap((id) =>
+    [featuredPoster(id), lightPoster(featuredPoster(id))].map(
+      (to) => [`packages/site${to}`, to.slice(1)] as const,
+    ),
+  ),
 ];
 
 /**
@@ -131,6 +140,8 @@ const LIGHT = new Map<string, string>(
   ]),
 );
 
+// Only the posters of stories featured now: an earlier list's go.
+await fs.rm(path.join(pub, "featured"), { recursive: true, force: true });
 for (const [from, to] of [
   ...COPIES,
   ...COPIES.filter(([, to]) => to.startsWith("stories/")).map(
