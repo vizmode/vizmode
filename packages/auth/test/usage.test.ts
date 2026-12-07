@@ -310,6 +310,47 @@ void suite("limits on costly work", () => {
     );
   });
 
+  void test("votes are limited per person, apart from costly work, and never counted by the month", () => {
+    const { access } = ledger();
+    const vote = (at = T0) =>
+      UsageOps.admit(access, { kind: "vote", amount: 1 }, at);
+    for (let i = 0; i < LIMITS.vote.capacity; i++) {
+      assert.equal(vote().granted, 1);
+    }
+    const refused = vote();
+    assert.equal(refused.refusal?.reason, "rate");
+    assert.equal(refused.refusal?.limit, 120);
+    assert.equal(
+      UsageOps.admit(access, { kind: "publish", amount: 1 }, T0).refusal,
+      null,
+    );
+    assert.equal(
+      vote(T0 + HOUR / 120).granted,
+      1,
+      "one more, half a minute on",
+    );
+    // A report can't count votes as work done.
+    assert.throws(() =>
+      UsageOps.report(
+        access,
+        {
+          source: "s1",
+          entries: [
+            {
+              seq: 1,
+              kind: "vote" as never,
+              amount: 1,
+              at: T0,
+              hold: null,
+              release: false,
+            },
+          ],
+        },
+        T0,
+      ),
+    );
+  });
+
   void test("each kind has its own bucket", () => {
     const { access } = ledger();
     for (let i = 0; i < LIMITS.publish.capacity; i++) {

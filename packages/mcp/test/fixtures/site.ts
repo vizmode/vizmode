@@ -46,6 +46,8 @@ const STORY_METHODS = new Set([
   "publish",
   "unpublish",
   "deleteStory",
+  "vote",
+  "view",
   // The plan and billing (@vizmode/site/billing).
   "plan",
   "startCheckout",
@@ -83,7 +85,9 @@ export default class Site extends WorkerEntrypoint<Env> {
           >
         )[m[2]!]!;
         const answer = await method(...args);
-        return answer instanceof Response ? answer : Response.json(answer);
+        return answer instanceof Response
+          ? answer
+          : Response.json(answer ?? null);
       }
       if (url.pathname === "/rpc/explainers") {
         return Response.json(await this.env.VIEWER.explainers(person));

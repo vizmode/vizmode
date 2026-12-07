@@ -663,3 +663,32 @@ Merged `532ab3b`.
 - **The CLI:** `pnpm --filter @vizmode/mcp review feedback list|show|ack|clear|dispositions|backfill`.
 - **The backfill** runs once after deploy, by the CLI. It indexes existing reports and deletes bodies only of reports already cleared; none had ever been cleared in production.
 - **Owed:** the scheduled triage task, planned with the user; the packages/mcp README has its exact calls.
+
+## Votes, views and gallery ranking: #143 (2026-12-07)
+
+Merged `7d3def4`.
+- **Votes:** in PublicDomain. `Vote`, one per person per story, keyed by story id so it survives unsharing; `VoteTally` is recounted in the same step. Votes are rate limited at 120 an hour in PersonDomain, never on one's own story. Totals are shown only to the owner.
+- **Views:**
+  - **What counts:** the first Play, Replay or chapter press, relayed from the player.
+  - **Dedup:** HMAC-SHA-256 with a daily secret, over story, address and user agent, capped at 10 browsers per address per story per day. Secrets and digests are deleted when the day ends, and no cookie is used.
+  - **Not counted:** robots, and the author's own plays.
+- **Ranking:**
+  - **Top:** the Wilson 95% lower bound, ties broken by upper bound, then views, then newer.
+  - **Popular:**
+    - **The formula:** Q = W + U·(0.1 + 0.25·v), decayed with a 7-day half-life, stored as log₂Q + t/half-life so only votes and views reorder.
+    - **Its bounds:** views weigh at most about one up-vote, and nothing holds off a fresh story for more than about 26 days.
+  - **Snapshots:** every 5 minutes while things change, with cursors naming their snapshot. Superseded snapshots are kept for 30 minutes, and an expired cursor continues in the newest.
+- **Deletion:** story deletion removes its votes, views and places; account deletion removes the person's votes and recounts. The privacy page explains views exactly.
+
+## Adding VizMode to an AI: #105 (2026-12-07)
+
+Merged `5207755`.
+- **Install methods,** each verified against its client's own docs (sources in `packages/site/src/install/clients.ts`):
+  - **One click:** the claude.ai connector link (documented by Anthropic), Grok Build (Cursor's new name, which keeps the `cursor://` deeplink), VS Code.
+  - **One command:** Claude Code (`--scope user`), Codex, Gemini CLI.
+  - **ChatGPT:** has no link (Plugins, then Add custom MCP server; full support on Business, Enterprise and Edu).
+- **serverInfo** gains a title, description, website and themed icons, served from mcp.vizmode.ai, since the spec asks clients to check that icons come from the server's own origin.
+- **The directories (research on #105, nothing submitted):**
+  - **Anthropic's** excludes text-to-speech without written permission, which is the user's decision.
+  - **OpenAI's** forbids upgrade prompts, which our usage text gives.
+- **Open:** how a Claude Code user with the hosted server finds the story (nothing opens locally). The home hero still names Cursor.

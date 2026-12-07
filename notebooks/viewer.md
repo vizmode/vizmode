@@ -630,3 +630,23 @@ Merged `1f63672`.
 - **The guide** says beats' sources merge into the story's.
 - **Sent back once:** it was built before the design-system merge, so it was rebuilt on its components, passing system.test with no allowlist additions. The card and marks are in the share-view axe e2e.
 - **Accepted addition:** a visually hidden `<h1>` naming the story while it plays (axe's page-has-heading-one failed during playback).
+
+## The player split by weight: #144 (2026-12-07)
+
+Merged `8f1a842`.
+- **Measured first** (source-mapped, brotli share of 2.26 MB): fonts 33%, MathJax 31%, runtime libraries ~20%, all scene code ~15%, and every component family together under 10% (5–30 KB each). Only 8 of 36 stories typeset. The family split the plan named would cost more requests than it saves, so the split is by weight (PLAN.md updated).
+- **The chunks:** math (MathJax and its glyphs, 710 KB brotli), loaded with a story's first formula or as a typesetting story opens; fonts (one binary, 524 KB), stable across deploys. The core is 790 KB.
+  - **How they load:** hosted pages fetch chunks once and relay them into the sandboxed frames, which check each against the digest in its name. The frame's CSP is unchanged (it fetches nothing), and this sidesteps #147.
+  - **Where they don't:** exports and the in-chat view stay single files.
+- **Faster first frames,** cold at 4× CPU: a small story from 2.3 to 1.2 s, a 14-turn story from 2.7 to 1.8 s.
+  - **Caught by the bench:** math stories on slow 4G first doubled, from narration downloading alongside the math chunk. Narration now waits for chunks, at low priority: 14.1 s becomes 12.9 s.
+- **Never broken:**
+  - a picture waiting on a chunk isn't drawn;
+  - a failed math chunk leaves only its formulas out, says so, and retries;
+  - deploys keep chunks named by any build of the last 30 days, probed live.
+- **#144:** one `MATH_FONT_FILES` list bounds what every shaper typesets, `\mathsf` and `\mathtt` were added, and glyph files load with retries, never failing the whole view. Exports cut fonts to every drawable character.
+- **Next:** ext-apps out of the site player (100 KB); in-chat chunks only with an MCP fallback.
+
+## In-chat playback events in true order (2026-12-07)
+
+Found by the votes agent while chasing an intermittent hosted app.e2e failure. The in-chat view sent each playback event as its own `scene_view_event` call, and the hosted server stamps arrival time, so under load Claude could read "play b2" before "ended b1". Main failed 6 of 6 loaded runs. `McpSource.send` now chains calls; a call unanswered for 10 s stops holding the rest. The site's player was never affected: it uses one ordered socket, with browser timestamps.

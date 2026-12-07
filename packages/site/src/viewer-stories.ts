@@ -24,7 +24,9 @@ import type {
   SharedStory,
   StoryService,
   StoryView,
+  VoteOutcome,
 } from "./contract/contract.ts";
+import { NO_TALLY } from "./contract/ranking.ts";
 import type { ExplainerSummary, ViewerBinding } from "./env.ts";
 import { PERSON_HEADER } from "./person.ts";
 
@@ -54,6 +56,7 @@ function mine(e: ExplainerSummary): MyStory {
     updatedAt: e.updated,
     share: null,
     publication: null,
+    tally: NO_TALLY,
   };
 }
 
@@ -155,6 +158,19 @@ export class ViewerStories implements StoryService {
 
   deleteStory(): Promise<Deletion> {
     return Promise.resolve({ ok: false, problems: [NOT_YET_DELETE] });
+  }
+
+  /** Nothing is shared or published, so there is nothing to vote on. */
+  vote(): Promise<VoteOutcome> {
+    return Promise.resolve({
+      ok: false,
+      problems: ["There is no such story to vote on."],
+    });
+  }
+
+  /** Nothing is shared or published, so no play is anyone else's. */
+  view(): Promise<void> {
+    return Promise.resolve();
   }
 
   /**

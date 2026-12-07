@@ -345,7 +345,9 @@ void suite(
         `/review/feedback/${encodeURIComponent(key)}`,
         `/review/feedback/${reportId}%2Facknowledge`,
         `/review/feedback/${reportId}.json`,
-        `/review/feedback/${reportId.toUpperCase()}`,
+        // The same id in another case ("t" for its "T"), which always
+        // differs from it, where uppercasing its suffix may not.
+        `/review/feedback/${reportId.replace("T", "t")}`,
         "/review/feedback/%E0%A4%A",
         "/review/feedback/2001-01-01T00:00:00.000Z-00000000",
       ]) {

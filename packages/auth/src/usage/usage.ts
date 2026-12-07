@@ -15,8 +15,12 @@
 /** Work that is counted by the month. */
 export type MeteredKind = "voice" | "story" | "export" | "publish";
 
-/** Work whose rate is limited: the metered kinds, and starting to pay. */
-export type LimitedKind = MeteredKind | "checkout";
+/**
+ * Work whose rate is limited: the metered kinds, starting to pay, and
+ * voting on someone else's story, which costs nothing but would let a
+ * script tilt the gallery.
+ */
+export type LimitedKind = MeteredKind | "checkout" | "vote";
 
 export const METERED_KINDS: readonly MeteredKind[] = [
   "voice",
@@ -26,7 +30,11 @@ export const METERED_KINDS: readonly MeteredKind[] = [
 ];
 
 export function isLimitedKind(kind: unknown): kind is LimitedKind {
-  return kind === "checkout" || METERED_KINDS.some((k) => k === kind);
+  return (
+    kind === "checkout" ||
+    kind === "vote" ||
+    METERED_KINDS.some((k) => k === kind)
+  );
 }
 
 /** Work about to be done: its kind, and how much (characters, or 1). */

@@ -41,6 +41,7 @@ function entry(over: Partial<GalleryEntry> & { id: string }): GalleryEntry {
     durationSeconds: 60,
     sources: [],
     publishedAt: "2026-12-05T00:00:00Z",
+    views: 0,
     license: null,
     forkedFrom: null,
     narration: [],

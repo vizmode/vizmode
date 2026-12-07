@@ -40,9 +40,14 @@ interface Props {
   readonly sources: readonly Source[];
   /** A published story's rights, which its video says (license.ts). */
   readonly rights?: VideoRights | undefined;
+  /**
+   * Whether starting it counts as a view (StoryPlayer's countView): for
+   * anyone but its owner.
+   */
+  readonly countViews?: boolean;
 }
 
-const { title, description, story, live, poster, meta, sources, rights } = Astro.props;
+const { title, description, story, live, poster, meta, sources, rights, countViews = false } = Astro.props;
 ---
 
 <article class="story">
@@ -59,6 +64,7 @@ const { title, description, story, live, poster, meta, sources, rights } = Astro
         video={contentVideo(story, rights)}
         poster={poster}
         title={title}
+        {...(countViews ? { countView: `${story}/view` } : {})}
       />
     ) : (
       <StoryPlayer

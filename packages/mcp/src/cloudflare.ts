@@ -78,4 +78,10 @@ export interface Env {
    * purpose, comma-separated (core's Host faults).
    */
   readonly VIZMODE_TEST_FAULTS?: string;
+  /**
+   * Set only by the tests: how often, in ms, the gallery is ranked
+   * again and views are counted while votes and views come in, five
+   * minutes otherwise (rank/rank-ops.ts).
+   */
+  readonly VIZMODE_RANK_EVERY_MS?: string;
 }

@@ -276,18 +276,32 @@ interface CardRow {
   readonly origin: string | null;
   /** How well it matched, lower first (scoreSql); null without terms. */
   readonly score: number | null;
+  /**
+   * Its place in the order a page was read in (orderSql): its rank in
+   * a snapshot, or its place in the order of publishing. The profile
+   * page reads none.
+   */
+  readonly at?: number;
 }
+
+/**
+ * The order a page is read in, and the gallery as its first page saw
+ * it: for Newest, the last place in the order of publishing it could
+ * show; for Popular and Top, the snapshot it was ranked in (rank/).
+ */
+type Order =
+  | { readonly sort: "newest"; readonly asOf: number }
+  | { readonly sort: "popular" | "top"; readonly snapshot: number };
 
 /** What a page of the gallery is asked for. */
 interface GalleryAsk {
   /** The terms searched for (the site's queryTerms); none lists everything. */
   readonly terms: readonly string[];
   readonly category: CategoryId | undefined;
-  /** The last place in the order of publishing a page may show. */
-  readonly asOf: number;
+  readonly order: Order;
   /** The last card shown, to start after; undefined for the first page. */
   readonly after:
-    | { readonly score: number | null; readonly seq: number }
+    | { readonly score: number | null; readonly at: number }
     | undefined;
   readonly limit: number;
 }
@@ -351,15 +365,55 @@ function scoreParams(terms: readonly string[]): string[] {
 }
 
 /**
+ * What an order adds to a page's query: Newest reads the order of
+ * publishing, up to the last place its first page could show; Popular
+ * and Top read a snapshot's places (rank/), joined from RankEntry,
+ * whose columns are named here, never by a caller.
+ */
+function orderSql(order: Order): {
+  readonly join: string;
+  readonly joinParams: readonly unknown[];
+  readonly where: readonly string[];
+  readonly whereParams: readonly unknown[];
+  /** The place in the order, as a column. */
+  readonly at: string;
+  /** Which way places run, and so which way a keyset goes after one. */
+  readonly direction: "ASC" | "DESC";
+  readonly after: ">" | "<";
+} {
+  if (order.sort === "newest") {
+    return {
+      join: "",
+      joinParams: [],
+      where: ["p.publishedSeq <= ?"],
+      whereParams: [order.asOf],
+      at: "p.publishedSeq",
+      direction: "DESC",
+      after: "<",
+    };
+  }
+  return {
+    join: " JOIN RankEntry AS r ON r.storyId = p.storyId AND r.snapshot = ?",
+    joinParams: [order.snapshot],
+    where: [],
+    whereParams: [],
+    at: order.sort === "popular" ? "r.popular" : "r.top",
+    direction: "ASC",
+    after: ">",
+  };
+}
+
+/**
  * One page of published stories, at most `limit`, after `after`: with
- * terms, those that hold every one, best first (scoreSql), then
- * newest; without, newest first. The order of publishing is unique, so
- * it settles every tie, and the keyset (score, publishedSeq) is the
- * site's `follows` in SQL.
+ * terms, those that hold every one, best first (scoreSql), then in the
+ * order asked for; without, in that order alone. A story's place in
+ * the order is unique, so it settles every tie, and the keyset (score,
+ * place) is the site's `follows` in SQL.
  */
 function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
-  const where = ["p.state = 'published'", "p.publishedSeq <= ?"];
-  const params: unknown[] = [ask.asOf];
+  const o = orderSql(ask.order);
+  const where = ["p.state = 'published'", ...o.where];
+  const params: unknown[] = [...o.whereParams];
   if (ask.category !== undefined) {
     where.push("p.category = ?");
     params.push(ask.category);
@@ -367,18 +421,26 @@ function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
   const match = ftsMatch(ask.terms);
   if (match === undefined) {
     if (ask.after !== undefined) {
-      where.push("p.publishedSeq < ?");
-      params.push(ask.after.seq);
+      where.push(o.at + " " + o.after + " ?");
+      params.push(ask.after.at);
     }
     return rows<CardRow>(
       sql,
       "SELECT " +
         CARD +
-        ", NULL AS score FROM Publication AS p" +
+        ", NULL AS score, " +
+        o.at +
+        " AS at FROM Publication AS p" +
+        o.join +
         CREDIT +
         " WHERE " +
         where.join(" AND ") +
-        " ORDER BY p.publishedSeq DESC LIMIT ?",
+        " ORDER BY " +
+        o.at +
+        " " +
+        o.direction +
+        " LIMIT ?",
+      ...o.joinParams,
       ...params,
       ask.limit,
     );
@@ -387,8 +449,8 @@ function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
   let after = "";
   if (ask.after !== undefined) {
     const score = ask.after.score ?? 0;
-    after = " WHERE score > ? OR (score = ? AND publishedSeq < ?)";
-    keyset.push(score, score, ask.after.seq);
+    after = " WHERE score > ? OR (score = ? AND at " + o.after + " ?)";
+    keyset.push(score, score, ask.after.at);
   }
   return rows<CardRow>(
     sql,
@@ -398,17 +460,23 @@ function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
       CARD +
       ", " +
       scoreSql(ask.terms.length) +
-      " AS score FROM hit JOIN Publication AS p ON p.rowid = hit.rowid" +
+      " AS score, " +
+      o.at +
+      " AS at FROM hit JOIN Publication AS p ON p.rowid = hit.rowid" +
+      o.join +
       CREDIT +
       " WHERE " +
       where.join(" AND ") +
       ") SELECT galleryId, category, publishedAt, publishedSeq, card, " +
       "forkedFrom, forkedTitle, license, licenseVersion, credit, origin, " +
-      "score FROM scored" +
+      "score, at FROM scored" +
       after +
-      " ORDER BY score, publishedSeq DESC LIMIT ?",
+      " ORDER BY score, at " +
+      o.direction +
+      " LIMIT ?",
     match,
     ...scoreParams(ask.terms),
+    ...o.joinParams,
     ...params,
     ...keyset,
     ask.limit,
@@ -416,33 +484,61 @@ function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
 }
 
 /**
- * How many published stories each category holds up to `asOf`, of
- * those holding every term (all, without terms); categories with none
- * are left out.
+ * How many published stories each category holds in the order's
+ * gallery (up to `asOf` for Newest, in the snapshot for Popular and
+ * Top), of those holding every term (all, without terms); categories
+ * with none are left out.
  */
 function countGallery(
   sql: SqlStorage,
   terms: readonly string[],
-  asOf: number,
+  order: Order,
 ): { readonly category: string; readonly stories: number }[] {
+  const o = orderSql(order);
+  const where = ["p.state = 'published'", ...o.where].join(" AND ");
   const match = ftsMatch(terms);
   if (match === undefined) {
     return rows(
       sql,
-      "SELECT category, count(*) AS stories FROM Publication " +
-        "WHERE state = 'published' AND publishedSeq <= ? GROUP BY category",
-      asOf,
+      "SELECT p.category AS category, count(*) AS stories " +
+        "FROM Publication AS p" +
+        o.join +
+        " WHERE " +
+        where +
+        " GROUP BY p.category",
+      ...o.joinParams,
+      ...o.whereParams,
     );
   }
   return rows(
     sql,
     "SELECT p.category AS category, count(*) AS stories " +
       "FROM PublicationSearch JOIN Publication AS p " +
-      "ON p.rowid = PublicationSearch.rowid " +
-      "WHERE PublicationSearch MATCH ? AND p.state = 'published' " +
-      "AND p.publishedSeq <= ? GROUP BY p.category",
+      "ON p.rowid = PublicationSearch.rowid" +
+      o.join +
+      " WHERE PublicationSearch MATCH ? AND " +
+      where +
+      " GROUP BY p.category",
+    ...o.joinParams,
     match,
-    asOf,
+    ...o.whereParams,
+  );
+}
+
+/**
+ * Every published story as a snapshot of the gallery ranks it (rank/):
+ * when it was published and its place in the order of publishing.
+ */
+function selectRankable(sql: SqlStorage): {
+  readonly storyId: string;
+  readonly publishedAt: number;
+  readonly publishedSeq: number;
+}[] {
+  return rows(
+    sql,
+    "SELECT storyId, coalesce(publishedAt, submittedAt) AS publishedAt, " +
+      "publishedSeq FROM Publication " +
+      "WHERE state = 'published' AND publishedSeq IS NOT NULL",
   );
 }
 
@@ -528,7 +624,7 @@ function selectGalleryTop(sql: SqlStorage): number {
   ).top;
 }
 
-export type { CardRow, GalleryAsk, QueuePlace };
+export type { CardRow, GalleryAsk, Order, QueuePlace };
 export {
   publicationMigrations as migrations,
   selectPublication as select,
@@ -545,6 +641,7 @@ export {
   selectGalleryPage,
   countGallery,
   selectGalleryTop,
+  selectRankable,
   selectProfilePage,
   countPublished,
   renameCredit,

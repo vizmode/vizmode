@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { beforeEach, suite, test } from "node:test";
 import type { CategoryId } from "@vizmode/core/categories";
 import type { GalleryPage, GalleryQuery } from "@vizmode/site/contract";
-import { encodeCursor } from "@vizmode/site/search";
+import { encodeCursor, searchKey } from "@vizmode/site/search";
 import type * as Publication from "../src/publication/publication.ts";
 import { prepareFtsContent, prepareFtsQuery } from "../src/util/fts.ts";
 import { applyAspectMigrations } from "../src/util/migrations.ts";
@@ -43,7 +43,11 @@ interface Ops {
     decision: Publication.Decision,
     reason: string | null,
   ): { readonly ok: boolean };
-  gallery(access: Access, query: GalleryQuery): GalleryPage;
+  gallery(
+    access: Access,
+    query: GalleryQuery,
+    snapshotFor: (asked: number | undefined) => number,
+  ): GalleryPage;
   galleryStory(
     access: Access,
     galleryId: string,
@@ -126,8 +130,16 @@ function publish(told: Told = {}): string {
   return id;
 }
 
+/**
+ * A page of the gallery, Newest unless another order is asked for: the
+ * search and its keyset, which Popular and Top share, are tested here
+ * in the order of publishing; rank.test.ts tests the ranked orders and
+ * their snapshots.
+ */
 function page(query: GalleryQuery = {}): GalleryPage {
-  return PublicationOps.gallery(access, query);
+  return PublicationOps.gallery(access, { sort: "newest", ...query }, () => {
+    throw new Error("Newest reads no snapshot");
+  });
 }
 
 function ids(query: GalleryQuery = {}): string[] {
@@ -595,7 +607,7 @@ void suite("pages", () => {
     // One made up in the right shape is only a place: it shows nothing
     // that isn't published.
     const forged = encodeCursor({
-      search: "811c9dc5",
+      search: searchKey([], undefined, "newest"),
       asOf: 1e9,
       score: null,
       at: 1e9,

@@ -40,6 +40,7 @@ interface Ops {
   gallery(
     access: Access,
     query: object,
+    snapshotFor: (asked: number | undefined) => number,
   ): import("@vizmode/site/contract").GalleryPage;
   originalOf(
     access: Access,
@@ -49,6 +50,13 @@ interface Ops {
 const PublicationOps = (await import(
   new URL("../src/publication/publication-ops.ts", import.meta.url).href
 )) as Ops;
+
+/** The gallery's first page, newest first, which reads no snapshot. */
+function newest(access: Access) {
+  return PublicationOps.gallery(access, { sort: "newest" }, () => {
+    throw new Error("Newest reads no snapshot");
+  });
+}
 
 const ENTRY: Publication.Entry = {
   title: "A story",
@@ -253,10 +261,7 @@ void suite("what the gallery says of a license", () => {
   void test("a card and a story's page carry its license and credit", () => {
     const id = publish(def({ license: SA }));
     assert.deepEqual(PublicationOps.galleryStory(access, id)?.license, SA);
-    assert.deepEqual(
-      PublicationOps.gallery(access, {}).stories[0]?.license,
-      SA,
-    );
+    assert.deepEqual(newest(access).stories[0]?.license, SA);
   });
 
   void test("a fork credits its original's license while it is published and after", () => {
@@ -282,8 +287,7 @@ void suite("what the gallery says of a license", () => {
       live,
     );
     assert.deepEqual(
-      PublicationOps.gallery(access, {}).stories.find((s) => s.id === fork)
-        ?.forkedFrom,
+      newest(access).stories.find((s) => s.id === fork)?.forkedFrom,
       live,
     );
     PublicationOps.withdraw(access, {
@@ -295,10 +299,7 @@ void suite("what the gallery says of a license", () => {
       PublicationOps.galleryStory(access, fork)?.forkedFrom,
       kept,
     );
-    assert.deepEqual(
-      PublicationOps.gallery(access, {}).stories[0]?.forkedFrom,
-      kept,
-    );
+    assert.deepEqual(newest(access).stories[0]?.forkedFrom, kept);
   });
 
   void test("an original as publishing a fork weighs it: whose, and its license while published", () => {
