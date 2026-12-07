@@ -1,17 +1,19 @@
 /**
- * A shared story, embedded in someone else's page. The embed page
- * (/embed/<shareId>) is VizMode's own: any site may frame it, it reads
- * no cookie and shows no account, and it plays the story in the same
- * sandboxed frame as everywhere else, so the story nests three deep:
- * the host's page, the embed page, the sandboxed player. Only a story
- * shared by link can be embedded, through its share id, so unsharing
- * it breaks every embed at once.
+ * A story, embedded in someone else's page. The embed page
+ * (/embed/<page>, by the story's page id) is VizMode's own: any site
+ * may frame it, it reads no cookie and shows no account, and it plays
+ * the story as anyone but its owner sees it (story-page.ts), in the
+ * same sandboxed frame as everywhere else, so the story nests three
+ * deep: the host's page, the embed page, the sandboxed player. Only a
+ * story shared by link or published can be embedded, so unsharing it,
+ * or taking it out of the gallery, breaks every embed at once.
  *
  * Here are the code a person copies to embed one, and what /oembed
  * answers for one, so other sites can embed a link pasted into them.
  */
 
 import type { SharedStory, StoryService } from "./contract/contract.ts";
+import { isPageId } from "./story-paths.ts";
 
 /**
  * The embed's natural size: the story's 16:9 stage at 960 wide, and room
@@ -25,19 +27,9 @@ export const POSTER_SIZE = { width: 1280, height: 720 } as const;
 /** What a story is called where it has no title. */
 const UNTITLED = "A VizMode story";
 
-/** A share id, as the service makes them and every route accepts them. */
-export function isShareId(id: string): boolean {
-  return /^[\w-]{1,64}$/.test(id);
-}
-
 /** The embed page's address for a shared story. */
 export function embedUrl(origin: string, shareId: string): string {
   return new URL(`/embed/${encodeURIComponent(shareId)}`, origin).toString();
-}
-
-/** The shared story's own page, which the embed links to. */
-export function sharedUrl(origin: string, shareId: string): string {
-  return new URL(`/shared/${encodeURIComponent(shareId)}`, origin).toString();
 }
 
 function escapeHtml(text: string): string {
@@ -134,10 +126,11 @@ export function oembed(
 }
 
 /**
- * The share id an oEmbed request's `url` names: a shared story's page
- * or its embed page on this site, and nothing on any other site.
+ * The page id an oEmbed request's `url` names: a story's page, an older
+ * share link, or an embed page on this site, and nothing on any other
+ * site.
  */
-export function sharedIdOf(url: string | null, origin: string): string | null {
+export function pageIdOf(url: string | null, origin: string): string | null {
   if (url === null) {
     return null;
   }
@@ -150,18 +143,25 @@ export function sharedIdOf(url: string | null, origin: string): string | null {
   if (u.origin !== new URL(origin).origin) {
     return null;
   }
-  const m = /^\/(?:shared|embed)\/([^/]+)\/?$/.exec(u.pathname);
+  const m = /^\/(?:story|shared|embed)\/([^/]+)\/?$/.exec(u.pathname);
   const id = m?.[1] ?? null;
-  return id !== null && isShareId(id) ? id : null;
+  return id !== null && isPageId(id) ? id : null;
 }
 
 /**
- * The story an embed plays: a story shared by link, or null for any
- * other, a private one above all, which the embed answers with 404.
+ * The story an embed plays, as anyone but its owner sees it: one
+ * shared by link or published, or null for any other, a private one
+ * above all, which the embed answers with 404.
  */
 export async function embeddable(
-  stories: Pick<StoryService, "sharedStory">,
-  shareId: string,
-): Promise<SharedStory | null> {
-  return isShareId(shareId) ? stories.sharedStory(shareId) : null;
+  stories: Pick<StoryService, "story">,
+  page: string,
+): Promise<Pick<SharedStory, "shareId" | "title"> | null> {
+  if (!isPageId(page)) {
+    return null;
+  }
+  const view = await stories.story(page, null);
+  return view === null || view.access === "owner"
+    ? null
+    : { shareId: page, title: view.story.title };
 }

@@ -34,6 +34,8 @@ const NEVER = [
   "/mine",
   "/mine/abc",
   "/s/abc",
+  "/story/abc",
+  "/story/abc/play",
   "/embed/abc",
   "/auth/callback",
   "/api/explainers",
@@ -67,6 +69,7 @@ void suite("analytics", () => {
     // A public path that only begins like one of them is still public.
     assert.ok(analyticsAllowed("/mineral"));
     assert.ok(analyticsAllowed("/shared/s"));
+    assert.ok(analyticsAllowed("/storybook"));
   });
 
   void test("the CSP names Cloudflare's hosts on the public pages, and only there", () => {

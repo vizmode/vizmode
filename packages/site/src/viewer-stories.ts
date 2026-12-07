@@ -3,7 +3,9 @@
  * (VIZMODE_STORIES=viewer). A person's own stories are real: their
  * explainers, with posters. Nothing is shared or published yet, so the
  * gallery is empty, share links find nothing, and sharing and
- * publishing say plainly that they are not available.
+ * publishing say plainly that they are not available. With nothing
+ * public, a story's page is known by the story's own id, and shows
+ * only to its owner.
  */
 
 import type {
@@ -17,6 +19,7 @@ import type {
   Outcome,
   SharedStory,
   StoryService,
+  StoryView,
 } from "./contract/contract.ts";
 import type { ExplainerSummary, ViewerBinding } from "./env.ts";
 import { PERSON_HEADER } from "./person.ts";
@@ -32,6 +35,7 @@ export const NOT_YET_DELETE =
 function mine(e: ExplainerSummary): MyStory {
   return {
     id: e.id,
+    page: e.id,
     title: e.title,
     description: null,
     audience: "general",
@@ -63,6 +67,18 @@ export class ViewerStories implements StoryService {
 
   sharedStory(): Promise<SharedStory | null> {
     return Promise.resolve(null);
+  }
+
+  /** One of the person's own, by its id; nothing else has a page. */
+  async story(
+    page: string,
+    personId: string | null,
+  ): Promise<StoryView | null> {
+    if (personId === null) {
+      return null;
+    }
+    const own = await this.myStory(personId, page);
+    return own === null ? null : { access: "owner", story: own, sources: [] };
   }
 
   /** A person's own poster or exported page, through the viewer API. */

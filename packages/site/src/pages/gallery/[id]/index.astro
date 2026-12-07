@@ -1,11 +1,11 @@
 ---
-// A published story's page: rendered on demand, from the service.
-import StoryView from "../../../components/StoryView.astro";
-import { categoryOf } from "../../../contract/categories.ts";
+// An older gallery address: a published story's page is its one page
+// (story-page.ts), found here by its gallery id. One that is not in the
+// gallery says so.
 import type { GalleryStory } from "../../../contract/contract.ts";
 import { siteEnv } from "../../../env.ts";
 import Layout from "../../../layouts/Layout.astro";
-import { audienceLabel, day, duration } from "../../../present.ts";
+import { storyPath } from "../../../story-page.ts";
 import { ServiceUnavailable, storiesOf } from "../../../stories.ts";
 
 export const prerender = false;
@@ -22,65 +22,25 @@ try {
   }
   unavailable = true;
 }
-if (story === null) {
-  Astro.response.status = unavailable ? 503 : 404;
-} else {
-  Astro.response.headers.set(
-    "cache-control",
-    "public, max-age=60, stale-while-revalidate=600",
-  );
+if (story !== null) {
+  return Astro.redirect(storyPath(story.page), 301);
 }
-const base = `/gallery/${id}`;
-const audience = story === null ? null : audienceLabel(story.audience);
-const category = story === null ? undefined : categoryOf(story.category);
+Astro.response.status = unavailable ? 503 : 404;
 ---
 
-{
-  story === null ? (
-    <Layout title="Story not found" description="This story is not in the gallery." noindex>
-      <div class="empty-state">
-        <h1 class="h2">
-          {unavailable ? "The gallery did not answer" : "This story is not in the gallery"}
-        </h1>
-        <p>
-          {unavailable
-            ? "Try again in a minute."
-            : "Its author may have taken it out, or the link may be mistyped."}
-        </p>
-        <a class="vm-button" href="/gallery">Browse the gallery</a>
-      </div>
-    </Layout>
-  ) : (
-    <Layout title={story.title} description={story.description} image={`${base}/poster.png`}>
-      <StoryView
-        title={story.title}
-        description={story.description}
-        play={`${base}/play`}
-        poster={`${base}/poster.png`}
-        meta={[
-          ...(category === undefined
-            ? []
-            : [{ text: category.label, href: `/gallery?category=${category.id}` }]),
-          { text: duration(story.durationSeconds) },
-          ...(audience === null ? [] : [{ text: audience }]),
-          { text: `Published ${day(story.publishedAt)}` },
-        ]}
-        sources={story.sources}
-        link={new URL(base, env.VIZMODE_ORIGIN).toString()}
-      >
-        {story.forkedFrom !== null && (
-          <p class="dim small">
-            Made from{" "}
-            <a class="vm-link" href={`/gallery/${story.forkedFrom.id}`}>
-              {story.forkedFrom.title}
-            </a>
-            .
-          </p>
-        )}
-      </StoryView>
-    </Layout>
-  )
-}
+<Layout title="Story not found" description="This story is not in the gallery." noindex>
+  <div class="empty-state">
+    <h1 class="h2">
+      {unavailable ? "The gallery did not answer" : "This story is not in the gallery"}
+    </h1>
+    <p>
+      {unavailable
+        ? "Try again in a minute."
+        : "Its author may have taken it out, or the link may be mistyped."}
+    </p>
+    <a class="vm-button" href="/gallery">Browse the gallery</a>
+  </div>
+</Layout>
 
 <style>
   .empty-state h1 {

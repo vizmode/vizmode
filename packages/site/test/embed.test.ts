@@ -13,7 +13,7 @@ import {
   embedUrl,
   fitEmbed,
   oembed,
-  sharedIdOf,
+  pageIdOf,
 } from "../src/embed.ts";
 import { FixtureStories } from "../src/fixtures/service.ts";
 
@@ -105,10 +105,11 @@ void suite("oembed", () => {
     assert.match(small.html, / width="480" height="300" /);
   });
 
-  void test("answers only for this site's shared and embed pages", () => {
-    assert.equal(sharedIdOf(`${SITE}/shared/Qd3vK8mTz1`, SITE), "Qd3vK8mTz1");
-    assert.equal(sharedIdOf(`${SITE}/embed/Qd3vK8mTz1`, SITE), "Qd3vK8mTz1");
-    assert.equal(sharedIdOf(`${SITE}/shared/Qd3vK8mTz1/`, SITE), "Qd3vK8mTz1");
+  void test("answers only for this site's story, shared and embed pages", () => {
+    assert.equal(pageIdOf(`${SITE}/story/Qd3vK8mTz1`, SITE), "Qd3vK8mTz1");
+    assert.equal(pageIdOf(`${SITE}/shared/Qd3vK8mTz1`, SITE), "Qd3vK8mTz1");
+    assert.equal(pageIdOf(`${SITE}/embed/Qd3vK8mTz1`, SITE), "Qd3vK8mTz1");
+    assert.equal(pageIdOf(`${SITE}/shared/Qd3vK8mTz1/`, SITE), "Qd3vK8mTz1");
     for (const url of [
       null,
       "",
@@ -120,26 +121,39 @@ void suite("oembed", () => {
       `${SITE}/mine/Qd3vK8mTz1`,
       `${SITE}/s/Qd3vK8mTz1`,
       `${SITE}/shared/Qd3vK8mTz1/play`,
+      `${SITE}/story/Qd3vK8mTz1/play`,
       `${SITE}/shared/a.b`,
     ]) {
-      assert.equal(sharedIdOf(url, SITE), null, String(url));
+      assert.equal(pageIdOf(url, SITE), null, String(url));
     }
   });
 });
 
 void suite("what can be embedded", () => {
-  void test("a story shared by link", async () => {
-    const story = await embeddable(new FixtureStories(), "Qd3vK8mTz1");
+  void test("a story shared by link, or published", async () => {
+    const stories = new FixtureStories();
+    const story = await embeddable(stories, "Qd3vK8mTz1");
     assert.equal(story?.shareId, "Qd3vK8mTz1");
+    const mine = await stories.myStories("fixture");
+    const listed = mine.stories.find(
+      (s) => s.share === null && s.publication?.state === "published",
+    )!;
+    assert.equal(
+      (await embeddable(stories, listed.page))?.shareId,
+      listed.page,
+    );
   });
 
   void test("a private story is refused, by its id or anything else", async () => {
     const stories = new FixtureStories();
     const mine = await stories.myStories("fixture");
-    const unshared = mine.stories.filter((s) => s.share === null);
+    const unshared = mine.stories.filter(
+      (s) => s.share === null && s.publication?.state !== "published",
+    );
     assert.ok(unshared.length > 0, "the fixtures keep a private story");
     for (const s of unshared) {
-      assert.equal(await stories.sharedStory(s.id), null, s.id);
+      assert.equal(await stories.sharedStory(s.page), null, s.id);
+      assert.equal(await embeddable(stories, s.page), null, s.id);
       assert.equal(await embeddable(stories, s.id), null, s.id);
     }
     assert.equal(await embeddable(stories, "../Qd3vK8mTz1"), null);
@@ -149,7 +163,9 @@ void suite("what can be embedded", () => {
   void test("unsharing breaks the embed at once", async () => {
     const stories = new FixtureStories();
     const mine = await stories.myStories("fixture");
-    const shared = mine.stories.find((s) => s.share !== null)!;
+    const shared = mine.stories.find(
+      (s) => s.share !== null && s.publication?.state !== "published",
+    )!;
     const shareId = shared.share!.shareId;
     assert.ok(await embeddable(stories, shareId));
     const r = await stories.unshare("fixture", shared.id);

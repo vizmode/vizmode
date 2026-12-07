@@ -391,7 +391,8 @@ void suite(
             await sheet.getByText("Share", { exact: true }).first().waitFor();
             await sheet.getByRole("button", { name: "Create link" }).waitFor();
             await page.waitForFunction(() => location.search === "");
-            assert.equal(page.url(), `${SITE}/mine/${id}`);
+            // The story's one page, which the story's own id led to.
+            assert.match(page.url(), /\/story\/[\w-]{22}$/);
             if (shots !== undefined) {
               await page.waitForTimeout(400);
               await page.screenshot({
@@ -422,7 +423,7 @@ void suite(
           "ada@example.com",
         );
         assert.equal(done.response.status, 200);
-        assert.equal(done.url.href, link);
+        assert.match(done.url.href, /\/story\/[\w-]{22}\?share$/);
         assert.match(await done.response.text(), /Three dots in a row/);
       } finally {
         await chrome.close();
