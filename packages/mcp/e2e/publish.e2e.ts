@@ -348,7 +348,7 @@ void suite(
           .waitFor({ timeout: 30_000 });
         await tab
           .getByText(
-            /Not submitted\. The story changed while it was being submitted\. Submit it again once your assistant has finished\.$/,
+            /Not submitted\. The story changed while it was being submitted\. Submit it again once your AI has finished\.$/,
           )
           .waitFor();
         await tab.getByText("Private · not submitted").waitFor();

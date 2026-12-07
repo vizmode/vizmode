@@ -520,6 +520,8 @@ export class FixtureStories implements StoryService {
           submittedAt: now,
           reason: null,
           license: p.change?.license ?? p.license,
+          // Kept for review at once here: there is nothing to prepare.
+          prepared: true,
         };
       } else {
         p.submittedAt = now;

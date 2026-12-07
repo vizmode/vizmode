@@ -817,8 +817,8 @@ function Publish(props: PublishProps) {
       )}
       {story.beats === 0 ? (
         <p className="share-lead">
-          There's nothing in this story yet. Once your assistant shows you
-          something in it, you can publish it here.
+          There's nothing in this story yet. Once your AI shows you something in
+          it, you can publish it here.
         </p>
       ) : !named ? (
         <>
@@ -1078,7 +1078,7 @@ function GalleryName(props: {
         />
       )}
       <p className="vm-hint">
-        What you type here is yours: your assistant won't change it.
+        What you type here is yours: your AI won't change it.
       </p>
       {problems.length > 0 && (
         <div className="vm-note" data-tone="attention" role="alert">
@@ -1222,8 +1222,7 @@ function PicturesConsent(props: {
         ))}
       </ul>
       <p className="vm-hint publish-picture-note">
-        Credit any that aren't yours in its sources: ask your assistant to cite
-        them.
+        Credit any that aren't yours in its sources: ask your AI to cite them.
       </p>
     </div>
   );
