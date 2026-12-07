@@ -205,6 +205,81 @@ void suite("Person's age in years (vizmode#151)", () => {
     assert.deepEqual(errors(both), []);
   });
 
+  void test("brows and the lines of age stay on the face, at every age and facing", () => {
+    const face = /^(brow[LR]|crow[LR]|bag[LR]|fold[LR]|forehead\d)$/;
+    for (const facing of ["front", "right", "left"]) {
+      for (const hair of ["short", "long", "curly", "none"]) {
+        for (const age of [32, 45, 60, 70, 80, 90, 100]) {
+          const f = run({ age, facing, hair });
+          const head = boxOf(marksOf(f, "head"));
+          for (const m of f.marks) {
+            const part = m.key.split("/").at(-1)!;
+            if (!face.test(part)) {
+              continue;
+            }
+            const b = markBox(m);
+            assert.ok(
+              b.x0 >= head.x0 &&
+                b.x1 <= head.x1 &&
+                b.y0 >= head.y0 &&
+                b.y1 <= head.y1,
+              `${part} at ${age} ${facing} ${hair}: ${JSON.stringify(b)} outside ${JSON.stringify(head)}`,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  void test("turned, gray hair frames the head rather than ringing it", () => {
+    for (const [facing, dir] of [
+      ["right", 1],
+      ["left", -1],
+    ] as const) {
+      for (const age of [45, 70, 90]) {
+        const f = run({ age, facing, hair: "long" });
+        const head = boxOf(marksOf(f, "head"));
+        const middle = (head.x0 + head.x1) / 2;
+        // The long hair hangs behind the head, not under its chin: it
+        // reaches no further forward than a third of the way to the face.
+        const back = boxOf(marksOf(f, "hairBack"));
+        const front = dir > 0 ? back.x1 : -back.x0;
+        assert.ok(
+          front <= dir * middle + 0.35 * ((head.x1 - head.x0) / 2),
+          `${facing} ${age}: the hair reaches ${front} past ${dir * middle}`,
+        );
+        // No shine: the cap is one color, its temples streaks of silver.
+        assert.equal(marksOf(f, "hairCap")[0]!.fillGradient, undefined);
+      }
+      assert.ok(marksOf(run({ age: 45, facing }), "temple1").length > 0);
+      assert.ok(marksOf(run({ age: 80, facing }), "strand1").length > 0);
+    }
+  });
+
+  void test("stooped in profile, the arms hang from the shoulders, never swinging out", () => {
+    for (const facing of ["right", "left"] as const) {
+      for (const age of [70, 90, 100]) {
+        const g = personRig({ age, facing });
+        for (const [name, arm] of [
+          ["armL", g.armL],
+          ["armR", g.armR],
+        ] as const) {
+          const tilt =
+            (Math.atan2(arm.end[0] - arm.root[0], arm.root[1] - arm.end[1]) *
+              180) /
+            Math.PI;
+          // Facing right, positive is forward: near straight down, as a
+          // young figure's arms hang, or a little ahead as the elbows give.
+          const forward = facing === "right" ? tilt : -tilt;
+          assert.ok(
+            forward > -6 && forward < 14,
+            `${facing} ${age} ${name}: ${forward.toFixed(1)} degrees`,
+          );
+        }
+      }
+    }
+  });
+
   void test("an age it cannot draw is an error that says what it takes", () => {
     for (const [age, message] of [
       [

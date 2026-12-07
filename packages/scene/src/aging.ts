@@ -203,15 +203,17 @@ export function stoopJoints(
   }
   // Facing right, forward is clockwise for the back and the head, and
   // positive for the limbs of the picture's right, negative for its
-  // left's. The arms turn with the back, so they are brought round to
-  // hang a little ahead of the shoulders.
+  // left's. The near arm (the left bones, drawn over the body) is turned
+  // back against the bend, so it hangs straight down from its shoulder;
+  // the far one, drawn behind, mostly stays along the body's front, so
+  // it never swings out from it. Both elbows give a little.
   const right: Partial<Record<Joint, number>> = {
     lean: -13 * s,
     head: 10 * s,
-    armR: 9 * s,
-    armL: -19 * s,
-    elbowR: 8 * s,
-    elbowL: -8 * s,
+    armL: -13 * s,
+    armR: 4 * s,
+    elbowR: 10 * s,
+    elbowL: -10 * s,
     legR: 9 * s,
     kneeR: -15 * s,
     legL: -9 * s,
