@@ -32,11 +32,11 @@ interface Ops {
   submit(
     access: Access,
     def: Publication.Def,
-  ): { readonly standing: Standing; readonly superseded: string | null };
+  ): { readonly standing: Standing; readonly superseded: readonly string[] };
   withdraw(
     access: Access,
     owner: { readonly storyId: string; readonly studioId: string },
-  ): string | null;
+  ): string[];
   decide(
     access: Access,
     galleryId: string,
@@ -212,32 +212,43 @@ void suite("the index follows every decision", () => {
     assert.deepEqual(ids({ q: "owl" }), [], "declined: gone");
   });
 
-  void test("a card changed while published is searched as it now stands", () => {
+  void test("a card changed while published is searched as review approved it, its shelf at once", () => {
     const first = def({ title: "Folding a paper crane", category: "math" });
     const { galleryId } = PublicationOps.submit(access, first).standing;
     PublicationOps.decide(access, galleryId, "approve", null);
-    // The same revision again, on another shelf with another title: it
-    // stays published, and the index follows.
+    // Again, on another shelf with another title: it stays published,
+    // on its new shelf, as approved, while the new title waits.
     PublicationOps.submit(access, {
       ...first,
       category: "food-home-and-craft",
       entry: { ...first.entry, title: "Folding an origami crane" },
     });
     assertInStep();
+    assert.deepEqual(ids({ q: "origami" }), [], "not yet reviewed");
+    assert.deepEqual(ids({ q: "paper" }), [galleryId]);
+    assert.deepEqual(page({ q: "crane" }).counts, { "food-home-and-craft": 1 });
+    // Approved, the new title is searched.
+    PublicationOps.decide(access, galleryId, "approve", null);
+    assertInStep();
     assert.deepEqual(ids({ q: "origami" }), [galleryId]);
     assert.deepEqual(ids({ q: "paper" }), [], "the old title is gone");
-    assert.deepEqual(page({ q: "crane" }).counts, { "food-home-and-craft": 1 });
   });
 
-  void test("a new revision leaves the index until approved", () => {
+  void test("a new revision of a published story stays in the index as approved until its change is", () => {
     const first = def({ title: "Soft scrambled eggs" });
     const { galleryId } = PublicationOps.submit(access, first).standing;
     PublicationOps.decide(access, galleryId, "approve", null);
-    PublicationOps.submit(access, { ...first, revision: "r-new" });
+    PublicationOps.submit(access, {
+      ...first,
+      revision: "r-new",
+      entry: { ...first.entry, title: "Soft scrambled duck eggs" },
+    });
     assertInStep();
-    assert.deepEqual(ids({ q: "eggs" }), []);
-    PublicationOps.decide(access, galleryId, "approve", null);
     assert.deepEqual(ids({ q: "eggs" }), [galleryId]);
+    assert.deepEqual(ids({ q: "duck" }), []);
+    PublicationOps.decide(access, galleryId, "approve", null);
+    assertInStep();
+    assert.deepEqual(ids({ q: "duck" }), [galleryId]);
   });
 
   void test("withdrawing deletes the index row before the submission", () => {
@@ -246,12 +257,12 @@ void suite("the index follows every decision", () => {
     PublicationOps.decide(access, galleryId, "approve", null);
     publish({ title: "Another story" });
     // Another studio can't withdraw it, nor touch its index row.
-    assert.equal(
+    assert.deepEqual(
       PublicationOps.withdraw(access, {
         storyId: first.storyId,
         studioId: "b".repeat(32),
       }),
-      null,
+      [],
     );
     assert.deepEqual(ids({ q: "6502" }), [galleryId]);
     PublicationOps.withdraw(access, {

@@ -107,6 +107,19 @@ export function statuses(
   switch (story.publication?.state) {
     case "published":
       out.push({ label: "In the gallery", tone: "cue" });
+      switch (story.publication.change?.state) {
+        case "in-review":
+          out.push({ label: "Changes in review", tone: "quiet" });
+          break;
+        case "held":
+          out.push({ label: "Changes held for a person", tone: "quiet" });
+          break;
+        case "declined":
+          out.push({ label: "Changes not accepted", tone: "attention" });
+          break;
+        case undefined:
+          break;
+      }
       break;
     case "in-review":
       out.push({ label: "In review", tone: "quiet" });

@@ -13,6 +13,7 @@ import migration0003 from "../../migrations/publication/0003-search.sql";
 import migration0004 from "../../migrations/publication/0004-queue.sql";
 import migration0005 from "../../migrations/publication/0005-license.sql";
 import migration0006 from "../../migrations/publication/0006-profile.sql";
+import migration0007 from "../../migrations/publication/0007-change.sql";
 import { ftsColumnQuery, ftsMatch, prepareFtsContent } from "../util/fts.ts";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
@@ -30,12 +31,13 @@ const publicationMigrations: readonly Migration[] = [
   { aspect: "publication", version: 4, name: "queue", sql: migration0004 },
   { aspect: "publication", version: 5, name: "license", sql: migration0005 },
   { aspect: "publication", version: 6, name: "profile", sql: migration0006 },
+  { aspect: "publication", version: 7, name: "change", sql: migration0007 },
 ];
 
 const COLUMNS =
   "storyId, galleryId, studioId, state, category, submittedAt, " +
-  "decidedAt, publishedAt, publishedSeq, reason, revision, entry, forkedFrom, " +
-  "license, licenseVersion, credit, licensedAt, picturesAt, origin";
+  "decidedAt, publishedAt, publishedSeq, reason, revision, content, entry, " +
+  "forkedFrom, license, licenseVersion, credit, licensedAt, picturesAt, origin";
 
 function selectPublication(
   sql: SqlStorage,
@@ -84,31 +86,142 @@ interface QueuePlace {
   readonly storyId: string;
 }
 
+/** A story in a state's queue: its own submission, or its change. */
+interface Queued extends QueuePlace {
+  readonly target: Publication.Target;
+}
+
 /**
- * One page of the submissions in a state, oldest submitted first, at
- * most `limit`, after `after` (the last one a page showed); the story
- * settles ties, so the order is total. Read along PublicationQueue.
+ * One page of what is in a state, oldest submitted first, at most
+ * `limit`, after `after` (the last one a page showed): stories' own
+ * submissions and changes waiting on published ones together, since
+ * review decides on both. A story is in a state's queue once at most,
+ * as a change is never published and waits only on a published story.
+ * The story settles ties, so the order is total. Read along
+ * PublicationQueue and PublicationChangeQueue.
  */
 function listByState(
   sql: SqlStorage,
   state: Publication.State,
   after: QueuePlace | undefined,
   limit: number,
-): Publication.Val[] {
+): Queued[] {
   const keyset =
     after === undefined ? "" : " AND (submittedAt, storyId) > (?, ?)";
   const params = after === undefined ? [] : [after.submittedAt, after.storyId];
-  return rows<Publication.Row>(
+  return rows<{ storyId: string; submittedAt: number; change: number }>(
     sql,
-    "SELECT " +
-      COLUMNS +
-      " FROM Publication WHERE state = ?" +
+    "SELECT storyId, submittedAt, 0 AS change FROM Publication " +
+      "WHERE state = ?" +
+      keyset +
+      " UNION ALL SELECT storyId, submittedAt, 1 AS change " +
+      "FROM PublicationChange WHERE state = ?" +
       keyset +
       " ORDER BY submittedAt, storyId LIMIT ?",
     state,
     ...params,
+    state,
+    ...params,
     limit,
-  ).map(Publication.fromRow);
+  ).map((r) => ({
+    storyId: r.storyId,
+    submittedAt: r.submittedAt,
+    target: r.change === 1 ? "change" : "story",
+  }));
+}
+
+// ---- Changes waiting on published stories. ----
+
+const CHANGE_COLUMNS =
+  "storyId, state, submittedAt, decidedAt, reason, revision, " +
+  "entry, forkedFrom, license, licenseVersion, credit, licensedAt, " +
+  "picturesAt, origin";
+
+/** The change waiting on the story, if one is. */
+function selectChange(
+  sql: SqlStorage,
+  ref: Publication.Ref,
+): Publication.Change | undefined {
+  const row = first<Publication.ChangeRow>(
+    sql,
+    "SELECT " + CHANGE_COLUMNS + " FROM PublicationChange WHERE storyId = ?",
+    ref.storyId,
+  );
+  return row === undefined ? undefined : Publication.changeFromRow(row);
+}
+
+/** The changes waiting on these stories, those that have one. */
+function selectChanges(
+  sql: SqlStorage,
+  storyIds: readonly string[],
+): Publication.Change[] {
+  if (storyIds.length === 0) {
+    return [];
+  }
+  return rows<Publication.ChangeRow>(
+    sql,
+    "SELECT " +
+      CHANGE_COLUMNS +
+      " FROM PublicationChange " +
+      "WHERE storyId IN (SELECT value FROM json_each(?))",
+    JSON.stringify(storyIds),
+  ).map(Publication.changeFromRow);
+}
+
+/**
+ * Writes the story's change as it now stands, or deletes it (null):
+ * the one way a change is written, so a step's two rows, the story's
+ * and its change's, are written together by the caller.
+ */
+function putChange(
+  sql: SqlStorage,
+  ref: Publication.Ref,
+  change: Publication.Change | null,
+): void {
+  if (change === null) {
+    sql.exec("DELETE FROM PublicationChange WHERE storyId = ?", ref.storyId);
+    return;
+  }
+  const columns = Publication.licenseColumns(change);
+  sql.exec(
+    "INSERT OR REPLACE INTO PublicationChange (" +
+      CHANGE_COLUMNS +
+      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    change.storyId,
+    change.state,
+    change.submittedAt,
+    change.decidedAt,
+    change.reason,
+    change.revision,
+    JSON.stringify(change.entry),
+    change.forkedFrom,
+    columns.license,
+    columns.licenseVersion,
+    columns.credit,
+    change.licensedAt,
+    change.picturesAt,
+    columns.origin,
+  );
+}
+
+/**
+ * Records the digest of a submission's content, as read from its
+ * snapshot for a row from before there were digests; a row that has
+ * one keeps it.
+ */
+function setContent(
+  sql: SqlStorage,
+  ref: Publication.Ref,
+  revision: string,
+  content: string,
+): void {
+  sql.exec(
+    "UPDATE Publication SET content = ? " +
+      "WHERE storyId = ? AND revision = ? AND content IS NULL",
+    content,
+    ref.storyId,
+    revision,
+  );
 }
 
 /**
@@ -121,13 +234,14 @@ function upsertPublication(sql: SqlStorage, val: Publication.Val): void {
   sql.exec(
     "INSERT INTO Publication (" +
       COLUMNS +
-      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       "ON CONFLICT (storyId) DO UPDATE SET galleryId = excluded.galleryId, " +
       "studioId = excluded.studioId, state = excluded.state, " +
       "category = excluded.category, submittedAt = excluded.submittedAt, " +
       "decidedAt = excluded.decidedAt, publishedAt = excluded.publishedAt, " +
       "publishedSeq = excluded.publishedSeq, " +
       "reason = excluded.reason, revision = excluded.revision, " +
+      "content = excluded.content, " +
       "entry = excluded.entry, forkedFrom = excluded.forkedFrom, " +
       "license = excluded.license, licenseVersion = excluded.licenseVersion, " +
       "credit = excluded.credit, licensedAt = excluded.licensedAt, " +
@@ -143,6 +257,7 @@ function upsertPublication(sql: SqlStorage, val: Publication.Val): void {
     val.publishedSeq,
     val.reason,
     val.revision,
+    val.content,
     JSON.stringify(val.entry),
     val.forkedFrom,
     columns.license,
@@ -177,6 +292,7 @@ function deleteByStory(
     return;
   }
   unindexSearch(sql, owner);
+  putChange(sql, owner, null);
   sql.exec(
     "DELETE FROM Publication WHERE storyId = ? AND studioId = ?",
     owner.storyId,
@@ -583,9 +699,12 @@ function countPublished(sql: SqlStorage, studioId: string): number {
 }
 
 /**
- * Credits a studio's submissions by a new name where they credit it by
- * `from` exactly: its person's old handle, as they change it. A credit
- * they wrote out themselves never matches, and is left as it is.
+ * Credits a studio's submissions, and the changes waiting on them, by a
+ * new name where they credit it by `from` exactly: its person's old
+ * handle, as they change it. A credit they wrote out themselves never
+ * matches, and is left as it is. Unreviewed, as a handle is: the
+ * handle is the person's byline wherever their stories are, and was
+ * already shown with them.
  */
 function renameCredit(
   sql: SqlStorage,
@@ -598,6 +717,13 @@ function renameCredit(
     to,
     studioId,
     from,
+  );
+  sql.exec(
+    "UPDATE PublicationChange SET credit = ? WHERE credit = ? AND storyId IN " +
+      "(SELECT storyId FROM Publication WHERE studioId = ?)",
+    to,
+    from,
+    studioId,
   );
 }
 
@@ -624,7 +750,7 @@ function selectGalleryTop(sql: SqlStorage): number {
   ).top;
 }
 
-export type { CardRow, GalleryAsk, Order, QueuePlace };
+export type { CardRow, GalleryAsk, Order, QueuePlace, Queued };
 export {
   publicationMigrations as migrations,
   selectPublication as select,
@@ -632,6 +758,10 @@ export {
   selectByStories,
   selectByStudioTitle,
   listByState,
+  selectChange,
+  selectChanges,
+  putChange,
+  setContent,
   upsertPublication as upsert,
   deleteByStory,
   nextPublishedSeq,

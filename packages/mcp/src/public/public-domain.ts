@@ -471,6 +471,11 @@ export class PublicDomain extends DurableObject<Env> {
         .filter((p) => p.studioId === studioId)
         .map((p) => [p.storyId, p]),
     );
+    const changes = new Map(
+      PublicationSql.selectChanges(context.sql, [...publications.keys()]).map(
+        (c) => [c.storyId, c],
+      ),
+    );
     // The totals of the studio's own stories only: each has its page.
     const own = storyIds.filter(
       (storyId) => shares.get(storyId)?.studioId === studioId,
@@ -500,19 +505,31 @@ export class PublicDomain extends DurableObject<Env> {
                 shareId: s.shareId,
                 sharedAt: new Date(s.sharedAt).toISOString(),
               },
-        publication: p === undefined ? null : PublicationOps.standingOf(p),
+        publication:
+          p === undefined
+            ? null
+            : PublicationOps.standingOf(p, changes.get(storyId) ?? null),
       };
     });
   }
 
-  submit(def: Publication.Def): {
+  /**
+   * Submits the story, or submits it again; answers its standing and
+   * the revisions whose snapshots nothing needs any more. A story
+   * published before there were digests has its approved content's
+   * read first (PublicationOps.digestApproved); the submission is then
+   * weighed and written in one step, which nothing comes between.
+   */
+  async submit(def: Publication.Def): Promise<{
     readonly standing: Standing;
-    readonly superseded: string | null;
-  } {
-    return PublicationOps.submit({ context: contextOf(this) }, def);
+    readonly superseded: readonly string[];
+  }> {
+    const context = contextOf(this);
+    await PublicationOps.digestApproved({ context }, def);
+    return PublicationOps.submit({ context }, def);
   }
 
-  withdraw(owner: Owner): string | null {
+  withdraw(owner: Owner): string[] {
     return PublicationOps.withdraw({ context: contextOf(this) }, owner);
   }
 
@@ -571,8 +588,15 @@ export class PublicDomain extends DurableObject<Env> {
     return PublicationOps.submissions({ context: contextOf(this) }, state, ask);
   }
 
-  submission(galleryId: string): Submission | null {
-    return PublicationOps.submission({ context: contextOf(this) }, galleryId);
+  submission(
+    galleryId: string,
+    target?: Publication.Target,
+  ): Submission | null {
+    return PublicationOps.submission(
+      { context: contextOf(this) },
+      galleryId,
+      target,
+    );
   }
 
   submissionTitled(studioId: string, title: string): Submission | null {
@@ -587,6 +611,7 @@ export class PublicDomain extends DurableObject<Env> {
     galleryId: string,
     decision: Publication.Decision,
     reason: string | null,
+    target?: Publication.Target,
   ): Decided {
     const context = contextOf(this);
     const decided = PublicationOps.decide(
@@ -594,6 +619,7 @@ export class PublicDomain extends DurableObject<Env> {
       galleryId,
       decision,
       reason,
+      target,
     );
     if (decided.ok && decided.submission.state === "published") {
       // Popular and Top list it from the next page of the gallery read.

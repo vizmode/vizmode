@@ -1,8 +1,12 @@
 /**
  * What review saw of a submission, kept in R2 apart from the story,
- * under the story and the revision it shows. The gallery shows these,
- * never the story as it stands, so nothing reaches the gallery, or a
- * fork of it, unreviewed:
+ * under the story and its revision: the digest of what it shows
+ * (Publication.contentDigest), so what is kept under a revision never
+ * changes, and a submission of other content is kept apart from the
+ * one the gallery shows while review decides on it. (A row from before
+ * there were digests is kept under its exported page's revision.) The
+ * gallery shows these, never the story as it stands, so nothing
+ * reaches the gallery, or a fork of it, unreviewed:
  *
  * - its content (`<revision>.content.json`, core's StoryContent): the
  *   beats, components, name and poster the gallery plays, each
@@ -11,7 +15,8 @@
  *   a fix to the player reaches every published story, while the story
  *   stays the revision review approved;
  * - its public form (`.fork.json`), which a fork of the gallery's story
- *   copies (core's fork.ts);
+ *   copies (core's fork.ts), kept without its category, which is the
+ *   row's as it stands;
  * - its exported page (`.html`) and poster (`.png`) as they were when
  *   submitted. The page is the file review downloads and is never
  *   played on the site; the poster is the gallery's picture of it.
@@ -26,6 +31,7 @@
 import type { PublicStory, StoryContent } from "@vizmode/core/hosted";
 import { contentOfPage, publicContent } from "@vizmode/core/hosted";
 import type * as Publication from "./publication.ts";
+import { keptForm } from "./publication.ts";
 
 /** The page, and the poster dark and light (poster-r2.ts). */
 export type Part = "play" | "poster" | "poster-light";
@@ -57,9 +63,10 @@ async function keep(
 }
 
 /**
- * Keeps the story's page, which must show `revision`, and its poster,
- * dark and light. False if the page shows another revision by now: the
- * story changed as it was submitted.
+ * Keeps the story's page, which must be its export at `pageRevision`
+ * (export-r2.ts), and its poster, dark and light, under `revision`.
+ * False if the page is another export by now: the story changed as it
+ * was submitted.
  */
 async function putSnapshot(
   media: R2Bucket,
@@ -67,6 +74,7 @@ async function putSnapshot(
   revision: string,
   sources: {
     readonly page: string;
+    readonly pageRevision: string;
     readonly poster: string;
     readonly posterLight: string;
   },
@@ -77,7 +85,7 @@ async function putSnapshot(
     ref,
     revision,
     "play",
-    (o) => o.customMetadata?.["revision"] === revision,
+    (o) => o.customMetadata?.["revision"] === sources.pageRevision,
   );
   if (!page) {
     return false;
@@ -92,14 +100,17 @@ function formKey(ref: Publication.Ref, revision: string): string {
   return `publications/${ref.storyId}/${revision}.fork.json`;
 }
 
-/** Keeps the public form of the story as submitted, beside its page. */
+/**
+ * Keeps the public form of the story as submitted, beside its page,
+ * without its category (Publication.keptForm).
+ */
 async function putPublicStory(
   media: R2Bucket,
   ref: Publication.Ref,
   revision: string,
   form: PublicStory,
 ): Promise<void> {
-  await media.put(formKey(ref, revision), JSON.stringify(form), {
+  await media.put(formKey(ref, revision), JSON.stringify(keptForm(form)), {
     httpMetadata: { contentType: "application/json" },
   });
 }
@@ -135,6 +146,24 @@ async function deleteSnapshot(
 /** Where a submission's content is kept. */
 function contentKey(ref: Publication.Ref, revision: string): string {
   return `publications/${ref.storyId}/${revision}.content.json`;
+}
+
+/**
+ * Whether a submission's content and form are kept under `revision`
+ * already: then all of it is, as they are kept last, and since the
+ * revision is the digest of what they hold, they are what would be
+ * kept again.
+ */
+async function hasSnapshot(
+  media: R2Bucket,
+  ref: Publication.Ref,
+  revision: string,
+): Promise<boolean> {
+  const [content, form] = await Promise.all([
+    media.head(contentKey(ref, revision)),
+    media.head(formKey(ref, revision)),
+  ]);
+  return content !== null && form !== null;
 }
 
 /** Keeps the content of the story as submitted, beside its form. */
@@ -295,6 +324,7 @@ async function serveSnapshot(
 }
 
 export {
+  hasSnapshot,
   putSnapshot,
   deleteSnapshot,
   deleteAllSnapshots,

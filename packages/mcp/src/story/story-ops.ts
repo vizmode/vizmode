@@ -52,7 +52,7 @@ import * as MediaR2 from "../media/media-r2.ts";
 import * as MediaSql from "../media/media-sql.ts";
 import * as PosterOps from "../poster/poster-ops.ts";
 import * as PosterR2 from "../poster/poster-r2.ts";
-import type * as Publication from "../publication/publication.ts";
+import * as Publication from "../publication/publication.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
@@ -483,57 +483,54 @@ export async function submitted(
   }
   const page = await current.page();
   await current.poster();
-  const record = session.record;
-  const category = record.category;
-  const kept =
-    category !== undefined &&
-    unvoiced(record) === 0 &&
-    (await PublicationR2.putSnapshot(
-      context.env.media,
-      context.entity,
-      page.revision,
-      {
-        page: ExportR2.pageKey(context.entity),
-        poster: PosterR2.posterKey(context.entity),
-        posterLight: PosterR2.posterKey(context.entity, "light"),
-      },
-    ));
   const changed = {
     ok: false,
     problems: [
       "The story changed while it was being submitted. Publish it again once your assistant has finished.",
     ],
   } as const;
-  if (!kept) {
-    return changed;
-  }
-  // What the gallery plays and a fork of it copies: this revision, as
-  // review saw it, never the story as it stands later. Both are read
-  // from the record as it is now, and kept only if it still shows the
-  // revision of the page kept for review.
+  // What the gallery plays and a fork of it copies: the story as it is
+  // now, as review sees it, never the story as it stands later. Read
+  // from the record once, with the revision of its page, which must be
+  // the page made above, and kept under the digest of what it shows
+  // (Publication.contentDigest), so nothing kept under it ever changes.
   const now = session.record;
+  const shows = ExportOps.revisionOf(session);
+  const category = now.category;
   const form = publicStory(now);
   const content = storyContent(now, session.poster());
-  if ((await ExportOps.revisionOf(session)) !== page.revision) {
+  if (
+    category === undefined ||
+    unvoiced(now) !== 0 ||
+    (await shows) !== page.revision
+  ) {
     return changed;
   }
-  await PublicationR2.putPublicStory(
-    context.env.media,
-    context.entity,
-    page.revision,
-    form,
-  );
-  await PublicationR2.putContent(
-    context.env.media,
-    context.entity,
-    page.revision,
-    content,
-  );
+  const revision = await Publication.contentDigest(form, content);
+  const media = context.env.media;
+  if (!(await PublicationR2.hasSnapshot(media, context.entity, revision))) {
+    const kept = await PublicationR2.putSnapshot(
+      media,
+      context.entity,
+      revision,
+      {
+        page: ExportR2.pageKey(context.entity),
+        pageRevision: page.revision,
+        poster: PosterR2.posterKey(context.entity),
+        posterLight: PosterR2.posterKey(context.entity, "light"),
+      },
+    );
+    if (!kept) {
+      return changed;
+    }
+    await PublicationR2.putPublicStory(media, context.entity, revision, form);
+    await PublicationR2.putContent(media, context.entity, revision, content);
+  }
   UsageOps.record(access, "publish", 1);
   UsageOps.flushSoon(access);
   return {
     ok: true,
-    revision: page.revision,
+    revision,
     category: category.id,
     forkedFrom: now.forkedFrom ?? null,
     pictures: picturesOf(now).length,

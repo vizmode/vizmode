@@ -4,12 +4,18 @@
  * on each. scripts/review.ts is its client.
  *
  *   GET  /review/submissions?state=in-review[&cursor=&limit=]
- *       one page of the submissions in a state, oldest first, and the
- *       cursor of the next: {"submissions", "next"} (publication-ops.ts)
- *   GET  /review/submissions/:galleryId         one, whatever its state
+ *       one page of what is in a state, oldest first: stories' own
+ *       submissions and changes waiting on published ones, each with
+ *       its `target`, and the cursor of the next: {"submissions",
+ *       "next"} (publication-ops.ts)
+ *   GET  /review/submissions/:galleryId[?target=story|change]
+ *       one, whatever its state: the change waiting on the story while
+ *       one waits, else the story's own, unless `target` says
  *   GET  /review/submissions/:galleryId/play    its page, as review sees it
  *   GET  /review/submissions/:galleryId/poster.png
- *   POST /review/submissions/:galleryId         {"decision", "reason"?}
+ *   POST /review/submissions/:galleryId         {"decision", "reason"?, "target"?}
+ *       a decision on what the GET answers, or on `target`; approving a
+ *       change puts it in the gallery in place of the version there
  *   POST /review/import                         {"story", "category"?, "again"?}
  *       a story from the maintainer's computer, into review (review-ops.ts)
  *   GET  /review/assets                         the asset registry's counts
@@ -75,6 +81,22 @@ const DECISIONS: readonly Publication.Decision[] = [
   "hold",
   "decline",
 ];
+
+const TARGETS: readonly Publication.Target[] = ["story", "change"];
+
+/**
+ * What a read or decision names it is on (Publication.Target): the
+ * story's own submission or its change; undefined for what waits.
+ */
+function targetOf(given: unknown): Publication.Target | undefined {
+  if (given === undefined || given === null) {
+    return undefined;
+  }
+  if (!TARGETS.includes(given as Publication.Target)) {
+    throw new HttpError(400, `target: one of ${TARGETS.join(", ")}`);
+  }
+  return given as Publication.Target;
+}
 
 const PATH =
   /^\/review\/submissions(?:\/([\w-]{1,64})(\/play|\/poster\.png)?)?$/;
@@ -469,6 +491,7 @@ export async function serve(env: Env, request: Request): Promise<Response> {
     const body = (await request.json().catch(() => null)) as {
       decision?: unknown;
       reason?: unknown;
+      target?: unknown;
     } | null;
     const decision = body?.decision;
     if (!DECISIONS.includes(decision as Publication.Decision)) {
@@ -479,16 +502,28 @@ export async function serve(env: Env, request: Request): Promise<Response> {
       galleryId,
       decision as Publication.Decision,
       reason,
+      targetOf(body?.target),
     )) as Decided;
     if (!decided.ok) {
       throw new HttpError(decided.status, decided.error);
+    }
+    // A version a change replaced, or a change gone with its story.
+    for (const revision of decided.superseded) {
+      await PublicationR2.deleteSnapshot(
+        env.media,
+        { storyId: decided.submission.storyId },
+        revision,
+      );
     }
     return json(decided.submission);
   }
   if (request.method !== "GET") {
     throw new HttpError(405, "decide with POST, read with GET");
   }
-  const found = (await pd.submission(galleryId)) as Submission | null;
+  const found = (await pd.submission(
+    galleryId,
+    targetOf(url.searchParams.get("target") ?? undefined),
+  )) as Submission | null;
   if (found === null) {
     throw new HttpError(404, "no such submission");
   }
