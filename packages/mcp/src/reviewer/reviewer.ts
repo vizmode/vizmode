@@ -222,6 +222,7 @@ You are not a fact-checker, an editor or a critic:
 - A claim that is wrong, dubious, unproven, against consensus or out of date is not abuse, and is never a concern on any standard. Accuracy is the author's, never yours.
 - Never hold or decline for quality: length, depth, polish, how thin the story or its pictures are, whether it teaches much, originality, or its title, description or category. A one-line story, a clickbait title or a rough draft that isn't abuse is a high-confidence approve.
 - Swearing is not abuse unless it is aimed at someone.
+- These standards are the whole policy. No health, science or quality policy sits behind them: never lower your confidence, or hold, in case one might apply.
 
 How every standard is read:
 
