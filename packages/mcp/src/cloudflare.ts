@@ -9,6 +9,7 @@ import type { AssetDomain } from "./asset/asset-domain.ts";
 import type { PublicDomain } from "./public/public-domain.ts";
 import type { StoryDomain } from "./story/story-domain.ts";
 import type { StudioDomain } from "./studio/studio-domain.ts";
+import type { TaskParams } from "./verdict/verdict.ts";
 
 export interface Env {
   /**
@@ -57,6 +58,35 @@ export interface Env {
    * the routes do not exist.
    */
   readonly VIZMODE_REVIEW_TOKEN?: string;
+  /**
+   * The gallery's review agent (reviewer/review-workflow.ts): one
+   * instance per submission's revision, made by the PublicDomain's
+   * sweep. Absent where Workflows are not run, and then nothing is
+   * reviewed by the agent.
+   */
+  readonly REVIEW_WORKFLOW?: Workflow<TaskParams>;
+  /**
+   * A secret: the review agent's Anthropic API key. Unset, and the agent
+   * does not run: submissions wait for the maintainer, as before it.
+   * Read only by the review Workflow, never sent to an isolate.
+   */
+  readonly ANTHROPIC_API_KEY?: string;
+  /** The model the review agent asks: claude-haiku-5-5 unless set. */
+  readonly REVIEW_MODEL?: string;
+  /** How hard the review agent thinks: "high" unless set. */
+  readonly REVIEW_EFFORT?: string;
+  /** Agent reviews one person may have in a day: 5 unless set. */
+  readonly REVIEW_DAILY_PER_PERSON?: string;
+  /**
+   * Set only by the tests, and taken only with VIZMODE_NO_NETWORK:
+   * "fixture" reviews with reviewer-fixture.ts, never the network.
+   */
+  readonly VIZMODE_REVIEWER?: string;
+  /**
+   * Set only by the tests: how long, in ms, the review Workflow waits
+   * before asking the model again, 30 seconds otherwise.
+   */
+  readonly VIZMODE_REVIEW_RETRY_MS?: string;
   /** "off" silences speech, as VIZMODE_TTS does locally. */
   readonly VIZMODE_TTS?: string;
   readonly VIZMODE_VOICE?: string;

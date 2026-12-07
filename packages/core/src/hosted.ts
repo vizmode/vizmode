@@ -27,3 +27,5 @@ export * from "./guides.ts";
 export * from "./images.ts";
 export * from "./fork.ts";
 export * from "./story.ts";
+export * from "./review.ts";
+export * from "./standards.ts";

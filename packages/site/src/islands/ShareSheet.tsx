@@ -604,11 +604,16 @@ function Publish(props: PublishProps) {
           <span>in {shelf(p.category)}</span>
         </p>
         <p className="share-lead">
-          {p.state === "published"
-            ? "Anyone can find it in the gallery."
-            : p.state === "held"
-              ? (p.reason ?? "A person will look at it before it's listed.")
-              : "It's listed once the review approves it."}
+          {p.state === "published" ? (
+            "Anyone can find it in the gallery."
+          ) : p.state === "held" ? (
+            <>
+              {p.reason ?? "A person will look at it before it's listed."}{" "}
+              <StandardsLink />
+            </>
+          ) : (
+            "It's listed once the review approves it."
+          )}
         </p>
         {published && p.change !== null ? (
           <ChangeNote change={p.change} />
@@ -683,7 +688,7 @@ function Publish(props: PublishProps) {
         <div className="vm-note" data-tone="attention">
           <p>
             <strong>Not accepted.</strong>{" "}
-            {p.reason ?? "The review did not say why."}
+            {p.reason ?? "The review did not say why."} <StandardsLink />
           </p>
         </div>
       )}
@@ -702,7 +707,11 @@ function Publish(props: PublishProps) {
           ) : (
             p?.state !== "declined" && (
               <p className="share-lead">
-                After a short review, anyone can find it in the gallery.
+                After a short review against the{" "}
+                <a className="vm-link" href="/standards">
+                  gallery standards
+                </a>
+                , anyone can find it in the gallery.
               </p>
             )
           )}
@@ -808,8 +817,23 @@ function ChangeNote(props: {
         {change.state === "declined"
           ? "The gallery still shows the story as it was approved."
           : "Until they're approved, the gallery shows the story as it was approved."}
+        {change.state !== "in-review" && (
+          <>
+            {" "}
+            <StandardsLink />
+          </>
+        )}
       </p>
     </div>
+  );
+}
+
+/** The gallery standards, linked where review held or declined a story. */
+function StandardsLink() {
+  return (
+    <a className="vm-link" href="/standards">
+      Gallery standards
+    </a>
   );
 }
 

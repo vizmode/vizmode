@@ -62,7 +62,12 @@ export async function stack(
         configPath: mcpConfig,
         vars: { VIZMODE_NO_NETWORK: "1", VIZMODE_TTS: "off", ...o.mcpVars },
         // Over whatever .dev.vars holds: no key, no speech.
-        secrets: { ELEVENLABS_API_KEY: o.speechKey ?? "" },
+        // No review agent's key either: the tests that run the agent
+        // use its fixture (reviewer-fixture.ts).
+        secrets: {
+          ELEVENLABS_API_KEY: o.speechKey ?? "",
+          ANTHROPIC_API_KEY: "",
+        },
       },
       {
         configPath: authConfig,

@@ -1,0 +1,380 @@
+/**
+ * The review agent's records in the PublicDomain (verdict/), over
+ * Node's SQLite (sqlite.ts): a submission waits once per revision; the
+ * gates reserve before any spending; a decision applies only to the
+ * revision still in review, and only as the mode allows; an unchanged
+ * story's verdict is reused; and the maintainer's decisions are kept
+ * beside the agent's.
+ */
+
+import assert from "node:assert/strict";
+import { beforeEach, suite, test } from "node:test";
+import { STANDARDS } from "@vizmode/core/standards";
+import type * as Publication from "../src/publication/publication.ts";
+import type {
+  ReviewOutcome,
+  Verdict as ModelVerdict,
+} from "../src/reviewer/reviewer.ts";
+import type * as Verdict from "../src/verdict/verdict.ts";
+import { applyAspectMigrations } from "../src/util/migrations.ts";
+import { memorySql } from "./sqlite.ts";
+
+// Loaded after sqlite.ts, which teaches Node to load their `.sql`.
+const PublicationSql = await import("../src/publication/publication-sql.ts");
+const VerdictSql = await import("../src/verdict/verdict-sql.ts");
+const RankSql = await import("../src/rank/rank-sql.ts");
+// The ops are typed here by what the tests call: their own types bring
+// in the Worker's, which this project leaves out.
+interface Access {
+  readonly context: { readonly sql: SqlStorage };
+}
+interface Submission {
+  readonly storyId: string;
+  readonly galleryId: string;
+  readonly state: Publication.State;
+  readonly revision: string;
+  readonly target: Publication.Target;
+  readonly author: string;
+}
+interface Standing {
+  readonly galleryId: string;
+  readonly state: Publication.State;
+}
+interface PublicationOpsT {
+  submit(access: Access, def: Publication.Def): { readonly standing: Standing };
+  submission(access: Access, galleryId: string): Submission | null;
+  decide(
+    access: Access,
+    galleryId: string,
+    decision: Publication.Decision,
+    reason: string | null,
+  ):
+    | { readonly ok: true; readonly submission: Submission }
+    | { readonly ok: false };
+}
+type Gate =
+  | { readonly go: true; readonly reservedMicros: number }
+  | { readonly go: false; readonly why: string };
+interface SettleT {
+  readonly params: Verdict.TaskParams;
+  readonly instanceId: string;
+  readonly studioId: string | null;
+  readonly digest: string | null;
+  readonly model: string;
+  readonly outcome: ReviewOutcome | null;
+  readonly failure: null;
+  readonly holds: readonly never[];
+  readonly reservedMicros: number;
+  readonly reused: boolean;
+  readonly pictures: number;
+}
+interface VerdictOpsT {
+  request(
+    access: Access,
+    standing: Standing,
+    studioId: string,
+    now: number,
+  ): boolean;
+  waiting(access: Access, limit: number): Verdict.Task[];
+  started(access: Access, ids: readonly string[], now: number): void;
+  setSettings(
+    access: Access,
+    change: Partial<Verdict.Settings>,
+    now: number,
+  ): Verdict.Settings;
+  gate(
+    access: Access,
+    ask: { studioId: string; model: string; rerun: boolean; dailyCap: number },
+    now: number,
+  ): Gate;
+  settle(
+    access: Access,
+    s: SettleT,
+    now: number,
+  ): { readonly verdict: Verdict.Val | null };
+  reusable(access: Access, digest: string): ReviewOutcome | null;
+  recordMaintainer(
+    access: Access,
+    sub: Submission,
+    decision: Publication.Decision,
+    reason: string | null,
+    now: number,
+  ): void;
+  verdicts(access: Access, galleryId: string): Verdict.Val[];
+  status(
+    access: Access,
+    now: number,
+  ): {
+    readonly spend: Verdict.Spend;
+    readonly agreement: {
+      readonly compared: number;
+      readonly agreed: number;
+      readonly falseApprovals: number;
+      readonly falseHolds: number;
+    };
+  };
+}
+const PublicationOps = (await import(
+  new URL("../src/publication/publication-ops.ts", import.meta.url).href
+)) as PublicationOpsT;
+const VerdictOps = (await import(
+  new URL("../src/verdict/verdict-ops.ts", import.meta.url).href
+)) as VerdictOpsT;
+
+const STUDIO = "b".repeat(32);
+const NOW = Date.parse("2026-12-07T12:00:00Z");
+
+let access: Access;
+let made = 0;
+
+beforeEach(() => {
+  const { sql } = memorySql();
+  applyAspectMigrations(sql, [
+    ...PublicationSql.migrations,
+    ...VerdictSql.migrations,
+    ...RankSql.migrations,
+  ]);
+  access = { context: { sql } };
+});
+
+function def(revision: string, storyId: string): Publication.Def {
+  return {
+    storyId,
+    studioId: STUDIO,
+    category: "science",
+    revision,
+    forkedFrom: null,
+    license: { id: "by", version: "4.0", credit: "Ada" },
+    pictures: false,
+    origin: null,
+    entry: {
+      title: `A story at ${revision}`,
+      description: "What it explains.",
+      audience: "general",
+      beats: 1,
+      durationSeconds: 10,
+      sources: [],
+      narration: ["One line."],
+    },
+  };
+}
+
+/** Submits a story; answers its task's params. */
+function submit(revision = `rev${++made}`, storyId = `story-${made}`) {
+  const { standing } = PublicationOps.submit(access, def(revision, storyId));
+  assert.equal(VerdictOps.request(access, standing, STUDIO, NOW), true);
+  const task = VerdictOps.waiting(access, 10).find(
+    (t) => t.storyId === storyId,
+  )!;
+  return { standing, task };
+}
+
+function params(task: Verdict.Task): Verdict.TaskParams {
+  return {
+    storyId: task.storyId,
+    galleryId: task.galleryId,
+    target: task.target,
+    revision: task.revision,
+    rerun: task.rerun,
+  };
+}
+
+const approve: ModelVerdict = {
+  recommendation: "approve",
+  confidence: "high",
+  items: STANDARDS.map((s) => ({
+    policy: s.id,
+    finding: "clear",
+    evidence: [],
+    note: "",
+  })),
+  injection_suspected: false,
+  urgent: false,
+  author_reason: "",
+  maintainer_note: "",
+  category_fits: true,
+  suggested_category: null,
+};
+
+const OUTCOME: ReviewOutcome = {
+  ok: true,
+  verdict: approve,
+  usage: {
+    inputTokens: 20_000,
+    outputTokens: 4_000,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+  },
+  model: "claude-haiku-5-5",
+};
+
+function settle(task: Verdict.Task, outcome: ReviewOutcome | null = OUTCOME) {
+  const gate = VerdictOps.gate(
+    access,
+    { studioId: STUDIO, model: "claude-haiku-5-5", rerun: false, dailyCap: 5 },
+    NOW,
+  );
+  assert.ok(gate.go);
+  return VerdictOps.settle(
+    access,
+    {
+      params: params(task),
+      instanceId: task.instanceId,
+      studioId: STUDIO,
+      digest: `digest-${task.revision}`,
+      model: "claude-haiku-5-5",
+      outcome,
+      failure: null,
+      holds: [],
+      reservedMicros: gate.reservedMicros,
+      reused: false,
+      pictures: 3,
+    },
+    NOW,
+  );
+}
+
+void suite("the review agent's records", () => {
+  void test("a revision waits once, however often it is asked; a new revision replaces it", () => {
+    const { standing, task } = submit("rev-a", "s1");
+    assert.equal(task.instanceId, `r-${standing.galleryId}-rev-a`);
+    // Asked again before the sweep: the same task, still waiting.
+    assert.equal(VerdictOps.request(access, standing, STUDIO, NOW), true);
+    VerdictOps.started(access, [task.instanceId], NOW);
+    // Asked again after: nothing new to start.
+    assert.equal(VerdictOps.request(access, standing, STUDIO, NOW), false);
+    assert.deepEqual(VerdictOps.waiting(access, 10), []);
+    const again = submit("rev-b", "s1");
+    assert.equal(again.task.instanceId, `r-${standing.galleryId}-rev-b`);
+  });
+
+  void test("shadow, the default, records and changes nothing", () => {
+    const { task } = submit();
+    const settled = settle(task);
+    assert.equal(settled.verdict?.decision, "approve");
+    assert.equal(settled.verdict?.applied, false);
+    assert.equal(
+      PublicationOps.submission(access, task.galleryId)?.state,
+      "in-review",
+    );
+    assert.deepEqual(VerdictOps.waiting(access, 10), []);
+  });
+
+  void test("auto applies, but never to a revision no longer in review", () => {
+    VerdictOps.setSettings(access, { mode: "auto" }, NOW);
+    const { task } = submit("rev-1", "moving");
+    VerdictOps.started(access, [task.instanceId], NOW);
+    // The author submits other content while the agent reads the first.
+    const fresh = submit("rev-2", "moving");
+    const late = settle(task);
+    assert.equal(late.verdict?.applied, false);
+    assert.equal(
+      PublicationOps.submission(access, task.galleryId)?.state,
+      "in-review",
+    );
+    // The old review's end leaves the new one waiting.
+    assert.deepEqual(
+      VerdictOps.waiting(access, 10).map((t) => t.instanceId),
+      [fresh.task.instanceId],
+    );
+    assert.equal(settle(fresh.task).verdict?.applied, true);
+    assert.equal(
+      PublicationOps.submission(access, task.galleryId)?.state,
+      "published",
+    );
+  });
+
+  void test("assist holds and declines, and leaves an approval to the maintainer", () => {
+    VerdictOps.setSettings(access, { mode: "assist" }, NOW);
+    const { task } = submit();
+    assert.equal(settle(task).verdict?.applied, false);
+    const failing = submit();
+    const held = settle(failing.task, null);
+    assert.equal(held.verdict?.decision, "hold");
+    assert.equal(held.verdict?.applied, true);
+    assert.equal(
+      PublicationOps.submission(access, failing.task.galleryId)?.state,
+      "held",
+    );
+  });
+
+  void test("the gates: the person's daily cap, and the monthly ceiling, reserved before and settled after", () => {
+    const ask = {
+      studioId: STUDIO,
+      model: "claude-haiku-5-5",
+      rerun: false,
+      dailyCap: 2,
+    };
+    assert.ok(VerdictOps.gate(access, ask, NOW).go);
+    assert.ok(VerdictOps.gate(access, ask, NOW).go);
+    assert.deepEqual(VerdictOps.gate(access, ask, NOW), {
+      go: false,
+      why: "daily-cap",
+    });
+    // The maintainer's rerun isn't the person's.
+    assert.ok(VerdictOps.gate(access, { ...ask, rerun: true }, NOW).go);
+    VerdictOps.setSettings(access, { ceilingMicros: 100_000 }, NOW);
+    assert.deepEqual(
+      VerdictOps.gate(access, { ...ask, studioId: "c".repeat(32) }, NOW),
+      { go: false, why: "ceiling" },
+    );
+    assert.deepEqual(
+      VerdictOps.gate(
+        access,
+        { ...ask, model: "gpt-5", studioId: "d".repeat(32) },
+        NOW,
+      ),
+      { go: false, why: "unpriced" },
+    );
+  });
+
+  void test("spend settles to what was used, and an unchanged story's verdict is reused", () => {
+    const { task } = submit();
+    settle(task);
+    const status = VerdictOps.status(access, NOW);
+    assert.equal(status.spend.reservedMicros, 0);
+    assert.equal(status.spend.spentMicros, 2000 + 2000);
+    assert.equal(status.spend.reviews, 1);
+    const reused = VerdictOps.reusable(access, `digest-${task.revision}`);
+    assert.equal(reused?.ok, true);
+    assert.equal(VerdictOps.reusable(access, "another"), null);
+  });
+
+  void test("the maintainer's decision is kept beside the agent's, and counted for agreement", () => {
+    const { task } = submit();
+    settle(task, null);
+    const decided = PublicationOps.decide(
+      access,
+      task.galleryId,
+      "approve",
+      null,
+    );
+    assert.ok(decided.ok);
+    VerdictOps.recordMaintainer(
+      access,
+      decided.submission,
+      "approve",
+      null,
+      NOW,
+    );
+    assert.deepEqual(
+      VerdictOps.verdicts(access, task.galleryId).map(
+        (v) => `${v.source} ${v.decision}`,
+      ),
+      ["maintainer approve", "agent hold"],
+    );
+    const a = VerdictOps.status(access, NOW + 1).agreement;
+    assert.deepEqual(a, {
+      compared: 1,
+      agreed: 0,
+      falseApprovals: 0,
+      falseHolds: 1,
+    });
+  });
+
+  void test("off: nothing waits", () => {
+    VerdictOps.setSettings(access, { mode: "off" }, NOW);
+    const { standing } = PublicationOps.submit(access, def("x", "off-story"));
+    assert.equal(VerdictOps.request(access, standing, STUDIO, NOW), false);
+  });
+});

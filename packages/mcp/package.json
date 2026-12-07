@@ -12,9 +12,11 @@
     "deploy:production": "node scripts/deploy.ts",
     "parity": "node scripts/parity.ts",
     "review": "node scripts/review.ts",
+    "review-eval": "node scripts/review-eval.ts",
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@cloudflare/workers-oauth-provider": "^1.4.0",
     "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@modelcontextprotocol/server": "^2.4.0",

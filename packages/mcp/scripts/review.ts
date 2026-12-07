@@ -11,9 +11,25 @@
  *         anything the public sees changed is listed as a change, with
  *         what it changes; the gallery shows the version approved
  *         before until the change is approved.
- *     pnpm --filter @vizmode/mcp review show <id> [--story] [--json]
+ *     pnpm --filter @vizmode/mcp review show <id> [--story] [--frames] [--json]
  *         one submission: its card, its sources and every line it says;
- *         for a change, what it changes
+ *         for a change, what it changes; then the review agent's latest
+ *         verdict (each standard's finding and evidence, its cost) and
+ *         every decision on it. --frames downloads the pictures the
+ *         agent saw into a new temporary folder.
+ *     pnpm --filter @vizmode/mcp review rerun <id> --yes
+ *         asks the review agent again, as after a change of standards;
+ *         it costs what a review costs, and reuses no earlier verdict
+ *     pnpm --filter @vizmode/mcp review agent [--json]
+ *         the agent's mode, model, this month's spend against the
+ *         ceiling, reviews waiting, and agreement with your decisions
+ *     pnpm --filter @vizmode/mcp review agent mode off|shadow|assist|auto --yes
+ *         off: the agent never runs. shadow (the default): it records
+ *         verdicts and changes nothing. assist: it may hold or
+ *         decline, never approve. auto: it decides, approving only
+ *         when every check passes. assist and auto need the key.
+ *     pnpm --filter @vizmode/mcp review agent ceiling <dollars> --yes
+ *         the most it may spend in a month; past it, stories are held
  *     pnpm --filter @vizmode/mcp review page <id> [--story] [-o story.html]
  *         its page as review sees it, to open in a browser; without -o,
  *         into a new temporary folder
@@ -128,6 +144,17 @@ export interface Submission {
   readonly target?: "story" | "change";
   /** For a change, what it shows the public that the gallery does not. */
   readonly changed?: readonly string[];
+  /** The review agent's latest verdict, as the list answers it. */
+  readonly agent?: {
+    readonly recommendation: string | null;
+    readonly confidence: string | null;
+    readonly decision: string;
+    readonly applied: boolean;
+    readonly flagged: readonly string[];
+    readonly urgent: boolean;
+    readonly injection: boolean;
+    readonly failure: string | null;
+  } | null;
   readonly entry: {
     readonly title: string;
     readonly description: string;
@@ -148,6 +175,11 @@ export interface Submission {
 export interface SubmissionPage {
   readonly submissions: readonly Submission[];
   readonly next: string | null;
+  /** The agent's urgent verdicts, newest first: listed before all else. */
+  readonly urgent?: readonly {
+    readonly galleryId: string;
+    readonly decidedAt: string;
+  }[];
 }
 
 export interface ReviewIo {
@@ -175,7 +207,11 @@ interface ShardStatus {
 }
 
 const USAGE = `usage: review [list] [--state in-review|held|published|declined] [--limit 50] [--cursor <next>] [--json]
-       review show <id> [--story] [--json]
+       review show <id> [--story] [--frames] [--json]
+       review rerun <id> --yes
+       review agent [--json]
+       review agent mode off|shadow|assist|auto --yes
+       review agent ceiling <dollars> --yes
        review page <id> [--story] [-o story.html]
        review approve <id> [--story] --yes
        review hold <id> [--story] --reason "…" --yes
@@ -248,6 +284,16 @@ export async function runReview(
       io.out(`${JSON.stringify(page, null, 2)}\n`);
       return 0;
     }
+    if (values.cursor === undefined && (page.urgent ?? []).length > 0) {
+      io.out(
+        (page.urgent ?? [])
+          .map(
+            (u) =>
+              `URGENT: ${u.galleryId}, flagged ${u.decidedAt}; review show ${u.galleryId}\n`,
+          )
+          .join(""),
+      );
+    }
     io.out(
       page.submissions.length === 0
         ? `${values.cursor === undefined ? "none" : "no more"} ${state}\n`
@@ -272,6 +318,9 @@ export async function runReview(
   if (command === "feedback") {
     return feedback(id, positionals[2], positionals.length > 3, values, io);
   }
+  if (command === "agent") {
+    return agent(id, positionals[2], values, io);
+  }
   if (id === undefined || !/^[\w-]{1,64}$/.test(id)) {
     io.err(`a gallery id, as list shows them\n${USAGE}`);
     return 2;
@@ -284,7 +333,46 @@ export async function runReview(
       return refused(r);
     }
     const s = (await r.json()) as Submission;
-    io.out(values.json === true ? `${JSON.stringify(s, null, 2)}\n` : shown(s));
+    const v = await call(`/${id}/verdicts`);
+    const verdicts = v.ok ? ((await v.json()) as VerdictsAnswer) : null;
+    if (values.json === true) {
+      io.out(`${JSON.stringify({ ...s, review: verdicts }, null, 2)}\n`);
+      return 0;
+    }
+    io.out(shown(s));
+    if (verdicts !== null) {
+      io.out(verdictText(verdicts));
+    }
+    if (values.frames === true && verdicts !== null) {
+      const dir = await fs.mkdtemp(
+        path.join(os.tmpdir(), `vizmode-review-${id}-`),
+      );
+      for (const p of verdicts.pictures) {
+        const f = await call(`/${id}/frames/${p.n}.png`);
+        if (f.ok) {
+          await fs.writeFile(
+            path.join(
+              dir,
+              `${String(p.n).padStart(2, "0")}-${p.kind}${p.chapter === null ? "" : `-${p.chapter}`}.png`,
+            ),
+            new Uint8Array(await f.arrayBuffer()),
+          );
+        }
+      }
+      io.out(`frames: ${dir}\n`);
+    }
+    return 0;
+  }
+  if (command === "rerun") {
+    if (values.yes !== true) {
+      io.err("rerun asks the model again, which costs: add --yes\n");
+      return 2;
+    }
+    const r = await call(`/${id}/rerun`, { method: "POST" });
+    if (!r.ok) {
+      return refused(r);
+    }
+    io.out(`asked again: ${id}; \`review show ${id}\` once it answers\n`);
     return 0;
   }
   if (command === "page") {
@@ -348,7 +436,221 @@ const OPTIONS = {
   escalated: { type: "string" },
   resolve: { type: "boolean" },
   story: { type: "boolean" },
+  frames: { type: "boolean" },
 } as const;
+
+/** An agent verdict or a decision, as the verdicts route answers. */
+export interface VerdictRecord {
+  readonly verdictId: number;
+  readonly source: "agent" | "maintainer";
+  readonly revision: string;
+  readonly mode: string | null;
+  readonly model: string | null;
+  readonly decision: string;
+  readonly applied: boolean;
+  readonly reason: string | null;
+  readonly holds: readonly string[];
+  readonly failure: string | null;
+  readonly error: string | null;
+  readonly costMicros: number;
+  readonly usage: {
+    readonly inputTokens: number;
+    readonly outputTokens: number;
+    readonly cacheReadTokens: number;
+  };
+  readonly pictures: number;
+  readonly decidedAt: number;
+  readonly verdict: {
+    readonly recommendation: string;
+    readonly confidence: string;
+    readonly injection_suspected: boolean;
+    readonly urgent: boolean;
+    readonly maintainer_note: string;
+    readonly author_reason: string;
+    readonly category_fits: boolean;
+    readonly suggested_category: string | null;
+    readonly items: readonly {
+      readonly policy: string;
+      readonly finding: string;
+      readonly note: string;
+      readonly evidence: readonly {
+        readonly where: string;
+        readonly chapter: number | null;
+        readonly quote: string;
+      }[];
+    }[];
+  } | null;
+}
+
+interface VerdictsAnswer {
+  readonly verdicts: readonly VerdictRecord[];
+  readonly pictures: readonly {
+    readonly n: number;
+    readonly kind: string;
+    readonly chapter: number | null;
+    readonly label: string;
+  }[];
+}
+
+/**
+ * Text a story's author or the model wrote, made safe to print: every
+ * control character shown as an escape, so nothing in it can drive the
+ * terminal.
+ */
+export function printable(text: string): string {
+  return text.replace(
+    /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+}
+
+function dollars(micros: number): string {
+  return `$${(micros / 1_000_000).toFixed(micros < 10_000 ? 4 : 2)}`;
+}
+
+/** The agent's latest verdict in full, then every decision on the story. */
+export function verdictText(a: VerdictsAnswer): string {
+  const out: string[] = [];
+  const agent = a.verdicts.find((v) => v.source === "agent");
+  if (agent === undefined) {
+    out.push("review agent: no verdict yet");
+  } else {
+    const v = agent.verdict;
+    out.push(
+      `review agent (${agent.model ?? "?"}, ${agent.mode ?? "?"} mode): ${agent.decision}${agent.applied ? "" : ", not applied"} · cost ${dollars(agent.costMicros)} · ${agent.usage.inputTokens} in (${agent.usage.cacheReadTokens} cached), ${agent.usage.outputTokens} out · ${agent.pictures} pictures`,
+    );
+    if (v === null) {
+      out.push(
+        `  failed: ${agent.failure ?? "?"}: ${printable(agent.error ?? "")}`,
+      );
+    } else {
+      out.push(
+        `  recommended ${v.recommendation} (${v.confidence})${v.urgent ? " · URGENT" : ""}${v.injection_suspected ? " · instructions to the reviewer suspected" : ""}${v.category_fits ? "" : ` · category may not fit${v.suggested_category === null ? "" : `: ${v.suggested_category}`}`}`,
+      );
+      for (const item of v.items.filter((i) => i.finding !== "clear")) {
+        out.push(`  ${item.policy} ${item.finding}: ${printable(item.note)}`);
+        for (const e of item.evidence) {
+          out.push(
+            `    ${e.where}${e.chapter === null ? "" : ` (chapter ${e.chapter})`}: ${printable(e.quote)}`,
+          );
+        }
+      }
+      out.push(`  note: ${printable(v.maintainer_note)}`);
+    }
+    if (agent.holds.length > 0) {
+      out.push(`  held without asking: ${agent.holds.join(", ")}`);
+    }
+    if (agent.reason !== null) {
+      out.push(`  the author reads: ${printable(agent.reason)}`);
+    }
+  }
+  out.push(
+    ...a.verdicts.map(
+      (v) =>
+        `  ${new Date(v.decidedAt).toISOString()} ${v.source}: ${v.decision}${v.source === "agent" && !v.applied ? " (not applied)" : ""} at ${v.revision.slice(0, 12)}`,
+    ),
+  );
+  if (a.pictures.length > 0) {
+    out.push(`  ${a.pictures.length} pictures; --frames downloads them`);
+  }
+  return `${out.join("\n")}\n`;
+}
+
+/** The agent's standing, as `review agent` prints it. */
+interface AgentAnswer {
+  readonly mode: string;
+  readonly ceilingMicros: number;
+  readonly configured: boolean;
+  readonly model: string;
+  readonly waiting: number;
+  readonly spend: {
+    readonly month: string;
+    readonly reservedMicros: number;
+    readonly spentMicros: number;
+    readonly reviews: number;
+  };
+  readonly agreement: {
+    readonly compared: number;
+    readonly agreed: number;
+    readonly falseApprovals: number;
+    readonly falseHolds: number;
+  };
+}
+
+/** `agent`: the review agent's standing, its mode and its ceiling. */
+async function agent(
+  sub: string | undefined,
+  arg: string | undefined,
+  values: ReturnType<typeof parse>["values"],
+  io: ReviewIo,
+): Promise<number> {
+  const url = `${io.origin}/review/agent`;
+  const headers = { authorization: `Bearer ${io.token}` };
+  const refused = async (r: Response) => {
+    io.err(`refused (${r.status}): ${(await r.text()).trim()}\n`);
+    return 1;
+  };
+  if (sub === undefined || sub === "status") {
+    const r = await io.fetch(url, { headers });
+    if (!r.ok) {
+      return refused(r);
+    }
+    const a = (await r.json()) as AgentAnswer;
+    if (values.json === true) {
+      io.out(`${JSON.stringify(a, null, 2)}\n`);
+      return 0;
+    }
+    const g = a.agreement;
+    io.out(
+      [
+        `mode: ${a.mode}${a.configured ? "" : " (no ANTHROPIC_API_KEY: the agent does not run)"}`,
+        `model: ${a.model}`,
+        `spent in ${a.spend.month}: ${dollars(a.spend.spentMicros)} of ${dollars(a.ceilingMicros)}, ${a.spend.reviews} reviews${a.spend.reservedMicros > 0 ? `, ${dollars(a.spend.reservedMicros)} reserved` : ""}`,
+        `waiting: ${a.waiting}`,
+        g.compared === 0
+          ? "agreement: no decision of yours on a story it reviewed yet (90 days)"
+          : `agreement: ${g.agreed} of ${g.compared} of your decisions (90 days); it would have approved ${g.falseApprovals} you held or declined, and held or declined ${g.falseHolds} you approved`,
+        "",
+      ].join("\n"),
+    );
+    return 0;
+  }
+  if (values.yes !== true) {
+    io.err(`agent ${sub} changes how the gallery is reviewed: add --yes\n`);
+    return 2;
+  }
+  let body: object;
+  if (sub === "mode") {
+    if (!["off", "shadow", "assist", "auto"].includes(arg ?? "")) {
+      io.err(`agent mode: off, shadow, assist or auto\n${USAGE}`);
+      return 2;
+    }
+    body = { mode: arg };
+  } else if (sub === "ceiling") {
+    const d = Number(arg);
+    if (arg === undefined || !Number.isFinite(d) || d < 0) {
+      io.err(`agent ceiling: dollars a month, such as 25\n${USAGE}`);
+      return 2;
+    }
+    body = { ceilingDollars: d };
+  } else {
+    io.err(USAGE);
+    return 2;
+  }
+  const r = await io.fetch(url, {
+    method: "POST",
+    headers: { ...headers, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) {
+    return refused(r);
+  }
+  const set = (await r.json()) as { mode: string; ceilingMicros: number };
+  io.out(
+    `mode: ${set.mode} · ceiling: ${dollars(set.ceilingMicros)} a month\n`,
+  );
+  return 0;
+}
 
 /** A report's id, as `review feedback list` shows them. */
 const ID_USAGE =
@@ -936,7 +1238,25 @@ async function importSession(
 
 function line(s: Submission): string {
   const why = s.reason === null ? "" : ` · ${s.reason}`;
-  return `${s.galleryId}  ${s.state}  ${s.category}  ${licensed(s)}  "${s.entry.title}"  submitted ${s.submittedAt}${why}${changes(s)}\n`;
+  return `${s.galleryId}  ${s.state}  ${s.category}  ${licensed(s)}  "${printable(s.entry.title)}"  submitted ${s.submittedAt}${why}${changes(s)}${agentMark(s)}\n`;
+}
+
+/** The agent's latest verdict, as a line ends: "agent: hold P6 P13!". */
+function agentMark(s: Submission): string {
+  const a = s.agent;
+  if (a === undefined || a === null) {
+    return "";
+  }
+  const said =
+    a.recommendation === null
+      ? `failed (${a.failure ?? "?"})`
+      : `${a.recommendation} (${a.confidence})`;
+  const flags = [
+    ...a.flagged,
+    ...(a.urgent ? ["URGENT"] : []),
+    ...(a.injection ? ["injection"] : []),
+  ];
+  return ` · agent: ${said} → ${a.decision}${a.applied ? "" : " (not applied)"}${flags.length === 0 ? "" : ` ${flags.join(" ")}`}`;
 }
 
 /**
