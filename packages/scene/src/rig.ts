@@ -33,10 +33,16 @@ import type {
   Shape,
 } from "./plans.ts";
 import { PLANS, SHAPES, planOf } from "./plans.ts";
-import { chainReachProp, chainReaches, checkReaches } from "./posing.ts";
+import {
+  chainReachProp,
+  chainReaches,
+  checkReaches,
+  warnMisses,
+} from "./posing.ts";
 import type {
   Bone,
   Effector,
+  Miss,
   Placed,
   Reach,
   Skeleton,
@@ -446,13 +452,17 @@ function solved(
 function posedIn(
   p: Props,
   ctx: RenderContext | undefined,
-): { r: Built; placed: ReadonlyMap<string, Placed> } {
+): {
+  r: Built;
+  placed: ReadonlyMap<string, Placed>;
+  misses: readonly Miss[] | undefined;
+} {
   const r = built(p);
   const flip = r.facing === "left";
   const now = solved(r, p, chainReaches(p.reach, ctx, flip));
   const was = ctx?.between;
   if (was === undefined) {
-    return { r, placed: now.solved.bones };
+    return { r, placed: now.solved.bones, misses: now.solved.misses };
   }
   const from = was.from as Props;
   let before: ReturnType<typeof solved>;
@@ -465,14 +475,14 @@ function posedIn(
       chainReaches(from.reach, ctx, rb.facing === "left"),
     );
   } catch {
-    return { r, placed: now.solved.bones };
+    return { r, placed: now.solved.bones, misses: now.solved.misses };
   }
   const same =
     rb.facing === r.facing &&
     rb.bones.length === r.bones.length &&
     rb.bones.every((b, i) => b.name === r.bones[i]!.name);
   if (!same) {
-    return { r, placed: now.solved.bones };
+    return { r, placed: now.solved.bones, misses: now.solved.misses };
   }
   const lengths: Record<string, number> = {};
   for (const k of new Set([
@@ -488,7 +498,7 @@ function posedIn(
     now.solved,
     was.t,
   );
-  return { r, placed: mixed.bones };
+  return { r, placed: mixed.bones, misses: now.solved.misses };
 }
 
 // ----- Drawing ------------------------------------------------------------------
@@ -807,7 +817,8 @@ export const Rig = component({
   nodeProps: ["reach.*", "reach.*.to"],
   blends: ["pose", "amount", "joints", "reach", "poses"],
   render: (p: Props, ctx) => {
-    const { r, placed } = posedIn(p, ctx);
+    const { r, placed, misses } = posedIn(p, ctx);
+    warnMisses(misses, p.reach, ctx, true);
     return drawRig(r, placed, p.pins);
   },
   anchors: (p: Props, ctx) => {

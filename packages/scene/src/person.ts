@@ -59,8 +59,8 @@ import {
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
-import { checkReaches, reachPoints, reachProp } from "./posing.ts";
-import type { Placed, Skeleton, Solved } from "./skeleton.ts";
+import { checkReaches, reachPoints, reachProp, warnMisses } from "./posing.ts";
+import type { Miss, Placed, Skeleton, Solved } from "./skeleton.ts";
 import { between, posed, solve } from "./skeleton.ts";
 import { suggest } from "./suggest.ts";
 
@@ -258,6 +258,8 @@ interface Rig {
   readonly legL: Limb;
   readonly legR: Limb;
   readonly torsoW: number;
+  /** Each reach that stops short of its point, as the props ask. */
+  readonly misses?: readonly Miss[];
 }
 
 function add(a: Vec, b: Vec): Vec {
@@ -390,6 +392,7 @@ export function rig(
     legL: limb(-1, "thighL", "shinL", 0),
     legR: limb(1, "thighR", "shinR", 0),
     torsoW: b.torsoW * (side ? 0.82 : 1),
+    ...(now.solved.misses === undefined ? {} : { misses: now.solved.misses }),
   };
 }
 
@@ -690,6 +693,7 @@ function figureIn(p: Props, ctx: RenderContext | undefined): Rig {
 function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
   const { face } = checked(p);
   const g = figureIn(p, ctx);
+  warnMisses(g.misses, p.reach, ctx);
   const b = g.build;
   const skin = named(p.skin, SKIN);
   const hairColor = named(p.hairColor, HAIR);
