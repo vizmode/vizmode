@@ -136,7 +136,7 @@ await fs.copyFile(
 
 // The viewer, as the local server serves it: its page and assets under
 // /viewer/, the fonts under /fonts/. The MCP App's shell, one page of
-// several megabytes that a Durable Object returns as a resource, is a
+// megabytes that a Durable Object returns as a resource, is a
 // static asset too, read when asked for rather than bundled into the
 // Worker, whose every isolate would hold it.
 const viewer = path.join(root, "../viewer");
@@ -155,6 +155,28 @@ for (const f of await fs.readdir(fonts)) {
 await fs.copyFile(
   path.join(viewer, "dist-shell", "shell.html"),
   path.join(pub, "viewer", "shell.html"),
+);
+// The shell's fonts and MathJax, which it does not carry: a story's
+// object reads them to hand to a view through scene_view_chunk, and
+// where this Worker is its own site, as in local development, the view
+// fetches them as the site serves them (packages/site's security.ts),
+// open to any origin and kept for good, since each is named by its
+// digest.
+const chunks = path.join(viewer, "dist-chunks");
+await fs.mkdir(path.join(pub, "viewer", "lib"), { recursive: true });
+for (const f of await fs.readdir(chunks)) {
+  if (/\.(?:js|bin)$/.test(f)) {
+    await fs.copyFile(path.join(chunks, f), path.join(pub, "viewer", "lib", f));
+  }
+}
+await fs.writeFile(
+  path.join(pub, "_headers"),
+  [
+    "/viewer/lib/*",
+    "  access-control-allow-origin: *",
+    "  cache-control: public, max-age=31536000, immutable",
+    "",
+  ].join("\n"),
 );
 // The page a story is exported into, as the local export reads it from
 // the viewer's build: a story's object fetches it when it exports and

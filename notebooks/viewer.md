@@ -675,3 +675,106 @@ Merged `25a0579`.
   - Real devices are needed for the silent switch and Mac sleep.
 - **The deploy probe** now retries the home page's framing for 30 s, since the edge may serve its cached copy a moment after a deploy.
 - **A test failing for environment reasons:** share-view's WebKit clipboard test fails at three commits including one that passed earlier, so the environment changed. It's being diagnosed.
+
+## The in-chat view without its fonts and MathJax (2026-12-07)
+
+The user saw a view on the Claude iPad app appear only well after the reply finished. The server serves the resource in 0.4–2 s, so the time went to claude.ai relaying the page to the device and the device parsing it. The page was 8.3 MB, all inlined: fonts as base64, MathJax and its glyphs, the runtime, and the scene code.
+
+**What claude.com's MCP Apps docs say** (read 2026-12-07; the troubleshooting and design-guidelines pages):
+- All external origins are blocked by default. `connectDomains` allows `fetch`, and `resourceDomains` allows scripts, images and fonts. Claude drops an entry it can't read and applies the rest. Only `frameDomains` must be allowed per connector (a Verified listing, or the user's approval).
+- A tool result over about 150,000 characters is written to the sandbox's files instead of reaching the view.
+- On iOS, requests from the view carry `Origin: {hash}.claudemcpcontent.com` and no `Referer`. vizmode.ai's `/viewer/lib/*` answers any origin.
+
+**Measured before choosing.** The sizes were source-mapped from the shell's build, before minifying:
+- fonts: 1.97 MB of base64;
+- MathJax and its glyphs: 3.2 MB;
+- ext-apps' `app-with-deps`, carrying its own MCP SDK and zod: 0.62 MB;
+- zod: 0.60 MB;
+- react-dom: 0.54 MB;
+- fontkit and its Brotli decoder: 0.57 MB;
+- sval and acorn: 0.39 MB;
+- core's guides: 0.14 MB, pulled in through the core barrel by the video code;
+- earth.ts: 0.14 MB.
+
+**Decided: (b), falling back to (a), plus three cuts from (c).**
+- **(b) Direct fetch.** The hosted resource declares the site's origin (`VIZMODE_APP_ORIGIN`) in `_meta.ui.csp.connectDomains`. The view fetches `/viewer/lib/<chunk>` from there, the same digest-named chunks the site's player uses.
+  - Why the site rather than mcp.vizmode.ai: the site keeps every build's chunks for 30 days with CORS open and an immutable cache, so a host's cached older shell still finds its chunks.
+  - Why it is fast: the bytes come compressed from Cloudflare's edge to the device, and the device keeps them across views and conversations. This build's chunks have the same digests as main's, so vizmode.ai already serves them.
+- **(a) Through the host.** A new app-only tool, `scene_view_chunk`, takes `{file, offset, encoding}` and returns 96 KB gzipped pieces in base64. Each answer is under 140,000 characters (a test holds it to that).
+  - The view asks for the first piece, then the rest four at a time. It checks the size of every piece, gunzips with `DecompressionStream`, and checks the bytes against the digest in the file name.
+  - The tool names no session and is in `EXPLAINER_FREE_TOOLS`, so the view asks for its fonts as soon as it connects, before the tool result arrives.
+  - When it is used: the local server's view always uses it, since Desktop allows no network. So does a hosted view whose site fetch fails or is refused, after which that view stops trying the site.
+  - Where the chunks come from: locally `viewer/dist-chunks`; hosted, the Worker's own assets (`/viewer/lib/`, this build's only), gzipped once per isolate.
+- **(c) Cuts to the page itself:**
+  - the shell imports `@modelcontextprotocol/ext-apps` rather than `app-with-deps`, so it shares the viewer's zod and MCP code: 389 KB raw;
+  - the video code imports `@vizmode/core/video` and `/engine` instead of the barrel, which drops the guides and primer from both players: 275 KB;
+  - fontkit's WOFF2 decoder is replaced by a stub (`no-woff2.ts`) in both frame players, since the fonts chunk holds only TrueType and OpenType and `build-chunks.ts` now fails on anything else: 89 KB.
+- **Never broken.** The loader (`chunks/loader.ts`) is the one the site's player uses, with the same rules:
+  - a picture waiting on a chunk isn't drawn;
+  - a failed math chunk leaves only formulas out and retries;
+  - a story with no formula never asks for MathJax (the e2e checks the log);
+  - the fonts are now retried twice, 1 s and 3 s apart, before the view says it could not open.
+- **Logged for real hosts.** Each view reports how each chunk came and how long it took (`chunk fonts-… from the site in 120 ms`, or `… through the host`). This is the evidence for what claude.ai and the iPad actually do.
+- **Unchanged:** exports stay single files, and the local browser viewer is unchanged. `#relay` still works: the shell framed by a site page gets its chunks from that page, as the player does, and the video e2e's stand-in site now serves them.
+
+**Sizes** (main `3ba8101` → this branch):
+
+| | raw | gzip -9 | brotli 11 |
+|---|---|---|---|
+| in-chat shell | 8,330,413 → 2,464,931 (−70%) | 3,158,327 → 808,271 (−74%) | 2,353,134 → 677,553 (−71%) |
+| site player | 2,683,278 → 2,319,056 | 928,717 → 774,201 | 754,587 → 647,805 |
+
+The chunks are unchanged:
+- `fonts-caeb98a442e9aa0f.bin`: 1.48 MB raw, 524 KB in brotli, 788 KB gzipped, which is 9 pieces through the host;
+- `math-3e197662bbf4fe8f.js`: 3.13 MB raw, 800 KB in brotli, 1.11 MB gzipped, which is 12 pieces.
+
+Through the host, a story's first view moves 1.05 MB of base64 (fonts only), against the 5.1 MB of inlined fonts and MathJax before.
+
+**Time to first frame.** The figure is the median time from the host setting `srcdoc` to the view's `ready`, which comes once the first picture is drawn whole.
+- **The setup:**
+  - Playwright's Chromium, with sandboxed frames kept in the page's process (`--disable-features=IsolateSandboxedIframes`), so that CDP's CPU throttling reaches the view;
+  - a story with a dot and a title;
+  - a fresh browser context per run, then a second view in the same page;
+  - 7 runs each;
+  - the old shell is main's, served by the same servers.
+
+| | srcdoc load | first view | second view |
+|---|---|---|---|
+| local, 1× CPU: old → new | 360 → 178 ms | 505 → 296 ms | 264 → 156 ms |
+| local, 4× CPU | 1590 → 819 ms | 2271 → 1331 ms | 1063 → 716 ms |
+| hosted, 1×: old → new (site) / new (refused, through the host) | 355 → 179 / 183 ms | 502 → 280 / 408 ms | 275 → 168 / 269 ms |
+| hosted, 4× | 1487 → 751 / 733 ms | 2112 → 1096 / 1257 ms | 1052 → 507 / 698 ms |
+
+What the bench leaves out:
+- **The relay.** It hands the page to the frame through CDP, so it can't show the real cost: claude.ai relaying 8.3 MB to an iPad and the iPad parsing it. That is where most of the 70% should show.
+- **Network latency.** The fetch from the site and the tool calls are answered locally. On a phone, a host-relayed tool call costs a round trip through claude.ai's backend: fonts need 1 call, then 2 rounds of 4.
+
+**The hosted rate limit.** A 10-run bench stopped once, partway through the hosted runs. The view said "could not open the session: too many requests; wait a minute": the bench had opened about 70 hosted views in a few minutes as one person, against `MCP_LIMIT`, 300 calls a minute.
+- **Only the host path adds calls:** 9 for the fonts and 12 for MathJax. Every view already polls its state often in its first 20 s.
+- **For a person,** it is far from the limit. If many fallback views come at once, `scene_view_chunk` could be exempted from the limit, since it reads only static assets.
+
+**Verified:**
+- `pnpm check`, `pnpm lint` (zero warnings) and `pnpm test` (2321 passed, 1 skipped);
+- all 57 host-local e2e tests;
+- all 19 mcp e2e tests, including share-view, whose host refuses all network, so its views take the host path;
+- **new tests:**
+  - app.e2e on both backends: the fonts come before the first turn draws, by the expected way, and MathJax comes only with the first formula;
+  - a hosted view whose host refuses the site still gets fonts and MathJax through the host;
+  - a unit test of the tool's pieces, their size, the gzip round trip and the digests;
+  - unit tests of the view's choice of way, damaged bytes, pieces that don't fit, and a host that reports its allowed origins.
+- **The e2e host page** now builds its CSP from the resource's declared `connectDomains`, as a host that honors them does. Before, it used a fixed `connect-src 'none'`.
+- **The `_headers` file:** the mcp Worker's assets get one (`/viewer/lib/*`, open CORS, immutable), and wrangler's harness parsed it.
+
+**Not verified** (nothing here can run real claude.ai, the iPad app or Desktop):
+- **claude.ai's CSP.** Whether claude.ai applies `connectDomains` for this connector. If it doesn't, the host path works, at about +130 ms locally and more over a real relay.
+- **Host capabilities.** Whether claude.ai reports `sandbox.csp` in its host capabilities. If it reports a list without the site, the view skips the fetch.
+- **Caching.** Whether the iPad's WKWebView keeps the chunks across views as Chromium does.
+- **Compression.** Whether claude.ai's backend compresses the resource it relays.
+- **Desktop's tool calls.** How long a host-relayed tool call takes in Desktop for a local server.
+- **A rebuilt local server.** Desktop keeps the shell from when its server started. After a rebuild that changes a chunk's bytes, such a view gets "no chunk" until Desktop restarts, as with any stale viewer. The view says so and retries. It doesn't draw.
+- **How to check:** after deploy, the `chunk … from the site` and `through the host` lines in vizmode-mcp's logs from real views.
+
+**Next candidates, measured but not split:**
+- sval and acorn, about 230 KB minified. They are needed only for stories with components, but `libraryFor` is synchronous, so splitting them means a chunk that playback waits on.
+- earth.ts, 135 KB.
+- zod and react-dom stay: components receive the whole `z`, and react-dom draws the player.
