@@ -203,6 +203,8 @@ export function hostOf(
     prefs: prefsOf(context),
     feedback: FeedbackSink.sink({ context }, { record, client }),
     log: (line) => console.log(`vizmode ${context.entity.storyId}: ${line}`),
+    fault: (line) =>
+      console.error(`vizmode ${context.entity.storyId}: ${line}`),
     viewerBuild: () => BUILDS.viewer,
     ...testFaults(env),
   };

@@ -465,3 +465,13 @@ Merged `d8d8bd8`.
 - **What I checked:**
   - **The pictures:** ten vectors labeled clear at every angle; a painted area ending exactly under a blade through two turns.
   - **The replay:** 199/199 beats identical (end frame, film and check).
+
+## Faults told plainly, and readouts that never contradict a commit: #145, #149 (2026-12-07)
+
+Merged `6c59b4d` and `4fa2a26`.
+- **#145, a committed beat is never reported as failed:** readouts are built part by part (`readoutPart`), and a failed part reads as one line. Anything after a save is guarded and reported as a note: "b1 is committed, but after that VizMode failed at …: do not send it again". Saves that fail are rolled back.
+- **#149, faults before a commit:**
+  - **Plain sentences:** a failure inside VizMode before a commit is now one sentence (what failed, that nothing was committed, what to do), with the stack sent to the host's error log.
+  - **Every tool guarded:** `guardTools` wraps every tool, and a test calls each with a session that throws, asserting no frames leak.
+  - **One save:** the story's fields are saved with the beat in one save, or rolled back with it.
+- **A flaky test, open:** app.e2e's hosted turn-order tests ("play b2" logged before "ended b1") fail intermittently under heavy load, on main without any of tonight's branches too. The votes agent is finding the root cause.

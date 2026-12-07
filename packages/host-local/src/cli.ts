@@ -122,6 +122,8 @@ async function open(): Promise<Session> {
     session: sessionId,
     shaper,
     ...(values["no-speech"] === true ? { tts: null } : {}),
+    // A fault in VizMode, stack and all, for whoever drives it by hand.
+    fault: (line) => console.error(line),
   });
   return Session.open(sessionId, host);
 }

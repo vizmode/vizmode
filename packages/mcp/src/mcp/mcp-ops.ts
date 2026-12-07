@@ -22,6 +22,7 @@ import {
   APP_URI,
   SERVER_ICONS,
   SERVER_INSTRUCTIONS,
+  guardTools,
   registerShowTool,
   registerTools,
   registerViewTools,
@@ -102,6 +103,12 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         },
       );
       namingExplainers(server, session.record.id);
+      // A failure that escapes a tool, or the wrappers below, is answered
+      // in words, with the explainer it reached, never with the error's
+      // own; its stack goes to the Worker's error log.
+      guardTools(server, (line) =>
+        console.error(`vizmode ${session.record.id}: ${line}`),
+      );
       guardingAssets(server, session.record.id, (id, key) =>
         id === session.record.id
           ? Promise.resolve(s.holdsAsset(key))
