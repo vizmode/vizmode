@@ -412,3 +412,30 @@ Merged `c6b910e`.
 - **Follow-ups:** #144 (MathJax fonts in the view), #145 (a committed beat must never read as an internal error).
 
 1777 unit tests and the live, app, export, raster and opacity e2e passed.
+
+## Forgiving timing words, anchors, part names, reach: #133, #136, #99, #116 (2026-12-06)
+
+Merged `1878eff`.
+- **#133:** an `at` word not said exactly is matched loosely, ignoring case, surrounding punctuation, a possessive and a plural (stems of 3+ letters), and only when exactly one form is close. Otherwise the error names the forms. `over: "end"` runs to the line's end unless the line says "end".
+- **#136:** focus or pulse on an anchor draws a ring there with the node kept lit. Dimming the figure under a ring read murky, so the agent chose from pictures. I rendered `focus: "bob.chest"` and judged it clear. Rings sit over the drawing, outside lint and camera.
+- **#99:** `suggest()` never offers the given name and searches every key. A wholly clipped element says it draws nothing here.
+- **#116:** a reach that stops short warns by how much, from where, and what reaches (Rig suggests `bones`).
+- **Replay:** across 35 sessions and 199 beats, timing, end-frame marks and check messages were all identical. Looser matching only applies where an exact miss used to be an error.
+
+## Warnings that cried wolf: #120, #121, #122, #132, #137 (2026-12-06)
+
+Merged `1c307e7`.
+- **#120:** a rim (the same path drawn wider beneath) is judged with its fill. An `outline` prop on Person, Quadruped, Avian and Rig rings the figure, and the warning suggests it with a color. Hair at 1.18:1 and the dog's nose at 1.6:1 still warn, being fainter than the owl's bones (1.48:1), a confirmed defect. I agree with keeping them.
+- **#121:** no wrap warning when the given height holds the lines, though self-broken text that wraps further still warns.
+- **#122:** Person `labelSize`, and small-text warnings name the prop and a value.
+- **#132:** letters are measured along their own axes. Across a sweep of 18 slabs × 5 angles, disagreements went from 10 to 0.
+- **#137:** a version note names a beat once, until it's back in step.
+- **Replay:** the 199 end pictures were byte-identical. One warning changed, as intended (#137).
+
+## Menus that open to a finger beside them (2026-12-06)
+
+Merged `3c969d1`, closing the user's "Nothing happens when I tap the ellipsis icon next to a video in the list on /mine".
+- **Proven in the iPad simulator with real UIKit touches:** a tap just beside a 32px trigger gave its pointerdown to the row and Safari moved only the click onto the button. Radix DropdownMenu opens on pointerdown and dropped that click.
+- **`useClickToo`** (`@vizmode/ui/react/click-too`) opens on a click no press handled, keeping long-press and keyboard as Radix has them.
+- **Coverage:** the site's Menu and the player's Chapters, Download and Sources menus. Popover, Dialog and Select triggers already open on click.
+- **Tests:** WebKit touch tests that fail on the old code (in Chrome, CDP touch can't reproduce it).

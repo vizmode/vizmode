@@ -6,7 +6,7 @@
  *         the stdio MCP server for Claude, with the local viewer server
  *     vizmode view [-s session] [--port 4777]
  *         serve the viewer for sessions on disk, without MCP
- *     vizmode beat <beat.json|->  [--replace b2] [-s session]
+ *     vizmode beat <beat.json|-|{json}>  [--replace b2] [-s session]
  *         validate and commit a beat, after the latest or in place of b2
  *     vizmode check <beat.json|-> [--replace b2] [-o end.png] [-s session]
  *                   [--sweep name=v1,v2,... ... | --at word,word,...]
@@ -139,8 +139,19 @@ function parseSweep(
 
 /** A beat from a file or stdin, with `--replace` added as scene_beat takes it. */
 async function readInput(file: string): Promise<unknown> {
+  // A beat may be given inline, as JSON, as well as by a file or "-".
   const text =
-    file === "-" ? await readStdin() : await fs.readFile(file, "utf8");
+    file === "-"
+      ? await readStdin()
+      : file.trimStart().startsWith("{")
+        ? file
+        : await fs
+            .readFile(file, "utf8")
+            .catch(() =>
+              fail(
+                `no file "${file}": give a beat as a JSON file, "-" for stdin, or the JSON itself`,
+              ),
+            );
   const input = JSON.parse(text) as unknown;
   return values.replace === undefined ||
     typeof input !== "object" ||
@@ -160,7 +171,7 @@ async function readStdin(): Promise<string> {
 switch (command) {
   case "beat": {
     if (arg === undefined) {
-      fail("usage: vizmode beat <beat.json|->");
+      fail("usage: vizmode beat <beat.json|-|{json}>");
     }
     const session = await open();
     const t0 = performance.now();
@@ -199,7 +210,7 @@ switch (command) {
   }
   case "check": {
     if (arg === undefined) {
-      fail("usage: vizmode check <beat.json|-> [-o end.png]");
+      fail("usage: vizmode check <beat.json|-|{json}> [-o end.png]");
     }
     const session = await open();
     const input = await readInput(arg);
