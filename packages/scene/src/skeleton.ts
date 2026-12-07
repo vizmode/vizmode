@@ -132,7 +132,39 @@ export interface Solved {
   readonly offsets: Readonly<Record<string, number>>;
   /** Where the roots started, after settling. */
   readonly origin: Vec;
+  /** Each reach whose point its effector could not get to. */
+  readonly misses?: readonly Miss[];
 }
+
+/**
+ * A reach that stops short of its point, in the skeleton's units. A
+ * point beyond the chain's length straightens the chain toward it; one
+ * nearer than it can fold, or past what its joints' ranges allow,
+ * leaves the end as near as they let it come.
+ */
+export interface Miss {
+  /** The reach's name: an effector ("handR") or a bone. */
+  readonly name: string;
+  /** The bone whose end reaches. */
+  readonly bone: string;
+  /** The bone the chain bends from, nearest the body. */
+  readonly root: string;
+  /** How far the end stops from the point. */
+  readonly by: number;
+  /** From the chain's root to the point. */
+  readonly distance: number;
+  /** The chain laid straight, from its root to the end. */
+  readonly span: number;
+  /** The fewest bones that would reach, when bending more would. */
+  readonly more?: number;
+}
+
+/**
+ * How far an end may stop from its point and still be on it: far below
+ * a pixel, and above what the solvers leave (1e-6 for two bones, 1e-4
+ * for a longer chain).
+ */
+const MISS_TOLERANCE = 1e-3;
 
 // ----- Vectors ----------------------------------------------------------------
 
@@ -390,7 +422,83 @@ export function solve(
     reachOne(skeleton, byName, offsets, origin, name, r);
   }
   placed = forward(skeleton.bones, offsets, origin);
-  return { bones: placed, offsets, origin };
+  const misses = missed(skeleton, byName, placed, o.reach ?? {});
+  return {
+    bones: placed,
+    offsets,
+    origin,
+    ...(misses.length === 0 ? {} : { misses }),
+  };
+}
+
+/**
+ * The reaches whose ends stop short of their points, measured once all
+ * are solved, since a later reach can move a bone an earlier one bent.
+ */
+function missed(
+  skeleton: Skeleton,
+  byName: ReadonlyMap<string, Bone>,
+  placed: ReadonlyMap<string, Placed>,
+  reach: Readonly<Record<string, Reach>>,
+): Miss[] {
+  const out: Miss[] = [];
+  for (const [name, r] of Object.entries(reach)) {
+    const { bone, chain } = chainOf(skeleton, byName, name, r.bones);
+    const tip = placed.get(bone)?.end;
+    if (tip === undefined || chain.length === 0) {
+      continue;
+    }
+    const by = Math.hypot(tip[0] - r.to[0], tip[1] - r.to[1]);
+    if (by <= MISS_TOLERANCE) {
+      continue;
+    }
+    const { span, distance } = laidStraight(placed, chain, tip, r.to);
+    // The fewest bones that would reach, bending more of those above.
+    let more: number | undefined;
+    if (distance > span) {
+      const all = chainOf(skeleton, byName, name, Infinity).chain;
+      for (let k = chain.length + 1; k <= all.length; k++) {
+        const m = laidStraight(placed, all.slice(-k), tip, r.to);
+        if (m.distance <= m.span) {
+          more = k;
+          break;
+        }
+      }
+    }
+    out.push({
+      name,
+      bone,
+      root: chain[0]!,
+      by,
+      distance,
+      span,
+      ...(more === undefined ? {} : { more }),
+    });
+  }
+  return out;
+}
+
+/**
+ * A chain laid straight, joint to joint to its end as a reach measures
+ * it, and how far its first joint is from the point.
+ */
+function laidStraight(
+  placed: ReadonlyMap<string, Placed>,
+  chain: readonly string[],
+  end: Vec,
+  to: Vec,
+): { span: number; distance: number } {
+  const joints = chain.map((k) => placed.get(k)!.root);
+  const points = [...joints, end];
+  let span = 0;
+  for (let i = 1; i < points.length; i++) {
+    span += Math.hypot(
+      points[i]![0] - points[i - 1]![0],
+      points[i]![1] - points[i - 1]![1],
+    );
+  }
+  const [x, y] = joints[0]!;
+  return { span, distance: Math.hypot(to[0] - x, to[1] - y) };
 }
 
 /**

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import type { Beat } from "../src/beat.ts";
+import type { Anchor, Beat } from "../src/beat.ts";
 import { BeatError, findBeatWord, foldBeat, wordsOf } from "../src/beat.ts";
 import { EMPTY_SCENE } from "../src/scene.ts";
 import type { Scene } from "../src/scene.ts";
@@ -79,10 +79,13 @@ void suite("beats", () => {
     assert.equal(at("Spiral#2"), "l2/1");
     assert.equal(at("l2:spiral"), "l2/1");
     assert.equal(at("widens"), "l2/2");
+    // A plural of the one word said finds it.
+    assert.equal(at("spirals"), "l1/1");
+    assert.equal(at("spirals#2"), "l2/1");
     assert.throws(
-      () => at("spirals"),
+      () => at("spirol"),
       new BeatError(
-        `"spirals" is not a word of the beat's narration (did you mean "spiral"?). Its words: a, spiral, forms, the, widens`,
+        `"spirol" is not a word of the beat's narration (did you mean "spiral"?). Its words: a, spiral, forms, the, widens`,
       ),
     );
     assert.throws(
@@ -411,7 +414,7 @@ void suite("beats", () => {
     });
     assert.deepEqual(messages(beat("scene_beat")), []);
     assert.deepEqual(messages(beat("Session.submit")), []);
-    const miss = messages(beat("scene_beats")).join("\n");
+    const miss = messages(beat("scene_bet")).join("\n");
     assert.match(miss, /did you mean "scene_beat"/);
     assert.match(miss, /Its words: each, scene_beat, calls, session.submit/);
   });
@@ -717,5 +720,107 @@ void suite("a list of words across lines", () => {
       f.cues[0]!.stagger?.starts?.map((a) => (a.kind === "word" ? a.word : -1)),
       [0, 1, 2],
     );
+  });
+});
+
+void suite("words matched loosely", () => {
+  /** Where a step's "at" (and "over") resolves, or the errors it gives. */
+  const resolve = (say: string[], at: string | string[], over?: string) => {
+    const script: Beat["script"][number][] = [{ say: say[0]! }];
+    script.push({
+      add: (Array.isArray(at) ? at : ["x"]).map((_, i) => ({
+        id: `d${i}`,
+        use: "Dot",
+      })),
+      at,
+      ...(over === undefined ? {} : { over }),
+    });
+    for (const line of say.slice(1)) {
+      script.push({ say: line });
+    }
+    const f = foldBeat(EMPTY_SCENE, { script });
+    if (f.issues.length > 0) {
+      return f.issues.map((i) => i.message).join("\n");
+    }
+    const cue = f.cues[0]!;
+    const word = (a: Anchor) =>
+      a.kind === "word" ? `${a.line}:${a.word}` : a.kind;
+    return {
+      at: (cue.stagger?.starts ?? [cue.start]).map(word),
+      over:
+        cue.span.kind === "word"
+          ? `${cue.span.line}:${cue.span.word}`
+          : cue.span.kind,
+    };
+  };
+  const at = (...args: Parameters<typeof resolve>) => {
+    const r = resolve(...args);
+    assert.ok(typeof r !== "string", r as string);
+    return r;
+  };
+
+  void test("finds a word said with a possessive, a plural, punctuation or another case", () => {
+    const said = ["Nvidia's chips beat the columns, as ladies dance."];
+    assert.deepEqual(at(said, "Nvidia").at, ["l1:0"]);
+    assert.deepEqual(at(said, "NVIDIA,").at, ["l1:0"]);
+    assert.deepEqual(at(said, "chip").at, ["l1:1"]);
+    assert.deepEqual(at(said, "column").at, ["l1:4"]);
+    assert.deepEqual(at(said, "lady").at, ["l1:6"]);
+    assert.deepEqual(at(["The box opens."], "boxes").at, ["l1:1"]);
+    assert.deepEqual(at(["Nvidia’s lead."], "nvidia's").at, ["l1:0"]);
+  });
+
+  void test("counts occurrences of the one form said", () => {
+    assert.deepEqual(
+      at(["The columns rise, and the columns fall."], "column#2").at,
+      ["l1:5"],
+    );
+    assert.match(
+      resolve(["The columns rise."], "column#2") as string,
+      /"column#2": line l1 has "columns" only 1 time$/,
+    );
+  });
+
+  void test("an exact word wins over a looser one, so no resolved anchor moves", () => {
+    // "cells" comes first, but "cell" is said exactly, later.
+    assert.deepEqual(at(["The cells split; one cell dies."], "cell").at, [
+      "l1:4",
+    ]);
+  });
+
+  void test("is an error naming the forms when it could mean more than one", () => {
+    assert.equal(
+      resolve(["Each cell's wall holds as the cells divide."], "cell"),
+      `step 2 (add "d0"): "cell" is not a word of line l1, which says both "cell's" and "cells"; name the one you mean`,
+    );
+    // Said once exactly, and again in another form: say how to name it.
+    assert.equal(
+      resolve(["The column holds, and the columns fall."], "column#2"),
+      `step 2 (add "d0"): "column#2": line l1 has "column" only 1 time; it also says "columns", and counting that too, #2 is "columns": write that to mean it`,
+    );
+    assert.equal(
+      resolve(["The column holds, and the columns fall."], "column#3"),
+      `step 2 (add "d0"): "column#3": line l1 has "column" only 1 time; with "columns" counted too, it is said only 2 times`,
+    );
+  });
+
+  void test("short words are not taken for each other's plurals", () => {
+    assert.match(
+      resolve(["It is here."], "i") as string,
+      /"i" is not a word of line l1/,
+    );
+  });
+
+  void test("a list of words walks forward through loose forms", () => {
+    assert.deepEqual(
+      at(["It runs.", "Then the columns fall."], ["runs.", "column"]).at,
+      ["l1:1", "l2:2"],
+    );
+  });
+
+  void test('"over": "end" runs to the end of the line, unless the line says "end"', () => {
+    assert.equal(at(["It runs to its finish."], "runs", "end").over, "line");
+    assert.equal(at(["It runs to the end."], "runs", "end").over, "l1:4");
+    assert.equal(at(["It runs to its finish."], "runs", "line").over, "line");
   });
 });

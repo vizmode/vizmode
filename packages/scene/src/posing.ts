@@ -1,8 +1,9 @@
 /**
  * The posing props every rig shares, read the same way by each: a
  * reach's point, given as [x, y] in the figure's own frame or as a
- * named point of another node ("cup", "shelf.top"), and the check
- * that names an unknown reach in the author's words.
+ * named point of another node ("cup", "shelf.top"), the check that
+ * names an unknown reach in the author's words, and the warning when a
+ * reach stops short of its point.
  */
 
 import type { RenderContext } from "./component.ts";
@@ -11,7 +12,7 @@ import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { apply, invert } from "./geometry.ts";
 import { splitPart } from "./scene.ts";
-import type { Reach } from "./skeleton.ts";
+import type { Miss, Reach } from "./skeleton.ts";
 import { suggest } from "./suggest.ts";
 
 const vec = z.tuple([z.number(), z.number()]);
@@ -113,6 +114,73 @@ export function chainReaches(
     }
   }
   return out;
+}
+
+/**
+ * The least miss worth a word, in scene units: two pixels of a frame
+ * 1600 wide. A hand that close looks to be on what it reaches for.
+ */
+const VISIBLE_MISS = 0.02;
+
+/**
+ * Tells the author of each reach that stops short of its point: which
+ * bone, how far short, and why, so they move the point or the body. The
+ * distances are in scene units where the rig is placed, and otherwise in
+ * its own frame, the one an [x, y] point is given in. A miss too small
+ * to see is let be.
+ */
+export function warnMisses(
+  misses: readonly Miss[] | undefined,
+  reach: Readonly<Record<string, unknown>>,
+  ctx: RenderContext | undefined,
+  /** Whether a reach may say how many bones bend, as a Rig's may. */
+  bones = false,
+): void {
+  if (misses === undefined || ctx === undefined) {
+    return;
+  }
+  const placed = Object.values(reach).some(
+    (v) => typeof v === "string" || typeof targetOf(v) === "string",
+  )
+    ? ctx.placement?.()
+    : undefined;
+  const scale =
+    placed === undefined
+      ? 1
+      : Math.sqrt(Math.abs(placed[0] * placed[3] - placed[1] * placed[2]));
+  const n = (x: number) => String(Number((x * scale).toFixed(2)));
+  for (const m of misses) {
+    if (m.by * scale < VISIBLE_MISS) {
+      continue;
+    }
+    const to = targetOf(reach[m.name]);
+    const point =
+      typeof to === "string"
+        ? `"${to}"`
+        : Array.isArray(to)
+          ? `[${to.map((x) => String(Number(Number(x).toFixed(2)))).join(", ")}]`
+          : "its point";
+    const from = `from the joint of "${m.root}" the point is ${n(m.distance)} away`;
+    const more =
+      bones && m.more !== undefined
+        ? `, or let ${m.more} bones bend: {"to": …, "bones": ${m.more}}`
+        : "";
+    const why =
+      m.distance > m.span - 1e-3
+        ? `${from}, and the limb reaches ${n(m.span)} at full stretch; move the point or the body ${n(m.distance - m.span)} nearer${more}`
+        : `${from}, within its reach of ${n(m.span)}, but its joints cannot bend to put the end there (their ranges, or a fold too tight); move the point, or the body`;
+    ctx.warn(
+      `"${m.bone}" stops ${n(m.by)} short of ${point}: ${why}`,
+      `reach.${m.name}`,
+    );
+  }
+}
+
+/** A reach's point as given: [x, y], a name, or an object's "to". */
+function targetOf(v: unknown): unknown {
+  return typeof v === "object" && v !== null && !Array.isArray(v)
+    ? (v as { to?: unknown }).to
+    : v;
 }
 
 /** A named point in this node's frame, or undefined until it is placed. */
