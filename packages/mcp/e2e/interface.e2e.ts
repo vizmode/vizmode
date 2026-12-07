@@ -46,7 +46,6 @@ import type {
   Frame,
   Page,
 } from "playwright-core";
-import { chromium } from "playwright-core";
 import { STANDARDS } from "@vizmode/core/standards";
 import type { Outcome } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
@@ -73,6 +72,7 @@ import {
   person,
   viewPage,
 } from "../test/stack.ts";
+import { launchChromium } from "../../host-local/e2e/launch.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -501,7 +501,9 @@ void suite(
         await shot(page, name);
       };
 
-      const chrome: Chrome = await chromium.launch({ channel: "chrome" });
+      // Every context here is at 2x, and Chromium is launched at 2x too:
+      // see launchChromium.
+      const chrome: Chrome = await launchChromium({ scale: 2 });
       try {
         // A video asked for as the page opens, while the page's own
         // player is still loading the player: Chrome fails a load that
@@ -513,6 +515,7 @@ void suite(
         {
           const early = await chrome.newContext({
             viewport: { width: 1280, height: 900 },
+            deviceScaleFactor: 2,
           });
           const tab = await early.newPage();
           const failed: string[] = [];

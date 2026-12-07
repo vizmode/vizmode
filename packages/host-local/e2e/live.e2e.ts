@@ -1,7 +1,7 @@
 /**
  * The whole local loop, in a real browser: Claude's MCP calls commit
  * beats, the open viewer receives them live, narration arrives, and the
- * page plays it. Needs Google Chrome installed; speaks through
+ * page plays it. Needs Playwright's Chromium; speaks through
  * ElevenLabs when ELEVENLABS_API_KEY is set.
  *
  *     node --test packages/host-local/e2e/live.e2e.ts
@@ -19,11 +19,11 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import type { Page } from "playwright-core";
-import { chromium, webkit } from "playwright-core";
 import type { Beat } from "@vizmode/scene";
 import { EMPTY_SCENE, foldBeat, notesOf, schedule } from "@vizmode/scene";
 import { autoplayPolicy } from "./autoplay.ts";
 import { press as pressKey } from "./press.ts";
+import { launchChromium, launchWebkit } from "./launch.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
@@ -128,8 +128,7 @@ void suite("live loop", () => {
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await chromium.launch({
-      channel: "chrome",
+    const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     try {
@@ -288,8 +287,7 @@ void suite("live loop", () => {
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await chromium.launch({
-      channel: "chrome",
+    const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     const events = async () =>
@@ -646,8 +644,7 @@ export default component({
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await chromium.launch({
-      channel: "chrome",
+    const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     const events = async () =>
@@ -798,7 +795,7 @@ export default component({
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       await client.callTool({
         name: "scene_beat",
@@ -834,7 +831,7 @@ export default component({
 
   void test("a turn that arrives while the window waits for sound plays after the one waiting", async () => {
     const live = await liveSession("waiting");
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     const plays = (log: LoggedEvent[]) =>
       log
         .filter((e) => e.kind === "play" || e.kind === "ended")
@@ -903,8 +900,7 @@ export default component({
     const live = await liveSession("held");
     // A window whose sound the browser lets start, as Chrome does for a
     // site the user has played sound on before.
-    const browser = await chromium.launch({
-      channel: "chrome",
+    const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     const plays = (log: LoggedEvent[]) =>
@@ -977,7 +973,7 @@ export default component({
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage();
       await page.addInitScript(autoplayPolicy);
@@ -1056,7 +1052,7 @@ export default component({
       return;
     }
     const live = await liveSession("prompt", true);
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     const plays = (log: LoggedEvent[], beat: string) =>
       log.filter((e) => e.kind === "play" && e.beat === beat);
     // Played before its voice is made, a turn plays without it; the
@@ -1158,7 +1154,7 @@ export default component({
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       await client.callTool({
         name: "scene_beat",
@@ -1211,8 +1207,7 @@ export default component({
 
   void test("one timeline spans the story: it snaps to turns, steps by them, and plays on", async () => {
     const live = await liveSession("scrub");
-    const browser = await chromium.launch({
-      channel: "chrome",
+    const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     try {
@@ -1337,8 +1332,7 @@ export default component({
 
   void test("a Slider on a param that scrubs the story moves the story to where it holds that value, across scenes", async () => {
     const live = await liveSession("measure");
-    const browser = await chromium.launch({
-      channel: "chrome",
+    const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     try {
@@ -1462,7 +1456,7 @@ export default component({
 
   void test("a pinned turn removed and committed again plays as new", async () => {
     const live = await liveSession("again");
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const b2 = {
         script: [
@@ -1516,13 +1510,18 @@ export default component({
   });
 
   void test("in WebKit, sound cut off mid-turn pauses, and a click brings a fresh context", async (t) => {
-    const browser = await webkit.launch().catch(() => null);
+    const browser = await launchWebkit().catch(() => null);
     if (browser === null) {
       t.skip("Playwright's WebKit is not installed");
       return;
     }
     const speech = process.env.ELEVENLABS_API_KEY !== undefined;
-    const live = await liveSession("webkit", speech);
+    const live = await liveSession("webkit", speech).catch(
+      async (e: unknown) => {
+        await browser.close();
+        throw e;
+      },
+    );
     try {
       const page = await browser.newPage();
       const errors: string[] = [];
@@ -1641,18 +1640,25 @@ export default component({
       return;
     }
     const engines = [
-      {
-        name: "idle-chrome",
-        launch: () => chromium.launch({ channel: "chrome" }),
-      },
-      { name: "idle-webkit", launch: () => webkit.launch() },
+      { name: "idle-chromium", launch: launchChromium, optional: false },
+      { name: "idle-webkit", launch: launchWebkit, optional: true },
     ];
     for (const engine of engines) {
-      const browser = await engine.launch().catch(() => null);
+      const browser = await engine.launch().catch((e: unknown) => {
+        if (engine.optional) {
+          return null;
+        }
+        throw e;
+      });
       if (browser === null) {
         continue;
       }
-      const live = await liveSession(engine.name, true);
+      const live = await liveSession(engine.name, true).catch(
+        async (e: unknown) => {
+          await browser.close();
+          throw e;
+        },
+      );
       const plays = (log: LoggedEvent[], beat: string) =>
         log.filter((e) => e.kind === "play" && e.beat === beat);
       try {
@@ -1731,7 +1737,7 @@ export default component({
 
   void test("played notes start on their words once a click lets sound in", async () => {
     const live = await liveSession("notes");
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage();
       const errors: string[] = [];
@@ -1843,8 +1849,7 @@ export default component({
 
   void test("clicking a node tops up a param that drains, a Button sets off a moment, and a Slider snaps to its stops", async () => {
     const live = await liveSession("interact");
-    const browser = await chromium.launch({
-      channel: "chrome",
+    const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     try {
@@ -2091,7 +2096,7 @@ export default component({
 
   void test("a key clicked sounds its note at once, never pausing the story, and Claude hears what was played", async () => {
     const live = await liveSession("keys");
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 720 },
@@ -2272,8 +2277,7 @@ export default component({
 
   void test("a Tone sounds while its turn plays, and at rest follows its slider as the user moves it", async () => {
     const live = await liveSession("tone");
-    const browser = await chromium.launch({
-      channel: "chrome",
+    const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     try {

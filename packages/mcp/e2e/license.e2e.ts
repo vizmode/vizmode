@@ -24,7 +24,6 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
-import { chromium } from "playwright-core";
 import type { Outcome } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
@@ -52,6 +51,7 @@ import {
   sessionOf,
   viewPage,
 } from "../test/stack.ts";
+import { launchChromium } from "../../host-local/e2e/launch.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -315,7 +315,7 @@ void suite(
         return gid;
       };
 
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium();
       try {
         // Ada publishes from her Share sheet: CC BY 4.0 is preset, her
         // account's name is the credit; she chooses ShareAlike and a

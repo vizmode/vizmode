@@ -25,7 +25,6 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
-import { chromium } from "playwright-core";
 import type { Outcome } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
@@ -51,6 +50,7 @@ import {
   refused,
   viewPage,
 } from "../test/stack.ts";
+import { launchChromium } from "../../host-local/e2e/launch.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -315,7 +315,7 @@ void suite(
         return out;
       };
 
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium();
       try {
         const adas = await signedIn(chrome, ada.browser);
         const tab = await adas.newPage();

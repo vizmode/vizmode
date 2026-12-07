@@ -5,7 +5,7 @@
  * the whole story through with its voice and captions, asking nothing
  * of the network. And the browser window's Download menu must hand over
  * the same page, and its bar's menus must open to a finger, in WebKit
- * as on an iPad. Needs Google Chrome installed.
+ * as on an iPad. Needs Playwright's Chromium.
  *
  *     node --test packages/host-local/e2e/export.e2e.ts
  *
@@ -24,12 +24,12 @@ import type { Speech, TTSProvider } from "@vizmode/core";
 import { Session } from "@vizmode/core";
 import { build } from "esbuild";
 import type { Frame, Page } from "playwright-core";
-import { chromium, webkit } from "playwright-core";
 import { STORY_CSP, STORY_SANDBOX } from "../../site/src/security.ts";
 import { writePage } from "../src/export.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { LocalServer } from "../src/server.ts";
+import { launchChromium, launchWebkit } from "./launch.ts";
 
 /** Speech that says each line as a soft tone, a tenth of a second a character. */
 const tts: TTSProvider = {
@@ -186,7 +186,7 @@ void suite("an exported story", () => {
     const out = process.env.VIZMODE_E2E_OUT ?? home;
     const s = await story(path.join(home, "sessions"), "exported");
     const { file } = await writePage(s, path.join(home, "story.html"));
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage({
         viewport: { width: 1024, height: 628 },
@@ -336,7 +336,7 @@ void suite("an exported story", () => {
     assert.ok(r.ok, JSON.stringify(r));
     await s.narrate();
     const { file } = await writePage(s, path.join(home, "story.html"));
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const context = await browser.newContext({
         viewport: { width: 1024, height: 628 },
@@ -411,7 +411,7 @@ void suite("an exported story", () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
     const s = await story(path.join(home, "sessions"), "touched");
     const { file } = await writePage(s, path.join(home, "story.html"));
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage({
         viewport: { width: 390, height: 300 },
@@ -470,7 +470,7 @@ void suite("an exported story", () => {
     await story(root, "download");
     const server = new LocalServer({ port: 0, root });
     const url = await server.start();
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage({
         viewport: { width: 1024, height: 628 },
@@ -521,7 +521,7 @@ void suite("an exported story", () => {
     await story(root, "tapped", true);
     const server = new LocalServer({ port: 0, root });
     const url = await server.start();
-    const browser = await webkit.launch();
+    const browser = await launchWebkit();
     try {
       const page = await browser.newPage({
         viewport: { width: 1024, height: 628 },
@@ -634,7 +634,7 @@ void suite("an exported story", () => {
     });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const context = await browser.newContext({
         viewport: { width: 700, height: 860 },

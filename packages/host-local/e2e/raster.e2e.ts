@@ -3,7 +3,8 @@
  * as cells, with a Colorbar, drawn by the viewer's renderer in Chrome
  * and by resvg from the frame writer that server frames, films and
  * video use, in the dark theme and the light one. Then a 100 by 100
- * field animating, timed as the viewer draws it. Needs Google Chrome.
+ * field animating, timed as the viewer draws it. Needs
+ * Playwright's Chromium.
  *
  *     node --test packages/host-local/e2e/raster.e2e.ts
  *
@@ -29,8 +30,8 @@ import {
 } from "@vizmode/scene";
 import { build } from "esbuild";
 import type { Page } from "playwright-core";
-import { chromium } from "playwright-core";
 import { loadShaper } from "../src/fonts.ts";
+import { launchChromium } from "./launch.ts";
 
 const WIDTH = 960;
 const HEIGHT = 540;
@@ -204,7 +205,7 @@ void suite("rasters in the viewer and in server frames", () => {
       [],
     );
     const server = await rendererPage();
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage({
         viewport: { width: WIDTH, height: HEIGHT },
@@ -283,7 +284,7 @@ void suite("rasters in the viewer and in server frames", () => {
     }
     const evaluated = (performance.now() - t0) / n;
     const server = await rendererPage();
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await launchChromium();
     try {
       const page = await browser.newPage({
         viewport: { width: WIDTH, height: HEIGHT },

@@ -9,8 +9,8 @@
  * captions, and its sound, where the voice speaks and where the notes
  * and a Tone sound beneath it. And it must match the local server's own
  * video of the same story, frame for frame and sample for sample.
- * Needs Google Chrome and ffmpeg; WebKit is tried too if Playwright has
- * it.
+ * Needs ffmpeg, and Playwright's Chromium, whose WebCodecs encodes
+ * H.264 and AAC; WebKit is tried too if Playwright has it.
  *
  *     node --test packages/host-local/e2e/video.e2e.ts
  *
@@ -34,11 +34,11 @@ import { storyContent } from "@vizmode/core/story";
 import { DUCK } from "@vizmode/scene";
 import { build } from "esbuild";
 import type { Browser } from "playwright-core";
-import { chromium, webkit } from "playwright-core";
 import { STORY_CSP, STORY_SANDBOX } from "../../site/src/security.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { exportVideo, findFfmpeg } from "../src/video.ts";
+import { launchChromium, launchWebkit } from "./launch.ts";
 
 const run = promisify(execFile);
 const ffmpeg = await findFfmpeg().catch(() => null);
@@ -308,19 +308,17 @@ void suite(
       server.close();
     });
 
-    for (const [name, type] of [
-      ["Chrome", chromium],
-      ["WebKit", webkit],
+    for (const [name, launch] of [
+      ["Chromium", launchChromium],
+      ["WebKit", launchWebkit],
     ] as const) {
       void test(`in ${name}`, { timeout: 240_000 }, async (t) => {
         let browser: Browser;
         try {
-          browser = await type.launch(
-            name === "Chrome" ? { channel: "chrome" } : {},
-          );
-        } catch {
-          if (name === "Chrome") {
-            throw new Error("Google Chrome is needed for this test");
+          browser = await launch();
+        } catch (e) {
+          if (name === "Chromium") {
+            throw e;
           }
           t.skip("Playwright's WebKit is not installed");
           return;

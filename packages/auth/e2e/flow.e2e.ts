@@ -1,10 +1,10 @@
 /**
- * The whole flow through the Worker itself, in Chrome, as a person
+ * The whole flow through the Worker itself, in Chromium, as a person
  * meets it: an app's authorization request, sign-in through the
  * stand-in, consent, and Allow, landing on the app's redirect URI with
  * a code, for an app on this computer and for one on the web.
  *
- * Chrome only: sign-in's cookies are __Host- and Secure, which WebKit
+ * Chromium only: sign-in's cookies are __Host- and Secure, which WebKit
  * does not keep on http://localhost. pages.e2e.ts checks the same pages,
  * with the same headers, in WebKit.
  */
@@ -14,9 +14,9 @@ import { randomBytes } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { suite, test } from "node:test";
-import { chromium } from "playwright-core";
 import type { Page } from "playwright-core";
 import { createTestHarness } from "wrangler";
+import { launchChromium } from "../../host-local/e2e/launch.ts";
 
 const config = new URL("../wrangler.jsonc", import.meta.url);
 const CIMD = "https://client.example/oauth/metadata.json";
@@ -131,15 +131,8 @@ async function leaves(page: Page, origin: string, click: () => Promise<void>) {
   return (await away).url();
 }
 
-void suite("the flow through the Worker, in Chrome", () => {
-  void test("sign in with the stand-in, approve, and land on the app with a code", async (t) => {
-    const browser = await chromium
-      .launch({ channel: "chrome" })
-      .catch(() => null);
-    if (browser === null) {
-      t.skip("Chrome is not installed");
-      return;
-    }
+void suite("the flow through the Worker, in Chromium", () => {
+  void test("sign in with the stand-in, approve, and land on the app with a code", async () => {
     const { issuer, close } = await serveWorker();
     const seen: string[] = [];
     const app = http.createServer((req, res) => {
@@ -149,6 +142,7 @@ void suite("the flow through the Worker, in Chrome", () => {
     await new Promise<void>((resolve) =>
       app.listen(33419, "127.0.0.1", resolve),
     );
+    const browser = await launchChromium();
     try {
       const page = await (await browser.newContext()).newPage();
       await page.route(`${new URL(WEB).origin}/**`, (route) =>

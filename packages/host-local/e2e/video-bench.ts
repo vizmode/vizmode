@@ -6,13 +6,15 @@
  * video and prints the time it took and its size.
  *
  *     node packages/host-local/e2e/video-bench.ts <sessions> <session> \
- *       <chrome|webkit|safari> <cpu-slowdown> <out.mp4>
+ *       <chromium|webkit|safari> <cpu-slowdown> <out.mp4>
  *
  * - `<sessions>` is a sessions folder, such as a copy of ~/.vizmode's;
  *   nothing in it is spoken or changed.
- * - A CPU slowdown above 1 (Chrome only) stands in for a phone. Chrome
- *   runs an opaque-origin frame in a process of its own, which the
- *   slowdown would not reach, so the frame is kept in the tab's.
+ * - `chromium` and `webkit` are Playwright's own browsers; the Chrome
+ *   installed on the computer is never opened.
+ * - A CPU slowdown above 1 (Chromium only) stands in for a phone.
+ *   Chromium runs an opaque-origin frame in a process of its own, which
+ *   the slowdown would not reach, so the frame is kept in the tab's.
  * - `safari` opens the real Safari, which Playwright cannot drive: the
  *   page makes the video by itself and posts what it measured. Its tab
  *   is left open.
@@ -26,11 +28,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Session } from "@vizmode/core";
 import { build } from "esbuild";
-import { chromium, webkit } from "playwright-core";
 import { STORY_CSP, STORY_SANDBOX } from "../../site/src/security.ts";
 import { exportPage } from "../src/export.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
+import { launchChromium, launchWebkit } from "./launch.ts";
 
 const [root, id, which, slowdown, out] = process.argv.slice(2);
 if (
@@ -40,7 +42,7 @@ if (
   out === undefined
 ) {
   throw new Error(
-    "usage: video-bench.ts <sessions> <session> <chrome|webkit|safari> <cpu-slowdown> <out.mp4>",
+    "usage: video-bench.ts <sessions> <session> <chromium|webkit|safari> <cpu-slowdown> <out.mp4>",
   );
 }
 const rate = Number(slowdown ?? "1");
@@ -119,9 +121,8 @@ if (which === "safari") {
 } else {
   const browser =
     which === "webkit"
-      ? await webkit.launch()
-      : await chromium.launch({
-          channel: "chrome",
+      ? await launchWebkit()
+      : await launchChromium({
           args:
             rate > 1
               ? [
@@ -129,22 +130,30 @@ if (which === "safari") {
                 ]
               : [],
         });
-  const tab = await browser.newPage();
-  tab.on("console", (m) => {
-    if (m.text().startsWith("vizmode:")) {
-      console.log(m.text());
+  try {
+    const tab = await browser.newPage();
+    tab.on("console", (m) => {
+      if (m.text().startsWith("vizmode:")) {
+        console.log(m.text());
+      }
+    });
+    if (which !== "webkit" && rate > 1) {
+      const cdp = await tab.context().newCDPSession(tab);
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate });
     }
-  });
-  if (which !== "webkit" && rate > 1) {
-    const cdp = await tab.context().newCDPSession(tab);
-    await cdp.send("Emulation.setCPUThrottlingRate", { rate });
+    await tab.goto(origin);
+    await tab.waitForFunction(() => "makeIt" in window);
+    const result = await tab.evaluate(() =>
+      (window as unknown as { makeIt: () => Promise<unknown> }).makeIt(),
+    );
+    console.log(
+      which,
+      browser.version(),
+      `cpu ×${rate}`,
+      JSON.stringify(result),
+    );
+  } finally {
+    await browser.close();
   }
-  await tab.goto(origin);
-  await tab.waitForFunction(() => "makeIt" in window);
-  const result = await tab.evaluate(() =>
-    (window as unknown as { makeIt: () => Promise<unknown> }).makeIt(),
-  );
-  console.log(which, browser.version(), `cpu ×${rate}`, JSON.stringify(result));
-  await browser.close();
 }
 server.close();
