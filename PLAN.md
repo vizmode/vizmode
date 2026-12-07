@@ -331,6 +331,13 @@ Decided with the user on 2026-12-06. What they asked for, in their words where i
   - **The privacy page** says how.
 - **Pages hold still:** rankings are computed in snapshots every few minutes and a visitor pages through one, since shifting scores break keyset cursors.
 
+**Handles.** The user, 2026-12-06: "Should we let users pick a handle, with a default selected on account creation, similar to what ~/Toolcog does?" Yes, on Toolcog's rules:
+- **The form:** 3–39 characters, lowercase letters, digits and single hyphens (`normalizeHandle`, `isValidHandle`), unique, and never a reserved word (routes, admin and brand words).
+- **The default at sign-up:** the GitHub username, else derived from the name or email, with a suffix if taken.
+- **Changing it:** on the Account page, with live availability. An old handle redirects for a while.
+- **The profile:** `vizmode.ai/@handle` lists the person's published stories, and gallery credits link there. `@` keeps it clear of site routes.
+- **Credit and privacy:** the CC credit name stays its own field, defaulting to the display name. The email is never shown.
+
 **One page per story.** The user, 2026-12-06: "there should just be one page for each story. If it's private and you're not the user, you get a 404. If it's public, you get the public player. If it's your story, you get additional buttons. This is standard stuff." Every story has one canonical URL. The owner sees its controls there, anyone else sees the public player if it is shared or published, and a private story is a 404 to anyone else. My stories is only the list. Older story URLs redirect.
 
 **The player is loaded, never frozen.** The user, 2026-12-06: "Why is the player frozen instead of loaded? That's a major oversight. It prevents it from being cached and prevents us from fixing bugs in the player." Every player on the site runs one static, long-cached player page and receives the story's content as data through the relay. Review freezes a story's content per revision, never the player. The self-contained export page is only the offline download.
