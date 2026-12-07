@@ -1,7 +1,8 @@
 ---
 // A story's page body (pages/story/[id]): the player, then its name,
 // what it explains and its particulars, the actions on it beneath them
-// (the "actions" slot: Share for everyone, and the owner's more), then
+// (the "actions" slot: the share sheet, which the player's Share opens,
+// a vote for everyone else, and the owner's More and status), then
 // anything else of it (the default slot), and its sources beside.
 import type { Source } from "../contract/contract.ts";
 import type { VideoRights } from "../license.ts";
@@ -45,9 +46,25 @@ interface Props {
    * anyone but its owner.
    */
   readonly countViews?: boolean;
+  /**
+   * Whether the page has a share sheet (in the "actions" slot), which
+   * the player's own Share opens, the page's one Share (share-asked.ts).
+   */
+  readonly shares?: boolean;
 }
 
-const { title, description, story, live, poster, meta, sources, rights, countViews = false } = Astro.props;
+const {
+  title,
+  description,
+  story,
+  live,
+  poster,
+  meta,
+  sources,
+  rights,
+  countViews = false,
+  shares = false,
+} = Astro.props;
 ---
 
 <article class="story">
@@ -64,6 +81,7 @@ const { title, description, story, live, poster, meta, sources, rights, countVie
         video={contentVideo(story, rights)}
         poster={poster}
         title={title}
+        shares={shares}
         {...(countViews ? { countView: `${story}/view` } : {})}
       />
     ) : (
@@ -75,6 +93,7 @@ const { title, description, story, live, poster, meta, sources, rights, countVie
         video={ownVideo(live.session)}
         poster={poster}
         title={title}
+        shares={shares}
       />
     )
   }

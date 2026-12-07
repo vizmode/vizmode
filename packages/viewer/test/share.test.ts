@@ -7,6 +7,7 @@ import {
   siteName,
   siteOf,
 } from "../src/share.ts";
+import { shareAtOf } from "../src/relay.ts";
 
 void suite("share", () => {
   void test("the site is an origin: https, or http on this machine", () => {
@@ -148,6 +149,32 @@ void suite("share", () => {
         null,
         JSON.stringify(bad),
       );
+    }
+  });
+});
+
+void suite("the page's share sheet, asked from the player", () => {
+  void test("the player's Share is taken where the frame says it is, and only so", () => {
+    assert.deepEqual(
+      shareAtOf({ right: 48, bottom: 6, width: 32, height: 32 }),
+      { right: 48, bottom: 6, width: 32, height: 32 },
+    );
+    assert.deepEqual(
+      shareAtOf({ right: 0, bottom: 0, width: 0, height: 0, extra: "x" }),
+      { right: 0, bottom: 0, width: 0, height: 0 },
+    );
+    for (const bad of [
+      undefined,
+      null,
+      "share",
+      { right: 1, bottom: 1, width: 1 },
+      { right: -1, bottom: 1, width: 1, height: 1 },
+      { right: 1, bottom: Number.NaN, width: 1, height: 1 },
+      { right: 1, bottom: 1, width: Infinity, height: 1 },
+      { right: 1, bottom: 1, width: 1, height: 20_000 },
+      { right: "1", bottom: 1, width: 1, height: 1 },
+    ]) {
+      assert.equal(shareAtOf(bad), null, JSON.stringify(bad));
     }
   });
 });

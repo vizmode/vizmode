@@ -14,8 +14,9 @@
  * calls a viewer makes of its own session: the state, an asset by its
  * key, the live messages, and the viewer's events and reports; and one
  * of its player's own: a chunk of the player by its file name, which
- * the page fetches from its own origin (fetchChunk). The
- * same relay plays a finished story, a shared or published one, from
+ * the page fetches from its own origin (fetchChunk). A page with a
+ * share sheet of its own opens it when the player's Share asks
+ * (ShareAt). The same relay plays a finished story, a shared or published one, from
  * a ContentSource (content-source.ts), so every player on the site is
  * one static page.
  */
@@ -43,6 +44,8 @@ type Op =
   | "video-able"
   | "video"
   | "video-stop"
+  | "share-able"
+  | "share"
   | "chunk";
 
 interface Call {
@@ -90,6 +93,32 @@ export interface VideoHost {
   stop(): void;
   /** Calls `onChange` with where it stands now and on every change. */
   watch(onChange: (video: PlayerVideo) => void): () => void;
+}
+
+/**
+ * Where the player's Share button is, so the page's share sheet can
+ * open beside it: its size, and its distance from the frame's right and
+ * bottom edges, in CSS pixels. Measured from those edges, it still holds
+ * once the frame leaves fullscreen, since the bar keeps its buttons there.
+ */
+export interface ShareAt {
+  readonly right: number;
+  readonly bottom: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** A ShareAt from what the frame sent, or null for anything else. */
+export function shareAtOf(value: unknown): ShareAt | null {
+  if (value === null || typeof value !== "object") {
+    return null;
+  }
+  const { right, bottom, width, height } = value as Record<string, unknown>;
+  const fits = (n: unknown): n is number =>
+    typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 10_000;
+  return fits(right) && fits(bottom) && fits(width) && fits(height)
+    ? { right, bottom, width, height }
+    : null;
 }
 
 /** The story's name, for the page around the frame to title itself. */
@@ -241,6 +270,16 @@ export class RelaySource implements Source {
   /** Asks it to stop the one it is making. */
   stopVideo(): void {
     this.#tell("video-stop", []);
+  }
+
+  /** Whether the page around the frame has a share sheet of its own. */
+  async shareAble(): Promise<boolean> {
+    return (await this.#call<unknown>("share-able")) === true;
+  }
+
+  /** Asks the page around the frame to open its share sheet beside `at`. */
+  share(at: ShareAt): void {
+    this.#tell("share", [at]);
   }
 
   /**
@@ -414,6 +453,12 @@ export function serveRelay(
      */
     readonly video?: VideoHost;
     /**
+     * Opens the page's own share sheet when the player's Share asks,
+     * beside the button where the frame says it is. Without it, the
+     * player shares as it would on any other page.
+     */
+    readonly share?: (at: ShareAt) => void;
+    /**
      * Where the player's chunks are served, on this page's own origin:
      * by default the site's own place for them.
      */
@@ -443,6 +488,21 @@ export function serveRelay(
         case "video-stop":
           o.video?.stop();
           return;
+        case "share-able":
+          post({
+            kind: CALL,
+            id: call.id,
+            ok: true,
+            value: o.share !== undefined,
+          });
+          return;
+        case "share": {
+          const at = shareAtOf(call.args[0]);
+          if (at !== null) {
+            o.share?.(at);
+          }
+          return;
+        }
         case "state":
           post({
             kind: CALL,

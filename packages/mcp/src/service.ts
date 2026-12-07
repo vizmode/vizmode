@@ -598,7 +598,7 @@ function advertised(message: RpcMessage | undefined): string {
   if (caps === null || typeof caps !== "object") {
     return "caps -";
   }
-  const ui = getUiCapability(caps as Record<string, unknown>);
+  const ui = getUiCapability(caps);
   return `caps ${Object.keys(caps).join(",") || "none"} ui ${ui === undefined ? "-" : JSON.stringify(ui).slice(0, 120)}`;
 }
 

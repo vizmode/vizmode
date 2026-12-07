@@ -28,12 +28,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Connection } from "@vizmode/viewer/connection";
 import { ContentSource } from "@vizmode/viewer/content-source";
+import type { ShareAt } from "@vizmode/viewer/relay";
 import { serveRelay } from "@vizmode/viewer/relay";
 import { storyLink } from "../links.ts";
 import { announceName } from "../named.ts";
 import { LIGHT_MEDIA, lightPoster } from "../poster.ts";
 import { keepPrefs } from "../prefs.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../security.ts";
+import { askToShare } from "../share-asked.ts";
 import type { VideoDownload } from "../video.ts";
 import { relayVideo } from "../video.ts";
 import { viewCounter } from "../views.ts";
@@ -63,6 +65,28 @@ export interface StoryPlayerProps {
    * the owner's own page and the home page's conversation.
    */
   readonly countView?: string;
+  /**
+   * Whether the page has a share sheet the player's Share opens
+   * (share-asked.ts): a story's page. Without it, as on the home page,
+   * the player shows no Share.
+   */
+  readonly shares?: boolean;
+}
+
+/**
+ * Has the page's share sheet open beside the player's Share, out of
+ * fullscreen first: the player's fullscreen is its frame's, and nothing
+ * of the page can show over it.
+ */
+function shareFromPlayer(at: ShareAt): void {
+  if (document.fullscreenElement === null) {
+    askToShare(at);
+    return;
+  }
+  void document
+    .exitFullscreen()
+    .catch(() => undefined)
+    .then(() => askToShare(at));
 }
 
 /**
@@ -82,6 +106,7 @@ export default function StoryPlayer({
   live,
   video,
   countView,
+  shares = false,
 }: StoryPlayerProps) {
   const [mounted, setMounted] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -94,14 +119,12 @@ export default function StoryPlayer({
     if (!mounted || el === null) {
       return undefined;
     }
-    // The owner's own downloads, and their story's page, where its Share
-    // goes; every other page of this site's stays shut to the story.
+    // The owner's own downloads; every other page of this site's stays
+    // shut to the story. Its Share opens this page's own sheet.
     const own =
       live === undefined
         ? null
-        : new RegExp(
-            `^/api/sessions/${live}/export\\.(html|mp4)$|^/mine/${live}$`,
-          );
+        : new RegExp(`^/api/sessions/${live}/export\\.(html|mp4)$`);
     // The name the live player last said the story has, as JSON.
     let heard: string | null = null;
     // Answering before the player loads, so its first call is heard.
@@ -149,6 +172,7 @@ export default function StoryPlayer({
           }
         },
         ...(video === undefined ? {} : { video: relayVideo(video) }),
+        ...(shares ? { share: shareFromPlayer } : {}),
       },
     );
     const stopPrefs = live === undefined ? keepPrefs(el) : undefined;
@@ -161,7 +185,7 @@ export default function StoryPlayer({
       stopRelay();
       stopPrefs?.();
     };
-  }, [mounted, story, player, live, video, countView]);
+  }, [mounted, story, player, live, video, countView, shares]);
   useEffect(() => {
     if (!loaded || painted || root.current === null) {
       return undefined;
@@ -180,7 +204,11 @@ export default function StoryPlayer({
     };
   }, [loaded, painted]);
   return (
-    <div ref={root} className={`player${painted ? " loaded" : ""}`}>
+    <div
+      ref={root}
+      className={`player${painted ? " loaded" : ""}`}
+      {...(shares ? { "data-shares": "" } : {})}
+    >
       <picture>
         <source srcSet={lightPoster(poster)} media={LIGHT_MEDIA} />
         <img

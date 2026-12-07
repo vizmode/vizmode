@@ -731,3 +731,33 @@ Merged `c47ba4d`, then `865d92c` and `eab35af`.
 - **Kept:** every log line now ends with what the client advertised (`caps … ui …`), word for word, so the next question about a client's views is answered from evidence.
 - **Lessons:** `timeout` doesn't exist on macOS, which silently emptied two log watches (use `perl -e 'alarm N; exec @ARGV'`). And the user agent alone doesn't tell claude.ai's surfaces apart.
 - **Checked on the way:** the in-chat view passes all 14 app e2e tests, local and hosted, on Playwright's Chromium. Its page grew gradually from 6.8 MB (12-05) to 8.3 MB, so size is not the cause; loading fonts and math on demand in chat remains the lever.
+
+## One Share on a story's page: the player's (2026-12-07)
+
+- **The complaint, verbatim:** "Why the fuck does the share button say "Share on vizmode.ai" when I'm already on vizmode.ai?" and "Why doesn't the share button show the share sheet? Why is there a separate Share button?" The owner's page had two Share controls: the player bar's, which left for `/mine/<id>?share` (reloading the same page), and the page's own under the player.
+- **The decision (the coordinator's):** on the site's own pages, the player bar's Share is the one share control. It reads "Share" and opens the page's own sheet. The page's separate Share button goes. "⋯" and the status line ("Private", "Shared by link", …) stay.
+- **How:** the frame asks the page through the relay. `share-able` asks whether the page has a sheet, and `share` carries where the button is, measured from the frame's right and bottom edges (`ShareAt`).
+  - The site's StoryPlayer answers only on a story's page (`shares`) and fires a page event (`share-asked.ts`).
+  - The sheet opens beside the button. On a wide screen it is a popover anchored on a virtual box at the button, below it or above it if there's no room. On a phone it is the usual bottom sheet.
+  - The design system's Popsheet now takes no trigger, an `anchor`, `side` and `returnFocus`; focus goes back into the player when the sheet closes.
+  - A second press closes it. So does a press in the player, heard as the page's window losing focus to the frame; a Share within 500 ms of that close is the same press.
+- **Fullscreen:** the player's fullscreen belongs to its frame, and nothing of the page can show over it. So the page leaves fullscreen first, then opens the sheet; the anchor, measured from the frame's bottom right, still finds the button.
+- **Each page that frames a player:**
+  - **The owner's story page** (`/story/<id>`, reached also by `/s/<id>`, `/mine/<id>` and `/gallery/<id>`): the bar's Share opens the owner's sheet, with link, Stop sharing, Share to an app, Embed, Download and Publish. A story with no turn has no player, so it keeps the page's Share button.
+  - **Anyone else's story page** (shared, or published, the gallery's): it had its own sheet (StoryShare). The bar's Share now opens it, and its separate button is gone; Vote stays.
+  - **The home page's conversation:** has no sheet, so its players show no Share, as before.
+  - **Embeds on other sites:** never had a bar Share, and still don't. Their corner link leads to the story's page.
+  - **Unchanged elsewhere:** the in-chat view keeps its SharePopover (whose More still opens `/mine/<id>?share`, which opens the sheet as the page loads, beside the player's corner). A relayed player in a page without a sheet (host-local's sandbox page) keeps "Share on <site>". No player on vizmode.ai says "Share on vizmode.ai".
+  - The live player may no longer open `/mine/<id>` through the page; nothing asks it to.
+- **Verified:** sharing.e2e now proves, on the owner's live page:
+  - the bar's Share is labeled "Share", and no "Share on" button exists;
+  - the page has no button named Share;
+  - the sheet opens with its link and every row, its right edge aligned with the button;
+  - a second press closes it;
+  - pressed in fullscreen, the page leaves fullscreen and the sheet shows.
+  - On a gallery story's page, the visitor's sheet opens from the bar and copies the link and the embed code.
+  - share-view.e2e proves the `?share` landing still opens the sheet, and after a reload the only Share is the player's.
+  - publish, license, interface and my-stories open their sheets through the bar (`e2e/story-share.ts`). Those that emulate a 2× screen now launch Chromium at 2×, since they press inside the sandboxed frame.
+- **Also fixed on the way:**
+  - `pnpm lint` failed on main, from an unnecessary assertion in packages/mcp's service.ts;
+  - sharing.e2e read the live frame's `src` before the island had set it.

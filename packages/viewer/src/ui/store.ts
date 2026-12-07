@@ -88,11 +88,16 @@ export interface UiState {
    */
   readonly video: PlayerVideo | null;
   /**
-   * Present for a story with a page on VizMode's site: the site's name,
-   * and whether the view shares it itself (ui/SharePopover.tsx), as in
-   * Claude, or opens its page there.
+   * How Share shares the story, where it does: in the view itself
+   * (ui/SharePopover.tsx), as in Claude; by the share sheet of the
+   * site's page the view plays in; or, from anywhere else, by opening
+   * the story's page on the site, named here.
    */
-  readonly share: { readonly site: string; readonly inView: boolean } | null;
+  readonly share:
+    | { readonly by: "view"; readonly site: string }
+    | { readonly by: "page" }
+    | { readonly by: "site"; readonly site: string }
+    | null;
   /** The story's sources and the claims citing them; empty when it cites none. */
   readonly sources: StorySources;
   /**
@@ -211,6 +216,11 @@ export interface UiActions {
    * all of it where the view shares nothing itself.
    */
   openShareSite(): void;
+  /**
+   * Asks the site's page around the view to open its own share sheet,
+   * beside the Share button, whose box in the view this is.
+   */
+  sharePage(button: DOMRect): void;
   /** Has the page around the view make the story's video, or stop it. */
   makeVideo(): void;
   stopVideo(): void;

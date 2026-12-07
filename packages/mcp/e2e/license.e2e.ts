@@ -52,6 +52,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { openStoryShare } from "./story-share.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -131,22 +132,9 @@ async function signedIn(
   return context;
 }
 
-/**
- * Opens the Share sheet. A click before the page's island has hydrated
- * does nothing, so it clicks again until the sheet shows.
- */
+/** Opens the Share sheet from the player's Share, the page's one. */
 async function openShare(page: Page): Promise<void> {
-  const sheet = page.locator(".vm-popover");
-  for (let tries = 0; tries < 20; tries++) {
-    await page.getByRole("button", { name: "Share", exact: true }).click();
-    try {
-      await sheet.waitFor({ state: "visible", timeout: 1000 });
-      return;
-    } catch {
-      // Not hydrated yet.
-    }
-  }
-  throw new Error("the Share sheet never opened");
+  await openStoryShare(page, page.locator(".vm-popover"));
 }
 
 async function shot(page: Page, name: string): Promise<void> {
@@ -315,7 +303,9 @@ void suite(
         return gid;
       };
 
-      const chrome = await launchChromium();
+      // At the scale its contexts emulate: it presses the player's Share,
+      // inside the story's sandboxed frame (see launchChromium).
+      const chrome = await launchChromium({ scale: 2 });
       try {
         // Ada publishes from her Share sheet: CC BY 4.0 is preset, her
         // account's name is the credit; she chooses ShareAlike and a
