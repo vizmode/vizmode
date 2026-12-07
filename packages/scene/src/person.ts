@@ -24,11 +24,17 @@
  * restated, a light skin tone turned tan and dark eyes turned white.
  */
 
+import type { Age, Aging } from "./aging.ts";
+import {
+  MOST_YEARS,
+  ageBetween,
+  aging,
+  stoopJoints,
+  stoopShort,
+} from "./aging.ts";
 import type { BipedBuild, BipedPose, Facing, Foreshortened } from "./biped.ts";
 import {
-  ADULT,
   BIPED_EFFECTORS,
-  CHILD,
   FRONT,
   JOINTS,
   JOINT_BONES,
@@ -50,6 +56,7 @@ import {
   edgeOf,
   named,
   ellipse,
+  mix,
   group,
   line,
   path,
@@ -59,6 +66,8 @@ import {
 } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
+import { radial } from "./gradient.ts";
+import { smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
 import {
   checkReaches,
@@ -180,7 +189,12 @@ const props = z.object({
   /** The shirt. */
   color: z.string().default("teal"),
   pants: z.string().default("#4a5a78"),
-  age: z.enum(["adult", "child"]).default("adult"),
+  /** Years, or "adult" or "child" as before. */
+  age: z
+    .union([z.enum(["adult", "child"]), z.number()], {
+      error: `"age" is years, such as 8, 45 or 80, or "adult" or "child"`,
+    })
+    .default("adult"),
   /** A name under the feet. */
   label: z.string().optional(),
   /** The name's size. */
@@ -208,6 +222,15 @@ function checked(p: Props): { pose: BipedPose; face: Face } {
     }
   }
   checkReaches(p.reach, REACHES, "Person");
+  if (
+    typeof p.age === "number" &&
+    !(Number.isFinite(p.age) && p.age >= 0 && p.age <= MOST_YEARS)
+  ) {
+    throw new RenderError(
+      `"age" is ${p.age}; give years from 0 to ${MOST_YEARS}, such as 8, 45 or 80, or "adult" or "child"`,
+      "age",
+    );
+  }
   const mood = MOODS[p.mood];
   if (mood === undefined) {
     throw new RenderError(
@@ -254,6 +277,8 @@ interface Limb {
 
 interface Rig {
   readonly build: BipedBuild;
+  /** What its age does to it: the build above, and the signs of years. */
+  readonly aging: Aging;
   readonly facing: Facing;
   /** -1 facing left, 1 right, 0 the viewer. */
   readonly dir: number;
@@ -397,12 +422,21 @@ function lifted(
 /** Solves the figure's skeleton for its props, each reach at its point. */
 function solveFigure(p: Props, targets: Readonly<Record<string, Vec>>): Solve {
   const { pose } = checked(p);
-  const b = p.age === "child" ? CHILD : ADULT;
+  const age = aging(p.age);
+  const b = age.build;
   const t = p.amount;
   const stand = poseFor("stand", p.facing);
-  const short = mixLengths(lengthsOf(stand), lengthsOf(pose), t);
+  const short = stooped(
+    mixLengths(lengthsOf(stand), lengthsOf(pose), t),
+    stoopShort(age.stoop, p.facing),
+  );
   const skeleton = bipedSkeleton(b, p.facing, short);
-  const joints = posed(stand.joints, pose.joints, t, p.joints);
+  const joints = posed(
+    stand.joints,
+    pose.joints,
+    t,
+    withStoop(p.joints, stoopJoints(age.stoop, p.facing, p.pose, t)),
+  );
   const gait = strideFor(p.stride, p.facing);
   const offsets: Record<string, number> = {};
   for (const [j, name] of Object.entries(JOINT_BONES)) {
@@ -419,6 +453,28 @@ function solveFigure(p: Props, targets: Readonly<Record<string, Vec>>): Solve {
     p.facing,
   );
   return { skeleton, solved, short };
+}
+
+/** Thighs foreshortened by `k` more, as knees that give facing the viewer. */
+function stooped(short: Foreshortened, k: number): Foreshortened {
+  return k === 1
+    ? short
+    : { ...short, thighL: short.thighL * k, thighR: short.thighR * k };
+}
+
+/** Degrees given on the joints, with a stoop's added. */
+function withStoop(
+  joints: Readonly<Record<string, number>>,
+  stoop: Readonly<Record<string, number>>,
+): Readonly<Record<string, number>> {
+  if (Object.keys(stoop).length === 0) {
+    return joints;
+  }
+  const out: Record<string, number> = { ...joints };
+  for (const [k, v] of Object.entries(stoop)) {
+    out[k] = (out[k] ?? 0) + v;
+  }
+  return out;
 }
 
 /** Where a set is moving a figure from, for `rig`. */
@@ -441,14 +497,13 @@ export function rig(
   targets: Readonly<Record<string, Vec>> = {},
   was?: Was,
 ): Rig {
-  const b = p.age === "child" ? CHILD : ADULT;
+  const age = aging(p.age);
+  const b = age.build;
   const now = solveFigure(p, targets);
   let solved = now.solved;
-  if (
-    was !== undefined &&
-    was.from.facing === p.facing &&
-    was.from.age === p.age
-  ) {
+  // A set that changes the age has blended it before it gets here, so
+  // both ends are solved at the age it has reached (figureIn).
+  if (was !== undefined && was.from.facing === p.facing) {
     const before = solveFigure(was.from, was.targets);
     const skeleton = bipedSkeleton(
       b,
@@ -495,6 +550,7 @@ export function rig(
   const side = p.facing !== "front";
   return {
     build: b,
+    aging: age,
     facing: p.facing,
     dir: p.facing === "right" ? 1 : p.facing === "left" ? -1 : 0,
     ground: bipedGround(b).y,
@@ -563,53 +619,203 @@ function filled(fill: string, edge: string): Opts {
   return { fill, stroke: edge, width: EDGE };
 }
 
+/** The color hair grays toward, and the white it ends at. */
+const GRAY_HAIR = HAIR.gray!;
+const WHITE_HAIR = HAIR.white!;
+
+/** Hair of a color, grayed and whitened as the years have. */
+function grayed(color: string, a: Aging): string {
+  const gray = a.gray === 0 ? color : mix(color, GRAY_HAIR, a.gray);
+  return a.white === 0 ? gray : mix(gray, WHITE_HAIR, a.white);
+}
+
 function hairShape(
   style: Props["hair"],
   r: number,
   dir: number,
   color: string,
   edge: string,
+  age: Aging,
 ): { back: Element[]; front: Element[] } {
   if (style === "none") {
     return { back: [], front: [] };
   }
   const k = r / 0.34;
   const o = filled(color, edge);
+  // Turned to one side, the hair over the face's side of the head
+  // hides in dark hair but shows once it grays: a lock hooked down
+  // past the brow, long hair wrapped under the chin. As it grays, the
+  // hair there draws back, so it frames the face rather than ringing
+  // it. Facing the viewer, nothing moves.
+  const tidy = dir === 0 ? 0 : age.temples;
   // The cap: over the top of the head, from one temple to the other,
   // with a fringe across the forehead. Turned away from the way the
   // figure faces, so the face shows.
+  const a0 = -12 + (dir > 0 ? 44 * tidy : 0);
+  const a1 = 192 - (dir < 0 ? 44 * tidy : 0);
   const cap: Vec[] = [];
   for (let i = 0; i <= 12; i++) {
-    const a = ((-12 + (204 * i) / 12) * Math.PI) / 180;
+    const a = ((a0 + ((a1 - a0) * i) / 12) * Math.PI) / 180;
     cap.push([1.08 * r * Math.cos(a), 1.08 * r * Math.sin(a)]);
   }
-  // Back from the left temple to the right, along the hairline.
+  // Back from the left temple to the right, along the hairline, which
+  // climbs with the years, most in the middle.
+  const up = age.recede * r;
+  // The hairline's end on the face's side climbs above the brow.
+  const temple = (x: number, y: number): Vec => [
+    x + (Math.sign(x) * 0.7 * r - x) * tidy,
+    y + (0.62 * r - y) * tidy,
+  ];
   const fringe: Vec[] = [
-    [-0.9 * r, 0.2 * r],
-    [-0.55 * r, 0.5 * r],
-    [-0.1 * r, 0.42 * r],
-    [0.35 * r, 0.56 * r],
-    [0.9 * r, 0.22 * r],
+    dir < 0
+      ? temple(-0.9 * r, 0.2 * r + 0.1 * up)
+      : [-0.9 * r, 0.2 * r + 0.1 * up],
+    [-0.55 * r, 0.5 * r + 0.2 * up],
+    [-0.1 * r, 0.42 * r + 0.24 * up],
+    [0.35 * r, 0.56 * r + 0.2 * up],
+    dir > 0
+      ? temple(0.9 * r, 0.22 * r + 0.1 * up)
+      : [0.9 * r, 0.22 * r + 0.1 * up],
   ];
   const shift = -dir * 0.08 * k;
+  // Gray comes in at the temples first. Facing the viewer the cap
+  // lightens out from the crown, most at its sides, where it meets the
+  // face; turned, a gradient would read as a shine, so streaks of
+  // silver run back along the side of the head instead (below).
+  const silver = mix(color, WHITE_HAIR, 0.85 * age.temples);
+  const capFill: Opts =
+    age.temples === 0 || dir !== 0
+      ? o
+      : {
+          ...o,
+          fill: radial([0, 0.95 * r], 1.2 * r, [
+            [0, color],
+            [0.4, color],
+            [0.92, silver],
+          ]),
+        };
+  const capAt: Vec = [shift, 0.02 * k];
   const capPath = curve([...cap, ...fringe], {
     key: "hairCap",
     closed: true,
-    at: [shift, 0.02 * k],
+    at: capAt,
     rotate: dir * 8,
-    ...o,
+    ...capFill,
   });
+  // Gray hair turned to one side keeps the look of hair, not of a
+  // cap: a few locks drawn in it, from the crown back.
+  const strands = dir !== 0 && age.gray > 0;
+  const lock = (
+    key: string,
+    pts: readonly Vec[],
+    at: Vec,
+    rotate = 0,
+    paint: Opts = { color: edge, width: EDGE * 0.8, opacity: 0.55 * age.gray },
+  ) =>
+    curve(
+      pts.map(([x, y]): Vec => [dir * x * r, y * r]),
+      { key, at, rotate, ...paint },
+    );
+  // Turned, the temples gray as streaks back from the hairline, which
+  // fade into the rest as all of it grays.
+  const streak = dir === 0 ? 0 : age.temples * (1 - age.gray);
+  const streaks =
+    streak === 0
+      ? []
+      : (
+          [
+            [
+              [-0.2, 0.6],
+              [-0.52, 0.56],
+              [-0.8, 0.34],
+            ],
+            [
+              [-0.3, 0.74],
+              [-0.62, 0.67],
+              [-0.9, 0.48],
+            ],
+          ] satisfies Vec[][]
+        ).map((pts, i) =>
+          lock(`temple${i + 1}`, pts, capAt, dir * 8, {
+            color: mix(color, WHITE_HAIR, 0.62),
+            width: EDGE * 1.1,
+            opacity: streak,
+          }),
+        );
+  const capLocks = [
+    ...streaks,
+    ...(strands
+      ? [
+          lock(
+            "strand1",
+            [
+              [0.55, 0.8],
+              [0.05, 0.97],
+              [-0.5, 0.82],
+              [-0.85, 0.45],
+            ],
+            capAt,
+            dir * 8,
+          ),
+          lock(
+            "strand2",
+            [
+              [0.25, 0.62],
+              [-0.25, 0.72],
+              [-0.68, 0.35],
+            ],
+            capAt,
+            dir * 8,
+          ),
+        ]
+      : []),
+  ];
   if (style === "short") {
-    return { back: [], front: [capPath] };
+    return { back: [], front: [capPath, ...capLocks] };
   }
   if (style === "long") {
-    const back = rect(2.3 * r, 1.9 * r, {
+    const backAt: Vec = [shift * 1.5 - dir * 0.3 * r * tidy, -0.25 * r];
+    const back = rect((2.3 - 0.6 * tidy) * r, 1.9 * r, {
       key: "hairBack",
       radius: 0.9 * r,
-      at: [shift * 1.5, -0.25 * r],
-      ...o,
+      at: backAt,
+      // Lightening out from the same crown as the cap, so the two read
+      // as one head of hair; turned, it hangs behind, as dark as the
+      // crown until all of it grays.
+      ...(age.temples === 0 || dir !== 0
+        ? o
+        : {
+            ...o,
+            fill: radial([-shift * 1.5, 1.2 * r], 2.2 * r, [
+              [0, color],
+              [0.6, color],
+              [1, mix(color, silver, 0.4)],
+            ]),
+          }),
     });
-    return { back: [back], front: [capPath] };
+    // Its locks fall down the back of the head.
+    const backLocks = strands
+      ? [
+          lock(
+            "lock1",
+            [
+              [-0.55, 0.2],
+              [-0.7, -0.35],
+              [-0.6, -0.8],
+            ],
+            backAt,
+          ),
+          lock(
+            "lock2",
+            [
+              [-0.2, -0.55],
+              [-0.3, -0.9],
+            ],
+            backAt,
+          ),
+        ]
+      : [];
+    return { back: [back, ...backLocks], front: [capPath, ...capLocks] };
   }
   if (style === "bun") {
     const bun = circle(0.42 * r, {
@@ -617,25 +823,139 @@ function hairShape(
       at: [-dir * 0.45 * r, 1.12 * r],
       ...o,
     });
-    return { back: [bun], front: [capPath] };
+    return { back: [bun], front: [capPath, ...capLocks] };
   }
-  // Curly: a ring of curls over the top and sides.
+  // Curly: a ring of curls over the top and sides, those at the sides
+  // graying first.
   const curls: Element[] = [];
+  // Turned, the curls on the face's side climb above the brow.
+  const c0 = -10 + (dir > 0 ? 50 * tidy : 0);
+  const c1 = 190 - (dir < 0 ? 50 * tidy : 0);
   for (let i = 0; i < 9; i++) {
-    const a = ((-10 + (200 * i) / 8) * Math.PI) / 180;
+    const a = ((c0 + ((c1 - c0) * i) / 8) * Math.PI) / 180;
+    // From the lowest curl on each side up: salt through the pepper,
+    // less of it each curl higher.
+    const tint = [0.55, 0.4, 0.2][Math.min(i, 8 - i)] ?? 0;
     curls.push(
       circle(0.3 * r, {
         key: `curl${i}`,
         at: [shift + 0.98 * r * Math.cos(a), 0.06 * k + 0.98 * r * Math.sin(a)],
-        ...o,
+        ...(tint === 0 || age.temples === 0
+          ? o
+          : filled(mix(color, silver, tint), edge)),
       }),
     );
   }
   return { back: [], front: [group({ key: "curls" }, curls)] };
 }
 
+/**
+ * Lines the years bring to a face, in the head's own frame, `amount`
+ * from 0 to 1: creases fanning from the outer corners of the eyes,
+ * folds from the nose to the corners of the mouth, and across the
+ * forehead, where the hairline leaves room. Drawn under the hair.
+ */
+function drawLines(
+  amount: number,
+  recede: number,
+  r: number,
+  dir: number,
+  color: string,
+): Element[] {
+  if (amount === 0) {
+    return [];
+  }
+  const k = r / 0.34;
+  const dx = dir * 0.11 * k;
+  const w = 0.014 * k;
+  const out: Element[] = [];
+  const o = (key: string, opacity: number): Opts => ({
+    key,
+    color,
+    width: w,
+    opacity,
+  });
+  // Under each eye a soft pouch, and at the outer corner a crease, the
+  // far eye's hidden as the face turns away. Where the eyes sit is as
+  // drawFace puts them.
+  const eye = Math.min(1, amount * 1.4);
+  for (const s of [-1, 1] as const) {
+    const side = s < 0 ? "L" : "R";
+    const spread = dir === 0 ? 0.125 : s === dir ? 0.115 : 0.1;
+    const x = dx + s * spread * k;
+    out.push(
+      path(
+        new P.PathBuilder()
+          .moveTo(-0.045 * k, 0)
+          .quadTo(0, -0.03 * k, 0.045 * k, 0)
+          .build(),
+        { ...o(`bag${side}`, eye * 0.8), at: [x, -0.068 * k] },
+      ),
+    );
+    if (dir === 0 || s === dir) {
+      // Turned, the near eye sits close to the head's edge, so its
+      // crease is shorter, to stay on the face.
+      const [c0, c1] = dir === 0 ? [0.075, 0.115] : [0.05, 0.08];
+      out.push(
+        line(
+          [x + s * c0 * k, -0.008 * k],
+          [x + s * c1 * k, -0.028 * k],
+          o(`crow${side}`, eye * 0.8),
+        ),
+      );
+    }
+  }
+  // Folds from beside the nose round to the corners of the mouth.
+  const fold = smoothstep((amount - 0.25) / 0.75);
+  if (fold > 0) {
+    for (const s of [-1, 1] as const) {
+      const near = dir === 0 || s === dir ? 1 : 0.7;
+      out.push(
+        curve(
+          [
+            [dx + s * 0.075 * near * k, -0.06 * k],
+            [dx + s * 0.12 * near * k, -0.12 * k],
+            [dx + s * 0.13 * near * k, -0.18 * k],
+          ],
+          o(`fold${s < 0 ? "L" : "R"}`, fold * 0.85),
+        ),
+      );
+    }
+  }
+  // Across the forehead, above the brows: two lines, the hairline
+  // covering them unless it has climbed.
+  const brow = smoothstep((amount - 0.15) / 0.85) * (0.35 + 0.65 * recede);
+  if (brow > 0) {
+    for (const [i, y] of [0.25, 0.3].entries()) {
+      // Within the head at its height, turned or not.
+      const half = Math.sqrt(Math.max(0, (0.95 * r) ** 2 - (y * k) ** 2));
+      const x0 = Math.max(-0.1 * k, -half - dx);
+      const x1 = Math.min(0.1 * k, half - dx);
+      if (x1 - x0 < 0.04 * k) {
+        continue;
+      }
+      out.push(
+        path(
+          new P.PathBuilder()
+            .moveTo(x0, 0)
+            .quadTo((x0 + x1) / 2, 0.07 * (x1 - x0), x1, 0)
+            .build(),
+          { ...o(`forehead${i + 1}`, brow), at: [dx, y * k] },
+        ),
+      );
+    }
+  }
+  return out;
+}
+
 /** The face, in the head's own frame. */
-function drawFace(f: Face, r: number, dir: number, brow: string): Element[] {
+function drawFace(
+  f: Face,
+  r: number,
+  dir: number,
+  brow: string,
+  tidy = 0,
+): Element[] {
   const k = r / 0.34;
   const dx = dir * 0.11 * k;
   const out: Element[] = [];
@@ -680,7 +1000,9 @@ function drawFace(f: Face, r: number, dir: number, brow: string): Element[] {
   for (const s of [-1, 1] as const) {
     const y = (0.13 + 0.05 * f.raise) * k;
     const inner: Vec = [dx + s * 0.055 * k, y + 0.045 * k * f.brows];
-    const outer: Vec = [dx + s * 0.19 * k, y - 0.01 * k * f.brows];
+    // Turned, the near brow keeps inside the head as its hair grays.
+    const reach = s === dir ? 0.19 - 0.05 * tidy : 0.19;
+    const outer: Vec = [dx + s * reach * k, y - 0.01 * k * f.brows];
     out.push(
       line(inner, outer, {
         key: s < 0 ? "browL" : "browR",
@@ -801,10 +1123,12 @@ function figureIn(p: Props, ctx: RenderContext | undefined): Rig {
     return rig(p, reachPoints(p.reach, ctx));
   }
   const from = was.from as Props;
-  // Turning round, it is drawn facing one way or the other, narrowed.
+  // Turning round, it is drawn facing one way or the other, narrowed;
+  // growing older or younger, both ends are drawn at the age reached.
   const { facing, squash } = turning(from.facing, p.facing, was.t);
-  const g = rig({ ...p, facing }, reachPoints(p.reach, ctx), {
-    from: { ...from, facing },
+  const age = ageBetween(from.age, p.age, was.t);
+  const g = rig({ ...p, facing, age }, reachPoints(p.reach, ctx), {
+    from: { ...from, facing, age },
     targets: reachPoints(from.reach, ctx),
     t: was.t,
   });
@@ -817,7 +1141,7 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
   warnMisses(g.misses, p.reach, ctx);
   const b = g.build;
   const skin = named(p.skin, SKIN);
-  const hairColor = named(p.hairColor, HAIR);
+  const hairColor = grayed(named(p.hairColor, HAIR), g.aging);
   const shirt = named(p.color, {});
   const pants = named(p.pants, {});
   // Every part's outline: its own color darkened, or one color given,
@@ -884,14 +1208,34 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
     rotate: g.headTurn,
     ...filled(skin, ring(skin)),
   });
-  const hair = hairShape(p.hair, b.r, g.dir, hairColor, ring(hairColor));
+  const hair = hairShape(
+    p.hair,
+    b.r,
+    g.dir,
+    hairColor,
+    ring(hairColor),
+    g.aging,
+  );
   const head = group(
     { key: "headGroup", at: g.headCenter, rotate: g.headTurn },
     [
       ...hair.back,
       circle(b.r, { key: "head", ...filled(skin, ring(skin)) }),
+      ...drawLines(
+        g.aging.lines,
+        g.aging.recede,
+        b.r,
+        g.dir,
+        mix(skin, edgeOf(skin), 0.75),
+      ),
       ...hair.front,
-      ...drawFace(face, b.r, g.dir, edgeOf(hairColor)),
+      ...drawFace(
+        face,
+        b.r,
+        g.dir,
+        edgeOf(hairColor),
+        g.dir === 0 ? 0 : g.aging.temples,
+      ),
     ],
   );
   const body: Element[] = [
@@ -933,6 +1277,14 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
   return out;
 }
 
+/** The age a figure is drawn at: its own, or where a set has blended it to. */
+function ageNow(p: Props, ctx: RenderContext | undefined): Age {
+  const was = ctx?.between;
+  return was === undefined
+    ? p.age
+    : ageBetween((was.from as Props).age, p.age, was.t);
+}
+
 /** Room under the feet a label of the usual size takes. */
 const LABEL_ROOM = 0.5;
 
@@ -943,10 +1295,10 @@ function labelRoom(size: number): number {
 
 export const Person = component({
   describe:
-    'A simple, friendly person whose pose and face params can drive. pose: stand, wave, point, cheer, shrug, hug, crossed, hips, walk, sit, think, kneel, crouch, lie (on its back on the ground, wider than its box), ride (astride); amount (0 to 1) carries them from standing into it, and it rests on the ground in each. joints adds degrees to armL, elbowL, armR, elbowR, legL, kneeL, legR, kneeR (from hanging down, positive out to their own side of the picture), head, lean and tilt (the whole body), counter-clockwise. reach puts handL, handR, footL or footR on a point, [x, y] in its own frame or a named one ("cup", "shelf.top"), bending the limb to it. stride counts the steps of a walk: animate a param from 0 to 4 for four strides. facing: front, left or right. mood: neutral, happy, joyful, calm, sad, crying, worried, afraid, surprised, angry, tired; face overrides smile (-1 to 1), mouth (open, 0 to 1), brows (-1 angry to 1 worried), raise (0 to 1) and eyes (1 open, under 0.3 closed). skin: light, medium, tan, brown, dark or a color; hair: short, long, bun, curly, none; hairColor: black, brown, blonde, red, gray, white or a color; color: the shirt; pants; outline: one color ringing every part, such as a light one to set the figure off a dark ground; age: adult or child; label: a name under the feet, labelSize its size (0.3), larger to keep it readable on a figure scaled down. Anchors: head (its top), face, eyes, mouth, chest, shoulderL, shoulderR, seat (where it sits, set down by {"on": "mount"} in its place), handL, handR, elbowL, elbowR, kneeL, kneeR, footL, footR; keyed parts include head, torso, armL, armR, legL, legR, handL, handR, mouth.',
+    'A simple, friendly person whose pose and face params can drive. pose: stand, wave, point, cheer, shrug, hug, crossed, hips, walk, sit, think, kneel, crouch, lie (on its back on the ground, wider than its box), ride (astride); amount (0 to 1) carries them from standing into it, and it rests on the ground in each. joints adds degrees to armL, elbowL, armR, elbowR, legL, kneeL, legR, kneeR (from hanging down, positive out to their own side of the picture), head, lean and tilt (the whole body), counter-clockwise. reach puts handL, handR, footL or footR on a point, [x, y] in its own frame or a named one ("cup", "shelf.top"), bending the limb to it. stride counts the steps of a walk: animate a param from 0 to 4 for four strides. facing: front, left or right. mood: neutral, happy, joyful, calm, sad, crying, worried, afraid, surprised, angry, tired; face overrides smile (-1 to 1), mouth (open, 0 to 1), brows (-1 angry to 1 worried), raise (0 to 1) and eyes (1 open, under 0.3 closed). skin: light, medium, tan, brown, dark or a color; hair: short, long, bun, curly, none; hairColor: black, brown, blonde, red, gray, white or a color; color: the shirt; pants; outline: one color ringing every part, such as a light one to set the figure off a dark ground; age: years (0 to 120: 8 a child, 25 grown, graying, lined and stooping from the forties on, blending smoothly when set) or adult or child; label: a name under the feet, labelSize its size (0.3), larger to keep it readable on a figure scaled down. Anchors: head (its top), face, eyes, mouth, chest, shoulderL, shoulderR, seat (where it sits, set down by {"on": "mount"} in its place), handL, handR, elbowL, elbowR, kneeL, kneeR, footL, footR; keyed parts include head, torso, armL, armR, legL, legR, handL, handR, mouth.',
   props,
   nodeProps: ["reach.*"],
-  blends: ["pose", "amount", "joints", "reach", "facing"],
+  blends: ["pose", "amount", "joints", "reach", "facing", "age"],
   fixes: { outline: "outline", sizes: { label: "labelSize" } },
   render: (p: Props, ctx) => drawPerson(p, ctx),
   anchors: (p: Props, ctx) => {
@@ -984,8 +1336,8 @@ export const Person = component({
       footR: g.legR.end,
     };
   },
-  bounds: (p: Props) => {
-    const b = p.age === "child" ? CHILD : ADULT;
+  bounds: (p: Props, ctx) => {
+    const b = aging(ageNow(p, ctx)).build;
     const h = standingHeight(b) / 2;
     return [
       -b.half,
