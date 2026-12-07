@@ -510,6 +510,100 @@ void suite("vizmode serve over MCP", () => {
     }
   });
 
+  void test("patches a committed beat with edits, read first with scene_get", async () => {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", "patch", "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const client = new Client({ name: "claude-code", version: "0" });
+    await client.connect(transport);
+    try {
+      const first = await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          params: { s: { value: 0, min: 0, max: 1 } },
+          script: [
+            { say: "Two boxes." },
+            {
+              add: [
+                { id: "r1", use: "Box", props: { label: "one", width: 2 } },
+                {
+                  id: "r2",
+                  use: "Box",
+                  props: { label: "two", width: 2 },
+                  place: { beside: "r1", gap: 0.4 },
+                },
+              ],
+            },
+          ],
+        },
+      });
+      assert.equal(first.isError ?? false, false, textOf(first));
+      const read = textOf(
+        await client.callTool({ name: "scene_get", arguments: { beat: "b1" } }),
+      );
+      assert.equal(
+        read,
+        [
+          'b1 as committed, one step per line, steps counted from 1. To change it, send scene_beat "replace": "b1" with "edits": [{"old", "new"}] to this text.',
+          "",
+          '{"params": {"s":{"value":0,"min":0,"max":1}},',
+          ' "script": [',
+          '  {"say":"Two boxes."},',
+          '  {"add":[{"id":"r1","use":"Box","props":{"label":"one","width":2}},{"id":"r2","use":"Box","props":{"label":"two","width":2},"place":{"beside":"r1","gap":0.4}}]}',
+          " ]}",
+        ].join("\n"),
+      );
+      const missing = await client.callTool({
+        name: "scene_get",
+        arguments: { beat: "b4" },
+      });
+      assert.equal(missing.isError, true);
+      assert.equal(
+        textOf(missing),
+        'beat: there is no beat "b4"; the beats are b1 to b1',
+      );
+      // Tried with scene_check, then committed with the same edits.
+      const patch = {
+        replace: "b1",
+        edits: [
+          { old: '"width": 2', new: '"width": 1.6', all: true },
+          { old: '"gap": 0.4', new: '"gap": 0.8' },
+        ],
+      };
+      const check = await client.callTool({
+        name: "scene_check",
+        arguments: patch,
+      });
+      assert.match(
+        textOf(check),
+        /^ok: the beat would replace b1 with no warnings, and the beats after it still work with it \(checked in place of b1\)\./,
+      );
+      const committed = await client.callTool({
+        name: "scene_beat",
+        arguments: patch,
+      });
+      assert.match(textOf(committed), /^ok: replaced b1, which keeps its id\./);
+      assert.match(textOf(committed), /r2 +Box .*width:1\.6/);
+      const refused = await client.callTool({
+        name: "scene_beat",
+        arguments: { replace: "b1", edits: [{ old: '"gap": 0.4', new: "" }] },
+      });
+      assert.equal(refused.isError, true);
+      assert.equal(
+        textOf(refused),
+        [
+          "rejected; nothing was committed. Fix these and resubmit:",
+          `error: edits[0]: "old" is not in b1's JSON. The nearest text there, in step 2 (node "r2", place.gap), is "\\"gap\\":0.8". scene_get with "beat": "b1" shows it as committed`,
+        ].join("\n"),
+      );
+    } finally {
+      await client.close();
+    }
+  });
+
   void test("serves a session's view from another process than the one that committed it", async () => {
     // Claude Desktop starts more than one server process and may send the
     // view's calls to a different one than the call that made the turn.

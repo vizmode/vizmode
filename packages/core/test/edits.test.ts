@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import {
+  applyEdits,
+  isTextEdit,
+  nearestTo,
+  pathAt,
+  stringContent,
+} from "../src/edits.ts";
+
+const JSON_TEXT = '{"say":"a b","add":{"id":"x","props":{"gap":0.4}}}';
+
+void suite("text edits", () => {
+  void test("match JSON with the spacing outside strings ignored on both sides", () => {
+    const r = applyEdits(
+      JSON_TEXT,
+      [{ old: '"gap" : 0.4', new: '"gap": 0.8' }],
+      "json",
+    );
+    assert.deepEqual(r, {
+      ok: true,
+      text: '{"say":"a b","add":{"id":"x","props":{"gap": 0.8}}}',
+    });
+    // The new text's own spacing is passed over by the next edit too.
+    const again = applyEdits(
+      r.ok ? r.text : "",
+      [{ old: '"gap":0.8}', new: '"gap":1}' }],
+      "json",
+    );
+    assert.ok(again.ok);
+  });
+
+  void test("match spacing inside a string exactly", () => {
+    const r = applyEdits(JSON_TEXT, [{ old: '"a  b"', new: '"c"' }], "json");
+    assert.equal(r.ok, false);
+    assert.equal(r.ok ? "" : r.failure.kind, "missing");
+    assert.ok(applyEdits(JSON_TEXT, [{ old: '"a b"', new: '"c"' }], "json").ok);
+    // A component's source is matched as written.
+    assert.equal(
+      applyEdits("a  b", [{ old: "a b", new: "c" }], "exact").ok,
+      false,
+    );
+  });
+
+  void test("refuse an old text that occurs more than once, unless all are asked for", () => {
+    const text = '[{"w":1},{"w":1},{"w":2}]';
+    const r = applyEdits(text, [{ old: '"w":1', new: '"w":3' }], "json");
+    assert.deepEqual(r, {
+      ok: false,
+      index: 0,
+      failure: { kind: "many", text, at: [2, 10] },
+    });
+    assert.deepEqual(
+      applyEdits(text, [{ old: '"w": 1', new: '"w":3', all: true }], "json"),
+      { ok: true, text: '[{"w":3},{"w":3},{"w":2}]' },
+    );
+    // Overlapping occurrences are changed once each, left to right.
+    assert.deepEqual(
+      applyEdits("aaaa", [{ old: "aa", new: "b", all: true }], "exact"),
+      { ok: true, text: "bb" },
+    );
+  });
+
+  void test("name the earlier edit that changed the text a later one expected, and the nearest text now", () => {
+    const text = 'const a = "teal";\nconst b = 2;';
+    const r = applyEdits(
+      text,
+      [
+        { old: '"teal"', new: '"red"' },
+        { old: "b = 2", new: "b = 3" },
+        { old: 'a = "teal"', new: 'a = "blue"' },
+      ],
+      "exact",
+    );
+    assert.equal(r.ok, false);
+    if (r.ok || r.failure.kind !== "missing") {
+      return;
+    }
+    assert.equal(r.index, 2);
+    assert.equal(r.failure.changedBy, 0);
+    assert.equal(r.failure.text, 'const a = "red";\nconst b = 3;');
+    const near = r.failure.nearest!;
+    assert.equal(r.failure.text.slice(near.start, near.end), 'a = "red"');
+  });
+
+  void test("quote a nearest JSON text as whole strings and numbers", () => {
+    const text = '{"over":"eggs","at":"start","to":0.75}';
+    const r = applyEdits(text, [{ old: '"at": "strat"', new: "" }], "json");
+    assert.ok(!r.ok && r.failure.kind === "missing");
+    const near = r.failure.nearest!;
+    assert.equal(text.slice(near.start, near.end), '"at":"start"');
+    const n = applyEdits(text, [{ old: '"to":0.7', new: "" }], "json");
+    assert.ok(!n.ok && n.failure.kind === "missing");
+    const num = n.failure.nearest!;
+    assert.equal(text.slice(num.start, num.end), '"to":0.75');
+  });
+
+  void test("find nothing near when nothing is close", () => {
+    assert.equal(nearestTo("const a = 1;", "PURPLE"), undefined);
+    assert.deepEqual(nearestTo("const a = 1;", "a =  1"), {
+      start: 6,
+      end: 11,
+    });
+  });
+
+  void test("refuse an empty old text", () => {
+    assert.deepEqual(applyEdits("x", [{ old: "", new: "y" }], "exact"), {
+      ok: false,
+      index: 0,
+      failure: { kind: "empty" },
+    });
+    assert.deepEqual(applyEdits("x", [{ old: "  ", new: "y" }], "json"), {
+      ok: false,
+      index: 0,
+      failure: { kind: "empty" },
+    });
+  });
+
+  void test("know an edit by its keys", () => {
+    assert.ok(isTextEdit({ old: "a", new: "b" }));
+    assert.ok(isTextEdit({ old: "a", new: "b", all: true }));
+    assert.ok(!isTextEdit({ old: "a", new: "b", all: "yes" }));
+    assert.ok(!isTextEdit({ from: "a", to: "b" }));
+    assert.ok(!isTextEdit({ old: "a" }));
+    assert.ok(!isTextEdit(["a", "b"]));
+  });
+});
+
+void suite("reading JSON text", () => {
+  void test("marks string contents, escapes included, and the quotes that open and close them", () => {
+    const text = '{"a":"x\\"y"}';
+    assert.equal([...stringContent(text)].join(""), "021302111130");
+  });
+
+  void test("finds the path to a character, through objects and lists", () => {
+    const text =
+      '{"script": [\n  {"say":"Hi."},\n  {"add":[{"id":"a"},{"id":"b","props":{"width":1.05}}]}\n ]}';
+    const at = (part: string) => pathAt(text, text.indexOf(part));
+    assert.deepEqual(at('"width"'), ["script", 1, "add", 1, "props", "width"]);
+    assert.deepEqual(at("1.05"), ["script", 1, "add", 1, "props", "width"]);
+    assert.deepEqual(at('{"id":"b"'), ["script", 1, "add", 1]);
+    assert.deepEqual(at("Hi."), ["script", 0, "say"]);
+    assert.deepEqual(at('"script"'), ["script"]);
+    assert.deepEqual(pathAt(text, 0), []);
+  });
+});

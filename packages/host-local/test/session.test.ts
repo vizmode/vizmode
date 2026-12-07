@@ -1138,6 +1138,134 @@ void suite("Editing committed beats", () => {
     assert.equal(s.record.beats[1]!.lines[0]!.text, "It turns red.");
   });
 
+  void test("patches a beat with edits to its JSON, as if the whole beat had been sent", async () => {
+    const { s, channel } = await threeBeats();
+    const sent = channel.sent.length;
+    const patch = {
+      replace: "b1",
+      // Written with spacing the stored JSON does not have.
+      edits: [{ old: '"at": [0, 0]', new: '"at": [-3, 2]' }],
+    };
+    // A check tries it and keeps nothing.
+    const checked = await s.check(patch);
+    assert.equal(checked.ok, true, checked.ok ? "" : checked.errors.join("\n"));
+    assert.deepEqual(s.record.beats[0]!.beat.script[1], {
+      add: { id: "a", use: "Dot", props: { at: [0, 0] } },
+    });
+    const r = await s.submit(patch);
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    assert.ok(r.ok);
+    assert.equal(r.beat, "b1");
+    assert.deepEqual(r.replaced, { later: ["b2", "b3"], carried: false });
+    // The same beat as one sent whole, its ids and lines as they were.
+    const whole = await threeBeats();
+    const sentWhole = await whole.s.submit({
+      replace: "b1",
+      script: [
+        { say: "One dot." },
+        { add: { id: "a", use: "Dot", props: { at: [-3, 2] } } },
+      ],
+    });
+    assert.ok(sentWhole.ok);
+    assert.deepEqual(s.record.beats[0]!.beat, whole.s.record.beats[0]!.beat);
+    assert.deepEqual(
+      s.record.beats[0]!.lines.map((l) => [l.id, l.text]),
+      [["l1", "One dot."]],
+    );
+    assert.match(r.snapshot, /a +Dot at:\[-3,2\] color:"red"/);
+    assert.equal(channel.sent[sent]?.type, "replace");
+  });
+
+  void test("refuses a patch whole, changing nothing, with errors that name the edit", async () => {
+    const { s, channel } = await threeBeats();
+    const before = JSON.stringify(s.record);
+    const sent = channel.sent.length;
+    // An old text that is not there quotes the nearest that is.
+    assert.deepEqual(
+      errorsOf(
+        await s.submit({
+          replace: "b2",
+          edits: [{ old: '"color": "blue"', new: '"color": "teal"' }],
+        }),
+      ),
+      [
+        `edits[0]: "old" is not in b2's JSON. The nearest text there, in step 2 (props.color), is "\\"color\\":\\"red\\"". scene_get with "beat": "b2" shows it as committed`,
+      ],
+    );
+    // A patch is checked as the whole beat is: one that renames a node
+    // the later beats use fails on them.
+    const renamed = errorsOf(
+      await s.submit({
+        replace: "b1",
+        edits: [{ old: '"id":"a"', new: '"id":"z"' }],
+      }),
+    );
+    assert.match(
+      renamed[0]!,
+      /^b2, as committed: step 2 \(set "a"\): there is no node "a"/,
+    );
+    const checked = await s.check({
+      replace: "b1",
+      edits: [{ old: '"id":"a"', new: '"id":"z"' }],
+    });
+    assert.deepEqual(checked.ok ? [] : checked.errors, renamed);
+    // A beat left broken by its edits names the edit.
+    assert.match(
+      errorsOf(
+        await s.submit({
+          replace: "b1",
+          edits: [{ old: '"use":"Dot"', new: '"use":"Dot",' }],
+        }),
+      )[0]!,
+      /^edits\[0\]: after it, b1's JSON no longer parses near /,
+    );
+    assert.deepEqual(
+      errorsOf(await s.submit({ edits: [{ old: "a", new: "b" }] })),
+      [
+        `edits: they change a committed beat, so give "replace" with them, such as "replace": "b2"; to add a beat after the latest, send its whole "script" instead`,
+      ],
+    );
+    assert.deepEqual(
+      errorsOf(
+        await s.submit({ replace: "b9", edits: [{ old: "a", new: "b" }] }),
+      ),
+      ['replace: there is no beat "b9"; the beats are b1 to b3'],
+    );
+    assert.equal(JSON.stringify(s.record), before);
+    assert.equal(channel.sent.length, sent);
+  });
+
+  void test("a patch keeps the beat's components, and library edits beside it change them", async () => {
+    const { s } = await session();
+    await s.submit({
+      library: { Disc: COMPONENT },
+      script: [
+        { say: "A disc." },
+        { add: { id: "d", use: "Disc", props: { r: 0.5 } } },
+      ],
+    });
+    await s.submit({ script: [{ say: "It waits." }] });
+    const version = s.record.beats[0]!.library;
+    const kept = await s.submit({
+      replace: "b1",
+      edits: [{ old: '"r":0.5', new: '"r":0.8' }],
+    });
+    assert.deepEqual(kept.ok ? [] : kept.errors, []);
+    assert.equal(s.record.beats[0]!.library, version, "the same components");
+    const changed = await s.submit({
+      replace: "b1",
+      edits: [{ old: '"say":"A disc."', new: '"say":"A red disc."' }],
+      library: { Disc: { edits: [{ old: '"teal"', new: '"red"' }] } },
+    });
+    assert.deepEqual(changed.ok ? [] : changed.errors, []);
+    const now = s.record.beats[0]!;
+    assert.match(s.record.libraries[now.library - 1]!.sources.Disc!, /"red"/);
+    assert.equal(now.lines[0]!.text, "A red disc.");
+    assert.deepEqual(now.beat.script[1], {
+      add: { id: "d", use: "Disc", props: { r: 0.8 } },
+    });
+  });
+
   void test("keeps the narration of lines whose text did not change", async () => {
     const { tts, calls } = recordingTts();
     const { s, channel } = await session(tts);
@@ -1274,7 +1402,7 @@ export default component({ props: z.object({}), render: () => circle(0.4, { key:
     assert.deepEqual(await s.remove("b2"), {
       ok: false,
       errors: [
-        'b2 is not the latest beat, and only the latest can be removed: b3 builds on it. To fix b2, replace it: scene_beat with "replace": "b2" and the whole beat. To take beats back, remove them one at a time from the latest, b3.',
+        'b2 is not the latest beat, and only the latest can be removed: b3 builds on it. To fix b2, replace it: scene_beat with "replace": "b2" and the whole beat, or "edits" to it. To take beats back, remove them one at a time from the latest, b3.',
       ],
     });
     const first = await s.remove("b1");
