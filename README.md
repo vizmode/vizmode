@@ -1,6 +1,6 @@
 # VizMode
 
-VizMode is an MCP server that gives Claude a visual medium. Instead of answering in text, Claude explains with a live, narrated, animated scene, and edits it turn by turn as the conversation goes on.
+VizMode is an MCP app that gives Claude a visual medium. Instead of answering in text, Claude explains with a live, narrated, animated scene, and edits it turn by turn as the conversation goes on.
 
 Each turn Claude adds a *beat*: lines of narration, and the changes to the scene that each line drives. VizMode voices the narration and plays the changes in step with it, word by word. You can pause, scrub and replay the whole story on one timeline, and interact with the scene where Claude makes it interactive. Claude sees what you did on its next turn.
 
