@@ -67,6 +67,11 @@ const COPIES: readonly (readonly [string, string])[] = [
     "scrambled-eggs.png",
   ].map((f) => [`docs/images/${f}`, `stories/${f}`] as const),
   ["packages/site/fixtures/posters/paper-crane.png", "stories/paper-crane.png"],
+  // The owl pellet's poster, which the fixtures draw for the gallery.
+  [
+    "packages/site/fixtures/posters/how-an-owl-makes-a-pellet.png",
+    "stories/owl-pellet.png",
+  ],
   [
     "brand/fonts/InterDisplay-SemiBold.woff2",
     "type/InterDisplay-SemiBold.woff2",

@@ -267,7 +267,7 @@ function sourcesOf(record: SessionRecord): Publication.Source[] {
 export async function fork(
   access: StoryContextAccess,
   story: PublicStory,
-  from: ForkOrigin,
+  from: ForkOrigin | null,
 ): Promise<SessionRecord> {
   const { context } = access;
   const c = StorySql.selectContents(context.sql, context.entity);

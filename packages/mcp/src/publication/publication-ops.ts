@@ -1,7 +1,7 @@
 /**
  * The gallery: submitting a story, withdrawing it, review's decisions,
- * and reading what is published, searched by the site's own semantics
- * (search.ts) over the published entries held in memory.
+ * and reading what is published, found by the site's own semantics
+ * (search.ts) in the gallery's full-text index (publication-sql.ts).
  *
  * Every change of a submission is its owner's alone, as the studio
  * named on its row; review's decisions come from the maintainer's
@@ -9,13 +9,21 @@
  */
 
 import type { CategoryId } from "@vizmode/core/categories";
+import { isCategoryId } from "@vizmode/core/categories";
 import type {
   GalleryEntry,
   GalleryPage,
   GalleryQuery,
   GalleryStory,
 } from "@vizmode/site/contract";
-import { indexEntry, searchGallery, toStory } from "@vizmode/site/search";
+import {
+  decodeCursor,
+  encodeCursor,
+  pageLimit,
+  queryTerms,
+  searchKey,
+  toStory,
+} from "@vizmode/site/search";
 import type * as Public from "../public/public.ts";
 import { randomId } from "../share/share.ts";
 import { HttpError } from "../util/http.ts";
@@ -70,7 +78,6 @@ export function submit(
     throw new HttpError(403, (err as Error).message);
   }
   PublicationSql.upsert(context.sql, next.val);
-  context.gallery = undefined;
   return { standing: standingOf(next.val), superseded: next.superseded };
 }
 
@@ -89,7 +96,6 @@ export function withdraw(
     return null;
   }
   PublicationSql.deleteByStory(context.sql, owner);
-  context.gallery = undefined;
   return had.revision;
 }
 
@@ -109,15 +115,6 @@ export function standings(
  */
 type Credit = (galleryId: string) => GalleryStory["forkedFrom"];
 
-/** Credits from the published stories at hand. */
-function creditAmong(published: readonly Publication.Val[]): Credit {
-  const titles = new Map(published.map((p) => [p.galleryId, p.entry.title]));
-  return (id) => {
-    const title = titles.get(id);
-    return title === undefined ? null : { id, title };
-  };
-}
-
 function entryOf(val: Publication.Val, credit: Credit): GalleryEntry {
   return {
     id: val.galleryId,
@@ -134,18 +131,91 @@ function entryOf(val: Publication.Val, credit: Credit): GalleryEntry {
   };
 }
 
-/** One page of the gallery: approved stories only, searched as search.ts says. */
+/** A card from its row, crediting the original while it is published. */
+function cardOf(row: PublicationSql.CardRow): GalleryStory {
+  const card = JSON.parse(row.card) as Omit<Publication.Entry, "narration">;
+  return {
+    id: row.galleryId,
+    title: card.title,
+    description: card.description,
+    category: row.category as CategoryId,
+    audience: card.audience,
+    beats: card.beats,
+    durationSeconds: card.durationSeconds,
+    sources: card.sources,
+    publishedAt: new Date(row.publishedAt).toISOString(),
+    forkedFrom:
+      row.forkedFrom === null || row.forkedTitle === null
+        ? null
+        : { id: row.forkedFrom, title: row.forkedTitle },
+  };
+}
+
+/**
+ * One page of the gallery: approved stories only, found in its
+ * full-text index (publication-sql.ts) as search.ts says, from where a
+ * cursor left a search begun earlier, as the gallery stood then.
+ */
 export function gallery(
   access: PublicationContextAccess,
   query: GalleryQuery,
 ): GalleryPage {
-  const { context } = access;
-  if (context.gallery === undefined) {
-    const published = PublicationSql.listByState(context.sql, "published");
-    const credit = creditAmong(published);
-    context.gallery = published.map((val) => indexEntry(entryOf(val, credit)));
+  const { sql } = access.context;
+  // Words only, never FTS5 syntax; quoted as phrases in util/fts.ts.
+  const terms = queryTerms(query.q);
+  const search = searchKey(terms, query.category);
+  const given = decodeCursor(query.cursor, search);
+  const asOf = given?.asOf ?? PublicationSql.selectGalleryTop(sql);
+  const limit = pageLimit(query.limit);
+  // One more than the page, to know whether another follows.
+  const found = PublicationSql.selectGalleryPage(sql, {
+    terms,
+    category: query.category,
+    asOf,
+    after:
+      given === undefined ? undefined : { score: given.score, seq: given.at },
+    limit: limit + 1,
+  });
+  const counts: Partial<Record<CategoryId, number>> = {};
+  for (const c of PublicationSql.countGallery(sql, terms, asOf)) {
+    if (isCategoryId(c.category)) {
+      counts[c.category] = c.stories;
+    }
   }
-  return searchGallery(context.gallery, query);
+  const total =
+    query.category === undefined
+      ? Object.values(counts).reduce((a, b) => a + b, 0)
+      : (counts[query.category] ?? 0);
+  const page = found.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    stories: page.map(cardOf),
+    counts,
+    total,
+    next:
+      found.length > limit && last !== undefined
+        ? encodeCursor({
+            search,
+            asOf,
+            score: last.score,
+            at: last.publishedSeq,
+            id: last.galleryId,
+          })
+        : null,
+  };
+}
+
+/**
+ * Indexes the published stories the gallery's index has no row for,
+ * as those published before it was made; answers how many there were.
+ */
+export function reindex(access: PublicationContextAccess): number {
+  const { sql } = access.context;
+  const missing = PublicationSql.selectUnindexed(sql);
+  for (const val of missing) {
+    PublicationSql.indexSearch(sql, val);
+  }
+  return missing.length;
 }
 
 /** An approved story's card, or null for any other id. */
@@ -217,6 +287,23 @@ export function submission(
   return val === undefined ? null : submissionOf(val);
 }
 
+/**
+ * A studio's submission by its title, whatever its state, so the
+ * maintainer's import (review-ops.ts) does not put a story in twice.
+ */
+export function submissionTitled(
+  access: PublicationContextAccess,
+  studioId: string,
+  title: string,
+): Submission | null {
+  const val = PublicationSql.selectByStudioTitle(
+    access.context.sql,
+    studioId,
+    title,
+  );
+  return val === undefined ? null : submissionOf(val);
+}
+
 /** Review's decision, or why it was refused, as a route answers it. */
 export type Decided =
   | { readonly ok: true; readonly submission: Submission }
@@ -244,12 +331,13 @@ export function decide(
   }
   let next: Publication.Val;
   try {
-    next = Publication.decided(had, decision, reason, Date.now());
+    next = Publication.decided(had, decision, reason, Date.now(), () =>
+      PublicationSql.nextPublishedSeq(context.sql),
+    );
   } catch (err) {
     return { ok: false, status: 400, error: (err as Error).message };
   }
   PublicationSql.upsert(context.sql, next);
-  context.gallery = undefined;
   return { ok: true, submission: submissionOf(next) };
 }
 

@@ -169,7 +169,7 @@ export class StoryDomain extends DurableObject<Env> {
   async fork(
     caller: Story.Caller,
     form: PublicStory,
-    from: ForkOrigin,
+    from: ForkOrigin | null,
   ): Promise<void> {
     const context = this.#check(caller);
     // A session opened before the copy would hold the empty record.

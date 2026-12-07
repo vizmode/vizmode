@@ -85,18 +85,7 @@ export async function recordNarration(
 ): Promise<Map<string, Recorded>> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-exports-"));
   try {
-    const host = localHost({
-      session: "recorded",
-      shaper: await loadShaper(),
-      root,
-      tts: TONE,
-    });
-    const session = await Session.open("recorded", host);
-    for (const step of steps) {
-      const r = await session.submit(step);
-      assert.ok(r.ok, JSON.stringify(r));
-    }
-    await Promise.all(session.record.beats.map((b) => session.speech(b.id)));
+    await recordSession(steps, root, "recorded");
     const store = new FileStore("recorded", root);
     const out = new Map<string, Recorded>();
     const dir = path.join(root, "recorded", "assets", "audio");
@@ -113,6 +102,33 @@ export async function recordNarration(
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
+}
+
+/**
+ * Plays the steps into a local session `name` under `root`, with the
+ * tone for a voice, and keeps it there, every line voiced, as a story
+ * made on the maintainer's computer is.
+ */
+export async function recordSession(
+  steps: readonly Record<string, unknown>[],
+  root: string,
+  name: string,
+): Promise<void> {
+  const host = localHost({
+    session: name,
+    shaper: await loadShaper(),
+    root,
+    tts: TONE,
+  });
+  const session = await Session.open(name, host);
+  for (const step of steps) {
+    const r = await session.submit(step);
+    assert.ok(r.ok, JSON.stringify(r));
+  }
+  await Promise.all(session.record.beats.map((b) => session.speech(b.id)));
+  // Saved once more, after any save the narration queued, so the file
+  // holds every line's voice.
+  await new FileStore(name, root).save(session.record);
 }
 
 /** The bucket binding as the harness hands it to Node. */
