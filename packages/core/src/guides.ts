@@ -744,8 +744,9 @@ PITFALLS
 - Never carry a fact by sound alone: say it, and draw it.`,
   },
   figures: {
-    when: "people, animals, plants and everyday things: a person with a pose and a mood, any four-legged animal or bird composed from its build (a dog, a cat, a horse, a mouse, a crow, an owl) whose body shows how it feels, roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of objects and signs for how-tos and stories, photographs and pictures; the sky: a sun that shines or goes dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits a planet rides",
+    when: "bodies, people, animals, plants and everyday things: anything with a body as bones that turn at joints, a machine arm or a creature of your own, or a ready plan with two legs, four, wings or many legs, posed by name, joint, reach and stride; a person with a pose and a mood; any four-legged animal or bird composed from its build, whose body shows how it feels; roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of objects and signs for how-tos and stories, photographs and pictures; the sky: a sun that shines or goes dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits a planet rides",
     components: [
+      "Rig",
       "Person",
       "Quadruped",
       "Avian",
@@ -757,28 +758,56 @@ PITFALLS
       "Planet",
       "Orbit",
     ],
-    body: String.raw`PEOPLE
-Person draws a friendly figure. Name its pose and mood, and set them again as the story moves; the limbs swing and the face changes.
+    body: String.raw`BODIES
+Rig draws anything with a body as bones that turn at their joints, each wearing a shape. Name each bone, the bone it hangs "from", its "length" and its "angle" (degrees from its parent's direction; a root's from +x, and a root starts at its "offset"), and its shape: limb, taper, oval, box, ball, eye, spike or leaf, "width" wide, or [root, end]. A machine arm reaching for a part, added after it so the part shows in its grip:
+  {"add": [{"id": "arm", "use": "Rig", "props": {"color": "gray", "pins": true, "ground": true, "bones": {
+             "base": {"length": 0.3, "angle": 90, "shape": "box", "width": 1},
+             "shoulder": {"from": "base", "length": 1.6, "angle": -30, "shape": "box", "width": 0.3},
+             "elbow": {"from": "shoulder", "length": 1.3, "angle": -80, "shape": "box", "width": 0.24},
+             "grip": {"from": "elbow", "length": 0.35, "angle": -20, "shape": "spike", "width": [0.12, 0.34], "color": "orange"}},
+             "reach": {"grip": {"to": "part", "bones": 3}}}, "place": {"center": [-2.5, -0.5]}},
+           {"id": "part", "use": "Dot", "props": {"r": 0.15, "color": "orange"}, "place": {"center": [-1.4, 0.4]}}]}
+"reach" puts a bone's end on a point, a node or part by name or [x, y] in the rig's own frame, bending that bone and the one above it, or "bones" of them; set it to another point and the arm swings there. "joints" turns bones by hand, degrees from rest: {"set": "arm", "props": {"reach": {}, "joints": {"shoulder": 30, "elbow": -40}}}. "min" and "max" hold a joint to its range; "pins": true draws the joints.
+A plan starts a body with named bones, shapes, poses and a walk: "biped", "quadruped", "winged", or "legs" with "pairs" of them. Reshape any of its bones, hang your own from them, or remove one (and what hangs from it) with null. A creature of your own, four-legged with wings, horns and a long tail:
+  {"add": {"id": "beast", "use": "Rig", "props": {"plan": "quadruped", "color": "teal-dark", "accent": "gold", "bones": {
+     "wing": {"from": "back", "at": 0.75, "length": 1.1, "angle": 125, "shape": "leaf", "width": 0.7, "layer": 2},
+     "horn": {"from": "head", "at": 0.6, "length": 0.4, "angle": 75, "shape": "spike", "width": 0.14, "color": "gold", "layer": 2},
+     "tailTip": {"length": 0.8}, "ear": null}}}}
+The plans' bones, L for the left of the picture, Far for the far side (drawn behind, darker):
+  biped: hips (turns the whole body), torso, head, upperArmL, forearmL, handL, thighL, shinL, footL, and the same with R. Poses: Person's, stand, wave, point, cheer, shrug, hug, crossed, hips, walk, sit, think. reach: handL, handR, footL, footR.
+  quadruped: back, neck, head, muzzle, nose, ear, eye, tail, tailTip; legFront, shinFront, pawFront and legBack, shinBack, pawBack, each also Far. Poses: stand, sit, lie, bow, run. reach: pawFront, pawBack, pawFrontFar, pawBackFar.
+  winged: body, neck, head, beak, eye, tail; wing, wingTip, leg, foot, each also Far. Poses: perch, fly, glide, peck.
+  legs: body, head, eye, feeler, feelerTip, tail; leg1, shin1 (the front pair) to the last pair, each also Far. Poses: stand, crouch, rear.
+Every body poses the same way, Person, Quadruped and Avian included. "pose" names a pose ("poses" adds your own: {"wave": {"elbow": 40}}), and "amount" (0 to 1) carries the body into it from the first; set a new pose and the limbs swing about their joints to it. On a Rig, "joints": {"rise": 0.5} lifts the whole body off the ground. "stride" counts the steps of a walk and "flap" the beats of wings: drive the count with a param and animate it as the node travels:
+  {"params": {"steps": {"value": 0}}}
+  {"add": {"id": "crawler", "use": "Rig", "props": {"plan": "legs", "stride": {"$": "steps"}}, "place": {"center": [-4, -1]}}}
+  {"animate": "steps", "to": 4, "at": "across", "over": "line", "ease": "linear"}
+  {"set": "crawler", "place": {"center": [4, -1]}, "at": "across", "over": "line", "ease": "linear"}
+Every bone is a keyed part and an anchor at its middle ("arm.elbow"), and a plan's reach points are anchors too ("beast.pawFront"), for Callouts, Connectors, Bubbles, focus and pulse. The layout box is the resting pose's, so a moving body never moves its neighbors.
+
+PEOPLE
+Person draws a friendly figure on the biped plan. Name its pose and mood, and set them again as the story moves; the limbs swing and the face changes.
   {"add": {"id": "sam", "use": "Person", "props": {"pose": "stand", "mood": "worried", "facing": "right", "skin": "light", "hair": "long", "hairColor": "red", "color": "purple", "label": "Sam"}}}
   {"set": "sam", "props": {"mood": "happy", "pose": "wave"}, "at": "relief"}
 Two people talking face each other: "facing": "right" on the left one, "left" on the right one. Feet stay on the ground in every pose, and the layout box is the standing figure's, so a raised arm moves nothing around it.
 For a change that follows a param, drive numbers: "amount" (0 to 1) carries the figure from standing into its pose, "face" sets smile (-1 to 1), mouth, brows, raise and eyes over the mood's, and "joints" adds degrees to any joint.
   "props": {"pose": "hug", "amount": {"$": "close"}, "face": {"smile": {"$": "2 * close - 1"}}}
+"reach" puts a hand or a foot on a point, {"reach": {"handR": "box.top"}}, and "stride" counts the steps of a walk, as on a Rig.
 A person's anchors (mouth, head, handR, …) and keyed parts (torso, armL, legR, …) can be labeled with Callouts, pointed at by a Connector or a Bubble, focused and pulsed.
 
-ANIMALS
-Quadruped draws any four-legged animal and Avian any bird. Neither knows species: compose one from its build, the parts it has and the proportions it needs, each scaled from 1. With nothing given a Quadruped is a dog. A cat and a horse:
-  {"add": [{"id": "cat", "use": "Quadruped", "props": {"ears": "pointy", "whiskers": true, "color": "black", "proportions": {"snout": 0.45, "tail": 1.3, "tailWidth": 0.5, "limbs": 0.75}, "joints": {"tail": 60}}},
-           {"id": "horse", "use": "Quadruped", "props": {"ears": "pointy", "tail": "hair", "feet": "hooves", "mane": "crest", "color": "chestnut", "proportions": {"height": 1.5, "neck": 1.6, "neckWidth": 1.6, "snout": 2, "jaw": 1.7, "muzzle": 0.85, "length": 1.2, "limbs": 0.75, "ears": 0.8, "hock": 0.8}}}]}
-"jaw" deepens the head into one long shape, "muzzle" deepens or narrows its end, "neckWidth" thickens the neck (joints.head tips it up or down), "hock" gives a hind leg a hock and a long cannon, and "boxy" squares the body toward a barrel with a straight back. A cow: "boxy": 0.75, "girth": 1.35, "jaw": 1.5, "muzzle": 1.6, a "muzzleColor", short horns, "udder": true, spots ("accent" colors them) and a tuft. A lion is a "mane": "ruff" and a tuft; a mouse "legs": "short" (tucked under a low body), "head": "pointed", "ears": "round", "tail": "thin" and whiskers.
+FOUR LEGS AND WINGS
+Quadruped and Avian dress the four-legged and winged bodies in fur, faces and feathers. Neither knows kinds: compose one from its build, the parts it has and the proportions it needs, each scaled from 1. With nothing given a Quadruped has long legs, a round head, floppy ears and a brush tail. A slim build with a short face, and a tall hoofed one with a long neck and a long, deep head:
+  {"add": [{"id": "slim", "use": "Quadruped", "props": {"ears": "pointy", "whiskers": true, "color": "black", "proportions": {"snout": 0.45, "tail": 1.3, "tailWidth": 0.5, "limbs": 0.75}, "joints": {"tail": 60}}},
+           {"id": "tall", "use": "Quadruped", "props": {"ears": "pointy", "tail": "hair", "feet": "hooves", "mane": "crest", "color": "chestnut", "proportions": {"height": 1.5, "neck": 1.6, "neckWidth": 1.6, "snout": 2, "jaw": 1.7, "muzzle": 0.85, "length": 1.2, "limbs": 0.75, "ears": 0.8, "hock": 0.8}}}]}
+"jaw" deepens the head into one long shape, "muzzle" deepens or narrows its end, "neckWidth" thickens the neck (joints.head tips it up or down), "hock" gives a hind leg a hock and a long cannon, and "boxy" squares the body toward a barrel with a straight back: with a "girth" of 1.35, a deep jaw and muzzle, a "muzzleColor", short horns, "udder": true, spots ("accent" colors them) and a tuft it is a heavy, square build. "mane": "ruff" frames the head; "legs": "short" tucks the legs under a low body, and with "head": "pointed", "ears": "round", "tail": "thin" and whiskers it is a small, quick one.
 Its body says how it feels. "mood" (calm, relaxed, happy, alert, anxious, afraid) names a mix of three numbers, unease, alert and pant; give one to drive it, and it wins over the mood's. Bind unease to a param and let the user move it:
   {"params": {"unease": {"value": 0.8, "min": 0, "max": 1, "label": "unease"}}}
-  {"add": {"id": "dog", "use": "Quadruped", "props": {"mood": "relaxed", "unease": {"$": "unease"}}}}
-wag, lick and sniff count wags, tongue flicks and sniffs: animate a param from 0 to 3 for three. Its parts carry the names a body-language lesson uses: "dog.ear", "dog.eye", "dog.mouth", "dog.tail", "dog.body".
-Avian is built the same way: a crow is dark all over ("color" and every "plumage" color near black), a square tail and a longer beak; a hawk a hooked beak, brow, talons and "posture": 58; a duck "beak": "flat"; a heron "beak": "long" and a tall "height". "face": "front" turns the face to you, as an owl's. flap counts wingbeats as wag does; mouth, eyes and neck open the beak, shut the eyes and stretch the neck. Every bird has a "gullet", a path from prey held before its beak down to its belly, so an owl swallows a mouse head first:
-  {"add": [{"id": "mouse", "use": "Quadruped", "props": {"legs": "short", "head": "pointed", "ears": "round", "tail": "thin", "whiskers": true, "color": "gray", "eyes": 0}, "place": [{"along": "owl.gullet", "param": "s", "orient": true}, {"scale": 0.4}], "opacity": {"$": "clamp(3 - 6 * s, 0, 1)"}},
-           {"id": "owl", "use": "Avian", "props": {"face": "front", "tufts": true, "iris": "#f2b52a", "beak": "hook", "talons": true, "markings": "bars", "posture": 82, "tail": "square", "color": "#a5764a", "plumage": {"breast": "#e3cfa6", "face": "#efe2c6"}, "proportions": {"length": 1.3, "girth": 1.35, "head": 1.6, "beak": 0.6, "wing": 1.25, "tail": 0.4}, "perch": true, "mouth": {"$": "gulp"}, "neck": {"$": "gulp"}}}]}
-Added before the owl, the mouse goes in behind its face, and fades once it is out of sight, so the check does not warn of a node hidden under another. Parts: "owl.beak", "owl.wing", "owl.eye", "owl.tail", "mouse.ear", "mouse.tail", "mouse.whiskers".
+  {"add": {"id": "pet", "use": "Quadruped", "props": {"mood": "relaxed", "unease": {"$": "unease"}}}}
+wag, lick and sniff count wags, tongue flicks and sniffs: animate a param from 0 to 3 for three. Its parts carry plain names: "pet.ear", "pet.eye", "pet.mouth", "pet.tail", "pet.body". "pose" (stand, sit, lie, bow, run) with "amount", "reach" for a paw (pawFront, pawBack, pawFrontFar, pawBackFar) and "stride" pose it as a Rig is posed.
+Avian is built the same way: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. flap counts wingbeats as wag does; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly) takes "amount" too. Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:
+  {"add": [{"id": "prey", "use": "Quadruped", "props": {"legs": "short", "head": "pointed", "ears": "round", "tail": "thin", "whiskers": true, "color": "gray", "eyes": 0}, "place": [{"along": "bird.gullet", "param": "s", "orient": true}, {"scale": 0.4}], "opacity": {"$": "clamp(3 - 6 * s, 0, 1)"}},
+           {"id": "bird", "use": "Avian", "props": {"face": "front", "tufts": true, "iris": "#f2b52a", "beak": "hook", "talons": true, "markings": "bars", "posture": 82, "tail": "square", "color": "#a5764a", "plumage": {"breast": "#e3cfa6", "face": "#efe2c6"}, "proportions": {"length": 1.3, "girth": 1.35, "head": 1.6, "beak": 0.6, "wing": 1.25, "tail": 0.4}, "perch": true, "mouth": {"$": "gulp"}, "neck": {"$": "gulp"}}}]}
+Added before the bird, the prey goes in behind its face, and fades once it is out of sight, so the check does not warn of a node hidden under another. Parts: "bird.beak", "bird.wing", "bird.eye", "bird.tail", "prey.ear", "prey.tail", "prey.whiskers".
 
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:
@@ -990,7 +1019,7 @@ Code several components need, a palette, a projection, a helper, goes in a modul
 Edits, pending checks and scene_library work on modules as on components.
 
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode" and your own modules). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
-Use a standard component where one draws what you need, and draw the rest yourself. Ready-made: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh and Strands, a Belt for pulleys, for people, animals and things Person, Quadruped, Avian, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
+Use a standard component where one draws what you need, and draw the rest yourself. Ready-made: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh and Strands, a Belt for pulleys, for bodies, people, animals and things Rig, Person, Quadruped, Avian, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
   },
 };
 
