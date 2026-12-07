@@ -5,7 +5,7 @@ import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
 import type { Frame, Mark } from "../src/mark.ts";
-import { reach } from "../src/anatomy.ts";
+import { twoBone } from "../src/skeleton.ts";
 import { personRig } from "../src/person.ts";
 import { speechOutline } from "../src/bubble.ts";
 import { pathBounds } from "../src/path.ts";
@@ -309,17 +309,17 @@ void suite("Dog, kept as an alias", () => {
   });
 
   void test("legs reach by two-bone inverse kinematics", () => {
-    const { joint, end } = reach([0, 0], [0.3, -0.6], 0.4, 0.4, 1);
+    const { joint, end } = twoBone([0, 0], [0.3, -0.6], 0.4, 0.4, 1);
     assert.ok(Math.abs(Math.hypot(joint[0], joint[1]) - 0.4) < 1e-9);
     assert.ok(
       Math.abs(Math.hypot(end[0] - joint[0], end[1] - joint[1]) - 0.4) < 1e-9,
     );
     assert.ok(near(end, [0.3, -0.6], 1e-9));
     // Bending forward puts the joint ahead of the line, back behind it.
-    const back = reach([0, 0], [0.3, -0.6], 0.4, 0.4, -1).joint;
+    const back = twoBone([0, 0], [0.3, -0.6], 0.4, 0.4, -1).joint;
     assert.ok(joint[0] > back[0]);
     // Out of reach, the leg straightens toward the target.
-    const far = reach([0, 0], [0, -2], 0.4, 0.4, 1);
+    const far = twoBone([0, 0], [0, -2], 0.4, 0.4, 1);
     assert.ok(Math.abs(far.end[1] + 0.8) < 1e-5);
   });
 });

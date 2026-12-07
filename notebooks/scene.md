@@ -606,3 +606,29 @@ Merged `80a3f9f` and `e0bf830`, after one round of review, under PLAN.md's "What
 **Next:** the generic Rig (#108) will rebuild these as layers.
 
 **Flagged as possibly too specific:** Timer (overlaps Dial) and Icon's recipe-leaning catalog. 1279 unit tests passed.
+
+## A generic Rig (2026-12-06)
+
+Merged `411c987`, closing #108. The user asked: "Can't we just have generic rig components that could be used for people, animals, robots, monsters, whatever?" They then drew the line at "A general animal rig... Specific animals feels too specific."
+
+**The skeleton (`packages/scene/src/skeleton.ts`)** is the one posing engine:
+- **Bones:** named, keyed bones with parents, lengths, rest angles, ranges and mirroring.
+- **Solving:** the feet settle on the ground, and reach is solved exactly for two bones and iteratively for longer chains.
+- **Blending:** pose changes mix joint angles, so limbs swing about their joints instead of morphing.
+
+**`Rig`** dresses bones in shapes. Its body plans are biped, quadruped, winged, and legs with 1–12 pairs, each with poses and a walk gait. `reach`, `stride` and `flap` animate through params.
+
+**The existing figures:**
+- **Person** is the biped plan dressed. It gains `reach` and `stride`.
+- **Quadruped** moved partly onto the skeleton: its legs use the solver, and it gains reach, stride and amount.
+- **Avian** gains `amount` and blended poses only.
+- **Dog, Rodent and Bird** stay hidden aliases, with exact golden hashes.
+- **Identity checks:** 165 prop sets render as before within 1e-9, and a replayed session's end frames are byte-identical.
+
+**The model-facing text names no species** (a test checks this). The guide's BODIES section teaches a machine arm and a creature of the user's own.
+
+**One behavior change:** a set that changes only Person's pose now swings the limbs.
+
+**Seen in the renders:** a target beyond a limb's reach stops the limb short with no warning. The guide's own example reaches its target. The follow-up is filed: an out-of-reach target should warn the model.
+
+1543 unit tests and the live and raster e2e passed.

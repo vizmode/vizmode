@@ -193,3 +193,66 @@ void suite("guides", () => {
     assert.match(effects, /"pile": \{"width"/);
   });
 });
+
+void suite("bodies", () => {
+  void test("Rig is taught with a machine and a creature of the author's own, the plans as shortcuts (vizmode#108)", () => {
+    const figures = guideText("figures", STANDARD_COMPONENTS);
+    assert.equal(guideFor("Rig"), "figures");
+    assert.match(
+      figures,
+      /^ {2}Rig\(plan\?: "biped"\|"quadruped"\|"winged"\|"legs"/m,
+    );
+    assert.match(
+      figures,
+      /"use": "Rig", "props": \{"color": "gray", "pins": true/,
+    );
+    assert.match(figures, /"reach": \{"grip": \{"to": "part", "bones": 3\}\}/);
+    assert.match(figures, /"plan": "quadruped", "color": "teal-dark"/);
+    assert.match(figures, /"stride": \{"\$": "steps"\}/);
+    assert.match(
+      figures,
+      /Every body poses the same way, Person, Quadruped and Avian included/,
+    );
+    assert.match(
+      manual(STANDARD_COMPONENTS),
+      /^ {2}Rig: Anything with a body, .* \(figures\)$/m,
+    );
+  });
+
+  void test("what teaches bodies names forms, never a species", () => {
+    const figures = guideText("figures", STANDARD_COMPONENTS);
+    // The guide's own words about bodies, and the bodies' descriptions.
+    const words = [
+      figures.slice(
+        figures.indexOf("BODIES"),
+        figures.indexOf("GROWING THINGS"),
+      ),
+      ...["Rig", "Person", "Quadruped", "Avian"].map(
+        (n) => STANDARD_COMPONENTS.get(n)!.describe ?? "",
+      ),
+    ].join("\n");
+    for (const kind of [
+      "dog",
+      "cat",
+      "horse",
+      "cow",
+      "lion",
+      "mouse",
+      "hamster",
+      "crow",
+      "owl",
+      "hawk",
+      "duck",
+      "heron",
+      "robin",
+      "raptor",
+      "songbird",
+      "robot",
+      "spider",
+      "insect",
+      "dragon",
+    ]) {
+      assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
+    }
+  });
+});
