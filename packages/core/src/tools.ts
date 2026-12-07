@@ -1311,7 +1311,15 @@ export function registerShowTool(
     {
       title: "VizMode: show the scene in this reply",
       description: SHOW_PRIMER,
-      _meta: { ui: { resourceUri: appResource } },
+      // The view, under both keys ext-apps' registerAppTool writes: the
+      // spec's `ui.resourceUri`, and the flat "ui/resourceUri" that hosts
+      // reading the older form still look for (claude.ai's own apps
+      // carry both). With only the first, some claude.ai views never
+      // mounted though scene_show ran (2026-12-07).
+      _meta: {
+        ui: { resourceUri: appResource, visibility: ["model", "app"] },
+        "ui/resourceUri": appResource,
+      },
     },
     async () => {
       const s = sessions.current;
