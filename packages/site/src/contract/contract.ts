@@ -6,10 +6,15 @@
  * The site holds no stories. In production, vizmode-mcp implements
  * `StoryService` on an RPC entrypoint the site's Worker binds (its
  * `SiteRpc`, with `props: { caller: "vizmode" }`), as vizmode-auth's
- * `AuthRpc` serves vizmode-mcp. In development, and until vizmode-mcp
- * has it, `fixtures/` implements it over a handful of public stories.
- * Both are held to the same semantics, written down here and in
- * search.ts, and tested in test/contract.test.ts.
+ * `AuthRpc` serves vizmode-mcp (its src/site/). In development,
+ * `fixtures/` implements it over a handful of public stories. Both are
+ * held to the same semantics, written down here and in search.ts, and
+ * tested in test/contract.test.ts here and vizmode-mcp's
+ * test/sharing.test.ts.
+ *
+ * Only what a viewer needs crosses for a shared or published story:
+ * its card's fields and its exported page and poster, never its
+ * author, the story's own id, or anything else of their studio.
  *
  * Every page a person sees is the site's, on the apex (PLAN.md,
  * "Domains"): the gallery's, a share link's, the person's own list,
@@ -56,7 +61,7 @@ export interface GalleryStory {
   readonly title: string;
   /** A sentence or two: the story's `story.description`. */
   readonly description: string;
-  /** The one category the author chose when publishing. */
+  /** Its one category: the model's, or the author's if they chose one. */
   readonly category: CategoryId;
   readonly audience: Audience;
   /** How many beats, and how long it plays, for the card's line. */
@@ -110,7 +115,7 @@ export interface GalleryPage {
 }
 
 /**
- * A story shared by link, as /s/<shareId> plays it for anyone who has
+ * A story shared by link, as /shared/<shareId> plays it for anyone who has
  * the link. Unlisted: the page asks search engines to leave it out.
  */
 export interface SharedStory {
@@ -124,9 +129,10 @@ export interface SharedStory {
 }
 
 /**
- * Where a publication stands. Review is planned, not built (PLAN.md):
- * an agent reads the story's text and frames and approves it, declines
- * it with a reason, or holds it for a person.
+ * Where a publication stands. Review is the maintainer's, by hand
+ * (vizmode-mcp's `review` script), until an agent reads the story's
+ * text and frames and approves it, declines it with a reason, or holds
+ * it for a person (#103). Until a decision, it waits in review.
  */
 export type PublicationState = "in-review" | "held" | "published" | "declined";
 
@@ -140,7 +146,7 @@ export interface Publication {
   readonly reason: string | null;
 }
 
-/** A link anyone holding it can play: /s/<shareId> on the site. */
+/** A link anyone holding it can play: /shared/<shareId> on the site. */
 export interface Share {
   readonly shareId: string;
   readonly sharedAt: string;
@@ -159,6 +165,15 @@ export interface MyStory {
    * service can't say yet.
    */
   readonly voiced: boolean | null;
+  /**
+   * The story's category, which the model sets for every story as it
+   * sets the title, so the share sheet can offer it already chosen;
+   * null until it has. The person may choose another (setCategory, or
+   * publishing in another), and the model keeps their choice.
+   */
+  readonly category: CategoryId | null;
+  /** Whether `category` is the person's own choice rather than the model's. */
+  readonly categoryChosen: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly share: Share | null;
@@ -171,9 +186,13 @@ export interface MyStoryPage {
   readonly next: string | null;
 }
 
-/** What publishing asks of the author. */
+/**
+ * What publishing asks of the author: nothing, where the story has its
+ * category already. A category given that differs from the story's is
+ * the person's choice, kept as setCategory keeps it.
+ */
 export interface PublishRequest {
-  readonly category: CategoryId;
+  readonly category?: CategoryId;
 }
 
 /**
@@ -239,10 +258,24 @@ export interface StoryService {
   /** The link stops working at once; a new share makes a new link. */
   unshare(personId: string, storyId: string): Promise<Outcome>;
   /**
-   * Submits the story for review in a category. Refused unless it has
-   * a title, a description, a committed beat, and voice on every line
-   * (published stories are always voiced). Publishing again while in
-   * review changes the category; after a decline, it asks again.
+   * Chooses the story's category for the person: theirs from now on,
+   * which the model's own setting never changes. A published story's
+   * shelf changes only when it is published again.
+   */
+  setCategory(
+    personId: string,
+    storyId: string,
+    category: CategoryId,
+  ): Promise<Outcome>;
+  /**
+   * Submits the story for review in its category, or the one the
+   * request chooses. Refused unless it has a title, a description, a
+   * category, a committed beat, and voice on every line (published
+   * stories are always voiced). Review sees the story as it is now,
+   * and the gallery shows what review approved: a story changed since
+   * leaves the gallery when it is published again, until review
+   * approves the change. Publishing again unchanged changes only the
+   * category; after a decline, it asks again.
    */
   publish(
     personId: string,

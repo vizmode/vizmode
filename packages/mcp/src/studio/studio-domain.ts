@@ -61,17 +61,24 @@ export class StudioDomain extends DurableObject<Env> {
     return StudioOps.switchTo({ context: required(this) }, ask);
   }
 
-  noteExplainer(note: {
-    readonly storyId: string;
-    readonly title: string | null;
-    readonly beats: number;
-  }): void {
+  noteExplainer(note: Studio.ExplainerNote): void {
     StudioOps.noteExplainer({ context: required(this) }, note);
   }
 
   explainers(): Studio.ExplainerVal[] {
     const context = required(this);
     return StudioSql.listExplainers(context.sql, context.entity);
+  }
+
+  /** One of the person's explainers, as their list shows it, or null. */
+  explainer(storyId: string): Studio.ExplainerVal | null {
+    const context = required(this);
+    return (
+      StudioSql.selectExplainer(context.sql, {
+        studioId: context.entity.studioId,
+        storyId,
+      }) ?? null
+    );
   }
 
   prefs(): ViewerPrefs | null {

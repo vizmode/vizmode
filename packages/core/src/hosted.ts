@@ -8,6 +8,7 @@
  */
 
 export * from "./beat-shape.ts";
+export * from "./categories.ts";
 export * from "./elevenlabs.ts";
 export * from "./speech.ts";
 export * from "./jobs.ts";

@@ -85,6 +85,18 @@ void suite("production config", () => {
         p.includes("VIEWER must bind vizmode-mcp#ViewerRpc"),
       ),
     );
+    // The story service, which production serves its pages from.
+    const stories = configs();
+    stories["vizmode"]!.production.services = (
+      stories["vizmode"]!.production.services ?? []
+    ).map((s) =>
+      s.binding === "STORIES" ? { ...s, entrypoint: "ViewerRpc" } : s,
+    );
+    assert.ok(
+      problems(stories).some((p) =>
+        p.includes("STORIES must bind vizmode-mcp#SiteRpc"),
+      ),
+    );
   });
 
   void test("cannot set VIZMODE_STANDIN, as a var or a required secret", () => {

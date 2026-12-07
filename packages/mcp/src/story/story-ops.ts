@@ -6,9 +6,12 @@
  * sends every evaluation to its engine isolate (core's remote.ts).
  */
 
+import type { CategoryId } from "@vizmode/core/categories";
+import { isWebAddress } from "@vizmode/core/sources";
 import type {
   Host,
   PrefsStore,
+  Session,
   SessionRecord,
   SessionStore,
   TTSProvider,
@@ -25,6 +28,7 @@ import {
   queuedSpeech,
   sharedTransport,
 } from "@vizmode/core/hosted";
+import type { Audience } from "@vizmode/scene/fold";
 import type { Env } from "../cloudflare.ts";
 import { sqlMemo } from "../engine/engine-sql.ts";
 import {
@@ -34,9 +38,15 @@ import {
   loaderTransport,
 } from "../engine/isolates.ts";
 import * as FeedbackOps from "../feedback/feedback-ops.ts";
+import type { StoredPage } from "../export/export-r2.ts";
+import * as ExportR2 from "../export/export-r2.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import * as MediaSql from "../media/media-sql.ts";
 import * as PosterOps from "../poster/poster-ops.ts";
+import * as PosterR2 from "../poster/poster-r2.ts";
+import type * as Publication from "../publication/publication.ts";
+import * as PublicationR2 from "../publication/publication-r2.ts";
+import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
 import { SocketChannel } from "../viewer/viewer-ops.ts";
 import type * as Story from "./story.ts";
@@ -152,14 +162,14 @@ export function hostOf(
         PosterOps.noteChange({ context });
       }
       const r = record();
-      if (r !== undefined && LISTED.has(message.type)) {
-        // The studio's listing follows; a failure only leaves it stale.
+      if (
+        r !== undefined &&
+        (LISTED.has(message.type) || message.type === "line")
+      ) {
+        // The studio's listing follows, voice included; a failure only
+        // leaves it stale.
         studio(env, context.entity)
-          .noteExplainer({
-            storyId: r.id,
-            title: r.title ?? null,
-            beats: r.beats.length,
-          })
+          .noteExplainer(listingOf(r))
           .catch((err: unknown) => console.error(err));
       }
     }),
@@ -174,6 +184,180 @@ export function hostOf(
     feedback: FeedbackOps.sink({ context }, { record, client }),
     log: (line) => console.log(`vizmode ${context.entity.storyId}: ${line}`),
     viewerBuild: () => BUILDS.viewer,
+  };
+}
+
+/** What the person's list of their stories shows of this one. */
+export function listingOf(record: SessionRecord): Studio.ExplainerNote {
+  return {
+    storyId: record.id,
+    title: record.title ?? null,
+    beats: record.beats.length,
+    description: record.description ?? null,
+    audience: record.audience ?? null,
+    category: record.category?.id ?? null,
+    categoryChosen: record.category?.by === "person",
+    voiced: unvoiced(record) === 0,
+  };
+}
+
+/**
+ * How many lines of narration have no audio yet: none, and the story is
+ * voiced, as every published story must be.
+ */
+export function unvoiced(record: SessionRecord): number {
+  let missing = 0;
+  for (const beat of record.beats) {
+    for (const line of beat.lines) {
+      if (line.audio === undefined) {
+        missing++;
+      }
+    }
+  }
+  return missing;
+}
+
+/**
+ * What a page shows of a shared story besides the story itself: only
+ * what its own exported page says too. Never the studio, the story's
+ * own name, its history or what viewers did.
+ */
+export interface About {
+  readonly title: string | null;
+  readonly description: string | null;
+  readonly audience: Audience;
+  readonly sources: readonly Publication.Source[];
+}
+
+export function aboutOf(record: SessionRecord): About {
+  return {
+    title: record.title ?? null,
+    description: record.description ?? null,
+    audience: record.audience ?? "general",
+    sources: sourcesOf(record),
+  };
+}
+
+/**
+ * The story's sources as a page lists them, links only to web
+ * addresses (core refuses any other on commit; this holds for records
+ * older than that check).
+ */
+function sourcesOf(record: SessionRecord): Publication.Source[] {
+  return Object.values(record.sources ?? {}).map((s) => ({
+    title: s.title,
+    ...(s.by === undefined ? {} : { by: s.by }),
+    ...(s.year === undefined ? {} : { year: String(s.year) }),
+    ...(s.url !== undefined && isWebAddress(s.url) ? { url: s.url } : {}),
+  }));
+}
+
+/** A story as submitted to the gallery, or what stops it, said for its author. */
+export type Submitted =
+  | {
+      readonly ok: true;
+      readonly revision: string;
+      readonly category: CategoryId;
+      readonly entry: Publication.Entry;
+    }
+  | { readonly ok: false; readonly problems: readonly string[] };
+
+/**
+ * What stands between the story and the gallery, each said for its
+ * author as the site shows it: beats, a title, a description, a
+ * category, and voice on every line, since published stories are
+ * always voiced. Lines without it are given it now where speech is
+ * available, so asking again in a minute succeeds.
+ */
+export function publishProblems(session: Session): string[] {
+  const record = session.record;
+  if (record.beats.length === 0) {
+    return ["The story has no beats yet: there is nothing to show."];
+  }
+  const problems: string[] = [];
+  if ((record.title ?? "").trim() === "") {
+    problems.push("The story needs a title: ask your assistant to name it.");
+  }
+  if ((record.description ?? "").trim() === "") {
+    problems.push(
+      "The story needs a description, a sentence on what it explains: ask your assistant for one.",
+    );
+  }
+  if (record.category === undefined) {
+    problems.push("Choose a category for the gallery.");
+  }
+  const missing = unvoiced(record);
+  if (missing > 0) {
+    const lines = missing === 1 ? "1 line has" : `${missing} lines have`;
+    if (session.host.tts === null) {
+      problems.push(
+        `Gallery stories are always voiced, and ${lines} no voice, which VizMode cannot make right now. Try again later.`,
+      );
+    } else {
+      void session.narrate();
+      problems.push(
+        `Gallery stories are always voiced, and ${lines} no voice yet. It is being made now: publish again in a minute.`,
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * Submits the story as it stands: its page and poster made current
+ * and kept apart for review (publication-r2.ts), and the gallery's
+ * fields read from it. `page` and `poster` make the story's own current.
+ */
+export async function submitted(
+  access: StoryContextAccess,
+  session: Session,
+  current: {
+    readonly page: () => Promise<StoredPage>;
+    readonly poster: () => Promise<unknown>;
+  },
+): Promise<Submitted> {
+  const { context } = access;
+  const problems = publishProblems(session);
+  if (problems.length > 0) {
+    return { ok: false, problems };
+  }
+  const page = await current.page();
+  await current.poster();
+  const record = session.record;
+  const category = record.category;
+  const kept =
+    category !== undefined &&
+    unvoiced(record) === 0 &&
+    (await PublicationR2.putSnapshot(
+      context.env.media,
+      context.entity,
+      page.revision,
+      {
+        page: ExportR2.pageKey(context.entity),
+        poster: PosterR2.posterKey(context.entity),
+      },
+    ));
+  if (!kept) {
+    return {
+      ok: false,
+      problems: [
+        "The story changed while it was being submitted. Publish it again once your assistant has finished.",
+      ],
+    };
+  }
+  return {
+    ok: true,
+    revision: page.revision,
+    category: category.id,
+    entry: {
+      title: record.title ?? "",
+      description: record.description ?? "",
+      audience: record.audience ?? "general",
+      beats: record.beats.length,
+      durationSeconds: Math.round(await session.duration()),
+      sources: sourcesOf(record),
+      narration: record.beats.flatMap((b) => b.lines.map((l) => l.text)),
+    },
   };
 }
 

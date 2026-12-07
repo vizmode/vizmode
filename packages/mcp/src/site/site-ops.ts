@@ -1,0 +1,423 @@
+/**
+ * The site's story service (its contract, @vizmode/site/contract), over
+ * this Worker's objects: a person's studio says which stories are
+ * theirs, each story's StoryDomain holds it, and the PublicDomain holds
+ * the share links and the gallery.
+ *
+ * Who may do what:
+ *
+ * - Every operation on a person's story first asks the person's studio
+ *   whether the story is theirs, and answers a story that is not as
+ *   one that does not exist. The PublicDomain then refuses a change to
+ *   a row of any other studio, and the StoryDomain a call for one.
+ * - A share link or gallery id is the only thing a stranger brings.
+ *   It is looked up, never trusted for whose story it is: the
+ *   PublicDomain's row says, and only what the page needs is answered.
+ */
+
+import type { CategoryId } from "@vizmode/core/categories";
+import { isCategoryId } from "@vizmode/core/categories";
+import type {
+  GalleryPage,
+  GalleryQuery,
+  GalleryStory,
+  MediaOf,
+  MediaPart,
+  MyStory,
+  MyStoryPage,
+  Outcome,
+  PublishRequest,
+  SharedStory,
+} from "@vizmode/site/contract";
+import type { Env } from "../cloudflare.ts";
+import * as ExportR2 from "../export/export-r2.ts";
+import * as PosterR2 from "../poster/poster-r2.ts";
+import { publicDomain } from "../public/public-client.ts";
+import type { Status } from "../public/public-domain.ts";
+import * as PublicationR2 from "../publication/publication-r2.ts";
+import { isPublicId } from "../share/share.ts";
+import * as StoryClient from "../story/story-client.ts";
+import type * as Story from "../story/story.ts";
+import type * as Studio from "../studio/studio.ts";
+import { studio } from "../studio/studio-client.ts";
+
+/** How many of a person's stories one page lists. */
+export const MY_PAGE = 48;
+
+/** What every refusal of a story that is not the person's says. */
+export const NOT_YOURS = "There is no such story among yours.";
+
+/** An explainer's name, as studios make them: never a path or a pattern. */
+const STORY_ID = /^[\w-]{1,64}$/;
+
+// ---- Public reads: anyone, by an id they were given. ----
+
+export function listGallery(
+  env: Env,
+  query: GalleryQuery,
+): Promise<GalleryPage> {
+  return publicDomain(env).gallery(cleanQuery(query));
+}
+
+/** The query as far as the gallery reads it: no field of another shape. */
+function cleanQuery(query: GalleryQuery): GalleryQuery {
+  const q = typeof query.q === "string" ? query.q.slice(0, 200) : undefined;
+  const cursor =
+    typeof query.cursor === "string" && query.cursor.length <= 200
+      ? query.cursor
+      : undefined;
+  return {
+    ...(q === undefined ? {} : { q }),
+    ...(isCategoryId(query.category) ? { category: query.category } : {}),
+    ...(cursor === undefined ? {} : { cursor }),
+    ...(typeof query.limit === "number" && Number.isFinite(query.limit)
+      ? { limit: query.limit }
+      : {}),
+  };
+}
+
+export async function galleryStory(
+  env: Env,
+  id: string,
+): Promise<GalleryStory | null> {
+  if (!isPublicId(id)) {
+    return null;
+  }
+  return publicDomain(env).galleryStory(id);
+}
+
+export async function sharedStory(
+  env: Env,
+  shareId: string,
+): Promise<SharedStory | null> {
+  if (!isPublicId(shareId)) {
+    return null;
+  }
+  const found = await publicDomain(env).shared(shareId);
+  if (found === null) {
+    return null;
+  }
+  const about = await StoryClient.about(
+    env,
+    { storyId: found.storyId },
+    { studioId: found.studioId },
+  );
+  return {
+    shareId: found.shareId,
+    title: about.title,
+    description: about.description,
+    audience: about.audience,
+    sources: about.sources,
+    galleryId: found.galleryId,
+  };
+}
+
+/**
+ * A story's poster or page, for whoever may see it: a published one by
+ * its gallery id (what review approved), a shared one by its link (the
+ * story as it stands), the person's own by their studio.
+ */
+export async function media(
+  env: Env,
+  of: MediaOf,
+  part: MediaPart,
+  ifNoneMatch: string | null = null,
+): Promise<Response | null> {
+  if ("gallery" in of) {
+    if (typeof of.gallery !== "string" || !isPublicId(of.gallery)) {
+      return null;
+    }
+    const kept = await publicDomain(env).snapshotOf(of.gallery);
+    return kept === null
+      ? null
+      : PublicationR2.serveSnapshot(
+          env.media,
+          { storyId: kept.storyId },
+          kept.revision,
+          part,
+          ifNoneMatch,
+        );
+  }
+  if ("share" in of) {
+    if (typeof of.share !== "string" || !isPublicId(of.share)) {
+      return null;
+    }
+    const found = await publicDomain(env).shared(of.share);
+    return found === null
+      ? null
+      : storyMedia(
+          env,
+          { storyId: found.storyId },
+          { studioId: found.studioId },
+          part,
+          ifNoneMatch,
+        );
+  }
+  const owner = await ownerOf(env, of.personId, of.story);
+  return owner === null
+    ? null
+    : storyMedia(env, owner.ref, owner.caller, part, ifNoneMatch);
+}
+
+/** A story's own page or poster, made current, as its owner's. */
+async function storyMedia(
+  env: Env,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  part: MediaPart,
+  ifNoneMatch: string | null,
+): Promise<Response | null> {
+  if (part === "play") {
+    if ((await StoryClient.exportPage(env, ref, caller)) === null) {
+      return null;
+    }
+    return ExportR2.servePage(env.media, ref, "inline");
+  }
+  if ((await StoryClient.poster(env, ref, caller)) === null) {
+    return null;
+  }
+  const r = await PosterR2.servePoster(env.media, ref, ifNoneMatch);
+  return r.status === 404 ? null : r;
+}
+
+// ---- A person's own stories: the studio says which are theirs. ----
+
+/** The person's studio, and the story's ref, if the story is theirs. */
+async function ownerOf(
+  env: Env,
+  personId: string,
+  storyId: string,
+): Promise<{
+  readonly ref: Story.Ref;
+  readonly caller: Story.Caller;
+  readonly listed: Studio.ExplainerVal;
+} | null> {
+  if (typeof storyId !== "string" || !STORY_ID.test(storyId)) {
+    return null;
+  }
+  const person: Studio.Ref = { studioId: personId };
+  const s = studio(env, person);
+  await s.ensure(person);
+  const listed: unknown = await s.explainer(storyId);
+  return listed === null
+    ? null
+    : {
+        ref: { storyId },
+        caller: person,
+        listed: listed as Studio.ExplainerVal,
+      };
+}
+
+function mine(e: Studio.ExplainerVal, status: Status | undefined): MyStory {
+  const p = status?.publication ?? null;
+  return {
+    id: e.storyId,
+    title: e.title,
+    description: e.description,
+    audience: e.audience ?? "general",
+    beats: e.beats,
+    voiced: e.voiced,
+    category: e.category,
+    categoryChosen: e.categoryChosen,
+    createdAt: new Date(e.createdAt).toISOString(),
+    updatedAt: new Date(e.updatedAt).toISOString(),
+    share: status?.share ?? null,
+    publication:
+      p === null
+        ? null
+        : {
+            state: p.state,
+            category: p.category,
+            submittedAt: p.submittedAt,
+            galleryId: p.state === "published" ? p.galleryId : null,
+            reason: p.reason,
+          },
+  };
+}
+
+async function statuses(
+  env: Env,
+  person: Studio.Ref,
+  storyIds: readonly string[],
+): Promise<Map<string, Status>> {
+  const all: unknown = await publicDomain(env).statuses(
+    person.studioId,
+    storyIds,
+  );
+  return new Map((all as Status[]).map((s) => [s.storyId, s]));
+}
+
+/** A cursor: where the next page starts, opaque to the site. */
+function decodeCursor(cursor: string | undefined): number {
+  const m = /^m([0-9a-z]{1,8})$/.exec(cursor ?? "");
+  return m === null ? 0 : parseInt(m[1]!, 36);
+}
+
+export async function myStories(
+  env: Env,
+  personId: string,
+  cursor?: string,
+): Promise<MyStoryPage> {
+  const person: Studio.Ref = { studioId: personId };
+  const s = studio(env, person);
+  await s.ensure(person);
+  const all = (await s.explainers()) as unknown as Studio.ExplainerVal[];
+  const start = decodeCursor(cursor);
+  const page = all.slice(start, start + MY_PAGE);
+  const status = await statuses(
+    env,
+    person,
+    page.map((e) => e.storyId),
+  );
+  return {
+    stories: page.map((e) => mine(e, status.get(e.storyId))),
+    next:
+      start + MY_PAGE < all.length
+        ? `m${(start + MY_PAGE).toString(36)}`
+        : null,
+  };
+}
+
+export async function myStory(
+  env: Env,
+  personId: string,
+  storyId: string,
+): Promise<MyStory | null> {
+  const owner = await ownerOf(env, personId, storyId);
+  if (owner === null) {
+    return null;
+  }
+  const status = await statuses(env, owner.caller, [storyId]);
+  return mine(owner.listed, status.get(storyId));
+}
+
+/** The story as it now stands, as an operation's answer. */
+async function done(
+  env: Env,
+  personId: string,
+  storyId: string,
+): Promise<Outcome> {
+  const story = await myStory(env, personId, storyId);
+  return story === null
+    ? { ok: false, problems: [NOT_YOURS] }
+    : { ok: true, story };
+}
+
+function refused(...problems: string[]): Outcome {
+  return { ok: false, problems };
+}
+
+export async function share(
+  env: Env,
+  personId: string,
+  storyId: string,
+): Promise<Outcome> {
+  const owner = await ownerOf(env, personId, storyId);
+  if (owner === null) {
+    return refused(NOT_YOURS);
+  }
+  if ((await StoryClient.beats(env, owner.ref, owner.caller)) === 0) {
+    return refused(
+      "The story has no beats yet: there is nothing to share. Ask your assistant to show you something first.",
+    );
+  }
+  await publicDomain(env).share({ storyId, studioId: personId });
+  return done(env, personId, storyId);
+}
+
+export async function unshare(
+  env: Env,
+  personId: string,
+  storyId: string,
+): Promise<Outcome> {
+  const owner = await ownerOf(env, personId, storyId);
+  if (owner === null) {
+    return refused(NOT_YOURS);
+  }
+  await publicDomain(env).unshare({ storyId, studioId: personId });
+  return done(env, personId, storyId);
+}
+
+export async function setCategory(
+  env: Env,
+  personId: string,
+  storyId: string,
+  category: CategoryId,
+): Promise<Outcome> {
+  if (!isCategoryId(category)) {
+    return refused("Choose one of the gallery's categories.");
+  }
+  const owner = await ownerOf(env, personId, storyId);
+  if (owner === null) {
+    return refused(NOT_YOURS);
+  }
+  await StoryClient.setCategory(env, owner.ref, owner.caller, category);
+  return done(env, personId, storyId);
+}
+
+export async function publish(
+  env: Env,
+  personId: string,
+  storyId: string,
+  request: PublishRequest,
+): Promise<Outcome> {
+  const asked = (request as { category?: unknown } | undefined)?.category;
+  if (asked !== undefined && !isCategoryId(asked)) {
+    return refused("Choose one of the gallery's categories.");
+  }
+  const owner = await ownerOf(env, personId, storyId);
+  if (owner === null) {
+    return refused(NOT_YOURS);
+  }
+  // A shelf other than the story's is the person's choice from now on.
+  if (asked !== undefined && asked !== owner.listed.category) {
+    await StoryClient.setCategory(env, owner.ref, owner.caller, asked);
+  }
+  const submitted = await StoryClient.submit(env, owner.ref, owner.caller);
+  if (!submitted.ok) {
+    return refused(...submitted.problems);
+  }
+  const { superseded } = await publicDomain(env).submit({
+    storyId,
+    studioId: personId,
+    category: submitted.category,
+    revision: submitted.revision,
+    entry: submitted.entry,
+  });
+  if (superseded !== null) {
+    await dropSnapshot(env, owner, superseded);
+  }
+  return done(env, personId, storyId);
+}
+
+export async function unpublish(
+  env: Env,
+  personId: string,
+  storyId: string,
+): Promise<Outcome> {
+  const owner = await ownerOf(env, personId, storyId);
+  if (owner === null) {
+    return refused(NOT_YOURS);
+  }
+  const revision = await publicDomain(env).withdraw({
+    storyId,
+    studioId: personId,
+  });
+  if (revision !== null) {
+    await dropSnapshot(env, owner, revision);
+  }
+  return done(env, personId, storyId);
+}
+
+/** Deletes a snapshot nothing needs; failing leaves only an orphan in R2. */
+async function dropSnapshot(
+  env: Env,
+  owner: { readonly ref: Story.Ref; readonly caller: Story.Caller },
+  revision: string,
+): Promise<void> {
+  try {
+    await StoryClient.dropSnapshot(env, owner.ref, owner.caller, revision);
+  } catch (err) {
+    console.error(err);
+  }
+}

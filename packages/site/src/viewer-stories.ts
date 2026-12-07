@@ -1,6 +1,6 @@
 /**
- * The contract over what vizmode-mcp has today, its ViewerRpc, until it
- * implements SiteRpc (#101). A person's own stories are real: their
+ * The contract over vizmode-mcp's ViewerRpc alone, without its SiteRpc
+ * (VIZMODE_STORIES=viewer). A person's own stories are real: their
  * explainers, with posters. Nothing is shared or published yet, so the
  * gallery is empty, share links find nothing, and sharing and
  * publishing say plainly that they are not available.
@@ -32,6 +32,8 @@ function mine(e: ExplainerSummary): MyStory {
     audience: "general",
     beats: e.beats,
     voiced: null,
+    category: null,
+    categoryChosen: false,
     createdAt: e.created,
     updatedAt: e.updated,
     share: null,
@@ -92,6 +94,10 @@ export class ViewerStories implements StoryService {
   }
 
   unshare(): Promise<Outcome> {
+    return this.#notYet();
+  }
+
+  setCategory(): Promise<Outcome> {
     return this.#notYet();
   }
 

@@ -102,14 +102,13 @@ export async function switchTo(
   return true;
 }
 
-/** Notes an explainer's name and length as they change, for its listing. */
+/**
+ * Notes what an explainer's listing shows as it changes: its name,
+ * length, description, audience, category and voice.
+ */
 export function noteExplainer(
   access: StudioContextAccess,
-  note: {
-    readonly storyId: string;
-    readonly title: string | null;
-    readonly beats: number;
-  },
+  note: Studio.ExplainerNote,
 ): void {
   StudioSql.updateExplainer(access.context.sql, {
     studioId: access.context.entity.studioId,

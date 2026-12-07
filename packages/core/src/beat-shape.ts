@@ -9,6 +9,7 @@
 import type { Beat } from "@vizmode/scene/fold";
 import { isExpression, isModuleName } from "@vizmode/scene/fold";
 import { audienceError } from "./audience.ts";
+import { categoryError } from "./categories.ts";
 import { lexiconErrors } from "./pronounce.ts";
 import { citeShapeErrors, isWebAddress, sourcesErrors } from "./sources.ts";
 
@@ -558,14 +559,15 @@ export function checkBeatShape(
           k !== "poster" &&
           k !== "pronounce" &&
           k !== "sources" &&
-          k !== "audience",
+          k !== "audience" &&
+          k !== "category",
       ) ||
       (s.title !== undefined &&
         (typeof s.title !== "string" || s.title.trim() === "")) ||
       (s.description !== undefined && typeof s.description !== "string")
     ) {
       errors.push(
-        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}, "sources"?: {"id": {"title", "by"?, "year"?, "url"?}}, "audience"?: "child" | "general" | "expert"}`,
+        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "category"?: "the shelf it belongs on, as the readout lists them", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}, "sources"?: {"id": {"title", "by"?, "year"?, "url"?}}, "audience"?: "child" | "general" | "expert"}`,
       );
     } else if (
       poster !== undefined &&
@@ -589,6 +591,11 @@ export function checkBeatShape(
       audienceError(s.audience) !== undefined
     ) {
       errors.push(audienceError(s.audience)!);
+    } else if (
+      s.category !== undefined &&
+      categoryError(s.category) !== undefined
+    ) {
+      errors.push(categoryError(s.category)!);
     } else if (typeof s.title === "string" && s.title.length > STORY_TITLE) {
       errors.push(
         `story.title: at most ${STORY_TITLE} characters, so it fits a page's title; this one has ${s.title.length}`,

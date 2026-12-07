@@ -1,0 +1,134 @@
+/**
+ * The story service vizmode.ai's pages use (the site's contract,
+ * @vizmode/site/contract), over a service binding to this named
+ * entrypoint; nothing on the network reaches it. As with ViewerRpc,
+ * only the app may call, as its binding's props name it, which only a
+ * Worker's own configuration can set:
+ *
+ *   "services": [{ "binding": "STORIES", "service": "vizmode-mcp",
+ *                  "entrypoint": "SiteRpc",
+ *                  "props": { "caller": "vizmode" } }]
+ *
+ * The app signs the person in and names them; every `personId` is
+ * taken on that trust, checked only for its shape, and every story of
+ * theirs is checked against their own studio (site-ops.ts).
+ */
+
+import { WorkerEntrypoint } from "cloudflare:workers";
+import type { CategoryId } from "@vizmode/core/categories";
+import type {
+  GalleryPage,
+  GalleryQuery,
+  GalleryStory,
+  MediaOf,
+  MediaPart,
+  MyStory,
+  MyStoryPage,
+  Outcome,
+  PublishRequest,
+  SharedStory,
+  StoryService,
+} from "@vizmode/site/contract";
+import type { Env } from "../cloudflare.ts";
+import { HttpError } from "../util/http.ts";
+import * as SiteOps from "./site-ops.ts";
+
+/** The one Worker allowed to call, as its binding's props name it. */
+const CALLER = "vizmode";
+
+/** A person id, as vizmode-auth makes them: 32 hex digits. */
+const PERSON = /^[0-9a-f]{32}$/;
+
+export class SiteRpc
+  extends WorkerEntrypoint<Env, { caller?: string }>
+  implements StoryService
+{
+  #caller(): void {
+    if (this.ctx.props.caller !== CALLER) {
+      throw new HttpError(403, "not a caller of vizmode-mcp's site service");
+    }
+  }
+
+  #person(personId: string): string {
+    this.#caller();
+    if (typeof personId !== "string" || !PERSON.test(personId)) {
+      throw new HttpError(400, "not a person id");
+    }
+    return personId;
+  }
+
+  async listGallery(query: GalleryQuery): Promise<GalleryPage> {
+    this.#caller();
+    return SiteOps.listGallery(this.env, query ?? {});
+  }
+
+  async galleryStory(id: string): Promise<GalleryStory | null> {
+    this.#caller();
+    return SiteOps.galleryStory(this.env, id);
+  }
+
+  async sharedStory(shareId: string): Promise<SharedStory | null> {
+    this.#caller();
+    return SiteOps.sharedStory(this.env, shareId);
+  }
+
+  async media(of: MediaOf, part: MediaPart): Promise<Response | null> {
+    this.#caller();
+    if (part !== "play" && part !== "poster") {
+      return null;
+    }
+    if (typeof of !== "object" || of === null) {
+      return null;
+    }
+    if ("personId" in of) {
+      this.#person(of.personId);
+    }
+    return SiteOps.media(this.env, of, part);
+  }
+
+  async myStories(personId: string, cursor?: string): Promise<MyStoryPage> {
+    return SiteOps.myStories(this.env, this.#person(personId), cursor);
+  }
+
+  async myStory(personId: string, storyId: string): Promise<MyStory | null> {
+    return SiteOps.myStory(this.env, this.#person(personId), storyId);
+  }
+
+  async share(personId: string, storyId: string): Promise<Outcome> {
+    return SiteOps.share(this.env, this.#person(personId), storyId);
+  }
+
+  async unshare(personId: string, storyId: string): Promise<Outcome> {
+    return SiteOps.unshare(this.env, this.#person(personId), storyId);
+  }
+
+  async setCategory(
+    personId: string,
+    storyId: string,
+    category: CategoryId,
+  ): Promise<Outcome> {
+    return SiteOps.setCategory(
+      this.env,
+      this.#person(personId),
+      storyId,
+      category,
+    );
+  }
+
+  async publish(
+    personId: string,
+    storyId: string,
+    request: PublishRequest,
+  ): Promise<Outcome> {
+    return SiteOps.publish(
+      this.env,
+      this.#person(personId),
+      storyId,
+      request ?? {},
+    );
+  }
+
+  async unpublish(personId: string, storyId: string): Promise<Outcome> {
+    return SiteOps.unpublish(this.env, this.#person(personId), storyId);
+  }
+}

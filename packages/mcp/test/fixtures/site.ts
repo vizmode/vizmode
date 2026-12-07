@@ -12,12 +12,30 @@
  */
 
 import { WorkerEntrypoint } from "cloudflare:workers";
+import type { SiteRpc } from "../../src/site/site-rpc.ts";
 import type { ViewerRpc } from "../../src/viewer/viewer-rpc.ts";
 
 interface Env {
   readonly VIEWER: Service<ViewerRpc>;
   readonly STRANGER: Service<ViewerRpc>;
+  readonly STORIES: Service<SiteRpc>;
+  readonly STRANGER_STORIES: Service<SiteRpc>;
 }
+
+/** SiteRpc's methods, as the tests may call them by name. */
+const STORY_METHODS = new Set([
+  "listGallery",
+  "galleryStory",
+  "sharedStory",
+  "media",
+  "myStories",
+  "myStory",
+  "share",
+  "unshare",
+  "setCategory",
+  "publish",
+  "unpublish",
+]);
 
 export default class Site extends WorkerEntrypoint<Env> {
   override async fetch(request: Request): Promise<Response> {
@@ -25,6 +43,24 @@ export default class Site extends WorkerEntrypoint<Env> {
     const person = url.searchParams.get("person") ?? "";
     const storyId = url.searchParams.get("story") ?? "";
     try {
+      // POST /stories/:method with a JSON array of its arguments: the
+      // story service as the app binds it, or (/stranger-stories/) as a
+      // Worker whose binding does not name the app. A method's Response
+      // is passed on as it comes; anything else is answered as JSON.
+      const m = /^\/(stories|stranger-stories)\/(\w+)$/.exec(url.pathname);
+      if (m !== null && STORY_METHODS.has(m[2]!)) {
+        const service =
+          m[1] === "stories" ? this.env.STORIES : this.env.STRANGER_STORIES;
+        const args = await request.json<unknown[]>();
+        const method = (
+          service as unknown as Record<
+            string,
+            (...a: unknown[]) => Promise<unknown>
+          >
+        )[m[2]!]!;
+        const answer = await method(...args);
+        return answer instanceof Response ? answer : Response.json(answer);
+      }
       if (url.pathname === "/rpc/explainers") {
         return Response.json(await this.env.VIEWER.explainers(person));
       }

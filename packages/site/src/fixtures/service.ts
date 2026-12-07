@@ -1,6 +1,6 @@
 /**
  * The contract over fixtures: the site's own stand-in for vizmode-mcp,
- * for development and tests, until vizmode-mcp implements StoryService.
+ * for development and tests, as vizmode-mcp's SiteRpc is in production.
  * It keeps the contract's rules (sharing and publishing apart, what
  * publishing requires, one person's stories only theirs to change) so
  * the pages meet the answers the real service will give, refusals
@@ -11,7 +11,8 @@
  * until the server restarts.
  */
 
-import { categoryOf } from "../contract/categories.ts";
+import { categoryOf, isCategoryId } from "../contract/categories.ts";
+import type { CategoryId } from "../contract/categories.ts";
 import type {
   GalleryEntry,
   GalleryPage,
@@ -41,6 +42,8 @@ interface Kept {
   readonly poster: string | null;
   readonly createdAt: string;
   readonly publishedAt: string;
+  /** The story's category, as the model set it or the person chose. */
+  category: { id: GalleryStory["category"]; chosen: boolean } | null;
   share: { shareId: string; sharedAt: string } | null;
   publication: {
     state: PublicationState;
@@ -67,6 +70,7 @@ const DRAFT: Kept = {
   poster: null,
   createdAt: "2026-12-06T09:12:00Z",
   publishedAt: "2026-12-06T09:12:00Z",
+  category: null,
   share: null,
   publication: null,
 };
@@ -88,6 +92,8 @@ function keptOf(): Kept[] {
       poster: f.poster,
       createdAt: f.createdAt,
       publishedAt: f.publishedAt,
+      // As the model would have set it, for every story.
+      category: { id: f.category, chosen: false },
       share:
         f.mine.shareId === undefined
           ? null
@@ -152,6 +158,8 @@ export class FixtureStories implements StoryService {
       audience: r.audience,
       beats: r.beats,
       voiced: r.voiced,
+      category: k.category?.id ?? null,
+      categoryChosen: k.category?.chosen ?? false,
       createdAt: k.createdAt,
       updatedAt: k.publishedAt,
       share: k.share,
@@ -261,24 +269,46 @@ export class FixtureStories implements StoryService {
     });
   }
 
+  setCategory(
+    _personId: string,
+    storyId: string,
+    category: CategoryId,
+  ): Promise<Outcome> {
+    return this.#change(storyId, (k) => {
+      if (!isCategoryId(category)) {
+        return ["Choose one of the gallery's categories."];
+      }
+      k.category = { id: category, chosen: true };
+      return [];
+    });
+  }
+
   publish(
     _personId: string,
     storyId: string,
     request: PublishRequest,
   ): Promise<Outcome> {
     return this.#change(storyId, (k) => {
-      const problems = publishProblems(k.record, request);
+      const asked = request.category;
+      if (asked !== undefined && !isCategoryId(asked)) {
+        return ["Choose one of the gallery's categories."];
+      }
+      if (asked !== undefined && asked !== k.category?.id) {
+        k.category = { id: asked, chosen: true };
+      }
+      const problems = publishProblems(k.record, k.category?.id);
       if (problems.length > 0) {
         return problems;
       }
+      const category = k.category!.id;
       if (k.publication?.state === "published") {
-        // Already in the gallery: only its shelf changes.
-        k.publication.category = request.category;
+        // Already in the gallery and unchanged here: only its shelf changes.
+        k.publication.category = category;
         return [];
       }
       k.publication = {
         state: "in-review",
-        category: request.category,
+        category,
         submittedAt: new Date().toISOString(),
         reason: null,
       };
@@ -300,16 +330,12 @@ export class FixtureStories implements StoryService {
  */
 export function publishProblems(
   record: Pick<FixtureRecord, "title" | "description" | "voiced" | "beats">,
-  request: PublishRequest,
+  category: string | undefined,
 ): string[] {
-  const problems: string[] = [];
-  if (categoryOf(request.category) === undefined) {
-    problems.push("Choose a category for the gallery.");
-  }
   if (record.beats === 0) {
-    problems.push("The story has no beats yet: there is nothing to show.");
-    return problems;
+    return ["The story has no beats yet: there is nothing to show."];
   }
+  const problems: string[] = [];
   if (record.title.trim() === "") {
     problems.push("The story needs a title: ask your assistant to name it.");
   }
@@ -318,9 +344,12 @@ export function publishProblems(
       "The story needs a description, a sentence on what it explains: ask your assistant for one.",
     );
   }
+  if (category === undefined || categoryOf(category) === undefined) {
+    problems.push("Choose a category for the gallery.");
+  }
   if (!record.voiced) {
     problems.push(
-      "Gallery stories are always voiced, and some of its lines have no narration: ask your assistant to voice it again.",
+      "Gallery stories are always voiced, and some of its lines have no voice yet. It is being made now: publish again in a minute.",
     );
   }
   return problems;

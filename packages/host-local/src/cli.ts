@@ -32,6 +32,9 @@
  *     vizmode library [name] [-s session]
  *     vizmode image <file> [--name dog] [-s session]
  *         add a picture (PNG, JPEG, GIF or WebP) for Image nodes to show
+ *     vizmode category [id] [-s session]
+ *         the story's category, or set it as yours: the model sets one
+ *         with "story": {"category"} and never changes yours
  *     vizmode reset [-s session]
  *     vizmode film [-o sheet.png] [--beat b2] [--fps 4 | --frames 8]
  *                  [--from word] [--to word] [--sequence] [--columns 6]
@@ -55,7 +58,7 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import type { CaptionMode, VideoProgress } from "@vizmode/core";
-import { Session, imageName } from "@vizmode/core";
+import { CATEGORY_IDS, Session, imageName, isCategoryId } from "@vizmode/core";
 import { writePage } from "./export.ts";
 import { FileTriage } from "./feedback-store.ts";
 import { runFeedback } from "./feedback-triage.ts";
@@ -387,9 +390,27 @@ switch (command) {
     console.log(`reset ${sessionId}`);
     break;
   }
+  case "category": {
+    const session = await open();
+    if (arg === undefined) {
+      const c = session.record.category;
+      console.log(
+        c === undefined
+          ? `none; one of ${CATEGORY_IDS.join(", ")}`
+          : `${c.id} (set by ${c.by === "person" ? "you" : "the model"})`,
+      );
+      break;
+    }
+    if (!isCategoryId(arg)) {
+      fail(`usage: vizmode category [${CATEGORY_IDS.join("|")}]`);
+    }
+    await session.setCategory(arg);
+    console.log(`${sessionId}: ${arg}, yours, which the model keeps`);
+    break;
+  }
   default:
     fail(
-      "usage: vizmode <beat|check|remove|frame|film|export|snapshot|library|reset> [options]",
+      "usage: vizmode <beat|check|remove|frame|film|export|snapshot|library|category|reset> [options]",
     );
 }
 

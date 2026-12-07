@@ -58,4 +58,4 @@ function etagOf(object: R2Object): string {
   return `"${object.customMetadata?.["stamp"] ?? object.etag}"`;
 }
 
-export { putPoster, deletePoster, servePoster };
+export { objectKey as posterKey, putPoster, deletePoster, servePoster };
