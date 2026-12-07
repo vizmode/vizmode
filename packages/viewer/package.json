@@ -25,6 +25,7 @@
     "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@vizmode/core": "workspace:*",
     "@vizmode/scene": "workspace:*",
+    "@vizmode/ui": "workspace:*",
     "lucide-react": "^1.88.0",
     "radix-ui": "^1.8.2",
     "react": "^19.3.1",
