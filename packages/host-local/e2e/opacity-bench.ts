@@ -26,8 +26,8 @@ import type { Frame, Scene, SceneNode } from "@vizmode/scene";
 import { STANDARD_COMPONENTS, evaluateScene } from "@vizmode/scene";
 import { build } from "esbuild";
 import type { Page } from "playwright-core";
-import { chromium } from "playwright-core";
 import { loadShaper } from "../src/fonts.ts";
+import { launchChromium } from "./launch.ts";
 
 const scale = Number(process.argv[2] ?? "2");
 const count = Number(process.argv[3] ?? "8");
@@ -170,7 +170,7 @@ async function time(
   );
 }
 
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await launchChromium();
 try {
   // One page, which loads each renderer in turn: a page behind another
   // gets no animation frames.

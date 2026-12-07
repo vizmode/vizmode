@@ -41,8 +41,10 @@ The ElevenLabs key is `ELEVENLABS_API_KEY` in the environment. It is read on the
 pnpm install
 pnpm build                 # the viewer bundle, needed by the server
 pnpm check && pnpm lint && pnpm test
-pnpm e2e                   # the live loop in a real Chrome; speaks if ELEVENLABS_API_KEY is set
+pnpm e2e                   # the live loop in a real browser; speaks if ELEVENLABS_API_KEY is set
 ```
+
+- Browser tests, benches and scripts launch Playwright's own Chromium and WebKit through `packages/host-local/e2e/launch.ts`, never the Google Chrome installed on the computer. Install them once with `pnpm e2e:browsers`.
 
 - `.mcp.json` registers `vizmode serve` for Claude Code in this repo. Each server process starts a new session under `~/.vizmode/sessions/`; `scene_open` reopens an earlier one by name (every scene readout begins `session: <name>`), so a conversation resumed after a restart continues its scene. The first committed beat opens a browser window.
 - To drive a session by hand, use `node packages/host-local/src/cli.ts`:

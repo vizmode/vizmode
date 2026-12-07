@@ -23,7 +23,6 @@ import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, suite, test } from "node:test";
-import { chromium } from "playwright-core";
 import type { Deletion, MyStory, Outcome } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
@@ -52,6 +51,7 @@ import {
   siteFixture,
   viewPage,
 } from "../test/stack.ts";
+import { launchChromium } from "../../host-local/e2e/launch.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -358,7 +358,7 @@ void suite(
         res.end(`<!doctype html><title>elsewhere</title>${card.html}`);
       });
       const elsewhere = `http://127.0.0.1:${(outside.address() as AddressInfo).port}/`;
-      const chrome = await chromium.launch({ channel: "chrome" });
+      const chrome = await launchChromium();
       try {
         const tab = await chrome.newPage();
         await tab.goto(elsewhere);
