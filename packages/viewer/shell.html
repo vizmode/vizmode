@@ -21,6 +21,10 @@
       #root {
         position: relative;
         font-family: var(--font-sans, system-ui, sans-serif);
+        /* Clear of the host's own chrome over a fullscreen view; zero
+           inline (src/insets.ts). */
+        padding: var(--host-inset-top, 0) var(--host-inset-right, 0)
+          var(--host-inset-bottom, 0) var(--host-inset-left, 0);
       }
     </style>
   </head>

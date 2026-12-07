@@ -541,6 +541,20 @@ if (site !== undefined) {
   for (const p of ["/", "/mcp", "/privacy", "/terms", "/gallery"]) {
     console.log(`  ${site}${p}: ${await probe(`${site}${p}`, 12)}`);
   }
+  // The viewer's API answers on the site, as JSON: signed out, 401. A
+  // route that never reaches the Worker gets the 404 page instead, and
+  // the owner's player loads nothing.
+  {
+    const r = await fetch(`${site}/api/explainers`).catch(() => undefined);
+    const json = (r?.headers.get("content-type") ?? "").includes("json");
+    const answered = r?.status === 401 && json;
+    console.log(
+      `  ${site}/api/explainers: ${answered ? "the viewer API answers (401 signed out)" : `NOT THE VIEWER API: ${r?.status ?? "unreachable"} ${r?.headers.get("content-type") ?? ""}`}`,
+    );
+    if (!answered) {
+      process.exitCode = 1;
+    }
+  }
   // The story documents among the static files, where they are really
   // served: static assets redirect a .html address, and only the
   // production edge does, so no local test sees the document's own
@@ -563,6 +577,6 @@ if (site !== undefined) {
 }
 console.log(
   process.exitCode === 1
-    ? "\nvizmode deploy: done, but a story document is not sandboxed."
+    ? "\nvizmode deploy: done, but a check above failed."
     : "\nvizmode deploy: done.",
 );
