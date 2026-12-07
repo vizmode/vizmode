@@ -125,14 +125,22 @@ export function headersFor(
 }
 
 /**
+ * How long a browser keeps the site's player: for good, since its
+ * address is its own digest (player.ts), so a new build is a new address
+ * and nothing ever asks for an old one again.
+ */
+export const PLAYER_CACHE = "public, max-age=31536000, immutable";
+
+/**
  * The same for the static files, which Workers static assets serve with
- * public/_headers: every page of the site's own, and the story pages
- * among them, the home page's conversation (/stories/*.html) and the
- * viewer's frame (/viewer/frame.html), whose page-wide CSP is removed
- * (`! content-security-policy`) for the story's own.
+ * public/_headers: every page of the site's own, and the story files
+ * among them, whose page-wide CSP is removed (`! content-security-
+ * policy`) for the story's own: the site's player (/viewer/<digest>/
+ * frame, player.ts), kept for good, and the home page's conversation
+ * (/stories/), its content, narration and pictures.
  *
- * Each rule ends in a splat, because static assets answer
- * /viewer/frame.html with a redirect to /viewer/frame and serve the
+ * Each rule ends in a splat, because static assets answer a .html
+ * address with a redirect to the address without it and serve the
  * document there: a rule naming only the .html address gave the
  * document itself the site's page CSP, without the sandbox and with
  * the network.
@@ -142,11 +150,11 @@ export function headersFile(): string {
   const lines = Object.entries(pageHeaders(undefined, true)).map(
     ([k, v]) => `  ${k}: ${v}`,
   );
-  const story = `  ! content-security-policy\n  content-security-policy: ${STORY_CSP}\n  cache-control: no-transform`;
+  const story = `  ! content-security-policy\n  content-security-policy: ${STORY_CSP}`;
   return [
     `/*\n${lines.join("\n")}`,
-    `/stories/*\n${story}`,
-    `/viewer/frame*\n${story}`,
+    `/stories/*\n${story}\n  cache-control: no-transform`,
+    `/viewer/*\n${story}\n  cache-control: ${PLAYER_CACHE}, no-transform`,
   ]
     .join("\n\n")
     .concat("\n");

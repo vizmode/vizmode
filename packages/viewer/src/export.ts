@@ -70,7 +70,11 @@ if (story === null) {
     asked !== null && story.beats.some((b) => b.id === asked) ? asked : null;
   if (hash.has(VIDEO_FRAGMENT)) {
     // Framed to make a video of the story (video/frame.ts), not to play it.
-    void serveVideo(story, { fonts, loadMathModule });
+    void serveVideo(story, {
+      fonts,
+      loadMathModule,
+      source: new StaticSource(story),
+    });
   } else {
     startViewer({
       mount: document.body,

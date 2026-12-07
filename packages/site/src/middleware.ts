@@ -40,7 +40,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     issuer === site ? undefined : issuer,
   );
   for (const [k, v] of Object.entries(headers)) {
-    // A story's player page carries its own sandbox CSP (media.ts).
+    // A story's data carries its own CSP (media.ts).
     if (!response.headers.has(k)) {
       response.headers.set(k, v);
     }

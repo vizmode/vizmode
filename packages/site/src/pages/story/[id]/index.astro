@@ -20,7 +20,7 @@ import { audienceLabel, beats, day, duration, titleOf } from "../../../present.t
 import { signInUrl, visitorOf } from "../../../session.ts";
 import { storyPath, storyUrl, viewOf } from "../../../story-page.ts";
 import { ServiceUnavailable, canShare } from "../../../stories.ts";
-import { ownVideo, sharedVideo } from "../../../video.ts";
+import { contentVideo, ownVideo } from "../../../video.ts";
 
 export const prerender = false;
 
@@ -94,7 +94,18 @@ const audience = view === null || view.access === "owner" ? null : audienceLabel
       <StoryView
         title={title}
         description={description}
-        play={view.story.beats > 0 ? `${base}/play` : null}
+        story={view.story.beats > 0 ? base : null}
+        {...(fixtures
+          ? {}
+          : {
+              // The owner's player follows the story live, as their
+              // assistant commits to it, pinned where a link asks.
+              live: {
+                session: view.story.id,
+                server: origin,
+                beat: Astro.url.searchParams.get("beat"),
+              },
+            })}
         poster={`${base}/poster.png`}
         meta={[
           ...(ownCategory === undefined ? [] : [{ text: ownCategory.label }]),
@@ -144,7 +155,7 @@ const audience = view === null || view.access === "owner" ? null : audienceLabel
       <StoryView
         title={title}
         description={description}
-        play={`${base}/play`}
+        story={base}
         poster={`${base}/poster.png`}
         meta={
           published === null
@@ -167,7 +178,7 @@ const audience = view === null || view.access === "owner" ? null : audienceLabel
             link={link}
             embed={embedCode(origin, { shareId: id, title })}
             page={{ href: `${base}/export` }}
-            video={sharedVideo(id)}
+            video={contentVideo(base)}
             {...(fixtures ? { videoRehearsal: rehearsalOf(published?.id ?? id) } : {})}
           />
         </Fragment>

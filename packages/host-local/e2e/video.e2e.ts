@@ -1,8 +1,9 @@
 /**
  * A story's video, made in the visitor's own browser as vizmode.ai
- * makes it: the site's page asks the story's player page, framed out of
- * sight with the site's sandbox and story CSP, for the video
- * (packages/site's video.ts); the page draws and encodes it with
+ * makes it: the site's page frames the site's player out of sight, with
+ * the site's sandbox and story CSP, gives it the story's content and
+ * narration through the relay, and asks it for the video
+ * (packages/site's video.ts); the player draws and encodes it with
  * WebCodecs, and the site's page saves it as a download. The file is
  * then checked with ffprobe and ffmpeg: its streams, its length, its
  * captions, and its sound, where the voice speaks and where the notes
@@ -29,12 +30,12 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { Speech, TTSProvider, VideoPlan } from "@vizmode/core";
 import { Session, planVideo, srt } from "@vizmode/core";
+import { storyContent } from "@vizmode/core/story";
 import { DUCK } from "@vizmode/scene";
 import { build } from "esbuild";
 import type { Browser } from "playwright-core";
 import { chromium, webkit } from "playwright-core";
 import { STORY_CSP, STORY_SANDBOX } from "../../site/src/security.ts";
-import { exportPage } from "../src/export.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { exportVideo, findFfmpeg } from "../src/video.ts";
@@ -147,7 +148,7 @@ async function siteScript(): Promise<string> {
     stdin: {
       contents: `import { downloadVideo } from "../../site/src/video.ts";
 window.statuses = [];
-window.make = (page) => downloadVideo({ page }, { onProgress: (s) => window.statuses.push(s) });`,
+window.make = (content) => downloadVideo({ player: "/viewer/frame", content }, { onProgress: (s) => window.statuses.push(s) });`,
       resolveDir: here,
       loader: "ts",
     },
@@ -256,17 +257,34 @@ void suite(
       root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-video-"));
       session = await story(root);
       plan = planVideo(session.player(), session.record.beats, 30);
-      const page = (await exportPage(session)).html;
+      // The site's player, and the story's content beside its narration.
+      const player = await fs.readFile(
+        path.join(here, "../../viewer/dist-shell/shell.html"),
+      );
+      const content = JSON.stringify(
+        storyContent(session.record, session.poster()),
+      );
       const script = await siteScript();
       server = http.createServer((req, res) => {
         const url = new URL(req.url ?? "/", "http://site");
         requests.push(url.pathname);
-        if (url.pathname === "/mine/video/play") {
+        const key = /^\/mine\/video\/assets\/(.+)$/.exec(url.pathname)?.[1];
+        if (url.pathname === "/viewer/frame") {
           res.writeHead(200, {
             "content-type": "text/html; charset=utf-8",
             "content-security-policy": STORY_CSP,
           });
-          res.end(page);
+          res.end(player);
+        } else if (url.pathname === "/mine/video/story.json") {
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(content);
+        } else if (key !== undefined) {
+          void session.host.store.getAsset(key).then((asset) => {
+            res.writeHead(asset === null ? 404 : 200, {
+              "content-type": asset?.type ?? "text/plain",
+            });
+            res.end(asset?.bytes ?? "");
+          });
         } else if (url.pathname === "/site.js") {
           res.writeHead(200, { "content-type": "text/javascript" });
           res.end(script);
@@ -315,7 +333,7 @@ void suite(
           const saved = tab.waitForEvent("download", { timeout: 200_000 });
           const made = tab.evaluate(() =>
             (window as unknown as { make: (p: string) => Promise<void> }).make(
-              "/mine/video/play",
+              "/mine/video",
             ),
           );
           // The story is framed with the site's sandbox and nothing more.
@@ -331,7 +349,19 @@ void suite(
           assert.equal(download.suggestedFilename(), "notes-on-a-bowl.mp4");
           // The frame is gone, and asked for nothing but its own page.
           assert.equal(await tab.$("iframe"), null);
-          assert.deepEqual(requests, ["/mine/video/play"]);
+          // The player, the content, and its narration, from the page.
+          assert.equal(requests[0], "/viewer/frame");
+          assert.ok(requests.includes("/mine/video/story.json"));
+          assert.ok(
+            requests
+              .slice(1)
+              .every(
+                (p) =>
+                  p === "/mine/video/story.json" ||
+                  p.startsWith("/mine/video/assets/"),
+              ),
+            requests.join(" "),
+          );
           const statuses = await tab.evaluate(
             () =>
               (

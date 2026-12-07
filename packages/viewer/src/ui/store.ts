@@ -7,6 +7,7 @@
 import type { Audience } from "@vizmode/scene";
 import type { Timeline } from "../timeline.ts";
 import type { Face, Prompt } from "../transport.ts";
+import type { PlayerVideo } from "../video/protocol.ts";
 import type { CaptionCite, StorySources } from "./sources.ts";
 
 export interface TurnItem {
@@ -81,6 +82,11 @@ export interface UiState {
   /** Where the story downloads from, in a browser window the server serves. */
   readonly downloads: { readonly html: string; readonly video?: string } | null;
   /**
+   * The story's video, made in this browser by the page around the view
+   * (relay.ts's VideoHost), and where it stands; null where none can be.
+   */
+  readonly video: PlayerVideo | null;
+  /**
    * Present for a story with a page on VizMode's site, where it is
    * shared: what the Share button says.
    */
@@ -112,6 +118,7 @@ export const INITIAL: UiState = {
   windowUrl: null,
   cover: null,
   downloads: null,
+  video: null,
   share: null,
   sources: { items: [], firsthand: [], table: {} },
   audience: null,
@@ -168,6 +175,9 @@ export interface UiActions {
   toggleFullscreen(): void;
   /** Opens the story's page on the site, its share sheet open. */
   share(): void;
+  /** Has the page around the view make the story's video, or stop it. */
+  makeVideo(): void;
+  stopVideo(): void;
 }
 
 /**

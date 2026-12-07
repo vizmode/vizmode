@@ -1,44 +1,84 @@
 /**
- * A story, playing: its poster first, then the story's own player page
+ * A story, playing: its poster first, then the site's player (player.ts)
  * in a sandboxed frame once the poster is in view (client:visible). The
- * page carries the whole story, voice included, and is megabytes, so
- * nothing loads until the poster is seen. The poster is in the server's
- * HTML, so it shows before the island hydrates, and it stays until the
- * page in the frame says it has drawn ("painted", packages/viewer's
- * export.ts): a frame out of sight may load and not draw for a while,
- * and an empty frame must never show. Without script, a link opens the
- * player.
+ * player is one static page for every story, which the browser keeps;
+ * this island answers its calls (packages/viewer's relay.ts) from the
+ * story's content and narration on the site (`story`, a ContentSource's
+ * base), or, for the owner, from the story's live session (`live`,
+ * packages/viewer's Connection), so new turns appear as their assistant
+ * commits them. Nothing of the story loads until the poster is seen.
+ * The poster is in the server's HTML, so it shows before the island
+ * hydrates, and it stays until the player says it has drawn: a frame
+ * out of sight may load and not draw for a while, and an empty frame
+ * must never show.
  *
  * The story plays in the person's light or dark, as their system is
  * set and as it changes, and its poster is the one drawn for that theme
  * (poster.ts), so nothing flashes from one to the other when it starts.
+ * Their captions and sound, which the frame can't keep, this page keeps
+ * for a finished story (prefs.ts); the owner's session keeps its own.
  *
- * The frame's sandbox matches the CSP the page is served with
+ * The frame's sandbox matches the CSP the player is served with
  * (security.ts): the story runs in an opaque origin of its own, never
- * as vizmode.ai, and opens no window itself. A link it offers, it asks
- * this island to open, which opens only what links.ts allows.
+ * as vizmode.ai, reaches nothing, and opens no window itself. A link it
+ * offers, it asks this island to open, which opens only what links.ts
+ * allows.
  */
 
 import { useEffect, useRef, useState } from "react";
+import { Connection } from "@vizmode/viewer/connection";
+import { ContentSource } from "@vizmode/viewer/content-source";
+import { serveRelay } from "@vizmode/viewer/relay";
 import { storyLink } from "../links.ts";
 import { LIGHT_MEDIA, lightPoster } from "../poster.ts";
 import { keepPrefs } from "../prefs.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../security.ts";
+import type { VideoDownload } from "../video.ts";
+import { relayVideo } from "../video.ts";
 
 export interface StoryPlayerProps {
-  readonly src: string;
+  /** Where the story's content and assets are: `/story/<page>`. */
+  readonly story: string;
+  /** The site's player, as player.ts gives its address. */
+  readonly player: string;
   /** The dark poster; its light one sits beside it (poster.ts). */
   readonly poster: string;
   readonly title: string;
+  /**
+   * The owner's own story by its id, followed live from its session
+   * rather than played from `story`.
+   */
+  readonly live?: string;
+  /**
+   * Whether the player shows one turn, as a reply's view in a
+   * conversation does, which rests on it rather than starting it.
+   */
+  readonly played?: boolean;
+  /**
+   * The story's video, which the player's Download menu offers where
+   * this browser can make one (video.ts); without it, no video there.
+   */
+  readonly video?: VideoDownload;
 }
 
 /**
- * How long a loaded page in view may go without saying it has drawn
- * before it is shown anyway: a page exported before it said so.
+ * How long a loaded player in view may go without saying it has drawn
+ * before it is shown anyway.
  */
 const QUIET_PAGE_MS = 2500;
 
-export default function StoryPlayer({ src, poster, title }: StoryPlayerProps) {
+/** The build a live player last reloaded the page for, once. */
+const RELOADED = "vizmode-reloaded-for";
+
+export default function StoryPlayer({
+  story,
+  player,
+  poster,
+  title,
+  live,
+  played = false,
+  video,
+}: StoryPlayerProps) {
   const [mounted, setMounted] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [painted, setPainted] = useState(false);
@@ -46,32 +86,57 @@ export default function StoryPlayer({ src, poster, title }: StoryPlayerProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => setMounted(true), []);
   useEffect(() => {
-    const onMessage = (e: MessageEvent) => {
-      // Only this player's frame, whose origin is opaque, is heard.
-      if (e.source !== frame.current?.contentWindow || e.origin !== "null") {
-        return;
-      }
-      const data = e.data as { vizmode?: unknown; url?: unknown } | null;
-      if (data?.vizmode === "painted") {
-        setPainted(true);
-      } else if (data?.vizmode === "open") {
-        const url = storyLink(data.url, location.origin);
-        if (url !== null) {
-          window.open(url.href, "_blank", "noopener,noreferrer");
-        }
-      }
+    const el = frame.current;
+    if (!mounted || el === null) {
+      return undefined;
+    }
+    // The owner's own downloads, and their story's page, where its Share
+    // goes; every other page of this site's stays shut to the story.
+    const own =
+      live === undefined
+        ? null
+        : new RegExp(
+            `^/api/sessions/${live}/export\\.(html|mp4)$|^/mine/${live}$`,
+          );
+    // Answering before the player loads, so its first call is heard.
+    const stopRelay = serveRelay(
+      el,
+      live === undefined
+        ? new ContentSource(story, { played })
+        : new Connection(location.origin, live),
+      {
+        onPainted: () => setPainted(true),
+        openLink: (href) => {
+          const url = storyLink(
+            href.href,
+            location.origin,
+            own === null ? undefined : (p) => own.test(p),
+          );
+          if (url !== null) {
+            window.open(url.href, "_blank", "noopener,noreferrer");
+          }
+        },
+        // A newer player than this page's: the page loads it, once.
+        onStale: (build) => {
+          if (sessionStorage.getItem(RELOADED) !== build) {
+            sessionStorage.setItem(RELOADED, build);
+            location.reload();
+          }
+        },
+        ...(video === undefined ? {} : { video: relayVideo(video) }),
+      },
+    );
+    const stopPrefs = live === undefined ? keepPrefs(el) : undefined;
+    // A live player told the build this page last reloaded for, so it
+    // says it is stale rather than asking again (packages/viewer).
+    const reloaded =
+      live === undefined ? null : sessionStorage.getItem(RELOADED);
+    el.src = `${player}${reloaded === null ? "" : `&reloaded=${encodeURIComponent(reloaded)}`}`;
+    return () => {
+      stopRelay();
+      stopPrefs?.();
     };
-    addEventListener("message", onMessage);
-    return () => removeEventListener("message", onMessage);
-  }, []);
-  // The person's captions and sound, which the frame can't keep: this
-  // page keeps them for it (prefs.ts). Set before the frame has loaded,
-  // which takes a task at least.
-  useEffect(
-    () =>
-      mounted && frame.current !== null ? keepPrefs(frame.current) : undefined,
-    [mounted],
-  );
+  }, [mounted, story, player, live, played, video]);
   useEffect(() => {
     if (!loaded || painted || root.current === null) {
       return undefined;
@@ -104,19 +169,23 @@ export default function StoryPlayer({ src, poster, title }: StoryPlayerProps) {
       {mounted ? (
         <iframe
           ref={frame}
-          src={src}
           title={`${title}, playing`}
           sandbox={STORY_SANDBOX}
           allow={STORY_ALLOW}
           allowFullScreen
-          onLoad={() => setLoaded(true)}
+          // Not the blank page a frame holds before it is given the player.
+          onLoad={(e) => {
+            if (e.currentTarget.getAttribute("src") !== null) {
+              setLoaded(true);
+            }
+          }}
         />
       ) : (
         // As markup, not children: a browser running script parses a
         // noscript's content as text, which hydration could not match.
         <noscript
           dangerouslySetInnerHTML={{
-            __html: `<a class="vm-button player-open" data-variant="primary" href="${encodeURI(src)}">Open the player</a>`,
+            __html: `<span class="player-open">This story needs JavaScript to play.</span>`,
           }}
         />
       )}

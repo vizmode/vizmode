@@ -9,9 +9,10 @@
  *   Connection: the viewer API over HTTP and its live socket), and
  *   frames the viewer with `sandbox="allow-scripts"`, answering its
  *   calls by postMessage (packages/viewer's relay.ts).
- * - /viewer/frame.html is the viewer itself: the in-chat view's build,
- *   one self-contained file, static, served under STORY_CSP, which lets
- *   it reach nothing. It holds nothing private and needs no sign-in.
+ * - The site's player (player.ts) is the viewer itself: the in-chat
+ *   view's build, one self-contained file, static and kept for good at
+ *   an address of its own digest, served under STORY_CSP, which lets it
+ *   reach nothing. It holds nothing private and needs no sign-in.
  * - /api/... is the viewer API, which this passes to vizmode-mcp's
  *   ViewerRpc with the signed-in person in PERSON_HEADER. A
  *   PERSON_HEADER from a browser is always dropped.

@@ -17,6 +17,7 @@
 
 import type { CategoryId } from "@vizmode/core/categories";
 import type { ForkOrigin } from "@vizmode/core/hosted";
+import { contentKeys, isAssetKey } from "@vizmode/core/hosted";
 import { isCategoryId } from "@vizmode/core/categories";
 import type {
   Deletion,
@@ -35,6 +36,7 @@ import type {
 import type { Env } from "../cloudflare.ts";
 import * as ExportR2 from "../export/export-r2.ts";
 import * as ForkOps from "../fork/fork-ops.ts";
+import * as MediaR2 from "../media/media-r2.ts";
 import * as PosterR2 from "../poster/poster-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
 import type { Status } from "../public/public-domain.ts";
@@ -122,11 +124,63 @@ export async function sharedStory(
 }
 
 /**
- * A story's poster or page, for whoever may see it: a published one by
- * its gallery id (what review approved), a shared one by its link (the
- * story as it stands), the person's own by their studio. Its public
- * form, which a fork copies, only by a link: a person copies their own
- * story by sharing it first.
+ * The story an id names for whoever brings it: a published one by its
+ * gallery id, as the revision review approved; a shared one by its
+ * link, as it stands; the person's own by their studio. Null for one
+ * they may not see.
+ */
+type Seen =
+  | {
+      readonly kind: "published";
+      readonly ref: Story.Ref;
+      readonly revision: string;
+    }
+  | {
+      readonly kind: "live";
+      readonly ref: Story.Ref;
+      readonly caller: Story.Caller;
+    };
+
+async function seen(env: Env, of: MediaOf): Promise<Seen | null> {
+  if ("gallery" in of) {
+    if (typeof of.gallery !== "string" || !isPublicId(of.gallery)) {
+      return null;
+    }
+    const kept = await publicDomain(env).snapshotOf(of.gallery);
+    return kept === null
+      ? null
+      : {
+          kind: "published",
+          ref: { storyId: kept.storyId },
+          revision: kept.revision,
+        };
+  }
+  if ("share" in of) {
+    if (typeof of.share !== "string" || !isPublicId(of.share)) {
+      return null;
+    }
+    const found = await publicDomain(env).shared(of.share);
+    return found === null
+      ? null
+      : {
+          kind: "live",
+          ref: { storyId: found.storyId },
+          caller: { studioId: found.studioId },
+        };
+  }
+  const owner = await ownerOf(env, of.personId, of.story);
+  return owner === null
+    ? null
+    : { kind: "live", ref: owner.ref, caller: owner.caller };
+}
+
+/**
+ * A story's poster, content or page, for whoever may see it (`seen`).
+ * Its public form, which a fork copies, only by a link: a person copies
+ * their own story by sharing it first. Its content is what the site's
+ * player, at its current build, plays and makes its video from. Its
+ * page, one file that plays offline, is only ever a download: a
+ * published story's, the page review saw.
  */
 export async function media(
   env: Env,
@@ -137,60 +191,43 @@ export async function media(
   if (part === "fork") {
     return "personId" in of ? null : ForkOps.serveForm(env, of);
   }
-  if ("gallery" in of) {
-    if (typeof of.gallery !== "string" || !isPublicId(of.gallery)) {
-      return null;
-    }
-    const kept = await publicDomain(env).snapshotOf(of.gallery);
-    return kept === null
-      ? null
+  const story = await seen(env, of);
+  if (story === null) {
+    return null;
+  }
+  if (story.kind === "published") {
+    return part === "story"
+      ? PublicationR2.serveContent(
+          env.media,
+          story.ref,
+          story.revision,
+          ifNoneMatch,
+        )
       : PublicationR2.serveSnapshot(
           env.media,
-          { storyId: kept.storyId },
-          kept.revision,
-          // The snapshot's page is both, while the player is that page.
+          story.ref,
+          story.revision,
           part === "page" ? "play" : part,
           ifNoneMatch,
         );
   }
-  if ("share" in of) {
-    if (typeof of.share !== "string" || !isPublicId(of.share)) {
-      return null;
-    }
-    const found = await publicDomain(env).shared(of.share);
-    return found === null
+  const { ref, caller } = story;
+  if (part === "story") {
+    const content = await gone(StoryClient.content(env, ref, caller));
+    return content === null
       ? null
-      : storyMedia(
-          env,
-          { storyId: found.storyId },
-          { studioId: found.studioId },
-          part,
-          ifNoneMatch,
-        );
+      : new Response(JSON.stringify(content), {
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": "no-store",
+          },
+        });
   }
-  const owner = await ownerOf(env, of.personId, of.story);
-  return owner === null
-    ? null
-    : storyMedia(env, owner.ref, owner.caller, part, ifNoneMatch);
-}
-
-/** A story's own page or poster, made current, as its owner's. */
-async function storyMedia(
-  env: Env,
-  ref: Story.Ref,
-  caller: Story.Caller,
-  part: MediaPart,
-  ifNoneMatch: string | null,
-): Promise<Response | null> {
-  if (part === "play" || part === "page") {
+  if (part === "page") {
     if ((await gone(StoryClient.exportPage(env, ref, caller))) === null) {
       return null;
     }
-    return ExportR2.servePage(
-      env.media,
-      ref,
-      part === "page" ? "download" : "inline",
-    );
+    return ExportR2.servePage(env.media, ref);
   }
   if ((await gone(StoryClient.poster(env, ref, caller))) === null) {
     return null;
@@ -218,6 +255,43 @@ async function gone<T>(asked: Promise<T>): Promise<T | null> {
     }
     throw err;
   }
+}
+
+/**
+ * A narration or picture of a story, for whoever may see the story
+ * (`seen`), by its key: of a published story, only a key the reviewed
+ * revision's content names; of one as it stands, only a key the story
+ * holds (#77), since R2 is keyed by content across everyone's stories.
+ */
+export async function asset(
+  env: Env,
+  of: MediaOf,
+  key: string,
+): Promise<Response | null> {
+  if (typeof key !== "string" || !isAssetKey(key)) {
+    return null;
+  }
+  const story = await seen(env, of);
+  if (story === null) {
+    return null;
+  }
+  if (story.kind === "published") {
+    const content = await PublicationR2.getContent(
+      env.media,
+      story.ref,
+      story.revision,
+    );
+    if (content === null || !contentKeys(content).has(key)) {
+      return null;
+    }
+  } else if (
+    (await gone(StoryClient.holdsAsset(env, story.ref, story.caller, key))) !==
+    true
+  ) {
+    return null;
+  }
+  const r = await MediaR2.serveAsset(env.media, key);
+  return r.status === 404 ? null : r;
 }
 
 // ---- A person's own stories: the studio says which are theirs. ----

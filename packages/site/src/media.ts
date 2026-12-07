@@ -1,7 +1,10 @@
 /**
- * A story's poster and player page, served on the site's own paths
- * from what the story service answers. A player page always leaves
- * with the sandbox CSP (security.ts), whatever the service sent.
+ * A story's poster, content, assets and page, served on the site's own
+ * paths from what the story service answers. Data (a story's content,
+ * its public form, a narration, a picture) leaves as data no browser
+ * runs, and its page as a file to save, under the story's sandbox,
+ * whatever the service sent: only the site's player runs a story, in
+ * its sandbox (security.ts).
  */
 
 import { storyFileName } from "@vizmode/core/story";
@@ -17,15 +20,16 @@ function text(status: number, body: string): Response {
   });
 }
 
-export async function serveMedia(
-  env: Env,
-  of: MediaOf,
-  part: MediaPart,
-  about: { readonly title: string | null } = { title: null },
+/** Never run as a document, whatever its type says. */
+const DATA_CSP = "default-src 'none'; sandbox";
+
+/** What the service answered, or the plain words for why there is none. */
+async function answered(
+  ask: () => Promise<Response | null>,
 ): Promise<Response> {
   let found: Response | null;
   try {
-    found = await storiesOf(env).media(of, part);
+    found = await ask();
   } catch (error) {
     if (error instanceof ServiceUnavailable) {
       return text(
@@ -35,17 +39,29 @@ export async function serveMedia(
     }
     throw error;
   }
-  if (found === null) {
-    return text(404, "There is no such story here.");
+  return found ?? text(404, "There is no such story here.");
+}
+
+function rebuilt(found: Response, headers: Headers): Response {
+  return new Response(found.body, {
+    status: found.status,
+    statusText: found.statusText,
+    headers,
+  });
+}
+
+export async function serveMedia(
+  env: Env,
+  of: MediaOf,
+  part: MediaPart,
+  about: { readonly title: string | null } = { title: null },
+): Promise<Response> {
+  const found = await answered(() => storiesOf(env).media(of, part));
+  if (!found.ok && found.status !== 304 && found.status !== 302) {
+    return found;
   }
   const headers = new Headers(found.headers);
-  if (part === "play") {
-    headers.set("content-security-policy", STORY_CSP);
-    headers.set("x-content-type-options", "nosniff");
-    // The service may send the page as a download (vizmode-mcp's export
-    // is one), which a frame would save rather than play.
-    headers.delete("content-disposition");
-  } else if (part === "page") {
+  if (part === "page") {
     // Always a file to save, never a page that runs as this site; and
     // under the story's sandbox should anything open it here anyway.
     headers.set("content-security-policy", STORY_CSP);
@@ -54,9 +70,9 @@ export async function serveMedia(
       const name = storyFileName(about.title ?? undefined, "story", "html");
       headers.set("content-disposition", `attachment; filename="${name}"`);
     }
-  } else if (part === "fork") {
+  } else if (part === "fork" || part === "story") {
     // Data for a program, never a document a browser runs.
-    headers.set("content-security-policy", "default-src 'none'; sandbox");
+    headers.set("content-security-policy", DATA_CSP);
     headers.set("x-content-type-options", "nosniff");
   }
   if ("personId" in of) {
@@ -66,9 +82,29 @@ export async function serveMedia(
     // Kept nowhere, so a story unshared stops showing everywhere at once.
     headers.set("cache-control", "no-store");
   }
-  return new Response(found.body, {
-    status: found.status,
-    statusText: found.statusText,
-    headers,
-  });
+  return rebuilt(found, headers);
+}
+
+/**
+ * A narration or picture of a story, by its key. An asset's key is its
+ * content, so the visitor's browser may keep it for good; no shared
+ * cache keeps it, so a story unshared or taken out of the gallery
+ * stops being served to anyone who has not loaded it already.
+ */
+export async function serveAsset(
+  env: Env,
+  of: MediaOf,
+  key: string,
+): Promise<Response> {
+  const found = await answered(() => storiesOf(env).asset(of, key));
+  if (!found.ok && found.status !== 302) {
+    return found;
+  }
+  const headers = new Headers(found.headers);
+  headers.set("content-security-policy", DATA_CSP);
+  headers.set("x-content-type-options", "nosniff");
+  if (found.status !== 302) {
+    headers.set("cache-control", "private, max-age=31536000, immutable");
+  }
+  return rebuilt(found, headers);
 }

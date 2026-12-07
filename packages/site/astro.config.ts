@@ -16,6 +16,7 @@ import cloudflare from "@astrojs/cloudflare";
 import react from "@astrojs/react";
 import { defineConfig } from "astro/config";
 import type { Plugin } from "vite";
+import { playerBuild } from "./scripts/player-build.ts";
 import { FIXTURE_PLAY_PATH } from "./src/fixtures/paths.ts";
 import { STORY_CSP } from "./src/security.ts";
 
@@ -23,11 +24,16 @@ const fixturePages = fileURLToPath(
   new URL("./fixtures/play/", import.meta.url),
 );
 
+/** The site's player as this build makes it (src/player.ts). */
+const player = playerBuild();
+
 /**
- * In `pnpm dev`, the fixtures' exported story pages, read from disk
- * (scripts/fixtures.ts writes them; each is megabytes, so they are not
- * committed and never built into the Worker). Served sandboxed, as the
- * service's pages are. A page not built on this computer says how.
+ * In `pnpm dev`, the fixtures' stories, read from disk (scripts/
+ * fixtures.ts writes them; they are megabytes, so they are not
+ * committed and never built into the Worker): each one's content and
+ * assets, which the site's player plays, and its exported page. A page
+ * is served sandboxed, as the service's are, and says how to build it
+ * where it isn't built on this computer.
  */
 function fixturePlayPages(): Plugin {
   return {
@@ -35,8 +41,23 @@ function fixturePlayPages(): Plugin {
     apply: "serve",
     configureServer(server) {
       server.middlewares.use(FIXTURE_PLAY_PATH, (req, res) => {
-        const name = path.basename((req.url ?? "").split("?")[0] ?? "");
+        const name = (req.url ?? "").split("?")[0]?.replace(/^\/+/, "") ?? "";
         const file = path.join(fixturePages, name);
+        const data = /^[a-z0-9-]+\/(story\.json|assets\/[\w./-]+)$/.test(name);
+        if (data && !name.includes("..") && fs.existsSync(file)) {
+          res.setHeader(
+            "content-security-policy",
+            "default-src 'none'; sandbox",
+          );
+          res.setHeader(
+            "content-type",
+            name.endsWith(".json")
+              ? "application/json"
+              : "application/octet-stream",
+          );
+          fs.createReadStream(file).pipe(res);
+          return;
+        }
         res.setHeader("content-security-policy", STORY_CSP);
         res.setHeader("content-type", "text/html; charset=utf-8");
         if (/^[a-z0-9-]+\.html$/.test(name) && fs.existsSync(file)) {
@@ -54,10 +75,10 @@ function fixturePlayPages(): Plugin {
 }
 
 /**
- * In `pnpm dev`, the story documents among the static files (the
- * viewer's frame, the home page's conversation) served under the story
- * CSP, as public/_headers serves them in production, so a story that
- * reaches for something it may not fails here first.
+ * In `pnpm dev`, the site's player (src/player.ts) served at its own
+ * address and under the story CSP, as static assets and public/_headers
+ * serve it in production, so a story that reaches for something it may
+ * not fails here first.
  */
 function storyDocumentsSandboxed(): Plugin {
   return {
@@ -65,11 +86,10 @@ function storyDocumentsSandboxed(): Plugin {
     apply: "serve",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const url = (req.url ?? "").split("?")[0] ?? "";
-        if (
-          url === "/viewer/frame.html" ||
-          /^\/stories\/[\w-]+\.html$/.test(url)
-        ) {
+        const [url = "", query] = (req.url ?? "").split("?");
+        if (url === player?.path) {
+          // Static assets serve frame.html at its address without .html.
+          req.url = `/${player.file}${query === undefined ? "" : `?${query}`}`;
           res.setHeader("content-security-policy", STORY_CSP);
         }
         next();
@@ -114,6 +134,11 @@ export default defineConfig({
   devToolbar: { enabled: false },
   vite: {
     plugins: [fixturePlayPages(), storyDocumentsSandboxed()],
+    // The player's address, for the pages that frame it (src/player.ts).
+    define:
+      player === null
+        ? {}
+        : { __VIZMODE_PLAYER__: JSON.stringify(player.path) },
     // One React for the islands, the design system and Radix, or hooks
     // lose their component when the dev server optimizes one copy and
     // not another.

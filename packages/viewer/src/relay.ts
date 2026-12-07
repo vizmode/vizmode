@@ -12,11 +12,15 @@
  * The frame side is a Source like any other (RelaySource). The page
  * side (serveRelay) answers only the frame it made, and only the few
  * calls a viewer makes of its own session: the state, an asset by its
- * key, the live messages, and the viewer's events and reports.
+ * key, the live messages, and the viewer's events and reports. The
+ * same relay plays a finished story, a shared or published one, from
+ * a ContentSource (content-source.ts), so every player on the site is
+ * one static page.
  */
 
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
 import type { SessionState, Source } from "./source.ts";
+import type { PlayerVideo } from "./video/protocol.ts";
 
 const CALL = "vizmode-relay";
 const LIVE = "vizmode-relay-live";
@@ -31,7 +35,11 @@ type Op =
   | "expect"
   | "story"
   | "open"
-  | "stale";
+  | "stale"
+  | "painted"
+  | "video-able"
+  | "video"
+  | "video-stop";
 
 interface Call {
   readonly kind: typeof CALL;
@@ -60,7 +68,25 @@ type Live =
       readonly event: "message";
       readonly message: ViewerMessage;
     }
-  | { readonly kind: typeof LIVE; readonly event: "open" };
+  | { readonly kind: typeof LIVE; readonly event: "open" }
+  | {
+      readonly kind: typeof LIVE;
+      readonly event: "video";
+      readonly video: PlayerVideo;
+    };
+
+/**
+ * The page's side of a video of the story, which it makes in a hidden
+ * frame of its own (video/client.ts) when the player asks: whether this
+ * browser can, starting and stopping it, and where it stands.
+ */
+export interface VideoHost {
+  able(): Promise<boolean>;
+  start(): void;
+  stop(): void;
+  /** Calls `onChange` with where it stands now and on every change. */
+  watch(onChange: (video: PlayerVideo) => void): () => void;
+}
 
 /** The story's name, for the page around the frame to title itself. */
 export interface StoryName {
@@ -78,6 +104,7 @@ export class RelaySource implements Source {
   >();
   #onMessage: ((m: ViewerMessage) => void) | null = null;
   #onOpen: (() => void) | null = null;
+  #onVideo: ((video: PlayerVideo) => void) | null = null;
 
   constructor(host: Window = parent) {
     this.#host = host;
@@ -97,6 +124,8 @@ export class RelaySource implements Source {
       } else if (data?.kind === LIVE) {
         if (data.event === "open") {
           this.#onOpen?.();
+        } else if (data.event === "video") {
+          this.#onVideo?.(data.video);
         } else {
           this.#onMessage?.(data.message);
         }
@@ -170,6 +199,33 @@ export class RelaySource implements Source {
     this.#tell("stale", [build]);
   }
 
+  /**
+   * Tells the page around the frame that the view has drawn, so it can
+   * show the frame in place of the story's poster.
+   */
+  painted(): void {
+    this.#tell("painted", []);
+  }
+
+  /**
+   * Whether the page around the frame can make a video of the story in
+   * this browser; from then on `onVideo` hears where one stands.
+   */
+  async videoAble(onVideo: (video: PlayerVideo) => void): Promise<boolean> {
+    this.#onVideo = onVideo;
+    return (await this.#call<unknown>("video-able")) === true;
+  }
+
+  /** Asks the page around the frame to make the story's video. */
+  makeVideo(): void {
+    this.#tell("video", []);
+  }
+
+  /** Asks it to stop the one it is making. */
+  stopVideo(): void {
+    this.#tell("video-stop", []);
+  }
+
   /** Names the story to the page around the frame. */
   story(name: StoryName): void {
     this.#tell("story", [{ title: name.title, description: name.description }]);
@@ -227,14 +283,38 @@ export function serveRelay(
     readonly openLink?: (url: URL) => void;
     /** The frame's viewer is older than the session's build. */
     readonly onStale?: (build: string) => void;
+    /** The view has drawn the story. */
+    readonly onPainted?: () => void;
+    /**
+     * Makes the story's video when the view's Download menu asks.
+     * Without it, the view offers none.
+     */
+    readonly video?: VideoHost;
   } = {},
 ): () => void {
   let listening = false;
+  let unwatch: (() => void) | null = null;
   const post = (m: Answer | Live, transfer: Transferable[] = []) =>
     frame.contentWindow?.postMessage(m, "*", transfer);
   const answer = async (call: Call): Promise<void> => {
     try {
       switch (call.op) {
+        case "video-able": {
+          const able = (await o.video?.able()) === true;
+          post({ kind: CALL, id: call.id, ok: true, value: able });
+          if (able && unwatch === null) {
+            unwatch = o.video!.watch((video) =>
+              post({ kind: LIVE, event: "video", video }),
+            );
+          }
+          return;
+        }
+        case "video":
+          o.video?.start();
+          return;
+        case "video-stop":
+          o.video?.stop();
+          return;
         case "state":
           post({
             kind: CALL,
@@ -281,6 +361,9 @@ export function serveRelay(
           return;
         case "expect":
           source.expect?.(call.args[0] === true);
+          return;
+        case "painted":
+          o.onPainted?.();
           return;
         case "stale": {
           const build = call.args[0];
@@ -333,5 +416,8 @@ export function serveRelay(
     void answer(call);
   };
   addEventListener("message", onMessage);
-  return () => removeEventListener("message", onMessage);
+  return () => {
+    removeEventListener("message", onMessage);
+    unwatch?.();
+  };
 }

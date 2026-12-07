@@ -39,8 +39,8 @@ const NEVER = [
   "/embed/abc",
   "/auth/callback",
   "/api/explainers",
-  "/viewer/frame.html",
-  "/stories/conversation.html",
+  "/viewer/0123456789abcdef/frame",
+  "/stories/conversation/story.json",
   "/oembed",
 ];
 

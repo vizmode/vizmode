@@ -14,6 +14,23 @@ import type { VideoOptions } from "@vizmode/core";
  */
 export const VIDEO_FRAGMENT = "video";
 
+/**
+ * Where a video stands that the page around a player is making of its
+ * story, as the player's Download menu shows it: one at a time, on the
+ * page, whichever control started it.
+ */
+export type PlayerVideo =
+  | { readonly state: "ready" }
+  | {
+      readonly state: "making";
+      /** Loading the story, drawing its frames, or finishing the file. */
+      readonly stage: "loading" | "drawing" | "finishing";
+      /** From 0 to 1, only growing. */
+      readonly fraction: number;
+    }
+  | { readonly state: "saved" }
+  | { readonly state: "failed"; readonly message: string };
+
 /** The page around the frame, to the frame. */
 export type VideoRequest =
   | {

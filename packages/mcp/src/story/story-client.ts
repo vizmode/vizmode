@@ -5,6 +5,7 @@ import type {
   ForkOrigin,
   PublicStory,
   SessionRecord,
+  StoryContent,
   ViewerEvent,
 } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
@@ -98,6 +99,16 @@ export async function exportPage(
   caller: Story.Caller,
 ): Promise<StoredPage | null> {
   return story(env, ref).exportPage(caller);
+}
+
+/** The story as the site's player plays it, or null with no beats. */
+export function content(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<StoryContent | null> {
+  const answer: unknown = story(env, ref).content(caller);
+  return answer as Promise<StoryContent | null>;
 }
 
 /** What a share link's page shows of the story besides the story. */

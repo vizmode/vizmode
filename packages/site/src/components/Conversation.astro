@@ -8,8 +8,9 @@
 // A plain title row names it as a chat with Claude using VizMode, with
 // no app's chrome.
 import type { Exchange } from "../conversation.ts";
-import { CONVERSATION_PAGE, turnPoster } from "../conversation.ts";
+import { CONVERSATION_STORY, turnPoster } from "../conversation.ts";
 import StoryPlayer from "../islands/StoryPlayer.tsx";
+import { storyPlayer } from "../player.ts";
 
 interface Props {
   readonly exchanges: readonly Exchange[];
@@ -50,7 +51,9 @@ const { exchanges, next, continues = false, title, label } = Astro.props;
             <div class="view">
               <StoryPlayer
                 client:visible
-                src={`${CONVERSATION_PAGE}#turn=${x.turn}`}
+                story={CONVERSATION_STORY}
+                player={storyPlayer({ turn: x.turn })}
+                played
                 poster={turnPoster(x.turn)}
                 title={x.ask}
               />

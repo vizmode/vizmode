@@ -30,6 +30,11 @@ export interface SessionState {
   /** The story's name and what it explains, when the session has named them. */
   readonly title?: string;
   readonly description?: string;
+  /**
+   * The moment that stands for a story played whole, until it is
+   * played: a beat, and "start", "end" or a word of its narration.
+   */
+  readonly poster?: { readonly beat: string; readonly at: string };
   /** When each beat last started and finished playing in any view. */
   readonly playback?: Readonly<
     Record<string, { readonly played?: string; readonly ended?: string }>
