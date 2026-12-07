@@ -8,8 +8,9 @@
  *   assertions for the organization's members. Any of these is trusted
  *   with no registration, so any organization can turn auto-connect on
  *   by itself: its assertions reach only accounts made under its own
- *   issuer, since accounts are keyed by issuer and subject and never
- *   joined by email (person/person-ops.ts).
+ *   issuer, since every account is keyed within its issuer and never
+ *   joined across issuers or to a Google or GitHub account
+ *   (ema/ema-ops.ts's accountKey).
  * - **An organization's own identity provider's**, trusted only once
  *   the maintainer registers it (`review issuer add`).
  */

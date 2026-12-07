@@ -96,7 +96,11 @@ export class AuthService extends WorkerEntrypoint<Env> {
       // The library's own: metadata, token, revocation, registration,
       // each behind a limit on how often one address may call it.
       if (p === "/oauth/token") {
-        const refused = await limitedOAuth(this.env.TOKEN_LIMIT, request);
+        // Auto-connect's exchanges are limited per issuer instead
+        // (ema/ema-ops.ts), once the client is known to be Claude's.
+        const refused = (await Ema.isJwtBearer(request))
+          ? undefined
+          : await limitedOAuth(this.env.TOKEN_LIMIT, request);
         if (refused !== undefined) {
           return refused;
         }

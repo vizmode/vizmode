@@ -238,9 +238,20 @@ void suite("auto-connect", () => {
     );
   });
 
+  /** The account a token was issued for. */
+  const accountOf = async (a: Answer): Promise<string> => {
+    assert.equal(a.status, 200, JSON.stringify(a.body));
+    const valid = (await maint("/validate", {
+      resource: RESOURCE,
+      token: a.body["access_token"],
+    })) as { userId: string };
+    return valid.userId;
+  };
+
   void test("the same member again is the same account, with or without resource, and the token endpoint as the client assertion's aud", async () => {
     const a = await exchange({
-      assertion: member({ email: "alex.new@acme.example" }),
+      // The address in another case is the same address.
+      assertion: member({ email: "Alex@ACME.example" }),
       clientAssertion: clientAssertion(claude, TOKEN),
       resource: null,
     });
@@ -254,7 +265,42 @@ void suite("auto-connect", () => {
     assert.equal(valid.userId, personId);
   });
 
-  void test("the same subject at another organization's issuer is another account, whatever the email", async () => {
+  void test("a Claude member is their email at their issuer: a new sub reaches the same account, and another email another", async () => {
+    assert.equal(
+      await accountOf(
+        await exchange({ assertion: member({ sub: "a-new-opaque-sub" }) }),
+      ),
+      personId,
+    );
+    assert.notEqual(
+      await accountOf(
+        await exchange({
+          assertion: member({ email: "alex+vizmode@acme.example" }),
+        }),
+      ),
+      personId,
+      "plus tags are kept",
+    );
+    assert.notEqual(
+      await accountOf(
+        await exchange({ assertion: member({ email: "a.lex@acme.example" }) }),
+      ),
+      personId,
+      "dots are kept",
+    );
+  });
+
+  void test("a Claude-issued assertion without an email is refused", async () => {
+    for (const email of [undefined, "", "not an address", 42]) {
+      refusedWith(
+        await exchange({ assertion: member({ email }) }),
+        "invalid_grant",
+        /email/,
+      );
+    }
+  });
+
+  void test("the same email at another organization's issuer is another account", async () => {
     const a = await exchange({
       assertion: idJag(globexKey, {
         iss: GLOBEX,
@@ -468,6 +514,78 @@ void suite("auto-connect", () => {
       200,
       "a Claude issuer stays trusted",
     );
+  });
+
+  void test("an identity provider's member is their sub at their issuer, whatever their email", async () => {
+    await maint("/register", { issuer: OKTA, name: "Acme (Okta)" });
+    const o = (claims: Record<string, unknown>) =>
+      idJag(oktaKey, { iss: OKTA, aud: AUTH, ...claims });
+    const first = await accountOf(
+      await exchange({
+        assertion: o({ sub: "00u-kim", email: "kim@acme.example" }),
+      }),
+    );
+    assert.equal(
+      await accountOf(
+        await exchange({
+          assertion: o({ sub: "00u-kim", email: "kim.new@acme.example" }),
+        }),
+      ),
+      first,
+    );
+    assert.notEqual(
+      await accountOf(
+        await exchange({
+          assertion: o({ sub: "00u-other", email: "kim@acme.example" }),
+        }),
+      ),
+      first,
+    );
+    // An identity provider may leave the email out.
+    assert.equal(
+      (await exchange({ assertion: o({ sub: "00u-quiet" }) })).status,
+      200,
+    );
+    await maint("/remove", { issuer: OKTA });
+  });
+
+  void test("the grant is limited per issuer, not per address: many exchanges from one address are never refused as too many", async () => {
+    for (let i = 0; i < 70; i++) {
+      const r = (await server.getWorker("vizmode-auth").fetch(TOKEN, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "cf-connecting-ip": "198.51.100.200",
+        },
+        body: tokenForm({
+          assertion: "not.a.jwt",
+          clientAssertion: clientAssertion(stranger, AUTH),
+        }).toString(),
+      })) as unknown as Response;
+      assert.notEqual(r.status, 429, `exchange ${i}`);
+      await r.text();
+    }
+    // Any other grant from that address still is. The local limiter
+    // counts in fixed windows, so up to twice the limit, in case the
+    // requests straddle two.
+    let limited = false;
+    for (let i = 0; i < 130 && !limited; i++) {
+      const r = (await server.getWorker("vizmode-auth").fetch(TOKEN, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "cf-connecting-ip": "198.51.100.201",
+        },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code: "x",
+          client_id: CLAUDE_CLIENT,
+        }).toString(),
+      })) as unknown as Response;
+      limited = r.status === 429;
+      await r.text();
+    }
+    assert.ok(limited, "the code grant is limited per address");
   });
 
   void test("an identity provider's issuer is trusted while registered, and no longer once removed", async () => {

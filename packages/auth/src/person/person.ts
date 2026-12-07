@@ -20,9 +20,12 @@ interface PersonRef {
  * browser (ema/): "claude" for an issuer of Claude's, one per Claude
  * organization, and "organization" for an organization's own identity
  * provider, which the maintainer registered. Their subject is the
- * issuer and its subject together (`<iss>#<sub>`), so each issuer's
- * members are its own people, apart from every other issuer's and from
- * anyone who signs in with Google or GitHub, whatever their email.
+ * issuer and what identifies them there together: a Claude member's
+ * email, lower-cased (`<iss>#<email>`), as Claude's docs ask, since
+ * Claude's `sub` is opaque; an identity provider's member's `sub`
+ * (`<iss>#<sub>`). So each issuer's members are its own people, apart
+ * from every other issuer's and from anyone who signs in with Google or
+ * GitHub, whatever their email.
  */
 export const ASSERTED: ReadonlySet<string> = new Set([
   "claude",
@@ -45,6 +48,12 @@ interface Profile {
    */
   readonly email: string;
   readonly name: string | null;
+  /**
+   * For a Claude issuer's member, the subject its latest assertion
+   * named, kept for diagnosis only: their account is keyed by the
+   * issuer and their email (ema/ema-ops.ts). Absent or null otherwise.
+   */
+  readonly assertedSubject?: string | null;
 }
 
 interface PersonDef extends PersonRef, Profile {}
