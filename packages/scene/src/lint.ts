@@ -5,7 +5,7 @@
  * to do, because the reader is the model that placed them.
  */
 
-import type { InkMark } from "./component.ts";
+import type { InkMark, Library } from "./component.ts";
 import { lintContrast } from "./contrast.ts";
 import { dependencies, isExpression, parse } from "./expr.ts";
 import type { Box, Vec } from "./geometry.ts";
@@ -112,6 +112,7 @@ export function lint(
   issues: Issue[],
   drawnDimmed: ReadonlyMap<Mark, number> = new Map(),
   minText: number = MIN_TEXT_SIZE,
+  library?: Library,
 ): void {
   // A node is held to the frame as it is drawn, a fixed one in screen
   // units against the frame and the rest in scene units against what
@@ -131,7 +132,7 @@ export function lint(
   // Text is boxed per element, not per node: one node's labels may sit
   // far apart, as bands' labels down a stack do, with others' between.
   const textBoxes = new Map<string, { node: string; box: Box }>();
-  const smallest = new Map<string, number>();
+  const smallest = new Map<string, { size: number; mark: Mark }>();
   marks.forEach((mark, i) => {
     if (mark.textSize === undefined || mark.opacity === 0) {
       return;
@@ -139,25 +140,29 @@ export function lint(
     // In scene units, a fixed text's too: with the camera still they
     // are screen units, and moved, it was taken into the scene.
     const size = mark.textSize * view.zoom;
-    smallest.set(
-      mark.node,
-      Math.min(smallest.get(mark.node) ?? Infinity, size),
-    );
+    if (size < (smallest.get(mark.node)?.size ?? Infinity)) {
+      smallest.set(mark.node, { size, mark });
+    }
     const run = mark.key.slice(0, mark.key.lastIndexOf("/"));
     textBoxes.set(run, {
       node: mark.node,
       box: union(textBoxes.get(run)?.box ?? EMPTY_BOX, bounds[i]!),
     });
   });
-  for (const [node, size] of smallest) {
+  for (const [node, { size, mark }] of smallest) {
     if (size < minText) {
+      const fix = sizeFix(scene, library, mark, size, minText);
+      const below =
+        minText === MIN_TEXT_SIZE
+          ? `below the legible minimum of ${MIN_TEXT_SIZE}`
+          : `below the ${minText} this story's audience reads easily`;
       issues.push({
         severity: "warning",
         node,
         message:
-          minText === MIN_TEXT_SIZE
-            ? `text is ${round(size)} units tall on screen, below the legible minimum of ${MIN_TEXT_SIZE}; make it larger or zoom in`
-            : `text is ${round(size)} units tall on screen, below the ${minText} this story's audience reads easily; make it larger or zoom in`,
+          fix === undefined
+            ? `text is ${round(size)} units tall on screen, ${below}; make it larger or zoom in`
+            : `its ${fix.text} is ${round(size)} units tall on screen, ${below}; ${fix.how}, or zoom in`,
         measure: { subject: "text size", excess: minText - size },
       });
     }
@@ -204,7 +209,46 @@ export function lint(
     backdrops,
     (i, x, y) => opaque.hides(i, x, y),
     issues,
+    (node) => library?.get(infos.get(node)?.component ?? "")?.fixes?.outline,
   );
+}
+
+/**
+ * For text too small to read, the prop its size follows, where its
+ * component names one, and the value that makes it legible: a figure
+ * scaled down shrinks its name with it, and "make it larger" names
+ * nothing its author can set. Undefined where the component names none.
+ */
+function sizeFix(
+  scene: Scene,
+  library: Library | undefined,
+  mark: Mark,
+  size: number,
+  minText: number,
+): { text: string; how: string } | undefined {
+  const node = scene.nodes.find((n) => n.id === mark.node);
+  const spec = node === undefined ? undefined : library?.get(node.use);
+  const text = elementKeys(mark).at(-1);
+  const prop = text === undefined ? undefined : spec?.fixes?.sizes?.[text];
+  if (node === undefined || spec === undefined || prop === undefined) {
+    return undefined;
+  }
+  const given = node.props?.[prop];
+  const parsed =
+    typeof given === "number"
+      ? given
+      : (
+          spec.props.safeParse(node.props ?? {}).data as
+            | Record<string, unknown>
+            | undefined
+        )?.[prop];
+  if (typeof parsed !== "number") {
+    return { text: text!, how: `make "${prop}" larger` };
+  }
+  // Text is drawn in proportion to its prop, so the prop scales by
+  // what the size falls short by, rounded up to a twentieth.
+  const enough = Math.ceil(((parsed * minText) / size) * 20 - 1e-9) / 20;
+  return { text: text!, how: `give it "${prop}": ${round(enough)}` };
 }
 
 /** A frame's marks as the checks measure them. */
@@ -1310,6 +1354,12 @@ interface TextRun {
   readonly box: Box;
   /** The box of each line it wraps to, in scene space. */
   readonly rows: readonly Box[];
+  /**
+   * How tall its tallest line's letters stand, in scene units, measured
+   * along the text's own up: a turned line's box in scene space is as
+   * tall as the line is long.
+   */
+  readonly line: number;
   /** Indices of its glyph marks. */
   readonly glyphs: readonly number[];
   /** Its text's size in scene units: an em, as the letters are drawn. */
@@ -1344,13 +1394,15 @@ function textRuns(
     let local = EMPTY_BOX;
     let box = EMPTY_BOX;
     let size = 0;
+    let line = 0;
+    let scale = 1;
     for (const i of glyphs) {
       const m = marks[i]!;
       const own = pathBounds(m.path);
       const mid = (own.y0 + own.y1) / 2;
       // Glyph outlines are in the element's units, where an em is the
       // text's size before the matrix scales it.
-      const scale = Math.sqrt(
+      scale = Math.sqrt(
         Math.abs(m.matrix[0] * m.matrix[3] - m.matrix[1] * m.matrix[2]),
       );
       const em = (m.textSize ?? 0) / (scale || 1);
@@ -1358,6 +1410,7 @@ function textRuns(
         local = own;
       } else if (mid < local.y0 || mid > local.y1) {
         rows.push(row);
+        line = Math.max(line, boxHeight(local) * scale);
         row = EMPTY_BOX;
         local = own;
         text += " ";
@@ -1375,12 +1428,14 @@ function textRuns(
       box = union(box, bounds[i]!);
     }
     rows.push(row);
+    line = Math.max(line, boxHeight(local) * scale);
     runs.push({
       key,
       node: marks[glyphs[0]!]!.node,
       text,
       box,
       rows,
+      line,
       glyphs,
       size,
       halo: halos.get(key) ?? 0,
@@ -1814,7 +1869,7 @@ function lintOverflow(
     const cy = (run.box.y0 + run.box.y1) / 2;
     // Measured by a line, not the whole run: text wrapped to more lines
     // than its box is tall still sits in the box, and overflows it.
-    const tall = Math.max(0, ...run.rows.map(boxHeight));
+    const tall = run.line;
     let holder: number | undefined;
     for (const i of shapes) {
       const m = marks[i]!;
@@ -1849,14 +1904,12 @@ function lintOverflow(
     const region = regions.of(holder)!;
     let across = 0;
     let up = 0;
+    const past = ([x, y]: Vec) =>
+      contains(region, x, y) ? 0 : edgeDistance(region, x, y);
     for (const g of run.glyphs) {
-      const b = bounds[g]!;
-      const mx = (b.x0 + b.x1) / 2;
-      const my = (b.y0 + b.y1) / 2;
-      const past = (x: number, y: number) =>
-        contains(region, x, y) ? 0 : edgeDistance(region, x, y);
-      across = Math.max(across, past(b.x0, my), past(b.x1, my));
-      up = Math.max(up, past(mx, b.y0), past(mx, b.y1));
+      const [left, right, bottom, top] = sides(marks[g]!, bounds[g]!);
+      across = Math.max(across, past(left), past(right));
+      up = Math.max(up, past(bottom), past(top));
     }
     const over = Math.max(across, up);
     if (over > 0.02) {
@@ -1880,6 +1933,38 @@ function lintOverflow(
     }
   }
   return pairs;
+}
+
+/**
+ * The middles of a letter's left, right, bottom and top sides in scene
+ * space, by its own up and along: a turned letter's box in scene space
+ * reaches past the letter at every side, by more the more it is turned,
+ * so a word lying along a slab at 30° was said to run out of a slab it
+ * sat well inside, and one turned upright was measured as tall as it
+ * was long. A letter that is not turned has the box it shows, clipped
+ * as its clip lets it show.
+ */
+function sides(m: Mark, shown: Box): [Vec, Vec, Vec, Vec] {
+  const [, b, c] = m.matrix;
+  if (Math.abs(b) < 1e-9 && Math.abs(c) < 1e-9) {
+    const mx = (shown.x0 + shown.x1) / 2;
+    const my = (shown.y0 + shown.y1) / 2;
+    return [
+      [shown.x0, my],
+      [shown.x1, my],
+      [mx, shown.y0],
+      [mx, shown.y1],
+    ];
+  }
+  const own = pathBounds(m.path);
+  const mx = (own.x0 + own.x1) / 2;
+  const my = (own.y0 + own.y1) / 2;
+  return [
+    apply(m.matrix, own.x0, my),
+    apply(m.matrix, own.x1, my),
+    apply(m.matrix, mx, own.y0),
+    apply(m.matrix, mx, own.y1),
+  ];
 }
 
 /**
