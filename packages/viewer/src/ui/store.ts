@@ -220,6 +220,13 @@ export interface UiActions {
    */
   openShareSite(): void;
   /**
+   * The popover's "Open on vizmode.ai": asks the service, at the click,
+   * where to open (the story's page, or for a work account a sign-in
+   * link to it), then opens it through the host. Rejects with the
+   * service's refusal, which the popover shows.
+   */
+  openOnSite(): Promise<void>;
+  /**
    * Asks the site's page around the view to open its own share sheet,
    * beside the Share button, whose box in the view this is.
    */

@@ -9,7 +9,13 @@
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
 import type { ShareService, Sharing } from "./share.ts";
-import { Refused, SHARE_TOOLS, embedOf, sharingOf } from "./share.ts";
+import {
+  Refused,
+  SHARE_TOOLS,
+  embedOf,
+  sharingOf,
+  siteLinkOf,
+} from "./share.ts";
 import type { SessionState, Source } from "./source.ts";
 
 /**
@@ -243,11 +249,20 @@ export class McpSharing implements ShareService {
   readonly #app: App;
   readonly #session: string;
   readonly #site: string;
+  readonly #signin: string;
 
-  constructor(app: App, session: string, site: string) {
+  /** `signin` is where sign-in links may lead: the site's origin unless the page names another. */
+  constructor(app: App, session: string, site: string, signin = site) {
     this.#app = app;
     this.#session = session;
     this.#site = site;
+    this.#signin = signin;
+  }
+
+  siteLink(): Promise<string> {
+    return this.#call(SHARE_TOOLS.siteLink, {}, (r) =>
+      siteLinkOf(r, this.#site, this.#signin, this.#session),
+    );
   }
 
   sharing(): Promise<Sharing> {

@@ -4,6 +4,7 @@ import {
   embedOf,
   sharingOf,
   shareLink,
+  siteLinkOf,
   siteName,
   siteOf,
 } from "../src/share.ts";
@@ -81,9 +82,28 @@ void suite("share", () => {
         url: `https://vizmode.ai/story/${PAGE}`,
         shared: true,
         published: false,
+        account: "personal",
       },
     );
+    assert.equal(
+      sharingOf(
+        {
+          url: `https://vizmode.ai/story/${PAGE}`,
+          shared: false,
+          published: false,
+          account: "work",
+        },
+        "https://vizmode.ai",
+      )?.account,
+      "work",
+    );
     for (const answer of [
+      {
+        url: `https://vizmode.ai/story/${PAGE}`,
+        shared: true,
+        published: false,
+        account: "admin",
+      },
       null,
       undefined,
       "https://vizmode.ai/story/x",
@@ -128,6 +148,53 @@ void suite("share", () => {
         null,
         JSON.stringify(answer),
       );
+    }
+  });
+
+  void test("Open on vizmode.ai opens the story's own page, or a work account's sign-in link, and nothing else", () => {
+    const site = "https://vizmode.ai";
+    const code = `${"a".repeat(32)}.${"B".repeat(43)}`;
+    const session = "s_story-1";
+    assert.equal(
+      siteLinkOf({ url: `${site}/mine/${session}?share` }, site, site, session),
+      `${site}/mine/${session}?share`,
+    );
+    assert.equal(
+      siteLinkOf(
+        { url: `${site}/signin/claude?code=${code}` },
+        site,
+        site,
+        session,
+      ),
+      `${site}/signin/claude?code=${code}`,
+    );
+    // Where sign-in is elsewhere, as in local development, only there.
+    const signin = "http://localhost:8788";
+    assert.equal(
+      siteLinkOf(
+        { url: `${signin}/signin/claude?code=${code}` },
+        "http://localhost:4321",
+        signin,
+        session,
+      ),
+      `${signin}/signin/claude?code=${code}`,
+    );
+    for (const url of [
+      `${site}/mine/another?share`,
+      `${site}/mine/${session}`,
+      `https://evil.example/signin/claude?code=${code}`,
+      `${site}/signin/google?code=${code}`,
+      `${site}/signin/claude?code=${code}&return_to=https://evil.example`,
+      `${site}/signin/claude?code=not-a-code`,
+      `${site}/signin/claude?code=${code}#x`,
+      `${site}/signin/claude`,
+      "javascript:alert(1)",
+      "not a url",
+    ]) {
+      assert.equal(siteLinkOf({ url }, site, site, session), null, url);
+    }
+    for (const bad of [null, {}, { url: 3 }]) {
+      assert.equal(siteLinkOf(bad, site, site, session), null);
     }
   });
 

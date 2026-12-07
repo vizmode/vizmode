@@ -5,8 +5,11 @@
  * embed code, through the hosted service's own app-only tools
  * (packages/mcp's share-tools.ts), which the host forwards signed in as
  * the conversation's person; the service decides, never the view. For
- * the rest, downloads and publishing, the popover opens the story's own
- * page on the site with its share sheet open (`shareLink`).
+ * the rest, watching full size, downloads and publishing, the
+ * popover's "Open on vizmode.ai" opens the story's own page on the site
+ * with its share sheet open, at the address the service gives at the
+ * click: the page itself (`shareLink`), or, for a work account, which
+ * has no sign-in of its own there, a sign-in link to it (`siteLinkOf`).
  *
  * The view knows the site from the meta tag the hosted service writes
  * in its page (packages/mcp's mcp-ops.ts), read before any story's code
@@ -89,22 +92,30 @@ export interface Sharing {
   readonly shared: boolean;
   /** Whether it is in the gallery, where anyone may watch what review approved. */
   readonly published: boolean;
+  /**
+   * A personal account, or a work account an organization's Claude
+   * connected: it publishes nothing to the gallery, and its link
+   * reaches people outside the organization, as the popover says.
+   */
+  readonly account: "personal" | "work";
 }
 
 /**
  * The service's answer as a Sharing, or null for anything else: above
  * all a link that is not a story's page on `site`, which the view must
- * never offer to be copied.
+ * never offer to be copied. An answer that names no account, from a
+ * service older than work accounts, is a personal account's.
  */
 export function sharingOf(answer: unknown, site: string): Sharing | null {
   if (answer === null || typeof answer !== "object") {
     return null;
   }
-  const { url, shared, published } = answer as Record<string, unknown>;
+  const { url, shared, published, account } = answer as Record<string, unknown>;
   if (
     typeof url !== "string" ||
     typeof shared !== "boolean" ||
-    typeof published !== "boolean"
+    typeof published !== "boolean" ||
+    (account !== undefined && account !== "personal" && account !== "work")
   ) {
     return null;
   }
@@ -124,7 +135,55 @@ export function sharingOf(answer: unknown, site: string): Sharing | null {
   ) {
     return null;
   }
-  return { url: parsed.href, shared, published };
+  return {
+    url: parsed.href,
+    shared,
+    published,
+    account: account === "work" ? "work" : "personal",
+  };
+}
+
+/** A sign-in link's code, as vizmode-auth makes them. */
+const CODE = /^[0-9a-f]{32}\.[A-Za-z0-9_-]{43}$/;
+
+/**
+ * What "Open on vizmode.ai" opens, as the service gives it, or null for
+ * anything else: the story's own address on `site` (shareLink), for a
+ * personal account; or, for a work account, a sign-in link on `signin`,
+ * where vizmode-auth's pages are (the same origin in production), that
+ * carries one code and nothing else. The view opens nothing it can't
+ * vouch for.
+ */
+export function siteLinkOf(
+  answer: unknown,
+  site: string,
+  signin: string,
+  session: string,
+): string | null {
+  const url = (answer as { url?: unknown } | null)?.url;
+  if (typeof url !== "string" || url.length > 500) {
+    return null;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.href === shareLink(site, session)) {
+    return parsed.href;
+  }
+  const code = parsed.searchParams.get("code");
+  return parsed.origin === new URL(signin).origin &&
+    parsed.pathname === "/signin/claude" &&
+    [...parsed.searchParams.keys()].join() === "code" &&
+    code !== null &&
+    CODE.test(code) &&
+    parsed.hash === "" &&
+    parsed.username === "" &&
+    parsed.password === ""
+    ? parsed.href
+    : null;
 }
 
 /**
@@ -164,6 +223,12 @@ export interface ShareService {
   sharing(): Promise<Sharing>;
   setShared(shared: boolean): Promise<Sharing>;
   embed(): Promise<string>;
+  /**
+   * The address "Open on vizmode.ai" opens, asked at the click: the
+   * story's page, or for a work account a sign-in link to it, which
+   * works once, for 5 minutes (siteLinkOf).
+   */
+  siteLink(): Promise<string>;
 }
 
 /** The app-only tools the service shares a story by (packages/mcp's share-tools.ts). */
@@ -171,4 +236,12 @@ export const SHARE_TOOLS = {
   sharing: "scene_view_sharing",
   setSharing: "scene_view_set_sharing",
   embed: "scene_view_embed",
+  siteLink: "scene_view_site_link",
 } as const;
+
+/**
+ * The meta tag through which the hosted service names where its
+ * sign-in pages are, the origin of a work account's sign-in links: the
+ * site's own in production, another in local development.
+ */
+export const SIGNIN_META = "vizmode-signin";
