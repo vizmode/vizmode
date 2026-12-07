@@ -6,15 +6,18 @@
 //   opens its Share sheet there: the in-chat view's Share comes this
 //   way, knowing only the story's own id (packages/viewer's share.ts).
 //   Signed out, through sign-in; not the person's, not found.
-// - POST: the Share sheet's changes and More's Delete, answered as
-//   JSON; without script, back to the story's page, or to My stories
-//   once deleted.
+// - POST: the Share sheet's changes and More's Rename and Delete,
+//   answered as JSON; without script, back to the story's page, or to
+//   My stories once deleted. Only from this site's own pages
+//   (account.ts's fromThisSite), as the Account page's changes are.
+import { fromThisSite } from "../../../account.ts";
 import { isCategoryId } from "../../../contract/categories.ts";
 import type {
   Deletion,
   MyStory,
   Outcome,
   PublishRequest,
+  RenameOutcome,
 } from "../../../contract/contract.ts";
 import { isLicenseId } from "../../../contract/licenses.ts";
 import { siteEnv } from "../../../env.ts";
@@ -40,6 +43,12 @@ const unavailableProblem = "VizMode's story service did not answer. Try again in
 const notYours = "There is no such story among yours.";
 
 if (Astro.request.method === "POST") {
+  if (!fromThisSite(Astro.request, env)) {
+    return new Response("Cross-site posts are not accepted here.", {
+      status: 403,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
   const form = await Astro.request.formData();
   const action = form.get("action");
   // Absent or empty, publishing uses the story's own category, which
@@ -63,7 +72,12 @@ if (Astro.request.method === "POST") {
       credit: typeof credit === "string" ? credit : "",
       pictures: form.get("pictures") === "yes",
     }) as PublishRequest;
-  let outcome: Outcome | Deletion;
+  // A rename's fields, each absent if not sent: one left out stays as it is.
+  const named = (field: "title" | "description") => {
+    const value = form.get(field);
+    return typeof value === "string" ? { [field]: value } : {};
+  };
+  let outcome: Outcome | RenameOutcome | Deletion;
   try {
     outcome = !validId
       ? { ok: false, problems: [notYours] }
@@ -75,7 +89,12 @@ if (Astro.request.method === "POST") {
             ? await stories.unpublish(visitor.personId, id)
             : action === "delete"
               ? await stories.deleteStory(visitor.personId, id)
-              : action === "category"
+              : action === "rename"
+                ? await stories.rename(visitor.personId, id, {
+                    ...named("title"),
+                    ...named("description"),
+                  })
+                : action === "category"
                 ? isCategoryId(category)
                   ? await stories.setCategory(visitor.personId, id, category)
                   : badCategory

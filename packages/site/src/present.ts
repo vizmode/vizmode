@@ -145,11 +145,6 @@ export function statuses(
   return out;
 }
 
-/**
- * Why a story can't be submitted to the gallery yet, said before the
- * person tries, from what the list already knows. The service checks
- * again and has the last word.
- */
 /** One thing a story needs before it can go to the gallery. */
 export interface Requirement {
   readonly label: string;
@@ -159,54 +154,38 @@ export interface Requirement {
 }
 
 /**
- * What the gallery asks of a story, each met or not, so the share sheet
- * can show the list whole rather than only what is missing.
+ * What the gallery asks of a story that has beats, each met or not, so
+ * the share sheet can show the list whole rather than only what is
+ * missing, each unmet one with what the person can do about it there
+ * and then: a title or description they type beneath the list, and
+ * lines without voice, which submitting voices. The service checks
+ * again and has the last word.
  */
 export function publishRequirements(
-  story: Pick<MyStory, "title" | "description" | "voiced" | "beats">,
+  story: Pick<MyStory, "title" | "description" | "voiced">,
 ): Requirement[] {
   return [
     {
       label: "A title",
       met: story.title !== null,
-      help: "Ask your assistant to name the story.",
+      help: "Type one below.",
     },
     {
       label: "A description",
       met: story.description !== null,
-      help: "Ask your assistant for a sentence on what it explains.",
+      help: "Type one below.",
     },
     {
       label: "Narration on every line",
-      met: story.beats > 0 && story.voiced !== false,
-      help:
-        story.beats === 0
-          ? "It has no beats yet."
-          : "Ask your assistant to voice it again.",
+      met: story.voiced !== false,
+      help: VOICING,
     },
   ];
 }
 
-export function publishBlockers(
-  story: Pick<MyStory, "title" | "description" | "voiced" | "beats">,
-): string[] {
-  const out: string[] = [];
-  if (story.beats === 0) {
-    out.push("It has no beats yet.");
-    return out;
-  }
-  if (story.title === null) {
-    out.push("It needs a title: ask your assistant to name the story.");
-  }
-  if (story.description === null) {
-    out.push(
-      "It needs a description: ask your assistant for a sentence on what it explains.",
-    );
-  }
-  if (story.voiced === false) {
-    out.push(
-      "Gallery stories are always voiced, and some of its lines have no narration: ask your assistant to voice it again.",
-    );
-  }
-  return out;
-}
+/**
+ * What a story with lines not yet voiced needs, as the share sheet says
+ * it: submitting voices them, and says so if they aren't ready yet.
+ */
+export const VOICING =
+  "Some lines have no voice yet. Submitting voices them; if they aren't ready, submit again in a minute.";

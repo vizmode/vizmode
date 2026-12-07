@@ -21,6 +21,7 @@ import type {
   MyStoryPage,
   Outcome,
   ProfileView,
+  RenameOutcome,
   SharedStory,
   StoryService,
   StoryView,
@@ -36,6 +37,10 @@ export const NOT_YET =
 
 /** Why handles and accounts can't be had where the service behind is the viewer's alone. */
 const NOT_YET_ACCOUNTS = "handles and accounts are SiteRpc's";
+
+/** What renaming answers where the service behind is the viewer's alone. */
+export const NOT_YET_RENAME =
+  "Renaming a story here is not available yet. Ask your assistant to name it instead.";
 
 /** What deleting answers where the service behind is the viewer's alone. */
 export const NOT_YET_DELETE =
@@ -147,6 +152,10 @@ export class ViewerStories implements StoryService {
 
   setCategory(): Promise<Outcome> {
     return this.#notYet();
+  }
+
+  rename(): Promise<RenameOutcome> {
+    return Promise.resolve({ ok: false, problems: [NOT_YET_RENAME] });
   }
 
   publish(): Promise<Outcome> {

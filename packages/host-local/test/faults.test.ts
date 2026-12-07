@@ -414,6 +414,19 @@ void suite(
       assert.deepEqual(s.record.category, { id: "math", by: "model" });
     });
 
+    void test("a name the person gave, not stored, is not given", async () => {
+      const { s, fails } = await failing();
+      assert.ok((await s.submit(BEAT)).ok);
+      const before = story(s.record);
+      fails.when = () => true;
+      await assert.rejects(
+        s.rename({ title: "Theirs", description: "" }),
+        /disk full/,
+      );
+      assert.deepEqual(story(s.record), before);
+      assert.equal(s.record.named, undefined);
+    });
+
     void test("scene_beat and scene_reset say a save that failed in words", async () => {
       const { s, fails } = await failing();
       const server = new McpServer({ name: "vizmode", version: "0" });

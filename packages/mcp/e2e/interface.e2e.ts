@@ -15,7 +15,9 @@
  *   signed in, a vote pressed, kept across a reload, and taken back;
  * - the gallery in Popular and in Top, and the author's totals on
  *   their story's page and in My stories;
- * - My stories, its More menu, and the question Delete asks;
+ * - My stories, its More menu, its Rename dialog, and the question
+ *   Delete asks; a published story's Rename, saying review sees it
+ *   first, and a title past the limit;
  * - the player's bar, its Chapters, Sources and Download menus, and a
  *   video being made.
  *
@@ -688,6 +690,15 @@ void suite(
               mine.getByRole("menu"),
             );
             await look(mine, at("mine-more"));
+            await mine.getByRole("menuitem", { name: "Rename…" }).click();
+            await mine.getByRole("dialog", { name: "Rename story" }).waitFor();
+            await look(mine, at("mine-rename"));
+            await mine.getByRole("button", { name: "Cancel" }).click();
+            await mine.getByRole("dialog").waitFor({ state: "hidden" });
+            await clickUntil(
+              mine.getByRole("button", { name: /^More for/ }).first(),
+              mine.getByRole("menu"),
+            );
             await mine.getByRole("menuitem", { name: /^Delete/ }).click();
             await mine.getByRole("alertdialog").waitFor();
             await look(mine, at("mine-delete"));
@@ -718,6 +729,26 @@ void suite(
               await look(mine, at(name));
               await mine.getByRole("button", { name: "Back" }).click();
             }
+            // Renaming a published story, which says that review sees
+            // it first, and a title past the model's limit.
+            await mine.goto(`${SITE}/story/${publishedPage}`);
+            await clickUntil(
+              mine.getByRole("button", { name: "More", exact: true }),
+              mine.getByRole("menu"),
+            );
+            await mine.getByRole("menuitem", { name: "Rename…" }).click();
+            const rename = mine.getByRole("dialog", { name: "Rename story" });
+            await rename.waitFor();
+            await rename
+              .getByText("Your changes wait for review.", { exact: false })
+              .waitFor();
+            await look(mine, at("owner-rename-published"));
+            await rename.getByLabel("Title").fill("x".repeat(84));
+            await rename.getByText("4 characters too long").waitFor();
+            await look(mine, at("owner-rename-too-long"));
+            await rename.getByRole("button", { name: "Cancel" }).click();
+            await rename.waitFor({ state: "hidden" });
+
             await mine.goto(`${SITE}/story/${unreadyPage}`);
             await openShare(mine);
             await mine

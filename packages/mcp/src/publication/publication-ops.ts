@@ -80,12 +80,20 @@ export interface Standing {
   readonly license: StoryLicense | null;
   /** The change waiting on it while it is published; null for none. */
   readonly change: ChangeStanding | null;
+  /**
+   * Whether its author said they may publish the pictures it shows from
+   * outside VizMode, as they last submitted it: with the change waiting
+   * on it, if one is in review or held, otherwise with it. Never public:
+   * a rename sends the story to review again with their word.
+   */
+  readonly vouched: boolean;
 }
 
 export function standingOf(
   val: Publication.Val,
   change: Publication.Change | null = null,
 ): Standing {
+  const latest = change !== null && change.state !== "declined" ? change : val;
   return {
     storyId: val.storyId,
     galleryId: val.galleryId,
@@ -94,6 +102,7 @@ export function standingOf(
     submittedAt: new Date(val.submittedAt).toISOString(),
     reason: val.reason,
     license: val.license,
+    vouched: latest.picturesAt !== null,
     change:
       change === null
         ? null

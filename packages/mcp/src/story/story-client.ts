@@ -1,6 +1,7 @@
 /** Reaching an explainer's StoryDomain from the Worker or its studio. */
 
 import type { CategoryId } from "@vizmode/core/categories";
+import type { StoryName } from "@vizmode/core/naming";
 import type {
   ForkOrigin,
   PublicStory,
@@ -186,6 +187,19 @@ export async function setCategory(
   id: CategoryId,
 ): Promise<void> {
   await story(env, ref).setCategory(caller, id);
+}
+
+/**
+ * Names the story as the person chose (core's Session.rename): whether
+ * anything changed.
+ */
+export async function rename(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  name: StoryName,
+): Promise<boolean> {
+  return story(env, ref).rename(caller, name);
 }
 
 /** Submits the story for the gallery as it stands, or says what stops it. */

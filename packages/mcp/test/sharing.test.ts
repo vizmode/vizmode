@@ -408,6 +408,7 @@ void suite(
         ["publish", LICENSED],
         ["publish", { category: "math", ...LICENSED }],
         ["setCategory", "history"],
+        ["rename", { title: "Eve's now" }],
       ] as const) {
         assert.deepEqual(
           await stories(method, eve.id, id, ...rest),
@@ -719,8 +720,8 @@ void suite(
       assert.equal(missing.ok, false);
       if (!missing.ok) {
         assert.deepEqual(missing.problems, [
-          "The story needs a title: ask your assistant to name it.",
-          "The story needs a description, a sentence on what it explains: ask your assistant for one.",
+          "The story needs a title: give it one, then submit again.",
+          "The story needs a description, a sentence or two on what it explains: write one, then submit again.",
           "Choose a category for the gallery.",
         ]);
       }
