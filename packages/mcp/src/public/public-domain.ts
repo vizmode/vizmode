@@ -3,7 +3,10 @@
  * each story's page and whether it is shared (share/), the gallery's
  * submissions (publication/), and the one index of handles (handle/),
  * and answers by page id, gallery id and handle without knowing whose
- * story or page either names.
+ * story or page either names. It keeps how people received what is
+ * public too: their votes (vote/), the views (view/), and the
+ * gallery's ranking by them, in snapshots (rank/), which its alarm
+ * keeps current.
  *
  * It also keeps, for the maintainer alone, the index of the feedback
  * reports Claude files (feedback/): like a share or gallery id, a
@@ -26,6 +29,9 @@ import type {
   GalleryStory,
   HeldHandle,
   ProfileView,
+  Tally,
+  Viewing,
+  Vote,
 } from "@vizmode/site/contract";
 import type { Env } from "../cloudflare.ts";
 import type * as Feedback from "../feedback/feedback.ts";
@@ -43,6 +49,8 @@ import type {
 } from "../publication/publication-ops.ts";
 import * as PublicationOps from "../publication/publication-ops.ts";
 import * as PublicationSql from "../publication/publication-sql.ts";
+import * as RankOps from "../rank/rank-ops.ts";
+import * as RankSql from "../rank/rank-sql.ts";
 import type * as Share from "../share/share.ts";
 import type { Owner } from "../share/share-ops.ts";
 import * as ShareOps from "../share/share-ops.ts";
@@ -50,7 +58,12 @@ import * as ShareSql from "../share/share-sql.ts";
 import { HttpError } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
+import * as ViewOps from "../view/view-ops.ts";
+import * as ViewSql from "../view/view-sql.ts";
+import * as VoteOps from "../vote/vote-ops.ts";
+import * as VoteSql from "../vote/vote-sql.ts";
 import type * as Public from "./public.ts";
+import * as PublicOps from "./public-ops.ts";
 
 /**
  * The most stories one call of `statuses` asks about: the longest page
@@ -68,6 +81,8 @@ export interface Status {
     readonly sharedAt: string;
   } | null;
   readonly publication: Standing | null;
+  /** Its votes and views, which its owner alone is shown. */
+  readonly tally: Tally;
 }
 
 /** A link, and what the page it opens needs besides the story. */
@@ -90,7 +105,14 @@ export interface Page {
   readonly galleryId: string | null;
   /** Who shared it, by handle, as anyone but its owner is told. */
   readonly by: Byline;
+  /** The vote of the person asking, if they named themselves; else null. */
+  readonly vote: Vote | null;
 }
+
+/** A vote cast, or why not (VoteOps.Refusal). */
+export type Voted =
+  | { readonly ok: true; readonly vote: Vote | null }
+  | { readonly ok: false; readonly refusal: VoteOps.Refusal };
 
 /** What the account page shows of a person's handles (the contract's Account). */
 export interface Handles {
@@ -125,8 +147,11 @@ export class PublicDomain extends DurableObject<Env> {
     return ShareOps.page({ context: contextOf(this) }, owner).shareId;
   }
 
-  /** The story a page id names, shared or not, or null for none. */
-  pageOf(pageId: string): Page | null {
+  /**
+   * The story a page id names, shared or not, or null for none; with
+   * the vote on it of `personId`, if they are named.
+   */
+  pageOf(pageId: string, personId: string | null = null): Page | null {
     const context = contextOf(this);
     const found = ShareOps.resolvePage({ context }, pageId);
     if (found === undefined) {
@@ -140,7 +165,106 @@ export class PublicDomain extends DurableObject<Env> {
       shared: found.shared,
       galleryId: published?.state === "published" ? published.galleryId : null,
       by: bylineOf(context, found.studioId),
+      vote:
+        personId === null
+          ? null
+          : VoteOps.voteOf({ context }, { storyId: found.storyId, personId }),
     };
+  }
+
+  // ---- How people received what is public (vote/, view/, rank/). ----
+
+  /**
+   * The person's vote on the story whose page this is: cast, changed,
+   * or withdrawn (null). Refused for a story they may not see, as for
+   * none, and for their own; checked and cast in one step. The caller
+   * (site-ops.ts) has signed them in and limited their rate.
+   */
+  async vote(
+    pageId: string,
+    personId: string,
+    vote: Vote | null,
+  ): Promise<Voted> {
+    const context = contextOf(this);
+    const voted = context.storage.transactionSync((): Voted => {
+      const refusal = VoteOps.mayVote(
+        PublicOps.votableOf({ context }, pageId),
+        personId,
+      );
+      if (refusal !== null) {
+        return { ok: false, refusal };
+      }
+      const found = ShareOps.resolvePage({ context }, pageId)!;
+      const now = VoteOps.cast(
+        { context },
+        { storyId: found.storyId, personId },
+        vote,
+        Date.now(),
+      );
+      RankSql.markChanged(context.sql, "scores");
+      return { ok: true, vote: now };
+    });
+    if (voted.ok) {
+      await alarmBy(context, Date.now() + RankOps.snapshotEvery(context.env));
+    }
+    return voted;
+  }
+
+  /**
+   * That the story whose page this is started playing in a browser
+   * (view/view-ops.ts): counted once per browser a day, if anyone but
+   * its owner may see it and the viewer is not its owner. Added to its
+   * count by the alarm, in a batch. Answers nothing, either way.
+   */
+  async view(
+    pageId: string,
+    viewing: Viewing,
+    personId: string | null,
+  ): Promise<void> {
+    const context = contextOf(this);
+    const story = PublicOps.votableOf({ context }, pageId);
+    if (
+      story === undefined ||
+      !(story.shared || story.published) ||
+      story.studioId === personId
+    ) {
+      return;
+    }
+    const now = Date.now();
+    if (await ViewOps.record({ context }, story.storyId, viewing, now)) {
+      await alarmBy(context, now + RankOps.snapshotEvery(context.env));
+    }
+  }
+
+  /**
+   * Every few minutes while anything changed: adds the views counted
+   * since to their stories, forgets the days before today (their
+   * digests and secrets), ranks the gallery again if votes or views
+   * changed, and deletes snapshots kept long enough. Comes back while
+   * there is more to do: views to count, a day to forget, snapshots to
+   * delete.
+   */
+  override async alarm(): Promise<void> {
+    const context = contextOf(this);
+    const now = Date.now();
+    const next = context.storage.transactionSync(() => {
+      if (ViewOps.rollUp({ context }, now) > 0) {
+        RankSql.markChanged(context.sql, "scores");
+      }
+      const due = [RankOps.refresh({ context }, now)];
+      if (ViewSql.selectAnyKept(context.sql)) {
+        // Today's digests and secret, forgotten as the day ends.
+        due.push(ViewOps.nextDayStart(now));
+      }
+      if (ViewSql.selectAnyUncounted(context.sql)) {
+        due.push(now + RankOps.snapshotEvery(context.env));
+      }
+      const at = due.filter((d): d is number => d !== null);
+      return at.length === 0 ? null : Math.min(...at);
+    });
+    if (next !== null) {
+      await context.storage.setAlarm(Math.max(next, now + 1000));
+    }
   }
 
   // ---- Handles (handle/): the one index of them. ----
@@ -221,23 +345,29 @@ export class PublicDomain extends DurableObject<Env> {
    * any is left, for the caller to ask again. Once none is, its
    * handles are let go (HandleOps.forget), held a while for no one.
    */
-  forgetStudio(studioId: string): boolean {
+  async forgetStudio(studioId: string): Promise<boolean> {
     const context = contextOf(this);
-    return context.storage.transactionSync(() => {
+    const more = context.storage.transactionSync(() => {
       const stories = new Set([
         ...ShareSql.selectStoriesOf(context.sql, studioId, FORGET_BATCH),
         ...PublicationSql.selectStoriesOf(context.sql, studioId, FORGET_BATCH),
       ]);
       for (const storyId of stories) {
-        ShareSql.deleteByStory(context.sql, { storyId, studioId });
-        PublicationSql.deleteByStory(context.sql, { storyId, studioId });
+        PublicOps.forgetStory({ context }, { storyId, studioId });
       }
       if (stories.size > 0) {
+        return true;
+      }
+      // Then the votes they cast, their stories' totals recounted.
+      if (VoteSql.deleteByPerson(context.sql, studioId, FORGET_BATCH) > 0) {
+        RankSql.markChanged(context.sql, "scores");
         return true;
       }
       HandleOps.forget({ context }, studioId);
       return false;
     });
+    await alarmBy(context, Date.now() + RankOps.snapshotEvery(context.env));
+    return more;
   }
 
   // ---- Feedback (feedback/): the index triage reads, for review alone. ----
@@ -341,10 +471,26 @@ export class PublicDomain extends DurableObject<Env> {
         .filter((p) => p.studioId === studioId)
         .map((p) => [p.storyId, p]),
     );
+    // The totals of the studio's own stories only: each has its page.
+    const own = storyIds.filter(
+      (storyId) => shares.get(storyId)?.studioId === studioId,
+    );
+    const votes = new Map(
+      VoteSql.selectTallies(context.sql, own).map((t) => [t.storyId, t]),
+    );
+    const views = new Map(
+      ViewSql.selectCounts(context.sql, own).map((c) => [c.storyId, c.views]),
+    );
     return storyIds.map((storyId) => {
       const s = shares.get(storyId);
       const p = publications.get(storyId);
+      const v = votes.get(storyId);
       return {
+        tally: {
+          up: v?.up ?? 0,
+          down: v?.down ?? 0,
+          views: views.get(storyId) ?? 0,
+        },
         storyId,
         page: s!.shareId,
         share:
@@ -379,15 +525,23 @@ export class PublicDomain extends DurableObject<Env> {
    */
   forget(owner: Owner): void {
     const context = contextOf(this);
-    context.storage.transactionSync(() => {
-      ShareSql.deleteByStory(context.sql, owner);
-      PublicationSql.deleteByStory(context.sql, owner);
-    });
+    context.storage.transactionSync(() =>
+      PublicOps.forgetStory({ context }, owner),
+    );
   }
 
+  /**
+   * One page of the gallery, in the order asked for: Popular and Top
+   * from a snapshot of the ranking (rank/rank-ops.ts), the one the
+   * cursor names while it is kept.
+   */
   gallery(query: GalleryQuery): GalleryPage {
     const context = contextOf(this);
-    const found = PublicationOps.gallery({ context }, query);
+    const found = context.storage.transactionSync(() =>
+      PublicationOps.gallery({ context }, query, (asked) =>
+        RankOps.snapshotFor({ context }, asked, Date.now()),
+      ),
+    );
     return {
       ...found,
       stories: found.stories.map((c) => withPage(context, c)),
@@ -434,12 +588,26 @@ export class PublicDomain extends DurableObject<Env> {
     decision: Publication.Decision,
     reason: string | null,
   ): Decided {
-    return PublicationOps.decide(
-      { context: contextOf(this) },
+    const context = contextOf(this);
+    const decided = PublicationOps.decide(
+      { context },
       galleryId,
       decision,
       reason,
     );
+    if (decided.ok && decided.submission.state === "published") {
+      // Popular and Top list it from the next page of the gallery read.
+      RankSql.markChanged(context.sql, "members");
+    }
+    return decided;
+  }
+}
+
+/** Sets the alarm for `at`, unless one is set sooner already. */
+async function alarmBy(context: Public.Context, at: number): Promise<void> {
+  const set = await context.storage.getAlarm();
+  if (set === null || set > at) {
+    await context.storage.setAlarm(at);
   }
 }
 
@@ -456,7 +624,11 @@ function withPage(
     throw new Error(`no submission for gallery story ${card.id}`);
   }
   const owner = { storyId: val.storyId, studioId: val.studioId };
-  return { ...card, page: ShareOps.page({ context }, owner).shareId };
+  return {
+    ...card,
+    page: ShareOps.page({ context }, owner).shareId,
+    views: ViewSql.selectCounts(context.sql, [val.storyId])[0]?.views ?? 0,
+  };
 }
 
 /**
@@ -490,6 +662,9 @@ function migrations() {
   return [
     ...ShareSql.migrations,
     ...PublicationSql.migrations,
+    ...VoteSql.migrations,
+    ...ViewSql.migrations,
+    ...RankSql.migrations,
     ...HandleSql.migrations,
     ...FeedbackSql.migrations,
   ];

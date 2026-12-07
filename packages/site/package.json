@@ -8,6 +8,7 @@
   "exports": {
     "./contract": "./src/contract/contract.ts",
     "./search": "./src/contract/search.ts",
+    "./ranking": "./src/contract/ranking.ts",
     "./categories": "./src/contract/categories.ts",
     "./embed": "./src/embed.ts",
     "./story-paths": "./src/story-paths.ts",

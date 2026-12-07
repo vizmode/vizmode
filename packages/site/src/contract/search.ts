@@ -39,9 +39,11 @@
  *
  * How results are ordered: a story's score sums, over the terms, the
  * weight of the best field each matched in, plus 1 where it is a whole
- * word of the title; best first, and ties, and every listing without a
- * query, newest first. So a title match always outranks a narration
- * match, however often the narration says the word.
+ * word of the title; best first, and ties in the order the gallery's
+ * sort chose (ranking.ts: Popular unless Top or Newest is asked for),
+ * as every listing without a query is ordered. So a title match always
+ * outranks a narration match, however often the narration says the
+ * word, and of two stories matching alike, the better liked is first.
  *
  * A score depends on the story and the query alone, never on the rest
  * of the gallery, and that is what lets pages follow one another
@@ -53,15 +55,24 @@
  *
  * How pages follow one another: by a cursor naming the last story
  * shown (keyset, never an offset), and the gallery as it stood at the
- * first page. A story published after the first page joins a search
- * begun afresh, never the pages of one under way, and one published
- * meanwhile never pushes a story shown already onto the next page.
+ * first page. For Newest, that is the last story published then: one
+ * published after the first page joins a search begun afresh, never
+ * the pages of one under way. Popular and Top move as people vote and
+ * watch, so vizmode-mcp ranks the gallery in snapshots, every few
+ * minutes while anything changed, and a cursor names the snapshot its
+ * first page was read from, and the place of its last story there.
+ * Its pages hold still while the votes move. A cursor whose snapshot
+ * is gone, minutes later, carries on from the same place in the newest
+ * one: the pages after may repeat or skip a story whose place changed
+ * meanwhile, never start over, and never fail.
  */
 
 import { categoryOf } from "./categories.ts";
 import type { CategoryId } from "./categories.ts";
 import type { GalleryEntry, GalleryPage, GalleryQuery } from "./contract.ts";
 import { GALLERY_PAGE_LIMIT } from "./contract.ts";
+import type { GallerySort, Tally } from "./ranking.ts";
+import { DEFAULT_SORT, NO_TALLY, isGallerySort, rank } from "./ranking.ts";
 
 /** The fields searched, and what a term found in each is worth. */
 export const FIELD_WEIGHTS = {
@@ -197,11 +208,29 @@ export function pageLimit(limit: number | undefined): number {
   return Math.max(1, Math.min(asked, GALLERY_PAGE_LIMIT));
 }
 
+/** The sort a query asks for: Popular unless it names another. */
+export function sortOf(query: GalleryQuery): GallerySort {
+  return isGallerySort(query.sort) ? query.sort : DEFAULT_SORT;
+}
+
+/**
+ * Whether a sort's places run upward: a rank in a snapshot, 1 first,
+ * for Popular and Top; the order of publishing, newest (highest)
+ * first, for Newest.
+ */
+export function ranked(sort: GallerySort): boolean {
+  return sort !== "newest";
+}
+
 /** A story's place in a search's order, as a cursor remembers one. */
 export interface Place {
   /** How well it matched, lower first; null without terms. */
   readonly score: number | null;
-  /** When it was published, in the implementation's order of publishing. */
+  /**
+   * Its place in the sort: its rank in the snapshot, lower first, for
+   * Popular and Top; for Newest, its place in the implementation's
+   * order of publishing, higher first.
+   */
   readonly at: number;
   /** Its gallery id. */
   readonly id: string;
@@ -216,33 +245,40 @@ export interface GalleryCursor extends Place {
   /** The search it continues (searchKey); any other starts afresh. */
   readonly search: string;
   /**
-   * The newest story the first page could show, as `at` orders them:
-   * nothing published since is shown on later pages.
+   * The gallery as the first page saw it. For Newest, the newest story
+   * it could show, as `at` orders them: nothing published since is
+   * shown on later pages. For Popular and Top, the snapshot it was
+   * ranked in (vizmode-mcp's rank/), whose places `at` names; the
+   * fixtures keep no snapshots, and read every order as Newest does.
    */
   readonly asOf: number;
 }
 
 /**
- * Which search a cursor continues: its terms and its category, as a
- * short digest (FNV-1a), so a cursor carried to another search is
- * ignored rather than read against the wrong order.
+ * Which search a cursor continues: its terms, its category and its
+ * sort, as a short digest (FNV-1a), so a cursor carried to another
+ * search is ignored rather than read against the wrong order.
  */
 export function searchKey(
   terms: readonly string[],
   category: CategoryId | undefined,
+  sort: GallerySort = DEFAULT_SORT,
 ): string {
   let h = 0x811c9dc5;
-  for (const ch of `${terms.join(" ")}\u0000${category ?? ""}`) {
+  for (const ch of `${terms.join(" ")}\u0000${category ?? ""}\u0000${sort}`) {
     h ^= ch.codePointAt(0)!;
     h = Math.imul(h, 0x01000193) >>> 0;
   }
   return h.toString(16).padStart(8, "0");
 }
 
+/** The cursor's form: a cursor of any other is read as none. */
+const CURSOR_VERSION = 2;
+
 /** The cursor as the site carries it: base64url of a short JSON array. */
 export function encodeCursor(cursor: GalleryCursor): string {
   const json = JSON.stringify([
-    1,
+    CURSOR_VERSION,
     cursor.search,
     cursor.asOf,
     cursor.score,
@@ -277,7 +313,11 @@ export function decodeCursor(
   } catch {
     return undefined;
   }
-  if (!Array.isArray(value) || value.length !== 6 || value[0] !== 1) {
+  if (
+    !Array.isArray(value) ||
+    value.length !== 6 ||
+    value[0] !== CURSOR_VERSION
+  ) {
     return undefined;
   }
   const [, given, asOf, score, at, id] = value as unknown[];
@@ -298,17 +338,23 @@ export function decodeCursor(
 
 /**
  * Whether a story comes after `cursor`'s in a search's order: better
- * matches first (lower scores), then newer, then by id, so the order
- * is total. vizmode-mcp says the same in SQL (publication-sql.ts).
+ * matches first (lower scores), then by its place in the sort (lower
+ * ranks first for Popular and Top, newer first for Newest), then by
+ * id, so the order is total. vizmode-mcp says the same in SQL
+ * (publication-sql.ts).
  */
-export function follows(cursor: Place, place: Place): boolean {
+export function follows(
+  cursor: Place,
+  place: Place,
+  sort: GallerySort = "newest",
+): boolean {
   const s = place.score ?? 0;
   const c = cursor.score ?? 0;
   if (s !== c) {
     return s > c;
   }
   if (place.at !== cursor.at) {
-    return place.at < cursor.at;
+    return ranked(sort) ? place.at > cursor.at : place.at < cursor.at;
   }
   return place.id > cursor.id;
 }
@@ -316,23 +362,43 @@ export function follows(cursor: Place, place: Place): boolean {
 /**
  * One page of the gallery from entries in memory, by the semantics
  * above. `entries` holds only approved publications; their order of
- * publishing is the time each was published.
+ * publishing is the time each was published. `tallyOf` gives each its
+ * votes and views, as Popular and Top rank them; with none, a story
+ * has only the views its card shows. Here, every order's pages read
+ * the gallery as of the first page's newest story, as Newest's do, and
+ * Popular and Top rank those afresh for each page: the fixtures' votes
+ * and views never change, so that ranking is the first page's.
  */
 export function searchGallery(
   entries: readonly Indexed[],
   query: GalleryQuery,
+  tallyOf: (entry: GalleryEntry) => Tally = (e) => ({
+    ...NO_TALLY,
+    views: e.views,
+  }),
 ): GalleryPage {
   const terms = queryTerms(query.q);
-  const search = searchKey(terms, query.category);
+  const sort = sortOf(query);
+  const search = searchKey(terms, query.category, sort);
   const given = decodeCursor(query.cursor, search);
   const asOf =
     given?.asOf ??
     Math.max(0, ...entries.map((e) => Date.parse(e.entry.publishedAt)));
+  const shown = entries.filter((e) => Date.parse(e.entry.publishedAt) <= asOf);
+  const ranks = rank(
+    shown.map((e) => ({
+      id: e.entry.id,
+      tally: tallyOf(e.entry),
+      publishedAt: Date.parse(e.entry.publishedAt),
+      seq: Date.parse(e.entry.publishedAt),
+    })),
+    sort,
+  );
   const matched: (Place & { readonly story: GalleryEntry })[] = [];
   const counts: Partial<Record<CategoryId, number>> = {};
-  for (const indexed of entries) {
-    const at = Date.parse(indexed.entry.publishedAt);
-    const s = at > asOf ? null : score(indexed, terms);
+  for (const indexed of shown) {
+    const published = Date.parse(indexed.entry.publishedAt);
+    const s = score(indexed, terms);
     if (s === null) {
       continue;
     }
@@ -342,14 +408,18 @@ export function searchGallery(
       matched.push({
         story: indexed.entry,
         score: terms.length === 0 ? null : -s,
-        at,
+        at: ranked(sort) ? ranks.get(indexed.entry.id)! : published,
         id: indexed.entry.id,
       });
     }
   }
-  matched.sort((a, b) => (follows(a, b) ? -1 : follows(b, a) ? 1 : 0));
+  matched.sort((a, b) =>
+    follows(a, b, sort) ? -1 : follows(b, a, sort) ? 1 : 0,
+  );
   const rest =
-    given === undefined ? matched : matched.filter((m) => follows(given, m));
+    given === undefined
+      ? matched
+      : matched.filter((m) => follows(given, m, sort));
   const limit = pageLimit(query.limit);
   const page = rest.slice(0, limit);
   const last = page.at(-1);

@@ -70,6 +70,11 @@ export function exportRefused(r: Refusal, now: number): string {
   return `export: ${count(r.limit)} pages were exported in the last hour, VizMode's limit. Try again in ${wait(r.until, now)}; a page exported before, unchanged since, downloads at once.`;
 }
 
+/** Why a vote was not taken, for the person who cast it. */
+export function voteRefused(r: Refusal, now: number): string {
+  return `You've voted ${count(r.limit)} times in the last hour, VizMode's limit. Try again in ${wait(r.until, now)}.`;
+}
+
 /** Why a story was not submitted to the gallery, for the person. */
 export function publishRefused(r: Refusal, now: number): string {
   return `You've published ${count(r.limit)} stories in the last hour, VizMode's limit. Try again in ${wait(r.until, now)}.`;

@@ -10,7 +10,10 @@
  * the back button leaves the gallery rather than undoing keystrokes.
  *
  * The shelves are links, so they work without script too: the design
- * system's ChipLinks, on Radix's NavigationMenu.
+ * system's ChipLinks, on Radix's NavigationMenu. So is the order beside
+ * the count (Popular, Top, Newest; ranking.ts), segmented, since it
+ * orders the one list the shelves filter. A search ranks the best
+ * matches first, and the order chosen ranks those that match alike.
  */
 
 import type { MouseEvent } from "react";
@@ -20,6 +23,8 @@ import { Search } from "lucide-react";
 import type { CategoryId } from "../contract/categories.ts";
 import { CATEGORIES } from "../contract/categories.ts";
 import type { GalleryPage } from "../contract/contract.ts";
+import type { GallerySort } from "../contract/ranking.ts";
+import { DEFAULT_SORT } from "../contract/ranking.ts";
 import PosterImage from "../components/PosterImage.tsx";
 import { FRAMES } from "../showcase.ts";
 import StoryCard from "./StoryCard.tsx";
@@ -28,6 +33,8 @@ export interface GallerySearchProps {
   readonly page: GalleryPage;
   readonly q: string;
   readonly category: CategoryId | null;
+  /** The order the page shows. */
+  readonly sort: GallerySort;
   /** Set when the service did not answer: the page says so. */
   readonly unavailable?: boolean;
   /** Whether people can publish yet (stories.ts); an empty gallery says when not. */
@@ -39,10 +46,19 @@ export interface GallerySearchProps {
   readonly later?: boolean;
 }
 
-/** The query string for a search, without empty parts. */
+/** The orders, as the gallery offers them. */
+const SORTS: readonly { readonly sort: GallerySort; readonly label: string }[] =
+  [
+    { sort: "popular", label: "Popular" },
+    { sort: "top", label: "Top" },
+    { sort: "newest", label: "Newest" },
+  ];
+
+/** The query string for a search, without empty or default parts. */
 function query(
   q: string,
   category: CategoryId | null,
+  sort: GallerySort,
   cursor?: string,
 ): string {
   const p = new URLSearchParams();
@@ -51,6 +67,9 @@ function query(
   }
   if (category !== null) {
     p.set("category", category);
+  }
+  if (sort !== DEFAULT_SORT) {
+    p.set("sort", sort);
   }
   if (cursor !== undefined) {
     p.set("cursor", cursor);
@@ -70,6 +89,7 @@ function countLine(page: GalleryPage, q: string): string {
 export default function GallerySearch(props: GallerySearchProps) {
   const [q, setQ] = useState(props.q);
   const [category, setCategory] = useState<CategoryId | null>(props.category);
+  const [sort, setSort] = useState<GallerySort>(props.sort);
   const [page, setPage] = useState(props.page);
   /** The pages "More stories" has added, and the cursor after them. */
   const [more, setMore] = useState<{
@@ -113,7 +133,7 @@ export default function GallerySearch(props: GallerySearchProps) {
       return undefined;
     }
     const t = setTimeout(() => {
-      const search = query(q, category);
+      const search = query(q, category, sort);
       history.replaceState(null, "", `/gallery${search}`);
       ask(search)
         .then((next) => {
@@ -125,7 +145,7 @@ export default function GallerySearch(props: GallerySearchProps) {
         .catch(failure);
     }, 200);
     return () => clearTimeout(t);
-  }, [q, category]);
+  }, [q, category, sort]);
 
   // Keyboard and screen reader users land on the first story added.
   useEffect(() => {
@@ -148,11 +168,20 @@ export default function GallerySearch(props: GallerySearchProps) {
       return;
     }
     const shown = page.stories.length + (more?.stories.length ?? 0);
-    ask(query(q, category, nextCursor))
+    ask(query(q, category, sort, nextCursor))
       .then((next) => {
         focusAt.current = shown;
+        // A page from a newer ranking than the first (its snapshot was
+        // gone) may hold a story shown already: it is shown once.
+        const seen = new Set([
+          ...page.stories.map((s) => s.id),
+          ...(more?.stories ?? []).map((s) => s.id),
+        ]);
         setMore((m) => ({
-          stories: [...(m?.stories ?? []), ...next.stories],
+          stories: [
+            ...(m?.stories ?? []),
+            ...next.stories.filter((s) => !seen.has(s.id)),
+          ],
           next: next.next,
         }));
         setBusy(false);
@@ -163,6 +192,10 @@ export default function GallerySearch(props: GallerySearchProps) {
   const chooseCategory = (c: CategoryId | null) => (event: MouseEvent) => {
     event.preventDefault();
     setCategory(c);
+  };
+  const chooseSort = (s: GallerySort) => (event: MouseEvent) => {
+    event.preventDefault();
+    setSort(s);
   };
   const shelves = CATEGORIES.filter(
     (c) => (page.counts[c.id] ?? 0) > 0 || c.id === category,
@@ -201,6 +234,9 @@ export default function GallerySearch(props: GallerySearchProps) {
         {category !== null && (
           <input type="hidden" name="category" value={category} />
         )}
+        {sort !== DEFAULT_SORT && (
+          <input type="hidden" name="sort" value={sort} />
+        )}
       </form>
 
       <div className="shelves">
@@ -209,7 +245,7 @@ export default function GallerySearch(props: GallerySearchProps) {
           items={[
             {
               key: "all",
-              href: `/gallery${query(q, null)}`,
+              href: `/gallery${query(q, null, sort)}`,
               label: "All",
               count: all,
               active: category === null,
@@ -217,7 +253,7 @@ export default function GallerySearch(props: GallerySearchProps) {
             },
             ...shelves.map((c) => ({
               key: c.id,
-              href: `/gallery${query(q, c.id)}`,
+              href: `/gallery${query(q, c.id, sort)}`,
               label: c.label,
               count: page.counts[c.id] ?? 0,
               active: category === c.id,
@@ -227,21 +263,37 @@ export default function GallerySearch(props: GallerySearchProps) {
         />
       </div>
 
-      <p className="found dim small" aria-live="polite">
-        {failed
-          ? "The gallery did not answer. Try again in a minute."
-          : stories.length > 0
-            ? countLine(page, q)
-            : ""}
-        {!failed && props.later === true && more === null && (
-          <>
-            {" · "}
-            <a className="vm-link" href={`/gallery${query(q, category)}`}>
-              Back to the first stories
-            </a>
-          </>
-        )}
-      </p>
+      <div className="found">
+        <p className="dim small" aria-live="polite">
+          {failed
+            ? "The gallery did not answer. Try again in a minute."
+            : stories.length > 0
+              ? countLine(page, q)
+              : ""}
+          {!failed && props.later === true && more === null && (
+            <>
+              {" · "}
+              <a
+                className="vm-link"
+                href={`/gallery${query(q, category, sort)}`}
+              >
+                Back to the first stories
+              </a>
+            </>
+          )}
+        </p>
+        <ChipLinks
+          label="Order"
+          variant="segmented"
+          items={SORTS.map((o) => ({
+            key: o.sort,
+            href: `/gallery${query(q, category, o.sort)}`,
+            label: o.label,
+            active: sort === o.sort,
+            onClick: chooseSort(o.sort),
+          }))}
+        />
+      </div>
 
       {stories.length > 0 ? (
         <ul className="cards" ref={cards}>
@@ -274,7 +326,7 @@ export default function GallerySearch(props: GallerySearchProps) {
         <div className="more">
           <a
             className="vm-button"
-            href={`/gallery${query(q, category, nextCursor)}`}
+            href={`/gallery${query(q, category, sort, nextCursor)}`}
             onClick={loadMore}
             aria-disabled={busy}
           >
