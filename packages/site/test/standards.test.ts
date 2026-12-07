@@ -40,6 +40,7 @@ void suite("the gallery standards page", () => {
     assert.match(page, /rowsOf\(s\)/);
     assert.match(page, /GALLERY_AUDIENCE/);
     assert.match(page, /STANDARDS_NOTES/);
+    assert.match(page, /STANDARDS_PRINCIPLE/);
     for (const s of STANDARDS) {
       assert.ok(!page.includes(s.held), `${s.id}'s words are not copied in`);
     }
@@ -50,6 +51,8 @@ void suite("the gallery standards page", () => {
     assert.equal(new Set(anchors).size, anchors.length);
     assert.equal(anchorOf(STANDARDS[0]!), "sexual-content");
     assert.equal(updatedOf("2026-12-07"), "December 7, 2026");
+    // A second change on one day is a suffix the page doesn't show.
+    assert.equal(updatedOf("2026-12-07.2"), "December 7, 2026");
   });
 
   void test("its address can't be anyone's handle", () => {

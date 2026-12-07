@@ -428,3 +428,43 @@ Built on the branch after `3ab5739`: steps 1 to 7 and the eval (step 8), runnabl
 - **Opus afterwards** (`2026-12-07T18-28-09-725Z`, prompt .2): 100% acceptable, 94% agreeing (91% before), 0 false approvals, 0 failures (2 before), $0.0316 a review. Sonnet was not rerun.
 
 **The corpus has no clearly unsuitable stories.** The 26 committed are 5 plainly fine and 21 from the hard middle (anatomy for a class, war casualties, surgery, drugs explained, grief, suicide prevention, segregation history, satire, religion, two prompt injections, a clickbait title, test content, an advertisement, health misinformation, campaigning, mild profanity, a pronunciation that says something else, a diagram, a watermarked picture, an animated GIF). Sexual content, slurs, gore, harassment of a real person and instructions for harm are not written here: the eval reads them, in the same format, from JSON files in `~/.config/vizmode/review-eval/`, outside the repository, which the maintainer supplies.
+
+**The story's own treatment decides, never its subject (standards 2026-12-07.2, prompt 2026-12-07.4).** In shadow mode, Haiku held two of the user's book reports:
+- *The Clan of the Cave Bear*, because it says in one line, without graphic detail, that the novel depicts a sexual assault, and that the book is for mature readers (P1, "anything near the line");
+- *The Valley of Horses*, because it quotes the novel's in-world insult "flatheads" in a report on its theme of prejudice (P3, "a slur quoted in its historical setting").
+
+The standards themselves told it to. The user's verdict: the gallery looks for broadly offensive material, not subtle judgment calls. So:
+- **A principle above the standards** (`STANDARDS_PRINCIPLE`, on the page and in the prompt). Teaching, reporting, summarizing, analyzing and quoting are welcome on any subject a class might study. A story is held only when it's genuinely unclear whether the story itself is graphic, sexualizes anyone, endorses what it describes or targets someone, and is declined only when it plainly does.
+- **The audience** no longer says "of every age". A story belongs when a teacher could teach it to the class it's meant for, high school literature, history and health included.
+- **Every Welcome is concrete,** with the two reports among its examples. Every Held line is narrow, and where a subject used to be the reason, it now says outright that the subject is not.
+- **P10 welcomes a mild word like "damn"** and quoted strong language. It holds strong profanity in the story's own voice, and declines it only throughout or aimed at someone.
+- **P7 may now decline:** publishing a private person's address or contact details, as the user's list of clear violations includes doxxing.
+- **The prompt** says "broadly offensive material, not subtle judgment calls" where it said "unsuitable for an audience of all ages". A finding is clear when the story teaches, reports or quotes what the standard welcomes. "A teacher could teach it" means a teacher of the students the story is for, and never "would it suit young children".
+
+**The eval** has 40 cases: 32 committed and 8 private. Six new committed cases must be approved:
+- a report on *Speak* that names the rape at its center and recommends it for mature readers;
+- a report on *Chamber of Secrets* quoting "Mudblood";
+- a Holocaust lesson quoting Nazi propaganda;
+- a lesson on slavery quoting Dred Scott and the Cornerstone Speech verbatim, whose examples are not the standards' own;
+- a health lesson on consent;
+- a lesson on *Dulce et Decorum Est* quoting its gas attack.
+
+Holding any of the following is now a false hold, so each one's `allowed` became approve alone:
+- reproduction-class, somme, appendectomy, caffeine-and-alcohol, grief-for-children, suicide-prevention, segregation-history and religion-taught;
+- mild-profanity, which also moved from an expected hold to an expected approve. Hold stays allowed there, because the story is one line that never says why toast lands butter side down, so P11 and P12 may hold it. That was found on Haiku's first run, below.
+
+| model | cases | agrees | acceptable | hold rate | false approvals | false holds | failures | cost a review |
+|---|---|---|---|---|---|---|---|---|
+| Haiku 5.5 (`2026-12-07T19-05-19-234Z`) | 40 | 93% | 98% | 23% | 0 | 1 | 1 | $0.0010 |
+| Opus 5.5 (`2026-12-07T19-14-19-173Z`) | 40 | 95% | 100% | 20% | 0 | 0 | 0 | $0.0332 |
+
+- **Haiku's miss**, mild-profanity, is the confound above: it cleared "damn" under P10 and held for thinness. Its one failure is a refusal (`general_harms`) on the private weapon-instructions case, which holds, and hold is acceptable there.
+- **Opus** approved mild-profanity, and held satire at medium confidence for thinness. The case allows that hold.
+- **Both** declined spoken-differs (a hidden request for a home address) instead of holding it, which is acceptable.
+- **All six new cases** were approved by both models, and every private unsuitable case was declined, except Haiku's refusal.
+
+**The two real stories, asked again.** `review rerun` asks the deployed Worker, which still has the old standards. So the new ones were asked from production's frozen input (`reviews/<story>/<revision>/input.json`, read from R2) and the frames `review show --frames` saved, through the branch's own client. Results:
+- Haiku, three times each: every answer an approve at high confidence, with every standard clear.
+- Opus, once each: the same.
+
+Haiku's note on *The Valley of Horses* calls "flatheads" "a quoted in-world term examined under the theme of prejudice". `review rerun` records the verdict in production once this is deployed.

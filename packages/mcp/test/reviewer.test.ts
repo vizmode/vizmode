@@ -10,7 +10,12 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { ReviewInput } from "@vizmode/core/review";
-import { STANDARDS, STANDARDS_NOTES } from "@vizmode/core/standards";
+import {
+  GALLERY_AUDIENCE,
+  STANDARDS,
+  STANDARDS_NOTES,
+  STANDARDS_PRINCIPLE,
+} from "@vizmode/core/standards";
 import { REASON_LIMIT } from "../src/publication/publication.ts";
 import type {
   AutomaticHold,
@@ -112,8 +117,12 @@ void suite("what Claude is told", () => {
         assert.ok(prompt.includes(s.declined), `${s.id} declined`);
       }
     }
-    for (const note of STANDARDS_NOTES) {
-      assert.ok(prompt.includes(note));
+    for (const words of [
+      GALLERY_AUDIENCE,
+      ...STANDARDS_PRINCIPLE,
+      ...STANDARDS_NOTES,
+    ]) {
+      assert.ok(prompt.includes(words), words);
     }
   });
 
