@@ -1,8 +1,9 @@
 /**
- * What every triage store must do, run over a local install's files
- * (feedback-triage.test.ts) and over the hosted bucket through R2's S3
- * API (packages/mcp/test/feedback.test.ts), so that the scheduled task
- * tried locally behaves as it will in production.
+ * What a triage store must do, run over a local install's files
+ * (feedback-triage.test.ts). The hosted service's index keeps the same
+ * rules, and packages/mcp/test/feedback.test.ts takes its reports
+ * through the same steps, so that the scheduled task tried locally
+ * behaves as it will in production.
  */
 
 import assert from "node:assert/strict";

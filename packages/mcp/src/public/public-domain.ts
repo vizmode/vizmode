@@ -3,7 +3,13 @@
  * each story's page and whether it is shared (share/), the gallery's
  * submissions (publication/), and the one index of handles (handle/),
  * and answers by page id, gallery id and handle without knowing whose
- * story or page either names. Its methods are
+ * story or page either names.
+ *
+ * It also keeps, for the maintainer alone, the index of the feedback
+ * reports Claude files (feedback/): like a share or gallery id, a
+ * report must be found by its id and listed whole without knowing
+ * whose it is, and one object takes each report up exactly once. The
+ * reports' content stays in R2; the index holds no word of it. Its methods are
  * called by RPC from this Worker's own entrypoints (SiteRpc, the review
  * routes), never from the network.
  *
@@ -22,6 +28,10 @@ import type {
   ProfileView,
 } from "@vizmode/site/contract";
 import type { Env } from "../cloudflare.ts";
+import type * as Feedback from "../feedback/feedback.ts";
+import type { PageAsk } from "../feedback/feedback-ops.ts";
+import * as FeedbackOps from "../feedback/feedback-ops.ts";
+import * as FeedbackSql from "../feedback/feedback-sql.ts";
 import * as HandleOps from "../handle/handle-ops.ts";
 import * as HandleSql from "../handle/handle-sql.ts";
 import type * as Publication from "../publication/publication.ts";
@@ -230,6 +240,57 @@ export class PublicDomain extends DurableObject<Env> {
     });
   }
 
+  // ---- Feedback (feedback/): the index triage reads, for review alone. ----
+
+  /** Indexes a report just filed (feedback-sink.ts). */
+  fileFeedback(def: Feedback.Def): boolean {
+    return FeedbackOps.file({ context: contextOf(this) }, def);
+  }
+
+  /** One page of a state's reports, with their content. */
+  feedbackReports(
+    state: Feedback.State,
+    ask: PageAsk = {},
+  ): Promise<Feedback.ReportPage> {
+    return FeedbackOps.reports({ context: contextOf(this) }, state, ask);
+  }
+
+  /** One report, whatever its state; null for no such report. */
+  feedbackReport(reportId: string): Promise<Feedback.View | null> {
+    return FeedbackOps.report({ context: contextOf(this) }, { reportId });
+  }
+
+  acknowledgeFeedback(reportId: string): Feedback.Outcome {
+    return FeedbackOps.acknowledge({ context: contextOf(this) }, { reportId });
+  }
+
+  clearFeedback(
+    reportId: string,
+    how: Feedback.Disposition,
+    resolve: boolean,
+  ): Promise<Feedback.Outcome> {
+    return FeedbackOps.clear(
+      { context: contextOf(this) },
+      { reportId },
+      how,
+      resolve,
+    );
+  }
+
+  feedbackDispositions(ask: PageAsk = {}): Feedback.DispositionPage {
+    return FeedbackOps.dispositions({ context: contextOf(this) }, ask);
+  }
+
+  /** Clears a deleted account's reports; answers how many. */
+  forgetFeedbackOf(personId: string): number {
+    return FeedbackOps.forgetPerson({ context: contextOf(this) }, personId);
+  }
+
+  /** One page of the backfill of the index from R2. */
+  backfillFeedback(step: Feedback.BackfillStep): Promise<Feedback.Backfilled> {
+    return FeedbackOps.backfill({ context: contextOf(this) }, step);
+  }
+
   share(owner: Owner): Share.Val {
     return ShareOps.share({ context: contextOf(this) }, owner);
   }
@@ -430,6 +491,7 @@ function migrations() {
     ...ShareSql.migrations,
     ...PublicationSql.migrations,
     ...HandleSql.migrations,
+    ...FeedbackSql.migrations,
   ];
 }
 

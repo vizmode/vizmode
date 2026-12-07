@@ -152,7 +152,10 @@ export const UNFINISHED =
  * 3. Whatever the PublicDomain still holds of their studio, and their
  *    handles, which are held a while for no one, so no one else can
  *    pass as them by taking their handle at once.
- * 4. The feedback reports filed for them.
+ * 4. The feedback reports filed for them: each one triage has not
+ *    cleared is cleared in the index as `deleted`, keeping a record
+ *    that names neither its words nor them, and its content is deleted
+ *    from R2. Records cleared before already name no one, and stay.
  * 5. Their studio itself: their settings, conversations, and the names
  *    of stories they deleted before.
  *
@@ -191,6 +194,7 @@ export async function deleteAccount(
       return { ok: false, problems: [UNFINISHED] };
     }
   }
+  await pd.forgetFeedbackOf(personId);
   await FeedbackR2.deleteFeedbackOf(env.media, personId);
   await s.wipe();
   return { ok: true };

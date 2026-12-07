@@ -303,4 +303,62 @@ void suite("vizmode feedback triage, locally", () => {
       assert.match(r.err, /usage:/);
     }
   });
+
+  void test("shows one report wherever it stands, and lists by --state as the hosted command does", async () => {
+    const { store } = await install([report(1, "Shown."), report(2)]);
+    const [a, b] = (await listReports(store)).map((r) => r.id) as [
+      string,
+      string,
+    ];
+    const fresh = await run(store, "show", a, "--json");
+    assert.equal(fresh.code, 0, fresh.err);
+    assert.deepEqual(JSON.parse(fresh.out), {
+      id: a,
+      state: "new",
+      filedAt: "2026-12-06T11:00:00.000Z",
+      report: report(1, "Shown."),
+      record: null,
+    });
+    assert.equal(
+      (await run(store, "show", a)).out,
+      `${a}  new  dev b1\n  Shown.\n\n`,
+    );
+    assert.equal((await run(store, "ack", b, "--yes")).code, 0);
+    const acked = await run(store, "list", "--state", "acknowledged", "--json");
+    assert.deepEqual(
+      acked.out
+        .trim()
+        .split("\n")
+        .map((l) => (JSON.parse(l) as { id: string }).id),
+      [b],
+    );
+    assert.equal((await run(store, "list", "--state", "cleared")).code, 2);
+
+    await clear(store, a, { disposition: "issue", issue: ISSUE });
+    const gone = await run(store, "show", a);
+    assert.equal(gone.code, 0, gone.err);
+    assert.match(
+      gone.out,
+      new RegExp(
+        `^${a}  cleared  filed 2026-12-06T11:00:00.000Z  \\S+  issue ${ISSUE}\\n  \\(its message is deleted\\)\\n\\n$`,
+      ),
+    );
+    assert.doesNotMatch(gone.out, /Shown/);
+
+    const none = await run(
+      store,
+      "show",
+      "2001-01-01T00:00:00.000Z-00000000",
+      "--json",
+    );
+    assert.equal(none.code, 1);
+    assert.equal(
+      (JSON.parse(none.out) as { error: string }).error,
+      "there is no such report",
+    );
+    assert.equal((await run(store, "show", "not-an-id")).code, 2);
+    assert.equal((await run(store, "show")).code, 2);
+  });
 });
+
+const ISSUE = "https://github.com/vizmode/vizmode/issues/1";
