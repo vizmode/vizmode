@@ -1,0 +1,344 @@
+/**
+ * The gallery's review agent, as a Workflow: one instance per revision
+ * a story is submitted at (verdict.ts's instanceIdOf), made by the
+ * PublicDomain's sweep. A Workflow rather than a Queue because it keeps
+ * each step's result: a retry after the model has answered never asks,
+ * or pays, again.
+ *
+ * 1. load: the submission, if it is still in review at this revision;
+ *    its frozen content, and the input document (core's review.ts),
+ *    kept in R2; its digest, and an earlier verdict for exactly that
+ *    input to reuse.
+ * 2. gate: the mode, the person's daily cap, the monthly ceiling.
+ * 3. render: the pictures, drawn in the engine and raster isolates from
+ *    the frozen content, kept in R2 for the maintainer.
+ * 4. ask: the model, through the Reviewer (reviewer-anthropic.ts).
+ * 5. decide: recorded, spend settled, and the decision applied as the
+ *    mode allows, in one step of the PublicDomain, only if the
+ *    submission is still that revision in review.
+ *
+ * Any step's final failure is caught and recorded as a hold: failure
+ * holds, never approves.
+ */
+
+import { WorkflowEntrypoint } from "cloudflare:workers";
+import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
+import { NonRetryableError } from "cloudflare:workflows";
+import Anthropic from "@anthropic-ai/sdk";
+import type { ReviewInput } from "@vizmode/core/review";
+import { REVIEW_FRAME, drawReview, reviewInput } from "@vizmode/core/review";
+import { STANDARDS_VERSION } from "@vizmode/core/standards";
+import type { Env } from "../cloudflare.ts";
+import { IsolateRasterizer, engine } from "../engine/isolates.ts";
+import * as MediaR2 from "../media/media-r2.ts";
+import { publicDomain } from "../public/public-client.ts";
+import * as PublicationR2 from "../publication/publication-r2.ts";
+import { canonicalJson, digestOf } from "../util/digest.ts";
+import { guardNetwork } from "../util/net.ts";
+import type * as Verdict from "../verdict/verdict.ts";
+import type { Begun, Gate, Settle, Settled } from "../verdict/verdict-ops.ts";
+import type { PictureRef } from "../verdict/verdict-r2.ts";
+import * as VerdictR2 from "../verdict/verdict-r2.ts";
+import type { AutomaticHold, FailureKind, ReviewOutcome } from "./reviewer.ts";
+import { PROMPT_VERSION } from "./reviewer.ts";
+import { effortOf, modelOf, reviewerOf } from "./reviewer-env.ts";
+
+/** How long the ask step waits before asking again, unless the tests say. */
+const RETRY_MS = 30_000;
+
+/**
+ * The digest of exactly what the agent is sent: the input document,
+ * the content's own digest (which the pictures are drawn from), the
+ * picture sizes, the standards, the prompt, the model and its effort.
+ */
+export async function reviewDigest(
+  input: ReviewInput,
+  revision: string,
+  model: string,
+  effort: string,
+): Promise<string> {
+  return digestOf(
+    canonicalJson({
+      input,
+      revision,
+      frames: REVIEW_FRAME,
+      standards: STANDARDS_VERSION,
+      prompt: PROMPT_VERSION,
+      model,
+      effort,
+    }),
+  );
+}
+
+interface Loaded {
+  readonly studioId: string;
+  readonly digest: string;
+  readonly model: string;
+  readonly reused: ReviewOutcome | null;
+}
+
+/** What a step that failed for good comes to, as a hold's record. */
+function failureOf(err: unknown): { kind: FailureKind; error: string } {
+  const message = err instanceof Error ? err.message : String(err);
+  return { kind: "api", error: message.slice(0, 500) };
+}
+
+export class ReviewWorkflow extends WorkflowEntrypoint<
+  Env,
+  Verdict.TaskParams
+> {
+  override async run(
+    event: Readonly<WorkflowEvent<Verdict.TaskParams>>,
+    step: WorkflowStep,
+  ): Promise<string> {
+    guardNetwork(this.env);
+    const p = event.payload;
+    const env = this.env;
+    const pd = publicDomain(env);
+    const instanceId = event.instanceId;
+    const model = modelOf(env);
+    let loaded: Loaded | null = null;
+    let reserved = 0;
+    let pictures = 0;
+    let holds: AutomaticHold[] = [];
+    const settle = (
+      s: Omit<
+        Settle,
+        | "params"
+        | "instanceId"
+        | "studioId"
+        | "model"
+        | "digest"
+        | "reservedMicros"
+        | "pictures"
+        | "holds"
+      >,
+    ) =>
+      step.do("decide", async () => {
+        const settled = (await pd.reviewSettle({
+          params: p,
+          instanceId,
+          studioId: loaded!.studioId,
+          digest: loaded!.digest,
+          model: loaded!.model,
+          reservedMicros: reserved,
+          pictures,
+          holds,
+          ...s,
+        })) as Settled;
+        for (const revision of settled.superseded) {
+          await PublicationR2.deleteSnapshot(
+            env.media,
+            { storyId: p.storyId },
+            revision,
+          );
+        }
+        const v = settled.verdict;
+        return v === null
+          ? "the story is gone"
+          : `${v.decision}${v.applied ? "" : " (not applied)"}`;
+      });
+    try {
+      loaded = await step.do("load", async (): Promise<Loaded | null> => {
+        const begun = (await pd.reviewBegin(p)) as Begun | null;
+        if (begun === null) {
+          return null;
+        }
+        const ref = { storyId: p.storyId };
+        const [content, form] = await Promise.all([
+          PublicationR2.getContent(env.media, ref, p.revision),
+          PublicationR2.getPublicStory(env.media, ref, p.revision),
+        ]);
+        if (content === null) {
+          throw new NonRetryableError("the submission's content is gone");
+        }
+        const input = reviewInput(content, {
+          title: begun.title,
+          description: begun.description,
+          category: begun.category,
+          audience: begun.audience,
+          credit: begun.credit,
+          license: begun.license,
+          sources: begun.sources,
+          forkedFrom: begun.forkedFrom,
+          pronounce: form?.pronounce ?? {},
+        });
+        await VerdictR2.putInput(env.media, p.storyId, p.revision, input);
+        const digest = await reviewDigest(
+          input,
+          p.revision,
+          model,
+          effortOf(env),
+        );
+        const reused = p.rerun
+          ? null
+          : ((await pd.reviewReusable(digest)) as ReviewOutcome | null);
+        return { studioId: begun.studioId, digest, model, reused };
+      });
+      if (loaded === null) {
+        return "no longer in review at this revision";
+      }
+      if (loaded.reused !== null) {
+        return await settle({
+          outcome: loaded.reused,
+          failure: null,
+          reused: true,
+        });
+      }
+      const gate = await step.do(
+        "gate",
+        async () =>
+          (await pd.reviewGate({
+            studioId: loaded!.studioId,
+            model,
+            rerun: p.rerun,
+          })) as Gate,
+      );
+      if (!gate.go) {
+        return await settle({
+          outcome: null,
+          failure: { kind: "over-budget", error: `not asked: ${gate.why}` },
+          reused: false,
+        });
+      }
+      reserved = gate.reservedMicros;
+      const drawn = await step.do(
+        "render",
+        {
+          retries: { limit: 3, delay: "10 seconds", backoff: "exponential" },
+          timeout: "5 minutes",
+        },
+        async () => {
+          const ref = { storyId: p.storyId };
+          const content = await PublicationR2.getContent(
+            env.media,
+            ref,
+            p.revision,
+          );
+          if (content === null) {
+            throw new NonRetryableError("the submission's content is gone");
+          }
+          const versions = Object.fromEntries(
+            content.libraries.map((v) => [v.version, v.compiled]),
+          );
+          const rpc = await engine(env.LOADER, versions);
+          const raster = new IsolateRasterizer(env.LOADER);
+          const poster = await PublicationR2.getPoster(
+            env.media,
+            ref,
+            p.revision,
+          );
+          const out = await drawReview(content, poster, {
+            draw: (job) => rpc.call("draw", job),
+            png: (svg) => raster.png(svg),
+            asset: (key) => MediaR2.getAsset(env.media, key),
+          });
+          const refs: PictureRef[] = [];
+          for (const [n, pic] of out.pictures.entries()) {
+            await VerdictR2.putPicture(
+              env.media,
+              p.storyId,
+              p.revision,
+              n,
+              pic.png,
+            );
+            refs.push({
+              n,
+              kind: pic.kind,
+              chapter: pic.chapter,
+              label: pic.label,
+              width: pic.width,
+              height: pic.height,
+            });
+          }
+          await VerdictR2.putPictures(env.media, p.storyId, p.revision, refs);
+          return { count: refs.length, holds: out.holds };
+        },
+      );
+      pictures = drawn.count;
+      holds = drawn.holds;
+      const retryMs = Number(env.VIZMODE_REVIEW_RETRY_MS ?? RETRY_MS);
+      const outcome = await step.do(
+        "ask",
+        {
+          retries: {
+            limit: 1,
+            delay: Number.isFinite(retryMs) ? retryMs : RETRY_MS,
+            backoff: "constant",
+          },
+          timeout: "10 minutes",
+        },
+        async (): Promise<ReviewOutcome> => {
+          const reviewer = reviewerOf(env);
+          if (reviewer === null) {
+            throw new NonRetryableError("the review agent has no API key");
+          }
+          const input = await VerdictR2.getInput(
+            env.media,
+            p.storyId,
+            p.revision,
+          );
+          const refs = await VerdictR2.getPictures(
+            env.media,
+            p.storyId,
+            p.revision,
+          );
+          if (input === null || refs === null) {
+            throw new Error("the review's input is not kept yet");
+          }
+          const pngs = [];
+          for (const r of refs) {
+            const png = await VerdictR2.getPicture(
+              env.media,
+              p.storyId,
+              p.revision,
+              r.n,
+            );
+            if (png === null) {
+              throw new Error(`picture ${r.n} is not kept`);
+            }
+            pngs.push({ label: r.label, png });
+          }
+          let result: ReviewOutcome;
+          try {
+            result = await reviewer.review({ input, pictures: pngs });
+          } catch (err) {
+            // A request the API refused as malformed or unauthorized fails
+            // the same way again: hold now rather than retry.
+            if (
+              err instanceof Anthropic.BadRequestError ||
+              err instanceof Anthropic.AuthenticationError ||
+              err instanceof Anthropic.PermissionDeniedError ||
+              err instanceof Anthropic.NotFoundError
+            ) {
+              throw new NonRetryableError(
+                `${err.status}: ${err.message}`.slice(0, 500),
+              );
+            }
+            throw err;
+          }
+          await VerdictR2.putOutcome(env.media, p.storyId, p.revision, result);
+          return result;
+        },
+      );
+      return await settle({ outcome, failure: null, reused: false });
+    } catch (err) {
+      return await step.do("hold on failure", async () => {
+        const settled = (await pd.reviewSettle({
+          params: p,
+          instanceId,
+          studioId: loaded?.studioId ?? null,
+          digest: loaded?.digest ?? null,
+          model: loaded?.model ?? model,
+          reservedMicros: reserved,
+          pictures,
+          holds,
+          outcome: null,
+          failure: failureOf(err),
+          reused: false,
+        })) as Settled;
+        return `${settled.verdict?.decision ?? "nothing"} after a failure`;
+      });
+    }
+  }
+}

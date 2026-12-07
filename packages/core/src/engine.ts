@@ -328,18 +328,17 @@ export async function runDraw(
     } else {
       player ??= playerOf(job.chapters ?? [], library, shaper, job.images);
       const p = player;
+      const t =
+        "share" in tile
+          ? tile.share * p.duration(tile.chapter, tile.mode)
+          : tile.t;
+      const params = "share" in tile ? undefined : tile.params;
+      const readings = "share" in tile ? undefined : tile.readings;
       const played = await drawn(() =>
-        p.frame(
-          tile.chapter,
-          tile.t,
-          tile.mode,
-          tile.params,
-          undefined,
-          tile.readings,
-        ),
+        p.frame(tile.chapter, t, tile.mode, params, undefined, readings),
       );
       frame = played;
-      label = tile.label ?? tileLabel(tile.t, played);
+      label = tile.label ?? tileLabel(t, played);
     }
     tiles.push({ frame, label });
     issues.push(frame.issues);

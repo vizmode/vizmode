@@ -369,7 +369,7 @@ void suite(
       const listed = await review("list", "--state", "in-review", "--json");
       assert.deepEqual(
         JSON.parse(listed.out),
-        { submissions: [], next: null },
+        { submissions: [], next: null, urgent: [] },
         "nothing was made",
       );
     });

@@ -323,7 +323,18 @@ async function serveSnapshot(
   });
 }
 
+/** The poster a submission froze (dark), as the gallery shows it, or null. */
+async function getPoster(
+  media: R2Bucket,
+  ref: Publication.Ref,
+  revision: string,
+): Promise<Uint8Array | null> {
+  const object = await media.get(objectKey(ref, revision, "poster"));
+  return object === null ? null : new Uint8Array(await object.arrayBuffer());
+}
+
 export {
+  getPoster,
   hasSnapshot,
   putSnapshot,
   deleteSnapshot,

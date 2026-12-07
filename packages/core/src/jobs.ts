@@ -177,6 +177,20 @@ export type DrawTile =
       readonly readings?: Readonly<Record<string, number>>;
       /** Printed under the tile; by default its time and spoken word. */
       readonly label?: string;
+    }
+  | {
+      /** The beat's index in the job's chapters. */
+      readonly chapter: number;
+      /**
+       * How far into the beat, from 0 at its start to 1 at its end, as
+       * the engine that places it times it: for a picture of a story
+       * whose timing nothing outside the engine has, as review draws a
+       * submission's frozen content (review.ts). A share of 1 is the
+       * moment `at: "end"` names.
+       */
+      readonly share: number;
+      readonly mode: PlayMode;
+      readonly label?: string;
     };
 
 /**
