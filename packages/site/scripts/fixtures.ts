@@ -1,8 +1,9 @@
 /**
  * Builds the site's fixtures from stories on this computer: the six
  * whose frames are already public (the README's examples and the
- * crane in the brand's mocks), and no others, since the fixtures are
- * committed and the site shows them.
+ * crane in the brand's mocks) and the owl pellet the user chose for
+ * the gallery, and no others, since the fixtures are committed and the
+ * site shows them.
  *
  *   pnpm --filter @vizmode/site fixtures            metadata and pages
  *   pnpm --filter @vizmode/site fixtures --pages    pages only

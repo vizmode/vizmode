@@ -23,6 +23,11 @@ async function getAsset(
   };
 }
 
+/** Whether the bucket holds an asset by this key. */
+async function hasAsset(media: R2Bucket, key: string): Promise<boolean> {
+  return (await media.head(objectKey(key))) !== null;
+}
+
 async function putAsset(
   media: R2Bucket,
   key: string,
@@ -49,4 +54,4 @@ async function serveAsset(media: R2Bucket, key: string): Promise<Response> {
   });
 }
 
-export { getAsset, putAsset, serveAsset };
+export { getAsset, hasAsset, putAsset, serveAsset };

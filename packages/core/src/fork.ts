@@ -156,14 +156,16 @@ function publicLine(l: LineEntry): LineEntry {
  * The record of a new story copied from a public form: its beats,
  * components, narration and the rest, as its own, committed when it
  * was made. The category is the model's to change; the person who
- * forked it has chosen none.
+ * forked it has chosen none. `from` is null for a story its own author
+ * brought in (the maintainer's import of a local story), which credits
+ * nothing.
  */
 export function forkedRecord(
   story: PublicStory,
   fork: {
     readonly id: string;
     readonly created: string;
-    readonly from: ForkOrigin;
+    readonly from: ForkOrigin | null;
   },
 ): SessionRecord {
   return {
@@ -191,7 +193,7 @@ export function forkedRecord(
     ...(story.sources === undefined ? {} : { sources: { ...story.sources } }),
     ...(story.audience === undefined ? {} : { audience: story.audience }),
     ...(story.images === undefined ? {} : { images: { ...story.images } }),
-    forkedFrom: fork.from,
+    ...(fork.from === null ? {} : { forkedFrom: fork.from }),
   };
 }
 

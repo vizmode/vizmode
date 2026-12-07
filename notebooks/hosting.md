@@ -435,3 +435,22 @@ Merged `378173e`, closing #102 and #107. The user wanted to "fork a story into a
 - **`packages/mcp/test/fork.test.ts`, "a fork credits a gallery page its original gets after it was copied",** failed once in five runs, only under the load of three agents. Its error wasn't captured; to harden.
 
 1517 unit tests and the fork, sharing and sandbox e2e passed.
+
+## Gallery search, pagination and seeding (2026-12-06)
+
+Merged `1221464`, part of #100. The user: "Is the gallery full text searchable? It should be... my general patterns for full text search with Cloudflare. In the backend skills"; "also needs to be paginated"; and "Add the owl pellet one to the gallery too."
+
+**Search:**
+- `PublicationSearch` is an FTS5 table in PublicDomain's DO SQL (index only; porter unicode61, prefixes 2 and 3).
+- It is kept in sync in `upsert` and `deleteByStory`, with the skill's `prepareFtsContent`, `prepareFtsQuery` and `ftsMatch`.
+- Only published stories are ever indexed.
+
+**Ranking: not bm25, a departure from my brief, kept.** bm25 scores move with every approval, so a keyset cursor skipped and repeated stories between pages. A story's score is instead the weight of the columns its words match: title 8, description 4, category 2, sources 2, narration 1, plus 1 for a whole title word. It is computed in SQL with column filters and is fixed per story and query. A title match always outranks narration, and the development fixtures rank the same way.
+
+**Pagination:** a keyset cursor (under 200 characters) pins the gallery's state at page 1, so stories approved mid-search never shift the pages. The site shows "More stories" with "Showing N of M", and a no-JavaScript path.
+
+**Seeding:** `review import <session> [--category] --yes` sends a local story's fork-format public form, with its audio and pictures, into a curated studio, then review. Uploads are capped, shape-checked, hash-checked, and never replace a stored asset. The review rate limit now counts only requests without a valid token.
+
+**Fixed at merge:** gallery ids are base64url, so about 1 in 32 begins with `-`, which the review command read as an unknown option. The import e2e failed on one such id. Every word that names no option is now positional (`positionalsLast`, tested in both orders).
+
+1611 unit tests and the import, sharing, fork and sandbox e2e passed.

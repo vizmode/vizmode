@@ -56,7 +56,7 @@ The two variables name one dev registry for both: wrangler and the Cloudflare Vi
 
 Sign-in through the stand-in works from Chrome, except that vizmode-auth's pages allow forms to post only to their own origin, and locally the site is another port, so the stand-in's redirect back here is blocked. In production the two are one origin. Open the site's page again after signing in, or test with a browser that ignores the CSP (`bypassCSP` in Playwright).
 
-**The fixtures** are the six stories whose frames are already public, in the README and the brand's mocks: their metadata and narration are committed in `src/fixtures/stories.json`, their exported pages are not (each is megabytes). `pnpm --filter @vizmode/site fixtures` writes both from the sessions in `~/.vizmode/sessions`, and `pnpm dev` serves the pages; a computer without the sessions shows a note in the player instead.
+**The fixtures** are the six stories whose frames are already public, in the README and the brand's mocks, and the owl pellet the user chose for the gallery: their metadata and narration are committed in `src/fixtures/stories.json`, their exported pages are not (each is megabytes). `pnpm --filter @vizmode/site fixtures` writes both from the sessions in `~/.vizmode/sessions`, and `pnpm dev` serves the pages; a computer without the sessions shows a note in the player instead.
 
 `scripts/assets.ts` gathers `public/` before every build: the favicons and social card from `brand/kit`, the MCP server icons at `/icons/`, story frames from `docs/images`, Inter and JetBrains Mono cut to WOFF2 under `/type/`, and the viewer's frame, `/viewer/frame.html`. `public/` is generated and ignored by git.
 

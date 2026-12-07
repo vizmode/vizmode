@@ -197,5 +197,44 @@
     "beats": 8,
     "durationSeconds": 148,
     "voiced": true
+  },
+  {
+    "slug": "how-an-owl-makes-a-pellet",
+    "title": "How an owl makes a pellet",
+    "description": "An owl swallows a mouse whole, digests the soft parts, packs the bones and fur into a pellet, and coughs it back up.",
+    "audience": "general",
+    "sources": [
+      {
+        "title": "Owl Pellets",
+        "by": "The Owl Pages",
+        "url": "https://www.owlpages.com/"
+      }
+    ],
+    "narration": [
+      "An owl has no teeth, so it can't chew what it catches.",
+      "Instead, it swallows small prey, like this mouse, whole and head first.",
+      "Many birds keep food in a pouch called a crop, but owls have none, so the mouse goes straight down.",
+      "A bird's stomach has two chambers. The first, the glandular stomach, makes digestive juices.",
+      "The second, the gizzard, is a thick bag of muscle, and that's where the mouse ends up.",
+      "Inside, the glandular stomach pours acid and enzymes down onto the meal.",
+      "Over the next few hours, they dissolve the soft parts: muscle, fat and organs.",
+      "But an owl's juices are milder than a hawk's, so bones, teeth, claws and fur all survive.",
+      "Now the gizzard goes to work, squeezing again and again.",
+      "It presses the liquid nourishment on into the intestine, where the owl's body takes it in.",
+      "Everything left, it packs into a tight, smooth pellet, with the soft fur wrapped around the sharp bones.",
+      "About six hours after the meal, the pellet is ready.",
+      "Then the pellet travels back up, into the glandular stomach.",
+      "It can wait there for up to ten more hours, and while it does, it blocks the way, so the owl can't eat again.",
+      "When it's ready, the owl's eyes narrow, its neck stretches up, and its beak opens.",
+      "The pellet slides up the throat and drops out. There's no retching: it simply falls.",
+      "With its stomach clear, the owl is ready to hunt again.",
+      "Pellets pile up on the ground beneath the places where owls roost.",
+      "Pull one apart, and you find what the owl ate: often an almost complete skeleton.",
+      "The skull and jaws even tell you the species, so scientists use pellets to learn what owls eat, without ever watching them hunt.",
+      "Try it yourself: drag the slider to run the whole journey, from mouse to pellet and back."
+    ],
+    "beats": 7,
+    "durationSeconds": 136,
+    "voiced": true
   }
 ]

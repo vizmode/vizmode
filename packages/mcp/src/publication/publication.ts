@@ -66,6 +66,11 @@ interface PublicationVal extends PublicationDef {
   readonly submittedAt: number;
   readonly decidedAt: number | null;
   readonly publishedAt: number | null;
+  /**
+   * Its place in the order of publishing while published, a number
+   * that only grows; null out of the gallery.
+   */
+  readonly publishedSeq: number | null;
   readonly reason: string | null;
 }
 
@@ -78,6 +83,7 @@ interface PublicationRow {
   readonly submittedAt: number;
   readonly decidedAt: number | null;
   readonly publishedAt: number | null;
+  readonly publishedSeq: number | null;
   readonly reason: string | null;
   readonly revision: string;
   readonly entry: string;
@@ -132,6 +138,7 @@ function submitted(
       submittedAt: now,
       decidedAt: null,
       publishedAt: null,
+      publishedSeq: null,
       reason: null,
     },
     superseded:
@@ -144,22 +151,27 @@ export const REASON_LIMIT = 500;
 
 /**
  * Where a submission stands after review decides: approved, it is in
- * the gallery from now; held or declined, out of it, with the reason
- * for its author, which holding and declining require.
+ * the gallery from now, newest, at `seq` in the order of publishing;
+ * held or declined, out of it, with the reason for its author, which
+ * holding and declining require.
  */
 function decided(
   had: PublicationVal,
   decision: Decision,
   reason: string | null,
   now: number,
+  seq: () => number,
 ): PublicationVal {
   const why = reason?.trim() ?? "";
   if (decision === "approve") {
+    // Approved again while published, it keeps its place.
+    const kept = had.state === "published" && had.publishedSeq !== null;
     return {
       ...had,
       state: "published",
       decidedAt: now,
-      publishedAt: now,
+      publishedAt: kept ? had.publishedAt : now,
+      publishedSeq: kept ? had.publishedSeq : seq(),
       reason: null,
     };
   }
@@ -178,6 +190,7 @@ function decided(
     state: decision === "hold" ? "held" : "declined",
     decidedAt: now,
     publishedAt: null,
+    publishedSeq: null,
     reason: why,
   };
 }

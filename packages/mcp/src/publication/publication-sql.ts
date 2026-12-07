@@ -1,9 +1,18 @@
-/** The gallery's submissions in the PublicDomain's storage. */
+/**
+ * The gallery's submissions in the PublicDomain's storage, and the
+ * full-text index of the published ones (PublicationSearch, FTS5) that
+ * the gallery's pages are read from.
+ */
 
+import { categoryOf } from "@vizmode/core/categories";
+import type { CategoryId } from "@vizmode/core/categories";
+import { FIELD_WEIGHTS } from "@vizmode/site/search";
 import migration0001 from "../../migrations/publication/0001-initial.sql";
 import migration0002 from "../../migrations/publication/0002-forked-from.sql";
+import migration0003 from "../../migrations/publication/0003-search.sql";
+import { ftsColumnQuery, ftsMatch, prepareFtsContent } from "../util/fts.ts";
 import type { Migration } from "../util/migrations.ts";
-import { first, rows } from "../util/sql.ts";
+import { first, one, rows } from "../util/sql.ts";
 import * as Publication from "./publication.ts";
 
 const publicationMigrations: readonly Migration[] = [
@@ -14,11 +23,12 @@ const publicationMigrations: readonly Migration[] = [
     name: "forked-from",
     sql: migration0002,
   },
+  { aspect: "publication", version: 3, name: "search", sql: migration0003 },
 ];
 
 const COLUMNS =
   "storyId, galleryId, studioId, state, category, submittedAt, " +
-  "decidedAt, publishedAt, reason, revision, entry, forkedFrom";
+  "decidedAt, publishedAt, publishedSeq, reason, revision, entry, forkedFrom";
 
 function selectPublication(
   sql: SqlStorage,
@@ -75,15 +85,21 @@ function listByState(
   ).map(Publication.fromRow);
 }
 
+/**
+ * Writes the submission as it now stands, and its row of the search
+ * index with it: the index holds it while it is published, and only
+ * then, so no caller can leave the two apart.
+ */
 function upsertPublication(sql: SqlStorage, val: Publication.Val): void {
   sql.exec(
     "INSERT INTO Publication (" +
       COLUMNS +
-      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+      ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       "ON CONFLICT (storyId) DO UPDATE SET galleryId = excluded.galleryId, " +
       "studioId = excluded.studioId, state = excluded.state, " +
       "category = excluded.category, submittedAt = excluded.submittedAt, " +
       "decidedAt = excluded.decidedAt, publishedAt = excluded.publishedAt, " +
+      "publishedSeq = excluded.publishedSeq, " +
       "reason = excluded.reason, revision = excluded.revision, " +
       "entry = excluded.entry, forkedFrom = excluded.forkedFrom",
     val.storyId,
@@ -94,18 +110,37 @@ function upsertPublication(sql: SqlStorage, val: Publication.Val): void {
     val.submittedAt,
     val.decidedAt,
     val.publishedAt,
+    val.publishedSeq,
     val.reason,
     val.revision,
     JSON.stringify(val.entry),
     val.forkedFrom,
   );
+  if (val.state === "published") {
+    indexSearch(sql, val);
+  } else {
+    unindexSearch(sql, val);
+  }
 }
 
-/** Deletes the story's submission, for its own studio only. */
+/**
+ * Deletes the story's submission, for its own studio only: its row of
+ * the search index first, found through the row it indexes.
+ */
 function deleteByStory(
   sql: SqlStorage,
   owner: { readonly storyId: string; readonly studioId: string },
 ): void {
+  const mine = first(
+    sql,
+    "SELECT storyId FROM Publication WHERE storyId = ? AND studioId = ?",
+    owner.storyId,
+    owner.studioId,
+  );
+  if (mine === undefined) {
+    return;
+  }
+  unindexSearch(sql, owner);
   sql.exec(
     "DELETE FROM Publication WHERE storyId = ? AND studioId = ?",
     owner.storyId,
@@ -113,12 +148,284 @@ function deleteByStory(
   );
 }
 
+/** A submission of a studio's by its title, as the maintainer's import asks. */
+function selectByStudioTitle(
+  sql: SqlStorage,
+  studioId: string,
+  title: string,
+): Publication.Val | undefined {
+  const row = first<Publication.Row>(
+    sql,
+    "SELECT " +
+      COLUMNS +
+      " FROM Publication WHERE studioId = ? AND json_extract(entry, '$.title') = ?",
+    studioId,
+    title,
+  );
+  return row === undefined ? undefined : Publication.fromRow(row);
+}
+
+/** The next place in the order of publishing: one past the last given. */
+function nextPublishedSeq(sql: SqlStorage): number {
+  return one<{ value: number }>(
+    sql,
+    "INSERT INTO PublicationSequence (name, value) VALUES ('published', 1) " +
+      "ON CONFLICT (name) DO UPDATE SET value = value + 1 RETURNING value",
+  ).value;
+}
+
+// ---- The search index: published stories, and only those. ----
+
+/**
+ * Writes the story's row of the index from its card as it now stands,
+ * if it is published: its rowid is the submission's, found by a
+ * subquery, and its words are prepared as every query's are
+ * (prepareFtsContent).
+ */
+function indexSearch(sql: SqlStorage, val: Publication.Val): void {
+  sql.exec(
+    "INSERT OR REPLACE INTO PublicationSearch " +
+      "(rowid, title, description, category, sources, narration) " +
+      "SELECT rowid, ?, ?, ?, ?, ? FROM Publication " +
+      "WHERE storyId = ? AND state = 'published'",
+    prepareFtsContent(val.entry.title),
+    prepareFtsContent(val.entry.description),
+    prepareFtsContent(categoryOf(val.category)?.label ?? ""),
+    prepareFtsContent(
+      val.entry.sources.map((s) => s.title + " " + (s.by ?? "")).join(" "),
+    ),
+    prepareFtsContent(val.entry.narration.join(" ")),
+    val.storyId,
+  );
+}
+
+/** Deletes the story's row of the index, if it has one. */
+function unindexSearch(sql: SqlStorage, ref: Publication.Ref): void {
+  sql.exec(
+    "DELETE FROM PublicationSearch WHERE rowid IN " +
+      "(SELECT rowid FROM Publication WHERE storyId = ?)",
+    ref.storyId,
+  );
+}
+
+/**
+ * Published stories the index has no row for: those published before
+ * it was made, which the PublicDomain indexes as it wakes.
+ */
+function selectUnindexed(sql: SqlStorage): Publication.Val[] {
+  return rows<Publication.Row>(
+    sql,
+    "SELECT " +
+      COLUMNS +
+      " FROM Publication WHERE state = 'published' " +
+      "AND rowid NOT IN (SELECT rowid FROM PublicationSearch)",
+  ).map(Publication.fromRow);
+}
+
+/** What a gallery card is read from, with its place in the order. */
+interface CardRow {
+  readonly galleryId: string;
+  readonly category: string;
+  readonly publishedAt: number;
+  readonly publishedSeq: number;
+  /** The entry, without its narration, as JSON. */
+  readonly card: string;
+  readonly forkedFrom: string | null;
+  /** The original's title while it is published; otherwise null. */
+  readonly forkedTitle: string | null;
+  /** How well it matched, lower first (scoreSql); null without terms. */
+  readonly score: number | null;
+}
+
+/** What a page of the gallery is asked for. */
+interface GalleryAsk {
+  /** The terms searched for (the site's queryTerms); none lists everything. */
+  readonly terms: readonly string[];
+  readonly category: CategoryId | undefined;
+  /** The last place in the order of publishing a page may show. */
+  readonly asOf: number;
+  /** The last card shown, to start after; undefined for the first page. */
+  readonly after:
+    | { readonly score: number | null; readonly seq: number }
+    | undefined;
+  readonly limit: number;
+}
+
+const CARD =
+  "p.galleryId AS galleryId, p.category AS category, " +
+  "p.publishedAt AS publishedAt, p.publishedSeq AS publishedSeq, " +
+  "json_remove(p.entry, '$.narration') AS card, p.forkedFrom AS forkedFrom, " +
+  "json_extract(o.entry, '$.title') AS forkedTitle";
+
+/** The original a card credits, joined while it is still published. */
+const CREDIT =
+  " LEFT JOIN Publication AS o ON o.galleryId = p.forkedFrom " +
+  "AND o.state = 'published'";
+
+/** The index's columns a term is weighed in before the narration, best first. */
+const WEIGHED = ["title", "description", "category", "sources"] as const;
+
+/** The stories whose index row one column query finds. */
+const IN_COLUMN =
+  "p.rowid IN (SELECT rowid FROM PublicationSearch " +
+  "WHERE PublicationSearch MATCH ?)";
+
+/**
+ * How well a story matches the terms, as the site's search.ts scores
+ * it in memory: over the terms, the weight of the best column each is
+ * found in, plus 1 where it is a whole word of the title; negated, so
+ * lower is first, as cursors read scores. Every term is found in some
+ * column (the MATCH asks for all of them), so one found in none of the
+ * first four is in the narration. A score depends on the story and the
+ * terms alone, never on the rest of the gallery (as bm25's does), so a
+ * page's cursor marks the same place however the gallery changes. Each
+ * column query is a parameter (scoreParams); the weights are constants.
+ */
+function scoreSql(terms: number): string {
+  const per = [];
+  for (let i = 0; i < terms; i++) {
+    per.push(
+      "(CASE" +
+        WEIGHED.map(
+          (column) => " WHEN " + IN_COLUMN + " THEN " + FIELD_WEIGHTS[column],
+        ).join("") +
+        " ELSE " +
+        FIELD_WEIGHTS.narration +
+        " END) + (CASE WHEN " +
+        IN_COLUMN +
+        " THEN 1 ELSE 0 END)",
+    );
+  }
+  return "-(" + per.join(" + ") + ")";
+}
+
+/** The column queries scoreSql asks for, term by term, in its order. */
+function scoreParams(terms: readonly string[]): string[] {
+  return terms.flatMap((term) => [
+    ...WEIGHED.map((column) => ftsColumnQuery(column, term, true)),
+    ftsColumnQuery("title", term, false),
+  ]);
+}
+
+/**
+ * One page of published stories, at most `limit`, after `after`: with
+ * terms, those that hold every one, best first (scoreSql), then
+ * newest; without, newest first. The order of publishing is unique, so
+ * it settles every tie, and the keyset (score, publishedSeq) is the
+ * site's `follows` in SQL.
+ */
+function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
+  const where = ["p.state = 'published'", "p.publishedSeq <= ?"];
+  const params: unknown[] = [ask.asOf];
+  if (ask.category !== undefined) {
+    where.push("p.category = ?");
+    params.push(ask.category);
+  }
+  const match = ftsMatch(ask.terms);
+  if (match === undefined) {
+    if (ask.after !== undefined) {
+      where.push("p.publishedSeq < ?");
+      params.push(ask.after.seq);
+    }
+    return rows<CardRow>(
+      sql,
+      "SELECT " +
+        CARD +
+        ", NULL AS score FROM Publication AS p" +
+        CREDIT +
+        " WHERE " +
+        where.join(" AND ") +
+        " ORDER BY p.publishedSeq DESC LIMIT ?",
+      ...params,
+      ask.limit,
+    );
+  }
+  const keyset: unknown[] = [];
+  let after = "";
+  if (ask.after !== undefined) {
+    const score = ask.after.score ?? 0;
+    after = " WHERE score > ? OR (score = ? AND publishedSeq < ?)";
+    keyset.push(score, score, ask.after.seq);
+  }
+  return rows<CardRow>(
+    sql,
+    "WITH hit AS (SELECT rowid FROM PublicationSearch " +
+      "WHERE PublicationSearch MATCH ?), " +
+      "scored AS (SELECT " +
+      CARD +
+      ", " +
+      scoreSql(ask.terms.length) +
+      " AS score FROM hit JOIN Publication AS p ON p.rowid = hit.rowid" +
+      CREDIT +
+      " WHERE " +
+      where.join(" AND ") +
+      ") SELECT galleryId, category, publishedAt, publishedSeq, card, " +
+      "forkedFrom, forkedTitle, score FROM scored" +
+      after +
+      " ORDER BY score, publishedSeq DESC LIMIT ?",
+    match,
+    ...scoreParams(ask.terms),
+    ...params,
+    ...keyset,
+    ask.limit,
+  );
+}
+
+/**
+ * How many published stories each category holds up to `asOf`, of
+ * those holding every term (all, without terms); categories with none
+ * are left out.
+ */
+function countGallery(
+  sql: SqlStorage,
+  terms: readonly string[],
+  asOf: number,
+): { readonly category: string; readonly stories: number }[] {
+  const match = ftsMatch(terms);
+  if (match === undefined) {
+    return rows(
+      sql,
+      "SELECT category, count(*) AS stories FROM Publication " +
+        "WHERE state = 'published' AND publishedSeq <= ? GROUP BY category",
+      asOf,
+    );
+  }
+  return rows(
+    sql,
+    "SELECT p.category AS category, count(*) AS stories " +
+      "FROM PublicationSearch JOIN Publication AS p " +
+      "ON p.rowid = PublicationSearch.rowid " +
+      "WHERE PublicationSearch MATCH ? AND p.state = 'published' " +
+      "AND p.publishedSeq <= ? GROUP BY p.category",
+    match,
+    asOf,
+  );
+}
+
+/** The last place in the order of publishing the gallery shows now; 0 if empty. */
+function selectGalleryTop(sql: SqlStorage): number {
+  return one<{ top: number }>(
+    sql,
+    "SELECT coalesce(max(publishedSeq), 0) AS top FROM Publication " +
+      "WHERE state = 'published'",
+  ).top;
+}
+
+export type { CardRow, GalleryAsk };
 export {
   publicationMigrations as migrations,
   selectPublication as select,
   selectByGalleryId,
   selectByStories,
+  selectByStudioTitle,
   listByState,
   upsertPublication as upsert,
   deleteByStory,
+  nextPublishedSeq,
+  indexSearch,
+  unindexSearch,
+  selectUnindexed,
+  selectGalleryPage,
+  countGallery,
+  selectGalleryTop,
 };
