@@ -15,7 +15,7 @@
 
 import type { MouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
-import { ChipLinks } from "@vizmode/ui/react";
+import { ChipLinks, TextField } from "@vizmode/ui/react";
 import { Search } from "lucide-react";
 import type { CategoryId } from "../contract/categories.ts";
 import { CATEGORIES } from "../contract/categories.ts";
@@ -185,19 +185,18 @@ export default function GallerySearch(props: GallerySearchProps) {
         method="get"
         onSubmit={(e) => e.preventDefault()}
       >
-        <label className="visually-hidden" htmlFor="gallery-q">
-          Search the gallery
-        </label>
-        <Search className="search-icon" aria-hidden />
-        <input
+        <TextField
           id="gallery-q"
-          className="vm-input"
+          label="Search the gallery"
+          labelHidden
+          size="lg"
           type="search"
           name="q"
+          icon={<Search />}
           value={q}
           placeholder="Search the gallery"
           autoComplete="off"
-          onChange={(e) => setQ(e.target.value)}
+          onValueChange={setQ}
         />
         {category !== null && (
           <input type="hidden" name="category" value={category} />

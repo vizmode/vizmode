@@ -13,6 +13,7 @@ const read = (rel: string) =>
 const tokens = read("../src/tokens.css");
 const components = read("../src/components.css");
 const brand = read("../../../brand/tokens.css");
+const player = read("../../viewer/src/ui/tokens.css");
 
 /** The brand's value for a token in a theme: its :root, or its light block. */
 function brandValue(name: string, theme: "dark" | "light"): string | undefined {
@@ -49,20 +50,43 @@ void suite("tokens", () => {
   });
 
   void test("the components take their values from the tokens", () => {
-    // Outside a token, a color is white for a switch's thumb or a shadow.
     const colors = [
       ...components.matchAll(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g),
     ].map((m) => m[0]);
-    assert.deepEqual([...new Set(colors)].sort(), [
-      "#ffffff",
-      "rgba(0, 0, 0, 0.3)",
-    ]);
-    // Every token a component uses is one tokens.css defines.
-    const defined = new Set(
-      [...tokens.matchAll(/(--vm-[\w-]+):/g)].map((m) => m[1]),
-    );
-    for (const [, used] of components.matchAll(/var\((--vm-[\w-]+)/g)) {
-      assert.ok(defined.has(used), `${used} is defined`);
+    assert.deepEqual(colors, []);
+    // Every token a component uses is one tokens.css defines, and one
+    // the player's tokens define too, as the player draws the same
+    // components in its own values.
+    for (const [file, css] of [
+      ["tokens.css", tokens],
+      ["the player's tokens", player],
+    ] as const) {
+      const defined = new Set(
+        [...css.matchAll(/(--vm-[\w-]+):/g)].map((m) => m[1]),
+      );
+      for (const [, used] of components.matchAll(/var\((--vm-[\w-]+)/g)) {
+        assert.ok(defined.has(used), `${used} is defined in ${file}`);
+      }
+    }
+  });
+
+  void test("the site shows the player's own ground, bar and ink before it draws", () => {
+    // The player's light values, then its dark ones, as the site's
+    // light-dark() pairs name them.
+    const light = player.slice(player.indexOf(':root[data-theme="light"]'));
+    const dark = player.slice(0, player.indexOf(':root[data-theme="light"]'));
+    const value = (css: string, name: string) =>
+      new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1]?.trim();
+    for (const [site, own] of [
+      ["vm-scene-ground", "vm-ground"],
+      ["vm-scene-bar", "vm-raised"],
+      ["vm-scene-ink", "vm-ink"],
+    ] as const) {
+      const m = new RegExp(`--${site}:\\s*light-dark\\((.+)\\);`).exec(tokens);
+      assert.ok(m !== null, `${site} is stated for both themes`);
+      const [l, d] = splitPair(m[1]!);
+      assert.equal(l, value(light, own), `${site} light`);
+      assert.equal(d, value(dark, own), `${site} dark`);
     }
   });
 });

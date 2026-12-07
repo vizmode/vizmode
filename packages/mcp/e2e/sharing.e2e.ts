@@ -561,10 +561,10 @@ void suite(
         const downloaded = tab.waitForEvent("download", { timeout: 180_000 });
         await inner.getByRole("menuitem", { name: "Video (MP4)" }).click();
         await inner
-          .locator(".transport button.making")
+          .locator(".transport button[data-busy]")
           .waitFor({ timeout: 30_000 });
         // Its progress and Stop, in the menu opened again.
-        await inner.locator(".transport button.making").click();
+        await inner.locator(".transport button[data-busy]").click();
         await inner
           .getByRole("menuitem", { name: "Stop" })
           .waitFor({ timeout: 10_000 });

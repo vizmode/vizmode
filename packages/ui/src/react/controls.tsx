@@ -1,14 +1,14 @@
 /**
  * The small controls, each a Radix primitive in VizMode's classes:
  * a labeled switch, a select, chips to choose one from, chips that are
- * links, and
- * a tooltip.
+ * links, and a tooltip.
  */
 
 import { Check, ChevronDown } from "lucide-react";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { useId } from "react";
 import {
+  Label,
   NavigationMenu,
   Select as RadixSelect,
   Switch,
@@ -18,29 +18,48 @@ import {
 
 export interface SwitchRowProps {
   readonly label: ReactNode;
+  /**
+   * A line beneath on what it does, or what it means as things stand,
+   * which a screen reader hears as it changes.
+   */
   readonly hint?: ReactNode;
+  /** An icon before the label, for a row among others that have one. */
+  readonly icon?: ReactNode;
   readonly checked: boolean;
   readonly onCheckedChange: (on: boolean) => void;
   readonly disabled?: boolean;
+  /** Waiting for its change to be taken: shown, and said. */
+  readonly busy?: boolean;
 }
 
 /** A switch with its label and, beneath, a line on what it does. */
 export function SwitchRow(props: SwitchRowProps) {
   const id = useId();
   return (
-    <div className="vm-switch-row">
-      <label htmlFor={id} className="vm-switch-label">
+    <div
+      className="vm-switch-row"
+      data-icon={props.icon === undefined ? undefined : ""}
+    >
+      {props.icon !== undefined && (
+        <span className="vm-row-lead" aria-hidden="true">
+          {props.icon}
+        </span>
+      )}
+      <Label.Root htmlFor={id} className="vm-switch-label">
         <span>{props.label}</span>
         {props.hint !== undefined && (
-          <span className="vm-hint">{props.hint}</span>
+          <span className="vm-hint" aria-live="polite">
+            {props.hint}
+          </span>
         )}
-      </label>
+      </Label.Root>
       <Switch.Root
         id={id}
         className="vm-switch"
         checked={props.checked}
         onCheckedChange={props.onCheckedChange}
         disabled={props.disabled ?? false}
+        aria-busy={props.busy}
       >
         <Switch.Thumb className="vm-switch-thumb" />
       </Switch.Root>
@@ -69,7 +88,7 @@ export function Select<T extends string>(props: SelectProps<T>) {
   const id = useId();
   return (
     <div className="vm-field" data-layout={props.layout}>
-      <label htmlFor={id}>{props.label}</label>
+      <Label.Root htmlFor={id}>{props.label}</Label.Root>
       <RadixSelect.Root
         value={props.value ?? ""}
         onValueChange={(v) => props.onValueChange(v as T)}
@@ -202,16 +221,30 @@ export function ChipLinks(props: ChipLinksProps) {
   );
 }
 
-/** A short name for a control, shown on hover and focus. */
+/** Which side of its control a tooltip shows on. */
+export type TipSide = "top" | "bottom" | "left" | "right";
+
+/**
+ * A short name for a control, shown on hover and focus. Tips live
+ * inside one TipProvider, which times them together: once one shows,
+ * the next shows at once.
+ */
 export function Tip(props: {
   readonly label: string;
+  /** Below its control, unless it sits along the bottom: then above. */
+  readonly side?: TipSide;
   readonly children: ReactElement;
 }) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>{props.children}</Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content className="vm-tooltip" sideOffset={6}>
+        <Tooltip.Content
+          className="vm-tooltip"
+          side={props.side ?? "bottom"}
+          sideOffset={6}
+          collisionPadding={8}
+        >
           {props.label}
         </Tooltip.Content>
       </Tooltip.Portal>
@@ -219,4 +252,9 @@ export function Tip(props: {
   );
 }
 
-export { Tooltip };
+/** Where tips live, a surface's worth: half a second before the first. */
+export function TipProvider(props: { readonly children: ReactNode }) {
+  return (
+    <Tooltip.Provider delayDuration={500}>{props.children}</Tooltip.Provider>
+  );
+}

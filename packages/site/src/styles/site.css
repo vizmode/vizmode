@@ -107,13 +107,16 @@ kbd {
   border-radius: var(--vm-radius-sm);
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+/* The symbol's three shapes, in the theme's colors: the word, the
+   in-between, the picture (Lockup.astro, the home page's chats). */
+.mark-word {
+  fill: var(--vm-word);
+}
+.mark-between {
+  fill: var(--vm-between);
+}
+.mark-cue {
+  fill: var(--vm-cue);
 }
 
 /* Type */
@@ -203,7 +206,7 @@ h3,
 .github {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--vm-space-2);
 }
 .github svg {
   width: 17px;
@@ -231,12 +234,12 @@ h3,
 
 .site-footer {
   margin-top: var(--vm-space-11);
-  padding: var(--vm-space-7) 0 48px;
+  padding: var(--vm-space-7) 0 var(--vm-space-8);
   border-top: 1px solid var(--vm-line);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--vm-space-3) 28px;
+  gap: var(--vm-space-3) var(--vm-space-7);
   font-size: var(--vm-size-sm);
   color: var(--vm-dim-text);
 }
@@ -261,7 +264,7 @@ main > section + section {
 }
 @media (max-width: 760px) {
   main > section + section {
-    margin-top: 80px;
+    margin-top: var(--vm-space-10);
   }
 }
 
@@ -270,7 +273,7 @@ main > section + section {
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 36px var(--vm-space-6);
+  gap: var(--vm-space-8) var(--vm-space-6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -283,7 +286,7 @@ main > section + section {
   margin: 0;
 }
 .card .poster {
-  margin-bottom: 10px;
+  margin-bottom: var(--vm-space-2-5);
 }
 .card a.cover {
   text-decoration: none;
@@ -316,7 +319,7 @@ main > section + section {
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--vm-space-1) 6px;
+  gap: var(--vm-space-1) var(--vm-space-1-5);
   font-size: var(--vm-size-xs);
   color: var(--vm-dim-text);
 }
@@ -326,7 +329,7 @@ main > section + section {
   content: "·";
   /* A box of its own, so a link's underline stops before it. */
   display: inline-block;
-  margin-left: 6px;
+  margin-left: var(--vm-space-1-5);
 }
 
 /* A story's picture: a frame of the scene, on the scene's own ground,
@@ -407,11 +410,11 @@ main > section + section {
   box-shadow: var(--vm-shadow-surface);
 }
 .prose h2 {
-  margin: 48px 0 var(--vm-space-3);
+  margin: var(--vm-space-8) 0 var(--vm-space-3);
   font-size: var(--vm-size-h3);
 }
 .prose h3 {
-  margin: 28px 0 var(--vm-space-2);
+  margin: var(--vm-space-6) 0 var(--vm-space-2);
 }
 .prose p,
 .prose li {
@@ -421,7 +424,7 @@ main > section + section {
   padding-left: 1.2em;
 }
 .prose li + li {
-  margin-top: 6px;
+  margin-top: var(--vm-space-1-5);
 }
 .prose a {
   text-decoration-color: var(--vm-line-strong);
@@ -443,9 +446,6 @@ main > section + section {
    the player draws, are the player's own in each (packages/viewer's
    style.css): white and its gray bar in light, the scene's dark in dark. */
 :root {
-  --vm-scene-ground: light-dark(#ffffff, #191919);
-  --vm-scene-bar: light-dark(#f7f7f6, #1f1f1f);
-  --vm-scene-ink: light-dark(#222222, #f1efe8);
   --player-bar: 44px;
 }
 /* A phone's player is narrow enough that its bar takes two rows, the
@@ -505,7 +505,7 @@ main > section + section {
   transform: translate(-50%, -50%);
 }
 .player-loading {
-  padding: var(--vm-space-2) 14px;
+  padding: var(--vm-space-2) var(--vm-space-3);
   border-radius: var(--vm-radius-pill);
   background: color-mix(in oklab, var(--vm-scene-ground) 80%, transparent);
   color: var(--vm-scene-ink);
@@ -530,21 +530,13 @@ main > section + section {
   font-size: var(--vm-size-sm);
   color: var(--vm-dim-text);
 }
-/* Every view: a column with the surface's margin. */
-.share-sheet {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--vm-space-3);
-  padding: var(--vm-space-4) var(--vm-space-5) var(--vm-space-5);
-}
-.share-sheet p {
-  margin: 0;
-}
+/* What a share sheet's views hold, in the design system's surface body
+   (vm-surface-body): sections of a column, each a column itself. */
 .share-link,
 .share-pane {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--vm-space-3);
+  gap: var(--vm-stack);
 }
 /* Who can watch: an icon and a line, and the way to change it. */
 .share-access {
@@ -561,32 +553,28 @@ main > section + section {
 }
 .share-access svg {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: var(--vm-icon-sm);
+  height: var(--vm-icon-sm);
 }
 .share-private {
   display: grid;
-  gap: var(--vm-space-3);
+  gap: var(--vm-stack);
 }
 .share-lead {
   font-size: var(--vm-size-sm);
   line-height: var(--vm-leading-snug);
   color: var(--vm-dim-text);
 }
-/* The rows one level in, set off from the link by a hairline and
-   reaching to the surface's edge less the row's own inset. */
-.share-more {
-  margin: var(--vm-space-1) calc(-1 * var(--vm-space-5))
+/* A sheet's rows reach to the surface's edge, less their own inset. */
+.share-rows {
+  margin: 0 calc(-1 * var(--vm-space-3)) calc(-1 * var(--vm-space-2));
+}
+/* Below the link, the rows one level in are set off by a hairline. */
+.share-link + .share-rows {
+  margin: var(--vm-space-1) calc(-1 * var(--vm-inset))
     calc(-1 * var(--vm-space-3));
   padding: var(--vm-space-2) var(--vm-space-2) 0;
   border-top: 1px solid var(--vm-line);
-}
-.share-pane.vm-list {
-  margin: 0 calc(-1 * var(--vm-space-3)) calc(-1 * var(--vm-space-2));
-}
-.confirm {
-  display: grid;
-  gap: var(--vm-space-3);
 }
 .confirm-actions {
   display: flex;
@@ -604,23 +592,18 @@ main > section + section {
   width: 100%;
 }
 /* The license: its choice on one line, what it means beneath. */
-.publish-license {
-  display: grid;
-  gap: var(--vm-space-2);
-}
-.publish-fixed {
-  font: 600 var(--vm-size-sm) / 1 var(--vm-text);
-  color: var(--vm-ink);
-}
+.publish-license,
 .publish-pictures {
   display: grid;
   gap: var(--vm-space-2);
 }
+/* The pictures from outside, under the checkbox that vouches for them,
+   in line with its words. */
 .publish-picture-list {
   display: grid;
   gap: var(--vm-space-1);
   margin: 0;
-  padding: 0 0 0 calc(16px + var(--vm-space-2));
+  padding: 0 0 0 calc(var(--vm-check-size) + var(--vm-space-2));
   list-style: none;
   font-size: var(--vm-size-sm);
 }
@@ -631,7 +614,7 @@ main > section + section {
   min-width: 0;
 }
 .publish-picture-note {
-  padding-left: calc(16px + var(--vm-space-2));
+  padding-left: calc(var(--vm-check-size) + var(--vm-space-2));
 }
 .publish-picture-list .vm-hint {
   min-width: 0;
@@ -641,34 +624,4 @@ main > section + section {
 }
 .publish-terms {
   text-align: center;
-}
-.requirements {
-  display: grid;
-  gap: var(--vm-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--vm-size-sm);
-  font-weight: 600;
-}
-.requirements li {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--vm-space-2);
-}
-.requirements li > span {
-  display: grid;
-  gap: 2px;
-}
-.requirements svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-}
-.requirements [data-met="true"] svg {
-  color: var(--vm-success);
-}
-.requirements [data-met="false"] svg {
-  color: var(--vm-attention);
 }

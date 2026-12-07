@@ -1,0 +1,551 @@
+/**
+ * VizMode's interface as people meet it, through the whole local stack:
+ * vizmode-mcp, vizmode-auth and the site as `pnpm build` built them,
+ * the site behind a real port for Chrome. Every page of the site, and
+ * the player inside its sandboxed frame, at a desktop's width and a
+ * phone's, in the light theme and the dark, with each of the surfaces
+ * the design system builds open in turn:
+ *
+ * - the owner's Share sheet, each of its levels (the link, Embed,
+ *   Download with a video being made, Publish with its license and
+ *   credit, and what a story still needs before it can be published),
+ *   and the question Stop sharing asks;
+ * - a visitor's Share sheet;
+ * - My stories, its More menu, and the question Delete asks;
+ * - the player's bar, its Chapters, Sources and Download menus, and a
+ *   video being made.
+ *
+ * axe-core, at WCAG 2.2 AA and its best practices, finds nothing in any
+ * of them. The player is audited inside its own frame.
+ *
+ * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
+ * VIZMODE_SHOTS=<dir> keeps a screenshot of each, and what axe found,
+ * as axe.json.
+ */
+
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import path from "node:path";
+import { after, before, suite, test } from "node:test";
+import type {
+  Browser as Chrome,
+  BrowserContext,
+  Frame,
+  Page,
+} from "playwright-core";
+import { chromium } from "playwright-core";
+import type { Outcome } from "@vizmode/site/contract";
+import { createTestHarness } from "wrangler";
+import type { TestHarness } from "wrangler";
+import type { Fetch } from "../../auth/test/browser.ts";
+import { runReview } from "../scripts/review.ts";
+import {
+  MODEL,
+  VOICE,
+  narrated,
+  recordNarration,
+  replay,
+  seed,
+} from "../test/narration.ts";
+import type { Violation } from "../test/axe.ts";
+import { audit as axeOf } from "../test/axe.ts";
+import type { Stack } from "../test/stack.ts";
+import {
+  AUTH,
+  MCP,
+  authConfig,
+  built,
+  mcpConfig,
+  person,
+  viewPage,
+} from "../test/stack.ts";
+
+const siteConfig = new URL(
+  "../../site/dist/server/wrangler.json",
+  import.meta.url,
+);
+const siteBuilt = built && fs.existsSync(siteConfig);
+const shots = process.env["VIZMODE_SHOTS"];
+
+const TOKEN = "review-token-for-the-e2e-0123456789abcdef";
+
+/** A story with two turns, a cited source, and every line voiced. */
+const SHARED: readonly Record<string, unknown>[] = [
+  {
+    story: {
+      title: "Three dots in a row",
+      description: "A story the interface's every surface is opened over.",
+      category: "math",
+      sources: {
+        euclid: {
+          title: "Elements",
+          by: "Euclid",
+          year: 1908,
+          url: "https://example.org/elements",
+        },
+      },
+    },
+    script: [
+      { say: "One dot sits alone in the middle of the frame.", cite: "euclid" },
+      { add: { id: "a", use: "Dot", props: { at: [0, 0] } } },
+    ],
+  },
+  {
+    script: [
+      { say: "Then two more join it, one on each side." },
+      { add: { id: "b", use: "Dot", props: { at: [-2, 0] } } },
+      { add: { id: "c", use: "Dot", props: { at: [2, 0] } } },
+    ],
+  },
+];
+
+/** A story for the gallery, published and approved. */
+const PUBLISHED: readonly Record<string, unknown>[] = [
+  {
+    story: {
+      title: "A square of four dots",
+      description: "Four dots, one at each corner.",
+      category: "math",
+    },
+    script: [
+      { say: "Four dots make the corners of a square." },
+      { add: { id: "a", use: "Dot", props: { at: [-1, -1] } } },
+      { add: { id: "b", use: "Dot", props: { at: [1, 1] } } },
+    ],
+  },
+];
+
+/** A story with nothing said of it yet, which can't be published. */
+const UNREADY: readonly Record<string, unknown>[] = [
+  { script: [{ add: { id: "a", use: "Dot", props: { at: [0, 0] } } }] },
+];
+
+const VIEWPORTS = {
+  desktop: { viewport: { width: 1280, height: 900 } },
+  phone: {
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  },
+} as const;
+
+async function listening(): Promise<{ server: http.Server; origin: string }> {
+  const server = http.createServer();
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    server,
+    origin: `http://localhost:${(server.address() as AddressInfo).port}`,
+  };
+}
+
+/** Waits for a surface's animation to settle. */
+const settle = (page: Page) => page.waitForTimeout(450);
+
+void suite(
+  "the interface: every page and surface, accessible",
+  { skip: !siteBuilt && "run pnpm build first" },
+  () => {
+    let harness: TestHarness;
+    let s: Stack;
+    let SITE: string;
+    let port: http.Server;
+
+    before(async () => {
+      if (shots !== undefined) {
+        fs.mkdirSync(shots, { recursive: true });
+      }
+      // Each story recorded as a session of its own, as each is told.
+      const recorded = new Map([
+        ...(await recordNarration(SHARED)),
+        ...(await recordNarration(PUBLISHED)),
+      ]);
+      ({ server: port, origin: SITE } = await listening());
+      harness = createTestHarness({
+        workers: [
+          {
+            configPath: mcpConfig,
+            vars: {
+              VIZMODE_NO_NETWORK: "1",
+              VIZMODE_TTS: "",
+              VIZMODE_VOICE: VOICE,
+              VIZMODE_MODEL: MODEL,
+            },
+            secrets: {
+              ELEVENLABS_API_KEY: "a-key-the-network-guard-never-lets-out",
+              VIZMODE_REVIEW_TOKEN: TOKEN,
+            },
+          },
+          {
+            configPath: authConfig,
+            vars: {
+              VIZMODE_NO_NETWORK: "1",
+              VIZMODE_STANDIN: "1",
+              VIZMODE_SITE_ORIGIN: SITE,
+            },
+            secrets: {
+              VIZMODE_AUTH_KEY: randomBytes(32).toString("base64"),
+              VIZMODE_CONSENT_SECRET: randomBytes(32).toString("base64"),
+              GOOGLE_CLIENT_ID: "",
+              GOOGLE_CLIENT_SECRET: "",
+              GITHUB_CLIENT_ID: "",
+              GITHUB_CLIENT_SECRET: "",
+            },
+          },
+          {
+            configPath: siteConfig,
+            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
+          },
+        ],
+      });
+      const { url } = await harness.listen();
+      const mcp = harness.getWorker("vizmode-mcp");
+      const auth = harness.getWorker("vizmode-auth");
+      const site = harness.getWorker("vizmode");
+      const fetch: Fetch = (input, init) => {
+        const u = new URL(input);
+        const w =
+          u.origin === AUTH
+            ? auth
+            : u.origin === MCP
+              ? mcp
+              : u.origin === SITE
+                ? site
+                : undefined;
+        if (w === undefined) {
+          throw new Error(`a test reached for ${u.origin}`);
+        }
+        return w.fetch(u, init as never) as unknown as Promise<Response>;
+      };
+      s = {
+        server: harness,
+        fetch,
+        url,
+        site: (input, init) => fetch(new URL(input, SITE), init),
+      };
+      port.on("request", (req, res) => {
+        void (async () => {
+          const chunks: Buffer[] = [];
+          for await (const c of req) {
+            chunks.push(c as Buffer);
+          }
+          const headers = new Headers();
+          for (const [k, v] of Object.entries(req.headers)) {
+            if (typeof v === "string") {
+              headers.set(k, v);
+            }
+          }
+          const method = req.method ?? "GET";
+          const r = await site.fetch(new URL(req.url ?? "/", SITE), {
+            method,
+            headers: headers as never,
+            redirect: "manual",
+            ...(method === "GET" || method === "HEAD"
+              ? {}
+              : { body: Buffer.concat(chunks) }),
+          });
+          const out: Record<string, string> = {};
+          (r.headers as unknown as Headers).forEach((v, k) => {
+            out[k] = v;
+          });
+          res.writeHead(r.status, out);
+          res.end(Buffer.from(await r.arrayBuffer()));
+        })().catch((err: unknown) => {
+          if (res.headersSent) {
+            res.destroy();
+            return;
+          }
+          res.writeHead(500);
+          res.end(String(err));
+        });
+      });
+      await seed(s, recorded);
+    });
+
+    after(async () => {
+      port?.close();
+      await harness?.close();
+    });
+
+    void test("axe finds nothing on any page or surface, at either width, in either theme", async () => {
+      const ada = await person(s, "ada@example.com", true, "claude-ai");
+      const shared = await replay(ada.client, SHARED);
+      await viewPage(ada.browser, `/s/${shared}`);
+      await narrated(ada.browser, shared);
+      const published = await replay(ada.client, PUBLISHED);
+      await narrated(ada.browser, published);
+      const unready = await replay(ada.client, UNREADY);
+
+      const act = async (
+        id: string,
+        fields: Record<string, string>,
+      ): Promise<Outcome> => {
+        const r = await ada.browser.request(`${SITE}/mine/${id}`, {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            "content-type": "application/x-www-form-urlencoded",
+            origin: SITE,
+          },
+          body: new URLSearchParams(fields).toString(),
+        });
+        assert.equal(r.status, 200, `${fields["action"]}: ${r.status}`);
+        return (await r.json()) as Outcome;
+      };
+      const pageOf = async (id: string): Promise<string> => {
+        const r = await ada.browser.request(`${SITE}/mine/${id}`);
+        await r.arrayBuffer();
+        const page = /^\/story\/([\w-]{22})$/.exec(
+          r.headers.get("location") ?? "",
+        )?.[1];
+        assert.ok(page !== undefined, `${id} has a page`);
+        return page;
+      };
+      const sharedOutcome = await act(shared, { action: "share" });
+      assert.ok(sharedOutcome.ok, JSON.stringify(sharedOutcome));
+      const publishedOutcome = await act(published, {
+        action: "publish",
+        license: "by",
+        credit: "Ada",
+      });
+      assert.ok(publishedOutcome.ok, JSON.stringify(publishedOutcome));
+      let out = "";
+      const code = await runReview(["list"], {
+        fetch: (u, init) => s.fetch(u, init),
+        origin: MCP,
+        token: TOKEN,
+        out: (t) => (out += t),
+        err: (t) => (out += t),
+      });
+      assert.equal(code, 0, out);
+      const gid = /^([\w-]{12}) {2}in-review/m.exec(out)?.[1];
+      assert.ok(gid !== undefined, out);
+      assert.equal(
+        await runReview(["approve", gid, "--yes"], {
+          fetch: (u, init) => s.fetch(u, init),
+          origin: MCP,
+          token: TOKEN,
+          out: () => {},
+          err: (t) => (out += t),
+        }),
+        0,
+        out,
+      );
+      const sharedPage = await pageOf(shared);
+      const publishedPage = await pageOf(published);
+      const unreadyPage = await pageOf(unready);
+
+      const problems: string[] = [];
+      const found: Record<string, Violation[]> = {};
+      const audit = async (
+        where: Page | Frame,
+        name: string,
+      ): Promise<void> => {
+        const violations = await axeOf(where);
+        found[name] = violations;
+        for (const v of violations) {
+          problems.push(
+            `${name}: ${v.id} (${v.impact}): ${v.help} at ${JSON.stringify(v.nodes)}`,
+          );
+        }
+      };
+      const shot = async (page: Page, name: string): Promise<void> => {
+        if (shots !== undefined) {
+          await page.screenshot({ path: path.join(shots, `${name}.png`) });
+        }
+      };
+      /** Audits what is showing, and keeps a picture of it. */
+      const look = async (page: Page, name: string, frame?: Frame) => {
+        await settle(page);
+        await audit(frame ?? page, name);
+        await shot(page, name);
+      };
+
+      const chrome: Chrome = await chromium.launch({ channel: "chrome" });
+      try {
+        for (const scheme of ["light", "dark"] as const) {
+          for (const [width, options] of Object.entries(VIEWPORTS)) {
+            const at = (name: string) => `${name}-${width}-${scheme}`;
+            const context = async (signedIn: boolean) => {
+              const c: BrowserContext = await chrome.newContext({
+                ...options,
+                colorScheme: scheme,
+                deviceScaleFactor: 2,
+                acceptDownloads: true,
+              });
+              if (signedIn) {
+                await c.addCookies(
+                  [...ada.browser.cookies(AUTH)].map(([name, value]) => ({
+                    name,
+                    value,
+                    domain: "localhost",
+                    path: "/",
+                    secure: true,
+                    httpOnly: true,
+                    sameSite: "Lax" as const,
+                  })),
+                );
+              }
+              return c;
+            };
+
+            // The public pages.
+            const visitor = await context(false);
+            const tab = await visitor.newPage();
+            for (const [name, where] of [
+              ["home", "/"],
+              ["gallery", "/gallery"],
+              ["mcp", "/mcp"],
+              ["privacy", "/privacy"],
+              ["terms", "/terms"],
+              ["not-found", "/no-such-page"],
+              ["embed", `/embed/${sharedPage}`],
+            ] as const) {
+              await tab.goto(`${SITE}${where}`);
+              await look(tab, at(name));
+            }
+
+            // A visitor's story page, its Share sheet, and its player.
+            await tab.goto(`${SITE}/story/${publishedPage}`);
+            await tab.locator(".player.loaded").waitFor({ timeout: 30_000 });
+            await look(tab, at("visitor-story"));
+            await openShare(tab);
+            await look(tab, at("visitor-share"));
+            await tab.getByRole("button", { name: /^Download/ }).click();
+            await look(tab, at("visitor-share-download"));
+            const video = tab.getByRole("button", { name: /^Video/ });
+            if ((await video.count()) > 0) {
+              await video.click();
+              await tab.getByRole("progressbar").waitFor({ timeout: 30_000 });
+              await look(tab, at("visitor-share-video-making"));
+              await tab.getByRole("button", { name: "Stop" }).click();
+              await tab.getByRole("button", { name: /^Video/ }).waitFor();
+            }
+            await tab.keyboard.press("Escape");
+            await tab.getByRole("dialog").waitFor({ state: "hidden" });
+
+            const player = playerFrame(tab);
+            await audit(player, at("player"));
+            await player
+              .getByRole("button", { name: "Chapters", exact: true })
+              .click();
+            await player.getByRole("menu").waitFor();
+            await look(tab, at("player-chapters"), player);
+            await tab.keyboard.press("Escape");
+            await player
+              .getByRole("button", { name: "Download", exact: true })
+              .click();
+            await player.getByRole("menu").waitFor();
+            await look(tab, at("player-download"), player);
+            const making = player.getByRole("menuitem", {
+              name: "Video (MP4)",
+            });
+            if ((await making.count()) > 0) {
+              await making.click();
+              await player
+                .getByRole("button", { name: /^Download: making/ })
+                .click();
+              await player.getByRole("menuitem", { name: "Stop" }).waitFor();
+              await look(tab, at("player-download-making"), player);
+              await player.getByRole("menuitem", { name: "Stop" }).click();
+            } else {
+              await tab.keyboard.press("Escape");
+            }
+            await visitor.close();
+
+            // The owner's pages: My stories, and a story's Share sheet.
+            const owner = await context(true);
+            const mine = await owner.newPage();
+            await mine.goto(`${SITE}/mine`);
+            await look(mine, at("mine"));
+            await clickUntil(
+              mine.getByRole("button", { name: /^More for/ }).first(),
+              mine.getByRole("menu"),
+            );
+            await look(mine, at("mine-more"));
+            await mine.getByRole("menuitem", { name: /^Delete/ }).click();
+            await mine.getByRole("alertdialog").waitFor();
+            await look(mine, at("mine-delete"));
+            await mine.getByRole("button", { name: "Cancel" }).click();
+            await mine.getByRole("alertdialog").waitFor({ state: "hidden" });
+
+            await mine.goto(`${SITE}/story/${sharedPage}`);
+            await look(mine, at("owner-story"));
+            await openShare(mine);
+            await look(mine, at("owner-share"));
+            await mine
+              .getByRole("button", { name: "Stop sharing", exact: true })
+              .click();
+            await mine.getByRole("alertdialog").waitFor();
+            await look(mine, at("owner-share-stop"));
+            await mine.getByRole("button", { name: "Cancel" }).click();
+            await mine.getByRole("alertdialog").waitFor({ state: "hidden" });
+            for (const [row, name] of [
+              [/^Embed/, "owner-share-embed"],
+              [/^Download/, "owner-share-download"],
+              [/^Publish to the gallery/, "owner-share-publish"],
+            ] as const) {
+              await mine.getByRole("button", { name: row }).click();
+              await mine.getByRole("button", { name: "Back" }).waitFor();
+              await look(mine, at(name));
+              await mine.getByRole("button", { name: "Back" }).click();
+            }
+            await mine.goto(`${SITE}/story/${unreadyPage}`);
+            await openShare(mine);
+            await mine
+              .getByRole("button", { name: /^Publish to the gallery/ })
+              .click();
+            await mine.getByRole("button", { name: "Back" }).waitFor();
+            await look(mine, at("owner-share-publish-needs"));
+            await owner.close();
+          }
+        }
+      } finally {
+        await chrome.close();
+        if (shots !== undefined) {
+          fs.writeFileSync(
+            path.join(shots, "axe.json"),
+            `${JSON.stringify(found, null, 2)}\n`,
+          );
+        }
+      }
+      assert.deepEqual(problems, []);
+    });
+  },
+);
+
+/** The story's player, in its sandboxed frame. */
+function playerFrame(page: Page): Frame {
+  const frame = page.frames().find((f) => f.url().includes("/viewer/"));
+  assert.ok(frame !== undefined, "the story's player");
+  return frame;
+}
+
+/**
+ * Presses a button until what it opens shows: a press before the
+ * page's island has hydrated does nothing.
+ */
+async function clickUntil(
+  button: ReturnType<Page["locator"]>,
+  opened: ReturnType<Page["locator"]>,
+): Promise<void> {
+  for (let tries = 0; tries < 20; tries++) {
+    await button.click();
+    try {
+      await opened.waitFor({ state: "visible", timeout: 1000 });
+      return;
+    } catch {
+      // Not hydrated yet.
+    }
+  }
+  throw new Error(`${String(button)} never opened ${String(opened)}`);
+}
+
+async function openShare(page: Page): Promise<void> {
+  await clickUntil(
+    page.getByRole("button", { name: "Share", exact: true }),
+    page.getByRole("dialog"),
+  );
+}

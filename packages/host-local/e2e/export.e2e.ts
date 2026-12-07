@@ -373,8 +373,8 @@ void suite("an exported story", () => {
       );
       assert.deepEqual(order.slice(-3), ["Chapters", "Download", "Fullscreen"]);
       await button.click();
-      await page.waitForSelector(".menu");
-      const items = await page.$$eval(".menu a", (as) =>
+      await page.waitForSelector(".vm-menu");
+      const items = await page.$$eval(".vm-menu a", (as) =>
         as.map((a) => [a.textContent, a.getAttribute("href")]),
       );
       assert.deepEqual(items, [
@@ -587,7 +587,9 @@ void suite("an exported story", () => {
       assert.equal(await a2.$(".caption"), null, "no captions, as chosen");
       // Muted, nothing of it can be heard: its words show, and the
       // button says why, without changing the choice.
-      await a2.click('.transport button[aria-label="Mute"]');
+      await a2.click(
+        '.transport button[aria-label="Mute"][aria-pressed="false"]',
+      );
       await captionsButton(a2, "Captions stay on while muted").waitFor();
       await a2.waitForSelector(".caption", { timeout: 2000 });
       assert.match(
@@ -595,7 +597,9 @@ void suite("an exported story", () => {
         /Here is a loss curve/,
       );
       await page.screenshot({ path: path.join(out, "framed-muted.png") });
-      await a2.click('.transport button[aria-label="Unmute"]');
+      await a2.click(
+        '.transport button[aria-label="Mute"][aria-pressed="true"]',
+      );
       await captionsButton(a2, "Show captions").waitFor();
 
       // Turned back on, they stay on.
@@ -625,6 +629,17 @@ async function players(page: Page): Promise<[Frame, Frame]> {
   return [frames[0]!, frames[1]!];
 }
 
+/**
+ * The captions toggle, by what pressing it would do ("Hide captions":
+ * on), or by why it is held on. Its name is "Captions" either way, its
+ * state pressed or not.
+ */
 function captionsButton(frame: Frame, label: string) {
-  return frame.locator(`.transport button[aria-label="${label}"]`);
+  const which =
+    label === "Hide captions"
+      ? '[aria-label="Captions"][aria-pressed="true"]'
+      : label === "Show captions"
+        ? '[aria-label="Captions"][aria-pressed="false"]'
+        : `[aria-label="${label}"]`;
+  return frame.locator(`.transport button${which}`);
 }

@@ -162,7 +162,8 @@ export function startViewer(o: ViewerOptions): void {
    * they are all taken back it can say so (`showEmpty`).
    */
   let replyStarted = false;
-  const root = el("div", o.inline === true ? "viewer inline" : "viewer");
+  // The player is its document's one landmark: the scene and its bar.
+  const root = el("main", o.inline === true ? "viewer inline" : "viewer");
   // Framed in another page, as on the site, the page around it keeps
   // clear of the device's edges (style.css).
   if (window.self !== window.top) {

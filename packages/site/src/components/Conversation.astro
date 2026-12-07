@@ -31,9 +31,9 @@ const { exchanges, next, continues = false, title, label } = Astro.props;
     <span class="chat-title">{title}</span>
     <span class="chat-app">
       <svg viewBox="0 0 65 24" width="27" height="10" aria-hidden="true">
-        <rect x="0" y="17" width="23.5" height="7" rx="3.5" style="fill: var(--vm-ink)" />
-        <rect x="27" y="5" width="11" height="19" rx="5.5" style="fill: var(--vm-between)" />
-        <circle cx="53" cy="12" r="12" style="fill: var(--vm-cue)" />
+        <rect x="0" y="17" width="23.5" height="7" rx="3.5" class="mark-word" />
+        <rect x="27" y="5" width="11" height="19" rx="5.5" class="mark-between" />
+        <circle cx="53" cy="12" r="12" class="mark-cue" />
       </svg>
       with VizMode
     </span>
@@ -43,7 +43,7 @@ const { exchanges, next, continues = false, title, label } = Astro.props;
       exchanges.map((x) => (
         <li class="exchange">
           <p class="ask">
-            <span class="visually-hidden">You asked: </span>
+            <span class="vm-visually-hidden">You asked: </span>
             {x.ask}
           </p>
           <div class="reply">
@@ -59,7 +59,7 @@ const { exchanges, next, continues = false, title, label } = Astro.props;
               />
             </div>
             <p class="after">
-              <span class="visually-hidden">The assistant: </span>
+              <span class="vm-visually-hidden">The assistant: </span>
               {x.after}
             </p>
           </div>

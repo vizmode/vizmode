@@ -20,7 +20,8 @@
  */
 
 import { Check, Download, Film, RotateCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ListRow, Progress } from "@vizmode/ui/react";
 import type { Rehearsal } from "../fixtures/video.ts";
 import { rehearseVideo } from "../fixtures/video.ts";
 import type { VideoDownload, VideoJob, VideoStatus } from "../video.ts";
@@ -79,84 +80,92 @@ export interface VideoRowProps {
 export function VideoRow({ video, rehearsal }: VideoRowProps) {
   const job = useVideoJob(video);
   const busy = videoMaking() && job.state !== "making";
+  // The focus follows what the person pressed: from the row to its
+  // Stop as making begins, and back to the row when it ends.
+  const row = useRef<HTMLElement>(null);
+  const stop = useRef<HTMLButtonElement>(null);
+  const moved = useRef<"stop" | "row" | null>(null);
+  useEffect(() => {
+    const to =
+      moved.current === "stop" && job.state === "making"
+        ? stop.current
+        : moved.current === "row" && job.state !== "making"
+          ? row.current
+          : null;
+    if (to !== null) {
+      moved.current = null;
+      to.focus();
+    }
+  });
 
   if (job.state === "making") {
-    const percent = Math.round(100 * job.status.fraction);
     return (
-      <li>
-        <div className="vm-list-row" data-static="" role="status">
-          <span className="vm-list-icon">
-            <Film aria-hidden />
-          </span>
-          <span className="vm-list-text">
-            Making the video
-            <span
-              className="vm-progress"
-              role="progressbar"
-              aria-label="Making the video"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent}
-              data-stage={job.status.stage}
-            >
-              <span style={{ width: `${Math.max(percent, 2)}%` }} />
-            </span>
-            <span className="vm-hint">{makingLabel(job.status)}</span>
-          </span>
+      <ListRow
+        icon={<Film aria-hidden />}
+        label="Making the video"
+        hint={makingLabel(job.status)}
+        action={
           <button
+            ref={stop}
             type="button"
             className="vm-button"
             data-size="sm"
-            onClick={() => job.stop.abort()}
+            onClick={() => {
+              moved.current = "row";
+              job.stop.abort();
+            }}
           >
             Stop
           </button>
-        </div>
-      </li>
+        }
+      >
+        <Progress
+          fraction={job.status.fraction}
+          label="Making the video"
+          pending={
+            job.status.stage === "loading" || job.status.stage === "finishing"
+          }
+        />
+      </ListRow>
     );
   }
 
   return (
-    <li>
-      <button
-        type="button"
-        className="vm-list-row"
-        disabled={busy}
-        onClick={() => start(video, rehearsal)}
-      >
-        <span
-          className="vm-list-icon"
-          data-tone={job.state === "saved" ? "success" : undefined}
-        >
-          {job.state === "saved" ? <Check aria-hidden /> : <Film aria-hidden />}
-        </span>
-        <span className="vm-list-text">
-          {job.state === "saved"
-            ? "Video saved"
-            : job.state === "failed"
-              ? "The video wasn’t made"
-              : "Video (MP4)"}
-          <span
-            className="vm-hint"
-            data-tone={job.state === "failed" ? "attention" : undefined}
-          >
-            {job.state === "saved"
-              ? "In your downloads"
-              : job.state === "failed"
-                ? job.message
-                : busy
-                  ? "Another video is being made"
-                  : "With its voice and captions"}
-          </span>
-        </span>
-        <span className="vm-list-end">
-          {job.state === "failed" ? (
-            <RotateCw aria-label="Try again" />
-          ) : (
-            <Download aria-label="Download" />
-          )}
-        </span>
-      </button>
-    </li>
+    <ListRow
+      rowRef={row}
+      icon={
+        job.state === "saved" ? <Check aria-hidden /> : <Film aria-hidden />
+      }
+      {...(job.state === "saved" ? { iconTone: "success" as const } : {})}
+      label={
+        job.state === "saved"
+          ? "Video saved"
+          : job.state === "failed"
+            ? "The video wasn’t made"
+            : "Video (MP4)"
+      }
+      hint={
+        job.state === "saved"
+          ? "In your downloads"
+          : job.state === "failed"
+            ? job.message
+            : busy
+              ? "Another video is being made"
+              : "With its voice and captions"
+      }
+      {...(job.state === "failed" ? { hintTone: "attention" as const } : {})}
+      end={
+        job.state === "failed" ? (
+          <RotateCw aria-label="Try again" />
+        ) : (
+          <Download aria-label="Download" />
+        )
+      }
+      disabled={busy}
+      onClick={() => {
+        moved.current = "stop";
+        start(video, rehearsal);
+      }}
+    />
   );
 }
