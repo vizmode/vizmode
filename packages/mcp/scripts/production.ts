@@ -276,6 +276,17 @@ function httpsOrigin(value: string | undefined): URL | undefined {
 }
 
 /**
+ * Vars only the tests set, through wrangler's test harness: a deployed
+ * Worker with any of them would refuse the network, or take faults or
+ * fixtures from its configuration.
+ */
+export const TEST_ONLY_VARS = [
+  "VIZMODE_NO_NETWORK",
+  "VIZMODE_TEST_FAULTS",
+  "VIZMODE_TEST_FIXTURES",
+] as const;
+
+/**
  * Everything wrong with the production configs, each as a sentence
  * naming the Worker and the key; empty when they may be deployed.
  * `deployCopy` checks deploy.ts's copies, which may name the id of the
@@ -349,6 +360,20 @@ export function problems(
       out.push(
         `${name}: the top level sets VIZMODE_STANDIN; pass it on the command line instead`,
       );
+    }
+    // What only the tests set: the network guard, and with it what a
+    // guarded Worker takes from the tests (faults made on purpose,
+    // fixtures in place of the network).
+    for (const v of TEST_ONLY_VARS) {
+      if (
+        production.vars[v] !== undefined ||
+        production.secrets?.required?.includes(v) === true
+      ) {
+        out.push(`${p}: sets ${v}, which only the tests may`);
+      }
+      if (local.vars[v] !== undefined) {
+        out.push(`${name}: the top level sets ${v}, which only the tests may`);
+      }
     }
   }
 

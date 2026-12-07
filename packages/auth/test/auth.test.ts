@@ -742,6 +742,104 @@ void suite("vizmode-auth in workerd", () => {
     assert.deepEqual(refused(h.server), []);
   });
 
+  void test("a grant made moments before deletion, which the store's lagging lists missed, is never exchanged and is revoked", async () => {
+    // KV's lists lag its writes by up to about a minute (#146): played
+    // here by putting back, after the deletion, every record of the
+    // person's the store held just before it.
+    interface Kv {
+      list(options: { prefix: string }): Promise<{ keys: { name: string }[] }>;
+      get(key: string): Promise<string | null>;
+      put(key: string, value: string): Promise<void>;
+    }
+    const kv = (
+      await h.server.getWorker<{ OAUTH_KV: Kv }>("vizmode-auth").getEnv()
+    ).OAUTH_KV;
+    const recordsOf = async (personId: string) => {
+      const out = new Map<string, string>();
+      for (const prefix of [`grant:${personId}:`, `token:${personId}:`]) {
+        for (const k of (await kv.list({ prefix })).keys) {
+          out.set(k.name, (await kv.get(k.name))!);
+        }
+      }
+      return out;
+    };
+    const lag = async (records: ReadonlyMap<string, string>) => {
+      for (const [k, v] of records) {
+        await kv.put(k, v);
+      }
+    };
+    const close = async (session: string) =>
+      await (
+        await h.server
+          .getWorker("vizmode")
+          .fetch(`http://site/close?token=${encodeURIComponent(session)}`)
+      ).json();
+
+    // Consent given, the grant written, its code not yet exchanged:
+    // then the account is deleted.
+    const clientId = await register(h);
+    const browser = new Browser(h.fetch);
+    const { verifier, challenge } = pkce();
+    const code = (
+      await codeFor(browser, authorizeUrl(clientId, challenge), "uma@x.org")
+    ).searchParams.get("code")!;
+    const session = browser.cookie(AUTH, "__Host-vizmode-session")!;
+    const personId = session.split(".")[0]!;
+    const records = await recordsOf(personId);
+    assert.equal(records.size, 1, "the grant, with no token yet");
+    assert.equal(await close(session), true);
+    await lag(records);
+    const exchanged = await token(h, {
+      grant_type: "authorization_code",
+      code,
+      client_id: clientId,
+      redirect_uri: REDIRECT,
+      code_verifier: verifier,
+      resource: RESOURCE,
+    });
+    assert.equal(exchanged.status, 400, JSON.stringify(exchanged.body));
+    assert.equal(exchanged.body["error"], "invalid_grant");
+    assert.equal(exchanged.body["access_token"], undefined);
+    assert.deepEqual([...(await recordsOf(personId)).keys()], [], "revoked");
+
+    // A refresh token of a grant that escaped, after the same person
+    // signed in again: a new account, which the old grant is not for.
+    const ivy = new Browser(h.fetch);
+    const p2 = pkce();
+    const code2 = (
+      await codeFor(ivy, authorizeUrl(clientId, p2.challenge), "ivy@x.org")
+    ).searchParams.get("code")!;
+    const issued = await token(h, {
+      grant_type: "authorization_code",
+      code: code2,
+      client_id: clientId,
+      redirect_uri: REDIRECT,
+      code_verifier: p2.verifier,
+      resource: RESOURCE,
+    });
+    assert.equal(issued.status, 200, JSON.stringify(issued.body));
+    const ivySession = ivy.cookie(AUTH, "__Host-vizmode-session")!;
+    const ivysRecords = await recordsOf(ivySession.split(".")[0]!);
+    assert.equal(await close(ivySession), true);
+    await signedIn(new Browser(h.fetch), "ivy@x.org");
+    await lag(ivysRecords);
+    const renewed = await token(h, {
+      grant_type: "refresh_token",
+      refresh_token: issued.body["refresh_token"] as string,
+      client_id: clientId,
+    });
+    assert.equal(renewed.status, 400, JSON.stringify(renewed.body));
+    assert.equal(renewed.body["error"], "invalid_grant");
+    assert.equal(
+      [...(await recordsOf(ivySession.split(".")[0]!)).keys()].filter((k) =>
+        k.startsWith("grant:"),
+      ).length,
+      0,
+      "the old grant is revoked",
+    );
+    assert.deepEqual(refused(h.server), []);
+  });
+
   void test("a client whose metadata document cannot be fetched is not trusted, and nothing leaves", async () => {
     const browser = new Browser(h.fetch);
     await signedIn(browser);

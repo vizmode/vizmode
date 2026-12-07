@@ -9,9 +9,12 @@
  * and registration; /authorize is ours (authorize/).
  */
 
+import type { OAuthResourceTokenValidation } from "@cloudflare/workers-oauth-provider";
 import { OAuthAuthorizationServer } from "@cloudflare/workers-oauth-provider";
+import type { GrantProps } from "../authorize/authorize-routes.ts";
 import type { Env } from "../cloudflare.ts";
-import { mcpResource } from "./oauth-resource.ts";
+import * as OAuthGrants from "./oauth-grants.ts";
+import { canonicalResource, mcpResource } from "./oauth-resource.ts";
 
 /**
  * Everything this server grants. One scope covers all of VizMode's
@@ -49,6 +52,9 @@ export function authorizationServer(env: Env): OAuthAuthorizationServer<Env> {
         refreshTokenTTL: 365 * 24 * 60 * 60,
         refreshTokenIdleTTL: 30 * 24 * 60 * 60,
         cookiePrefix: COOKIE_PREFIX,
+        // A code or refresh token is exchanged only while the grant's
+        // person is still here (oauth-grants.ts).
+        tokenExchangeCallback: OAuthGrants.exchanging,
         onError: ({ code, description, status, internal }) => {
           console.warn(
             `vizmode-auth: ${status} ${code}: ${description}${internal === undefined ? "" : ` (${JSON.stringify(internal)})`}`,
@@ -58,4 +64,43 @@ export function authorizationServer(env: Env): OAuthAuthorizationServer<Env> {
     };
   }
   return made.server;
+}
+
+/**
+ * A token presented to vizmode-mcp, checked for the one resource this
+ * server issues for: the library's check of the token itself, and then
+ * the person's object's, that the grant still stands (oauth-grants.ts).
+ * A token bound to any other resource, such as the `/mcp` of before the
+ * endpoint moved, is no token here. A token whose grant outlived its
+ * person is refused, and the grant revoked then, as the deletion that
+ * missed it would have.
+ */
+export async function validateToken(
+  env: Env,
+  resource: string,
+  token: string,
+): Promise<OAuthResourceTokenValidation<GrantProps> | null> {
+  const canonical = canonicalResource(env, resource);
+  if (canonical === null) {
+    return null;
+  }
+  const server = authorizationServer(env);
+  const valid = await server.validateToken<GrantProps>(canonical, token, env);
+  if (valid === null) {
+    return null;
+  }
+  if (await OAuthGrants.stands(env, valid.userId, valid.props)) {
+    return valid;
+  }
+  // Tokens are `userId:grantId:secret`, as the library issues them, and
+  // this one is the library's, as it just checked.
+  const [userId, grantId] = token.split(":");
+  console.log("vizmode-auth: refused a token whose account is gone");
+  try {
+    await server.getOAuthApi(env).revokeGrant(grantId!, userId!);
+  } catch (error) {
+    // Refused all the same: the next use tries again.
+    console.warn("vizmode-auth: could not revoke an orphaned grant", error);
+  }
+  return null;
 }

@@ -19,6 +19,7 @@ import {
   resourceMetadataUrl,
   routeMatches,
   runsWorkerFirst,
+  TEST_ONLY_VARS,
 } from "../scripts/production.ts";
 
 /** Both configs, a fresh copy each time, for a test to spoil. */
@@ -152,6 +153,31 @@ void suite("production config", () => {
     );
     // Not logged in: the secrets are unknown, so it is not said to be on.
     assert.equal(billingState(c, undefined).on, false);
+  });
+
+  void test("cannot set a var only the tests set, as a var, a required secret, or at the top level", () => {
+    for (const name of ["vizmode-mcp", "vizmode-auth"]) {
+      for (const v of TEST_ONLY_VARS) {
+        const asVar = configs();
+        (asVar[name]!.production.vars as Record<string, string>)[v] = "1";
+        assert.ok(
+          problems(asVar).some((p) => p.includes(v)),
+          `${name} ${v} as a production var`,
+        );
+        const asSecret = configs();
+        asSecret[name]!.production.secrets = { required: [v] };
+        assert.ok(
+          problems(asSecret).some((p) => p.includes(v)),
+          `${name} ${v} as a required secret`,
+        );
+        const atTop = configs();
+        (atTop[name]!.local.vars as Record<string, string>)[v] = "1";
+        assert.ok(
+          problems(atTop).some((p) => p.includes(v)),
+          `${name} ${v} at the top level`,
+        );
+      }
+    }
   });
 
   void test("cannot set VIZMODE_STANDIN, as a var or a required secret", () => {

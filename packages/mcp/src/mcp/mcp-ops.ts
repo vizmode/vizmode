@@ -357,8 +357,14 @@ function admittingStories(server: McpServer, s: McpStory): void {
       try {
         return await handler(...args);
       } finally {
+        // Counting it must never turn a beat that committed into an
+        // error: the model would send it again.
         if (start.first) {
-          s.startedStory();
+          try {
+            s.startedStory();
+          } catch (err) {
+            console.error("vizmode story: a new story was not counted", err);
+          }
         }
       }
     });

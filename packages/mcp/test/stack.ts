@@ -107,6 +107,12 @@ export async function stack(
               service: "vizmode-mcp",
               entrypoint: "SiteRpc",
             },
+            {
+              binding: "AUTH",
+              service: "vizmode-auth",
+              entrypoint: "AuthRpc",
+              props: { caller: "vizmode" },
+            },
           ],
         },
       },

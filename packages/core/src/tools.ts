@@ -24,7 +24,7 @@ import {
   TRUST_PRIMER,
   manual,
 } from "./primer.ts";
-import type { SessionStore } from "./host.ts";
+import type { FeedbackSink, SessionStore } from "./host.ts";
 import type { CheckBasis, Session, ViewerEvent } from "./session.ts";
 import {
   beatsStamp,
@@ -360,38 +360,46 @@ export function registerTools(
           },
         };
       }
-      const url = options.viewerUrl(sessions.current.record.id, r.beat);
-      // Where views render, the beat plays in the view scene_show
-      // opened. A reply that forgot to open one has its beats played by
-      // the view above, so the note asks for one now, for the rest.
-      const where =
-        options.viewsRender?.() === true
-          ? " It plays in the view this reply's scene_show opened; if this reply has not called scene_show, call it now, before the next beat."
-          : "";
-      const note = `${committedWhat(r.beat, r.replaced)}${pendingNote(r.pending, "it took")}${where} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`;
-      return {
-        content: [
-          text(
-            [
-              `ok: ${note}`,
-              ...r.warnings.map((w) => `warning: ${w}`),
-              "",
-              r.snapshot,
-            ].join("\n"),
-          ),
-        ],
-        // Some clients show a model only this, not the text above, so it
-        // carries the warnings, the note and the readout too.
-        structuredContent: {
-          ok: true,
-          beat: r.beat,
-          session: sessions.current.record.id,
-          viewer: url,
-          note,
-          warnings: [...r.warnings],
-          scene: r.snapshot,
-        },
-      };
+      // Committed: from here on, whatever fails, the answer says so.
+      try {
+        const url = options.viewerUrl(sessions.current.record.id, r.beat);
+        // Where views render, the beat plays in the view scene_show
+        // opened. A reply that forgot to open one has its beats played
+        // by the view above, so the note asks for one now, for the rest.
+        const where =
+          options.viewsRender?.() === true
+            ? " It plays in the view this reply's scene_show opened; if this reply has not called scene_show, call it now, before the next beat."
+            : "";
+        const note = `${committedWhat(r.beat, r.replaced)}${pendingNote(r.pending, "it took")}${where} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`;
+        const faults = faultNote(r.beat, "committed", r.faults);
+        return {
+          content: [
+            text(
+              [
+                `ok: ${note}`,
+                ...faults,
+                ...r.warnings.map((w) => `warning: ${w}`),
+                "",
+                r.snapshot,
+              ].join("\n"),
+            ),
+          ],
+          // Some clients show a model only this, not the text above, so
+          // it carries the warnings, the note and the readout too.
+          structuredContent: {
+            ok: true,
+            beat: r.beat,
+            session: sessions.current.record.id,
+            viewer: url,
+            note,
+            ...(faults.length === 0 ? {} : { faults }),
+            warnings: [...r.warnings],
+            scene: r.snapshot,
+          },
+        };
+      } catch (err) {
+        return afterCommit(sessions.current, r.beat, "committed", err);
+      }
     },
   );
 
@@ -535,21 +543,39 @@ export function registerTools(
       } catch (err) {
         return { isError: true, content: [text(messageOf(err))] };
       }
-      const origin = s.record.forkedFrom;
-      const beats = s.record.beats;
-      const what =
-        origin === undefined
-          ? "ok: a new story, empty, with no components of its own. Name it on its first beat."
-          : `ok: a new story, copied from ${originLabel(origin)}: ${beats.length} ${beats.length === 1 ? "beat" : "beats"} with their components and narration, now the user's own; the original does not change. To change a beat, send "replace": "${beats[0]?.id ?? "b1"}" with "edits" to its JSON, which scene_get with "beat" shows, or the whole beat; to go on, add beats after ${beats.at(-1)?.id ?? "the latest"}.`;
-      const kept =
-        " The story this conversation was on is kept as it was: scene_open reopens it by its session name.";
-      const where =
-        options.viewsRender?.() === true
-          ? " Call scene_show before this story's first beat in this reply, even if this reply called it already: each view shows one story, and earlier views keep showing theirs."
-          : "";
-      return {
-        content: [text(`${what}${kept}${where}\n\n${await s.snapshot()}`)],
-      };
+      // Made: from here on, whatever fails, the answer says so.
+      try {
+        const origin = s.record.forkedFrom;
+        const beats = s.record.beats;
+        const what =
+          origin === undefined
+            ? "ok: a new story, empty, with no components of its own. Name it on its first beat."
+            : `ok: a new story, copied from ${originLabel(origin)}: ${beats.length} ${beats.length === 1 ? "beat" : "beats"} with their components and narration, now the user's own; the original does not change. To change a beat, send "replace": "${beats[0]?.id ?? "b1"}" with "edits" to its JSON, which scene_get with "beat" shows, or the whole beat; to go on, add beats after ${beats.at(-1)?.id ?? "the latest"}.`;
+        const kept =
+          " The story this conversation was on is kept as it was: scene_open reopens it by its session name.";
+        const where =
+          options.viewsRender?.() === true
+            ? " Call scene_show before this story's first beat in this reply, even if this reply called it already: each view shows one story, and earlier views keep showing theirs."
+            : "";
+        return {
+          content: [text(`${what}${kept}${where}\n\n${await s.snapshot()}`)],
+        };
+      } catch (err) {
+        try {
+          s.host.log?.(
+            `fault in ${s.record.id}: scene_new's answer: ${messageOf(err)}`,
+          );
+        } catch {
+          // A log that fails tells no one; the answer still goes.
+        }
+        return {
+          content: [
+            text(
+              `ok: a new story is made, and this conversation is on it, but its answer could not be built, a fault in VizMode. Do not call scene_new again; scene_get reads the story.\n\nsession: ${s.record.id}`,
+            ),
+          ],
+        };
+      }
     },
   );
 
@@ -762,7 +788,20 @@ export function registerTools(
         at: entry.at,
       });
       host.log?.(`feedback ${entry.session}: ${message.replace(/\s+/g, " ")}`);
-      const kept = await host.feedback?.record(entry);
+      let kept: Awaited<ReturnType<FeedbackSink["record"]>> | undefined;
+      try {
+        kept = await host.feedback?.record(entry);
+      } catch (err) {
+        host.log?.(`fault in ${entry.session}: feedback: ${messageOf(err)}`);
+        return {
+          isError: true,
+          content: [
+            text(
+              "the report could not be kept, a fault in VizMode: send it once more, later; if it fails again, tell the user, who can file it at https://github.com/vizmode/vizmode/issues",
+            ),
+          ],
+        };
+      }
       // Say plainly where it went: a report kept on the user's computer
       // reaches no one unless they share it.
       return {
@@ -907,13 +946,22 @@ export function registerTools(
           content: [text(r.errors.map((e) => `error: ${e}`).join("\n"))],
         };
       }
-      return {
-        content: [
-          text(
-            `ok: removed ${r.beat}; the viewer no longer shows it, and the next beat you commit becomes ${r.beat}.\n\n${r.snapshot}`,
-          ),
-        ],
-      };
+      try {
+        return {
+          content: [
+            text(
+              [
+                `ok: removed ${r.beat}; the viewer no longer shows it, and the next beat you commit becomes ${r.beat}.`,
+                ...faultNote(r.beat, "removed", r.faults),
+                "",
+                r.snapshot,
+              ].join("\n"),
+            ),
+          ],
+        };
+      } catch (err) {
+        return afterCommit(sessions.current, r.beat, "removed", err);
+      }
     },
   );
 
@@ -925,11 +973,18 @@ export function registerTools(
       annotations: { destructiveHint: true },
     },
     async () => {
-      await sessions.current.reset();
+      const r = await sessions.current.reset();
       return {
         content: [
           text(
-            "reset: the scene and its components are gone; the viewer is empty",
+            [
+              "reset: the scene and its components are gone; the viewer is empty",
+              ...(r.faults.length === 0
+                ? []
+                : [
+                    `note: the reset is stored, but after it VizMode failed at ${r.faults.join("; ")}. That is a fault in VizMode: do not reset again.`,
+                  ]),
+            ].join("\n"),
           ),
         ],
       };
@@ -1036,6 +1091,49 @@ function committedWhat(
     ? `, and its component changes carry on into them, as if ${beat} had been committed this way`
     : "";
   return `replaced ${beat}, which keeps its id. ${which} checked again after it and still work${carried}.`;
+}
+
+/**
+ * The lines that say what failed after a change was stored, which it
+ * was: never as a rejection, so it is not sent again.
+ */
+function faultNote(
+  beat: string,
+  done: "committed" | "removed",
+  faults: readonly string[] | undefined,
+): string[] {
+  if (faults === undefined || faults.length === 0) {
+    return [];
+  }
+  return [
+    `note: ${beat} is ${done}, but after that VizMode failed at ${faults.join("; ")}. That is a fault in VizMode, not in the beat: do not send it again. scene_get reads the scene, and scene_feedback reports the fault.`,
+  ];
+}
+
+/**
+ * The answer for a change that was stored when building the answer
+ * itself failed: that it was, and nothing else that could fail again.
+ */
+function afterCommit(
+  s: Session,
+  beat: string,
+  done: "committed" | "removed",
+  err: unknown,
+): { content: Content[] } {
+  try {
+    s.host.log?.(
+      `fault in ${s.record.id}: the answer for ${beat}: ${messageOf(err)}`,
+    );
+  } catch {
+    // A log that fails tells no one; the answer still goes.
+  }
+  return {
+    content: [
+      text(
+        `ok: ${beat} is ${done}, but its answer could not be built, a fault in VizMode, not in the beat: do not send it again. scene_get reads the scene, and scene_feedback reports the fault.\n\nsession: ${s.record.id}`,
+      ),
+    ],
+  };
 }
 
 const EMPTY_HINT =

@@ -21,8 +21,7 @@ import type { Env } from "./cloudflare.ts";
 import type * as Plan from "./plan/plan.ts";
 import type { Admission, UsageReport, Work } from "./usage/usage.ts";
 import { isPersonId } from "./usage/usage.ts";
-import { authorizationServer } from "./oauth/oauth.ts";
-import { canonicalResource } from "./oauth/oauth-resource.ts";
+import { authorizationServer, validateToken } from "./oauth/oauth.ts";
 import { person } from "./person/person-client.ts";
 import { signedIn } from "./signin/signin-flow.ts";
 import { handleSignin } from "./signin/signin-routes.ts";
@@ -199,21 +198,12 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
   }
 
   /**
-   * workers-oauth-provider's check, for the one resource it serves. A
-   * token bound to any other, such as the `/mcp` resource of before the
-   * endpoint moved, is no token here.
+   * A token's check, for the one resource this server issues for, and
+   * only while the person it was granted by is still here (oauth.ts).
    */
   async validateToken(resource: string, token: string) {
     this.#caller("vizmode-mcp");
-    const canonical = canonicalResource(this.env, resource);
-    if (canonical === null) {
-      return null;
-    }
-    return authorizationServer(this.env).validateToken<GrantProps>(
-      canonical,
-      token,
-      this.env,
-    );
+    return validateToken(this.env, resource, token);
   }
 
   /** The person a viewer's cookie on vizmode-mcp's origin belongs to. */

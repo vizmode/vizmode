@@ -100,6 +100,21 @@ export class PersonDomain extends DurableObject<Env> {
     );
   }
 
+  /**
+   * Whether a grant made for `personId` still stands: they are here,
+   * and as the account made at `since`, not one made again by signing
+   * in after that one was deleted. A grant that carries no `since`,
+   * made before grants did, stands while they are here. It only reads,
+   * so asking of someone who is not here leaves nothing behind.
+   */
+  grantStands(personId: string, since: number | undefined): boolean {
+    const entity = initPersonDomain(this)?.entity;
+    return (
+      entity?.personId === personId &&
+      (since === undefined || entity.createdAt === since)
+    );
+  }
+
   async endSession(token: string): Promise<void> {
     const context = this.#own(token);
     if (context !== undefined) {

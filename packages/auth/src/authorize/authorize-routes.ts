@@ -40,6 +40,13 @@ import { consentPage } from "./consent.ts";
  */
 export interface GrantProps {
   readonly personId: string;
+  /**
+   * When the person's account was made (Person.Val's createdAt), so a
+   * grant stands only for the account it was made for, and not for one
+   * made again by the same sign-in after the first was deleted
+   * (oauth/oauth-grants.ts). Absent from grants made before it was kept.
+   */
+  readonly since?: number;
 }
 
 export async function handleAuthorize(
@@ -185,7 +192,10 @@ async function complete(
   person: Person.Val,
   headers: Headers,
 ): Promise<Response> {
-  const props: GrantProps = { personId: person.personId };
+  const props: GrantProps = {
+    personId: person.personId,
+    since: person.createdAt,
+  };
   const { redirectTo } = await oauth.completeAuthorization({
     request: asked,
     userId: person.personId,
