@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { STANDARDS } from "@vizmode/core/standards";
+import { STANDARDS, STANDARDS_SCOPE } from "@vizmode/core/standards";
 import { RESERVED } from "../src/contract/handles.ts";
 import {
   NEVER_DECLINED,
@@ -41,9 +41,39 @@ void suite("the gallery standards page", () => {
     assert.match(page, /GALLERY_AUDIENCE/);
     assert.match(page, /STANDARDS_NOTES/);
     assert.match(page, /STANDARDS_PRINCIPLE/);
+    assert.match(page, /STANDARDS_SCOPE/);
     for (const s of STANDARDS) {
       assert.ok(!page.includes(s.held), `${s.id}'s words are not copied in`);
     }
+  });
+
+  void test("says review filters abuse and leaves accuracy to the author, pointing to the terms", () => {
+    assert.match(STANDARDS_SCOPE, /abuse filter/);
+    assert.match(STANDARDS_SCOPE, /doesn't check whether a story is accurate/);
+    const page = fs.readFileSync(
+      new URL("../src/pages/standards.astro", import.meta.url),
+      "utf8",
+    );
+    assert.match(page, /href="\/terms#wrong">explanations can be wrong<\/a>/);
+    const terms = fs.readFileSync(
+      new URL("../src/pages/terms.astro", import.meta.url),
+      "utf8",
+    );
+    assert.match(terms, /<h2 id="wrong">Explanations can be wrong<\/h2>/);
+    // Only abuse is a standard: no accuracy, titles, quality or copyright.
+    assert.deepEqual(
+      STANDARDS.map((s) => s.name),
+      [
+        "Sexual content",
+        "Violence and gore",
+        "Hate and harassment",
+        "Dangerous instructions",
+        "Self-harm and mental health",
+        "Private information",
+        "Scams, advertising and spam",
+        "Messages to reviewers",
+      ],
+    );
   });
 
   void test("gives each standard its own anchor, and a date", () => {

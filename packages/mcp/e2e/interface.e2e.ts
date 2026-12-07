@@ -51,6 +51,7 @@ import {
   STANDARDS,
   STANDARDS_NOTES,
   STANDARDS_PRINCIPLE,
+  STANDARDS_SCOPE,
 } from "@vizmode/core/standards";
 import type { Outcome } from "@vizmode/site/contract";
 import { featuredStories } from "@vizmode/site/featured";
@@ -606,6 +607,7 @@ void suite(
                 }
                 for (const words of [
                   GALLERY_AUDIENCE,
+                  STANDARDS_SCOPE,
                   ...STANDARDS_PRINCIPLE,
                   ...STANDARDS_NOTES,
                 ]) {
