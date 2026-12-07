@@ -23,6 +23,7 @@ import { chromium, webkit } from "playwright-core";
 import type { Beat } from "@vizmode/scene";
 import { EMPTY_SCENE, foldBeat, notesOf, schedule } from "@vizmode/scene";
 import { autoplayPolicy } from "./autoplay.ts";
+import { press as pressKey } from "./press.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
@@ -107,31 +108,9 @@ async function liveSession(name: string, speech = false) {
   };
 }
 
-/**
- * Presses a button from the keyboard: a trusted gesture that ends in
- * the button's click, as a mouse click does, but with no coordinates.
- * Playwright's WebKit on macOS (build 2388) maps a mouse event's point
- * through the screen, and in some display setups (seen with the only
- * display asleep, in a mirror set) the mapping is scaled by 10/9 about
- * the screen's center: a click lands hundreds of pixels away, on the
- * page's root, and never reaches the button, though nothing covers
- * it. That nothing does, which the click's hit test guarded, is
- * checked in the page instead.
- */
-async function press(page: Page, selector: string): Promise<void> {
-  const button = page.locator(selector);
-  const covered = await button.evaluate((el) => {
-    const box = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(
-      box.x + box.width / 2,
-      box.y + box.height / 2,
-    );
-    return hit !== null && el.contains(hit)
-      ? null
-      : (hit?.outerHTML.slice(0, 200) ?? "nothing");
-  });
-  assert.equal(covered, null, `${selector} is covered`);
-  await button.press("Enter");
+/** Presses the button at `selector` from the keyboard (press.ts). */
+function press(page: Page, selector: string): Promise<void> {
+  return pressKey(page.locator(selector));
 }
 
 void suite("live loop", () => {
