@@ -6,8 +6,10 @@
  *
  * This is the part any host can use. It decides what each frame shows,
  * where each line of narration sounds and when each caption shows, and
- * draws frames as SVG. Rasterizing, mixing and encoding are the host's:
- * ffmpeg locally.
+ * draws frames as SVG, and mixes the story's own sound under the voice
+ * (mixBlock). Rasterizing and encoding are the host's: resvg and ffmpeg
+ * locally (host-local's video.ts), the browser's canvas and WebCodecs
+ * on the hosted site (packages/viewer's video/).
  */
 
 import type {
@@ -24,6 +26,7 @@ import {
   duckPoints,
   frameToSvg,
   levelAt,
+  limit,
   noteSamples,
   paths,
   renderNote,
@@ -299,17 +302,65 @@ export async function storyVideo(
   options: VideoOptions = {},
 ): Promise<StoryVideo> {
   const o = videoOptions(options);
-  const beats = session.record.beats;
-  if (beats.length === 0) {
+  const record = session.record;
+  if (record.beats.length === 0) {
     throw new Error(
       "nothing has been committed yet, so there is no story to make a video of",
     );
   }
   await session.narrate();
-  const player = session.player();
-  const images = await session.imageHrefs();
+  return videoOf(
+    {
+      player: session.player(),
+      beats: record.beats,
+      images: await session.imageHrefs(),
+      ...(session.host.shaper === undefined
+        ? {}
+        : { shaper: session.host.shaper }),
+      ...(record.title === undefined ? {} : { title: record.title }),
+      ...(record.description === undefined
+        ? {}
+        : { description: record.description }),
+    },
+    o,
+  );
+}
+
+/**
+ * A story as any host that plays it holds it: a player loaded with its
+ * chapters and their narration timing, the beats it was loaded from,
+ * and its pictures. The local server has one from its session; a
+ * browser has one from the page that carries the story.
+ */
+export interface VideoSource {
+  readonly player: Player;
+  /** The player's chapters, in order, as committed. */
+  readonly beats: readonly BeatEntry[];
+  /** A picture's data: URL by asset key. */
+  readonly images: (key: string) => string | undefined;
+  /** Needed only to burn captions in, which are shaped like any text. */
+  readonly shaper?: Shaper;
+  readonly title?: string;
+  readonly description?: string;
+}
+
+/**
+ * Prepares a video of a story a host already plays. Every frame is the
+ * player's own picture at its moment, so a video made by the local
+ * server and one made in a browser show the same story the same way.
+ */
+export function videoOf(
+  source: VideoSource,
+  options: VideoOptions = {},
+): StoryVideo {
+  const o = videoOptions(options);
+  const { player, beats, images, shaper } = source;
+  if (beats.length === 0) {
+    throw new Error(
+      "nothing has been committed yet, so there is no story to make a video of",
+    );
+  }
   const plan = planVideo(player, beats, o.fps);
-  const shaper = session.host.shaper;
   if (o.captions === "burn" && shaper === undefined) {
     throw new Error(
       "this host draws elsewhere, so it cannot burn captions into a video here",
@@ -319,7 +370,6 @@ export async function storyVideo(
     o.captions === "burn" && shaper !== undefined
       ? new CaptionPainter(shaper, o.width)
       : null;
-  const record = session.record;
   // The Tones each frame sounds, noted as it is drawn, so the sound
   // follows the picture without evaluating it twice.
   const tones = new Map<number, readonly ToneState[]>();
@@ -341,10 +391,10 @@ export async function storyVideo(
     height: videoHeight(o.width),
     fps: o.fps,
     captions: o.captions,
-    ...(record.title === undefined ? {} : { title: record.title }),
-    ...(record.description === undefined
+    ...(source.title === undefined ? {} : { title: source.title }),
+    ...(source.description === undefined
       ? {}
-      : { description: record.description }),
+      : { description: source.description }),
     async frame(k) {
       const { index, t } = frameMoment(plan, k);
       // As the viewer plays the story through from its start: every
@@ -443,6 +493,35 @@ function storySound(
       }
     },
   };
+}
+
+/** The sample rate a video's sound is mixed at, as AAC usually is. */
+export const VIDEO_RATE = 48_000;
+
+/**
+ * Mixes the story's own sound into a block of the narration, in place,
+ * as the viewer plays them: `stereo` holds `n` interleaved stereo
+ * samples of narration from sample `from`, at its own level, which is
+ * never turned down. The notes and Tones are added beneath it, dipped
+ * while a line is spoken, and everything goes through the limiter the
+ * viewer plays through. Every host's video mixes its sound here, a
+ * block after another in order, since a Tone keeps its phase.
+ */
+export function mixBlock(
+  stereo: Float32Array,
+  n: number,
+  from: number,
+  sound: StorySound | null,
+): void {
+  const music = new Float32Array(n);
+  const levels = new Float32Array(n).fill(1);
+  sound?.render(music, from);
+  sound?.levels(levels, from);
+  for (let i = 0; i < n; i++) {
+    const m = music[i]! * levels[i]!;
+    stereo[2 * i] = limit(stereo[2 * i]! + m);
+    stereo[2 * i + 1] = limit(stereo[2 * i + 1]! + m);
+  }
 }
 
 /** Captions as SubRip, the text track ffmpeg turns into an MP4's. */
