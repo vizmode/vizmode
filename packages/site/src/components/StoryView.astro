@@ -80,8 +80,8 @@ const { title, description, story, live, poster, meta, sources, rights, countVie
   }
   <div class="about">
     <div class="head">
-      <h1 class="h2">{title}</h1>
-      {description !== null && <p class="lede">{description}</p>}
+      <h1 class="h2" data-story-title>{title}</h1>
+      <p class="lede" data-story-description hidden={description === null}>{description}</p>
       <p class="meta">
         {
           meta.map((m) =>
@@ -211,3 +211,28 @@ const { title, description, story, live, poster, meta, sources, rights, countVie
     margin-top: var(--vm-space-2);
   }
 </style>
+
+<script>
+  import { onName } from "../named.ts";
+  import { titleOf } from "../present.ts";
+
+  // The owner's page follows the story's name as it changes: renamed
+  // by its owner here, or named by the model in the session the page's
+  // live player follows (named.ts). The heading, what it explains, and
+  // the browser's title (Layout's "<title> · VizMode").
+  const heading = document.querySelector<HTMLElement>("[data-story-title]");
+  const lede = document.querySelector<HTMLElement>("[data-story-description]");
+  onName((named) => {
+    const title = "story" in named ? titleOf(named.story) : named.title;
+    const description = "story" in named ? named.story.description : named.description;
+    if (title !== undefined && title.trim() !== "" && heading !== null) {
+      heading.textContent = title;
+      document.title = `${title} · VizMode`;
+    }
+    if (description !== undefined && lede !== null) {
+      const said = description ?? "";
+      lede.textContent = said;
+      lede.hidden = said.trim() === "";
+    }
+  });
+</script>

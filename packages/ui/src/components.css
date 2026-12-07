@@ -212,6 +212,16 @@
 .vm-input[aria-invalid="true"] {
   border-color: var(--vm-attention);
 }
+/* A field of several lines: as tall as its rows, its text set as a
+   paragraph's, taller as the person drags its corner. */
+.vm-input[data-lines] {
+  display: block;
+  height: auto;
+  min-height: var(--vm-control-md);
+  padding: var(--vm-space-2) var(--vm-space-3);
+  line-height: var(--vm-leading-body);
+  resize: vertical;
+}
 /* What a field says of its value as it is typed: a line kept for it,
    so the page holds still as it comes and goes. */
 .vm-field-status {
@@ -722,6 +732,15 @@ input.vm-copy-text::placeholder {
 }
 .vm-dialog-body .vm-field {
   margin-top: var(--vm-space-2);
+}
+/* A dialog of fields (FormDialog): its title, its fields a step apart,
+   anything said of them, and its actions. */
+.vm-dialog-form {
+  display: grid;
+  gap: var(--vm-space-4);
+}
+.vm-dialog-form .vm-dialog-actions {
+  margin-top: var(--vm-space-1);
 }
 .vm-dialog-actions {
   display: flex;

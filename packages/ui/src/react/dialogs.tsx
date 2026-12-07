@@ -1,13 +1,14 @@
 /**
- * A menu of actions behind a button, and the dialog that asks before
- * an action that can't be taken back: Radix's DropdownMenu and
- * AlertDialog in VizMode's classes. The menu is the overflow people
- * know ("More", three dots), so what is done rarely, deleting above
- * all, stays out of the way of what is done often.
+ * A menu of actions behind a button, the dialog that asks before an
+ * action that can't be taken back, and the dialog of a few fields that
+ * changes something in place: Radix's DropdownMenu, AlertDialog and
+ * Dialog in VizMode's classes. The menu is the overflow people know
+ * ("More", three dots), so what is done rarely, renaming and deleting,
+ * stays out of the way of what is done often.
  */
 
-import type { ReactElement, ReactNode } from "react";
-import { AlertDialog, DropdownMenu } from "radix-ui";
+import type { FormEvent, ReactElement, ReactNode } from "react";
+import { AlertDialog, Dialog, DropdownMenu } from "radix-ui";
 import { useClickToo } from "./click-too.ts";
 import type { OutsidePress } from "./outside.ts";
 import { onOutsidePress } from "./outside.ts";
@@ -206,5 +207,85 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         </AlertDialog.Content>
       </AlertDialog.Portal>
     </AlertDialog.Root>
+  );
+}
+
+export interface FormDialogProps {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  /** What it changes, read out as the dialog's name: "Rename story". */
+  readonly title: string;
+  /** Its fields, then any note on what saving does. */
+  readonly children: ReactNode;
+  /** The action's word on its button: "Save". */
+  readonly submit: string;
+  /** Its word while it is being done: "Saving…". */
+  readonly busy?: string | null;
+  /** The action waits until the fields can be taken. */
+  readonly submitDisabled?: boolean;
+  readonly onSubmit: () => void;
+  /**
+   * Cancel's word; null for no Cancel, once there is nothing left to
+   * cancel and the action only closes it ("Done").
+   */
+  readonly cancel?: string | null;
+}
+
+/**
+ * A few fields to change something in place, such as a story's name,
+ * over a scrim: Radix's Dialog, in ConfirmDialog's classes. Its first
+ * field has the focus; Enter in a one-line field saves, and Escape or
+ * Cancel leaves everything as it was. It stays open while saving, so a
+ * refusal can be shown in it, and can't be closed until the answer
+ * comes.
+ */
+export function FormDialog(props: FormDialogProps) {
+  const busy = props.busy ?? null;
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy === null && props.submitDisabled !== true) {
+      props.onSubmit();
+    }
+  };
+  return (
+    <Dialog.Root
+      open={props.open}
+      onOpenChange={(open) => {
+        if (busy === null) {
+          props.onOpenChange(open);
+        }
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="vm-scrim" />
+        <Dialog.Content className="vm-dialog" aria-describedby={undefined}>
+          <form className="vm-dialog-form" onSubmit={submit} noValidate>
+            <Dialog.Title className="vm-dialog-title">
+              {props.title}
+            </Dialog.Title>
+            {props.children}
+            <div className="vm-dialog-actions">
+              {props.cancel !== null && (
+                <Dialog.Close
+                  type="button"
+                  className="vm-button"
+                  disabled={busy !== null}
+                >
+                  {props.cancel ?? "Cancel"}
+                </Dialog.Close>
+              )}
+              <button
+                type="submit"
+                className="vm-button"
+                data-variant="primary"
+                disabled={busy !== null || props.submitDisabled === true}
+              >
+                {busy ?? props.submit}
+              </button>
+            </div>
+          </form>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

@@ -36,6 +36,7 @@ import type {
   Picture,
   ProfileView,
   PublishRequest,
+  RenameOutcome,
   Publishing,
   SharedStory,
   StoryService,
@@ -47,6 +48,8 @@ import type {
 import { isVote } from "../contract/contract.ts";
 import type { Tally } from "../contract/ranking.ts";
 import { NO_TALLY } from "../contract/ranking.ts";
+import type { StoryName } from "../contract/naming.ts";
+import { GALLERY_NEEDS_NAME, nameProblems } from "../contract/naming.ts";
 import type { StoryLicense } from "../contract/licenses.ts";
 import {
   CREDIT_LIMIT,
@@ -72,6 +75,12 @@ import records from "./stories.json" with { type: "json" };
 interface Kept {
   readonly id: string;
   readonly record: FixtureRecord;
+  /**
+   * The name its owner gave it, as it now stands; absent for the
+   * record's. The gallery goes on showing the record's, the name review
+   * approved.
+   */
+  name?: { readonly title: string; readonly description: string };
   /** Its poster under public/stories/, or null for one never drawn. */
   readonly poster: string | null;
   readonly createdAt: string;
@@ -250,7 +259,7 @@ export class FixtureStories implements StoryService {
   }
 
   #mine(k: Kept): MyStory {
-    const r = k.record;
+    const r = { ...k.record, ...k.name };
     return {
       id: k.id,
       page: k.page,
@@ -305,8 +314,8 @@ export class FixtureStories implements StoryService {
   #shared(k: Kept): SharedStory {
     return {
       shareId: k.page,
-      title: nonEmpty(k.record.title),
-      description: nonEmpty(k.record.description),
+      title: nonEmpty(k.name?.title ?? k.record.title),
+      description: nonEmpty(k.name?.description ?? k.record.description),
       audience: k.record.audience,
       sources: k.record.sources,
       galleryId: k.publication?.state === "published" ? k.id : null,
@@ -469,6 +478,53 @@ export class FixtureStories implements StoryService {
     });
   }
 
+  /**
+   * Renamed as the service renames: a story in the gallery, or in
+   * review, goes to review again with its new name, while the gallery
+   * keeps the record's, the name review approved.
+   */
+  rename(
+    _personId: string,
+    storyId: string,
+    name: StoryName,
+  ): Promise<RenameOutcome> {
+    const k = this.#find((s) => s.id === storyId);
+    if (k === undefined) {
+      return Promise.resolve({ ok: false, problems: [NOT_YOURS] });
+    }
+    const problems = nameProblems(name);
+    if (problems.length > 0) {
+      return Promise.resolve({ ok: false, problems });
+    }
+    const was = { ...k.record, ...k.name };
+    const next = {
+      title: name.title?.trim() ?? was.title,
+      description: name.description?.trim() ?? was.description,
+    };
+    const p = k.publication;
+    const reviewed = p?.state === "published" || p?.state === "in-review";
+    if (reviewed && (next.title === "" || next.description === "")) {
+      return Promise.resolve({ ok: false, problems: [GALLERY_NEEDS_NAME] });
+    }
+    const changed =
+      next.title !== was.title || next.description !== was.description;
+    k.name = next;
+    if (changed && p !== null && reviewed) {
+      const now = new Date().toISOString();
+      if (p.state === "published") {
+        p.change = {
+          state: "in-review",
+          submittedAt: now,
+          reason: null,
+          license: p.change?.license ?? p.license,
+        };
+      } else {
+        p.submittedAt = now;
+      }
+    }
+    return Promise.resolve({ ok: true, story: this.#mine(k), unsent: [] });
+  }
+
   publish(
     _personId: string,
     storyId: string,
@@ -515,7 +571,10 @@ export class FixtureStories implements StoryService {
       if (asked !== undefined && asked !== k.category?.id) {
         k.category = { id: asked, chosen: true };
       }
-      const problems = publishProblems(k.record, k.category?.id);
+      const problems = publishProblems(
+        { ...k.record, ...k.name },
+        k.category?.id,
+      );
       if (problems.length > 0) {
         return problems;
       }
@@ -720,11 +779,11 @@ export function publishProblems(
   }
   const problems: string[] = [];
   if (record.title.trim() === "") {
-    problems.push("The story needs a title: ask your assistant to name it.");
+    problems.push("The story needs a title: give it one, then submit again.");
   }
   if (record.description.trim() === "") {
     problems.push(
-      "The story needs a description, a sentence on what it explains: ask your assistant for one.",
+      "The story needs a description, a sentence or two on what it explains: write one, then submit again.",
     );
   }
   if (category === undefined || categoryOf(category) === undefined) {

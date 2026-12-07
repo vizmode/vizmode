@@ -43,6 +43,7 @@ const STORY_METHODS = new Set([
   "share",
   "unshare",
   "setCategory",
+  "rename",
   "publish",
   "unpublish",
   "deleteStory",

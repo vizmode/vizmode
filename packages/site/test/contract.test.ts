@@ -16,6 +16,10 @@ import {
 import type { GalleryEntry } from "../src/contract/contract.ts";
 import { GALLERY_PAGE_LIMIT } from "../src/contract/contract.ts";
 import {
+  GALLERY_NEEDS_NAME,
+  STORY_TITLE_LIMIT,
+} from "../src/contract/naming.ts";
+import {
   fold,
   indexEntry,
   queryTerms,
@@ -404,6 +408,52 @@ void suite("the fixtures keep the contract's rules", () => {
     if (!draft.ok) {
       assert.ok(draft.problems.includes("Choose a category for the gallery."));
     }
+  });
+
+  void test("renaming: the owner's name shows to them, the gallery keeps the approved one until review", async () => {
+    const s = new FixtureStories();
+    const before = await s.galleryStory("anatomy-of-a-cell");
+    assert.ok(before !== null);
+    const done = await s.rename(PERSON, "anatomy-of-a-cell", {
+      title: "  Inside a cell  ",
+    });
+    assert.ok(done.ok, JSON.stringify(done));
+    assert.deepEqual(done.unsent, []);
+    assert.equal(done.story.title, "Inside a cell");
+    assert.equal(done.story.description, before.description, "left as it was");
+    assert.equal(done.story.publication?.state, "published");
+    assert.equal(done.story.publication?.change?.state, "in-review");
+    assert.deepEqual(await s.galleryStory("anatomy-of-a-cell"), before);
+    const page = done.story.page;
+    const seen = await s.story(page, null);
+    assert.equal(seen?.access, "published");
+    assert.equal(seen?.story.title, before.title);
+
+    // A story in the gallery keeps both.
+    const emptied = await s.rename(PERSON, "anatomy-of-a-cell", {
+      description: "",
+    });
+    assert.deepEqual(emptied, { ok: false, problems: [GALLERY_NEEDS_NAME] });
+    // The model's limits.
+    const long = await s.rename(PERSON, "untitled-draft", {
+      title: "x".repeat(STORY_TITLE_LIMIT + 1),
+    });
+    assert.equal(long.ok, false);
+    // A draft may be named, and emptied back to its first line.
+    const named = await s.rename(PERSON, "untitled-draft", { title: "Bread" });
+    assert.ok(named.ok);
+    assert.equal(named.story.title, "Bread");
+    const unnamed = await s.rename(PERSON, "untitled-draft", { title: "" });
+    assert.ok(unnamed.ok);
+    assert.equal(unnamed.story.title, null);
+    assert.equal(
+      unnamed.story.opening,
+      "Bread rises because yeast breathes out gas",
+    );
+    assert.deepEqual(await s.rename(PERSON, "no-such-story", { title: "X" }), {
+      ok: false,
+      problems: ["There is no such story among yours."],
+    });
   });
 
   void test("deleting a story takes its link and gallery page with it, once", async () => {

@@ -24,6 +24,8 @@ import type { CategoryId } from "@vizmode/core/categories";
 import type { ForkOrigin } from "@vizmode/core/hosted";
 import { contentKeys, isAssetKey } from "@vizmode/core/hosted";
 import { isCategoryId } from "@vizmode/core/categories";
+import type { StoryName } from "@vizmode/core/naming";
+import { nameProblems } from "@vizmode/core/naming";
 import type { LicenseId } from "@vizmode/core/licenses";
 import {
   CREDIT_LIMIT,
@@ -46,12 +48,14 @@ import type {
   Outcome,
   PublishRequest,
   Publishing,
+  RenameOutcome,
   SharedStory,
   StoryView,
   Viewing,
   VoteOutcome,
 } from "@vizmode/site/contract";
 import { isVote } from "@vizmode/site/contract";
+import { GALLERY_NEEDS_NAME } from "@vizmode/site/naming";
 import { isGallerySort } from "@vizmode/site/ranking";
 import type { Env } from "../cloudflare.ts";
 import * as ExportR2 from "../export/export-r2.ts";
@@ -670,7 +674,10 @@ async function done(
     : { ok: true, story };
 }
 
-function refused(...problems: string[]): Outcome {
+function refused(...problems: string[]): {
+  readonly ok: false;
+  readonly problems: readonly string[];
+} {
   return { ok: false, problems };
 }
 
@@ -720,6 +727,89 @@ export async function setCategory(
   }
   await StoryClient.setCategory(env, owner.ref, owner.caller, category);
   return done(env, personId, storyId);
+}
+
+/**
+ * Names the story for the person (the contract's rename): theirs from
+ * now on, field by field, as core's Session.rename keeps it. A story in
+ * the gallery or in review goes to review again as it now stands, as
+ * publishing it again would send it, under what it was last submitted
+ * with; what stops that is said, and the rename stands.
+ */
+export async function rename(
+  env: Env,
+  personId: string,
+  storyId: string,
+  name: StoryName,
+): Promise<RenameOutcome> {
+  const given = (name ?? {}) as { title?: unknown; description?: unknown };
+  if (
+    (given.title !== undefined && typeof given.title !== "string") ||
+    (given.description !== undefined && typeof given.description !== "string")
+  ) {
+    return refused("Give the story a title, a description, or both.");
+  }
+  const asked: StoryName = {
+    ...(typeof given.title === "string" ? { title: given.title } : {}),
+    ...(typeof given.description === "string"
+      ? { description: given.description }
+      : {}),
+  };
+  const problems = nameProblems(asked);
+  if (problems.length > 0) {
+    return refused(...problems);
+  }
+  const owner = await ownerOf(env, personId, storyId);
+  if (owner === null) {
+    return refused(NOT_YOURS);
+  }
+  const p =
+    (await statuses(env, owner.caller, [storyId])).get(storyId)?.publication ??
+    null;
+  const reviewed =
+    p !== null && (p.state === "published" || p.state === "in-review");
+  if (
+    reviewed &&
+    (asked.title?.trim() === "" || asked.description?.trim() === "")
+  ) {
+    return refused(GALLERY_NEEDS_NAME);
+  }
+  const changed = await StoryClient.rename(env, owner.ref, owner.caller, asked);
+  const unsent = changed && reviewed ? await resubmit(env, personId, p) : [];
+  const story = await myStory(env, personId, storyId);
+  return story === null ? refused(NOT_YOURS) : { ok: true, story, unsent };
+}
+
+/**
+ * Sends a renamed story to review again, as its author last submitted
+ * it: on its shelf, under their license and credit, and with their word on its pictures, from
+ * the change waiting on it if one is, otherwise from the version
+ * submitted. Answers why it could not go, for the author; none if it
+ * went.
+ */
+async function resubmit(
+  env: Env,
+  personId: string,
+  standing: Status["publication"] & object,
+): Promise<string[]> {
+  const waiting =
+    standing.change !== null && standing.change.state !== "declined"
+      ? standing.change
+      : null;
+  const license = waiting?.license ?? standing.license;
+  if (license === null) {
+    return [
+      "To send the new name to review, choose its license: Share, then Publish to the gallery, then Submit changes.",
+    ];
+  }
+  // On the shelf it is on, as the share sheet sends it again.
+  const sent = await publish(env, personId, standing.storyId, {
+    category: standing.category,
+    license: license.id,
+    credit: license.credit,
+    pictures: standing.vouched,
+  });
+  return sent.ok ? [] : [...sent.problems];
 }
 
 /**
