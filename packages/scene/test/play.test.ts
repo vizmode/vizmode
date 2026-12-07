@@ -9,7 +9,12 @@ import { Player } from "../src/player.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
 import { EMPTY_SCENE } from "../src/scene.ts";
 import { DEFAULT_DURATION, notesOf, schedule } from "../src/schedule.ts";
-import { NOTE_RELEASE, TONE_GAIN, noteFrequency } from "../src/sound.ts";
+import {
+  NOTE_RELEASE,
+  TONE_GAIN,
+  noteFrequency,
+  voiceOf,
+} from "../src/sound.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 
 const shaper = await testShaper();
@@ -262,6 +267,54 @@ void suite("the Tone node", () => {
     near(f().freq, 396);
     near(f(1.414).freq, 264 * 1.414);
     assert.deepEqual(f().partials, [1]);
+  });
+
+  void test("a plucked Tone is marked struck, with a pluck's partials, and its gain says when", () => {
+    const params = { hit: { value: 0, min: 0, max: 1 } };
+    const sound = (hit: number) =>
+      evaluateScene(
+        scene(
+          { note: "A2", wave: "pluck", gain: { $: "hit > 0.95 ? 0.3 : 0" } },
+          params,
+        ),
+        STANDARD_COMPONENTS,
+        shaper,
+        { params: { hit } },
+      ).nodes.get("t")!.sound!;
+    assert.equal(sound(1).pluck, true);
+    assert.equal(sound(1).gain, 0.3);
+    assert.equal(sound(0.5).gain, 0);
+    assert.deepEqual(
+      sound(1).partials,
+      voiceOf("pluck", undefined, 1).partials,
+    );
+    // A held Tone says nothing of strikes.
+    const held = evaluateScene(
+      scene({ note: "A2" }),
+      STANDARD_COMPONENTS,
+      shaper,
+    );
+    assert.equal(held.nodes.get("t")!.sound!.pluck, undefined);
+  });
+
+  void test("in play, a plucked Tone's frames carry that it is struck", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          { say: "Pluck it." },
+          {
+            add: { id: "t", use: "Tone", props: { note: "A3", wave: "pluck" } },
+            at: "Pluck",
+          },
+        ],
+      },
+    });
+    const tone = p.frame(0, p.schedule(0).duration, "alone").tones![0]!;
+    assert.equal(tone.pluck, true);
+    near(tone.freq, 220);
   });
 
   void test("a Tone that cannot sound says why, on its prop", () => {

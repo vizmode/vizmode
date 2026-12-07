@@ -929,6 +929,19 @@ function evaluatePass(
       names.add(part);
     }
   }
+  // A drag's anchor may be a keyed element of the node's own drawing,
+  // as anywhere else a point of it is named: measured, so it is one.
+  for (const node of scene.nodes) {
+    const anchor = node.drag?.anchor;
+    if (anchor !== undefined) {
+      let names = wanted.get(node.id);
+      if (names === undefined) {
+        names = new Set();
+        wanted.set(node.id, names);
+      }
+      names.add(anchor);
+    }
+  }
 
   // A node that keeps clear of its neighbors comes after every node
   // that does not depend on it. That orders it only: a neighbor that
@@ -1866,7 +1879,7 @@ function evaluatePass(
       }
       info = withOrbit(
         node,
-        withDrag(node, info, scene.params, tracked, issues),
+        withDrag(node, info, placedMarks, scene.params, tracked, issues),
         scene.params,
         tracked,
         issues,
@@ -4115,10 +4128,15 @@ function withOrbit(
   };
 }
 
-/** Resolves a node's drag against its param and its anchors. */
+/**
+ * Resolves a node's drag against its param and its anchors. The anchor
+ * may be a keyed element of its drawing, or a declared part, which the
+ * pointer then holds by its middle as drawn: it becomes an anchor.
+ */
 function withDrag(
   node: SceneNode,
   info: NodeInfo,
+  marks: readonly Mark[],
   defs: Readonly<Record<string, ParamDef>>,
   params: Readonly<Record<string, Value>>,
   issues: Issue[],
@@ -4159,17 +4177,30 @@ function withDrag(
     return info;
   }
   const anchor = drag.anchor ?? "center";
-  if (info.anchors[anchor] === undefined) {
-    issues.push({
-      severity: "error",
-      node: node.id,
-      message: `drag: no anchor "${anchor}"; it has ${Object.keys(info.anchors).join(", ")}`,
-    });
-    return info;
+  let anchors = info.anchors;
+  if (anchors[anchor] === undefined) {
+    const part = info.parts[anchor];
+    if (part === undefined) {
+      const drawn = elementMarks(marks, node.id, anchor).length > 0;
+      issues.push({
+        severity: "error",
+        node: node.id,
+        prop: "drag.anchor",
+        message: drawn
+          ? `drag: "${node.id}.${anchor}" draws nothing here (all of it is clipped away), so there is no point to hold; name a point or part that shows`
+          : `drag: "${node.id}" has no anchor, part or keyed element "${anchor}"${suggest(anchor, [...Object.keys(anchors), ...Object.keys(info.parts), ...elementKeysOf(marks, node.id)])}; give a point of the box (center, top, …), or ${describeNames(info, marks)}`,
+      });
+      return info;
+    }
+    anchors = {
+      ...anchors,
+      [anchor]: [(part.x0 + part.x1) / 2, (part.y0 + part.y1) / 2],
+    };
   }
   const value = params[drag.param];
   return {
     ...info,
+    anchors,
     drag: {
       param: drag.param,
       anchor,
