@@ -12,6 +12,7 @@
  */
 
 import type { VideoOptions } from "@vizmode/core";
+import { pictureConfig, soundSupported } from "./codec.ts";
 import type { VideoReply, VideoRequest } from "./protocol.ts";
 import { VIDEO_FRAGMENT } from "./protocol.ts";
 
@@ -207,25 +208,46 @@ function fileName(name: unknown): string {
     : "vizmode-story.mp4";
 }
 
-/** Saves a file the page holds as a download, under its name. */
+/** The last file saved, whose address stays good until the page goes. */
+let saved: string | null = null;
+
+/**
+ * Saves a file the page holds as a download, under its name.
+ *
+ * The file's address is kept until the page is closed or another file
+ * is saved, never on a timer: iPadOS and iOS ask "View" or "Download"
+ * first, and read the file only when the person answers, however long
+ * that takes; an address revoked by then gives Safari nothing to show.
+ */
 export function saveFile(file: VideoFile): void {
-  const url = URL.createObjectURL(file.blob);
+  if (saved !== null) {
+    URL.revokeObjectURL(saved);
+  } else {
+    addEventListener("pagehide", (e) => {
+      // A page kept for going back to may come back, its prompt with it.
+      if (!e.persisted && saved !== null) {
+        URL.revokeObjectURL(saved);
+        saved = null;
+      }
+    });
+  }
+  saved = URL.createObjectURL(file.blob);
   const a = document.createElement("a");
-  a.href = url;
+  a.href = saved;
   a.download = file.name;
   a.rel = "noopener";
   a.style.display = "none";
   document.body.append(a);
   a.click();
   a.remove();
-  // The download has its own copy once it starts.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /**
  * Whether this browser can make a video at all: H.264 and AAC encoding
- * (WebCodecs), which Chrome, Edge and Safari have. The story's frame
- * asks again for the size it is asked for.
+ * (WebCodecs), which Chrome, Edge and Safari have, tried with real
+ * frames of a 1080p video (codec.ts), since a browser may say it
+ * encodes what it never gives back. The story's frame asks again for
+ * the size it is asked for.
  */
 export async function canMakeVideo(): Promise<boolean> {
   if (
@@ -235,20 +257,8 @@ export async function canMakeVideo(): Promise<boolean> {
     return false;
   }
   const [picture, sound] = await Promise.all([
-    VideoEncoder.isConfigSupported({
-      codec: "avc1.640028",
-      width: 1920,
-      height: 1080,
-      framerate: 30,
-      bitrate: 4_000_000,
-      avc: { format: "avc" },
-    }).catch(() => null),
-    AudioEncoder.isConfigSupported({
-      codec: "mp4a.40.2",
-      sampleRate: 48_000,
-      numberOfChannels: 2,
-      bitrate: 160_000,
-    }).catch(() => null),
+    pictureConfig(1920, 1080, 30),
+    soundSupported(),
   ]);
-  return picture?.supported === true && sound?.supported === true;
+  return picture !== null && sound;
 }
