@@ -32,6 +32,15 @@ function errors(f: Frame): string[] {
   return f.issues.filter((i) => i.severity === "error").map(formatIssue);
 }
 
+/** A frame's warnings about reaching, which the lint's layout ones are not. */
+function warnings(f: Frame): string[] {
+  return f.issues
+    .filter(
+      (i) => i.severity === "warning" && i.prop?.startsWith("reach") === true,
+    )
+    .map(formatIssue);
+}
+
 /** A node's mark keys, in a set: what transitions match on. */
 function keysOf(f: Frame, node: string): Set<string> {
   return new Set(f.marks.filter((m) => m.node === node).map((m) => m.key));
@@ -145,6 +154,44 @@ void suite("the skeleton", () => {
     };
     const s = solve(sk, {}, { reach: { c: { to: [1.5, 1.2], bones: 3 } } });
     assert.ok(near(s.bones.get("c")!.end, [1.5, 1.2], 1e-3));
+    assert.equal(s.misses, undefined);
+  });
+
+  void test("says which reaches stop short, by how far, and how many bones would reach", () => {
+    const sk = {
+      bones: [
+        bone("a", null, 1, 90),
+        bone("b", "a", 1, -30),
+        bone("c", "b", 1, -30),
+      ],
+    };
+    // Two bones from b's joint at [0, 1] reach 2; the point is 2.5 away.
+    const s = solve(sk, {}, { reach: { c: { to: [2.5, 1] } } });
+    assert.equal(s.misses?.length, 1);
+    const m = s.misses?.[0];
+    assert.ok(m !== undefined);
+    assert.deepEqual([m.name, m.bone, m.root], ["c", "c", "b"]);
+    assert.ok(Math.abs(m.by - 0.5) < 1e-4, String(m.by));
+    assert.ok(Math.abs(m.distance - 2.5) < 1e-9);
+    assert.ok(Math.abs(m.span - 2) < 1e-6);
+    // Bending a as well, from [0, 0], three bones reach the point.
+    assert.equal(m.more, 3);
+    // Where no number of bones would reach, none is offered.
+    const far = solve(sk, {}, { reach: { c: { to: [5, 1] } } });
+    assert.equal(far.misses?.[0]?.more, undefined);
+    // A joint held to its range stops short of a point within length.
+    const held = solve(
+      {
+        bones: [
+          bone("upper", null, 1, 0),
+          { ...bone("lower", "upper", 1, 0), min: -10, max: 10 },
+        ],
+      },
+      {},
+      { reach: { lower: { to: [1, 1] } } },
+    );
+    const h = held.misses?.[0];
+    assert.ok(h !== undefined && h.distance < h.span && h.by > 0.1);
   });
 });
 
@@ -222,6 +269,60 @@ void suite("Rig", () => {
       JSON.stringify([end, at]),
     );
     assert.ok(keysOf(f, "arm").has("arm/rig/shoulderPin"));
+    assert.deepEqual(warnings(f), []);
+  });
+
+  void test("warns when a reach stops short, naming the bone, the point and how far", () => {
+    const f = run([
+      {
+        id: "part",
+        use: "Dot",
+        props: { r: 0.1 },
+        place: { center: [2.8, 0.8] },
+      },
+      rig({ bones: ARM, ground: true, reach: { grip: "part" } }, "arm"),
+    ]);
+    assert.deepEqual(errors(f), []);
+    const w = warnings(f);
+    assert.equal(w.length, 1, w.join("\n"));
+    assert.match(
+      w[0]!,
+      /^node "arm": prop "reach\.grip": "grip" stops [\d.]+ short of "part": from the joint of "elbow" the point is [\d.]+ away, and the limb reaches [\d.]+ at full stretch; move the point or the body [\d.]+ nearer, or let 3 bones bend: \{"to": …, "bones": 3\}$/,
+    );
+    // Straightened, it falls short by the distance less its length:
+    // elbow and grip, 1.65 long, or twice that on a rig drawn twice as
+    // large, since a named point is measured in the scene.
+    const numbers = (s: string) =>
+      [...s.matchAll(/(\d+(?:\.\d+)?)(?= (?:short|away|at|nearer))/g)].map(
+        (m) => Number(m[1]),
+      );
+    const [by, distance, span] = numbers(w[0]!) as [number, number, number];
+    assert.equal(span, 1.65);
+    assert.ok(Math.abs(by - (distance - span)) < 0.02, w[0]);
+    const twice = warnings(
+      run([
+        {
+          id: "part",
+          use: "Dot",
+          props: { r: 0.1 },
+          place: { center: [7.5, 0.8] },
+        },
+        {
+          ...rig({ bones: ARM, ground: true, reach: { grip: "part" } }, "arm"),
+          place: { scale: 2 },
+        },
+      ]),
+    );
+    assert.equal(numbers(twice[0]!)[2], 3.3, twice[0]);
+    // An [x, y] point is reported as given.
+    const own = warnings(
+      run([rig({ bones: ARM, reach: { grip: { to: [9, 0], bones: 3 } } })]),
+    );
+    assert.match(
+      own.join(),
+      /"grip" stops [\d.]+ short of \[9, 0\]: from the joint of "shoulder"/,
+    );
+    assert.doesNotMatch(own.join(), /bones bend/);
   });
 
   void test("reshapes a plan: a bone resized, one added, one removed with what hangs from it", () => {
@@ -402,6 +503,21 @@ void suite("the dressed plans pose as Rig does", () => {
     assert.ok(
       near(hand, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], 1e-3),
       JSON.stringify(hand),
+    );
+    assert.deepEqual(warnings(f), []);
+    assert.match(
+      warnings(
+        run([
+          { id: "p", use: "Person", props: { reach: { handR: "box" } } },
+          {
+            id: "box",
+            use: "Dot",
+            props: { r: 0.1 },
+            place: { center: [5, 3] },
+          },
+        ]),
+      ).join(),
+      /^node "p": prop "reach\.handR": "forearmR" stops [\d.]+ short of "box": from the joint of "upperArmR" the point is [\d.]+ away, and the limb reaches [\d.]+ at full stretch; move the point or the body [\d.]+ nearer$/,
     );
     assert.match(
       errors(

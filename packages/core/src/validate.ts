@@ -35,6 +35,7 @@ import {
   formatIssue,
   intersects,
   isCiteMark,
+  isRingMark,
   isEmpty,
   markBox,
   movedPulses,
@@ -42,6 +43,7 @@ import {
   STANDARD_COMPONENTS,
   animateTargets,
   flowTagScene,
+  isBareAnchor,
   partMarks,
   playOf,
   schedule,
@@ -230,9 +232,13 @@ export async function validateStates(
         }
         latest ??= await settle(state, library, shaper, base);
         const info = latest.nodes.get(node);
-        // A set of a layout's items, as a grid's row, swells its items.
+        // A set of a layout's items, as a grid's row, swells its items,
+        // and an anchor, a point, is ringed.
         const found =
-          info === undefined || info.groups?.[part] !== undefined
+          info === undefined ||
+          info.groups?.[part] !== undefined ||
+          (emphasis.verb === "pulse" &&
+            isBareAnchor(node, part, info, latest.marks))
             ? undefined
             : partMarks(node, part, info, latest.marks);
         if (typeof found === "string") {
@@ -532,7 +538,10 @@ async function lintTravels(
       const way = `${Math.round(t * 100)}% of the way through its travel in ${describeStep(step, index)}, at ${wordAt(timed, when)}; keep its way in view: give it another "via", or a place that keeps the path in the frame`;
       for (const id of travellers) {
         const box = frame.marks
-          .filter((m) => m.node === id && shows(m) && !isCiteMark(m))
+          .filter(
+            (m) =>
+              m.node === id && shows(m) && !isCiteMark(m) && !isRingMark(m),
+          )
           .reduce((b, m) => union(b, markBox(m)), EMPTY_BOX);
         const area =
           frame.nodes.get(id)?.fixed === true ? FRAME : viewBox(frame.view);

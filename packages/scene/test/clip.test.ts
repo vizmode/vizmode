@@ -19,6 +19,7 @@ import { blob } from "../src/organic.ts";
 import { frameToSvg } from "../src/svg.ts";
 import { MorphCache, morphMark } from "../src/tween.ts";
 import { isEmpty, translate } from "../src/geometry.ts";
+import { suggest } from "../src/suggest.ts";
 
 const shaper = await testShaper();
 
@@ -205,6 +206,29 @@ void suite("clip on group()", () => {
       errors(f).join("\n"),
       /node "n": group "g": clip \[1, 0, 0, 1\] has x0 > x1 or y0 > y1; give \[x0, y0, x1, y1\], a polygon's points, or a closed shape such as rect\(w, h\), circle\(r\), ellipse\(rx, ry\) or blob\(rx, ry\)/,
     );
+  });
+
+  void test("a label on a part clipped away wholly says it draws nothing, never suggesting the name given", () => {
+    const label = (to: string) =>
+      errors(
+        run([
+          { id: "c", use: "Cloth", props: {} },
+          {
+            id: "labels",
+            use: "Callouts",
+            props: { labels: [{ to, text: "a stitch" }] },
+          },
+        ]),
+      );
+    // s0 runs from x -5 to -4.4, all of it outside the clip [-3, 3].
+    assert.deepEqual(label("c.s0"), [
+      'node "labels": prop "labels[0].to": names "c.s0", but "c.s0" draws nothing here: all of it is clipped away, or it has no size, so there is nothing to point at; name a part that shows, or bring this one into view first; it has keyed elements cloth, sewn, s0…s7',
+    ]);
+    assert.deepEqual(label("c.s3"), []);
+    // A slip of case still finds the name, from every key, not the run.
+    assert.match(label("c.S3").join(), /\(did you mean "s3"\?\)/);
+    assert.equal(suggest("l", ["l", "m"]), "");
+    assert.equal(suggest("L", ["l"]), ' (did you mean "l"?)');
   });
 
   void test("draws only what shows, through resvg, and leaves out what is hidden", () => {

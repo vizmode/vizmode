@@ -103,8 +103,9 @@ import {
   computedNamesIn,
   describeNames,
   elementKeys,
+  RING_KEY,
+  elementKeysOf,
   elementMarks,
-  elementNames,
   groundOf,
   isPick,
   marksBox,
@@ -1771,6 +1772,7 @@ function evaluatePass(
       // A fixed node is the frame's own, a title or a header, not a part of
       // what the focus picks among, so it stays lit.
       const whole = focused === null || focused.has(id) || node.fixed === true;
+      const rings: Mark[] = [];
       const lit = whole
         ? null
         : focusLit(
@@ -1780,11 +1782,26 @@ function evaluatePass(
             placedMarks,
             issues,
             (part) => optional(id, part),
+            (part) =>
+              rings.push(
+                anchorRing(
+                  id,
+                  part,
+                  info.anchors[part]!,
+                  info.fixed,
+                  1,
+                  opacity,
+                ),
+              ),
           );
+      // A focus only on points of a node keeps the node lit round them.
+      const pointed =
+        rings.length > 0 && rings.length === focusedParts.get(id)?.length;
       nodeMarks.set(
         id,
         placedMarks.map((mark) => {
-          const dim = whole || lit?.has(mark) === true ? 1 : FOCUS_DIM;
+          const dim =
+            whole || pointed || lit?.has(mark) === true ? 1 : FOCUS_DIM;
           const out = { ...mark, opacity: mark.opacity * opacity * dim };
           if (dim !== 1) {
             dimmed.set(out, dim);
@@ -1793,11 +1810,14 @@ function evaluatePass(
           return out;
         }),
       );
-      const badge = citeMarks(
-        node,
-        info.box,
-        opacity * (whole ? 1 : FOCUS_DIM),
-      );
+      const badge = [
+        ...citeMarks(
+          node,
+          info.box,
+          opacity * (whole || pointed ? 1 : FOCUS_DIM),
+        ),
+        ...rings,
+      ];
       if (badge.length > 0) {
         badges.set(id, badge);
       }
@@ -2623,10 +2643,20 @@ function unresolved(
       : ref.how === "names"
         ? `names "${ref.name}"`
         : `reads @${ref.name}`;
+  const own = marks.get(node) ?? [];
+  // A keyed element named becomes a part only where it draws: one
+  // clipped away wholly is there by name but has nowhere to be.
+  if (!isPick(part) && elementMarks(own, node, part).length > 0) {
+    return {
+      ...(ref.prop === undefined ? {} : { prop: ref.prop }),
+      message: `${what}, but "${node}.${part}" draws nothing here: all of it is clipped away, or it has no size, so there is nothing to point at; name a part that shows, or bring this one into view first; ${describeNames(info, own)}`,
+    };
+  }
+  // Every key, not the runs a message shortens them to, so "S0" finds "s0".
   const names = [
     ...Object.keys(info.parts),
     ...Object.keys(info.anchors),
-    ...elementNames(marks.get(node) ?? [], node),
+    ...elementKeysOf(own, node),
   ];
   const tex =
     info.component === "Math"
@@ -2635,12 +2665,12 @@ function unresolved(
   if (isPick(part)) {
     return {
       ...(ref.prop === undefined ? {} : { prop: ref.prop }),
-      message: `${what}, but no keyed element of "${node}" fits "${part}" and shows now ("*" stands for a number: "r*" picks among r0, r1, …); ${describeNames(info, marks.get(node) ?? [])}`,
+      message: `${what}, but no keyed element of "${node}" fits "${part}" and shows now ("*" stands for a number: "r*" picks among r0, r1, …); ${describeNames(info, own)}`,
     };
   }
   return {
     ...(ref.prop === undefined ? {} : { prop: ref.prop }),
-    message: `${what}, but "${node}" has no part, anchor or keyed element "${part}"${suggest(part, names)}; ${describeNames(info, marks.get(node) ?? [])}${tex}`,
+    message: `${what}, but "${node}" has no part, anchor or keyed element "${part}"${suggest(part, names)}; ${describeNames(info, own)}${tex}`,
   };
 }
 
@@ -2658,6 +2688,7 @@ function focusLit(
   marks: readonly Mark[],
   issues: Issue[],
   optional: (part: string) => boolean = () => false,
+  ringed: (part: string) => void = () => {},
 ): Set<Mark> | null {
   if (parts === undefined) {
     return null;
@@ -2665,6 +2696,11 @@ function focusLit(
   const lit = new Set<Mark>();
   for (const part of parts) {
     const found = partMarks(id, part, info, marks);
+    if (typeof found === "string" && isBareAnchor(id, part, info, marks)) {
+      // A point has no drawing to keep lit: a ring there shows it.
+      ringed(part);
+      continue;
+    }
     if (typeof found === "string") {
       // A set of a layout's items lights the items, whether or not
       // the layout draws anything of its own for it.
@@ -2679,6 +2715,60 @@ function focusLit(
   }
   return lit;
 }
+
+/**
+ * Whether a name inside a node is only an anchor, a point, with no part
+ * or keyed element of the same name to draw it: what a focus or a pulse
+ * marks with a ring.
+ */
+export function isBareAnchor(
+  id: string,
+  part: string,
+  info: NodeInfo,
+  marks: readonly Mark[],
+): boolean {
+  return (
+    info.anchors[part] !== undefined &&
+    info.parts[part] === undefined &&
+    elementMarks(marks, id, part).length === 0
+  );
+}
+
+/** The radius of the ring round an anchor, in scene units. */
+export const ANCHOR_RING = 0.26;
+
+/**
+ * The ring a focus or a pulse draws round an anchor, a point with no
+ * drawing of its own to light or swell: an outline in the emphasis
+ * color, `scale` times its size, at `opacity`. It is the node's, keyed
+ * by the anchor, but drawn over it and not part of it, so the camera
+ * and the lint see the scene without it, as they do citation badges.
+ */
+export function anchorRing(
+  id: string,
+  part: string,
+  at: Vec,
+  fixed: boolean,
+  scale = 1,
+  opacity = 1,
+): Mark {
+  return {
+    key: `${id}/${RING_KEY}/${part}`,
+    node: id,
+    path: circlePath(at[0], at[1], ANCHOR_RING * scale),
+    matrix: IDENTITY,
+    fill: null,
+    stroke: RING_COLOR,
+    width: 0.05,
+    dash: null,
+    opacity,
+    cap: "round",
+    join: "round",
+    fixed,
+  };
+}
+
+const RING_COLOR = parseColor("yellow");
 
 /**
  * The marks of a part of a node, for emphasis: its keyed element's, or
@@ -2703,9 +2793,9 @@ export function partMarks(
     return `"${id}.${part}" is a part with nothing drawn in it`;
   }
   if (info.anchors[part] !== undefined) {
-    return `"${id}.${part}" is an anchor, a point with no drawing of its own; name a part or a keyed element of "${id}" instead; ${describeNames(info, marks)}`;
+    return `"${id}.${part}" is an anchor, a point with no drawing of its own: a focus or a pulse rings it, but this needs a part or a keyed element of "${id}"; ${describeNames(info, marks)}`;
   }
-  const names = [...Object.keys(info.parts), ...elementNames(marks, id)];
+  const names = [...Object.keys(info.parts), ...elementKeysOf(marks, id)];
   return `"${id}" has no part or keyed element "${part}"${suggest(part, names)}; ${describeNames(info, marks)}`;
 }
 
@@ -2732,7 +2822,7 @@ export function unremovable(
         : undefined;
   return kind !== undefined
     ? `"${id}.${part}" is ${kind}; a remove takes away a keyed element of the drawing; ${describeNames(info, marks)}`
-    : `"${id}" draws no keyed element "${part}"${suggest(part, elementNames(marks, id))}; ${describeNames(info, marks)}`;
+    : `"${id}" draws no keyed element "${part}"${suggest(part, elementKeysOf(marks, id))}; ${describeNames(info, marks)}`;
 }
 
 /**

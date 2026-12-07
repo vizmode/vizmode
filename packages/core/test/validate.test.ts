@@ -94,6 +94,30 @@ void suite("validating parts", () => {
     );
   });
 
+  void test("a pulse or a focus on an anchor passes, ringing the point; a shake or a flash is rejected", async () => {
+    const ok = await check([
+      { say: "This line ends here, and there." },
+      { pulse: "code.l2right", at: "ends" },
+      { focus: "code.l2right", at: "there" },
+    ]);
+    assert.deepEqual(ok.errors, []);
+    for (const verb of ["shake", "flash"]) {
+      const { errors } = await check([
+        { say: "This line ends here." },
+        verb === "shake"
+          ? { shake: "code.l2right", at: "ends" }
+          : { flash: "code.l2right", at: "ends" },
+      ]);
+      assert.equal(errors.length, 1, verb);
+      assert.match(
+        errors[0]!,
+        new RegExp(
+          `^step 2 \\(${verb} "code.l2right"\\): ${verb}: "code.l2right" is an anchor, a point with no drawing of its own: a focus or a pulse rings it, but this needs a part or a keyed element of "code"; it has parts l1, l2, a, b;`,
+        ),
+      );
+    }
+  });
+
   void test("a focus on a missing part is rejected after its step", async () => {
     const { errors } = await check([
       { say: "Look." },
