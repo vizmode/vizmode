@@ -152,6 +152,10 @@
   --vm-tooltip-ink: var(--vm-ground);
   --vm-switch-thumb: #ffffff;
   --vm-progress-track: var(--vm-fill-strong);
+  /* A badge laid over a picture, such as a story's length on its
+     poster: dark and translucent in either theme, as video sites do. */
+  --vm-media-badge-ground: rgba(0, 0, 0, 0.72);
+  --vm-media-badge-ink: #ffffff;
 
   /* The player's own colors (packages/viewer's ui/tokens.css), for what
      shows where it will draw before it has: its ground, its bar, and

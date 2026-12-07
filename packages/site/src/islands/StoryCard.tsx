@@ -1,6 +1,6 @@
 /**
- * A gallery card: the poster, the title, a line on it, and its shelf,
- * length, views once it has any, and license, the license by its short
+ * A gallery card: the poster with the story's length on it, the title,
+ * a line on it, and its shelf, views once it has any, and license, the license by its short
  * code ("CC BY-SA") with its whole name and credit on hover; the
  * story's page says them whole. Its votes are its author's alone to see.
  * Rendered on the server inside the gallery's island and on its own,
@@ -33,6 +33,10 @@ export default function StoryCard({ story, eager = false }: StoryCardProps) {
           height={270}
           eager={eager}
         />
+        <span className="length">
+          <span className="vm-visually-hidden">Length </span>
+          {duration(story.durationSeconds)}
+        </span>
       </div>
       <a className="cover title" href={href}>
         {story.title}
@@ -40,7 +44,6 @@ export default function StoryCard({ story, eager = false }: StoryCardProps) {
       <p className="description">{story.description}</p>
       <div className="meta">
         <span>{categoryOf(story.category)?.label}</span>
-        <span>{duration(story.durationSeconds)}</span>
         {audience !== null && <span>{audience}</span>}
         {story.views > 0 && <span>{views(story.views)}</span>}
         {license !== undefined && (

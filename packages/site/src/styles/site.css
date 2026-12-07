@@ -457,6 +457,20 @@ a.cover::after {
   height: 100%;
   object-fit: cover;
 }
+/* A story's length on its poster, bottom right, as on video sites. */
+.poster .length {
+  position: absolute;
+  right: var(--vm-space-2);
+  bottom: var(--vm-space-2);
+  padding: 2px var(--vm-space-1-5);
+  border-radius: var(--vm-radius-xs);
+  background: var(--vm-media-badge-ground);
+  color: var(--vm-media-badge-ink);
+  font-size: var(--vm-size-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
 
 /* The space empty pages and lists leave. */
 /* What a page says when it has nothing to show, or no such thing: a
