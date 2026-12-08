@@ -14,12 +14,14 @@
  */
 
 import type {
+  Carried,
   ForkLink,
   ForkOrigin,
   ForkRequest,
   PublicStory,
 } from "@vizmode/core";
 import {
+  checkCarriedInto,
   forkLink,
   forkedRecord,
   ownComponents,
@@ -67,7 +69,8 @@ export interface Forked {
 /**
  * Copies the story `request` names into a new session `id` under
  * `root`: reads its public form from `site`, refuses one that carries
- * components of its own unless the user trusts its author, and writes
+ * components of its own unless the user trusts its author, or one
+ * that has its own by a name `carried` brings, and writes
  * the record and every asset it names. Throws an Error written for the
  * model, naming the field, and leaves nothing behind when it does.
  */
@@ -77,9 +80,14 @@ export async function forkInto(o: {
   readonly site: string;
   readonly root?: string;
   readonly fetch?: typeof fetch;
+  /** What scene_new's `library` brings into the copy, checked against it. */
+  readonly carried?: Carried;
 }): Promise<Forked> {
   const link = forkLink(o.request.from, [o.site]);
   const { story, from } = await fetchStory(link, o.site, o.fetch ?? fetch);
+  if (o.carried !== undefined) {
+    checkCarriedInto(story, o.carried);
+  }
   const own = ownComponents(story);
   if (own.length > 0 && !o.request.trust) {
     const names =

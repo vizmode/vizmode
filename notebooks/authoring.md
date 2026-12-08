@@ -608,3 +608,48 @@ A claude.ai session built about 23 stories in one conversation and hit context c
   - `host-local/test/checked.test.ts` covers commit, edits, components (edits applied once), replacement, and every refusal: no check held, another story, a restart, already committed, committed, replaced or removed since, reset, failed bare and fixed by edits, pending changed, keys and replace beside it, and an edit that misses. It also covers a store that keeps the check across the session leaving memory.
   - `host-local/test/readouts.test.ts` covers which readouts are full over MCP: scene_get on an empty story, b1, scene_new, scene_open and an unknown component. It also checks that another story's check is refused, and it pins the saving: a synthetic 7-beat story costs under 0.7 of what it did, measured at 0.65.
   - `mcp/test/worker.test.ts` checks a beat, evicts the object, commits it with "checked", and is refused the second time. It sees the full list on b1 from the engine isolate, the brief form after, and the full list again on an unknown component.
+
+## Carrying components to the next story: scene_new `library`, #170 (2026-12-08)
+
+The first of the series work (#163; PLAN.md, "Series", "The MCP surface"). It is independent of series and ships first. `scene_new` takes `library`, a list of names of components and modules in the story the conversation is on. They are copied into the new story, with whatever they import or draw, so a story that follows reuses them instead of writing them again. No new tool.
+
+**What comes:**
+- **The library:** the one the source story's latest beat renders with, the library `scene_library` shows. Components a check left pending there are not carriable.
+- **Dependencies:** each named entry brings every own module it imports (`"./name"`, read from the compiled `require`s and from the source) and every own component it draws with `use("Name", …)`, read from the source. A draw is read from the source alone because esbuild and sucrase call an imported function differently. This goes further than "what they import": a component that draws another would otherwise arrive broken. A component name built at run time is not found.
+- **Where they go:** they become pending in the new story, as a check leaves components (`Session.carry`). The next check draws with them, edits apply to them, and the first beat commits them, compiled in the new story as any beat's are. Nothing else of the source comes: no title, sources or narration.
+- **The pure parts:** `carryLibrary`, `checkCarriedInto` and `carriedLine` are in core's fork.ts.
+
+**The answer** names what came and from where:
+- `ok: a new story, empty, with 2 components and 1 module from "Lanes" (20261208-…): Seq, with Lane, palette, which it uses. They are pending, as a check leaves components: a check draws with them, edits change them, and the next beat commits them. Name it on its first beat.`
+- The readout does not list pending components yet. `Session.componentStates()` is still unwired (#157), and once wired it will call these "pending (as last checked; …)".
+
+**Refusals.** Each one says what was wrong and makes nothing, and the conversation stays on its story:
+- **An unknown name** lists the story's own: `library: "Lanes" (…), the story this conversation is on, has no component or module named "Dot"; its own are Lane, Seq, palette. Standard components are in every story and need no copying. Nothing was made.`
+- **A story with none of its own** says so.
+- **An empty list** carries nothing and is a plain new story.
+
+**With `from`** (decided here): the copy keeps its own beats and library, and the carried components join it as pending, for the beats added after.
+- **A name the copy already has, with a different source,** is refused. Its beats draw with the copy's own, and the carried one would silently take its place from the next beat on. The model leaves that name out, or starts an empty story with `library` alone.
+- **A name the copy has with the same source** is no change and passes.
+- **Trust:** the copy's own components still ask for `trust` locally. What is carried never does, since it is the user's own story's code.
+
+**Locally:** the source is the current session. Names are resolved, and a fork checked against them, before anything is written. Pending components here live in memory, as a check's do, so a restart before the first beat loses them.
+
+**Hosted:** the Worker answers scene_new before the call reaches a story (service.ts, fork-ops.ts), so carrying happens there. Every check runs before the new explainer is made or the conversation switched.
+- **The source story:**
+  - the explainer named in scene_new's `session`, which must be the caller's (`s.has`);
+  - else a 2025 conversation's current story (`StudioDomain.conversationStory`, which reads only);
+  - else nothing, and the error asks for `"session"`.
+- **scene_new's `session` argument:** hosted, scene_new now takes `session` (LEAVING_ARGUMENT, "The explainer this conversation is on, which the new one follows…"). The handler strips it, and model-text.test.ts compares it as it does the other tools' session. Before this, scene_new took none, so a 2026-protocol client could not say which story it was leaving.
+- **The RPCs:** `StoryDomain.ownLibrary` reads the source for its owner only. `StoryDomain.carry` writes the pending components through the new story's session, into its Pending table, which survives eviction.
+- **The answer:** the Worker tells the new story what was carried in `x-vizmode-carried` (names only, URI-encoded JSON). It deletes the header from incoming requests, and the story believes it only beside `x-vizmode-new`.
+- **Clean-up:** an explainer that holds only pending components counts as "kept", so it is not cleaned up as empty.
+
+**The parameter's description** names no topic and fits DESCRIPTION_BUDGET: `Names of components and modules in the story this conversation is on to copy into the new one, with what they import, so a story that follows reuses them instead of writing them again. With "from", they join the copy's own.`
+
+**Tests:**
+- **core/test/fork.test.ts:** resolution through imports and draws, in both compilers' forms; unknown names and an empty source; clashes with a copy, same and different.
+- **host-local/test/fork.test.ts:** through `vizmode serve`: one component; one that draws another, which imports a module, checked, edited while pending, then committed; unknown names, with nothing made; an empty list; with `from`, joined and in a clash.
+- **mcp/test/fork.test.ts:** in workerd: the same cases hosted, plus a call with no `session`, another person's story named as the source (refused, telling nothing of it), a `library` that is no list, and a 2025 conversation that names no session.
+
+pnpm build, check and lint are clean, with zero warnings. The unit suite passed, 2535 tests with 1 skipped. The mcp e2e for the interface (in Playwright's Chromium through host-local/e2e/launch.ts) and for forking passed.

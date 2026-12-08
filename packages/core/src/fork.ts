@@ -23,7 +23,12 @@
  */
 
 import type { Audience, Confidence } from "@vizmode/scene/fold";
-import { AUDIENCES, CONFIDENCES } from "@vizmode/scene/fold";
+import {
+  AUDIENCES,
+  CONFIDENCES,
+  isModuleName,
+  moduleImports,
+} from "@vizmode/scene/fold";
 import type { CategoryId } from "./categories.ts";
 import { isCategoryId } from "./categories.ts";
 import type { ImageEntry, ImageType } from "./images.ts";
@@ -285,6 +290,158 @@ export function ownComponents(story: PublicStory): string[] {
     }
   }
   return [...names].sort();
+}
+
+/**
+ * What scene_new's `library` brought into a new story from the story
+ * the conversation was on (#170): components and modules by name, each
+ * with whatever it imports or draws, as their TypeScript sources. They
+ * go in as pending, as a check leaves components, so the first beat
+ * commits them, compiled in the new story as any beat's are.
+ */
+export interface Carried {
+  /** The story they came from, by its session name. */
+  readonly from: string;
+  readonly title?: string;
+  /** The names asked for, in the order given. */
+  readonly named: readonly string[];
+  /** What those import or draw that was not asked for, sorted. */
+  readonly needed: readonly string[];
+  /** Every entry's source, by name. */
+  readonly sources: Readonly<Record<string, string>>;
+}
+
+/**
+ * The components and modules `names` asks for from a story's library,
+ * the one its latest beat renders with, and every own component or
+ * module they import ("./name") or draw (`use("Name")`), however
+ * deep. Throws an Error written for the model, naming the field and
+ * listing the story's own names, for a name it does not have; nothing
+ * is made then.
+ */
+export function carryLibrary(
+  story: {
+    readonly id: string;
+    readonly title?: string;
+    readonly library: Pick<LibraryVersion, "sources" | "compiled"> | undefined;
+  },
+  names: readonly string[],
+): Carried {
+  const sources = story.library?.sources ?? {};
+  const compiled = story.library?.compiled ?? {};
+  const own = Object.keys(sources).sort();
+  const named = [...new Set(names)];
+  const unknown = named.filter((n) => !Object.hasOwn(sources, n));
+  if (unknown.length > 0) {
+    const which =
+      story.title === undefined
+        ? `the story this conversation is on (${story.id})`
+        : `"${story.title}" (${story.id}), the story this conversation is on,`;
+    throw new Error(
+      `library: ${which} has no component or module named ${unknown.map((n) => `"${n}"`).join(", ")}; ${own.length === 0 ? "it has none of its own" : `its own are ${own.join(", ")}`}. Standard components are in every story and need no copying. Nothing was made.`,
+    );
+  }
+  const taken = new Set<string>();
+  const take = (name: string): void => {
+    if (taken.has(name) || !Object.hasOwn(sources, name)) {
+      return;
+    }
+    taken.add(name);
+    // Imports are read from both forms, draws from the source alone:
+    // each compiler calls an imported function its own way.
+    const source = sources[name] ?? "";
+    for (const m of [
+      ...moduleImports(compiled[name] ?? ""),
+      ...sourceImports(source),
+    ]) {
+      take(m);
+    }
+    for (const c of drawnComponents(source)) {
+      take(c);
+    }
+  };
+  for (const name of named) {
+    take(name);
+  }
+  const needed = [...taken].filter((n) => !named.includes(n)).sort();
+  return {
+    from: story.id,
+    ...(story.title === undefined ? {} : { title: story.title }),
+    named,
+    needed,
+    sources: Object.fromEntries(
+      [...named, ...needed].map((n) => [n, sources[n]!]),
+    ),
+  };
+}
+
+/**
+ * What a new story's answer says `library` brought: how many of each,
+ * from where, by name, and how they are kept, as one clause and a
+ * sentence: `2 components from "Ratios" (20261208-…): Seq, Lane. They
+ * are pending, …`.
+ */
+export function carriedLine(c: Omit<Carried, "sources">): string {
+  const names = [...c.named, ...c.needed];
+  const modules = names.filter(isModuleName).length;
+  const components = names.length - modules;
+  const counts = [
+    components === 0
+      ? ""
+      : `${components} ${components === 1 ? "component" : "components"}`,
+    modules === 0 ? "" : `${modules} ${modules === 1 ? "module" : "modules"}`,
+  ]
+    .filter((p) => p !== "")
+    .join(" and ");
+  const from =
+    c.title === undefined ? `the story ${c.from}` : `"${c.title}" (${c.from})`;
+  const needed =
+    c.needed.length === 0
+      ? ""
+      : `, with ${c.needed.join(", ")}, which ${c.named.length === 1 ? "it uses" : "they use"}`;
+  return `${counts} from ${from}: ${c.named.join(", ")}${needed}. They are pending, as a check leaves components: a check draws with them, edits change them, and the next beat commits them.`;
+}
+
+/** The components a source draws by name, `use("Name", …)`, whatever they are. */
+function drawnComponents(source: string): string[] {
+  const out = new Set<string>();
+  for (const m of source.matchAll(/\buse\(\s*["']([A-Z][A-Za-z0-9]*)["']/g)) {
+    out.add(m[1]!);
+  }
+  return [...out];
+}
+
+/** The session modules a source imports, `from "./name"`. */
+function sourceImports(source: string): string[] {
+  const out = new Set<string>();
+  for (const m of source.matchAll(
+    /\b(?:from|import)\s*["']\.\/([a-z][A-Za-z0-9]*)(?:\.ts)?["']/g,
+  )) {
+    out.add(m[1]!);
+  }
+  return [...out];
+}
+
+/**
+ * Refuses what `library` carries into a copy (scene_new with both
+ * `from` and `library`) when the copy has an own component or module
+ * by one of its names already, different: its beats draw with theirs,
+ * and the one carried would take its place from the next beat on,
+ * unasked. One the same as the copy's is no change. Throws
+ * an Error written for the model; nothing is made then.
+ */
+export function checkCarriedInto(story: PublicStory, carried: Carried): void {
+  const latest = story.beats.at(-1)?.library ?? 0;
+  const has = story.libraries[latest - 1]?.sources ?? {};
+  const both = Object.entries(carried.sources)
+    .filter(([n, source]) => Object.hasOwn(has, n) && has[n] !== source)
+    .map(([n]) => n);
+  if (both.length > 0) {
+    const one = both.length === 1;
+    throw new Error(
+      `library: the story in "from" has its own ${both.join(", ")} already, which its beats draw with, and "library" would bring ${one ? "another" : "others"} by the same ${one ? "name" : "names"}. Leave out of "library" what brings ${one ? "it" : "them"} to keep the copy's, or start an empty story with "library" alone. Nothing was made.`,
+    );
+  }
 }
 
 /**

@@ -22,6 +22,7 @@ import {
   SERVER_INFO,
   SERVER_INSTRUCTIONS,
   Session,
+  carryLibrary,
   clientViews,
   guardTools,
   registerShowTool,
@@ -121,10 +122,31 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
     },
     // A new story keeps the one before it on disk, as every session is,
     // for scene_open to reopen; a fork is copied in before it opens.
-    async start(fork) {
+    // What `library` names comes from the story this was on, the user's
+    // own, so it asks no trust; it is found before anything is made.
+    async start(fork, library) {
       const fresh = newSessionId();
+      const was = session;
+      const carried =
+        library === undefined
+          ? undefined
+          : carryLibrary(
+              {
+                id: was.record.id,
+                ...(was.record.title === undefined
+                  ? {}
+                  : { title: was.record.title }),
+                library: was.record.libraries[was.libraryVersion - 1],
+              },
+              library,
+            );
       if (fork !== undefined) {
-        await forkInto({ request: fork, id: fresh, site: siteOrigin() });
+        await forkInto({
+          request: fork,
+          id: fresh,
+          site: siteOrigin(),
+          ...(carried === undefined ? {} : { carried }),
+        });
       }
       const host = hostFor(fresh);
       let opened: Session;
@@ -134,6 +156,9 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
         // that does not draw here is refused rather than shown broken.
         if (fork !== undefined) {
           await opened.snapshot({ markSeen: false });
+        }
+        if (carried !== undefined) {
+          await opened.carry(carried.sources);
         }
       } catch (err) {
         if (fork === undefined) {
@@ -147,16 +172,18 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       session = opened;
       server.attach(session);
       logLine(
-        fork === undefined
-          ? `new session ${fresh}`
-          : `forked ${fork.from} into session ${fresh} (${session.record.beats.length} turns)`,
+        `${
+          fork === undefined
+            ? `new session ${fresh}`
+            : `forked ${fork.from} into session ${fresh} (${session.record.beats.length} turns)`
+        }${carried === undefined ? "" : `, carrying ${Object.keys(carried.sources).join(", ")} from ${carried.from}`}`,
       );
       // A copy has beats to show already, so its window opens now
       // rather than on the first beat committed.
       if (fork !== undefined) {
         void host.openViewer?.();
       }
-      return session;
+      return { session, ...(carried === undefined ? {} : { carried }) };
     },
   };
   log(

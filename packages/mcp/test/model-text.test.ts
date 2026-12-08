@@ -157,25 +157,24 @@ type Schema = {
 /**
  * A hosted tool as the local server lists it, where it has no `session`
  * argument of its own: the hosted service adds one to every tool
- * (mcp-ops.ts), naming the explainer a call is for, but scene_new,
- * which is for no explainer there is yet.
+ * (mcp-ops.ts), naming the explainer a call is for, or, for scene_new,
+ * which is for no explainer there is yet, the one it leaves.
  */
 function withoutSession(
   tool: Record<string, unknown>,
   local: Record<string, unknown>,
 ): Record<string, unknown> {
   const { $schema: _, ...schema } = tool["inputSchema"] as Schema;
-  if (
-    tool["name"] === "scene_new" ||
-    (local["inputSchema"] as Schema).properties?.["session"] !== undefined
-  ) {
+  if ((local["inputSchema"] as Schema).properties?.["session"] !== undefined) {
     return { ...tool, inputSchema: schema };
   }
   const { session, ...properties } = schema.properties ?? {};
   assert.match(
     session?.description ?? "",
-    /^The explainer this call is for/,
-    `${String(tool["name"])} takes the explainer it is for`,
+    tool["name"] === "scene_new"
+      ? /^The explainer this conversation is on, which the new one follows/
+      : /^The explainer this call is for/,
+    `${String(tool["name"])} takes the explainer it is for, or leaves`,
   );
   return { ...tool, inputSchema: { ...schema, properties } };
 }

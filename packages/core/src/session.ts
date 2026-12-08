@@ -2135,6 +2135,27 @@ export class Session {
   }
 
   /**
+   * Takes components and modules from another story of the user's as
+   * pending (scene_new's `library`, fork.ts's Carried): the next check
+   * draws with them, edits apply to them, and the next beat commits
+   * them, unless it names them, as it does what a check left.
+   */
+  carry(sources: Readonly<Record<string, string>>): Promise<void> {
+    const run = this.#queue.then(async () => {
+      const pending = { ...this.#pending, ...sources };
+      // Stored before it is taken, and a failure said: unlike a check's,
+      // what is carried is not sent again.
+      await this.host.store.savePending?.(pending);
+      this.#pending = pending;
+      for (const name of Object.keys(sources)) {
+        this.#unkept.delete(name);
+      }
+    });
+    this.#queue = run.catch(() => undefined);
+    return run;
+  }
+
+  /**
    * The components pending now that the next beat would take, so an
    * answer can say which.
    */

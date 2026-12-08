@@ -3,7 +3,9 @@
 import type { CategoryId } from "@vizmode/core/categories";
 import type { StoryName } from "@vizmode/core/naming";
 import type {
+  Carried,
   ForkOrigin,
+  LibraryVersion,
   PublicStory,
   SessionRecord,
   StoryContent,
@@ -180,6 +182,39 @@ export async function fork(
   await story(env, ref).fork(caller, form, from);
 }
 
+/**
+ * The story's own components and modules, as its latest beat renders
+ * with them, sources and compiled code, and its name, for scene_new's
+ * `library` to carry (fork-ops.ts); for its owner only.
+ */
+export function ownLibrary(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<OwnLibrary> {
+  const answer: unknown = story(env, ref).ownLibrary(caller);
+  return answer as Promise<OwnLibrary>;
+}
+
+/** What ownLibrary answers. */
+export interface OwnLibrary {
+  readonly title?: string;
+  readonly library?: Pick<LibraryVersion, "sources" | "compiled">;
+}
+
+/**
+ * Takes components and modules into this new explainer as pending
+ * (core's Session.carry), from another of the caller's.
+ */
+export async function carry(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  sources: Readonly<Record<string, string>>,
+): Promise<void> {
+  await story(env, ref).carry(caller, sources);
+}
+
 /** How many beats the story has committed. */
 export async function beats(
   env: Pick<Env, "StoryDomain">,
@@ -313,3 +348,45 @@ export const VIEWS_HEADER = "x-vizmode-views";
 export const CLIENT_HEADER = "x-vizmode-client";
 /** The story's own name, when the Worker made it for this scene_new. */
 export const NEW_HEADER = "x-vizmode-new";
+/**
+ * What scene_new's `library` carried into the story the Worker made for
+ * it, without the sources, as JSON, URI-encoded, since a title may hold
+ * what a header can't (carriedOf).
+ */
+export const CARRIED_HEADER = "x-vizmode-carried";
+
+/** CARRIED_HEADER's value for what was carried. */
+export function carriedHeader(carried: Carried): string {
+  const { sources: _, ...said } = carried;
+  return encodeURIComponent(JSON.stringify(said));
+}
+
+/** What CARRIED_HEADER says, if it says anything readable. */
+export function carriedOf(
+  header: string | null | undefined,
+): Omit<Carried, "sources"> | undefined {
+  if (header === null || header === undefined) {
+    return undefined;
+  }
+  try {
+    const v = JSON.parse(decodeURIComponent(header)) as Partial<Carried>;
+    const names = (x: unknown): x is string[] =>
+      Array.isArray(x) && x.every((n) => typeof n === "string");
+    if (
+      typeof v.from !== "string" ||
+      !names(v.named) ||
+      !names(v.needed) ||
+      (v.title !== undefined && typeof v.title !== "string")
+    ) {
+      return undefined;
+    }
+    return {
+      from: v.from,
+      ...(v.title === undefined ? {} : { title: v.title }),
+      named: v.named,
+      needed: v.needed,
+    };
+  } catch {
+    return undefined;
+  }
+}
