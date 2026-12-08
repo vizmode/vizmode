@@ -706,8 +706,14 @@ The mockups were drawn on the site's own CSS with real posters, and looked at in
 
 ### The MCP surface
 
-No new tool.
-- **`story.series` on scene_beat:** a string, or `{"title", "description"}`, or null to take the story out. Its description, 267 characters: "The series this story belongs to, by its title, when the user is making several stories meant to be watched in order: each joins the end of its series, made the first time a title is named. {"title", "description"} also describes the series. null takes the story out."
+Decided by the coordinator after review (2026-12-08). The first draft had no tool, but `story.series` alone works within one conversation and breaks across them: asked next week to "add an episode on hooks to my Claude Code series", the AI couldn't find the series, see its stories, or open the latest to match it. So the AI gets one small tool, and keeps `story.series` for the common case.
+- **`story.series` on scene_beat:** a string, or `{"title", "description"}`, or null to take the story out. It joins the end of the series, which is made the first time its title is named. Its description stays within budget.
+- **`scene_series` (new):** with no arguments, the person's series (title, story count, visibility); with `"series"`, that series' stories in order, each with its title and the name scene_open takes. Setting: a series' `title` and `description`, its `order` (story names), and `add` or `remove` of the current story. It never shares, publishes or changes a cover: those stay with the person on the site, as publishing a story does.
+- **When the AI makes one (discretion, within limits):**
+  - It starts a series on its own only when the stories are plainly parts of one sequence: the user asked for lessons, chapters or parts, or keeps asking for the next one on the same subject. Never because two stories share a topic.
+  - It tells the user in one sentence when it does ("I've put these in a private series, 'Claude Code internals'; rename or remove it anytime").
+  - Series start private. The AI never shares, publishes or reorders one unasked.
+  These go in the manual and the tool descriptions, measured with test sessions as the category was.
 - **The readout** gains `series: <title>, 3 of 8 (private)`. A story in no series gets no line and no nudge, unlike the category.
 - **`library` on scene_new:** names of components and modules in the story this conversation is on, copied into the new story with whatever they import, as a fork copies them. Its description: "Names of components and modules in the story this conversation is on to copy into the new one, with what they import, so a story that follows reuses them instead of writing them again." Its answer names what came: "ok: a new, empty story, with 2 components from 20261208-…: Seq, Lane." An unknown name is an error that lists the story's own names. Locally it needs no `trust`: the code is the user's own story's.
 - **The model-text rules:** both descriptions name no topic and fit `DESCRIPTION_BUDGET`.
@@ -721,7 +727,9 @@ No new tool.
    - the gallery's series cards and folding, profiles, featured.
    - Verified by e2e on the local stack: visibility at each state, numbering without gaps, unpublishing and deletion, a folded snapshot, the 404s. Then screenshots to the user at phone and desktop width, in both themes.
 3. **The person's own series on the site:** My stories' Series tab and dialog, the owner's series page (reorder, add, remove, Edit details), and its Share sheet with Publish. This serves the book reports.
-4. **The AI's `story.series`,** measured with test sessions as the category was: does Claude group only what was meant to go together?
+4. **The AI's side:** `story.series` and `scene_series`, readouts naming a story's series, and the discretion rules above, measured with test sessions as the category was: does Claude group only what was meant to go together, and say so when it does?
+
+**Settled at review:** a series holds its author's own stories (to include someone else's, copy it first; mixing others' stories is a later step, if wanted). One series per story. On a phone, no extra "Next" line above the title: the panel and the Up next card are enough.
 
 **Deferred:**
 - watched marks and "Continue" (first in the browser's own storage, then for signed-in viewers);
