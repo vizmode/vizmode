@@ -807,3 +807,372 @@ a.cover::after {
 .publish-terms {
   text-align: center;
 }
+
+/* ---- Series (series.ts): a series' cover, its page, its panel beside
+   one of its stories, and the eyebrow over that story's title. ---- */
+
+/* A series' cover: a story's poster with two plates behind it, rising
+   above it into the space over the poster (a card's row gap, the page's
+   padding), so the posters of a row still line up: the stack says "more
+   than one" before a word is read. The plates are the ink at 10% and
+   18% over the page, with a hairline. */
+.stacked {
+  position: relative;
+}
+.stacked::before,
+.stacked::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: var(--vm-space-5);
+  border-radius: var(--vm-radius-md) var(--vm-radius-md) 0 0;
+  box-shadow: 0 0 0 1px var(--vm-line);
+  transform: translateX(-50%);
+}
+.stacked::before {
+  top: calc(-2 * var(--vm-plate-rise));
+  width: calc(100% - 4 * var(--vm-plate-inset));
+  background: color-mix(in oklab, var(--vm-ink) 10%, var(--vm-page));
+}
+.stacked::after {
+  top: calc(-1 * var(--vm-plate-rise));
+  width: calc(100% - 2 * var(--vm-plate-inset));
+  background: color-mix(in oklab, var(--vm-ink) 18%, var(--vm-page));
+}
+.stacked {
+  --vm-plate-rise: 5px;
+  --vm-plate-inset: 8px;
+}
+.stacked .poster {
+  z-index: 1;
+}
+/* How many stories a series holds, where a story's poster says its
+   length: a list's icon beside the count. */
+.poster .count {
+  position: absolute;
+  right: var(--vm-space-2);
+  bottom: var(--vm-space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vm-space-1);
+  padding: 2px var(--vm-space-1-5);
+  border-radius: var(--vm-radius-xs);
+  background: var(--vm-media-badge-ground);
+  color: var(--vm-media-badge-ink);
+  font-size: var(--vm-size-xs);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.poster .count svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+}
+/* A series' card in the gallery: its cover in place of a poster. */
+.card .stacked {
+  margin-bottom: var(--vm-space-2-5);
+}
+.card .stacked .poster {
+  margin-bottom: 0;
+}
+
+/* The series' page, /series/<page>: its cover on the left, its words on
+   the right, centered against it; its stories beneath, one row each. */
+.series-head {
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--vm-space-8);
+  padding-top: var(--vm-space-8);
+}
+.series-head .eyebrow {
+  margin-bottom: var(--vm-space-2);
+}
+.series-head h1 {
+  margin-bottom: var(--vm-space-4);
+}
+.series-head .lede {
+  margin-bottom: var(--vm-space-4);
+}
+.series-head .meta {
+  font-size: var(--vm-size-sm);
+}
+.series-head .meta a {
+  color: var(--vm-dim-text);
+}
+.series-head .meta a:hover {
+  color: var(--vm-ink);
+}
+.series-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vm-space-3);
+  margin-top: var(--vm-space-6);
+}
+.series-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vm-space-2) var(--vm-space-3);
+  margin: var(--vm-space-4) 0 0;
+  font-size: var(--vm-size-sm);
+  color: var(--vm-dim-text);
+}
+.series-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  gap: var(--vm-space-9);
+  margin-top: var(--vm-space-9);
+}
+.series-body h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--vm-space-3);
+  margin-bottom: var(--vm-space-4);
+  font: 600 var(--vm-size-body) / 1.3 var(--vm-text);
+  letter-spacing: 0;
+}
+.series-body h2 .dim {
+  font-size: var(--vm-size-sm);
+  font-weight: 400;
+}
+.series-body aside h2 {
+  margin-bottom: var(--vm-space-3);
+}
+.series-body aside ul {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: var(--vm-size-ui);
+}
+.series-body aside li + li {
+  margin-top: var(--vm-space-2);
+}
+
+/* A story of the series, as a row: its number, its poster with its
+   length, its title and two lines of what it explains, all one link. */
+.episodes {
+  display: grid;
+  gap: var(--vm-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.episode {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--vm-space-6) 192px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--vm-space-4);
+  margin: 0 calc(-1 * var(--vm-space-2));
+  padding: var(--vm-space-2);
+  border-radius: var(--vm-radius-lg);
+  transition: background-color var(--vm-fast) var(--vm-ease);
+}
+.episode:hover {
+  background: var(--vm-fill);
+}
+.episode:hover .title {
+  text-decoration: underline;
+  text-decoration-color: var(--vm-line-strong);
+  text-underline-offset: 3px;
+}
+.episode .n {
+  font: 600 var(--vm-size-ui) / 1 var(--vm-text);
+  color: var(--vm-dim-text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.episode .poster {
+  border-radius: var(--vm-radius-sm);
+}
+.episode .title {
+  font-size: var(--vm-size-ui);
+  font-weight: 600;
+  line-height: var(--vm-leading-snug);
+}
+.episode .description {
+  margin: var(--vm-space-1) 0 0;
+  font-size: var(--vm-size-sm);
+  line-height: 1.45;
+  color: var(--vm-dim-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.episode .vm-badge {
+  margin-top: var(--vm-space-2);
+}
+
+/* The series panel beside a story: where it stands in its series. */
+.series-panel {
+  padding: var(--vm-space-4) var(--vm-space-2) var(--vm-space-3);
+  border-radius: var(--vm-radius-lg);
+  background: var(--vm-surface);
+  box-shadow: var(--vm-shadow-surface);
+}
+.series-panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--vm-space-2);
+  padding: 0 var(--vm-space-2) var(--vm-space-3);
+}
+.series-panel-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.series-panel-name {
+  font: 600 var(--vm-size-ui) / 1.3 var(--vm-text);
+  color: var(--vm-ink);
+  text-decoration: none;
+}
+.series-panel-name:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--vm-line-strong);
+  text-underline-offset: 3px;
+}
+.series-panel-sub {
+  margin: 2px 0 0;
+  font-size: var(--vm-size-xs);
+  color: var(--vm-dim-text);
+}
+.series-panel-head .vm-icon-button {
+  border-radius: var(--vm-radius-pill);
+  box-shadow: inset 0 0 0 1px var(--vm-line-strong);
+}
+.series-panel-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.series-panel-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--vm-space-5) 104px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--vm-space-2-5);
+  padding: var(--vm-space-1-5) var(--vm-space-2);
+  border-radius: var(--vm-radius-md);
+  transition: background-color var(--vm-fast) var(--vm-ease);
+}
+.series-panel-list li:hover {
+  background: var(--vm-fill);
+}
+.series-panel-list li[aria-current] {
+  background: var(--vm-cue-soft);
+}
+.series-panel-list .n {
+  display: grid;
+  place-items: center;
+  font: 600 var(--vm-size-xs) / 1 var(--vm-text);
+  color: var(--vm-dim-text);
+  font-variant-numeric: tabular-nums;
+}
+.series-panel-list [aria-current] .n {
+  color: var(--vm-cue-text);
+}
+.series-panel-list .n svg {
+  width: var(--vm-icon-sm);
+  height: var(--vm-icon-sm);
+}
+.series-panel-list .poster {
+  border-radius: var(--vm-radius-xs);
+}
+.series-panel-list .poster .length {
+  right: var(--vm-space-1);
+  bottom: var(--vm-space-1);
+  padding: 1px var(--vm-space-1);
+}
+.series-panel-list a {
+  font-size: var(--vm-size-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--vm-ink);
+  text-decoration: none;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.series-panel-list a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.series-panel-list li:hover a {
+  text-decoration: underline;
+  text-decoration-color: var(--vm-line-strong);
+  text-underline-offset: 3px;
+}
+.series-panel-all {
+  display: inline-block;
+  margin: var(--vm-space-2) var(--vm-space-2) 0;
+  font-size: var(--vm-size-sm);
+}
+/* A wide page shows the panel's longer window; a phone, its shorter. */
+.series-panel-list[data-narrow],
+.series-panel-all[data-narrow] {
+  display: none;
+}
+@media (max-width: 900px) {
+  .series-panel-list[data-wide],
+  .series-panel-all[data-wide] {
+    display: none;
+  }
+  .series-panel-list[data-narrow] {
+    display: grid;
+  }
+  .series-panel-all[data-narrow] {
+    display: inline-block;
+  }
+}
+
+/* The eyebrow over a story's title: its series' name, and its place. */
+.in-series {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--vm-space-2);
+  margin: 0 0 var(--vm-space-2);
+  font-size: var(--vm-size-sm);
+  color: var(--vm-dim-text);
+}
+.in-series a {
+  font-weight: 600;
+  color: var(--vm-ink);
+  text-decoration: none;
+}
+.in-series a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--vm-line-strong);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .series-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--vm-space-6);
+    padding-top: var(--vm-space-6);
+  }
+  .series-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--vm-space-8);
+    margin-top: var(--vm-space-8);
+  }
+}
+@media (max-width: 600px) {
+  .episode {
+    grid-template-columns: var(--vm-space-4) 120px minmax(0, 1fr);
+    gap: var(--vm-space-3);
+  }
+  .episode .description {
+    -webkit-line-clamp: 2;
+  }
+}
+/* Play, as the player's own: a solid triangle. */
+.series-actions .vm-button[data-variant="primary"] svg {
+  fill: currentColor;
+}

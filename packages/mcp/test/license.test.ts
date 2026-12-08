@@ -9,6 +9,7 @@
 
 import assert from "node:assert/strict";
 import { beforeEach, suite, test } from "node:test";
+import { storyCards } from "@vizmode/site/contract";
 import * as Publication from "../src/publication/publication.ts";
 import { applyAspectMigrations } from "../src/util/migrations.ts";
 import { memorySql } from "./sqlite.ts";
@@ -296,7 +297,7 @@ void suite("what the gallery says of a license", () => {
   void test("a card and a story's page carry its license and credit", () => {
     const id = publish(def({ license: SA }));
     assert.deepEqual(PublicationOps.galleryStory(access, id)?.license, SA);
-    assert.deepEqual(newest(access).stories[0]?.license, SA);
+    assert.deepEqual(storyCards(newest(access).stories)[0]?.license, SA);
   });
 
   void test("a fork credits its original's license while it is published and after", () => {
@@ -322,7 +323,7 @@ void suite("what the gallery says of a license", () => {
       live,
     );
     assert.deepEqual(
-      newest(access).stories.find((s) => s.id === fork)?.forkedFrom,
+      storyCards(newest(access).stories).find((s) => s.id === fork)?.forkedFrom,
       live,
     );
     PublicationOps.withdraw(access, {
@@ -334,7 +335,7 @@ void suite("what the gallery says of a license", () => {
       PublicationOps.galleryStory(access, fork)?.forkedFrom,
       kept,
     );
-    assert.deepEqual(newest(access).stories[0]?.forkedFrom, kept);
+    assert.deepEqual(storyCards(newest(access).stories)[0]?.forkedFrom, kept);
   });
 
   void test("an original as publishing a fork weighs it: whose, and its license while published", () => {

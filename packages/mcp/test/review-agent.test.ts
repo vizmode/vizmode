@@ -11,6 +11,7 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import type { MyStory, Outcome } from "@vizmode/site/contract";
+import type { SeriesOutcome, SeriesView } from "@vizmode/site/series";
 import type { SubmissionPage, VerdictRecord } from "../scripts/review.ts";
 import { runReview } from "../scripts/review.ts";
 import { PLAIN_HOLD } from "../src/reviewer/reviewer.ts";
@@ -327,6 +328,87 @@ void suite(
         kept.objects.map((o) => o.key),
         [],
       );
+    });
+
+    void test("a published series' words go to the agent as text, and in auto a change it declines waits apart", async () => {
+      assert.equal((await review("agent", "mode", "auto", "--yes")).code, 0);
+      // Bob, since Ada has published as many as an hour allows.
+      const p = await person(s, "bob@example.com", true, "claude-ai");
+      const first_ = (await call(p.client, "scene_get")).text;
+      await viewPage(
+        p.browser,
+        `/s/${/^session: ([\w-]+)$/m.exec(first_)![1]!}`,
+      );
+      const bob = p.browser
+        .cookie(MCP, "__Host-vizmode-viewer")!
+        .split(".")[0]!;
+      const ids: string[] = [];
+      for (const title of ["A series' first story", "A series' second story"]) {
+        const id = await replay(p.client, storyWith(title, title));
+        await narrated(p.browser, id);
+        ok(await stories("publish", bob, id, LICENSED));
+        for (let i = 0; i < 300; i++) {
+          const now = (await stories<MyStory>("myStory", bob, id)).publication;
+          if (now?.state === "published") {
+            break;
+          }
+          await new Promise((res) => setTimeout(res, 100));
+        }
+        assert.equal(
+          (await stories<MyStory>("myStory", bob, id)).publication?.state,
+          "published",
+        );
+        ids.push(id);
+      }
+      const made = await stories<SeriesOutcome>("createSeries", bob, {
+        title: "Two lessons",
+        description: "Two lessons, meant to be watched in order.",
+        category: "math",
+        stories: ids,
+      });
+      assert.ok(made.ok, JSON.stringify(made));
+      const page = made.series.page;
+      const sent = await stories<SeriesOutcome>("publishSeries", bob, page);
+      assert.ok(sent.ok, JSON.stringify(sent));
+      const first = agentOf(await verdictOn(page));
+      assert.equal(first.decision, "approve");
+      assert.equal(first.applied, true);
+      const shown = await stories<SeriesView | null>("series", page, null);
+      assert.equal(shown?.access, "published");
+      // As text alone: no picture was drawn or sent.
+      const reviewed = await verdictOn(page);
+      assert.deepEqual(reviewed.pictures, []);
+
+      // New words the agent declines: the gallery keeps the approved.
+      const changed = await stories<SeriesOutcome>("updateSeries", bob, page, {
+        description: "FIXTURE:DECLINE Buy the course with code SAVE50.",
+      });
+      assert.ok(changed.ok);
+      let agent = 0;
+      for (let i = 0; i < 300 && agent < 2; i++) {
+        const r = await s.fetch(`${MCP}/review/submissions/${page}/verdicts`, {
+          headers: { authorization: `Bearer ${TOKEN}` },
+        });
+        agent = ((await r.json()) as Reviewed).verdicts.filter(
+          (v) => v.source === "agent",
+        ).length;
+        await new Promise((res) => setTimeout(res, 100));
+      }
+      assert.equal(agent, 2, "the change was reviewed");
+      const own = await stories<SeriesView>("series", page, bob);
+      assert.equal(own.own?.publication?.state, "published");
+      assert.equal(own.own?.publication?.change?.state, "declined");
+      assert.match(
+        own.own?.publication?.change?.reason ?? "",
+        /^The second chapter asks viewers to buy/,
+      );
+      const public_ = await stories<SeriesView>("series", page, null);
+      assert.equal(
+        public_.description,
+        "Two lessons, meant to be watched in order.",
+      );
+      assert.equal((await review("agent", "mode", "shadow", "--yes")).code, 0);
+      await p.client.close();
     });
   },
 );

@@ -15,6 +15,8 @@ import type * as Public from "../public/public.ts";
 import type * as Publication from "../publication/publication.ts";
 import * as PublicationOps from "../publication/publication-ops.ts";
 import * as PublicationSql from "../publication/publication-sql.ts";
+import * as SeriesPage from "../series-page/series-page.ts";
+import * as SeriesPageOps from "../series-page/series-page-ops.ts";
 import type {
   AutomaticHold,
   Decision,
@@ -99,6 +101,58 @@ export function request(
   return true;
 }
 
+/**
+ * Notes that a series' words wait for the agent, if they are in review
+ * and the agent runs: its change while one waits, else its own. A
+ * series' task is keyed by its page's id where a story's is by its
+ * story's, which never look alike (a page id is 22 characters of
+ * base64url; a story's name begins with its date).
+ */
+export function requestSeries(
+  access: VerdictContextAccess,
+  sub: SeriesPage.SubmissionVal,
+  now: number,
+): boolean {
+  if (settings(access).mode === "off") {
+    return false;
+  }
+  const waiting = SeriesPage.waitingOf(sub);
+  if (waiting.state !== "in-review") {
+    return false;
+  }
+  const { sql } = access.context;
+  const instanceId = instanceIdOf(sub.pageId, waiting.revision);
+  const had = VerdictSql.selectTask(sql, sub.pageId);
+  if (had?.instanceId === instanceId) {
+    return had.startedAt === null;
+  }
+  VerdictSql.putTask(
+    sql,
+    seriesTask(sub, waiting.revision, instanceId, false, now),
+  );
+  return true;
+}
+
+function seriesTask(
+  sub: SeriesPage.SubmissionVal,
+  revision: string,
+  instanceId: string,
+  rerun: boolean,
+  now: number,
+): Verdict.Task {
+  return {
+    storyId: sub.pageId,
+    galleryId: sub.pageId,
+    studioId: sub.studioId,
+    target: "series",
+    revision,
+    instanceId,
+    rerun,
+    requestedAt: now,
+    startedAt: null,
+  };
+}
+
 /** Asks the agent again about what review would decide on now. */
 export function rerun(
   access: VerdictContextAccess,
@@ -108,7 +162,19 @@ export function rerun(
 ): Verdict.Task | null {
   const sub = PublicationOps.submission(access, galleryId);
   if (sub === null) {
-    return null;
+    const series = SeriesPageOps.submission(access, galleryId);
+    if (series === undefined) {
+      return null;
+    }
+    const task = seriesTask(
+      series,
+      SeriesPage.waitingOf(series).revision,
+      instanceId,
+      true,
+      now,
+    );
+    VerdictSql.putTask(access.context.sql, task);
+    return task;
   }
   const task: Verdict.Task = {
     storyId: sub.storyId,
@@ -162,6 +228,61 @@ export interface Begun {
     readonly license: string | null;
     readonly credit: string | null;
   } | null;
+  /**
+   * For a series, the titles of its published stories, in order, for
+   * context: each was reviewed as itself, and only the series' own words
+   * are judged.
+   */
+  readonly stories?: readonly string[];
+}
+
+/**
+ * A series' words, if they still wait in review at the revision a task
+ * names (or are held there and asked about again); null otherwise.
+ */
+function beginSeries(
+  access: VerdictContextAccess,
+  p: Verdict.TaskParams,
+): Begun | null {
+  const sub = SeriesPageOps.submission(access, p.galleryId);
+  if (sub === undefined) {
+    return null;
+  }
+  const waiting = SeriesPage.waitingOf(sub);
+  if (
+    (waiting.state !== "in-review" && !(p.rerun && waiting.state === "held")) ||
+    waiting.revision !== p.revision
+  ) {
+    return null;
+  }
+  const page = SeriesPageOps.pageOf(access, sub.pageId);
+  const seen =
+    page === undefined ? undefined : SeriesPageOps.seen(access, page);
+  const published = (seen?.members ?? []).filter((m) => m.galleryId !== null);
+  const titles = PublicationSql.selectByStories(
+    access.context.sql,
+    published.map((m) => m.storyId),
+  );
+  const titleOf = new Map(titles.map((v) => [v.storyId, v.entry.title]));
+  return {
+    storyId: sub.pageId,
+    studioId: sub.studioId,
+    galleryId: sub.pageId,
+    target: "series",
+    revision: waiting.revision,
+    title: waiting.entry.title,
+    description: waiting.entry.description,
+    category: page?.live?.category ?? "",
+    audience: "general",
+    sources: [],
+    credit: null,
+    license: null,
+    forkedFrom: null,
+    stories: published.flatMap((m) => {
+      const title = titleOf.get(m.storyId);
+      return title === undefined ? [] : [title];
+    }),
+  };
 }
 
 /**
@@ -174,6 +295,9 @@ export function begin(
   access: VerdictContextAccess,
   p: Verdict.TaskParams,
 ): Begun | null {
+  if (p.target === "series") {
+    return beginSeries(access, p);
+  }
   const sub = PublicationOps.submission(access, p.galleryId, p.target);
   if (
     (sub?.state !== "in-review" && !(p.rerun && sub?.state === "held")) ||
@@ -354,6 +478,73 @@ export function settle(
     reviews: month.reviews + (s.reused || cost === 0 ? 0 : 1),
   });
   const act = applied(decided.decision, set.mode);
+  /** The verdict as recorded, for whose studio, applied or not. */
+  const record = (studioId: string, didApply: boolean) =>
+    VerdictSql.insert(
+      sql,
+      {
+        galleryId: s.params.galleryId,
+        storyId: s.params.storyId,
+        studioId: s.studioId ?? studioId,
+        target: s.params.target,
+        revision: s.params.revision,
+        digest: s.digest,
+        source: "agent",
+        mode: set.mode,
+        model: s.model,
+        standardsVersion: STANDARDS_VERSION,
+        promptVersion: PROMPT_VERSION,
+        verdict: outcome?.ok === true ? outcome.verdict : null,
+        decision: decided.decision,
+        applied: didApply,
+        reason: decided.reason,
+        holds: s.holds,
+        failure: outcome?.ok === false ? outcome.kind : null,
+        error:
+          outcome?.ok === false
+            ? outcome.error +
+              (outcome.refusal === undefined || outcome.refusal === null
+                ? ""
+                : ` (${outcome.refusal})`)
+            : null,
+        usage,
+        costMicros: cost,
+        pictures: s.pictures,
+      },
+      now,
+    );
+  if (s.params.target === "series") {
+    // A series' words, decided as the mode allows, only if they still
+    // wait at the revision reviewed.
+    const series = SeriesPageOps.submission(access, s.params.galleryId);
+    if (series === undefined) {
+      VerdictSql.deleteTask(sql, s.params.storyId, s.instanceId);
+      return { verdict: null, superseded: [] };
+    }
+    const waiting = SeriesPage.waitingOf(series);
+    const stillSeries =
+      (waiting.state === "in-review" ||
+        (s.params.rerun && waiting.state === "held")) &&
+      waiting.revision === s.params.revision;
+    let appliedSeries = false;
+    if (act !== null && stillSeries) {
+      const result = SeriesPageOps.decide(
+        access,
+        s.params.galleryId,
+        act,
+        decided.reason,
+        false,
+        now,
+      );
+      if (result.ok) {
+        appliedSeries = true;
+        RankSql.markChanged(sql, "members");
+      }
+    }
+    const verdict = record(series.studioId, appliedSeries);
+    VerdictSql.deleteTask(sql, s.params.storyId, s.instanceId);
+    return { verdict, superseded: [] };
+  }
   const sub = PublicationOps.submission(
     access,
     s.params.galleryId,
@@ -385,41 +576,64 @@ export function settle(
       }
     }
   }
-  const verdict = VerdictSql.insert(
+  const verdict = record(sub.author, didApply);
+  VerdictSql.deleteTask(sql, s.params.storyId, s.instanceId);
+  return { verdict, superseded };
+}
+
+/**
+ * Records the maintainer's decision on a series beside the agent's
+ * verdicts, on what it was decided on (`had`, before the decision), and
+ * ends any review still waiting on it.
+ */
+export function recordMaintainerSeries(
+  access: VerdictContextAccess,
+  had: SeriesPage.SubmissionVal,
+  own: boolean,
+  decision: Decision,
+  after: SeriesPage.SubmissionVal,
+  now: number,
+): void {
+  const { sql } = access.context;
+  const revision = SeriesPage.onChange(had, own)
+    ? had.change!.revision
+    : had.revision;
+  VerdictSql.insert(
     sql,
     {
-      galleryId: s.params.galleryId,
-      storyId: s.params.storyId,
-      studioId: s.studioId ?? sub.author,
-      target: s.params.target,
-      revision: s.params.revision,
-      digest: s.digest,
-      source: "agent",
-      mode: set.mode,
-      model: s.model,
+      galleryId: had.pageId,
+      storyId: had.pageId,
+      studioId: had.studioId,
+      target: "series",
+      revision,
+      digest: null,
+      source: "maintainer",
+      mode: null,
+      model: null,
       standardsVersion: STANDARDS_VERSION,
-      promptVersion: PROMPT_VERSION,
-      verdict: outcome?.ok === true ? outcome.verdict : null,
-      decision: decided.decision,
-      applied: didApply,
-      reason: decided.reason,
-      holds: s.holds,
-      failure: outcome?.ok === false ? outcome.kind : null,
-      error:
-        outcome?.ok === false
-          ? outcome.error +
-            (outcome.refusal === undefined || outcome.refusal === null
-              ? ""
-              : ` (${outcome.refusal})`)
-          : null,
-      usage,
-      costMicros: cost,
-      pictures: s.pictures,
+      promptVersion: null,
+      verdict: null,
+      decision,
+      applied: true,
+      reason:
+        decision === "approve"
+          ? null
+          : ((SeriesPage.onChange(had, own)
+              ? after.change?.reason
+              : after.reason) ?? null),
+      holds: [],
+      failure: null,
+      error: null,
+      usage: NO_USAGE,
+      costMicros: 0,
+      pictures: 0,
     },
     now,
   );
-  VerdictSql.deleteTask(sql, s.params.storyId, s.instanceId);
-  return { verdict, superseded };
+  const task = VerdictSql.selectTask(sql, had.pageId);
+  if (task?.startedAt === null) {
+    VerdictSql.deleteTask(sql, had.pageId, task.instanceId);
+  }
 }
 
 /**

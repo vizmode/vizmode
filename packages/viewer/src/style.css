@@ -493,6 +493,136 @@ body {
   color: var(--vm-dim-text);
   font-size: var(--vm-size-xs);
 }
+/* Up next, over a story's end in a series: the next story offered, over
+   the last picture dimmed and blurred, waiting for a press. */
+.up-next {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--vm-space-6);
+  background: color-mix(in srgb, var(--vm-ground) 80%, transparent);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  animation: vm-fade-in var(--vm-base) var(--vm-ease);
+}
+.up-next-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--vm-space-6);
+  width: min(640px, 100%);
+}
+.up-next-poster {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--vm-radius-md);
+  box-shadow:
+    0 0 0 1px var(--vm-line-strong),
+    var(--vm-shadow-surface);
+}
+.up-next-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.up-next-length {
+  position: absolute;
+  right: var(--vm-space-2);
+  bottom: var(--vm-space-2);
+  padding: var(--vm-space-1) var(--vm-space-1-5);
+  border-radius: var(--vm-radius-xs);
+  background: var(--vm-media-badge-ground);
+  color: var(--vm-media-badge-ink);
+  font-size: var(--vm-size-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.up-next-words {
+  display: grid;
+  justify-items: start;
+  gap: var(--vm-space-2);
+  text-align: left;
+}
+.up-next-label {
+  margin: 0;
+  color: var(--vm-dim-text);
+  font-size: var(--vm-size-sm);
+  font-weight: 600;
+}
+.up-next-title {
+  margin: 0 0 var(--vm-space-3);
+  color: var(--vm-ink);
+  /* As the cover's title, a step smaller: it names what comes, beside it. */
+  font: 600 calc(var(--vm-size-cover-title) * 0.62) / 1.2 var(--vm-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.up-next-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vm-space-2-5);
+}
+.up-next .start.up-next-play {
+  padding: var(--vm-space-2-5) var(--vm-space-5);
+  font-size: var(--vm-size-lede);
+  /* On the card, not lifted off a picture. */
+  box-shadow: none;
+}
+.up-next-replay {
+  display: flex;
+  align-items: center;
+  gap: var(--vm-space-2);
+  padding: var(--vm-space-2-5) var(--vm-space-5);
+  border: 1px solid var(--vm-line-strong);
+  border-radius: var(--vm-radius-pill);
+  background: transparent;
+  color: var(--vm-ink);
+  font: 600 var(--vm-size-lede) var(--vm-text);
+  cursor: pointer;
+}
+.up-next-replay:hover {
+  background: var(--vm-fill);
+}
+.up-next-replay svg,
+.up-next .start.up-next-play svg {
+  width: var(--vm-icon-sm);
+  height: var(--vm-icon-sm);
+}
+.up-next-replay svg {
+  fill: none;
+  stroke: currentColor;
+}
+.up-next-replay:focus-visible {
+  outline: 2px solid var(--vm-cue);
+  outline-offset: 2px;
+}
+/* A small player: the words and the buttons alone, centered. */
+@media (max-width: 600px) {
+  .up-next {
+    padding: var(--vm-space-4);
+  }
+  .up-next-box {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--vm-space-2);
+  }
+  .up-next-poster {
+    display: none;
+  }
+  .up-next-words {
+    justify-items: center;
+    text-align: center;
+  }
+  .up-next-title {
+    margin-bottom: var(--vm-space-2);
+    font-size: var(--vm-size-ui);
+  }
+}
+
 /* Play, over the scene: the one large control, lifted off the picture. */
 .start {
   display: flex;

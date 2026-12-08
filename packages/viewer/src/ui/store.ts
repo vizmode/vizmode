@@ -9,6 +9,7 @@ import type { Sharing } from "../share.ts";
 import type { Timeline } from "../timeline.ts";
 import type { Face, Prompt } from "../transport.ts";
 import type { PlayerVideo } from "../video/protocol.ts";
+import type { UpNext } from "../relay.ts";
 import type { CaptionCite, StorySources } from "./sources.ts";
 
 export interface TurnItem {
@@ -110,6 +111,17 @@ export interface UiState {
    */
   readonly sourcesCard: boolean;
   /**
+   * The story that follows in its series, which the page around the
+   * view offers (relay.ts's UpNext); null where none follows.
+   */
+  readonly upNext: UpNext | null;
+  /**
+   * Whether Up next shows over the story's end: one follows, the story
+   * played to its end, no sources card is over it, and the person has
+   * not closed it since. It never plays the next by itself.
+   */
+  readonly upNextCard: boolean;
+  /**
    * The story's name, when it has one: the view's heading for a screen
    * reader once the cover, which shows it, is gone.
    */
@@ -149,6 +161,8 @@ export const INITIAL: UiState = {
     card: false,
   },
   sourcesCard: false,
+  upNext: null,
+  upNextCard: false,
   title: null,
   audience: null,
 };
@@ -236,6 +250,10 @@ export interface UiActions {
   stopVideo(): void;
   /** Closes the sources card over the story's end. */
   closeSourcesCard(): void;
+  /** Up next's Play next: the page around the view goes to that story. */
+  playNext(): void;
+  /** Up next's Replay: the story again, from its start. */
+  replay(): void;
 }
 
 /**

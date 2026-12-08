@@ -28,9 +28,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Connection } from "@vizmode/viewer/connection";
 import { ContentSource } from "@vizmode/viewer/content-source";
-import type { ShareAt } from "@vizmode/viewer/relay";
+import type { ShareAt, UpNext } from "@vizmode/viewer/relay";
 import { serveRelay } from "@vizmode/viewer/relay";
 import { storyLink } from "../links.ts";
+import { storyPath } from "../story-paths.ts";
 import { announceName } from "../named.ts";
 import { LIGHT_MEDIA, lightPoster } from "../poster.ts";
 import { keepPrefs } from "../prefs.ts";
@@ -71,6 +72,58 @@ export interface StoryPlayerProps {
    * the player shows no Share.
    */
   readonly shares?: boolean;
+  /**
+   * The story after this one in its series, which the player offers at
+   * the end (Up next), as the person looking may see it. Play next goes
+   * to its page, which starts it (`?play`); nothing plays by itself.
+   */
+  readonly upNext?: UpNextStory;
+}
+
+/** The story Up next offers, as the page knows it. */
+export interface UpNextStory {
+  /** Its page: /story/<page>. */
+  readonly page: string;
+  readonly title: string;
+  /** Where it stands: "Up next · 4 of 8". */
+  readonly label: string;
+  /** Its length as a player shows it, or null where unknown. */
+  readonly length: string | null;
+  /** Its dark poster; the light one sits beside it (poster.ts). */
+  readonly poster: string;
+}
+
+/**
+ * Up next as the frame shows it: the story's poster in the person's
+ * light or dark, as a data: URL, since the frame can fetch nothing. A
+ * poster that does not load leaves the card without one.
+ */
+async function upNextOf(next: UpNextStory): Promise<UpNext> {
+  const src = matchMedia(LIGHT_MEDIA).matches
+    ? lightPoster(next.poster)
+    : next.poster;
+  let poster: string | null = null;
+  try {
+    const res = await fetch(src);
+    if (res.ok) {
+      const blob = await res.blob();
+      poster = await new Promise<string | null>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () =>
+          resolve(typeof reader.result === "string" ? reader.result : null);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+      });
+    }
+  } catch {
+    // The card shows without its picture.
+  }
+  return {
+    title: next.title,
+    label: next.label,
+    length: next.length,
+    poster,
+  };
 }
 
 /**
@@ -107,6 +160,7 @@ export default function StoryPlayer({
   video,
   countView,
   shares = false,
+  upNext,
 }: StoryPlayerProps) {
   const [mounted, setMounted] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -174,6 +228,12 @@ export default function StoryPlayer({
         },
         ...(video === undefined ? {} : { video: relayVideo(video) }),
         ...(shares ? { share: shareFromPlayer } : {}),
+        ...(upNext === undefined
+          ? {}
+          : {
+              upNext: () => upNextOf(upNext),
+              onNext: () => location.assign(`${storyPath(upNext.page)}?play`),
+            }),
       },
     );
     const stopPrefs = live === undefined ? keepPrefs(el) : undefined;
@@ -186,7 +246,7 @@ export default function StoryPlayer({
       stopRelay();
       stopPrefs?.();
     };
-  }, [mounted, story, player, live, video, countView, shares]);
+  }, [mounted, story, player, live, video, countView, shares, upNext]);
   useEffect(() => {
     if (!loaded || painted || root.current === null) {
       return undefined;

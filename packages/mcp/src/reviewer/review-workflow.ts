@@ -40,8 +40,36 @@ import type { Begun, Gate, Settle, Settled } from "../verdict/verdict-ops.ts";
 import type { PictureRef } from "../verdict/verdict-r2.ts";
 import * as VerdictR2 from "../verdict/verdict-r2.ts";
 import type { AutomaticHold, FailureKind, ReviewOutcome } from "./reviewer.ts";
-import { PROMPT_VERSION } from "./reviewer.ts";
+import { PROMPT_VERSION, SERIES_FIRST_TURN } from "./reviewer.ts";
 import { effortOf, modelOf, reviewerOf } from "./reviewer-env.ts";
+
+/**
+ * What the agent reads of a series: its title and description, its
+ * shelf, and for context each of its published stories' titles, each a
+ * chapter's one line, in order. Those stories were reviewed as
+ * themselves; the first turn (SERIES_FIRST_TURN) says only the series'
+ * own words are judged.
+ */
+export function seriesInput(begun: Begun): ReviewInput {
+  return {
+    title: begun.title,
+    description: begun.description,
+    category: begun.category,
+    audience: "general",
+    credit: null,
+    license: null,
+    forkedFrom: null,
+    chapters: (begun.stories ?? []).map((title, i) => ({
+      chapter: i + 1,
+      lines: [{ text: title }],
+      screen: [],
+    })),
+    pronounce: {},
+    sources: [],
+    componentStrings: [],
+    pictures: [],
+  };
+}
 
 /** How long the ask step waits before asking again, unless the tests say. */
 const RETRY_MS = 30_000;
@@ -144,6 +172,21 @@ export class ReviewWorkflow extends WorkflowEntrypoint<
         if (begun === null) {
           return null;
         }
+        if (p.target === "series") {
+          // A series' words alone, as text: nothing is drawn.
+          const input = seriesInput(begun);
+          await VerdictR2.putInput(env.media, p.storyId, p.revision, input);
+          const digest = await reviewDigest(
+            input,
+            p.revision,
+            model,
+            effortOf(env),
+          );
+          const reused = p.rerun
+            ? null
+            : ((await pd.reviewReusable(digest)) as ReviewOutcome | null);
+          return { studioId: begun.studioId, digest, model, reused };
+        }
         const ref = { storyId: p.storyId };
         const [content, form] = await Promise.all([
           PublicationR2.getContent(env.media, ref, p.revision),
@@ -209,6 +252,10 @@ export class ReviewWorkflow extends WorkflowEntrypoint<
           timeout: "5 minutes",
         },
         async () => {
+          if (p.target === "series") {
+            await VerdictR2.putPictures(env.media, p.storyId, p.revision, []);
+            return { count: 0, holds: [] as AutomaticHold[] };
+          }
           const ref = { storyId: p.storyId };
           const content = await PublicationR2.getContent(
             env.media,
@@ -301,7 +348,13 @@ export class ReviewWorkflow extends WorkflowEntrypoint<
           }
           let result: ReviewOutcome;
           try {
-            result = await reviewer.review({ input, pictures: pngs });
+            result = await reviewer.review({
+              input,
+              pictures: pngs,
+              ...(p.target === "series"
+                ? { firstTurn: SERIES_FIRST_TURN }
+                : {}),
+            });
           } catch (err) {
             // A request the API refused as malformed or unauthorized fails
             // the same way again: hold now rather than retry.

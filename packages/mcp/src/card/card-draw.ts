@@ -67,6 +67,15 @@ const COLUMN_WIDTH = POSTER_X - COLUMN_GAP - COLUMN_X;
 const MARK_HEIGHT = 30;
 /** The play button's diameter. */
 const PLAY = 76;
+/**
+ * A series' plates, farthest first: how far each rises above the
+ * poster, how far it is inset a side, and its ink over the page. The
+ * site's 5 and 10 px, 8 and 16 px, at the card's larger poster.
+ */
+const PLATES = [
+  { rise: 14, inset: 22, fill: "#2a2a29" },
+  { rise: 7, inset: 11, fill: "#3c3b3a" },
+] as const;
 
 /** The title's sizes, largest first, and how many lines it may take. */
 export const TITLE_SIZES = { max: 56, min: 32, step: 2 } as const;
@@ -468,6 +477,16 @@ export function cardSvg(
   // The player: the poster in its frame, the play button, the time.
   const px = POSTER_X;
   const py = POSTER_Y;
+  if (facts.plates === true) {
+    // A series' cover: two plates behind the poster, rising above it,
+    // inset a side, the ink at 10% and 18% over the page with a
+    // hairline, as the site's series covers have them.
+    for (const plate of PLATES) {
+      parts.push(
+        `<rect x="${px + plate.inset}" y="${n(py - plate.rise)}" width="${POSTER_WIDTH - 2 * plate.inset}" height="${n(POSTER_HEIGHT)}" rx="${POSTER_RADIUS}" fill="${plate.fill}" stroke="${LINE}"/>`,
+      );
+    }
+  }
   parts.push(
     `<defs><clipPath id="frame"><rect x="${px}" y="${n(py)}" width="${POSTER_WIDTH}" height="${n(POSTER_HEIGHT)}" rx="${POSTER_RADIUS}"/></clipPath></defs>`,
     `<rect x="${px}" y="${n(py)}" width="${POSTER_WIDTH}" height="${n(POSTER_HEIGHT)}" rx="${POSTER_RADIUS}" fill="${GROUND}"/>`,

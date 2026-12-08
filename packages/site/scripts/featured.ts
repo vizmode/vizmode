@@ -6,10 +6,11 @@
  *   pnpm --filter @vizmode/site featured
  *
  * It walks the public gallery's pages (/gallery.json, what the search
- * island reads) for each id's card, and refuses, writing nothing, if
- * any id is not there: only a published story is in the gallery. Then
- * it fetches each story's posters, dark and light, as the gallery's
- * cards show them (/gallery/<id>/poster.png), and writes
+ * island reads) for each id's card, a story's or a series', and refuses,
+ * writing nothing, if any id is not there: only a published story, or a
+ * series shown in the gallery, is. Then it fetches each one's posters,
+ * dark and light, as the gallery's cards show them
+ * (/gallery/<id>/poster.png, a series' its cover's), and writes
  * src/featured.json, the compact cards in the list's order, and
  * featured/<id>.png and featured/<id>-light.png, removing posters no
  * longer listed. The build copies the posters to public/featured/ and
@@ -19,7 +20,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { CompactStory, GalleryPage } from "../src/contract/contract.ts";
+import type {
+  CompactSeries,
+  CompactStory,
+  GalleryPage,
+} from "../src/contract/contract.ts";
 import { FEATURED, featuredPoster } from "../src/featured.ts";
 import { lightPoster } from "../src/poster.ts";
 
@@ -40,7 +45,9 @@ if (twice.length > 0) {
 }
 
 // Every page of the gallery, until each listed id is found.
-const found = new Map<string, CompactStory>();
+const found = new Map<string, CompactStory | CompactSeries>();
+/** Where each listed id's poster is in the gallery: a series' cover's. */
+const posterOf = new Map<string, string>();
 let cursor: string | null = null;
 do {
   const url = new URL("/gallery.json", SITE);
@@ -53,13 +60,26 @@ do {
   }
   const page = (await res.json()) as GalleryPage;
   for (const s of page.stories) {
-    if (FEATURED.includes(s.id)) {
+    if (!FEATURED.includes(s.id)) {
+      continue;
+    }
+    if (s.kind === "series") {
+      found.set(s.id, {
+        kind: "series",
+        id: s.id,
+        title: s.title,
+        stories: s.stories,
+        cover: s.cover,
+      });
+      posterOf.set(s.id, s.cover.id);
+    } else {
       found.set(s.id, {
         id: s.id,
         page: s.page,
         title: s.title,
         durationSeconds: s.durationSeconds,
       });
+      posterOf.set(s.id, s.id);
     }
   }
   cursor = page.next;
@@ -76,8 +96,11 @@ if (missing.length > 0) {
 const files = new Map<string, Buffer>();
 for (const id of FEATURED) {
   for (const [from, to] of [
-    [`/gallery/${id}/poster.png`, featuredPoster(id)],
-    [`/gallery/${id}/poster-light.png`, lightPoster(featuredPoster(id))],
+    [`/gallery/${posterOf.get(id)}/poster.png`, featuredPoster(id)],
+    [
+      `/gallery/${posterOf.get(id)}/poster-light.png`,
+      lightPoster(featuredPoster(id)),
+    ],
   ] as const) {
     const res = await fetch(new URL(from, SITE));
     const bytes = Buffer.from(await res.arrayBuffer());

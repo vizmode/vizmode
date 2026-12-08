@@ -46,6 +46,8 @@ type Op =
   | "video-stop"
   | "share-able"
   | "share"
+  | "up-next"
+  | "next"
   | "chunk";
 
 interface Call {
@@ -119,6 +121,47 @@ export function shareAtOf(value: unknown): ShareAt | null {
   return fits(right) && fits(bottom) && fits(width) && fits(height)
     ? { right, bottom, width, height }
     : null;
+}
+
+/**
+ * The story that follows this one in its series, as the page around the
+ * frame offers it at the story's end (Up next): its title, where it
+ * stands ("Up next · 4 of 8"), its length, and its poster as a data:
+ * URL, since the frame can fetch nothing. Nothing plays it by itself:
+ * the frame asks the page to go there only when the person presses
+ * Play next.
+ */
+export interface UpNext {
+  readonly title: string;
+  readonly label: string;
+  /** Its length as a player shows it ("4:33"), or null where unknown. */
+  readonly length: string | null;
+  /** Its poster, as a data: URL; null for none. */
+  readonly poster: string | null;
+}
+
+/** An UpNext from what the page sent, or null for anything else. */
+export function upNextOf(value: unknown): UpNext | null {
+  if (value === null || typeof value !== "object") {
+    return null;
+  }
+  const { title, label, length, poster } = value as Record<string, unknown>;
+  const text = (s: unknown, most: number): s is string =>
+    typeof s === "string" && s.length > 0 && s.length <= most;
+  if (!text(title, 200) || !text(label, 80)) {
+    return null;
+  }
+  return {
+    title,
+    label,
+    length: text(length, 16) ? length : null,
+    poster:
+      typeof poster === "string" &&
+      poster.startsWith("data:image/") &&
+      poster.length <= 4_000_000
+        ? poster
+        : null,
+  };
 }
 
 /** The story's name, for the page around the frame to title itself. */
@@ -290,6 +333,19 @@ export class RelaySource implements Source {
    */
   chunk(file: string): Promise<ArrayBuffer> {
     return this.#call<ArrayBuffer>("chunk", file);
+  }
+
+  /**
+   * The story that follows this one in its series, as the page around
+   * the frame offers it; null where there is none, or no page to ask.
+   */
+  async upNext(): Promise<UpNext | null> {
+    return upNextOf(await this.#call<unknown>("up-next"));
+  }
+
+  /** Asks the page around the frame to go to the story Up next offers. */
+  next(): void {
+    this.#tell("next", []);
   }
 
   /** Names the story to the page around the frame. */
@@ -467,6 +523,13 @@ export function serveRelay(
      * by default the site's own place for them.
      */
     readonly chunks?: string;
+    /**
+     * The story that follows in its series, offered at the story's end
+     * (UpNext); without it, the player offers none.
+     */
+    readonly upNext?: () => Promise<UpNext | null>;
+    /** Goes to the story Up next offers, as the person pressed Play next. */
+    readonly onNext?: () => void;
   } = {},
 ): () => void {
   let listening = false;
@@ -491,6 +554,17 @@ export function serveRelay(
           return;
         case "video-stop":
           o.video?.stop();
+          return;
+        case "up-next":
+          post({
+            kind: CALL,
+            id: call.id,
+            ok: true,
+            value: (await o.upNext?.()) ?? null,
+          });
+          return;
+        case "next":
+          o.onNext?.();
           return;
         case "share-able":
           post({

@@ -12,6 +12,7 @@
 import { env as cloudflareEnv } from "cloudflare:workers";
 import type { BillingService } from "./contract/billing.ts";
 import type { StoryService } from "./contract/contract.ts";
+import type { SeriesService } from "./contract/series.ts";
 import type { RateLimiter } from "./limits.ts";
 
 /**
@@ -103,7 +104,7 @@ export interface Env {
   readonly AUTH: AuthBinding;
   readonly VIEWER: ViewerBinding;
   /** vizmode-mcp's SiteRpc, which `service` serves from. */
-  readonly STORIES?: StoryService & BillingService;
+  readonly STORIES?: StoryService & SeriesService & BillingService;
   readonly VIZMODE_ORIGIN: string;
   readonly VIZMODE_ISSUER: string;
   readonly VIZMODE_STORIES: StoriesSource;

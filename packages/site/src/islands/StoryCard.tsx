@@ -6,13 +6,28 @@
  * Compact, as the home page's "More stories" shows a few, it is the
  * poster and the title alone. Rendered on the server inside the
  * gallery's island and on its own, never hydrated by itself.
+ *
+ * A series' card (GallerySeries) stands in for its stories while the
+ * gallery is browsed: its cover, a story's poster with two plates
+ * behind it rising into the row's gap, so the posters of a row stay
+ * level; how many stories where a story's length is; its title and
+ * description; and "Series · its shelf · how long". It leads to the
+ * series' page.
  */
 
+import { TextAlignStart } from "lucide-react";
 import PosterImage from "../components/PosterImage.tsx";
 import { categoryOf } from "../contract/categories.ts";
-import type { CompactStory, GalleryStory } from "../contract/contract.ts";
+import type {
+  CompactSeries,
+  CompactStory,
+  GalleryItem,
+  GallerySeries,
+  GalleryStory,
+} from "../contract/contract.ts";
 import { cardLicense } from "../license.ts";
 import { audienceLabel, duration, views } from "../present.ts";
+import { seriesLength, seriesPath, storiesCount } from "../series-paths.ts";
 import { storyPath } from "../story-paths.ts";
 
 interface CardOptions {
@@ -27,9 +42,9 @@ interface CardOptions {
 
 export type StoryCardProps = CardOptions &
   (
-    | { readonly story: GalleryStory; readonly compact?: false }
+    | { readonly story: GalleryItem; readonly compact?: false }
     | {
-        readonly story: CompactStory;
+        readonly story: CompactStory | CompactSeries;
         /** The poster and the title alone. */
         readonly compact: true;
       }
@@ -37,24 +52,82 @@ export type StoryCardProps = CardOptions &
 
 export default function StoryCard(props: StoryCardProps) {
   const { story, eager = false } = props;
+  if ("kind" in story && story.kind === "series") {
+    return (
+      <SeriesCard
+        series={story}
+        eager={eager}
+        compact={props.compact === true}
+        {...(props.poster === undefined ? {} : { poster: props.poster })}
+      />
+    );
+  }
+  const s = story;
   return (
     <li className={props.compact === true ? "card compact" : "card"}>
       <div className="poster">
         <PosterImage
-          src={props.poster ?? `/gallery/${story.id}/poster.png`}
+          src={props.poster ?? `/gallery/${s.id}/poster.png`}
           width={480}
           height={270}
           eager={eager}
         />
         <span className="length">
           <span className="vm-visually-hidden">Length </span>
-          {duration(story.durationSeconds)}
+          {duration(s.durationSeconds)}
         </span>
       </div>
-      <a className="cover title" href={storyPath(story.page)}>
-        {story.title}
+      <a className="cover title" href={storyPath(s.page)}>
+        {s.title}
       </a>
-      {props.compact !== true && <Details story={props.story} />}
+      {props.compact !== true && <Details story={s as GalleryStory} />}
+    </li>
+  );
+}
+
+/** A series' card: its cover with its plates, its count, and its words. */
+function SeriesCard({
+  series,
+  eager,
+  compact,
+  poster,
+}: {
+  readonly series: GallerySeries | CompactSeries;
+  readonly eager: boolean;
+  readonly compact: boolean;
+  readonly poster?: string;
+}) {
+  const full = compact ? null : (series as GallerySeries);
+  return (
+    <li className={compact ? "card compact" : "card"}>
+      <div className="stacked">
+        <div className="poster">
+          <PosterImage
+            src={poster ?? `/gallery/${series.cover.id}/poster.png`}
+            width={480}
+            height={270}
+            eager={eager}
+          />
+          <span className="count">
+            <TextAlignStart aria-hidden />
+            {storiesCount(series.stories)}
+          </span>
+        </div>
+      </div>
+      <a className="cover title" href={seriesPath(series.id)}>
+        <span className="vm-visually-hidden">Series: </span>
+        {series.title}
+      </a>
+      {full !== null && (
+        <>
+          <p className="description">{full.description}</p>
+          <div className="meta">
+            <span>Series</span>
+            <span>{categoryOf(full.category)?.label}</span>
+            <span>{seriesLength(full.durationSeconds)}</span>
+          </div>
+        </>
+      )}
     </li>
   );
 }

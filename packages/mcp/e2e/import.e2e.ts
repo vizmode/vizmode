@@ -26,6 +26,7 @@ import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import type { Page } from "playwright-core";
 import type { GalleryPage } from "@vizmode/site/contract";
+import { storyCards } from "@vizmode/site/contract";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import { sessionsDir } from "../../host-local/src/store.ts";
@@ -298,7 +299,8 @@ void suite(
           "its title first",
         );
         // What the site's player plays: its content, with its narration.
-        const page = (await json("?q=owl%20pellet")).stories[0]?.page;
+        const page = storyCards((await json("?q=owl%20pellet")).stories)[0]
+          ?.page;
         const content = await fetchAt(`${SITE}/story/${page}/story.json`);
         assert.equal(content.status, 200);
         const told = (await content.json()) as {
