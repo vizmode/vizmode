@@ -899,8 +899,14 @@ export default component({ props: z.object({}), render: () => circle(X0 * scale)
     await s.submit({ script: [{ say: "More." }] });
     assert.equal(s.record.title, "How a cell works");
     assert.match(
-      await s.snapshot(),
+      await s.snapshot({ full: true }),
       /^session: .*\nstory: "How a cell works" · A tour of the organelles\./,
+    );
+    // A readout after the story's first names it without the
+    // description the model wrote (#157).
+    assert.match(
+      await s.snapshot(),
+      /^session: .*\nstory: "How a cell works"\n/,
     );
     const renamed = await s.submit({
       story: { title: "Inside a cell" },
@@ -910,7 +916,7 @@ export default component({ props: z.object({}), render: () => circle(X0 * scale)
     // The beat's own readout already shows the new name, not the old.
     assert.match(
       renamed.ok ? renamed.snapshot : "",
-      /\nstory: "Inside a cell" · A tour of the organelles\./,
+      /\nstory: "Inside a cell"\n/,
     );
     assert.equal(s.record.title, "Inside a cell");
     assert.equal(s.record.description, "A tour of the organelles.");
@@ -931,8 +937,12 @@ export default component({ props: z.object({}), render: () => circle(X0 * scale)
     // Until a beat chooses one, the poster is the latest beat's end.
     assert.deepEqual(s.poster(), { beat: "b1", at: "end", chosen: false });
     assert.match(
-      await s.snapshot(),
+      await s.snapshot({ full: true }),
       /\nposter: b1's end, the latest beat's; choose one/,
+    );
+    assert.match(
+      await s.snapshot(),
+      /\nposter: b1's end, the latest beat's, until one is chosen\n/,
     );
 
     // A poster without a beat is the beat that names it.

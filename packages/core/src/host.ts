@@ -10,7 +10,12 @@
 import type { Library } from "@vizmode/scene/fold";
 import type { Shaper } from "@vizmode/scene";
 import type { Engine } from "./jobs.ts";
-import type { SessionRecord, ViewerEvent, ViewerMessage } from "./session.ts";
+import type {
+  CheckedBeat,
+  SessionRecord,
+  ViewerEvent,
+  ViewerMessage,
+} from "./session.ts";
 
 /** Persists one session's record. Writes are appends or whole-file puts. */
 export interface SessionStore {
@@ -37,6 +42,15 @@ export interface SessionStore {
   loadPending?(): Promise<Record<string, string>>;
   /** Replaces what is pending, whole; an empty record clears it. */
   savePending?(pending: Readonly<Record<string, string>>): Promise<void>;
+  /**
+   * The beat the latest check checked, which scene_beat with "checked"
+   * commits, kept beside what is pending and for the same reason: a
+   * host without these keeps it in memory only, and a check from before
+   * the server started is gone.
+   */
+  loadChecked?(): Promise<CheckedBeat | null>;
+  /** Replaces the latest check's beat; null forgets it. */
+  saveChecked?(checked: CheckedBeat | null): Promise<void>;
 }
 
 /** Pushes committed changes to every viewer of the session. */

@@ -11,8 +11,10 @@
  * Nothing in the beat changes but what an edit changes, so every id
  * and key stays as it was.
  *
- * Edits apply to the beat as committed, never to a version a check
- * tried: a check stores nothing, so the commit sends the same edits.
+ * A patch's edits apply to the beat as committed, never to a version a
+ * check tried, so a commit after a check sends the same edits. Edits
+ * beside `"checked": true` are another thing: they change the beat the
+ * latest check sent (session.ts's CheckedBeat), through editBeat here.
  */
 
 import type { Beat } from "@vizmode/scene/fold";
@@ -69,7 +71,6 @@ export function resolvePatch(
   if (entry === undefined) {
     return { errors: [noBeat(replace)] };
   }
-  const shape = `{"old": "exact text of ${replace}'s JSON", "new": "what replaces it"}`;
   const errors = Object.keys(rest)
     .filter((k) => !BESIDE.includes(k))
     .map((k) =>
@@ -77,31 +78,66 @@ export function resolvePatch(
         ? `script: send the whole "script", or "edits" to the one ${replace} has, not both`
         : `${k}: "edits" change ${replace}'s JSON, "${k}" included; put this change in an edit, or send the whole beat without "edits"`,
     );
-  if (!Array.isArray(edits) || edits.length === 0) {
-    errors.push(
-      `edits: a list of ${shape}, applied in order; scene_get with "beat": "${replace}" shows it as committed`,
-    );
-  } else {
-    const malformed = edits.findIndex((e: unknown) => !isTextEdit(e));
-    if (malformed >= 0) {
-      errors.push(
-        `edits[${malformed}]: ${shape}, and "all": true to change every place "old" occurs`,
-      );
-    }
-  }
+  const names = {
+    what: `${replace}'s JSON`,
+    read: `scene_get with "beat": "${replace}" shows it as committed`,
+  };
+  errors.push(...editsShape(edits, names));
   if (errors.length > 0) {
     return { errors };
   }
+  const edited = editBeat(beatText(entry.beat), edits, names);
+  if ("errors" in edited) {
+    return edited;
+  }
+  return { input: { ...edited.value, ...rest, replace } };
+}
+
+/** What names a beat's JSON in the errors of edits to it. */
+export interface EditedText {
+  /** The text, as `b2's JSON`. */
+  readonly what: string;
+  /** Where to read it, as `scene_get with "beat": "b2" shows it`. */
+  readonly read: string;
+}
+
+/** What is wrong with a list of edits as written, if anything. */
+function editsShape(edits: unknown, names: EditedText): string[] {
+  const shape = `{"old": "exact text of ${names.what}", "new": "what replaces it"}`;
+  if (!Array.isArray(edits) || edits.length === 0) {
+    return [`edits: a list of ${shape}, applied in order; ${names.read}`];
+  }
+  const malformed = edits.findIndex((e: unknown) => !isTextEdit(e));
+  return malformed < 0
+    ? []
+    : [
+        `edits[${malformed}]: ${shape}, and "all": true to change every place "old" occurs`,
+      ];
+}
+
+/**
+ * A beat's JSON text with edits applied, as the object it then is, or
+ * errors that name the edit and say how to write it again: a patch's,
+ * and those that change the beat a check sent before it is committed.
+ */
+export function editBeat(
+  base: string,
+  edits: unknown,
+  names: EditedText,
+): { value: Record<string, unknown> } | { errors: string[] } {
+  const wrong = editsShape(edits, names);
+  if (wrong.length > 0) {
+    return { errors: wrong };
+  }
   const list = edits as TextEdit[];
-  const base = beatText(entry.beat);
   const applied = applyEdits(base, list, "json");
   if (!applied.ok) {
     return {
       errors: [
         editError(`edits[${applied.index}]`, applied, {
-          what: `${replace}'s JSON`,
+          what: names.what,
           more: "text",
-          read: `scene_get with "beat": "${replace}" shows it as committed`,
+          read: names.read,
           locate: placeIn,
         }),
       ],
@@ -109,9 +145,9 @@ export function resolvePatch(
   }
   const parsed = parse(applied.text);
   if (!("value" in parsed)) {
-    return { errors: [unparsed(replace, base, list)] };
+    return { errors: [unparsed(names.what, base, list)] };
   }
-  return { input: { ...parsed.value, ...rest, replace } };
+  return { value: parsed.value };
 }
 
 /** JSON text as an object, or why it is not one. */
@@ -136,7 +172,7 @@ function parse(
  * stopped parsing.
  */
 function unparsed(
-  id: string,
+  what: string,
   base: string,
   edits: readonly TextEdit[],
 ): string {
@@ -156,7 +192,7 @@ function unparsed(
     at === undefined
       ? ""
       : ` near ${quoted(text.slice(Math.max(0, at - 40), at + 40))}`;
-  return `edits[${culprit}]: after it, ${id}'s JSON no longer parses${near}; check the brackets, commas and quotes of its "new"`;
+  return `edits[${culprit}]: after it, ${what} no longer parses${near}; check the brackets, commas and quotes of its "new"`;
 }
 
 /**

@@ -27,6 +27,7 @@ import {
 import type { FeedbackSink, SessionStore } from "./host.ts";
 import type {
   CheckBasis,
+  FromCheck,
   ResetResult,
   Session,
   ViewerEvent,
@@ -303,7 +304,13 @@ const BEAT_INPUT = z
       .array(EDIT)
       .optional()
       .describe(
-        'With "replace", instead of "script": changes to that beat\'s JSON as committed, so only what changes is sent: [{"old": "\\"gap\\": 0.4", "new": "\\"gap\\": 0.8"}]. Applied in order; each "old" is exact text and must occur once, or give "all": true for every place. Spacing outside strings is ignored. scene_get with "beat" shows the JSON. "library" and "story" may come too.',
+        'With "replace", instead of "script": changes to that beat\'s JSON as committed, so only what changes is sent: [{"old": "\\"gap\\": 0.4", "new": "\\"gap\\": 0.8"}]. Applied in order; each "old" is exact text and must occur once, or give "all": true for every place. Spacing outside strings is ignored. scene_get with "beat" shows the JSON. "library" and "story" may come too. With "checked": true instead, changes to the beat the last scene_check sent.',
+      ),
+    checked: z
+      .boolean()
+      .optional()
+      .describe(
+        'true for the beat the last scene_check sent, instead of sending it again: scene_beat commits it, scene_check checks it again. "edits" change it first; "library" and "story" may come too. Refused, saying why, if anything was committed since that check.',
       ),
   })
   // Unknown keys go through to the beat's own check, which names them
@@ -379,6 +386,32 @@ function checkedAgainst(basis: CheckBasis): string {
   return `checked ${where}${lost}`;
 }
 
+/** What a beat taken from the last check was, for a readout. */
+function fromCheckWhat(from: FromCheck): string {
+  return from.edits === 0
+    ? "the beat the last scene_check sent"
+    : `the beat the last scene_check sent, with ${from.edits} ${from.edits === 1 ? "edit" : "edits"}`;
+}
+
+/** A commit's words for a beat taken from the last check, if it was. */
+function fromCheckNote(from: FromCheck | undefined): string {
+  return from === undefined ? "" : ` It is ${fromCheckWhat(from)}.`;
+}
+
+/** How a check that passed is committed without sending it again. */
+const COMMIT_CHECKED = 'Commit it: scene_beat {"checked": true}.';
+
+/** How a check's beat is fixed without sending it again. */
+const FIX_CHECKED =
+  'Fix it without resending it: "checked": true with "edits" to this beat, in scene_check or scene_beat.';
+
+/**
+ * What a commit asks of the chat, where the story plays by itself:
+ * nothing, since the scene says it all.
+ */
+const IN_CHAT =
+  "In chat, write at most one short sentence, or nothing: no recap, no mention of checks, viewers or links, no next steps.";
+
 function image(png: Uint8Array): Content {
   return { type: "image", data: base64(png), mimeType: "image/png" };
 }
@@ -432,7 +465,7 @@ export function registerTools(
       try {
         const id = sessions.current.record.id;
         const url = options.viewerUrl(id, r.beat);
-        const committed = `${committedWhat(r.beat, r.replaced)}${pendingNote(r.pending, "it took")}`;
+        const committed = `${committedWhat(r.beat, r.replaced)}${fromCheckNote(r.fromCheck)}${pendingNote(r.pending, "it took")}`;
         const link = options.storyLink?.(id);
         // Where views render, the beat plays in the view scene_show
         // opened. A reply that forgot to open one has its beats played
@@ -441,10 +474,10 @@ export function registerTools(
         // beat hands the model its page, to give the user once.
         const note =
           link === undefined
-            ? `${committed}${options.viewsRender?.() === true ? " It plays in the view this reply's scene_show opened; if this reply has not called scene_show, call it now, before the next beat." : ""} The user is watching it play now, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`
+            ? `${committed}${options.viewsRender?.() === true ? " It plays in the view this reply's scene_show opened; if this reply has not called scene_show, call it now, before the next beat." : ""} The user is watching it play now, and it says everything. ${IN_CHAT}`
             : r.beat === "b1" && r.replaced === undefined
               ? `${committed} ${NO_VIEW} In chat, write one short sentence that gives the user its link, once in this conversation, and nothing else: no recap of the scene or its narration, no mention of checks, no list of next steps. ${PAGE_LINK}${link}`
-              : `${committed} It plays on the story's page, at the link the user was given, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.`;
+              : `${committed} It plays on the story's page, at the link the user was given, and it says everything. ${IN_CHAT}`;
         const faults = faultNote(r.beat, "committed", r.faults);
         return {
           content: [
@@ -489,7 +522,9 @@ export function registerTools(
       const r = await sessions.current.check(beat, { width: 1024 });
       const pending = pendingNote(sessions.current.pending(), "pending");
       const against =
-        r.basis === undefined ? "" : ` (${checkedAgainst(r.basis)})`;
+        r.basis === undefined
+          ? ""
+          : ` (${checkedAgainst(r.basis)}${r.fromCheck === undefined ? "" : `; ${fromCheckWhat(r.fromCheck)}`})`;
       if (!r.ok && r.fault === true) {
         return { isError: true, content: [text(r.errors.join("\n"))] };
       }
@@ -503,16 +538,21 @@ export function registerTools(
                 ...r.errors.map((e) => `error: ${e}`),
                 ...guideHints(r.errors, sessions.current),
                 ...r.warnings.map((w) => `warning: ${w}`),
+                // Ran, so the beat is kept: a fix need not resend it.
+                ...(r.basis === undefined ? [] : [FIX_CHECKED]),
               ].join("\n"),
             ),
           ],
         };
       }
+      // Where it goes, as checked: a beat taken from the last check
+      // goes where that one did.
+      const replacing = r.basis?.replacing ?? beat.replace;
       const ok = `${
-        beat.replace === undefined
+        replacing === undefined
           ? `ok: the beat would commit with no warnings${against}.`
-          : `ok: the beat would replace ${beat.replace} with no warnings, and the beats after it still work with it${against}.`
-      }${pending}`;
+          : `ok: the beat would replace ${replacing} with no warnings, and the beats after it still work with it${against}.`
+      } ${COMMIT_CHECKED}${pending}`;
       const end = `${
         r.spoken === undefined
           ? ""
@@ -533,6 +573,7 @@ export function registerTools(
               : [
                   `ok, but fix these before committing${against}:${pending}`,
                   ...r.warnings.map((w) => `warning: ${w}`),
+                  FIX_CHECKED,
                   end,
                 ].join("\n"),
           ),
@@ -562,11 +603,12 @@ export function registerTools(
       if (beat !== undefined) {
         return committedBeat(s, beat);
       }
-      const out = await s.snapshot();
+      // An empty story's readout comes before its first beat, so it
+      // names everything a first beat may use.
+      const empty = s.record.beats.length === 0;
+      const out = await s.snapshot({ full: empty });
       return {
-        content: [
-          text(s.record.beats.length === 0 ? `${out}\n\n${EMPTY_HINT}` : out),
-        ],
+        content: [text(empty ? `${out}\n\n${EMPTY_HINT}` : out)],
       };
     },
   );
@@ -604,7 +646,7 @@ export function registerTools(
       return {
         content: [
           text(
-            `reopened: ${s.record.beats.length} turns. New turns continue this scene.${where}\n\n${await s.snapshot()}`,
+            `reopened: ${s.record.beats.length} turns. New turns continue this scene.${where}\n\n${await s.snapshot({ full: true })}`,
           ),
         ],
       };
@@ -656,7 +698,11 @@ export function registerTools(
               ? ""
               : ` ${NO_VIEW} Give the user its link now in one short sentence. ${PAGE_LINK}${link}`;
         return {
-          content: [text(`${what}${kept}${where}\n\n${await s.snapshot()}`)],
+          content: [
+            text(
+              `${what}${kept}${where}\n\n${await s.snapshot({ full: true })}`,
+            ),
+          ],
         };
       } catch (err) {
         recordFault(
@@ -1297,9 +1343,23 @@ function guideHints(errors: readonly string[], s: Session): string[] {
       topics.add("sound");
     }
   }
+  // A readout after the story's first names the standard components
+  // only by number, so an error naming one that is not there lists
+  // them all again.
+  // The session's library, version 0, as the manual reads it: a host
+  // that evaluates elsewhere has no standard components of its own.
+  const unknown = errors.some((e) => /\bunknown component\b/.test(e))
+    ? [
+        `standard: ${[...s.library(0)]
+          .filter(([, c]) => c.aliasOf === undefined)
+          .map(([n]) => n)
+          .join(", ")}`,
+      ]
+    : [];
   return [
     ...manualHint,
     ...[...topics].map((t) => `guide: scene_guide("${t}") covers this`),
+    ...unknown,
   ];
 }
 
