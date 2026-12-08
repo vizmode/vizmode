@@ -126,8 +126,9 @@ interface Live {
   dragging: boolean;
   last: number | boolean;
   /**
-   * For a press: the value it set, until a frame shows it, so that two
-   * presses between frames both count.
+   * The value the control last set, until a frame shows it, so that two
+   * presses between frames both count: a Button's or a clicked node's,
+   * and a slider's or a dragged node's, whose keys step from it.
    */
   pending: number | boolean | null;
   /** For a key held down: what lets its note go. */
@@ -289,7 +290,8 @@ export class SceneControls {
         live.control = control;
         live.view = frame.view;
         live.width = width;
-        // This frame shows what the last press set.
+        // This frame shows what the control last set: a frame is drawn
+        // from the params as they are when it is drawn.
         live.pending = null;
         this.#place(live, info, frame, width, svg, host);
         if (
@@ -651,6 +653,7 @@ export class SceneControls {
         return;
       }
       live.last = value;
+      live.pending = value;
       this.#actions.set(c.param, value, node);
       if (commit) {
         this.#actions.commit(c.param, value);
@@ -713,12 +716,24 @@ export class SceneControls {
         );
       }
     };
+    /**
+     * Flips a toggle from the value it has: the one it last set, until
+     * a frame shows it, so that two clicks before the next frame flip it
+     * twice.
+     */
+    const flip = () => {
+      const c = live.control;
+      if (c.kind === "toggle") {
+        send(
+          !(typeof live.pending === "boolean" ? live.pending : c.value),
+          true,
+        );
+      }
+    };
     // Clicks on a control are the control's, never the scene's.
     el.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (live.control.kind === "toggle") {
-        send(!live.control.value, true);
-      }
+      flip();
     });
     el.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
@@ -837,7 +852,7 @@ export class SceneControls {
       if (c.kind === "toggle") {
         if (e.key === " " || e.key === "Enter") {
           e.preventDefault();
-          send(!c.value, true);
+          flip();
         }
         return;
       }
@@ -850,6 +865,10 @@ export class SceneControls {
         }
         return;
       }
+      // Each key steps from the value the control has: the one it last
+      // set, until a frame shows it, so that two presses before the next
+      // frame make two steps.
+      const value = typeof live.pending === "number" ? live.pending : c.value;
       // Page keys go from one named stop to the next, where there are
       // stops, and otherwise by a tenth of the range.
       const stops =
@@ -858,27 +877,27 @@ export class SceneControls {
           : [];
       const big = Math.max(c.step, (c.max - c.min) / 10);
       const near = c.step / 2;
-      const up = stops.find((s) => s.value > c.value + near)?.value;
-      const down = stops.findLast((s) => s.value < c.value - near)?.value;
+      const up = stops.find((s) => s.value > value + near)?.value;
+      const down = stops.findLast((s) => s.value < value - near)?.value;
       // A slider that lands only on stops steps from one to the next.
       const snaps = c.kind === "slider" && c.snap === true;
       const next =
         e.key === "ArrowRight" || e.key === "ArrowUp"
           ? snaps
-            ? (up ?? c.value)
-            : c.value + c.step
+            ? (up ?? value)
+            : value + c.step
           : e.key === "ArrowLeft" || e.key === "ArrowDown"
             ? snaps
-              ? (down ?? c.value)
-              : c.value - c.step
+              ? (down ?? value)
+              : value - c.step
             : e.key === "PageUp"
               ? stops.length > 0
                 ? (up ?? c.max)
-                : c.value + big
+                : value + big
               : e.key === "PageDown"
                 ? stops.length > 0
                   ? (down ?? c.min)
-                  : c.value - big
+                  : value - big
                 : e.key === "Home"
                   ? c.min
                   : e.key === "End"
