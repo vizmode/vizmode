@@ -8,6 +8,15 @@
  * offers Submit again. Submitted again and kept, it is approved, and
  * her open sheet follows to Published.
  *
+ * A story its assistant never described lists what the gallery asks,
+ * and Submit waits; its missing description is added in the story's
+ * Edit details dialog, opened over the sheet from the item, which takes
+ * the focus, closes alone on Escape and leaves the sheet beneath still.
+ * Saved, the person is back on the step with the item ticked and the
+ * focus on Submit, and submits it; the model's description is refused
+ * from then on. On a wide screen and a phone, light and dark, with axe
+ * finding nothing.
+ *
  * The Worker's "prepare-waits" fault (cloudflare.ts) leaves each
  * snapshot to the story's alarm's next run for another reason, as a
  * change to the story or its shelf makes, so the test holds the moment
@@ -30,6 +39,7 @@ import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import type { Browser, Fetch } from "../../auth/test/browser.ts";
 import { runReview } from "../scripts/review.ts";
+import { audit } from "../test/axe.ts";
 import {
   MODEL,
   VOICE,
@@ -45,9 +55,11 @@ import {
   MCP,
   authConfig,
   built,
+  call,
   mcpConfig,
   person,
   refused,
+  sessionOf,
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
@@ -77,6 +89,23 @@ const STEPS: readonly Record<string, unknown>[] = [
     ],
   },
 ];
+
+/** A story its assistant titled and never described. */
+const UNDESCRIBED: Record<string, unknown> = {
+  story: { title: "Why bread rises", category: "food-home-and-craft" },
+  script: [
+    { say: "Yeast breathes out gas, and the dough holds it." },
+    { add: { id: "a", use: "Dot", props: {} } },
+  ],
+};
+
+/** Its assistant's next beat, which describes it too late. */
+const KNEADED: Record<string, unknown> = {
+  script: [
+    { say: "Knead it, and it holds more." },
+    { add: { id: "b", use: "Dot", props: { at: [2, 0] } } },
+  ],
+};
 
 /** A beat Ada's assistant commits while she submits. */
 const EDIT: Record<string, unknown> = {
@@ -143,7 +172,11 @@ void suite(
       if (shots !== undefined) {
         fs.mkdirSync(shots, { recursive: true });
       }
-      const recorded = await recordNarration([...STEPS, EDIT]);
+      // Each story's lines, played as a story of its own.
+      const recorded = new Map([
+        ...(await recordNarration([...STEPS, EDIT])),
+        ...(await recordNarration([UNDESCRIBED, KNEADED])),
+      ]);
       ({ server: port, origin: SITE } = await listening());
       harness = createTestHarness({
         workers: [
@@ -392,6 +425,220 @@ void suite(
       } finally {
         await chrome.close();
       }
+      assert.deepEqual(refused(harness), []);
+    });
+
+    void test("publishing a story with no description adds one in Edit details, over the sheet, and submits it once the item is ticked", async () => {
+      const pat = await person(s, "pat@example.com", true, "claude-ai");
+      // At the scale its contexts emulate: it presses the player's Share,
+      // inside the story's sandboxed frame (see launchChromium).
+      const chrome = await launchChromium({ scale: 2 });
+      try {
+        for (const [kind, viewport] of [
+          ["desktop", { width: 1280, height: 900 }],
+          ["phone", { width: 390, height: 844 }],
+        ] as const) {
+          for (const colorScheme of ["light", "dark"] as const) {
+            const at = (name: string) => `${name}-${kind}-${colorScheme}`;
+            // A story the model titled and never described, narrated.
+            const made = await call(pat.client, "scene_new");
+            const id = await replay(pat.client, [
+              { ...UNDESCRIBED, session: sessionOf(made.text) },
+            ]);
+            await viewPage(pat.browser, `/s/${id}`);
+            await narrated(pat.browser, id);
+
+            const context = await chrome.newContext({
+              viewport,
+              ...(kind === "phone" ? { isMobile: true, hasTouch: true } : {}),
+              deviceScaleFactor: 2,
+              colorScheme,
+            });
+            await context.addCookies(
+              [...pat.browser.cookies(AUTH)].map(([name, value]) => ({
+                name,
+                value,
+                domain: "localhost",
+                path: "/",
+                secure: true,
+                httpOnly: true,
+                sameSite: "Lax" as const,
+              })),
+            );
+            const tab = await context.newPage();
+            const errors: string[] = [];
+            tab.on("pageerror", (e) => errors.push(e.message));
+            const look = async (name: string) => {
+              await tab.waitForTimeout(450);
+              const found = await audit(tab);
+              assert.deepEqual(found, [], `${name}: ${JSON.stringify(found)}`);
+              if (shots !== undefined) {
+                await tab.screenshot({ path: path.join(shots, `${name}.png`) });
+              }
+            };
+            /**
+             * What has the focus, by its name or its label, once it is
+             * `name`, or after a few seconds of its being something else:
+             * a dialog hands it back a moment after it has gone.
+             */
+            const focused = async (name: string) => {
+              const now = () =>
+                tab.evaluate(() => {
+                  const el = document.activeElement;
+                  const label =
+                    el instanceof HTMLInputElement ||
+                    el instanceof HTMLTextAreaElement
+                      ? el.labels?.[0]?.textContent
+                      : null;
+                  return (
+                    el?.getAttribute("aria-label") ??
+                    label ??
+                    el?.textContent ??
+                    ""
+                  ).trim();
+                });
+              let at = await now();
+              for (let i = 0; i < 40 && at !== name; i++) {
+                await tab.waitForTimeout(50);
+                at = await now();
+              }
+              return at.slice(0, 80);
+            };
+
+            await tab.goto(`${SITE}/mine/${id}`);
+            await tab.waitForURL(/\/story\//);
+            // The sheet, from the player's Share: a bottom sheet on a
+            // phone, a popover beside the button on a wide screen.
+            const sheet = tab.locator(
+              ".vm-sheet, .vm-popover[data-size=sheet]",
+            );
+            await openStoryShare(tab, sheet);
+            await sheet
+              .getByRole("button", { name: /^Publish to the gallery/ })
+              .click();
+            // What it needs: the missing description an item to add, no
+            // field of its own here, and Submit waiting for it.
+            await sheet
+              .getByText("Before it can be listed, it needs:")
+              .waitFor();
+            const add = sheet.getByRole("button", {
+              name: "Add a description",
+            });
+            await add.waitFor();
+            assert.equal(
+              await sheet.getByRole("button", { name: "Add a title" }).count(),
+              0,
+            );
+            // No field but the credit's.
+            assert.deepEqual(
+              await sheet
+                .getByRole("textbox")
+                .evaluateAll((all) =>
+                  all.map(
+                    (el) => (el as HTMLInputElement).labels?.[0]?.textContent,
+                  ),
+                ),
+              ["Credit as"],
+            );
+            const text = await sheet.innerText();
+            assert.doesNotMatch(text, /assistant|your AI/i);
+            const submit = sheet.getByRole("button", { name: /^Submit under/ });
+            assert.ok(await submit.isDisabled(), "Submit waits for it");
+            await look(at("publish-needs-description"));
+
+            // Edit details, over the sheet, on the field it was asked for.
+            const details = tab.getByRole("dialog", { name: "Edit details" });
+            await add.click();
+            await details.waitFor();
+            assert.equal(await focused("Description"), "Description");
+            assert.equal(
+              await details.getByLabel("Title").inputValue(),
+              "Why bread rises",
+            );
+            await details
+              .getByText(
+                "What you type here is yours: your AI won't change it.",
+              )
+              .waitFor();
+            // Escape closes the dialog alone, back on what opened it. Pressed
+            // as a person would, not within a few milliseconds of its
+            // opening: Radix moves Escape from the sheet to the dialog a
+            // render after the dialog mounts.
+            await tab.waitForTimeout(250);
+            await tab.keyboard.press("Escape");
+            await details.waitFor({ state: "hidden" });
+            assert.equal(
+              await focused("Add a description"),
+              "Add a description",
+            );
+            await tab.waitForTimeout(400);
+            assert.ok(await sheet.isVisible(), "the sheet stays open");
+
+            await add.click();
+            await details.waitFor();
+            await details
+              .getByLabel("Description")
+              .fill(
+                "Yeast breathes out gas as it feeds, and the dough's gluten holds it.",
+              );
+            if (kind === "phone") {
+              // Scrolling the dialog leaves the sheet beneath it still.
+              const before = await sheet.evaluate((el) => el.scrollTop);
+              const box = await details.boundingBox();
+              assert.ok(box !== null);
+              await tab.mouse.move(
+                box.x + box.width / 2,
+                box.y + box.height / 2,
+              );
+              await tab.mouse.wheel(0, 400);
+              assert.equal(await sheet.evaluate((el) => el.scrollTop), before);
+            }
+            await look(at("publish-details-dialog"));
+            await details.getByRole("button", { name: "Save" }).click();
+            await details.waitFor({ state: "hidden" });
+
+            // Back on the step: the item ticked, and Submit, with the focus.
+            await sheet
+              .locator('.vm-checklist li[data-met="true"]', {
+                hasText: "A description",
+              })
+              .waitFor();
+            assert.equal(await add.count(), 0);
+            assert.ok(
+              await submit.isEnabled(),
+              "Submit waits for nothing more",
+            );
+            await tab.waitForFunction(() =>
+              document.activeElement?.classList.contains("publish-submit"),
+            );
+            await sheet.getByText("Description added.").waitFor({
+              state: "attached",
+            });
+            await look(at("publish-description-added"));
+
+            // Submitted.
+            await submit.click();
+            await sheet.getByText("In review", { exact: true }).waitFor();
+            await look(at("publish-submitted"));
+            assert.deepEqual(errors, []);
+            await context.close();
+
+            // The person's description is theirs: the model's is refused.
+            const asked = await call(pat.client, "scene_beat", {
+              ...KNEADED,
+              session: id,
+              story: { description: "The model's own description." },
+            });
+            assert.match(
+              asked.text,
+              /story\.description: the user wrote this story's description, so it stays/,
+            );
+          }
+        }
+      } finally {
+        await chrome.close();
+      }
+      await pat.client.close();
       assert.deepEqual(refused(harness), []);
     });
   },

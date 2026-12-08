@@ -109,7 +109,8 @@ export interface PopsheetProps extends Opening {
   readonly onBack?: () => void;
   /**
    * Where focus goes once it closes, for one with no trigger to go back
-   * to: the frame whose button opened it, say.
+   * to: the frame whose button opened it, say. Not when it only turns
+   * from a sheet into a popover, or back, while open.
    */
   readonly returnFocus?: () => void;
 }
@@ -135,13 +136,21 @@ export function Popsheet(props: PopsheetProps) {
   const back =
     props.onBack === undefined ? null : <Back onBack={props.onBack} />;
   const { returnFocus } = props;
+  // Whether it is still open as a surface goes: closed, or only turned
+  // from a sheet into a popover, or back, as the window changes width.
+  const open = useRef(props.open);
+  open.current = props.open;
   const closing =
     returnFocus === undefined
       ? {}
       : {
           onCloseAutoFocus: (e: Event) => {
             e.preventDefault();
-            returnFocus();
+            // Turned, the surface in its place takes the focus. Sent to
+            // the player, the focus would close it, as a press there does.
+            if (open.current !== true) {
+              returnFocus();
+            }
           },
         };
   if (sheet) {

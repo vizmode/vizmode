@@ -13,9 +13,9 @@
  * More menus working; and in WebKit, as on an iPad, a finger opens a
  * row's More menu on the button and just beside it, on the first page
  * and on the rows More stories added. A story renamed from its row, and
- * from its own page, shows its new name there at once, without a
- * reload; the model's later name for it is refused with a reason; and a
- * rename posted from another site is refused.
+ * from its own page, in More's Edit details, shows its new name there
+ * at once, without a reload; the model's later name for it is refused
+ * with a reason; and a rename posted from another site is refused.
  *
  * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
  * VIZMODE_SHOTS=<dir> keeps screenshots of the list as it grows.
@@ -31,7 +31,6 @@ import { after, before, suite, test } from "node:test";
 import type { Client } from "@modelcontextprotocol/client";
 import type { Locator, Page } from "playwright-core";
 import type { Deletion } from "@vizmode/site/contract";
-import { audit } from "../test/axe.ts";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import type { Browser, Fetch } from "../../auth/test/browser.ts";
@@ -48,7 +47,6 @@ import {
   sessionOf,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
-import { openStoryShare } from "./story-share.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -667,16 +665,20 @@ void suite(
       const DESCRIBED =
         "What lives in a sourdough starter, and why it needs feeding.";
 
-      /** Opens a More menu, once its island has woken, and picks Rename. */
-      const rename = async (tab: Page, more: Locator) => {
+      /**
+       * Opens a More menu, once its island has woken, kept as `shot`
+       * open, and picks Edit details.
+       */
+      const editDetails = async (tab: Page, more: Locator, shot: string) => {
         await more.scrollIntoViewIfNeeded();
-        const menu = tab.getByRole("menuitem", { name: "Rename…" });
+        const menu = tab.getByRole("menuitem", { name: "Edit details…" });
         for (let i = 0; i < 20 && !(await menu.isVisible()); i++) {
           await more.click();
           await menu.waitFor({ timeout: 500 }).catch(() => undefined);
         }
+        await snap(tab, shot);
         await menu.click();
-        const dialog = tab.getByRole("dialog", { name: "Rename story" });
+        const dialog = tab.getByRole("dialog", { name: "Edit details" });
         await dialog.waitFor();
         return dialog;
       };
@@ -695,7 +697,9 @@ void suite(
         }
       };
 
-      const chrome = await launchChromium();
+      // At the scale its contexts emulate, so the player's frame draws
+      // whole in its screenshots (see launchChromium).
+      const chrome = await launchChromium({ scale: 2 });
       try {
         let renaming = true;
         for (const [kind, viewport] of [
@@ -727,10 +731,8 @@ void suite(
             // From its row in My stories.
             await tab.goto(`${SITE}/mine`);
             const row = tab.locator(`li[data-story="${id}"]`);
-            let dialog = await rename(
-              tab,
-              row.getByRole("button", { name: /^More for / }),
-            );
+            const rowMore = row.getByRole("button", { name: /^More for / });
+            let dialog = await editDetails(tab, rowMore, at("more-row"));
             assert.equal(
               await dialog.getByLabel("Title").inputValue(),
               renaming ? "How sourdough starters work" : FROM_PAGE,
@@ -765,13 +767,24 @@ void suite(
               await dialog.getByRole("button", { name: "Cancel" }).click();
               await dialog.waitFor({ state: "hidden" });
             }
+            // Closed, the focus is back on the menu's button.
+            await tab.waitForFunction(() =>
+              document.activeElement?.getAttribute("aria-label"),
+            );
+            assert.match(
+              (await tab.evaluate(() =>
+                document.activeElement?.getAttribute("aria-label"),
+              )) ?? "",
+              /^More for /,
+            );
 
-            // From its own page, beside Share.
+            // From its own page, in its More menu.
             await row.locator("a.title").click();
             await tab.waitForURL(/\/story\//);
-            dialog = await rename(
+            dialog = await editDetails(
               tab,
               tab.getByRole("button", { name: "More", exact: true }),
+              at("more-page"),
             );
             await snap(tab, at("rename-page"));
             if (renaming) {
@@ -848,110 +861,6 @@ void suite(
       assert.ok(listed.html.includes(FROM_PAGE));
       assert.ok(!listed.html.includes("Renamed from elsewhere"));
       await ren.client.close();
-      assert.deepEqual(refused(s.server), []);
-    });
-
-    void test("publishing a story with no description asks for one right there, and goes on to Submit once it is saved", async () => {
-      const pat = await person(s, "pat@example.com", true, "claude-ai");
-      // At the scale its contexts emulate: it presses the player's Share,
-      // inside the story's sandboxed frame (see launchChromium).
-      const chrome = await launchChromium({ scale: 2 });
-      try {
-        for (const colorScheme of ["light", "dark"] as const) {
-          const at = (name: string) => `${name}-phone-${colorScheme}`;
-          // A story the model titled and never described.
-          const made = await call(pat.client, "scene_new");
-          const id = sessionOf(made.text);
-          const beat = await call(pat.client, "scene_beat", {
-            session: id,
-            story: {
-              title: "Why bread rises",
-              category: "food-home-and-craft",
-            },
-            script: [
-              { say: "Yeast breathes out gas, and the dough holds it." },
-              { add: { id: "a", use: "Dot", props: {} } },
-            ],
-          });
-          assert.match(beat.text, /committed b1/, beat.text);
-
-          const context = await chrome.newContext({
-            viewport: { width: 390, height: 844 },
-            isMobile: true,
-            hasTouch: true,
-            deviceScaleFactor: 2,
-            colorScheme,
-          });
-          await context.addCookies(
-            [...pat.browser.cookies(AUTH)].map(([name, value]) => ({
-              name,
-              value,
-              domain: "localhost",
-              path: "/",
-              secure: true,
-              httpOnly: true,
-              sameSite: "Lax" as const,
-            })),
-          );
-          const tab = await context.newPage();
-          const errors: string[] = [];
-          tab.on("pageerror", (e) => errors.push(e.message));
-          const look = async (name: string) => {
-            await tab.waitForTimeout(450);
-            const found = await audit(tab);
-            assert.deepEqual(found, [], `${name}: ${JSON.stringify(found)}`);
-            if (shots !== undefined) {
-              await tab.screenshot({ path: path.join(shots, `${name}.png`) });
-            }
-          };
-
-          await tab.goto(`${SITE}/mine/${id}`);
-          await tab.waitForURL(/\/story\//);
-          const sheet = tab.getByRole("dialog");
-          await openStoryShare(tab, sheet);
-          await sheet
-            .getByRole("button", { name: /^Publish to the gallery/ })
-            .click();
-          // What it needs, and the one thing missing, as a field.
-          await sheet.getByText("Before it can be listed, it needs:").waitFor();
-          const description = sheet.getByLabel("Description");
-          await description.waitFor();
-          assert.equal(await sheet.getByLabel("Title").count(), 0);
-          assert.doesNotMatch(await sheet.innerText(), /assistant for/i);
-          await look(at("publish-needs-description"));
-
-          await description.fill(
-            "Yeast breathes out gas as it feeds, and the dough's gluten holds it.",
-          );
-          await look(at("publish-description-typed"));
-          await sheet.getByRole("button", { name: "Save" }).click();
-          // Saved: on to the form, in the same sheet.
-          const submit = sheet.getByRole("button", { name: /^Submit under/ });
-          await submit.waitFor();
-          assert.equal(await sheet.getByLabel("Description").count(), 0);
-          await sheet.getByText("Description saved.").waitFor();
-          await look(at("publish-description-saved"));
-          assert.deepEqual(errors, []);
-          await context.close();
-
-          // The person's description is theirs: the model's is refused.
-          const asked = await call(pat.client, "scene_beat", {
-            session: id,
-            story: { description: "The model's own description." },
-            script: [
-              { say: "Knead it, and it holds more." },
-              { add: { id: "b", use: "Dot", props: { at: [2, 0] } } },
-            ],
-          });
-          assert.match(
-            asked.text,
-            /story\.description: the user wrote this story's description, so it stays/,
-          );
-        }
-      } finally {
-        await chrome.close();
-      }
-      await pat.client.close();
       assert.deepEqual(refused(s.server), []);
     });
   },

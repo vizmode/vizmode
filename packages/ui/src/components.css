@@ -607,6 +607,7 @@ input.vm-copy-text::placeholder {
 }
 .vm-checklist li > span {
   display: grid;
+  flex: 1;
   gap: 2px;
 }
 .vm-checklist svg {
@@ -614,6 +615,12 @@ input.vm-copy-text::placeholder {
   width: 16px;
   height: 16px;
   margin-top: 2px;
+}
+/* What meets an item, at its end: centered on its line, the row no
+   taller for it. */
+.vm-checklist li > .vm-button {
+  flex: none;
+  margin-block: calc((1lh - var(--vm-control-sm)) / 2);
 }
 .vm-checklist [data-met="true"] svg {
   color: var(--vm-success);
