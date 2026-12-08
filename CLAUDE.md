@@ -41,8 +41,11 @@ The ElevenLabs key is `ELEVENLABS_API_KEY` in the environment. It is read on the
 pnpm install
 pnpm build                 # the viewer bundle, needed by the server
 pnpm check && pnpm lint && pnpm test
-pnpm e2e                   # the live loop in a real browser; speaks if ELEVENLABS_API_KEY is set
+pnpm e2e                   # the live loop in a real browser; a fake voice, never ElevenLabs
 ```
+
+- No test, e2e or bench calls ElevenLabs or Anthropic, whatever keys are in the shell. The live e2e speaks through a fake voice on this computer (`host-local/e2e/fake-voice.ts`), strips the keys from every server it starts, and fails if anything reaches another computer (`offline.ts`). The hosted suites play recorded narration behind a network guard, and the reviewer runs as a fixture. A local host always states its voice (`localHost`'s `tts`); only `ttsFromEnv()` reads the key.
+- The one deliberate run against a real model is the review agent's eval, `pnpm --filter @vizmode/mcp review-eval`. It spends money, and stops for `--yes`.
 
 - Browser tests, benches and scripts launch Playwright's own Chromium (Chrome for Testing, a separate app) and WebKit through `packages/host-local/e2e/launch.ts`, never the Google Chrome installed on the computer. Install them once with `pnpm e2e:browsers`.
 

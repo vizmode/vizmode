@@ -1,8 +1,10 @@
 /**
  * The whole local loop, in a real browser: Claude's MCP calls commit
  * beats, the open viewer receives them live, narration arrives, and the
- * page plays it. Needs Playwright's Chromium; speaks through
- * ElevenLabs when ELEVENLABS_API_KEY is set.
+ * page plays it. Needs Playwright's Chromium. The narration comes from
+ * a fake voice on this computer (fake-voice.ts), never ElevenLabs: no
+ * server here holds a key, and nothing reaches the network
+ * (offline.ts), which the suite checks as it ends.
  *
  *     node --test packages/host-local/e2e/live.e2e.ts
  *
@@ -10,22 +12,57 @@
  */
 
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { suite, test } from "node:test";
+import { after, suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import type { Page } from "playwright-core";
 import type { Beat } from "@vizmode/scene";
 import { EMPTY_SCENE, foldBeat, notesOf, schedule } from "@vizmode/scene";
 import { autoplayPolicy } from "./autoplay.ts";
+import { FAKE_KEY, fakeVoice } from "./fake-voice.ts";
+import * as Launch from "./launch.ts";
+import { PRELOAD, refused, serverEnv, watch } from "./offline.ts";
 import { press as pressKey } from "./press.ts";
-import { launchChromium, launchWebkit } from "./launch.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+const run = promisify(execFile);
+
+/** The suite's one voice, for every server that speaks. */
+const voice = await fakeVoice();
+
+/**
+ * The environment of a server serving from `home`: speaking through
+ * the fake voice, or with no voice at all.
+ */
+function envOf(home: string, speech: boolean): Record<string, string> {
+  return serverEnv({
+    VIZMODE_HOME: home,
+    ...(speech
+      ? { ELEVENLABS_API_KEY: FAKE_KEY, VIZMODE_ELEVENLABS_URL: voice.url }
+      : { VIZMODE_TTS: "off" }),
+  });
+}
+
+/** Playwright's Chromium, its pages watched for the network. */
+async function launchChromium(
+  options?: Parameters<typeof Launch.launchChromium>[0],
+) {
+  return watch(await Launch.launchChromium(options));
+}
+
+/** Playwright's WebKit, its pages watched for the network. */
+async function launchWebkit(
+  options?: Parameters<typeof Launch.launchWebkit>[0],
+) {
+  return watch(await Launch.launchWebkit(options));
+}
 
 /**
  * A port nothing is listening on. Fixed ports collided when several
@@ -57,12 +94,17 @@ async function liveSession(name: string, speech = false) {
   const port = await freePort();
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: [cli, "serve", "--no-open", "-s", name, "--port", String(port)],
-    env: {
-      ...process.env,
-      VIZMODE_HOME: home,
-      ...(speech ? {} : { VIZMODE_TTS: "off" }),
-    },
+    args: [
+      ...PRELOAD,
+      cli,
+      "serve",
+      "--no-open",
+      "-s",
+      name,
+      "--port",
+      String(port),
+    ],
+    env: envOf(home, speech),
     stderr: "pipe",
   });
   const client = new Client({ name: "e2e", version: "0" });
@@ -114,6 +156,55 @@ function press(page: Page, selector: string): Promise<void> {
 }
 
 void suite("live loop", () => {
+  // Nothing any test did reached another computer: not the voice, not
+  // a model, not a page.
+  after(async () => {
+    await voice.close();
+    assert.deepEqual(refused(), [], "requests that left this computer");
+  });
+
+  void test("a server here can reach neither ElevenLabs nor Anthropic, and the attempt is written down", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const log = path.join(dir, "refused.log");
+    const probe = `
+      const https = await import("node:https");
+      const tried = [];
+      await fetch("https://api.elevenlabs.io/v1/voices").catch((e) => tried.push(String(e.cause ?? e)));
+      await new Promise((r) => https.get("https://api.anthropic.com/v1/models", r).on("error", (e) => { tried.push(String(e)); r(); }));
+      console.log(JSON.stringify({ tried, keys: [process.env.ELEVENLABS_API_KEY ?? null, process.env.ANTHROPIC_API_KEY ?? null] }));
+    `;
+    const { stdout } = await run(
+      process.execPath,
+      [...PRELOAD, "--input-type=module", "-e", probe],
+      {
+        timeout: 30_000,
+        env: {
+          ...envOf(dir, false),
+          // As a developer's shell might hold them.
+          ELEVENLABS_API_KEY: "a-real-looking-key",
+          ANTHROPIC_API_KEY: "a-real-looking-key",
+          VIZMODE_E2E_NETWORK_LOG: log,
+        },
+      },
+    );
+    const seen = JSON.parse(stdout) as { tried: string[]; keys: unknown[] };
+    assert.equal(seen.tried.length, 2, stdout);
+    for (const e of seen.tried) {
+      assert.match(e, /refused in a test/);
+    }
+    assert.deepEqual(seen.keys, [null, null], "the keys were taken away");
+    assert.deepEqual(
+      (await fs.readFile(log, "utf8"))
+        .trim()
+        .split("\n")
+        .map((l) => l.replace(/^process \d+/, "")),
+      [
+        " tried to reach api.elevenlabs.io:443",
+        " tried to reach api.anthropic.com:443",
+      ],
+    );
+  });
+
   void test("a beat committed over MCP plays in an open viewer", async () => {
     const home =
       process.env.VIZMODE_E2E_HOME ??
@@ -122,8 +213,17 @@ void suite("live loop", () => {
     const port1 = await freePort();
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [cli, "serve", "--no-open", "-s", "e2e", "--port", String(port1)],
-      env: { ...process.env, VIZMODE_HOME: home },
+      args: [
+        ...PRELOAD,
+        cli,
+        "serve",
+        "--no-open",
+        "-s",
+        "e2e",
+        "--port",
+        String(port1),
+      ],
+      env: envOf(home, true),
       stderr: "pipe",
     });
     const client = new Client({ name: "e2e", version: "0" });
@@ -241,13 +341,16 @@ void suite("live loop", () => {
             .getEntriesByType("resource")
             .filter((e) => e.name.includes("/assets/audio/")).length,
       );
-      if (process.env.ELEVENLABS_API_KEY !== undefined) {
-        assert.equal(
-          audio,
-          2,
-          `both lines' narration was fetched; frames: ${frames.join(" || ")}`,
-        );
-      }
+      assert.equal(
+        audio,
+        2,
+        `both lines' narration was fetched; frames: ${frames.join(" || ")}`,
+      );
+      assert.equal(
+        voice.spoken.filter((l) => l.text.startsWith("Here is a loss")).length,
+        1,
+        "the first line was spoken by the fake voice",
+      );
       // The story's name is the page's title.
       assert.equal(await page.title(), "Gradient descent");
       // The slider enters on the word "learning", near the end of the turn.
@@ -274,6 +377,7 @@ void suite("live loop", () => {
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [
+        ...PRELOAD,
         cli,
         "serve",
         "--no-open",
@@ -282,7 +386,7 @@ void suite("live loop", () => {
         "--port",
         String(port2),
       ],
-      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      env: envOf(home, false),
       stderr: "pipe",
     });
     const client = new Client({ name: "e2e", version: "0" });
@@ -638,8 +742,17 @@ export default component({
     const port = await freePort();
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [cli, "serve", "--no-open", "-s", "edit", "--port", String(port)],
-      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      args: [
+        ...PRELOAD,
+        cli,
+        "serve",
+        "--no-open",
+        "-s",
+        "edit",
+        "--port",
+        String(port),
+      ],
+      env: envOf(home, false),
       stderr: "pipe",
     });
     const client = new Client({ name: "e2e", version: "0" });
@@ -789,8 +902,17 @@ export default component({
     const port3 = await freePort();
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [cli, "serve", "--no-open", "-s", "stale", "--port", String(port3)],
-      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      args: [
+        ...PRELOAD,
+        cli,
+        "serve",
+        "--no-open",
+        "-s",
+        "stale",
+        "--port",
+        String(port3),
+      ],
+      env: envOf(home, false),
       stderr: "pipe",
     });
     const client = new Client({ name: "e2e", version: "0" });
@@ -1002,6 +1124,7 @@ export default component({
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [
+        ...PRELOAD,
         cli,
         "serve",
         "--no-open",
@@ -1010,7 +1133,7 @@ export default component({
         "--port",
         String(port),
       ],
-      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      env: envOf(home, false),
       stderr: "pipe",
     });
     const client = new Client({ name: "e2e", version: "0" });
@@ -1088,11 +1211,7 @@ export default component({
     }
   });
 
-  void test("a click on the bar plays with sound, and a play no click allowed asks for one", async (t) => {
-    if (process.env.ELEVENLABS_API_KEY === undefined) {
-      t.skip("needs narration audio: set ELEVENLABS_API_KEY");
-      return;
-    }
+  void test("a click on the bar plays with sound, and a play no click allowed asks for one", async () => {
     const live = await liveSession("prompt", true);
     const browser = await launchChromium();
     const plays = (log: LoggedEvent[], beat: string) =>
@@ -1190,8 +1309,17 @@ export default component({
     const port = await freePort();
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [cli, "serve", "--no-open", "-s", "prefs", "--port", String(port)],
-      env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+      args: [
+        ...PRELOAD,
+        cli,
+        "serve",
+        "--no-open",
+        "-s",
+        "prefs",
+        "--port",
+        String(port),
+      ],
+      env: envOf(home, false),
       stderr: "pipe",
     });
     const client = new Client({ name: "e2e", version: "0" });
@@ -1557,13 +1685,10 @@ export default component({
       t.skip("Playwright's WebKit is not installed");
       return;
     }
-    const speech = process.env.ELEVENLABS_API_KEY !== undefined;
-    const live = await liveSession("webkit", speech).catch(
-      async (e: unknown) => {
-        await browser.close();
-        throw e;
-      },
-    );
+    const live = await liveSession("webkit", true).catch(async (e: unknown) => {
+      await browser.close();
+      throw e;
+    });
     try {
       const page = await browser.newPage();
       const errors: string[] = [];
@@ -1650,14 +1775,12 @@ export default component({
         };
       });
       assert.deepEqual(audio.states, ["closed", "running"], "a fresh context");
-      if (speech) {
-        assert.ok(
-          audio.started.includes(1),
-          `narration scheduled in the fresh context: ${JSON.stringify(audio)}`,
-        );
-        const play = log.filter((e) => e.kind === "play").at(-1)!;
-        assert.equal(play.sound, "on", JSON.stringify(play));
-      }
+      assert.ok(
+        audio.started.includes(1),
+        `narration scheduled in the fresh context: ${JSON.stringify(audio)}`,
+      );
+      const play = log.filter((e) => e.kind === "play").at(-1)!;
+      assert.equal(play.sound, "on", JSON.stringify(play));
       // The server's log holds the page's account of its audio.
       const report = await fs.readFile(
         path.join(live.home, "logs", "server.log"),
@@ -1676,11 +1799,7 @@ export default component({
     }
   });
 
-  void test("sound idle lets the audio device go, and the next turn takes it back with no click", async (t) => {
-    if (process.env.ELEVENLABS_API_KEY === undefined) {
-      t.skip("needs narration audio: set ELEVENLABS_API_KEY");
-      return;
-    }
+  void test("sound idle lets the audio device go, and the next turn takes it back with no click", async () => {
     const engines = [
       { name: "idle-chromium", launch: launchChromium, optional: false },
       { name: "idle-webkit", launch: launchWebkit, optional: true },

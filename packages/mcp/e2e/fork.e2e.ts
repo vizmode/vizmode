@@ -105,6 +105,7 @@ void suite(
             },
             secrets: {
               ELEVENLABS_API_KEY: "a-key-the-network-guard-never-lets-out",
+              ANTHROPIC_API_KEY: "",
             },
           },
           {

@@ -23,7 +23,13 @@ async function session(): Promise<Session> {
   const id = `r${++counter}`;
   const s = await Session.open(
     id,
-    localHost({ session: id, shaper, channel: new NullChannel(), root }),
+    localHost({
+      session: id,
+      shaper,
+      channel: new NullChannel(),
+      tts: null,
+      root,
+    }),
   );
   const first = await s.submit({
     params: { k: { value: 0, min: 0, max: 2 } },
