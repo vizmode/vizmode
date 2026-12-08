@@ -40,6 +40,8 @@ type Op =
   | "open"
   | "stale"
   | "painted"
+  | "pressed"
+  | "held"
   | "playing"
   | "video-able"
   | "video"
@@ -290,6 +292,24 @@ export class RelaySource implements Source {
   }
 
   /**
+   * Whether the person pressed Play on the page around the frame before
+   * the view could take a press itself: true once they have, false once
+   * the view has drawn and takes its own presses.
+   */
+  async pressed(): Promise<boolean> {
+    return (await this.#call<unknown>("pressed")) === true;
+  }
+
+  /**
+   * Tells the page around the frame that the person pressed on the view
+   * while it was opening, and the press is held, so the page can say
+   * the story is starting.
+   */
+  held(): void {
+    this.#tell("held", []);
+  }
+
+  /**
    * Tells the page around the frame that the person started the story
    * playing, once, so the page can count a view.
    */
@@ -505,6 +525,16 @@ export function serveRelay(
     readonly onStale?: (build: string) => void;
     /** The view has drawn the story. */
     readonly onPainted?: () => void;
+    /**
+     * A press on the page's player before the view could take one, held
+     * for it: resolves true once the person presses, or false once the
+     * view has drawn, when it takes its presses itself. The view asks as
+     * it opens, and plays when told true, as if pressed there. Without
+     * it, no press is held.
+     */
+    readonly pressed?: () => Promise<boolean>;
+    /** The person pressed on the view while it opened; it will play. */
+    readonly onHeld?: () => void;
     /** The person started the story playing (said once per play). */
     readonly onPlaying?: () => void;
     /**
@@ -642,6 +672,14 @@ export function serveRelay(
           return;
         case "painted":
           o.onPainted?.();
+          return;
+        case "pressed": {
+          const value = (await o.pressed?.()) === true;
+          post({ kind: CALL, id: call.id, ok: true, value });
+          return;
+        }
+        case "held":
+          o.onHeld?.();
           return;
         case "playing":
           o.onPlaying?.();

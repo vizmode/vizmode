@@ -10,6 +10,7 @@
  */
 
 import type { ViewerMessage } from "@vizmode/core";
+import { primeAudio } from "./audio.ts";
 import { RelaySource } from "./relay.ts";
 import type { Prefs } from "./prefs.ts";
 import { prefsMessage, readPrefsMessage } from "./prefs.ts";
@@ -192,8 +193,20 @@ function startStory(q: URLSearchParams): void {
   const source = withPageKeptPrefs(relay);
   const turn = q.get("turn");
   document.body.dataset.state = "relayed";
+  // A press while the story itself is still coming, before there is a
+  // view to take it: held, its sound started now, within the press, and
+  // played once the view opens.
+  let early = false;
+  const hold = () => {
+    removeEventListener("click", hold, true);
+    early = true;
+    primeAudio();
+    relay.held();
+  };
+  addEventListener("click", hold, true);
   relay.state().then(
     (state) => {
+      removeEventListener("click", hold, true);
       const pinned =
         turn !== null && state.beats.some((b) => b.id === turn) ? turn : null;
       startViewer({
@@ -217,6 +230,11 @@ function startStory(q: URLSearchParams): void {
         // come to by Play next, it plays at once (`&play`).
         upNext: { get: () => relay.upNext(), go: () => relay.next() },
         ...(q.has("play") && pinned === null ? { play: true } : {}),
+        // A press before this view could take one: here, before the
+        // story came, or on the page's poster, before this page loaded.
+        pressed: () => (early ? Promise.resolve(true) : relay.pressed()),
+        // And one on this view itself while it opened, held here.
+        onHeld: () => relay.held(),
         // Only once drawn: a frame out of sight may not draw for a while.
         onReady: () =>
           requestAnimationFrame(() =>
