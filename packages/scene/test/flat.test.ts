@@ -248,13 +248,15 @@ void suite("flat figures", () => {
     assert.ok(wl! < 0.92);
   });
 
-  void test("an outline keeps its weight in the frame however large the figure is drawn", () => {
+  void test("an outline keeps its weight in the frame however large the figure is drawn, and thins drawn small", () => {
     // A story enlarges a figure by scaling its node; a cartoonist's pen
     // is the same width at every size, while the figure's own forms,
-    // a limb's thickness, grow with it.
+    // a limb's thickness, grow with it. Drawn smaller than its own size,
+    // a figure's line thins with it, never heavier than designed.
     const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
     for (const [use, props] of FIGURES) {
-      for (const scale of [0.5, 1, 2, 4]) {
+      for (const scale of [0.3, 0.5, 1, 2, 4]) {
+        const k = Math.min(1, scale);
         const f = draw(use, { ...props, outline: "#c9b6ff" }, scale);
         const what = `${use} ${JSON.stringify(props)} at ${scale}`;
         const outer = f.marks.filter(
@@ -263,7 +265,7 @@ void suite("flat figures", () => {
         assert.ok(outer.length > 0, what);
         for (const m of outer) {
           assert.ok(
-            near(m.width, 2 * SILHOUETTE),
+            near(m.width, 2 * SILHOUETTE * k),
             `${what}: ${m.key} ${m.width}`,
           );
         }
@@ -278,7 +280,7 @@ void suite("flat figures", () => {
         for (const m of inside) {
           // Over a part, or under a Rig layer, half of which shows.
           assert.ok(
-            near(m.width, INTERIOR) || near(m.width, 2 * INTERIOR),
+            near(m.width, INTERIOR * k) || near(m.width, 2 * INTERIOR * k),
             `${what}: ${m.key} ${m.width}`,
           );
         }

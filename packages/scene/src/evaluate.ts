@@ -1811,13 +1811,17 @@ function evaluatePass(
         const at = moveMark(mark, m, moved);
         // Text scaled with its node is that much smaller on screen, and
         // so is a stroke that scales with its drawing, but for a pen's
-        // width, which keeps its weight at any scale.
+        // width, which keeps its weight however large the node is drawn
+        // and thins with it drawn small, so a drawing never wears a
+        // heavier line than it was designed with.
+        const pen = mark.pen ?? 0;
         return mark.textSize !== undefined
           ? { ...at, textSize: mark.textSize * t.s }
           : mark.scaleWidth === true && t.s !== 1
             ? {
                 ...at,
-                width: (mark.width - (mark.pen ?? 0)) * t.s + (mark.pen ?? 0),
+                width: (mark.width - pen) * t.s + pen * Math.min(1, t.s),
+                ...(pen > 0 && t.s < 1 ? { pen: pen * t.s } : {}),
                 ...(mark.dash === null
                   ? {}
                   : { dash: mark.dash.map((x) => x * t.s) }),

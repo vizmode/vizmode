@@ -816,7 +816,7 @@ The user, after the flat figures shipped: "In the crop sheet showing all the ani
 - **The mechanism, general:** a new style property, `pen`: a width in frame units added to a stroke's own, which no scale widens.
   - `flatten` writes `width × scale + pen` and keeps `pen` on the mark; placement scales only the width's other part.
   - A stroke can be all pen (`width: 0, pen: …`), or a form with a pen line round it (a limb's thickness plus the outline's).
-  - It is an element option like `scaleWidth`, so a component of the model's own can draw an outline that holds its weight; the figures guide says so.
+  - It is an element option like `scaleWidth`, so a component of the model's own can draw an outline that holds its weight when enlarged; the figures guide says so.
 - **Drawn with a pen now:**
   - the outline's silhouette band (0.042 outside) and its thin lines inside (0.016), on Person, Quadruped, Avian and Rig;
   - whiskers;
@@ -833,9 +833,9 @@ The user, after the flat figures shipped: "In the crop sheet showing all the ani
   - an unoutlined old person, cat, owl and crow at story size.
 
   At 3 units tall the two are the same. At 5 and 7 the outline is the weight the contact sheets showed. Whiskers and wing bars stay hairlines.
-- **The cost, seen:** at scale 0.3, a herd, an outlined figure's pen is heavy against its small body, and whiskers are a little bolder than before. A constant pen is what a cartoonist's is, and the brief asked for one weight from 0.5 to 4. If small outlined herds turn out to matter, the pen could thin below scale 1 only.
+- **Drawn small, the pen thins (change of plan, the coordinator's word on the first sheets):** a constant pen at scale 0.3, a herd, haloed an outlined figure, its line heavy against its small body. So a pen keeps its weight at node scale 1 and above and scales with the node below it (`pen × min(1, scale)`): a figure never wears a heavier line than it was designed with. Below 1 the figures draw exactly as before the pen; the tiny sheet matches main.
 - **Tests:**
-  - an outline's silhouette and inside lines measure the same in the frame at node scales 0.5, 1, 2 and 4, on every figure, while a limb doubles at scale 2;
+  - an outline's silhouette and inside lines measure the same in the frame at node scales 1, 2 and 4, on every figure, and in proportion at 0.5 and 0.3, while a limb doubles at scale 2;
   - whiskers and wing bars measure the same at scales 1 and 3;
-  - an element's pen adds to a scaled width and is never scaled itself.
+  - an element's pen adds to a scaled width, is never widened, and thins with a node drawn at half its size.
   - Golden hashes were recomputed where whiskers, wing bars or tail strands are drawn.

@@ -102,9 +102,11 @@ export interface Style {
   readonly scaleWidth?: boolean;
   /**
    * A pen's width, in the frame's units, added to the stroke's own: a
-   * line that keeps one weight however large its drawing is scaled, as
-   * a cartoonist's pen does. `width` widens with `scaleWidth`; the pen
-   * never does. A figure's outline and its whiskers are drawn with one.
+   * line that keeps one weight however large its node is drawn, as a
+   * cartoonist's pen does, and thins with it drawn smaller than its
+   * own size, so it is never heavier than designed. `width` widens
+   * with `scaleWidth`; the pen never does. A figure's outline and its
+   * whiskers are drawn with one.
    */
   readonly pen?: number;
   /** Softens the drawing's edges over about this many scene units. */
