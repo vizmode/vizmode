@@ -396,10 +396,17 @@ void suite(
         const frame = tab.frameLocator(
           `iframe[src="${SITE}/embed/${shareId}"]`,
         );
+        // The image is visible, by its box, before its picture has
+        // loaded: on a busy machine, well before.
         await frame.locator("img.poster").waitFor({ state: "visible" });
         const loaded = await frame
           .locator("img.poster")
-          .evaluate((img: HTMLImageElement) => img.naturalWidth);
+          .evaluate((img: HTMLImageElement) =>
+            img.decode().then(
+              () => img.naturalWidth,
+              () => 0,
+            ),
+          );
         assert.ok(loaded > 0, "the poster drew");
         // The site's player, sandboxed, draws the story and is shown.
         await frame.locator("main.embed.playing").waitFor({ timeout: 30000 });
