@@ -566,6 +566,181 @@ The user reviews both texts.
 6. **The privacy and terms texts,** for the user's review.
 7. **Claude's real connection test** with a Team organization: the link end to end, and the checks above.
 
+## Series
+
+Proposed on 2026-12-08, not yet approved or built. The user asked: "For related stories, I would suggest a series feature. A series would basically be a playlist, but I'd call it a series. Maybe have a sub-agent think hard and explore such a feature and propose a preliminary design for it." It also answers #163, filed from a claude.ai session that made about 23 stories on Claude Code internals in one conversation. The reasoning, what mature products do, and the alternatives rejected are in notebooks/hosting.md ("Series: a preliminary design", 2026-12-08).
+
+**The cases it is designed for:**
+- **"How VizMode works":** the eight official stories published on 2026-12-08, credited to VizMode, from the curated studio.
+- **A curriculum built in one conversation:** about 23 stories, which asked for ordering, previous and next links, and a shared sources card or glossary.
+- **The user's own:**
+  - the three Earth's Children book reports;
+  - "Ratios: For Every…" and "Unit Rates: The Power of One", whose description already says "built on the ratios lesson".
+
+**What a series is:** an ordered list of one person's own stories, with a title, a description and a cover. It is a TV or podcast series, not a playlist, and the interface says "series" everywhere.
+
+### Decisions
+
+1. **Only the owner's own stories.**
+   - **Credit:** a series credits one author, which is what every case above is.
+   - **Simpler:** review and visibility stay simple, and nobody else's deletion or unpublishing can change it.
+   - **Other people's stories:** a teacher who wants them forks them first (scene_new `from`). A fork is their own and keeps the original's credit and license.
+   - **Collections of anyone's stories (playlists)** are deliberately not built.
+2. **A story is in at most one series.** YouTube's series playlists make the same rule for the same reason. The story's one page can then always show where it stands ("3 of 8", previous, next) with no `?series=` in its address. So canonical URLs, share cards, votes and views stay one per story. Moving a story to another series takes it out of the first.
+3. **A series is private, shared by link, or published, apart from its stories.**
+   - **What a viewer sees:** each story in a series only if they could see that story anyway.
+   - **A published series** lists only published stories, the reviewed version of each. A link-only story would otherwise become findable from a public, indexed page.
+   - **A shared series** lists the stories that are shared or published.
+   - **The owner** sees every story, with a badge on each that is narrower than the series.
+   - **Numbering** counts what the viewer sees. A hidden story leaves no gap, placeholder or count, unlike YouTube's "Private video" rows.
+   - **A visitor's view of a series with nothing visible in it** is a 404, word for word as a private one.
+   - **Sharing or publishing a series never shares or publishes a story.** The owner's share sheet says what it skips and offers one explicit action, "Share them too".
+4. **A published series is reviewed, as text.**
+   - **What review reads:** the series' title and description, its category, and the titles of its stories for context, by the same standards and the same agent (Haiku), in shadow mode until it is switched on. Nothing new is drawn: the cover is a story's poster, already reviewed.
+   - **Changes:** a change to the title or description of a published series waits in review, as a story's change does, while the gallery keeps the approved words.
+   - **What never waits:** category, cover, order and membership, since they carry no author words. Each story is reviewed as itself.
+5. **The gallery shows a series once it has two published stories,** and only while it does. A series of one is a story.
+6. **The cover is one of its stories' posters,** the first story's by default. It is never an upload, so there is no new picture to review, store or delete.
+7. **Nothing plays by itself.** At a story's end the player offers the next one, with Play next and Replay, and no countdown. This follows the user's standing rule that nothing unasked moves the playhead.
+8. **Addresses:** `/series/<page>` is the series' one page, with a 128-bit page id kept for its life, as a story's is. Stories keep `/story/<page>`; a story's page shows its series itself (decision 2).
+9. **In the gallery, a series stands in for its stories** when browsing: Popular, Top, Newest, any shelf, and profiles. Search still finds each story. Today 8 of the gallery's first 24 cards are the VizMode series.
+10. **Three ways to make one:**
+    - the person on the site;
+    - the AI, by naming the series in a story's metadata as it names the title;
+    - the maintainer, by the review CLI, for the curated studio.
+11. **Carrying components to the next story is separate from series:** `scene_new` gains `library`, which copies named components and modules from the story the conversation is on. Series membership never gives one story access to another's code.
+    - **Why:** each story stays self-contained, as forks and deletion already assume.
+    - **Where it applies:** it helps any sequence, in a series or not.
+    - **Who uses it:** carrying is the AI's concern in one conversation, while a series is often arranged later, by a person.
+12. **No glossary or series-wide sources card to write.** The series page lists the sources of its visible stories, merged and deduplicated. Each story keeps its own sources card. A glossary is content, so it belongs in a story, which can be an episode of the series.
+13. **Work accounts** make series and share them by link, as with stories, and don't publish.
+14. **Limits:** 100 stories in a series and 50 series per person. Publishing a series spends the publishing limit's token bucket.
+15. **Deletion:**
+    - **Deleting a story** removes it from its series, and the rest close up.
+    - **Deleting a series** never deletes a story.
+    - **Deleting an account** deletes its series with its studio.
+    - **Unpublishing or unsharing a story** removes it from the public series at once.
+
+### Flows
+
+- **The AI builds a series as it goes.**
+  1. The user asks for a run of related stories. On each story's first beat, Claude sets `"story": {"title": …, "series": "Claude Code internals"}`.
+  2. The first time a title is named, a private series of that name is made. Each story joins its end.
+  3. Before the next story, `scene_new({"library": ["Seq", "Lane"]})` carries the components it wrote.
+  4. The readout says `series: Claude Code internals, 4 of 4 (private)`.
+  5. The person reorders, describes, shares or publishes it on the site.
+- **The person makes one on the site.** In My stories, a story's More, then "Add to series…", picks a series or names a new one. Or on the Series tab, New series, then Add stories.
+- **The maintainer makes "How VizMode works":** `review series create --title … --description … <gallery ids in order>`, then approve it like any submission.
+- **A visitor watches.**
+  1. A gallery card, a shared link or a story's eyebrow leads to `/series/<page>`.
+  2. "Play from the start" opens the first story.
+  3. At its end, the player offers the next. Play next goes to that story's page and starts it, or the page rests on its Play button where the browser wants another press.
+  4. The panel beside every story in the series jumps anywhere.
+- **The owner publishes.**
+  1. In the series' Share sheet, Publish to the gallery shows a checklist: a title, a description, and at least two published stories, linked from there.
+  2. Submit sends it to review.
+  3. Once it is approved, the gallery shows it, with each story it holds that is published.
+
+### Data model
+
+- **StudioDomain, a new `series/` aspect** (`series.ts`, `series-sql.ts`, `series-ops.ts`; migration `series/0001`):
+  - `Series(studioId, seriesId, title, description, category, coverStoryId, titleBy, descriptionBy, createdAt, updatedAt)`, where `*By` is `model` or `person`;
+  - `SeriesStory(studioId, seriesId, storyId, position, placedBy)`, with `UNIQUE(studioId, storyId)` for decision 2. Positions are renumbered in one transaction on any reorder, since lists are at most 100.
+  - The studio is the authority for membership and order.
+  - The person's choices win, as they do for a story's title: the model's later `series` for a story the person placed, or a title the person changed, commits with a warning.
+- **PublicDomain, in its existing aspects:**
+  - **`share/` (migration 0003):** `SeriesPage(pageId, studioId, seriesId, shared, sharedAt)`, made when a series is first shared or submitted and kept for its life. `SeriesListing(pageId, position, storyId)` mirrors the studio's order, plus the live title and description, while the series is shared or published. The studio pushes the mirror after every change, as it does a story's share row.
+  - **Public reads are one object's SQL:** a page id leads to its listing, joined with each story's own share and publication state. The hot path never reaches a person's studio, and the curated studio is never a hotspot.
+  - **`publication/` (migration 0009):** `SeriesSubmission(pageId, state, entry, submittedAt, decidedAt, reason, change, changeState)`, where `entry` and `change` are `{title, description, category, coverStoryId}`, with the states and the change-waits rule stories have. It also feeds the review queue and the verdict tables, with a third `Target`, `series`.
+  - **`rank/`:** each snapshot folds a published series' stories into one entry:
+    - Popular and Top score it by its best story;
+    - Newest dates it by its newest published story, so a new episode lifts it;
+    - a series stands in only on its own shelf (its category), and its stories on other shelves still show there alone.
+    - The count above the grid still counts stories; "Showing N of M" counts cards.
+- **Ids:** `seriesId` is random and per studio, never shown; the page id is 128-bit base64url, like a story's.
+- **Core:** `story.series` is recorded in the story's metadata, locally and hosted, beside the title and category. `review import` carries it, and a fork drops it.
+- **The site's contract:**
+  - `SeriesView`: access, the series, and its episodes (page, title, description, length, poster, and the owner's state);
+  - `StoryView.series`: page, title, position, count, total length, and the episodes the viewer may see;
+  - `SiteRpc`: `mySeries`, `seriesView`, `createSeries`, `updateSeries`, `placeStory`, `orderSeries`, `deleteSeries`, `shareSeries`, `submitSeries`, each checking ownership server-side.
+  - `gallery.json` entries gain `kind: "story" | "series"`.
+
+### Each page
+
+The mockups were drawn on the site's own CSS with real posters, and looked at in Playwright's Chromium at 2×.
+
+- **The series page, `/series/<page>`:**
+  - **The head:** two columns, the cover (520 px wide) on the left and the words on the right, centered against it.
+    - **The cover:** the poster, with two plates behind it, 5 and 10 px above it and inset 8 and 16 px a side. They are the ink at 18% and 10% over the page, with a hairline. A media badge "≡ 8 stories" sits where a story's length sits.
+    - **The words:** the eyebrow "Series"; the title (`.h2`); the description (`.lede`); and particulars: "By @handle" (linked once they have a profile) · the category (linked to its shelf) · "8 stories" · "30 min" · "Updated <the newest story's publication>". The owner sees "Made <date>" in its place.
+    - **Actions:** "Play from the start" (primary) and Share (the series' sheet). The owner adds Edit details and More (Delete series…), and a status line under the actions: a badge (Private, Shared, Published, In review, Held) and one sentence, such as "The gallery shows 5 of its 8 stories: it skips those marked below, which aren't published."
+  - **The body:** the story page's grid.
+    - **On the left,** "Stories" with "8 · 30 min" dim beside it, then one row per story: the number, the poster at 192 × 108 with its length, the title and two lines of description. Each row is one link, as My stories' rows are.
+    - **The owner's rows** add a grip to drag by, a badge only where a story is narrower than the series ("Private", "Link only", "In review"), and More: Move up, Move down, Remove from series, which is the keyboard's way to reorder. The list ends with "Add stories", a dialog of the person's stories that aren't in a series, newest first, paged, with checkboxes.
+    - **On the right,** "Sources across the series", only if there are any.
+  - **On a phone,** the head stacks and the row's poster is 120 × 68.
+- **A story's page, in a series:**
+  - **The eyebrow** over the title, `.in-series`: the series' title in ink (a link) and "3 of 8" dim. It is shown only when the viewer may see the series.
+  - **The series panel,** first in the right-hand column, above Sources:
+    - a surface card headed by the series' title (a link) with "8 stories · 30 min", and previous and next as 32 px outlined icon buttons, labeled with the stories they lead to and disabled at the ends;
+    - its rows: the number (a level icon for the current story), the poster at 104 × 58 with its length, and the title in two lines. The current row is tinted `--vm-cue-soft`, with `aria-current`.
+    - Up to 8 stories show whole. Longer series show a window, one story before and four after, with "All 23 stories". On a phone the panel comes after the actions, with one before and two after.
+  - **At the end** the player shows "Up next" over the blurred last frame: the next poster with its length, "Up next · 4 of 8", the title, Play next (primary) and Replay. The last story shows only Replay, as now.
+    - The page tells the frame what is next through the relay (`up-next`), and the frame asks the page to go (`next`).
+    - The page goes to `/story/<next>?play`, which starts playing if the browser allows sound after that press, or rests on its Play button.
+- **The gallery:**
+  - **A series' card:** the story card, with the cover's plates rising into the row gap so posters stay aligned, the count badge in place of the length, the title and description, and "Series · Computing · 30 min".
+  - It links to the series page. Profiles (`/@handle`) fold the same way.
+- **The home page's featured row:** `FEATURED` may name a series page. The `featured` script reads its card and poster as it does a story's.
+- **My stories:**
+  - **Two tabs,** Stories and Series (`/mine`, `/mine/series`), in the segmented chips.
+  - **A story's row:** a story in a series adds "How VizMode works · 3 of 8" to its particulars. Its More gains "Add to series…", or "Move to another series…" and "Remove from series".
+  - **The dialog:** "Add to a series" lists the person's series (cover, title, "2 stories · Published") and "New series", named in place, with one line: "<title> goes at the end. A story is in one series at a time."
+  - **The Series tab:** a list of the person's series, each with its cover and plates, title, description, "8 stories · Made …" and a status badge. New series sits at the top. The empty state reads "No series yet. A series is stories meant to be watched in order. Make one here, or ask your AI to put the stories it makes in a series."
+- **The series' Share sheet:** the story sheet's shape.
+  - **The link:** the link and Copy link, the "Anyone with the link" switch, and Stop sharing.
+  - **Private stories:** when some are private, a line says so, "2 of its stories are private, so people with the link won't see them.", with "Share them too".
+  - **Publish to the gallery:** its checklist. There is no license choice: each story keeps its own, and the series page claims none. A work account has no Publish row.
+- **Edit details:** the title (up to 80 characters), the description (up to 400), the category, and the cover chosen from the stories' posters.
+- **The share card:** `/series/<page>/card.png`, the story card's design. The cover is framed with its plates and the play button, and "Series · 8 stories · 30 min" stands where the category does. It is drawn lazily, stamped by design, title, count, length and the cover's poster stamp. og:type is `website`. There is no oEmbed or embed for a series yet.
+
+### The MCP surface
+
+No new tool.
+- **`story.series` on scene_beat:** a string, or `{"title", "description"}`, or null to take the story out. Its description, 267 characters: "The series this story belongs to, by its title, when the user is making several stories meant to be watched in order: each joins the end of its series, made the first time a title is named. {"title", "description"} also describes the series. null takes the story out."
+- **The readout** gains `series: <title>, 3 of 8 (private)`. A story in no series gets no line and no nudge, unlike the category.
+- **`library` on scene_new:** names of components and modules in the story this conversation is on, copied into the new story with whatever they import, as a fork copies them. Its description: "Names of components and modules in the story this conversation is on to copy into the new one, with what they import, so a story that follows reuses them instead of writing them again." Its answer names what came: "ok: a new, empty story, with 2 components from 20261208-…: Seq, Lane." An unknown name is an error that lists the story's own names. Locally it needs no `trust`: the code is the user's own story's.
+- **The model-text rules:** both descriptions name no topic and fit `DESCRIPTION_BUDGET`.
+
+### First, and later
+
+1. **`scene_new` `library`:** small and independent; closes #163's second half. It can ship first.
+2. **The series, for "How VizMode works":**
+   - the studio aspect, PublicDomain's rows, review of a series, and `review series create|order|show|delete`;
+   - the series page, a story's eyebrow, panel and Up next, the share card;
+   - the gallery's series cards and folding, profiles, featured.
+   - Verified by e2e on the local stack: visibility at each state, numbering without gaps, unpublishing and deletion, a folded snapshot, the 404s. Then screenshots to the user at phone and desktop width, in both themes.
+3. **The person's own series on the site:** My stories' Series tab and dialog, the owner's series page (reorder, add, remove, Edit details), and its Share sheet with Publish. This serves the book reports.
+4. **The AI's `story.series`,** measured with test sessions as the category was: does Claude group only what was meant to go together?
+
+**Deferred:**
+- watched marks and "Continue" (first in the browser's own storage, then for signed-in viewers);
+- continuing to the next story in place, without a page load;
+- a series as one downloadable web page, with chapters by story;
+- an embed and oEmbed for a series;
+- series in search results;
+- newest-first ("episodic") order;
+- the in-chat view showing a story's series;
+- series on the local `view` pages;
+- forking a whole series;
+- a Series shelf;
+- playlists of anyone's stories.
+
+**Checks that would change this:**
+- **Folding:** does it bury strong stories? If plays of series' stories fall after folding, show series on a shelf instead.
+- **Play next:** does `?play` start with sound in Chrome and Safari after the press? If not, continuing in place moves up from deferred.
+- **The AI:** does Claude over-group stories, unasked? If it does, the description asks for the user's word first.
+
 ## What this will not build (for now)
 
 - multi-user rooms;
