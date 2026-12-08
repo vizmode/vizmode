@@ -61,7 +61,8 @@ export function speechConcurrency(
  * ElevenLabs when a key is configured, else no speech (captions only).
  * Its requests queue in the process's one queue, at most
  * `VIZMODE_TTS_CONCURRENCY` at once, and are retried when refused for
- * being too many.
+ * being too many. `VIZMODE_ELEVENLABS_URL` moves where they go: the
+ * end-to-end tests point it at a fake voice (e2e/fake-voice.ts).
  */
 export function ttsFromEnv(
   env: NodeJS.ProcessEnv = process.env,
@@ -71,11 +72,13 @@ export function ttsFromEnv(
     return null;
   }
   speechQueue ??= new SpeechQueue(speechConcurrency(env));
+  const url = env.VIZMODE_ELEVENLABS_URL;
   return queuedSpeech(
     new ElevenLabs({
       apiKey,
       voice: env.VIZMODE_VOICE ?? DEFAULT_VOICE,
       model: env.VIZMODE_MODEL ?? DEFAULT_MODEL,
+      ...(url === undefined || url === "" ? {} : { url }),
     }),
     speechQueue,
   );
@@ -85,7 +88,12 @@ export interface LocalHostOptions {
   readonly session: string;
   readonly shaper: Shaper;
   readonly channel?: ViewerChannel;
-  readonly tts?: TTSProvider | null;
+  /**
+   * The voice, or null for none. Never taken from the environment
+   * unless asked, by `ttsFromEnv()`, so a test cannot speak through
+   * ElevenLabs because a key is in the shell.
+   */
+  readonly tts: TTSProvider | null;
   readonly root?: string;
   readonly openViewer?: () => Promise<void>;
   readonly log?: (line: string) => void;
@@ -103,7 +111,7 @@ export function localHost(o: LocalHostOptions): Host {
     engine: inProcessEngine(o.shaper, new VmLoader()),
     rasterizer: new ResvgRasterizer(),
     shaper: o.shaper,
-    tts: o.tts === undefined ? ttsFromEnv() : o.tts,
+    tts: o.tts,
     images: new WebImages(),
     ...(o.openViewer === undefined ? {} : { openViewer: o.openViewer }),
     ...(o.log === undefined ? {} : { log: o.log }),

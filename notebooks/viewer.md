@@ -868,3 +868,23 @@ The user, on an iPad: "I can't scroll the sources card that appears at the end o
   - Chromium's swipe is a real touch through CDP, so `touch-action` is exercised. WebKit under Playwright has only taps, so there the swipe is the pointer events a finger makes, dispatched in the view.
 - **Not verified:** a real iPad, and the Claude app itself. The simulator wasn't run this time.
 - **Screenshots** from the app e2e, `card-{chromium,webkit}-{ipad,phone}-{inline,fullscreen}-{first,last}-{dark,light}.png` and `card-three-…`.
+
+## The live e2e never calls ElevenLabs (2026-12-08)
+
+The user: "I don't see the need to constantly rerun actual 11 Labs calls or Claude API calls. Why would we do that even for local tests? That shit should be mocked."
+
+`host-local/e2e/live.e2e.ts` was the one suite that spoke through the real API: with `ELEVENLABS_API_KEY` in the shell its servers inherited the key, and without it three tests skipped and the WebKit one ran without sound. Now:
+- **A fake voice** (`e2e/fake-voice.ts`) answers `stream/with-timestamps` on 127.0.0.1 in the real endpoint's shape: JSON lines, MP3 as base64 in three pieces, alignment on two of them and empty on one, absolute character times at about 2.9 words a second. The MP3 is silent, MPEG-1 Layer III mono frames at 128 kb/s, 44.1 kHz. Chromium and WebKit both decode it. Servers reach it through a new seam, `VIZMODE_ELEVENLABS_URL` (core's `ElevenLabs` takes a `url`), with a key only it accepts.
+- **No keys and no network** (`e2e/offline.ts`). The suite deletes `ELEVENLABS_API_KEY` and `ANTHROPIC_API_KEY` from its own environment and from every server's. Each server is preloaded with a guard on `net.Socket.prototype.connect`, through which fetch, https and everything else on TCP pass. It refuses any host but this computer and writes the attempt to a log, and the browsers' pages are watched the same way. The suite's `after` hook fails if the log holds anything. A first test proves the guard works: a preloaded process with keys in its environment finds them gone, and is refused on both api.elevenlabs.io and api.anthropic.com.
+- **Nothing skips for a key.** The audio tests, the WebKit "sound cut off mid-turn" test and the speech paths always run. The first test now asserts both lines' audio was fetched, every time.
+
+**The rest of the repo**, audited:
+- Two unit tests (`carry`, `rejections`) built a local host with no `tts`, so `localHost` took the voice from the environment. With a key in the shell, `pnpm test` would have voiced their lines through ElevenLabs. `LocalHostOptions.tts` is now required, so a host states its voice and the type checker catches one that doesn't. `cli.ts` now calls `ttsFromEnv()` itself.
+- The mcp e2e harnesses now blank `ANTHROPIC_API_KEY`, as `test/stack.ts` already did. Their network guard already refused any call.
+- Everything else was already safe:
+  - every spawned `vizmode serve` sets `VIZMODE_TTS=off`;
+  - the hosted suites run behind `VIZMODE_NO_NETWORK` with recorded narration and the fixture reviewer;
+  - the benches have no voice.
+- The review eval (`pnpm --filter @vizmode/mcp review-eval`) is the one deliberate run against a real model. Nothing imports it or chains into it, it stops for `--yes`, and it builds its stories without a voice.
+
+**Verified:** check, lint (no warnings) and 2512 unit tests (2511 pass, 1 opt-in parity skip as before), with the real key in the shell. Every host-local e2e file through `launch.ts`, once with `ELEVENLABS_API_KEY` set in the shell and once with it unset: 65 of 65 pass both times, nothing skipped, the same tests, and no refused connection in either log. The live suite alone takes about 3.6 minutes, with WebKit.

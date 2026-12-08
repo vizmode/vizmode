@@ -264,7 +264,7 @@ void suite(
           {
             configPath: mcpConfig,
             vars: { VIZMODE_NO_NETWORK: "1", VIZMODE_TTS: "off" },
-            secrets: { ELEVENLABS_API_KEY: "" },
+            secrets: { ELEVENLABS_API_KEY: "", ANTHROPIC_API_KEY: "" },
           },
           {
             configPath: authConfig,

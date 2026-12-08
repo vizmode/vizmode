@@ -164,7 +164,7 @@ void suite(
               VIZMODE_APP_ORIGIN: SITE,
               VIZMODE_ISSUER: AUTH,
             },
-            secrets: { ELEVENLABS_API_KEY: "" },
+            secrets: { ELEVENLABS_API_KEY: "", ANTHROPIC_API_KEY: "" },
           },
           {
             configPath: authConfig,
