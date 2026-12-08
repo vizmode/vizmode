@@ -15,7 +15,16 @@ export interface ElevenLabsOptions {
   readonly voice: string;
   readonly model: string;
   readonly fetch?: typeof fetch;
+  /**
+   * Where the service answers, ElevenLabs' own API unless given. The
+   * end-to-end tests give a fake voice on this computer, so that no
+   * test speaks through the real one.
+   */
+  readonly url?: string;
 }
+
+/** ElevenLabs' own API. */
+export const ELEVENLABS_URL = "https://api.elevenlabs.io";
 
 /** The user's chosen default: Elise on v4 Turbo. */
 export const DEFAULT_VOICE = "EST9Ui6982FZPSi7gCHi";
@@ -45,7 +54,7 @@ export class ElevenLabs implements TTSProvider {
   ): Promise<Speech> {
     const f = this.#o.fetch ?? fetch;
     const res = await f(
-      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(this.#o.voice)}/stream/with-timestamps?output_format=mp3_44100_128`,
+      `${this.#o.url ?? ELEVENLABS_URL}/v1/text-to-speech/${encodeURIComponent(this.#o.voice)}/stream/with-timestamps?output_format=mp3_44100_128`,
       {
         method: "POST",
         headers: {
