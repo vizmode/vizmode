@@ -1,0 +1,100 @@
+# The browser lane: every package's end-to-end tests, each package a job
+# of its own, in Playwright's own Chromium and WebKit. It runs on each
+# push to main, by hand, and nightly (nightly.yml calls it). It takes
+# longer than the fast lane and gates nothing.
+#
+# On macOS, as the tests were written: Playwright's Chromium on Linux
+# has no H.264 or AAC encoder, so no story's video can be made there,
+# and Linux's WebKit is another port (notebooks/ci.md). macOS runners
+# cost nothing for a public repository.
+#
+# Nothing here has a key: ELEVENLABS_API_KEY and ANTHROPIC_API_KEY are
+# set empty. The tests speak through a fake voice and refuse any
+# connection off this computer (host-local/e2e/offline.ts), and the
+# Workers under test get stand-in secrets from the tests. VIZMODE_TTS is
+# not set: each test says whether its server speaks, and a server that
+# speaks inherits the rest of the environment.
+#
+# Tests named in .github/e2e-quarantine.txt are skipped, each with its
+# reason there.
+
+name: E2E
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: E2E (${{ matrix.package }})
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [host-local, mcp, auth]
+    env:
+      ELEVENLABS_API_KEY: ""
+      ANTHROPIC_API_KEY: ""
+      # Where the tests leave screenshots and videos, uploaded on failure.
+      VIZMODE_E2E_OUT: ${{ github.workspace }}/e2e-out
+      VIZMODE_SHOTS: ${{ github.workspace }}/e2e-out/shots
+      VIZMODE_AUTH_SHOTS: ${{ github.workspace }}/e2e-out/auth-shots
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/../ms-playwright
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      # Playwright's own Chromium and WebKit, cached by its version.
+      - name: Playwright's version
+        id: playwright
+        run: echo "version=$(pnpm --filter @vizmode/host-local exec playwright-core --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: pnpm e2e:browsers
+
+      # video.e2e.ts checks the videos it makes with ffmpeg and ffprobe.
+      - name: ffmpeg
+        if: matrix.package == 'host-local'
+        run: command -v ffmpeg || brew install ffmpeg
+
+      - run: mkdir -p "$VIZMODE_E2E_OUT"
+      - name: E2E tests
+        run: |
+          # Each quarantined name, matched whole, as a skip pattern. Node
+          # doesn't list a test it skips by pattern, so each is a warning
+          # on the run's page.
+          skips=()
+          while IFS= read -r name; do
+            case "$name" in ''|'#'*) continue ;; esac
+            echo "::warning title=Quarantined, not run (.github/e2e-quarantine.txt)::$name"
+            escaped=$(printf '%s' "$name" | sed 's/[][\.*^$()+?{}|/]/\\&/g')
+            skips+=("--test-skip-pattern=^${escaped}\$")
+          done < .github/e2e-quarantine.txt
+          node --test --test-timeout=300000 "${skips[@]}" 'packages/${{ matrix.package }}/e2e/**/*.e2e.ts'
+
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.package }}-${{ github.run_attempt }}
+          path: e2e-out/
+          retention-days: 7
+          if-no-files-found: ignore
