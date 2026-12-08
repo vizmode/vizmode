@@ -26,17 +26,16 @@
 import type { CategoryId } from "./categories.ts";
 import type { Byline, Deletion, PublicationState, Source } from "./contract.ts";
 
-/** The longest title a series takes. */
-export const SERIES_TITLE_LIMIT = 80;
-
-/** The longest description a series takes. */
-export const SERIES_DESCRIPTION_LIMIT = 400;
-
-/** The most stories one series holds. */
-export const SERIES_STORY_LIMIT = 100;
-
-/** The most series one person keeps. */
-export const SERIES_LIMIT = 50;
+/**
+ * A series' limits, as core keeps them (@vizmode/core's series.ts), so
+ * the site refuses exactly what the model's tools refuse.
+ */
+export {
+  SERIES_DESCRIPTION_LIMIT,
+  SERIES_LIMIT,
+  SERIES_STORY_LIMIT,
+  SERIES_TITLE_LIMIT,
+} from "@vizmode/core/series";
 
 /**
  * Where a story stands, for its series' owner, when it is narrower than

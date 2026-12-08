@@ -16,7 +16,13 @@ import path from "node:path";
 import { suite, test } from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { McpServer } from "@modelcontextprotocol/server";
-import type { Host, SessionRecord, Sessions, ToolOptions } from "@vizmode/core";
+import type {
+  Host,
+  SeriesKeeper,
+  SessionRecord,
+  Sessions,
+  ToolOptions,
+} from "@vizmode/core";
 import {
   AFTER_COMMIT,
   READOUT_PARTS,
@@ -184,6 +190,51 @@ void suite("a committed beat is never answered as a failure", () => {
     assert.equal(again.beat, "b1");
     assert.deepEqual(again.faults, [AFTER_COMMIT.broadcast]);
     assert.equal((await stored(s)).beats.length, 1);
+  });
+
+  void test("a series that fails after the commit, or in the readout, never undoes the beat", async () => {
+    // Weighed before, refused only after: the beat is stored.
+    const keeper = localHost({
+      session: "unused",
+      shaper,
+      root,
+      tts: null,
+    }).series!;
+    /** This computer's series, but for what `over` makes fail. */
+    const failing = (over: Partial<SeriesKeeper>): SeriesKeeper => ({
+      list: () => keeper.list(),
+      find: (name) => keeper.find(name),
+      of: (story) => keeper.of(story),
+      create: (title, description) => keeper.create(title, description),
+      describe: (id, change) => keeper.describe(id, change),
+      order: (id, stories) => keeper.order(id, stories),
+      place: (story, id) => keeper.place(story, id),
+      remove: (id) => keeper.remove(id),
+      ...over,
+    });
+    const s = await open({
+      series: failing({
+        create: () => Promise.reject(new Error("the disk is full")),
+      }),
+    });
+    const r = await s.submit({
+      ...BEAT,
+      story: { ...BEAT.story, series: "Never made" },
+    });
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.deepEqual(r.faults, [AFTER_COMMIT.series]);
+    assert.equal(r.notes, undefined);
+    assert.doesNotMatch(r.snapshot, /^series:/m);
+    assert.equal((await stored(s)).beats.length, 1);
+    // A readout that cannot read the series says so, and only that.
+    const blind = await open({
+      series: failing({ of: () => Promise.reject(new Error("unreadable")) }),
+    });
+    const b = await blind.submit(BEAT);
+    assert.ok(b.ok, JSON.stringify(b));
+    assert.match(b.snapshot, new RegExp(`^series: ${UNREADABLE}$`, "m"));
+    assert.deepEqual(b.faults, ["the readout's series"]);
+    assert.match(b.snapshot, /^story: "Faults after the commit"/m);
   });
 
   void test("a readout that fails as a whole still answers that the beat committed", async () => {

@@ -18,6 +18,8 @@ import {
   NEW_PRIMER,
   REMOVE_PRIMER,
   RESET_PRIMER,
+  SERIES_FIELD_PRIMER,
+  SERIES_PRIMER,
   SHOW_PRIMER,
   BEAT_PRIMER,
   CARRY_PRIMER,
@@ -50,6 +52,7 @@ import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
 import { faultLine, recordFault, toModel } from "./faults.ts";
+import { seriesTool } from "./series.ts";
 import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
 
 /** What the server tells the client about itself, on every host. */
@@ -299,6 +302,11 @@ const BEAT_INPUT = z
           .describe(
             'How the voice says words it would guess at, for the whole story: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi"}. Captions show the words as written; null drops an entry.',
           ),
+        // A title, {"title", "description"} or null, as its description
+        // says; any other value goes through to the beat's own check,
+        // which says what it takes, where a schema could only say
+        // "invalid".
+        series: z.unknown().optional().describe(SERIES_FIELD_PRIMER),
       })
       .loose()
       .optional()
@@ -490,12 +498,14 @@ export function registerTools(
               ? `${committed} ${NO_VIEW} In chat, write one short sentence that gives the user its link, once in this conversation, and nothing else: no recap of the scene or its narration, no mention of checks, no list of next steps. ${PAGE_LINK}${link}`
               : `${committed} It plays on the story's page, at the link the user was given, and it says everything. ${IN_CHAT}`;
         const faults = faultNote(r.beat, "committed", r.faults);
+        const notes = (r.notes ?? []).map((n) => `note: ${n}`);
         return {
           content: [
             text(
               [
                 `ok: ${note}`,
                 ...faults,
+                ...notes,
                 ...r.warnings.map((w) => `warning: ${w}`),
                 "",
                 r.snapshot,
@@ -511,6 +521,7 @@ export function registerTools(
             viewer: url,
             note,
             ...(faults.length === 0 ? {} : { faults }),
+            ...(notes.length === 0 ? {} : { notes: [...(r.notes ?? [])] }),
             warnings: [...r.warnings],
             scene: r.snapshot,
           },
@@ -739,6 +750,69 @@ export function registerTools(
               `ok: a new story is made, and this conversation is on it, but its answer could not be built, a fault in VizMode. Do not call scene_new again; scene_get reads the story.\n\nsession: ${s.record.id}`,
             ),
           ],
+        };
+      }
+    },
+  );
+
+  server.registerTool(
+    "scene_series",
+    {
+      title: "VizMode: the user's series",
+      description: SERIES_PRIMER,
+      inputSchema: z.object({
+        series: z
+          .string()
+          .optional()
+          .describe(
+            "A series of the user's, by its title or id. Leave it out to list them all.",
+          ),
+        title: z.string().optional().describe("A new title for the series."),
+        description: z
+          .string()
+          .optional()
+          .describe(
+            'A sentence or two on what the whole series covers; "" for none.',
+          ),
+        order: z
+          .array(z.string().min(1))
+          .max(100)
+          .optional()
+          .describe(
+            "Every story of the series by its session name, each once, in the new order.",
+          ),
+        add: z
+          .boolean()
+          .optional()
+          .describe(
+            "true puts this story at the series' end, making the series if none has that title.",
+          ),
+        remove: z
+          .boolean()
+          .optional()
+          .describe("true takes this story out of its series."),
+      }),
+    },
+    async (ask) => {
+      const s = sessions.current;
+      try {
+        const r = await seriesTool(
+          s.host.series,
+          {
+            id: s.record.id,
+            beats: s.record.beats.length,
+            title: s.record.title,
+          },
+          ask,
+        );
+        return {
+          ...(r.error === true ? { isError: true } : {}),
+          content: [text(r.text)],
+        };
+      } catch (err) {
+        return {
+          isError: true,
+          content: [text(toModel(err, "working on the user's series", s.host))],
         };
       }
     },

@@ -10,6 +10,7 @@
 import type { Library } from "@vizmode/scene/fold";
 import type { Shaper } from "@vizmode/scene";
 import type { Engine } from "./jobs.ts";
+import type { SeriesKeeper } from "./series.ts";
 import type {
   CheckedBeat,
   SessionRecord,
@@ -252,6 +253,13 @@ export interface Host {
   readonly prefs?: PrefsStore;
   /** Where scene_feedback reports go. */
   readonly feedback?: FeedbackSink;
+  /**
+   * The person's series, which a beat's "story": {"series"} and
+   * scene_series read and change (series.ts): locally beside the
+   * sessions on disk, hosted in the person's studio. Without it, the
+   * story is in no series and asking for one is refused.
+   */
+  readonly series?: SeriesKeeper;
   /**
    * Fetches the pictures beats give by URL. Without it, a beat can show
    * only pictures added from files.
