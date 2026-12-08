@@ -21,6 +21,7 @@ import {
   STANDARD_COMPONENTS,
   evaluateScene,
   frameToSvg,
+  labelSides,
   listParts,
   nearestAlong,
   picksIn,
@@ -322,6 +323,7 @@ export async function runDraw(
   let player: Player | undefined;
   const tiles: Tile[] = [];
   const issues: (readonly Issue[])[] = [];
+  const sides: Record<string, string>[] = [];
   let parts: string | undefined;
   for (const tile of job.tiles) {
     let frame: Pick<Frame, "marks" | "nodes" | "view" | "issues">;
@@ -349,6 +351,9 @@ export async function runDraw(
     }
     tiles.push({ frame, label });
     issues.push(frame.issues);
+    if (job.sides === true) {
+      sides.push(Object.fromEntries(labelSides(frame)));
+    }
     if (job.parts !== undefined && parts === undefined) {
       parts = listParts(frame, job.parts);
     }
@@ -371,7 +376,12 @@ export async function runDraw(
           { width: job.width, columns: job.columns ?? tiles.length, images },
           shaper,
         );
-  return { svg, issues, ...(parts === undefined ? {} : { parts }) };
+  return {
+    svg,
+    issues,
+    ...(parts === undefined ? {} : { parts }),
+    ...(job.sides === true ? { sides } : {}),
+  };
 }
 
 /**
