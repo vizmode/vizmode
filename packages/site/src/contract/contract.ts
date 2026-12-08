@@ -198,6 +198,16 @@ export interface GallerySeries {
   readonly updatedAt: string;
 }
 
+/**
+ * What a compact card of a series shows: its cover, its count and its
+ * title, linking to its page. The home page's featured row keeps only
+ * this of a series it features (featured.ts).
+ */
+export type CompactSeries = Pick<
+  GallerySeries,
+  "kind" | "id" | "title" | "stories" | "cover"
+>;
+
 /** A card of the gallery: a story, or a series standing in for its stories. */
 export type GalleryItem = GalleryStory | GallerySeries;
 

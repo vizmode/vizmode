@@ -213,6 +213,10 @@ function startStory(q: URLSearchParams): void {
         video: videoOf(relay),
         // Share opens the page's own sheet, where the page has one.
         pageShare: pageShareOf(relay),
+        // The story after it in its series, offered at its end; and,
+        // come to by Play next, it plays at once (`&play`).
+        upNext: { get: () => relay.upNext(), go: () => relay.next() },
+        ...(q.has("play") && pinned === null ? { play: true } : {}),
         // Only once drawn: a frame out of sight may not draw for a while.
         onReady: () =>
           requestAnimationFrame(() =>

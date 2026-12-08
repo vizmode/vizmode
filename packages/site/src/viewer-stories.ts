@@ -74,7 +74,13 @@ export class ViewerStories implements StoryService {
   }
 
   listGallery(): Promise<GalleryPage> {
-    return Promise.resolve({ stories: [], counts: {}, total: 0, next: null });
+    return Promise.resolve({
+      stories: [],
+      counts: {},
+      total: 0,
+      cards: 0,
+      next: null,
+    });
   }
 
   galleryStory(): Promise<GalleryStory | null> {

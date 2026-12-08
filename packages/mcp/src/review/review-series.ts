@@ -132,13 +132,8 @@ async function shown(
 ): Promise<SeriesShown> {
   const pd = publicDomain(env);
   const sub = owned.submission;
-  const held =
-    owned.studioId === CURATED.studioId
-      ? ((await studio(env, CURATED).series(
-          owned.seriesId,
-        )) as Series.Held | null)
-      : null;
-  const ids = held?.stories.map((s) => s.storyId) ?? [];
+  // As the PublicDomain mirrors it: a series shared or submitted.
+  const ids = (await pd.seriesListing(owned.page)) as string[];
   const stories = await Promise.all(
     ids.map(async (storyId) => {
       const standings = (await pd.statuses(owned.studioId, [storyId])) as {

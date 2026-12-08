@@ -188,6 +188,7 @@ const byline =
           { text: `Made ${day(view.story.createdAt)}` },
         ]}
         sources={view.sources}
+        series={view.series ?? null}
       >
         <Fragment slot="actions">
           <ShareSheet
@@ -264,6 +265,8 @@ const byline =
         sources={view.story.sources}
         countViews
         shares
+        series={view.series ?? null}
+        play={Astro.url.searchParams.has("play")}
       >
         <Fragment slot="actions">
           <StoryShare

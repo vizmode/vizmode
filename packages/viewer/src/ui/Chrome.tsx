@@ -67,6 +67,7 @@ import {
 import { captionPieces } from "./caption.ts";
 import { captionShown, captionsForced } from "./store.ts";
 import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
+import type { UpNext } from "../relay.ts";
 import type { PlayerVideo } from "../video/protocol.ts";
 import type { Confidence } from "@vizmode/scene";
 import type {
@@ -185,6 +186,63 @@ export function Overlay({
           />
         </TipProvider>
       ) : null}
+      {s.upNextCard && s.upNext !== null ? (
+        <UpNextCard upNext={s.upNext} actions={actions} />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * What a story in a series ends on: the story after it, offered over
+ * its last picture, dimmed, with Play next and Replay. It waits for the
+ * press: nothing counts down, and nothing plays by itself. Play next
+ * asks the page around the view to go to that story, which starts it.
+ */
+function UpNextCard({
+  upNext,
+  actions,
+}: {
+  upNext: UpNext;
+  actions: UiActions;
+}): ReactNode {
+  return (
+    <div className="up-next" role="group" aria-label={upNext.label}>
+      <div className="up-next-box">
+        {upNext.poster === null ? null : (
+          <div className="up-next-poster">
+            <img src={upNext.poster} alt="" />
+            {upNext.length === null ? null : (
+              <span className="up-next-length">
+                <span className="vm-visually-hidden">Length </span>
+                {upNext.length}
+              </span>
+            )}
+          </div>
+        )}
+        <div className="up-next-words">
+          <p className="up-next-label">{upNext.label}</p>
+          <p className="up-next-title">{upNext.title}</p>
+          <div className="up-next-buttons">
+            <button
+              type="button"
+              className="start up-next-play"
+              onClick={() => actions.playNext()}
+            >
+              <Play aria-hidden />
+              <span>Play next</span>
+            </button>
+            <button
+              type="button"
+              className="up-next-replay"
+              onClick={() => actions.replay()}
+            >
+              <RotateCcw aria-hidden />
+              <span>Replay</span>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

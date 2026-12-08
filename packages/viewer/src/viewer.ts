@@ -24,7 +24,7 @@ import { executionMode } from "./library.ts";
 import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
 import { tooOld } from "./stale.ts";
-import type { ShareAt } from "./relay.ts";
+import type { ShareAt, UpNext } from "./relay.ts";
 import type { ShareService } from "./share.ts";
 import { siteName } from "./share.ts";
 import type { Theme } from "./renderer.ts";
@@ -129,6 +129,23 @@ export interface ViewerOptions {
    */
   readonly whole?: {
     readonly poster?: { readonly beat: string; readonly at: string };
+  };
+  /**
+   * A finished story the person asked to play as they came to it, by
+   * pressing Play next at the end of the story before it in its series
+   * (`#relay&story&play`): it starts at once rather than resting at its
+   * poster, where the browser lets its sound start after that press,
+   * and otherwise rests on its Play button. Nothing else plays a story
+   * by itself.
+   */
+  readonly play?: boolean;
+  /**
+   * The story that follows in its series, as the page around the view
+   * offers it at the story's end (relay.ts's UpNext), and the way there.
+   */
+  readonly upNext?: {
+    get(): Promise<UpNext | null>;
+    go(): void;
   };
   /** Where the story downloads from, in a browser window the server serves. */
   readonly downloads?: { readonly html: string; readonly video: string };
@@ -238,6 +255,15 @@ export function startViewer(o: ViewerOptions): void {
     .then((able) => {
       if (able && store.get().video === null) {
         store.set({ video: { state: "ready" } });
+      }
+    })
+    .catch(() => undefined);
+  o.upNext
+    ?.get()
+    .then((upNext) => {
+      store.set({ upNext });
+      if (playback !== undefined) {
+        show(playback);
       }
     })
     .catch(() => undefined);
@@ -550,6 +576,16 @@ export function startViewer(o: ViewerOptions): void {
     closeSourcesCard: () => {
       cardClosed = true;
       store.set({ sourcesCard: false });
+      // Up next follows the sources card, once it is closed.
+      if (playback !== undefined) {
+        show(playback);
+      }
+    },
+    playNext: () => o.upNext?.go(),
+    replay: () => {
+      if (tr !== null && face(tr) === "replay") {
+        actions.togglePlay();
+      }
     },
   };
 
@@ -798,6 +834,10 @@ export function startViewer(o: ViewerOptions): void {
     tr = t;
     if (o.whole !== undefined) {
       atPoster(p, r, o.whole.poster, pinned === null ? state : {});
+      if (o.play === true && r.last >= r.first) {
+        // Asked for by the press of Play next on the story before.
+        queueMicrotask(() => actions.start());
+      }
     } else {
       for (const effect of effects) {
         apply(p, effect);
@@ -1020,10 +1060,13 @@ export function startViewer(o: ViewerOptions): void {
     if (tr.phase === "playing") {
       cardClosed = false;
     }
+    const sourcesCard = !cardClosed && closing(tr, p);
     store.set({
       face: face(tr),
       prompt: shown,
-      sourcesCard: !cardClosed && closing(tr, p),
+      sourcesCard,
+      upNextCard:
+        !sourcesCard && store.get().upNext !== null && finishedAtEnd(tr, p),
     });
     if (tr.phase === "behind") {
       void watchAbove(p);
@@ -1284,6 +1327,19 @@ export function startViewer(o: ViewerOptions): void {
       return false;
     }
     return true;
+  }
+
+  /**
+   * Whether a finished story has played to the end of its last turn,
+   * where Up next offers the story after it.
+   */
+  function finishedAtEnd(t: Transport, p: Playback): boolean {
+    return (
+      t.phase === "finished" &&
+      t.head.end &&
+      t.head.turn === p.entries.length - 1 &&
+      t.last === p.entries.length - 1
+    );
   }
 
   /** When the story came to rest at its end, more turns still possible. */

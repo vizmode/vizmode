@@ -910,6 +910,17 @@ export class PublicDomain extends DurableObject<Env> {
     return SeriesPageOps.pageOfStory({ context }, storyId)?.pageId ?? null;
   }
 
+  /**
+   * A series' stories in its listing's order, by story id, whatever
+   * each one's state: for review alone, never a viewer.
+   */
+  seriesListing(pageId: string): string[] {
+    const context = contextOf(this);
+    return SeriesPageSql.selectMembers(context.sql, { pageId }).map(
+      (m) => m.storyId,
+    );
+  }
+
   /** A published series' card, as the gallery shows it; null otherwise. */
   gallerySeries(pageId: string): GallerySeries | null {
     const context = contextOf(this);
