@@ -207,9 +207,21 @@ export interface ChecklistItem {
   readonly met: boolean;
   /** How to meet it, beneath, while it isn't met. */
   readonly help?: string;
+  /**
+   * What meets it, at the item's end while it isn't met: a button's
+   * word ("Add") and its whole name for a screen reader ("Add a title").
+   */
+  readonly action?: {
+    readonly label: string;
+    readonly name: string;
+    readonly onSelect: () => void;
+  };
 }
 
-/** What something needs, each item met or not yet, and how. */
+/**
+ * What something needs, each item met or not yet, and how: said beneath
+ * it, or done from a button at its end.
+ */
 export function Checklist(props: {
   /** What the list is: "What the gallery asks". */
   readonly label: string;
@@ -226,6 +238,17 @@ export function Checklist(props: {
               <span className="vm-hint">{item.help}</span>
             )}
           </span>
+          {!item.met && item.action !== undefined && (
+            <button
+              type="button"
+              className="vm-button"
+              data-size="sm"
+              aria-label={item.action.name}
+              onClick={item.action.onSelect}
+            >
+              {item.action.label}
+            </button>
+          )}
         </li>
       ))}
     </ul>

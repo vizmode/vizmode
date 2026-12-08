@@ -1,9 +1,10 @@
 /**
  * The owner's More menu on one of their stories, on its page and on its
- * row in My stories: Rename, and Delete, each done rarely, so they wait
- * behind the menu (the design system's Menu). Rename opens a dialog of
- * the story's title and description (RenameDialog.tsx). Delete can't be
- * taken back, so it asks first (ConfirmDialog).
+ * row in My stories: Edit details, and Delete, each done rarely, so they
+ * wait behind the menu (the design system's Menu). Edit details opens a
+ * dialog of the story's title and description (DetailsDialog.tsx), and
+ * the focus comes back to the menu's button once it closes. Delete can't
+ * be taken back, so it asks first (ConfirmDialog).
  *
  * Each posts to the story's own address (pages/mine/[id]), answered as
  * JSON, and the service has the last word: what it refuses comes back
@@ -12,7 +13,7 @@
  */
 
 import { Ellipsis, PencilLine, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ConfirmDialog, Menu } from "@vizmode/ui/react";
 import type {
   Deletion,
@@ -21,7 +22,7 @@ import type {
 } from "../contract/contract.ts";
 import { DELETED_KEY } from "../deleted.ts";
 import { titleOf } from "../present.ts";
-import RenameDialog from "./RenameDialog.tsx";
+import DetailsDialog from "./DetailsDialog.tsx";
 
 const UNAVAILABLE =
   "VizMode's story service did not answer. Try again in a minute.";
@@ -54,24 +55,25 @@ export interface StoryMoreProps {
   readonly size?: "md" | "sm";
   /** Which edge of the button the menu lines up with; the end. */
   readonly align?: "start" | "end";
-  /** The story as it now stands, once renamed. */
-  readonly onRenamed?: (story: MyStory) => void;
+  /** The story as it now stands, once its details are saved. */
+  readonly onSaved?: (story: MyStory) => void;
 }
 
 export default function StoryMore({
   story: given,
   size = "md",
   align = "end",
-  onRenamed,
+  onSaved,
 }: StoryMoreProps) {
-  // The story as it stands: as given, or as renamed here since.
+  // The story as it stands: as given, or as edited here since.
   const [story, setStory] = useState(given);
   const [was, setWas] = useState(given);
   if (given !== was) {
     setWas(given);
     setStory(given);
   }
-  const [renaming, setRenaming] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<readonly string[]>([]);
@@ -109,6 +111,7 @@ export default function StoryMore({
         align={align}
         trigger={
           <button
+            ref={button}
             type="button"
             className="vm-button"
             data-shape="icon"
@@ -121,10 +124,10 @@ export default function StoryMore({
         }
         items={[
           {
-            key: "rename",
+            key: "details",
             icon: <PencilLine aria-hidden />,
-            label: "Rename…",
-            onSelect: () => setRenaming(true),
+            label: "Edit details…",
+            onSelect: () => setEditing(true),
           },
           {
             key: "delete",
@@ -137,14 +140,15 @@ export default function StoryMore({
           },
         ]}
       />
-      <RenameDialog
+      <DetailsDialog
         story={story}
-        open={renaming}
-        onOpenChange={setRenaming}
-        onRenamed={(renamed) => {
-          setStory(renamed);
-          onRenamed?.(renamed);
+        open={editing}
+        onOpenChange={setEditing}
+        onSaved={(saved) => {
+          setStory(saved);
+          onSaved?.(saved);
         }}
+        returnFocus={() => button.current}
       />
       <ConfirmDialog
         open={asking}

@@ -773,12 +773,6 @@ a.cover::after {
 .publish-submit {
   width: 100%;
 }
-/* The title and description a story lacks, typed where publishing
-   asks for them, a step apart, Save beneath. */
-.publish-name {
-  display: grid;
-  gap: var(--vm-space-3);
-}
 /* The license: its choice on one line, what it means beneath. */
 .publish-license,
 .publish-pictures {

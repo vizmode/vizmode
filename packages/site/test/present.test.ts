@@ -153,13 +153,20 @@ void suite("wording", () => {
       voiced: false,
     });
     assert.deepEqual(
-      unmet.map((r) => r.met),
-      [false, false, false],
+      unmet.map((r) => [r.key, r.met]),
+      [
+        ["title", false],
+        ["description", false],
+        ["voiced", false],
+      ],
     );
-    // Never a dead end: nothing sends the person off to their assistant.
+    // Never a dead end: nothing sends the person off to their AI. A
+    // title and a description are theirs to add, from the sheet.
     for (const r of unmet) {
-      assert.doesNotMatch(r.help, /assistant/i, r.label);
+      assert.doesNotMatch(r.help ?? "", /assistant|\bAI\b/i, r.label);
     }
+    assert.equal(unmet[0]?.help, undefined);
+    assert.equal(unmet[1]?.help, undefined);
   });
 });
 

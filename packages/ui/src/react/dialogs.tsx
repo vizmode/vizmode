@@ -213,7 +213,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
 export interface FormDialogProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  /** What it changes, read out as the dialog's name: "Rename story". */
+  /** What it changes, read out as the dialog's name: "Edit details". */
   readonly title: string;
   /** Its fields, then any note on what saving does. */
   readonly children: ReactNode;
@@ -229,6 +229,19 @@ export interface FormDialogProps {
    * cancel and the action only closes it ("Done").
    */
   readonly cancel?: string | null;
+  /**
+   * Where the focus goes once it closes: the control that opened it, or
+   * where to go on when that control is gone, or was in a menu that
+   * closed. A dialog opened from no trigger of its own otherwise leaves
+   * the focus nowhere.
+   */
+  readonly returnFocus?: () => HTMLElement | null;
+  /**
+   * The field that has the focus as it opens, where it isn't the first:
+   * taken as it opens, so a surface it opens over, whose focus it holds,
+   * can't take it back. A field's own autoFocus can't do that there.
+   */
+  readonly initialFocus?: () => HTMLElement | null;
 }
 
 /**
@@ -258,7 +271,24 @@ export function FormDialog(props: FormDialogProps) {
     >
       <Dialog.Portal>
         <Dialog.Overlay className="vm-scrim" />
-        <Dialog.Content className="vm-dialog" aria-describedby={undefined}>
+        <Dialog.Content
+          className="vm-dialog"
+          aria-describedby={undefined}
+          onOpenAutoFocus={(event) => {
+            const to = props.initialFocus?.() ?? null;
+            if (to !== null) {
+              event.preventDefault();
+              to.focus();
+            }
+          }}
+          onCloseAutoFocus={(event) => {
+            const to = props.returnFocus?.() ?? null;
+            if (to !== null) {
+              event.preventDefault();
+              to.focus();
+            }
+          }}
+        >
           <form className="vm-dialog-form" onSubmit={submit} noValidate>
             <Dialog.Title className="vm-dialog-title">
               {props.title}
