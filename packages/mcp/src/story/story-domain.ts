@@ -53,6 +53,7 @@ import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
 import * as ViewerOps from "../viewer/viewer-ops.ts";
 import type * as Story from "./story.ts";
+import type { OwnLibrary } from "./story-client.ts";
 import { CALLER_HEADER, CLIENT_HEADER } from "./story-client.ts";
 import * as UsageOps from "../usage/usage-ops.ts";
 import * as UsageSql from "../usage/usage-sql.ts";
@@ -269,6 +270,43 @@ export class StoryDomain extends DurableObject<Env> {
     await studio(this.env, context.entity).noteExplainer(
       StoryOps.listingOf(record),
     );
+  }
+
+  /**
+   * The story's own components and modules as its latest beat renders
+   * with them, and its name: what scene_new's `library` may carry from
+   * it into another story of its owner's (fork-ops.ts).
+   */
+  ownLibrary(caller: Story.Caller): OwnLibrary {
+    const context = this.#check(caller);
+    const record = StorySql.loadRecord(context.sql, context.entity);
+    if (record === null) {
+      throw new HttpError(404, "no such explainer");
+    }
+    const latest = record.beats.at(-1)?.library ?? 0;
+    const version = record.libraries[latest - 1];
+    return {
+      ...(record.title === undefined ? {} : { title: record.title }),
+      ...(version === undefined
+        ? {}
+        : {
+            library: { sources: version.sources, compiled: version.compiled },
+          }),
+    };
+  }
+
+  /**
+   * Takes components and modules from another of its owner's stories
+   * as pending (core's Session.carry): scene_new's `library`, into the
+   * new explainer the Worker made for it a moment before.
+   */
+  async carry(
+    caller: Story.Caller,
+    sources: Readonly<Record<string, string>>,
+  ): Promise<void> {
+    const context = this.#check(caller);
+    const session = await this.#sessionOf(context);
+    await session.carry(sources);
   }
 
   /** How many beats the story has committed. */

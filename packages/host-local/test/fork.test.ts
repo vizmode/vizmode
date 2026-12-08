@@ -39,6 +39,28 @@ export default component({
   render: (p) => group([circle(0.5, { key: "hub" }), circle(0.2, { key: "axle", at: [0, 0] })]),
 });`;
 
+/** A module of shared code, and components that import it and draw each other. */
+const PALETTE = `export const R = 0.4;`;
+const LANE = `
+import { component, z, circle } from "vizmode";
+import { R } from "./palette";
+export default component({
+  props: z.object({}),
+  render: () => circle(R, { key: "lane" }),
+});`;
+const SEQ = `
+import { component, z, group, use } from "vizmode";
+export default component({
+  props: z.object({}),
+  render: () => group([use("Lane", {}, { at: [-1, 0] }), use("Lane", {}, { at: [1, 0] })], { key: "seq" }),
+});`;
+const LONE = `
+import { component, z, circle } from "vizmode";
+export default component({
+  props: z.object({}),
+  render: () => circle(0.3, { key: "lone" }),
+});`;
+
 /** A voice that says each line as silence, keyed as no real one is. */
 const QUIET: TTSProvider = {
   voiceKey: "test:quiet",
@@ -302,6 +324,143 @@ void suite("forking a shared story on this computer", () => {
     const bare = await call("scene_new", { from: GALLERY });
     assert.equal(bare.isError, false, bare.text);
     assert.ok(asked.includes(`/shared/${GALLERY}/fork.json`));
+  });
+
+  void test("library carries named components, with what they import or draw, into a new story (#170)", async () => {
+    await call("scene_new");
+    const source = await call("scene_beat", {
+      story: { title: "Lanes", description: "Lanes.", category: "math" },
+      library: { palette: PALETTE, Lane: LANE, Seq: SEQ, Lone: LONE },
+      script: [
+        { say: "Two lanes in a row, and one alone." },
+        { add: { id: "s", use: "Seq" } },
+        { add: { id: "l", use: "Lone", props: { at: [0, 2] } } },
+      ],
+    });
+    assert.equal(source.isError, false, source.text);
+    const sourceId = sessionOf(source.text)!;
+
+    // One component, alone: no trust is asked, since it is the user's own.
+    const one = await call("scene_new", { library: ["Lone"] });
+    assert.equal(one.isError, false, one.text);
+    assert.match(
+      one.text,
+      new RegExp(
+        `^ok: a new story, empty, with 1 component from "Lanes" \\(${sourceId}\\): Lone\\. They are pending, as a check leaves components: a check draws with them, edits change them, and the next beat commits them\\. Name it on its first beat\\.`,
+      ),
+    );
+    const oneId = sessionOf(one.text)!;
+    assert.notEqual(oneId, sourceId);
+    const first = await call("scene_beat", {
+      script: [{ say: "One alone." }, { add: { id: "a", use: "Lone" } }],
+    });
+    assert.equal(first.isError, false, first.text);
+    assert.deepEqual((await recordOf(oneId)).libraries.at(-1)!.sources, {
+      Lone: LONE,
+    });
+
+    // A component that draws another, which imports a module: all three
+    // come, from the story the conversation is on, which now is oneId's.
+    await call("scene_open", { session: sourceId });
+    const deep = await call("scene_new", { library: ["Seq"] });
+    assert.equal(deep.isError, false, deep.text);
+    assert.match(
+      deep.text,
+      /^ok: a new story, empty, with 2 components and 1 module from "Lanes" \([\w-]+\): Seq, with Lane, palette, which it uses\./,
+    );
+    const checked = await call("scene_check", {
+      script: [{ say: "Two lanes." }, { add: { id: "s", use: "Seq" } }],
+    });
+    assert.equal(checked.isError, false, checked.text);
+    const committed = await call("scene_beat", {
+      library: { Seq: { edits: [{ old: "[-1, 0]", new: "[-1.5, 0]" }] } },
+      script: [{ say: "Two lanes." }, { add: { id: "s", use: "Seq" } }],
+    });
+    assert.equal(committed.isError, false, committed.text);
+    const deepRecord = await recordOf(sessionOf(committed.text)!);
+    assert.deepEqual(deepRecord.libraries.at(-1)!.sources, {
+      Seq: SEQ.replace("[-1, 0]", "[-1.5, 0]"),
+      Lane: LANE,
+      palette: PALETTE,
+    });
+    assert.equal(deepRecord.title, undefined, "nothing else of the story came");
+
+    // A name the story does not have: refused, listing its own, and
+    // nothing made; the conversation stays where it was.
+    await call("scene_open", { session: sourceId });
+    const had = await sessions();
+    const unknown = await call("scene_new", { library: ["Seq", "Dot"] });
+    assert.equal(unknown.isError, true);
+    assert.match(
+      unknown.text,
+      /^library: "Lanes" \([\w-]+\), the story this conversation is on, has no component or module named "Dot"; its own are Lane, Lone, Seq, palette\. Standard components are in every story and need no copying\. Nothing was made\./,
+    );
+    assert.deepEqual(await sessions(), had, "nothing was made");
+    assert.equal(sessionOf((await call("scene_get")).text), sourceId);
+
+    // An empty list carries nothing: a plain new story.
+    const none = await call("scene_new", { library: [] });
+    assert.equal(none.isError, false, none.text);
+    assert.match(
+      none.text,
+      /^ok: a new story, empty, with no components of its own\./,
+    );
+    // From an empty story, any name is refused, saying it has none.
+    const fromEmpty = await call("scene_new", { library: ["Lone"] });
+    assert.equal(fromEmpty.isError, true);
+    assert.match(
+      fromEmpty.text,
+      /has no component or module named "Lone"; it has none of its own\./,
+    );
+  });
+
+  void test("library with from: the copy gains them, and one it has already is refused (#170)", async () => {
+    await call("scene_new");
+    const source = await call("scene_beat", {
+      library: { Lone: LONE, Gear: GEAR.replace("default(8)", "default(9)") },
+      script: [{ say: "One alone." }, { add: { id: "l", use: "Lone" } }],
+    });
+    assert.equal(source.isError, false, source.text);
+    const sourceId = sessionOf(source.text)!;
+    const link = `${origin}/shared/${SHARE}`;
+
+    const joined = await call("scene_new", {
+      from: link,
+      trust: true,
+      library: ["Lone"],
+    });
+    assert.equal(joined.isError, false, joined.text);
+    assert.match(
+      joined.text,
+      /^ok: a new story, copied from "Two gears": 2 beats .* add beats after b2\. It also has 1 component from the story [\w-]+: Lone\. They are pending, /,
+    );
+    const id = sessionOf(joined.text)!;
+    const added = await call("scene_beat", {
+      script: [{ say: "And one alone." }, { add: { id: "x", use: "Lone" } }],
+    });
+    assert.equal(added.isError, false, added.text);
+    const record = await recordOf(id);
+    assert.deepEqual(Object.keys(record.libraries.at(-1)!.sources).sort(), [
+      "Gear",
+      "Lone",
+    ]);
+    assert.equal(record.libraries.at(-1)!.sources["Gear"], GEAR);
+
+    // Gear is the copy's own, and a different one would take its place.
+    await call("scene_open", { session: sourceId });
+    const had = await sessions();
+    const clash = await call("scene_new", {
+      from: link,
+      trust: true,
+      library: ["Gear"],
+    });
+    assert.equal(clash.isError, true);
+    assert.match(
+      clash.text,
+      /^library: the story in "from" has its own Gear already, which its beats draw with, and "library" would bring another by the same name\. .*Nothing was made\./,
+    );
+    assert.deepEqual(await sessions(), had, "nothing was made");
+    assert.equal(sessionOf((await call("scene_get")).text), sourceId);
   });
 
   void test("links that are not a story's, and stories no longer shared, are refused, leaving nothing", async () => {
