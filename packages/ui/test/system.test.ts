@@ -109,6 +109,24 @@ const ALLOWED: readonly Allowed[] = [
     match: "100 * m.at",
     why: "Each turn's tick sits where the turn begins in the story, a fact of the story, not a style.",
   },
+  {
+    file: "packages/site/src/islands/SeriesOwner.tsx",
+    rule: "inline-style",
+    match: "style={shift(i, id)}",
+    why: "A row being dragged rides the pointer, and the rows it passes make room: how far each moves is known only as the pointer moves.",
+  },
+  {
+    file: "packages/site/src/islands/SeriesOwner.tsx",
+    rule: "hand-built-dismissal",
+    match: 'e.key === "Escape"',
+    why: "Escape puts a dragged row back where it was: it cancels a drag, which no component of the system holds, rather than closing anything.",
+  },
+  {
+    file: "packages/site/src/islands/SeriesOwner.tsx",
+    rule: "hand-built-dismissal",
+    match: 'window.addEventListener("keydown", escape)',
+    why: "Escape puts a dragged row back where it was: it cancels a drag, which no component of the system holds, rather than closing anything.",
+  },
 ];
 
 interface Finding {

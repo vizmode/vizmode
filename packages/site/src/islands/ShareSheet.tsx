@@ -153,6 +153,8 @@ export interface ShareSheetProps {
    * the organization, who can copy the story.
    */
   readonly work?: boolean;
+  /** Whether series can be made here (series.ts's canSeries), for More. */
+  readonly series?: boolean;
 }
 
 type Action = "share" | "unshare" | "publish" | "unpublish";
@@ -408,7 +410,13 @@ export default function ShareSheet(props: ShareSheetProps) {
             )}
           </div>
         </Popsheet>
-        {props.more === true && <StoryMore story={story} align="start" />}
+        {props.more === true && (
+          <StoryMore
+            story={story}
+            align="start"
+            series={props.series !== false}
+          />
+        )}
       </div>
       <p className="share-status" aria-live="polite">
         {status(story)}

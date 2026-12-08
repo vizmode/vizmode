@@ -121,6 +121,17 @@ interface SeriesOpsT {
     studioId: string,
     storyId: string,
   ): (Series.Held & { position: number }) | null;
+  placesRows(
+    sql: SqlStorage,
+    studioId: string,
+    storyIds: readonly string[],
+  ): {
+    storyId: string;
+    seriesId: string;
+    title: string;
+    position: number;
+    count: number;
+  }[];
 }
 const SeriesOps = (await import(
   new URL("../src/series/series-ops.ts", import.meta.url).href
@@ -604,6 +615,36 @@ void suite("the studio's series", () => {
     );
     assert.ok(!fiftyFirst.ok && /50 series/.test(fiftyFirst.problems.join()));
     assert.equal(SeriesOps.listRows(sql, ADA).length, 50);
+  });
+
+  void test("where each story stands, for My stories' rows: its series, place and count, past the 100 a statement binds", () => {
+    const loose = Array.from({ length: 95 }, () => story());
+    const course = series(loose.slice(0, 3), { title: "A course" });
+    const owls = series([loose[3]!], { title: "Owls" });
+    const theirs = story(EVE);
+    series([theirs], { title: "Eve's", studioId: EVE });
+    const places = SeriesOps.placesRows(sql, ADA, [...loose, theirs]);
+    assert.deepEqual(
+      places
+        .map((p) => [p.storyId, p.title, p.position, p.count])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+      [
+        [loose[0], "A course", 1, 3],
+        [loose[1], "A course", 2, 3],
+        [loose[2], "A course", 3, 3],
+        [loose[3], "Owls", 1, 1],
+      ],
+    );
+    assert.ok(places.every((p) => p.seriesId !== ""));
+    assert.equal(
+      places.find((p) => p.storyId === loose[3])?.seriesId,
+      owls.series.seriesId,
+    );
+    assert.equal(
+      places.find((p) => p.storyId === loose[0])?.seriesId,
+      course.series.seriesId,
+    );
+    assert.deepEqual(SeriesOps.placesRows(sql, ADA, []), []);
   });
 });
 

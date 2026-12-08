@@ -1,14 +1,18 @@
 ---
 // The signed-in person's own stories, each leading to its page, with
-// its More menu (Edit details, Delete) at the row's end: rendered on demand, never
-// cached. `?deleted` says, once, that a story was just deleted, by its
+// its More menu (Edit details, Add to series, Delete) at the row's end:
+// rendered on demand, never cached. A story in a series says which, and
+// where it stands there. The Series tab is pages/mine/series. `?deleted` says, once, that a story was just deleted, by its
 // title where the page that deleted it left it (islands/StoryMore).
 //
 // Newest first, a page at a time: "More stories" adds the next page
 // below the last, as the gallery's does, and opens it as a page of its
 // own (`?cursor`) where no script runs. The cursor is the service's,
 // and names the last story shown, so a story begun or deleted
-// meanwhile never makes a page repeat or skip one.
+// meanwhile never makes a page repeat or skip one. Asked for JSON, a
+// page of them ({ok, stories, next}), which the series page's "Add
+// stories" dialog lists (islands/AddStories.tsx).
+import MineHeader from "../../components/MineHeader.astro";
 import OwnPoster from "../../components/OwnPoster.astro";
 import Reception from "../../components/Reception.astro";
 import type { MyStoryPage } from "../../contract/contract.ts";
@@ -19,6 +23,8 @@ import { signInUrl, visitorOf } from "../../session.ts";
 import StoryMore from "../../islands/StoryMore.tsx";
 import { ServiceUnavailable, storiesOf } from "../../stories.ts";
 import { storyPath } from "../../story-paths.ts";
+import { canSeries, seriesPath } from "../../series.ts";
+import { placeWords } from "../../series-owner.ts";
 
 export const prerender = false;
 
@@ -40,7 +46,18 @@ if (visitor !== undefined) {
     unavailable = true;
   }
 }
+if ((Astro.request.headers.get("accept") ?? "").includes("application/json")) {
+  return Response.json(
+    visitor === undefined
+      ? { ok: false, problems: ["Sign in again to see your stories."] }
+      : page === null
+        ? { ok: false, problems: ["VizMode's story service did not answer. Try again in a minute."] }
+        : { ok: true, stories: page.stories, next: page.next },
+    { status: visitor === undefined ? 401 : 200, headers: { "cache-control": "no-store" } },
+  );
+}
 const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
+const seriesHere = canSeries(env);
 ---
 
 <Layout title="My stories" description="The stories you made with VizMode." noindex>
@@ -69,14 +86,7 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
       </div>
     ) : (
       <>
-        <header class="intro">
-          <h1 class="h2">My stories</h1>
-          {visitor.account === "work" && (
-            <p class="whose dim" data-work>
-              Work account · {visitor.email === "" ? "through your organization’s Claude" : visitor.email}
-            </p>
-          )}
-        </header>
+        <MineHeader visitor={visitor} tab="stories" tabs={seriesHere} />
         {deleted && (
           <p class="vm-note deleted" role="status" data-deleted>
             Story deleted.
@@ -119,6 +129,12 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
                   <p class="meta">
                     <span>{beats(s.beats)}</span>
                     <span>Made {day(s.createdAt)}</span>
+                    <span class="in-series-meta" data-place hidden={s.series === null}>
+                      <a href={s.series === null ? undefined : seriesPath(s.series.page)}>
+                        {s.series?.title}
+                      </a>
+                      <span class="place">{s.series === null ? "" : ` · ${placeWords(s.series)}`}</span>
+                    </span>
                   </p>
                   {received(s) && <Reception tally={s.tally} />}
                 </div>
@@ -129,7 +145,7 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
                     ))}
                   </div>
                   <div class="row-more">
-                    <StoryMore client:visible story={s} size="sm" />
+                    <StoryMore client:visible story={s} size="sm" series={seriesHere} />
                   </div>
                 </div>
               </li>
@@ -155,7 +171,10 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
 <script>
   import { DELETED_KEY } from "../../deleted.ts";
   import { onName } from "../../named.ts";
+  import { onPlace } from "../../placed.ts";
   import { statuses, titleOf } from "../../present.ts";
+  import { seriesPath } from "../../series-paths.ts";
+  import { placeWords } from "../../series-owner.ts";
 
   // Said once: the title the deleting page left, and no ?deleted to
   // say it again on a reload.
@@ -225,6 +244,32 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
     });
   }
 
+  // A story put in a series from its row's More, moved to another, or
+  // taken out (placed.ts): its row says where it now stands, at once.
+  onPlace((placed) => {
+    const row = document.querySelector<HTMLElement>(
+      `li[data-story="${CSS.escape(placed.storyId)}"]`,
+    );
+    const line = row?.querySelector<HTMLElement>("[data-place]");
+    if (line === null || line === undefined) {
+      return;
+    }
+    const link = line.querySelector<HTMLAnchorElement>("a");
+    const place = line.querySelector<HTMLElement>(".place");
+    line.hidden = placed.series === null;
+    if (placed.series === null) {
+      link?.removeAttribute("href");
+      return;
+    }
+    if (link !== null) {
+      link.href = seriesPath(placed.series.page);
+      link.textContent = placed.series.title;
+    }
+    if (place !== null) {
+      place.textContent = ` · ${placeWords(placed.series)}`;
+    }
+  });
+
   // A story renamed from its row's More (named.ts): its row shows the
   // new name, and where it now stands, at once.
   onName((named) => {
@@ -274,16 +319,6 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
   .signin p {
     margin: 0;
   }
-  .intro {
-    padding: var(--vm-space-8) 0 var(--vm-space-7);
-  }
-  /* Whose stories these are, for a work account: the badge says so in
-     the header; here, which work account. */
-  .whose {
-    margin: var(--vm-space-2) 0 0;
-    font-size: var(--vm-size-sm);
-    overflow-wrap: anywhere;
-  }
   /* The list is one surface, its stories rows on it. */
   .mine {
     margin: 0;
@@ -322,6 +357,22 @@ const deleted = visitor !== undefined && Astro.url.searchParams.has("deleted");
   .meta {
     margin-top: 0;
     margin-bottom: 0;
+  }
+  /* Its series, a link of its own above the row's: the series' name in
+     ink, its place dim. */
+  .in-series-meta[hidden] {
+    display: none;
+  }
+  .in-series-meta a {
+    position: relative;
+    z-index: 1;
+    color: var(--vm-ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .in-series-meta a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .status {
     display: flex;

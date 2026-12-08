@@ -63,6 +63,7 @@ function mine(e: ExplainerSummary): MyStory {
     share: null,
     publication: null,
     tally: NO_TALLY,
+    series: null,
   };
 }
 

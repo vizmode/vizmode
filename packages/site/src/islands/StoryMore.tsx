@@ -1,10 +1,14 @@
 /**
  * The owner's More menu on one of their stories, on its page and on its
- * row in My stories: Edit details, and Delete, each done rarely, so they
- * wait behind the menu (the design system's Menu). Edit details opens a
- * dialog of the story's title and description (DetailsDialog.tsx), and
- * the focus comes back to the menu's button once it closes. Delete can't
- * be taken back, so it asks first (ConfirmDialog).
+ * row in My stories: Edit details, its series, and Delete, each done
+ * rarely, so they wait behind the menu (the design system's Menu). Edit
+ * details opens a dialog of the story's title and description
+ * (DetailsDialog.tsx), and the focus comes back to the menu's button
+ * once it closes. "Add to series…" opens the person's series to choose
+ * from or name a new one (SeriesPicker.tsx); a story in one moves to
+ * another the same way, or is taken out, which asks first, as its place
+ * in the order is lost. Delete can't be taken back, so it asks first
+ * (ConfirmDialog).
  *
  * Each posts to the story's own address (pages/mine/[id]), answered as
  * JSON, and the service has the last word: what it refuses comes back
@@ -12,7 +16,13 @@
  * stories, which says quietly what was deleted (DELETED_KEY).
  */
 
-import { Ellipsis, PencilLine, Trash2 } from "lucide-react";
+import {
+  Ellipsis,
+  ListMinus,
+  ListPlus,
+  PencilLine,
+  Trash2,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { ConfirmDialog, Menu } from "@vizmode/ui/react";
 import type {
@@ -20,9 +30,13 @@ import type {
   MyStory,
   PublicationState,
 } from "../contract/contract.ts";
+import type { SeriesOutcome } from "../contract/series.ts";
 import { DELETED_KEY } from "../deleted.ts";
+import { announcePlace } from "../placed.ts";
 import { titleOf } from "../present.ts";
+import { postSeries } from "../series-owner.ts";
 import DetailsDialog from "./DetailsDialog.tsx";
+import SeriesPicker from "./SeriesPicker.tsx";
 
 const UNAVAILABLE =
   "VizMode's story service did not answer. Try again in a minute.";
@@ -49,7 +63,13 @@ function consequences(
 export interface StoryMoreProps {
   readonly story: Pick<
     MyStory,
-    "id" | "title" | "opening" | "description" | "share" | "publication"
+    | "id"
+    | "title"
+    | "opening"
+    | "description"
+    | "share"
+    | "publication"
+    | "series"
   >;
   /** A row's button is the small one. */
   readonly size?: "md" | "sm";
@@ -57,6 +77,11 @@ export interface StoryMoreProps {
   readonly align?: "start" | "end";
   /** The story as it now stands, once its details are saved. */
   readonly onSaved?: (story: MyStory) => void;
+  /**
+   * Whether series can be made here (series.ts's canSeries): only with
+   * the story service behind. Without, the menu has no series lines.
+   */
+  readonly series?: boolean;
 }
 
 export default function StoryMore({
@@ -64,6 +89,7 @@ export default function StoryMore({
   size = "md",
   align = "end",
   onSaved,
+  series: seriesHere = true,
 }: StoryMoreProps) {
   // The story as it stands: as given, or as edited here since.
   const [story, setStory] = useState(given);
@@ -73,6 +99,8 @@ export default function StoryMore({
     setStory(given);
   }
   const [editing, setEditing] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -104,7 +132,32 @@ export default function StoryMore({
       });
   };
 
+  // Taken out of its series, which asks first: its place is lost.
+  const takeOut = () => {
+    const from = story.series;
+    if (from === null) {
+      return;
+    }
+    setBusy(true);
+    postSeries<SeriesOutcome>(from.page, {
+      action: "remove",
+      story: [story.id],
+    })
+      .then((outcome) => {
+        if (!outcome.ok) {
+          setProblems(outcome.problems);
+          return;
+        }
+        setStory((s) => ({ ...s, series: null }));
+        announcePlace({ storyId: story.id, series: null });
+        setRemoving(false);
+      })
+      .catch(() => setProblems([UNAVAILABLE]))
+      .finally(() => setBusy(false));
+  };
+
   const shared = story.share !== null;
+  const inSeries = story.series;
   return (
     <>
       <Menu
@@ -129,6 +182,34 @@ export default function StoryMore({
             label: "Edit details…",
             onSelect: () => setEditing(true),
           },
+          ...(!seriesHere
+            ? []
+            : inSeries === null
+              ? [
+                  {
+                    key: "series",
+                    icon: <ListPlus aria-hidden />,
+                    label: "Add to series…",
+                    onSelect: () => setPlacing(true),
+                  },
+                ]
+              : [
+                  {
+                    key: "series",
+                    icon: <ListPlus aria-hidden />,
+                    label: "Move to another series…",
+                    onSelect: () => setPlacing(true),
+                  },
+                  {
+                    key: "unseries",
+                    icon: <ListMinus aria-hidden />,
+                    label: "Remove from series…",
+                    onSelect: () => {
+                      setProblems([]);
+                      setRemoving(true);
+                    },
+                  },
+                ]),
           {
             key: "delete",
             icon: <Trash2 aria-hidden />,
@@ -150,6 +231,38 @@ export default function StoryMore({
         }}
         returnFocus={() => button.current}
       />
+      <SeriesPicker
+        story={story}
+        open={placing}
+        onOpenChange={setPlacing}
+        onPlaced={(series) => setStory((s) => ({ ...s, series }))}
+        returnFocus={() => button.current}
+      />
+      <ConfirmDialog
+        open={removing}
+        onOpenChange={(open) => {
+          if (!busy) {
+            setRemoving(open);
+          }
+        }}
+        title="Remove from series?"
+        confirm="Remove"
+        busy={busy ? "Removing…" : null}
+        onConfirm={takeOut}
+      >
+        <p>
+          <strong>{name}</strong> leaves{" "}
+          {inSeries === null ? "its series" : `“${inSeries.title}”`}, and the
+          stories after it move up. The story itself stays as it is.
+        </p>
+        {problems.length > 0 && (
+          <div className="vm-note" data-tone="attention" role="alert">
+            {problems.map((m) => (
+              <p key={m}>{m}</p>
+            ))}
+          </div>
+        )}
+      </ConfirmDialog>
       <ConfirmDialog
         open={asking}
         onOpenChange={(open) => {

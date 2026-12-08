@@ -55,6 +55,7 @@ import type {
   VoteOutcome,
 } from "@vizmode/site/contract";
 import { isVote } from "@vizmode/site/contract";
+import type { StoryPlace } from "@vizmode/site/series";
 import { GALLERY_NEEDS_NAME } from "@vizmode/site/naming";
 import { isGallerySort } from "@vizmode/site/ranking";
 import * as CardOps from "../card/card-ops.ts";
@@ -434,9 +435,14 @@ async function ownerOf(
       };
 }
 
-function mine(e: Studio.ExplainerVal, status: Status): MyStory {
+function mine(
+  e: Studio.ExplainerVal,
+  status: Status,
+  series: StoryPlace | null,
+): MyStory {
   const p = status.publication;
   return {
+    series,
     id: e.storyId,
     page: status.page,
     title: e.title,
@@ -500,16 +506,16 @@ export async function myStories(
     ...(typeof cursor === "string" ? { cursor } : {}),
     limit: MY_PAGE,
   })) as unknown as ExplainerPage;
-  const [status, explainers] = await Promise.all([
-    statuses(
-      env,
-      person,
-      page.explainers.map((e) => e.storyId),
-    ),
+  const ids = page.explainers.map((e) => e.storyId);
+  const [status, explainers, places] = await Promise.all([
+    statuses(env, person, ids),
     withOpenings(env, person, page.explainers),
+    SiteSeries.storyPlaces(env, personId, ids),
   ]);
   return {
-    stories: explainers.map((e) => mine(e, status.get(e.storyId)!)),
+    stories: explainers.map((e) =>
+      mine(e, status.get(e.storyId)!, places.get(e.storyId) ?? null),
+    ),
     next: page.next,
   };
 }
@@ -562,11 +568,12 @@ export async function myStory(
   if (owner === null) {
     return null;
   }
-  const [status, [listed]] = await Promise.all([
+  const [status, [listed], places] = await Promise.all([
     statuses(env, owner.caller, [storyId]),
     withOpenings(env, owner.caller, [owner.listed]),
+    SiteSeries.storyPlaces(env, personId, [storyId]),
   ]);
-  return mine(listed!, status.get(storyId)!);
+  return mine(listed!, status.get(storyId)!, places.get(storyId) ?? null);
 }
 
 /**

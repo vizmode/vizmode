@@ -29,6 +29,7 @@ import type {
   SeriesStory,
   SeriesView,
   StoryInSeries,
+  StoryPlace,
 } from "@vizmode/site/series";
 import * as CardOps from "../card/card-ops.ts";
 import { runningTime } from "../card/card-draw.ts";
@@ -42,7 +43,7 @@ import type {
 } from "../public/public-domain.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
 import type * as Series from "../series/series.ts";
-import type { Listed, Step } from "../series/series-ops.ts";
+import type { Listed, Place, Step } from "../series/series-ops.ts";
 import { NOT_YOUR_SERIES } from "../series/series-ops.ts";
 import type * as SeriesPage from "../series-page/series-page.ts";
 import { waitingOf } from "../series-page/series-page.ts";
@@ -51,7 +52,10 @@ import * as StoryClient from "../story/story-client.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
 import { publishRefused } from "../usage/usage-text.ts";
-import { WORK_NO_PUBLISH } from "./site-ops.ts";
+
+/** What publishing a series answers a work account. */
+export const WORK_NO_PUBLISH_SERIES =
+  "Work accounts don't publish to the gallery. You can still share this series by its link.";
 
 /** An explainer's name, as studios make them: never a path or a pattern. */
 const STORY_ID = /^[\w-]{1,64}$/;
@@ -392,6 +396,51 @@ export async function ownStoryInSeries(
   return view === null ? null : placed(view, page);
 }
 
+/**
+ * Where each of these stories of the person's stands among their
+ * series (the contract's StoryPlace), by story id: those in one alone,
+ * each series' page made now if it had none.
+ */
+export async function storyPlaces(
+  env: Env,
+  personId: string,
+  storyIds: readonly string[],
+): Promise<Map<string, StoryPlace>> {
+  if (storyIds.length === 0) {
+    return new Map();
+  }
+  const places = (await studio(env, { studioId: personId }).seriesPlaces(
+    storyIds,
+  )) as Place[];
+  if (places.length === 0) {
+    return new Map();
+  }
+  const seriesIds = [...new Set(places.map((p) => p.seriesId))];
+  const owned = (await publicDomain(env).seriesPages(
+    personId,
+    seriesIds,
+  )) as SeriesOwned[];
+  const pages = new Map(seriesIds.map((id, i) => [id, owned[i]?.page]));
+  return new Map(
+    places.flatMap((p) => {
+      const page = pages.get(p.seriesId);
+      return page === undefined
+        ? []
+        : [
+            [
+              p.storyId,
+              {
+                page,
+                title: p.title,
+                position: p.position,
+                count: p.count,
+              },
+            ] as const,
+          ];
+    }),
+  );
+}
+
 // ---- The share card. ----
 
 /** The line a series' card says where a story's says its shelf. */
@@ -723,7 +772,7 @@ export async function publishSeries(
     return refused(NOT_YOUR_SERIES);
   }
   if (await env.AUTH.isMemberAccount(personId)) {
-    return refused(WORK_NO_PUBLISH);
+    return refused(WORK_NO_PUBLISH_SERIES);
   }
   const m = (await studio(env, { studioId: personId }).seriesMirror(
     owned.seriesId,

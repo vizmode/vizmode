@@ -36,12 +36,10 @@ import {
   STORY_TITLE_LIMIT,
 } from "../contract/naming.ts";
 import { announceName } from "../named.ts";
+import { left, overBy } from "./field-limits.ts";
 
 const UNAVAILABLE =
   "VizMode's story service did not answer. Try again in a minute.";
-
-/** How near its limit a field starts to count down. */
-const COUNT_FROM = 20;
 
 export interface DetailsDialogProps {
   readonly story: Pick<
@@ -56,28 +54,6 @@ export interface DetailsDialogProps {
   readonly focus?: "title" | "description";
   /** Where the focus goes once it closes (FormDialog's). */
   readonly returnFocus?: () => HTMLElement | null;
-}
-
-/**
- * Where a field stands against its limit: over it, in the attention
- * tone, with how far; or null.
- */
-function overBy(text: string, limit: number, what: string): FieldStatus | null {
-  const over = text.trim().length - limit;
-  return over > 0
-    ? {
-        tone: "attention",
-        text: `${over} ${over === 1 ? "character" : "characters"} too long: a ${what} can be up to ${limit}.`,
-      }
-    : null;
-}
-
-/** How many characters are left, near the limit; null further off. */
-function left(text: string, limit: number): string | null {
-  const n = limit - text.trim().length;
-  return n >= 0 && n <= COUNT_FROM
-    ? `${n} ${n === 1 ? "character" : "characters"} left.`
-    : null;
 }
 
 /**

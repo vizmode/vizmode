@@ -1096,6 +1096,63 @@ input.vm-copy-text::placeholder {
   }
 }
 
+/* Choices (Choices.tsx): one among a few, each a row or a tile whose
+   whole is the target, its mark a radio's ring; the chosen one tinted
+   with the cue. Where they sit is the surface's. */
+.vm-choices {
+  display: grid;
+  gap: var(--vm-space-1);
+}
+.vm-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--vm-space-3);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--vm-space-2);
+  border: 0;
+  border-radius: var(--vm-radius-md);
+  background: transparent;
+  color: var(--vm-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--vm-fast) var(--vm-ease);
+}
+.vm-choice:hover:not(:disabled) {
+  background: var(--vm-fill);
+}
+.vm-choice[data-state="checked"] {
+  background: var(--vm-cue-soft);
+}
+.vm-choice:disabled {
+  cursor: default;
+}
+.vm-choice-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--vm-check-size);
+  height: var(--vm-check-size);
+  border: 1.5px solid var(--vm-dim-text);
+  border-radius: var(--vm-radius-pill);
+  transition: border-color var(--vm-fast) var(--vm-ease);
+}
+.vm-choice[data-state="checked"] .vm-choice-mark {
+  border-color: var(--vm-cue);
+}
+.vm-choice:disabled .vm-choice-mark {
+  opacity: 0.5;
+}
+.vm-choice-dot {
+  width: 50%;
+  height: 50%;
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-cue);
+}
+
 /* Focus, the same everywhere: a cue ring, only for the keyboard. */
 .vm-button:focus-visible,
 .vm-icon-button:focus-visible,
@@ -1104,6 +1161,7 @@ input.vm-copy-text::placeholder {
 .vm-chip:focus-visible,
 .vm-switch:focus-visible,
 .vm-checkbox:focus-visible,
+.vm-choice:focus-visible,
 .vm-link:focus-visible,
 .vm-input:focus-visible,
 .vm-select:focus-visible {

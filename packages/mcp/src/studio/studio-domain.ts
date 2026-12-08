@@ -11,7 +11,13 @@ import { HttpError } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
 import type * as Series from "../series/series.ts";
-import type { Changing, Listed, Making, Step } from "../series/series-ops.ts";
+import type {
+  Changing,
+  Listed,
+  Making,
+  Place,
+  Step,
+} from "../series/series-ops.ts";
 import * as SeriesOps from "../series/series-ops.ts";
 import * as SeriesSql from "../series/series-sql.ts";
 import type * as Studio from "./studio.ts";
@@ -203,6 +209,12 @@ export class StudioDomain extends DurableObject<Env> {
       context.entity.studioId,
       storyId,
     );
+  }
+
+  /** Where each of these stories stands in its series: those in one alone. */
+  seriesPlaces(storyIds: readonly string[]): Place[] {
+    const context = required(this);
+    return SeriesOps.placesRows(context.sql, context.entity.studioId, storyIds);
   }
 
   /** The series as the PublicDomain mirrors it; null if none. */

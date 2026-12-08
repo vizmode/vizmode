@@ -448,6 +448,30 @@ void suite(
       assert.equal(own.access, "owner");
       assert.equal(own.series?.page, second.page);
       assert.equal(own.series?.position, 1);
+      // Each of her own stories says where it stands, on its own and in
+      // her list (My stories' rows and More menus, #172).
+      assert.deepEqual(
+        (await stories<MyStory>("myStory", ada.id, a.id)).series,
+        { page: second.page, title: "Second series", position: 1, count: 1 },
+      );
+      assert.deepEqual(
+        (await stories<MyStory>("myStory", ada.id, b.id)).series,
+        { page: first.page, title: "First series", position: 1, count: 1 },
+      );
+      const listed = await stories<{ stories: MyStory[] }>("myStories", ada.id);
+      const placeOf = (id: string) =>
+        listed.stories.find((x) => x.id === id)?.series?.title ?? null;
+      assert.deepEqual(
+        [placeOf(a.id), placeOf(b.id)],
+        ["Second series", "First series"],
+      );
+      // Taken out, it stands in none.
+      okSeries(await stories("placeStory", ada.id, b.id, null));
+      assert.equal(
+        (await stories<MyStory>("myStory", ada.id, b.id)).series,
+        null,
+      );
+      okSeries(await stories("placeStory", ada.id, b.id, first.page));
       const wrong = await stories<SeriesOutcome>(
         "orderSeries",
         ada.id,
@@ -468,6 +492,64 @@ void suite(
           (await stories<{ ok: boolean }>("deleteSeries", ada.id, x.page)).ok,
         );
       }
+    });
+
+    void test("the refusals the site shows inline: a title used in any case, an empty title, another's series or story", async () => {
+      const a = await lesson("one");
+      const made = okSeries(
+        await stories("createSeries", ada.id, { title: "Owls" }),
+      );
+      const again = await stories<SeriesOutcome>("createSeries", ada.id, {
+        title: "OWLS",
+      });
+      assert.ok(!again.ok);
+      assert.deepEqual(again.problems, [
+        'You have a series called "OWLS" already.',
+      ]);
+      const other = okSeries(
+        await stories("createSeries", ada.id, { title: "Pellets" }),
+      );
+      const renamed = await stories<SeriesOutcome>(
+        "updateSeries",
+        ada.id,
+        other.page,
+        { title: "owls" },
+      );
+      assert.ok(!renamed.ok);
+      assert.deepEqual(renamed.problems, [
+        'You have a series called "owls" already.',
+      ]);
+      const empty = await stories<SeriesOutcome>(
+        "updateSeries",
+        ada.id,
+        other.page,
+        { title: "  " },
+      );
+      assert.ok(!empty.ok);
+      assert.deepEqual(empty.problems, ["A series needs a title."]);
+      // Eve can neither add to Ada's series nor put Ada's story in hers.
+      const eves = okSeries(
+        await stories("createSeries", eve.id, { title: "Eve's" }),
+      );
+      for (const [who, story, page] of [
+        [eve.id, a.id, made.page],
+        [ada.id, a.id, eves.page],
+      ] as const) {
+        const r = await stories<SeriesOutcome>("placeStory", who, story, page);
+        assert.ok(!r.ok);
+        assert.match(
+          r.problems[0]!,
+          /^There is no such (story|series) among yours\.$/,
+        );
+      }
+      for (const page of [made.page, other.page]) {
+        assert.ok(
+          (await stories<{ ok: boolean }>("deleteSeries", ada.id, page)).ok,
+        );
+      }
+      assert.ok(
+        (await stories<{ ok: boolean }>("deleteSeries", eve.id, eves.page)).ok,
+      );
     });
   },
 );
