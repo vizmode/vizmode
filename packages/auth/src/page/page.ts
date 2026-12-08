@@ -73,6 +73,9 @@ export function providerName(provider: string): string {
       return "GitHub";
     case "standin":
       return "the stand-in";
+    case "claude":
+    case "organization":
+      return "Work account";
     default:
       return provider;
   }
@@ -102,7 +105,7 @@ export function accountRow(who: Account, aside = ""): string {
 }
 
 /** An email, escaped, that a narrow line breaks after its "@" first. */
-function breakableEmail(email: string): string {
+export function breakableEmail(email: string): string {
   const at = email.lastIndexOf("@");
   return at <= 0
     ? escapeHtml(email)

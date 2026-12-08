@@ -28,8 +28,34 @@ import * as UsageSql from "../usage/usage-sql.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
 import type * as Person from "./person.ts";
-import { ASSERTED } from "./person.ts";
+import { ASSERTED, isWork } from "./person.ts";
+import { deletedAt, retentionOf } from "./person-ops.ts";
 import * as PersonSql from "./person-sql.ts";
+
+/** How long after a retention deletion that did not finish it is tried again. */
+const RETENTION_RETRY_MS = 60 * 60 * 1000;
+
+/** A sign-in link asked for, as PersonDomain answers. */
+export type SiteLinkAnswer =
+  | { readonly kind: "personal" }
+  | { readonly kind: "link"; readonly code: string; readonly expiresAt: number }
+  | { readonly kind: "refused"; readonly reason: "unvouched" | "busy" };
+
+/** A sign-in link, read for the page that asks before spending it. */
+export type SiteLinkView =
+  | {
+      readonly state: "ready";
+      readonly person: Person.Val;
+      readonly destination: string;
+      readonly sessionEndsAt: number;
+    }
+  | { readonly state: "used" | "expired" | "unknown" };
+
+/** A live session and its person, as the site asks of its cookie. */
+export interface Visit {
+  readonly person: Person.Val;
+  readonly expiresAt: number;
+}
 
 export class PersonDomain extends DurableObject<Env> {
   declare ctx: DurableObjectState<{}>;
@@ -78,8 +104,152 @@ export class PersonDomain extends DurableObject<Env> {
     if (had === undefined && !create) {
       return null;
     }
-    return initPersonContext(this, PersonSql.upsert(this.ctx.storage.sql, def))
-      .entity;
+    const before = had?.entity.assertedSubject ?? null;
+    const now = initPersonContext(
+      this,
+      PersonSql.upsert(this.ctx.storage.sql, def),
+    ).entity;
+    // Counted, to learn whether a Claude account's `sub` is stable for
+    // one address (PLAN.md, "Checks that would change this"); nothing
+    // of either is logged.
+    if (
+      before !== null &&
+      now.assertedSubject !== null &&
+      now.assertedSubject !== before
+    ) {
+      console.log(
+        `vizmode-auth: a Claude member's sub changed for the same address (${def.provider})`,
+      );
+    }
+    // The account is deleted once it goes unused this long; each
+    // assertion pushes that back (alarm).
+    await this.ctx.storage.setAlarm(now.signedInAt + retentionOf(this.env));
+    return now;
+  }
+
+  /**
+   * A work account's retention: deleted, with its stories and their
+   * links, once no assertion has vouched for it in 180 days, through
+   * vizmode-mcp (MemberRpc), which deletes the stories and then asks
+   * for the sign-in, as `review member delete` does. An assertion since
+   * the alarm was set moved it on; a deletion that did not finish is
+   * tried again in an hour. No one else's object has an alarm.
+   */
+  override async alarm(): Promise<void> {
+    const entity = initPersonDomain(this)?.entity;
+    const due =
+      entity === undefined ? null : deletedAt(entity, retentionOf(this.env));
+    if (entity === undefined || due === null) {
+      return;
+    }
+    if (due > Date.now()) {
+      await this.ctx.storage.setAlarm(due);
+      return;
+    }
+    console.log(
+      "vizmode-auth: deleting a work account unused for its retention",
+    );
+    let deleted = false;
+    try {
+      deleted = (await this.env.MEMBERS?.expire(entity.personId)) === true;
+    } catch (error) {
+      console.error("vizmode-auth: a work account's deletion failed", error);
+    }
+    // Deleted, the object is empty, and nothing more is written to it.
+    if (!deleted && initPersonDomain(this) !== undefined) {
+      await this.ctx.storage.setAlarm(Date.now() + RETENTION_RETRY_MS);
+    }
+  }
+
+  /**
+   * Sets a work account's retention alarm if it has none, for accounts
+   * made before retention existed: true if one was set.
+   */
+  async keep(personId: string): Promise<boolean> {
+    const entity = initPersonDomain(this)?.entity;
+    if (entity?.personId !== personId || !isWork(entity)) {
+      return false;
+    }
+    if ((await this.ctx.storage.getAlarm()) !== null) {
+      return false;
+    }
+    await this.ctx.storage.setAlarm(entity.signedInAt + retentionOf(this.env));
+    return true;
+  }
+
+  /**
+   * A sign-in link for a work account's view to open the site's
+   * `destination` with (session-ops.ts): "personal" for anyone else,
+   * whose view opens the page itself, and for no one.
+   */
+  async siteLink(
+    personId: string,
+    destination: string,
+  ): Promise<SiteLinkAnswer> {
+    const context = initPersonDomain(this);
+    if (context?.entity.personId !== personId || !isWork(context.entity)) {
+      return { kind: "personal" };
+    }
+    const now = Date.now();
+    const minted = await SessionOps.mintSiteLink(
+      { context },
+      destination,
+      context.entity.signedInAt,
+      now,
+    );
+    return minted.ok
+      ? { kind: "link", code: minted.code, expiresAt: minted.expiresAt }
+      : { kind: "refused", reason: minted.reason };
+  }
+
+  /** A sign-in link of this person's, read without spending it. */
+  async siteLinkView(code: string): Promise<SiteLinkView> {
+    const context = this.#own(code);
+    if (context === undefined || !isWork(context.entity)) {
+      return { state: "unknown" };
+    }
+    const read = await SessionOps.siteLinkOf({ context }, code, Date.now());
+    return read.state === "ready"
+      ? { ...read, person: context.entity }
+      : { state: read.state };
+  }
+
+  /**
+   * Spends a sign-in link of this person's: a session on `audience`,
+   * the issuer's, for the browser that presented it (session-ops.ts).
+   */
+  async redeemSiteLink(
+    code: string,
+    audience: string,
+  ): Promise<SessionOps.Redeemed> {
+    const context = this.#own(code);
+    if (context === undefined || !isWork(context.entity)) {
+      return { ok: false, reason: "unknown" };
+    }
+    return SessionOps.redeemSiteLink({ context }, code, audience, Date.now());
+  }
+
+  /** Ends every session of the person's, as blocking their issuer does. */
+  endSessions(personId: string): number {
+    const context = initPersonDomain(this);
+    return context?.entity.personId === personId
+      ? SessionOps.endAll({ context })
+      : 0;
+  }
+
+  /**
+   * A work account's facts for its organization's proven admin: when
+   * it was made and last vouched for, and its email. Null for anyone
+   * else. Only reads.
+   */
+  member(personId: string): Person.Val | null {
+    const entity = initPersonDomain(this)?.entity;
+    return entity?.personId === personId && isWork(entity) ? entity : null;
+  }
+
+  /** Whether anyone is here: false once their account was deleted. Only reads. */
+  exists(): boolean {
+    return initPersonDomain(this) !== undefined;
   }
 
   /** Whether `personId` is here, and an assertion made them. */
@@ -106,12 +276,19 @@ export class PersonDomain extends DurableObject<Env> {
 
   /** Who a session's cookie belongs to, if it is live on `audience`. */
   async recognize(token: string, audience: string): Promise<Person.Val | null> {
+    return (await this.visit(token, audience))?.person ?? null;
+  }
+
+  /** A live session on `audience` and whose it is, with when it ends. */
+  async visit(token: string, audience: string): Promise<Visit | null> {
     const context = this.#own(token);
     if (context === undefined) {
       return null;
     }
     const session = await SessionOps.recognize({ context }, token, audience);
-    return session === undefined ? null : context.entity;
+    return session === undefined
+      ? null
+      : { person: context.entity, expiresAt: session.expiresAt };
   }
 
   /**
@@ -170,7 +347,8 @@ export class PersonDomain extends DurableObject<Env> {
 
   /**
    * A code handing sign-in to `audience`, for a browser signed in here
-   * with `token`; null if that session is not live.
+   * with `token`; null if that session is not live, and always for a
+   * work account, whose sessions are the site's alone.
    */
   async handoff(
     token: string,
@@ -181,6 +359,7 @@ export class PersonDomain extends DurableObject<Env> {
     const context = this.#own(token);
     if (
       context === undefined ||
+      isWork(context.entity) ||
       (await SessionOps.recognize({ context }, token, issuer)) === undefined
     ) {
       return null;
@@ -250,6 +429,12 @@ export class PersonDomain extends DurableObject<Env> {
     const config = billingOf(this.env);
     if (config === null) {
       return { ok: false, reason: BillingOps.BILLING_OFF };
+    }
+    // No paid plan for a work account: its member could lose the
+    // account a card pays for, and its portal, the day they leave.
+    const who = initPersonDomain(this)?.entity;
+    if (who !== undefined && isWork(who)) {
+      return { ok: false, reason: "Work accounts have no paid plan." };
     }
     const limited = this.#limitCheckout(personId);
     if (limited !== undefined) {

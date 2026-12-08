@@ -5,6 +5,15 @@
 // vizmode-auth's session cookie, which the island's own request
 // carries. Signed in, the account menu (islands/AccountMenu), named by
 // the person's handle; signed out, Sign in.
+//
+// The menu is mounted in the browser alone (client:only). Rendered
+// here, its React root would take its useId prefix from this island's
+// own render, which counts from r0 again, apart from the page's: its
+// Radix ids then match those of a page island's, as its trigger's once
+// matched the title of My stories' Rename dialog, and a dialog labelled
+// by an id two elements share has the wrong name. A root mounted in the
+// browser draws its ids from one counter for the page, in a form no
+// hydrated island's ids take.
 import AccountMenu from "../islands/AccountMenu.tsx";
 import { siteEnv } from "../env.ts";
 import { signInUrl, signOut, visitorOf } from "../session.ts";
@@ -29,6 +38,13 @@ if (visitor !== undefined) {
   visitor === undefined ? (
     <a href={signInUrl(env, "/mine")}>Sign in</a>
   ) : (
-    <AccountMenu client:load handle={handle} signOut={signOut(env)} />
+    <AccountMenu
+      client:only="react"
+      handle={handle}
+      signOut={signOut(env)}
+      work={visitor.account === "work" ? { email: visitor.email } : null}
+    >
+      <span slot="fallback" class="account-pending" aria-hidden="true"></span>
+    </AccountMenu>
   )
 }

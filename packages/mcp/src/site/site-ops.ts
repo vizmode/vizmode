@@ -639,6 +639,21 @@ export const OWN_STORY =
   "This story is yours, so it can't take your vote. Its totals are on its page.";
 
 /**
+ * What a work account is told if it asks to vote: auto-connect makes
+ * them for any organization that turns it on, so cheaply that their
+ * votes could not be trusted as ranking. The site shows them no vote.
+ */
+export const WORK_NO_VOTE = "Work accounts don't vote in the gallery.";
+
+/**
+ * What a work account is told if it asks to publish: an organization
+ * doesn't expect one click to make its members' work public under a
+ * Creative Commons license. The site shows them no Publish.
+ */
+export const WORK_NO_PUBLISH =
+  "Work accounts don't publish to the gallery. You can still share this story by its link.";
+
+/**
  * The person's vote on the story whose page this is (the contract's
  * vote). Whether they may is asked first, so a refusal costs nothing
  * of their limit; then their limit, in their own object in
@@ -659,6 +674,9 @@ export async function vote(
   }
   if (typeof pageId !== "string" || !isPublicId(pageId)) {
     return { ok: false, problems: [NO_SUCH_STORY] };
+  }
+  if (await env.AUTH.isMemberAccount(personId)) {
+    return { ok: false, problems: [WORK_NO_VOTE] };
   }
   const pd = publicDomain(env);
   const found = await pd.pageOf(pageId, personId);
@@ -967,6 +985,9 @@ export async function publish(
     credit?: unknown;
     pictures?: unknown;
   };
+  if (await env.AUTH.isMemberAccount(personId)) {
+    return refused(WORK_NO_PUBLISH);
+  }
   const asked = given.category;
   if (asked !== undefined && !isCategoryId(asked)) {
     return refused("Choose one of the gallery's categories.");

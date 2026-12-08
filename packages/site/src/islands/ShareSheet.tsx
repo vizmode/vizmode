@@ -30,6 +30,10 @@
  * while the gallery shows the story as it was approved, and the sheet
  * says so.
  *
+ * A work account's sheet has no Publish row, since work accounts don't
+ * publish to the gallery, and says its link reaches people outside the
+ * organization, who can watch the story and make a copy.
+ *
  * Submitting answers at once, in review: the service keeps the story as
  * submitted for review in the background. While the sheet is open and
  * the story waits in review, it follows where it stands, so a story
@@ -148,6 +152,12 @@ export interface ShareSheetProps {
    * one, and opens this sheet beside it (share-asked.ts).
    */
   readonly button?: boolean;
+  /**
+   * A work account's story: no Publish, since work accounts don't
+   * publish to the gallery, and the link said to reach people outside
+   * the organization, who can copy the story.
+   */
+  readonly work?: boolean;
 }
 
 type Action = "share" | "unshare" | "publish" | "unpublish";
@@ -363,6 +373,7 @@ export default function ShareSheet(props: ShareSheetProps) {
                 story={story}
                 link={link}
                 sharing={props.sharing}
+                work={props.work === true}
                 video={props.videoDownload}
                 busy={busy}
                 stopping={stopping}
@@ -501,6 +512,7 @@ interface MainProps {
   readonly story: MyStory;
   readonly link: string | null;
   readonly sharing: boolean;
+  readonly work: boolean;
   readonly video: VideoDownload | undefined;
   readonly busy: Action | null;
   readonly stopping: boolean;
@@ -530,6 +542,12 @@ function Main(props: MainProps) {
               <Lock aria-hidden />
               <span>Only you can watch this story.</span>
             </p>
+            {props.work && (
+              <p className="share-lead">
+                A link reaches anyone who has it, including people outside your
+                organization. They can watch the story and make a copy.
+              </p>
+            )}
             <button
               type="button"
               className="vm-button"
@@ -553,7 +571,11 @@ function Main(props: MainProps) {
             />
             <p className="share-access">
               <Globe aria-hidden />
-              <span>Anyone with the link can watch.</span>
+              <span>
+                {props.work
+                  ? "Anyone with the link can watch and copy it, including people outside your organization."
+                  : "Anyone with the link can watch."}
+              </span>
               <button
                 type="button"
                 className="vm-text-button"
@@ -606,13 +628,15 @@ function Main(props: MainProps) {
             onClick={() => props.onGo("download")}
           />
         )}
-        <Row
-          icon={<LayoutGrid aria-hidden />}
-          label="Publish to the gallery"
-          end={props.sharing ? publishState(story) : "Soon"}
-          disabled={!props.sharing}
-          onClick={() => props.onGo("publish")}
-        />
+        {!props.work && (
+          <Row
+            icon={<LayoutGrid aria-hidden />}
+            label="Publish to the gallery"
+            end={props.sharing ? publishState(story) : "Soon"}
+            disabled={!props.sharing}
+            onClick={() => props.onGo("publish")}
+          />
+        )}
       </List>
     </>
   );

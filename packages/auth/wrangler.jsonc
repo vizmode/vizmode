@@ -48,6 +48,18 @@
   // The grant store: clients, grants and tokens, by hash, as
   // workers-oauth-provider keeps them.
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // vizmode-mcp's MemberRpc, which a work account's retention alarm
+  // asks to delete the account, its stories first, 180 days after its
+  // last use (src/person/person-domain.ts). The props name this Worker
+  // as the caller, which MemberRpc checks.
+  "services": [
+    {
+      "binding": "MEMBERS",
+      "service": "vizmode-mcp",
+      "entrypoint": "MemberRpc",
+      "props": { "caller": "vizmode-auth" },
+    },
+  ],
   "durable_objects": {
     "bindings": [
       { "name": "PersonDomain", "class_name": "PersonDomain" },
@@ -172,6 +184,14 @@
       // No id: the first deploy creates "vizmode-auth-oauth-kv", and
       // later deploys keep the namespace the Worker is bound to.
       "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+      "services": [
+        {
+          "binding": "MEMBERS",
+          "service": "vizmode-mcp",
+          "entrypoint": "MemberRpc",
+          "props": { "caller": "vizmode-auth" },
+        },
+      ],
       "durable_objects": {
         "bindings": [
           { "name": "PersonDomain", "class_name": "PersonDomain" },

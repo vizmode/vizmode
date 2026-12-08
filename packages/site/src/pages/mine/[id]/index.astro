@@ -150,6 +150,12 @@ Astro.response.status = unavailable ? 503 : 404;
   <div class="empty-state">
     <h1 class="h2">{unavailable ? "VizMode did not answer" : "There's no story here"}</h1>
     <p>{unavailable ? "Try again in a minute." : notYours}</p>
+    {!unavailable && (
+      <p class="dim small">
+        If it’s a story of another account of yours, it opens only when
+        you’re signed in to that one.
+      </p>
+    )}
     <a class="vm-button" href="/mine">My stories</a>
   </div>
 </Layout>

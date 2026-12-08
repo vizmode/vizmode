@@ -55,6 +55,7 @@ const VIEW_TOOLS = [
   "scene_view_sharing",
   "scene_view_set_sharing",
   "scene_view_embed",
+  "scene_view_site_link",
 ];
 
 const CASES: readonly (readonly [ClientName, boolean])[] = [

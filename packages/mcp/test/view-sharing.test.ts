@@ -31,6 +31,7 @@ const TOOLS = [
   "scene_view_sharing",
   "scene_view_set_sharing",
   "scene_view_embed",
+  "scene_view_site_link",
 ] as const;
 
 void suite(
@@ -118,8 +119,18 @@ void suite(
           url,
           shared: false,
           published: false,
+          account: "personal",
         });
         const page = url.split("/").pop()!;
+        // A personal account's "Open on vizmode.ai" is the story's own
+        // address, with its Share sheet open: no sign-in link.
+        const open = await call(bo.client, "scene_view_site_link", {
+          session: bo.id,
+        });
+        assert.equal(open.isError, false, open.text);
+        assert.deepEqual(open.structured, {
+          url: `${SITE}/mine/${bo.id}?share`,
+        });
         // The same page the site's own list gives the story.
         const mine = await stories<{ page: string }>(
           "myStory",
@@ -145,6 +156,7 @@ void suite(
           url,
           shared: true,
           published: false,
+          account: "personal",
         });
         const seen = await stories<StoryView>("story", page, null);
         assert.equal(seen?.access, "shared");
@@ -175,6 +187,7 @@ void suite(
           url,
           shared: false,
           published: false,
+          account: "personal",
         });
         assert.equal(await stories("story", page, null), null);
         assert.equal(
@@ -200,6 +213,7 @@ void suite(
           ["scene_view_sharing", {}],
           ["scene_view_set_sharing", { shared: true }],
           ["scene_view_embed", {}],
+          ["scene_view_site_link", {}],
         ] as const) {
           const r = await call(eve.client, name, { session: cy.id, ...args });
           assert.equal(r.isError, true, name);

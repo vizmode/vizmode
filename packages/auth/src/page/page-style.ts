@@ -323,6 +323,12 @@ a {
   line-height: 1.5;
   color: var(--vm-dim-text);
 }
+/* Small print that follows small print, under the same rule. */
+.fine + .fine {
+  margin-top: var(--space-3);
+  padding-top: 0;
+  border-top: 0;
+}
 .icon {
   flex: none;
   display: block;

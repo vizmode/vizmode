@@ -30,6 +30,12 @@ import { UNAVAILABLE, postAccount } from "./account-post.ts";
 
 export interface PlanSettingsProps {
   readonly plan: PlanView;
+  /**
+   * False for a work account, which is offered no paid plan: its member
+   * could lose the account a card pays for the day they leave their
+   * organization. The section is then its usage alone.
+   */
+  readonly paying?: boolean;
 }
 
 type Going = "month" | "year" | "portal" | null;
@@ -54,7 +60,8 @@ function others(plan: PlanView): string | null {
   return parts.length === 0 ? null : parts.join(" · ");
 }
 
-export default function PlanSettings({ plan }: PlanSettingsProps) {
+export default function PlanSettings({ plan, paying }: PlanSettingsProps) {
+  const offered = paying !== false;
   const [going, setGoing] = useState<Going>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const words = planWords(plan);
@@ -63,10 +70,11 @@ export default function PlanSettings({ plan }: PlanSettingsProps) {
   const fraction = voice.allowance > 0 ? used / voice.allowance : 0;
   const spent = voice.allowance > 0 && used >= voice.allowance;
   const resets = day(plan.usage.resetsAt);
-  const upgrade = canUpgrade(plan);
+  const upgrade = offered && canUpgrade(plan);
   // Shown where there is something to say of the plan: paying is open,
-  // or it is paid, given, or owed. Otherwise the usage says it all.
-  const showPlan = showsPlan(plan);
+  // or it is paid, given, or owed. Otherwise the usage says it all; for
+  // an account offered no paid plan, unless one was given.
+  const showPlan = offered ? showsPlan(plan) : plan.granted;
   const more = others(plan);
 
   const go = (to: Exclude<Going, null>) => {

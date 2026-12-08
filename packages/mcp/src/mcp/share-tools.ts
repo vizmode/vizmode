@@ -1,9 +1,12 @@
 /**
  * Sharing a story from the in-chat view, without leaving it: the
  * view's Share popover (packages/viewer's share.ts) reads whether the
- * story is shared, turns its link on and off, and gets its embed code
- * through these tools, which the host forwards from the view to this
- * service, signed in as the conversation's person.
+ * story is shared, turns its link on and off, gets its embed code, and
+ * gets the address its "Open on vizmode.ai" opens, through these tools,
+ * which the host forwards from the view to this service, signed in as
+ * the conversation's person. For a work account, an auto-connected
+ * member who has no sign-in of their own on the site, that address is
+ * a sign-in link (vizmode-auth's siteLink).
  *
  * They are the app's alone (`visibility: ["app"]`): a host lists them
  * to its view and never to the model, so Claude can neither see nor
@@ -35,6 +38,7 @@ export const SHARE_TOOLS = {
   sharing: "scene_view_sharing",
   setSharing: "scene_view_set_sharing",
   embed: "scene_view_embed",
+  siteLink: "scene_view_site_link",
 } as const;
 
 /** What the view is told of the story's sharing. */
@@ -45,6 +49,29 @@ export interface ViewSharing {
   readonly shared: boolean;
   /** Whether it is in the gallery, where anyone may watch what review approved. */
   readonly published: boolean;
+  /**
+   * Whose account the story is in: a personal one, or a work account
+   * auto-connect made for an organization's member, which publishes
+   * nothing to the gallery and whose link reaches people outside the
+   * organization, as the view's words say.
+   */
+  readonly account: "personal" | "work";
+}
+
+/** What the view opens for "Open on vizmode.ai": the story's page, or a sign-in link to it. */
+export interface ViewSiteLink {
+  readonly url: string;
+}
+
+/**
+ * A story's own address on the site, by its id, with its Share sheet
+ * open: the site sends its owner on to the story's page, through
+ * sign-in if need be (the site's pages/mine/[id]).
+ */
+function storyPageLink(site: string, storyId: string): string {
+  const url = new URL(`/mine/${storyId}`, site);
+  url.search = "share";
+  return url.href;
 }
 
 /** What a refusal says, in the words the view shows the person. */
@@ -60,7 +87,7 @@ export interface ShareToolsStory {
   session(): Promise<Session>;
 }
 
-/** Registers the view's three sharing tools on `server`. */
+/** Registers the view's sharing tools on `server`. */
 export function registerShareTools(
   server: McpServer,
   s: ShareToolsStory,
@@ -82,11 +109,15 @@ export function registerShareTools(
     const story = await SiteOps.myStory(s.env, s.caller.studioId, named);
     return story ?? UNKNOWN;
   };
-  const answer = (story: MyStory) => {
+  /** Whose account this is, asked of vizmode-auth once per tool call. */
+  const account = async (): Promise<ViewSharing["account"]> =>
+    (await s.env.AUTH.isMemberAccount(s.caller.studioId)) ? "work" : "personal";
+  const answer = async (story: MyStory) => {
     const sharing: ViewSharing = {
       url: storyUrl(site, story.page),
       shared: story.share !== null,
       published: story.publication?.state === "published",
+      account: await account(),
     };
     return {
       content: [
@@ -115,7 +146,7 @@ export function registerShareTools(
     },
     async ({ session: named }) => {
       const story = await mine(named);
-      return typeof story === "string" ? refusal(story) : answer(story);
+      return typeof story === "string" ? refusal(story) : await answer(story);
     },
   );
 
@@ -144,7 +175,7 @@ export function registerShareTools(
         await publicDomain(s.env).unshare(owner);
       }
       const now = await SiteOps.myStory(s.env, owner.studioId, owner.storyId);
-      return now === null ? refusal(UNKNOWN) : answer(now);
+      return now === null ? refusal(UNKNOWN) : await answer(now);
     },
   );
 
@@ -170,6 +201,43 @@ export function registerShareTools(
       return {
         content: [{ type: "text" as const, text: "the embed code" }],
         structuredContent: { code },
+      };
+    },
+  );
+
+  server.registerTool(
+    SHARE_TOOLS.siteLink,
+    {
+      title: "VizMode view: open on the site",
+      description:
+        "For the VizMode view only: the address that opens the story's page on the site.",
+      inputSchema: z.object({ session }),
+      annotations: { readOnlyHint: true },
+      _meta: app,
+    },
+    async ({ session: named }) => {
+      const story = await mine(named);
+      if (typeof story === "string") {
+        return refusal(story);
+      }
+      // A work account has no sign-in of its own on the site, so its
+      // view gets a link that signs it in there, once, for 5 minutes,
+      // made now, at the person's click (vizmode-auth's siteLink). Only
+      // this tool makes one, and a host lists it to the view and never
+      // to the model, so no prompt can have Claude carry a link off.
+      const made = await s.env.AUTH.siteLink(s.caller.studioId, {
+        kind: "story",
+        storyId: story.id,
+      });
+      if (made.kind === "refused") {
+        return refusal(made.reason);
+      }
+      const opened: ViewSiteLink = {
+        url: made.kind === "link" ? made.url : storyPageLink(site, story.id),
+      };
+      return {
+        content: [{ type: "text" as const, text: "the story's page" }],
+        structuredContent: { ...opened },
       };
     },
   );

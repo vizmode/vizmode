@@ -157,6 +157,17 @@ function selectListedPage(
 }
 
 /** The explainer with something to show that changed last, if any. */
+/** How many explainers My stories lists: those with a turn to show. */
+function countShown(sql: SqlStorage, ref: Studio.Ref): number {
+  return (
+    first<{ n: number }>(
+      sql,
+      "SELECT count(*) AS n FROM Explainer WHERE studioId = ? AND beats > 0",
+      ref.studioId,
+    )?.n ?? 0
+  );
+}
+
 function selectLatestShown(
   sql: SqlStorage,
   ref: Studio.Ref,
@@ -417,6 +428,7 @@ export {
   selectNewest,
   selectListedPage,
   selectLatestShown,
+  countShown,
   insertExplainer,
   updateExplainer,
   updateOpening,

@@ -32,6 +32,8 @@ import {
 
 export interface HandleSettingProps {
   readonly account: Pick<Account, "handle" | "previous" | "profile">;
+  /** A work account's, which has no page in the gallery. */
+  readonly work?: boolean;
 }
 
 /** How long typing rests before the index is asked. */
@@ -138,8 +140,9 @@ export default function HandleSetting(props: HandleSettingProps) {
           )}
         </p>
         <p className="vm-hint">
-          Shown on stories you share, and on your page once one is in the
-          gallery. Never your name or email.
+          {props.work === true
+            ? "Shown on stories you share by link. Never your name, your email or your organization."
+            : "Shown on stories you share, and on your page once one is in the gallery. Never your name or email."}
         </p>
         {previous.map((h) => (
           <p className="vm-hint" key={h.handle}>

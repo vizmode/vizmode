@@ -127,6 +127,18 @@ export class StudioDomain extends DurableObject<Env> {
     return StudioOps.explainerPage({ context: required(this) }, ask);
   }
 
+  /**
+   * How many stories My stories lists for the person: for their
+   * organization's admin, through the maintainer. None for a studio
+   * never made. Only reads.
+   */
+  storyCount(): number {
+    const context = initStudioDomain(this);
+    return context === undefined
+      ? 0
+      : StudioSql.countShown(context.sql, context.entity);
+  }
+
   /** The person's explainer with something to show that changed last. */
   latest(): Studio.ExplainerVal | null {
     const context = required(this);

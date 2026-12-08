@@ -97,12 +97,35 @@ interface IssuerVal extends IssuerDef {
   readonly registeredAt: number;
 }
 
+/**
+ * What the maintainer has done about an issuer beyond registering it,
+ * for any issuer, Claude's too: blocked it, or given someone who asks
+ * to administer its organization's connection a code to prove it by.
+ * They enter the code as the Tenant ID in Claude's auto-connect setup,
+ * and the next assertion carries it as `aud_tenant`, which only
+ * someone who can edit that setup can cause (PLAN.md, decision 11).
+ */
+interface IssuerStanding extends IssuerRef {
+  /** When its assertions began to be refused; null while trusted. */
+  readonly blockedAt: number | null;
+  /** The code to prove administration by, while one is outstanding. */
+  readonly proofCode: string | null;
+  /** Whom the code was given to, as the maintainer noted them. */
+  readonly proofContact: string | null;
+  readonly proofIssuedAt: number | null;
+  /** When an assertion first carried the code. */
+  readonly provenAt: number | null;
+}
+
+/** How long a proof code works once given. */
+export const PROOF_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** What an assertion's issuer said of it, once spent (issuer-domain.ts). */
 type Admission =
   | { readonly ok: true }
   | {
       readonly ok: false;
-      readonly reason: "unregistered" | "tenant" | "replayed";
+      readonly reason: "blocked" | "unregistered" | "tenant" | "replayed";
     };
 
 /** Whether the issuer may make another account now, and if not, when. */
@@ -115,6 +138,7 @@ export type {
   IssuerRef as Ref,
   IssuerDef as Def,
   IssuerVal as Val,
+  IssuerStanding as Standing,
   Admission,
   AccountAdmission,
 };

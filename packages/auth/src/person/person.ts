@@ -32,6 +32,36 @@ export const ASSERTED: ReadonlySet<string> = new Set([
   "organization",
 ]);
 
+/**
+ * Whether the person is a work account: one an assertion made, for a
+ * member their organization's Claude connects (ASSERTED). Its sessions
+ * are the site's alone, and short (session.ts), and it neither
+ * publishes nor votes in the gallery.
+ */
+export function isWork(person: Pick<Profile, "provider">): boolean {
+  return ASSERTED.has(person.provider);
+}
+
+/**
+ * The issuer whose assertions made a work account: its subject is the
+ * issuer, then "#", then what identifies the member there, and an
+ * issuer URL has no "#" (issuer.ts). Null for anyone else.
+ */
+export function issuerOf(
+  person: Pick<Profile, "provider" | "subject">,
+): string | null {
+  const at = person.subject.indexOf("#");
+  return isWork(person) && at > 0 ? person.subject.slice(0, at) : null;
+}
+
+/**
+ * How long a work account is kept after the last assertion vouched for
+ * it: then it is deleted, with its stories and their links, since a
+ * member who left their organization, or whose organization turned
+ * auto-connect off, leaves no one to ask (person-domain.ts's alarm).
+ */
+export const WORK_RETENTION_MS = 180 * 24 * 60 * 60 * 1000;
+
 /** What a provider vouched for at sign-in. */
 interface Profile {
   /**

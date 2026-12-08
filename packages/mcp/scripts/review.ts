@@ -78,12 +78,28 @@
  *         names its organization, and with --tenant requires the tenant
  *         ID its admin entered in Claude as each assertion's aud_tenant.
  *         The URL is written exactly as its assertions' iss names it.
+ *     pnpm --filter @vizmode/mcp review issuer show <issuer-url> [--json]
+ *     pnpm --filter @vizmode/mcp review issuer block|unblock <issuer-url> --yes
+ *     pnpm --filter @vizmode/mcp review issuer prove <issuer-url> --contact "…" --yes
+ *     pnpm --filter @vizmode/mcp review issuer members <issuer-url> [--json]
+ *         an organization's work accounts (PLAN.md, "Work accounts on
+ *         the website"): blocked, so its assertions and sign-in links
+ *         are refused and its members are signed out of the site; a
+ *         one-time code for whoever asks to administer its connection,
+ *         to enter as the Tenant ID in Claude's auto-connect setup,
+ *         which its next assertion proves; and, once proven, its
+ *         accounts with their email, when made and last used, and their
+ *         stories and shared links, for that admin.
  *     pnpm --filter @vizmode/mcp review member find <email> [--json]
  *     pnpm --filter @vizmode/mcp review member delete <person> --yes
+ *     pnpm --filter @vizmode/mcp review member retention --yes
  *         the accounts auto-connect made: found by email, as a member
  *         asks by writing in, and deleted, everything of theirs, as the
  *         Account page deletes a signed-in person's. Only those accounts:
  *         a person who signs in with Google or GitHub deletes their own.
+ *         Each is deleted on its own 180 days after its last use;
+ *         `retention`, run once after the deploy that began that, sets
+ *         it for the accounts made before.
  *     pnpm --filter @vizmode/mcp review feedback [list] [--state new] [--limit 50] [--cursor <next>] [--json]
  *         a page of the feedback reports Claude filed, in a state (new,
  *         acknowledged, escalated), oldest filed first, each with its
@@ -251,8 +267,13 @@ const USAGE = `usage: review [list] [--state in-review|held|published|declined] 
        review issuer [list] [--json]
        review issuer add <issuer-url> --name "…" [--tenant <id>] --yes
        review issuer remove <issuer-url> --yes
+       review issuer show <issuer-url> [--json]
+       review issuer block|unblock <issuer-url> --yes
+       review issuer prove <issuer-url> --contact "…" --yes
+       review issuer members <issuer-url> [--json]
        review member find <email> [--json]
        review member delete <person> --yes
+       review member retention --yes
        review feedback [list] [--state new|acknowledged|escalated] [--limit 50] [--cursor <next>] [--json]
        review feedback show <id> [--json]
        review feedback ack <id> --yes [--json]
@@ -487,6 +508,7 @@ const OPTIONS = {
   note: { type: "string" },
   name: { type: "string" },
   tenant: { type: "string" },
+  contact: { type: "string" },
   issue: { type: "string" },
   dismissed: { type: "string" },
   escalated: { type: "string" },
@@ -980,13 +1002,30 @@ async function issuers(
     );
     return 0;
   }
-  if (sub !== "add" && sub !== "remove") {
-    io.err(`issuer: list, add or remove\n${USAGE}`);
+  const subs = [
+    "add",
+    "remove",
+    "show",
+    "block",
+    "unblock",
+    "prove",
+    "members",
+  ];
+  if (!subs.includes(sub)) {
+    io.err(
+      `issuer: list, add, remove, show, block, unblock, prove or members\n${USAGE}`,
+    );
     return 2;
   }
   if (url === undefined) {
     io.err(`the issuer URL, exactly as its assertions' iss names it\n${USAGE}`);
     return 2;
+  }
+  if (sub === "show" || sub === "members") {
+    return issuerReads(sub, url, values, io, send, refused);
+  }
+  if (sub === "block" || sub === "unblock" || sub === "prove") {
+    return issuerChanges(sub, url, values, io, send, refused);
   }
   if (values.yes !== true) {
     io.err(
@@ -1020,6 +1059,160 @@ async function issuers(
     values.json === true
       ? `${JSON.stringify(added, null, 2)}\n`
       : `registered ${issuerLine(added)}`,
+  );
+  return 0;
+}
+
+/** An issuer's standing, as the standing route answers it. */
+interface StandingRecord {
+  readonly issuer: string;
+  readonly registered: IssuerRecord | null;
+  readonly standing: {
+    readonly blockedAt: number | null;
+    readonly proofCode: string | null;
+    readonly proofContact: string | null;
+    readonly proofIssuedAt: number | null;
+    readonly provenAt: number | null;
+  } | null;
+}
+
+/** One of an organization's accounts, as the issuer's members route lists it. */
+interface MemberRecord {
+  readonly personId: string;
+  readonly email: string;
+  readonly createdAt: number;
+  readonly lastUsedAt: number;
+  readonly stories: number;
+  readonly shared: number;
+}
+
+function day(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+/** What the maintainer has done about an issuer, in lines. */
+function standingLines(s: StandingRecord): string {
+  const st = s.standing;
+  const lines = [
+    `${s.issuer}${s.registered === null ? "" : `  ${s.registered.name}`}`,
+    st?.blockedAt != null
+      ? `blocked since ${new Date(st.blockedAt).toISOString()}`
+      : "not blocked",
+    st?.provenAt != null
+      ? `admin proven ${new Date(st.provenAt).toISOString()} (code given to ${st.proofContact ?? "?"})`
+      : st?.proofCode != null
+        ? `proof pending: code ${st.proofCode}, given to ${st.proofContact ?? "?"} ${new Date(st.proofIssuedAt ?? 0).toISOString()}`
+        : "no admin proven",
+  ];
+  return `${lines.join("\n")}\n`;
+}
+
+/**
+ * `issuer show` and `issuer members`: what the maintainer has done
+ * about an issuer, and its accounts, for its admin once proven. The
+ * list says first whether they are.
+ */
+async function issuerReads(
+  sub: "show" | "members",
+  url: string,
+  values: ReturnType<typeof parse>["values"],
+  io: ReviewIo,
+  send: (route: string, body?: unknown) => Promise<Response>,
+  refused: (r: Response) => Promise<number>,
+): Promise<number> {
+  const q = new URLSearchParams({ issuer: url }).toString();
+  const standing = await send(`/standing?${q}`);
+  if (!standing.ok) {
+    return refused(standing);
+  }
+  const s = (await standing.json()) as StandingRecord;
+  if (sub === "show") {
+    io.out(
+      values.json === true
+        ? `${JSON.stringify(s, null, 2)}\n`
+        : standingLines(s),
+    );
+    return 0;
+  }
+  const r = await send(`/members?${q}`);
+  if (!r.ok) {
+    return refused(r);
+  }
+  const { members: all } = (await r.json()) as { members: MemberRecord[] };
+  if (values.json === true) {
+    io.out(`${JSON.stringify(all, null, 2)}\n`);
+    return 0;
+  }
+  if (s.standing?.provenAt == null) {
+    io.err(
+      "no admin of this organization is proven: give this list to no one until `review issuer prove` says they are\n",
+    );
+  }
+  io.out(
+    all.length === 0
+      ? "no accounts\n"
+      : all
+          .map(
+            (m) =>
+              `${m.email === "" ? "(no email)" : m.email}  made ${day(m.createdAt)}  last used ${day(m.lastUsedAt)}  ${m.stories} ${m.stories === 1 ? "story" : "stories"}, ${m.shared} shared  ${m.personId}\n`,
+          )
+          .join(""),
+  );
+  return 0;
+}
+
+/**
+ * `issuer block`, `unblock` and `prove`: refusing an organization's
+ * members, trusting them again, or giving whoever asks to administer
+ * its connection a code to prove it by.
+ */
+async function issuerChanges(
+  sub: "block" | "unblock" | "prove",
+  url: string,
+  values: ReturnType<typeof parse>["values"],
+  io: ReviewIo,
+  send: (route: string, body?: unknown) => Promise<Response>,
+  refused: (r: Response) => Promise<number>,
+): Promise<number> {
+  if (sub === "prove" && values.contact === undefined) {
+    io.err(`--contact: whom the code is for, as they wrote in\n${USAGE}`);
+    return 2;
+  }
+  if (values.yes !== true) {
+    io.err(
+      sub === "prove"
+        ? "a new code replaces any given before: add --yes\n"
+        : `${sub === "block" ? "blocking" : "unblocking"} an issuer changes who may connect, and blocking signs its members out of the site: add --yes\n`,
+    );
+    return 2;
+  }
+  const r =
+    sub === "prove"
+      ? await send("/prove", { issuer: url, contact: values.contact })
+      : await send("/block", { issuer: url, blocked: sub === "block" });
+  if (!r.ok) {
+    return refused(r);
+  }
+  const answer = (await r.json()) as
+    | StandingRecord["standing"]
+    | { standing: StandingRecord["standing"]; ended: number };
+  if (values.json === true) {
+    io.out(`${JSON.stringify(answer, null, 2)}\n`);
+    return 0;
+  }
+  if (sub === "prove") {
+    const code = (answer as NonNullable<StandingRecord["standing"]>).proofCode;
+    io.out(
+      `proof code for ${url}: ${code ?? "?"}\n` +
+        "Give it to them, to enter as the Tenant ID in Claude's auto-connect setup for VizMode, and to clear once proven. It works for 7 days. Then `review issuer show` says whether an assertion carried it.\n",
+    );
+    return 0;
+  }
+  const { ended } = answer as { ended: number };
+  io.out(
+    sub === "block"
+      ? `blocked ${url}; ended ${ended} ${ended === 1 ? "session" : "sessions"} on the site\n`
+      : `unblocked ${url}\n`,
   );
   return 0;
 }
@@ -1085,7 +1278,28 @@ async function members(
     io.out(`deleted ${arg}\n`);
     return 0;
   }
-  io.err(`member: find <email>, or delete <person>\n${USAGE}`);
+  if (sub === "retention") {
+    if (values.yes !== true) {
+      io.err(
+        "this sets the 180-day deletion of every work account that has none: add --yes\n",
+      );
+      return 2;
+    }
+    const r = await io.fetch(`${io.origin}/review/members/retention`, {
+      method: "POST",
+      headers,
+    });
+    if (!r.ok) {
+      io.err(`refused (${r.status}): ${(await r.text()).trim()}\n`);
+      return 1;
+    }
+    const { set } = (await r.json()) as { set: number };
+    io.out(
+      `set the retention of ${set} work ${set === 1 ? "account" : "accounts"} made before it\n`,
+    );
+    return 0;
+  }
+  io.err(`member: find <email>, delete <person>, or retention\n${USAGE}`);
   return 2;
 }
 

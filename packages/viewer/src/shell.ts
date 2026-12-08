@@ -31,7 +31,7 @@ import { chatChunks } from "./chat-chunks.ts";
 import { chunksFrom, shellParts } from "./chunks/loader.ts";
 import { McpSharing, McpSource } from "./mcp-source.ts";
 import { hostInsets } from "./insets.ts";
-import { SITE_META, siteOf } from "./share.ts";
+import { SIGNIN_META, SITE_META, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
 import { startViewer } from "./viewer.ts";
 import {
@@ -51,6 +51,18 @@ import "./ui/style.ts";
 const SITE = siteOf(
   document.querySelector(`meta[name="${SITE_META}"]`)?.getAttribute("content"),
 );
+
+/**
+ * Where a work account's sign-in links may lead, named beside the site
+ * by the hosted service: the site's own origin in production, and the
+ * site's when the page names none.
+ */
+const SIGNIN =
+  siteOf(
+    document
+      .querySelector(`meta[name="${SIGNIN_META}"]`)
+      ?.getAttribute("content"),
+  ) ?? undefined;
 
 const root = document.getElementById("root")!;
 const app = new App(
@@ -167,7 +179,11 @@ app.ontoolresult = (result) => {
     // The session is the one the server's own result named, never one a
     // story wrote; on the hosted service it is the story's id. Share
     // works through the service's own tools.
-    ...shareFor(SITE, session, (site) => new McpSharing(app, session, site)),
+    ...shareFor(
+      SITE,
+      session,
+      (site) => new McpSharing(app, session, site, SIGNIN ?? site),
+    ),
     fullscreen: {
       active: () => app.getHostContext()?.displayMode === "fullscreen",
       toggle: () => {
