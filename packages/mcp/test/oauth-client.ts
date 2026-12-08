@@ -151,6 +151,28 @@ export class TestOAuthProvider implements OAuthClientProvider {
     return this.#discovery;
   }
 
+  /**
+   * Forgets what the server said no longer holds, as a client should:
+   * a refresh token refused as invalid_grant, say, after its person's
+   * account was deleted.
+   */
+  invalidateCredentials(
+    scope: "all" | "client" | "tokens" | "verifier" | "discovery",
+  ): void {
+    if (scope === "all" || scope === "client") {
+      this.client = undefined;
+    }
+    if (scope === "all" || scope === "tokens") {
+      this.saved = undefined;
+    }
+    if (scope === "all" || scope === "verifier") {
+      this.verifier = "";
+    }
+    if (scope === "all" || scope === "discovery") {
+      this.#discovery = undefined;
+    }
+  }
+
   saveCodeVerifier(verifier: string): void {
     this.verifier = verifier;
   }
@@ -198,13 +220,30 @@ export async function connectSignedIn(
   // browser's address, as Cloudflare would report it: the Workers'
   // per-address limits then count each test's client apart, as they
   // count real people's.
+  //
+  // A test's fetch answers with the Response of the undici that wrangler
+  // bundles, not Node's own. The SDK reads an OAuth error only from a
+  // Response it knows (`instanceof Response`), and took any other for a
+  // string, "[object Response]", so it never saw the token endpoint's
+  // JSON error. The client gets Node's Response, as a real client does.
   const fetch =
     given === undefined
       ? undefined
-      : (input: string | URL, init?: RequestInit) => {
+      : async (input: string | URL, init?: RequestInit) => {
           const headers = new Headers(init?.headers);
           headers.set("cf-connecting-ip", o.browser.address);
-          return given(input, { ...init, headers });
+          // Typed as a Response, which at run time it may not be.
+          const r: Pick<
+            Response,
+            "body" | "status" | "statusText" | "headers"
+          > = await given(input, { ...init, headers });
+          return r instanceof Response
+            ? r
+            : new Response(r.body, {
+                status: r.status,
+                statusText: r.statusText,
+                headers: r.headers,
+              });
         };
   const options = {
     authProvider: provider,
