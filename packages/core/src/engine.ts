@@ -288,6 +288,7 @@ export async function runReadout(
     library: job.library,
     events: job.events,
     edits: job.edits,
+    ...(job.full === true ? { full: true } : {}),
     ...(job.faults === undefined ? {} : { faults: job.faults }),
   });
 }

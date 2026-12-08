@@ -549,3 +549,62 @@ An Arrow in open space, or with both ends on one node, still joins nothing. A Bo
 - **Confidence marks:** the sources guide now opens with HOW SURE EACH CLAIM IS. "verified", "reported" and "contested" draw a check, a ring and a question mark (rendered to confirm). The guide maps documentation and articles to "reported" and an inferred claim to "contested". Its index line says it is for any story built on research, and the manual's `say` line says to mark every claim in one.
 
 Tool descriptions stay within DESCRIPTION_BUDGET; the depth went into the guides. pnpm check and lint are clean, with zero warnings. The unit suite passed, 2527 tests with 1 skipped, and so did the host-local e2e suite, 65 of 65.
+
+## Fewer tokens a beat: commit what was checked, and lean readouts: #156, #157 (2026-12-08)
+
+A claude.ai session built about 23 stories in one conversation and hit context compaction. Its report named two costs: each checked beat was sent twice, and every readout repeated the standard component list and the steps.
+
+- **#156, `"checked": true`:** scene_beat commits the beat the story's latest scene_check checked, without sending it again. scene_check takes the same input, to check that beat again.
+  - **Edits:** `"edits"` beside it change the checked beat's JSON first, one step per line, as scene_get shows a committed beat. `"library"` and `"story"` may come too, merged over the checked beat's. Edits to a component's source go through `"library"`, against what is pending. The patch code's edit-and-parse is shared: `editBeat` in patch.ts.
+  - **What "last" means:** the latest scene_check of this story, the one the conversation is on. Hosted, a conversation has no identity the server can see (the 2026 protocol has no sessions), but each conversation works on its own story, so the story is the unit both locally and hosted. A check that never ran doesn't count: one refused for its "checked" or its edits leaves the latest check as it was.
+  - **What it stores** (`CheckedBeat` in session.ts):
+    - the beat as checked, with a patch already resolved and without what the check only drew (`sweep`, `at`, `parts`);
+    - whether it passed;
+    - each committed beat's id and commit time;
+    - a digest of each pending component.
+
+    The beat's library is dropped when the check changed what is pending, because pending then holds those components with their edits applied, and the commit takes them from there. Applying the edits again would apply them twice. Otherwise the library is kept as sent, and it reads the same against an unchanged pending set.
+  - **Refused, saying why and what to send instead:**
+    - **no check is held:** none was made in this story, or this process has none from before it started or before the story was last opened. A check of another story never counts.
+    - **already committed:** the checked beat was committed already, and the message names the beat it became.
+    - **the scene changed since:** a beat was committed, replaced or removed after the check. The message names each.
+    - **pending components changed:** a rejected scene_beat changed them after the check, so the commit wouldn't take what was checked.
+    - **the check found errors:** refused only when nothing came beside "checked". With edits, the fixed beat goes through the full check as it commits.
+    - **unsupported keys:** a key other than edits, library or story, or a `replace` that differs from the check's.
+
+    A reset forgets the check.
+  - **Hosted:** the story keeps the check in a `Checked` table (migration 0008), loaded when the session opens, as `Pending` is, so it survives the object being evicted. Locally it lives in memory, as pending components do, and the refusal says so.
+  - **The readouts:**
+    - A commit says "It is the beat the last scene_check sent", and "with N edits" when edits came with it.
+    - A check that passed ends `Commit it: scene_beat {"checked": true}.`
+    - A check with warnings or errors says how to fix it without sending the beat again.
+    - The primer, the WORKFLOW section of the manual, the beat and check descriptions, and the schema say it too. Both descriptions stay under 900 characters (890 and 893).
+- **#157, lean readouts:** what reads the same on every readout is given in full only on the first readout a conversation gets of a story. That means scene_new, scene_open, the story's first beat, and an empty story's scene_get. The fixed text is:
+  - every standard component by name;
+  - the steps line;
+  - how to read a box;
+  - the list of shelves, while no category is set;
+  - the poster's "choose one" hint;
+  - the description the model wrote. A description the person wrote is still shown, since the model has no other way to see it.
+
+  Every other readout gives `standard: 77 components, as listed before (scene_library lists them)`. An error naming an unknown component lists them all again, from the session's own library, since the Durable Object has none of its own. The full flag travels to the engine's readout job, which builds the readout in the isolate. The commit's note to keep the chat short says the same in fewer words.
+- **Measured:** "How the 6502 works", replayed from a local session over MCP with the claude-code client: 7 beats, standard components only. Each beat is a scene_get, a scene_check and a scene_beat; then scene_get, scene_new and scene_open. The figures are characters of text content.
+
+  | | before | after |
+  |---|---|---|
+  | scene_beat readouts | 34,897 | 29,573 |
+  | scene_get readouts (7 + 1) | 33,658 | 27,414 |
+  | scene_check readouts | 1,661 | 2,253 |
+  | scene_new ×2, scene_open | 6,140 | 6,140 |
+  | **all readouts** | **76,356** | **65,380** (−14%) |
+  | beats sent (check + beat) | 35,672 | 17,948 (−50%) |
+  | **readouts and inputs** | **112,082** | **83,382** (−26%) |
+
+  Both columns were measured on c092d7b, before #158 and #159 merged. On main with them, #159 stops the words-alone warning on b1 and b7, and the after column totals 82,094.
+
+  A later beat's readout went from 5,685 to 4,797 characters, and a scene_get from 4,692 to 3,800: about 890 characters of fixed text each. A check readout grew by 40 to 100 characters, for the line that says how to commit or fix without resending the beat. A story with larger scenes saves the same fixed text, a smaller share of its readouts, and more in inputs.
+- **Not changed:** scene_beat's `structuredContent` still repeats the readout, for clients that show the model only that. A client that shows both pays for it twice.
+- **Tests:**
+  - `host-local/test/checked.test.ts` covers commit, edits, components (edits applied once), replacement, and every refusal: no check held, another story, a restart, already committed, committed, replaced or removed since, reset, failed bare and fixed by edits, pending changed, keys and replace beside it, and an edit that misses. It also covers a store that keeps the check across the session leaving memory.
+  - `host-local/test/readouts.test.ts` covers which readouts are full over MCP: scene_get on an empty story, b1, scene_new, scene_open and an unknown component. It also checks that another story's check is refused, and it pins the saving: a synthetic 7-beat story costs under 0.7 of what it did, measured at 0.65.
+  - `mcp/test/worker.test.ts` checks a beat, evicts the object, commits it with "checked", and is refused the second time. It sees the full list on b1 from the engine isolate, the brief form after, and the full list again on an unknown component.

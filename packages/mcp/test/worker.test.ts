@@ -955,6 +955,78 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
+    void test("a checked beat commits after its story's eviction, once, with lean readouts after the first", async () => {
+      const { client } = await person(s, "ada@example.com", true);
+      try {
+        const id = sessionOf((await call(client, "scene_get")).text);
+        const rings = {
+          library: { Ring: RING },
+          script: [
+            { say: "Three rings." },
+            {
+              add: { id: "r", use: "Ring", props: { names: ["x", "y", "z"] } },
+            },
+          ],
+        };
+        const checked = await call(client, "scene_check", {
+          session: id,
+          ...rings,
+        });
+        assert.equal(checked.isError, false, checked.text);
+        await s.server.getWorker().evictDurableObject("StoryDomain", {
+          name: id,
+          webSockets: "close",
+        });
+        // The story kept the check in storage: the beat is not sent again.
+        const committed = await call(client, "scene_beat", {
+          session: id,
+          checked: true,
+        });
+        assert.equal(committed.isError, false, committed.text);
+        assert.match(
+          committed.text,
+          /committed b1\. It is the beat the last scene_check sent\. It took Ring as last checked\./,
+        );
+        // The first beat's readout names every standard component, from
+        // the engine's isolate.
+        assert.match(committed.text, /· standard: Text, Math, Line, /);
+        await s.server.getWorker().evictDurableObject("StoryDomain", {
+          name: id,
+          webSockets: "close",
+        });
+        const again = await call(client, "scene_beat", {
+          session: id,
+          checked: true,
+        });
+        assert.equal(again.isError, true);
+        assert.match(
+          again.text,
+          /error: checked: the beat the last scene_check sent is committed already, as b1; check the next beat, or send it whole/,
+        );
+        // Without the memory-only note: this store keeps checks.
+        const next = await call(client, "scene_beat", {
+          session: id,
+          script: [{ say: "And again." }],
+        });
+        assert.equal(next.isError, false, next.text);
+        assert.match(
+          next.text,
+          /· standard: \d+ components, as listed before \(scene_library lists them\)/,
+        );
+        // An unknown component lists them all, from the story's own
+        // library (the object has none of its own).
+        const unknown = await call(client, "scene_beat", {
+          session: id,
+          script: [{ say: "x" }, { add: { id: "q", use: "Rnig" } }],
+        });
+        assert.equal(unknown.isError, true);
+        assert.match(unknown.text, /^standard: Text, Math, Line, /m);
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
     void test("a story with its own components is the same after its object is evicted", async () => {
       const { client } = await person(s, "ada@example.com");
       try {

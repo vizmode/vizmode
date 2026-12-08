@@ -481,7 +481,7 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.match(
         textOf(check),
-        /^ok: the beat would replace b2 with no warnings, and the beats after it still work with it \(checked in place of b2, after b1\)\. Its end:/,
+        /^ok: the beat would replace b2 with no warnings, and the beats after it still work with it \(checked in place of b2, after b1\)\. Commit it: scene_beat \{"checked": true\}\. Its end:/,
       );
       const replaced = await client.callTool({
         name: "scene_beat",

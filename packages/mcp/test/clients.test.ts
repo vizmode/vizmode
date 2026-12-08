@@ -147,7 +147,7 @@ void suite(
             assert.equal(second.isError, false, second.text);
             assert.equal(
               noteOf(second.text),
-              "ok: committed b2. It plays on the story's page, at the link the user was given, and it says everything. In chat, write at most one short sentence, or nothing: no recap of the scene or its narration, no mention of checks, viewers or links, no list of next steps.",
+              "ok: committed b2. It plays on the story's page, at the link the user was given, and it says everything. In chat, write at most one short sentence, or nothing: no recap, no mention of checks, viewers or links, no next steps.",
             );
             const replaced = await call(p.client, "scene_beat", {
               ...BEAT,

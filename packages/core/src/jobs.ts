@@ -139,6 +139,8 @@ export interface ReadoutJob {
   readonly events: readonly ViewerEvent[];
   readonly edits: readonly EditEntry[];
   readonly images?: ImageTable;
+  /** Whether to give the fixed parts in full (snapshot.ts). */
+  readonly full?: boolean;
   /** Parts of the readout to fail on purpose: tests only (snapshot.ts). */
   readonly faults?: readonly string[];
 }
