@@ -88,6 +88,7 @@ import { loadShaper } from "./fonts.ts";
 import { localHost, ttsFromEnv } from "./host.ts";
 import { serve } from "./mcp.ts";
 import { LocalServer } from "./server.ts";
+import { FileSeries } from "./series.ts";
 import { sessionsDir } from "./store.ts";
 import { writeVideo } from "./video.ts";
 
@@ -634,6 +635,8 @@ async function deleteSession(
     );
   }
   await fs.rm(dir, { recursive: true, force: true });
+  // Out of its series too, the rest closing up; the series stays.
+  await new FileSeries().forget(name);
   console.log(`deleted ${what}`);
 }
 

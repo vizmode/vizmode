@@ -361,7 +361,7 @@ function fakeFetch(): typeof fetch {
 }
 
 /** The key, from the environment or the production secrets file. */
-async function apiKey(): Promise<string | null> {
+export async function apiKey(): Promise<string | null> {
   const given = process.env["ANTHROPIC_API_KEY"]?.trim();
   if (given !== undefined && given !== "") {
     return given;

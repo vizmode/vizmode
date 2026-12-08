@@ -199,6 +199,35 @@ export class StudioDomain extends DurableObject<Env> {
     });
   }
 
+  /** One of the person's series by its title, in any case; null if none. */
+  seriesByTitle(title: string): Series.Held | null {
+    const context = required(this);
+    const series = SeriesSql.selectByTitle(
+      context.sql,
+      context.entity.studioId,
+      title.trim(),
+    );
+    return series === undefined
+      ? null
+      : SeriesOps.heldRows(context.sql, series);
+  }
+
+  /**
+   * What the person's list shows as each of these stories' title, or
+   * what it says first for want of one, for the model's scene_series;
+   * null for neither, or a story not the person's.
+   */
+  storyTitles(storyIds: readonly string[]): (string | null)[] {
+    const context = required(this);
+    return storyIds.map((storyId) => {
+      const e = StudioSql.selectExplainer(context.sql, {
+        studioId: context.entity.studioId,
+        storyId,
+      });
+      return e?.title ?? (e?.opening === "" ? null : (e?.opening ?? null));
+    });
+  }
+
   /** The series a story of the person's is in, and its place; null if none. */
   seriesOfStory(
     storyId: string,

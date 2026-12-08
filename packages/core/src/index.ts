@@ -28,3 +28,4 @@ export * from "./story.ts";
 export * from "./video.ts";
 export * from "./review.ts";
 export * from "./standards.ts";
+export * from "./series.ts";

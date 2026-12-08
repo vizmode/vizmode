@@ -21,6 +21,7 @@ import { EsbuildCompiler } from "./compiler.ts";
 import { WebImages } from "./images.ts";
 import { VmLoader } from "./loader.ts";
 import { ResvgRasterizer } from "./rasterizer.ts";
+import { FileSeries } from "./series.ts";
 import { FileFeedback, FilePrefs, FileStore } from "./store.ts";
 
 /** A channel with no viewers, for the CLI and tests. */
@@ -106,6 +107,7 @@ export function localHost(o: LocalHostOptions): Host {
     store: new FileStore(o.session, o.root),
     prefs: new FilePrefs(o.root),
     feedback: new FileFeedback(o.root),
+    series: new FileSeries(o.root),
     channel: o.channel ?? new NullChannel(),
     compiler: new EsbuildCompiler(),
     engine: inProcessEngine(o.shaper, new VmLoader()),
