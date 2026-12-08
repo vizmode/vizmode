@@ -836,8 +836,10 @@ input.vm-copy-text::placeholder {
   height: 18px;
   stroke-width: var(--vm-icon-stroke);
 }
-/* Nothing to act on yet. */
-.vm-icon-button:disabled {
+/* Nothing to act on yet; or nothing now, where it keeps the focus it
+   has (aria-disabled), as a pager's Next does on the last page. */
+.vm-icon-button:disabled,
+.vm-icon-button[aria-disabled="true"] {
   opacity: 0.45;
   background: transparent;
   cursor: default;
@@ -946,6 +948,9 @@ input.vm-copy-text::placeholder {
 }
 .vm-list-text {
   display: grid;
+  /* As wide as the row leaves it, so a long line beneath the label is
+     cut short there rather than running under the row's end. */
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   min-width: 0;
 }

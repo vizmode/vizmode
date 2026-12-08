@@ -222,8 +222,11 @@ body {
 }
 /* The card a story may close on (Chrome.tsx's SourcesCard): the
    system's Panel over the last picture, dimmed as a poster is under its
-   cover, in the middle of the scene. In a small view it fills the frame
-   and scrolls. */
+   cover, in the middle of the scene. It never scrolls: a view in
+   Claude's conversation on a touch screen can't, so sources that don't
+   fit turn in pages, as many whole ones to a page as fit, with the
+   pager along the card's foot. In a small view it fills the frame, and
+   the pager moves up into its head. */
 .sources-card-dim {
   position: absolute;
   inset: 0;
@@ -231,18 +234,63 @@ body {
   animation: vm-fade-in var(--vm-base) var(--vm-ease);
 }
 /* Centered by its margins, not a transform, which the panel's opening
-   animation takes for its own. */
+   animation takes for its own. A paged card keeps its whole height on
+   every page, so the pager stays under the finger turning it. */
 .sources-card {
+  --sources-card-edge: var(--vm-space-4);
   position: absolute;
   inset: 0;
-  width: min(var(--vm-card-width), calc(100% - 2 * var(--vm-space-4)));
+  display: flex;
+  flex-direction: column;
+  width: min(var(--vm-card-width), calc(100% - 2 * var(--sources-card-edge)));
   height: fit-content;
-  max-height: calc(100% - 2 * var(--vm-space-4));
+  max-height: calc(100% - 2 * var(--sources-card-edge));
   margin: auto;
+  overflow: hidden;
   pointer-events: auto;
 }
+.sources-card.paged {
+  height: calc(100% - 2 * var(--sources-card-edge));
+}
+.sources-card > .vm-surface-head {
+  flex: none;
+}
+/* The list and the pager. A sideways pan is the card's own, a swipe
+   between pages; up and down still scroll whatever holds the view. */
+.sources-card-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  touch-action: pan-y pinch-zoom;
+}
 .sources-card-list {
+  flex: 1 1 auto;
+  align-content: start;
+  /* As wide as the card, never as wide as a source's longest line. */
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
   padding: var(--vm-space-1) var(--vm-space-2) var(--vm-space-2);
+}
+/* A page comes in from the side it was turned toward. */
+.sources-card-list.turned-next {
+  animation: sources-page-next var(--vm-base) var(--vm-ease);
+}
+.sources-card-list.turned-back {
+  animation: sources-page-back var(--vm-base) var(--vm-ease);
+}
+@keyframes sources-page-next {
+  from {
+    opacity: 0;
+    transform: translateX(var(--vm-space-4));
+  }
+}
+@keyframes sources-page-back {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--vm-space-4)));
+  }
 }
 .sources-card .vm-list-row {
   align-items: flex-start;
@@ -250,6 +298,15 @@ body {
 }
 .sources-card .vm-list-text {
   font-weight: 400;
+}
+/* A title of more than three lines is cut short, so that one source
+   always fits a page. */
+.source-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 .source-n {
   font-weight: 600;
@@ -271,12 +328,50 @@ body {
 .source-address {
   color: var(--vm-cue-text);
 }
+/* Previous, which page of how many, and Next: buttons a finger can
+   take, along the card's foot. */
+.sources-card-pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vm-space-2);
+  min-height: var(--vm-touch-target);
+  padding: 0 var(--vm-space-2);
+  border-top: 1px solid var(--vm-line);
+}
+.sources-card-pager .vm-icon-button {
+  width: var(--vm-touch-target);
+  height: var(--vm-touch-target);
+}
+.sources-card-page {
+  min-width: 4.5em;
+  color: var(--vm-dim-text);
+  font-size: var(--vm-size-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
 /* A phone, or a view in a conversation, which is a strip: the card
-   reaches the frame's edges, and each source keeps to a few lines. */
+   reaches the frame's edges, each source keeps to a few lines, and the
+   pager moves up into the head, beside Close, leaving the sources the
+   whole of the card below it. */
 @media (max-width: 520px), (max-height: 420px) {
   .sources-card {
-    width: calc(100% - 2 * var(--vm-space-2));
-    max-height: calc(100% - 2 * var(--vm-space-2));
+    --sources-card-edge: var(--vm-space-2);
+  }
+  .sources-card-pager {
+    position: absolute;
+    top: calc(
+      var(--vm-space-2) + (var(--vm-icon-button) - var(--vm-touch-target)) / 2
+    );
+    right: calc(var(--vm-space-2) + var(--vm-icon-button));
+    gap: 0;
+    padding: 0;
+    border-top: 0;
+  }
+  .source-title {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
   .sources-card .vm-list-row {
     padding: var(--vm-space-1) var(--vm-space-2);
