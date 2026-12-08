@@ -191,7 +191,7 @@ export function lint(
   );
   const opaque = new Opaque(marks, bounds, regions, dimmed);
   const covered = lintCovered(marks, bounds, runs, opaque, issues);
-  lintCrossings(marks, bounds, runs, opaque, covered, backdrops, issues);
+  lintCrossings(marks, bounds, runs, opaque, covered, backdrops, infos, issues);
   lintHidden(
     marks,
     bounds,
@@ -981,6 +981,9 @@ function lintLeaders(
         infos.get(m.node)?.component === "Callouts" ||
         isOpen(open, m.node, m.key.slice(m.node.length + 1)) ||
         (m.node === target && (!keyed || elementKeys(m).includes(part!))) ||
+        // What a lens shows around the part labeled in it is the
+        // lens's background, which the leader must cross to get out.
+        (m.node === target && m.enlarged === true) ||
         !intersects(grown(box, SKIM + m.width), bounds[i]!)
       ) {
         continue;
@@ -2066,6 +2069,7 @@ function lintCrossings(
   opaque: Opaque,
   covered: ReadonlySet<string>,
   backdrops: ReadonlySet<string>,
+  infos: ReadonlyMap<string, NodeInfo>,
   issues: Issue[],
 ): void {
   if (runs.length === 0) {
@@ -2116,6 +2120,16 @@ function lintCrossings(
     const pts: readonly (readonly [number, number])[] = dot
       ? [[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]]
       : strokeSamples(m).filter(([x, y]) => visible(m, x, y));
+    // A wide stroke that a clip cuts, as a lens cuts the walls it
+    // enlarges, paints nothing past the clip: it reaches a box only
+    // where the box's point nearest it is inside.
+    const reaches = (x: number, y: number, box: Box): boolean =>
+      m.clip === undefined ||
+      visible(
+        m,
+        Math.min(box.x1, Math.max(box.x0, x)),
+        Math.min(box.y1, Math.max(box.y0, y)),
+      );
     const backdrop = backdrops.has(m.node);
     // The margin each line's box forgives is a share of its height, and
     // a line run along a title's foot through the bottoms of all its
@@ -2140,7 +2154,8 @@ function lintCrossings(
                   x < ink.x1 &&
                   y > ink.y0 &&
                   y < ink.y1 &&
-                  !opaque.hides(i, x, y),
+                  !opaque.hides(i, x, y) &&
+                  reaches(x, y, bounds[g]!),
               ) &&
               ++letters >= 2
             ) {
@@ -2178,24 +2193,31 @@ function lintCrossings(
             x < box.x1 + pad &&
             y > box.y0 - pad &&
             y < box.y1 + pad &&
-            !opaque.hides(i, x, y),
+            !opaque.hides(i, x, y) &&
+            reaches(x, y, box),
         ) ||
         (!dot && strikes(run))
       ) {
         reported.add(`${m.node}>${node}`);
         const lower = `give it a lower "z" than "${node}"`;
+        // A magnifier's line to its lens swings with what it follows.
+        const joins =
+          infos.get(m.node)?.component === "Magnifier" &&
+          /\/line[12]$/.test(m.key);
         issues.push({
           severity: "warning",
           node: m.node,
-          message: backdrop
-            ? `it is a backdrop, but ${dot ? "dots it draws lie" : "a line of it runs"} over the text of "${node}", drawn after it; draw it beneath: ${lower}`
-            : halo > 0 && !beneath
-              ? `${dot ? "dots it draws lie" : "a line of it runs"} over the haloed text "${text}" of "${node}", drawn after it, where the halo cannot paint ${dot ? "them" : "it"} out; draw it beneath: ${lower}`
-              : halo > 0
-                ? `a line of it, ${round(m.width)} wide, runs through the text "${text}" of "${node}", wider than the ${round(halo)} its halo paints out; make the line thinner, or move one of them`
-                : dot
-                  ? `dots it draws lie on the text of "${node}"; move one of them, or, if the dots are only texture, mark "${m.node}" "backdrop": true${beneath ? "" : ` and ${lower}`}`
-                  : `a line of it runs through the text of "${node}"; move one of them${beneath ? `, route the line around (an Arrow's bend), or, where text must sit over lines, as a map's names over its rivers, give the text a "halo"` : b.x1 - b.x0 <= MARKER && b.y1 - b.y0 <= MARKER ? `, or draw the words over it: ${lower}, and give the text a "halo"` : ", or route the line around (an Arrow's bend)"}`,
+          message: joins
+            ? `a line joining its ring to its lens runs through the text of "${node}"; give it "lines": "stub", which cuts the lines to stubs pointing the way, or "none", or move the lens`
+            : backdrop
+              ? `it is a backdrop, but ${dot ? "dots it draws lie" : "a line of it runs"} over the text of "${node}", drawn after it; draw it beneath: ${lower}`
+              : halo > 0 && !beneath
+                ? `${dot ? "dots it draws lie" : "a line of it runs"} over the haloed text "${text}" of "${node}", drawn after it, where the halo cannot paint ${dot ? "them" : "it"} out; draw it beneath: ${lower}`
+                : halo > 0
+                  ? `a line of it, ${round(m.width)} wide, runs through the text "${text}" of "${node}", wider than the ${round(halo)} its halo paints out; make the line thinner, or move one of them`
+                  : dot
+                    ? `dots it draws lie on the text of "${node}"; move one of them, or, if the dots are only texture, mark "${m.node}" "backdrop": true${beneath ? "" : ` and ${lower}`}`
+                    : `a line of it runs through the text of "${node}"; move one of them${beneath ? `, route the line around (an Arrow's bend), or, where text must sit over lines, as a map's names over its rivers, give the text a "halo"` : b.x1 - b.x0 <= MARKER && b.y1 - b.y0 <= MARKER ? `, or draw the words over it: ${lower}, and give the text a "halo"` : ", or route the line around (an Arrow's bend)"}`,
         });
       }
     }

@@ -1,5 +1,7 @@
 export * from "./audience.ts";
 export * from "./beat.ts";
+export { labelSides } from "./callouts.ts";
+export type { LabelSide } from "./callouts.ts";
 export * from "./cite.ts";
 export * from "./color.ts";
 export * from "./colormaps.ts";

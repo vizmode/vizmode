@@ -186,6 +186,8 @@ export interface FlattenEnv {
   readonly images?: ImageTable;
   /** Where a set is moving the node from; see `RenderContext.between`. */
   readonly between?: { readonly from: unknown; readonly t: number };
+  /** Choices held while clocks run; see `RenderContext.steady`. */
+  readonly steady?: <T>(key: string, choose: () => T) => T;
 }
 
 /**
@@ -1230,6 +1232,8 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     imageNames: () => Object.keys(env.images ?? {}),
     measure: (r: Rendered) => measure(node, r, env),
     ink: (r: Rendered) => ink(node, r, env),
+    steady: <T>(key: string, choose: () => T): T =>
+      env.steady === undefined ? choose() : env.steady(key, choose),
     random,
     warn: (message: string, prop?: string) => env.warn?.(message, prop),
   };
