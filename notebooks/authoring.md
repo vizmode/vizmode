@@ -517,3 +517,35 @@ The full unit suite passed: 2359 tests, 1 skipped. Of the host-local e2e suite, 
 ## No beat insertion (2026-12-07)
 
 Asked whether an agent could add an intro before b1 of a finished story, the user first prioritized insertion (#155), then decided against it: "We shouldn't support insertion." The reason: "It's better for the agent to have to recreate it to ensure that it's seamless." A story is one continuous telling, each beat starting where the last ended and its narration building on what came before; a beat added afterward can satisfy every check and still read as a patch. To add an opening, the agent recreates the story. The insertion agent was stopped before committing anything, and #155 is closed as not planned.
+
+## Errors that teach, diagrams count as drawing, and two features surfaced: #158, #159, #165 (2026-12-08)
+
+On branch `errors-that-teach`. The source is hosted feedback `2026-12-08T18:10:27.377Z-a6b2c2ab`, from a claude.ai session that built about 23 stories on one product's internals. Each item was reproduced first with the CLI and then a failing test.
+
+**#158, errors written for the model:**
+- **An Arrow or a Line given node ids:** this was the session's commonest mistake. It used to read "prop "from": expected tuple, received string". Now it reads `Arrow takes points, [x, y] or {"$": "@a.right"}; to join two nodes, use a Connector, whose "from" and "to" are node ids`. The text is a zod `error` on the end schema (`endSchema` in std.ts), so a point of the wrong shape keeps the plain message.
+- **Placement that fixes an axis twice:** the refusal now names the earlier relation and the axes each one claims. It then gives a fix that keeps what both meant (`axisClash` in layout.ts):
+  - An `align` across a beside's side becomes the beside's own `align` and `with`, written out: `{"beside":"parse","side":"right","align":"start","with":"title"}`.
+  - An edge such as `{"at": "left"}` against a beside on the same axis: drop the beside and pair the edge with `{"align": "centerY", "with": "a"}`. This is the session's "at + centerY". A test checks that the suggested fix places.
+  - A corner `at` against a one-axis relation: use the corner's edge alone, `{"at": "right"}`.
+- **A word said twice, where `at` caught the earlier one:** the as-played error ("it plays before step 4 (add "c")") now adds `"effort" is the first "effort" in line l1, before it; write "effort#2" for the one after`. The occurrence it names is the first one said after every step it overtook has started. In another line it is written `"l2:effort"`.
+- **Prop names other components use:** `suggestProp` (suggest.ts) falls back to groups of names that mean one thing. Box `title` suggests `label`, Group `label` suggests `title`, Text `fontSize` suggests `size`, and so on. A required prop given under another name is an error, and it now says so: `Code: prop "source": … ; it was given "code", which Code calls "source"`. The report's "Arrow has no gap" needed nothing: Arrow takes `gap` on main.
+- **Pending components:** the confusing state was a new component sent in a check that failed to compile. Nothing of it was kept, so a later beat found it "unknown" with no reason given. The session now remembers such names in memory (`#unkept`). The unknown-component error says why: `the check that sent Disc was refused for a compile error, so Disc was not kept; it is neither committed nor pending, so send its whole source in "library"`.
+  - **Overlap with #157:** `Session.componentStates()` returns one line for readouts: `components: Disc committed, a check's changes pending; Ring pending (as last checked; the next beat takes it unless it names it); Bad not kept (…)`. The readouts in tools.ts and snapshot.ts are being reworked for #157, so the line is not yet wired into them; that work can adopt it.
+- **The title limit:** scene_beat's and scene_check's `story.title` field describes it ("up to 80 characters"), and so does the manual, both from `STORY_TITLE_LIMIT`. The description field gives its 400 too.
+- **A line over 280 characters:** the warning now says where to split it: `end one after "every tool result in order."`. The split aims at pieces of about 200 characters. Each break goes at a sentence's end near its mark, or failing that a semicolon, colon or dash, then a comma, then any space.
+
+**#159, "ends on words alone" on diagrams:** core/src/drawing.ts now counts these as drawn:
+- the diagram forms: Staircase, Graph, Tiers, Cycle, Funnel, Quadrant, Bands, Timeline and Scale;
+- a Table with two or more columns and rows;
+- a line joining two different nodes: a Connector, or an Arrow whose ends both read nodes (`{"$": "@a.right"}`).
+
+An Arrow in open space, or with both ends on one node, still joins nothing. A Box with no label or caption, such as a bar, counts as no words. The warning stays for Text, Box, Math, Checklist, Notes, Brace and Module with nothing relating them. When it fires, it now names Connectors and the diagram forms as well as a component of one's own.
+- **The replay:** all 43 stored sessions (238 beats) were run through `wordsOnly` at each beat's end, from copies. The warning fired on 48 beats before and 20 after. 28 stopped and none were new.
+- **What still fires:** I looked at four. A row of six labeled boxes is right to warn. An hourglass of stacked boxes is what Funnel draws. A layered stack of boxes with a dashed divide is Tiers or Bands. A two-by-two of boxes with hand-drawn axis arrows is a Quadrant. All four are words standing in for a form that draws, so I judged the warning right on each.
+
+**#165, guides:**
+- **Labels against bars:** the diagrams guide shows a Grid with `"align": ["end", "start"]`: labels flush right, label-less Box bars flush left, all starting on one line. It also says that Row and Column take one `align` across the way they run. The example was rendered and checked before it went in.
+- **Confidence marks:** the sources guide now opens with HOW SURE EACH CLAIM IS. "verified", "reported" and "contested" draw a check, a ring and a question mark (rendered to confirm). The guide maps documentation and articles to "reported" and an inferred claim to "contested". Its index line says it is for any story built on research, and the manual's `say` line says to mark every claim in one.
+
+Tool descriptions stay within DESCRIPTION_BUDGET; the depth went into the guides. pnpm check and lint are clean, with zero warnings. The unit suite passed, 2527 tests with 1 skipped, and so did the host-local e2e suite, 65 of 65.

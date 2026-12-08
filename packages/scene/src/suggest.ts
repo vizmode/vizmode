@@ -29,6 +29,59 @@ export function suggest(name: string, candidates: readonly string[]): string {
     : "";
 }
 
+/**
+ * Prop names that mean one thing, as different components, or other
+ * tools, name it: what a Box calls its "label" a Group calls its
+ * "title" and a Text its "text". Each group lists its names in the
+ * order a suggestion prefers them.
+ */
+const SAME_THING: readonly (readonly string[])[] = [
+  ["label", "title", "text", "heading", "headline", "name", "content"],
+  ["caption", "subtitle", "sublabel", "subtext", "description"],
+  ["tex", "latex", "formula", "equation", "expression"],
+  ["source", "src", "code", "program", "snippet"],
+  ["lang", "language"],
+  ["size", "fontSize", "textSize"],
+  ["gap", "spacing", "space"],
+  ["pad", "padding"],
+  ["color", "stroke", "strokeColor", "borderColor", "lineColor"],
+  ["fill", "background", "bg", "fillColor", "backgroundColor"],
+  ["width", "w"],
+  ["height", "h"],
+  ["r", "radius", "cornerRadius", "rounded"],
+  ["items", "children", "nodes", "members", "contents", "ids"],
+  ["to", "target", "dest", "destination"],
+  ["align", "alignment", "justify", "textAlign"],
+  ["direction", "orientation", "orient"],
+  ["points", "path", "vertices", "coords"],
+  ["columns", "cols", "headers", "header"],
+  ["rows", "data"],
+  ["emphasis", "highlight", "highlights"],
+];
+
+/**
+ * ` (did you mean "x"?)` for a prop a component does not have: a near
+ * miss of one it has, or else the name it gives what another component,
+ * or another tool, calls `name`.
+ */
+export function suggestProp(name: string, known: readonly string[]): string {
+  const near = suggest(name, known);
+  if (near !== "") {
+    return near;
+  }
+  const lower = name.toLowerCase();
+  for (const group of SAME_THING) {
+    if (!group.some((g) => g.toLowerCase() === lower)) {
+      continue;
+    }
+    const same = group.find((g) => g !== name && known.includes(g));
+    if (same !== undefined) {
+      return ` (did you mean "${same}"?)`;
+    }
+  }
+  return "";
+}
+
 /** Edit distance counting a swap of two neighbors as one edit, as typos go. */
 export function editDistance(a: string, b: string): number {
   const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) =>

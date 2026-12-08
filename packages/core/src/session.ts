@@ -720,6 +720,13 @@ export class Session {
    * whole, until a beat commits them; see #keep.
    */
   #pending: Record<string, string> = {};
+  /**
+   * New components a check or beat sent that were not kept, because it
+   * was refused for a compile error: neither committed nor pending, so
+   * a later beat that uses one without its source finds it unknown,
+   * and is told why. Kept in memory only, as a hint.
+   */
+  #unkept = new Set<string>();
   #queue: Promise<unknown> = Promise.resolve();
   /** The latest beat submitted was rejected, and none committed since. */
   #lastRejected = false;
@@ -1275,6 +1282,12 @@ export class Session {
     } else if (beat.library !== undefined && hasComponents(beat.library)) {
       const made = await this.#version(beat.library, base, fresh);
       if ("errors" in made) {
+        const own = this.#sourcesFor(replace);
+        for (const name of Object.keys(beat.library)) {
+          if (!(name in own) && !(name in this.#pending)) {
+            this.#unkept.add(name);
+          }
+        }
         return rejected(
           made.errors.map((e) => pendingLines(editedLines(e, edited), pending)),
         );
@@ -1315,7 +1328,11 @@ export class Session {
       ),
     );
     if (errors.length > 0) {
-      return { ok: false, errors, warnings: checked.warnings };
+      return {
+        ok: false,
+        errors: errors.map((e) => this.#whyUnknown(e)),
+        warnings: checked.warnings,
+      };
     }
     // An edit's notes are the later beats' rechecks instead.
     const changed =
@@ -1826,6 +1843,7 @@ export class Session {
         continue;
       }
       delete sent[name];
+      this.#unkept.delete(name);
       if (name in this.#pending) {
         delete this.#pending[name];
         continue;
@@ -1861,6 +1879,54 @@ export class Session {
   }
 
   /**
+   * One line on the state of each of the session's own components, as
+   * a readout states them: committed, committed with a check's changes
+   * pending, pending from a check, or sent but not kept.
+   */
+  componentStates(): string {
+    const own = Object.keys(this.#sourcesFor(undefined));
+    const pending = this.pending();
+    const parts = [
+      ...own.map((name) =>
+        pending.includes(name)
+          ? `${name} committed, a check's changes pending`
+          : `${name} committed`,
+      ),
+      ...pending
+        .filter((name) => !own.includes(name))
+        .map(
+          (name) =>
+            `${name} pending (as last checked; the next beat takes it unless it names it)`,
+        ),
+      ...[...this.#unkept]
+        .filter((name) => !own.includes(name) && !(name in this.#pending))
+        .map(
+          (name) =>
+            `${name} not kept (the check that sent it was refused for a compile error; send its whole source again)`,
+        ),
+    ];
+    return `components: ${parts.length === 0 ? "none of the session's own" : parts.join("; ")}`;
+  }
+
+  /**
+   * An unknown component's error, with why when a refused check sent it:
+   * it was never kept, so it must be sent again whole.
+   */
+  #whyUnknown(error: string): string {
+    const found = /uses unknown component "([^"]+)"/.exec(error);
+    const name = found?.[1];
+    if (
+      name === undefined ||
+      !this.#unkept.has(name) ||
+      name in this.#pending ||
+      name in this.#sourcesFor(undefined)
+    ) {
+      return error;
+    }
+    return `${error}: the check that sent ${name} was refused for a compile error, so ${name} was not kept; it is neither committed nor pending, so send its whole source in "library"`;
+  }
+
+  /**
    * Keeps a beat's components, edits applied, for the checks and the
    * beat after it; a commit takes them all. Only components that
    * compiled and loaded are kept: a beat refused for a compile error
@@ -1877,6 +1943,7 @@ export class Session {
     own: Readonly<Record<string, string>>,
   ): void {
     for (const [name, source] of Object.entries(library)) {
+      this.#unkept.delete(name);
       if (source === own[name]) {
         delete this.#pending[name];
       } else {
@@ -3873,6 +3940,7 @@ export class Session {
       this.#lastRejected = false;
       const before = JSON.stringify(this.#pending);
       this.#pending = {};
+      this.#unkept.clear();
       await this.#storePending(before);
       this.#libraries.clear();
       const faults: string[] = [];
