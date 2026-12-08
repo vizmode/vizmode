@@ -36,6 +36,8 @@ const NEVER = [
   "/s/abc",
   "/story/abc",
   "/story/abc/play",
+  "/series/abc",
+  "/series/abc/card.png",
   "/embed/abc",
   "/auth/callback",
   "/api/explainers",

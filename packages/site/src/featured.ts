@@ -1,6 +1,7 @@
 /**
  * The home page's "More stories": gallery stories chosen by hand, in
- * the order they show. The row is part of the prerendered page and
+ * the order they show, or a series in the gallery, named by its page's
+ * id, which shows as its card does there. The row is part of the prerendered page and
  * changes only with a deploy, never with the gallery's ranking.
  *
  * To change it, edit FEATURED, then run
@@ -14,10 +15,13 @@
  * public/featured/. The build itself never asks the gallery.
  */
 
-import type { CompactStory } from "./contract/contract.ts";
+import type { CompactSeries, CompactStory } from "./contract/contract.ts";
 import cards from "./featured.json" with { type: "json" };
 
-/** Gallery ids (GalleryStory.id), in the order the row shows them. */
+/**
+ * Gallery ids (GalleryStory.id), or a series' page id (GallerySeries.id),
+ * in the order the row shows them.
+ */
 export const FEATURED: readonly string[] = [
   "RXqzvWv0ydUm", // How a sewing machine works
   "uhn8neMCyoew", // How VizMode turns a question into a narrated scene
@@ -25,9 +29,9 @@ export const FEATURED: readonly string[] = [
   "aORUaN8z22wx", // Soft scrambled eggs
 ];
 
-/** A featured story's card and where its poster is served. */
+/** A featured story's or series' card, and where its poster is served. */
 export interface Featured {
-  readonly story: CompactStory;
+  readonly story: CompactStory | CompactSeries;
   /** The dark poster; the light one sits beside it (poster.ts). */
   readonly poster: string;
 }
@@ -42,7 +46,9 @@ export function featuredPoster(id: string): string {
  * stops the build, saying how to fetch it.
  */
 export function featuredStories(): readonly Featured[] {
-  const byId = new Map<string, CompactStory>(cards.map((c) => [c.id, c]));
+  const byId = new Map<string, CompactStory | CompactSeries>(
+    (cards as readonly (CompactStory | CompactSeries)[]).map((c) => [c.id, c]),
+  );
   return FEATURED.map((id) => {
     const story = byId.get(id);
     if (story === undefined) {

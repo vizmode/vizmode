@@ -51,10 +51,15 @@ export function videoPlayer(): string {
 
 /**
  * The player of a finished story: played whole from its poster, or one
- * turn of it (`turn`), in the person's light or dark.
+ * turn of it (`turn`), in the person's light or dark. `play`: the
+ * person came to it by pressing Play next at the end of the story
+ * before it in its series (`/story/<page>?play`), so it starts at once,
+ * where the browser lets it, rather than resting at its poster.
  */
-export function storyPlayer(o: { readonly turn?: string } = {}): string {
-  return `${PLAYER_PATH}#relay&story${turnOf("turn", o.turn)}`;
+export function storyPlayer(
+  o: { readonly turn?: string; readonly play?: boolean } = {},
+): string {
+  return `${PLAYER_PATH}#relay&story${turnOf("turn", o.turn)}${o.play === true ? "&play" : ""}`;
 }
 
 /**
