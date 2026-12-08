@@ -5,9 +5,11 @@
  * no changes to tracked files. The browser lane (e2e.yml) runs longer
  * and gates nothing.
  *
- * GitHub's REST API needs no token to read a public repository's runs.
- * A GITHUB_TOKEN in the environment is sent if set, for its higher rate
- * limit.
+ * GitHub's REST API needs no token to read a public repository's runs,
+ * but allows an unauthenticated caller 60 requests an hour, which the
+ * wait's polling spends. So a token is sent where there is one: a
+ * GITHUB_TOKEN in the environment, or else the GitHub CLI's own login
+ * (`gh auth token`). It is only ever sent to api.github.com.
  */
 
 import { spawnSync } from "node:child_process";
@@ -70,17 +72,34 @@ function git(cwd: string, argv: string[]): { ok: boolean; out: string } {
   return { ok: r.status === 0, out: (r.stdout ?? "").trim() };
 }
 
+let tokenFound: string | null | undefined;
+
+/** A token for GitHub's API, if this computer has one; null if not. */
+function githubToken(): string | null {
+  if (tokenFound !== undefined) {
+    return tokenFound;
+  }
+  const env = process.env["GITHUB_TOKEN"];
+  if (env !== undefined && env !== "") {
+    return (tokenFound = env);
+  }
+  const r = spawnSync("gh", ["auth", "token"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  const out = r.status === 0 ? (r.stdout ?? "").trim() : "";
+  return (tokenFound = out === "" ? null : out);
+}
+
 async function runsOf(repo: string, sha: string): Promise<Run[]> {
-  const token = process.env["GITHUB_TOKEN"];
+  const token = githubToken();
   const r = await fetch(
     `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW}/runs?head_sha=${sha}&per_page=50`,
     {
       headers: {
         accept: "application/vnd.github+json",
         "user-agent": "vizmode-deploy",
-        ...(token === undefined || token === ""
-          ? {}
-          : { authorization: `Bearer ${token}` }),
+        ...(token === null ? {} : { authorization: `Bearer ${token}` }),
       },
       signal: AbortSignal.timeout(30_000),
     },
