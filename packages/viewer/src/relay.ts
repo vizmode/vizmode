@@ -121,6 +121,14 @@ export interface ShareAt {
   readonly bottom: number;
   readonly width: number;
   readonly height: number;
+  /**
+   * When the press on Share began, its pointer going down or its key,
+   * in ms since the Unix epoch (`performance.timeOrigin` plus the
+   * event's `timeStamp`), a time the frame and the page read alike. By
+   * it the page tells whether this Share is the press that just closed
+   * its sheet (share-asked.ts), however long the message took to come.
+   */
+  readonly pressedAt?: number;
 }
 
 /** A ShareAt from what the frame sent, or null for anything else. */
@@ -128,12 +136,20 @@ export function shareAtOf(value: unknown): ShareAt | null {
   if (value === null || typeof value !== "object") {
     return null;
   }
-  const { right, bottom, width, height } = value as Record<string, unknown>;
+  const { right, bottom, width, height, pressedAt } = value as Record<
+    string,
+    unknown
+  >;
   const fits = (n: unknown): n is number =>
     typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 10_000;
-  return fits(right) && fits(bottom) && fits(width) && fits(height)
-    ? { right, bottom, width, height }
-    : null;
+  if (!(fits(right) && fits(bottom) && fits(width) && fits(height))) {
+    return null;
+  }
+  return typeof pressedAt === "number" &&
+    Number.isFinite(pressedAt) &&
+    pressedAt > 0
+    ? { right, bottom, width, height, pressedAt }
+    : { right, bottom, width, height };
 }
 
 /**
