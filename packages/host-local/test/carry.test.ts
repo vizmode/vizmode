@@ -22,7 +22,13 @@ async function session(): Promise<Session> {
   const id = `c${++counter}`;
   return Session.open(
     id,
-    localHost({ session: id, shaper, channel: new NullChannel(), root }),
+    localHost({
+      session: id,
+      shaper,
+      channel: new NullChannel(),
+      tts: null,
+      root,
+    }),
   );
 }
 
