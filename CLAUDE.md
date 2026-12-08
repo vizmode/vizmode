@@ -55,4 +55,5 @@ pnpm e2e                   # the live loop in a real browser; a fake voice, neve
   - `export html`, the whole story as one web page that plays with no server;
   - `view`, which serves sessions on disk without MCP.
   - `feedback`, every report Claude filed with `scene_feedback`. Locally they stay in `~/.vizmode/feedback.jsonl` and reach no one unless shared; read them when working on VizMode.
+- CI (`.github/workflows/`, `notebooks/ci.md`): `ci.yml` runs build, check, lint, test and the deploy's dry run on every push; `e2e.yml` runs the browser tests on main; `nightly.yml` runs them again with a smoke test of production (`node packages/mcp/scripts/smoke.ts`). `pnpm --filter @vizmode/mcp deploy:production` deploys only a clean HEAD that is pushed and passed `ci.yml`, waiting while its run is in progress; `--skip-ci=<reason>` overrides that and says why.
 - `VIZMODE_HOME` moves the sessions directory. `VIZMODE_TTS=off` silences speech. `VIZMODE_SITE` moves where `scene_new` copies shared stories from (vizmode.ai by default; https, or http on this computer).

@@ -1,0 +1,31 @@
+# Nightly: the whole browser lane on main, and a smoke test of
+# production that needs no account and no secrets. Also runs by hand.
+
+name: Nightly
+
+on:
+  schedule:
+    # 09:00 UTC, the small hours in the Americas.
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+
+  # What vizmode.ai and mcp.vizmode.ai answer a visitor and a client
+  # that has not signed in (packages/mcp/scripts/smoke.ts). It reads only.
+  smoke:
+    name: Production smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      # The script imports nothing outside Node, so nothing is installed.
+      - run: node packages/mcp/scripts/smoke.ts

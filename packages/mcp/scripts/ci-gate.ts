@@ -1,0 +1,167 @@
+/**
+ * The deploy's gate on CI: production gets only a commit that is on
+ * GitHub and that the fast lane (.github/workflows/ci.yml) passed. The
+ * deploy builds the working tree, so the tree must also be HEAD, with
+ * no changes to tracked files. The browser lane (e2e.yml) runs longer
+ * and gates nothing.
+ *
+ * GitHub's REST API needs no token to read a public repository's runs.
+ * A GITHUB_TOKEN in the environment is sent if set, for its higher rate
+ * limit.
+ */
+
+import { spawnSync } from "node:child_process";
+
+/** The fast lane's workflow file. */
+export const WORKFLOW = "ci.yml";
+
+/** How long a run in progress is waited for: the lane's own timeout. */
+const WAIT_MS = 15 * 60_000;
+/** How long a run GitHub has not listed yet is waited for. */
+const APPEAR_MS = 2 * 60_000;
+const POLL_MS = 15_000;
+
+/** A workflow run, as the REST API lists it. */
+export interface Run {
+  readonly id: number;
+  readonly status: string;
+  readonly conclusion: string | null;
+  readonly html_url: string;
+  readonly created_at: string;
+}
+
+export type Verdict =
+  | { readonly kind: "passed"; readonly run: Run }
+  | { readonly kind: "running"; readonly run: Run }
+  | { readonly kind: "none" }
+  | { readonly kind: "failed"; readonly run: Run };
+
+/**
+ * What a commit's runs of the fast lane say: passed if any passed (a
+ * re-run that passed counts); otherwise running while the latest has
+ * not finished; otherwise failed, naming the latest.
+ */
+export function verdict(runs: readonly Run[]): Verdict {
+  const passed = runs.find(
+    (r) => r.status === "completed" && r.conclusion === "success",
+  );
+  if (passed !== undefined) {
+    return { kind: "passed", run: passed };
+  }
+  const latest = [...runs].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at),
+  )[0];
+  if (latest === undefined) {
+    return { kind: "none" };
+  }
+  return latest.status === "completed"
+    ? { kind: "failed", run: latest }
+    : { kind: "running", run: latest };
+}
+
+/** The owner/name of a GitHub remote URL, https or ssh. */
+export function repoOf(url: string): string | null {
+  const m = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(url.trim());
+  return m?.[1] ?? null;
+}
+
+function git(cwd: string, argv: string[]): { ok: boolean; out: string } {
+  const r = spawnSync("git", argv, { cwd, encoding: "utf8" });
+  return { ok: r.status === 0, out: (r.stdout ?? "").trim() };
+}
+
+async function runsOf(repo: string, sha: string): Promise<Run[]> {
+  const token = process.env["GITHUB_TOKEN"];
+  const r = await fetch(
+    `https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW}/runs?head_sha=${sha}&per_page=50`,
+    {
+      headers: {
+        accept: "application/vnd.github+json",
+        "user-agent": "vizmode-deploy",
+        ...(token === undefined || token === ""
+          ? {}
+          : { authorization: `Bearer ${token}` }),
+      },
+      signal: AbortSignal.timeout(30_000),
+    },
+  );
+  if (!r.ok) {
+    throw new Error(
+      `GitHub answered ${r.status} for ${repo}'s ${WORKFLOW} runs: ${(await r.text()).slice(0, 200)}`,
+    );
+  }
+  return ((await r.json()) as { workflow_runs: Run[] }).workflow_runs;
+}
+
+/**
+ * Returns when HEAD may be deployed; otherwise calls `fail` with why
+ * not. Waits while HEAD's run is in progress or not yet listed.
+ */
+export async function requireCi(
+  root: string,
+  fail: (lines: string[]) => never,
+): Promise<void> {
+  const skip = "or, knowing why, deploy anyway with --skip-ci=<reason>";
+  const sha = git(root, ["rev-parse", "HEAD"]).out;
+  const dirty = git(root, ["status", "--porcelain", "--untracked-files=no"]);
+  if (!dirty.ok || dirty.out !== "") {
+    fail([
+      "the working tree has uncommitted changes to tracked files, and the deploy builds the tree, so CI's result for HEAD would not cover what is deployed:",
+      ...dirty.out.split("\n").map((l) => `  ${l}`),
+      `commit and push them and let CI pass, ${skip}`,
+    ]);
+  }
+  const repo = repoOf(git(root, ["remote", "get-url", "origin"]).out);
+  if (repo === null) {
+    fail([`origin is not a GitHub repository, so CI can't be asked; ${skip}`]);
+  }
+  git(root, ["fetch", "--quiet", "origin"]);
+  if (git(root, ["branch", "-r", "--contains", sha]).out === "") {
+    fail([
+      `HEAD (${sha.slice(0, 7)}) is not on GitHub, so CI has not run it: push it and let CI pass, ${skip}`,
+    ]);
+  }
+
+  const started = Date.now();
+  for (;;) {
+    let v: Verdict;
+    try {
+      v = verdict(await runsOf(repo, sha));
+    } catch (error) {
+      fail([
+        `couldn't ask GitHub whether CI passed ${sha.slice(0, 7)}: ${error instanceof Error ? error.message : String(error)}`,
+        `try again, ${skip}`,
+      ]);
+    }
+    const waited = Date.now() - started;
+    if (v.kind === "passed") {
+      console.log(
+        `vizmode deploy: CI passed ${sha.slice(0, 7)}: ${v.run.html_url}`,
+      );
+      return;
+    }
+    if (v.kind === "failed") {
+      fail([
+        `CI did not pass ${sha.slice(0, 7)} (${v.run.conclusion ?? "no conclusion"}): ${v.run.html_url}`,
+        `fix it and push, re-run it if it was cancelled, ${skip}`,
+      ]);
+    }
+    if (v.kind === "none" && waited >= APPEAR_MS) {
+      fail([
+        `GitHub lists no ${WORKFLOW} run for ${sha.slice(0, 7)} after ${APPEAR_MS / 60_000} minutes: run the workflow by hand on its branch (gh workflow run ${WORKFLOW} --ref <branch>), ${skip}`,
+      ]);
+    }
+    if (v.kind === "running" && waited >= WAIT_MS) {
+      fail([
+        `CI is still running ${sha.slice(0, 7)} after ${WAIT_MS / 60_000} minutes: ${v.run.html_url}`,
+        `try again when it finishes, ${skip}`,
+      ]);
+    }
+    console.log(
+      v.kind === "running"
+        ? `vizmode deploy: waiting for CI on ${sha.slice(0, 7)} (${v.run.status}): ${v.run.html_url}`
+        : `vizmode deploy: waiting for GitHub to list CI's run of ${sha.slice(0, 7)}`,
+    );
+    await new Promise((done) => setTimeout(done, POLL_MS));
+  }
+}

@@ -169,6 +169,20 @@ async function listening(): Promise<{ server: http.Server; origin: string }> {
 /** Waits for a surface's animation to settle. */
 const settle = (page: Page) => page.waitForTimeout(450);
 
+const AUDIT =
+  "axe finds nothing on any page or surface, at either width, in either theme";
+/**
+ * The audit's time. It audits 260 surfaces, in 6 schemes and widths,
+ * each after a 450 ms settle: 221 s on an M-series Mac alone
+ * (2026-12-08; axe itself 21 s of it, the settles 117 s). GitHub's
+ * macOS runner, three cores shared with this package's other files,
+ * took over 300 s, pnpm e2e's limit. So in CI, which sets CI, it has
+ * 600 s.
+ */
+const AUDIT_TIME = {
+  timeout: process.env["CI"] === undefined ? undefined : 600_000,
+};
+
 void suite(
   "the interface: every page and surface, accessible",
   { skip: !siteBuilt && "run pnpm build first" },
@@ -297,7 +311,7 @@ void suite(
       await harness?.close();
     });
 
-    void test("axe finds nothing on any page or surface, at either width, in either theme", async () => {
+    void test(AUDIT, AUDIT_TIME, async () => {
       const ada = await person(s, "ada@example.com", true, "claude-ai");
       const shared = await replay(ada.client, SHARED);
       await viewPage(ada.browser, `/s/${shared}`);
