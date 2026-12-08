@@ -131,6 +131,8 @@ The mcp job failed on every main run that got a runner after series merged (#171
 
 **host-local's live.e2e, "clicking a node tops up a param that drains…"** (run 48151551200, once): "praise topped it up: 0.72 → 0.7". A control's `aria-valuenow` is the value of the last frame drawn, and the test read it a fixed 100 ms after the click; on the runner no frame had drawn the top-up yet. Its four fixed waits (the top-up, the drain after it, the slider's snap and Page Up) now poll until the value holds, up to 5 s.
 
+**host-local's live.e2e, "a click on the bar plays with sound…"** (here, once, with the whole host-local suite running): the play was reported silent, "its narration audio never arrived". The test waited for the line's audio on disk, then clicked; but the page hears of the audio by its live connection, later on a busy machine, and a turn played before the page has its voice plays without it, as it should. The test now also waits until the page has fetched each line's audio, which it does as its word arrives.
+
 **Cancelled runs.** Two causes, told apart by the job's runner and annotations:
 - Most never got a runner. All three jobs of 48157350483 and 48173191828, host-local in 48143087925 and 48162870905, mcp and auth in 48168671658: each was cancelled after 15 minutes queued with "The job was not acquired by Runner of type hosted even after multiple attempts", beside GitHub's notice "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times." That is GitHub's capacity, not this repository's; such a job is re-run by hand. The 10–20 minute waits noted this morning were probably the same.
 - One was this workflow's own concurrency: 48172463063 was cancelled after 4 minutes by the next push to main.
