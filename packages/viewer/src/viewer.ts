@@ -24,6 +24,7 @@ import { executionMode } from "./library.ts";
 import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
 import { tooOld } from "./stale.ts";
+import { watch } from "./visibility.ts";
 import type { ShareAt, UpNext } from "./relay.ts";
 import type { ShareService } from "./share.ts";
 import { siteName } from "./share.ts";
@@ -101,6 +102,14 @@ export interface ViewerOptions {
    */
   readonly onPlay?: () => void;
   /**
+   * The person pressed on the view while it was still opening: the
+   * press is held and plays the story once the view is ready (`held`
+   * in startViewer). Said once, so the page around the view, which
+   * may show its poster over it meanwhile, can show that it is
+   * starting.
+   */
+  readonly onHeld?: () => void;
+  /**
    * The view met a turn it can't draw, and the server runs another
    * viewer build, `build`, which may well draw it (stale.ts). A build
    * difference alone never calls it. A page that can load that build
@@ -139,6 +148,13 @@ export interface ViewerOptions {
    * by itself.
    */
   readonly play?: boolean;
+  /**
+   * A press on Play the page around a finished story took before the
+   * view could, while it loaded (relay.ts): asked as the view opens,
+   * true once the person pressed, and then the story plays as if they
+   * had pressed Play here. False once the view takes its own presses.
+   */
+  readonly pressed?: () => Promise<boolean>;
   /**
    * The story that follows in its series, as the page around the view
    * offers it at the story's end (relay.ts's UpNext), and the way there.
@@ -228,6 +244,9 @@ export function startViewer(o: ViewerOptions): void {
   const strip = el("div", "strip-host");
   frame.append(stageHost, controlsHost, overlay);
   root.append(frame, strip);
+  // Whether the scene can be seen, which decides whether it works at
+  // all (visibility.ts).
+  const sight = watch(frame);
 
   const store = new UiStore();
   // The story's sources as its turns now carry them, for captions.
@@ -312,6 +331,30 @@ export function startViewer(o: ViewerOptions): void {
     });
   };
   let playback: Playback | undefined;
+  /**
+   * A press on the view before it could take one, while it opens: held,
+   * never dropped, and played once it is ready (`open`). It is the
+   * person's own gesture, here, so sound is let start at once.
+   */
+  let held = false;
+  /** The view could not open: no press is held, and clicks go where they would. */
+  let broken = false;
+  root.addEventListener(
+    "click",
+    (e) => {
+      if (tr !== null || broken) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (!held) {
+        held = true;
+        void narration.unlock().catch(() => undefined);
+        o.onHeld?.();
+      }
+    },
+    true,
+  );
   const libraries = new Map<number, LibraryVersion>();
   /** The viewer build the server last said it runs. */
   let serverBuild: string | undefined;
@@ -695,12 +738,55 @@ export function startViewer(o: ViewerOptions): void {
 
   let lastPosition = 0;
 
-  void boot().catch((err: unknown) => {
+  void begin().catch((err: unknown) => {
+    broken = true;
     const message = err instanceof Error ? err.message : String(err);
     store.set({ status: `could not open the session: ${message}` });
     source.report(`could not open the session: ${message}`);
     o.onError?.(message);
   });
+
+  /**
+   * Opens the story once it nears the viewport, shown: until then it
+   * loads no fonts, reads and compiles no scene and fetches no
+   * narration, so a page of many stories, or a long conversation of
+   * views, prepares only those near where the person is. A view that
+   * may start playing by itself (`startsUnseen`) opens at once instead,
+   * since what it plays is heard wherever it is. Whether it is near is
+   * known within a frame or two of asking; a view not near by then is
+   * taken as away.
+   */
+  async function begin(): Promise<void> {
+    const near = await Promise.race([
+      sight.nearing().then(() => true),
+      new Promise<boolean>((r) => setTimeout(() => r(false), FIRST_LOOK)),
+    ]);
+    if (!near && !(await startsUnseen())) {
+      await sight.nearing();
+    }
+    await boot();
+  }
+
+  /**
+   * Whether this view may start playing with no press of its own: one
+   * following the session, or one of the conversation's latest reply
+   * or turn, which takes up the story from the view above when that
+   * one ends (transport.ts). A finished story never does, nor does a
+   * view of an earlier reply, which plays only when pressed, and so
+   * only once it has been seen.
+   */
+  async function startsUnseen(): Promise<boolean> {
+    if (o.whole !== undefined) {
+      return false;
+    }
+    if (reply === null && pinned === null) {
+      return true;
+    }
+    const state = await source.state();
+    return reply !== null
+      ? reply >= (state.replies?.length ?? 0) - 1
+      : state.beats.at(-1)?.id === pinned;
+  }
 
   async function boot(): Promise<void> {
     store.set({ status: LOADING });
@@ -756,6 +842,11 @@ export function startViewer(o: ViewerOptions): void {
       const own = ownRange(p);
       return own !== null && from <= own.last ? own.last : p.entries.length - 1;
     };
+    // Unseen, it draws nothing and asks for no frame; a run plays on.
+    p.visible = sight.visible;
+    sight.onChange((visible) => {
+      p.visible = visible;
+    });
     playback = p;
     // Listen before reading the state, so nothing committed meanwhile is
     // missed; messages wait until the state is in. Every (re)connection
@@ -834,13 +925,28 @@ export function startViewer(o: ViewerOptions): void {
     tr = t;
     if (o.whole !== undefined) {
       atPoster(p, r, o.whole.poster, pinned === null ? state : {});
-      if (o.play === true && r.last >= r.first) {
-        // Asked for by the press of Play next on the story before.
+      if ((o.play === true || held) && r.last >= r.first) {
+        // Asked for by the press of Play next on the story before, or
+        // by a press here while the view opened.
         queueMicrotask(() => actions.start());
+      } else if (r.last >= r.first) {
+        // Pressed on the page while this view loaded: never dropped.
+        o.pressed?.().then(
+          (yes) => {
+            if (yes && !pressedPlay) {
+              actions.start();
+            }
+          },
+          () => undefined,
+        );
       }
     } else {
       for (const effect of effects) {
         apply(p, effect);
+      }
+      if (held) {
+        // Pressed while the view opened: it plays, unless it already does.
+        queueMicrotask(() => actions.start());
       }
     }
     if (pinned !== null) {
@@ -1636,6 +1742,13 @@ export function startViewer(o: ViewerOptions): void {
 
 /** What the view says while it loads. */
 const LOADING = "loading…";
+
+/**
+ * How long a view waits, as it opens, to learn whether it is near the
+ * viewport before it is taken as away, in ms: an IntersectionObserver
+ * says within a frame or two, and a frame not shown says nothing.
+ */
+const FIRST_LOOK = 250;
 
 /** How long a play waits for sound to start by itself before asking for a click, in ms. */
 const SOUND_GRACE = 300;

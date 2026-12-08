@@ -669,12 +669,20 @@ a.cover::after {
   opacity: 0;
   transition: opacity var(--vm-slow) var(--vm-ease);
 }
+/* Until the player's page has loaded, the poster's button takes a press
+   (StoryPlayer); from then the frame does, and holds a press made before
+   it has drawn, to play once it can, the person's own gesture there
+   letting its sound start. Chromium sends no input to a cross-origin
+   frame at opacity 0, so until it has drawn it is all but transparent
+   instead: nothing of it shows over the poster. */
+.player:not(.loaded):not(.framed) iframe {
+  pointer-events: none;
+}
+.player.framed iframe {
+  opacity: 0.01;
+}
 .player.loaded iframe {
   opacity: 1;
-}
-/* Until it has drawn, the poster is what there is: nothing unseen takes a click. */
-.player:not(.loaded) iframe {
-  pointer-events: none;
 }
 .player.loaded .player-poster {
   opacity: 0;
@@ -692,6 +700,48 @@ a.cover::after {
   background: color-mix(in oklab, var(--vm-scene-ground) 80%, transparent);
   color: var(--vm-scene-ink);
   font-size: var(--vm-size-sm);
+  pointer-events: none;
+}
+/* Pressed while the player loads: the press is held, and says so. */
+.player-loading.pressed::before {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: var(--vm-space-2);
+  vertical-align: -0.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: player-starting 0.8s linear infinite;
+}
+@keyframes player-starting {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-loading.pressed::before {
+    animation: none;
+  }
+}
+/* Until the player shows, the poster is what takes a press (StoryPlayer). */
+.player-press {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: inherit;
+}
+.player-press[aria-busy="true"] {
+  cursor: progress;
+}
+.player-press:focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--vm-radius-lg);
 }
 
 /* The share sheet (islands/ShareSheet.tsx): its button, More beside it,

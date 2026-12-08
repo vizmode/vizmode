@@ -12,11 +12,15 @@ import type { Source } from "../src/source.ts";
 
 const shaper = await testShaper();
 
-/** Animation frames, run by hand. */
-let frames: FrameRequestCallback[] = [];
+/** Animation frames asked for, by id, run by hand. */
+let frames = new Map<number, FrameRequestCallback>();
+let frameIds = 0;
 globalThis.requestAnimationFrame = (callback) => {
-  frames.push(callback);
-  return frames.length;
+  frames.set(++frameIds, callback);
+  return frameIds;
+};
+globalThis.cancelAnimationFrame = (id) => {
+  frames.delete(id);
 };
 
 /**
@@ -25,17 +29,27 @@ globalThis.requestAnimationFrame = (callback) => {
  * reported.
  */
 function harness() {
-  frames = [];
+  frames = new Map();
   const clock = { now: 0 };
   const narration = {
     now: () => clock.now,
-    play: (): Promise<Sounding | null> => Promise.resolve(null),
+    /** The origin of each chapter's lines played. */
+    played: [] as number[],
+    play: (_lines: unknown, origin: number): Promise<Sounding | null> => {
+      narration.played.push(origin);
+      return Promise.resolve(null);
+    },
     stop: () => undefined,
     load: () => Promise.resolve(),
     ready: () => Promise.resolve(),
     settled: () => true,
     muted: false,
     tones: () => undefined,
+    /** How often the Tones were quieted. */
+    quieted: 0,
+    quiet: () => {
+      narration.quieted++;
+    },
   };
   const drawn: number[] = [];
   const shown: (readonly unknown[])[] = [];
@@ -67,8 +81,8 @@ function harness() {
   // No narration to wait for: the beats have no audio, and say so.
   p.speech = false;
   const tick = () => {
-    const pending = frames;
-    frames = [];
+    const pending = [...frames.values()];
+    frames.clear();
     for (const f of pending) {
       f(0);
     }
@@ -566,6 +580,107 @@ void suite("Playback, with what the user clicked", () => {
     assert.ok(
       Math.abs(resting - (end + 0.1 - 1)) < 0.05,
       `the moment carries on into the rest: ${resting}, from ${end + 0.1 - 1}`,
+    );
+  });
+});
+
+void suite("Playback, while it can't be seen", () => {
+  void test("draws nothing and asks for no frame, and draws now's moment at once when seen again", async () => {
+    const { p, clock, drawn, positions, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    await p.play(1);
+    clock.now = 0.5;
+    tick();
+    const seen = drawn.length;
+    p.visible = false;
+    assert.equal(frames.size, 0, "no frame asked for");
+    clock.now = 2;
+    tick();
+    assert.equal(drawn.length, seen, "nothing drawn");
+    p.visible = true;
+    // At once, before any frame: the moment it is at now.
+    assert.equal(drawn.length, seen + 1);
+    const start = p.timeline().spans[1]!.start;
+    assert.ok(Math.abs(positions.at(-1)! - (start + 2)) < 1e-9);
+    assert.equal(frames.size, 1, "and on from there, a frame at a time");
+  });
+
+  void test("at rest, schedules nothing at all", (t) => {
+    const { p, drawn, tick } = harness();
+    let timers = 0;
+    t.mock.method(globalThis, "setTimeout", () => {
+      timers++;
+      return 0;
+    });
+    p.add(B1, undefined);
+    p.hold(0);
+    tick();
+    const seen = drawn.length;
+    p.visible = false;
+    tick();
+    assert.equal(frames.size, 0);
+    assert.equal(timers, 0);
+    assert.equal(drawn.length, seen);
+  });
+
+  void test("quiets its Tones, which follow the picture", () => {
+    const { p, narration } = harness();
+    p.add(B1, undefined);
+    p.hold(0);
+    p.visible = false;
+    assert.equal(narration.quieted, 1);
+    p.visible = false;
+    assert.equal(narration.quieted, 1, "once");
+  });
+
+  void test("a run plays on through its chapters by the audio's clock, one timer a chapter, drawing nothing", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { p, clock, drawn, sent, states, narration, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    await p.play(0, 1);
+    tick();
+    const seen = drawn.length;
+    p.visible = false;
+    const one = p.duration(0);
+    // The timer comes at the end of b1, on the audio's clock.
+    clock.now = one - 0.1;
+    t.mock.timers.tick((one - 0.1) * 1000);
+    assert.equal(p.current, 0, "not before its end");
+    clock.now = one + 0.01;
+    t.mock.timers.tick(120);
+    assert.equal(p.current, 1, "b2 follows on");
+    assert.ok(p.playing);
+    assert.deepEqual(narration.played, [0, one], "its lines from b1's end");
+    // And the run comes to rest at the end of b2.
+    const both = one + p.duration(1);
+    clock.now = both + 0.01;
+    t.mock.timers.tick((p.duration(1) + 0.1) * 1000);
+    assert.equal(p.playing, false);
+    assert.equal(states.at(-1), "ended");
+    assert.deepEqual(
+      sent.map((e) => `${e.kind} ${e.beat}`),
+      ["play b1", "ended b1", "play b2", "ended b2"],
+    );
+    assert.equal(drawn.length, seen, "nothing drawn meanwhile");
+    assert.equal(frames.size, 0);
+  });
+
+  void test("a pause while unseen clears its timer", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { p, clock, sent } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    await p.play(0, 1);
+    p.visible = false;
+    p.pause(false);
+    clock.now = 60;
+    t.mock.timers.tick(60_000);
+    assert.equal(p.current, 0);
+    assert.deepEqual(
+      sent.map((e) => e.kind),
+      ["play"],
     );
   });
 });

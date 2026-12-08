@@ -165,8 +165,39 @@ export default function StoryPlayer({
   const [mounted, setMounted] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [painted, setPainted] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  /**
+   * A press on Play before the player could take one, held until it
+   * asks (relay.ts's `pressed`): whether one came, and the player's ask
+   * waiting for the answer.
+   */
+  const held = useRef<{
+    pressed: boolean;
+    painted: boolean;
+    asking: ((pressed: boolean) => void)[];
+  }>({ pressed: false, painted: false, asking: [] });
+  const press = () => {
+    const h = held.current;
+    if (h.pressed || h.painted) {
+      return;
+    }
+    h.pressed = true;
+    setPressed(true);
+    for (const answer of h.asking.splice(0)) {
+      answer(true);
+    }
+  };
+  const drawn = () => {
+    const h = held.current;
+    h.painted = true;
+    setPainted(true);
+    // From now on the player takes its own presses.
+    for (const answer of h.asking.splice(0)) {
+      answer(h.pressed);
+    }
+  };
   useEffect(() => setMounted(true), []);
   useEffect(() => {
     const el = frame.current;
@@ -188,7 +219,18 @@ export default function StoryPlayer({
         ? new ContentSource(story)
         : new Connection(location.origin, live),
       {
-        onPainted: () => setPainted(true),
+        onPainted: drawn,
+        // Pressed in the frame while it opened: say it is starting.
+        onHeld: press,
+        // A finished story's player asks, as it opens, whether the
+        // person pressed Play while it loaded; a live one never rests
+        // at a poster, so it is never held for.
+        pressed: () => {
+          const h = held.current;
+          return h.pressed || h.painted
+            ? Promise.resolve(h.pressed)
+            : new Promise<boolean>((answer) => h.asking.push(answer));
+        },
         // The owner's page follows the name the session gives the story,
         // as the model names it or the owner renames it (named.ts): each
         // change from the name the player first loaded. That first name
@@ -255,7 +297,7 @@ export default function StoryPlayer({
     const seen = new IntersectionObserver(([entry]) => {
       clearTimeout(timer);
       if (entry?.isIntersecting === true) {
-        timer = setTimeout(() => setPainted(true), QUIET_PAGE_MS);
+        timer = setTimeout(drawn, QUIET_PAGE_MS);
       }
     });
     seen.observe(root.current);
@@ -267,7 +309,7 @@ export default function StoryPlayer({
   return (
     <div
       ref={root}
-      className={`player${painted ? " loaded" : ""}`}
+      className={`player${loaded ? " framed" : ""}${painted ? " loaded" : ""}`}
       {...(shares ? { "data-shares": "" } : {})}
     >
       <picture>
@@ -303,9 +345,26 @@ export default function StoryPlayer({
           }}
         />
       )}
-      {mounted && !loaded && (
-        <span className="player-loading" role="status">
-          Loading the story…
+      {mounted && !painted && (!loaded || pressed) && live === undefined && (
+        // Until the player's page has loaded, the poster takes the press,
+        // which the player plays once it can (relay.ts's `pressed`); from
+        // then on the frame takes it, and holds it itself, as the
+        // person's own gesture there. A press is never lost to a player
+        // still loading.
+        <button
+          type="button"
+          className="player-press"
+          aria-label={pressed ? `Starting ${title}…` : `Play ${title}`}
+          aria-busy={pressed}
+          onClick={press}
+        />
+      )}
+      {mounted && !painted && (!loaded || pressed) && (
+        <span
+          className={`player-loading${pressed ? " pressed" : ""}`}
+          role="status"
+        >
+          {pressed ? "Starting the story…" : "Loading the story…"}
         </span>
       )}
     </div>
