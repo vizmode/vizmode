@@ -11,6 +11,7 @@ import {
   playedBeats,
   queuedSpeech,
   sharedTransport,
+  sidesThatJump,
 } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
@@ -2094,6 +2095,78 @@ void suite("Checking a beat over several param values", () => {
     assert.match(
       errorsOf(await s.submit({ ...beat, sweep: { st: [1] } })).join("\n"),
       /unknown key "sweep".*"sweep" is for scene_check/,
+    );
+  });
+
+  // A tub whose water a clock carries round past its filter, labeled
+  // with an "auto" side, as the hot tub report drew it (#167).
+  const TUB = `
+import { component, z, rect, circle } from "vizmode";
+export default component({
+  props: z.object({ t: z.number().default(0) }),
+  render: (p) => [
+    rect(6, 3, { key: "body", fill: "#1d3344", color: "blue", width: 0.06 }),
+    rect(0.5, 0.9, { key: "filter", at: [1.9, 0], fill: "#556070" }),
+    ...Array.from({ length: 8 }, (_, i) => {
+      const a = p.t * 0.8 + (i * Math.PI * 2) / 8;
+      return circle(0.13, { key: "dot" + i, at: [2.2 * Math.cos(a), Math.sin(a)], fill: "teal", stroke: null });
+    }),
+  ],
+  bounds: () => [-3, -1.5, 3, 1.5],
+});`;
+  const tub = {
+    params: { t: { value: 0, clock: true } },
+    library: { Tub: TUB },
+    script: [
+      { say: "The water circulates past the filter." },
+      { add: { id: "tub", use: "Tub", props: { t: { $: "t" } } } },
+      {
+        add: {
+          id: "names",
+          use: "Callouts",
+          props: { labels: [{ to: "tub.filter", text: "filter" }] },
+        },
+      },
+    ],
+  };
+
+  void test("a label's auto side holds across a sweep of the clock", async () => {
+    const { s } = await session();
+    const r = await s.check({ ...tub, sweep: { t: [0, 1.3, 2.8, 4, 7] } });
+    assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
+    if (!r.ok) {
+      return;
+    }
+    assert.deepEqual(
+      r.warnings.filter((w) => w.includes("side to side")),
+      [],
+    );
+  });
+
+  void test("a label that jumps side across the clock alone is named, with where", () => {
+    const defs = {
+      t: { value: 0, clock: true as const },
+      k: { value: 1, min: 0, max: 2 },
+    };
+    const tiles = [
+      { label: "k = 0, t = 0", params: { k: 0, t: 0 } },
+      { label: "k = 0, t = 2", params: { k: 0, t: 2 } },
+      { label: "k = 2, t = 0", params: { k: 2, t: 0 } },
+      { label: "k = 2, t = 2", params: { k: 2, t: 2 } },
+    ];
+    const sides = [
+      { "names.filter": "right", "names.jet": "left" },
+      { "names.filter": "above", "names.jet": "left" },
+      { "names.filter": "left", "names.jet": "left" },
+      { "names.filter": "left", "names.jet": "left" },
+    ];
+    assert.deepEqual(sidesThatJump(tiles, sides, defs), [
+      'node "names": its label "filter" stands on the right at k = 0, t = 0, above at k = 0, t = 2, so as the clock runs it would jump from side to side; give it a "side"',
+    ]);
+    // A side that changes with a slider is the slider's doing.
+    assert.deepEqual(
+      sidesThatJump(tiles.slice(1, 3), sides.slice(1, 3), defs),
+      [],
     );
   });
 });

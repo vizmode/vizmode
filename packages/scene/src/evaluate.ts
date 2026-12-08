@@ -392,6 +392,7 @@ function magnified(
         ...at,
         key: `${id}/view/${mark.key}`,
         node: id,
+        enlarged: true,
         width: mark.width * lens.zoom,
         clip: [...(at.clip ?? []), clip],
         ...(mark.blur === undefined ? {} : { blur: mark.blur * lens.zoom }),
@@ -500,7 +501,31 @@ export function evaluateScene(
   shaper: Shaper,
   options: EvaluateOptions = {},
 ): Frame {
-  const first = evaluatePass(scene, library, shaper, options, undefined);
+  return evaluateWith(
+    scene,
+    library,
+    shaper,
+    options,
+    steadyFor(scene, library, shaper, options),
+  );
+}
+
+/** `evaluateScene`, with the steady choices made or kept as given. */
+function evaluateWith(
+  scene: Scene,
+  library: Library,
+  shaper: Shaper,
+  options: EvaluateOptions,
+  steady: Steady | undefined,
+): Frame {
+  const first = evaluatePass(
+    scene,
+    library,
+    shaper,
+    options,
+    undefined,
+    steady,
+  );
   if (first.zoomed.size === 0 && first.placements.size === 0) {
     return first.frame;
   }
@@ -514,10 +539,14 @@ export function evaluateScene(
       );
     }
   }
-  const second = evaluatePass(scene, library, shaper, options, {
-    zooms,
-    placements: first.placements,
-  });
+  const second = evaluatePass(
+    scene,
+    library,
+    shaper,
+    options,
+    { zooms, placements: first.placements },
+    steady,
+  );
   return {
     ...second.frame,
     paramsRead: new Set([
@@ -537,6 +566,120 @@ interface Measured {
 }
 
 /**
+ * The steady choices of one evaluation (`RenderContext.steady`), by
+ * node and key: kept from the still picture, or made in it, where the
+ * marks of `later`, the same picture a moment on, tell what the
+ * clocks move.
+ */
+type Steady =
+  | { readonly kept: ReadonlyMap<string, unknown> }
+  | {
+      readonly made: Map<string, unknown>;
+      readonly later: ReadonlyMap<string, Mark>;
+    };
+
+/**
+ * How long after the still picture the clocks are read again to see
+ * what they move: an odd span, so that little a clock turns comes back
+ * to where it was.
+ */
+const LATER = 0.7071;
+
+/** Steady choices kept for scenes drawn again, by library. */
+const stills = new WeakMap<
+  Library,
+  Map<string, ReadonlyMap<string, unknown>>
+>();
+
+/** How many scenes' steady choices a library keeps. */
+const STILLS_KEPT = 32;
+
+/**
+ * The steady choices for a scene drawn with `options`: made in the
+ * picture with every clock at its starting reading, leaving out what
+ * the clocks move, so that they depend on everything but the clocks.
+ * None when the scene has no clock or no component that makes them.
+ * The two still pictures are drawn once for each state of the scene and
+ * its other params, and kept, so a scene at rest while a clock runs
+ * draws them once; one caught mid-change draws them in every frame.
+ */
+function steadyFor(
+  scene: Scene,
+  library: Library,
+  shaper: Shaper,
+  options: EvaluateOptions,
+): Steady | undefined {
+  const clocks = Object.keys(scene.params).filter((name) =>
+    isClock(scene.params[name]),
+  );
+  if (
+    clocks.length === 0 ||
+    !scene.nodes.some((n) => library.get(n.use)?.steady === true)
+  ) {
+    return undefined;
+  }
+  const others = Object.entries(options.params ?? {}).filter(
+    ([name]) => !clocks.includes(name),
+  );
+  const key =
+    options.blend === undefined && options.move === undefined
+      ? JSON.stringify([scene, others])
+      : undefined;
+  let kept = stills.get(library);
+  const hit = key === undefined ? undefined : kept?.get(key);
+  if (hit !== undefined) {
+    return { kept: hit };
+  }
+  const at = (shift: number): EvaluateOptions => {
+    const params: Record<string, number | boolean> = Object.fromEntries(others);
+    for (const name of clocks) {
+      const def = scene.params[name]!;
+      const start = isDerived(def) ? 0 : def.value;
+      params[name] = (typeof start === "number" ? start : 0) + shift;
+    }
+    return { ...options, params, lint: false };
+  };
+  const later = evaluateWith(scene, library, shaper, at(LATER), undefined);
+  const made = new Map<string, unknown>();
+  const still = evaluateWith(scene, library, shaper, at(0), {
+    made,
+    later: new Map(later.marks.map((m) => [m.key, m])),
+  });
+  if (
+    key !== undefined &&
+    later.pending === undefined &&
+    still.pending === undefined
+  ) {
+    if (kept === undefined) {
+      kept = new Map();
+      stills.set(library, kept);
+    }
+    if (kept.size >= STILLS_KEPT) {
+      kept.delete(kept.keys().next().value!);
+    }
+    kept.set(key, made);
+  }
+  return { kept: made };
+}
+
+/** Whether a mark of the still picture stands elsewhere, or is gone, later. */
+function movesBy(later: ReadonlyMap<string, Mark>, m: Mark): boolean {
+  const then = later.get(m.key);
+  if (then === undefined || then.opacity !== m.opacity) {
+    return true;
+  }
+  const a = markBox(m);
+  const b = markBox(then);
+  const E = 1e-6;
+  return (
+    Math.abs(a.x0 - b.x0) > E ||
+    Math.abs(a.y0 - b.y0) > E ||
+    Math.abs(a.x1 - b.x1) > E ||
+    Math.abs(a.y1 - b.y1) > E
+  );
+}
+
+/**
  * One evaluation, with `measured` giving the magnification each node's
  * components see, or the provisional one for a node it leaves out, and
  * where each node that asks was placed. Returns the frame, the nodes
@@ -549,6 +692,7 @@ function evaluatePass(
   shaper: Shaper,
   options: EvaluateOptions,
   measured: Measured | undefined,
+  steady: Steady | undefined,
 ): {
   frame: Frame;
   zoomed: ReadonlySet<string>;
@@ -1078,7 +1222,14 @@ function evaluatePass(
   const inkOf = (name: string): Ink | undefined => {
     let ink = inks.get(name);
     if (ink === undefined) {
-      ink = inkBy(picked.get(name) ?? name, infos, nodeMarks);
+      ink = inkBy(
+        picked.get(name) ?? name,
+        infos,
+        nodeMarks,
+        steady !== undefined && "made" in steady
+          ? (m) => movesBy(steady.later, m)
+          : undefined,
+      );
       if (ink !== undefined) {
         inks.set(name, ink);
       }
@@ -1468,6 +1619,23 @@ function evaluatePass(
           },
           shapeOf,
           inkOf,
+          ...(steady === undefined ||
+          comp.steady !== true ||
+          node.versions !== undefined
+            ? {}
+            : {
+                steady: <T>(key: string, choose: () => T): T => {
+                  const name = `${id}\u0000${key}`;
+                  if ("kept" in steady) {
+                    return steady.kept.has(name)
+                      ? (steady.kept.get(name) as T)
+                      : choose();
+                  }
+                  const chosen = choose();
+                  steady.made.set(name, chosen);
+                  return chosen;
+                },
+              }),
           neighbors: () =>
             (
               neighborsOf.get(id) ??
@@ -2187,6 +2355,7 @@ function inkBy(
   name: string,
   infos: ReadonlyMap<string, NodeInfo>,
   nodeMarks: ReadonlyMap<string, readonly Mark[]>,
+  moving?: (m: Mark) => boolean,
 ): Ink | undefined {
   const { node, part } = splitPart(name);
   const marks = nodeMarks.get(node);
@@ -2228,6 +2397,8 @@ function inkBy(
       width: m.stroke !== null && m.stroke[3] > 0 ? m.width : 0,
       text: m.glyph !== undefined,
       ...(m.opening === undefined ? {} : { opening: true }),
+      ...(moving?.(m) === true ? { moving: true } : {}),
+      ...(m.enlarged === true ? { enlarged: true } : {}),
     });
     box = union(box, b);
   }

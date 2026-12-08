@@ -41,10 +41,16 @@ import {
   outlineMarks,
   runAlong,
 } from "./outline.ts";
+import type { Frame } from "./mark.ts";
+import { markBox } from "./mark.ts";
 import * as P from "./path.ts";
+import { markLines } from "./region.ts";
 import { splitPart } from "./scene.ts";
 
 type Side = "left" | "right" | "above" | "below";
+
+/** The side of its figure a label stands on. */
+export type LabelSide = Side;
 
 const labelSchema = z.object({
   /** What the label names: "node.part", "node.anchor" or a node. */
@@ -125,7 +131,7 @@ const CLEAR = 0.08;
 
 export const Callouts = component({
   describe:
-    'Labels for parts of a drawing, as in an anatomy figure: each label sits outside the drawing, beside the part it names, with a leader line to it, and labels never overlap. open: nodes or parts the leaders may cross, such as a cutaway they point into ("owl.inside"). labels: [{"to": "nucleus.nucleolus", "text": "nucleolus"}], where "to" names a part, anchor or keyed element of a node, or a whole node; a "*" in it stands for a number and picks, of r0, r1, … ("helix.r*"), the one that shows most when the label does: the largest as drawn, and of those nearly as large the nearest, so a label on a turning drawing points at the part broadside and in front. around: the node or nodes whose drawing the labels stay outside (default: each label\'s own node); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below" to choose, otherwise the side the part is nearest. Each label is keyed by its part\'s name (or its "key"), so "focus": "labels.nucleolus" lights one. A label given "show": {"$": "s >= 3.3"} appears only while that holds (or fades by a number from 0 to 1), and the labels showing are laid out together, so labels come and go with a slider without overlapping. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting); the label slides along its side so its leader runs straight in at that angle, and a leader that would run along a line it points at, a rung or a wire, comes in at 45 on its own. Labels keep off other nodes near the figure, and each leader leaves its part where it runs clear of the rest of the drawing and of other leaders, choosing the side too when side is "auto". Takes no place: it draws where its parts are.',
+    'Labels for parts of a drawing, as in an anatomy figure: each label sits outside the drawing, beside the part it names, with a leader line to it, and labels never overlap. open: nodes or parts the leaders may cross, such as a cutaway they point into ("owl.inside"). labels: [{"to": "nucleus.nucleolus", "text": "nucleolus"}], where "to" names a part, anchor or keyed element of a node, or a whole node; a "*" in it stands for a number and picks, of r0, r1, … ("helix.r*"), the one that shows most when the label does: the largest as drawn, and of those nearly as large the nearest, so a label on a turning drawing points at the part broadside and in front. around: the node or nodes whose drawing the labels stay outside (default: each label\'s own node); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below" to choose, otherwise the side the part is nearest. Each label is keyed by its part\'s name (or its "key"), so "focus": "labels.nucleolus" lights one. A label given "show": {"$": "s >= 3.3"} appears only while that holds (or fades by a number from 0 to 1), and the labels showing are laid out together, so labels come and go with a slider without overlapping. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting); the label slides along its side so its leader runs straight in at that angle, and a leader that would run along a line it points at, a rung or a wire, comes in at 45 on its own. Labels keep off other nodes near the figure, and each leader leaves its part where it runs clear of the rest of the drawing and of other leaders, choosing the side too when side is "auto". An "auto" side is chosen from what holds still and kept while clocks run, so a label never flaps from side to side as something a clock moves passes it; a slider or an animate may still move it to another side. Takes no place: it draws where its parts are.',
   props: z.object({
     labels: z.array(labelSchema),
     around: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
@@ -151,6 +157,7 @@ export const Callouts = component({
   }),
   nodeProps: ["labels.*.to", "around"],
   neighbors: true,
+  steady: true,
   arrivals: (props) => {
     const labels = (props as { labels?: unknown } | undefined)?.labels;
     if (!Array.isArray(labels)) {
@@ -169,6 +176,10 @@ export const Callouts = component({
   render: (p, ctx) => {
     const around = aroundBox(p.around, ctx);
     const drawing = new Drawing(ctx, p.width, p.open);
+    // An "auto" side is chosen from what holds still and kept while
+    // the clocks run, so a label never flaps from side to side as
+    // something a clock carries passes it (RenderContext.steady).
+    let still: Drawing | undefined;
     const keys = new Set<string>();
     const placed: Placed[] = [];
     // A hidden label keeps its key, drawn clear, so focus and pulse can
@@ -200,7 +211,10 @@ export const Callouts = component({
       const h = measured.y1 - measured.y0;
       const side =
         label.side === "auto"
-          ? chooseSide(end, figure, w, h, p.gap, drawing)
+          ? ctx.steady(`side/${key}`, () => {
+              still ??= new Drawing(ctx, p.width, p.open, true);
+              return chooseSide(end, figure, w, h, p.gap, still);
+            })
           : label.side;
       const level = start(side, end.point, figure, w, h, p.gap);
       const slant = slanted(end, side, level, figure, label.approach);
@@ -271,6 +285,58 @@ export const Callouts = component({
       });
   },
 });
+
+/**
+ * The side each Callouts label stands on in a drawn frame, by its node
+ * and key, "labels.filter": where its words lie from the end of its
+ * leader, which meets the label on that side. A label that draws no
+ * leader, or no words, is left out.
+ */
+export function labelSides(
+  frame: Pick<Frame, "marks" | "nodes">,
+): Map<string, Side> {
+  const leaders = new Map<string, Vec>();
+  const words = new Map<string, Box>();
+  for (const m of frame.marks) {
+    if (frame.nodes.get(m.node)?.component !== "Callouts") {
+      continue;
+    }
+    const [key, first] = m.key.slice(m.node.length + 1).split("/");
+    if (key === undefined || first === undefined) {
+      continue;
+    }
+    const name = `${m.node}.${key}`;
+    if (first === "leader") {
+      const line = markLines(m)[0];
+      if (line !== undefined && line.length >= 2) {
+        leaders.set(name, [line.at(-2)!, line.at(-1)!]);
+      }
+    } else if (first !== "dot") {
+      words.set(name, union(words.get(name) ?? EMPTY_BOX, markBox(m)));
+    }
+  }
+  const out = new Map<string, Side>();
+  for (const [name, touch] of leaders) {
+    const b = words.get(name);
+    if (b === undefined || isEmpty(b)) {
+      continue;
+    }
+    const [mx, my] = middle(b);
+    const dx = mx - touch[0];
+    const dy = my - touch[1];
+    out.set(
+      name,
+      Math.abs(dx) >= Math.abs(dy)
+        ? dx >= 0
+          ? "right"
+          : "left"
+        : dy >= 0
+          ? "above"
+          : "below",
+    );
+  }
+  return out;
+}
 
 /** A label on its way to its place. */
 interface Placed {
@@ -1158,22 +1224,39 @@ class Drawing {
 
   /** What the leaders may cross; see the "open" prop. */
   readonly #open: readonly string[];
+  /** Whether it leaves out what a clock moves; see `RenderContext.steady`. */
+  readonly #still: boolean;
 
-  constructor(ctx: RenderContext, width: number, open: readonly string[]) {
+  constructor(
+    ctx: RenderContext,
+    width: number,
+    open: readonly string[],
+    still = false,
+  ) {
     this.#ctx = ctx;
     this.#width = width;
     this.#open = open;
+    this.#still = still;
+  }
+
+  /** What a node draws, less what a clock moves when it is still. */
+  #marksOf(node: string): readonly InkMark[] {
+    const marks = this.#ctx.inkOf(node)?.marks ?? [];
+    return this.#still ? marks.filter((m) => m.moving !== true) : marks;
   }
 
   get pieces(): readonly Piece[] {
-    this.#pieces ??= this.#ctx.neighbors().flatMap((node) =>
-      (this.#ctx.inkOf(node)?.marks ?? []).map((mark, index) => ({
-        node,
-        mark,
-        index,
-        part: partOf(node, mark.key),
-      })),
-    );
+    // Indexed as drawn, before what moves is left out, so that what
+    // lies beneath a cutaway's window is told as before.
+    this.#pieces ??= this.#ctx
+      .neighbors()
+      .flatMap((node) =>
+        (this.#ctx.inkOf(node)?.marks ?? []).flatMap((mark, index) =>
+          this.#still && mark.moving === true
+            ? []
+            : [{ node, mark, index, part: partOf(node, mark.key) }],
+        ),
+      );
     return this.#pieces;
   }
 
@@ -1189,19 +1272,20 @@ class Drawing {
     if (out === undefined) {
       out = [];
       for (const node of this.#ctx.neighbors()) {
-        const ink = this.#ctx.inkOf(node);
-        if (ink === undefined) {
+        const marks = this.#marksOf(node);
+        if (marks.length === 0) {
           continue;
         }
-        const labels = labelsOf(ink.marks);
+        const labels = labelsOf(marks);
+        const whole = marks.reduce<Box>((b, m) => union(b, m.box), EMPTY_BOX);
         if (labels.length > 0) {
           for (const box of labels) {
             if (!intersects(box, figure)) {
               out.push({ box, point: middle(box) });
             }
           }
-        } else if (!intersects(ink.box, figure)) {
-          out.push({ box: ink.box, point: middle(ink.box) });
+        } else if (!intersects(whole, figure)) {
+          out.push({ box: whole, point: middle(whole) });
         }
       }
       this.#obstacles.set(key, out);
@@ -1214,7 +1298,9 @@ class Drawing {
    * it runs through, filled shapes and heavy strokes, letters too, and
    * those it runs along the edge of. Not its own part, nor, for running
    * through, a shape that holds where it starts, as a cell holds the
-   * nucleus a leader leaves, nor specks, nor hairlines it crosses.
+   * nucleus a leader leaves, nor specks, nor hairlines it crosses. Nor,
+   * for a label on what a magnifier shows, the rest of what it shows:
+   * the lens's background, which its leader must cross to get out.
    */
   blockers(points: readonly Vec[], end: End): Set<string> {
     const out = new Set<string>();
@@ -1246,6 +1332,7 @@ class Drawing {
       if (
         out.has(part) ||
         owns(end, node, mark.key) ||
+        (mark.enlarged === true && node === end.node) ||
         mark.opening === true ||
         index < (cutInto.get(node) ?? -1) ||
         isOpen(this.#open, node, mark.key) ||

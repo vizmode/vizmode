@@ -227,6 +227,8 @@ export interface DrawJob {
    * small enough to cross to an engine elsewhere and back.
    */
   readonly images?: ImageTable;
+  /** Reads the side each Callouts label stands on in each tile. */
+  readonly sides?: boolean;
 }
 
 /** How many columns a sheet of `count` tiles reads best in. */
@@ -243,6 +245,11 @@ export interface Drawing {
   readonly issues: readonly (readonly Issue[])[];
   /** The parts the job asked for, listed as the first tile shows them. */
   readonly parts?: string;
+  /**
+   * When the job asked: the side each Callouts label stands on in each
+   * tile, by its node and key, "labels.filter" (scene's `labelSides`).
+   */
+  readonly sides?: readonly Readonly<Record<string, string>>[];
 }
 
 /**

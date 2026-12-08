@@ -170,6 +170,18 @@ export interface RenderContext {
   image(src: string): ImageInfo | undefined;
   /** The names and URLs of the pictures the session holds. */
   imageNames(): readonly string[];
+  /**
+   * A choice that holds while the scene's clocks run, such as the side
+   * a label takes: `choose` is asked once, in the picture with every
+   * clock at its starting reading, where the marks `inkOf` gives that
+   * a clock moves say so (`InkMark.moving`), and what it chose is kept
+   * at every other reading. A slider, an animate or a set may still
+   * change it; the clocks' counting never does, so nothing flips back
+   * and forth as something a clock carries passes by. `key` names the
+   * choice within the node. A scene with no clock, or a component that
+   * does not declare `steady`, chooses afresh in every picture.
+   */
+  steady<T>(key: string, choose: () => T): T;
   /** A seeded random generator. The same seed gives the same sequence. */
   random(seed: number): () => number;
   /**
@@ -213,6 +225,14 @@ export interface InkMark {
   readonly text: boolean;
   /** Whether a cutaway draws it for its window; see `Mark.opening`. */
   readonly opening?: boolean;
+  /**
+   * Whether a clock moves it, so that it stands elsewhere, or not at
+   * all, a moment later. Told only while a steady choice is made; see
+   * `RenderContext.steady`.
+   */
+  readonly moving?: boolean;
+  /** Whether a magnifier draws it: what another node draws, enlarged. */
+  readonly enlarged?: boolean;
 }
 
 /** A picture the session holds: where it is stored, and its size in pixels. */
@@ -299,6 +319,12 @@ export interface ComponentSpec<P> {
    * they label, not only off the figure.
    */
   readonly neighbors?: boolean;
+  /**
+   * Makes the choices `render` passes through `ctx.steady` hold while
+   * the scene's clocks run. A scene with a clock and a node of such a
+   * component is drawn twice more, still, to make them.
+   */
+  readonly steady?: boolean;
   /**
    * Makes the component a layout: the prop that lists the nodes it
    * arranges. Those nodes take no "place" of their own but a size,
