@@ -75,7 +75,13 @@ void suite("a story's name", () => {
     assert.equal(s.record.title, "More dots");
     assert.deepEqual(again.warnings, []);
     assert.equal(s.record.named, undefined);
-    assert.match(again.snapshot, /^story: "More dots" · Some dots\.$/m);
+    // The model wrote the description, so a readout after the story's
+    // first gives the name alone (#157); a full one gives both.
+    assert.match(again.snapshot, /^story: "More dots"$/m);
+    assert.match(
+      await s.snapshot({ full: true }),
+      /^story: "More dots" · Some dots\.$/m,
+    );
   });
 
   void test("what the person renames stays theirs, and the model is told, by the field", async () => {
@@ -109,6 +115,10 @@ void suite("a story's name", () => {
     assert.ok(asked.warnings[0]!.length < DESCRIPTION_BUDGET);
     assert.match(
       asked.snapshot,
+      /^story: "My dots" \(the user's title, which stays\)$/m,
+    );
+    assert.match(
+      await s.snapshot({ full: true }),
       /^story: "My dots" · Dots, described anew\. \(the user's title, which stays\)$/m,
     );
     // The same title is no conflict.

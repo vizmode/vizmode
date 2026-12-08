@@ -210,10 +210,11 @@ void suite(
         asked.text,
         /story\.title: the user named this story "Ada's gears", so it stays; leave "title" out from now on/,
       );
-      // The description was still the model's to change.
+      // The description was still the model's to change, and the model
+      // wrote it, so a readout after the story's first leaves it out.
       assert.match(
         asked.text,
-        /^story: "Ada's gears" · The model's description\. \(the user's title, which stays\)$/m,
+        /^story: "Ada's gears" \(the user's title, which stays\)$/m,
       );
       assert.doesNotMatch(asked.text, /story\.description:/);
       const mine = await stories<MyStory>("myStory", ada.id, id);

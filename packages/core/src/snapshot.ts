@@ -41,6 +41,13 @@ export interface SnapshotInput {
   /** Beats replaced or removed, to date what the user did against them. */
   readonly edits?: readonly EditEntry[];
   /**
+   * Whether to give what is the same on every readout in full: every
+   * standard component by name, the steps, and how to read a box. A
+   * conversation needs them once for a story, on the first readout it
+   * gets of it (#157); every other readout says where they are.
+   */
+  readonly full?: boolean;
+  /**
    * Parts of the readout to fail on purpose, by name (READOUT_PARTS):
    * for the tests that prove each part is built on its own. Never set
    * outside tests.
@@ -102,6 +109,22 @@ export function readoutPart(
   }
 }
 
+/** The steps a beat's script takes, as a full readout names them. */
+const STEPS_LINE =
+  "steps: say, add, set, remove, animate, camera, focus, pulse, flow, play, shake, flash (scene_library lists every component's props)";
+
+/**
+ * The standard components as a readout gives them: every name, or, on a
+ * readout after the first a conversation got of the story, how many and
+ * where they are listed, which is most of what a full readout repeats.
+ */
+export function standardLine(full: boolean): string {
+  const names = offered(STANDARD_COMPONENTS);
+  return full
+    ? `standard: ${names.join(", ")}`
+    : `standard: ${names.length} components, as listed before (scene_library lists them)`;
+}
+
 /**
  * The nodes of earlier scenes that are not on screen, each under the
  * latest scene that ended with it, which is where a carry takes it
@@ -150,12 +173,12 @@ export function snapshot(s: SnapshotInput): string {
       const own = names.filter((n) => !isModuleName(n));
       const shared = names.filter(isModuleName);
       return [
-        `library v${s.library.version}: ${own.length > 0 ? own.join(", ") : "none of its own"}${shared.length > 0 ? ` · modules: ${shared.join(", ")}` : ""} · standard: ${offered(STANDARD_COMPONENTS).join(", ")}`,
+        `library v${s.library.version}: ${own.length > 0 ? own.join(", ") : "none of its own"}${shared.length > 0 ? ` · modules: ${shared.join(", ")}` : ""} · ${standardLine(s.full === true)}`,
       ];
     }),
     // Named here too, so a conversation holding an older tool description
     // still learns what a newer server offers.
-    "steps: say, add, set, remove, animate, camera, focus, pulse, flow, play, shake, flash (scene_library lists every component's props)",
+    ...(s.full === true ? [STEPS_LINE] : []),
     // The scene evaluated, which where nodes are drawn and the issues
     // need: its absence is said once, here.
     ...(frame === undefined ? [`drawing: ${UNREADABLE}`] : []),
@@ -192,7 +215,9 @@ export function snapshot(s: SnapshotInput): string {
       }
       const width = Math.max(...s.scene.nodes.map((n) => n.id.length));
       return [
-        "nodes (in draw order; boxes are x0,y0..x1,y1 in a 16×9 frame centered on 0,0):",
+        s.full === true
+          ? "nodes (in draw order; boxes are x0,y0..x1,y1 in a 16×9 frame centered on 0,0):"
+          : "nodes (in draw order):",
         // A node that cannot be described leaves the others their lines.
         ...s.scene.nodes.flatMap((node) =>
           readoutPart(
