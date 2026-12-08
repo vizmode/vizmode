@@ -82,6 +82,32 @@ const STEPS: readonly Record<string, unknown>[] = [
   },
 ];
 
+/** A module of shared code, and components that import it and draw each other. */
+const PALETTE = `export const R = 0.4;`;
+const LANE = `
+import { component, z, circle } from "vizmode";
+import { R } from "./palette";
+export default component({
+  props: z.object({}),
+  render: () => circle(R, { key: "lane" }),
+});`;
+const SEQ = `
+import { component, z, group, use } from "vizmode";
+export default component({
+  props: z.object({}),
+  render: () => group([use("Lane", {}, { at: [-1, 0] }), use("Lane", {}, { at: [1, 0] })], { key: "seq" }),
+});`;
+
+/** A first beat that writes them, saying a line already voiced (STEPS[0]). */
+const LANES = {
+  story: { title: "Lanes", description: "Lanes.", category: "math" },
+  library: { palette: PALETTE, Lane: LANE, Seq: SEQ },
+  script: [
+    { say: "Three names stand in a ring." },
+    { add: { id: "s", use: "Seq" } },
+  ],
+};
+
 type Person = Awaited<ReturnType<typeof person>> & { readonly id: string };
 
 void suite(
@@ -601,6 +627,177 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
+    void test("library carries components, with what they import or draw, from the story the call leaves (#170)", async () => {
+      const explainers = async (p: Person) =>
+        Number(
+          (
+            await rowsOf(
+              s,
+              "StudioDomain",
+              p.id,
+              "SELECT COUNT(*) AS n FROM Explainer",
+            )
+          )[0]!["n"],
+        );
+      const first = await call(ada.client, "scene_new");
+      const lanes = sessionOf(
+        (
+          await call(ada.client, "scene_beat", {
+            ...LANES,
+            session: sessionOf(first.text),
+          })
+        ).text,
+      );
+
+      // Seq draws Lane, which imports palette: all three come.
+      const carried = await call(ada.client, "scene_new", {
+        library: ["Seq"],
+        session: lanes,
+      });
+      assert.equal(carried.isError, false, carried.text);
+      assert.match(
+        carried.text,
+        new RegExp(
+          `^ok: a new story, empty, with 2 components and 1 module from "Lanes" \\(${lanes}\\): Seq, with Lane, palette, which it uses\\. They are pending, `,
+        ),
+      );
+      const fresh = sessionOf(carried.text);
+      assert.notEqual(fresh, lanes);
+      const pending = await rowsOf(
+        s,
+        "StoryDomain",
+        fresh,
+        "SELECT name, source FROM Pending ORDER BY name",
+      );
+      assert.deepEqual(
+        pending.map((r) => [r["name"], r["source"]]),
+        [
+          ["Lane", LANE],
+          ["Seq", SEQ],
+          ["palette", PALETTE],
+        ],
+      );
+      // The first beat draws with them, without their sources.
+      const drawn = await call(ada.client, "scene_beat", {
+        script: [
+          { say: "Three names stand in a ring." },
+          { add: { id: "s", use: "Seq" } },
+        ],
+        session: fresh,
+      });
+      assert.equal(drawn.isError, false, drawn.text);
+      const seq = await call(ada.client, "scene_library", {
+        name: "Seq",
+        session: fresh,
+      });
+      assert.equal(seq.text.trim(), SEQ.trim());
+
+      // A name the story lacks: refused, listing its own, and nothing made.
+      const had = await explainers(ada);
+      const unknown = await call(ada.client, "scene_new", {
+        library: ["Lane", "Ring"],
+        session: lanes,
+      });
+      assert.equal(unknown.isError, true);
+      assert.match(
+        unknown.text,
+        /^library: "Lanes" \([\w-]+\), the story this conversation is on, has no component or module named "Ring"; its own are Lane, Seq, palette\. /,
+      );
+      // No story named: nothing to copy from. Not a list: refused.
+      const unnamed = await call(ada.client, "scene_new", {
+        library: ["Lane"],
+      });
+      assert.equal(unnamed.isError, true);
+      assert.match(
+        unnamed.text,
+        /^library: this call names no story to copy from; pass "session"/,
+      );
+      const notList = await call(ada.client, "scene_new", {
+        library: "Lane",
+        session: lanes,
+      });
+      assert.equal(notList.isError, true);
+      // Someone else's story is never copied from.
+      const foreign = await call(eve.client, "scene_new", {
+        library: ["Lane"],
+        session: lanes,
+      });
+      assert.equal(foreign.isError, true);
+      assert.match(foreign.text, /^session: no explainer of yours is named /);
+      assert.ok(!foreign.text.includes("Seq"), "nothing of Ada's is told");
+      assert.equal(await explainers(ada), had, "nothing was made");
+
+      // An empty list carries nothing.
+      const none = await call(ada.client, "scene_new", {
+        library: [],
+        session: lanes,
+      });
+      assert.equal(none.isError, false, none.text);
+      assert.match(
+        none.text,
+        /^ok: a new story, empty, with no components of its own\./,
+      );
+      assert.deepEqual(refused(s.server), [], "nothing was voiced again");
+    });
+
+    void test("library with from: the copy gains them, and one it has already is refused (#170)", async () => {
+      const adas = await replay(ada.client, STEPS.slice(0, 1));
+      await narrated(ada.browser, adas);
+      const shareId = ok(await stories("share", ada.id, adas)).share!.shareId;
+      const hers = sessionOf(
+        (
+          await call(eve.client, "scene_beat", {
+            ...LANES,
+            library: { ...LANES.library, Ring: RING.replace("0.3", "0.35") },
+            session: sessionOf((await call(eve.client, "scene_new")).text),
+          })
+        ).text,
+      );
+      const joined = await call(eve.client, "scene_new", {
+        from: `${MCP}/shared/${shareId}`,
+        library: ["Lane"],
+        session: hers,
+      });
+      assert.equal(joined.isError, false, joined.text);
+      assert.match(
+        joined.text,
+        /^ok: a new story, copied from "A ring of names": 1 beat .* It also has 1 component and 1 module from "Lanes" \([\w-]+\): Lane, with palette, which it uses\./,
+      );
+      const copy = sessionOf(joined.text);
+      const pending = await rowsOf(
+        s,
+        "StoryDomain",
+        copy,
+        "SELECT name FROM Pending ORDER BY name",
+      );
+      assert.deepEqual(
+        pending.map((r) => r["name"]),
+        ["Lane", "palette"],
+      );
+      const [row] = await rowsOf(
+        s,
+        "StoryDomain",
+        copy,
+        "SELECT forkedFrom FROM Story",
+      );
+      const origin = JSON.parse(String(row!["forkedFrom"])) as {
+        share?: string;
+      };
+      assert.equal(origin.share, shareId);
+
+      // Her Ring differs from the copy's own, which its beat draws with.
+      const clash = await call(eve.client, "scene_new", {
+        from: `${MCP}/shared/${shareId}`,
+        library: ["Ring"],
+        session: hers,
+      });
+      assert.equal(clash.isError, true);
+      assert.match(
+        clash.text,
+        /^library: the story in "from" has its own Ring already, which its beats draw with, /,
+      );
+    });
+
     void test("scene_new with no link starts an empty story, and a conversation follows it", async () => {
       // A 2025 client: its conversation keeps its explainer by its own id.
       const una = await person(s, "una@example.com", false, "claude-ai");
@@ -628,6 +825,18 @@ void suite(
         assert.equal(
           sessionOf((await call(una.client, "scene_get")).text),
           was,
+        );
+        // With no session named, "library" copies from the story the
+        // conversation is on, which it reopened.
+        const carried = await call(una.client, "scene_new", {
+          library: ["Ring"],
+        });
+        assert.equal(carried.isError, false, carried.text);
+        assert.match(
+          carried.text,
+          new RegExp(
+            `^ok: a new story, empty, with 1 component from "A ring of names" \\(${was}\\): Ring\\.`,
+          ),
         );
       } finally {
         await una.client.close();

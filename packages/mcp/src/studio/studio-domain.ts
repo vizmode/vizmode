@@ -106,6 +106,14 @@ export class StudioDomain extends DurableObject<Env> {
     return StudioOps.has({ context: required(this) }, storyId);
   }
 
+  /** The explainer a conversation is on, if it has one; changes nothing. */
+  conversationStory(conversationId: string): string | null {
+    return StudioOps.conversationStory(
+      { context: required(this) },
+      conversationId,
+    );
+  }
+
   async switchTo(
     ask: ConversationAsk & { readonly storyId: string },
   ): Promise<boolean> {

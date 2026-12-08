@@ -2,7 +2,8 @@
  * Forking (#102) and new stories (#107): scene_new, which the Worker
  * answers by making a new explainer in the caller's studio before the
  * call reaches it (service.ts), copied from the story a pasted link
- * names when it names one; and the public form of a shared or
+ * names when it names one, and carrying components and modules by name
+ * from the story the conversation is on (#170); and the public form of a shared or
  * published story, which a local server reads over HTTPS to make its
  * own copy (core's fork.ts).
  *
@@ -24,8 +25,19 @@
  *   keeps crediting it and, published, follows its license.
  */
 
-import type { ForkLink, ForkOrigin, PublicStory } from "@vizmode/core/hosted";
-import { base64, forkLink, transferKeys } from "@vizmode/core/hosted";
+import type {
+  Carried,
+  ForkLink,
+  ForkOrigin,
+  PublicStory,
+} from "@vizmode/core/hosted";
+import {
+  base64,
+  carryLibrary,
+  checkCarriedInto,
+  forkLink,
+  transferKeys,
+} from "@vizmode/core/hosted";
 import type { MediaOf } from "@vizmode/site/contract";
 import type { Env } from "../cloudflare.ts";
 import { COPY_GONE } from "../media/media-ops.ts";
@@ -167,16 +179,58 @@ async function lookUp(env: Env, link: ForkLink): Promise<Lookup> {
 }
 
 /**
+ * What scene_new's `library` asks to carry (#170): its names, and the
+ * explainer of the person's the conversation is on, which they come
+ * from, if the Worker knows one (service.ts).
+ */
+export interface CarryAsk {
+  readonly library: readonly string[];
+  readonly source: string | undefined;
+}
+
+/**
  * scene_new, as the Worker answers it before routing the call: a new
  * explainer in the person's studio, copied from the story `from` names
- * if it names one. Answers the new explainer's name, or the reason,
- * for the model, that nothing was made.
+ * if it names one, with the components and modules `carry` names from
+ * the story the conversation is on. Answers the new explainer's name
+ * and what was carried, or the reason, for the model, that nothing was
+ * made: every name is found, and a copy checked against them, first.
  */
 export async function startStory(
   env: Env,
   person: Studio.Ref,
   from: string | undefined,
-): Promise<{ readonly storyId: string } | { readonly error: string }> {
+  carry?: CarryAsk,
+): Promise<
+  | { readonly storyId: string; readonly carried?: Carried }
+  | { readonly error: string }
+> {
+  let carried: Carried | undefined;
+  if (carry !== undefined) {
+    if (carry.source === undefined) {
+      return {
+        error:
+          'library: this call names no story to copy from; pass "session", the name on the "session:" line of the readouts of the story this conversation is on. Nothing was made.',
+      };
+    }
+    const own = await StoryClient.ownLibrary(
+      env,
+      { storyId: carry.source },
+      person,
+    );
+    try {
+      carried = carryLibrary(
+        {
+          id: carry.source,
+          ...(own.title === undefined ? {} : { title: own.title }),
+          library: own.library,
+        },
+        carry.library,
+      );
+    } catch (err) {
+      return { error: (err as Error).message };
+    }
+  }
   let found: Found | undefined;
   if (from !== undefined) {
     let link: ForkLink;
@@ -190,6 +244,13 @@ export async function startStory(
       return looked;
     }
     found = looked;
+    if (carried !== undefined) {
+      try {
+        checkCarriedInto(found.story, carried);
+      } catch (err) {
+        return { error: (err as Error).message };
+      }
+    }
     // A copy is a new story made, limited as new stories are; a story
     // started empty is admitted at its first beat (mcp-ops.ts).
     if (isPerson(person.studioId)) {
@@ -220,7 +281,10 @@ export async function startStory(
       throw err;
     }
   }
-  return { storyId };
+  if (carried !== undefined) {
+    await StoryClient.carry(env, { storyId }, person, carried.sources);
+  }
+  return { storyId, ...(carried === undefined ? {} : { carried }) };
 }
 
 /** The base64 written at a time: a multiple of three bytes, so pieces join. */

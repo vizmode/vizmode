@@ -262,6 +262,26 @@ export function start(access: StudioContextAccess): Promise<string> {
 }
 
 /** Whether the person has an explainer by this name. */
+/**
+ * The explainer a conversation is on, if it has one and it is not
+ * deleted: what scene_new's `library` copies from for a conversation
+ * that names none (fork-ops.ts). Reads only, unlike conversation.
+ */
+export function conversationStory(
+  access: StudioContextAccess,
+  conversationId: string,
+): string | null {
+  const { context } = access;
+  const studioId = context.entity.studioId;
+  const storyId =
+    StudioSql.selectConversation(context.sql, { studioId, conversationId })
+      ?.storyId ?? null;
+  return storyId === null ||
+    StudioSql.isDeleted(context.sql, { studioId, storyId })
+    ? null
+    : storyId;
+}
+
 export function has(access: StudioContextAccess, storyId: string): boolean {
   const { context } = access;
   return (

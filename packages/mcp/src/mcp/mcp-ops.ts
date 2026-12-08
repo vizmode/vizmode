@@ -36,6 +36,7 @@ import { registerShareTools } from "./share-tools.ts";
 import type * as Story from "../story/story.ts";
 import * as StoryClient from "../story/story-client.ts";
 import {
+  CARRIED_HEADER,
   NEW_HEADER,
   ORIGIN_HEADER,
   VIEWS_HEADER,
@@ -72,6 +73,11 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         requestInfo?.headers.get(ORIGIN_HEADER) ?? "http://localhost";
       const views = requestInfo?.headers.get(VIEWS_HEADER) === "1";
       const made = requestInfo?.headers.get(NEW_HEADER) === session.record.id;
+      // What the Worker carried into it from the story the conversation
+      // was on (fork-ops.ts), said only of a story it made for this call.
+      const carried = made
+        ? StoryClient.carriedOf(requestInfo?.headers.get(CARRIED_HEADER))
+        : undefined;
       const sessions: Sessions = {
         current: session,
         // The Worker routed a scene_open naming another explainer of the
@@ -84,7 +90,10 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         // did not route so, as one in a batch behind another, made none.
         start: () =>
           made
-            ? Promise.resolve(session)
+            ? Promise.resolve({
+                session,
+                ...(carried === undefined ? {} : { carried }),
+              })
             : Promise.reject(
                 new Error(
                   "scene_new: no new story was made; call scene_new on its own, not in a batch with other calls",
@@ -217,10 +226,18 @@ export const SESSION_ARGUMENT =
 
 /**
  * The tool that leaves the explainer a conversation is on for a new
- * one, which the Worker makes before the call reaches it: it takes no
- * `session`, since it is for no explainer there is yet.
+ * one, which the Worker makes before the call reaches it. Its `session`
+ * names the explainer it leaves (LEAVING_ARGUMENT), not one it is for,
+ * since it is for none there is yet.
  */
 export const NEW_STORY_TOOL = "scene_new";
+
+/**
+ * What scene_new's `session` tells Claude: the explainer it leaves,
+ * which its `library` copies from (#170).
+ */
+export const LEAVING_ARGUMENT =
+  'The explainer this conversation is on, which the new one follows: the name on the "session:" line of its readouts. Pass it as on every call; "library" copies from it.';
 
 /**
  * Tools that read nothing of an explainer: the manual and the guides,
@@ -242,7 +259,8 @@ export const EXPLAINER_FREE_TOOLS: ReadonlySet<string> = new Set([
  * this story's; it is taken out before the tool sees the arguments, so
  * a beat's own check never meets it. A tool that takes a `session` of
  * its own already, as scene_open and the view's tools do, keeps it, and
- * scene_new, which the Worker sent to a new explainer, takes none.
+ * scene_new, which the Worker sent to a new explainer, takes the one it
+ * leaves.
  */
 function namingExplainers(server: McpServer, storyId: string): void {
   type Handler = (...args: unknown[]) => unknown;
@@ -294,11 +312,24 @@ function namingExplainers(server: McpServer, storyId: string): void {
         },
       );
     }
-    if (
-      name === NEW_STORY_TOOL ||
-      !(schema instanceof z.ZodObject) ||
-      "session" in schema.shape
-    ) {
+    if (name === NEW_STORY_TOOL && schema instanceof z.ZodObject) {
+      // The Worker routed it already, and read its `session` as the
+      // explainer it leaves, which `library` copies from (service.ts).
+      return register(
+        name,
+        {
+          ...config,
+          inputSchema: schema.extend({
+            session: z.string().min(1).optional().describe(LEAVING_ARGUMENT),
+          }),
+        },
+        (args: unknown, extra: unknown) => {
+          const { session: _, ...rest } = args as Record<string, unknown>;
+          return handler(rest, extra);
+        },
+      );
+    }
+    if (!(schema instanceof z.ZodObject) || "session" in schema.shape) {
       return register(name, config, handler);
     }
     return register(

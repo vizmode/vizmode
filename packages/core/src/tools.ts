@@ -20,6 +20,7 @@ import {
   RESET_PRIMER,
   SHOW_PRIMER,
   BEAT_PRIMER,
+  CARRY_PRIMER,
   TOPIC_PRIMER,
   TRUST_PRIMER,
   manual,
@@ -41,7 +42,8 @@ import {
 } from "./session.ts";
 import { CATEGORY_IDS } from "./categories.ts";
 import { STORY_DESCRIPTION_LIMIT, STORY_TITLE_LIMIT } from "./naming.ts";
-import { originLabel } from "./fork.ts";
+import type { Carried } from "./fork.ts";
+import { carriedLine, originLabel } from "./fork.ts";
 import { beatText } from "./patch.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
 import { signature } from "./signature.ts";
@@ -158,10 +160,19 @@ export interface Sessions {
   /**
    * Makes a new session current, empty, or copied from the story a
    * fork names (fork.ts), and keeps the one that was current as it is.
-   * Rejects with an Error written for the model, naming the field, when
-   * the story cannot be copied; nothing is made then.
+   * With `library`, the components and modules it names come from the
+   * story the conversation was on, with what they import, as pending
+   * (fork.ts's carryLibrary). Rejects with an Error written for the
+   * model, naming the field, when the story cannot be copied or a name
+   * is not the story's; nothing is made then.
    */
-  start(fork?: ForkRequest): Promise<Session>;
+  start(fork?: ForkRequest, library?: readonly string[]): Promise<Started>;
+}
+
+/** A story scene_new made, and what `library` brought into it. */
+export interface Started {
+  readonly session: Session;
+  readonly carried?: Omit<Carried, "sources">;
 }
 
 /** What scene_new asks to copy. */
@@ -619,14 +630,21 @@ export function registerTools(
       inputSchema: z.object({
         from: z.string().min(1).optional().describe(FROM_PRIMER),
         trust: z.boolean().optional().describe(TRUST_PRIMER),
+        library: z
+          .array(z.string().min(1))
+          .max(100)
+          .optional()
+          .describe(CARRY_PRIMER),
       }),
     },
-    async ({ from, trust }) => {
+    async ({ from, trust, library }) => {
       let s: Session;
+      let carried: Started["carried"];
       try {
-        s = await sessions.start(
+        ({ session: s, carried } = await sessions.start(
           from === undefined ? undefined : { from, trust: trust === true },
-        );
+          library === undefined || library.length === 0 ? undefined : library,
+        ));
       } catch (err) {
         return {
           isError: true,
@@ -641,8 +659,14 @@ export function registerTools(
         const beats = s.record.beats;
         const what =
           origin === undefined
-            ? "ok: a new story, empty, with no components of its own. Name it on its first beat."
+            ? carried === undefined
+              ? "ok: a new story, empty, with no components of its own. Name it on its first beat."
+              : `ok: a new story, empty, with ${carriedLine(carried)} Name it on its first beat.`
             : `ok: a new story, copied from ${originLabel(origin)}: ${beats.length} ${beats.length === 1 ? "beat" : "beats"} with their components and narration, now the user's own; the original does not change. To change a beat, send "replace": "${beats[0]?.id ?? "b1"}" with "edits" to its JSON, which scene_get with "beat" shows, or the whole beat; to go on, add beats after ${beats.at(-1)?.id ?? "the latest"}.`;
+        const brought =
+          origin === undefined || carried === undefined
+            ? ""
+            : ` It also has ${carriedLine(carried)}`;
         const kept =
           " The story this conversation was on is kept as it was: scene_open reopens it by its session name.";
         // A copy has beats already, so its link comes now rather than
@@ -656,7 +680,9 @@ export function registerTools(
               ? ""
               : ` ${NO_VIEW} Give the user its link now in one short sentence. ${PAGE_LINK}${link}`;
         return {
-          content: [text(`${what}${kept}${where}\n\n${await s.snapshot()}`)],
+          content: [
+            text(`${what}${brought}${kept}${where}\n\n${await s.snapshot()}`),
+          ],
         };
       } catch (err) {
         recordFault(

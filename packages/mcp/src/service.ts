@@ -38,6 +38,7 @@ import {
   insufficientScope,
 } from "@cloudflare/workers-oauth-provider";
 import { WorkerEntrypoint } from "cloudflare:workers";
+import type { Carried } from "@vizmode/core/hosted";
 import type { GrantProps } from "@vizmode/auth/service";
 import { clientViews } from "@vizmode/core/hosted";
 import type { Env } from "./cloudflare.ts";
@@ -45,10 +46,12 @@ import * as ForkOps from "./fork/fork-ops.ts";
 import { EXPLAINER_FREE_TOOLS, NEW_STORY_TOOL } from "./mcp/mcp-ops.ts";
 import {
   CALLER_HEADER,
+  CARRIED_HEADER,
   CLIENT_HEADER,
   NEW_HEADER,
   ORIGIN_HEADER,
   VIEWS_HEADER,
+  carriedHeader,
   story,
 } from "./story/story-client.ts";
 import * as Review from "./review/review-api.ts";
@@ -302,7 +305,9 @@ function moved(url: URL): Response {
  *
  * - For scene_new, a new explainer, made here before the call reaches
  *   it, and copied from the shared or published story the call names
- *   in `from`, if it names one (fork/fork-ops.ts). A 2025-protocol
+ *   in `from`, if it names one (fork/fork-ops.ts), with what `library`
+ *   names carried from the explainer the call leaves: the one its
+ *   `session` names, or else its conversation's. A 2025-protocol
  *   conversation is switched to it.
  * - The explainer a tool call names in its `session` argument, if it
  *   is the person's. Every tool takes one here (mcp-ops.ts), and every
@@ -380,13 +385,37 @@ async function mcp(
   let conversationId: string | undefined;
   let storyId: string;
   let rendersViews = said ?? false;
+  let carried: Carried | undefined;
   if (fresh !== undefined || named !== undefined) {
     if (fresh !== undefined) {
-      const made = await ForkOps.startStory(env, ref, fresh.from);
+      if ("error" in fresh) {
+        return toolError(message, fresh.error);
+      }
+      let carry: ForkOps.CarryAsk | undefined;
+      if (fresh.library !== undefined) {
+        // What it carries comes from the explainer it leaves, which must
+        // be the person's own.
+        if (named !== undefined && !(await s.has(named))) {
+          return toolError(
+            message,
+            `session: no explainer of yours is named ${named}, so "library" has nothing to copy from; pass the name from a readout of this conversation's. Nothing was made.`,
+          );
+        }
+        carry = {
+          library: fresh.library,
+          source:
+            named ??
+            (given === null
+              ? undefined
+              : ((await s.conversationStory(given)) ?? undefined)),
+        };
+      }
+      const made = await ForkOps.startStory(env, ref, fresh.from, carry);
       if ("error" in made) {
         return toolError(message, made.error);
       }
       storyId = made.storyId;
+      carried = made.carried;
     } else if (named !== undefined && (await s.has(named))) {
       storyId = named;
     } else if (named !== undefined && (await s.deleted(named))) {
@@ -450,7 +479,7 @@ async function mcp(
   // The client and whether it is shown views: the evidence of what each
   // client advertises, as host-local logs it.
   console.log(
-    `vizmode mcp ${message?.method ?? "?"} ${fresh !== undefined ? `new${fresh.from === undefined ? "" : " fork"} ` : named === undefined ? "" : `named ${named} `}studio ${ref.studioId} story ${storyId} client ${client ?? "?"} ${rendersViews ? "views" : "no views"} ${advertised(message)}`,
+    `vizmode mcp ${message?.method ?? "?"} ${fresh !== undefined ? `new${"from" in fresh && fresh.from !== undefined ? " fork" : ""}${carried === undefined ? "" : " carrying"} ` : named === undefined ? "" : `named ${named} `}studio ${ref.studioId} story ${storyId} client ${client ?? "?"} ${rendersViews ? "views" : "no views"} ${advertised(message)}`,
   );
   // The story's own route for MCP, inside the object; not a public path.
   const inner = new Request(new URL("/mcp", request.url), request);
@@ -466,8 +495,12 @@ async function mcp(
     inner.headers.set(CLIENT_HEADER, client);
   }
   inner.headers.delete(NEW_HEADER);
+  inner.headers.delete(CARRIED_HEADER);
   if (fresh !== undefined) {
     inner.headers.set(NEW_HEADER, storyId);
+  }
+  if (carried !== undefined) {
+    inner.headers.set(CARRIED_HEADER, carriedHeader(carried));
   }
   const answer = await story(env, { storyId }).fetch(inner);
   if (!initializing || conversationId === undefined || !answer.ok) {
@@ -502,27 +535,51 @@ async function firstMessage(request: Request): Promise<RpcMessage | undefined> {
 /**
  * What a scene_new call asks for, if the message is one: `from`, the
  * link to copy, when it gives one, as text, so that one which is no
- * link is refused before anything is made. Its `session`, if any, names
- * the explainer it leaves, so it routes nothing.
+ * link is refused before anything is made; and `library`, the names to
+ * carry, when it gives any, or why they are no list of names. Its
+ * `session`, if any, names the explainer it leaves, so it routes
+ * nothing.
  */
-function newStory(
-  message: RpcMessage | undefined,
-): { readonly from: string | undefined } | undefined {
+function newStory(message: RpcMessage | undefined):
+  | {
+      readonly from: string | undefined;
+      readonly library: readonly string[] | undefined;
+    }
+  | { readonly error: string }
+  | undefined {
   if (message?.method !== "tools/call") {
     return undefined;
   }
   const params = message.params as
-    | { name?: unknown; arguments?: { from?: unknown } }
+    | { name?: unknown; arguments?: { from?: unknown; library?: unknown } }
     | undefined;
   if (params?.name !== NEW_STORY_TOOL) {
     return undefined;
   }
   const from = params.arguments?.from;
+  const library = params.arguments?.library;
+  if (
+    library !== undefined &&
+    !(
+      Array.isArray(library) &&
+      library.length <= 100 &&
+      library.every((n) => typeof n === "string" && n !== "")
+    )
+  ) {
+    return {
+      error:
+        'library: give a list of up to 100 names of components and modules, such as ["Gear", "palette"]. Nothing was made.',
+    };
+  }
   return {
     from:
       from === undefined || typeof from === "string"
         ? from
         : JSON.stringify(from),
+    library:
+      library === undefined || library.length === 0
+        ? undefined
+        : (library as string[]),
   };
 }
 
