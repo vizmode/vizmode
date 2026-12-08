@@ -140,18 +140,20 @@ try {
 const seconds = WINDOW / 1000;
 const per = (n: number) => (n === 0 ? "0" : (n / seconds).toFixed(1));
 console.log(
-  `| where | doing | frames/s | evaluations/s | draws/s | timers/s | fetches | audio nodes made | oscillators sounding | narration lines started | main thread ms/s | evaluations before | main thread ms before | note |`,
+  `| where | doing | frames/s | evaluations/s | draws/s | timers/s | fetches | audio nodes made | oscillators sounding | narration lines started | main thread ms/s | evaluations before | audio nodes before | main thread ms before | note |`,
 );
-console.log(`|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|`);
+console.log(`|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|`);
 for (const r of rows) {
   const d = r.during;
   console.log(
-    `| ${r.place} | ${r.state} | ${per(d.raf)} | ${per(d.evaluations)} | ${per(d.draws)} | ${per(d.timers)} | ${d.fetches} | ${d.audioNodes} | ${d.oscillators} | ${d.sources} | ${(r.cpu / seconds).toFixed(0)} | ${r.opened.evaluations} | ${r.openedCpu.toFixed(0)} | ${r.note} |`,
+    `| ${r.place} | ${r.state} | ${per(d.raf)} | ${per(d.evaluations)} | ${per(d.draws)} | ${per(d.timers)} | ${d.fetches} | ${d.audioNodes} | ${d.oscillators} | ${d.sources} | ${(r.cpu / seconds).toFixed(0)} | ${r.opened.evaluations} | ${r.opened.audioNodes} | ${r.openedCpu.toFixed(0)} | ${r.note} |`,
   );
 }
 
 async function measure(b: Browser, where: Place, state: State): Promise<Row> {
-  const context = await b.newContext({ viewport: { width: 1024, height: 700 } });
+  const context = await b.newContext({
+    viewport: { width: 1024, height: 700 },
+  });
   await context.addInitScript(probe);
   try {
     const page = await context.newPage();

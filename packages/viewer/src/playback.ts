@@ -46,6 +46,12 @@ import {
 /** How long to wait for narration before playing on estimated timing. */
 const NARRATION_WAIT = 4000;
 
+/**
+ * How often a run unseen, waiting at a chapter's end for the next one's
+ * voice, looks again whether it has come, in seconds.
+ */
+const VOICE_LOOK = 0.25;
+
 export interface PlaybackView {
   caption(frame: PlayFrame | null): void;
   status(text: string | null): void;
@@ -167,6 +173,12 @@ export class Playback {
   #announcing: { readonly beat: string; sent: boolean } | null = null;
   /** Whether the session speaks. Set from the server's answer. */
   speech = true;
+  /** Whether the story can be seen (`visible`). */
+  #visible = true;
+  /** The animation frame asked for, until it comes. */
+  #asked: number | null = null;
+  /** While unseen and playing: when the chapter playing ends. */
+  #timer: ReturnType<typeof setTimeout> | null = null;
   /**
    * The last chapter a run that starts at chapter `from` plays through,
    * when the story is played from a moment in it. The viewer decides: a
@@ -186,17 +198,112 @@ export class Playback {
     this.#renderer = renderer;
     this.#connection = connection;
     this.#view = view;
-    const tick = () => {
-      if (work !== undefined) {
-        work.ticks++;
-      }
-      this.#tick();
-      // The Tones on screen sound with the picture: while a run plays,
-      // and at rest only as the user moves them (tones.ts).
-      this.#narration.tones(this.#tones, this.#run !== null);
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    this.#request();
+  }
+
+  /**
+   * Whether the story can be seen (visibility.ts). While it can't, it
+   * draws nothing, works out no frame and asks for none: a picture
+   * depends only on its moment, so there is nothing to keep up. Its
+   * Tones go quiet, since they follow the picture. A run the person
+   * set playing plays on, as a video does, by the audio's clock: its
+   * narration sounds, and the one thing scheduled is a timer for the
+   * end of the chapter playing, to start the next one's. When it can
+   * be seen again, it draws the moment it is at then, at once, and
+   * goes on from there.
+   */
+  get visible(): boolean {
+    return this.#visible;
+  }
+
+  set visible(visible: boolean) {
+    if (visible === this.#visible) {
+      return;
+    }
+    this.#visible = visible;
+    if (visible) {
+      // Drawn now rather than at the next animation frame: told by the
+      // page becoming shown or the stage taking a size, that is before
+      // the browser paints, so the first picture it shows is now's.
+      this.#follow();
+      this.#frame();
+      return;
+    }
+    if (this.#asked !== null) {
+      cancelAnimationFrame(this.#asked);
+      this.#asked = null;
+    }
+    this.#narration.quiet();
+    this.#follow();
+  }
+
+  /** Asks for the next animation frame, while the story can be seen. */
+  #request(): void {
+    if (this.#visible && this.#asked === null) {
+      this.#asked = requestAnimationFrame(() => {
+        this.#asked = null;
+        this.#frame();
+      });
+    }
+  }
+
+  /** One frame: the moment worked out, drawn and sounded. */
+  #frame(): void {
+    if (!this.#visible) {
+      return;
+    }
+    if (work !== undefined) {
+      work.ticks++;
+    }
+    this.#tick();
+    // The Tones on screen sound with the picture: while a run plays,
+    // and at rest only as the user moves them (tones.ts).
+    this.#narration.tones(this.#tones, this.#run !== null);
+    this.#request();
+  }
+
+  /**
+   * While the story can't be seen and a run plays, sets the one timer
+   * there is: for the end of the chapter playing, or, while the run
+   * waits there for the next chapter's voice, for another look soon.
+   * Otherwise, clears it.
+   */
+  #follow(): void {
+    if (this.#timer !== null) {
+      clearTimeout(this.#timer);
+      this.#timer = null;
+    }
+    const run = this.#run;
+    if (this.#visible || run === null) {
+      return;
+    }
+    const left =
+      run.waitingSince === null
+        ? this.player.duration(run.index, this.#modeOf(run.index)) -
+          (this.#narration.now() - run.origin)
+        : VOICE_LOOK;
+    this.#timer = setTimeout(
+      () => {
+        this.#timer = null;
+        this.#unseen();
+      },
+      Math.max(0.01, left) * 1000,
+    );
+  }
+
+  /** The run, unseen, at its chapter's end or past it: on it goes. */
+  #unseen(): void {
+    const run = this.#run;
+    if (this.#visible || run === null) {
+      return;
+    }
+    const mode = this.#modeOf(run.index);
+    const t = this.#narration.now() - run.origin;
+    const duration = this.player.duration(run.index, mode);
+    if (t >= duration) {
+      this.#past(run, t, duration);
+    }
+    this.#follow();
   }
 
   get playing(): boolean {
@@ -961,6 +1068,8 @@ export class Playback {
         () => this.#announce(note, null),
       );
     this.#view.chapter(run.index, true);
+    // Unseen, the chapter's end is the next thing to do.
+    this.#follow();
   }
 
   /** Sends a chapter's "play", once, with how it sounded where known. */
@@ -1021,6 +1130,63 @@ export class Playback {
       this.#held = this.#run.index;
     }
     this.#run = null;
+    this.#follow();
+  }
+
+  /**
+   * A run at `t`, at or past the end of its chapter, `duration` long:
+   * it says the chapter ended, once, then goes on to the next chapter,
+   * or comes to rest at its last. True while it holds at the end for
+   * the next chapter's voice instead, when a frame shown holds there.
+   */
+  #past(run: Run, t: number, duration: number): boolean {
+    if (!run.ended) {
+      run.ended = true;
+      // Its "play" goes first, even when its sound is not yet known.
+      if (this.#announcing !== null) {
+        this.#announce(this.#announcing, null);
+      }
+      this.#connection.send({
+        kind: "ended",
+        beat: this.entries[run.index]!.id,
+      });
+    }
+    if (run.index < run.last) {
+      // A turn that just arrived may still be getting its voice: hold
+      // the last frame a moment rather than play it silent.
+      const now = performance.now();
+      if (
+        !this.#voiced(run.index + 1) &&
+        (run.waitingSince === null || now - run.waitingSince < NARRATION_WAIT)
+      ) {
+        run.waitingSince ??= now;
+        this.#view.status("narration is on its way…");
+        return true;
+      }
+      const waited = run.waitingSince !== null;
+      if (waited) {
+        this.#view.status(null);
+        // The clocks ran on through the wait; the next chapter
+        // carries on from there.
+        this.#holds.set(run.index, t - duration);
+      }
+      run.index++;
+      // The next chapter's script takes the params back from the user.
+      this.#overrides = {};
+      run.origin = waited ? this.#narration.now() : run.origin + duration;
+      run.ended = false;
+      run.waitingSince = null;
+      this.#startChapter();
+      return false;
+    }
+    this.#rest(run.index);
+    // Rested from the moment it ended, not from this tick, which can
+    // come late.
+    this.#restedAt = performance.now() - (t - duration) * 1000;
+    const tl = this.timeline();
+    this.#view.position(tl.spans[run.index]!.end, tl.total, "ended");
+    this.#view.rested?.(run.index, this.#restedAt);
+    return false;
   }
 
   #tick(): void {
@@ -1044,65 +1210,21 @@ export class Playback {
       const duration = this.player.duration(run.index, mode);
       const user = this.#user(run.index, t - this.#cutOf(run.index));
       if (t >= duration) {
-        if (!run.ended) {
-          run.ended = true;
-          // Its "play" goes first, even when its sound is not yet known.
-          if (this.#announcing !== null) {
-            this.#announce(this.#announcing, null);
+        if (this.#past(run, t, duration)) {
+          // Past its end, nothing but the clocks moves on.
+          const held = this.player.frame(
+            run.index,
+            t,
+            mode,
+            user.params,
+            this.#holds,
+            user.readings,
+          );
+          if (work !== undefined) {
+            work.evaluations++;
           }
-          this.#connection.send({
-            kind: "ended",
-            beat: this.entries[run.index]!.id,
-          });
+          this.#present(held);
         }
-        if (run.index < run.last) {
-          // A turn that just arrived may still be getting its voice: hold
-          // the last frame a moment rather than play it silent.
-          const now = performance.now();
-          if (
-            !this.#voiced(run.index + 1) &&
-            (run.waitingSince === null ||
-              now - run.waitingSince < NARRATION_WAIT)
-          ) {
-            run.waitingSince ??= now;
-            this.#view.status("narration is on its way…");
-            // Past its end, nothing but the clocks moves on.
-            const held = this.player.frame(
-              run.index,
-              t,
-              mode,
-              user.params,
-              this.#holds,
-              user.readings,
-            );
-            if (work !== undefined) {
-              work.evaluations++;
-            }
-            this.#present(held);
-            return;
-          }
-          const waited = run.waitingSince !== null;
-          if (waited) {
-            this.#view.status(null);
-            // The clocks ran on through the wait; the next chapter
-            // carries on from there.
-            this.#holds.set(run.index, t - duration);
-          }
-          run.index++;
-          // The next chapter's script takes the params back from the user.
-          this.#overrides = {};
-          run.origin = waited ? this.#narration.now() : run.origin + duration;
-          run.ended = false;
-          run.waitingSince = null;
-          this.#startChapter();
-          return;
-        }
-        this.#rest(run.index);
-        // Rested from the moment it ended, not from this tick, which can
-        // come late.
-        this.#restedAt = performance.now() - (t - duration) * 1000;
-        this.#view.position(tl.spans[run.index]!.end, tl.total, "ended");
-        this.#view.rested?.(run.index, this.#restedAt);
         return;
       }
       frame = this.player.frame(

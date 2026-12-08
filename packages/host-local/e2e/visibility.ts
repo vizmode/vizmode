@@ -242,6 +242,8 @@ export interface Counts {
   raf: number;
   /** setTimeout and setInterval callbacks run. */
   timers: number;
+  /** setTimeout calls made: timers set. */
+  set: number;
   /** The viewer's ticks, scene evaluations and frames drawn. */
   ticks: number;
   evaluations: number;
@@ -258,6 +260,7 @@ export interface Counts {
 export const ZERO: Counts = {
   raf: 0,
   timers: 0,
+  set: 0,
   ticks: 0,
   evaluations: 0,
   draws: 0,
@@ -281,6 +284,7 @@ export function probe(): void {
   const c: Record<string, number> = {
     raf: 0,
     timers: 0,
+    set: 0,
     fetches: 0,
     audioNodes: 0,
     oscillators: 0,
@@ -319,17 +323,24 @@ export function probe(): void {
     unraf(id);
   };
   const later = window.setTimeout.bind(window);
-  window.setTimeout = ((cb: unknown, ms?: number, ...rest: unknown[]) =>
-    later(
+  // Each timer that fired, by where it was set, to tell them apart.
+  const fired: string[] = [];
+  (w as unknown as { vizmodeTimers: string[] }).vizmodeTimers = fired;
+  window.setTimeout = ((cb: unknown, ms?: number, ...rest: unknown[]) => {
+    c.set!++;
+    const where = `${ms ?? 0} ms ${(new Error().stack ?? "").split("\n")[2]?.trim() ?? ""}`;
+    return later(
       typeof cb === "function"
         ? (...a: unknown[]) => {
             c.timers!++;
+            fired.push(where);
             (cb as (...a: unknown[]) => void)(...a);
           }
         : (cb as string),
       ms,
       ...rest,
-    )) as typeof window.setTimeout;
+    );
+  }) as typeof window.setTimeout;
   const every = window.setInterval.bind(window);
   window.setInterval = ((cb: unknown, ms?: number, ...rest: unknown[]) =>
     every(
@@ -354,7 +365,7 @@ export function probe(): void {
     ...a: unknown[]
   ) {
     c.fetches!++;
-    return (open as (...a: unknown[]) => void).apply(this, a);
+    (open as (...a: unknown[]) => void).apply(this, a);
   };
   const proto = BaseAudioContext.prototype as unknown as Record<
     string,
