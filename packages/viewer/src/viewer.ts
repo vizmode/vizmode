@@ -339,18 +339,25 @@ export function startViewer(o: ViewerOptions): void {
   let held = false;
   /** The view could not open: no press is held, and clicks go where they would. */
   let broken = false;
-  root.addEventListener(
-    "click",
+  const hold = (e: Event): void => {
+    if (tr !== null || broken) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    if (!held) {
+      held = true;
+      void narration.unlock().catch(() => undefined);
+      o.onHeld?.();
+    }
+  };
+  root.addEventListener("click", hold, true);
+  // Space or Enter, as the play button takes them, from the keyboard.
+  window.addEventListener(
+    "keydown",
     (e) => {
-      if (tr !== null || broken) {
-        return;
-      }
-      e.preventDefault();
-      e.stopPropagation();
-      if (!held) {
-        held = true;
-        void narration.unlock().catch(() => undefined);
-        o.onHeld?.();
+      if (e.key === " " || e.key === "Enter") {
+        hold(e);
       }
     },
     true,

@@ -197,16 +197,28 @@ function startStory(q: URLSearchParams): void {
   // view to take it: held, its sound started now, within the press, and
   // played once the view opens.
   let early = false;
-  const hold = () => {
+  function stopHolding(): void {
     removeEventListener("click", hold, true);
+    removeEventListener("keydown", key, true);
+  }
+  function hold(): void {
+    stopHolding();
     early = true;
     primeAudio();
     relay.held();
-  };
+  }
+  // Space or Enter, as the play button takes them, from the keyboard.
+  function key(e: KeyboardEvent): void {
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      hold();
+    }
+  }
   addEventListener("click", hold, true);
+  addEventListener("keydown", key, true);
   relay.state().then(
     (state) => {
-      removeEventListener("click", hold, true);
+      stopHolding();
       const pinned =
         turn !== null && state.beats.some((b) => b.id === turn) ? turn : null;
       startViewer({
