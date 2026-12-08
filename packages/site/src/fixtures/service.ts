@@ -284,6 +284,7 @@ export class FixtureStories implements StoryService {
       share:
         k.sharedAt === null ? null : { shareId: k.page, sharedAt: k.sharedAt },
       tally: k.tally,
+      series: null,
       publication:
         k.publication === null
           ? null

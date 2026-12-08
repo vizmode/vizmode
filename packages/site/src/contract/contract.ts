@@ -51,7 +51,7 @@ import type { CategoryId } from "./categories.ts";
 import type { LicenseId, StoryLicense } from "./licenses.ts";
 import type { StoryName } from "./naming.ts";
 import type { GallerySort, Tally } from "./ranking.ts";
-import type { StoryInSeries } from "./series.ts";
+import type { StoryInSeries, StoryPlace } from "./series.ts";
 
 export type { GallerySort, Tally } from "./ranking.ts";
 
@@ -373,6 +373,8 @@ export interface MyStory {
    * and views, counted within minutes.
    */
   readonly tally: Tally;
+  /** The series it is in, and its place there; null for none. */
+  readonly series: StoryPlace | null;
 }
 
 /**

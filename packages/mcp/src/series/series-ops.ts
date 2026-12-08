@@ -244,6 +244,50 @@ export function seriesOfRows(
   return held === null ? null : { ...held, position: p.position };
 }
 
+/** Where a story of the studio's stands in its series. */
+export interface Place {
+  readonly storyId: string;
+  readonly seriesId: string;
+  readonly title: string;
+  /** From 1. */
+  readonly position: number;
+  /** How many stories the series holds. */
+  readonly count: number;
+}
+
+/** Where each of these stories stands in its series: those in one alone. */
+export function placesRows(
+  sql: SqlStorage,
+  studioId: string,
+  storyIds: readonly string[],
+): Place[] {
+  const placements = SeriesSql.selectPlacements(sql, studioId, storyIds);
+  if (placements.length === 0) {
+    return [];
+  }
+  const counts = SeriesSql.countStories(sql, studioId);
+  const titles = new Map<string, string>();
+  return placements.flatMap((p) => {
+    let title = titles.get(p.seriesId);
+    if (title === undefined) {
+      title = SeriesSql.select(sql, p)?.title;
+      if (title === undefined) {
+        return [];
+      }
+      titles.set(p.seriesId, title);
+    }
+    return [
+      {
+        storyId: p.storyId,
+        seriesId: p.seriesId,
+        title,
+        position: p.position,
+        count: counts.get(p.seriesId) ?? 0,
+      },
+    ];
+  });
+}
+
 /** A series of the studio's, with how many stories it holds. */
 export interface Listed {
   readonly series: Series.Val;
