@@ -807,3 +807,35 @@ Every part of every Person, Quadruped, Avian and Rig had been stroked with a uni
 - **Tests:** `flat.test.ts` covers figures having no outline by default, `outline` opting in with its silhouette line more than twice the inside one, near parts lighter and far parts darker than the body, dark figures' lit sides at 2:1 or more on #191919, and a white coat's far side on white. The rimming tests became tone tests.
 - **Looked at:** before and after, dark and light grounds: people from 8 to 90, front and profile, every hair style, five skin tones, sitting, lying, kneeling, thinking, a crowd of overlapping people; a dog, a black cat, a horse, a cow, a lion, a mouse, a cat walking in profile; a crow, an owl, a hawk with spread wings; a night scene with a moon, houses, a tree and a black cat; outlined figures; the Rig plans.
   - **Changes after looking:** near hands lit, so a hand at the chin shows on the face. The black coat and crow lifted less, with a bigger light step, after the first lift made them gray on white. White figures lowered further after a white dog's legs vanished on white. Dark hair given a band along its crown.
+
+## A figure's outline keeps one weight at any size: `pen` (2026-12-07)
+
+The user, after the flat figures shipped: "In the crop sheet showing all the animals and all the figures, the outlines look thin and not that bad. But then in those sample scenes, just like in the stories I rendered, the lines are hideously thick. So there's a major gap between how you're designing these and how they appear in stories. In the designs, they have nice thin lines that look reasonable. In the stories, they have thick outlines that look terrible."
+
+- **The cause, from the code:** figures set `scaleWidth: true` on their root group. `flatten.ts` multiplies each stroke by its drawing's own scale, and `evaluate.ts` multiplies it again by the node's placed scale (`t.s`). Every line in a figure was therefore in the figure's units. My contact sheets drew figures at scale 0.6 to 1.1, where a person is about 2 to 3.5 units tall. Stories draw a person 5 to 7 units tall (scale 1.6 to 2.2) and a cat at scale 2.3 to 3, so the 0.042 outline band grew to between 0.1 and 0.13.
+- **The mechanism, general:** a new style property, `pen`: a width in frame units added to a stroke's own, which no scale widens.
+  - `flatten` writes `width × scale + pen` and keeps `pen` on the mark; placement scales only the width's other part.
+  - A stroke can be all pen (`width: 0, pen: …`), or a form with a pen line round it (a limb's thickness plus the outline's).
+  - It is an element option like `scaleWidth`, so a component of the model's own can draw an outline that holds its weight when enlarged; the figures guide says so.
+- **Drawn with a pen now:**
+  - the outline's silhouette band (0.042 outside) and its thin lines inside (0.016), on Person, Quadruped, Avian and Rig;
+  - whiskers;
+  - the wing bars;
+  - the strands of a hair tail.
+- **Still scaled with the figure, by intent:**
+  - forms: limbs, the light bands along a dark back, which are shapes and not lines;
+  - the face: eyes, brows, the mouth, the lines of age, a crow's eye ring;
+  - an owl's disc rim and its breast chevrons, which read as its ruff and markings.
+- **Looked at, on the dark night ground, before and after:**
+  - a person 3, 5 and 7 units tall with an outline in lavender and in gold, as the iPad story had;
+  - a black cat at scales 1.2, 2.3 and 3;
+  - a crow;
+  - an unoutlined old person, cat, owl and crow at story size.
+
+  At 3 units tall the two are the same. At 5 and 7 the outline is the weight the contact sheets showed. Whiskers and wing bars stay hairlines.
+- **Drawn small, the pen thins (change of plan, the coordinator's word on the first sheets):** a constant pen at scale 0.3, a herd, haloed an outlined figure, its line heavy against its small body. So a pen keeps its weight at node scale 1 and above and scales with the node below it (`pen × min(1, scale)`): a figure never wears a heavier line than it was designed with. Below 1 the figures draw exactly as before the pen; the tiny sheet matches main.
+- **Tests:**
+  - an outline's silhouette and inside lines measure the same in the frame at node scales 1, 2 and 4, on every figure, and in proportion at 0.5 and 0.3, while a limb doubles at scale 2;
+  - whiskers and wing bars measure the same at scales 1 and 3;
+  - an element's pen adds to a scaled width, is never widened, and thins with a node drawn at half its size.
+  - Golden hashes were recomputed where whiskers, wing bars or tail strands are drawn.

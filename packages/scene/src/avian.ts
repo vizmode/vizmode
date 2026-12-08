@@ -328,7 +328,9 @@ function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
           {
             key: `bar${i}`,
             color: toned(color, -0.14, 0.012),
-            width: EDGE,
+            // A pen's line, the same weight on a bird of any size.
+            width: 0,
+            pen: EDGE,
           },
         ),
       );

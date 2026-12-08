@@ -744,7 +744,8 @@ function drawRig(
             ...place,
             fill: outline,
             stroke: outline,
-            width: 2 * INTERIOR,
+            width: 0,
+            pen: 2 * INTERIOR,
           }),
         );
       }

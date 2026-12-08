@@ -87,6 +87,11 @@ export interface Mark {
    */
   readonly scaleWidth?: true;
   /**
+   * How much of its width is a pen's, which no scale widens, though a
+   * node drawn smaller thins it; see `Style.pen`. It is part of `width`.
+   */
+  readonly pen?: number;
+  /**
    * A picture drawn in place of the path, by asset key: it fills the
    * path's box, which is the rectangle the image element was given.
    * Where the picture is not to hand, the path draws in its fill.
