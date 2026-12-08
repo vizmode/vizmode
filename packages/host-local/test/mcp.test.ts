@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { DESCRIPTION_BUDGET } from "@vizmode/core";
+import { DESCRIPTION_BUDGET, STORY_TITLE_LIMIT } from "@vizmode/core";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
@@ -71,6 +71,17 @@ void suite("vizmode serve over MCP", () => {
         assert.ok(
           text.length <= DESCRIPTION_BUDGET,
           `${where} is ${text.length} characters, over ${DESCRIPTION_BUDGET}`,
+        );
+      }
+      // The title's limit is said where the title is given, not found
+      // only by a refusal.
+      for (const tool of ["scene_beat", "scene_check"]) {
+        assert.match(
+          texts.find(
+            ([where]) => where === `${tool}.properties.story.properties.title`,
+          )?.[1] ?? "",
+          new RegExp(`up to ${STORY_TITLE_LIMIT} characters`),
+          tool,
         );
       }
       // The instructions say first what a scene is and where to start,

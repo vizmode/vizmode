@@ -61,6 +61,61 @@ import { wordsOnly } from "./drawing.ts";
 /** Lines longer than this delay the voice and tire the listener. */
 const LONG_LINE = 280;
 
+/** The length a line split to follow is aimed at, well under LONG_LINE. */
+const SPLIT_TO = 200;
+
+/** The most words a split names to say where it falls. */
+const SPLIT_QUOTE = 5;
+
+/**
+ * Where to split a line too long to follow, said by the words a piece
+ * would end on: into pieces of about SPLIT_TO characters, each break
+ * at the end of a sentence near its mark if there is one, else after a
+ * semicolon, colon or dash, else a comma, else any space.
+ */
+function splitAdvice(text: string): string {
+  const pieces = Math.max(2, Math.ceil(text.length / SPLIT_TO));
+  const reach = text.length / pieces / 2;
+  // How good a break the space at i makes, by what ends before it.
+  const rank = (i: number): number => {
+    const before = text.slice(Math.max(0, i - 2), i);
+    return /[.!?]["”’)]?$/.test(before)
+      ? 3
+      : /[;:—–]$/.test(before)
+        ? 2
+        : before.endsWith(",")
+          ? 1
+          : 0;
+  };
+  const breaks: number[] = [];
+  for (let k = 1; k < pieces; k++) {
+    const mark = (text.length * k) / pieces;
+    let best: number | undefined;
+    for (let i = 1; i < text.length; i++) {
+      if (text[i] !== " " || Math.abs(i - mark) > reach) {
+        continue;
+      }
+      const better =
+        best === undefined ||
+        rank(i) > rank(best) ||
+        (rank(i) === rank(best) && Math.abs(i - mark) < Math.abs(best - mark));
+      if (better) {
+        best = i;
+      }
+    }
+    if (best !== undefined && !breaks.includes(best)) {
+      breaks.push(best);
+    }
+  }
+  const ends = breaks.map((i) => {
+    const words = text.slice(0, i).trim().split(/\s+/);
+    return `"${words.slice(-SPLIT_QUOTE).join(" ")}"`;
+  });
+  return ends.length === 0
+    ? "split it between sentences"
+    : `end one after ${ends.join(", and one after ")}`;
+}
+
 /**
  * A change given a span ("over") that runs shorter than this, in
  * seconds at the narration's pace, passes in a blink.
@@ -370,7 +425,7 @@ export async function validateStates(
   for (const line of folded.lines) {
     if (line.text.length > LONG_LINE) {
       lines.push(
-        `line ${line.id} is ${line.text.length} characters; split it into shorter lines so each change can follow its sentence`,
+        `line ${line.id} is ${line.text.length} characters; split it into shorter lines so each change can follow its sentence: ${splitAdvice(line.text)}`,
       );
     }
     const words = line.words.length;
@@ -965,7 +1020,7 @@ async function playOrderErrors(
     const when =
       later.length === 0
         ? ""
-        : `; it plays before ${later.map((o) => describeStep(folded.script[o]!, o)).join(" and ")}, written ahead of it. Time it later, or move what it needs earlier`;
+        : `; it plays before ${later.map((o) => describeStep(folded.script[o]!, o)).join(" and ")}, written ahead of it.${laterWord(folded, timed, index, later)} Time it later, or move what it needs earlier`;
     try {
       scene = applyChange(scene, step, library).scene;
     } catch (err) {
@@ -990,4 +1045,52 @@ async function playOrderErrors(
     }
   }
   return errors;
+}
+
+/**
+ * When a step's "at" is a word said more than once and it caught an
+ * occurrence too early, the occurrence it likely meant: the first said
+ * after every step it plays ahead of has started, written as a step
+ * names it, "effort#2" in its own line or "l3:effort" in another.
+ */
+function laterWord(
+  folded: Folded,
+  timed: Schedule,
+  index: number,
+  later: readonly number[],
+): string {
+  const at = (folded.script[index] as { at?: unknown }).at;
+  if (typeof at !== "string" || at.includes("#") || at.includes(":")) {
+    return "";
+  }
+  const start = timed.changes.find((c) => c.cue.step === index)?.cue.start;
+  if (start?.kind !== "word") {
+    return "";
+  }
+  const own = folded.lines.find((l) => l.id === start.line);
+  const word = own?.words[start.word]?.text;
+  if (word === undefined) {
+    return "";
+  }
+  const after = Math.max(
+    ...timed.changes
+      .filter((c) => later.includes(c.cue.step))
+      .map((c) => c.start),
+  );
+  for (const line of timed.lines) {
+    const words = folded.lines.find((l) => l.id === line.id)?.words ?? [];
+    let seen = 0;
+    for (const [k, w] of words.entries()) {
+      if (w.text !== word) {
+        continue;
+      }
+      seen++;
+      if ((line.words[k] ?? -Infinity) >= after) {
+        const here = line.id === start.line;
+        const name = `${here ? "" : `${line.id}:`}${word}${seen > 1 ? `#${seen}` : ""}`;
+        return ` "${at}" is the first "${word}" in line ${start.line}, before it; write "${name}" for the one after.`;
+      }
+    }
+  }
+  return "";
 }
