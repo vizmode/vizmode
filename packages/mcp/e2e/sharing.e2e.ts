@@ -704,10 +704,11 @@ void suite(
         // Pressed again, it closes, as a button's popover does.
         await playerShare(tab).click();
         await sheet.waitFor({ state: "hidden" });
-        // A Share within half a second of a press in the player that
-        // closed the sheet is taken as that same press (share-asked.ts);
-        // a person's next press comes later.
-        await tab.waitForTimeout(600);
+        // A Share whose press began before a press in the player closed
+        // the sheet, or within the 100 ms two clocks may differ by, is
+        // that same press (share-asked.ts); a person's next press comes
+        // later.
+        await tab.waitForTimeout(200);
         // In fullscreen, the player leaves it for the sheet to show.
         await inner
           .locator('.transport button[aria-label="Fullscreen"]')

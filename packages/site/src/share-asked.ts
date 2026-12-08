@@ -24,9 +24,37 @@ const PLAYER = "[data-shares]";
 /**
  * How soon after a press in the player closed the sheet a Share from it
  * is taken as that same press, which closes it rather than opening it
- * again.
+ * again, when the player doesn't say when its press began.
  */
 const SAME_PRESS_MS = 500;
+
+/** How far apart the player's clock and the page's may read, in ms. */
+const CLOCKS_MS = 100;
+
+/** The time now, in ms since the Unix epoch, as ShareAt's `pressedAt`. */
+function epochNow(): number {
+  return performance.timeOrigin + performance.now();
+}
+
+/**
+ * Whether a Share from the player, pressed at `pressedAt`, is the press
+ * that closed the sheet at `leftAt`, and so leaves it closed rather than
+ * opening it again. A press on Share moves the focus into the player,
+ * which closes the sheet, before its message reaches the page: on a busy
+ * machine, well over half a second before. So the player says when the
+ * press began, and a press that began before the sheet closed is that
+ * press. Without its word, a Share soon after the close is taken as the
+ * same press. All three times are ms since the Unix epoch.
+ */
+export function samePress(
+  pressedAt: number | undefined,
+  leftAt: number,
+  now: number,
+): boolean {
+  return pressedAt === undefined
+    ? now - leftAt < SAME_PRESS_MS
+    : pressedAt <= leftAt + CLOCKS_MS;
+}
 
 /** Tells the page the player's Share was pressed, and where it is. */
 export function askToShare(at: ShareAt): void {
@@ -86,14 +114,15 @@ export function useAskedToShare(
   const now = useRef({ open, onOpenChange });
   now.current = { open, onOpenChange };
   useEffect(() => {
-    // When a press in the player last closed the sheet.
+    // When a press in the player last closed the sheet (samePress).
     let leftAt = -Infinity;
     const asked = (event: Event) => {
-      if (now.current.open || performance.now() - leftAt < SAME_PRESS_MS) {
+      const at = (event as CustomEvent<ShareAt>).detail;
+      if (now.current.open || samePress(at.pressedAt, leftAt, epochNow())) {
         now.current.onOpenChange(false);
         return;
       }
-      setAnchor(besideShare((event as CustomEvent<ShareAt>).detail));
+      setAnchor(besideShare(at));
       now.current.onOpenChange(true);
     };
     // A press in the player moves focus into its frame, which this page
@@ -106,7 +135,7 @@ export function useAskedToShare(
           frame !== null &&
           document.activeElement === frame
         ) {
-          leftAt = performance.now();
+          leftAt = epochNow();
           now.current.onOpenChange(false);
         }
       }, 0);

@@ -362,6 +362,17 @@ export function startViewer(o: ViewerOptions): void {
     },
     true,
   );
+  /**
+   * When the latest press in the view began, a pointer going down or a
+   * key, as ShareAt's `pressedAt` says it: a click comes only once the
+   * pointer is up, after the press has moved the focus into the view.
+   */
+  let pressBegan: number | undefined;
+  const began = (e: Event): void => {
+    pressBegan = performance.timeOrigin + e.timeStamp;
+  };
+  window.addEventListener("pointerdown", began, true);
+  window.addEventListener("keydown", began, true);
   const libraries = new Map<number, LibraryVersion>();
   /** The viewer build the server last said it runs. */
   let serverBuild: string | undefined;
@@ -620,6 +631,7 @@ export function startViewer(o: ViewerOptions): void {
         bottom: Math.max(0, innerHeight - button.bottom),
         width: button.width,
         height: button.height,
+        ...(pressBegan === undefined ? {} : { pressedAt: pressBegan }),
       }),
     makeVideo: () => o.video?.start(),
     stopVideo: () => o.video?.stop(),
