@@ -15,6 +15,7 @@ import {
   homePage,
   signedOutPage,
   signinPage,
+  workCardPage,
 } from "../src/signin/signin-pages.ts";
 import { standinPage } from "../src/standin/standin-page.ts";
 import type { Problem } from "../src/util/http.ts";
@@ -50,6 +51,20 @@ const grace: Person.Val = {
   createdAt: 0,
   signedInAt: 0,
 };
+
+/** A member of an organization's, whom auto-connect made a work account. */
+const alex: Person.Val = {
+  personId: "a".repeat(32),
+  provider: "claude",
+  subject: "https://identity.anthropic.com/issuers/iss_acme#alex@acme.com",
+  email: "alex@acme.com",
+  name: null,
+  createdAt: 0,
+  signedInAt: 0,
+};
+
+/** A sign-in link's code, as the work card carries it. */
+const CODE = `${"a".repeat(32)}.${"c".repeat(43)}`;
 
 const RETURN = "/signin?return_to=http%3A%2F%2Flocalhost%3A8788%2Fauthorize";
 
@@ -273,6 +288,73 @@ export const STATES: readonly State[] = [
       400,
       problems.standinRefused("That redirect URI is not registered."),
     ),
+  },
+  {
+    name: "signin-site",
+    render: signin({ kind: "site" }, "google", "github"),
+  },
+  {
+    name: "signin-connect-work",
+    render: () =>
+      signinPage(
+        offers("google", "github"),
+        { kind: "connect", client: "Claude Code", domain: "claude.ai" },
+        alex,
+      ),
+  },
+  {
+    name: "work-card",
+    render: () =>
+      workCardPage({
+        person: alex,
+        organization: null,
+        other: null,
+        code: CODE,
+        site: "http://localhost:4321",
+      }),
+  },
+  {
+    name: "work-card-switch",
+    render: () =>
+      workCardPage({
+        person: alex,
+        organization: null,
+        other: ada,
+        code: CODE,
+        site: "http://localhost:4321",
+      }),
+  },
+  {
+    name: "work-card-organization",
+    render: () =>
+      workCardPage({
+        person: { ...alex, provider: "organization", email: "" },
+        organization: "Acme Corporation",
+        other: null,
+        code: CODE,
+        site: "http://localhost:4321",
+      }),
+  },
+  { name: "error-link-used", render: problem(400, problems.siteLinkUsed()) },
+  {
+    name: "error-link-expired",
+    render: problem(400, problems.siteLinkExpired()),
+  },
+  {
+    name: "error-link-unknown",
+    render: problem(400, problems.siteLinkUnknown()),
+  },
+  {
+    name: "error-work-account-gone",
+    render: problem(410, problems.workAccountGone()),
+  },
+  {
+    name: "error-organization-blocked",
+    render: problem(403, problems.organizationBlocked()),
+  },
+  {
+    name: "error-not-from-card",
+    render: problem(403, problems.notFromCard()),
   },
   { name: "home-signed-in", render: () => homePage(ada) },
   { name: "home-signed-out", render: () => homePage(undefined) },

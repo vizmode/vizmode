@@ -8,6 +8,8 @@
  *   GET /stranger                     a call over the binding with no name
  *   GET /live?person=&story=&origin=  a socket opened through `fetch`,
  *                                     and whether it opened
+ *   GET /auth/visitor?token=          vizmode-auth's siteVisitor: whose
+ *                                     session cookie this is
  *   GET /auth/close?token=            vizmode-auth's closeAccount, as the
  *                                     app asks it after deleteAccount
  *   anything else                     passed to ViewerRpc's `fetch`
@@ -17,9 +19,10 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import type { SiteRpc } from "../../src/site/site-rpc.ts";
 import type { ViewerRpc } from "../../src/viewer/viewer-rpc.ts";
 
-/** The one method of vizmode-auth's AuthRpc these tests ask of it. */
+/** The methods of vizmode-auth's AuthRpc these tests ask of it. */
 interface AuthRpc {
   closeAccount(token: string): Promise<boolean>;
+  siteVisitor(token: string): Promise<unknown>;
 }
 
 interface Env {
@@ -102,6 +105,11 @@ export default class Site extends WorkerEntrypoint<Env> {
       if (url.pathname === "/rpc/viewerState") {
         return Response.json(
           await this.env.VIEWER.viewerState(person, storyId),
+        );
+      }
+      if (url.pathname === "/auth/visitor") {
+        return Response.json(
+          await this.env.AUTH.siteVisitor(url.searchParams.get("token") ?? ""),
         );
       }
       if (url.pathname === "/auth/close") {

@@ -6,6 +6,7 @@
 
 import type { Env } from "../cloudflare.ts";
 import type * as Person from "../person/person.ts";
+import { isWork } from "../person/person.ts";
 import { person } from "../person/person-client.ts";
 import { personIdOf } from "../person/person-ops.ts";
 import { personOf, SESSION_TTL_MS } from "../session/session.ts";
@@ -271,13 +272,19 @@ export async function finish(
   }
 }
 
-/** Signs the person in here: their object, and this browser's cookie. */
+/**
+ * Signs the person in here: their object, and this browser's cookie.
+ * Whatever session the browser held before is ended, a work account's
+ * included: one account per browser.
+ */
 export async function signIn(
   env: Env,
+  request: Request,
   profile: Person.Profile,
   headers: Headers,
 ): Promise<string> {
   const personId = await personIdOf(profile.provider, profile.subject);
+  await endPrevious(env, request);
   const issued = await person(env, { personId }).signIn(
     { personId, ...profile },
     env.VIZMODE_ISSUER,
@@ -291,21 +298,52 @@ export async function signIn(
   return issued.token;
 }
 
-/** The person this browser is signed in as here, with its token. */
-export async function signedIn(
+/** Ends the session the browser's cookie holds here, if any. */
+export async function endPrevious(env: Env, request: Request): Promise<void> {
+  const token = readCookie(request, SESSION_COOKIE);
+  const personId = token === undefined ? undefined : personOf(token);
+  if (token !== undefined && personId !== undefined) {
+    await person(env, { personId }).endSession(token);
+  }
+}
+
+/** The session this browser holds here, whoever's, with its token. */
+export async function sessionOf(
   env: Env,
   request: Request,
-): Promise<{ person: Person.Val; token: string } | undefined> {
+): Promise<
+  { person: Person.Val; token: string; expiresAt: number } | undefined
+> {
   const token = readCookie(request, SESSION_COOKIE);
   const personId = token === undefined ? undefined : personOf(token);
   if (token === undefined || personId === undefined) {
     return undefined;
   }
-  const found = await person(env, { personId }).recognize(
+  const found = await person(env, { personId }).visit(
     token,
     env.VIZMODE_ISSUER,
   );
-  return found === null ? undefined : { person: found, token };
+  return found === null
+    ? undefined
+    : { person: found.person, token, expiresAt: found.expiresAt };
+}
+
+/**
+ * The person this browser is signed in as here, with its token, for
+ * what a session may do beyond the site: approve an app at /authorize,
+ * hand sign-in to a viewer, skip sign-in's chooser. A work account's
+ * session counts as signed out for all of it, so a browser a sign-in
+ * link opened can never connect another assistant as the member, whose
+ * grant would outlive their membership.
+ */
+export async function signedIn(
+  env: Env,
+  request: Request,
+): Promise<{ person: Person.Val; token: string } | undefined> {
+  const found = await sessionOf(env, request);
+  return found === undefined || isWork(found.person)
+    ? undefined
+    : { person: found.person, token: found.token };
 }
 
 /**

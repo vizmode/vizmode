@@ -100,6 +100,8 @@ Updated 2026-12-07, morning. Agents work in worktrees, up to five at a time, and
 - idle pages releasing the audio output, and the silent-switch setting (#28, part);
 - "Visually explain…" as the home page's first prompt.
 
+**Built, not merged or deployed:** work accounts on the website (PLAN.md, "Work accounts on the website"), on branch `work-accounts`: a sign-in link from the in-chat view's "Open on vizmode.ai", the confirm card, 8-hour site-only sessions, no gallery for work accounts, 180-day retention, the maintainer's block and proof, and the privacy and terms texts. notebooks/hosting.md has what was verified and what only claude.ai can. After deploying: `pnpm --filter @vizmode/mcp review member retention --yes` once, then Claude's connection test with a Team organization.
+
 **Running:** nothing.
 
 **Known:**
@@ -115,6 +117,7 @@ Updated 2026-12-07, morning. Agents work in worktrees, up to five at a time, and
 - **The asset sweep:** a yes on `review assets seal`, which is permanent.
 - **A real iPad:** confirming video downloads and Share in claude.ai.
 - **The terms:** the operator's name and jurisdiction, and the lawyer's list in notebooks/hosting.md.
+- **Work accounts' privacy and terms texts:** "If your organization connects you" in both, for the user's review.
 - **ElevenLabs:** the resale terms.
 
 ## Tree

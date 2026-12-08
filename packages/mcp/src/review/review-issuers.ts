@@ -9,13 +9,27 @@
  *       name it or require the tenant ID its admin entered. Claude's
  *       issuers are trusted without one.
  *   POST /review/issuers/remove               {"issuer"}
+ *   GET  /review/issuers/standing?issuer=…    its registration, block and proof
+ *   POST /review/issuers/block                {"issuer", "blocked": true|false}
+ *       blocks it: its assertions refused, its members' sign-in links
+ *       refused, and their sessions on the site ended; or trusts it again
+ *   POST /review/issuers/prove                {"issuer", "contact"}
+ *       a one-time code for whoever asks to administer the organization's
+ *       connection, to enter as the Tenant ID in Claude's auto-connect
+ *       setup; its next assertion carrying it proves them (standing)
+ *   GET  /review/issuers/members?issuer=…     its accounts, for its proven
+ *       admin: {"members": [{personId, email, createdAt, lastUsedAt,
+ *       stories, shared}]}
  *   GET  /review/members?email=…              the accounts auto-connect made
  *       for an email: {"members": [{personId, issuer, createdAt}]}
  *   POST /review/members/:personId/delete     deletes one, as its member
- *       asked: their stories and everything vizmode-mcp keeps, then
- *       their sign-in, then a last sweep, as the site's Account page
- *       does for a person signed in; 409 for an account that is not
- *       auto-connect's, whose person can delete it themselves.
+ *       or their organization asked: their stories and everything
+ *       vizmode-mcp keeps, then their sign-in, then a last sweep, as the
+ *       site's Account page does for a person signed in; 409 for an
+ *       account that is not auto-connect's, whose person can delete it
+ *       themselves
+ *   POST /review/members/retention            sets the 180-day retention
+ *       alarm of each work account made before there was one: {"set"}
  */
 
 import * as AccountOps from "../account/account-ops.ts";
@@ -24,6 +38,7 @@ import { HttpError, json } from "../util/http.ts";
 
 export const ISSUERS_PATH = "/review/issuers";
 export const MEMBERS_PATH = "/review/members";
+const RETENTION_PATH = "/review/members/retention";
 const DELETE_PATH = /^\/review\/members\/([0-9a-f]{32})\/delete$/;
 
 /**
@@ -76,6 +91,39 @@ export async function issuersRoute(
     }
     return json({ removed: await asked(env.AUTH.removeIssuer(issuer)) });
   }
+  if (url.pathname === `${ISSUERS_PATH}/standing` && request.method === "GET") {
+    return json(
+      await asked(
+        env.AUTH.issuerStanding(url.searchParams.get("issuer") ?? ""),
+      ),
+    );
+  }
+  if (url.pathname === `${ISSUERS_PATH}/block` && request.method === "POST") {
+    const body = await bodyOf(request);
+    return json(
+      await asked(
+        env.AUTH.blockIssuer(
+          body["issuer"] as string,
+          body["blocked"] === true,
+        ),
+      ),
+    );
+  }
+  if (url.pathname === `${ISSUERS_PATH}/prove` && request.method === "POST") {
+    const body = await bodyOf(request);
+    return json(
+      await asked(
+        env.AUTH.proveIssuer(
+          body["issuer"] as string,
+          body["contact"] as string,
+        ),
+      ),
+    );
+  }
+  if (url.pathname === `${ISSUERS_PATH}/members` && request.method === "GET") {
+    const issuer = url.searchParams.get("issuer") ?? "";
+    return json({ members: await asked(AccountOps.membersOf(env, issuer)) });
+  }
   throw new HttpError(404, "no such issuers path");
 }
 
@@ -90,22 +138,14 @@ export async function membersRoute(
   }
   const m = DELETE_PATH.exec(url.pathname);
   if (m !== null && request.method === "POST") {
-    const personId = m[1]!;
-    if (!(await env.AUTH.isMemberAccount(personId))) {
-      throw new HttpError(
-        409,
-        "not an account auto-connect made; its person deletes it on their Account page",
-      );
+    const done = await AccountOps.deleteMember(env, m[1]!);
+    if (!done.deleted) {
+      throw new HttpError(done.status, done.problem);
     }
-    const first = await AccountOps.deleteAccount(env, personId);
-    if (!first.ok) {
-      return json(first, 503);
-    }
-    if (!(await env.AUTH.closeMemberAccount(personId))) {
-      throw new HttpError(503, "the sign-in was not deleted; run it again");
-    }
-    const after = await AccountOps.deleteAccount(env, personId);
-    return json(after.ok ? { deleted: true } : after, after.ok ? 200 : 503);
+    return json({ deleted: true });
+  }
+  if (url.pathname === RETENTION_PATH && request.method === "POST") {
+    return json({ set: await asked(env.AUTH.keepMembers()) });
   }
   throw new HttpError(404, "no such members path");
 }

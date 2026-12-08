@@ -8,9 +8,9 @@
  *
  * The popover opens in the view: the link copies, the switch shares and
  * unshares the story's one page for anyone, the embed code copies once
- * there is something to embed, and More asks the host to open the
- * story's page on the site, which opens with its share sheet showing;
- * signed out, sign-in comes back to the same page. Copying is checked
+ * there is something to embed, and Open on vizmode.ai asks the host to
+ * open the story's page on the site, which opens with its share sheet
+ * showing; signed out, sign-in comes back to the same page. Copying is checked
  * by pasting what the clipboard holds into the host page, in Chrome,
  * which refuses the frame the clipboard API, and in WebKit, which
  * allows it; and with both ways refused, the text is left selected with
@@ -597,7 +597,7 @@ void suite(
 
         // More: the host is asked to open the story's page on the site,
         // its share sheet asked open, and the popover closes.
-        await view.getByRole("button", { name: /^More on / }).click();
+        await view.getByRole("button", { name: /^Open on / }).click();
         await host.waitForFunction(
           () => (window as { opened?: string[] }).opened?.length === 1,
         );

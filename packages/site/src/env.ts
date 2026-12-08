@@ -22,8 +22,22 @@ export interface Visitor {
   readonly personId: string;
   readonly email: string;
   readonly name: string | null;
-  /** How they signed in: "google", "github", or "standin" in development. */
+  /**
+   * How they signed in: "google", "github", or "standin" in
+   * development; for a work account, "claude" or "organization".
+   */
   readonly provider: string;
+  /**
+   * A personal account, signed in with Google or GitHub, or a work
+   * account, which auto-connect made for an organization's member and
+   * a link from their Claude signed in here: it neither publishes nor
+   * votes in the gallery, and has no paid plan.
+   */
+  readonly account: "personal" | "work";
+  /** When this browser's session ends: 8 hours at most for a work account. */
+  readonly sessionEndsAt: number;
+  /** A work account's organization, where VizMode knows its name; else null. */
+  readonly organization: string | null;
 }
 
 /** vizmode-auth's AuthRpc, as a binding whose props name this Worker. */

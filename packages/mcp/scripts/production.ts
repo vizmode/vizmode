@@ -477,6 +477,20 @@ export function problems(
   if (binding?.service !== a.name) {
     out.push(`vizmode-mcp: AUTH must bind ${a.name}, the Worker deployed`);
   }
+  // A work account's retention: its alarm in vizmode-auth asks
+  // vizmode-mcp to delete it, stories first.
+  const members = (a.services ?? []).find((s) => s.binding === "MEMBERS");
+  if (
+    members === undefined ||
+    members.service !== m.name ||
+    members.entrypoint !== "MemberRpc" ||
+    (members.props as { caller?: unknown } | undefined)?.caller !==
+      "vizmode-auth"
+  ) {
+    out.push(
+      `vizmode-auth: MEMBERS must bind ${m.name}#MemberRpc with props { caller: "vizmode-auth" }`,
+    );
+  }
   out.push(...billingProblems(a));
   out.push(...siteProblems(site.production, a, m));
   return out;

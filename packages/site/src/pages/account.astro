@@ -50,13 +50,16 @@ if (Astro.request.method === "POST") {
     const v = form.get(name);
     return typeof v === "string" ? v : "";
   };
-  // Paying: a Stripe page to go to, or why there is none.
+  // Paying: a Stripe page to go to, or why there is none. A work
+  // account is offered no paid plan (PlanSettings).
   if (action === "checkout" || action === "portal") {
     const billing = billingOf(env);
     let link: BillingLink;
     try {
       link =
-        billing === null
+        visitor.account === "work" && action === "checkout"
+          ? { ok: false, reason: "Work accounts have no paid plan." }
+          : billing === null
           ? { ok: false, reason: "Paying isn't open yet." }
           : action === "checkout"
             ? await billing.startCheckout(
@@ -154,21 +157,31 @@ if (billing !== null) {
 // Back from Stripe's Checkout (the contract's startCheckout): said once,
 // quietly; the plan itself changes only when Stripe's webhook says so.
 const returned = Astro.url.searchParams.get("billing");
+// A work account: auto-connect made it for an organization's member, and
+// a link from their Claude signed this browser in, until `sessionEndsAt`.
+// It has no paid plan, credits no one, and neither publishes nor votes.
+const work = visitor.account === "work";
 // Usage alone while there is nothing to say of a plan: paying not open,
-// and nothing paid, given or owed (PlanSettings shows the same rows).
-const planTitle = plan === null || showsPlan(plan) ? "Plan and usage" : "Usage";
+// and nothing paid, given or owed (PlanSettings shows the same rows); and
+// always for a work account.
+const planTitle =
+  !work && (plan === null || showsPlan(plan)) ? "Plan and usage" : "Usage";
 const out = signOut(env);
 const PROVIDERS: Readonly<Record<string, string>> = {
   google: "Google",
   github: "GitHub",
   standin: "the stand-in",
-  // Accounts auto-connect made, for an organization's members (vizmode-auth's
-  // ema/). They sign in through their assistant, not a browser, so the page
-  // shows these only once a browser sign-in for them exists.
-  claude: "your organization's Claude account",
-  organization: "your organization's sign-in",
 };
 const provider = PROVIDERS[visitor.provider] ?? visitor.provider;
+// When this browser's session ends, as the server can say it, in UTC; the
+// script below says it in the person's own time.
+const ends = new Date(visitor.sessionEndsAt);
+const endsUtc = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "UTC",
+  timeZoneName: "short",
+}).format(ends);
 ---
 
 <Layout title="Account" description="Your VizMode account." noindex>
@@ -177,16 +190,36 @@ const provider = PROVIDERS[visitor.provider] ?? visitor.provider;
   </header>
   <div class="vm-settings account">
     <section class="vm-settings-section" aria-labelledby="signed-in">
-      <h2 class="vm-settings-title" id="signed-in">Sign-in</h2>
+      <h2 class="vm-settings-title" id="signed-in">{work ? "Work account" : "Sign-in"}</h2>
       <div class="vm-settings-card">
         <div class="vm-setting" data-setting="signed-in">
           <div class="who">
             <ProviderMark provider={visitor.provider} />
-            <div class="vm-setting-text">
-              <h3 class="vm-setting-name">{visitor.name ?? visitor.email}</h3>
-              {visitor.name !== null && <p class="vm-setting-value" data-email>{visitor.email}</p>}
-              <p class="vm-hint">Signed in with {provider}. Only you see this.</p>
-            </div>
+            {
+              work ? (
+                <div class="vm-setting-text">
+                  <h3 class="vm-setting-name" data-email>
+                    {visitor.email === "" ? "Your work account" : visitor.email}
+                  </h3>
+                  <p class="vm-hint">
+                    Through your organization’s Claude
+                    {visitor.organization !== null && <>, at {visitor.organization}</>}.
+                    Only you see this.
+                  </p>
+                  <p class="vm-hint" data-session-ends>
+                    Signed in here until{" "}
+                    <time datetime={ends.toISOString()} data-ends>{endsUtc}</time>.
+                    Then open VizMode from Claude again.
+                  </p>
+                </div>
+              ) : (
+                <div class="vm-setting-text">
+                  <h3 class="vm-setting-name">{visitor.name ?? visitor.email}</h3>
+                  {visitor.name !== null && <p class="vm-setting-value" data-email>{visitor.email}</p>}
+                  <p class="vm-hint">Signed in with {provider}. Only you see this.</p>
+                </div>
+              )
+            }
           </div>
           <form method="post" action={out.action} class="vm-setting-actions">
             <input type="hidden" name="return_to" value={out.returnTo} />
@@ -197,7 +230,7 @@ const provider = PROVIDERS[visitor.provider] ?? visitor.provider;
     </section>
 
     <section class="vm-settings-section" aria-labelledby="public">
-      <h2 class="vm-settings-title" id="public">Public profile</h2>
+      <h2 class="vm-settings-title" id="public">{work ? "Name on shared stories" : "Public profile"}</h2>
       {
         account === null ? (
           <div class="vm-note" data-tone="attention">
@@ -205,7 +238,7 @@ const provider = PROVIDERS[visitor.provider] ?? visitor.provider;
           </div>
         ) : (
           <div class="vm-settings-card">
-            <ProfileSettings client:load account={account} />
+            <ProfileSettings client:load account={account} work={work} />
           </div>
         )
       }
@@ -232,9 +265,26 @@ const provider = PROVIDERS[visitor.provider] ?? visitor.provider;
             </div>
           ) : (
             <div class="vm-settings-card">
-              <PlanSettings client:load plan={plan} />
+              <PlanSettings client:load plan={plan} paying={!work} />
             </div>
           )}
+        </section>
+      )
+    }
+
+    {
+      work && (
+        <section class="vm-settings-section" aria-labelledby="about-work" data-about-work>
+          <h2 class="vm-settings-title" id="about-work">About work accounts</h2>
+          <div class="vm-note">
+            <p>
+              Work accounts don’t publish or vote in the gallery. A story you
+              share by link reaches anyone who has the link, people outside your
+              organization too, and they can make a copy of it. Your work
+              account is deleted 180 days after you last used VizMode in Claude,
+              with its stories and their links.
+            </p>
+          </div>
         </section>
       )
     }
@@ -244,7 +294,7 @@ const provider = PROVIDERS[visitor.provider] ?? visitor.provider;
         <section class="vm-settings-section" data-tone="attention" aria-labelledby="danger">
           <h2 class="vm-settings-title" id="danger">Danger zone</h2>
           <div class="vm-settings-card">
-            <DeleteAccount client:load handle={account.handle} />
+            <DeleteAccount client:load handle={account.handle} work={work} />
           </div>
         </section>
       )
@@ -257,6 +307,23 @@ const provider = PROVIDERS[visitor.provider] ?? visitor.provider;
   // say it again.
   if (document.querySelector("[data-billing-returned]") !== null) {
     history.replaceState(history.state, "", location.pathname + location.hash);
+  }
+
+  // A work account's session ends at a time the server can say only in
+  // UTC: said here in the person's own, "tomorrow" if it is.
+  const ends = document.querySelector<HTMLTimeElement>("time[data-ends]");
+  if (ends !== null) {
+    const at = new Date(ends.dateTime);
+    if (!Number.isNaN(at.getTime())) {
+      const time = at.toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+      });
+      ends.textContent =
+        at.toDateString() === new Date().toDateString()
+          ? time
+          : `tomorrow at ${time}`;
+    }
   }
 </script>
 
@@ -273,5 +340,8 @@ const provider = PROVIDERS[visitor.provider] ?? visitor.provider;
     align-items: center;
     gap: var(--vm-space-4);
     min-width: 0;
+  }
+  .who [data-email] {
+    overflow-wrap: anywhere;
   }
 </style>

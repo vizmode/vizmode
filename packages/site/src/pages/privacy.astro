@@ -85,6 +85,26 @@ const UPDATED = "December 7, 2026";
       of Claude's, that service sends us the same kinds of details, and we keep
       the same.
     </p>
+    <p>
+      We call an account made this way a work account. You can open it on
+      vizmode.ai from Claude: in a story, choose Share, then Open on vizmode.ai.
+      Claude opens a sign-in link that works once, for 5 minutes, and signs you
+      in only when you choose Continue on the page it opens. That session lasts
+      at most 8 hours after Claude last connected you, and it can't be used to
+      connect any other app to your account. Work accounts don't publish or
+      vote in the gallery. A story you share by link reaches anyone who has the
+      link, people outside your organization too, and they can watch it and
+      make a copy.
+    </p>
+    <p>
+      Your organization can ask us for a list of its members' accounts, with
+      each one's email, when it was made and last used, and how many stories
+      and shared links it has, or ask us to delete them. We answer only once it
+      has proved that it administers the connection, by entering a code we give
+      it in its auto-connect settings in Claude. A work account is deleted 180
+      days after Claude last connected you, when you delete it yourself, or when
+      your organization asks (<a href="#deleting">deleting your account</a>).
+    </p>
     <p>We also keep:</p>
     <ul>
       <li>
@@ -277,7 +297,10 @@ const UPDATED = "December 7, 2026";
 
     <h2>Cookies and storage</h2>
     <ul>
-      <li>a sign-in cookie on vizmode.ai, for up to 30 days, ended when you sign out;</li>
+      <li>
+        a sign-in cookie on vizmode.ai, for up to 30 days, or 8 hours for a work
+        account, ended when you sign out;
+      </li>
       <li>short-lived cookies that tie a sign-in, while it happens, to your browser;</li>
       <li>a cookie that remembers which assistants you allowed;</li>
       <li>your captions and sound settings, in your browser's own storage;</li>
@@ -287,10 +310,18 @@ const UPDATED = "December 7, 2026";
     <h2>How long we keep it</h2>
     <ul>
       <li>
-        your account and your stories: until you delete them, or, if your
-        organization connected you, until you ask us to;
+        your account and your stories: until you delete them; a work account,
+        until 180 days after Claude last connected you, or sooner if you or your
+        organization ask;
       </li>
-      <li>a signed-in browser: up to 30 days, or until you sign out;</li>
+      <li>
+        a signed-in browser: up to 30 days, or 8 hours for a work account, or
+        until you sign out;
+      </li>
+      <li>
+        a sign-in link from Claude: it works for 5 minutes, and we keep a record
+        of it, a one-way digest, for at most 8 hours;
+      </li>
       <li>
         an assistant's access: an hour per token; a connection unused for 30
         days lapses, and none lasts past a year;
@@ -360,14 +391,16 @@ const UPDATED = "December 7, 2026";
       out within 7 days, and our host's recovery history within 30.
     </p>
     <p>
-      If your organization connected you, you don't sign in to vizmode.ai, so
-      there is no Account page for you yet. Write to us from your email address
-      (<a href="#rights">below</a>) and we will delete your account, removing
-      everything listed above. Your organization turning auto-connect off, or
-      removing you from it, stops Claude connecting you, but doesn't delete
-      your account; write to us for that. If you use VizMode in Claude again
-      after your account is deleted, while your organization still connects
-      you, you start again with a new, empty account.
+      If your organization connected you, you delete your work account the same
+      way, on its Account page, which you reach from Claude
+      (<a href="#organizations">above</a>), and it removes everything listed
+      above. It is also deleted 180 days after Claude last connected you, or
+      when your organization asks us to. Your organization turning auto-connect
+      off, or removing you from it, stops Claude connecting you within an hour
+      and ends your session on vizmode.ai within 8 hours, but deletes nothing at
+      once, since it may be a mistake or a pause. If you use VizMode in Claude
+      again after your account is deleted, while your organization still
+      connects you, you start again with a new, empty account.
     </p>
 
     <h2 id="rights">Your rights</h2>

@@ -8,8 +8,14 @@
  *   what that means now;
  * - the embed code, with Copy, once there is something an embed can
  *   play (shared, or in the gallery);
- * - and, quietly, the story's page on the site, for downloads and
- *   publishing, which open there with its share sheet showing.
+ * - and, quietly, "Open on vizmode.ai": the story's page on the site,
+ *   full size, with its share sheet showing for downloads and, for a
+ *   personal account, publishing. Its address is asked of the service
+ *   at the click, since for a work account it is a sign-in link that
+ *   works once, for 5 minutes.
+ *
+ * A work account's switch says its link reaches people outside the
+ * organization, who can copy the story, and that off stops it.
  *
  * Built from the design system's Popover, CopyField and SwitchRow
  * (@vizmode/ui), in the player's tokens.
@@ -54,6 +60,11 @@ export function SharePopover({
   const [pending, setPending] = useState<boolean | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [embed, setEmbed] = useState<string | null>(null);
+  /**
+   * "Open on vizmode.ai" while its address is made (OPENING), or why
+   * none was, in the service's words; null at rest.
+   */
+  const [opening, setOpening] = useState<string | null>(null);
   // Asked afresh each time it opens: the site may have changed it.
   const [asked, setAsked] = useState(0);
   useEffect(() => {
@@ -100,6 +111,7 @@ export function SharePopover({
       .finally(() => setPending(null));
   };
   const on = pending ?? sharing?.shared ?? false;
+  const work = sharing?.account === "work";
 
   return (
     <Popover
@@ -113,6 +125,7 @@ export function SharePopover({
         setOpen(next);
         if (!next) {
           setProblem(null);
+          setOpening(null);
         }
       }}
       // The link's Copy is what most come for, and the focus starts there:
@@ -152,15 +165,7 @@ export function SharePopover({
             <SwitchRow
               icon={on ? <Globe /> : <Lock />}
               label="Anyone with the link"
-              hint={
-                sharing === null
-                  ? " "
-                  : on
-                    ? "Can watch it, with each turn you add"
-                    : sharing.published
-                      ? "Off: the gallery's version stays public"
-                      : "Off: only you can open it"
-              }
+              hint={hintOf(sharing, on)}
               checked={on}
               disabled={sharing === null || pending !== null}
               busy={pending !== null}
@@ -186,21 +191,68 @@ export function SharePopover({
             )}
           </>
         )}
+        {opening === null ? null : (
+          <p
+            className="vm-hint share-problem"
+            data-tone="attention"
+            role="alert"
+          >
+            {opening}
+          </p>
+        )}
         <button
           type="button"
           className="share-more"
+          aria-busy={opening === OPENING}
+          disabled={opening === OPENING}
           onClick={() => {
-            actions.openShareSite();
-            setOpen(false);
+            setOpening(OPENING);
+            actions.openOnSite().then(
+              () => {
+                setOpening(null);
+                setOpen(false);
+              },
+              (e: unknown) => setOpening(wordsOf(e)),
+            );
           }}
         >
-          <span>More on {site}</span>
-          <span className="share-more-why">Download, publish</span>
+          <span>Open on {site}</span>
+          <span className="share-more-why">
+            {opening === OPENING
+              ? "Opening…"
+              : work
+                ? "Full size, download"
+                : "Full size, download, publish"}
+          </span>
           <ExternalLink aria-hidden />
         </button>
       </div>
     </Popover>
   );
+}
+
+/** "Open on vizmode.ai" while the service makes its address. */
+const OPENING = "opening";
+
+/**
+ * The switch's hint. For a work account, whose link reaches anyone who
+ * has it, people outside the organization too, it says so before the
+ * switch is turned on and while it is on, and that off stops it.
+ */
+function hintOf(sharing: Sharing | null, on: boolean): string {
+  if (sharing === null) {
+    return " ";
+  }
+  if (sharing.account === "work") {
+    return on
+      ? "Including people outside your organization, who can watch it and make a copy. Off stops the link at once."
+      : "Off: only you can open it. On, it reaches people outside your organization too.";
+  }
+  return on
+    ? "Can watch it, with each turn you add"
+    : sharing.published
+      ? "Off: the gallery's version stays public"
+      : "Off: only you can open it";
 }
 
 /** A refusal's own words, or the sentence for a service that didn't answer. */

@@ -284,10 +284,15 @@ export async function mapClaims(
 }
 
 function refusal(
-  reason: "unregistered" | "tenant" | "replayed",
+  reason: "blocked" | "unregistered" | "tenant" | "replayed",
   iss: string,
 ): Denial {
   switch (reason) {
+    case "blocked":
+      return {
+        error: "access_denied",
+        description: `VizMode has blocked the issuer ${iss}: its members are not connected. Write to VizMode to ask why`,
+      };
     case "unregistered":
       return {
         error: "invalid_grant",
