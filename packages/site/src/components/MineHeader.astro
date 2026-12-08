@@ -1,0 +1,88 @@
+---
+// My stories' heading, its two tabs, Stories and Series (/mine and
+// /mine/series), as the gallery's segmented chips, and, for a work
+// account, whose stories these are. The tabs are links, so they work
+// where no script runs.
+import type { Visitor } from "../env.ts";
+
+interface Props {
+  readonly visitor: Visitor;
+  readonly tab: "stories" | "series";
+  /** Whether to show the tabs: series need the story service (canSeries). */
+  readonly tabs?: boolean;
+}
+const { visitor, tab, tabs: tabbed = true } = Astro.props;
+const tabs = [
+  { key: "stories", href: "/mine", label: "Stories" },
+  { key: "series", href: "/mine/series", label: "Series" },
+] as const;
+---
+
+<header class="intro">
+  <div class="intro-row">
+    <h1 class="h2">My stories</h1>
+    <slot name="action" />
+  </div>
+  {
+    visitor.account === "work" && (
+      <p class="whose dim" data-work>
+        Work account ·{" "}
+        {visitor.email === "" ? "through your organization’s Claude" : visitor.email}
+      </p>
+    )
+  }
+  {tabbed && (
+  <nav aria-label="My stories" class="mine-tabs">
+    <ul class="vm-chips" data-variant="segmented">
+      {
+        tabs.map((t) => (
+          <li>
+            <a
+              class="vm-chip"
+              href={t.href}
+              {...(t.key === tab ? { "aria-current": "page", "data-active": "" } : {})}
+            >
+              {t.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  )}
+</header>
+
+<style>
+  .intro {
+    padding: var(--vm-space-8) 0 var(--vm-space-6);
+  }
+  .intro-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--vm-space-3) var(--vm-space-5);
+  }
+  .intro h1 {
+    margin: 0;
+  }
+  /* Whose stories these are, for a work account: the badge says so in
+     the header; here, which work account. */
+  .whose {
+    margin: var(--vm-space-2) 0 0;
+    font-size: var(--vm-size-sm);
+    overflow-wrap: anywhere;
+  }
+  .mine-tabs {
+    margin-top: var(--vm-space-5);
+  }
+  .mine-tabs ul {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mine-tabs li {
+    display: contents;
+  }
+</style>
