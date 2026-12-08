@@ -29,6 +29,11 @@
  *   POST /review/submissions/:galleryId         {"decision", "reason"?, "target"?}
  *       a decision on what the GET answers, or on `target`; approving a
  *       change puts it in the gallery in place of the version there
+ *   GET  /review/series[?state=], POST /review/series, GET|DELETE
+ *        /review/series/:page, POST /review/series/:page/order
+ *       series in review, and the curated studio's own (review-series.ts);
+ *       a decision on a series is made here, by its page's id, as on a
+ *       story by its gallery id
  *   POST /review/import                         {"story", "category"?, "again"?}
  *       a story from the maintainer's computer, into review (review-ops.ts)
  *   GET  /review/assets                         the asset registry's counts
@@ -94,6 +99,7 @@ import {
   membersRoute,
 } from "./review-issuers.ts";
 import { importStory } from "./review-ops.ts";
+import { SERIES_PATH, decideSeries, seriesRoute } from "./review-series.ts";
 import { authorized } from "./review-token.ts";
 import type { Upload } from "./review-upload.ts";
 import { MAX_UPLOAD_BYTES, UploadError, readUpload } from "./review-upload.ts";
@@ -567,6 +573,12 @@ export async function serve(env: Env, request: Request): Promise<Response> {
     return agentRoute(env, request);
   }
   if (
+    url.pathname === SERIES_PATH ||
+    url.pathname.startsWith(`${SERIES_PATH}/`)
+  ) {
+    return seriesRoute(env, request, url);
+  }
+  if (
     url.pathname === ISSUERS_PATH ||
     url.pathname.startsWith(`${ISSUERS_PATH}/`)
   ) {
@@ -675,6 +687,20 @@ export async function serve(env: Env, request: Request): Promise<Response> {
       throw new HttpError(400, `decision: one of ${DECISIONS.join(", ")}`);
     }
     const reason = typeof body?.reason === "string" ? body.reason : null;
+    // A series' page names no story: its decision is the series'
+    // (review-series.ts), on the series itself with target "story".
+    if ((await pd.submission(galleryId)) === null) {
+      const series = await decideSeries(
+        env,
+        galleryId,
+        decision as Publication.Decision,
+        reason,
+        body?.target === "story",
+      );
+      if (series !== null) {
+        return series;
+      }
+    }
     const decided = (await pd.decide(
       galleryId,
       decision as Publication.Decision,

@@ -21,6 +21,7 @@ import type {
   Outcome,
   SharedStory,
 } from "@vizmode/site/contract";
+import { storyCards } from "@vizmode/site/contract";
 import { runReview } from "../scripts/review.ts";
 import type { SubmissionPage } from "../scripts/review.ts";
 import {
@@ -542,6 +543,7 @@ void suite(
         "durationSeconds",
         "forkedFrom",
         "id",
+        "kind",
         "license",
         "page",
         "publishedAt",
@@ -796,7 +798,7 @@ void suite(
       );
       const listed = await stories<GalleryPage>("listGallery", {});
       assert.deepEqual(
-        listed.stories.find((g) => g.id === gid)?.license,
+        storyCards(listed.stories).find((g) => g.id === gid)?.license,
         license,
       );
 

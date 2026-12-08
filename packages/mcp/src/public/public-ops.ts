@@ -7,6 +7,7 @@
 
 import * as PublicationSql from "../publication/publication-sql.ts";
 import * as RankSql from "../rank/rank-sql.ts";
+import * as SeriesPageSql from "../series-page/series-page-sql.ts";
 import { isPublicId } from "../share/share.ts";
 import type { Owner } from "../share/share-ops.ts";
 import * as ShareSql from "../share/share-sql.ts";
@@ -34,6 +35,10 @@ export function forgetStory(access: PublicContextAccess, owner: Owner): void {
     (page === undefined || page.studioId === owner.studioId) &&
     (submission === undefined || submission.studioId === owner.studioId);
   ShareSql.deleteByStory(sql, owner);
+  if (theirs) {
+    // Out of its series at once, for anyone who could see it there.
+    SeriesPageSql.deleteListingOf(sql, owner.storyId);
+  }
   PublicationSql.deleteByStory(sql, owner);
   if (theirs && (page !== undefined || submission !== undefined)) {
     VoteSql.deleteByStory(sql, owner.storyId);

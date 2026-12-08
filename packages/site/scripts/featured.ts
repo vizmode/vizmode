@@ -20,6 +20,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CompactStory, GalleryPage } from "../src/contract/contract.ts";
+import { storyCards } from "../src/contract/contract.ts";
 import { FEATURED, featuredPoster } from "../src/featured.ts";
 import { lightPoster } from "../src/poster.ts";
 
@@ -52,7 +53,7 @@ do {
     fail(`${url.href} answered ${res.status}; try again later`);
   }
   const page = (await res.json()) as GalleryPage;
-  for (const s of page.stories) {
+  for (const s of storyCards(page.stories)) {
     if (FEATURED.includes(s.id)) {
       found.set(s.id, {
         id: s.id,

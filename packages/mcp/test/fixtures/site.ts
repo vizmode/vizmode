@@ -52,6 +52,18 @@ const STORY_METHODS = new Set([
   "deleteStory",
   "vote",
   "view",
+  // Series (@vizmode/site/series).
+  "series",
+  "seriesCard",
+  "mySeries",
+  "createSeries",
+  "updateSeries",
+  "placeStory",
+  "orderSeries",
+  "deleteSeries",
+  "shareSeries",
+  "publishSeries",
+  "unpublishSeries",
   // The plan and billing (@vizmode/site/billing).
   "plan",
   "startCheckout",

@@ -41,6 +41,14 @@ import type {
   VoteOutcome,
 } from "@vizmode/site/contract";
 import type {
+  MySeries,
+  NewSeries,
+  SeriesChange,
+  SeriesOutcome,
+  SeriesService,
+  SeriesView,
+} from "@vizmode/site/series";
+import type {
   BillingLink,
   BillingService,
   PlanView,
@@ -49,6 +57,7 @@ import * as AccountOps from "../account/account-ops.ts";
 import type { Env } from "../cloudflare.ts";
 import { HttpError } from "../util/http.ts";
 import * as SiteOps from "./site-ops.ts";
+import * as SiteSeries from "./site-series.ts";
 
 /** The one Worker allowed to call, as its binding's props name it. */
 const CALLER = "vizmode";
@@ -58,7 +67,7 @@ const PERSON = /^[0-9a-f]{32}$/;
 
 export class SiteRpc
   extends WorkerEntrypoint<Env, { caller?: string }>
-  implements StoryService, BillingService
+  implements StoryService, SeriesService, BillingService
 {
   #caller(): void {
     if (this.ctx.props.caller !== CALLER) {
@@ -208,6 +217,104 @@ export class SiteRpc
     }
     this.#caller();
     await SiteOps.view(this.env, page, viewing, personId);
+  }
+
+  // Series (@vizmode/site/series): reads by page as the person may see
+  // them, and the owner's operations, each on their own series alone.
+
+  async series(
+    page: string,
+    personId: string | null,
+  ): Promise<SeriesView | null> {
+    if (personId !== null) {
+      this.#person(personId);
+    }
+    this.#caller();
+    return SiteSeries.series(this.env, page, personId);
+  }
+
+  async seriesCard(page: string): Promise<Response | null> {
+    this.#caller();
+    return SiteSeries.seriesCard(this.env, page);
+  }
+
+  async mySeries(personId: string): Promise<readonly MySeries[]> {
+    return SiteSeries.mySeries(this.env, this.#person(personId));
+  }
+
+  async createSeries(
+    personId: string,
+    series: NewSeries,
+  ): Promise<SeriesOutcome> {
+    return SiteSeries.createSeries(this.env, this.#person(personId), series);
+  }
+
+  async updateSeries(
+    personId: string,
+    page: string,
+    change: SeriesChange,
+  ): Promise<SeriesOutcome> {
+    return SiteSeries.updateSeries(
+      this.env,
+      this.#person(personId),
+      page,
+      change,
+    );
+  }
+
+  async placeStory(
+    personId: string,
+    storyId: string,
+    page: string | null,
+  ): Promise<SeriesOutcome> {
+    return SiteSeries.placeStory(
+      this.env,
+      this.#person(personId),
+      storyId,
+      page ?? null,
+    );
+  }
+
+  async orderSeries(
+    personId: string,
+    page: string,
+    stories: readonly string[],
+  ): Promise<SeriesOutcome> {
+    return SiteSeries.orderSeries(
+      this.env,
+      this.#person(personId),
+      page,
+      stories,
+    );
+  }
+
+  async deleteSeries(personId: string, page: string): Promise<Deletion> {
+    return SiteSeries.deleteSeries(this.env, this.#person(personId), page);
+  }
+
+  async shareSeries(
+    personId: string,
+    page: string,
+    shared: boolean,
+  ): Promise<SeriesOutcome> {
+    return SiteSeries.shareSeries(
+      this.env,
+      this.#person(personId),
+      page,
+      // Whatever the binding was sent, only true shares.
+      (shared as unknown) === true,
+    );
+  }
+
+  async publishSeries(personId: string, page: string): Promise<SeriesOutcome> {
+    return SiteSeries.publishSeries(this.env, this.#person(personId), page);
+  }
+
+  async unpublishSeries(
+    personId: string,
+    page: string,
+  ): Promise<SeriesOutcome> {
+    return SiteSeries.unpublishSeries(this.env, this.#person(personId), page);
   }
 
   // The plan and billing (@vizmode/site/billing), kept by the person's

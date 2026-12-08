@@ -69,6 +69,7 @@ import type * as Publication from "../publication/publication.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
 import { isPublicId } from "../share/share.ts";
 import * as StoryClient from "../story/story-client.ts";
+import * as SiteSeries from "./site-series.ts";
 import type * as Story from "../story/story.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
@@ -595,38 +596,61 @@ export async function story(
         publishingOf(env, owner),
       ]);
       if (own !== null) {
-        return {
+        return withSeries(env, found, {
           access: "owner",
           story: own,
           sources: about.sources,
           publishing,
-        };
+        });
       }
     }
   }
   if (found.galleryId !== null) {
     const card = await publicDomain(env).galleryStory(found.galleryId);
     if (card !== null) {
-      return {
+      return withSeries(env, found, {
         access: "published",
         story: card,
         by: found.by,
         vote: found.vote,
-      };
+      });
     }
   }
   if (found.shared) {
     const shared = await sharedStory(env, found.page);
     if (shared !== null) {
-      return {
+      return withSeries(env, found, {
         access: "shared",
         story: shared,
         by: found.by,
         vote: found.vote,
-      };
+      });
     }
   }
   return null;
+}
+
+/**
+ * A story's page with its series, where the person looking may see it
+ * (site-series.ts's storyInSeries). The page shows without it should
+ * the series not answer: the story is the page.
+ */
+async function withSeries(
+  env: Env,
+  found: {
+    readonly page: string;
+    readonly storyId: string;
+    readonly studioId: string;
+  },
+  view: StoryView,
+): Promise<StoryView> {
+  try {
+    const series = await SiteSeries.storyInSeries(env, view, found, found.page);
+    return { ...view, series };
+  } catch (err) {
+    console.error("reading a story's series", err);
+    return view;
+  }
 }
 
 // ---- Votes and views: how people received what is public. ----
