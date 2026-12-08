@@ -433,7 +433,7 @@ void suite(
       const sessions: Sessions = {
         current: s,
         open: () => Promise.resolve(null),
-        start: () => Promise.resolve(s),
+        start: () => Promise.resolve({ session: s }),
       };
       registerTools(server, sessions, { viewerUrl: (id) => id });
       const [a, b] = InMemoryTransport.createLinkedPair();

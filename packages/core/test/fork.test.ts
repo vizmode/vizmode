@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
+  carriedLine,
+  carryLibrary,
+  checkCarriedInto,
   forkLink,
   forkedRecord,
   ownComponents,
@@ -305,5 +308,115 @@ void suite("a link the user pasted", () => {
         text,
       );
     }
+  });
+});
+
+void suite("components carried to a new story (#170)", () => {
+  // As a library version keeps them: TypeScript, and what it compiled
+  // to, here as each host's compiler writes imported calls.
+  const library = {
+    sources: {
+      Seq: 'import { box } from "./shapes"; …',
+      Lane: "…",
+      Board: "… use(\"Seq\", {}); use( 'Lane' , {}) …",
+      Lone: "… use(kind, {}) …",
+      shapes: 'import { SKY } from "./palette.ts"; …',
+      palette: "export const SKY = '#4a90d9';",
+    },
+    compiled: {
+      Seq: 'const _shapes = require("./shapes"); …',
+      Lane: 'const _palette = require("./palette"); …',
+      Board:
+        '… _vizmode.use.call(void 0, "Seq", {}); (0, import_vizmode.use)("Lane", {}) …',
+      Lone: "…",
+      shapes: "…",
+      palette: "exports.SKY = '#4a90d9';",
+    },
+  };
+  const story = { id: "20261208-090000-aabbccdd", title: "Ratios", library };
+
+  void test("one component comes alone, with its source", () => {
+    const c = carryLibrary(story, ["Lone"]);
+    assert.deepEqual(c, {
+      from: story.id,
+      title: "Ratios",
+      named: ["Lone"],
+      needed: [],
+      sources: { Lone: "… use(kind, {}) …" },
+    });
+    assert.equal(
+      carriedLine(c),
+      '1 component from "Ratios" (20261208-090000-aabbccdd): Lone. They are pending, as a check leaves components: a check draws with them, edits change them, and the next beat commits them.',
+    );
+  });
+
+  void test("what a component imports or draws comes too, however deep, once", () => {
+    const c = carryLibrary(story, ["Board", "Seq", "Board"]);
+    assert.deepEqual(c.named, ["Board", "Seq"]);
+    assert.deepEqual(c.needed, ["Lane", "palette", "shapes"]);
+    assert.deepEqual(Object.keys(c.sources), [
+      "Board",
+      "Seq",
+      "Lane",
+      "palette",
+      "shapes",
+    ]);
+    assert.equal(c.sources["palette"], library.sources.palette);
+    assert.match(
+      carriedLine(c),
+      /^3 components and 2 modules from "Ratios" \(20261208-090000-aabbccdd\): Board, Seq, with Lane, palette, shapes, which they use\. /,
+    );
+    // A module may be named itself, and a story with no title is named by its session.
+    const m = carryLibrary({ id: story.id, library }, ["shapes"]);
+    assert.deepEqual(m.needed, ["palette"]);
+    assert.match(
+      carriedLine(m),
+      /^2 modules from the story 20261208-090000-aabbccdd: shapes, with palette, which it uses\./,
+    );
+  });
+
+  void test("a name the story does not have is refused, listing its own", () => {
+    assert.throws(
+      () => carryLibrary(story, ["Seq", "Dot", "seqq"]),
+      (err: Error) => {
+        assert.equal(
+          err.message,
+          'library: "Ratios" (20261208-090000-aabbccdd), the story this conversation is on, has no component or module named "Dot", "seqq"; its own are Board, Lane, Lone, Seq, palette, shapes. Standard components are in every story and need no copying. Nothing was made.',
+        );
+        return true;
+      },
+    );
+    assert.throws(
+      () => carryLibrary({ id: "x1", library: undefined }, ["Seq"]),
+      /^Error: library: the story this conversation is on \(x1\) has no component or module named "Seq"; it has none of its own\./,
+    );
+    // Nothing inherited from Object counts as a name.
+    assert.throws(() => carryLibrary(story, ["constructor"]), /"constructor"/);
+  });
+
+  void test("into a copy, a name it has already, different, is refused; the same is no change", () => {
+    const copy = publicStory(record());
+    const own = copy.libraries[copy.beats.at(-1)!.library - 1]!.sources;
+    const name = Object.keys(own)[0]!;
+    const same = carryLibrary(
+      { id: "a", library: { sources: { [name]: own[name]! }, compiled: {} } },
+      [name],
+    );
+    checkCarriedInto(copy, same);
+    const other = carryLibrary(
+      { id: "a", library: { sources: { [name]: "// another" }, compiled: {} } },
+      [name],
+    );
+    assert.throws(
+      () => checkCarriedInto(copy, other),
+      new RegExp(
+        `^Error: library: the story in "from" has its own ${name} already, which its beats draw with, and "library" would bring another by the same name\\. .*Nothing was made\\.$`,
+      ),
+    );
+    const fresh = carryLibrary(
+      { id: "a", library: { sources: { Fresh: "…" }, compiled: {} } },
+      ["Fresh"],
+    );
+    checkCarriedInto(copy, fresh);
   });
 });

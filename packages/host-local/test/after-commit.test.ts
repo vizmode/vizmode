@@ -333,7 +333,7 @@ void suite("the tools say a stored change is stored", () => {
       open: () => Promise.resolve(null),
       start: async () => {
         current = await (start ?? (() => open()))();
-        return current;
+        return { session: current };
       },
     };
     registerTools(server, sessions, {

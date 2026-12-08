@@ -204,6 +204,13 @@ export const NEW_PRIMER =
 export const FROM_PRIMER =
   "The link to a VizMode story the user pasted, its page (…/story/…) or an older shared (…/shared/…) or gallery (…/gallery/…) link, to start from a copy of it. Leave it out for an empty story.";
 
+/**
+ * What scene_new's "library" says (#170): components carried to the
+ * next story of a sequence, so it need not write them again.
+ */
+export const CARRY_PRIMER =
+  'Names of components and modules in the story this conversation is on to copy into the new one, with what they import, so a story that follows reuses them instead of writing them again. With "from", they join the copy\'s own.';
+
 /** What scene_new's "trust" says. */
 export const TRUST_PRIMER =
   "true only once the user has said they trust the author of the story in \"from\". Where its components of its own, code its author's Claude wrote, would run on the user's computer, scene_new asks for this first and says why; elsewhere it is not needed.";
