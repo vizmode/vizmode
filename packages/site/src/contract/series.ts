@@ -138,6 +138,19 @@ export interface StoryInSeries {
   readonly stories: readonly SeriesStory[];
 }
 
+/**
+ * Where one of the person's own stories stands among their series, for
+ * its row in My stories and its More menu: the series it is in, which
+ * holds `count` stories, and its place there, from 1.
+ */
+export interface StoryPlace {
+  /** The series' page's id: /series/<page>. */
+  readonly page: string;
+  readonly title: string;
+  readonly position: number;
+  readonly count: number;
+}
+
 /** One of the person's own series, as their list shows it. */
 export interface MySeries {
   readonly page: string;

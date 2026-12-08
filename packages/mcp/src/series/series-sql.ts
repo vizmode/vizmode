@@ -193,6 +193,34 @@ function selectPlacement(
   return row === undefined ? undefined : placementOf(row);
 }
 
+/** How many stories one IN list names: a statement binds 100 values at most. */
+const IN_CHUNK = 90;
+
+/** The places of these stories in their series: those in one alone. */
+function selectPlacements(
+  sql: SqlStorage,
+  studioId: string,
+  storyIds: readonly string[],
+): Series.Placement[] {
+  const out: Series.Placement[] = [];
+  for (let i = 0; i < storyIds.length; i += IN_CHUNK) {
+    const chunk = storyIds.slice(i, i + IN_CHUNK);
+    out.push(
+      ...rows<PlacementRow>(
+        sql,
+        "SELECT " +
+          PLACEMENT +
+          " FROM SeriesStory WHERE studioId = ? AND storyId IN (" +
+          chunk.map(() => "?").join(", ") +
+          ")",
+        studioId,
+        ...chunk,
+      ).map(placementOf),
+    );
+  }
+  return out;
+}
+
 /**
  * Writes the series' stories afresh, in this order, numbered from 1:
  * each story taken out of any series it was in. The caller holds a
@@ -251,6 +279,7 @@ export {
   selectStories,
   countStories,
   selectPlacement,
+  selectPlacements,
   putStories,
   deletePlacement,
 };
