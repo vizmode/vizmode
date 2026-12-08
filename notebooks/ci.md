@@ -95,3 +95,38 @@ It takes 4 s, and runs by hand with `node packages/mcp/scripts/smoke.ts` (`--sit
 - production signed in (above);
 - real Safari, and Safari on iOS or iPadOS (above);
 - Linux browsers, and Windows.
+
+## 2026-12-08, evening: the browser lane red since series (session `03a8833d`)
+
+The mcp job failed on every main run that got a runner after series merged (#171), each time on something else; main's run at 65bcf03 (48178637230) then passed. Four failures and two kinds of cancelled run, each found at its cause.
+
+**import.e2e, "import, approve, and find them page by page"** (run 48174772288): it timed out waiting for 26 gallery cards after "More stories".
+- The gallery's search is an island loaded with `client:load`, which wakes after the page's `load` event, when its script has arrived. Until then "More stories" is a plain link to the next page alone, as the page works without script. The test clicked it as soon as it showed, so on a slow runner Chrome opened the next page, which holds 2 cards, and the wait for 26 could never end.
+- Reproduced here by holding the site's scripts (`/_astro/*.js`) 4 s: the same timeout at the same line. With the fix, it passes under the same delay.
+- The fix is the test's: it waits for the island to wake (`e2e/island.ts`'s `awake`, which series-owner.e2e had its own copy of; both use it now). `cardsDrawn` also polls every 100 ms rather than on animation frames.
+- Gallery folding (#171) doesn't change the count: the lanterns are in no series, and the test passed on the runs where the island woke first.
+- My stories' "More stories" doesn't race the same way: its handler is a page script, which runs before `load`, and `goto` waits for `load`.
+
+**sharing.e2e, "share, embed, unshare, publish and approve"** (run 48162870905): "the poster drew" failed.
+- The embed's poster is an `img` placed absolutely at 100% of its frame, so it has a box, and Playwright calls it visible, before its picture has loaded. The test read `naturalWidth` as soon as it was visible.
+- Reproduced by holding `poster-light.png` 3 s: at "visible" the image was `complete: false`, `naturalWidth: 0`, 1264 px wide. It now waits for `decode()`, as interface.e2e's poster check does, and passes under the same delay.
+- "anyone on a gallery story's page shares it" failed 11 ms later only because it shares the story the first test publishes.
+
+**interface.e2e, the whole-interface audit**: it took 420 s, 476 s and 512 s on the runner, and timed out at its 600 s once (48162870905). Since the 221 s measured this morning it had gained a press on Play before load (Chromium and WebKit, four presses) and the home page's featured stories. Series added no surface to this file: series-owner.e2e audits its own.
+- It is now 8 tests. The suite's `before` makes the stack, the stories, the votes and the views, and launches Chromium. A video asked for as the page opens and the presses before load are a test each, and the audit is a test for each width in each theme.
+- The suite runs 3 at a time (`concurrency`): much of each test is waiting, on 450 ms settles, page loads and a video's frames. One Chromium serves them all, a context each. Each width and theme has a voter of its own, so no test sees another's vote; before, one voter cast and took back a vote in turn.
+- Every surface is still audited: the same names in axe.json, the same 260.
+- Measured here (M-series, 2026-12-08): the file alone takes 81 s; each audit 28–48 s, the dark desktop one longest, since it plays a story to its end. The CI-only 600 s limit is gone: each test has `pnpm e2e`'s 300 s.
+
+**The `[mcp-sdk] Could not refresh OAuth tokens` line**, in every run's log: the test harness, not the token endpoint.
+- wrangler's test harness answers with the Response class of the undici it bundles, not Node's. The SDK reads an OAuth error only from a Response it recognizes (`input instanceof Response`), and otherwise takes the input for the body itself, a string: "[object Response]".
+- The test client (`mcp/test/oauth-client.ts`) now hands the SDK Node's Response, as a real client gets. The SDK then reads the token endpoint's answer, JSON per RFC 6749 §5.2: `invalid_grant`, "Grant not found", after account.e2e deletes the account whose refresh token the client still holds.
+- The SDK next said the client couldn't forget the refused tokens. The test client now implements `invalidateCredentials`, and the line reads `OAuth "invalid_grant" — invalidating the stored tokens and retrying authorization`.
+
+**host-local's live.e2e, "clicking a node tops up a param that drains…"** (run 48151551200, once): "praise topped it up: 0.72 → 0.7". A control's `aria-valuenow` is the value of the last frame drawn, and the test read it a fixed 100 ms after the click; on the runner no frame had drawn the top-up yet. Its four fixed waits (the top-up, the drain after it, the slider's snap and Page Up) now poll until the value holds, up to 5 s.
+
+**Cancelled runs.** Two causes, told apart by the job's runner and annotations:
+- Most never got a runner. All three jobs of 48157350483 and 48173191828, host-local in 48143087925 and 48162870905, mcp and auth in 48168671658: each was cancelled after 15 minutes queued with "The job was not acquired by Runner of type hosted even after multiple attempts", beside GitHub's notice "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times." That is GitHub's capacity, not this repository's; such a job is re-run by hand. The 10–20 minute waits noted this morning were probably the same.
+- One was this workflow's own concurrency: 48172463063 was cancelled after 4 minutes by the next push to main.
+
+**Decision: main's lane no longer cancels a run in progress.** `cancel-in-progress` is now `${{ github.ref != 'refs/heads/main' }}`. Only one run was lost that way today, but pushes to main come about every half hour, sometimes minutes apart, and the lane takes 15–20 minutes: in a busy stretch every run could be cancelled, and main would have no finished answer at all. Now a push to main waits for the run in progress, and a newer push replaces a waiting one (GitHub keeps one running and one pending in a group), so every run that starts on main finishes. On other branches a newer push still cancels the older run. Nightly calls the workflow from its own workflow, so its group is apart from the push's.
