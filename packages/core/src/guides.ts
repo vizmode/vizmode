@@ -38,7 +38,7 @@ interface Guide {
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes that draw on with a traveler riding them, markers that pulse: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, labels against bars, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes that draw on with a traveler riding them, markers that pulse: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -76,6 +76,11 @@ Put the parts in a Row, Column or Grid node and place that one node: equal gaps,
            {"id": "stages", "use": "Row", "props": {"items": ["parse", "check"], "gap": 1}, "place": {"at": "center"}}]}
 A Grid centers each item in its cell; for a table, line the columns up with "align", one per column, such as labels right-aligned against their sentences:
   {"id": "abstract", "use": "Grid", "props": {"items": ["r1", "s1", "r2", "s2"], "columns": 2, "align": ["end", "start"]}}
+The same Grid lays out labels against bars, one quantity beside another, with no coordinates: labels flush right, bars flush left, so every bar starts on one line however long its label. A bar is a Box with no label, as long as its "width":
+  {"add": [{"id": "a", "use": "Text", "props": {"text": "one way"}}, {"id": "aBar", "use": "Box", "props": {"width": 7, "height": 0.45, "fill": "blue"}},
+           {"id": "b", "use": "Text", "props": {"text": "the other way"}}, {"id": "bBar", "use": "Box", "props": {"width": 2.5, "height": 0.45, "fill": "teal", "color": "teal"}},
+           {"id": "bars", "use": "Grid", "props": {"items": ["a", "aBar", "b", "bBar"], "columns": 2, "gap": 0.4, "align": ["end", "start"]}, "place": {"at": "center"}}]}
+Row and Column take "align" too, one for all their items, across the way they run: "start" is a Row's top and a Column's left, "end" its bottom or right. A Column of bars with "align": "start" starts them all at its left edge.
 A Grid's rows and columns are parts, counted from 1, standing for their cells: {"focus": "abstract.row2"} lights a row, {"pulse": "abstract.col1"} swells a column, and a Connector may end on one.
 A size on the layout, {"scale": 0.5} or {"width": 12}, shrinks or grows everything it holds, items and gaps together. An item may take a size of its own, {"scale": 0.5}, {"width": n} or {"height": n}, and the layout makes room for it at that size; nothing else.
 To fit a tall Column, or a long Row, into the room there is, give it {"fit": true} beside its position: it shrinks, never grows, until it clears the frame's edges and the captions where it is placed, items and gaps together, with no guessing at a size.
@@ -985,24 +990,25 @@ PITFALLS
 - A burst animated with the default ease starts slowly; animate its t with "ease": "linear".`,
   },
   sources: {
-    when: "saying where claims come from and how sure each is: citing books, papers, pages and code, marking what you checked first-hand against what others report and what is contested, and linking a node to a page or to a file and line of code",
+    when: "any story built on research: a badge on each claim for how sure it is, what you checked first-hand against what a source reports and what is inferred or contested; citing books, papers, documentation, pages and code; linking a node to a page or to a file and line of code",
     components: [],
-    body: String.raw`SOURCES
-Declare the story's sources by id in any beat's "story"; they last for the whole story. A beat's "sources" merge into the story's: give only the sources it adds or changes, and every other stays as it is. null drops one:
-  "story": {"sources": {"festinger": {"title": "When Prophecy Fails", "by": "Festinger, Riecken & Schachter", "year": 1956},
-                        "sched": {"title": "scheduler.ts", "by": "vizmode", "url": "https://github.com/vizmode/vizmode/blob/main/packages/scene/src/schedule.ts#L113", "note": "schedule()"}}}
-
-CITING
-A line or a node cites sources by id, and says how sure its claim is:
+    body: String.raw`HOW SURE EACH CLAIM IS
+A story built on research marks every claim with where it comes from and how sure it is, so what was checked reads apart from what a source only reports and what is inferred, and no hedge is spoken. A line or a node cites sources by id and gives its "confidence"; the viewer numbers the line's caption, [1], [2], and badges the node at its top right corner: a check for "verified", a ring for "reported", a question mark for "contested".
   {"say": "When the flood never came, the most committed members believed harder.", "cite": "festinger", "confidence": "reported"}
   {"add": {"id": "est", "use": "Text", "props": {"text": "≈ 2.9 words a second"}, "cite": "sched", "confidence": "verified"}}
   {"set": "claim", "confidence": "contested"}   ← null takes a citation away
 "verified": you checked it first-hand: ran the code, read the source, measured. It may cite nothing.
-"reported": a source says so and you did not check it; the default when a line cites.
-"contested": sources disagree, or the evidence is thin.
+"reported": a source says so, documentation, a paper, an article, and you did not check it; the default when a line cites.
+"contested": sources disagree, or the evidence is thin, as for a claim you inferred.
 "confidence" on the story is how sure a citation is where it says nothing, for the beats committed from then on; a line or node that says it wins:
   "story": {"confidence": "verified"}   ← every claim checked first-hand
-Nothing is spoken, so keep hedges out of the narration. The viewer marks a line's caption with footnote numbers, [1], [2], in the order the story first cites each source, and a cited node with a small badge at its top right corner (a check for verified, a ring for reported, a question mark for contested). A mark or badge whose source has a "url" opens it when tapped, so give one wherever a source is online. The player's Sources list, in the exported page too, names every source by its number with its link and the claims citing it.
+Mark the claim where it is made: badge the node that shows it, and the line that says it.
+
+SOURCES
+Declare the story's sources by id in any beat's "story"; they last for the whole story. A beat's "sources" merge into the story's: give only the sources it adds or changes, and every other stays as it is. null drops one:
+  "story": {"sources": {"festinger": {"title": "When Prophecy Fails", "by": "Festinger, Riecken & Schachter", "year": 1956},
+                        "sched": {"title": "scheduler.ts", "by": "vizmode", "url": "https://github.com/vizmode/vizmode/blob/main/packages/scene/src/schedule.ts#L113", "note": "schedule()"}}}
+The footnote numbers follow the order the story first cites each source. A mark or badge whose source has a "url" opens it when tapped, so give one wherever a source is online. The player's Sources list, in the exported page too, names every source by its number with its link and the claims citing it.
 
 SOURCES CARD
 "sourcesCard": true on the story ends it on a card of every source it cites, numbered as the captions mark them, each a link; false takes it away:

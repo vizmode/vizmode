@@ -40,6 +40,7 @@ import {
   sharedTransport,
 } from "./session.ts";
 import { CATEGORY_IDS } from "./categories.ts";
+import { STORY_DESCRIPTION_LIMIT, STORY_TITLE_LIMIT } from "./naming.ts";
 import { originLabel } from "./fork.ts";
 import { beatText } from "./patch.ts";
 import { TOPICS, guideFor, guideText } from "./guides.ts";
@@ -258,8 +259,18 @@ const BEAT_INPUT = z
       .describe("Present only to open a new scene."),
     story: z
       .object({
-        title: z.string().optional(),
-        description: z.string().optional(),
+        title: z
+          .string()
+          .optional()
+          .describe(
+            `A short name for the whole story, up to ${STORY_TITLE_LIMIT} characters; it titles the story's page.`,
+          ),
+        description: z
+          .string()
+          .optional()
+          .describe(
+            `A sentence on what it explains, up to ${STORY_DESCRIPTION_LIMIT} characters.`,
+          ),
         category: z
           .string()
           .optional()

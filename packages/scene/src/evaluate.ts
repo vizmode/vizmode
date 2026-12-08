@@ -141,7 +141,7 @@ import type { Shaper } from "./shape.ts";
 import { PendingError } from "./shape.ts";
 import { OPAQUE } from "./composite.ts";
 import { inDrawOrder } from "./space.ts";
-import { suggest } from "./suggest.ts";
+import { suggest, suggestProp } from "./suggest.ts";
 
 export { suggest };
 
@@ -1423,11 +1423,15 @@ function evaluatePass(
         // params, so only its versions' props must hold.
         const parsed = propsIn(exprEnv);
         if (!parsed.success && node.versions === undefined) {
+          const renamed = misnamed(node.props, comp, parsed.error);
           for (const line of describeIssues(parsed.error)) {
+            const given = [...renamed].find(([want]) =>
+              line.startsWith(`prop "${want}": `),
+            );
             issues.push({
               severity: "error",
               node: id,
-              message: `${node.use}: ${line}`,
+              message: `${node.use}: ${line}${given === undefined ? "" : `; it was given "${given[1]}", which ${node.use} calls "${given[0]}"`}`,
             });
           }
           continue;
@@ -1442,7 +1446,7 @@ function evaluatePass(
                 severity: "warning",
                 node: id,
                 prop: key,
-                message: `${node.use} has no prop "${key}"${suggest(key, known)}, so it is ignored; its props are ${known.join(", ")}`,
+                message: `${node.use} has no prop "${key}"${suggestProp(key, known)}, so it is ignored; its props are ${known.join(", ")}`,
               });
             }
           }
@@ -2076,6 +2080,39 @@ function waitingOn(pending: readonly Promise<unknown>[]): Promise<unknown> {
   const all = Promise.all(pending);
   all.catch(() => undefined);
   return all;
+}
+
+/**
+ * The required props a node left out under another name, each with the
+ * name it was given: a Code given "code", which it calls "source". The
+ * missing prop is the error, and the name given is why.
+ */
+function misnamed(
+  props: SceneNode["props"],
+  comp: Component,
+  error: z.ZodError,
+): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!(comp.props instanceof z.ZodObject)) {
+    return out;
+  }
+  const known = Object.keys(comp.props.shape);
+  const strays = Object.keys(props ?? {}).filter((k) => !known.includes(k));
+  for (const issue of error.issues) {
+    if (
+      issue.path.length !== 1 ||
+      issue.code !== "invalid_type" ||
+      issue.input !== undefined
+    ) {
+      continue;
+    }
+    const want = String(issue.path[0]);
+    const given = strays.find((k) => suggestProp(k, [want]) !== "");
+    if (given !== undefined) {
+      out.set(want, given);
+    }
+  }
+  return out;
 }
 
 /**

@@ -11,6 +11,7 @@
 import type { Library } from "@vizmode/scene/fold";
 import { CATEGORY_IDS } from "./categories.ts";
 import { guideFor, guideIndex } from "./guides.ts";
+import { STORY_TITLE_LIMIT } from "./naming.ts";
 import { signature } from "./signature.ts";
 
 const MANUAL = String.raw`VizMode: explain with a live, narrated, animated scene instead of text. Each beat is a chapter of narration with the changes it shows. The scene persists across turns; build on it.
@@ -42,12 +43,12 @@ BEAT
 {"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion), "relax"?: {"to", "rate"} (guide: interaction), "scrub"?: true (guide: interaction)}, {"$": "expression"} derived from others, or null to remove it},
  "library"?: {"ComponentName": "TypeScript source" | {"edits": [{"old", "new"}]}},   ← edits change a committed component in place; one a check sent stays pending, so leave it out to commit it as checked; a camelCase name, "palette", is a module of code components share (guide: components)
  "scene"?: {"name", "title"?, "transition"?: "fade"|"slide"|"zoom"|"cut"|{"zoom": "node", "out"?: true}, "carry"?: [ids]},   ← opens a new scene with only the carried nodes, which may come back from an earlier scene; "title" heads it, carried from scene to scene; {"zoom": "node"} dives into a box to the diagram inside it (guide: motion)
- "story"?: {"title": "a short name for the whole explainer", "description": "a sentence on what it explains", "category": "the shelf it belongs on", "poster"?: {"beat": "b4", "at": "word"}, "pronounce"?: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi", "SQL": "sequel"}, "sources"?: {"festinger": {"title", "by"?, "year"?, "url"?}}, "sourcesCard"?: true, "audience"?: "child"|"general"|"expert"},   ← name the story on its first beat; it titles its page. Give every story a category then too, one of {{CATEGORIES}}, shared or not: it is where the story sits if the user publishes it, and a category the user chose stays. The poster is the moment that shows the story best (no "beat": this one; no "at": its end); until one is chosen, it is the latest beat's end. "pronounce" tells the voice how to say a name, symbol, acronym or formula it would guess at, for the whole story, while captions keep the words as written; null drops one. scene_check shows each line it changes as it will be said. "sources" are what lines and nodes cite, and a beat's add to the story's rather than replace them; "sourcesCard" ends the story on a card of them (guide: sources). "audience" is who the story is told to: "child" slows the narration and rests longer between lines, warns of text under 0.3 and of lines over 16 words, and enlarges captions
+ "story"?: {"title": "a short name for the whole explainer, up to {{TITLE_LIMIT}} characters", "description": "a sentence on what it explains", "category": "the shelf it belongs on", "poster"?: {"beat": "b4", "at": "word"}, "pronounce"?: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi", "SQL": "sequel"}, "sources"?: {"festinger": {"title", "by"?, "year"?, "url"?}}, "sourcesCard"?: true, "audience"?: "child"|"general"|"expert"},   ← name the story on its first beat; it titles its page. Give every story a category then too, one of {{CATEGORIES}}, shared or not: it is where the story sits if the user publishes it, and a category the user chose stays. The poster is the moment that shows the story best (no "beat": this one; no "at": its end); until one is chosen, it is the latest beat's end. "pronounce" tells the voice how to say a name, symbol, acronym or formula it would guess at, for the whole story, while captions keep the words as written; null drops one. scene_check shows each line it changes as it will be said. "sources" are what lines and nodes cite, and a beat's add to the story's rather than replace them; "sourcesCard" ends the story on a card of them (guide: sources). "audience" is who the story is told to: "child" slows the narration and rests longer between lines, warns of text under 0.3 and of lines over 16 words, and enlarges captions
  "script": [steps, in the order they happen],
  "replace"?: "b6"}   ← in place of committed beat b6 rather than after the latest; components it leaves out are kept from b6. With "edits": [{"old", "new"}] instead of "script", only what changes (WORKFLOW)
 Params last across scenes until removed. To let the user move a param, add a Slider (numbers; needs min and max) or Toggle (true/false) node bound to it: {"use": "Slider", "props": {"param": "lr"}}; a Button sets off a moment (guide: interaction). A control is part of the picture: place it beside what it changes, bring it in with the line that invites the user to try it, and remove it when it no longer matters.
 Steps:
-  {"say": "one or two sentences, spoken aloud", "cite"?: "festinger", "confidence"?: "verified"|"reported"|"contested"}   ← where a claim comes from, shown, never spoken (guide: sources)
+  {"say": "one or two sentences, spoken aloud", "cite"?: "festinger", "confidence"?: "verified"|"reported"|"contested"}   ← where a claim comes from and how sure it is, marked on screen, never spoken; in a story built on research, mark every claim (guide: sources)
   {"add": node | [nodes]}
   {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "backdrop"?, "drag"?: {…} | null, "orbit"?: {…} | null, "click"?: {…} | null, "within"?: id | null, "space"?: name | null, "versions"?: […] | null}   ← a new place moves the node there; "via" says how (guide: motion)
   {"remove": id | [ids]}   ← "toilet.brush" removes only that keyed part; {"add": "toilet.brush"} brings it back (guide: motion)
@@ -144,7 +145,8 @@ export function manual(library: Library): string {
   return MANUAL.replace("{{SIGNATURES}}", sigs)
     .replace("{{INDEX}}", index)
     .replace("{{GUIDES}}", guideIndex())
-    .replace("{{CATEGORIES}}", CATEGORY_IDS.map((c) => `"${c}"`).join(", "));
+    .replace("{{CATEGORIES}}", CATEGORY_IDS.map((c) => `"${c}"`).join(", "))
+    .replace("{{TITLE_LIMIT}}", String(STORY_TITLE_LIMIT));
 }
 
 /**

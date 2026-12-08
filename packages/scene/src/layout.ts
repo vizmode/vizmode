@@ -142,8 +142,8 @@ export function solveLayout(
   for (const item of items) {
     const v = vars.get(item.id)!;
     const fixedAxes = { x: false, y: false, s: false };
-    // Whether a "beside" fixed an axis, which the refusal explains.
-    let besideFixed = false;
+    // The relation that fixed each axis, which a refusal names.
+    const fixedBy: { x?: Place; y?: Place; s?: Place } = {};
     // A fit is no equation: it bounds the node, after the rest. So is
     // a fill, which bounds it the same way and lets a Row or a Column
     // spread its items out to meet the bounds.
@@ -198,15 +198,12 @@ export function solveLayout(
         (e) => e.yields !== true || !firm.has(e.axis),
       );
       if (equations.some((e) => fixedAxes[e.axis])) {
-        const axes = [...new Set(equations.map((e) => e.axis))].join(" and ");
-        const beside =
-          besideFixed || "beside" in place
-            ? `. "beside" fixes both axes, the one across its side by its own "align" ("start", "center" or "end" of the node it is beside); to line the node up with another node or a part of one, give beside "with": {"beside": "pan", "side": "below", "with": "pan.body"}`
-            : "";
+        const axes = [...new Set(equations.map((e) => e.axis))];
+        const clashing = axes.filter((a) => fixedAxes[a]);
         issues.push({
           severity: "error",
           node: item.id,
-          message: `place ${JSON.stringify(place)} fixes ${axes === "s" ? "the scale" : axes}, which an earlier relation already fixes; give each axis one relation${beside}`,
+          message: axisClash(place, axes, fixedBy[clashing[0]!]!, clashing),
         });
         continue;
       }
@@ -224,8 +221,8 @@ export function solveLayout(
         }
         for (const e of equations) {
           fixedAxes[e.axis] = true;
+          fixedBy[e.axis] ??= place;
         }
-        besideFixed ||= "beside" in place;
       } catch {
         for (const c of added) {
           solver.removeConstraint(c);
@@ -412,6 +409,129 @@ interface Equation {
    * nothing else says where along it the node goes.
    */
   readonly yields?: true;
+}
+
+type Axis = Equation["axis"];
+
+type Beside = Extract<Place, { beside: string }>;
+
+/**
+ * Why a relation is refused for fixing an axis an earlier one already
+ * fixes: what each claims, and a fix that keeps what both meant, such
+ * as moving an "align" into a "beside" that already sets that axis.
+ */
+function axisClash(
+  place: Place,
+  axes: readonly Axis[],
+  earlier: Place,
+  clashing: readonly Axis[],
+): string {
+  const named = (list: readonly Axis[]) =>
+    list.map((a) => (a === "s" ? "the scale" : a)).join(" and ");
+  const head = `place ${JSON.stringify(place)} fixes ${named(axes)}, but ${JSON.stringify(earlier)} already fixes ${named(clashing)}; give each axis one relation`;
+  const beside =
+    "beside" in place ? place : "beside" in earlier ? earlier : undefined;
+  if (beside !== undefined) {
+    const other = beside === place ? earlier : place;
+    return `${head}. ${besideAdvice(beside, other)}`;
+  }
+  // A corner fixes both axes; its edge alone fixes only one.
+  for (const [corner, rest] of [
+    [earlier, place],
+    [place, earlier],
+  ] as const) {
+    if (
+      "at" in corner &&
+      !("inside" in corner) &&
+      /^(top|bottom)(Left|Right)$/.test(corner.at)
+    ) {
+      const taken = claims(rest);
+      if (taken.length === 1 && taken[0] !== "s") {
+        const edge =
+          taken[0] === "y"
+            ? corner.at.endsWith("Left")
+              ? "left"
+              : "right"
+            : corner.at.startsWith("top")
+              ? "top"
+              : "bottom";
+        return `${head}. "at": "${corner.at}" fixes both axes; its edge alone, ${JSON.stringify({ ...corner, at: edge })}, fixes only ${taken[0] === "y" ? "x" : "y"}, and ${JSON.stringify(rest)} sets ${taken[0]}`;
+      }
+    }
+  }
+  return head;
+}
+
+/**
+ * How to fix a "beside" that clashes with another relation: it fixes
+ * both axes, its side's and, by its "align", the one across it.
+ */
+function besideAdvice(beside: Beside, other: Place): string {
+  const side = beside.side ?? "right";
+  const horizontal = side === "right" || side === "left";
+  const main: Axis = horizontal ? "x" : "y";
+  const cross: Axis = horizontal ? "y" : "x";
+  const claim = `"beside" fixes both axes: ${main} by its side, and ${cross} by its "align" ("start", "center" or "end" of "${beside.beside}")`;
+  // An align across the side is what beside's own align and with say.
+  if ("align" in other && "with" in other && !("beside" in other)) {
+    const edge = other.align;
+    const across = horizontal
+      ? { top: "start", centerY: "center", bottom: "end" }[edge as string]
+      : { left: "start", centerX: "center", right: "end" }[edge as string];
+    if (across !== undefined) {
+      const { gap, ...rest } = beside;
+      const fixed = {
+        ...rest,
+        side,
+        ...(gap === undefined ? {} : { gap }),
+        align: across,
+        with: other.with,
+      };
+      return `${claim}. To keep it ${side} of "${beside.beside}" and line it up with "${other.with}", give beside that align and with instead: ${JSON.stringify(fixed)}`;
+    }
+  }
+  const taken = claims(other);
+  if (taken.length === 1 && taken[0] === main) {
+    const keep = [
+      other,
+      { align: cross === "y" ? "centerY" : "centerX", with: beside.beside },
+    ];
+    return `${claim}. Keep one: beside alone, or drop beside and give ${cross} a relation of its own: ${JSON.stringify(keep)}`;
+  }
+  return `${claim}. Keep one of the two; to line it up along the side with another node or a part of one, name it in beside's "with"`;
+}
+
+/**
+ * The axes a relation fixes outright, as relation() writes them: an
+ * edge point ("left") fixes only its own, since the other yields.
+ */
+function claims(place: Place): Axis[] {
+  if ("align" in place && "with" in place && !("beside" in place)) {
+    return [
+      place.align === "left" ||
+      place.align === "right" ||
+      place.align === "centerX"
+        ? "x"
+        : "y",
+    ];
+  }
+  if ("at" in place) {
+    const at = place.at ?? "center";
+    return at === "left" || at === "right"
+      ? ["x"]
+      : at === "top" || at === "bottom"
+        ? ["y"]
+        : ["x", "y"];
+  }
+  if (
+    "width" in place ||
+    "height" in place ||
+    "scale" in place ||
+    "sameScale" in place
+  ) {
+    return ["s"];
+  }
+  return ["x", "y"];
 }
 
 /**

@@ -948,6 +948,25 @@ function axisLabel(label: string, key: string, at: Vec): Element {
 const vecSchema = z.tuple([z.number(), z.number()]);
 const colorSchema = z.string();
 
+/**
+ * An end of a line drawn between points. Given a node's id instead, the
+ * commonest slip, the error says how to end on a node, and that a
+ * Connector is what joins two.
+ */
+function endSchema(use: string) {
+  return z.tuple([z.number(), z.number()], {
+    error: (issue) => {
+      if (typeof issue.input !== "string") {
+        return undefined;
+      }
+      const at = issue.input.includes(".")
+        ? issue.input
+        : `${issue.input}.right`;
+      return `${use} takes points, [x, y] or {"$": "@${at}"}; to join two nodes, use a Connector, whose "from" and "to" are node ids`;
+    },
+  });
+}
+
 /** A text's halo: true for the background's color, or a color. */
 export const haloSchema = z.union([z.boolean(), colorSchema]);
 
@@ -1007,8 +1026,8 @@ const MathC = component({
 const LineC = component({
   describe: "A straight line between two points.",
   props: z.object({
-    from: vecSchema,
-    to: vecSchema,
+    from: endSchema("Line"),
+    to: endSchema("Line"),
     color: colorSchema.optional(),
     width: z.number().nonnegative().default(0.04),
     dash: z.array(z.number().positive()).optional(),
@@ -1090,8 +1109,8 @@ const ArrowC = component({
   describe:
     'An arrow between two points, optionally labeled. It stops gap short of each point, so an arrow from one box\'s edge to another\'s never touches their borders (gap: 0 to touch). bend bows its middle sideways by that fraction of its length: positive to the left of travel, negative to the right; 0.2 is a gentle arc. The label sits outside the bend unless labelSide says "left" or "right" of travel. To end on a shape\'s outline, give "to": {"$": "edge(@shell, @praise.left)"}, where the outline of shell meets the line toward praise.',
   props: z.object({
-    from: vecSchema,
-    to: vecSchema,
+    from: endSchema("Arrow"),
+    to: endSchema("Arrow"),
     color: colorSchema.optional(),
     width: z.number().nonnegative().default(0.045),
     bend: z.number().default(0),
