@@ -12,6 +12,7 @@ import { audienceError } from "./audience.ts";
 import { categoryError } from "./categories.ts";
 import { STORY_DESCRIPTION_LIMIT, STORY_TITLE_LIMIT } from "./naming.ts";
 import { lexiconErrors } from "./pronounce.ts";
+import { seriesShapeError } from "./series.ts";
 import {
   citeShapeErrors,
   isWebAddress,
@@ -604,15 +605,21 @@ export function checkBeatShape(
           k !== "confidence" &&
           k !== "sourcesCard" &&
           k !== "audience" &&
-          k !== "category",
+          k !== "category" &&
+          k !== "series",
       ) ||
       (s.title !== undefined &&
         (typeof s.title !== "string" || s.title.trim() === "")) ||
       (s.description !== undefined && typeof s.description !== "string")
     ) {
       errors.push(
-        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "category"?: "the shelf it belongs on, as the readout lists them", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}, "sources"?: {"id": {"title", "by"?, "year"?, "url"?}}, "confidence"?: "verified" | "reported" | "contested", "sourcesCard"?: true, "audience"?: "child" | "general" | "expert"}`,
+        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "category"?: "the shelf it belongs on, as the readout lists them", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}, "sources"?: {"id": {"title", "by"?, "year"?, "url"?}}, "confidence"?: "verified" | "reported" | "contested", "sourcesCard"?: true, "audience"?: "child" | "general" | "expert", "series"?: "a series' title or id" | null}`,
       );
+    } else if (
+      s.series !== undefined &&
+      seriesShapeError(s.series) !== undefined
+    ) {
+      errors.push(seriesShapeError(s.series)!);
     } else if (
       poster !== undefined &&
       (!isObject(poster) ||

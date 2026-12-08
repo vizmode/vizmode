@@ -136,6 +136,7 @@ void suite(
             "scene_open",
             "scene_remove_beat",
             "scene_reset",
+            "scene_series",
           ],
           "as the local server offers Claude Code",
         );

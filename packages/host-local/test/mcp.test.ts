@@ -130,6 +130,7 @@ void suite("vizmode serve over MCP", () => {
         "scene_open",
         "scene_remove_beat",
         "scene_reset",
+        "scene_series",
       ]);
       const beatTool = tools.find((t) => t.name === "scene_beat")!;
       // Claude Code shows no views: scene_show is left out, and a beat

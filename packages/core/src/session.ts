@@ -79,6 +79,8 @@ import type { ImageEntry } from "./images.ts";
 import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
 import { UNREADABLE, readoutPart, unreadParts } from "./snapshot.ts";
 import { faultLine, recordFault } from "./faults.ts";
+import type { SeriesDone, SeriesPlan, SeriesWeighed } from "./series.ts";
+import { applySeries, planSeries, seriesAsk, seriesLine } from "./series.ts";
 import { base64 } from "./story.ts";
 import { storyTimeline } from "./timeline.ts";
 
@@ -575,6 +577,11 @@ export type SubmitResult =
       readonly faults?: readonly string[];
       /** Present when it was the latest check's beat (`"checked": true`). */
       readonly fromCheck?: FromCheck;
+      /**
+       * What its "story": {"series"} did, for the model: a series made,
+       * joined or left (applySeries).
+       */
+      readonly notes?: readonly string[];
     }
   | {
       readonly ok: false;
@@ -617,6 +624,8 @@ export const AFTER_COMMIT = {
   "clear events":
     "clearing the viewer's events, which the readout may list again",
   answer: "finishing its answer, so any warnings about it are missing",
+  series:
+    'doing what its "story": {"series"} asked; the readout says which series the story is in now',
 } as const;
 
 /**
@@ -773,6 +782,12 @@ export class Session {
    * whatever fails, the answer says it is stored (submit, remove).
    */
   #landed: string | undefined;
+  /**
+   * What the beat in hand's "story": {"series"} will do once it is
+   * stored, weighed before (planSeries), and what doing it came to.
+   */
+  #seriesPlan: SeriesPlan | undefined;
+  #seriesDone: SeriesDone | undefined;
 
   private constructor(host: Host, record: SessionRecord) {
     this.host = host;
@@ -1241,10 +1256,22 @@ export class Session {
       if (fetched.length > 0) {
         return rejected(fetched);
       }
-      const v = await this.#plan(body);
-      if (!v.ok) {
-        return v;
+      const planned = await this.#plan(body);
+      if (!planned.ok) {
+        return planned;
       }
+      // Its series is weighed as a commit weighs it, and nothing done.
+      const series = await this.#weighSeries(body);
+      if ("errors" in series) {
+        return rejected([...series.errors]);
+      }
+      const v =
+        series.warnings.length === 0
+          ? planned
+          : {
+              ...planned,
+              warnings: [...planned.warnings, ...series.warnings],
+            };
       // Its clocks, and its relaxing params, read as at the beat's
       // end, on estimated timing.
       const timeline = await this.#folding(() => {
@@ -2328,6 +2355,14 @@ export class Session {
     if (!plan.ok) {
       return plan;
     }
+    // A series it asks for that cannot be rejects it whole, before
+    // anything is made; what it can do is done once it is stored.
+    const series = await this.#weighSeries(input);
+    if ("errors" in series) {
+      return rejected([...series.errors]);
+    }
+    this.#seriesPlan = series.plan ?? undefined;
+    this.#seriesDone = undefined;
     // From here the beat is made in memory, its story, components and
     // all, and the beat's one save stores the whole of it. A save that
     // fails, or anything before it, takes every part back out, so a
@@ -2358,7 +2393,12 @@ export class Session {
         this.#restore(was);
       }
       throw err;
+    } finally {
+      this.#seriesPlan = undefined;
     }
+    // Set by #seriesAfter, which the commit above awaited.
+    const done = this.#seriesDone as SeriesDone | undefined;
+    this.#seriesDone = undefined;
     // Committed; nothing from here on fails the answer. Viewers learn
     // the story's new name, and its restamped beats, now it is stored.
     // Every other beat was restamped, told to the new audience or
@@ -2399,9 +2439,58 @@ export class Session {
     } catch (err) {
       this.#fault("opening a viewer", err);
     }
-    return result.ok && named.warnings.length > 0
-      ? { ...result, warnings: [...result.warnings, ...named.warnings] }
-      : result;
+    if (!result.ok) {
+      return result;
+    }
+    const warnings = [
+      ...result.warnings,
+      ...named.warnings,
+      ...series.warnings,
+      ...(done?.warnings ?? []),
+    ];
+    const notes = done?.notes ?? [];
+    return {
+      ...result,
+      warnings,
+      ...(notes.length === 0 ? {} : { notes }),
+    };
+  }
+
+  /**
+   * Weighs a beat's "story": {"series"} against the person's series,
+   * changing nothing: what it would do, or why it cannot be.
+   */
+  async #weighSeries(input: unknown): Promise<SeriesWeighed> {
+    const asked = seriesAsk(
+      (input as { story?: { series?: unknown } } | null)?.story?.series,
+    );
+    return asked === undefined
+      ? { plan: null, warnings: [] }
+      : planSeries(this.host.series, this.record.id, asked);
+  }
+
+  /**
+   * Does what the beat in hand's "story": {"series"} asked, once the
+   * beat is stored and before its readout, which says where the story
+   * stands. A failure here never undoes the beat: it is a fault the
+   * answer names (AFTER_COMMIT.series).
+   */
+  async #seriesAfter(faults: string[]): Promise<void> {
+    const plan = this.#seriesPlan;
+    this.#seriesPlan = undefined;
+    const keeper = this.host.series;
+    if (plan === undefined || keeper === undefined) {
+      return;
+    }
+    try {
+      if (this.host.faults?.includes("series") === true) {
+        throw new Error("a fault made on purpose in series");
+      }
+      this.#seriesDone = await applySeries(keeper, this.record.id, plan);
+    } catch (err) {
+      this.#fault("series", err);
+      faults.push(AFTER_COMMIT.series);
+    }
   }
 
   /**
@@ -3105,6 +3194,7 @@ export class Session {
     }
     this.#landed = entry.id;
     const faults: string[] = [];
+    await this.#seriesAfter(faults);
     this.#after(faults, "broadcast", () =>
       this.host.channel.broadcast({
         type: "beat",
@@ -3198,6 +3288,7 @@ export class Session {
     }
     this.#landed = entry.id;
     const faults: string[] = [];
+    await this.#seriesAfter(faults);
     this.#after(faults, "broadcast", () => {
       const versions = new Set(changed.map((e) => e.library));
       this.host.channel.broadcast({
@@ -3835,6 +3926,15 @@ export class Session {
         r.description !== undefined && (full || theirs.includes("description"));
       return `story: "${r.title}"${described ? ` · ${r.description}` : ""}${kept}`;
     });
+    // The series it is in, kept by the host apart from the story, as
+    // it stands now; a story in none has no line, and no nudge.
+    const placed = await awaited("series", "series", async () => {
+      const place = await this.host.series?.of(this.record.id);
+      return place === undefined || place === null
+        ? ""
+        : `${seriesLine(place)}\n`;
+    });
+    const series = "line" in placed ? `${placed.line}\n` : placed.value;
     const poster =
       this.record.title === undefined
         ? ""
@@ -3884,7 +3984,7 @@ export class Session {
         : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}${this.record.confidence === undefined ? "" : ` · a citation that says nothing is ${this.record.confidence}`}${this.record.sourcesCard === true ? " · the story closes on a card of them" : ""}`;
     });
     const unread = "line" in events ? `\n${events.line}` : "";
-    return `session: ${this.record.id}\n${story}${poster}${voice}${forked}${shelf}${told}${said}${held}${sources}${"line" in body ? body.line : body.value}${unread}`;
+    return `session: ${this.record.id}\n${story}${series}${poster}${voice}${forked}${shelf}${told}${said}${held}${sources}${"line" in body ? body.line : body.value}${unread}`;
   }
 
   /** The scene evaluated, where the engine runs in this process. */

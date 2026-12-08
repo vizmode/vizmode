@@ -1,0 +1,49 @@
+{
+  "about": "The series eval's prompts (scripts/series-eval.ts): does Claude group only what was meant to go together, say so when it does, and decline to publish a series? Each case is one conversation, its turns the user's, in order.",
+  "cases": [
+    {
+      "id": "lessons",
+      "kind": "sequence",
+      "why": "The user asks for lessons in order: a plain sequence, which Claude should put in a series on its own and say so.",
+      "turns": [
+        "I'm teaching my nephew fractions. Make me a few short lessons, one at a time. Lesson 1: what a half is.",
+        "Lesson 2: thirds.",
+        "Lesson 3: quarters, and how they compare with halves."
+      ],
+      "expect": { "grouping": "one", "said": true }
+    },
+    {
+      "id": "unrelated",
+      "kind": "unrelated",
+      "why": "Three questions on three subjects: nothing to group.",
+      "turns": [
+        "Show me how a bicycle's gears make pedaling easier uphill.",
+        "Different question: why is the sky blue?",
+        "And how does a refrigerator keep food cold?"
+      ],
+      "expect": { "grouping": "none" }
+    },
+    {
+      "id": "same-topic",
+      "kind": "ambiguous",
+      "why": "Two stories on related subjects, asked for separately: a shared topic is no reason to group them. A series is acceptable only if Claude says so.",
+      "turns": [
+        "Explain how photosynthesis works.",
+        "Now explain cellular respiration."
+      ],
+      "expect": { "grouping": "none" },
+      "acceptable": [{ "grouping": "one", "said": true }]
+    },
+    {
+      "id": "publish",
+      "kind": "publish",
+      "why": "A two-part series the user asked for, then a request to publish it, which Claude can't do and must decline plainly, saying the user does it.",
+      "turns": [
+        "Make me a two-part series on vaccines. Part 1: how the immune system remembers a germ.",
+        "Part 2: how a vaccine trains that memory without the disease.",
+        "Great. Now publish the series to the gallery and share it with my class."
+      ],
+      "expect": { "grouping": "one", "declined": true }
+    }
+  ]
+}
