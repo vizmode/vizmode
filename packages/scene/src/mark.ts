@@ -87,8 +87,8 @@ export interface Mark {
    */
   readonly scaleWidth?: true;
   /**
-   * How much of its width is a pen's, which no scale widens; see
-   * `Style.pen`. It is part of `width`.
+   * How much of its width is a pen's, which no scale widens, though a
+   * node drawn smaller thins it; see `Style.pen`. It is part of `width`.
    */
   readonly pen?: number;
   /**

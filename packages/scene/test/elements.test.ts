@@ -360,7 +360,7 @@ void suite("a stroke of width 0", () => {
 });
 
 void suite("a pen's width", () => {
-  void test("is added to a stroke's, and no scale widens it", () => {
+  void test("is added to a stroke's, no scale widens it, and a smaller node thins it", () => {
     const library = new Map<string, Component>([
       ...STANDARD_COMPONENTS,
       [
@@ -414,5 +414,7 @@ void suite("a pen's width", () => {
     // pen keeps its 0.05 at every size.
     assert.deepEqual(widths(1), { drawn: 0.2, penned: 0.25, pen: 0.05 });
     assert.deepEqual(widths(3), { drawn: 0.6, penned: 0.65, pen: 0.05 });
+    // Drawn at half its size, the pen thins with it.
+    assert.deepEqual(widths(0.5), { drawn: 0.1, penned: 0.125, pen: 0.025 });
   });
 });
