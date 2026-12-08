@@ -109,6 +109,7 @@ Updated 2026-12-07, morning. Agents work in worktrees, up to five at a time, and
 - **After a deploy, run `pnpm build`** before e2e: the deploy leaves the site's build in production, and the stack now says so.
 
 **Waiting on the user:**
+- **Series (#163):** a preliminary design to approve or change (PLAN.md, "Series"; reasoning in notebooks/hosting.md, 2026-12-08). Two questions are open there: whether the AI may make a series unasked, and where a story's series goes on a phone.
 - **The review agent:** the Anthropic key, and a few mild but unambiguous unsuitable examples in `~/.config/vizmode/review-eval/` so the eval can measure false approvals; then `pnpm --filter @vizmode/mcp review-eval --yes`.
 - **macOS Safari:** allow remote automation (`sudo safaridriver --enable`) to verify #28 there.
 - **Stripe:** a test-mode account and keys, the price and the free allowance (packages/auth/README.md, "Billing"). Creating the product, price and webhook needs the user's yes.
