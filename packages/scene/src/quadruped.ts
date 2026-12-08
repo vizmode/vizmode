@@ -973,7 +973,7 @@ function roundHead(
       // It caps the snout, so an outline given the animal rings it too.
       ...(b.outline === undefined
         ? { stroke: null }
-        : { stroke: b.outline, width: INTERIOR }),
+        : { stroke: b.outline, width: 0, pen: INTERIOR }),
     }),
   );
   if (b.whiskers) {
@@ -1085,7 +1085,8 @@ function whiskersAt(
           add(root, turn([0.24 * k, 0], look + a + 6 * tw)),
           add(root, turn([0.45 * k, 0.015 * k], look + a + 10 * tw)),
         ],
-        { key: `w${i}`, color, width: 0.018 * k },
+        // Drawn with a pen, so they stay whiskers at any size.
+        { key: `w${i}`, color, width: 0, pen: 0.018 },
       ),
     );
   }
@@ -1268,7 +1269,8 @@ function pointedHead(
           {
             key: `w${i}`,
             color: whiskerColor(coat),
-            width: 0.012 * unit,
+            width: 0,
+            pen: 0.012 * unit,
           },
         ),
       );
@@ -1383,7 +1385,8 @@ function drawTail(b: Build, r: Skeleton, coat: string, edge: number): Element {
               curve(pts, {
                 key: "tailEdge",
                 color: b.outline,
-                width: width + INTERIOR,
+                width,
+                pen: INTERIOR,
               }),
             ]),
         curve(pts, { key: "tailFill", color: coat, width }),
@@ -1447,7 +1450,8 @@ function drawTail(b: Build, r: Skeleton, coat: string, edge: number): Element {
             {
               key: `strand${i}`,
               color: inkOn(b.accent),
-              width: edge * 0.8,
+              width: 0,
+              pen: edge * 0.8,
             },
           ),
         ),
@@ -1537,7 +1541,8 @@ function longLeg(
           path(P.polyline(pts), {
             key: `${key}Edge`,
             color: b.outline,
-            width: width + INTERIOR,
+            width,
+            pen: INTERIOR,
           }),
         ]),
     path(P.polyline(pts), { key: `${key}Fill`, color: fur, width }),

@@ -1810,13 +1810,14 @@ function evaluatePass(
       let placedMarks = d.marks.map((mark) => {
         const at = moveMark(mark, m, moved);
         // Text scaled with its node is that much smaller on screen, and
-        // so is a stroke that scales with its drawing.
+        // so is a stroke that scales with its drawing, but for a pen's
+        // width, which keeps its weight at any scale.
         return mark.textSize !== undefined
           ? { ...at, textSize: mark.textSize * t.s }
           : mark.scaleWidth === true && t.s !== 1
             ? {
                 ...at,
-                width: mark.width * t.s,
+                width: (mark.width - (mark.pen ?? 0)) * t.s + (mark.pen ?? 0),
                 ...(mark.dash === null
                   ? {}
                   : { dash: mark.dash.map((x) => x * t.s) }),

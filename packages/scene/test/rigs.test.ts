@@ -542,8 +542,9 @@ void suite("Avian", () => {
  * Each retired component's drawing, anchors and box, hashed: Pour and
  * Heap as the code before #106 drew them, Dog, Bird and Rodent as they
  * have drawn since figures went flat (2026-12-07), which changed their
- * paint on purpose and none of their geometry. The aliases must keep
- * drawing every one exactly so.
+ * paint on purpose and none of their geometry, and since whiskers and
+ * wing bars took a pen's weight. The aliases must keep drawing every
+ * one exactly so.
  */
 const GOLDEN: [string, Record<string, unknown>, string][] = [
   ["Dog", {}, "cf057b55cde5e17c"],
@@ -576,33 +577,33 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
     },
     "17a8d088aa2cc84b",
   ],
-  ["Bird", {}, "199da935e9b40a52"],
+  ["Bird", {}, "a3625784bfea6864"],
   [
     "Bird",
     { kind: "owl", perch: true, beak: 0.4, neck: 0.3, eyes: 0.5 },
-    "1d2a70c2ee6b9aaf",
+    "cee28715e89d43b3",
   ],
   [
     "Bird",
     { kind: "hawk", pose: "fly", flap: 0.3, facing: "left" },
-    "7b6a865d79eeb2e0",
+    "06cb08465a300bf1",
   ],
   [
     "Bird",
     { pose: "peck", color: "sparrow", beak: 1, wings: 1, head: 20 },
-    "ad2697937f285a91",
+    "86502489ae78d66d",
   ],
   [
     "Bird",
     { kind: "owl", color: "barn", pose: "fly", flap: 1.6 },
-    "b513fc0e5c608966",
+    "454208f44da734b4",
   ],
-  ["Rodent", {}, "0b1a8269cabb900f"],
-  ["Rodent", { kind: "rat", pose: "sit", eyes: 0.3 }, "b20e2d28e5e90784"],
+  ["Rodent", {}, "f81688ca8825f146"],
+  ["Rodent", { kind: "rat", pose: "sit", eyes: 0.3 }, "1463224c5e1ca033"],
   [
     "Rodent",
     { pose: "run", color: "white", facing: "left", tail: 30, sniff: 0.3 },
-    "440df13300a02aff",
+    "881e41b554e003d3",
   ],
   ["Pour", { from: [0, 2], to: [2, 0], t: 0.5 }, "c86308329c91453f"],
   [

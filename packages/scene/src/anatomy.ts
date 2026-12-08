@@ -192,9 +192,10 @@ export function inkOn(fill: string): string {
 
 /**
  * How far the silhouette's line reaches outside the figure, and how
- * wide its lines inside are, when an outline is given. A cartoon's line
- * is heaviest round the whole shape and light where one part crosses
- * another.
+ * wide its lines inside are, when an outline is given, in the frame's
+ * units: each is a pen (`Style.pen`), the same weight however large a
+ * story draws the figure. A cartoon's line is heaviest round the whole
+ * shape and light where one part crosses another.
  */
 export const SILHOUETTE = 0.042;
 export const INTERIOR = 0.016;
@@ -209,7 +210,7 @@ export function painted(
   return (fill, extra = {}) =>
     outline === undefined
       ? { fill, stroke: null, ...extra }
-      : { fill, stroke: outline, width: INTERIOR, ...extra };
+      : { fill, stroke: outline, width: 0, pen: INTERIOR, ...extra };
 }
 
 /** A line drawn alone at least this wide is a part of the body, a limb or a tail. */
@@ -270,7 +271,8 @@ function widened(
           ...place,
           fill: color,
           stroke: color,
-          width: 2 * reach,
+          width: 0,
+          pen: 2 * reach,
           join: "round",
         }),
       );
@@ -281,7 +283,8 @@ function widened(
           fill: null,
           color,
           stroke: color,
-          width: p.width! + 2 * reach,
+          width: p.width!,
+          pen: (p.pen ?? 0) + 2 * reach,
           ...(p.cap === undefined ? {} : { cap: p.cap }),
           join: "round",
         }),
