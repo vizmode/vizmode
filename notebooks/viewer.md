@@ -888,3 +888,92 @@ The user: "I don't see the need to constantly rerun actual 11 Labs calls or Clau
 - The review eval (`pnpm --filter @vizmode/mcp review-eval`) is the one deliberate run against a real model. Nothing imports it or chains into it, it stops for `--yes`, and it builds its stories without a voice.
 
 **Verified:** check, lint (no warnings) and 2512 unit tests (2511 pass, 1 opt-in parity skip as before), with the real key in the shell. Every host-local e2e file through `launch.ts`, once with `ELEVENLABS_API_KEY` set in the shell and once with it unset: 65 of 65 pass both times, nothing skipped, the same tests, and no refused connection in either log. The live suite alone takes about 3.6 minutes, with WebKit.
+
+## Stories do no work while they can't be seen (2026-12-08)
+
+The user: "Please make sure that stories do no work when they're not visible."
+
+**Measured first.** `host-local/e2e/visibility-bench.ts` exports four stories with a speech stub and frames them where a person might not see them, in Playwright's Chromium:
+- a still Plot;
+- a tub of 24 dots circling on a clock;
+- a Tone whose pitch follows a clock;
+- three turns of about 4.6 s each.
+
+A probe in every frame (`e2e/visibility.ts`) counts animation frames, timers, fetches, audio nodes and narration sources started. The viewer counts its own ticks, scene evaluations and draws for a page that asks (`viewer/src/work.ts`). Each row is a 5 s window, after the story was put in place and a second's settling.
+- **A hidden page is made by hand.** Headless Chromium never hides a page, whatever the tabs or windows: `bringToFront`, `Browser.setWindowBounds` minimized and a background target all stay `visible`. A background tab and a minimized window are both a hidden document to the page, so the bench makes one: the document says it is hidden, fires `visibilitychange`, and the probe runs no animation frames, as browsers do.
+- **Main-thread time is too noisy to compare.** CDP's TaskDuration read 47–200 ms/s for the same in-view row across runs on this shared machine. The counts are exact, so the comparison rests on them.
+
+**What a story cost, before and after.** Frames, evaluations and draws were always equal. Evaluations are per second; narration lines are those started in the 5 s window; audio nodes are those made as the page opened.
+
+| where | doing | evaluations/s | Tone sounding | narration lines | audio nodes at open |
+|---|---|--:|--:|--:|--:|
+| in view, top or framed | any | 60 → 60 | 1 → 1 | 1 → 1 | 4–7 |
+| sandboxed frame, scrolled away | rest, clock | 0 → 0 | | | |
+| sandboxed frame, scrolled away | tone | 0 → 0 | **1 → 0** | | |
+| sandboxed frame, scrolled away | playing | 0 → 0 | | **0 → 1** | |
+| same-origin frame, scrolled away | clock | **60 → 0** | | | |
+| same-origin frame, scrolled away | playing | **60 → 0** | | 1 → 1 | |
+| hidden page | tone | 0 → 0 | **1 → 0** | | |
+| hidden page | playing | 0 → 0 | | **0 → 1** | |
+| frame set to display:none | tone, playing | 0 → 0 | **1 → 0** | **0 → 1** | |
+| frame shrunk to 0×0 | clock | **60 → 0** | **1 → 0** | 1 → 1 | |
+| frame never in view | poster | 0 → 0 | | | **4 → 0** |
+| frame 0×0 from the start | poster | **60 → 0** | | | **4 → 0** |
+| 20 frames, the first in view | poster | 60 → 60 in all | | | **80 → 4** |
+
+What it says:
+- **The browser already stops some of it.** Chromium runs no animation frames in a cross-origin frame out of view or not shown, nor in a hidden page. But a same-origin frame out of view, and any frame of 0×0, drew 60 frames a second for no one.
+- **Where the browser stopped the frames, it broke two things.**
+  - A Tone kept humming its last pitch for ever, since nothing told it to stop.
+  - A story playing stopped its narration at the end of the turn on screen, since the next turn started from a frame. On return it caught up a turn a frame, each starting part-way.
+- **Twenty frames to a page** opened twenty audio contexts and loaded, compiled and decoded all twenty stories, though only one was drawn. Their timers fired 2.4 times a second; now none do.
+- **The page's own load stays about 3.5 s of main thread either way**: twenty copies of a 5.5 MB exported page take that long to parse. The site's player is one cached 790 KB page, so there the parse is far smaller, and no real page frames twenty exports.
+
+**The rule, as built** in `viewer/src/visibility.ts`, `playback.ts` and `viewer.ts`. One implementation serves the local window, the view in Claude, the site's pages and embeds, and an export.
+- **Not visible** is any of these:
+  - outside the viewport: an IntersectionObserver on the stage, which inside a frame, cross-origin too, measures against the top page's viewport;
+  - the document hidden (`visibilitychange`);
+  - the stage without size: a ResizeObserver, since WebKit calls a 0×0 frame's content intersecting, and in Chromium a display:none frame's observers say nothing at all.
+- **Unseen, nothing is scheduled.** The playback asks for no animation frame and works out no frame. At rest that is all of it: no timer is set while unseen, and the e2e counts `setTimeout` calls to show it. Timers set while it was seen may still come due, such as the one that lets the audio output go 5 s after sound stopped.
+- **Seen again, it draws now's moment at once** and goes on. Nothing is caught up, since a picture depends only on its moment.
+  - It draws within the visibility callback itself rather than at the next frame. A page shown and a stage resized are both told before the browser paints, so the first picture shown is now's.
+  - An IntersectionObserver is told only after a paint. So a story scrolled back in shows its old picture for one frame, in the sliver at the viewport's edge.
+- **A story playing keeps its narration going** out of view and in a hidden page, as a video and an audio element do. It advances by the audio clock on one timer a chapter (`#follow`: at the chapter's end, or every 0.25 s while the next turn waits for its voice), and draws nothing.
+  - **Why a hidden page too:** every browser keeps media playing in a background tab, and the user's rule of 2026-12-06 is that switching tabs never pauses the player. A story that reaches its end while hidden now says so when it does, so the transport takes it as the explicit pause that rule asks for, rather than learning it on return.
+  - **The timers, hidden:** Chromium exempts a page playing audio from timer throttling, so the turns follow on as they would. A muted story, hidden, may be throttled to one timer a second, so a turn can start up to a second late, which no one is there to hear or see.
+  - **It does not pause a muted story.** Pausing would change the person's state behind their back, which costs more to explain than one timer a turn.
+- **Tones go quiet** when unseen, playing or not (`Narration.quiet`). A Tone follows the picture frame by frame, and with no frames it can only drone a stale pitch. The next frame drawn sounds it again, as tones.ts's rules say.
+- **A story never near opens nothing**: no fonts, no shaper, no state, no compile, no narration fetched, and no audio context, which Narration now opens when first wanted.
+  - It opens when it comes within a screen of the viewport (`NEAR_MARGIN`), shown and sized. A browser applies that margin only within one origin, so inside a cross-origin frame it opens on coming into view.
+  - **One exception:** a view that may start playing with no press of its own opens at once. That is the session's own window, and the conversation's latest reply or turn, which takes up the story from the view above as that one ends. What it plays is heard wherever it is. An in-chat view not near within 250 ms reads its state once to learn which it is; an older reply's view then waits.
+  - **Why the exception:** without it, a person watching one reply's view play, with the next reply's view below the fold, would hear the story stop at the end of the first.
+
+**A press on Play before the player has loaded**, from the coordinator the same day. Two agents found it lost on the site: `.player:not(.loaded) iframe { pointer-events: none }` gave the press to a poster that took no click. Deferred opening widens that window. Now:
+- **Before the player's page has loaded,** a transparent button over the poster takes the press, and the pill says "Starting the story…" with a spinner.
+  - The player asks as it opens whether a press is held (relay.ts's `pressed`), and plays when told yes.
+  - Its sound starts from the page's press, which Chromium allows a frame the page lets autoplay (`allow="autoplay *"`).
+  - WebKit allows a frame sound only on a gesture of its own. There the story starts and waits on its Play for sound, as any story does whose sound has yet to start.
+- **Once the player's page has loaded,** the frame takes the press itself. It holds it while the story still loads, before there is a view (`relayed.ts`, `primeAudio`), or while the view opens (`viewer.ts`'s `held`). The sound starts within the press, so it plays in WebKit too, and the page shows the same pending state (relay.ts's `held`).
+- **Measured on the way:** Chromium sends no input to a cross-origin frame at opacity 0. Until it has drawn, the frame is at opacity 0.01 instead, which shows nothing over the poster and takes the press.
+- **The embed page** holds a press the same way.
+
+**Tests:**
+- **Unit**, with fake observers, frames and timers (`viewer/test/visibility.test.ts`, `playback.test.ts`, `audio.test.ts`):
+  - unseen, a playback draws nothing, asks for no frame, and sets no timer at rest;
+  - seen again, it draws now's moment at once;
+  - playing unseen, it starts each next turn's lines at its chapter's end on one timer, says `ended` and `play` in order, and rests at the end;
+  - a pause clears the timer, Tones are quieted once, and no audio context opens until wanted.
+- **`host-local/e2e/visibility.e2e.ts`:**
+  - scrolled away in a sandboxed frame and a same-origin one: zero frames, evaluations and draws, and no timer set; then resumed, the dots where they are now;
+  - a hidden page: zero ticks and evaluations, the Tone quiet, then humming again;
+  - playing: the next turn's line starts out of view and again hidden, drawing nothing, and the bar reads where the story is on return;
+  - 20 frames: the page costs one story's evaluations, the 19 unseen frames made no frame and no audio node since opening, and the tenth opens when scrolled to;
+  - WebKit: zero work scrolled away.
+- **`mcp/e2e/interface.e2e.ts`** presses before load on the full local stack:
+  - Chromium runs with `--autoplay-policy=document-user-activation-required`, the policy people get, and presses on the poster and on the frame;
+  - WebKit presses on the frame, then on the poster and then on its Play for sound;
+  - each time, the pending state shows, the story plays, and its audio context runs.
+
+**Verified** after rebasing on main (`d80f5b1`): build, check, lint (no warnings), 2632 unit tests (2631 pass, 1 opt-in skip as before), every host-local e2e file (71 of 71, none skipped), and mcp's interface and share-view e2e (6 of 6).
+
+**Not verified:** a real background tab or minimized window (headless can't make one), Firefox, Safari itself, and the in-chat view in claude.ai, where only the latest reply's view now opens unseen.
