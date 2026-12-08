@@ -104,6 +104,12 @@ const credit =
           <span class="player-loading" role="status" hidden>
             Loading the story…
           </span>
+          <button
+            type="button"
+            class="player-press"
+            aria-label={`Play ${title}`}
+            hidden
+          ></button>
           <a
             class="brand"
             href={page}
@@ -132,9 +138,49 @@ const credit =
 
       const root = document.querySelector<HTMLElement>("main.embed");
       const loading = root?.querySelector<HTMLElement>(".player-loading");
+      const pressButton =
+        root?.querySelector<HTMLButtonElement>(".player-press") ?? null;
       let frame: HTMLIFrameElement | null = null;
 
-      const show = () => root?.classList.add("playing");
+      /**
+       * A press on Play before the player shows, held until it asks
+       * (relay.ts's `pressed`), as the site's own player holds one
+       * (islands/StoryPlayer): never lost to a player still loading.
+       */
+      let pressed = false;
+      let shown = false;
+      const asking: ((pressed: boolean) => void)[] = [];
+
+      const show = () => {
+        root?.classList.add("playing");
+        shown = true;
+        for (const answer of asking.splice(0)) answer(pressed);
+      };
+
+      /** A press, on the poster or on the frame while it opened: held. */
+      const hold = () => {
+        if (pressed || shown) return;
+        pressed = true;
+        if (pressButton !== null) {
+          pressButton.hidden = false;
+          pressButton.setAttribute("aria-busy", "true");
+          pressButton.setAttribute(
+            "aria-label",
+            `Starting ${root?.dataset.title ?? "the story"}…`,
+          );
+        }
+        if (loading) {
+          loading.textContent = "Starting the story…";
+          loading.classList.add("pressed");
+          loading.hidden = false;
+        }
+        for (const answer of asking.splice(0)) answer(true);
+      };
+
+      if (pressButton !== null) {
+        pressButton.hidden = false;
+        pressButton.addEventListener("click", hold);
+      }
 
       /**
        * The player, loaded once, when the embed is first in view, and
@@ -149,13 +195,24 @@ const credit =
         frame.allow = el.dataset.allow ?? "";
         frame.allowFullscreen = true;
         frame.addEventListener("load", () => {
-          if (loading) loading.hidden = true;
+          // From now on the frame takes a press itself, as the person's
+          // own gesture there, and holds one made before it has drawn.
+          root?.classList.add("framed");
+          if (!pressed) {
+            if (loading) loading.hidden = true;
+            if (pressButton) pressButton.hidden = true;
+          }
           setTimeout(show, QUIET_PAGE_MS);
         });
         // The visitor's captions and sound, which the frame can't keep.
         keepPrefs(frame);
         serveRelay(frame, new ContentSource(el.dataset.story ?? ""), {
           onPainted: show,
+          onHeld: hold,
+          pressed: () =>
+            pressed || shown
+              ? Promise.resolve(pressed)
+              : new Promise<boolean>((answer) => asking.push(answer)),
           // Playing here is a view, as on the story's own page.
           onPlaying: viewCounter(el.dataset.views ?? ""),
           openLink: (href) => {
@@ -244,9 +301,15 @@ const credit =
     pointer-events: none;
     transition: opacity var(--vm-slow) var(--vm-ease);
   }
+  /* Once its page has loaded, the frame takes a press, and holds one made
+     before it has drawn (site.css's .player.framed says why it is all but
+     transparent until then, rather than transparent). */
+  .embed.framed :global(iframe) {
+    opacity: 0.01;
+    pointer-events: auto;
+  }
   .embed.playing :global(iframe) {
     opacity: 1;
-    pointer-events: auto;
   }
   .embed.playing .poster {
     opacity: 0;
@@ -259,7 +322,8 @@ const credit =
     top: calc(50% - var(--player-bar) / 2);
     transform: translate(-50%, -50%);
   }
-  .embed.playing .player-loading {
+  .embed.playing .player-loading,
+  .embed.playing .player-press {
     display: none;
   }
   /* VizMode's name, small, in the corner: the way to the story's page. */

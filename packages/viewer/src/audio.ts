@@ -122,8 +122,40 @@ function isWebKit(): boolean {
   );
 }
 
+/** A context started by a press before the narration was made (`primeAudio`). */
+let primed: AudioContext | null = null;
+
+/**
+ * Starts the page's sound on a press made before the viewer has opened,
+ * within the press, which is when a browser lets sound start: the
+ * narration made later takes this context for its own. WebKit lets a
+ * context start only during a gesture, so one started later, from a
+ * press held until then, would wait for another.
+ */
+export function primeAudio(): void {
+  if (primed !== null) {
+    return;
+  }
+  try {
+    primed = new AudioContext();
+    void primed.resume().catch(() => undefined);
+  } catch {
+    primed = null;
+  }
+}
+
 export class Narration {
-  #ctx: AudioContext;
+  /**
+   * The context, opened when first wanted, as when the story opens: a
+   * story never near the viewport opens none (visibility.ts).
+   */
+  #context: AudioContext | null = null;
+  get #ctx(): AudioContext {
+    return (this.#context ??= this.#open());
+  }
+  set #ctx(ctx: AudioContext) {
+    this.#context = ctx;
+  }
   /** Where narration plays: the bus that dips under played notes. */
   #voice!: GainNode;
   /** Where notes and Tones play. */
@@ -193,7 +225,6 @@ export class Narration {
         // The default category, which the silent switch may mute.
       }
     }
-    this.#ctx = this.#open();
     if (typeof document !== "undefined") {
       let hiddenAt: number | null = null;
       document.addEventListener("visibilitychange", () => {
@@ -226,7 +257,8 @@ export class Narration {
   }
 
   #open(): AudioContext {
-    const ctx = new AudioContext();
+    const ctx = primed ?? new AudioContext();
+    primed = null;
     // Voice and music meet in the limiter a video's mix uses too. A
     // wave shaper reads its input from -1 to 1, so the sum is halved on
     // the way in and the curve takes it from twice that range.
@@ -352,6 +384,11 @@ export class Narration {
   #idle(): void {
     if (this.#parkTimer !== null) {
       clearTimeout(this.#parkTimer);
+      this.#parkTimer = null;
+    }
+    if (this.#context === null) {
+      // No context, nothing to let go.
+      return;
     }
     const timer = setTimeout(() => {
       this.#parkTimer = null;
@@ -478,7 +515,7 @@ export class Narration {
 
   set muted(value: boolean) {
     this.#muted = value;
-    if (value) {
+    if (value && this.#context !== null) {
       this.stop();
       this.#tones.silence();
       const at = this.#ctx.currentTime;
@@ -669,6 +706,10 @@ export class Narration {
   }
 
   stop(): void {
+    if (this.#context === null) {
+      // Nothing was ever played.
+      return;
+    }
     for (const s of this.#sources) {
       try {
         s.stop();
@@ -822,6 +863,17 @@ export class Narration {
       this.#notes.set(key, buffer);
     }
     return buffer;
+  }
+
+  /**
+   * Fades every Tone out, as the picture they follow stops being drawn
+   * while it can't be seen; the next picture drawn sounds them again.
+   * Narration and the notes scheduled with it play on.
+   */
+  quiet(): void {
+    this.#tones.silence();
+    // With nothing else sounding, the output is let go in a while.
+    this.#idle();
   }
 
   /**

@@ -167,7 +167,16 @@ function narration() {
     fetched.push(key);
     return Promise.resolve(new ArrayBuffer(8));
   });
-  return { n, fetched, ctx: () => FakeContext.made.at(-1)! };
+  return {
+    n,
+    fetched,
+    // Its context, opened by asking for its clock if nothing has yet,
+    // as the story does once it opens.
+    ctx: () => {
+      n.now();
+      return FakeContext.made.at(-1)!;
+    },
+  };
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -221,6 +230,16 @@ void suite("Narration, when the audio is interrupted", () => {
     assert.deepEqual(fetched, ["a"]);
     assert.equal(fresh.started.length, 1);
     assert.deepEqual(fresh.started[0], { when: 0, offset: 1 });
+  });
+
+  void test("opens no context until one is wanted, as by a story never near the viewport", () => {
+    const n = new Narration(() => Promise.resolve(new ArrayBuffer(8)));
+    n.muted = true;
+    n.muted = false;
+    n.stop();
+    assert.equal(FakeContext.made.length, 0);
+    n.now();
+    assert.equal(FakeContext.made.length, 1);
   });
 
   void test("in WebKit, a context waiting for its first click is not taken for an interrupted one", async () => {
