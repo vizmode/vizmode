@@ -52,6 +52,7 @@ import * as MediaR2 from "../media/media-r2.ts";
 import * as MediaSql from "../media/media-sql.ts";
 import * as PosterOps from "../poster/poster-ops.ts";
 import type * as Publication from "../publication/publication.ts";
+import { seriesKeeper } from "../series/series-keeper.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
 import type { StoryMeter } from "../usage/usage-ops.ts";
@@ -222,6 +223,8 @@ export function hostOf(
     },
     prefs: prefsOf(context),
     feedback: FeedbackSink.sink({ context }, { record, client }),
+    // The person's series, in their studio (series-keeper.ts).
+    series: seriesKeeper(env, context.entity.studioId),
     log: (line) => console.log(`vizmode ${context.entity.storyId}: ${line}`),
     fault: (line) =>
       console.error(`vizmode ${context.entity.storyId}: ${line}`),
