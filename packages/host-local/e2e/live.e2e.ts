@@ -1236,22 +1236,36 @@ export default component({
     const plays = (log: LoggedEvent[], beat: string) =>
       log.filter((e) => e.kind === "play" && e.beat === beat);
     // Played before its voice is made, a turn plays without it; the
-    // play is wanted once the voice is on disk. The speech service has
-    // taken over 30 s to answer while other sessions used it.
-    const voiced = async (beat: string) => {
+    // play is wanted once the voice is on disk, and once the page has
+    // heard so: it fetches a line's audio as its word of it arrives, which
+    // a busy machine delivers later. The speech service has taken over
+    // 30 s to answer while other sessions used it.
+    const voiced = async (page: Page, beat: string) => {
       const file = path.join(live.home, "sessions", "prompt", "session.json");
       const deadline = Date.now() + 90_000;
+      let audio: string[];
       for (;;) {
         const s = JSON.parse(await fs.readFile(file, "utf8")) as {
           beats: { id: string; lines: { audio?: string }[] }[];
         };
         const lines = s.beats.find((b) => b.id === beat)?.lines ?? [];
         if (lines.length > 0 && lines.every((l) => l.audio !== undefined)) {
-          return;
+          audio = lines.map((l) => l.audio!);
+          break;
         }
         assert.ok(Date.now() < deadline, `${beat} was never voiced`);
         await new Promise((r) => setTimeout(r, 200));
       }
+      await page.waitForFunction(
+        (keys) => {
+          const fetched = performance
+            .getEntriesByType("resource")
+            .map((e) => e.name);
+          return keys.every((k) => fetched.some((name) => name.includes(k)));
+        },
+        audio,
+        { timeout: 30_000, polling: 100 },
+      );
     };
     try {
       // The bar's play button clicked while the overlay asks for sound:
@@ -1267,7 +1281,7 @@ export default component({
         ],
       });
       await page.waitForSelector(".start", { timeout: 30_000 });
-      await voiced("b1");
+      await voiced(page, "b1");
       await page.click('.transport button[aria-label^="Play"]');
       const heard = await live.until(
         "b1 never played",
@@ -1293,7 +1307,7 @@ export default component({
         ],
       });
       await fresh.waitForSelector(".start", { timeout: 30_000 });
-      await voiced("b2");
+      await voiced(fresh, "b2");
       await fresh.$eval('.transport button[aria-label^="Play"]', (b) =>
         (b as HTMLElement).click(),
       );
