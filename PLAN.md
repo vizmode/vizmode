@@ -378,7 +378,7 @@ So the split is by weight instead. MathJax is a lazy chunk, loaded only for a st
 
 ## Work accounts on the website (auto-connect members on vizmode.ai)
 
-Designed on 2026-12-07 at the user's request: "Please have an sub-agent thoughtfully design how the website should work with auto-connect. Publishing to the gallery don't need to be available. Sharing with links should work though. Think through the enterprise security story and use cases, and craft a clean, simple approach." This is a design, not yet built. The reasoning, the alternatives, the threats and the sources are in notebooks/hosting.md ("Work accounts on the website", 2026-12-07).
+Designed on 2026-12-07 at the user's request: "Please have an sub-agent thoughtfully design how the website should work with auto-connect. Publishing to the gallery don't need to be available. Sharing with links should work though. Think through the enterprise security story and use cases, and craft a clean, simple approach." The user approved it the same day ("please proceed with the work-accounts design, including the 180 day and 8-hour session numbers"), and it was built then, not yet deployed. The reasoning, the alternatives, the threats and the sources are in notebooks/hosting.md ("Work accounts on the website", 2026-12-07); what was built, what changed from this design and why, and what only claude.ai can verify, in its next entry.
 
 **The problem.** A member whom their organization's Claude auto-connects has a VizMode account that exists only through Claude. It is keyed by issuer and email (or issuer and `sub`), and it is never joined to a Google or GitHub account. So vizmode.ai doesn't know them. They can't open their story's page, My stories or Account, or share and download from the site. In chat, the view and its Share popover work over MCP.
 
@@ -452,7 +452,7 @@ Designed on 2026-12-07 at the user's request: "Please have an sub-agent thoughtf
       - deleting one account or all of them;
       - blocking the issuer.
     - **The proof:** VizMode gives the admin a one-time code to enter as the Tenant ID in Claude's auto-connect setup. The next assertion from their issuer carries it as `aud_tenant`, which only someone who can edit that setup can cause. They clear the field afterward.
-    - **Done by hand at first:** the maintainer runs it with `review issuer prove|members|block` and `review member delete`. A self-serve admin page is deferred.
+    - **Done by hand at first:** the maintainer runs it with `review issuer prove|members|block|unblock|show` and `review member delete`; `review member retention` once sets the 180-day alarm of accounts made before it. A self-serve admin page is deferred.
 12. **Naming the organization.**
     - **What the site shows:** the member's email, on the account menu, My stories and Account. The email is what Claude vouches for, and its domain names the organization in practice.
     - **A registered identity provider's issuer** also shows the name the maintainer registered.
@@ -489,7 +489,7 @@ Designed on 2026-12-07 at the user's request: "Please have an sub-agent thoughtf
   - `signedIn()`, which serves `/authorize`, `/signin` and the handoff, ignores sessions of work accounts.
 - **vizmode-mcp:**
   - the app-only tool `scene_view_site_link`;
-  - `ViewSharing` adds `publishable`;
+  - the view's sharing answer adds `account` (`personal` or `work`), from which the view also knows whether the story may be published;
   - SiteRpc's `publish` and `vote` refuse a work account, with words a person reads.
 - **The site:** the Visitor type, the badge, the account variants, the share sheet without Publish, the vote control hidden, the sign-in line, the 404 line. All of it is built from `packages/ui`'s badge, note and settings sections, with no new component.
 
