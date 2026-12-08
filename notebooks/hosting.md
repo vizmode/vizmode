@@ -1134,3 +1134,88 @@ Once deployed, check with each network's preview tool (LinkedIn's Post Inspector
 - that a real member's token reaches `scene_view_site_link` and the card shows their address;
 - that the `MEMBERS` binding from vizmode-auth to vizmode-mcp deploys while vizmode-mcp does not yet have `MemberRpc` (the deploy order is vizmode-auth first), and that the cycle of bindings is accepted; nothing calls it for 180 days;
 - the Tenant ID proof with a real organization, and every other check the design listed.
+
+## Series: a preliminary design (2026-12-08)
+
+The user asked for a series feature: "A series would basically be a playlist, but I'd call it a series. Maybe have a sub-agent think hard and explore such a feature and propose a preliminary design for it." It also answers #163. The decisions are in PLAN.md, "Series". This entry holds what they rest on, and what was weighed and left out. Nothing is built.
+
+**The material, as it is today** (production's `/gallery.json`, 37 stories):
+- **The VizMode series crowds the gallery:** 8 of the first 24 cards are its stories, near-identical cards one after another.
+- **Its stories repeat the series' framing:** each description opens with "For new contributors:". A series' own description carries that once.
+- **Series already exist, unnamed:**
+  - the three Earth's Children book reports, published in a row;
+  - "Ratios: For Every…" then "Unit Rates: The Power of One", which says it is "built on the ratios lesson";
+  - "The Nightly: Sunday, December 6, 2026", a dated episode of something recurring.
+- **The 23-story claude.ai session** (#163) asked for ordering, previous and next links, a shared sources card or glossary, and a way to reuse a sequence-diagram component it wrote once.
+- **The VizMode series runs 30 minutes** in all (each story 3:06 to 4:33), so each story is a sitting of its own, and a series is watched across sittings.
+
+**What mature products do, and what was taken:**
+- **YouTube** separates playlists (anyone's videos, a video in many) from series playlists (one channel's own videos, a video in at most one).
+  - **Taken:** the second, for the reason YouTube gives. Only a single series lets a video's page say where it stands and what's next without a list parameter in its address.
+  - **Avoided:** YouTube keeps a removed or private video's row in a playlist as "[Private video]" or "[Deleted video]". Here, hidden stories vanish and the numbers close up.
+- **Podcasts** (Apple's `itunes:type`) mark a show "serial", oldest first, to be heard in order, or "episodic", newest first.
+  - **Taken:** serial only at first. Every case but The Nightly is serial, and the owner can order a recurring series by hand. Episodic is deferred.
+  - **Also taken:** a new episode lifts the show, so Newest dates a series by its newest published story.
+- **Netflix** plays the next episode after a countdown, and added a setting to turn it off after years of complaints. Not taken: the user's rule is that nothing unasked moves the playhead. The end card offers, and waits.
+- **Course platforms** (Coursera, Khan Academy) show progress and "Continue". Wanted, and deferred: it needs a watched record, which signed-out viewers would have to keep in the browser and the privacy page would have to say.
+- **Collections of anyone's work** (YouTube playlists, Pinterest boards) were not taken. No case needs one. Each would need review of other people's stories, could break when they unpublish, and would blur whom a series credits. A fork gives a curator the same result, credited.
+
+**Decided, with what was rejected:**
+- **A story in one series only.**
+  - **Rejected, many series per story,** with the context carried in the address (`/series/<id>/3` or `/story/<page>?series=`).
+  - **Why:** it gives a story two or more pages and makes share cards, votes and views ask which one, and arriving from search or a shared link would show no series.
+  - **What one series buys:** the story's one page always knows its series, so nothing in the address changes.
+- **Visibility per series, filtered per story.**
+  - **Rejected, a series shares and publishes its stories with it:** it does to other objects what the person didn't choose. Publishing would also push stories into review unasked.
+  - **Rejected, a series has no visibility of its own and is visible when all its stories are:** one private draft at the end would hide the whole series, and a series of 23 is published as it grows.
+  - **Kept:** each viewer sees the stories they may see, in order, numbered without gaps. Link-only stories never show in a published series, since its page is public and indexed, and listing them there would make them findable without review.
+- **Review of the series' text.**
+  - **Rejected, no review because each story is reviewed:** the title and description are public words of the author's, on a page and a card of their own. Review has covered every public field since 2026-12-07.
+  - **Rejected, an uploaded cover:** it would be a new picture to review, store and delete. The cover is a story's poster, already reviewed.
+- **Folding stories into their series when browsing.**
+  - **Rejected, a Series shelf among the categories with the stories left as they are:** the gallery stays crowded, and a series shows only to someone who goes looking.
+  - **Rejected, series cards shown beside their stories:** every story would show twice.
+  - **Kept:** the gallery shows a series as one card, as podcast and course directories show shows and courses, not episodes. Search still finds each story.
+  - **To watch:** a strong story inside a series reaches the grid only through its series (PLAN.md, Checks).
+- **Three ways to make one, and no new tool.**
+  - **Rejected, a `scene_series` tool** (create, add, order): another description to fit, and another set of choices for every client.
+  - **Kept:** the series is named in the story's metadata, as the title and category already are. The model names a series as it names the story. The site does the arranging, and the person's choices win, as they do for titles.
+  - **The maintainer's CLI:** the curated studio has no one to sign in, so it gets the CLI.
+- **Carrying components: `library` on scene_new, not series membership.**
+  - **Rejected, a story reaching its series' earlier stories' libraries:**
+    - a story's code would depend on another story, which can be deleted, changed or unpublished;
+    - forks and exports would need the chain;
+    - a series is often arranged after the stories are made, too late to help.
+  - **Rejected, copying the whole library by default:** every story would carry code it never uses.
+  - **Kept:** named components and their imports are copied, the way a fork copies, so each story stays self-contained. It helps any run of related stories, in a series or not.
+- **The shared sources card or glossary.**
+  - **Rejected, a glossary:** it is content written for the series. It needs a place, a voice and review of its own, and a story in the series can be that glossary.
+  - **Rejected, a sources card authored for the series:** each story already stamps its sources.
+  - **Kept:** the series page merges its visible stories' sources, deduplicated, at no cost to the author.
+- **No autoplay.** The end card shows the next story, Play next and Replay. Play next goes to the next story's page with `?play`.
+  - **Rejected, continuing in the same frame with `history.pushState`:** it keeps the press, so sound starts reliably. But it turns the server-rendered story page into an app that swaps title, particulars, votes, license and share sheet. Deferred until the check shows browsers need it.
+- **No word for a member in the interface.** It is "3 of 8" beside the series' name, and "8 stories" on the cover.
+  - **Rejected, "Episode":** TV's word, odd for a lesson or a book report.
+  - **Rejected, "Part":** it suggests one work cut up.
+  - **Rejected, "Lesson":** a course's word, wrong for news.
+  - "Stories" is already the product's word.
+
+**The mockups, and what looking changed.** They were drawn on the site's own CSS (tokens, components, site.css), with production's posters and gallery text, and rendered at 2× in Playwright's Chromium through `host-local/e2e/launch.ts`. They are in the session's scratch folder, `series/mock/` (`build.ts` writes them, `shoot.ts` renders them to `png/`):
+- `1-series-page`: the series page as a visitor sees it;
+- `2-story-in-series`: a story's page in its series, at its end with Up next;
+- `3-story-phone`: the same story on a phone, mid-play;
+- `4-gallery`: the gallery with three series folded in;
+- `5-owner-series`: the owner's series page;
+- `6-add-to-series`: My stories' dialog;
+- `7-share-card`: the series' card.
+
+Changed by looking:
+- **The plates behind a cover** were drawn in the surface tone and could hardly be seen. They also pushed a series card's poster 10 px below its neighbors, breaking the grid's line. Now they rise into the row gap, in the ink at 10% and 18% over the page, with a hairline.
+- **A story's page said the series twice:** "Series · 3 of 8 / How VizMode works" headed the panel under the eyebrow "How VizMode works · 3 of 8". The panel now heads with the name and "8 stories · 30 min", and the current row shows the place.
+- **Previous and Next** were full-width buttons at the panel's foot, nine rows below its head. They are now icon buttons in its head.
+- **The owner's page** badged every row and repeated the same fact in a note above the list. "Published" eight times down the column was noise. Now only a story narrower than the series is badged ("Link only", "Private"), and the status line says it once.
+- **The share card** repeated "8 stories" on the poster and in the line beside it. The poster's badge went.
+
+**Open, for the user:**
+- **May the AI put stories in a series unasked,** as it sets the category, or only when the user's request implies a sequence? The series it makes are private, so unasked grouping costs little. The 23-story session wanted it done as it went. The plan's description has Claude do it "when the user is making several stories meant to be watched in order", and the AI step's measurement checks it.
+- **On a phone, where does the series go?** The plan puts the panel after the story's particulars, with the end card offering the next story. A compact "Next: <title>" line directly under the player would put the next story within reach earlier, at the cost of one more thing above the title.
