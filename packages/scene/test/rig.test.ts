@@ -640,7 +640,8 @@ void suite("the dressed plans pose as Rig does", () => {
  * skeleton sums the same angles in another order, so the last digits
  * of a float may differ, and nothing drawn may. Hashed again when
  * figures went flat (2026-12-07), which changed their paint and not
- * one point of their geometry.
+ * one point of their geometry, and when whiskers, wing bars and a
+ * tail's strands took a pen's weight.
  */
 const BEFORE: [string, Record<string, unknown>, string][] = [
   ["Person", { pose: "stand", facing: "front" }, "df362770b9da66fb"],
@@ -685,9 +686,9 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       },
       pose: "run",
     },
-    "f5618fa5596bac1f",
+    "5b96c922252dd612",
   ],
-  ["Avian", { pose: "fly" }, "3684dac79b0ccf9a"],
+  ["Avian", { pose: "fly" }, "65d69eeb1013239a"],
   [
     "Avian",
     {
@@ -702,7 +703,7 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       proportions: { length: 1.3, girth: 1.35, head: 1.6 },
       pose: "perch",
     },
-    "6690f7bacee3dd89",
+    "46701ff2c1f7351f",
   ],
 ];
 

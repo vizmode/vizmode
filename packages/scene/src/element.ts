@@ -100,6 +100,15 @@ export interface Style {
    * which would swell into blobs on a figure scaled small.
    */
   readonly scaleWidth?: boolean;
+  /**
+   * A pen's width, in the frame's units, added to the stroke's own: a
+   * line that keeps one weight however large its node is drawn, as a
+   * cartoonist's pen does, and thins with it drawn smaller than its
+   * own size, so it is never heavier than designed. `width` widens
+   * with `scaleWidth`; the pen never does. A figure's outline and its
+   * whiskers are drawn with one.
+   */
+  readonly pen?: number;
   /** Softens the drawing's edges over about this many scene units. */
   readonly blur?: number;
   /**
@@ -316,6 +325,7 @@ const STYLE_KEYS = [
   "join",
   "trueColor",
   "scaleWidth",
+  "pen",
   "blur",
   "glow",
   "blend",

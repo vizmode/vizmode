@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
-import { tonesOf } from "../src/anatomy.ts";
+import { INTERIOR, SILHOUETTE, tonesOf } from "../src/anatomy.ts";
 import type { RGBA } from "../src/color.ts";
 import {
   BACKGROUND,
@@ -25,10 +25,17 @@ import { STANDARD_COMPONENTS } from "../src/std.ts";
 
 const shaper = await testShaper();
 
-function draw(use: string, props: Record<string, unknown>): Frame {
+function draw(use: string, props: Record<string, unknown>, scale = 1): Frame {
   const s: Scene = {
     name: "test",
-    nodes: [{ id: "n", use, props }],
+    nodes: [
+      {
+        id: "n",
+        use,
+        props,
+        ...(scale === 1 ? {} : { place: [{ center: [0, 0] }, { scale }] }),
+      },
+    ],
     params: {},
     camera: {},
   };
@@ -239,5 +246,69 @@ void suite("flat figures", () => {
     // White: its light stays under white.
     const [, , wl] = of("#ffffff");
     assert.ok(wl! < 0.92);
+  });
+
+  void test("an outline keeps its weight in the frame however large the figure is drawn, and thins drawn small", () => {
+    // A story enlarges a figure by scaling its node; a cartoonist's pen
+    // is the same width at every size, while the figure's own forms,
+    // a limb's thickness, grow with it. Drawn smaller than its own size,
+    // a figure's line thins with it, never heavier than designed.
+    const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+    for (const [use, props] of FIGURES) {
+      for (const scale of [0.3, 0.5, 1, 2, 4]) {
+        const k = Math.min(1, scale);
+        const f = draw(use, { ...props, outline: "#c9b6ff" }, scale);
+        const what = `${use} ${JSON.stringify(props)} at ${scale}`;
+        const outer = f.marks.filter(
+          (m) => m.key.includes("/silhouette/") && filled(m),
+        );
+        assert.ok(outer.length > 0, what);
+        for (const m of outer) {
+          assert.ok(
+            near(m.width, 2 * SILHOUETTE * k),
+            `${what}: ${m.key} ${m.width}`,
+          );
+        }
+        const inside = f.marks.filter(
+          (m) =>
+            !m.key.includes("/silhouette/") &&
+            filled(m) &&
+            stroked(m) &&
+            !FEATURES.has(part(m)),
+        );
+        assert.ok(inside.length > 0, what);
+        for (const m of inside) {
+          // Over a part, or under a Rig layer, half of which shows.
+          assert.ok(
+            near(m.width, INTERIOR * k) || near(m.width, 2 * INTERIOR * k),
+            `${what}: ${m.key} ${m.width}`,
+          );
+        }
+      }
+    }
+    const thigh = (scale: number) =>
+      marksOf(draw("Person", { outline: "gold" }, scale), "thighL").find(
+        (m) => part(m) === "thighL" && !m.key.includes("/silhouette/"),
+      )!.width;
+    assert.ok(near(thigh(2), 2 * thigh(1)));
+  });
+
+  void test("whiskers and a wing's bars are drawn with a pen too", () => {
+    const widths = (
+      use: string,
+      props: Record<string, unknown>,
+      name: RegExp,
+    ) =>
+      [1, 3].map((scale) =>
+        draw(use, props, scale)
+          .marks.filter((m) => name.test(part(m)))
+          .map((m) => m.width),
+      );
+    const [w1, w3] = widths("Quadruped", { whiskers: true }, /^w\d$/);
+    assert.equal(w1!.length, 3);
+    assert.deepEqual(w3, w1);
+    const [b1, b3] = widths("Avian", {}, /^bar\d$/);
+    assert.ok(b1!.length > 0);
+    assert.deepEqual(b3, b1);
   });
 });
