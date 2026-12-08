@@ -156,9 +156,11 @@ void suite("the contrast check", () => {
     },
   };
 
-  void test("judges a figure's limbs by their fill, the darker rim under each being its edge", () => {
-    // Light clothes read on the slate wall, though the outline darkened
-    // from them does not: once warned of as "ann.thighLEdge" and the rest.
+  void test("judges a figure's limbs by their fill, with no rim drawn under them", () => {
+    // Light clothes read on the slate wall. Figures once drew a darker
+    // rim under each limb, warned of as "ann.thighLEdge" and the rest;
+    // flat, they draw none. Its shoes, as dark as the wall, may be
+    // named; its clothes and limbs are not.
     const light = run([
       wall,
       {
@@ -174,7 +176,13 @@ void suite("the contrast check", () => {
         },
       },
     ]);
-    assert.deepEqual(faint(light), []);
+    assert.deepEqual(
+      faint(light).filter(
+        (w) => !/^ann: "ann\.footL" and "ann\.footR"/.test(w),
+      ),
+      [],
+    );
+    assert.ok(!light.marks.some((m) => /Edge|silhouette/.test(m.key)));
     assert.deepEqual(
       faint(run([wall, { id: "rex", use: "Quadruped", props: {} }])).filter(
         (w) => /Edge|tailFill|legFrontFill|legBackFill/.test(w),

@@ -638,10 +638,12 @@ void suite("the dressed plans pose as Rig does", () => {
  * Person, Quadruped and Avian, hashed as the code before they stood on
  * the shared skeleton drew them, every number rounded to 1e-8: the
  * skeleton sums the same angles in another order, so the last digits
- * of a float may differ, and nothing drawn may.
+ * of a float may differ, and nothing drawn may. Hashed again when
+ * figures went flat (2026-12-07), which changed their paint and not
+ * one point of their geometry.
  */
 const BEFORE: [string, Record<string, unknown>, string][] = [
-  ["Person", { pose: "stand", facing: "front" }, "fd505a1dbdc3bfb8"],
+  ["Person", { pose: "stand", facing: "front" }, "df362770b9da66fb"],
   [
     "Person",
     {
@@ -650,7 +652,7 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       label: "Sam",
       hair: "long",
     },
-    "937a740bc42cc5dd",
+    "38e1ca8df647e29e",
   ],
   [
     "Person",
@@ -661,9 +663,9 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       hair: "bun",
       mood: "crying",
     },
-    "df77db47b8c3e376",
+    "733f627ef6af1b5e",
   ],
-  ["Quadruped", { pose: "stand" }, "0be8e7e6aa246033"],
+  ["Quadruped", { pose: "stand" }, "c015096fd24a8d3e"],
   [
     "Quadruped",
     {
@@ -683,9 +685,9 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       },
       pose: "run",
     },
-    "1ae68cdbdaf61265",
+    "f5618fa5596bac1f",
   ],
-  ["Avian", { pose: "fly" }, "9b3ffc319e4e21e5"],
+  ["Avian", { pose: "fly" }, "3684dac79b0ccf9a"],
   [
     "Avian",
     {
@@ -700,7 +702,7 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       proportions: { length: 1.3, girth: 1.35, head: 1.6 },
       pose: "perch",
     },
-    "6d7b175379b549b3",
+    "6690f7bacee3dd89",
   ],
 ];
 

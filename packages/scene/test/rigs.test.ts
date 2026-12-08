@@ -5,7 +5,7 @@ import { testShaper } from "./fixtures.ts";
 import { ALIASES } from "../src/aliases.ts";
 import { isDark } from "../src/anatomy.ts";
 import { AVIAN_POSES } from "../src/avian.ts";
-import { formatColor, toOklab } from "../src/color.ts";
+import { formatColor, parseColor, toOklab } from "../src/color.ts";
 import { offered } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Box } from "../src/geometry.ts";
@@ -383,13 +383,22 @@ void suite("Quadruped", () => {
     assert.deepEqual(nose(1), nose(0));
   });
 
-  void test("a dark coat is rimmed paler, so it shows on the dark ground", () => {
-    const body = (color: string) =>
-      marksOf(run([animal({ color })]), "a", "body")[0]!;
-    const black = body("black");
-    assert.ok(lightness(black, "stroke") > lightness(black, "fill") + 0.15);
-    const tan = body("tan");
-    assert.ok(lightness(tan, "stroke") < lightness(tan, "fill"));
+  void test("a dark coat is lifted and lit along its back, not rimmed, so it shows on the dark ground", () => {
+    const f = run([animal({ color: "black" })]);
+    const body = marksOf(f, "a", "body")[0]!;
+    assert.equal(body.stroke, null);
+    // Lifted from the coat given, but still dark: black on a light ground.
+    assert.ok(lightness(body, "fill") > toOklab(parseColor("#3a3330"))[0]);
+    assert.ok(isDark(formatColor(body.fill as never)));
+    const band = f.marks.find((m) => m.key.endsWith("/bodyLight/body/light"))!;
+    assert.ok(lightness(band, "fill") > lightness(body, "fill") + 0.05);
+    // A tan coat is drawn as given, with no band.
+    const tan = run([animal({ color: "tan" })]);
+    assert.equal(
+      formatColor(marksOf(tan, "a", "body")[0]!.fill as never),
+      "#d9a066",
+    );
+    assert.ok(!tan.marks.some((m) => m.key.includes("bodyLight")));
     assert.ok(isDark("#3a3330") && !isDark("#8a5a36"));
   });
 
@@ -466,7 +475,7 @@ void suite("Avian", () => {
     assert.ok(has({ markings: "bars" }, "bar0"));
   });
 
-  void test("a crow is rimmed paler, its eye ringed, so it shows on the dark ground", () => {
+  void test("a crow is lifted, its back and near wing lit, its eye ringed, so it shows on the dark ground", () => {
     const f = run([
       bird({
         color: "#2f2b2c",
@@ -474,13 +483,25 @@ void suite("Avian", () => {
       }),
     ]);
     const body = marksOf(f, "b", "body")[0]!;
-    assert.ok(lightness(body, "stroke") > lightness(body, "fill") + 0.15);
+    assert.equal(body.stroke, null);
+    assert.ok(lightness(body, "fill") > toOklab(parseColor("#2f2b2c"))[0]);
+    const band = f.marks.find((m) => m.key.endsWith("/bodyLight/body/light"))!;
+    assert.ok(lightness(band, "fill") > lightness(body, "fill") + 0.05);
+    const wing = marksOf(f, "b", "wing")[0]!;
+    assert.ok(lightness(wing, "fill") > lightness(body, "fill") + 0.05);
     const ball = marksOf(f, "b", "ball")[0]!;
     assert.ok(ball.stroke !== null && lightness(ball, "stroke") > 0.5);
-    // A brown bird keeps its dark outlines, its shaded far wing too.
+    // A brown bird's far wing is a step into shade, its near one a step
+    // into light, and neither is outlined.
     const hawk = run([bird({ color: "#7b5434" })]);
-    const far = marksOf(hawk, "b", "wingFar")[0]!;
-    assert.ok(lightness(far, "stroke") < lightness(far, "fill"));
+    const fill = (part: string) => marksOf(hawk, "b", part)[0]!;
+    assert.ok(
+      lightness(fill("wingFar"), "fill") < lightness(fill("body"), "fill"),
+    );
+    assert.ok(
+      lightness(fill("wing"), "fill") > lightness(fill("body"), "fill"),
+    );
+    assert.equal(fill("wingFar").stroke, null);
   });
 
   void test("prey riding any bird's gullet ends in its belly", () => {
@@ -518,13 +539,14 @@ void suite("Avian", () => {
 });
 
 /**
- * Each retired component's drawing, anchors and box, hashed as the
- * code before #106 drew them (Dog, Bird, Rodent, Pour, Heap): the
- * aliases must draw every one exactly as it did. Black coats and the
- * crow are left out, since those are rimmed now on purpose.
+ * Each retired component's drawing, anchors and box, hashed: Pour and
+ * Heap as the code before #106 drew them, Dog, Bird and Rodent as they
+ * have drawn since figures went flat (2026-12-07), which changed their
+ * paint on purpose and none of their geometry. The aliases must keep
+ * drawing every one exactly so.
  */
 const GOLDEN: [string, Record<string, unknown>, string][] = [
-  ["Dog", {}, "b7f668a5af34b0c6"],
+  ["Dog", {}, "cf057b55cde5e17c"],
   [
     "Dog",
     {
@@ -535,12 +557,12 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
       wag: 1.3,
       facing: "left",
     },
-    "c1bb3eb7376b5735",
+    "32e7c019ab1dd7f9",
   ],
   [
     "Dog",
     { pose: "lie", mood: "afraid", color: "cream", lick: 0.2 },
-    "8dfb9e3c2803aa6c",
+    "6fb0adf98a8208e5",
   ],
   [
     "Dog",
@@ -552,35 +574,35 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
       color: "brown",
       joints: { ears: 20, tail: -15, head: 10 },
     },
-    "6c9c2ece8b1bff79",
+    "17a8d088aa2cc84b",
   ],
-  ["Bird", {}, "aae40390ed14fb2d"],
+  ["Bird", {}, "199da935e9b40a52"],
   [
     "Bird",
     { kind: "owl", perch: true, beak: 0.4, neck: 0.3, eyes: 0.5 },
-    "f55f241e261982d2",
+    "1d2a70c2ee6b9aaf",
   ],
   [
     "Bird",
     { kind: "hawk", pose: "fly", flap: 0.3, facing: "left" },
-    "fd258402313df410",
+    "7b6a865d79eeb2e0",
   ],
   [
     "Bird",
     { pose: "peck", color: "sparrow", beak: 1, wings: 1, head: 20 },
-    "e198e79c794fba84",
+    "ad2697937f285a91",
   ],
   [
     "Bird",
     { kind: "owl", color: "barn", pose: "fly", flap: 1.6 },
-    "3cf7ceecfce1c719",
+    "b513fc0e5c608966",
   ],
-  ["Rodent", {}, "aec6824d4d2d9b1f"],
-  ["Rodent", { kind: "rat", pose: "sit", eyes: 0.3 }, "c22b324e318a2927"],
+  ["Rodent", {}, "0b1a8269cabb900f"],
+  ["Rodent", { kind: "rat", pose: "sit", eyes: 0.3 }, "b20e2d28e5e90784"],
   [
     "Rodent",
     { pose: "run", color: "white", facing: "left", tail: 30, sniff: 0.3 },
-    "d5ffeab676645baa",
+    "440df13300a02aff",
   ],
   ["Pour", { from: [0, 2], to: [2, 0], t: 0.5 }, "c86308329c91453f"],
   [
@@ -593,7 +615,7 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
 ];
 
 void suite("retired names", () => {
-  void test("each draws exactly as it did before it was folded into a form", () => {
+  void test("each draws exactly as its form draws it", () => {
     const ctx = { shapeOf: () => undefined } as never;
     for (const [name, props, hash] of GOLDEN) {
       const c = STANDARD_COMPONENTS.get(name)!;
